@@ -2,12 +2,14 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { check, hasLayout, must, waitUntil } from "@/shared/testing/story-frame/story-play";
 import { boxOf, settle, type Box } from "@/shared/testing/story-frame/table-measure";
 import table from "../../../../swap.de.json";
+import { waitForTextSize, type TextSize } from "../deck-fit/deck-fit.play";
 
 const t = texts(table);
 
 // What the play of the info button of the match deck judges (US-QS-15, SG-TOUCH-01, DS-37, issue 2611): what clips an element,
 // how far its focus ring reaches, and how far two boxes stand apart. It reads the real layout; jsdom has none, so the play
-// returns before its first measure there.
+// returns before its first measure there. The deck follows a text size a few frames after it is set, and later on a loaded
+// machine (issue 2637): the play waits for the deck of the size it judges before it measures (issue 2643).
 
 /** The room the focus ring keeps to its neighbours, in px: a smaller gap lets the ring touch the counter text or the card. */
 const MIN_CLEAR = 4;
@@ -80,9 +82,9 @@ function clearance(a: Box, b: Box): number {
 /**
  * The info button of the deck, focused with the keyboard ring: the whole 44 px target and the whole ring stand inside the window
  * that shows (the frame of the page and every box that clips), and the ring keeps `MIN_CLEAR` px to the counter text and to the
- * card (the drag strip at its top edge).
+ * card (the drag strip at its top edge). The play waits until the deck follows the text size `size` (`waitForTextSize`).
  */
-export async function judgeInfoButton(canvas: HTMLElement): Promise<void> {
+export async function judgeInfoButton(canvas: HTMLElement, size: TextSize): Promise<void> {
   const button = must(
     canvas.querySelector<HTMLButtonElement>(`button[aria-label="${t("deck.helpButton")}"]`),
     "the info button of the deck",
@@ -90,16 +92,17 @@ export async function judgeInfoButton(canvas: HTMLElement): Promise<void> {
   if (!hasLayout(button)) return;
   const counter = must(button.parentElement?.querySelector("p"), "the counter text");
   const card = must(canvas.querySelector("[data-grip]"), "the drag strip of the card");
+  await waitForTextSize(canvas, size);
   await settle();
   button.focus();
   await waitUntil(() => button.matches(":focus-visible"), "the button shows its focus ring");
   const target = boxOf(button);
   const frame = clipOf(button);
   const ring = grow(target, ringExtent(button));
-  const size = { width: target.right - target.left, height: target.bottom - target.top };
+  const extent = { width: target.right - target.left, height: target.bottom - target.top };
   check(
-    size.width >= TARGET - TOLERANCE && size.height >= TARGET - TOLERANCE,
-    `the target is ${TARGET} x ${TARGET} px (SG-TOUCH-01): it is ${size.width} x ${size.height}`,
+    extent.width >= TARGET - TOLERANCE && extent.height >= TARGET - TOLERANCE,
+    `the target is ${TARGET} x ${TARGET} px (SG-TOUCH-01): it is ${extent.width} x ${extent.height}`,
   );
   check(
     cutOff(target, frame) === 0,

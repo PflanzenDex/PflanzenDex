@@ -37,6 +37,19 @@ const CARD = "article[aria-labelledby='match-title']";
  */
 const fills = (card: Element) => getComputedStyle(card).containerType === "size";
 
+/**
+ * Waits until the deck follows the text size a play judges: the card of the normal size is a size container, the card of 200 %
+ * text is none (`fills`). Every play that measures the deck at a text size calls it before its first measure (issue 2643: the
+ * play of the info button measured at 200 % text before the deck followed it).
+ */
+export async function waitForTextSize(canvas: HTMLElement, size: TextSize): Promise<void> {
+  const card = must(canvas.querySelector(CARD), "the card of the deck");
+  await waitUntil(
+    () => fills(card) === (size === "normal"),
+    `the deck follows the ${size} text size`,
+  );
+}
+
 /** The parts of the deck the play measures: the card with its name and byline, and the three decision buttons below it. */
 function partsOf(canvas: HTMLElement) {
   const card = must(canvas.querySelector(CARD), "the card of the deck");
@@ -73,10 +86,7 @@ function partsOf(canvas: HTMLElement) {
 export async function judgeDeckFit(canvas: HTMLElement, size: TextSize): Promise<void> {
   const first = must(canvas.querySelector(CARD), "the card of the deck");
   if (!hasLayout(first)) return;
-  await waitUntil(
-    () => fills(first) === (size === "normal"),
-    `the deck follows the ${size} text size`,
-  );
+  await waitForTextSize(canvas, size);
   await settle();
   const { card, lines, frame, ...rest } = partsOf(canvas);
   // The boxes are read after the layout has settled: a box read before the fonts are in and the text size is followed is stale.
