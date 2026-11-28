@@ -8,13 +8,19 @@ import { plain } from "./plain-text";
 const BOX = ["inline-block", "max-w-full", "align-top"];
 
 /**
- * Checks that the line under `root` is split into the `parts` (the text of each one, a dot at its end, the no-break space
+ * Checks that the line under `root` is split into the `parts` (the text of each one, or a pattern where the time zone of the machine shows, a dot at its end, the no-break space
  * read as a space) and that each part is such a box. With `line` it also checks the text of the whole line, which keeps the
  * order of the line before the split (WCAG 2.5.3). It returns the boxes.
  */
-export function expectWholeParts(root: ParentNode, parts: string[], line?: string): HTMLElement[] {
+export function expectWholeParts(
+  root: ParentNode,
+  parts: (string | RegExp)[],
+  line?: string,
+): HTMLElement[] {
   const boxes = Array.from(root.querySelectorAll<HTMLElement>("[data-meta-part]"));
-  expect(boxes.map((box) => plain(box.textContent))).toEqual(parts);
+  expect(boxes.map((box) => plain(box.textContent))).toEqual(
+    parts.map((part) => (typeof part === "string" ? part : expect.stringMatching(part))),
+  );
   for (const box of boxes) expect(box.className.split(" ")).toEqual(expect.arrayContaining(BOX));
   if (line !== undefined) expect(plain(boxes[0]?.parentElement?.textContent)).toBe(line);
   return boxes;

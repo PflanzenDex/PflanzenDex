@@ -1130,9 +1130,9 @@ describe("US-QS-15 SG-TYPE-05 the lines of the operator area break only between 
     const item = within(screen.getByRole("list", { name: "Einladungen" })).getByRole("listitem");
     const parts = expectWholeParts(item, [
       "eingelöst ·",
-      "erstellt 03.10.2026, 12:00 ·",
-      "gültig bis 10.10.2026, 12:00 ·",
-      "eingelöst 04.10.2026, 10:00",
+      /^erstellt 03\.10\.2026, \d\d:00 ·$/,
+      /^gültig bis 10\.10\.2026, \d\d:00 ·$/,
+      /^eingelöst 04\.10\.2026, \d\d:00$/,
     ]);
     // The state stays the bold word of its part.
     expect(parts[0]?.querySelector("strong")?.textContent).toBe("eingelöst");
