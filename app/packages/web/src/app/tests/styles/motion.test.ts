@@ -46,6 +46,39 @@ describe("US-QS-14 · motion in tokens.css", () => {
   });
 });
 
+describe("US-QS-12 · the focus ring under reduced motion in tokens.css", () => {
+  // Issue 2687: the 1 ms transition of every element also ran on the box shadow and the outline of a focused element
+  // (`transition-property` is `all` unless a class narrows it), so the ring was not painted in the frame where the focus
+  // arrived. The keyboard walk of `make a11y-routes` reads the computed `box-shadow` at that moment.
+  const rule = (selector: string): string => {
+    const start = css.indexOf(`${selector} {`);
+    expect(start, selector).toBeGreaterThan(-1);
+    return css.slice(start, css.indexOf("}", start));
+  };
+
+  it("US-QS-12 with the device setting, a focus-visible element takes no transition, so its ring shows at once", () => {
+    const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce) {\n  :root {"));
+    const block = reduced.slice(0, reduced.indexOf("\n}\n"));
+    expect(block).toContain("transition-duration: 1ms !important;");
+    const focus = css.slice(
+      css.indexOf("@media (prefers-reduced-motion: reduce) {\n  :focus-visible {"),
+    );
+    expect(focus.slice(0, focus.indexOf("}"))).toMatch(/transition-property: none !important;/);
+  });
+
+  it("US-QS-12 with 'Bewegung aus', a focus-visible element takes no transition either", () => {
+    expect(rule(':root[data-motion="reduced"] :focus-visible')).toMatch(
+      /transition-property: none !important;/,
+    );
+  });
+
+  it("US-QS-12 the rest keeps its 1 ms transitions, so scripts that wait for transitionend still get the event", () => {
+    const all = css.slice(css.indexOf(':root[data-motion="reduced"] *,'));
+    expect(all.slice(0, all.indexOf("}"))).toMatch(/transition-duration: 1ms !important;/);
+    expect(css).not.toMatch(/\n\s*\*,\s*::before,\s*::after \{[^}]*transition-property: none/);
+  });
+});
+
 describe("US-QS-33 · 'Bewegung aus' in tokens.css", () => {
   it("US-QS-33 the page marked data-motion=reduced gets zero motion tokens and ends every animation and transition at once", () => {
     const start = css.indexOf(':root[data-motion="reduced"] {');

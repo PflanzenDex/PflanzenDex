@@ -456,6 +456,21 @@
 }
 
 /*
+ * The focus ring is no motion (WCAG 2.4.7, US-QS-12, issue 2687): `transition-property` is `all` unless a class narrows it,
+ * so the 1 ms transitions above also ran on the box shadow and the outline of a focused element, and the ring was not
+ * painted in the frame where the focus arrived (computed `box-shadow` of 0 px, transparent). A focused element takes no
+ * transition. Nothing in the app waits for `transitionend`; the rest keeps its 1 ms.
+ */
+@media (prefers-reduced-motion: reduce) {
+  :focus-visible {
+    transition-property: none !important;
+  }
+}
+:root[data-motion="reduced"] :focus-visible {
+  transition-property: none !important;
+}
+
+/*
  * Sheet motion (US-QS-14, F13): Vaul injects its own stylesheet, which runs a sheet and its overlay for 500 ms. These
  * selectors are more specific than Vaul's and unlayered, so the slow token wins without `!important`; reduced motion
  * still ends them at once (the `*` rule above, and `--motion-slow` is 0 ms there).
