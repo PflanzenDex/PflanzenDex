@@ -4,17 +4,20 @@
 // `a11y-nightly`. It never fails a job and never blocks a release; a missing results file is "unknown", never 0 (P-10).
 // The CI step calls `make a11y-warning-report`, which runs `publish` with the environment WARN_DIR (the folder of the three results
 // files) and RUN_URL (the link of the run); GH_TOKEN and GH_REPO come from the job. `count <one-screen|a11y> <results.json>` prints
-// one count for a person or a script.
+// one count for a person or a script. The counts themselves are in counts.mjs.
 import { execFileSync } from "node:child_process";
 import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { countFile, describeFile } from "./counts.mjs";
 
 /** The label of the rolling issue and the title it is made with. */
 export const LABEL = "a11y-nightly";
 export const TITLE = "Accessibility warnings of the nightly run";
-/** A count is a number of findings, or the word unknown when the run left no results (never a silent 0). */
-export const UNKNOWN = "unknown";
+
+/** Where the findings of a run can be read. The warning job uploads no artifact, so only the counts are kept (US-QG-02). */
+export const FINDINGS_NOTE =
+  "The findings of a run are not kept: the warning job uploads no artifact. Only the counts in the run lines are recorded.";
 
 /** The three result files of the warning tier, in the folder WARN_DIR (written by the job before this step). */
 export const FILES = {
@@ -23,36 +26,13 @@ export const FILES = {
   reducedMotion: "a11y-reduced.json",
 };
 
-/** One-screen results with at least one failure: the number of screen and size pairs that do not fit in one run. */
-export function countOneScreen(results) {
-  return results.filter((result) => Array.isArray(result.failures) && result.failures.length > 0)
-    .length;
-}
-
-/** The accessibility findings of a run: the elements counted over every screen, size, check and rule. */
-export function countA11y(results) {
-  return results.reduce(
-    (sum, result) =>
-      sum + (result.findings ?? []).reduce((n, finding) => n + (finding.count ?? 0), 0),
-    0,
-  );
-}
-
-/** The count of one results file of a gate, or unknown when the file is missing or is not a list of results. */
-export function countFile(kind, text) {
-  if (text === undefined) return UNKNOWN;
-  const results = JSON.parse(text);
-  if (!Array.isArray(results)) return UNKNOWN;
-  return String(kind === "one-screen" ? countOneScreen(results) : countA11y(results));
-}
-
-/** The counts of the three warning runs in `dir`, each unknown when its file is missing. `read` returns a text or undefined. */
+/** The texts of the three warning runs in `dir` for the run line, each unknown when its file is missing. `read` returns a text or undefined. */
 export function countsIn(dir, read) {
   const text = (name) => read(join(dir, name));
   return {
-    text200: countFile("one-screen", text(FILES.text200)),
-    forcedColors: countFile("a11y", text(FILES.forcedColors)),
-    reducedMotion: countFile("a11y", text(FILES.reducedMotion)),
+    text200: describeFile("one-screen", text(FILES.text200)),
+    forcedColors: describeFile("a11y", text(FILES.forcedColors)),
+    reducedMotion: describeFile("a11y", text(FILES.reducedMotion)),
   };
 }
 
@@ -80,6 +60,13 @@ const HEADING = [
   "forced colors and under reduced motion. It never fails a job and never blocks a release. Each run adds one line below",
   "(`unknown` means the run left no results). The blocking tier is `nightly-a11y`.",
   "",
+  "Units: an element is one node that a rule flags. A rule is `axe <rule>` (an axe-core rule) or `keyboard <check>`",
+  "(reach, focus-visible, not-hidden, no-trap or skip-link). The walk checks each screen at two sizes (390x844 and 1920x1080).",
+  "A screen counts once per rule, even when it fails at both sizes. The 200 % text count is the number of screen and size pairs",
+  "that fail.",
+  "",
+  FINDINGS_NOTE,
+  "",
 ];
 
 /** The body of the rolling issue, written when the issue is made, with the first run line. */
@@ -87,9 +74,9 @@ export function renderIssueBody(run) {
   return [...HEADING, runLine(run), ""].join("\n");
 }
 
-/** The comment that the rolling issue gets for each later run. */
+/** The comment that the rolling issue gets for each later run: the run line, then the note on where the findings are. */
 export function renderComment(run) {
-  return runLine(run) + "\n";
+  return `${runLine(run)}\n\n${FINDINGS_NOTE}\n`;
 }
 
 /** The gh call of the CLI: its arguments as a list (no shell), its standard output as text; it throws on a failed call. */
