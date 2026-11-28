@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import type { NotCounted, Distribution } from "@pflanzendex/core";
 import { cn } from "@/shared/lib/utils";
+import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { NextAction, Quiet, SUBTITLE } from "../../specimens/cards/parts/parts";
 import { zoneLabel } from "@pflanzendex/core";
 import { LightNeedAction } from "@/light";
@@ -47,9 +48,15 @@ export function DistributionView({ distribution }: { distribution: Distribution 
         <ul aria-label="Pflanzen je Lichtzone" className="m-0 my-3 grid list-none gap-2.5 p-0">
           {distribution.zones.map(({ zone, count }) => (
             <li key={zone.id} className="grid gap-1 break-words">
+              {/* The count and "am leersten" break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */}
               <span>
-                {zoneLabel(zone.name)}: {specimens(count)}
-                {thin.has(zone.id) && <strong> · am leersten</strong>}
+                {metaParts(
+                  <>
+                    {zoneLabel(zone.name)}: {specimens(count)}
+                    {thin.has(zone.id) && " · "}
+                    {thin.has(zone.id) && <strong>am leersten</strong>}
+                  </>,
+                )}
               </span>
               <span
                 aria-hidden="true"

@@ -5,6 +5,7 @@ import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/loa
 import { loadIntroduction } from "../../api/access-api";
 import { MoreHelp } from "@/shared/ui/more-help";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { keepTogether, withUnit } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./introduction-section.de.json";
@@ -105,7 +106,12 @@ function Figures(props: { figures: IntroductionFigures }) {
               ) : (
                 <X aria-hidden="true" className="size-4 shrink-0" />
               )}
-              {`Ziel: höchstens 3 · ${t(f.steps.targetMet ? "figure.met" : "figure.notMet")}`}
+              {/* The text stands in a span of its own: the flex box above would make each part an item (SG-TYPE-05, issue 2675). */}
+              <span>
+                {metaParts(
+                  <>{`Ziel: höchstens 3 · ${t(f.steps.targetMet ? "figure.met" : "figure.notMet")}`}</>,
+                )}
+              </span>
             </span>
           }
         />

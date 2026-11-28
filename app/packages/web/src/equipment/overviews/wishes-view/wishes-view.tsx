@@ -3,6 +3,7 @@ import { LayerOpener } from "@/shared/patterns/responsive/layer-sheet/layer-shee
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
 import { Button } from "@/shared/ui/button";
+import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../equipment.de.json";
 import { TYPE_LABELS } from "../../labels";
@@ -34,12 +35,15 @@ function WishCard(props: { wish: EquipmentWishRow; actions?: WishActions | undef
   return (
     <div className="min-w-0 rounded-lg border border-border p-3">
       <p className="m-0 break-words font-semibold">{w.name}</p>
+      {/* The type, the product id and the price break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */}
       <p className="m-0 text-sm text-muted-foreground">
-        {t("wishes.facts", {
-          type: TYPE_LABELS[w.equipmentType],
-          productId: w.productId ?? t("wishes.unknown"),
-          price: price(w),
-        })}
+        {metaParts(
+          [
+            TYPE_LABELS[w.equipmentType],
+            t("wishes.productId", { productId: w.productId ?? t("wishes.unknown") }),
+            t("wishes.price", { price: price(w) }),
+          ].join(" · "),
+        )}
       </p>
       {actions ? (
         <div className="mt-2 flex flex-wrap gap-2">

@@ -12,6 +12,7 @@ import { historyKey, OPEN_KEY, TREATMENTS } from "../../shared/api/query-keys";
 import { RefusalAlert, StatusNote } from "../../shared/notices/notices";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { dateText } from "../../shared/text";
+import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { OpenRow } from "./open-row/open-row";
 import { usePlanning } from "../../treatments/planning/planning";
 import { PhaseOfPlant } from "../plant-phase/plant-phase";
@@ -98,11 +99,15 @@ function DoneTreatments(props: { api: string; token: Token; specimenId: string }
             label="Erledigte Behandlungen"
             listClassName="gap-1 text-sm"
             getKey={(row) => row.id}
-            renderItem={(row) => (
-              <>
-                {row.reason} · erledigt am {row.doneAt ? dateText(row.doneAt) : "unbekannt"}
-              </>
-            )}
+            // The reason and the date break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675).
+            renderItem={(row) =>
+              metaParts(
+                <>
+                  {row.reason}
+                  {" · "}erledigt am {row.doneAt ? dateText(row.doneAt) : "unbekannt"}
+                </>,
+              )
+            }
           />
         )
       }

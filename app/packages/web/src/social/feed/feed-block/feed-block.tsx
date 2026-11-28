@@ -6,6 +6,7 @@ import { Checkbox } from "@/shared/ui/checkbox";
 import { Label } from "@/shared/ui/label";
 import { Select } from "@/shared/ui/select";
 import { keepTogether } from "@/shared/lib/format";
+import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { loadFeed, type FeedFilter } from "../../api/feed-api";
@@ -43,9 +44,11 @@ function Event({ e }: { e: FeedEvent }) {
         {e.count > 1 ? t("feed.plants.other", { count: e.count }) : t("feed.plants.one")}{" "}
         {speciesText(e)}
       </span>
+      {/* The kind and the date break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */}
       <span className="text-sm text-muted-foreground">
-        {typeText(e.type)} ·{" "}
-        {e.date === null ? t("feed.dateUnknown") : dateText(`${e.date}T12:00:00`)}
+        {metaParts(
+          `${typeText(e.type)} · ${e.date === null ? t("feed.dateUnknown") : dateText(`${e.date}T12:00:00`)}`,
+        )}
       </span>
     </div>
   );

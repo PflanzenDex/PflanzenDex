@@ -2,6 +2,8 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { expectWholeParts } from "@/shared/testing/meta-parts";
+import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { LightOverviewView } from "./light-overview-view";
 import type { LightOverview, LightOverviewRow } from "../../shared/light-api/light-api";
@@ -48,7 +50,7 @@ describe("US-LIC-03: light overview view", () => {
     show([row()]);
     const item = screen.getAllByRole("listitem")[0] as HTMLElement;
     expect(item.textContent).toContain("Monstera deliciosa");
-    expect(item.textContent).toContain("Zone 2 · Lichtbedarf 15.000");
+    expect(plain(item.textContent)).toContain("Zone 2 · Lichtbedarf 15.000");
     expect(item.textContent).toContain("sehr nah (~10 cm)");
   });
 
@@ -65,7 +67,7 @@ describe("US-LIC-03: light overview view", () => {
       }),
     ]);
     const items = screen.getAllByRole("listitem");
-    expect(items[0]?.textContent).toContain("Lichtzone unbekannt · Lichtbedarf unbekannt");
+    expect(plain(items[0]?.textContent)).toContain("Lichtzone unbekannt · Lichtbedarf unbekannt");
     expect(items[0]?.textContent).not.toMatch(/\b0\b/);
     const link = within(items[0] as HTMLElement).getByRole("link", {
       name: "Lichtbedarf eintragen für „Monstera deliciosa“",
@@ -95,5 +97,21 @@ describe("US-LIC-03: light overview view", () => {
     expect(screen.queryByRole("table")).toBeNull();
     const list = screen.getByRole("list", { name: "Lichtbedarf der Arten" });
     expect(list.hasAttribute("data-page-fit")).toBe(true);
+  });
+});
+
+describe("US-QS-15 SG-TYPE-05 the facts line of a species breaks only between its parts (issue 2675)", () => {
+  it("US-QS-15 at 360 px the zone and the light need are one part each", () => {
+    setViewportWidth(360);
+    show([row({ zone: { ...zone2, name: "Zone 1 · Stecklingslicht" } })]);
+    const item = screen.getAllByRole("listitem")[0] as HTMLElement;
+    expectWholeParts(item, ["Zone 1 (Stecklingslicht) ·", "Lichtbedarf 15.000"]);
+  });
+
+  it("US-QS-15 an unknown zone and an unknown need stay one part each", () => {
+    setViewportWidth(360);
+    show([row({ lightDemandLux: null, position: null, zone: null, lightNeedUnknown: true })]);
+    const item = screen.getAllByRole("listitem")[0] as HTMLElement;
+    expectWholeParts(item, ["Lichtzone unbekannt ·", "Lichtbedarf unbekannt"]);
   });
 });

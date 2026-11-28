@@ -6,6 +6,9 @@ import type { ReactElement } from "react";
 import { DeadlineRow, DeletionBody, DeletionSection, deadlineSummary } from "./deletion-section";
 import { utcText } from "./deletion-parts/deletion-parts";
 import { markIdentityRemoved, type DeletionsView } from "../../api/access-api";
+import { expectWholeParts } from "@/shared/testing/meta-parts";
+import { plain } from "@/shared/testing/plain-text";
+import { setViewportWidth } from "@/shared/testing/viewport-mock";
 
 // The layers keep their place in the address, so every render needs a router (US-QS-15).
 const inRouter = (ui: ReactElement) => <MemoryRouter>{ui}</MemoryRouter>;
@@ -119,7 +122,12 @@ describe("US-ACC-04 the topic Löschfristen shows the deadlines in UTC and the o
       ),
     );
     render(inRouter(<DeadlineRow api="http://api" token={async () => "tok"} />));
-    expect(await screen.findByText("1 nahe · 0 überschritten · 1 offen")).toBeTruthy();
+    expect(
+      await screen.findByText(
+        (_, el) =>
+          el?.tagName === "SPAN" && plain(el.textContent) === "1 nahe · 0 überschritten · 1 offen",
+      ),
+    ).toBeTruthy();
   });
 
   it("US-ACC-04 a failed load is named in the row, which still opens the layer with the reason (P-10)", async () => {
@@ -192,5 +200,54 @@ describe("US-ACC-04 markIdentityRemoved", () => {
       key: "test-key",
     });
     expect(r.ok).toBe(false);
+  });
+});
+
+describe("US-QS-15 SG-TYPE-05 the dates and the counts of Löschfristen break only between their parts (issue 2675)", () => {
+  it("US-QS-15 at 360 px the request date and the deadline are one part each", () => {
+    setViewportWidth(360);
+    render(
+      inRouter(
+        <DeletionBody view={view({ near: [request] })} running={false} onMark={() => undefined} />,
+      ),
+    );
+    const line = screen.getByText(/^Antrag /).parentElement as HTMLElement;
+    expectWholeParts(
+      line,
+      ["Antrag 28.10.2026, 10:00 UTC ·", "Frist 28.11.2026, 10:00 UTC"],
+      "Antrag 28.10.2026, 10:00 UTC · Frist 28.11.2026, 10:00 UTC",
+    );
+  });
+
+  it("US-QS-15 at 360 px the completion date of an identity removal and its deadline are one part each", () => {
+    setViewportWidth(360);
+    render(
+      inRouter(
+        <DeletionBody
+          view={view({ past: [identity], identityRemovals: [identity] })}
+          running={false}
+          onMark={() => undefined}
+        />,
+      ),
+    );
+    const line = screen.getAllByText(/^Abgeschlossen /)[0]?.parentElement as HTMLElement;
+    expectWholeParts(line, [
+      "Abgeschlossen 17.09.2026, 08:00 UTC ·",
+      "Frist 10.10.2026, 08:00 UTC",
+    ]);
+  });
+
+  it("US-QS-15 at 360 px the row reads its three counts as one part each", async () => {
+    setViewportWidth(360);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () =>
+        json(200, view({ near: [request], identityRemovals: [identity] })),
+      ),
+    );
+    render(inRouter(<DeadlineRow api="http://api" token={async () => "tok"} />));
+    // The row is there at once and waits for its counts.
+    const row = await screen.findByRole("button", { name: /Löschfristen/ });
+    await vi.waitFor(() => expectWholeParts(row, ["1 nahe ·", "0 überschritten ·", "1 offen"]));
   });
 });

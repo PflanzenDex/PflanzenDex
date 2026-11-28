@@ -3,6 +3,9 @@ import { cleanup, render as plainRender, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import { expectWholeParts } from "@/shared/testing/meta-parts";
+import { plain } from "@/shared/testing/plain-text";
+import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { RecommendationsView } from "./recommendations-view";
 
 afterEach(cleanup);
@@ -29,7 +32,13 @@ describe("US-EQU-10 recommendations view", () => {
     );
     expect(screen.getByText("Empfehlung")).toBeTruthy();
     expect(screen.getByText("Grund: „Erde“ wird knapp.")).toBeTruthy();
-    expect(screen.getByText(/Quelle: https:\/\/example.org\/erde · Stand 01.10.2026/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        (_, el) =>
+          el?.tagName === "P" &&
+          plain(el.textContent) === "Quelle: https://example.org/erde · Stand 01.10.2026",
+      ),
+    ).toBeTruthy();
     expect(
       screen.getByText(/5,99 € \(Quelle: Erdewerk Preisliste, Stand 02.10.2026\)/),
     ).toBeTruthy();
@@ -51,5 +60,22 @@ describe("US-EQU-10 recommendations view", () => {
   it("US-EQU-10 explains the empty state when nothing is missing", () => {
     render(<RecommendationsView data={{ recommendations: [], needs: [] }} />);
     expect(screen.getByText(/nichts fehlt/)).toBeTruthy();
+  });
+});
+
+describe("US-QS-15 SG-TYPE-05 the source line of a suggestion breaks only between its parts (issue 2675)", () => {
+  it("US-QS-15 at 360 px the source and the date of the state are one part each", () => {
+    setViewportWidth(360);
+    render(<RecommendationsView data={{ recommendations: [rec], needs: [{}] }} />);
+    const line = screen.getByText(
+      (_, el) =>
+        el?.tagName === "P" &&
+        plain(el.textContent) === "Quelle: https://example.org/erde · Stand 01.10.2026",
+    );
+    expectWholeParts(
+      line,
+      ["Quelle: https://example.org/erde ·", "Stand 01.10.2026"],
+      "Quelle: https://example.org/erde · Stand 01.10.2026",
+    );
   });
 });

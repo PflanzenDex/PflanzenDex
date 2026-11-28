@@ -33,7 +33,7 @@
   "picture.open": "Bild von {title} groß anzeigen",
   "picture.loading": "Bild wird geladen …",
   "picture.source": "Quelle: {source}",
-  "picture.sourceLicense": "Quelle: {source} · Lizenz: {license}",
+  "picture.license": "Lizenz: {license}",
   "large.title": "Bild von {title}",
   "large.close": "Schließen",
   "pick.label": "Art suchen",

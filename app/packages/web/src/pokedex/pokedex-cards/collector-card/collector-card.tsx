@@ -7,6 +7,7 @@ import { Badge } from "@/shared/ui/badge";
 import { SpeciesName } from "@/shared/species-name/species-name";
 import { dateText } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
+import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./collector-card.de.json";
 import { cardName } from "./card-name";
@@ -49,13 +50,15 @@ function Picture({ card: c }: { card: Card }) {
  */
 function catchBadge(c: Card): string {
   const number = `#${String(c.number).padStart(3, "0")}`;
-  if (c.caughtDate === null) return t("badge.missing", { number });
-  if (c.caughtDate.date === null) return t("badge.caughtUnknown", { number });
+  return `${number} · ${stateText(c)}`;
+}
+
+/** What the badge says after the number: "gefangen 12.03.2026", "gefangen ≈ …", "gefangen, Datum unbekannt" or "noch nicht gefangen". */
+function stateText(c: Card): string {
+  if (c.caughtDate === null) return t("badge.missing");
+  if (c.caughtDate.date === null) return t("badge.caughtUnknown");
   const date = dateText(c.caughtDate.date);
-  return t(c.caughtDate.source === "created_at" ? "badge.caughtApprox" : "badge.caught", {
-    number,
-    date,
-  });
+  return t(c.caughtDate.source === "created_at" ? "badge.caughtApprox" : "badge.caught", { date });
 }
 
 /**
@@ -95,7 +98,8 @@ export function CollectorCard(props: {
         variant={caught ? "default" : "outline"}
         className="w-fit max-w-full whitespace-normal tabular-nums"
       >
-        {catchBadge(c)}
+        {/* The badge is a flex box: the number and the catch stand in a span of their own, so each is a part (SG-TYPE-05, issue 2675). */}
+        <span>{metaParts(catchBadge(c))}</span>
       </Badge>
       <div id={titleId} className="grid">
         <SpeciesName scientific={c.species} german={c.germanName} tooltip={c.germanNameFull} />

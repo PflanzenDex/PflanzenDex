@@ -4,6 +4,7 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { Photo, Quiet } from "../../../../specimens/cards/parts/parts";
 import {
   Measurement,
@@ -81,11 +82,11 @@ export function PlantOverview(props: {
         <p>
           {t("overview.state")} <strong data-attention={state.attention}>{state.text}</strong>
         </p>
+        {/* The species and the status break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */}
         <Quiet>
-          {t("overview.facts", {
-            species: card.speciesName ?? UNKNOWN,
-            status: STATUS_TEXT[card.status],
-          })}
+          {metaParts(
+            `${t("overview.species", { species: card.speciesName ?? UNKNOWN })} · ${t("overview.status", { status: STATUS_TEXT[card.status] })}`,
+          )}
         </Quiet>
       </div>
       <Provenance value={card.provenance} />

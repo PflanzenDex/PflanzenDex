@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LightLocation, PhasesRow } from "@pflanzendex/core";
 import { Entry } from "./entry";
 import { plain } from "@/shared/testing/plain-text";
+import { expectWholeParts } from "@/shared/testing/meta-parts";
 
 afterEach(cleanup);
 afterEach(() => vi.unstubAllGlobals());
@@ -171,6 +172,11 @@ describe("US-QS-32 a phase row opens its plant the way the list 'Alle' does (SG-
     expect(plain(opener.querySelector("[data-row-meta]")?.textContent)).toBe(
       "Bogenhanf · Nächster Wechsel zur Wachstumsphase: 16.03.2027",
     );
+    // US-QS-15, SG-TYPE-05 (issue 2675): the species and the next change are one part each.
+    expectWholeParts(opener.querySelector("[data-row-meta]") as HTMLElement, [
+      "Bogenhanf ·",
+      "Nächster Wechsel zur Wachstumsphase: 16.03.2027",
+    ]);
   });
 });
 

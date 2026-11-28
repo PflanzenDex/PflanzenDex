@@ -2,6 +2,7 @@ import type { ReviewEntry } from "@pflanzendex/core";
 import type { ReactNode } from "react";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Badge } from "@/shared/ui/badge";
+import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { ageText, issueText } from "../../review-text";
 import {
   FIELDS,
@@ -80,8 +81,10 @@ export function LayerFacts(props: { entry: ReviewEntry; now: number }) {
   return (
     <div className="@container flex flex-col gap-3">
       <p className="text-sm text-muted-foreground">
-        {batch ? t("status.batch") : t("status.proposal")} ·{" "}
-        {ageText(entry.reviewCase.createdAt, now)}
+        {/* The kind and the age break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */}
+        {metaParts(
+          `${batch ? t("status.batch") : t("status.proposal")} · ${ageText(entry.reviewCase.createdAt, now)}`,
+        )}
       </p>
       {entry.aiCreated && (
         <Badge variant="warning" className="self-start whitespace-normal">

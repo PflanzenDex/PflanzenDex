@@ -10,6 +10,7 @@ import { CollectionPage } from "./collection-page";
 import { EMPTY_DISTRIBUTION } from "../insights/distribution-test-helpers";
 import { answerCardRead } from "../specimens/tests/cards-fake";
 import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
+import { metaLine } from "@/shared/testing/meta-parts";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -312,7 +313,7 @@ describe("US-BES-06 cards on the collection page", () => {
     URL.createObjectURL = vi.fn(() => "blob:card");
     render(page());
     await openPlant("Bogenhanf");
-    expect(await screen.findByText("Art: Bogenhanf · Status: Pflanze")).toBeTruthy();
+    expect(await screen.findByText(metaLine("Art: Bogenhanf · Status: Pflanze"))).toBeTruthy();
     const photo = await screen.findByRole("link", { name: "Foto von Bogenhanf groß öffnen" });
     expect(photo.getAttribute("href")).toBe("blob:card");
     expect(screen.getByText(/kein Erfolgssignal/)).toBeTruthy();

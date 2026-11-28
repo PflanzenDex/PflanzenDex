@@ -2,6 +2,7 @@ import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-secti
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { Button } from "@/shared/ui/button";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import type { DeletionEntry } from "../../../api/access-api";
 import { BUSY_LOOK } from "@/shared/lib/utils";
 import table from "../deletion-section.de.json";
@@ -25,18 +26,19 @@ export const utcText = (iso: string): string => `${UTC_FORMAT.format(new Date(is
 
 /** One open item: what it is, its request date and deadline, and for an identity removal when it was completed. */
 export function DeletionLine({ entry }: { entry: DeletionEntry }) {
-  const dates = entry.completedAt
-    ? t("item.completedDates", {
-        completed: utcText(entry.completedAt),
-        deadline: utcText(entry.deadline),
-      })
-    : t("item.dates", { requested: utcText(entry.requestedAt), deadline: utcText(entry.deadline) });
+  const first = entry.completedAt
+    ? t("item.completed", { date: utcText(entry.completedAt) })
+    : t("item.requested", { date: utcText(entry.requestedAt) });
+  const dates = `${first} · ${t("item.deadline", { date: utcText(entry.deadline) })}`;
   return (
     <>
       <strong className="block">
         {entry.kind === "request" ? t("item.request") : t("item.identity")}
       </strong>
-      <span className="block text-sm text-muted-foreground [overflow-wrap:anywhere]">{dates}</span>
+      {/* Each date breaks between the parts and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */}
+      <span className="block text-sm text-muted-foreground [overflow-wrap:anywhere]">
+        {metaParts(dates)}
+      </span>
     </>
   );
 }

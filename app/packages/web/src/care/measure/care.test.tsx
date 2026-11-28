@@ -8,6 +8,8 @@ import { ToastProvider } from "../../shared/patterns/states/toast/toast-provider
 import { localToday, type MeasurementView, type MeasurementRow } from "@pflanzendex/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
+import { expectWholeParts } from "@/shared/testing/meta-parts";
+import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { measurementSchema, toMeasurementInput } from "../shared/schemas";
 import { MeasurementFacts, MeasurementHeader } from "./measurement-header/measurement-header";
 import { MeasureForm } from "./measure-form/measure-form";
@@ -370,5 +372,38 @@ describe("US-WAC-01 Ansicht „Messen“", () => {
     expect(html).toContain("Bogenhanf");
     expect(html).toContain("Messungen werden geladen");
     expect(html).toContain("Zurück zu Bogenhanf");
+  });
+});
+
+describe("US-QS-15 SG-TYPE-05 the last assessment breaks only between its parts (issue 2675)", () => {
+  const assessment = (view_: MeasurementView) => {
+    setViewportWidth(360);
+    mount(<MeasurementFacts view={view_} />);
+    return screen.getByText("Letzte Qualität").nextElementSibling as HTMLElement;
+  };
+
+  it("US-QS-15 at 360 px the rating, the date and the note are one part each", () => {
+    const line = assessment(
+      view({
+        last: measurement({ note: "Blätter wirken blass", quality: "etiolated" }),
+        lastRating: "etiolated",
+      }),
+    );
+    expectWholeParts(
+      line,
+      ["Vergeilt/dünn ·", "03.10.2026 ·", "Blätter wirken blass"],
+      "Vergeilt/dünn · 03.10.2026 · Blätter wirken blass",
+    );
+  });
+
+  it("US-QS-15 without a note the rating and the date are one part each; without a rating the text stays plain", () => {
+    expectWholeParts(assessment(view({ last: measurement(), lastRating: "healthy" })), [
+      "Gesund ·",
+      "03.10.2026",
+    ]);
+    cleanup();
+    const none = assessment(view());
+    expect(none.querySelector("[data-meta-part]")).toBeNull();
+    expect(none.textContent).toBe("noch keine Bewertung");
   });
 });

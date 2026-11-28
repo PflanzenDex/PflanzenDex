@@ -6,6 +6,7 @@ import { lux } from "./parse";
 import type { MeasurementInput } from "../equipment-api";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { keepTogether } from "@/shared/lib/format";
+import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { zoneLabel } from "@pflanzendex/core";
 import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
@@ -88,11 +89,17 @@ function LampCard({ lamp, actions }: { lamp: LampLight; actions: LampLightAction
         {/* The text wraps in its own block, so the chevron keeps the first line at 200 % text (SG-ICON-01). */}
         <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
           <span className="break-words font-semibold">{lamp.name}</span>
+          {/* The power and the zone break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675); the span is the flex item. */}
           <span className="text-sm text-muted-foreground">
-            {lamp.powerW === null
-              ? UNKNOWN
-              : `${lamp.powerW.toLocaleString("de-DE", { maximumFractionDigits: 1 })}\u00a0W`}{" "}
-            · {where}
+            {metaParts(
+              <>
+                {lamp.powerW === null
+                  ? UNKNOWN
+                  : `${lamp.powerW.toLocaleString("de-DE", { maximumFractionDigits: 1 })}\u00a0W`}
+                {" · "}
+                {where}
+              </>,
+            )}
           </span>
         </span>
       </DisclosureSummary>

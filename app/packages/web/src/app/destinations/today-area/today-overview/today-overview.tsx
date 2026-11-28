@@ -7,6 +7,7 @@ import { TodayPage, type TodayDestination } from "@/today";
 import type { LinkTarget } from "@/shared/patterns/navigation/navigation/navigation";
 import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { NBSP } from "@/shared/lib/format";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import type { TodayTile } from "../today-area";
@@ -35,18 +36,18 @@ export function TreatmentsEntry(props: {
       onClick={(event) => openLayer(event.currentTarget)}
       // The word stays whole at 200 % text: it never breaks inside itself (issue 1113).
       title={<span className="whitespace-nowrap [overflow-wrap:normal]">Behandlungen</span>}
+      // A flat fragment: the row breaks between the count and the overdue ones, not inside one (`metaParts`, issue 2675).
       meta={
         <>
-          {treatments.status === "ready" ? (
-            <>
-              <span className="font-semibold tabular-nums">{treatments.count}</span>
-              {!!treatments.urgent && ` · ${treatments.urgent}${NBSP}überfällig`}
-            </>
-          ) : treatments.status === "error" ? (
-            "nicht geladen"
-          ) : (
-            "lädt …"
+          {treatments.status === "ready" && (
+            <span className="font-semibold tabular-nums">{treatments.count}</span>
           )}
+          {treatments.status === "ready" &&
+            !!treatments.urgent &&
+            ` · ${treatments.urgent}${NBSP}überfällig`}
+          {treatments.status === "error"
+            ? "nicht geladen"
+            : treatments.status !== "ready" && "lädt …"}
         </>
       }
     />
@@ -86,8 +87,14 @@ export function TodaySummary(props: {
       : "text-muted-foreground";
   return (
     <p className={cn("text-sm", tint)}>
-      {parts.join(" · ")}
-      {failed.length > 0 && `${parts.length > 0 ? " · " : ""}${failed.join(", ")}: nicht geladen`}
+      {/* Each category breaks between the others and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */}
+      {metaParts(
+        <>
+          {parts.join(" · ")}
+          {failed.length > 0 &&
+            `${parts.length > 0 ? " · " : ""}${failed.join(", ")}: nicht geladen`}
+        </>,
+      )}
     </p>
   );
 }

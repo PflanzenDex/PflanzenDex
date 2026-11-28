@@ -2,6 +2,9 @@
 import type { ReviewEntry } from "@pflanzendex/core";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { expectWholeParts } from "@/shared/testing/meta-parts";
+import { plain } from "@/shared/testing/plain-text";
+import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { LayerFacts, LayerTexts } from "./layer-facts";
 
 const NOW = Date.parse("2026-10-10T12:00:00Z");
@@ -96,5 +99,23 @@ describe("NFR-13 the review case facts at a larger text size (issue 1229)", () =
         "Freigabe noch nicht möglich: Quelle fehlt (Pflicht für Lichtbedarf und Ruhephase).",
       ),
     ).toBeTruthy();
+  });
+});
+
+describe("US-QS-15 SG-TYPE-05 the status line of a review case breaks only between its parts (issue 2675)", () => {
+  const statusLine = (text: string) =>
+    screen.getByText((_, el) => el?.tagName === "P" && plain(el.textContent) === text);
+  it("US-QS-15 at 360 px the kind of the case and its age are one part each", () => {
+    setViewportWidth(360);
+    render(<LayerFacts entry={entry()} now={NOW} />);
+    const line = statusLine("Nutzervorschlag · vor 3 Tagen");
+    expectWholeParts(line, ["Nutzervorschlag ·", "vor 3 Tagen"], "Nutzervorschlag · vor 3 Tagen");
+  });
+
+  it("US-QS-15 a long kind of case stays one part, and the age moves below it as a whole", () => {
+    setViewportWidth(360);
+    render(<LayerFacts entry={entry({}, "curated")} now={NOW} />);
+    const line = statusLine("Betreiber-Charge, bereits freigegeben · vor 3 Tagen");
+    expectWholeParts(line, ["Betreiber-Charge, bereits freigegeben ·", "vor 3 Tagen"]);
   });
 });

@@ -320,8 +320,9 @@ describe("US-QS-18 Heute fits one screen", () => {
     fakeServer({ items: [todayItem] });
     show();
     expect(await screen.findByRole("heading", { level: 1, name: "Heute" })).toBeTruthy();
-    const entry = await screen.findByRole("button", { name: /^Behandlungen 1 · 1.überfällig$/ });
-    expect(entry.textContent).toBe("Behandlungen 1 · 1\u00a0überfällig");
+    // The line breaks between "1 ·" and "1 überfällig": the dot has a no-break space before it, which reads as a space (US-QS-15).
+    const entry = await screen.findByRole("button", { name: /^Behandlungen 1.· 1.überfällig$/ });
+    expect(entry.textContent).toBe("Behandlungen 1\u00a0· 1\u00a0überfällig");
     // The action of the row is the entry; the summary line no longer carries the treatments.
     expect(screen.queryByRole("button", { name: /^Zu Behandlung/ })).toBeNull();
     expect(screen.queryByText(/Behandlung offen/)).toBeNull();

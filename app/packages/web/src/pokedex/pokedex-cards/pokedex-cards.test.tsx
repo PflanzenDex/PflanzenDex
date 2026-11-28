@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import type { CaughtSpecies } from "@pflanzendex/core";
+import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { SpeciesRow } from "./pokedex-cards";
 
 afterEach(cleanup);
@@ -45,5 +46,20 @@ describe("US-QS-32 a caught species row hyphenates its German name, never its sc
     expect(latin.tagName).toBe("I");
     expect(classesOf(latin)).toContain("hyphens-manual");
     expect(classesOf(latin.parentElement as HTMLElement)).toContain("hyphens-auto");
+  });
+});
+
+describe("US-QS-15 SG-TYPE-05 the meta line of a caught species breaks only between its parts (issue 2675)", () => {
+  it("US-QS-15 the scientific name and the catch date are one part each", () => {
+    render(
+      <MemoryRouter>
+        <SpeciesRow c={species} />
+      </MemoryRouter>,
+    );
+    const meta = screen.getByText("Phalaenopsis amabilis").closest("[data-meta-part]");
+    expectWholeParts(meta?.parentElement as HTMLElement, [
+      "Phalaenopsis amabilis ·",
+      "gefangen 07.09.2026",
+    ]);
   });
 });

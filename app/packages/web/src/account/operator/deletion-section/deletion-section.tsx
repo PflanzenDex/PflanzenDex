@@ -19,11 +19,12 @@ const nothingOpen = (view: DeletionsView): boolean =>
 /** The row "Löschfristen" on the overview: the counts of the card (P-09). */
 export function deadlineSummary(view: DeletionsView): string {
   if (nothingOpen(view)) return t("row.none");
-  return t("row.summary", {
-    near: view.near.length,
-    past: view.past.length,
-    identity: view.identityRemovals.length,
-  });
+  // The counts are joined here, so the row breaks between them (`metaParts` in the row, SG-TYPE-05, issue 2675).
+  return [
+    t("row.near", { count: view.near.length }),
+    t("row.past", { count: view.past.length }),
+    t("row.identity", { count: view.identityRemovals.length }),
+  ].join(" · ");
 }
 
 /** Near and passed deadlines as plain lists; an empty list says so (P-09). */

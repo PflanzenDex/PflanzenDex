@@ -5,6 +5,8 @@ import type { LeafLogView, LeafRow } from "@pflanzendex/core";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FeaturesProvider } from "@/shared/data";
+import { expectWholeParts } from "@/shared/testing/meta-parts";
+import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { filledIn, hasOwnBorder, isFilled, isPlain, isTinted } from "@/shared/ui/button.roles";
 import { LayerScope } from "@/shared/ui/layer-scope";
@@ -126,9 +128,9 @@ describe("US-WAC-07 the new-leaf log of a plant", () => {
     const rows = within(list).getAllByRole("listitem");
     expect(rows).toHaveLength(2);
     expect(rows[0]?.textContent).toContain("09.10.2026");
-    expect(rows[0]?.textContent).toContain("Länge 40 mm · Breite 12 mm");
+    expect(plain(rows[0]?.textContent)).toContain("Länge 40 mm · Breite 12 mm");
     expect(rows[0]?.textContent).toContain("Fensterung");
-    expect(rows[1]?.textContent).toContain("Länge unbekannt · Breite unbekannt");
+    expect(plain(rows[1]?.textContent)).toContain("Länge unbekannt · Breite unbekannt");
     expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Weiter" })).toBeNull();
   });
@@ -193,7 +195,7 @@ describe("US-WAC-07 the new-leaf log of a plant", () => {
     // The button sits in the top line with the date and the sizes; the note is a line of its own below it.
     const line = remove.parentElement;
     expect(line?.textContent).toContain("09.10.2026");
-    expect(line?.textContent).toContain("Länge 40 mm · Breite 12 mm");
+    expect(plain(line?.textContent)).toContain("Länge 40 mm · Breite 12 mm");
     expect(line?.textContent).not.toContain("Fensterung");
     expect(row.textContent?.indexOf("Fensterung")).toBeGreaterThan(
       row.textContent?.indexOf("Länge 40 mm") ?? Number.POSITIVE_INFINITY,
@@ -357,4 +359,25 @@ describe("US-QS-03 · P-10 a key conflict of a new leaf can be dismissed", () =>
 describe("US-QS-14 issue 1697 · the leaf log show their shaped skeleton once", () => {
   it("US-QS-14 issue 1697 · a slow load shows one status with the loading text, and nothing before the delay", () =>
     expectOneLoadingStatus(<LeafLogSkeleton label={table["loading"]} />, table["loading"]));
+});
+
+describe("US-QS-15 SG-TYPE-05 the sizes of a leaf break only between their parts (issue 2675)", () => {
+  it("US-QS-15 at 360 px the length and the width are one part each, also the unknown ones", async () => {
+    setViewportWidth(360);
+    server({
+      "GET /specimens/e1/leaves": () =>
+        json(
+          200,
+          view([
+            leaf(9, { lengthMm: 40, widthMm: 12 }),
+            leaf(2, { lengthMm: null, widthMm: null }),
+          ]),
+        ),
+    });
+    show(true, true);
+    const list = await screen.findByRole("list", { name: "Neue Blätter" });
+    const [first, second] = within(list).getAllByRole("listitem");
+    expectWholeParts(first as HTMLElement, ["Länge 40 mm ·", "Breite 12 mm"]);
+    expectWholeParts(second as HTMLElement, ["Länge unbekannt ·", "Breite unbekannt"]);
+  });
 });

@@ -7,6 +7,7 @@ import type { Candidate } from "@pflanzendex/core";
 import { filledIn, hasOwnBorder, isPlain, isTinted } from "@/shared/ui/button.roles";
 import { WishRow } from "./wish-row";
 import { plain } from "@/shared/testing/plain-text";
+import { expectWholeParts } from "@/shared/testing/meta-parts";
 
 afterEach(() => {
   cleanup();
@@ -158,6 +159,13 @@ describe("US-QS-32 the wish row names a species the SG-TYPE-08 way (F-0067)", ()
     expect(plain(latin.closest("[data-row-meta]")?.textContent)).toBe(
       "Aloe vera · Zone 2 · 3 Pflanzen · Schwierigkeit: unbekannt",
     );
+    // US-QS-15, SG-TYPE-05 (issue 2675): each part is a box, so "Schwierigkeit: unbekannt" never breaks inside.
+    expectWholeParts(latin.closest("[data-row-meta]") as HTMLElement, [
+      "Aloe vera ·",
+      "Zone 2 ·",
+      "3 Pflanzen ·",
+      "Schwierigkeit: unbekannt",
+    ]);
   });
 
   it("US-QS-32 a wish without a German name shows its scientific name once, italic, and no doubled name", () => {

@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import type { ConfirmResult } from "@pflanzendex/core";
 import { errorText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { PATHS, todayAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
@@ -41,6 +42,22 @@ function outcomesOf(result: ConfirmResult): Outcome[] {
   return [...created, ...skipped, ...refused].sort((a, b) => a.line - b.line);
 }
 
+/** The three counts of the result in one line; they break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */
+function ResultCounts(props: { result: ConfirmResult }) {
+  const { created, skipped, refused } = props.result;
+  return (
+    <p className="m-0 text-sm font-semibold">
+      {metaParts(
+        [
+          ui("resultCreated", { count: created.length }),
+          ui("resultSkipped", { count: skipped.length }),
+          ui("resultRefused", { count: refused.length }),
+        ].join(" · "),
+      )}
+    </p>
+  );
+}
+
 /** The result step: what the import did, and where to go next (P-09). */
 export function ResultStep(props: { view: ImportFlow; moved: boolean }) {
   const { view, moved } = props;
@@ -51,11 +68,6 @@ export function ResultStep(props: { view: ImportFlow; moved: boolean }) {
     if (moved && heading.current) focusIt(heading.current);
   }, [moved]);
   if (result === null) return null;
-  const counts = {
-    created: result.created.length,
-    skipped: result.skipped.length,
-    refused: result.refused.length,
-  };
   const outcomes = outcomesOf(result);
   return (
     // No min-h-0: the step grows with its content and the list pages inside the frame (issue 1113).
@@ -63,8 +75,8 @@ export function ResultStep(props: { view: ImportFlow; moved: boolean }) {
       <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold">
         {ui("resultHeading")}
       </h2>
-      <p className="m-0 text-sm font-semibold">{ui("resultCounts", counts)}</p>
-      {counts.created === 0 ? <p className="m-0 text-sm">{ui("resultNone")}</p> : null}
+      <ResultCounts result={result} />
+      {result.created.length === 0 ? <p className="m-0 text-sm">{ui("resultNone")}</p> : null}
       {result.locationsCreated.length > 0 ? (
         <div className="flex flex-col gap-2 text-sm">
           <p className="m-0">{ui("locations", { names: result.locationsCreated.join(", ") })}</p>

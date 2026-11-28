@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { LayerScope } from "@/shared/ui/layer-scope";
 import type { CareProfileEntry, Layered } from "@pflanzendex/core";
@@ -564,5 +565,23 @@ describe("US-BES-10 a care profile kept on a merged proposal is shown, not edita
     expect(screen.getByText("Zielart: Bogenhanf")).toBeTruthy();
     expect(screen.getByText("Mein alter Hinweis")).toBeTruthy();
     expect(screen.getAllByRole("button", { name: /Sichern/ })).toHaveLength(1);
+  });
+});
+
+describe("US-QS-15 SG-TYPE-05 the line of a care profile breaks only between its parts (issue 2675)", () => {
+  it("US-QS-15 at 360 px the number of plants and 'Meine Abweichung gilt' are one part each", async () => {
+    setViewportWidth(360);
+    fakeServer({
+      entries: [
+        entry(
+          { lightZone: { catalog: "z3", own: "z2", effective: "z2", source: "profile" } },
+          true,
+        ),
+      ],
+    });
+    open();
+    const mark = await screen.findByText("Meine Abweichung gilt");
+    const line = mark.closest("[data-meta-part]")?.parentElement as HTMLElement;
+    expectWholeParts(line, ["2 aktive Pflanzen ·", "Meine Abweichung gilt"]);
   });
 });

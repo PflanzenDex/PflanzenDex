@@ -2,7 +2,10 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
-import { TitleLine, TreatmentsEntry } from "./today-overview";
+import { expectWholeParts } from "@/shared/testing/meta-parts";
+import { plain } from "@/shared/testing/plain-text";
+import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { TitleLine, TodaySummary, TreatmentsEntry } from "./today-overview";
 
 afterEach(() => {
   cleanup();
@@ -64,5 +67,49 @@ describe("US-QS-32 · F-0070 the line under the title of Heute is the summary, o
     );
     expect(screen.getByText("2 Gießen")).toBeTruthy();
     expect(document.querySelector("[data-slot]")).toBeNull();
+  });
+});
+
+describe("US-QS-15 SG-TYPE-05 the lines of the Heute overview break only between their parts (issue 2675)", () => {
+  it("US-QS-15 at 360 px the count and the overdue ones of the Behandlungen row are one part each", () => {
+    setViewportWidth(360);
+    renderEntry();
+    const row = screen.getByRole("button", { name: /^Behandlungen/ });
+    expectWholeParts(row, ["2 ·", "1 überfällig"]);
+  });
+
+  it("US-QS-15 at 360 px each category of the summary is one part, also the one that did not load", () => {
+    setViewportWidth(360);
+    const { container } = render(
+      <TodaySummary
+        withTreatments
+        treatments={{ status: "ready", count: 2, urgent: 1 }}
+        watering={{ status: "ready", count: 3 }}
+        hints={{ status: "error", count: 0 }}
+      />,
+    );
+    expectWholeParts(
+      container,
+      [
+        "2 Behandlungen offen, davon 1 überfällig ·",
+        "3 Pflanzen zu gießen ·",
+        "Hinweise: nicht geladen",
+      ],
+      "2 Behandlungen offen, davon 1 überfällig · 3 Pflanzen zu gießen · Hinweise: nicht geladen",
+    );
+  });
+
+  it("US-QS-15 a summary with one category stays one plain text", () => {
+    setViewportWidth(360);
+    const { container } = render(
+      <TodaySummary
+        withTreatments={false}
+        treatments={{ status: "ready", count: 0, urgent: undefined }}
+        watering={{ status: "ready", count: 1 }}
+        hints={{ status: "ready", count: 0 }}
+      />,
+    );
+    expect(container.querySelector("[data-meta-part]")).toBeNull();
+    expect(plain(container.textContent)).toBe("1 Pflanze zu gießen");
   });
 });

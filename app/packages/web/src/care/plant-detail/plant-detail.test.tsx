@@ -6,6 +6,7 @@ import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { hasOwnBorder, isPlain, isTinted } from "@/shared/ui/button.roles";
 import { LayerScope } from "@/shared/ui/layer-scope";
 import { PlantCare } from "./plant-care/plant-care";
@@ -270,7 +271,28 @@ describe("US-QS-23 Pflege", () => {
     expect(within(open).getAllByRole("listitem")).toHaveLength(1);
     expect(within(open).getByText("Neem")).toBeTruthy();
     expect(screen.queryByText("Schmierseife")).toBeNull();
-    expect(await screen.findByText(/Wollläuse · erledigt am 02\.09\.2026/)).toBeTruthy();
+    const history = await screen.findByRole("list", { name: "Erledigte Behandlungen" });
+    expect(plain(within(history).getByRole("listitem").textContent)).toBe(
+      "Wollläuse · erledigt am 02.09.2026",
+    );
+  });
+
+  it("US-QS-15 SG-TYPE-05 at 360 px an open treatment and a done one break only between their parts (issue 2675)", async () => {
+    setViewportWidth(360);
+    server(base);
+    show();
+    const open = await screen.findByRole("list", { name: "Offene Behandlungen" });
+    // "Neem" stays with its dot; the status is the second part (the due date is its own block below).
+    const status = within(open).getByText("Neem").closest("[data-meta-part]")
+      ?.parentElement as HTMLElement;
+    expectWholeParts(status, ["Neem ·", "in 1 Tag"]);
+    const history = await screen.findByRole("list", { name: "Erledigte Behandlungen" });
+    const done = within(history).getByRole("listitem");
+    expectWholeParts(
+      done,
+      ["Wollläuse ·", "erledigt am 02.09.2026"],
+      "Wollläuse · erledigt am 02.09.2026",
+    );
   });
 
   it("US-QS-32 · US-QS-23 Abhaken ticks the treatment off through the existing operation and says so", async () => {

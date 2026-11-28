@@ -5,6 +5,9 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
 import { EquipmentPage } from "../../equipment-page/equipment-page";
+import { expectWholeParts } from "@/shared/testing/meta-parts";
+import { plain } from "@/shared/testing/plain-text";
+import { setViewportWidth } from "@/shared/testing/viewport-mock";
 
 // The layers are dialogs and drawers; jsdom lacks pointer capture, which they use.
 Element.prototype.setPointerCapture ??= () => undefined;
@@ -73,8 +76,20 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
     view();
     expect(await screen.findByText(/1 offener Geräte-Wunsch, getrennt/)).toBeTruthy();
     const list = screen.getByRole("list", { name: "Offene Geräte-Wünsche" });
-    expect(list.textContent).toContain("Produkt-ID unbekannt");
-    expect(list.textContent).toContain("Preis unbekannt");
+    expect(plain(list.textContent)).toContain("Produkt-ID unbekannt");
+    expect(plain(list.textContent)).toContain("Preis unbekannt");
+  });
+
+  it("US-QS-15 SG-TYPE-05 at 360 px the type, the product id and the price of a wish are one part each (issue 2675)", async () => {
+    setViewportWidth(360);
+    fakeServer({ open: [wish({ priceEur: null, productId: null })], bought: [], discarded: [] });
+    view();
+    const list = await screen.findByRole("list", { name: "Offene Geräte-Wünsche" });
+    expectWholeParts(within(list).getByRole("listitem"), [
+      "Lampe ·",
+      "Produkt-ID unbekannt ·",
+      "Preis unbekannt",
+    ]);
   });
 
   it("US-EQU-08 'Gekauft' opens the equipment form with name, product id, type and price filled in", async () => {

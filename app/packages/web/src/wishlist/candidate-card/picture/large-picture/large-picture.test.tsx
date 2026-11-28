@@ -2,12 +2,19 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { expectWholeParts } from "@/shared/testing/meta-parts";
+import { plain } from "@/shared/testing/plain-text";
+import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { LargePicture } from "./large-picture";
 
 const TITLE = "Geigenfeige (Ficus lyrata)";
 const ACCESS = { api: "http://api", token: async () => "tok" };
 const PATH = "/wishes/w1/image";
 const SOURCE = "Quelle: Anna Beispiel · Lizenz: CC BY-SA 4.0";
+
+/** The source line: its text is split in parts, so it reads as one text only through its element. */
+const sourceLine = () =>
+  screen.getByText((_, el) => el?.tagName === "P" && plain(el.textContent) === SOURCE);
 
 describe("US-WUN-06 the large view of a stored picture", () => {
   beforeEach(() => {
@@ -58,7 +65,18 @@ describe("US-WUN-06 the large view of a stored picture", () => {
     render(view());
     const img = await screen.findByRole("img", { name: `Bild von ${TITLE}` });
     expect(img.getAttribute("src")).toBe("blob:full");
-    expect(screen.getByText(SOURCE)).toBeTruthy();
+    expect(sourceLine()).toBeTruthy();
+  });
+
+  it("US-QS-15 SG-TYPE-05 at 360 px the source and the license are one part each (issue 2675)", async () => {
+    setViewportWidth(360);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () => new Response(new Uint8Array([2]))),
+    );
+    render(view());
+    await screen.findByRole("img", { name: `Bild von ${TITLE}` });
+    expectWholeParts(sourceLine(), ["Quelle: Anna Beispiel ·", "Lizenz: CC BY-SA 4.0"], SOURCE);
   });
 
   it("the close button calls onClose, so the owner can unmount the view", async () => {
@@ -97,7 +115,7 @@ describe("US-QS-15 the large view keeps a long source address inside the sheet (
       />,
     );
     await screen.findByRole("img", { name: `Bild von ${TITLE}` });
-    const line = screen.getByText(SOURCE);
+    const line = sourceLine();
     expect((line.getAttribute("class") ?? "").split(" ")).toContain("[overflow-wrap:anywhere]");
   });
 });

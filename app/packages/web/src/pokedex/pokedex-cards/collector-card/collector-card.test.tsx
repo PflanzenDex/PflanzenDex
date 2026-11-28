@@ -3,6 +3,8 @@ import type { CollectorCard as Card } from "@pflanzendex/core";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { expectWholeParts } from "@/shared/testing/meta-parts";
+import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { CollectorCard } from "./collector-card";
 
@@ -14,6 +16,12 @@ beforeAll(() => {
 });
 
 afterEach(cleanup);
+
+/** The line of the catch badge: split in parts that stay whole (US-QS-15), it reads as one text. */
+const badgeLine = (text: string) =>
+  screen.getByText(
+    (_, el) => !!el?.querySelector(":scope > [data-meta-part]") && plain(el.textContent) === text,
+  );
 
 const card = (extra: Partial<Card> = {}): Card => ({
   number: 7,
@@ -51,7 +59,7 @@ async function showMore(c: Card = card()) {
 describe("US-POK-01 collector card", () => {
   it("US-POK-01 · d-160 the front shows the number with the catch, the names, the light zone and the difficulty", () => {
     show(card());
-    expect(screen.getByText("#007 · noch nicht gefangen")).toBeTruthy();
+    expect(badgeLine("#007 · noch nicht gefangen")).toBeTruthy();
     expect(screen.getByText("Ficus benjamina")).toBeTruthy();
     expect(screen.getByText("Birkenfeige").getAttribute("title")).toBe("Birkenfeige (Zimmerlinde)");
     expect(screen.getByText("Lichtzone 3")).toBeTruthy();
@@ -110,7 +118,7 @@ describe("US-POK-01 collector card", () => {
       caughtDate: { date: "2026-03-12", source: "caught_at" },
     } as const;
     const { rerender } = show(card({ ...caught, specimenCount: 1 }));
-    expect(screen.getByText("#007 · gefangen 12.03.2026")).toBeTruthy();
+    expect(badgeLine("#007 · gefangen 12.03.2026")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Mehr: Birkenfeige" }));
     expect(within(await screen.findByRole("dialog")).queryByText(/^\d+ Pflanzen?$/)).toBeNull();
     await userEvent.keyboard("{Escape}");
@@ -123,13 +131,13 @@ describe("US-POK-01 collector card", () => {
     const { rerender } = show(
       card({ state: "caught", caughtDate: { date: "2026-03-05", source: "created_at" } }),
     );
-    expect(screen.getByText("#007 · gefangen ≈ 05.03.2026")).toBeTruthy();
+    expect(badgeLine("#007 · gefangen ≈ 05.03.2026")).toBeTruthy();
     rerender(
       <CollectorCard
         card={card({ state: "caught", caughtDate: { date: null, source: "unknown" } })}
       />,
     );
-    expect(screen.getByText("#007 · gefangen, Datum unbekannt")).toBeTruthy();
+    expect(badgeLine("#007 · gefangen, Datum unbekannt")).toBeTruthy();
   });
 
   it("US-POK-01 without text the sheet says that no description is available", async () => {
@@ -443,7 +451,7 @@ describe("US-QS-32 · SG-PHOTO-01 the collector card shows its picture in a 4:3 
 
   it("US-QS-32 · SG-TYPE-04 the catch badge may wrap inside the card at large text (no nowrap, never wider than the card)", () => {
     show(card());
-    const badge = screen.getByText(/noch nicht gefangen/);
+    const badge = badgeLine("#007 · noch nicht gefangen").parentElement as HTMLElement;
     expect(badge.className).toContain("whitespace-normal");
     expect(badge.className).toContain("max-w-full");
   });
@@ -597,5 +605,42 @@ describe("US-QS-32 · SG-TOUCH-01 the sources are a section of the sheet, each s
   it("US-QS-32 a card with neither GBIF values nor Wikipedia text has no sources section", async () => {
     const { sheet } = await showMore(card({ summary: null, imageUrl: null, sourceUrl: null }));
     expect(sheet.queryByRole("group", { name: "Quellen" })).toBeNull();
+  });
+});
+
+describe("US-QS-15 SG-TYPE-05 the catch badge breaks only between its parts (issue 2675)", () => {
+  it("US-QS-15 at 360 px the number and the catch are one part each, in a span of their own inside the badge", () => {
+    show(card({ state: "caught", caughtDate: { date: "2026-03-12", source: "caught_at" } }));
+    const [first] = expectWholeParts(
+      badgeLine("#007 · gefangen 12.03.2026"),
+      ["#007 ·", "gefangen 12.03.2026"],
+      "#007 · gefangen 12.03.2026",
+    );
+    // The badge is a flex box: the parts stand in a span of their own, so they are not flex items.
+    expect(first?.parentElement?.tagName).toBe("SPAN");
+    expect(first?.parentElement?.className).not.toMatch(/flex|grid/);
+  });
+
+  it("US-QS-15 a card that is not caught, with an approximate date or with an unknown date has the same two parts", () => {
+    const { rerender } = show(card());
+    expectWholeParts(badgeLine("#007 · noch nicht gefangen"), ["#007 ·", "noch nicht gefangen"]);
+    rerender(
+      <CollectorCard
+        card={card({ state: "caught", caughtDate: { date: "2026-03-05", source: "created_at" } })}
+      />,
+    );
+    expectWholeParts(badgeLine("#007 · gefangen ≈ 05.03.2026"), [
+      "#007 ·",
+      "gefangen ≈ 05.03.2026",
+    ]);
+    rerender(
+      <CollectorCard
+        card={card({ state: "caught", caughtDate: { date: null, source: "unknown" } })}
+      />,
+    );
+    expectWholeParts(badgeLine("#007 · gefangen, Datum unbekannt"), [
+      "#007 ·",
+      "gefangen, Datum unbekannt",
+    ]);
   });
 });
