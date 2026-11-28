@@ -90,3 +90,17 @@ export async function applyReply(
     },
   );
 }
+
+/**
+ * Everything a screen needs answered in the browser, in one call (issues 2649, 2676): the refused GET of its `fail` path and the
+ * reply to its one write. The emulated cells and the real phone both call this, so a screen's refused write is answered there and
+ * never reaches the API on either (a refused write on the phone would consume the shared demo state).
+ */
+export async function applyScreenWrites(
+  context: BrowserContext,
+  screen: Screen,
+  api: string,
+): Promise<void> {
+  await applyFail(context, screen, api);
+  await applyReply(context, screen, api);
+}

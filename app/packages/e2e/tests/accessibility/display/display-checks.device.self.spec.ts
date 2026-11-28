@@ -15,6 +15,7 @@ import {
   type RawFilters,
 } from "../../../support/device-check/device.filters";
 import { checkFlow, flowFilesOf, loadFlows } from "../../../support/device-check/flow";
+import { writesSelfTests } from "./display-checks.device.writes";
 
 // Self-tests of the device check (US-DEV-01, issue 2504), part 1: the filters refuse an unknown value before anything starts, the
 // matrix and the flows. Pure: no browser, no server. The checks and the summary are in display-checks.device.self-checks.spec.ts.
@@ -157,3 +158,5 @@ test.describe("US-DEV-01 self-test: the matrix and the flows", () => {
     expect(EMULATED_DEVICES.map((d) => d.width)).toEqual([393, 424, 430]);
   });
 });
+
+writesSelfTests();
