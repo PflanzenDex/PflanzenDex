@@ -1,4 +1,5 @@
 import type { Browser, Page } from "@playwright/test";
+import { applyScreenWrites } from "../display/one-screen/fit.expect";
 import type { Screen } from "../display/one-screen/register";
 import { boolCheck } from "./check";
 import { judgeCell, type RunEnv } from "./check.run";
@@ -43,22 +44,32 @@ async function newPhonePage(browser: Browser, cell: Cell, switching: boolean): P
   return page;
 }
 
-/** What one phone cell runs on: the connected Chrome, the phone, the web origin and the account the phone is signed in as. */
-interface PhoneAt {
-  browser: Browser;
+/**
+ * What one phone cell runs on: the phone, the web origin, the API origin (the phone reaches both over `adb reverse`) and the
+ * account the phone is signed in as.
+ */
+interface PhoneRun {
   session: PhoneSession;
   base: string;
+  api: string;
   signed: { account: string };
+}
+
+/** `PhoneRun` and the connected Chrome of one cell. */
+interface PhoneAt extends PhoneRun {
+  browser: Browser;
 }
 
 /** The judgement of one phone cell on its tab: the sign-in of its account, then the checks. */
 async function judgeOnPhone(at: PhoneAt, plan: PhonePlan): Promise<CellRecord> {
-  const { browser, session, base, signed } = at;
+  const { browser, session, base, api, signed } = at;
   const { cell, screen, flow } = plan;
   // The phone keeps its cookies and tokens between cells: a new account starts from an empty session.
   const switching = screen.account !== signed.account && screen.account !== "anon";
   const page = await newPhonePage(browser, cell, switching);
   try {
+    // The phone answers the refused write of a screen in the browser too: it never reaches the API (issue 2676).
+    await applyScreenWrites(page.context(), screen, api);
     if (switching) signed.account = screen.account;
     await signInOnPage(page, base, screen.account);
     const online = await page.evaluate(() => navigator.onLine);
@@ -88,13 +99,8 @@ async function judgeOnPhone(at: PhoneAt, plan: PhonePlan): Promise<CellRecord> {
  * One phone cell on its own Chrome connection: the night mode of its theme, the connection, the judgement, then the disconnect.
  * A Chrome that is not reachable makes this cell skipped with the reason (US-DEV-01, P-10); the next cell tries again.
  */
-async function phoneCell(
-  session: PhoneSession,
-  plan: PhonePlan,
-  base: string,
-  signed: { account: string },
-): Promise<CellRecord> {
-  await setNightMode(session.serial, plan.cell.theme === "dark");
+async function phoneCell(run: PhoneRun, plan: PhonePlan): Promise<CellRecord> {
+  await setNightMode(run.session.serial, plan.cell.theme === "dark");
   let browser: Browser;
   try {
     browser = await connectPhone();
@@ -106,7 +112,7 @@ async function phoneCell(
     );
   }
   try {
-    return await judgeOnPhone({ browser, session, base, signed }, plan);
+    return await judgeOnPhone({ ...run, browser }, plan);
   } finally {
     // Disconnects; the phone's Chrome keeps running.
     await browser.close().catch(() => undefined);
@@ -118,11 +124,12 @@ export async function runPhoneCells(
   session: PhoneSession,
   plans: readonly PhonePlan[],
   base: string,
+  api: string,
 ): Promise<string[]> {
   const failures: string[] = [];
-  const signed = { account: "" };
+  const run: PhoneRun = { session, base, api, signed: { account: "" } };
   for (const plan of plans) {
-    const record = await phoneCell(session, plan, base, signed);
+    const record = await phoneCell(run, plan);
     writeCell(runDirOf(), record);
     if (record.status !== "pass" && record.status !== "skipped")
       failures.push(`${titleOf(plan.cell)}: ${failureOf(record)}`);
