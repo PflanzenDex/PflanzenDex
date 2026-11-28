@@ -19,6 +19,7 @@ export type Rule =
   | "action"
   | "cap"
   | "size" // a floor of judge.size.ts (issue 2431)
+  | "layout" // content boxes that lie over one another, or a box shorter than its content (issue 2645)
   | "measured"; // the first screen was not measured: never listed in the baseline (issue 2427)
 /** A named failure: its rule and its text. */
 export type Found = [Rule, string];
@@ -30,6 +31,28 @@ export interface Sized {
   rows: { el: string; height: number }[];
   names: { el: string; width: number }[];
 }
+
+/**
+ * A content box of the frame (issue 2645, US-QS-15): one line of text, a picture, a form control or a surface (a box with a background or a border) that is shown (not `aria-hidden`,
+ * not `inert`, not clipped away by a region that holds it). `scope` is the nearest box that is out of the flow of the page
+ * (a fixed or sticky bar, an absolutely placed box, an open layer), 0 for the flow itself: boxes of different scopes lie over one
+ * another by design. The lines of one text node share their `owner`.
+ */
+export type Content = {
+  el: string;
+  top: number;
+  left: number;
+  right: number;
+  bottom: number;
+  scope: number;
+  owner: number;
+  /** The owners of the surfaces (a card, a button) that hold it: a box does not intersect what holds it. */
+  within: number[];
+};
+/** A box that is shorter than its content (more to scroll than to see), and no marked `data-scroll-region`; `lowest` is the content box that lies furthest below its bottom edge, `into` the box that follows it and lies in the way of that content. */
+export type Short = { el: string; scroll: number; client: number; lowest: string; into: string };
+/** What the page shows as boxes of its frame (fit.layout.ts), judged by judge.layout.ts. */
+export type Layout = { contents: Content[]; short: Short[] };
 
 /** A vertical scroll region, marked `data-scroll-region` or not. */
 export type Scroller = { el: string; marked: boolean; scroll: number; client: number };
@@ -63,6 +86,7 @@ export interface Raw {
   hEl: string;
   first?: First | null;
   sized?: Sized;
+  layout?: Layout; // content boxes and short boxes (issue 2645); a raw without it is not judged for them
   paint: {
     left: number;
     right: number;

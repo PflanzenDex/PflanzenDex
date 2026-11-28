@@ -1,5 +1,5 @@
 {
-  "maxEntries": 15,
+  "maxEntries": 18,
   "entries": [
     {
       "screen": "account-achievements",
@@ -23,6 +23,13 @@
       "rules": ["title"]
     },
     {
+      "screen": "account-functions",
+      "size": "360x640@200%",
+      "page": 1,
+      "inner": 1,
+      "rules": ["layout"]
+    },
+    {
       "screen": "account-measured",
       "size": "360x640@200%",
       "page": 1,
@@ -37,11 +44,32 @@
       "rules": ["title"]
     },
     {
+      "screen": "account-settings",
+      "size": "360x640@200%",
+      "page": 1,
+      "inner": 1,
+      "rules": ["layout"]
+    },
+    {
       "screen": "account",
       "size": "360x640@200%",
       "page": 1,
       "inner": 1,
       "rules": ["title"]
+    },
+    {
+      "screen": "collection-view-plants-manage-locations-list-locations",
+      "size": "360x640@200%",
+      "page": 1,
+      "inner": 1,
+      "rules": ["layout"]
+    },
+    {
+      "screen": "collection-view-plants-manage-locations",
+      "size": "360x640@200%",
+      "page": 1,
+      "inner": 1,
+      "rules": ["layout"]
     },
     {
       "screen": "friend-collection",

@@ -6,12 +6,63 @@ import {
   judgeScreen,
 } from "../../../support/display/one-screen/baseline";
 import { evaluate, type Raw, type Size } from "../../../support/display/one-screen/judge";
-import type { Sized } from "../../../support/display/one-screen/judge.types";
+import type { Content, Layout, Sized } from "../../../support/display/one-screen/judge.types";
 
 // Self-test of the size floors of the one-screen gate (issue 2431, P-S, US-QS-15, QG-U8): pure, no browser. A picture, a text
 // box, a row or a name below its floor fails as rule `size`, even when nothing overflows. Registered from one-screen.spec.ts.
+// It also holds the judgement of the layout rule (issue 2645), because that rule is a floor of the same kind: the rule itself is
+// tested in one-screen.layout.ts, here its place in `evaluate` and in the baseline.
 
 const empty: Sized = { pictures: [], texts: [], rows: [], names: [] };
+
+/** Two content boxes of the frame that lie over one another: the card and the row of buttons of the match deck (#2637). */
+const at = (el: string, top: number, bottom: number, owner: number): Content => ({
+  ...{ el, top, bottom, left: 32, right: 328, scope: 0, owner, within: [] },
+});
+const overlap: Layout = {
+  contents: [at("article", 205, 553, 1), at("div.border-t", 237, 446, 2)],
+  short: [],
+};
+
+/** The layout rule in `evaluate` and in the baseline (issue 2645): a failure is rule `layout`, a listed one is known, a gone one is stale. */
+function layoutJudgeTests(raw: (over: Partial<Raw>) => Raw, sizeOf: (name: string) => Size): void {
+  const phone = sizeOf("360x640");
+  test.describe("QG-U8 US-QS-15 self-test: layout failures in the judgement", () => {
+    test("QG-U8 US-QS-15 content boxes over one another fail as rule layout at the phone, at 200 % text and at a tablet", () => {
+      for (const name of ["360x640", "360x640@200%", "1024x768"]) {
+        const r = evaluate("s", sizeOf(name), raw({ layout: overlap }));
+        expect(r.rules, name).toEqual(["layout"]);
+        expect(r.failures[0], name).toContain("article and div.border-t lie over one another");
+      }
+    });
+
+    test("QG-U8 US-QS-15 #2637: a card box shorter than its content fails as rule layout at 200 % text", () => {
+      const collapsed = { el: "div.relative.min-h-0", scroll: 553, client: 16, lowest: "article" };
+      const layout: Layout = { contents: [], short: [{ ...collapsed, into: "div.border-t" }] };
+      const r = evaluate("s", sizeOf("360x640@200%"), raw({ layout }));
+      expect(r.rules).toEqual(["layout"]);
+      expect(r.failures[0]).toContain("div.relative.min-h-0 is 16 px high around 553 px");
+    });
+
+    test("QG-U8 US-QS-15 a layout failure that the baseline lists is known, an unlisted one is new, a gone one is stale", () => {
+      const failing = evaluate("s", phone, raw({ layout: overlap }));
+      expect(judgeScreen([failing], { maxEntries: 0, entries: [] })[0]).toContain(
+        "lie over one another",
+      );
+      const listed = buildBaseline([failing]);
+      expect(listed.entries[0]?.rules).toEqual(["layout"]);
+      expect(judgeScreen([failing], listed)).toEqual([]);
+      expect(judgeScreen([evaluate("s", phone, raw({}))], listed)[0]).toContain("fits now");
+    });
+
+    test("QG-U8 US-QS-15 a measurement without layout data and an empty layout pass", () => {
+      expect(evaluate("s", phone, raw({})).failures).toEqual([]);
+      expect(evaluate("s", phone, raw({ layout: { contents: [], short: [] } })).failures).toEqual(
+        [],
+      );
+    });
+  });
+}
 
 export function sizeSelfTests(
   raw: (over: Partial<Raw>) => Raw,
@@ -55,6 +106,7 @@ export function sizeSelfTests(
       expect(judgeScreen([now], before)[0]).toContain("fits now");
     });
   });
+  layoutJudgeTests(raw, sizeOf);
 }
 
 /** The baseline side of issues 2427 and 2431: a not-measured screen is never listed, and a debt entry names a real issue. */

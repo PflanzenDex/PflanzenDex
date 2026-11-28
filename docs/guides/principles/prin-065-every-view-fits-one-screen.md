@@ -11,7 +11,7 @@ A screen that needs scrolling in two directions on a phone, or that overlaps its
 
 ## How it is measured
 
-Per registered view and layer at 360x640, 390x844, 768x1024, 1024x768 and 1920x1080 (and the 1920 px width cap at 2560x1440, and 200 % text at 360x640): the page and each visible scroll region are at most 1 px larger than the window, vertically and sideways. Known findings: `app/config/gates/baselines/one-screen-baseline.json` has 0 entries. Target: 0 findings.
+Per registered view and layer at 360x640, 390x844, 768x1024, 1024x768 and 1920x1080 (and the 1920 px width cap at 2560x1440, and 200 % text at 360x640): the page and each visible scroll region are at most 1 px larger than the window, vertically and sideways. The content boxes of the frame (lines of text, pictures, form controls) do not intersect, and no box is shorter than its content while another box follows it (issue 2645, from #2637). Known findings: `app/config/gates/baselines/one-screen-baseline.json` has 0 entries. Target: 0 findings.
 
 Phone exception (owner decision 2026-11-20, issue 1854): below 768 px (360x640, 390x844 and 360x640 at 200 % text) a list and the Heute frame may scroll vertically, the page or its inner scroll region; the page title, the first rows of the list and the primary action must be fully visible in the window at load and not under a fixed bar; at 200 % text the page title is whole in the first screen. Every other view keeps its page within the window (a layer: its own box and regions). From 768 px every view and layer fits one screen as before; sideways scroll and the 1920 px width cap are checked unchanged at every size.
 
@@ -19,7 +19,7 @@ The layout shift of a cold load (US-QS-14, DS-52, issue 1697) is measured in the
 
 ## Checked by
 
-`app/packages/e2e/tests/accessibility/routes/one-screen.spec.ts`, `app/packages/e2e/tests/accessibility/routes/one-screen-sideways.ts`, `app/packages/e2e/tests/accessibility/routes/one-screen.shift.ts`, `app/packages/e2e/support/display/screens.json`, `app/packages/e2e/support/display/one-screen/judge.shift.ts`, `app/packages/e2e/support/display/one-screen/fit.shift.ts`, `app/config/gates/baselines/one-screen-baseline.json`, `app/config/gates/baselines/layout-shift-baseline.json`.
+`app/packages/e2e/tests/accessibility/routes/one-screen.spec.ts`, `app/packages/e2e/tests/accessibility/routes/one-screen-sideways.ts`, `app/packages/e2e/tests/accessibility/routes/one-screen.shift.ts`, `app/packages/e2e/tests/accessibility/routes/one-screen.layout.ts`, `app/packages/e2e/support/display/one-screen/judge.layout.ts`, `app/packages/e2e/support/display/one-screen/fit.layout.ts`, `app/packages/e2e/support/display/screens.json`, `app/packages/e2e/support/display/one-screen/judge.shift.ts`, `app/packages/e2e/support/display/one-screen/fit.shift.ts`, `app/config/gates/baselines/one-screen-baseline.json`, `app/config/gates/baselines/layout-shift-baseline.json`.
 
 ## Gate
 

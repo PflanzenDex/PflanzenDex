@@ -59,6 +59,7 @@
 /app/packages/e2e/support/display/one-screen/judge.ts        @konradhe14 @MaxNize @NiklasKoch-14
 /app/packages/e2e/support/display/one-screen/judge.size.ts   @konradhe14 @MaxNize @NiklasKoch-14
 /app/packages/e2e/support/display/one-screen/judge.shift.ts  @konradhe14 @MaxNize @NiklasKoch-14
+/app/packages/e2e/support/display/one-screen/judge.layout.ts @konradhe14 @MaxNize @NiklasKoch-14
 /app/packages/e2e/support/display/a11y/findings.ts           @konradhe14 @MaxNize @NiklasKoch-14
 /app/packages/e2e/support/display/a11y/axe-findings.ts       @konradhe14 @MaxNize @NiklasKoch-14
 /app/packages/web/src/app/destinations/account-area/whats-new/news-lines.mjs  @konradhe14 @MaxNize @NiklasKoch-14
