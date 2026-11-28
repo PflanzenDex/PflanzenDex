@@ -3,6 +3,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { expectWholeParts, metaLine } from "@/shared/testing/meta-parts";
+import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { PlantOverview } from "./plant-overview";
 
 const CARD: SpecimenCard = {
@@ -68,7 +70,7 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
 
   it("US-QS-15 · SG-FEED-05 · issue 2536 the 'Art · Status' line is a plain line: the result of Gießen has no cell here and nothing hides the line", () => {
     overview();
-    const facts = screen.getByText(/^Art: Ficus benjamina · Status: /);
+    const facts = screen.getByText(metaLine("Art: Ficus benjamina · Status: Pflanze"));
     expect(facts.className.split(" ")).not.toContain("invisible");
     expect(facts.className).not.toContain("group-has");
     expect(facts.parentElement?.className.split(" ")).not.toContain("group");
@@ -77,13 +79,22 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
     expect(facts.parentElement?.querySelector("div")).toBeNull();
   });
 
+  it("US-QS-15 SG-TYPE-05 at 360 px the 'Art · Status' line breaks only between its parts: the species and the status are one part each (issue 2675)", () => {
+    setViewportWidth(360);
+    overview();
+    expectWholeParts(screen.getByText(metaLine("Art: Ficus benjamina · Status: Pflanze")), [
+      "Art: Ficus benjamina ·",
+      "Status: Pflanze",
+    ]);
+  });
+
   it("US-QS-23 shows the texts of the table, with unknown values as unbekannt", () => {
     overview();
     expect(screen.getByRole("button", { name: "Behandeln: Birkenfeige" }).textContent).toBe(
       "Behandeln",
     );
     expect(screen.getByText("Trend: unbekannt")).toBeTruthy();
-    expect(screen.getByText(/^Art: Ficus benjamina · Status: /)).toBeTruthy();
+    expect(screen.getByText(metaLine("Art: Ficus benjamina · Status: Pflanze"))).toBeTruthy();
     expect(screen.getByText("Qualität:", { exact: false })).toBeTruthy();
   });
 });

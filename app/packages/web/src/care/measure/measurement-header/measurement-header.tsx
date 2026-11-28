@@ -4,6 +4,7 @@ import { Badge } from "@/shared/ui/badge";
 import { GrowthSummary } from "./growth-summary/growth-summary";
 import { dateText, massName, QUALITY_NAME, valueText } from "../../shared/text";
 import { onDate } from "@/shared/lib/format";
+import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { currentTimeZone } from "../../../shared/data";
 
 /**
@@ -49,8 +50,13 @@ export function MeasurementFacts({ view }: { view: MeasurementView }) {
       <div>
         <dt className="font-semibold">Letzte Qualität</dt>
         <dd className="m-0 mt-0.5 text-muted-foreground">
+          {/* The rating, the date and the note break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */}
           {lastRating && last
-            ? [QUALITY_NAME[lastRating], dateText(last.date), last.note].filter(Boolean).join(" · ")
+            ? metaParts(
+                [QUALITY_NAME[lastRating], dateText(last.date), last.note]
+                  .filter(Boolean)
+                  .join(" · "),
+              )
             : "noch keine Bewertung"}
         </dd>
       </div>

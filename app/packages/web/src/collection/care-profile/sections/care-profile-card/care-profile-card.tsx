@@ -3,6 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useWatch } from "react-hook-form";
 import type { CareProfileChanges, CareProfileEntry } from "@pflanzendex/core";
 import { FormBar } from "@/shared/ui/form-bar";
+import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
 import { changesOf, draftOf } from "../../care-profile-draft";
 import type { Lists } from "../care-profile-sections/care-profile-sections";
@@ -50,10 +51,15 @@ export function CareProfileCard(props: {
       <h3 id={`profile-${entry.speciesId}`} className="text-xl font-semibold">
         {name}
       </h3>
+      {/* The count and the mark break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */}
       <Quiet>
-        {`${entry.activeSpecimens} aktive${entry.activeSpecimens === 1 ? " Pflanze" : " Pflanzen"}`}
-        {entry.deviates && " · "}
-        {entry.deviates && <strong>Meine Abweichung gilt</strong>}
+        {metaParts(
+          <>
+            {`${entry.activeSpecimens} aktive${entry.activeSpecimens === 1 ? " Pflanze" : " Pflanzen"}`}
+            {entry.deviates && " · "}
+            {entry.deviates && <strong>Meine Abweichung gilt</strong>}
+          </>,
+        )}
       </Quiet>
       <Form {...form}>
         <FormRoot id={formId} onSubmit={submit} className="grid gap-3">

@@ -8,6 +8,9 @@ import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
 import { filledIn, hasOwnBorder, isTinted } from "@/shared/ui/button.roles";
 import table from "../../social.de.json";
 import { FeedSkeleton } from "./feed-block.skeleton";
+import { plain } from "@/shared/testing/plain-text";
+import { expectWholeParts } from "@/shared/testing/meta-parts";
+import { setViewportWidth } from "@/shared/testing/viewport-mock";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -74,9 +77,9 @@ describe("US-SOZ-05 block 'Neu bei Freunden'", () => {
     const list = await screen.findByRole("list", { name: "Neuigkeiten" });
     const [first, second] = within(list).getAllByRole("listitem");
     expect(first?.textContent).toContain("Anna: 1 Pflanze Zebra-Haworthie (Haworthia fasciata)");
-    expect(first?.textContent).toContain("Neue Art gefangen · 04.10.2026");
+    expect(plain(first?.textContent)).toContain("Neue Art gefangen · 04.10.2026");
     expect(second?.textContent).toContain("Name unbekannt: 3 Pflanzen Art unbekannt");
-    expect(second?.textContent).toContain("Neuer Steckling · Datum unbekannt");
+    expect(plain(second?.textContent)).toContain("Neuer Steckling · Datum unbekannt");
     // The hint is one plain line; its instruction has no link and is not shown (US-QS-32, F-0258).
     expect(screen.queryByText("Schau in die Sammlung.")).toBeNull();
   });
@@ -258,5 +261,21 @@ describe("US-QS-32 · SG-BTN-01 the feed's actions are tinted, not outlined (own
     expect(isTinted(filter)).toBe(true);
     expect(hasOwnBorder(filter)).toBe(false);
     expect(filledIn(document.body)).toHaveLength(0);
+  });
+});
+
+describe("US-QS-15 SG-TYPE-05 the line under an event breaks only between its parts (issue 2675)", () => {
+  it("US-QS-15 at 360 px the kind of the event and its date are one part each", async () => {
+    setViewportWidth(360);
+    server(feed([event(), event({ type: "new_cutting", date: null })]));
+    render(
+      <MemoryRouter>
+        <FeedBlock api="http://api" token={token} friends={friends} />
+      </MemoryRouter>,
+    );
+    const list = await screen.findByRole("list", { name: "Neuigkeiten" });
+    const [first, second] = within(list).getAllByRole("listitem");
+    expectWholeParts(first as HTMLElement, ["Neue Art gefangen ·", "04.10.2026"]);
+    expectWholeParts(second as HTMLElement, ["Neuer Steckling ·", "Datum unbekannt"]);
   });
 });

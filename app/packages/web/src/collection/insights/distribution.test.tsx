@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CollectionPage } from "../collection-page/collection-page";
 import { loadDistribution } from "./api/distribution-api";
 import { DistributionView } from "./distribution-view/distribution-view";
+import { expectWholeParts } from "@/shared/testing/meta-parts";
+import { setViewportWidth } from "@/shared/testing/viewport-mock";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -274,5 +276,17 @@ describe("US-LIC-02 collection page shows the distribution", () => {
     render(page());
     expect((await screen.findByRole("alert")).textContent).toContain("Verteilung nicht ladbar.");
     expect(screen.getByRole("button", { name: "Erneut versuchen" })).toBeTruthy();
+  });
+});
+
+describe("US-QS-15 SG-TYPE-05 the line of a zone breaks only between its parts (issue 2675)", () => {
+  it("US-QS-15 at 360 px the count of the thinnest zone and 'am leersten' are one part each", () => {
+    setViewportWidth(360);
+    render(<DistributionView distribution={distribution()} />);
+    const rows = within(screen.getByRole("list", { name: "Pflanzen je Lichtzone" })).getAllByRole(
+      "listitem",
+    );
+    expectWholeParts(rows[1] as HTMLElement, ["Zone 3: 1 Pflanze ·", "am leersten"]);
+    expect(rows[0]?.querySelector("[data-meta-part]")).toBeNull();
   });
 });

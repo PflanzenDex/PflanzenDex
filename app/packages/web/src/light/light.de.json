@@ -35,7 +35,7 @@
   "overview.none.action": "Pflanze anlegen",
   "overview.intro": "Arten nach Lichtbedarf sortiert; höher heißt näher an die Lampe. Arten mit unbekanntem Lichtbedarf stehen am Ende.",
   "overview.list": "Lichtbedarf der Arten",
-  "overview.facts": "{zone} · Lichtbedarf {lux}",
+  "overview.need": "Lichtbedarf {lux}",
   "overview.unknown": "unbekannt",
   "need.action": "Lichtbedarf eintragen",
   "need.labelFor": "Lichtbedarf eintragen für „{name}“",

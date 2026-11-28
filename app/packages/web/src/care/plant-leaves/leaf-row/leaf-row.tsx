@@ -4,6 +4,7 @@ import { Button } from "@/shared/ui/button";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { dateText } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
+import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { CARD_CLASSES } from "../../shared/notices/notices";
 import table from "../plant-leaves.de.json";
 
@@ -26,7 +27,12 @@ export function LeafRow(props: { row: Leaf; busy: boolean; onRemove: (row: Leaf)
       <div className="flex items-center justify-between gap-1">
         <div className="grid min-w-0 gap-0.5">
           <p className="font-semibold">{date}</p>
-          <p>{t("sizes", { length: mm(row.lengthMm), width: mm(row.widthMm) })}</p>
+          {/* The length and the width break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */}
+          <p>
+            {metaParts(
+              `${t("sizes.length", { length: mm(row.lengthMm) })} · ${t("sizes.width", { width: mm(row.widthMm) })}`,
+            )}
+          </p>
         </div>
         {asking ? null : (
           <Button

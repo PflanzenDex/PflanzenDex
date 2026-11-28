@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "../../shared/data";
 import { Anniversaries, anniversaryText } from "./anniversaries";
 import { plain } from "@/shared/testing/plain-text";
+import { expectWholeParts } from "@/shared/testing/meta-parts";
 
 afterEach(() => {
   cleanup();
@@ -74,6 +75,11 @@ describe("US-ACH-06 anniversaries on the Today list", () => {
     const row = await screen.findByRole("link", { name: /„Aloe“ ist 1 Jahr bei dir/ });
     expect(row.getAttribute("href")).toBe("/collection?view=plants&sheet=plant-s1");
     expect(plain(row.textContent)).toContain("Jubiläum · Seit dem 10.04.2025.");
+    // US-QS-15, SG-TYPE-05 (issue 2675): the text of the table is one string with its dot, so the row splits it in two parts.
+    expectWholeParts(row.querySelector("[data-row-meta]") as HTMLElement, [
+      "Jubiläum ·",
+      "Seit dem 10.04.2025.",
+    ]);
     expect(row.querySelector("svg")).not.toBeNull();
     expect(screen.queryByRole("button", { name: /Zur Sammlung/ })).toBeNull();
   });

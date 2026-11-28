@@ -3,7 +3,9 @@
   "row.loading": "Löschfristen werden geladen …",
   "row.failed": "Löschfristen konnten nicht geladen werden. Tippe, um es erneut zu versuchen.",
   "row.none": "Keine Frist offen",
-  "row.summary": "{near} nahe · {past} überschritten · {identity} offen",
+  "row.near": "{count} nahe",
+  "row.past": "{count} überschritten",
+  "row.identity": "{count} offen",
   "layer.title": "Löschfristen",
   "help": "Die Frist ist ein Monat ab dem Antrag (DSGVO Art. 12 Abs. 3). Sie wird in UTC gerechnet. Nahe heißt: die Frist liegt in den nächsten {days} Tagen. Eine überschrittene Frist ist ein Vorfall: Das Vorgehen steht im Runbook „Konto löschen“.",
   "all.none": "Nichts zu tun.",
@@ -22,7 +24,8 @@
   "identity.marked": "Eintrag als entfernt markiert.",
   "identity.already": "Der Eintrag war schon als entfernt markiert.",
   "pager.label": "Offene Entfernungen beim Anmeldedienst",
-  "item.dates": "Antrag {requested} · Frist {deadline}",
-  "item.completedDates": "Abgeschlossen {completed} · Frist {deadline}",
+  "item.requested": "Antrag {date}",
+  "item.completed": "Abgeschlossen {date}",
+  "item.deadline": "Frist {date}",
   "identity.markFor": "Als entfernt markieren, Kennung {subject}"
 }

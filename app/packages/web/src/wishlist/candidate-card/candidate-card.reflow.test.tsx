@@ -56,7 +56,9 @@ describe("US-QS-15 the wish card at 200 % text keeps its picture source inside (
     );
     render(<CandidateCard c={candidate(true)} rank={1} photoAccess={ACCESS} />);
     await screen.findByRole("img", { name: "Bild von Geigenfeige (Ficus lyrata)" });
-    const line = screen.getByText(/^Quelle: Anna Beispiel.*Lizenz: CC BY-SA 4\.0$/);
+    // The line is split in parts at the dot between the source and the license (US-QS-15, issue 2675).
+    const line = screen.getByText(/^Quelle: Anna Beispiel/).parentElement;
+    expect(line?.tagName).toBe("P");
     expect(classesOf(line)).toContain("[overflow-wrap:anywhere]");
   });
 

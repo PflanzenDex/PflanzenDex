@@ -5,6 +5,7 @@ import { dateText, valueText } from "../../model/text";
 import { overdueChip, summaryDate } from "@/shared/lib/format";
 import { currentTimeZone } from "../../../../shared/data";
 import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
+import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 
 // The facts of a specimen card (US-BES-06): the last measurement, the open treatment and the provenance. The plant layer
 // (US-QS-23) places them in its tabs; derived data only.
@@ -44,12 +45,18 @@ export function Measurement({ card }: { card: SpecimenCard }) {
   const when = summaryDate(m.date, localToday(new Date(), currentTimeZone()));
   return (
     <>
+      {/* The line breaks between its " · " parts and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */}
       <p>
-        Letzte Messung: {valueText(m.value)} ·{" "}
-        <strong data-quality={m.quality} className={qualityMark({ quality: m.quality })}>
-          {QUALITY_TEXT[m.quality]}
-        </strong>{" "}
-        {when === dateText(m.date) ? <>am {when}</> : when}
+        {metaParts(
+          <>
+            Letzte Messung: {valueText(m.value)}
+            {" · "}
+            <strong data-quality={m.quality} className={qualityMark({ quality: m.quality })}>
+              {QUALITY_TEXT[m.quality]}
+            </strong>{" "}
+            {when === dateText(m.date) ? <>am {when}</> : when}
+          </>,
+        )}
       </p>
       {m.quality === "etiolated" && (
         <p className="border-l-4 border-warning-border bg-warning px-2 py-1.5 text-sm text-warning-foreground">
@@ -81,12 +88,18 @@ export function Treatment({ card }: { card: SpecimenCard }) {
   if (!b) return <Quiet>Keine offene Behandlung.</Quiet>;
   return (
     <p>
-      Behandlung: {b.reason} ·{" "}
-      <span data-due={b.dueDate.kind} className={dueMark({ kind: b.dueDate.kind })}>
-        {(b.dueDate.kind === "overdue" ? overdueChip(b.dueDate.text) : null) ?? b.dueDate.text}
-      </span>
-      {card.moreTreatments > 0 && (
-        <span className="text-muted-foreground"> · +{card.moreTreatments} weitere</span>
+      {metaParts(
+        <>
+          Behandlung: {b.reason}
+          {" · "}
+          <span data-due={b.dueDate.kind} className={dueMark({ kind: b.dueDate.kind })}>
+            {(b.dueDate.kind === "overdue" ? overdueChip(b.dueDate.text) : null) ?? b.dueDate.text}
+          </span>
+          {card.moreTreatments > 0 && " · "}
+          {card.moreTreatments > 0 && (
+            <span className="text-muted-foreground">+{card.moreTreatments} weitere</span>
+          )}
+        </>,
       )}
     </p>
   );

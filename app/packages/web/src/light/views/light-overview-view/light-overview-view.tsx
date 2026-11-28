@@ -4,6 +4,7 @@ import type { LightOverview, LightOverviewRow } from "../../shared/light-api/lig
 import { zoneLabel } from "@pflanzendex/core";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { LightNeedAction } from "../../shared/ui/light-need-action/light-need-action";
 import table from "../../light.de.json";
 
@@ -25,8 +26,9 @@ function Row({ r }: { r: LightOverviewRow }) {
   return (
     <div className="grid min-w-0 gap-0.5 break-words rounded-lg border border-border p-3 text-sm">
       <span className="text-base font-semibold">{r.speciesName}</span>
+      {/* The zone and the light need break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */}
       <span className="tabular-nums text-muted-foreground">
-        {t("overview.facts", { zone, lux: need })}
+        {metaParts(`${zone} · ${t("overview.need", { lux: need })}`)}
       </span>
       {r.position ? <span>{r.position.description}</span> : null}
       {r.lightNeedUnknown ? (

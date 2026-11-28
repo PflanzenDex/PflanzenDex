@@ -9,6 +9,7 @@ import { ToastProvider } from "@/shared/patterns/states/toast/toast-provider/toa
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { plain } from "@/shared/testing/plain-text";
+import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { EquipmentPage } from "./equipment-page";
 import { EquipmentPageSkeleton } from "./equipment-page.skeleton";
@@ -995,9 +996,44 @@ describe("US-QS-32 zone names and a missing zone in equipment", () => {
     );
     view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
     const card = (await screen.findByText("Lampe Regal")).closest("details") as HTMLElement;
-    expect(card.textContent).toContain(`15${NBSP}W · Zone 1 (Stecklingslicht)`);
+    expect(card.textContent).toContain(`15${NBSP}W`);
+    expect(plain(card.textContent)).toContain("15 W · Zone 1 (Stecklingslicht)");
     const keller = (await screen.findByText("Lampe Keller")).closest("details") as HTMLElement;
-    expect(keller.textContent).toContain(`20${NBSP}W · Lichtzone fehlt`);
+    expect(keller.textContent).toContain(`20${NBSP}W`);
+    expect(plain(keller.textContent)).toContain("20 W · Lichtzone fehlt");
+  });
+
+  it("US-QS-15 SG-TYPE-05 at 360 px the power and the zone of a lamp are one part each, in a span of their own beside the name (issue 2675)", async () => {
+    setViewportWidth(360);
+    fakeServer(
+      [],
+      undefined,
+      { zones: [CUTTING], unassigned: [] },
+      {
+        limit: null,
+        lamps: [
+          lightOf({
+            powerW: 15,
+            zone: { id: "z1", name: "Zone 1 · Stecklingslicht", luxCeiling: 1500 },
+          }),
+          lightOf({ id: "l2", name: "Lampe Keller", zone: null, powerW: null }),
+        ],
+      },
+    );
+    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
+    const regal = (await screen.findByText("Lampe Regal")).closest("details") as HTMLElement;
+    const [first] = expectWholeParts(regal.querySelector("summary") as HTMLElement, [
+      "15 W ·",
+      "Zone 1 (Stecklingslicht)",
+    ]);
+    // The line is a span in the flex-wrap summary: the span is the flex item, its parts are inline boxes.
+    expect(first?.parentElement?.tagName).toBe("SPAN");
+    expect(first?.parentElement?.className).not.toMatch(/\bflex\b|\bgrid\b/);
+    const keller = (await screen.findByText("Lampe Keller")).closest("details") as HTMLElement;
+    expectWholeParts(keller.querySelector("summary") as HTMLElement, [
+      "unbekannt ·",
+      "Lichtzone fehlt",
+    ]);
   });
 });
 

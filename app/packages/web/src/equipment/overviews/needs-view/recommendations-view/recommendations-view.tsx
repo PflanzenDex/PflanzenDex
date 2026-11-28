@@ -1,6 +1,7 @@
 import type { Recommendation } from "@pflanzendex/core";
 import { useFeature } from "@/shared/data";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
+import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 
 /** Recommendations asked for in one step; they scroll apart from the needs above them (starting value, assumption). */
 const PER_PAGE = 2;
@@ -49,8 +50,14 @@ function Block(props: { recommendations: readonly Recommendation[]; needCount: n
               <h3 className="m-0 break-words font-semibold">{r.name}</h3>
               <p className="m-0 text-sm text-muted-foreground">{r.manufacturer}</p>
               <p className="m-0 mt-2 break-words text-sm">Grund: {r.reason}</p>
+              {/* The source and the date of the state break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */}
               <p className="m-0 mt-1 break-words text-sm text-muted-foreground">
-                Quelle: {r.source} · Stand {date(r.retrievedOn)}
+                {metaParts(
+                  <>
+                    Quelle: {r.source}
+                    {" · "}Stand {date(r.retrievedOn)}
+                  </>,
+                )}
               </p>
               {r.price ? (
                 <p className="m-0 mt-1 break-words text-sm">

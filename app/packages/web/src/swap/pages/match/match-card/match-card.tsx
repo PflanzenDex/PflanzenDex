@@ -5,6 +5,7 @@ import { Fact, FactList } from "@/shared/patterns/display/card/card-facts/card-f
 import { CardMore } from "@/shared/patterns/display/card/card-more/card-more";
 import { WikipediaSource } from "@/pokedex";
 import { cn } from "@/shared/lib/utils";
+import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { MODE_TEXT, TYPE_TEXT } from "../../../parts/offer-form/health-text";
 import table from "../../../swap.de.json";
@@ -118,7 +119,10 @@ export function MatchCard(props: {
         </CardMore>
       </div>
       <FactList>
-        <Fact>{t("card.fact", { type: TYPE_TEXT[c.type], mode: MODE_TEXT[c.mode] })}</Fact>
+        {/* The chip is a flex box: the type and the mode stand in a span of their own, so each is a part and no flex item (SG-TYPE-05, issue 2675). */}
+        <Fact>
+          <span>{metaParts(`${TYPE_TEXT[c.type]} · ${MODE_TEXT[c.mode]}`)}</span>
+        </Fact>
         {c.health.treatmentOpen && <Fact>{t("card.treatmentOpen")}</Fact>}
       </FactList>
     </article>

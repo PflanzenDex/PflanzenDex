@@ -9,6 +9,8 @@ import { OperatorPage } from "./operator-page";
 import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { expectWholeParts } from "@/shared/testing/meta-parts";
+import { plain } from "@/shared/testing/plain-text";
 import { filledIn, hasOwnBorder, isTinted } from "@/shared/ui/button.roles";
 
 const token = async () => "tok";
@@ -668,7 +670,7 @@ describe("US-QS-15 operator overview: one row per topic, each a layer", () => {
     ];
     for (const [name, value] of rows) {
       const row = screen.getByRole("button", { name });
-      expect(row.textContent).toContain(value);
+      expect(plain(row.textContent)).toContain(plain(value));
       expect(row.getAttribute("aria-haspopup")).toBe("dialog");
     }
     const dialog = await topic(/^Einstieg/);
@@ -1083,5 +1085,56 @@ describe("US-QS-14 · US-QS-32 the registration switch keeps the focus while and
     release();
     await waitFor(() => expect(toggle.getAttribute("aria-disabled")).toBeNull());
     expect(document.activeElement).toBe(toggle);
+  });
+});
+
+describe("US-QS-15 SG-TYPE-05 the lines of the operator area break only between their parts (issue 2675)", () => {
+  it("US-QS-15 at 360 px the values of 'Zahlen' and 'Einladungscodes' are one part for each figure", async () => {
+    setViewportWidth(360);
+    current = overview({
+      invitations: [
+        {
+          id: "a",
+          createdAt: "2026-10-04T10:00:00.000Z",
+          expiresAt: "2026-10-11T10:00:00.000Z",
+          redeemedAt: null,
+          status: "open",
+        },
+      ],
+    });
+    serve();
+    await open();
+    expectWholeParts(screen.getByRole("button", { name: /^Zahlen/ }), ["12 Konten ·", "5 aktiv"]);
+    expectWholeParts(screen.getByRole("button", { name: /^Einladungscodes/ }), [
+      "1 offen ·",
+      "1 insgesamt",
+    ]);
+  });
+
+  it("US-QS-15 at 360 px an invitation is one part for its state, its creation, its expiry and its redemption", async () => {
+    setViewportWidth(360);
+    current = overview({
+      invitations: [
+        {
+          id: "b",
+          createdAt: "2026-10-03T10:00:00.000Z",
+          expiresAt: "2026-10-10T10:00:00.000Z",
+          redeemedAt: "2026-10-04T08:00:00.000Z",
+          status: "redeemed",
+        },
+      ],
+    });
+    serve();
+    await open();
+    await topic(/^Einladungscodes/);
+    const item = within(screen.getByRole("list", { name: "Einladungen" })).getByRole("listitem");
+    const parts = expectWholeParts(item, [
+      "eingelöst ·",
+      "erstellt 03.10.2026, 12:00 ·",
+      "gültig bis 10.10.2026, 12:00 ·",
+      "eingelöst 04.10.2026, 10:00",
+    ]);
+    // The state stays the bold word of its part.
+    expect(parts[0]?.querySelector("strong")?.textContent).toBe("eingelöst");
   });
 });

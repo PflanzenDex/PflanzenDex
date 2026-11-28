@@ -3,6 +3,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Candidate } from "@pflanzendex/core";
+import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { classesOf, filledIn, hasOwnBorder, isPlain, isTinted } from "@/shared/ui/button.roles";
 import { CandidateCard } from "./candidate-card";
@@ -264,6 +265,43 @@ describe("US-WUN-06 a stored picture opens large from the card", () => {
     const dialog = await screen.findByRole("dialog", { name: DIALOG });
     expect(within(dialog).getByText(/Quelle: Anna Beispiel/)).toBeTruthy();
     expect(within(dialog).getByText(/Lizenz: CC BY-SA 4.0/)).toBeTruthy();
+  });
+
+  it("US-QS-15 SG-TYPE-05 at 360 px the source and the license of a stored picture are one part each, on the card and in the large view (issue 2675)", async () => {
+    setViewportWidth(360);
+    routeFetch();
+    render(
+      <CandidateCard c={mockCandidate({ image: image(true) })} rank={1} photoAccess={ACCESS} />,
+    );
+    await screen.findByRole("button", { name: PICTURE });
+    const parts = [`Quelle: Anna Beispiel, ${FILE} ·`, "Lizenz: CC BY-SA 4.0"];
+    expectWholeParts(
+      screen.getByText(/^Quelle: Anna Beispiel/).parentElement as HTMLElement,
+      parts,
+    );
+    await userEvent.click(screen.getByRole("button", { name: PICTURE }));
+    const dialog = await screen.findByRole("dialog", { name: DIALOG });
+    expectWholeParts(
+      within(dialog).getByText(/^Quelle: Anna Beispiel/).parentElement as HTMLElement,
+      parts,
+    );
+  });
+
+  it("US-QS-15 an unknown license is the second part as well (P-08)", async () => {
+    setViewportWidth(360);
+    routeFetch();
+    render(
+      <CandidateCard
+        c={mockCandidate({ image: image(true, null) })}
+        rank={1}
+        photoAccess={ACCESS}
+      />,
+    );
+    await screen.findByRole("button", { name: PICTURE });
+    expectWholeParts(screen.getByText(/^Quelle: Anna Beispiel/).parentElement as HTMLElement, [
+      `Quelle: Anna Beispiel, ${FILE} ·`,
+      "Lizenz: unbekannt",
+    ]);
   });
 
   it("reopening the large view does not fetch the full copy again while the cache has it", async () => {

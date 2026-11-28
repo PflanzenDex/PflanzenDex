@@ -2,6 +2,7 @@ import { DelayedSkeleton, useHeldLoader } from "@/shared/ui/skeleton.delayed";
 import { ResponsiveModal } from "@/shared/patterns/responsive/responsive-modal/responsive-modal";
 import { errorText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { useStoredPhoto, type PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import table from "../../../wishlist.de.json";
 
@@ -48,7 +49,10 @@ export function LargePicture(props: {
           {errorText(state.code)}
         </p>
       ) : null}
-      <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{sourceLine}</p>
+      {/* The source and the license break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */}
+      <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+        {metaParts(sourceLine)}
+      </p>
     </ResponsiveModal>
   );
 }

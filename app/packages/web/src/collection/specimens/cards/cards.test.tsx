@@ -9,6 +9,9 @@ import { PlantOverview } from "../../plants-screen/plant-layers/plant-layer/plan
 import { loadAllCardsOf, loadCard, loadCardPage, loadCardSummary } from "./cards-api";
 import { answerCardRead } from "../tests/cards-fake";
 import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
+import { expectWholeParts } from "@/shared/testing/meta-parts";
+import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { Measurement, Treatment } from "./specimen-card/specimen-card";
 
 // React separates adjacent text parts with comments in server rendering; for text checks we remove them.
 const renderToString = (e: Parameters<typeof render>[0]) => render(e).replaceAll("<!-- -->", "");
@@ -355,5 +358,61 @@ describe("US-BES-06 Karte: offene Behandlung", () => {
     const b = treatment("in 2 Tg.", "soon", 2);
     expect(html([card({ treatment: b, moreTreatments: 2 })])).toContain("+2 weitere");
     expect(html([card({ treatment: b })])).not.toContain("more");
+  });
+});
+
+describe("US-QS-15 SG-TYPE-05 the lines of a specimen card break only between their parts (issue 2675)", () => {
+  beforeEach(() => {
+    setViewportWidth(360);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-15T12:00:00Z"));
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+  const measured = (quality: "healthy" | "etiolated") =>
+    card({ lastMeasurement: { date: "2026-10-01", value: 12.5, quality, note: null } });
+  const due = {
+    reason: "Neem spritzen",
+    dueDate: { kind: "soon" as const, days: 2, text: "in 2 Tg." },
+  };
+
+  it("US-QS-15 at 360 px the last measurement is two parts: the value, then the quality and the date", () => {
+    const { container } = rtl(<Measurement card={measured("healthy")} />);
+    expectWholeParts(
+      container,
+      ["Letzte Messung: 12,5 cm ·", "Gesund am 01.10.2026"],
+      "Letzte Messung: 12,5 cm · Gesund am 01.10.2026",
+    );
+    // The marked word stays one element inside its part (DS-38).
+    expect(
+      container.querySelector("[data-meta-part] > strong[data-quality='healthy']"),
+    ).toBeTruthy();
+  });
+
+  it("US-QS-15 the etiolated quality keeps its warning mark inside the second part", () => {
+    const { container } = rtl(<Measurement card={measured("etiolated")} />);
+    expectWholeParts(container, ["Letzte Messung: 12,5 cm ·", "Vergeilt/dünn am 01.10.2026"]);
+    expect(
+      container.querySelector("[data-meta-part] > strong[data-quality='etiolated']"),
+    ).toBeTruthy();
+  });
+
+  it("US-QS-15 the open treatment is two parts, and a third one for '+N weitere'", () => {
+    const one = rtl(<Treatment card={card({ treatment: due })} />);
+    expectWholeParts(
+      one.container,
+      ["Behandlung: Neem spritzen ·", "in 2 Tg."],
+      "Behandlung: Neem spritzen · in 2 Tg.",
+    );
+    one.unmount();
+    const more = rtl(<Treatment card={card({ treatment: due, moreTreatments: 2 })} />);
+    expectWholeParts(
+      more.container,
+      ["Behandlung: Neem spritzen ·", "in 2 Tg. ·", "+2 weitere"],
+      "Behandlung: Neem spritzen · in 2 Tg. · +2 weitere",
+    );
+    expect(more.container.querySelector("[data-due='soon']")).toBeTruthy();
   });
 });

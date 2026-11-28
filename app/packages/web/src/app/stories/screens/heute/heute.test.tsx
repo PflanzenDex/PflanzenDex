@@ -24,7 +24,7 @@ describe("US-QS-14 · page story Heute", () => {
   it("US-QS-18 the story with a treatment first has one Behandlungen entry, no tile and further tasks inline", async () => {
     await Phone.run();
     expect(
-      await screen.findByRole("button", { name: /^Behandlungen 2 · 1.überfällig$/ }),
+      await screen.findByRole("button", { name: /^Behandlungen 2.· 1.überfällig$/ }),
     ).toBeTruthy();
     expect(screen.getAllByRole("button", { name: /Behandlungen/ })).toHaveLength(1);
     expect(screen.getByRole("link", { name: /Efeu/ })).toBeTruthy();

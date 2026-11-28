@@ -5,6 +5,7 @@ import { layerOpenerId, useLayer } from "@/shared/patterns/responsive/layer-shee
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { Button } from "@/shared/ui/button";
+import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { instantText } from "../../api/access-api";
 import partsTable from "./operator-parts.de.json";
@@ -40,8 +41,9 @@ export function OperatorRow(props: { id: string; title: string; value: ReactNode
     >
       <span className="min-w-0 flex-1">
         <span className="block text-base font-semibold">{props.title}</span>
+        {/* A text value breaks between its " · " parts and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */}
         <span className="block text-sm text-muted-foreground [overflow-wrap:anywhere]">
-          {props.value}
+          {metaParts(props.value)}
         </span>
       </span>
       <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
@@ -97,9 +99,15 @@ export function InvitationList(props: { invitations: readonly InvitationRecord[]
       getKey={(i) => i.id}
       renderItem={(i) => (
         <div className="rounded-lg border border-border p-3">
-          <strong>{STATUS_TEXT[i.status]}</strong> · erstellt {instantText(i.createdAt)} · gültig
-          bis {instantText(i.expiresAt)}
-          {i.redeemedAt ? ` · eingelöst ${instantText(i.redeemedAt)}` : ""}
+          {/* The state and each date break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */}
+          {metaParts(
+            <>
+              <strong>{STATUS_TEXT[i.status]}</strong>
+              {" · "}erstellt {instantText(i.createdAt)}
+              {" · "}gültig bis {instantText(i.expiresAt)}
+              {i.redeemedAt ? ` · eingelöst ${instantText(i.redeemedAt)}` : ""}
+            </>,
+          )}
         </div>
       )}
     />

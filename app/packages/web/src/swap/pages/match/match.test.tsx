@@ -125,7 +125,7 @@ describe("US-TAU-01 match card in the web app", () => {
     expect(c.getByRole("heading", { name: "Echte Aloe 1" })).toBeTruthy();
     expect(c.getByText("Aloe vera 1")).toBeTruthy();
     expect(c.getByText("Von Ben1")).toBeTruthy();
-    expect(c.getByText("Steckling · Tauschen")).toBeTruthy();
+    expect(c.getByText(answerLine("Steckling · Tauschen"))).toBeTruthy();
     expect(c.getByText("Auf deiner Wunschliste")).toBeTruthy();
     expect(c.queryByText(/Gut bewurzelt|Wollläuse|Ruhephase/)).toBeNull();
     expect(screen.getByText("Karte 1 von 2")).toBeTruthy();

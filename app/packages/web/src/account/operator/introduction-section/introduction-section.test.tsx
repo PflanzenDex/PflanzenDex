@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { expectWholeParts } from "@/shared/testing/meta-parts";
+import { plain } from "@/shared/testing/plain-text";
+import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { IntroductionSection } from "./introduction-section";
 
 const json = (status: number, body: unknown) =>
@@ -80,7 +83,7 @@ describe("US-ONB-08 figures of the introduction in the operator area", () => {
       "li",
     ) as HTMLElement;
     expect(row.textContent).toContain("2");
-    expect(row.textContent).toContain("Ziel: höchstens 3 · erreicht");
+    expect(plain(row.textContent)).toContain("Ziel: höchstens 3 · erreicht");
   });
 
   it("US-ONB-08 · P-08 too few accounts: the figure is unknown with its reason, the target stays visible", async () => {
@@ -153,5 +156,35 @@ describe("US-ONB-08 figures of the introduction in the operator area", () => {
     expect(row.textContent).toContain("6\u00a0min 20\u00a0s");
     expect(row.textContent).not.toContain("19,5");
     expect(row.textContent).not.toContain(".5");
+  });
+});
+
+describe("US-QS-15 SG-TYPE-05 the target line of a figure breaks only between its parts (issue 2675)", () => {
+  it("US-QS-15 at 360 px the target and its verdict are one part each, also on the row of the steps beside its icon", async () => {
+    setViewportWidth(360);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () =>
+        json(200, {
+          ...base,
+          medianSecondsToFirstPlant: { known: true, value: 75, targetMet: true },
+          withoutPlantPercent: { known: true, value: 40, targetMet: false },
+        }),
+      ),
+    );
+    render(<IntroductionSection api="http://api" token={async () => "tok"} />);
+    const steps = (await screen.findByText("Schritte bis zur ersten Pflanze")).closest(
+      "li",
+    ) as HTMLElement;
+    const [first] = expectWholeParts(steps, ["Ziel: höchstens 3 ·", "erreicht"]);
+    // The icon and the line are flex items of the meta span: the parts stand in a span of their own, not in the flex box.
+    expect(first?.parentElement?.tagName).toBe("SPAN");
+    expect(first?.parentElement?.className).not.toMatch(/flex|grid/);
+    const median = (await screen.findByText("Mediane Zeit bis zur ersten Pflanze")).closest(
+      "li",
+    ) as HTMLElement;
+    expect(
+      Array.from(median.querySelectorAll("[data-meta-part]")).map((p) => plain(p.textContent)),
+    ).toEqual(["Ziel: höchstens 90 s ·", "erreicht"]);
   });
 });

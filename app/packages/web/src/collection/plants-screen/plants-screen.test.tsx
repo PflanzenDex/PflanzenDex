@@ -11,6 +11,7 @@ import { answerCardRead } from "../specimens/tests/cards-fake";
 import { endSheetExit, holdSheetExit, releaseSheetExits } from "@/shared/testing/sheet-exit";
 import { PlantsScreen } from "./plants-screen";
 import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
+import { metaLine } from "@/shared/testing/meta-parts";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 
 const card = (id: number, extra: Partial<SpecimenCard> = {}): SpecimenCard => ({
@@ -239,7 +240,7 @@ describe("US-QS-19 the layers of the plants", () => {
     await openPlant("Aloe");
     const layer = await screen.findByRole("dialog", { name: "Aloe" });
     expect(screen.getByTestId("address").textContent).toBe("?sheet=plant-e1");
-    expect(within(layer).getByText("Art: Bogenhanf · Status: Pflanze")).toBeTruthy();
+    expect(within(layer).getByText(metaLine("Art: Bogenhanf · Status: Pflanze"))).toBeTruthy();
     await userEvent.click(within(layer).getByRole("button", { name: "Messen: Aloe" }));
     expect(onMeasure).toHaveBeenCalledOnce();
   });
@@ -251,9 +252,11 @@ describe("US-QS-19 the layers of the plants", () => {
     await screen.findByRole("dialog", { name: "Aloe" });
     await userEvent.keyboard("{Escape}");
     expect(screen.getByTestId("address").textContent).toBe("");
-    expect(screen.getByText("Art: Bogenhanf · Status: Pflanze")).toBeTruthy();
+    expect(screen.getByText(metaLine("Art: Bogenhanf · Status: Pflanze"))).toBeTruthy();
     endSheetExit();
-    await waitFor(() => expect(screen.queryByText("Art: Bogenhanf · Status: Pflanze")).toBeNull());
+    await waitFor(() =>
+      expect(screen.queryByText(metaLine("Art: Bogenhanf · Status: Pflanze"))).toBeNull(),
+    );
   });
 
   it("US-QS-19 · P-10 archived plants stay reachable through the archive layer", async () => {

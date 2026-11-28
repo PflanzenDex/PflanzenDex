@@ -11,6 +11,7 @@ import { EMPTY_DISTRIBUTION } from "../../../insights/distribution-test-helpers"
 import { PlantsScreen } from "../../plants-screen";
 import { pagesOf, summaryOf } from "../../../specimens/tests/plants-test-helpers";
 import type { PlantSlots } from "../layer-ids";
+import { metaLine } from "@/shared/testing/meta-parts";
 import table from "../plant-layers.de.json";
 
 beforeAll(() => {
@@ -121,7 +122,7 @@ describe("US-QS-15 · SG-FEED-05 the water slot gets the place of its result und
     // The 'Art · Status' line of the overview stays as it is.
     expect(
       screen
-        .getByText(/^Art: Aloe vera · Status: /)
+        .getByText(metaLine("Art: Aloe vera · Status: Pflanze"))
         .closest("[data-layer-body] > [data-scroll-region]"),
     ).not.toBeNull();
   });

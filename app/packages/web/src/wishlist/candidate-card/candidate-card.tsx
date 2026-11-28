@@ -1,6 +1,7 @@
 import type { Candidate } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
+import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { SpeciesName } from "@/shared/species-name/species-name";
@@ -47,6 +48,19 @@ function CandidateText(props: { c: Candidate; rank: number; className?: string }
   );
 }
 
+/** The source and the license of the picture as one line (US-WUN-04); an unknown license says so (P-08). */
+const sourceLineOf = (image: Candidate["image"]): string =>
+  image
+    ? `${t("picture.source", { source: image.source })} · ${t("picture.license", { license: image.license ?? UNKNOWN })}`
+    : "";
+
+/** The line under a stored picture: the source and the license break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */
+function SourceLine({ line }: { line: string }) {
+  return (
+    <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{metaParts(line)}</p>
+  );
+}
+
 /**
  * One open candidate (US-WUN-01): picture with its source, title, target zone with stock, difficulty, reasoning and why it
  * stands here; "Gekauft" records the purchase (US-WUN-03), "Verwerfen" discards the wish (US-WUN-05). A stored picture
@@ -72,9 +86,7 @@ export function CandidateCard(props: {
     image && props.photoAccess && image.stored && isPlainHttps(image.url)
       ? props.photoAccess
       : null;
-  const sourceLine = image
-    ? t("picture.sourceLicense", { source: image.source, license: image.license ?? UNKNOWN })
-    : "";
+  const sourceLine = sourceLineOf(image);
   return (
     <li
       data-priority={c.priority.kind}
@@ -89,7 +101,7 @@ export function CandidateCard(props: {
             <StoredPicture c={c} access={stored} sourceLine={sourceLine} />
             <CandidateText c={c} rank={rank} className="grow basis-32" />
           </div>
-          <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{sourceLine}</p>
+          <SourceLine line={sourceLine} />
         </>
       ) : (
         <>

@@ -3,6 +3,8 @@ import type { MatchCard as Card } from "@pflanzendex/core";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { expectWholeParts } from "@/shared/testing/meta-parts";
+import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { MatchCard } from "./match-card";
 
@@ -145,13 +147,29 @@ describe("US-QS-32 · d-160 the front of the match card: one reason, the giver, 
   it("US-QS-32 · d-160 shows the offer as the one fact 'Steckling · Tauschen' and no second fact while no treatment is open", () => {
     render(<MatchCard card={card()} />);
     const facts = within(screen.getByRole("list")).getAllByRole("listitem");
-    expect(facts.map((f) => f.textContent)).toEqual(["Steckling · Tauschen"]);
+    expect(facts.map((f) => plain(f.textContent))).toEqual(["Steckling · Tauschen"]);
+  });
+
+  it("US-QS-15 SG-TYPE-05 at 360 px the offer fact is two parts, the type and the mode, in a box of its own inside the chip (issue 2675)", () => {
+    render(<MatchCard card={card()} />);
+    const [fact] = within(screen.getByRole("list")).getAllByRole("listitem");
+    const [first] = expectWholeParts(
+      fact as HTMLElement,
+      ["Steckling ·", "Tauschen"],
+      "Steckling · Tauschen",
+    );
+    // The chip is a flex box: the parts stand in a span of their own, so they are not flex items (SG-TYPE-05).
+    expect(first?.parentElement?.tagName).toBe("SPAN");
+    expect(first?.parentElement?.className).not.toMatch(/flex|grid/);
   });
 
   it("US-QS-32 · d-160 an open treatment is the second fact, 'Behandlung offen', without a pest name (the offer has none)", () => {
     render(<MatchCard card={card({ health: { treatmentOpen: true, lastTreated: null } })} />);
     const facts = within(screen.getByRole("list")).getAllByRole("listitem");
-    expect(facts.map((f) => f.textContent)).toEqual(["Steckling · Tauschen", "Behandlung offen"]);
+    expect(facts.map((f) => plain(f.textContent))).toEqual([
+      "Steckling · Tauschen",
+      "Behandlung offen",
+    ]);
     expect(facts.length).toBeLessThanOrEqual(2);
   });
 

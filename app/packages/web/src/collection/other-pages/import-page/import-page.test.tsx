@@ -6,6 +6,8 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FeaturesProvider, forgetRepeatKeys } from "@/shared/data";
 import { ImportPage } from "./import-page";
+import { expectWholeParts } from "@/shared/testing/meta-parts";
+import { plain } from "@/shared/testing/plain-text";
 import { TEMPLATE_HEADER } from "./import-api";
 
 // US-BES-18 (FR-BES-26): the import page through what the keeper sees. A fake server answers the preview the way the API
@@ -427,7 +429,19 @@ describe("US-BES-18 the import is one filled action that says what is missing", 
       expect.objectContaining({ line: 3, speciesId: FICUS, newLocation: "Balkon" }),
     );
     expect(confirm?.key).toBeTruthy();
-    expect(screen.getByText("Angelegt: 1 · Übersprungen: 1 · Abgelehnt: 1")).toBeTruthy();
+    expect(
+      screen.getByText(
+        (_, el) =>
+          plain(el?.textContent) === "Angelegt: 1 · Übersprungen: 1 · Abgelehnt: 1" &&
+          el?.tagName === "P",
+      ),
+    ).toBeTruthy();
+    // The counts break between them and not inside one (US-QS-15, SG-TYPE-05, issue 2675).
+    expectWholeParts(screen.getByText("Angelegt: 1 ·").parentElement as HTMLElement, [
+      "Angelegt: 1 ·",
+      "Übersprungen: 1 ·",
+      "Abgelehnt: 1",
+    ]);
     expect(screen.getByText("Zeile 2: Pflanze 2 ist angelegt.")).toBeTruthy();
     expect(screen.getByText("Zeile 3: schon vorhanden, übersprungen.")).toBeTruthy();
     expect(screen.getByText(`Zeile 4: ${ERROR_TEXTS["location.not_found"]}`)).toBeTruthy();
