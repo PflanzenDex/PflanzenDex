@@ -17,6 +17,7 @@ import { measureAll } from "./one-screen.measure";
 import { registerSelfTests } from "./one-screen.register";
 import { replySelfTests } from "./one-screen.reply";
 import { firstSelfTests, goodFirst } from "./one-screen.first";
+import { layoutSelfTests } from "./one-screen.layout";
 import { layerSelfTests } from "./one-screen.phone";
 import { measuredSelfTests, sizeSelfTests } from "./one-screen.size";
 import { sidewaysSelfTests } from "./one-screen-sideways";
@@ -33,7 +34,6 @@ import {
 // US-QS-15, DS-58, QG-U8 (issue 1137): every screen of the register fits at every size; opened once, resized through the
 // sizes, writes aborted. `make one-screen`, or one shard of the CI job of both UI gates (`make ui-gates`, US-QG-01); the
 // project "one-screen" is not part of `make e2e`.
-
 const API = `http://localhost:${process.env["E2E_API_PORT"] ?? "3000"}`;
 const WRITE = process.env["ONE_SCREEN_WRITE"] === "1";
 
@@ -185,6 +185,7 @@ sidewaysSelfTests(raw, sizeOf);
 firstSelfTests(raw, sizeOf);
 layerSelfTests(raw, sizeOf);
 sizeSelfTests(raw, sizeOf);
+layoutSelfTests();
 measuredSelfTests(raw, sizeOf);
 registerSelfTests();
 replySelfTests();
