@@ -1,6 +1,7 @@
 // The pure part of the one-screen gate (US-QS-15, DS-58, DS-60, DS-61, DS-63, issue 1137, QG-U8): what a measurement means.
 // The baseline comparison is in baseline.ts; the data types are in judge.types.ts. No browser here, so the self-tests run
 // without one. A display tolerance: loosening it turns a red run green (US-QG-07).
+import { layoutFound } from "./judge.layout";
 import { sizeFound } from "./judge.size";
 import type { First, Found, Raw, Result, Rule, Scroller, Size, Spot } from "./judge.types";
 export type {
@@ -39,8 +40,14 @@ const SIDEWAYS_KINDS: readonly string[] = ["table", "cards", "chips", "tabs"]; /
 const ROW_KIND = "row"; // a segmented control: at 200 % text only (issue 1183)
 const KINDS: readonly string[] = [...SIDEWAYS_KINDS, ROW_KIND];
 /** Rules that hold or fail as a whole: a listed one that no longer fails must leave the baseline. */
-export const BINARY_RULES: readonly Rule[] = ["pager", "marker", "title", "action", "size"];
-
+export const BINARY_RULES: readonly Rule[] = [
+  "pager",
+  "marker",
+  "title",
+  "action",
+  "size",
+  "layout",
+];
 const round = (n: number) => Math.round(n * 100) / 100;
 const fmt = (n: number) => n.toFixed(2);
 
@@ -177,6 +184,7 @@ export function evaluate(screen: string, size: Size, raw: Raw, sidewaysExempt = 
     ...pagerFound(raw, size),
     ...firstFound(raw.first, fixed),
     ...sizeFound(raw.sized, size),
+    ...layoutFound(raw.layout), // content boxes over one another, a box shorter than its content (issue 2645)
   ];
   const unmarked = raw.scrollers.filter((s: Scroller) => !s.marked).map((s) => s.scroll / s.client);
   return {

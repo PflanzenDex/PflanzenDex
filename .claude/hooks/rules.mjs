@@ -50,6 +50,8 @@ const GATE_FILES = [
   /^app\/packages\/e2e\/support\/display\/one-screen\/judge\.size\.ts$/,
   // The layout-shift judgement (US-QS-14, DS-52, issue 1697): the cumulative shift, its limit and the baseline comparison.
   /^app\/packages\/e2e\/support\/display\/one-screen\/judge\.shift\.ts$/,
+  // The layout judgement (QG-U8, issue 2645, owner decision 2026-11-28): content boxes over one another, a collapsed box.
+  /^app\/packages\/e2e\/support\/display\/one-screen\/judge\.layout\.ts$/,
   /^app\/packages\/e2e\/support\/display\/a11y\/findings\.ts$/,
   /^app\/packages\/e2e\/support\/display\/a11y\/axe-findings\.ts$/,
   // check-changelog.mjs imports its logic from this file (US-QG-07).
