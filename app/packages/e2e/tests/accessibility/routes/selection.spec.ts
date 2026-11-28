@@ -11,6 +11,23 @@ import { sizeSetOf, sizesIn, type SizeSet } from "../../../support/display/selec
 
 // US-QG-02 (owner decision d-190, issue 2666): which sizes of the one-screen gate a run measures (ONE_SCREEN_SIZES) and which screens
 // it selects (UI_SCREENS). Pure self-tests, no browser: the sets are passed in, so the tests do not read the environment of the run.
+// The one case that reads the environment (the default of `idsFromEnv`) sets UI_SCREENS itself, because CI runs this spec with the
+// screens of the pull request in it (issue 2643).
+
+/** Runs `read` with UI_SCREENS set to `value` (unset for undefined) and puts the value of the run back after it. */
+function withUiScreens<T>(value: string | undefined, read: () => T): T {
+  const own = process.env["UI_SCREENS"];
+  const put = (text: string | undefined) =>
+    text === undefined
+      ? Reflect.deleteProperty(process.env, "UI_SCREENS")
+      : (process.env["UI_SCREENS"] = text);
+  put(value);
+  try {
+    return read();
+  } finally {
+    put(own);
+  }
+}
 
 const entry = (over: Partial<Screen> & Pick<Screen, "id">): Screen => ({
   account: "test2",
@@ -58,10 +75,19 @@ function sizeSetTests(): void {
   test("US-QG-02 UI_SCREENS: a comma list selects screens by id; empty is every screen; an unknown id is refused", () => {
     expect(idsFromEnv("today, collection ,")).toEqual(["today", "collection"]);
     expect(idsFromEnv("")).toEqual([]);
-    expect(idsFromEnv(undefined)).toEqual([]);
     expect(selectedScreens([]).map((s) => s.id)).toEqual(SCREENS.map((s) => s.id));
     expect(selectedScreens(["today", "welcome"]).map((s) => s.id)).toEqual(["today", "welcome"]);
     expect(() => selectedScreens(["no-such-screen"])).toThrow("UI_SCREENS names unknown screens");
+  });
+
+  test("US-QG-02 UI_SCREENS: without a value the list comes from the environment; unset or empty is every screen, whatever the run sets", () => {
+    expect(withUiScreens(undefined, () => idsFromEnv())).toEqual([]);
+    expect(withUiScreens("", () => idsFromEnv())).toEqual([]);
+    expect(withUiScreens("today, welcome", () => idsFromEnv())).toEqual(["today", "welcome"]);
+    expect(withUiScreens(undefined, () => selectedScreens()).map((s) => s.id)).toEqual(
+      SCREENS.map((s) => s.id),
+    );
+    expect(withUiScreens("today", () => screensOf("", "")).map((s) => s.id)).toEqual(["today"]);
   });
 
   test("US-QG-02 UI_SCREENS: the shards of a partial run split the selected screens only, and every selected screen is in one shard", () => {
