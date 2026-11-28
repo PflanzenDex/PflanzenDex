@@ -25,4 +25,15 @@ describe("US-QS-15 · US-QS-17 the focus ring of a row that opens a layer stays 
     );
     expect(cls).not.toContain("focus-visible:ring-offset-2");
   });
+
+  it("US-QS-15 SG-SHAPE-02 the row has the row radius and not the pill of the button base (issue 2653)", () => {
+    render(
+      <MemoryRouter>
+        <LayerOpenRow id="fn-light" title="Licht" value="offen" />
+      </MemoryRouter>,
+    );
+    const cls = screen.getByRole("button", { name: /Licht/ }).className.split(" ");
+    expect(cls).toContain("rounded-xl");
+    expect(cls).not.toContain("rounded-pill");
+  });
 });

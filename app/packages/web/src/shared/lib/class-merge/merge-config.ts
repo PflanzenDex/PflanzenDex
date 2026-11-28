@@ -31,7 +31,8 @@ export const MERGE_CONFIG: Config<string, string> = {
       "black",
     ],
     leading: ["none", "tight", "snug", "normal", "relaxed", "loose"],
-    radius: [isTshirtSize],
+    // "pill" and "control" are the app's own radius tokens (SG-SHAPE-02): a caller's `rounded-xl` must replace them (issue 2653).
+    radius: [isTshirtSize, "pill", "control"],
     shadow: [isTshirtSize],
     spacing: ["px", isNumber],
     text: [isTshirtSize],
