@@ -1,6 +1,7 @@
 # Routines (US-DEV-03, FR-DEV-03): nightly full suite on `dev` plus the dependency audit, Lighthouse, the load measurement (NFR-12), the image scan and e2e.
 # Owner: maintainers. On failure: an issue labelled `nightly` (later failures comment on it instead of opening duplicates).
-# Scheduled workflows only run from the default branch, so this starts once it has reached `main`.
+# Scheduled workflows only run from the default branch, `dev` since 2026-11-29 (issue 2696). The jobs still name `dev`
+# as their ref, so a later change of the default branch does not move the nightly.
 # The accessibility tiers of the register (US-QG-02, issue 2666): `nightly-a11y` tests every screen on `dev` and is a release
 # blocker (its commit status is checked by `make release`); `nightly-a11y-report` is the warning tier and never fails.
 name: Nightly

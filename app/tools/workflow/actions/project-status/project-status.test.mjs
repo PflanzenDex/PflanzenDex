@@ -1,8 +1,11 @@
 // US-DEV-05: the project status follows the pull requests
 import test from "node:test";
 import assert from "node:assert/strict";
-import { closedIssues, drift, transitions } from "./project-status-lib.mjs";
-import { main, missingPriority } from "./project-status.mjs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { closedIssues, drift, releasedOpenIssues, transitions } from "./project-status-lib.mjs";
+import { closeIssues, main, missingPriority } from "./project-status.mjs";
 
 const items = [
   { issue: 1, status: "In Progress" },
@@ -38,8 +41,132 @@ test("US-DEV-05: a closed unmerged PR never downgrades On dev", () => {
 });
 
 test("US-DEV-05: the release PR moves every On dev item to Done", () => {
-  const pr = { number: 20, body: "", base: "main", merged: true };
+  const pr = { number: 20, body: "", base: "main", head: "dev", merged: true };
   assert.deepEqual(transitions(pr, items), [{ issue: 3, status: "Done" }]);
+});
+
+test("US-DEV-05 (issue 2696): a hotfix into main moves only the issues it names to Done", () => {
+  const pr = { number: 21, body: "Closes #1", base: "main", head: "hotfix/x", merged: true };
+  assert.deepEqual(transitions(pr, items), [{ issue: 1, status: "Done" }]);
+  assert.deepEqual(transitions({ ...pr, body: "Refs #3" }, items), []);
+});
+
+test("US-DEV-05 (issue 2696): a merged PR into main closes the released issues that are still open", () => {
+  const release = { number: 20, body: "Closes #1", base: "main", head: "dev", merged: true };
+  const open = new Set([1, 3, 4]);
+  assert.deepEqual(releasedOpenIssues(release, items, open), [3]);
+  assert.deepEqual(releasedOpenIssues(release, items, new Set()), []);
+  const hotfix = {
+    number: 21,
+    body: "Closes #4\nCloses #99",
+    base: "main",
+    head: "hotfix/x",
+    merged: true,
+  };
+  assert.deepEqual(releasedOpenIssues(hotfix, items, new Set([4, 99])), [4, 99]);
+  assert.deepEqual(releasedOpenIssues({ ...hotfix, merged: false }, items, open), []);
+  assert.deepEqual(releasedOpenIssues({ ...release, base: "dev" }, items, open), []);
+});
+
+test("US-DEV-05 (issue 2696): the event of a release PR writes the issues to close to GITHUB_OUTPUT", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "project-status-"));
+  const event = join(dir, "event.json");
+  const output = join(dir, "output");
+  writeFileSync(output, "");
+  writeFileSync(
+    event,
+    JSON.stringify({
+      pull_request: {
+        number: 20,
+        body: "",
+        base: { ref: "main" },
+        head: { ref: "dev" },
+        merged: true,
+      },
+    }),
+  );
+  const calls = [];
+  const client = {
+    async run(cmd, args) {
+      const line = args.join(" ");
+      calls.push(line);
+      if (line.includes("items(first"))
+        return graphqlBoard([
+          { id: "a", content: { type: "Issue", number: 3 }, status: "On dev" },
+          { id: "b", content: { type: "Issue", number: 4 }, status: "On dev" },
+          { id: "c", content: { type: "Issue", number: 5 }, status: "Done" },
+        ]);
+      if (line.startsWith("pr list")) return "[]";
+      if (line.startsWith("issue list --state open"))
+        return JSON.stringify([{ number: 3 }, { number: 5 }]);
+      if (line.includes("updateProjectV2ItemFieldValue") || line.includes("item-edit")) return "{}";
+      if (line.includes("fields(first") || line.includes("projectV2(number"))
+        return JSON.stringify({
+          data: {
+            organization: {
+              projectV2: {
+                id: "P",
+                fields: {
+                  nodes: [{ id: "F", name: "Status", options: [{ id: "o", name: "Done" }] }],
+                },
+              },
+            },
+          },
+        });
+      return "{}";
+    },
+  };
+  const log = console.log;
+  console.log = () => {};
+  let code;
+  try {
+    code = await main(["event", event], client, { GITHUB_OUTPUT: output });
+  } finally {
+    console.log = log;
+  }
+  assert.equal(code, 0);
+  assert.equal(readFileSync(output, "utf8"), "close=3\n");
+});
+
+test("US-DEV-05 (issue 2696): close closes each released issue as completed and names the PR", async () => {
+  const calls = [];
+  const client = { run: async (cmd, args) => (calls.push([cmd, ...args]), "") };
+  const log = console.log;
+  console.log = () => {};
+  try {
+    assert.equal(await closeIssues(client, " 3  5 ", "20"), 0);
+  } finally {
+    console.log = log;
+  }
+  assert.deepEqual(
+    calls.map((c) => c.slice(0, 6).join(" ")),
+    ["gh issue close 3 --reason completed", "gh issue close 5 --reason completed"],
+  );
+  assert.ok(calls[0].at(-1).includes("#20"));
+  assert.equal(await closeIssues(client, "", "20"), 0);
+});
+
+test("US-DEV-05 (issue 2696): close refuses anything but numbers and closes nothing", async () => {
+  const calls = [];
+  const client = { run: async (cmd, args) => (calls.push(args), "") };
+  const err = console.error;
+  console.error = () => {};
+  try {
+    assert.equal(await closeIssues(client, "3 $(rm -rf /)", "20"), 2);
+    assert.equal(await closeIssues(client, "3", ""), 2);
+  } finally {
+    console.error = err;
+  }
+  assert.deepEqual(calls, []);
+});
+
+test("US-DEV-05 (issue 2696): drift names a Done item whose issue is open", () => {
+  const dItems = [
+    { issue: 5, status: "Done", priority: "P1 high", open: true },
+    { issue: 6, status: "Done", priority: "P1 high", open: false },
+    { issue: 7, status: "On dev", priority: "P1 high", open: false },
+  ];
+  assert.deepEqual(drift(dItems, []), [{ issue: 5, problem: "Done but the issue is open" }]);
 });
 
 test("US-DEV-05: other bases and unknown issues change nothing", () => {

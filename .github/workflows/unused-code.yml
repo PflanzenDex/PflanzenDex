@@ -2,7 +2,7 @@
 # `make gates` runs knip with tests as entry points; this run uses `knip --production`, which ignores tests.
 # Report only: some findings are intended (prepared code), so nothing fails and nothing is deleted automatically.
 # Owner: maintainers. Output: one open issue labelled `unused-code`, updated each week; closed when nothing is found.
-# Scheduled workflows only run from the default branch, so this starts once it has reached `main`.
+# Scheduled workflows only run from the default branch, `dev` since 2026-11-29 (issue 2696).
 name: Unused code report
 
 on:

@@ -19,4 +19,4 @@ Result of the nightly run on `dev`: `make ci`, `make audit` and `make release-ta
 
 ## Evidence
 
-Each step is the same make target as a blocking check, so the nightly run finds drift, but a failure does not block a merge. As the workflow comment says, scheduled workflows run only from the default branch, so the schedule starts once the file has reached `main`.
+Each step is the same make target as a blocking check, so the nightly run finds drift, but a failure does not block a merge. As the workflow comment says, scheduled workflows run only from the default branch, which is `dev` since 2026-11-29 (issue 2696).

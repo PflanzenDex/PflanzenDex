@@ -1,7 +1,12 @@
 # Project status follows the pull requests (US-DEV-05): merged into dev -> On dev, closed unmerged -> Todo,
-# release PR merged into main -> Done. Rules live in app/tools/workflow/actions/project-status/project-status-lib.mjs (tested).
-# The token comes from a GitHub App (vars.PROJECT_APP_ID, secrets.PROJECT_APP_PRIVATE_KEY, permission
-# "Projects: read and write" for the organization); GITHUB_TOKEN cannot write organization projects.
+# release PR merged into main -> Done, hotfix into main -> Done for the issues it names. Rules live in
+# app/tools/workflow/actions/project-status/project-status-lib.mjs (tested).
+# `dev` is the default branch (owner decision 2026-11-29, issue 2696): GitHub closes an issue when its `Closes #n` PR merges
+# into dev, so "On dev" = merged and closed and "Done" = released. The release step closes the released issues that are
+# still open (those from before the switch).
+# The board token comes from a GitHub App (vars.PROJECT_APP_ID, secrets.PROJECT_APP_PRIVATE_KEY, permission
+# "Projects: read and write" for the organization); GITHUB_TOKEN cannot write organization projects. The issues are
+# closed with the job token (issues: write).
 name: Project status
 
 on:
@@ -23,6 +28,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      issues: write # closes the released issues (issue 2696)
     steps:
       - uses: actions/checkout@v7
         with:
@@ -38,7 +44,17 @@ jobs:
           private-key: ${{ secrets.PROJECT_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
       - name: Move project status
+        id: status
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           GH_REPO: ${{ github.repository }}
         run: make project-status
+      # Only a merged PR into main writes `close` (the released issues that are still open, numbers only).
+      - name: Close released issues
+        if: steps.status.outputs.close != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CLOSE_ISSUES: ${{ steps.status.outputs.close }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: make project-status-close

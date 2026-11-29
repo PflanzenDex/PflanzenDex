@@ -1,6 +1,9 @@
 // Moves the project status on PR events (US-DEV-05); run by .github/workflows/project-status.yml with a GitHub App
 // token in GH_TOKEN. Usage: node project-status.mjs event <event.json>   |   node project-status.mjs check
-import { readFileSync } from "node:fs";
+//                         |   node project-status.mjs close   (CLOSE_ISSUES="3 5", PR_NUMBER; the job token in GH_TOKEN)
+// A merged PR into main releases issues (issue 2696): `event` writes the open ones as `close=<n> <n>` to GITHUB_OUTPUT, and the
+// next step closes them with `close`, because the job token, not the App token, has the issues permission.
+import { appendFileSync, readFileSync } from "node:fs";
 import { json, realClient } from "../../claim/lib/claim-client.mjs";
 import {
   editBoardField,
@@ -8,7 +11,7 @@ import {
   projectMeta,
   STATUS_FIELD,
 } from "../../claim/lib/board-client.mjs";
-import { drift, transitions } from "./project-status-lib.mjs";
+import { drift, releasedOpenIssues, transitions } from "./project-status-lib.mjs";
 import { isEntryPoint } from "../../../check/shared/entry-point.mjs";
 
 const OWNER = "PflanzenDex";
@@ -44,12 +47,46 @@ export async function setStatuses(client, items, changes) {
   }
 }
 
-export async function main(argv, client = realClient()) {
+const OPEN_ISSUES = ["issue", "list", "--state", "open", "--limit", "1000", "--json", "number"];
+const NUMBER = /^[1-9][0-9]*$/;
+
+/** Closes the released issues `list` ("3 5") as completed, with a comment that names the PR; only numbers pass (issue 2696). */
+export async function closeIssues(client, list = "", prNumber = "") {
+  const numbers = list.split(/\s+/).filter(Boolean);
+  if (numbers.some((n) => !NUMBER.test(n)) || !NUMBER.test(prNumber)) {
+    console.error(
+      `project-status close: CLOSE_ISSUES "${list}" and PR_NUMBER "${prNumber}" must be numbers`,
+    );
+    return 2;
+  }
+  for (const n of numbers) {
+    await client.run("gh", [
+      "issue",
+      "close",
+      n,
+      "--reason",
+      "completed",
+      "--comment",
+      `Released with #${prNumber}: the board status is Done (US-DEV-05).`,
+    ]);
+    console.log(`#${n}: closed`);
+  }
+  return 0;
+}
+
+export async function main(argv, client = realClient(), env = process.env) {
   const [mode, file] = argv;
+  if (mode === "close") return closeIssues(client, env.CLOSE_ISSUES, env.PR_NUMBER);
   const items = await loadItems(client);
   if (mode === "event") {
     const { pull_request: p } = JSON.parse(readFileSync(file, "utf8"));
-    const pr = { number: p.number, body: p.body, base: p.base.ref, merged: p.merged };
+    const pr = {
+      number: p.number,
+      body: p.body,
+      base: p.base.ref,
+      head: p.head?.ref,
+      merged: p.merged,
+    };
     const open = await json(client, [
       "pr",
       "list",
@@ -61,6 +98,14 @@ export async function main(argv, client = realClient()) {
       "number,body",
     ]);
     await setStatuses(client, items, transitions(pr, items, open));
+    if (pr.merged && pr.base === "main") {
+      const openIssues = await json(client, OPEN_ISSUES);
+      const close = releasedOpenIssues(pr, items, new Set(openIssues.map((i) => i.number)));
+      console.log(
+        `released and still open: ${close.length ? close.map((n) => `#${n}`).join(" ") : "none"}`,
+      );
+      if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `close=${close.join(" ")}\n`);
+    }
     return 0;
   }
   if (mode === "check") {
@@ -75,16 +120,7 @@ export async function main(argv, client = realClient()) {
       "number,body,state,baseRefName",
     ]);
     const prs = all.map((p) => ({ ...p, base: p.baseRefName, state: p.state.toLowerCase() }));
-    const openIssues = await json(client, [
-      "issue",
-      "list",
-      "--state",
-      "open",
-      "--limit",
-      "1000",
-      "--json",
-      "number",
-    ]);
+    const openIssues = await json(client, OPEN_ISSUES);
     const open = new Set(openIssues.map((i) => i.number));
     const found = drift(
       items.map((i) => ({ ...i, open: open.has(i.issue) })),
@@ -94,7 +130,7 @@ export async function main(argv, client = realClient()) {
     console.log(`${found.length} drift finding(s).`);
     return found.length ? 1 : 0;
   }
-  console.error("usage: project-status.mjs event <event.json> | check");
+  console.error("usage: project-status.mjs event <event.json> | check | close");
   return 2;
 }
 

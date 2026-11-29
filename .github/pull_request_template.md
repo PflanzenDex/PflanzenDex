@@ -5,7 +5,7 @@ e.g. `feat(pha): derive care phase from measurement (US-PHA-02)`. One PR, one ta
 
 Refs #
 
-<!-- `Refs #n` for a partial step; `Closes #n` when this PR finishes the issue (only Closes moves the board to On dev and closes the issue on release). -->
+<!-- `Refs #n` for a partial step; `Closes #n` when this PR finishes the issue, fixes included (only Closes closes the issue and moves the board to On dev on the merge into dev; the release moves it to Done). -->
 
 ## What and why
 
