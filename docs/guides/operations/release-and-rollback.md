@@ -230,7 +230,7 @@ A reading that is missing, not valid JSON or not in this shape makes the section
 ## Hotfix path (E-13)
 
 1. Branch from `main` (`fix/...`), keep the change small.
-2. Pull request to `main` with the full suite; no bypassing of gates. semantic-release tags the patch release.
+2. Pull request to `main` with the full suite (`gh pr create --base main`: `dev` is the default branch, so a PR without `--base` targets `dev`); no bypassing of gates. `Closes #n` in its body moves that issue to Done and closes it (issue 2696). semantic-release tags the patch release.
 3. Deploy the new tag deliberately.
 4. Merge `main` back into `dev` through a pull request so the branches do not drift.
 

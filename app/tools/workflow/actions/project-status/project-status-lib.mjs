@@ -1,8 +1,10 @@
 // Pure rules of the project status machine (workflow project-status.yml). The status follows the pull requests:
-//   PR into dev merged                      -> On dev   (issues named by "Closes #n")
+//   PR into dev merged                      -> On dev   (issues named by "Closes #n"; GitHub closes them, dev is the default branch)
 //   PR into dev closed without a merge      -> Todo     (unless another open PR still names the issue)
-//   release PR dev -> main merged           -> Done     (every item that is On dev)
-// No I/O here; project-status.mjs reads the event and writes the project.
+//   release PR dev -> main merged           -> Done     (every item that is On dev; the issues still open are closed)
+//   hotfix PR into main merged (head not dev) -> Done   (only the issues it names; they are closed)
+// "On dev" = merged into dev, "Done" = released (owner decision 2026-11-29, issue 2696).
+// No I/O here; project-status.mjs reads the event, writes the project and closes the issues.
 export const STATUS = { todo: "Todo", inProgress: "In Progress", onDev: "On dev", done: "Done" };
 
 /** What to do about a ticket without a priority; the rule itself is in docs/guides/operations/parallel-work.md ("Priority"). */
@@ -35,6 +37,8 @@ export function transitions(pr, items, openPrs = []) {
     return item && item.status !== status ? [{ issue, status }] : [];
   };
   if (pr.merged && pr.base === "main") {
+    // A hotfix branch into main releases only what it names; only the release PR from dev releases everything On dev.
+    if (pr.head !== "dev") return closedIssues(pr).flatMap((n) => set(n, STATUS.done));
     return items
       .filter((i) => i.status === STATUS.onDev)
       .map((i) => ({ issue: i.issue, status: STATUS.done }));
@@ -49,31 +53,45 @@ export function transitions(pr, items, openPrs = []) {
 }
 
 /**
+ * Issues a merged PR into main releases and that are still open, so they are closed: the items `transitions` moves to Done
+ * plus, for a hotfix, the issues it names that are not on the board or are Done already. `open`: numbers of open issues.
+ */
+export function releasedOpenIssues(pr, items, open) {
+  if (!pr.merged || pr.base !== "main") return [];
+  const moved = transitions(pr, items).map((c) => c.issue);
+  const named = pr.head === "dev" ? [] : closedIssues(pr);
+  return [...new Set([...moved, ...named])].filter((n) => open.has(n)).sort((a, b) => a - b);
+}
+
+/**
  * Drift report: items whose status contradicts the pull requests, open items without a status, or items without a
  * priority. `prs`: all PRs as { number, base, state: "open"|"merged"|"closed", body }. `item.open` is set by the check
  * (project-status.mjs); a closed item without a status is not reported (FR-DEV-10 (e)).
  */
+/** The problems of one item's status against the PRs, in report order (no priority is checked by `drift`). */
+function statusProblems(item, prs) {
+  const refs = prs.filter((p) => closedIssues(p).includes(item.issue));
+  // An open PR counts when it closes the issue or refers to it (Refs #n, a partial step, US-DEV-08); a merge counts only with a closing keyword.
+  const open = prs.some(
+    (p) => p.state === "open" && (refs.includes(p) || referredIssues(p).includes(item.issue)),
+  );
+  const merged = refs.some((p) => p.state === "merged" && p.base === "dev");
+  return [
+    !item.status && item.open && "no status",
+    // Done means released, so a Done issue is closed (issue 2696); an open one was reopened or never closed.
+    item.status === STATUS.done && item.open && "Done but the issue is open",
+    item.status === STATUS.inProgress && !open && "In Progress without an open PR",
+    item.status === STATUS.todo && open && "Todo but an open PR names it",
+    item.status === STATUS.todo && !open && merged && "Todo but a PR into dev is merged",
+  ].filter(Boolean);
+}
+
 export function drift(items, prs) {
   const out = [];
   for (const item of items) {
-    if (!item.status && item.open) out.push({ issue: item.issue, problem: "no status" });
-    const refs = prs.filter((p) => closedIssues(p).includes(item.issue));
-    // An open PR counts when it closes the issue or refers to it (Refs #n, a partial step, US-DEV-08); a merge counts only with a closing keyword.
-    const open = prs.some(
-      (p) => p.state === "open" && (refs.includes(p) || referredIssues(p).includes(item.issue)),
-    );
-    const merged = refs.some((p) => p.state === "merged" && p.base === "dev");
-    if (item.status === STATUS.inProgress && !open)
-      out.push({ issue: item.issue, problem: "In Progress without an open PR" });
-    if (item.status === STATUS.todo && open)
-      out.push({ issue: item.issue, problem: "Todo but an open PR names it" });
-    if (item.status === STATUS.todo && !open && merged)
-      out.push({ issue: item.issue, problem: "Todo but a PR into dev is merged" });
-    if (
-      (item.status === STATUS.todo || item.status === STATUS.inProgress) &&
-      !item.priority &&
-      !item.epic
-    )
+    for (const problem of statusProblems(item, prs)) out.push({ issue: item.issue, problem });
+    const active = item.status === STATUS.todo || item.status === STATUS.inProgress;
+    if (active && !item.priority && !item.epic)
       out.push({ issue: item.issue, problem: "no priority" });
   }
   return out;

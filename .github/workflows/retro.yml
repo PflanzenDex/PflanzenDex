@@ -1,7 +1,7 @@
 # Issue flow retro (US-DEV-11): rewrites the pinned report issue "Retro: Issue flow" (label `report`, locked,
 # never a work item) with created vs. closed per day and the burndown. Owner: maintainers. On failure: the run
 # fails and shows up in the Actions tab; the next issue event or the nightly run retries.
-# Scheduled and issue-triggered workflows only run from the default branch, so this starts once it has reached `main`.
+# Scheduled and issue-triggered workflows only run from the default branch, `dev` since 2026-11-29 (issue 2696).
 name: Retro
 
 on:

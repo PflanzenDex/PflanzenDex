@@ -1,10 +1,10 @@
 # OpenSSF Scorecard: measures the repo's supply-chain hygiene (branch protection, pinned actions, token permissions, ...).
 # Report only (US-QG-06: new gates start as reports); results appear under "Security > Code scanning".
+# Weekly and manual only: `publish_results` accepts only the default branch, `dev` since 2026-11-29, and the checks read
+# mostly repository settings, so a run per push adds nothing (owner decision 2026-11-29, issue 2696).
 name: Scorecard
 
 on:
-  push:
-    branches: [main]
   schedule:
     - cron: "41 4 * * 1"
   workflow_dispatch:
