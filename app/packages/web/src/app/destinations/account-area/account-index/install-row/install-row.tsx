@@ -10,13 +10,11 @@ import {
   useInstallOffer,
   useInstallRefused,
 } from "@/shared/platform/device/service-worker/install-prompt";
+import { ROW_BASE as BASE } from "../account-index.row";
 import table from "./install-row.de.json";
 
 const t = texts(table);
 
-// The classes of a row of the index (ROW in account-index.tsx), without its hover and focus parts for the static guide.
-const BASE =
-  "flex min-h-11 w-full items-center gap-3 rounded-lg border-l-4 border-transparent px-3 py-1 text-left text-base text-foreground";
 const LABELLED = "flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3";
 const VALUE = "text-sm font-normal text-muted-foreground";
 
