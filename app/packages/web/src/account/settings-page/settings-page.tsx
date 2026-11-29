@@ -136,7 +136,8 @@ type SettingsLayer = {
 function SettingsLayers(props: { layers: readonly SettingsLayer[]; children?: ReactNode }) {
   return (
     <>
-      <div className="flex min-w-0 max-w-xl flex-1 flex-col">
+      {/* In forced colors every row has its own border (Button): the gap keeps the borders of two rows apart (US-QS-12). */}
+      <div className="flex min-w-0 max-w-xl flex-1 flex-col forced-colors:gap-1">
         {props.layers.map((l) => (
           <Fragment key={l.id}>
             <SettingsRow id={l.id} title={l.title} value={l.value} />

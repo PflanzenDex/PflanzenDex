@@ -147,6 +147,50 @@ describe("US-QS-17 the index of Konto", () => {
     expect(row.className).toContain("px-3");
   });
 
+  it("US-QS-12 · SG-SHAPE-02 · issue 2692 in forced colors a row has one whole border and the row radius, no 4 px bar, and the list leaves no box beyond the page", async () => {
+    show();
+    const list = screen
+      .getByRole("navigation", { name: "Abschnitte von Konto" })
+      .querySelector("ul");
+    // The bleed of the list is an effect of the 4 px bar; without the bar the border box stays on the page, and the rows do not touch.
+    expect(list?.className).toContain("forced-colors:mx-0");
+    expect(list?.className).toContain("forced-colors:gap-1");
+    const link = await screen.findByRole("link", { name: /^Einstellungen/ });
+    const button = screen.getByRole("button", { name: "Abmelden …" });
+    for (const row of [link, button]) {
+      // A transparent border is painted in forced colors: the whole border replaces the bar, with the radius of a row (SG-SHAPE-02).
+      expect(row.className).toContain("forced-colors:rounded-xl");
+      expect(row.className).toContain("forced-colors:border");
+      expect(row.className).toContain("forced-colors:border-[color:ButtonText]");
+      expect(row.className).not.toContain("rounded-pill");
+    }
+  });
+
+  it("US-QS-12 · issue 2692 in forced colors the current row has a thicker border in Highlight, so the mark is not colour alone", () => {
+    show({ current: "settings" });
+    const current = screen.getByRole("link", { name: /^Einstellungen/ });
+    expect(current.getAttribute("aria-current")).toBe("page");
+    expect(current.className).toContain("forced-colors:border-2");
+    expect(current.className).toContain("forced-colors:border-[color:Highlight]");
+    // The class merge keeps one border width and one colour for the forced-colors look: the current row's replace the row's.
+    expect(current.className).not.toContain("forced-colors:border-[color:ButtonText]");
+    expect(current.className.split(/\s+/)).not.toContain("forced-colors:border");
+    const other = screen.getByRole("link", { name: /^Erinnerungen/ });
+    expect(other.getAttribute("aria-current")).toBeNull();
+    expect(other.className).not.toContain("forced-colors:border-2");
+  });
+
+  it("US-QS-12 · WCAG 2.4.7 · issue 2692 the focus ring of a row lies inside the row: the list reaches the screen's edge, where a ring outside is cut", async () => {
+    show();
+    const link = await screen.findByRole("link", { name: /^Einstellungen/ });
+    const button = screen.getByRole("button", { name: "Abmelden …" });
+    for (const row of [link, button]) {
+      expect(row.className).toContain("focus-visible:ring-inset");
+      expect(row.className).toContain("focus-visible:ring-offset-0");
+      expect(row.className).not.toContain("focus-visible:ring-offset-2");
+    }
+  });
+
   it("US-QS-32 · P-08 a section whose request failed says Nicht geladen with its retry, never unbekannt", async () => {
     fakeServer({ profile: null, achievements: null, connections: null });
     show();

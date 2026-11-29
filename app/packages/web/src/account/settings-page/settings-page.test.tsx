@@ -1063,3 +1063,13 @@ describe("US-QS-32 settings: one line of hint, the rest behind Mehr erfahren (SG
     expect(document.body.textContent).not.toContain("werden erst verschickt");
   });
 });
+
+describe("US-QS-12 · SG-SHAPE-02 settings page: the rows in forced colors", () => {
+  it("US-QS-12 · issue 2692 the rows of the groups have a gap in forced colors, so their borders do not touch", async () => {
+    fakeServer();
+    show();
+    const row = await screen.findByRole("button", { name: /^Profil/ });
+    expect(row.parentElement?.className).toContain("forced-colors:gap-1");
+    expect(row.parentElement?.className).not.toContain("-mx-");
+  });
+});

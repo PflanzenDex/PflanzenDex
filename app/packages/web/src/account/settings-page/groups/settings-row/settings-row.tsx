@@ -16,7 +16,8 @@ export function SettingsRow(props: { id: string; title: string; value: ReactNode
       aria-haspopup="dialog"
       aria-expanded={open}
       onClick={(event) => openLayer(event.currentTarget)}
-      className="h-auto min-h-12 w-full justify-start gap-3 whitespace-normal px-3 py-1 text-left text-base font-normal"
+      // A row with a name and a value is not a pill (SG-SHAPE-02); the ring lies inside the row, as in `OpenRow` (DS-37).
+      className="h-auto min-h-12 w-full justify-start gap-3 whitespace-normal rounded-xl px-3 py-1 text-left text-base font-normal focus-visible:ring-inset focus-visible:ring-offset-0"
     >
       <span className="min-w-0 flex-1">
         <span className="block font-semibold hyphens-auto [overflow-wrap:anywhere]">
