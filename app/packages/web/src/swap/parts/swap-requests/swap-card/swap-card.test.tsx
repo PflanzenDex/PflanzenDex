@@ -74,6 +74,31 @@ describe("US-QS-32 · SG-LIST-01 a swap card on a phone is dense enough for two 
   });
 });
 
+describe("US-SOZ-04 SN-1 SN-2 a swap card names the species it is given (owner decisions d-200, d-201)", () => {
+  it("US-SOZ-04 SN-1 the giver's own card of a private proposal still shows its species, and the counter-offer reads 'unbekannte Art'", () => {
+    show({
+      speciesLatin: "Privatus annae",
+      speciesGerman: "Annas Geheimart",
+      counterName: "unbekannte Art",
+    });
+    expect(screen.getByText("Annas Geheimart")).toBeTruthy();
+    expect(screen.queryByText("Art unbekannt")).toBeNull();
+    expect(screen.getByText("Gegenangebot: unbekannte Art")).toBeTruthy();
+  });
+
+  it("US-SOZ-04 SN-1 the recipient's card of that offer has no species name and says so, and keeps the name of its own counter species", () => {
+    show({
+      role: "recipient",
+      speciesLatin: null,
+      speciesGerman: null,
+      counterName: "Bens Geheimart",
+    });
+    expect(screen.getByText("Art unbekannt")).toBeTruthy();
+    expect(screen.queryByText("Annas Geheimart")).toBeNull();
+    expect(screen.getByText("Gegenangebot: Bens Geheimart")).toBeTruthy();
+  });
+});
+
 describe("US-QS-15 SG-TYPE-05 the facts line of a swap card breaks only between its parts (issue 2640)", () => {
   it("US-QS-15 at 360 px the friend, the type and the mode are one part each, and the text of the line is the same", () => {
     setViewportWidth(360);

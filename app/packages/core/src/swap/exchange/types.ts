@@ -38,10 +38,19 @@ export interface SwapSide {
   readonly specimenName?: string | null;
   /** Whether that specimen is still archived, set with `specimenName` (US-BES-07); absent elsewhere. */
   readonly specimenArchived?: boolean;
+  /**
+   * The species names of the offer. The giver's row holds the real names of its own species (d-201); the recipient's row
+   * holds them for an approved species only, `null` = unknown (US-SOZ-04 SN-1, P-05, P-08).
+   */
   readonly speciesLatin: string | null;
   readonly speciesGerman: string | null;
   readonly type: OfferType;
   readonly mode: OfferMode;
+  /**
+   * The counter-offer: the display name of the counter specimen's species, never its stored name or marker (US-SOZ-04 SN-2,
+   * owner decisions d-200 and d-201). The giver's row has it for an approved species and the fixed text
+   * `UNKNOWN_SPECIES_NAME` for any other; the recipient's own row has the name of its own species. `null` = no counter-offer.
+   */
   readonly counterName: string | null;
   readonly counterText: string | null;
   readonly status: SwapStatus;
