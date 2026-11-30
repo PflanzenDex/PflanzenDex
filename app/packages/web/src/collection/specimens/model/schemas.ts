@@ -6,8 +6,6 @@ import { requiredDate, dateValue } from "@/shared/ui/input.date-schema";
 export const MARKER_MISSING =
   "Gib ein Kennzeichen an, damit du die Töpfe dieser Art unterscheiden kannst.";
 export const MARKERS_MISSING = "Vergib zuerst alle fehlenden Kennzeichen, bevor du sicherst.";
-export const REASON_MISSING =
-  "Nenne einen Grund, damit du später noch weißt, warum die Pflanze im Archiv ist.";
 
 /** The create form (US-BES-02, US-BES-03, US-BES-04, FR-BES-04): all fields hold text, an empty text means unknown. */
 export const createSchema = (rule: { required: boolean; missing: readonly Sibling[] }) =>
@@ -63,21 +61,6 @@ export type RepotFields = z.infer<typeof repotSchema>;
  */
 export const notesSchema = z.object({ notes: z.string() });
 export type NotesFields = z.infer<typeof notesSchema>;
-
-export const OTHER_REASON = "other";
-
-/** The form to archive a specimen (US-BES-07): a reason from the list, or an own one. */
-export const archiveSchema = z
-  .object({ choice: z.string(), free: z.string() })
-  .superRefine((f, ctx) => {
-    if (f.choice === OTHER_REASON && f.free.trim() === "")
-      ctx.addIssue({ code: "custom", path: ["free"], message: REASON_MISSING });
-  });
-export type ArchiveFields = z.infer<typeof archiveSchema>;
-
-/** The reason that is sent: the chosen one, or the own text. */
-export const reasonOf = (f: ArchiveFields): string =>
-  f.choice === OTHER_REASON ? f.free.trim() : f.choice;
 
 /** What the fields of the care profile hold; an empty text means "no deviation" (US-BES-09). */
 export const careProfileSchema = z.object({

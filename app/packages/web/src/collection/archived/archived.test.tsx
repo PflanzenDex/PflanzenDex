@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ArchivedEntry, SpecimenCard } from "@pflanzendex/core";
 import { MemoryRouter } from "react-router";
 import { findCardButton, openArchive } from "../specimens/tests/plants-test-helpers";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { FORM_KINDS, formOf } from "../plants-screen/plant-layers/plant-forms/address/form-address";
 import { archiveSpecimen, loadArchived, restoreSpecimen } from "./archived-api";
-import { ArchiveForm } from "./archived-form/archived-form";
 import { CollectionPage } from "../collection-page/collection-page";
 import { EMPTY_DISTRIBUTION } from "../insights/distribution-test-helpers";
 import { answerCardRead } from "../specimens/tests/cards-fake";
@@ -43,10 +43,34 @@ const entry = (extra: Partial<ArchivedEntry> = {}): ArchivedEntry => ({
 });
 
 type Post = { path: string; body: Record<string, unknown>; key: string | undefined };
-function fakeServer(opts: { archivedError?: Response; startArchived?: ArchivedEntry[] } = {}) {
+function fakeServer(
+  opts: {
+    archivedError?: Response;
+    /** Refuses the restore only: the archive itself works (the undo of the archive toast). */
+    restoreError?: Response;
+    startArchived?: ArchivedEntry[];
+  } = {},
+) {
   const cards = [card("e1", "Bogenhanf"), card("e2", "Bogenhanf – rot")];
+  const away = new Map<string, SpecimenCard>();
   const archived = [...(opts.startArchived ?? [])];
   const posts: Post[] = [];
+  /** The archive takes the card out of the cards and into the archive; the restore puts it back. */
+  const change = (path: string, body: Record<string, unknown>) => {
+    const id = path.split("/")[2] ?? "";
+    if (path.endsWith("/archive")) {
+      const [gone] = cards.splice(
+        cards.findIndex((k) => k.id === id),
+        1,
+      );
+      if (gone) away.set(id, gone);
+      archived.push(entry({ id, name: gone?.name ?? "", archivedReason: String(body["reason"]) }));
+      return;
+    }
+    archived.splice(0, archived.length, ...archived.filter((a) => a.id !== id));
+    const back = away.get(id);
+    if (back) cards.push(back);
+  };
   const fetchFn = vi.fn<typeof fetch>(async (url, init) => {
     const path = new URL(String(url)).pathname;
     if (init?.method === "POST") {
@@ -56,18 +80,12 @@ function fakeServer(opts: { archivedError?: Response; startArchived?: ArchivedEn
         body,
         key: (init.headers as Record<string, string>)["Idempotency-Key"],
       });
-      if (opts.archivedError) return opts.archivedError.clone();
+      const failure = path.endsWith("/restore")
+        ? (opts.restoreError ?? opts.archivedError)
+        : opts.archivedError;
+      if (failure) return failure.clone();
       if (path.endsWith("/catch-date")) return response(200, { caughtAt: body["catchDate"] });
-      const id = path.split("/")[2] ?? "";
-      if (path.endsWith("/archive")) {
-        const i = cards.findIndex((k) => k.id === id);
-        const [away] = cards.splice(i, 1);
-        archived.push(
-          entry({ id, name: away?.name ?? "", archivedReason: String(body["reason"]) }),
-        );
-      } else {
-        archived.splice(0, archived.length, ...archived.filter((a) => a.id !== id));
-      }
+      change(path, body);
       return response(200, {});
     }
     if (path === "/locations") return response(200, { locations: [] });
@@ -78,8 +96,8 @@ function fakeServer(opts: { archivedError?: Response; startArchived?: ArchivedEn
   vi.stubGlobal("fetch", fetchFn);
   return { fetchFn, posts };
 }
-const page = () => (
-  <MemoryRouter>
+const page = (entry = "/") => (
+  <MemoryRouter initialEntries={[entry]}>
     <CollectionPage
       api="http://api"
       token={async () => "tok"}
@@ -136,71 +154,139 @@ describe("US-BES-07 client of the archive API", () => {
   });
 });
 
-describe("US-BES-07 archive on the collection page", () => {
-  it('every card has "Pflanze archivieren"; the dialog offers the reasons and cancels without a request', async () => {
-    const { posts } = fakeServer();
-    render(page());
-    await userEvent.click(await findCardButton("Pflanze archivieren: Bogenhanf"));
-    const form = screen.getByRole("form", { name: "Pflanze archivieren" });
-    for (const g of ["eingegangen", "abgegeben", "getauscht", "verschenkt", "verkauft"])
-      expect(within(form).getByRole("option", { name: g })).toBeTruthy();
-    expect(within(form).getByRole("option", { name: "anderer Grund …" })).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
-    expect(screen.queryByRole("form", { name: "Pflanze archivieren" })).toBeNull();
-    expect(posts).toHaveLength(0);
+const refused = (code: string, text: string, status = 409) =>
+  new Response(JSON.stringify({ error: { code, text } }), { status });
+/** The list row of a plant by its name; the row of `Bogenhanf – rot` is not the row of `Bogenhanf`. */
+const inList = (name: string) =>
+  screen.queryByRole("button", {
+    name: (accessible) =>
+      accessible === name ||
+      (accessible.startsWith(`${name} `) && !accessible.startsWith(`${name} –`)),
   });
+const archiveBogenhanf = async () =>
+  userEvent.click(await findCardButton("Pflanze archivieren: Bogenhanf"));
 
-  it("archives with the chosen reason, takes the card out of the list and says where it is now as a toast (P-09, P-10, issue 1644, F8)", async () => {
+describe("US-BES-07 one tap archives from the Mehr menu, with an undo toast (issue 2436, SG-SHEET-05, SG-SHEET-06)", () => {
+  it('US-BES-07 "Pflanze archivieren" archives at once with the reason "ohne Angabe": no form, no question', async () => {
     const { posts } = fakeServer();
     render(page());
-    await userEvent.click(await findCardButton("Pflanze archivieren: Bogenhanf"));
-    await userEvent.selectOptions(screen.getByLabelText("Grund"), "verkauft");
-    await userEvent.click(screen.getByRole("button", { name: "Archivieren" }));
+    await archiveBogenhanf();
     await vi.waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]).toMatchObject({
       path: "/specimens/e1/archive",
-      body: { reason: "verkauft" },
+      body: { reason: "ohne Angabe" },
     });
     expect(posts[0]?.key).toBeTruthy();
-    // The result is a toast with role=status, and nothing is inserted above the list (US-QS-07, DS-54, issue 1644).
-    const toast = await screen.findByRole("status");
-    expect(toast.textContent).toContain("„Bogenhanf“ ist archiviert");
-    expect(toast.textContent).toContain("Archiv");
-    expect(screen.queryByRole("button", { name: /^Bogenhanf(\s(?!–)|$)/ })).toBeNull();
-    expect(screen.getByRole("button", { name: /^Bogenhanf – rot(\s|$)/ })).toBeTruthy();
+    expect(screen.queryByRole("form", { name: "Pflanze archivieren" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Pflanze archivieren" })).toBeNull();
+    expect(screen.queryByText(/Eingabe verwerfen|Wirklich|Grund/)).toBeNull();
   });
 
-  it("a free reason is sent trimmed; an empty one is not sent", async () => {
+  it('US-BES-07 the plant leaves the list, its layer closes and a toast says "<Name> archiviert" with "Rückgängig" (DS-69)', async () => {
+    fakeServer();
+    render(page());
+    await archiveBogenhanf();
+    const toast = await screen.findByRole("status");
+    expect(toast.textContent).toContain("Bogenhanf archiviert");
+    expect(within(toast).getByRole("button", { name: "Rückgängig" })).toBeTruthy();
+    // The toast is the one live region of the result: a polite one, announced once.
+    expect(toast.closest('[aria-live="polite"]')).not.toBeNull();
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Bogenhanf" })).toBeNull());
+    await waitFor(() => expect(inList("Bogenhanf")).toBeNull());
+    expect(screen.getByRole("button", { name: /^Bogenhanf – rot(\s|$)/ })).toBeTruthy();
+    // The closed layer of an archived plant never shows the error of a plant that cannot be read (P-10).
+    expect(screen.queryByText(/konnte nicht geladen werden/)).toBeNull();
+  });
+
+  it('US-BES-07 "Rückgängig" runs the restore operation and the plant is back in the list (P-03)', async () => {
     const { posts } = fakeServer();
     render(page());
-    await userEvent.click(await findCardButton("Pflanze archivieren: Bogenhanf"));
-    await userEvent.selectOptions(screen.getByLabelText("Grund"), "anderer Grund …");
-    await userEvent.click(screen.getByRole("button", { name: "Archivieren" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("Grund");
-    expect(posts).toHaveLength(0);
-    await userEvent.type(screen.getByLabelText("Eigener Grund"), "  Katze war schneller ");
-    await userEvent.click(screen.getByRole("button", { name: "Archivieren" }));
-    await vi.waitFor(() => expect(posts).toHaveLength(1));
-    expect(posts[0]?.body["reason"]).toBe("Katze war schneller");
+    await archiveBogenhanf();
+    await userEvent.click(await screen.findByRole("button", { name: "Rückgängig" }));
+    await vi.waitFor(() => expect(posts).toHaveLength(2));
+    expect(posts[1]).toMatchObject({ path: "/specimens/e1/restore" });
+    expect(posts[1]?.key).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /^Bogenhanf(\s(?!–)|$)/ })).toBeTruthy();
+    // Taking the action closes the toast, so the undo cannot run twice.
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Rückgängig" })).toBeNull());
   });
 
-  it("if archiving fails, the dialog stays open with the error text (P-10)", async () => {
+  it("US-BES-07 the plant archives again after an undo: a second archive is a fresh write with its own key", async () => {
+    const { posts } = fakeServer();
+    render(page());
+    await archiveBogenhanf();
+    await userEvent.click(await screen.findByRole("button", { name: "Rückgängig" }));
+    await vi.waitFor(() => expect(posts).toHaveLength(2));
+    await archiveBogenhanf();
+    await vi.waitFor(() => expect(posts).toHaveLength(3));
+    expect(posts.map((p) => p.path)).toEqual([
+      "/specimens/e1/archive",
+      "/specimens/e1/restore",
+      "/specimens/e1/archive",
+    ]);
+    expect(new Set(posts.map((p) => p.key)).size).toBe(3);
+  });
+
+  it("US-BES-07 the undo stays 8 s (UNDO_MS), then the toast is gone", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      fakeServer();
+      render(page());
+      await userEvent
+        .setup({ advanceTimers: vi.advanceTimersByTime })
+        .click(await findCardButton("Pflanze archivieren: Bogenhanf"));
+      await screen.findByRole("button", { name: "Rückgängig" });
+      await act(async () => void vi.advanceTimersByTime(7_000));
+      expect(screen.queryByRole("button", { name: "Rückgängig" })).not.toBeNull();
+      await act(async () => void vi.advanceTimersByTime(1_500));
+      expect(screen.queryByRole("button", { name: "Rückgängig" })).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('US-BES-07 "Rückgängig" is reachable and usable with the keyboard', async () => {
+    const { posts } = fakeServer();
+    render(page());
+    await archiveBogenhanf();
+    const undo = await screen.findByRole("button", { name: "Rückgängig" });
+    expect(undo.tabIndex).toBeGreaterThanOrEqual(0);
+    undo.focus();
+    expect(document.activeElement).toBe(undo);
+    await userEvent.keyboard("{Enter}");
+    await vi.waitFor(() => expect(posts.at(-1)?.path).toBe("/specimens/e1/restore"));
+  });
+
+  it("US-BES-07 a refused archive writes nothing and shows the German text of its code as a toast (P-10)", async () => {
     fakeServer({
-      archivedError: new Response(
-        JSON.stringify({
-          error: {
-            code: "specimen.already_archived",
-            text: "Diese Pflanze ist schon archiviert.",
-          },
-        }),
-        { status: 409 },
-      ),
+      archivedError: refused("specimen.already_archived", "Diese Pflanze ist schon archiviert."),
     });
     render(page());
-    await userEvent.click(await findCardButton("Pflanze archivieren: Bogenhanf"));
-    await userEvent.click(screen.getByRole("button", { name: "Archivieren" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("schon archiviert");
-    expect(screen.getByRole("form", { name: "Pflanze archivieren" })).toBeTruthy();
+    await archiveBogenhanf();
+    const text = await screen.findByText(/schon archiviert/);
+    expect(text.closest('[aria-live="assertive"]')).not.toBeNull();
+    // No "archiviert" success toast, no undo; the plant and its layer stay, so the keeper can try again.
+    expect(screen.queryByRole("button", { name: "Rückgängig" })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Bogenhanf" })).toBeTruthy();
+  });
+
+  it("US-BES-07 a refused undo shows the German text of its code as a toast (P-10)", async () => {
+    fakeServer({ restoreError: refused("specimen.not_archived", "Nicht archiviert.") });
+    render(page());
+    await archiveBogenhanf();
+    await userEvent.click(await screen.findByRole("button", { name: "Rückgängig" }));
+    const text = await screen.findByText(/ist nicht archiviert/);
+    expect(text.closest('[aria-live="assertive"]')).not.toBeNull();
+  });
+
+  it("US-BES-07 an old address ?form=archive-plant opens the list like an unknown form: no form, no error", async () => {
+    fakeServer();
+    expect(FORM_KINDS).not.toContain("archive-plant");
+    expect(formOf("?form=archive-plant&plant=e1")).toBeNull();
+    render(page("/?form=archive-plant&plant=e1"));
+    expect(await screen.findByRole("button", { name: /^Bogenhanf – rot(\s|$)/ })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Pflanze archivieren" })).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 
@@ -219,6 +305,14 @@ describe("US-BES-07 archive and restore", () => {
     expect(archived.textContent).toContain("Art: Birkenfeige");
     expect(archived.textContent).toContain("Archiviert am 02.10.2026");
     expect(archived.textContent).toContain("Grund: eingegangen");
+  });
+
+  it('US-BES-07 an entry archived in one tap shows its reason "ohne Angabe" as it is (P-08)', async () => {
+    fakeServer({ startArchived: [entry({ archivedReason: "ohne Angabe" })] });
+    render(page());
+    await openArchive();
+    const archived = await screen.findByRole("region", { name: "Archiv" });
+    expect(archived.textContent).toContain("Grund: ohne Angabe");
   });
 
   it("US-BES-11 an archive entry offers the catch date correction; it posts the new date and says what changed (P-09)", async () => {
@@ -297,17 +391,5 @@ describe("US-BES-07 archive and restore", () => {
     expect(refusal.closest('[aria-live="assertive"]')).not.toBeNull();
     await openArchive();
     expect(await screen.findByRole("region", { name: "Archiv" })).toBeTruthy();
-  });
-});
-
-describe("US-QS-32 the archive form is a full view: the task in the header, the plant's name as the subject", () => {
-  it("US-QS-32 one h1 with the task, the name on the line under it, and a back control named after the plant that cancels", async () => {
-    const onCancel = vi.fn();
-    render(<ArchiveForm name="Bogenhanf" onSend={vi.fn(async () => null)} onCancel={onCancel} />);
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole("heading", { level: 1, name: "Pflanze archivieren" })).toBeTruthy();
-    expect(screen.getByText("Bogenhanf", { selector: "p" })).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Zurück zu Bogenhanf" }));
-    expect(onCancel).toHaveBeenCalledOnce();
   });
 });

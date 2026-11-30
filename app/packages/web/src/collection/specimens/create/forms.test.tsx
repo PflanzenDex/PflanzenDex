@@ -113,21 +113,6 @@ describe("US-BES-03 DS-48 invalid submission of the marker", () => {
   });
 });
 
-describe("US-BES-07 DS-48 invalid submission of the archive reason", () => {
-  it("US-BES-07 an own reason left empty focuses its field and links the German message", async () => {
-    const posts = fakeServer([card("e1", null)]);
-    render(page());
-    await userEvent.click(await findCardButton("Pflanze archivieren: Bogenhanf"));
-    await userEvent.selectOptions(await screen.findByLabelText("Grund"), "other");
-    await userEvent.click(screen.getByRole("button", { name: "Archivieren" }));
-    const own = screen.getByLabelText("Eigener Grund");
-    await waitFor(() => expect(document.activeElement).toBe(own));
-    expect(own.getAttribute("aria-invalid")).toBe("true");
-    expect(describedText(own)).toContain("Nenne einen Grund");
-    expect(posts).toHaveLength(0);
-  });
-});
-
 describe("US-BES-02 DS-52 skeletons mirror the pages while they load", () => {
   const pending = () =>
     vi.stubGlobal(

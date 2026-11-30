@@ -1,4 +1,6 @@
 {
-  "archived": "„{name}“ ist archiviert. Du findest es im Archiv und kannst es dort wiederherstellen.",
+  "reason": "ohne Angabe",
+  "archived": "{name} archiviert",
+  "undo": "Rückgängig",
   "restored": "„{name}“ ist wiederhergestellt und steht wieder in der Sammlung."
 }

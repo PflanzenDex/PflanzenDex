@@ -25,17 +25,11 @@ export const SHEET_PARAM = "sheet";
  * (US-QS-32, owner decision d-054). The address carries it, so a reload puts the same layer below the form.
  */
 export const ORIGIN_PARAM = "origin";
-/** The form of the archive: its plant leaves the list with the save, so it is the one form that closes to the list (US-QS-32). */
-export const ARCHIVE_PLANT = "archive-plant" as const;
-/** The forms that are full views with an address (US-QS-15); the other plant forms stay as they are. */
-export const FORM_KINDS = [
-  "measure",
-  "marker",
-  "catch-date",
-  ARCHIVE_PLANT,
-  "repot",
-  "light-zone",
-] as const;
+/**
+ * The forms that are full views with an address (US-QS-15); the other plant forms stay as they are. The archive is no form
+ * since issue 2436: an old `?form=archive-plant` is an unknown form and the list shows (US-BES-07).
+ */
+export const FORM_KINDS = ["measure", "marker", "catch-date", "repot", "light-zone"] as const;
 export type FormKind = (typeof FORM_KINDS)[number];
 
 /** History state of the entry the app pushed for a form: Back from it returns to the entry below it, the plant's layer (US-QS-32). */

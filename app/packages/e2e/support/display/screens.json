@@ -1269,28 +1269,6 @@
     "title": "Fangdatum korrigieren"
   },
   {
-    "id": "plant-dialog-archive",
-    "account": "test2",
-    "path": "/collection?view=plants",
-    "kind": "sheet",
-    "state": "many",
-    "steps": [
-      {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
-        "nth": 0
-      },
-      {
-        "role": "button",
-        "re": "^mehr"
-      },
-      {
-        "role": "menuitem",
-        "re": "archiv"
-      }
-    ],
-    "title": "Pflanze archivieren"
-  },
-  {
     "id": "plant-measure",
     "account": "test2",
     "path": "/collection?view=plants",
