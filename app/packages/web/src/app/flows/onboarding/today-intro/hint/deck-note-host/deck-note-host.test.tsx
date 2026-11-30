@@ -13,8 +13,11 @@ import { DeckNoteHost } from "./deck-note-host";
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 
-/** The hint state of the account: `due` is the one occasion the server picks; the writes answer at once with `write`. */
-function server(due: string | null, status = 200, write = 200) {
+/**
+ * The hint state of the account: `due` is the one occasion the server picks; the writes answer at once with `write`.
+ * `hold` keeps the answer to the question back until it resolves.
+ */
+function server(due: string | null, status = 200, write = 200, hold?: Promise<void>) {
   const calls: { method: string; path: string; search: string; body: string }[] = [];
   vi.stubGlobal(
     "fetch",
@@ -26,10 +29,12 @@ function server(due: string | null, status = 200, write = 200) {
         search: u.search,
         body: typeof init?.body === "string" ? init.body : "",
       });
-      if (u.pathname === "/onboarding/hints")
+      if (u.pathname === "/onboarding/hints") {
+        await hold;
         return status === 200
           ? response(200, { hint: due, guideEnded: false })
           : response(status, { error: { code: "server.error" } });
+      }
       return response(write, { occasion: u.pathname.split("/").at(-1) });
     }),
   );
@@ -138,14 +143,32 @@ describe("US-ENT-01 · US-TAU-02 · US-ONB-07 the host of the gesture note of a 
     );
   });
 
-  it("US-ENT-01 · P-10 when the dismissal cannot be stored the note stays and says nothing; the close icon says so", async () => {
-    server("deck_gestures", 200, 500);
+  it("US-ENT-01 · US-TAU-02 a card decided before the answer of the hint arrives: no note is shown, and only the dismissal is stored", async () => {
+    let release: () => void = () => undefined;
+    const calls = server("deck_gestures", 200, 200, new Promise<void>((r) => (release = r)));
+    render(host("deck_gestures"));
+    await userEvent.click(await screen.findByRole("button", { name: "Karte entscheiden" }));
+    release();
+    await waitFor(() => expect(calls.filter((c) => c.method === "PUT")).toHaveLength(1));
+    expect(calls.filter((c) => c.method === "PUT").map((c) => `${c.path} ${c.body}`)).toEqual([
+      expect.stringMatching(/^\/onboarding\/hints\/deck_gestures .*"state":"dismissed"/),
+    ]);
+    expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull();
+  });
+
+  it("US-ENT-01 · P-10 when the dismissal cannot be stored the note stays and says so; the next decided card and the close icon try again", async () => {
+    const calls = server("deck_gestures", 200, 500);
     render(host("deck_gestures"));
     await screen.findByRole("status", { name: "Hinweis" });
     await userEvent.click(screen.getByRole("button", { name: "Karte entscheiden" }));
-    expect(screen.getByRole("status", { name: "Hinweis" })).toBeTruthy();
-    expect(screen.queryByRole("alert")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Hinweis schließen" }));
     expect((await screen.findByRole("alert")).textContent).toContain("nicht sichern");
+    expect(screen.getByRole("status", { name: "Hinweis" })).toBeTruthy();
+    const dismissals = () =>
+      calls.filter((c) => c.method === "PUT" && c.body.includes('"dismissed"'));
+    expect(dismissals()).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "Karte entscheiden" }));
+    await waitFor(() => expect(dismissals()).toHaveLength(2));
+    await userEvent.click(screen.getByRole("button", { name: "Hinweis schließen" }));
+    await waitFor(() => expect(dismissals()).toHaveLength(3));
   });
 });

@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { FeaturesProvider } from "@/shared/data";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { FeaturesProvider, createQueryClient } from "@/shared/data";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { DiscoverArea } from "./discover-area";
 
@@ -31,8 +32,11 @@ const deck = {
   zoneFilter: null,
 };
 
-/** The server: the deck, and the hint state of the account (`hint` is the one occasion it picks, or none). */
-function stubServer(hint: string | null) {
+/**
+ * The server: the deck, and the hint state of the account (`hint` is the one occasion it picks, or none); `hold` keeps the
+ * answer about the hint back until it resolves.
+ */
+function stubServer(hint: string | null, hold?: Promise<void>) {
   const calls: string[] = [];
   vi.stubGlobal(
     "fetch",
@@ -42,7 +46,10 @@ function stubServer(hint: string | null) {
       if (u.pathname === "/discover/suggestions") return response(200, deck);
       if (u.pathname === "/discover/decisions")
         return response(200, { decision: "yes", saved: true });
-      if (u.pathname === "/onboarding/hints") return response(200, { hint, guideEnded: false });
+      if (u.pathname === "/onboarding/hints") {
+        await hold;
+        return response(200, { hint, guideEnded: false });
+      }
       if (u.pathname.startsWith("/onboarding/hints/")) return response(200, {});
       return response(404, {});
     }),
@@ -50,20 +57,23 @@ function stubServer(hint: string | null) {
   return calls;
 }
 
+/** Every opening has a data layer of its own: an answer about the hint from an earlier test must not show at once. */
 const open = () =>
   render(
-    <FeaturesProvider features={undefined}>
-      <MemoryRouter initialEntries={["/discover"]}>
-        <AnnouncerProvider>
-          <DiscoverArea
-            api="http://api"
-            token={async () => "tok"}
-            onChoose={() => {}}
-            profileSection={() => null}
-          />
-        </AnnouncerProvider>
-      </MemoryRouter>
-    </FeaturesProvider>,
+    <QueryClientProvider client={createQueryClient()}>
+      <FeaturesProvider features={undefined}>
+        <MemoryRouter initialEntries={["/discover"]}>
+          <AnnouncerProvider>
+            <DiscoverArea
+              api="http://api"
+              token={async () => "tok"}
+              onChoose={() => {}}
+              profileSection={() => null}
+            />
+          </AnnouncerProvider>
+        </MemoryRouter>
+      </FeaturesProvider>
+    </QueryClientProvider>,
   );
 const note = () => screen.findByRole("status", { name: "Hinweis" });
 
@@ -153,6 +163,22 @@ describe("US-ENT-01 · US-ONB-07 the first deck of Entdecken names its gestures"
     stubServer("match_gestures");
     open();
     expect(await screen.findByRole("article")).toBeTruthy();
+    expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull();
+  });
+
+  it("US-ENT-01 a card decided before the answer about the hint arrives: the note never shows, and only its dismissal is stored", async () => {
+    let release: () => void = () => undefined;
+    const calls = stubServer("deck_gestures", new Promise<void>((r) => (release = r)));
+    open();
+    await screen.findByRole("article");
+    await userEvent.click(screen.getByRole("button", { name: "Wünschen" }));
+    expect(await screen.findByText("Karte 2 von 2")).toBeTruthy();
+    release();
+    await waitFor(() =>
+      expect(calls.filter((c) => c.startsWith("PUT /onboarding/hints/"))).toEqual([
+        "PUT /onboarding/hints/deck_gestures",
+      ]),
+    );
     expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull();
   });
 });

@@ -49,11 +49,13 @@ export function HintNote(props: {
   api: string;
   token: Token;
   onGone: () => void;
-  /** A card of the deck was decided (swipe, button or key): the note is dismissed without a click on its icon. */
-  decided?: boolean;
+  /** How many cards of the deck were decided (swipe, button or key): a decision dismisses the note without a click on its icon. */
+  decided?: number;
 }) {
   const { occasion } = props;
-  const { failed, close } = useHintSave({ ...props, decided: props.decided === true });
+  const { early, failed, close } = useHintSave({ ...props, decided: props.decided ?? 0 });
+  // A card was decided before the note arrived: the keeper never saw it, so it stays hidden while the dismissal is stored.
+  if (early) return null;
   return (
     <aside
       aria-label={t("note.label")}

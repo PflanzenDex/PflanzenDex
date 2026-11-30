@@ -25,9 +25,37 @@ function server(answer = 200) {
   return calls;
 }
 
+/**
+ * Records the hint writes as "<state> <occasion>", in the order they start. `holdShown` keeps the answer of the "shown" write back
+ * until `releaseShown` is called; `refuse` makes every dismissal fail.
+ */
+function writes() {
+  const log: string[] = [];
+  const state = {
+    holdShown: false,
+    refuse: false,
+    releaseShown: undefined as (() => void) | undefined,
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<typeof fetch>(async (url, init) => {
+      const u = new URL(String(url));
+      const occasion = u.pathname.split("/").at(-1) ?? "";
+      const body = JSON.parse(String(init?.body ?? "{}")) as { state?: string };
+      log.push(`${body.state} ${occasion}`);
+      if (body.state === "shown" && state.holdShown)
+        await new Promise<void>((resolve) => (state.releaseShown = resolve));
+      if (body.state === "dismissed" && state.refuse)
+        return response(500, { error: { code: "server.error" } });
+      return response(200, { occasion });
+    }),
+  );
+  return { log, state };
+}
+
 /** One token function for every render, as the app passes it: a new function would send the "shown" mark again. */
 const token = async () => "tok";
-const note = (occasion: NoteOccasion, onGone = vi.fn(), decided = false) => (
+const note = (occasion: NoteOccasion, onGone = vi.fn(), decided = 0) => (
   <MemoryRouter>
     <HintNote
       occasion={occasion}
@@ -167,30 +195,75 @@ describe.each(GESTURE_OCCASIONS)("US-ENT-01 · US-TAU-02 the gesture note %s", (
   });
 
   it("US-ENT-01 · US-TAU-02 a decided card dismisses the note with the same save, once, without a click", async () => {
-    const calls = server();
+    const { log } = writes();
     const onGone = vi.fn();
     const view = render(note(occasion, onGone));
     await screen.findByRole("status", { name: "Hinweis" });
     expect(onGone).not.toHaveBeenCalled();
-    view.rerender(note(occasion, onGone, true));
+    view.rerender(note(occasion, onGone, 1));
     await waitFor(() => expect(onGone).toHaveBeenCalledOnce());
-    view.rerender(note(occasion, onGone, true));
-    expect(calls.filter((c) => c === `PUT /onboarding/hints/${occasion}`)).toHaveLength(2);
+    view.rerender(note(occasion, onGone, 1));
+    expect(log).toEqual([`shown ${occasion}`, `dismissed ${occasion}`]);
     expect(onGone).toHaveBeenCalledOnce();
   });
 
-  it("US-ENT-01 · US-TAU-02 P-10 a dismissal by a decided card that cannot be stored keeps the note and asks nothing of the keeper; the close icon tries again", async () => {
-    server(500);
+  it("US-ENT-01 · US-TAU-02 a card decided while the shown mark is on its way: the dismissal waits for it, so the stored state never reverts to shown", async () => {
+    const { log, state } = writes();
+    state.holdShown = true;
+    const onGone = vi.fn();
+    const view = render(note(occasion, onGone));
+    await waitFor(() => expect(log).toEqual([`shown ${occasion}`]));
+    view.rerender(note(occasion, onGone, 1));
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(log).toEqual([`shown ${occasion}`]);
+    state.releaseShown?.();
+    await waitFor(() => expect(onGone).toHaveBeenCalledOnce());
+    expect(log).toEqual([`shown ${occasion}`, `dismissed ${occasion}`]);
+  });
+
+  it("US-ENT-01 · US-TAU-02 a card decided before the note was there: the note is not shown, only the dismissal is stored, in one save and without a shown mark", async () => {
+    const { log } = writes();
+    const onGone = vi.fn();
+    render(note(occasion, onGone, 1));
+    await waitFor(() => expect(onGone).toHaveBeenCalledOnce());
+    expect(log).toEqual([`dismissed ${occasion}`]);
+    expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Hinweis schließen" })).toBeNull();
+  });
+
+  it("US-ENT-01 · US-TAU-02 P-10 a refused dismissal of a note nobody saw is tried again at the next decision", async () => {
+    const { log, state } = writes();
+    state.refuse = true;
+    const onGone = vi.fn();
+    const view = render(note(occasion, onGone, 1));
+    await waitFor(() => expect(log).toEqual([`dismissed ${occasion}`]));
+    expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull();
+    view.rerender(note(occasion, onGone, 2));
+    await waitFor(() => expect(log).toHaveLength(2));
+    state.refuse = false;
+    view.rerender(note(occasion, onGone, 3));
+    await waitFor(() => expect(onGone).toHaveBeenCalledOnce());
+    expect(log).toEqual(Array(3).fill(`dismissed ${occasion}`));
+  });
+
+  it("US-ENT-01 · US-TAU-02 P-10 a dismissal by a decided card that cannot be stored keeps the note and says so; the next decision and the close icon try again", async () => {
+    const { log, state } = writes();
+    state.refuse = true;
     const onGone = vi.fn();
     const view = render(note(occasion, onGone));
     await screen.findByRole("status", { name: "Hinweis" });
-    view.rerender(note(occasion, onGone, true));
-    await waitFor(() => expect(vi.mocked(fetch).mock.calls.length).toBeGreaterThan(1));
-    expect(onGone).not.toHaveBeenCalled();
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.getByRole("status", { name: "Hinweis" })).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Hinweis schließen" }));
+    view.rerender(note(occasion, onGone, 1));
     expect((await screen.findByRole("alert")).textContent).toContain("nicht sichern");
+    expect(onGone).not.toHaveBeenCalled();
+    expect(screen.getByRole("status", { name: "Hinweis" })).toBeTruthy();
+    // The same decision count again sends nothing; the next decision tries again.
+    view.rerender(note(occasion, onGone, 1));
+    view.rerender(note(occasion, onGone, 2));
+    await waitFor(() => expect(log.filter((e) => e.startsWith("dismissed"))).toHaveLength(2));
+    state.refuse = false;
+    await userEvent.click(screen.getByRole("button", { name: "Hinweis schließen" }));
+    await waitFor(() => expect(onGone).toHaveBeenCalledOnce());
+    expect(log.filter((e) => e.startsWith("dismissed"))).toHaveLength(3);
   });
 });
 

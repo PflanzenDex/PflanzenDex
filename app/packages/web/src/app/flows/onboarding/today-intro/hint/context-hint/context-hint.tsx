@@ -25,10 +25,10 @@ type Token = () => Promise<string | undefined>;
 const KEEP_TIME = 30 * 60_000;
 
 /**
- * The note of one occasion for its place: the note while the server picks that occasion, else nothing. `decided` is set by a
- * deck once a card was decided: the note then counts as dismissed (US-ENT-01, US-TAU-02).
+ * The note of one occasion for its place: the note while the server picks that occasion, else nothing. `decided` is the number
+ * of cards a deck decided so far: the first decision dismisses the note (US-ENT-01, US-TAU-02).
  */
-type Note = (occasion: string, options?: { decided?: boolean }) => ReactNode;
+type Note = (occasion: string, options?: { decided?: number }) => ReactNode;
 
 /**
  * Asks for the hint before its view opens (US-QS-23, issue 2384): the plants screen calls it when it shows, so the plant
@@ -97,7 +97,7 @@ export function ContextHint(props: {
           api={api}
           token={token}
           onGone={() => void gone()}
-          decided={options?.decided === true}
+          decided={options?.decided ?? 0}
         />
       </Suspense>
     );

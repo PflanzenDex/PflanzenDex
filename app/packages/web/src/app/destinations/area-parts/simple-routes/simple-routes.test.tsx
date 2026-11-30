@@ -82,8 +82,11 @@ describe("US-TAU-02 · US-ONB-07 the first match deck names its gestures", () =>
     imageSourceUrl: null,
   };
   const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
-  /** The server: one offer in the deck and the hint state of the account (`hint` is the occasion it picks, or none). */
-  function stubServer(hint: string | null) {
+  /**
+   * The server: one offer in the deck and the hint state of the account (`hint` is the occasion it picks, or none); `hold`
+   * keeps the answer about the hint back until it resolves.
+   */
+  function stubServer(hint: string | null, hold?: Promise<void>) {
     const calls: string[] = [];
     vi.stubGlobal(
       "fetch",
@@ -92,7 +95,10 @@ describe("US-TAU-02 · US-ONB-07 the first match deck names its gestures", () =>
         calls.push(`${init?.method ?? "GET"} ${u.pathname}${u.search}`);
         if (u.pathname === "/exchange/match")
           return answer({ cards: [offer, { ...offer, offerId: "o2" }], entries: [], empty: null });
-        if (u.pathname === "/onboarding/hints") return answer({ hint, guideEnded: false });
+        if (u.pathname === "/onboarding/hints") {
+          await hold;
+          return answer({ hint, guideEnded: false });
+        }
         if (u.pathname.startsWith("/onboarding/hints/")) return answer({});
         if (u.pathname.endsWith("/answer")) return answer({ answeredOn: "2026-10-18" });
         return answer({}, 404);
@@ -133,6 +139,21 @@ describe("US-TAU-02 · US-ONB-07 the first match deck names its gestures", () =>
     stubServer("deck_gestures");
     renderAt("/friends/match");
     expect(await screen.findByRole("article")).toBeTruthy();
+    expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull();
+  });
+
+  it("US-TAU-02 a card answered before the answer about the hint arrives: the note never shows, and only its dismissal is stored", async () => {
+    let release: () => void = () => undefined;
+    const calls = stubServer("match_gestures", new Promise<void>((r) => (release = r)));
+    renderAt("/friends/match");
+    await userEvent.click(await screen.findByRole("button", { name: /^Ablehnen:/ }));
+    expect(await screen.findByText("Karte 2 von 2")).toBeTruthy();
+    release();
+    await waitFor(() =>
+      expect(calls.filter((c) => c.startsWith("PUT /onboarding/hints/"))).toEqual([
+        "PUT /onboarding/hints/match_gestures",
+      ]),
+    );
     expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull();
   });
 });
