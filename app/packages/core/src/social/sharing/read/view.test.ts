@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { friendCollection, friendView, sharedSpeciesCount, sharingPreview } from "../index";
-import { InMemoryFacts, InMemoryPrivacy, InMemorySharing } from "../test-helpers";
+import {
+  InMemoryFacts,
+  InMemoryPrivacy,
+  InMemorySharedPhotos,
+  InMemorySharing,
+} from "../test-helpers";
 
 const S1 = "s1";
 const S2 = "s2";
@@ -40,8 +45,8 @@ describe("US-SOZ-04 what a friend sees", () => {
     await sharing.setMany("anna", ["private-one"], false, false);
     const { specimens } = await view("ben", "anna");
     expect(specimens).toEqual([
-      { ...facts[S1], repottedAt: null, photoShared: false },
-      { ...facts[S2], repottedAt: null, photoShared: false },
+      { ...facts[S1], repottedAt: null, photoShared: false, photo: null },
+      { ...facts[S2], repottedAt: null, photoShared: false, photo: null },
     ]);
     // Nothing beyond the whitelist can be in an entry (location, markers, treatments, prices, notes).
     for (const s of specimens)
@@ -51,6 +56,7 @@ describe("US-SOZ-04 what a friend sees", () => {
           "id",
           "isCutting",
           "name",
+          "photo",
           "photoShared",
           "repottedAt",
           "speciesGerman",
@@ -90,6 +96,81 @@ describe("US-SOZ-04 what a friend sees", () => {
   it("US-SOZ-04 a specimen without facts (archived, deleted) is left out", async () => {
     await sharing.setMany("anna", [S1, "gone"], true, false);
     expect((await view("ben", "anna")).specimens.map((s) => s.id)).toEqual([S1]);
+  });
+});
+
+describe("US-SOZ-04 US-WAC-05 the photo a friend may see", () => {
+  let photos: InMemorySharedPhotos;
+  const withPhotos = (viewer: string, owner: string) =>
+    friendView({ sharing, privacy, facts: new InMemoryFacts(facts), photos }, viewer, owner);
+  beforeEach(() => {
+    photos = new InMemorySharedPhotos();
+    photos.names.set(`anna:${S1}`, "0a1b2c.webp");
+    photos.names.set(`anna:${S2}`, "3d4e5f.webp");
+  });
+
+  it("US-SOZ-04 US-WAC-05 with Share_Photos a specimen with a photo carries its version, never the object name", async () => {
+    await sharing.set("anna", S1, true, true);
+    const [entry] = (await withPhotos("ben", "anna")).specimens;
+    expect(entry).toMatchObject({ id: S1, photoShared: true, photo: "0a1b2c" });
+    expect(JSON.stringify(entry)).not.toContain(".webp");
+  });
+
+  it("US-SOZ-04 US-WAC-05 without Share_Photos the photo is null and the photo of that specimen is never read (P-05)", async () => {
+    await sharing.set("anna", S1, true, false);
+    await sharing.set("anna", S2, true, true);
+    const { specimens } = await withPhotos("ben", "anna");
+    expect(specimens.map((s) => [s.id, s.photoShared, s.photo])).toEqual([
+      [S1, false, null],
+      [S2, true, "3d4e5f"],
+    ]);
+    expect(photos.asked).toEqual([[S2]]);
+  });
+
+  it("US-SOZ-04 US-WAC-05 a shared photo of a specimen without a photo stays null (P-08), and one read serves all rows", async () => {
+    await sharing.setMany("anna", [S1, S2], true, true);
+    photos.names.delete(`anna:${S2}`);
+    const { specimens } = await withPhotos("ben", "anna");
+    expect(specimens.map((s) => s.photo)).toEqual(["0a1b2c", null]);
+    expect(photos.asked).toHaveLength(1);
+  });
+
+  it("US-SOZ-04 US-WAC-05 nothing shared with photos asks the photo port for nothing", async () => {
+    await sharing.set("anna", S1, true, false);
+    await withPhotos("ben", "anna");
+    expect(photos.asked).toEqual([]);
+  });
+
+  it("US-SOZ-04 US-WAC-05 a view without the photo port (feed, counts) carries no photo, whatever the row says", async () => {
+    await sharing.set("anna", S1, true, true);
+    expect((await view("ben", "anna")).specimens[0]).toMatchObject({
+      photoShared: true,
+      photo: null,
+    });
+  });
+
+  it("US-SOZ-04 US-WAC-05 a stranger, an ended friendship and 'Everything private' get no specimen and no photo read (P-05)", async () => {
+    await sharing.set("anna", S1, true, true);
+    expect((await withPhotos("cleo", "anna")).specimens).toEqual([]);
+    privacy.on.add("anna");
+    expect((await withPhotos("ben", "anna")).specimens).toEqual([]);
+    expect(photos.asked).toEqual([]);
+  });
+
+  it("US-SOZ-04 US-WAC-05 PV-1 the preview carries the same photo as the friend's view", async () => {
+    await sharing.set("anna", S1, true, true);
+    const deps = { sharing, privacy, facts: new InMemoryFacts(facts), photos };
+    expect((await sharingPreview(deps, "anna")).specimens).toEqual(
+      (await withPhotos("ben", "anna")).specimens,
+    );
+    expect((await sharingPreview(deps, "anna")).specimens[0]?.photo).toBe("0a1b2c");
+  });
+
+  it("US-SOZ-04 US-WAC-05 a photo of an archived specimen (no facts) is not asked for", async () => {
+    await sharing.setMany("anna", [S1, "gone"], true, true);
+    photos.names.set("anna:gone", "9z.webp");
+    await withPhotos("ben", "anna");
+    expect(photos.asked).toEqual([[S1]]);
   });
 });
 
@@ -196,6 +277,7 @@ describe("US-SOZ-04 the preview of what friends see of me", () => {
         "id",
         "isCutting",
         "name",
+        "photo",
         "photoShared",
         "repottedAt",
         "speciesGerman",
@@ -207,7 +289,7 @@ describe("US-SOZ-04 the preview of what friends see of me", () => {
   it("US-SOZ-04 PV-3 unknown stays unknown: no species and no caught date are not filled in (P-08)", async () => {
     await sharing.set("anna", S2, true, false);
     expect((await preview()).specimens).toEqual([
-      { ...facts[S2], repottedAt: null, photoShared: false },
+      { ...facts[S2], repottedAt: null, photoShared: false, photo: null },
     ]);
   });
 

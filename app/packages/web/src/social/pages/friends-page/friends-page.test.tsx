@@ -76,6 +76,7 @@ function previewOf(state: State) {
         caughtAt: "2026-05-01",
         isCutting: s.status === "cutting",
         photoShared: false,
+        photo: null,
       })),
   };
 }

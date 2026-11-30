@@ -5,9 +5,11 @@ import {
   type OwnSpeciesNames,
   type PrivacySwitch,
   type SharedFacts,
+  type SharedPhotos,
   type SpecimenLookup,
 } from "@pflanzendex/core";
 import {
+  MeasurementsPostgres,
   ProfilePostgres,
   SpeciesPostgres,
   SpecimenPostgres,
@@ -24,11 +26,16 @@ import type { Pool } from "pg";
  * friend is the species name alone when the specimen has a marker (assumption, decided by the PO). While the species is
  * a private proposal the name is the fixed text `UNKNOWN_SPECIES_NAME`, never the stored name (FR-BES-11, owner decision
  * d-198); `sharedSpecimenName` is the one rule, shared with the exchange of offers.
+ *
+ * The photo of a shared specimen is the latest measurement photo, the one the keeper's own plant card shows (US-WAC-05;
+ * assumption, to confirm). It is read as the owner too, and only for the specimens whose row shares photos: core asks for
+ * no other (US-SOZ-04). Only the object name leaves this function, to core, which hands friends the version alone.
  */
 export function sharingPorts(pool: Pool) {
   const specimens = new SpecimenPostgres(pool);
   const species = new SpeciesPostgres(pool);
   const profiles = new ProfilePostgres(pool);
+  const measurements = new MeasurementsPostgres(pool);
   const lookup: SpecimenLookup = {
     find: async (userId, id) => specimens.find(userId, id),
     list: async (userId) => specimens.list(userId),
@@ -71,6 +78,12 @@ export function sharingPorts(pool: Pool) {
       return out;
     },
   };
+  const photos: SharedPhotos = {
+    async of(ownerId, ids) {
+      const latest = await measurements.lastPhotoFor(ownerId, ids);
+      return new Map([...latest].map(([id, m]) => [id, m.photo]));
+    },
+  };
   // The account's own collection (NFR-12, #1238): the species of its active specimens (collection port), their names
   // in one statement (catalog port), not one read per specimen or species.
   const mine: OwnSpeciesNames = {
@@ -79,5 +92,5 @@ export function sharingPorts(pool: Pool) {
       return species.latinNamesOf(userId, [...new Set(active.map((s) => s.speciesId))]);
     },
   };
-  return { lookup, privacy, facts, mine };
+  return { lookup, privacy, facts, photos, mine };
 }

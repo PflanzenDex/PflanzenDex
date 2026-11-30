@@ -95,6 +95,7 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   "friend.request_not_found": 404,
   "friend.request_answered": 409,
   "friend.not_found": 404,
+  "sharing.photo_not_found": 404,
   "offer.not_shared": 409,
   "offer.already_open": 409,
   "offer.treatment_open": 409,

@@ -19,7 +19,7 @@ import table from "../../social.de.json";
  * the feed event "Eingetopft", US-SOZ-05).
  */
 const COLLECTION_WORDS: Record<
-  Exclude<keyof SharedSpecimen, "id" | "photoShared" | "repottedAt">,
+  Exclude<keyof SharedSpecimen, "id" | "photoShared" | "photo" | "repottedAt">,
   string
 > = {
   speciesLatin: "Art",

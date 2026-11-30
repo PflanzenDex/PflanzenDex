@@ -7,6 +7,7 @@ import {
   sharingPreview,
   sharingSet,
   sharingSetSpecies,
+  type ImageReader,
   type SharedSpecimen,
 } from "@pflanzendex/core";
 import { FriendsPostgres, IdempotencyPostgres, SharingPostgres } from "@pflanzendex/db";
@@ -14,6 +15,7 @@ import type { Context } from "hono";
 import { Hono } from "hono";
 import type { Pool } from "pg";
 import { body, errorBody, statusFor, withoutKey, write, type AuthEnv } from "../../kernel";
+import { previewPhotoRoute } from "./shared-photo-routes";
 import { sharingPorts } from "./wiring";
 
 /** The whitelist of a friend's fact: `repottedAt` stays in core for the feed's "Potted" event and stops here (US-SOZ-04 lists no repot day). */
@@ -31,12 +33,13 @@ export const SHARING_PATHS = ["/sharing"] as const;
  * - PUT /sharing/species/:id `{ share, photos? }`: every active specimen of the species in one transaction, `{ changed }`
  * - GET /sharing/preview: `{ everythingPrivate, specimens }`, what friends see of the keeper (PV-1 to PV-10): the same
  *   projection and whitelist as `GET /friends/:id/shared` (no repot day), read for the caller's own account only
+ * - GET /sharing/preview/:specimenId/photo[?size=thumb]: the photo a friend would get of that specimen, same rules
  * Reading a friend's shares is `GET /friends/:id/shared` (see `friendRoutes`): only the whitelisted facts, only through a
  * confirmed friendship, nothing while the friend switched "Everything private" on.
  */
-export function sharingRoutes(pool: Pool): Hono<AuthEnv> {
+export function sharingRoutes(pool: Pool, images?: ImageReader): Hono<AuthEnv> {
   const sharing = new SharingPostgres(pool);
-  const { lookup, privacy, facts } = sharingPorts(pool);
+  const { lookup, privacy, facts, photos } = sharingPorts(pool);
   const deps = { idempotency: new IdempotencyPostgres(pool) };
   const ops = { sharing, specimens: lookup };
   const set = sharingSet(ops);
@@ -44,12 +47,13 @@ export function sharingRoutes(pool: Pool): Hono<AuthEnv> {
   const routes = new Hono<AuthEnv>();
   routes.get("/sharing", async (c) => c.json(await sharingList({ sharing }, c.get("account").id)));
   routes.get("/sharing/preview", async (c) => {
-    const view = await sharingPreview({ sharing, privacy, facts }, c.get("account").id);
+    const view = await sharingPreview({ sharing, privacy, facts, photos }, c.get("account").id);
     return c.json({
       everythingPrivate: view.everythingPrivate,
       specimens: withoutRepotDay(view.specimens),
     });
   });
+  routes.get("/sharing/preview/:specimenId/photo", previewPhotoRoute(pool, images));
   routes.put("/sharing/specimens/:id", async (c) =>
     write(c, deps, set, { input: { ...(await body(c)), specimenId: c.req.param("id") } }),
   );
@@ -63,7 +67,7 @@ export function sharingRoutes(pool: Pool): Hono<AuthEnv> {
 export function friendSharedRoute(pool: Pool) {
   const friends = new FriendsPostgres(pool);
   const sharing = new SharingPostgres(pool);
-  const { privacy, facts } = sharingPorts(pool);
+  const { privacy, facts, photos } = sharingPorts(pool);
   return async (c: Context<AuthEnv>) => {
     const me = c.get("account").id;
     const owner = await friendAccount({ friends }, me, c.req.param("id") ?? "");
@@ -71,7 +75,7 @@ export function friendSharedRoute(pool: Pool) {
       const error = appError("friend.not_found");
       return c.json(errorBody(error), statusFor(error));
     }
-    const view = await friendView({ sharing, privacy, facts }, me, owner);
+    const view = await friendView({ sharing, privacy, facts, photos }, me, owner);
     return c.json({ specimens: withoutRepotDay(view.specimens) });
   };
 }

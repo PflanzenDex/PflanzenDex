@@ -7,11 +7,13 @@ import {
   friendRequest,
   friendRequests,
   sharedSpeciesCount,
+  type ImageReader,
 } from "@pflanzendex/core";
 import { FriendsPostgres, IdempotencyPostgres, SharingPostgres } from "@pflanzendex/db";
 import { Hono } from "hono";
 import type { Pool } from "pg";
 import { body, withoutKey, write, type AuthEnv } from "../../kernel";
+import { friendSharedPhotoRoute } from "../sharing/shared-photo-routes";
 import { friendCollectionRoute, friendSharedRoute } from "../sharing/sharing-routes";
 import { sharingPorts } from "../sharing/wiring";
 
@@ -40,11 +42,14 @@ export const FRIEND_PATHS = ["/friends"] as const;
  *   friend shares with me that I have caught too (`null` = unknown, the friend shares nothing, US-SOZ-03); never their collections (P-05)
  * - GET /friends/:id/collection (US-SOZ-07): the friend's shared collection as cards with "you have it"
  * - GET /friends/:id/shared (US-SOZ-04): what this friend shares with the caller, whitelisted facts only
+ * - GET /friends/:id/shared/:specimenId/photo[?size=thumb] (US-SOZ-04, US-WAC-05): the photo of a shared specimen, only with
+ *   `Share_Photos`; every refusal is the same 404
  */
 export function friendRoutes(
   pool: Pool,
   clock: () => Date = () => new Date(),
   afterEnd?: (userId: string) => Promise<void>,
+  images?: ImageReader,
 ): Hono<AuthEnv> {
   const friends = new FriendsPostgres(pool);
   const deps = { idempotency: new IdempotencyPostgres(pool) };
@@ -77,6 +82,7 @@ export function friendRoutes(
     write(c, deps, end, { input: { friendId: c.req.param("id") } }),
   );
   routes.get("/friends/:id/shared", friendSharedRoute(pool));
+  routes.get("/friends/:id/shared/:specimenId/photo", friendSharedPhotoRoute(pool, images));
   routes.get("/friends/:id/collection", friendCollectionRoute(pool));
   routes.get("/friends", async (c) => {
     const me = c.get("account").id;

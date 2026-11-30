@@ -1,4 +1,4 @@
-import type { TargetLocationSource } from "@pflanzendex/core";
+import type { ImageReader, TargetLocationSource } from "@pflanzendex/core";
 import type { Hono, MiddlewareHandler } from "hono";
 import type { Pool } from "pg";
 import { onlyWithConfirmedEmail } from "./account";
@@ -32,9 +32,11 @@ export function bindFriends(
     clock?: () => Date;
     targetLocation?: TargetLocationSource;
     features?: FeatureAccess;
+    /** Reads the stored photos friends may see (US-WAC-06); without it the photo routes answer 502. */
+    images?: ImageReader;
   } = {},
 ) {
-  const { clock, targetLocation, features } = sources;
+  const { clock, targetLocation, features, images } = sources;
   const gate = features && featureGate(features, "social");
   for (const path of [
     ...FRIEND_PATHS,
@@ -50,8 +52,8 @@ export function bindFriends(
     // After the feature gate: a switched-off feature answers 404 first; then the email must be confirmed (US-ACC-01).
     app.use(`${path}/*`, onlyWithConfirmedEmail);
   }
-  app.route("/", friendRoutes(pool, clock, cancelOrphanedSwaps(pool)));
-  app.route("/", sharingRoutes(pool));
+  app.route("/", friendRoutes(pool, clock, cancelOrphanedSwaps(pool), images));
+  app.route("/", sharingRoutes(pool, images));
   app.route("/", feedRoutes(pool, clock, swappedSourceFor(pool)));
   const swapOptions = { ...(clock ? { clock } : {}) };
   app.route("/", offerRoutes(pool, swapOptions));

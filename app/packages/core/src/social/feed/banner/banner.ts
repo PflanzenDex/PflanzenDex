@@ -73,7 +73,7 @@ async function newsOf(
   const freshIds = new Set(fresh.map((r) => r.specimenId));
   const oldIds = new Set(old.map((r) => r.specimenId));
   const facts = await deps.facts.describe(friend.accountId, [...freshIds, ...oldIds]);
-  const shared = facts.map((x) => ({ ...x, photoShared: false }));
+  const shared = facts.map((x) => ({ ...x, photoShared: false, photo: null }));
   return {
     fresh: summarize(
       friend,

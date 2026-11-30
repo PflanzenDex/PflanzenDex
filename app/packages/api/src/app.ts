@@ -3,7 +3,7 @@ import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import type { Pool } from "pg";
 import { COLLECTION_REPOINTERS, isDatabaseUnavailable } from "@pflanzendex/db";
-import { ALL_FEATURES, appError } from "@pflanzendex/core";
+import { ALL_FEATURES, appError, imageReader } from "@pflanzendex/core";
 import {
   OPERATOR_PATHS,
   accountRoutes,
@@ -142,6 +142,7 @@ function bindApi(app: Hono, opt: AppOptions, reviewer: TokenVerifier, pool: Pool
     ...clock,
     targetLocation: opt.targetLocation ?? targetLocationFor(pool),
     features,
+    ...(opt.media ? { images: imageReader(opt.media.store) } : {}),
   });
   const care = careOptions(opt);
   bindCareOne(app, pool, auth, care);
