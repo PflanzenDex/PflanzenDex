@@ -6,6 +6,7 @@ export { friendView, sharingPreview } from "./read/view";
 export { friendCollection } from "./read/collection";
 export type { FriendCard } from "./read/collection";
 export { sharedSpeciesCount } from "./read/shared-species";
+export { sharedSpecimenName, UNKNOWN_SPECIES_NAME } from "./read/shared-name";
 export type { OwnSpeciesNames } from "./read/shared-species";
 export { SHARE } from "./types";
 export type { SetDependencies } from "./write/set";

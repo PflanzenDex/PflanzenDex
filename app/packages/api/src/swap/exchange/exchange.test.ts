@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { migrate, openFixturePool, openOwnerPool } from "@pflanzendex/db";
+import { holdTaxonLock, migrate, openFixturePool, openOwnerPool } from "@pflanzendex/db";
 import { createApp, type AppOptions } from "../../app";
 import { expectExactKeys } from "../../exact-keys-test-helpers";
 import { EXCHANGE_OFFER } from "./exchange-shapes.test-helpers";
@@ -11,12 +11,15 @@ type TokenVerifier = NonNullable<AppOptions["reviewer"]>;
 // US-SOZ-09: the offers of friends and requesting them through the API (real PostgreSQL).
 let pool: Pool;
 let admin: Pool; // superuser fixture pool: cross-tenant setup and cleanup (QG-D1)
-const [subA, subB, subC, subD] = [0, 1, 2, 3].map(() => `soz9-${randomUUID()}`) as [
+const [subA, subB, subC, subD, subOp] = [0, 1, 2, 3, 4].map(() => `soz9-${randomUUID()}`) as [
+  string,
   string,
   string,
   string,
   string,
 ];
+// Approves species for the merge test: holds the taxon lock so a parallel taxonomy build sees a stable catalog (#646).
+let releaseTaxa: (() => Promise<void>) | undefined;
 const reviewer: TokenVerifier = async (token) => {
   const [kind, sub] = token.split(":");
   return kind === "valid" && sub
@@ -85,9 +88,14 @@ const exchange = (sub: string | null, query = "") =>
 beforeAll(async () => {
   pool = openOwnerPool();
   admin = openFixturePool();
+  releaseTaxa = await holdTaxonLock(admin);
   await migrate(pool);
   app = createApp({ reviewer, pool });
-  for (const sub of [subA, subB, subC, subD]) await call(sub, "GET", "/account");
+  for (const sub of [subA, subB, subC, subD, subOp]) await call(sub, "GET", "/account");
+  await admin.query(
+    "insert into account_role (account, role) select id, 'operator' from account where subject = $1",
+    [subOp],
+  );
   for (const sub of [subA, subB])
     speciesOf[sub] = (
       await call(sub, "POST", "/species", {
@@ -107,10 +115,17 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   const accounts = "select id from account where subject = any($1)";
-  const subs = [[subA, subB, subC, subD]];
+  const subs = [[subA, subB, subC, subD, subOp]];
   await admin.query(`delete from swap where account_id in (${accounts})`, subs);
   await admin.query(`delete from offer where account_id in (${accounts})`, subs);
   await admin.query(`delete from specimen where account_id in (${accounts})`, subs);
+  // A merged proposal's case points at its target species (RESTRICT) and its species at the case: species, then case.
+  const merged = "select object_id from review_case where status = 'merged' and account_id in";
+  await admin.query(`delete from species where id in (${merged} (${accounts}))`, subs);
+  await admin.query(
+    `delete from review_case where status = 'merged' and account_id in (${accounts})`,
+    subs,
+  );
   await admin.query(
     `delete from species where id in (select object_id from review_case where account_id in (${accounts}))`,
     subs,
@@ -118,6 +133,7 @@ afterAll(async () => {
   await admin.query(`delete from friendship where account_id in (${accounts})`, subs);
   await admin.query("delete from account where subject = any($1)", subs);
   await pool.end();
+  await releaseTaxa?.();
   await admin.end();
 });
 
@@ -152,6 +168,119 @@ describe("US-SOZ-09 the exchange list through the API", () => {
     expect(
       (await exchange(subA)).body.offers.map((x: { offerId: string }) => x.offerId),
     ).not.toContain(o.offerId);
+  });
+
+  it.each([
+    ["without a marker", false],
+    ["with a marker", true],
+  ])(
+    "US-SOZ-09 US-SOZ-04 FR-BES-11 the offered specimen of a private proposal %s is named 'unbekannte Art', never by its stored name or marker (owner decision d-198)",
+    async (_label, withMarker) => {
+      const unique = randomUUID().slice(0, 8);
+      const latinName = `Exchangus${unique.replace(/[0-9-]/g, "x")} privatus`;
+      const germanName = `Privatvorschlag ${unique}`;
+      const species = (
+        await call(subA, "POST", "/species", {
+          latinName,
+          germanName,
+          difficulty: 2,
+          standardLevel: 2,
+          lightDemandLux: 15000,
+          growthMeasure: "rosette_diameter",
+          etiolationSigns: "Rosette streckt sich.",
+          successCriteria: "Dichte, flache Rosette.",
+          source: "RHS",
+        })
+      ).body.id as string;
+      const marker = `Marke${unique}`;
+      const specimenId = (
+        await call(subA, "POST", "/specimens", {
+          timeZone: "Europe/Berlin",
+          speciesId: species,
+          ...(withMarker ? { marker } : {}),
+        })
+      ).body.id as string;
+      await share(subA, specimenId);
+      const made = await call(subA, "POST", "/offers", {
+        specimenId,
+        type: "cutting",
+        mode: "give_away",
+      });
+      try {
+        const list = (await exchange(subB)).body;
+        const shown = list.offers.find((x: { offerId: string }) => x.offerId === made.body.id);
+        expect(shown).toMatchObject({
+          specimenName: "unbekannte Art",
+          speciesLatin: null,
+          speciesGerman: null,
+        });
+        const json = JSON.stringify(list);
+        for (const text of [latinName, germanName, ...(withMarker ? [marker] : [])])
+          expect(json).not.toContain(text);
+      } finally {
+        // The later tests count the open offers of Anna.
+        await call(subA, "POST", `/offers/${made.body.id}/withdraw`, {});
+      }
+    },
+  );
+
+  it("US-SOZ-09 FR-BES-11 a proposal merged into an approved species: friends see the name of the approved species, not the stored name of the proposal", async () => {
+    const unique = randomUUID().slice(0, 8);
+    const newSpecies = async (sub: string, latinName: string, germanName: string) =>
+      (
+        await call(sub, "POST", "/species", {
+          latinName,
+          germanName,
+          difficulty: 2,
+          standardLevel: 2,
+          lightDemandLux: 15000,
+          growthMeasure: "rosette_diameter",
+          etiolationSigns: "Rosette streckt sich.",
+          successCriteria: "Dichte, flache Rosette.",
+          source: "RHS",
+        })
+      ).body.id as string;
+    const caseOf = async (speciesId: string) =>
+      (
+        (await call(subOp, "GET", "/review")).body.entries as {
+          species: { id: string } | null;
+          reviewCase: { id: string };
+        }[]
+      ).find((e) => e.species?.id === speciesId)?.reviewCase.id;
+    const targetGerman = `Zielpflanze ${unique}`;
+    const target = await newSpecies(
+      subB,
+      `Exchangus${unique.replace(/[0-9-]/g, "x")} approbatus`,
+      targetGerman,
+    );
+    await call(subOp, "POST", `/review/${await caseOf(target)}/decide`, { status: "reviewed" });
+    const proposalGerman = `Privatvorschlag ${unique}`;
+    const proposal = await newSpecies(
+      subA,
+      `Exchangus${unique.replace(/[0-9-]/g, "x")} privatus`,
+      proposalGerman,
+    );
+    const specimenId = (
+      await call(subA, "POST", "/specimens", { timeZone: "Europe/Berlin", speciesId: proposal })
+    ).body.id as string;
+    await share(subA, specimenId);
+    const made = await call(subA, "POST", "/offers", {
+      specimenId,
+      type: "cutting",
+      mode: "give_away",
+    });
+    const merged = await call(subOp, "POST", `/review/${await caseOf(proposal)}/merge`, {
+      targetSpeciesId: target,
+    });
+    expect(merged.status).toBe(200);
+    try {
+      const list = (await exchange(subB)).body;
+      const shown = list.offers.find((x: { offerId: string }) => x.offerId === made.body.id);
+      expect(shown).toMatchObject({ specimenName: targetGerman, speciesGerman: targetGerman });
+      expect(JSON.stringify(list)).not.toContain(proposalGerman);
+    } finally {
+      await call(subA, "POST", `/offers/${made.body.id}/withdraw`, {});
+    }
   });
 
   it("US-QG-05 QG-D2 the exchange list carries the offer fields and the health reason and date, and no account id", async () => {
