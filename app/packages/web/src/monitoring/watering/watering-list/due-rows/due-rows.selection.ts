@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useLocation, useNavigate } from "react-router";
 import type { Held } from "@/shared/feedback/undo-row/use-undo";
+import { withExtraEntries } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
 import type { WateringDueRow } from "../../../api/reminders-api";
 import type { WaterEntry } from "../use-due-write";
 
@@ -26,6 +27,10 @@ function hasEntryBelow(): boolean {
  * and one comes out. The state of the layer's entry stays in the new one (the layer's own flags), and `keepFocus` leaves the
  * focus where it is (`RouteFocus`). A reload keeps the entry, and with it the mode, but not the marks. When no entry lies
  * below it (`hasEntryBelow`), leaving replaces the entry with one without the flag instead of going back.
+ *
+ * The entry counts itself above the layer's own entry (`LAYER_EXTRA`, issue 2713): the close of the layer (button, swipe
+ * down, outside tap) steps back over it and shuts the layer in one action, while Back and Escape leave the mode only. Leaving
+ * in place takes the count off again.
  */
 function useMode() {
   const location = useLocation();
@@ -36,7 +41,7 @@ function useMode() {
     const { pathname, search, hash } = location;
     void navigate(
       { pathname, search, hash },
-      { state: { ...stateOf(location.state), [SELECTING]: true, keepFocus: true } },
+      { state: { ...withExtraEntries(location.state, 1), [SELECTING]: true, keepFocus: true } },
     );
   };
   const leave = () => {
@@ -48,7 +53,10 @@ function useMode() {
     const { pathname, search, hash } = location;
     void navigate(
       { pathname, search, hash },
-      { replace: true, state: { ...stateOf(location.state), [SELECTING]: false, keepFocus: true } },
+      {
+        replace: true,
+        state: { ...withExtraEntries(location.state, -1), [SELECTING]: false, keepFocus: true },
+      },
     );
   };
   return { selecting, enter, leave };

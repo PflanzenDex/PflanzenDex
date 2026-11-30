@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -19,6 +19,11 @@ import {
   sizeRows,
 } from "@/shared/patterns/elements/swipe-row/swipe-row.test-helpers";
 import { hasOwnBorder, isTinted } from "@/shared/ui/button.roles";
+import {
+  LayerHost,
+  LayerOpener,
+  LayerSheet,
+} from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { WateringList } from "./watering-list";
 
 const response = (status: number, body: unknown) =>
@@ -85,12 +90,20 @@ function Probe() {
   return (
     <>
       <span hidden data-testid="where">{`${useNavigationType()} ${location.search}`}</span>
+      <span hidden data-testid="path">
+        {location.pathname}
+      </span>
+      <span hidden data-testid="state">
+        {JSON.stringify(location.state)}
+      </span>
       <button hidden data-testid="back" type="button" onClick={() => void navigate(-1)} />
     </>
   );
 }
 const back = () => fireEvent.click(screen.getByTestId("back"));
 const where = () => screen.getByTestId("where").textContent;
+const path = () => screen.getByTestId("path").textContent;
+const stateText = () => screen.getByTestId("state").textContent ?? "";
 
 // The app shell mounts the announcer above the page; the result line is said through it (US-QS-32).
 const show = (entries: InitialEntry[] = ["/heute?sheet=watering"]) =>
@@ -687,5 +700,146 @@ describe("US-QS-18 the selection mode of the layer 'Gießen' (issue 2434)", () =
     await user.click(await checkOf("Ficus"));
     await screen.findByRole("button", { name: "Rückgängig: Ficus" });
     expect(screen.queryByRole("button", { name: "Mehrere auswählen" })).toBeNull();
+  });
+});
+
+/**
+ * The list in its layer "Gießen", opened from the page "/heute" by its opener, as the app does it: the layer's entry carries
+ * the app flag, and the entry below the page is "/vorher" (US-QS-15, US-QS-18, issue 2713).
+ */
+function showInLayer() {
+  setViewportWidth(360);
+  return render(
+    <AnnouncerProvider>
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={["/vorher", "/heute"]} initialIndex={1}>
+          <LayerHost>
+            <LayerOpener id="watering">Gießen öffnen</LayerOpener>
+            <LayerSheet id="watering" title="Gießen">
+              <WateringList api="http://api" token={token} />
+            </LayerSheet>
+          </LayerHost>
+          <Probe />
+        </MemoryRouter>
+      </QueryClientProvider>
+    </AnnouncerProvider>,
+  );
+}
+
+describe("US-QS-18 · US-QS-15 the layer 'Gießen' closes in one action from the selection mode (issue 2713)", () => {
+  const layer = () => screen.queryByRole("dialog", { name: "Gießen" });
+  const enterMode = async (user: ReturnType<typeof userEvent.setup>) => {
+    fakeServer([ficus, aloe]);
+    showInLayer();
+    await user.click(screen.getByRole("button", { name: "Gießen öffnen" }));
+    await user.click(await screen.findByRole("button", { name: "Mehrere auswählen" }));
+    await screen.findByRole("button", { name: "Fertig" });
+    expect(where()).toBe("PUSH ?sheet=watering");
+    // The entry of the mode counts itself above the layer's own entry: the layer's close steps back over it.
+    expect(stateText()).toContain('"layerExtraEntries":1');
+  };
+  /** The layer is gone, the page it was opened from shows, and the next Back reaches the entry below that page. */
+  const expectClosedBelow = async () => {
+    await waitFor(() => expect(layer()).toBeNull());
+    expect(path()).toBe("/heute");
+    expect(where()).toBe("POP ");
+    back();
+    await waitFor(() => expect(path()).toBe("/vorher"));
+  };
+
+  it("US-QS-18 · US-QS-15 issue 2713 · the close button of the layer shuts it from the selection mode in one action", async () => {
+    const user = userEvent.setup();
+    await enterMode(user);
+    await user.click(screen.getByText("Ficus"));
+    await user.click(screen.getByRole("button", { name: "Schließen" }));
+    await expectClosedBelow();
+  });
+
+  it("US-QS-18 · US-QS-15 issue 2713 · closing the layer in the mode drops the marks: the next mode starts without marks", async () => {
+    const user = userEvent.setup();
+    await enterMode(user);
+    await user.click(screen.getByText("Ficus"));
+    await user.click(screen.getByRole("button", { name: "Schließen" }));
+    await waitFor(() => expect(layer()).toBeNull());
+    await user.click(screen.getByRole("button", { name: "Gießen öffnen" }));
+    await user.click(await screen.findByRole("button", { name: "Mehrere auswählen" }));
+    expect(screen.getAllByRole("checkbox").every((c) => !(c as HTMLInputElement).checked)).toBe(
+      true,
+    );
+  });
+
+  it("US-QS-18 · SG-NAV-05 issue 2713 · Escape still leaves the mode only; the layer stays and the next Escape closes it in one step", async () => {
+    const user = userEvent.setup();
+    await enterMode(user);
+    await user.keyboard("{Escape}");
+    await screen.findByRole("button", { name: "Mehrere auswählen" });
+    expect(layer()).not.toBeNull();
+    expect(where()).toBe("POP ?sheet=watering");
+    await user.keyboard("{Escape}");
+    await expectClosedBelow();
+  });
+
+  it("US-QS-18 · SG-NAV-05 issue 2713 · Back still leaves the mode only; the layer stays and the next close is one step", async () => {
+    const user = userEvent.setup();
+    await enterMode(user);
+    back();
+    await screen.findByRole("button", { name: "Mehrere auswählen" });
+    expect(layer()).not.toBeNull();
+    expect(where()).toBe("POP ?sheet=watering");
+    await user.click(screen.getByRole("button", { name: "Schließen" }));
+    await expectClosedBelow();
+  });
+
+  it("US-QS-18 · US-QS-15 issue 2713 · 'Fertig' and the mode again leave no count behind: the close is still one action", async () => {
+    const user = userEvent.setup();
+    await enterMode(user);
+    await user.click(screen.getByRole("button", { name: "Fertig" }));
+    await user.click(await screen.findByRole("button", { name: "Mehrere auswählen" }));
+    expect(where()).toBe("PUSH ?sheet=watering");
+    await user.click(screen.getByRole("button", { name: "Schließen" }));
+    await expectClosedBelow();
+  });
+
+  it("US-QS-18 · US-QS-15 issue 2713 · leaving the mode takes its count off the state, with the entry or in place", async () => {
+    const user = userEvent.setup();
+    await enterMode(user);
+    await user.click(screen.getByRole("button", { name: "Fertig" }));
+    await screen.findByRole("button", { name: "Mehrere auswählen" });
+    expect(stateText()).not.toContain("layerExtraEntries");
+  });
+
+  it("US-QS-18 · US-QS-15 issue 2713 · a page that opens on the entry of the mode leaves it in place and takes the count off, so the close is one step", async () => {
+    fakeServer([ficus, aloe]);
+    setViewportWidth(360);
+    // The first entry of a browser session carries react-router's `idx` 0: no entry lies below the one of the mode.
+    window.history.replaceState({ idx: 0 }, "");
+    const user = userEvent.setup();
+    render(
+      <AnnouncerProvider>
+        <QueryClientProvider client={createQueryClient()}>
+          <MemoryRouter
+            initialEntries={[
+              {
+                pathname: "/heute",
+                search: "?sheet=watering",
+                state: { layerFromApp: true, wateringSelect: true, layerExtraEntries: 1 },
+              },
+            ]}
+          >
+            <LayerHost>
+              <LayerSheet id="watering" title="Gießen">
+                <WateringList api="http://api" token={token} />
+              </LayerSheet>
+            </LayerHost>
+            <Probe />
+          </MemoryRouter>
+        </QueryClientProvider>
+      </AnnouncerProvider>,
+    );
+    await user.click(await screen.findByRole("button", { name: "Fertig" }));
+    await screen.findByRole("button", { name: "Mehrere auswählen" });
+    expect(where()).toBe("REPLACE ?sheet=watering");
+    expect(stateText()).toContain('"layerFromApp":true');
+    expect(stateText()).not.toContain("layerExtraEntries");
   });
 });
