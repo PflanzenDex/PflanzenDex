@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { LeafLogView, LeafRow } from "@pflanzendex/core";
 import { MemoryRouter } from "react-router";
@@ -8,7 +8,7 @@ import { FeaturesProvider } from "@/shared/data";
 import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
-import { filledIn, hasOwnBorder, isFilled, isPlain, isTinted } from "@/shared/ui/button.roles";
+import { filledIn, hasOwnBorder, isFilled, isTinted } from "@/shared/ui/button.roles";
 import { LayerScope } from "@/shared/ui/layer-scope";
 import { PlantLeaves } from "./plant-leaves";
 import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
@@ -223,45 +223,6 @@ describe("US-WAC-07 the new-leaf log of a plant", () => {
     expect(screen.queryByText(/Größer als|Kleiner als|Gleich groß/)).toBeNull();
   });
 
-  it("US-WAC-07 removing a leaf asks first and deletes only after the confirmation", async () => {
-    let leaves = [leaf(9, { lengthMm: 40 })];
-    const posts = server({
-      "GET /specimens/e1/leaves": () => json(200, view(leaves)),
-      "DELETE /specimens/e1/leaves/00000000-0000-4000-8000-000000000009": () => {
-        leaves = [];
-        return json(200, { id: "00000000-0000-4000-8000-000000000009" });
-      },
-    });
-    const user = userEvent.setup();
-    show();
-    await user.click(await screen.findByRole("button", { name: "Blatt entfernen: 09.10.2026" }));
-    expect(screen.getByText("Wirklich entfernen? Das Blatt ist danach weg.")).toBeTruthy();
-    expect(posts).toHaveLength(0);
-    await user.click(screen.getByRole("button", { name: "Abbrechen" }));
-    expect(posts).toHaveLength(0);
-    await user.click(screen.getByRole("button", { name: "Blatt entfernen: 09.10.2026" }));
-    await user.click(screen.getByRole("button", { name: "Entfernen: Blatt vom 09.10.2026" }));
-    expect(await screen.findByText("Noch kein Blatt erfasst.")).toBeTruthy();
-    expect(posts).toEqual([
-      {
-        method: "DELETE",
-        path: "/specimens/e1/leaves/00000000-0000-4000-8000-000000000009",
-        body: undefined,
-      },
-    ]);
-  });
-
-  it("US-QS-32 · SG-BTN-03 the confirm 'Entfernen' of a leaf has an accessible name that contains its visible label (WCAG 2.5.3)", async () => {
-    server({ "GET /specimens/e1/leaves": () => json(200, view([leaf(9, { lengthMm: 40 })])) });
-    const user = userEvent.setup();
-    show();
-    await user.click(await screen.findByRole("button", { name: "Blatt entfernen: 09.10.2026" }));
-    const confirm = screen.getByRole("button", { name: "Entfernen: Blatt vom 09.10.2026" });
-    expect(confirm.textContent).toBe("Entfernen");
-    expect(confirm.getAttribute("aria-label")?.startsWith(confirm.textContent ?? "")).toBe(true);
-    expect(isPlain(screen.getByRole("button", { name: "Abbrechen" }))).toBe(true);
-  });
-
   it("US-WAC-07 with the keeper switch off the plant shows nothing and asks for nothing (P-12)", async () => {
     const posts = server({ "GET /specimens/e1/leaves": () => json(200, view([leaf(9)])) });
     const { container } = show(false);
@@ -304,6 +265,184 @@ describe("US-WAC-07 the new-leaf log of a plant", () => {
     await user.click(screen.getByRole("button", { name: "Blatt sichern" }));
     await vi.waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]?.body).toMatchObject({ lengthMm: 42, widthMm: 11, note: "Fenster" });
+  });
+});
+
+const LEAF_ID = "00000000-0000-4000-8000-000000000009";
+const REMOVE_ROUTE = `DELETE /specimens/e1/leaves/${LEAF_ID}`;
+
+/** A server that keeps the leaves: DELETE takes one away, POST records a leaf under a new id (what the undo sends). */
+function leafServer(start: LeafRow[], extra: Record<string, () => Response> = {}) {
+  let leaves = [...start];
+  let created = 0;
+  return server({
+    "GET /specimens/e1/leaves": () => json(200, view(leaves)),
+    [REMOVE_ROUTE]: () => {
+      leaves = leaves.filter((l) => l.id !== LEAF_ID);
+      return json(200, { id: LEAF_ID });
+    },
+    "POST /specimens/e1/leaves": () => {
+      const again = leaf(40 + created++, {
+        date: "2026-10-09",
+        lengthMm: 40,
+        widthMm: 12,
+        note: "Fensterung",
+      });
+      leaves = [again, ...leaves].sort((a, b) => b.date.localeCompare(a.date));
+      return json(201, again);
+    },
+    ...extra,
+  });
+}
+const nine = () => leaf(9, { lengthMm: 40, widthMm: 12, note: "Fensterung" });
+const removeNine = (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(screen.getByRole("button", { name: "Blatt entfernen: 09.10.2026" }));
+const UNDO = "Rückgängig: Blatt vom 09.10.2026";
+
+describe("US-WAC-07 removing a leaf is at once, with the undo in place of its row (issue 2436, SG-FEED-03, SG-SHEET-06)", () => {
+  it('US-WAC-07 "Blatt entfernen" deletes the leaf at once: no question, no confirmation button', async () => {
+    const posts = leafServer([nine()]);
+    const user = userEvent.setup();
+    show();
+    await screen.findByRole("button", { name: "Blatt entfernen: 09.10.2026" });
+    await removeNine(user);
+    await vi.waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]).toEqual({
+      method: "DELETE",
+      path: `/specimens/e1/leaves/${LEAF_ID}`,
+      body: undefined,
+    });
+    expect(screen.queryByText(/Wirklich entfernen/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Entfernen/ })).toBeNull();
+  });
+
+  it('US-WAC-07 the row turns in place into "Blatt vom 09.10.2026 entfernt · Rückgängig" and the count follows', async () => {
+    leafServer([nine(), leaf(2, { lengthMm: 30 })]);
+    const user = userEvent.setup();
+    show(true, true);
+    expect(await screen.findByText("2 Blätter")).toBeTruthy();
+    await removeNine(user);
+    expect(await screen.findByText("1 Blatt")).toBeTruthy();
+    const list = screen.getByRole("list", { name: "Neue Blätter" });
+    const rows = within(list).getAllByRole("listitem");
+    // The undo row keeps the place of the removed leaf, the older leaf stands below it.
+    expect(rows).toHaveLength(2);
+    expect(plain(rows[0]?.textContent)).toContain("Blatt vom 09.10.2026 entfernt · Rückgängig");
+    expect(rows[0]?.textContent).not.toContain("Fensterung");
+    expect(rows[1]?.textContent).toContain("02.10.2026");
+    expect(screen.queryByRole("button", { name: "Blatt entfernen: 09.10.2026" })).toBeNull();
+  });
+
+  it("US-WAC-07 the undo takes the focus when the focused button is gone, and its name starts with its visible word (2.5.3)", async () => {
+    leafServer([nine()]);
+    const user = userEvent.setup();
+    show();
+    await screen.findByRole("button", { name: "Blatt entfernen: 09.10.2026" });
+    await removeNine(user);
+    const undo = await screen.findByRole("button", { name: UNDO });
+    expect(undo.textContent).toBe("Rückgängig");
+    expect(document.activeElement).toBe(undo);
+  });
+
+  it("US-WAC-07 the last leaf removed: the log says there is no leaf, and its undo row stays for the window", async () => {
+    leafServer([nine()]);
+    const user = userEvent.setup();
+    show();
+    await screen.findByRole("button", { name: "Blatt entfernen: 09.10.2026" });
+    await removeNine(user);
+    expect(await screen.findByText("Noch kein Blatt erfasst.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: UNDO })).toBeTruthy();
+  });
+
+  it("US-WAC-07 · P-03 Rückgängig records the leaf again with the same date, sizes and note, and count and comparison follow", async () => {
+    const posts = leafServer([nine(), leaf(2, { lengthMm: 30 })]);
+    const user = userEvent.setup();
+    show();
+    await screen.findByRole("button", { name: "Blatt entfernen: 09.10.2026" });
+    await removeNine(user);
+    await user.click(await screen.findByRole("button", { name: UNDO }));
+    await vi.waitFor(() => expect(posts).toHaveLength(2));
+    expect(posts[1]).toMatchObject({
+      method: "POST",
+      path: "/specimens/e1/leaves",
+      body: { date: "2026-10-09", lengthMm: 40, widthMm: 12, note: "Fensterung" },
+    });
+    // The leaf is a new one (new id), so the row is the leaf again and no undo row is left.
+    expect(await screen.findByText("2 Blätter")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Blatt entfernen: 09.10.2026" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
+  });
+
+  it("US-WAC-07 a leaf without sizes and note is recorded again without them (no invented numbers, P-08)", async () => {
+    const posts = leafServer([leaf(9)]);
+    const user = userEvent.setup();
+    show();
+    await screen.findByRole("button", { name: "Blatt entfernen: 09.10.2026" });
+    await removeNine(user);
+    await user.click(await screen.findByRole("button", { name: UNDO }));
+    await vi.waitFor(() => expect(posts).toHaveLength(2));
+    expect(posts[1]?.body).toEqual({ date: "2026-10-09", timeZone: expect.any(String) });
+  });
+
+  it("US-WAC-07 · P-10 a refused undo shows the German text of its code in the row", async () => {
+    const posts = leafServer([nine()], {
+      "POST /specimens/e1/leaves": () =>
+        json(422, { error: { code: "leaf.date_in_future", text: "raw server text" } }),
+    });
+    const user = userEvent.setup();
+    show();
+    await screen.findByRole("button", { name: "Blatt entfernen: 09.10.2026" });
+    await removeNine(user);
+    await user.click(await screen.findByRole("button", { name: UNDO }));
+    await vi.waitFor(() => expect(posts).toHaveLength(2));
+    const text = await screen.findByText(/Das Datum des Blatts liegt in der Zukunft/);
+    const row = text.closest("li");
+    expect(row?.textContent).toContain("Blatt vom 09.10.2026 entfernt");
+    expect(row?.textContent).not.toContain("raw server text");
+  });
+
+  it("US-WAC-07 · P-10 a refused removal keeps the leaf row, shows the refusal and offers no undo", async () => {
+    leafServer([nine()], {
+      [REMOVE_ROUTE]: () => json(404, { error: { code: "leaf.not_found", text: "raw" } }),
+    });
+    const user = userEvent.setup();
+    show();
+    await screen.findByRole("button", { name: "Blatt entfernen: 09.10.2026" });
+    await removeNine(user);
+    expect(await screen.findByText(/Dieses Blatt gibt es nicht/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Blatt entfernen: 09.10.2026" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
+  });
+
+  it("US-WAC-07 the undo row stays 8 s (UNDO_MS) and then the leaf is gone for good", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      leafServer([nine(), leaf(2)]);
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      show();
+      await screen.findByRole("button", { name: "Blatt entfernen: 09.10.2026" });
+      await removeNine(user);
+      await screen.findByRole("button", { name: UNDO });
+      await act(async () => void vi.advanceTimersByTime(7_000));
+      expect(screen.queryByRole("button", { name: /^Rückgängig/ })).not.toBeNull();
+      await act(async () => void vi.advanceTimersByTime(1_500));
+      expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
+      expect(screen.queryByText(/Blatt vom 09.10.2026 entfernt/)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("US-WAC-07 Rückgängig is reachable and usable with the keyboard", async () => {
+    const posts = leafServer([nine()]);
+    const user = userEvent.setup();
+    show();
+    await screen.findByRole("button", { name: "Blatt entfernen: 09.10.2026" });
+    await removeNine(user);
+    const undo = await screen.findByRole("button", { name: UNDO });
+    expect(undo.tabIndex).toBeGreaterThanOrEqual(0);
+    await user.keyboard("{Enter}");
+    await vi.waitFor(() => expect(posts.at(-1)?.method).toBe("POST"));
   });
 });
 

@@ -46,7 +46,8 @@ export type MeasureStart = { photo?: boolean };
 
 export type Handlers = {
   onMeasure?: ((e: SpecimenCard, start?: MeasureStart) => void) | undefined;
-  onArchive?: ((e: SpecimenCard) => void) | undefined;
+  /** Archives the plant at once; `onArchived` runs when the write succeeded, so the plant layer closes (issue 2436). */
+  onArchive?: ((e: SpecimenCard, onArchived?: () => void) => void) | undefined;
   onRepot?: ((e: SpecimenCard) => void) | undefined;
   onMark?: ((e: SpecimenCard) => void) | undefined;
   onCatchDate?: ((e: SpecimenCard) => void) | undefined;

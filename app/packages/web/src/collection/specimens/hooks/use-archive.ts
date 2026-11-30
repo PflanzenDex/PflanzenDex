@@ -1,8 +1,8 @@
 import { entityKey, useRepeatKey } from "@/shared/data";
-import { useCallback, useState } from "react";
-import type { ApiError } from "../../../shared/data";
+import { useCallback, useRef } from "react";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { UNDO_MS } from "@/shared/feedback/undo-row/use-undo";
 import { useToast, type Say } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
 import { archiveSpecimen, restoreSpecimen } from "../../archived/archived-api";
 import { SIGN_IN, type Token } from "./use-collection";
@@ -13,36 +13,13 @@ const t = texts(table);
 type SpecimenName = { id: string; name: string };
 
 /**
- * State and actions for archiving and restoring (US-BES-07). After success the page reloads (`after`) and a toast says
- * where the specimen is now (P-09). Both results leave the row off its list, so the toast stays until the in-place row of
- * FX-09 (SG-FEED-03; US-QS-32). A refused restore is a toast too (P-10); a refused archive stays in its form.
+ * Restores one plant through the restore operation (P-03); the refusal of a failure is a toast with the text of its code
+ * (P-10) and the list reloads either way. Returns whether the restore worked.
  */
-export function useArchive(api: string, token: Token, after: () => void, say: Say) {
-  const [open, setOpen] = useState<SpecimenName | null>(null);
+function useRestoreOf(api: string, token: Token, after: () => void, say: Say) {
   const keys = useRepeatKey();
-  const toast = useToast();
-
-  const archive = useCallback(
-    async (reason: string): Promise<ApiError | null> => {
-      const tok = await token();
-      if (!tok || !open) return SIGN_IN;
-      const r = await keys.run(
-        (key) => archiveSpecimen(api, tok, { id: open.id, reason }, { key }),
-        // Set-state with a reason from the list or a typed one (free text): the operation only (US-QS-03).
-        entityKey("specimen", open.id, "archive"),
-      );
-      if (!r.ok) return r.error;
-      // The row leaves the list: visible result until the in-place row of FX-09 (SG-FEED-03).
-      toast.show({ message: t("archived", { name: open.name }) });
-      setOpen(null);
-      after();
-      return null;
-    },
-    [api, token, open, after, toast],
-  );
-
-  const restore = useCallback(
-    async (e: SpecimenName) => {
+  return useCallback(
+    async (e: SpecimenName): Promise<boolean> => {
       const tok = await token();
       const r = tok
         ? await keys.run(
@@ -51,12 +28,78 @@ export function useArchive(api: string, token: Token, after: () => void, say: Sa
           )
         : { ok: false as const, error: SIGN_IN };
       if (!r.ok) say(refusalText(r.error), "error");
-      // The row leaves the archive: visible result until the in-place row of FX-09 (SG-FEED-03).
-      else toast.show({ message: t("restored", { name: e.name }) });
       after();
+      return r.ok;
     },
-    [api, token, after, say, toast],
+    [api, token, after, say, keys],
+  );
+}
+
+/**
+ * Archiving and restoring (US-BES-07, issue 2436). "Pflanze archivieren" archives at once, with no form and no question
+ * (SG-SHEET-05, SG-SHEET-06): the web sends the reason "ohne Angabe", so it states no fact the keeper did not give (P-08). The
+ * row leaves the list and has no place to show the result (DS-69), so a toast says "<Name> archiviert" with the action
+ * "Rückgängig" for `UNDO_MS`, which runs the restore operation (P-03). A refused archive or restore is a toast with the
+ * German text of its code (P-10). `after` reloads the list after every write. Restoring from the section "Archiv" stays a
+ * row action of its own, with its result as a toast.
+ */
+export function useArchive(api: string, token: Token, after: () => void, say: Say) {
+  const keys = useRepeatKey();
+  const toast = useToast();
+  const restoreOf = useRestoreOf(api, token, after, say);
+  // The plants whose archive write runs: a second tap on the same plant does not send a second write.
+  const running = useRef(new Set<string>());
+
+  /** The undo of the toast: the plant is back in the list, which says the result in place; the announcer says it once. */
+  const undo = useCallback(
+    async (e: SpecimenName) => {
+      if (await restoreOf(e)) say(t("restored", { name: e.name }));
+    },
+    [restoreOf, say],
   );
 
-  return { open, archive, restore, setOpen };
+  /**
+   * Archives the plant at once. `onArchived` runs after the write succeeded and before the list reloads: the plant layer
+   * closes there, so it never shows a plant that has left the list.
+   */
+  const archive = useCallback(
+    async (e: SpecimenName, onArchived?: () => void) => {
+      if (running.current.has(e.id)) return;
+      running.current.add(e.id);
+      try {
+        const tok = await token();
+        const r = tok
+          ? await keys.run(
+              (key) => archiveSpecimen(api, tok, { id: e.id, reason: t("reason") }, { key }),
+              // Set-state without a chosen value: the operation only (US-QS-03).
+              entityKey("specimen", e.id, "archive"),
+            )
+          : { ok: false as const, error: SIGN_IN };
+        if (!r.ok) {
+          say(refusalText(r.error), "error");
+          return;
+        }
+        onArchived?.();
+        toast.show({
+          message: t("archived", { name: e.name }),
+          action: { label: t("undo"), onAction: () => void undo(e) },
+          duration: UNDO_MS,
+        });
+        after();
+      } finally {
+        running.current.delete(e.id);
+      }
+    },
+    [api, token, keys, say, toast, undo, after],
+  );
+
+  const restore = useCallback(
+    async (e: SpecimenName) => {
+      // The row leaves the archive: the toast is the visible result (SG-FEED-03; US-QS-32).
+      if (await restoreOf(e)) toast.show({ message: t("restored", { name: e.name }) });
+    },
+    [restoreOf, toast],
+  );
+
+  return { archive, restore };
 }

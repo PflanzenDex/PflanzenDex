@@ -1,5 +1,5 @@
 {
-  "maxTotal": 862,
+  "maxTotal": 856,
   "entries": [
     {
       "file": "packages/web/src/account/invitation-page/invitation-page.tsx",
@@ -243,10 +243,6 @@
     },
     {
       "file": "packages/web/src/catalog/species-page/species-page.tsx",
-      "count": 6
-    },
-    {
-      "file": "packages/web/src/collection/archived/archived-form/archived-form.tsx",
       "count": 6
     },
     {

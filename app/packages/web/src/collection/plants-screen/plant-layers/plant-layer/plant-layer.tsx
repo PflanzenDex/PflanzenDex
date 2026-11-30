@@ -54,17 +54,19 @@ export function usePlantTab() {
 }
 
 /**
- * The rarer actions behind "Mehr": each opens its existing flow; archiving keeps its confirmation (P-10). A form opens
- * its own address (US-QS-15), which replaces this layer: closing the form returns to the list.
+ * The rarer actions behind "Mehr": each opens its existing flow. A form opens its own address (US-QS-15), which replaces
+ * this layer. Archiving opens nothing and asks nothing: it archives at once and closes this layer when it worked, and a
+ * toast offers the undo (US-BES-07, issue 2436).
  */
-function moreItems(card: SpecimenCard, h: Handlers): MenuItem[] {
+function moreItems(card: SpecimenCard, h: Handlers, closeLayer: () => void): MenuItem[] {
   const run = (act: ((e: SpecimenCard) => void) | undefined, label: string): MenuItem[] =>
     act ? [{ label, onSelect: () => act(card) }] : [];
+  const archive = h.onArchive;
   return [
     ...run(h.onRepot, card.status === CUTTING_STATUS ? t("menu.repot") : t("menu.repotPlant")),
     ...run(h.onMark, t("menu.mark")),
     ...run(h.onCatchDate, t("menu.catchDate")),
-    ...run(h.onArchive, t("menu.archive")),
+    ...(archive ? [{ label: t("menu.archive"), onSelect: () => archive(card, closeLayer) }] : []),
   ];
 }
 
@@ -144,7 +146,7 @@ function PlantLayerSheet(props: Props & { note: PlantNote }) {
   const { card, note } = props;
   const { closeLayer } = useLayer(plantLayerId(card.id));
   const tab = usePlantTab();
-  const items = moreItems(card, props);
+  const items = moreItems(card, props, closeLayer);
   const measure = props.onMeasure;
   const water = props.slots?.water;
   return (

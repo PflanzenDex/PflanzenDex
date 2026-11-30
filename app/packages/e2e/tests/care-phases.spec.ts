@@ -79,13 +79,12 @@ async function setProfile(
   await closeCareProfile(page, species);
 }
 
-/** Archives a plant from its menu "Mehr" (US-BES-07); the form asks once more, its submit is "Archivieren". */
+/** Archives a plant from its menu "Mehr" in one tap (US-BES-07, issue 2436): no form, a toast says it with its undo. */
 async function archivePlant(page: Page, plant: string): Promise<void> {
   await openPlant(page, plant);
   await page.getByRole("button", { name: "Mehr" }).click();
   await page.getByRole("menuitem", { name: "Pflanze archivieren" }).click();
-  const form = page.getByRole("form", { name: "Pflanze archivieren" });
-  await form.getByRole("button", { name: "Archivieren" }).click();
+  await expect(page.getByRole("status").filter({ hasText: /archiviert$/ })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Sammlung" })).toBeVisible();
 }
 

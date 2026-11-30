@@ -44,19 +44,9 @@
       "count": 1
     }
   },
-  "packages/web/src/collection/plants-screen/plant-layers/plant-forms/mirror/use-addressed-form.ts": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
   "packages/web/src/collection/specimens/create/create-form/create-form.tsx": {
     "react-hooks/exhaustive-deps": {
       "count": 1
-    }
-  },
-  "packages/web/src/collection/specimens/hooks/use-archive.ts": {
-    "react-hooks/exhaustive-deps": {
-      "count": 2
     }
   },
   "packages/web/src/collection/specimens/hooks/use-notes.ts": {

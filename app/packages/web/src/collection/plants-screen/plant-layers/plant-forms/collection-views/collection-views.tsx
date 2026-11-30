@@ -1,7 +1,6 @@
 import { type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { CreateWithSiblings } from "../../../../collection-page/create-with-siblings/create-with-siblings";
 import type { Props } from "../../../../collection-page/collection-props";
-import { ArchiveForm } from "../../../../archived/archived-form/archived-form";
 import type { Loaded } from "../../../../specimens/hooks/use-collection";
 import { RepotForm } from "../../../../markers/repot/repot-form/repot-form";
 import type { useCreate } from "../../../../specimens/create/use-create";
@@ -28,19 +27,10 @@ export function closeThrough<T>(
   };
 }
 
-/** The open form of a plant that keeps its own state, or nothing (US-BES-03, US-BES-04, US-BES-07, US-BES-11, US-LIC-02). */
+/** The open form of a plant that keeps its own state, or nothing (US-BES-03, US-BES-04, US-BES-11, US-LIC-02). */
 function OpenForm(p: { actions: ListActions; form: FormAddress }): ReactNode {
-  const { archived, potted, marked, caught, zoned } = p.actions;
+  const { potted, marked, caught, zoned } = p.actions;
   const { form } = p;
-  if (archived.open) {
-    return (
-      <ArchiveForm
-        name={archived.open.name}
-        onSend={archived.archive}
-        onCancel={form.requestLeave}
-      />
-    );
-  }
   if (potted.open)
     return (
       <RepotForm
@@ -128,7 +118,7 @@ export function Views(p: {
 }
 
 const hasOpenForm = (a: ListActions): boolean =>
-  Boolean(a.archived.open || a.potted.open || a.marked.open || a.caught.open || a.zoned.open);
+  Boolean(a.potted.open || a.marked.open || a.caught.open || a.zoned.open);
 
 function List(p: { data: Loaded; plants: CardPages; actions: ListActions; props: Props }) {
   const { data, plants } = p;

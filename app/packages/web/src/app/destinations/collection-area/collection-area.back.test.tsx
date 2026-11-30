@@ -20,7 +20,7 @@ import {
 
 // US-QS-32 (FX-44, issue 1983, owner answers Q-46 and Q-32): a form of a plant is opened above the plant's layer, so the
 // chevron "Zurück zu <Pflanze>", "Abbrechen" and the system Back all return to the plant on the tab the form was opened from.
-// A save returns there too, except the archive, whose plant has left the list.
+// A save returns there too. The archive has no form since issue 2436: it runs at once from the menu "Mehr" (US-BES-07).
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -187,14 +187,6 @@ const FORMS: FormCase[] = [
     cancel: true,
   },
   {
-    kind: "archive-plant",
-    tab: HISTORY,
-    open: { menu: "Pflanze archivieren" },
-    heading: "Pflanze archivieren",
-    save: "Archivieren",
-    cancel: true,
-  },
-  {
     kind: "repot",
     tab: CARE,
     open: { menu: "Umtopfen eintragen" },
@@ -288,7 +280,7 @@ describe("US-QS-32 a form of a plant leads back to the plant, on the tab it was 
     expect(route.search).not.toContain("form=");
   }, 15_000);
 
-  it.each(SAVING.filter(([kind]) => kind !== "archive-plant"))(
+  it.each(SAVING)(
     "US-QS-32 · Q-32 %s: a save returns to the plant layer, where the value shows",
     async (_kind, form) => {
       const saves: string[] = [];
@@ -303,17 +295,30 @@ describe("US-QS-32 a form of a plant leads back to the plant, on the tab it was 
     15_000,
   );
 
-  it("US-QS-32 · Q-32 the archive of a plant returns to the list: the plant has left it, so no layer opens", async () => {
+  it("US-BES-07 · US-QS-32 the archive of a plant is one tap in the menu Mehr: no form, the layer closes to the list, a toast offers the undo", async () => {
     const saves: string[] = [];
     stubPlantApi(saves);
     renderAt("/collection?view=plants");
-    await openFormFromLayer(FORMS[3] as FormCase);
-    await userEvent.click(screen.getByRole("button", { name: "Archivieren" }));
+    await openPlant("Bogenhanf");
+    const layer = await screen.findByRole("dialog", { name: "Bogenhanf" });
+    await userEvent.click(within(layer).getByRole("button", { name: "Mehr" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Pflanze archivieren" }));
     await waitFor(() => expect(saves).toEqual(["/specimens/e1/archive"]), { timeout: 5_000 });
-    await waitFor(() => expect(route.search).not.toContain("form="), { timeout: 5_000 });
-    expect(route.search).not.toContain("sheet=");
-    expect(screen.queryByRole("dialog", { name: "Bogenhanf" })).toBeNull();
+    await waitFor(() => expect(route.search).not.toContain("sheet="), { timeout: 5_000 });
+    expect(route.search).not.toContain("form=");
+    // The address changes before the layer is gone: the router closes it as a transition, which a loaded machine runs later.
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), { timeout: 5_000 });
+    expect(screen.queryByRole("heading", { level: 1, name: "Pflanze archivieren" })).toBeNull();
+    expect((await screen.findByRole("status")).textContent).toContain("Bogenhanf archiviert");
     expect(await screen.findByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
+  }, 15_000);
+
+  it("US-BES-07 · US-QS-32 an old address ?form=archive-plant opens the list with no form and no notice", async () => {
+    stubPlantApi();
+    renderAt("/collection?view=plants&form=archive-plant&plant=e1");
+    expect(await screen.findByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 1, name: "Pflanze archivieren" })).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
   }, 15_000);
 
   it("US-QS-32 a form opened by its address (a reload) has the plant layer below it, on its tab: Back returns to the plant", async () => {
