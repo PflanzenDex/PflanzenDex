@@ -6,7 +6,7 @@ import { MemoryRouter } from "react-router";
 import type { SharedSpecimen } from "@pflanzendex/core";
 import { filledIn, hasOwnBorder, isFilled, isPlain } from "@/shared/ui/button.roles";
 import table from "../../social.de.json";
-import { SharingPanel, sharingChoice } from "./sharing-panel";
+import { SharingPanel, hasSwitches, sharingChoice } from "./sharing-panel";
 
 afterEach(cleanup);
 
@@ -19,6 +19,21 @@ describe("US-QS-32 sharing panel copy", () => {
     expect(screen.getByRole("link", { name: "Pflanze anlegen" }).getAttribute("href")).toBe(
       "/collection/new",
     );
+  });
+});
+
+describe("US-SOZ-04 PV-6 whether the panel has a switch to lead to", () => {
+  it("US-SOZ-04 PV-6 an active plant or cutting has a switch; none, or only archived ones, has not", () => {
+    const row = (status: "plant" | "cutting" | "archived") => ({
+      id: status,
+      speciesId: "s",
+      name: status,
+      status,
+    });
+    expect(hasSwitches([row("plant")])).toBe(true);
+    expect(hasSwitches([row("archived"), row("cutting")])).toBe(true);
+    expect(hasSwitches([row("archived")])).toBe(false);
+    expect(hasSwitches([])).toBe(false);
   });
 });
 

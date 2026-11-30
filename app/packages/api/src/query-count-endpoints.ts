@@ -67,6 +67,7 @@ export const MEASURED: Record<string, Query> = {
   "/reminders/settings": none,
   "/reminders/subscriptions": none,
   "/sharing": none,
+  "/sharing/preview": none,
   "/species": () => ({ q: "" }),
   "/species/:id": none,
   "/specimens": none,

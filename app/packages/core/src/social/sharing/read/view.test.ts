@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { friendCollection, friendView, sharedSpeciesCount } from "../index";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { friendCollection, friendView, sharedSpeciesCount, sharingPreview } from "../index";
 import { InMemoryFacts, InMemoryPrivacy, InMemorySharing } from "../test-helpers";
 
 const S1 = "s1";
@@ -171,5 +171,80 @@ describe("US-SOZ-07 a friend's shared collection as cards", () => {
     expect(Object.keys(card ?? {}).sort()).toEqual(
       ["cuttings", "firstCaught", "iHave", "specimens", "speciesGerman", "speciesLatin"].sort(),
     );
+  });
+});
+
+describe("US-SOZ-04 the preview of what friends see of me", () => {
+  const preview = (owner = "anna") =>
+    sharingPreview({ sharing, privacy, facts: new InMemoryFacts(facts) }, owner);
+
+  it("US-SOZ-04 PV-1 the preview is the friend's view of the same shares, mapped by the one projection", async () => {
+    await sharing.setMany("anna", [S1, S2], true, false);
+    await sharing.set("anna", S1, true, true);
+    const mine = await preview();
+    expect(mine.everythingPrivate).toBe(false);
+    expect(mine.specimens).toEqual((await view("ben", "anna")).specimens);
+    expect(mine.specimens.map((s) => s.photoShared)).toEqual([true, false]);
+  });
+
+  it("US-SOZ-04 PV-2 an entry carries the whitelisted keys of a friend's shared specimen and nothing else", async () => {
+    await sharing.set("anna", S1, true, false);
+    const [entry] = (await preview()).specimens;
+    expect(Object.keys(entry ?? {}).sort()).toEqual(
+      [
+        "caughtAt",
+        "id",
+        "isCutting",
+        "name",
+        "photoShared",
+        "repottedAt",
+        "speciesGerman",
+        "speciesLatin",
+      ].sort(),
+    );
+  });
+
+  it("US-SOZ-04 PV-3 unknown stays unknown: no species and no caught date are not filled in (P-08)", async () => {
+    await sharing.set("anna", S2, true, false);
+    expect((await preview()).specimens).toEqual([
+      { ...facts[S2], repottedAt: null, photoShared: false },
+    ]);
+  });
+
+  it("US-SOZ-04 PV-4 private specimens and specimens without facts (archived) are left out", async () => {
+    await sharing.setMany("anna", [S1, "gone"], true, false);
+    await sharing.setMany("anna", [S2], false, false);
+    expect((await preview()).specimens.map((s) => s.id)).toEqual([S1]);
+    await sharing.set("anna", S1, false, false);
+    expect((await preview()).specimens).toEqual([]);
+  });
+
+  it("US-SOZ-04 PV-5 'Everything private' says so and shows nothing, and the shares stay", async () => {
+    await sharing.set("anna", S1, true, false);
+    privacy.on.add("anna");
+    expect(await preview()).toEqual({ everythingPrivate: true, specimens: [] });
+    expect(await sharing.list("anna")).toHaveLength(1);
+    privacy.on.delete("anna");
+    expect((await preview()).specimens).toHaveLength(1);
+  });
+
+  it("US-SOZ-04 PV-6 nothing shared is an empty list and not 'Everything private'", async () => {
+    expect(await preview()).toEqual({ everythingPrivate: false, specimens: [] });
+  });
+
+  it("US-SOZ-04 PV-9 it works without a friend and asks for no friendship", async () => {
+    sharing.friends.clear();
+    await sharing.set("anna", S1, true, false);
+    const friendships = vi.spyOn(sharing, "sharedBy");
+    expect((await preview()).specimens.map((s) => s.id)).toEqual([S1]);
+    expect(friendships).not.toHaveBeenCalled();
+  });
+
+  it("US-SOZ-04 PV-10 it reads the shares of the one account it is asked for only (P-04)", async () => {
+    await sharing.set("anna", S1, true, false);
+    await sharing.set("ben", S2, true, false);
+    expect((await preview("anna")).specimens.map((s) => s.id)).toEqual([S1]);
+    expect((await preview("ben")).specimens.map((s) => s.id)).toEqual([S2]);
+    expect((await preview("cleo")).specimens).toEqual([]);
   });
 });

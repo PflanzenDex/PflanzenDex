@@ -4,8 +4,10 @@ import {
   friendCollection,
   friendView,
   sharingList,
+  sharingPreview,
   sharingSet,
   sharingSetSpecies,
+  type SharedSpecimen,
 } from "@pflanzendex/core";
 import { FriendsPostgres, IdempotencyPostgres, SharingPostgres } from "@pflanzendex/db";
 import type { Context } from "hono";
@@ -13,6 +15,11 @@ import { Hono } from "hono";
 import type { Pool } from "pg";
 import { body, errorBody, statusFor, withoutKey, write, type AuthEnv } from "../../kernel";
 import { sharingPorts } from "./wiring";
+
+/** The whitelist of a friend's fact: `repottedAt` stays in core for the feed's "Potted" event and stops here (US-SOZ-04 lists no repot day). */
+function withoutRepotDay(specimens: readonly SharedSpecimen[]) {
+  return specimens.map((s) => withoutKey(s, "repottedAt"));
+}
 
 /** Paths the sign-in guard (bearer token) must cover. */
 export const SHARING_PATHS = ["/sharing"] as const;
@@ -22,18 +29,27 @@ export const SHARING_PATHS = ["/sharing"] as const;
  * - GET /sharing: `{ shared: [{ specimenId, photos }] }`, the keeper's own settings; every other specimen is private
  * - PUT /sharing/specimens/:id `{ share: "private" | "friends", photos? }` (with `Idempotency-Key`): one specimen
  * - PUT /sharing/species/:id `{ share, photos? }`: every active specimen of the species in one transaction, `{ changed }`
+ * - GET /sharing/preview: `{ everythingPrivate, specimens }`, what friends see of the keeper (PV-1 to PV-10): the same
+ *   projection and whitelist as `GET /friends/:id/shared` (no repot day), read for the caller's own account only
  * Reading a friend's shares is `GET /friends/:id/shared` (see `friendRoutes`): only the whitelisted facts, only through a
  * confirmed friendship, nothing while the friend switched "Everything private" on.
  */
 export function sharingRoutes(pool: Pool): Hono<AuthEnv> {
   const sharing = new SharingPostgres(pool);
-  const { lookup } = sharingPorts(pool);
+  const { lookup, privacy, facts } = sharingPorts(pool);
   const deps = { idempotency: new IdempotencyPostgres(pool) };
   const ops = { sharing, specimens: lookup };
   const set = sharingSet(ops);
   const setSpecies = sharingSetSpecies(ops);
   const routes = new Hono<AuthEnv>();
   routes.get("/sharing", async (c) => c.json(await sharingList({ sharing }, c.get("account").id)));
+  routes.get("/sharing/preview", async (c) => {
+    const view = await sharingPreview({ sharing, privacy, facts }, c.get("account").id);
+    return c.json({
+      everythingPrivate: view.everythingPrivate,
+      specimens: withoutRepotDay(view.specimens),
+    });
+  });
   routes.put("/sharing/specimens/:id", async (c) =>
     write(c, deps, set, { input: { ...(await body(c)), specimenId: c.req.param("id") } }),
   );
@@ -56,8 +72,7 @@ export function friendSharedRoute(pool: Pool) {
       return c.json(errorBody(error), statusFor(error));
     }
     const view = await friendView({ sharing, privacy, facts }, me, owner);
-    // repottedAt stays in friendView for the feed's "Potted" event; it stops here (US-SOZ-04 lists no repot day).
-    return c.json({ specimens: view.specimens.map((s) => withoutKey(s, "repottedAt")) });
+    return c.json({ specimens: withoutRepotDay(view.specimens) });
   };
 }
 

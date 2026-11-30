@@ -61,6 +61,25 @@ const SPECIMENS = [
   { id: "s3", speciesId: "sp1", name: "Zebra – M3", status: "archived" },
 ];
 
+/** What the preview reads (US-SOZ-04 PV-1): the shared specimens as a friend would see them, from the same state as the switches. */
+function previewOf(state: State) {
+  const shared = new Set(state.shared.map((r) => r.specimenId));
+  return {
+    everythingPrivate: false,
+    specimens: state.specimens
+      .filter((s) => shared.has(s.id))
+      .map((s) => ({
+        id: s.id,
+        speciesLatin: "Haworthia fasciata",
+        speciesGerman: "Zebra-Haworthie",
+        name: s.name,
+        caughtAt: "2026-05-01",
+        isCutting: s.status === "cutting",
+        photoShared: false,
+      })),
+  };
+}
+
 /** The writes of the fake server; the state changes like the real one would. */
 function write(
   state: State,
@@ -164,6 +183,7 @@ function fakeServer(initial: Initial = {}) {
     if (exchange) return exchange;
     if (path === "/specimens") return response(200, { specimens: state.specimens });
     if (path === "/sharing") return response(200, { shared: state.shared });
+    if (path === "/sharing/preview") return response(200, previewOf(state));
     return response(404, {});
   });
   vi.stubGlobal("fetch", fetchFn);
@@ -472,6 +492,65 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     await userEvent.click(screen.getByRole("switch", { name: "Zebra – M1 mit Freunden teilen" }));
     expect(await screen.findByText(/ab dem nächsten Abruf nicht mehr/)).toBeTruthy();
     expect(calls[1]).toEqual({ path: "/sharing/specimens/s1", body: { share: "private" } });
+  });
+
+  it("US-SOZ-04 PV-8 a switch that saves reads the preview again, which then shows the stored state", async () => {
+    const { fetchFn } = fakeServer();
+    show("sharing");
+    expect(await screen.findByText("Du teilst noch nichts. Freunde sehen nichts.")).toBeTruthy();
+    const reads = () =>
+      fetchFn.mock.calls.filter(([url]) => new URL(String(url)).pathname === "/sharing/preview");
+    expect(reads()).toHaveLength(1);
+    await userEvent.click(
+      await screen.findByRole("switch", { name: "Zebra – M1 mit Freunden teilen" }),
+    );
+    const card = screen.getByRole("region", { name: "So sehen Freunde dich" });
+    expect(await within(card).findByText("Zebra – M1")).toBeTruthy();
+    expect(within(card).queryByText(/Du teilst noch nichts/)).toBeNull();
+    expect(reads()).toHaveLength(2);
+  });
+
+  it("US-SOZ-04 PV-6 · P-09 'Pflanzen teilen' of the empty preview moves the focus to the first switch; without a plant the line has no action", async () => {
+    fakeServer();
+    show("sharing");
+    await userEvent.click(await screen.findByRole("button", { name: "Pflanzen teilen" }));
+    expect(document.activeElement).toBe(
+      screen.getByRole("switch", { name: "Zebra – M1 mit Freunden teilen" }),
+    );
+    cleanup();
+    fakeServer({ specimens: [] });
+    show("sharing");
+    expect(await screen.findByText("Du teilst noch nichts. Freunde sehen nichts.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Pflanzen teilen" })).toBeNull();
+  });
+
+  it("US-SOZ-04 PV-8 · P-10 a refused save leaves the preview as it was, and the switches stay usable", async () => {
+    fakeServer({ failSpecies: "sp1" });
+    show("sharing");
+    await userEvent.click(await screen.findByRole("button", { name: "Alle teilen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Alle teilen" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(errorText("internal"));
+    const card = screen.getByRole("region", { name: "So sehen Freunde dich" });
+    expect(
+      await within(card).findByText("Du teilst noch nichts. Freunde sehen nichts."),
+    ).toBeTruthy();
+    expect(within(card).queryByText("Zebra – M1")).toBeNull();
+    expect(screen.getByRole("switch", { name: "Zebra – M1 mit Freunden teilen" })).toBeTruthy();
+  });
+
+  it("US-SOZ-04 PV-10 a preview that cannot load says so in its card and leaves the switches usable (P-10)", async () => {
+    const { fetchFn } = fakeServer();
+    const answer = fetchFn.getMockImplementation();
+    fetchFn.mockImplementation(async (url, init) =>
+      new URL(String(url)).pathname === "/sharing/preview"
+        ? response(500, { error: { code: "internal", text: "raw" } })
+        : (answer as typeof fetch)(url, init),
+    );
+    show("sharing");
+    expect(await screen.findByText(/Die Vorschau konnte gerade nicht geladen werden/)).toBeTruthy();
+    expect(
+      await screen.findByRole("switch", { name: "Zebra – M1 mit Freunden teilen" }),
+    ).toBeTruthy();
   });
 
   it("US-SOZ-04 · US-QS-20 archived specimens are not offered; one bulk action asks first and never widens without 'Ja'", async () => {

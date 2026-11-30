@@ -45,6 +45,11 @@ function ordered(specimens: readonly Specimen[]): Specimen[] {
   return [...out.values()].flat();
 }
 
+/** Whether the panel shows a switch at all: it shows none to a keeper without an active plant (US-SOZ-04, P-09). */
+export function hasSwitches(specimens: readonly Specimen[]): boolean {
+  return ordered(specimens).length > 0;
+}
+
 /**
  * One row per plant (US-QS-32, SG-CTRL-02, SG-LIST-03): the thumbnail, the plant's name with "mit Freunden teilen" and the
  * switch at the trailing edge; no heading of the species above it. The friends' list data has no picture of the plant, so the
