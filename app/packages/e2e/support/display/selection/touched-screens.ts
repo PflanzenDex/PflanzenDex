@@ -56,10 +56,10 @@ export function homeOf(screen: Screen): readonly string[] | null {
   return screen.layerFile ? [...new Set([unitOf(screen.layerFile), ...byPath])] : byPath;
 }
 
-/** A test, a spec outside the gates' routes folder, a story, Markdown or a snapshot changes no screen. */
+/** A test, a spec outside the gates' routes folder, a story, a play function (`*.play.ts`, Storybook only), Markdown or a snapshot changes no screen. */
 function isIgnoredName(file: string): boolean {
   const name = file.slice(file.lastIndexOf("/") + 1);
-  if (file.includes("/__snapshots__/") || /\.md$|\.stories\.[^.]+$/.test(name)) return true;
+  if (file.includes("/__snapshots__/") || /\.md$|\.(stories|play)\.[^.]+$/.test(name)) return true;
   return /\.(test|spec)\.[^/]+$/.test(name) && !file.startsWith(ROUTES_DIR);
 }
 
@@ -77,7 +77,7 @@ function webUnit(parts: readonly string[]): string | null {
 
 type Verdict = { kind: "ignored" } | { kind: "all" } | { kind: "unit"; unit: string };
 
-/** What one changed file of the repository does to the screens (rules 1 to 3 of the brief, in that order). */
+/** What one changed file does to the screens. A message table (*.de.json) is a unit change: the import graph finds its readers at unit level only (issue 2690). */
 export function classify(file: string): Verdict {
   const inScope = file === "Makefile" || IN_SCOPE.some((prefix) => file.startsWith(prefix));
   if (!inScope || isIgnoredName(file)) return { kind: "ignored" };
@@ -111,11 +111,11 @@ export function importersOf(files: readonly { path: string; text: string }[]): I
   return map;
 }
 
-/** The import graph of the working tree (CI checks out the head that the run tests): no tests, stories or declarations. */
+/** The import graph of the working tree (CI checks out the head that the run tests): no tests, stories, play functions or declarations. */
 function readImporters(): Importers {
   const sources = readdirSync(WEB_SRC_FOLDER, { recursive: true })
     .map(String)
-    .filter((rel) => SOURCE.test(rel) && !/\.(test|stories)\.|\.d\.ts$|__snapshots__/.test(rel))
+    .filter((f) => SOURCE.test(f) && !/\.(test|stories|play)\.|\.d\.ts$|__snapshots__/.test(f))
     .map((path) => ({ path, text: readFileSync(new URL(path, WEB_SRC_FOLDER), "utf8") }));
   return importersOf(sources);
 }

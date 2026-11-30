@@ -38,6 +38,7 @@ const WISH = screen({
   layerFile: "wishlist/wishlist-page/layers/wishlist-layers/wishlist-layers.tsx",
 });
 const TODAY = screen({ id: "today", path: "/today" });
+const FRIENDS = screen({ id: "friends", path: "/friends" });
 const ONE = [WISH, TODAY];
 
 test("US-QG-02 a change in one unit selects the screens shown from it: a screens.json entry of a wishlist layer, a change in web/src/wishlist/", () => {
@@ -78,6 +79,21 @@ test("US-QG-02 a test, a story or a Markdown file selects no screen, and a path 
     "docs/guides/operations/x.md",
   ])
     expect(touchedScreens([file], ONE, NO_EDGES), file).toEqual({ all: false, ids: [] });
+});
+
+test("US-QG-02 (issue 2690) a play file (`*.play.ts`, Storybook only) selects no screen: a diff of only play files of swap or shared selects none", () => {
+  const plays = [
+    `${WEB}swap/pages/match/match-deck/deck-fit/deck-fit.play.ts`,
+    `${WEB}swap/pages/match/match-deck/deck-help/deck-help.play.ts`,
+    `${WEB}shared/testing/focus-ring/focus-ring.play.ts`,
+  ];
+  for (const file of plays) expect(classify(file), file).toEqual({ kind: "ignored" });
+  expect(touchedScreens(plays, [WISH, TODAY, FRIENDS], NO_EDGES)).toEqual({ all: false, ids: [] });
+});
+
+test("US-QG-02 (issue 2690) the unit of a swap component and of its message table still selects the friends screens, the file is the unit's change", () => {
+  expect(touchedScreens([`${WEB}swap/pages/x.tsx`], [FRIENDS], NO_EDGES).ids).toEqual(["friends"]);
+  expect(touchedScreens([`${WEB}swap/swap.de.json`], [FRIENDS], NO_EDGES).ids).toEqual(["friends"]);
 });
 
 test("US-QG-02 an unmapped web file selects all: a file loose in web/src, in the frame, or in an app folder that is no destination, flow or legacy route", () => {
