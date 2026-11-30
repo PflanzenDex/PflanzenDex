@@ -1,22 +1,5 @@
 import * as React from "react";
-
-/** The gap an open panel keeps to both edges of the window, in px (US-QS-32, F-0209). */
-const POPUP_EDGE_GAP = 16;
-
-/**
- * Moves an open panel sideways until it is `POPUP_EDGE_GAP` px inside both window edges (US-QS-32, F-0209). The panel is
- * aligned to its trigger, so near an edge, or at 200 % text on a 360 px phone, it would stick out. The shift is reset
- * before each measure, so shifts never add up; the width stays, because `popupPanelClass` caps it at 100vw minus 32 px.
- */
-function keepInWindow(panel: HTMLElement): void {
-  panel.style.transform = "";
-  const { left, right } = panel.getBoundingClientRect();
-  let shift = 0;
-  if (left < POPUP_EDGE_GAP) shift = POPUP_EDGE_GAP - left;
-  else if (right > window.innerWidth - POPUP_EDGE_GAP)
-    shift = window.innerWidth - POPUP_EDGE_GAP - right;
-  if (shift !== 0) panel.style.transform = `translateX(${shift}px)`;
-}
+import { placeInWindow } from "./popup-placement";
 
 /**
  * The popups that are open, outermost first (US-QS-32). Only the topmost one answers Escape, so one Escape closes one
@@ -26,8 +9,9 @@ const openPopups: object[] = [];
 
 /**
  * Open state shared by Popover and Menu (US-QS-07, US-QS-32). While open it closes on Escape (focus returns to the trigger),
- * on a press outside and when focus leaves the root; it keeps the open panel inside the window (`keepInWindow`), measured
- * when it opens and on every resize. Listeners exist only while open, so closed popups cost nothing.
+ * on a press outside and when focus leaves the root; it keeps the open panel inside the window (`placeInWindow`: sideways,
+ * and above the trigger or cut to the room when it does not fit below, issue 2700), measured when it opens, on every
+ * resize of the window or the visual viewport and on every scroll. Listeners exist only while open, so closed popups cost nothing.
  *
  * Escape and a press outside are caught on `window` in the capture phase (US-QS-32, F-0356). A Radix dialog or a Vaul
  * sheet around the popup listens on `document` and would close with it, and a layer pane would take the Escape in its
@@ -49,10 +33,20 @@ export function usePopup() {
   React.useLayoutEffect(() => {
     const panel = panelRef.current;
     if (!open || !panel) return;
-    const keep = () => keepInWindow(panel);
+    const keep = () => placeInWindow(panel);
+    // A scroll anywhere moves the trigger away from a panel that left the flow; the scroll of the panel's own entries does not.
+    const follow = (event: Event) => {
+      if (!(event.target instanceof Node && panel.contains(event.target))) keep();
+    };
     keep();
     window.addEventListener("resize", keep);
-    return () => window.removeEventListener("resize", keep);
+    window.addEventListener("scroll", follow, true);
+    window.visualViewport?.addEventListener("resize", keep);
+    return () => {
+      window.removeEventListener("resize", keep);
+      window.removeEventListener("scroll", follow, true);
+      window.visualViewport?.removeEventListener("resize", keep);
+    };
   }, [open]);
   React.useEffect(() => {
     if (!open) return;

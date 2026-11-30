@@ -67,8 +67,11 @@ function MenuRow(props: { item: MenuItem; onChoose: () => void }) {
  * Up, Down, Home and End move; choosing runs the action and returns focus to the trigger; Escape does the same
  * without an action; Tab leaves and closes. Only for secondary actions: the main action stays a visible button.
  *
- * US-QS-32 (F-0209, F-0356): the menu stays at least 16 px inside both window edges, its width is at most 100vw minus
- * 32 px and its entries wrap instead of being cut. Escape and a press outside close the menu only, not a dialog, sheet
+ * US-QS-32 (F-0209, F-0356, SG-SHEET-02, SG-TOUCH-01, issue 2700): the menu stays at least 16 px inside both window edges,
+ * its width is at most 100vw minus 32 px and its entries wrap instead of being cut. It stays inside the visible window
+ * vertically too: when it does not fit below the trigger (the "Mehr" menu of a plant in a layer at half height) it opens
+ * above it, and when it fits in neither place it takes the side with more room, is cut to that room and scrolls, so
+ * every entry stays reachable (`placeInWindow`). Escape and a press outside close the menu only, not a dialog, sheet
  * or layer pane around it (`usePopup`).
  */
 export function Menu(props: MenuProps) {

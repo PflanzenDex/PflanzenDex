@@ -15,6 +15,10 @@ import type { PlantSlots } from "../layer-ids";
 import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
 import table from "../plant-layers.de.json";
 import { PlantLayerSkeleton } from "./plant-layer.skeleton";
+import {
+  layOut,
+  setWindowHeight,
+} from "@/shared/patterns/display/panels/popover/use-popup.test-helpers";
 
 beforeAll(() => {
   Element.prototype.setPointerCapture ??= () => undefined;
@@ -479,6 +483,11 @@ describe("US-QS-23 the other tabs", () => {
 });
 
 describe("US-QS-23 Mehr", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    setWindowHeight(768);
+  });
+
   it("US-QS-23 the rarer actions sit in the menu Mehr and each opens its flow", async () => {
     setViewportWidth(360);
     const handlers = { onMark: vi.fn(), onCatchDate: vi.fn(), onArchive: vi.fn() };
@@ -517,6 +526,30 @@ describe("US-QS-23 Mehr", () => {
     show([card()]);
     await open();
     expect(screen.queryByRole("button", { name: "Mehr" })).toBeNull();
+  });
+
+  it("US-QS-32 the Mehr menu of a plant at half layer height keeps all four entries inside a 360 x 640 window (SG-SHEET-02, issue 2700)", async () => {
+    setViewportWidth(360);
+    setWindowHeight(640);
+    const panel = { left: 152, top: 520, width: 192, height: 206 };
+    // The trigger lies at 468 to 512 in the layer at half height, so the menu would reach to 726 below it.
+    layOut({ root: { left: 300, top: 468, width: 44, height: 44 }, panel }, () =>
+      screen.queryByRole("menu"),
+    );
+    show([card()], {
+      onRepot: vi.fn(),
+      onMark: vi.fn(),
+      onCatchDate: vi.fn(),
+      onArchive: vi.fn(),
+    });
+    await open();
+    await userEvent.click(screen.getByRole("button", { name: "Mehr" }));
+    expect(screen.getAllByRole("menuitem")).toHaveLength(4);
+    const style = screen.getByRole("menu").style;
+    const top = Number.parseFloat(style.top);
+    expect(style.position).toBe("fixed");
+    expect(top).toBeGreaterThanOrEqual(16);
+    expect(top + panel.height).toBeLessThanOrEqual(640 - 16);
   });
 });
 
