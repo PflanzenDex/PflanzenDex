@@ -1,5 +1,5 @@
 {
-  "maxTotal": 855,
+  "maxTotal": 851,
   "entries": [
     {
       "file": "packages/web/src/account/invitation-page/invitation-page.tsx",
