@@ -18,6 +18,13 @@ const ANSWER: Record<SwipeDirection, Answer> = {
   down: "later",
 };
 
+/** The actions that mean the keeper answered the card; "gone", a refusal and the take-backs are not answers (US-TAU-02). */
+const ANSWERED: ReadonlySet<DeckAction["type"]> = new Set<DeckAction["type"]>([
+  "yes",
+  "no",
+  "later",
+]);
+
 export type OnYes = (
   offerId: string,
   counterSpecimenId: string | null,
@@ -84,6 +91,8 @@ export function useDeck(props: {
   entries: readonly MatchEntry[];
   /** My open requests on matching offers, counted by the server (US-TAU-02); the session adds its own Yes answers. */
   requested?: number;
+  /** A card was answered with Yes, No or Later (US-TAU-02): the calm gesture note counts as dismissed. */
+  onDecided?: (() => void) | undefined;
   onYes: OnYes;
   onAnswer: OnAnswer;
   onUndo: OnUndo;
@@ -102,14 +111,14 @@ export function useDeck(props: {
   const current = s.round[s.pos];
   const run = (write: () => Promise<DeckAction>) => {
     setBusy(true);
+    // The flight ends with the write: a refusal brings the card back with its error, a success moves on (P-10).
     void write().then((action) => {
-      // The flight ends with the write: a refusal brings the card back with its error, a success moves on (P-10).
       setBusy(false);
       dispatch(action);
       setExit(null);
+      if (ANSWERED.has(action.type)) props.onDecided?.();
     });
   };
-  const store = (c: Card, a: "no" | "later") => storeAnswer(c, a, props.onAnswer);
   /** Sends the request, with an own offer as the counter-offer when the keeper chose one (US-TAU-05). */
   const ask = (counter: string | null) => {
     if (current && !busy) run(() => askFor(current, props.onYes, counter));
@@ -132,7 +141,7 @@ export function useDeck(props: {
     if (!current || busy) return;
     const a = ANSWER[d];
     if (a === "yes") ask(null);
-    else run(() => store(current, a));
+    else run(() => storeAnswer(current, a, props.onAnswer));
   };
   const takeBack = (offerId: string, done: DeckAction) => {
     if (busy) return;

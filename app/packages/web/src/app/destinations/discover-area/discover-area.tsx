@@ -2,6 +2,8 @@ import { Suspense, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import type { Species } from "@pflanzendex/core";
 import { DiscoverPage } from "@/discover";
+import { DeckNoteHost } from "@/app/flows";
+import type { DeckNoteHost as NoteHost } from "@/shared/patterns/elements/swipe-card/deck-note";
 import { SpeciesPage } from "@/catalog";
 import { useCaughtSpeciesIds } from "@/pokedex";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
@@ -20,6 +22,18 @@ function zoneOf(value: string | null): number | undefined {
 }
 
 type Token = () => Promise<string | undefined>;
+
+/**
+ * The gesture note of the first deck (US-ENT-01, US-ONB-07): `discover` does not know the onboarding flows, so the app hands it
+ * the host. The deck of "Entdecken" asks only for its own occasion, `deck_gestures`.
+ */
+const deckNoteHost =
+  (api: string, token: Token): NoteHost =>
+  (children) => (
+    <DeckNoteHost api={api} token={token} occasion="deck_gestures">
+      {children}
+    </DeckNoteHost>
+  );
 
 /**
  * The mode "Katalog" (US-QS-21): the species page with the chips "Leicht" and "Noch nicht gefangen" (US-QS-15, owner decision
@@ -94,6 +108,7 @@ export function DiscoverArea(props: {
             api={props.api}
             token={props.token}
             embedded
+            noteHost={deckNoteHost(props.api, props.token)}
             {...(zone === undefined ? {} : { zone })}
           />
         )}

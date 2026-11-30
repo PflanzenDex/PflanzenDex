@@ -39,7 +39,6 @@
     "GET /light-zones",
     "GET /light-zones/derivation",
     "GET /locations",
-    "GET /onboarding/hints",
     "GET /onboarding/style",
     "GET /operator/introduction",
     "GET /reminders",
@@ -99,7 +98,6 @@
     "PUT /equipment/:id/sharing",
     "PUT /exchange/match/:offerId/answer",
     "PUT /light-zones/:id",
-    "PUT /onboarding/hints/:occasion",
     "PUT /onboarding/style",
     "PUT /operator/cost",
     "PUT /reminders/settings"
