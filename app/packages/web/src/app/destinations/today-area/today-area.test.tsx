@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { MemoryRouter, useLocation } from "react-router";
+import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { ToastProvider } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
@@ -1167,5 +1167,58 @@ describe("US-QS-18 SG-FEED-01 a write in a sheet of Heute changes the first card
     const list = client?.getQueryCache().find({ queryKey: TODAY_LIST_KEY, exact: true });
     expect(list).toBeDefined();
     expect(list?.state.isInvalidated).toBe(false);
+  });
+});
+
+// The selection mode of the layer "Gießen" lives one history entry above the layer's own (US-QS-18, issue 2434, SG-NAV-05).
+describe("US-QS-18 the selection mode of the layer 'Gießen' inside its real layer (issue 2434)", () => {
+  function Back() {
+    const navigate = useNavigate();
+    return <button hidden data-testid="back" type="button" onClick={() => void navigate(-1)} />;
+  }
+  const showLayer = () => {
+    render(
+      <ToastProvider>
+        <MemoryRouter initialEntries={["/today?sheet=watering"]}>
+          {area()}
+          <Address />
+          <Back />
+        </MemoryRouter>
+      </ToastProvider>,
+    );
+  };
+  const enter = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole("button", { name: "Mehrere auswählen" }));
+    expect(screen.getAllByRole("checkbox").length).toBeGreaterThan(1);
+  };
+
+  it("US-QS-18 Escape leaves the mode and keeps the layer open", async () => {
+    fakeServer({ due: DUE });
+    const user = userEvent.setup();
+    showLayer();
+    await enter(user);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(
+      await screen.findByRole("button", { name: "Ficus als gegossen eintragen" }),
+    ).toBeTruthy();
+    expect(address()).toContain("sheet=watering");
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("US-QS-18 Back leaves the mode and keeps the layer open; a second Escape then closes the layer as before", async () => {
+    fakeServer({ due: DUE });
+    const user = userEvent.setup();
+    showLayer();
+    await enter(user);
+    fireEvent.click(screen.getByTestId("back"));
+    expect(
+      await screen.findByRole("button", { name: "Ficus als gegossen eintragen" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(address()).toContain("sheet=watering");
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(address()).not.toContain("sheet=watering"));
   });
 });

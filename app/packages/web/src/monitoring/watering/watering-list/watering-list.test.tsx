@@ -2,10 +2,22 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  MemoryRouter,
+  useLocation,
+  useNavigate,
+  useNavigationType,
+  type InitialEntry,
+} from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "../../../shared/data";
 import { AnnouncerProvider } from "../../../shared/platform/announcer/announcer";
+import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import {
+  finger,
+  setReducedMotion,
+  sizeRows,
+} from "@/shared/patterns/elements/swipe-row/swipe-row.test-helpers";
 import { hasOwnBorder, isTinted } from "@/shared/ui/button.roles";
 import { WateringList } from "./watering-list";
 
@@ -63,20 +75,46 @@ function fakeServer(initial: unknown[]) {
   return Object.assign(posts, { undos });
 }
 
+/**
+ * The address and the way the router got there, and a Back button: the layer "Gießen" sits at `?sheet=watering`. Both are
+ * `hidden`, so the queries of the tests by role do not see them.
+ */
+function Probe() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  return (
+    <>
+      <span hidden data-testid="where">{`${useNavigationType()} ${location.search}`}</span>
+      <button hidden data-testid="back" type="button" onClick={() => void navigate(-1)} />
+    </>
+  );
+}
+const back = () => fireEvent.click(screen.getByTestId("back"));
+const where = () => screen.getByTestId("where").textContent;
+
 // The app shell mounts the announcer above the page; the result line is said through it (US-QS-32).
-const show = () =>
+const show = (entries: InitialEntry[] = ["/heute?sheet=watering"]) =>
   render(
     <AnnouncerProvider>
       <QueryClientProvider client={createQueryClient()}>
-        <MemoryRouter>
+        <MemoryRouter initialEntries={entries}>
           <WateringList api="http://api" token={token} />
+          <Probe />
         </MemoryRouter>
       </QueryClientProvider>
     </AnnouncerProvider>,
   );
+// jsdom has no layout and the global setup answers "reduce motion" with yes: the swipe tests set both themselves.
+beforeEach(() => {
+  sizeRows(300);
+  setReducedMotion(false);
+});
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
+  window.history.replaceState(null, "");
+  setViewportWidth(360);
 });
 
 describe("US-MON-05 watering list", () => {
@@ -99,15 +137,14 @@ describe("US-MON-05 watering list", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("US-QS-32 the bulk button shows only from two marks and reads '2 eintragen'; below two the hint is text, not a button", async () => {
+  it("US-QS-32 · US-QS-18 the bulk button shows only from two marks and reads '2 eintragen'; below two the hint is text, not a button", async () => {
     fakeServer([ficus, aloe]);
     const user = userEvent.setup();
     show();
     const bulk = () => screen.queryByRole("button", { name: /^\d+ eintragen$/ });
     const hint = "Mehrere markieren, dann gemeinsam eintragen";
-    expect(
-      await screen.findByRole("button", { name: "Ficus als gegossen eintragen" }),
-    ).toBeTruthy();
+    await user.click(await screen.findByRole("button", { name: "Mehrere auswählen" }));
+    expect(screen.queryByRole("button", { name: /als gegossen eintragen/ })).toBeNull();
     expect(bulk()).toBeNull();
     expect(screen.getByText(hint).tagName).toBe("P");
     await user.click(screen.getByRole("checkbox", { name: /Ficus/ }));
@@ -129,16 +166,6 @@ describe("US-MON-05 watering list", () => {
     expect(posts[0]?.timeZone).toBeTruthy();
     expect(screen.getByText("Ficus")).toBeTruthy();
     expect(announced()).toBe("Gegossen");
-  });
-
-  it("US-QS-32 · SG-BTN-02 each due row has one tinted button without a border (FX-39 sweep 3)", async () => {
-    fakeServer([ficus, aloe]);
-    show();
-    for (const name of ["Ficus als gegossen eintragen", "Aloe als gegossen eintragen"]) {
-      const row = await screen.findByRole("button", { name });
-      expect(isTinted(row), name).toBe(true);
-      expect(hasOwnBorder(row), name).toBe(false);
-    }
   });
 
   it("US-QS-32 'Rückgängig' takes the plant back with one request to the undo route; the plant is due again", async () => {
@@ -180,6 +207,7 @@ describe("US-MON-05 watering list", () => {
     const posts = fakeServer([ficus, aloe]);
     const user = userEvent.setup();
     show();
+    await user.click(await screen.findByRole("button", { name: "Mehrere auswählen" }));
     await user.click(await screen.findByRole("checkbox", { name: /Ficus/ }));
     await user.click(screen.getByRole("checkbox", { name: /Aloe/ }));
     await user.click(screen.getByRole("button", { name: "2 eintragen" }));
@@ -189,7 +217,7 @@ describe("US-MON-05 watering list", () => {
     expect(screen.getByText("Aloe")).toBeTruthy();
     expect(posts[0]?.specimenIds).toEqual(["s1", "s2"]);
     await user.click(undo);
-    await screen.findByRole("checkbox", { name: /Ficus/ });
+    await screen.findByRole("button", { name: "Ficus als gegossen eintragen" });
     expect(posts.undos).toEqual([["s1", "s2"]]);
   });
 
@@ -299,5 +327,365 @@ describe("US-QS-32 the sheet's undo takes the day of its write and says when not
       specimenIds: ["s1"],
       date: "2026-10-10",
     });
+  });
+});
+
+const rowOf = (name: string) => screen.getByText(name).closest("[data-swipe-row]") as HTMLElement;
+const checkOf = (name: string) =>
+  screen.findByRole("button", { name: `${name} als gegossen eintragen` });
+const classesOf = (el: Element | null | undefined) => (el?.getAttribute("class") ?? "").split(" ");
+
+describe("US-QS-18 the round check at the leading edge of a due plant (issue 2434)", () => {
+  it("US-QS-18 · SG-BTN-01 the row has a round check before its text and no tinted button 'Gegossen'", async () => {
+    fakeServer([ficus, aloe]);
+    show();
+    const check = await checkOf("Ficus");
+    expect(isTinted(check)).toBe(false);
+    expect(hasOwnBorder(check)).toBe(false);
+    expect(check.textContent).toBe("");
+    expect(screen.queryByRole("button", { name: "Gegossen" })).toBeNull();
+    expect(screen.queryByText("Gegossen")).toBeNull();
+    const row = rowOf("Ficus");
+    expect(row.firstElementChild).toBe(check);
+    expect(classesOf(check)).toContain("size-11");
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
+  it("US-QS-18 the text beside the check takes the rest of the row without wrapping below it, and a long name breaks at a syllable", async () => {
+    fakeServer([ficus]);
+    show();
+    await checkOf("Ficus");
+    const name = screen.getByText("Ficus");
+    expect(classesOf(name)).toEqual(expect.arrayContaining(["break-words", "hyphens-auto"]));
+    const text = name.parentElement;
+    expect(classesOf(text)).toEqual(expect.arrayContaining(["min-w-0", "flex-1"]));
+    expect(classesOf(text)).not.toContain("flex-wrap");
+    expect(classesOf(rowOf("Ficus"))).not.toContain("flex-wrap");
+  });
+
+  it("US-QS-18 a tap on the check writes that plant at once through the same request and holds the row with its undo", async () => {
+    const posts = fakeServer([ficus, aloe]);
+    const user = userEvent.setup();
+    show();
+    await user.click(await checkOf("Ficus"));
+    expect(await screen.findByRole("button", { name: "Rückgängig: Ficus" })).toBeTruthy();
+    expect(posts).toHaveLength(1);
+    expect(posts[0]?.specimenIds).toEqual(["s1"]);
+    expect(announced()).toBe("Gegossen");
+  });
+
+  it("US-QS-18 the check answers Enter and Space from the keyboard", async () => {
+    const posts = fakeServer([ficus, aloe]);
+    const user = userEvent.setup();
+    show();
+    (await checkOf("Ficus")).focus();
+    await user.keyboard("{Enter}");
+    await screen.findByRole("button", { name: "Rückgängig: Ficus" });
+    (await checkOf("Aloe")).focus();
+    await user.keyboard(" ");
+    await screen.findByRole("button", { name: "Rückgängig: Aloe" });
+    expect(posts.map((p) => p.specimenIds)).toEqual([["s1"], ["s2"]]);
+  });
+
+  it("US-QS-18 a tap on the row outside the check writes nothing", async () => {
+    const posts = fakeServer([ficus, aloe]);
+    const user = userEvent.setup();
+    show();
+    await checkOf("Ficus");
+    await user.click(screen.getByText("Ficus"));
+    await user.click(screen.getByText(/zuletzt vor 7 Tagen gegossen/));
+    expect(posts).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
+  });
+
+  it("US-QS-18 a swipe past 40 % of the row writes the same: one request, the held row with its undo, the same announcement", async () => {
+    const posts = fakeServer([ficus, aloe]);
+    show();
+    await checkOf("Ficus");
+    finger.swipe(rowOf("Ficus"), 60, 220);
+    expect(await screen.findByRole("button", { name: "Rückgängig: Ficus" })).toBeTruthy();
+    expect(posts).toHaveLength(1);
+    expect(posts[0]?.specimenIds).toEqual(["s1"]);
+    expect(announced()).toBe("Gegossen");
+  });
+
+  it("US-QS-18 a swipe under the threshold, a vertical one and one from the edge of the screen write nothing", async () => {
+    const posts = fakeServer([ficus, aloe]);
+    show();
+    await checkOf("Ficus");
+    finger.swipe(rowOf("Ficus"), 60, 150);
+    finger.press(rowOf("Ficus"), 100, 100);
+    finger.move(rowOf("Ficus"), 130, 250);
+    finger.lift(rowOf("Ficus"), 250, 400);
+    finger.swipe(rowOf("Ficus"), 8, 290);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(posts).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
+  });
+
+  it("US-QS-18 under reduced motion the row does not follow the finger and the swipe writes the same", async () => {
+    const posts = fakeServer([ficus, aloe]);
+    setReducedMotion(true);
+    show();
+    await checkOf("Ficus");
+    const row = rowOf("Ficus");
+    finger.press(row, 60);
+    finger.move(row, 160);
+    expect(row.style.getPropertyValue("--row-x")).toBe("0px");
+    finger.move(row, 220);
+    finger.lift(row, 220);
+    expect(await screen.findByRole("button", { name: "Rückgängig: Ficus" })).toBeTruthy();
+    expect(posts).toHaveLength(1);
+  });
+
+  it("US-QS-18 a swipe on a plant while a write runs adds no second write", async () => {
+    const posts = fakeServer([ficus, aloe]);
+    const user = userEvent.setup();
+    show();
+    await user.click(await checkOf("Ficus"));
+    await screen.findByRole("button", { name: "Rückgängig: Ficus" });
+    finger.swipe(rowOf("Aloe"), 60, 220);
+    await screen.findByRole("button", { name: "Rückgängig: Aloe" });
+    expect(posts.map((p) => p.specimenIds)).toEqual([["s1"], ["s2"]]);
+  });
+});
+
+describe("US-QS-18 the selection mode of the layer 'Gießen' (issue 2434)", () => {
+  const select = () => screen.findByRole("button", { name: "Mehrere auswählen" });
+
+  it("US-QS-18 · SG-BTN-01 'Mehrere auswählen' is a plain button above the list, from two due plants", async () => {
+    fakeServer([ficus, aloe]);
+    show();
+    const button = await select();
+    expect(isTinted(button)).toBe(false);
+    expect(button.className).toContain("text-primary");
+    const list = screen.getByRole("list");
+    expect(button.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("US-QS-18 one due plant has no selection mode: no button, no bulk", async () => {
+    fakeServer([ficus]);
+    show();
+    await checkOf("Ficus");
+    expect(screen.queryByRole("button", { name: "Mehrere auswählen" })).toBeNull();
+    expect(screen.queryByText("Mehrere markieren, dann gemeinsam eintragen")).toBeNull();
+  });
+
+  it("US-QS-18 the button enters the mode: square boxes replace the round checks, never side by side", async () => {
+    fakeServer([ficus, aloe]);
+    const user = userEvent.setup();
+    show();
+    await user.click(await select());
+    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: /als gegossen eintragen/ })).toBeNull();
+    expect(screen.getByText("Mehrere markieren, dann gemeinsam eintragen")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Fertig" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Mehrere auswählen" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^\d+ eintragen$/ })).toBeNull();
+  });
+
+  it("US-QS-18 the focus stays on the same button when it turns into 'Fertig' and back", async () => {
+    fakeServer([ficus, aloe]);
+    const user = userEvent.setup();
+    show();
+    const button = await select();
+    await user.click(button);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Fertig" }));
+    await user.click(screen.getByRole("button", { name: "Fertig" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Mehrere auswählen" }));
+  });
+
+  it("US-QS-18 a swipe does nothing in the selection mode", async () => {
+    const posts = fakeServer([ficus, aloe]);
+    const user = userEvent.setup();
+    show();
+    await user.click(await select());
+    finger.swipe(screen.getByText("Ficus"), 60, 250);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(posts).toHaveLength(0);
+    expect((screen.getByRole("checkbox", { name: /Ficus/ }) as HTMLInputElement).checked).toBe(
+      false,
+    );
+  });
+
+  it("US-QS-18 · SG-TOUCH-02 a tap on the row or on its box marks and unmarks the plant", async () => {
+    fakeServer([ficus, aloe]);
+    const user = userEvent.setup();
+    show();
+    await user.click(await select());
+    const box = screen.getByRole("checkbox", { name: /Ficus/ }) as HTMLInputElement;
+    await user.click(screen.getByText("Ficus"));
+    expect(box.checked).toBe(true);
+    await user.click(box);
+    expect(box.checked).toBe(false);
+    await user.click(screen.getByText(/zuletzt vor 7 Tagen gegossen/));
+    expect(box.checked).toBe(true);
+  });
+
+  it("US-QS-18 a long press on a due row enters the mode and marks that row", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const posts = fakeServer([ficus, aloe]);
+    show();
+    await checkOf("Ficus");
+    finger.press(rowOf("Aloe"), 100);
+    act(() => vi.advanceTimersByTime(600));
+    // The row of the press is gone now (its box took its place): the finger lifts over the new row.
+    await screen.findByRole("button", { name: "Fertig" });
+    finger.lift(screen.getByText("Aloe"), 100);
+    fireEvent.click(screen.getByText("Aloe"));
+    expect((screen.getByRole("checkbox", { name: /Aloe/ }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole("checkbox", { name: /Ficus/ }) as HTMLInputElement).checked).toBe(
+      false,
+    );
+    expect(posts).toHaveLength(0);
+  });
+
+  it("US-QS-18 a short press is no long press: the round check stays", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fakeServer([ficus, aloe]);
+    show();
+    await checkOf("Ficus");
+    finger.press(rowOf("Aloe"), 100);
+    act(() => vi.advanceTimersByTime(200));
+    finger.lift(rowOf("Aloe"), 100);
+    act(() => vi.advanceTimersByTime(600));
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
+  it("US-QS-18 from two marks '2 eintragen' writes both in one request, the mode ends and the bulk undo stands in its place", async () => {
+    const posts = fakeServer([ficus, aloe]);
+    const user = userEvent.setup();
+    show();
+    await user.click(await select());
+    await user.click(screen.getByText("Ficus"));
+    expect(screen.queryByRole("button", { name: "1 eintragen" })).toBeNull();
+    await user.click(screen.getByText("Aloe"));
+    await user.click(screen.getByRole("button", { name: "2 eintragen" }));
+    await screen.findByRole("button", { name: "Rückgängig: 2 Pflanzen" });
+    expect(posts).toHaveLength(1);
+    expect(posts[0]?.specimenIds).toEqual(["s1", "s2"]);
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Fertig" })).toBeNull();
+    expect(screen.getByText("Ficus")).toBeTruthy();
+    expect(where()).toBe("POP ?sheet=watering");
+  });
+
+  it("US-QS-18 'Fertig' leaves the mode without a write and drops the marks; the round checks return", async () => {
+    const posts = fakeServer([ficus, aloe]);
+    const user = userEvent.setup();
+    show();
+    await user.click(await select());
+    await user.click(screen.getByText("Ficus"));
+    await user.click(screen.getByText("Aloe"));
+    await user.click(screen.getByRole("button", { name: "Fertig" }));
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(await checkOf("Ficus")).toBeTruthy();
+    expect(await checkOf("Aloe")).toBeTruthy();
+    await user.click(await select());
+    expect(screen.getAllByRole("checkbox").every((c) => !(c as HTMLInputElement).checked)).toBe(
+      true,
+    );
+    expect(screen.queryByRole("button", { name: /^\d+ eintragen$/ })).toBeNull();
+    expect(posts).toHaveLength(0);
+  });
+
+  it("US-QS-18 · SG-NAV-05 Escape leaves the mode and drops the marks, and the layer does not see the key", async () => {
+    const posts = fakeServer([ficus, aloe]);
+    const user = userEvent.setup();
+    show();
+    await user.click(await select());
+    await user.click(screen.getByText("Ficus"));
+    const layerSees = vi.fn();
+    document.addEventListener("keydown", layerSees, true);
+    try {
+      await user.keyboard("{Escape}");
+    } finally {
+      document.removeEventListener("keydown", layerSees, true);
+    }
+    expect(layerSees).not.toHaveBeenCalled();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(await checkOf("Ficus")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Mehrere auswählen" }));
+    expect(posts).toHaveLength(0);
+  });
+
+  it("US-QS-18 · SG-NAV-05 Back leaves the mode only: the list stays in its layer, without marks and without a write", async () => {
+    const posts = fakeServer([ficus, aloe]);
+    const user = userEvent.setup();
+    show();
+    expect(where()).toBe("POP ?sheet=watering");
+    await user.click(await select());
+    await user.click(screen.getByText("Ficus"));
+    expect(where()).toBe("PUSH ?sheet=watering");
+    back();
+    await checkOf("Ficus");
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(where()).toBe("POP ?sheet=watering");
+    await user.click(await select());
+    expect(screen.getAllByRole("checkbox").every((c) => !(c as HTMLInputElement).checked)).toBe(
+      true,
+    );
+    expect(posts).toHaveLength(0);
+  });
+
+  it("US-QS-18 'Fertig' takes the entry of the mode off the history again (one entry in, one out)", async () => {
+    fakeServer([ficus, aloe]);
+    const user = userEvent.setup();
+    show();
+    await user.click(await select());
+    expect(where()).toBe("PUSH ?sheet=watering");
+    await user.click(screen.getByRole("button", { name: "Fertig" }));
+    expect(where()).toBe("POP ?sheet=watering");
+  });
+
+  it("US-QS-18 a page that opens on the entry of the mode has no entry below it: 'Fertig' and Escape take the flag off in place, they never go back past the layer", async () => {
+    fakeServer([ficus, aloe]);
+    // The first entry of a browser session carries react-router's `idx` 0, and here the state of the mode (a restored session).
+    window.history.replaceState({ idx: 0 }, "");
+    const user = userEvent.setup();
+    const opened: InitialEntry = {
+      pathname: "/heute",
+      search: "?sheet=watering",
+      state: { layerFromApp: true, wateringSelect: true },
+    };
+    show([opened]);
+    await screen.findByRole("button", { name: "Fertig" });
+    await user.click(screen.getByRole("button", { name: "Fertig" }));
+    expect(await checkOf("Ficus")).toBeTruthy();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(where()).toBe("REPLACE ?sheet=watering");
+    await user.click(await select());
+    expect(where()).toBe("PUSH ?sheet=watering");
+    // The push gave the page a second entry: a browser would now say idx 1 (the memory router writes none).
+    window.history.replaceState({ idx: 1 }, "");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(where()).toBe("POP ?sheet=watering");
+  });
+
+  it("US-QS-18 the state of the layer stays when the mode is left in place, and the focus is kept", async () => {
+    fakeServer([ficus, aloe]);
+    window.history.replaceState({ idx: 0 }, "");
+    const user = userEvent.setup();
+    show([
+      {
+        pathname: "/heute",
+        search: "?sheet=watering",
+        state: { layerFromApp: true, wateringSelect: true },
+      },
+    ]);
+    await user.click(await screen.findByRole("button", { name: "Fertig" }));
+    await user.click(await select());
+    expect(where()).toBe("PUSH ?sheet=watering");
+    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+  });
+
+  it("US-QS-18 once one of two plants is written, only one is due and the button for the mode goes", async () => {
+    fakeServer([ficus, aloe]);
+    const user = userEvent.setup();
+    show();
+    await user.click(await checkOf("Ficus"));
+    await screen.findByRole("button", { name: "Rückgängig: Ficus" });
+    expect(screen.queryByRole("button", { name: "Mehrere auswählen" })).toBeNull();
   });
 });
