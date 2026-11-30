@@ -2,7 +2,13 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, useLocation, useNavigate, useNavigationType } from "react-router";
+import {
+  MemoryRouter,
+  useLocation,
+  useNavigate,
+  useNavigationType,
+  type InitialEntry,
+} from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "../../../shared/data";
 import { AnnouncerProvider } from "../../../shared/platform/announcer/announcer";
@@ -87,11 +93,11 @@ const back = () => fireEvent.click(screen.getByTestId("back"));
 const where = () => screen.getByTestId("where").textContent;
 
 // The app shell mounts the announcer above the page; the result line is said through it (US-QS-32).
-const show = () =>
+const show = (entries: InitialEntry[] = ["/heute?sheet=watering"]) =>
   render(
     <AnnouncerProvider>
       <QueryClientProvider client={createQueryClient()}>
-        <MemoryRouter initialEntries={["/heute?sheet=watering"]}>
+        <MemoryRouter initialEntries={entries}>
           <WateringList api="http://api" token={token} />
           <Probe />
         </MemoryRouter>
@@ -107,6 +113,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.useRealTimers();
+  window.history.replaceState(null, "");
   setViewportWidth(360);
 });
 
@@ -629,6 +636,48 @@ describe("US-QS-18 the selection mode of the layer 'Gießen' (issue 2434)", () =
     expect(where()).toBe("PUSH ?sheet=watering");
     await user.click(screen.getByRole("button", { name: "Fertig" }));
     expect(where()).toBe("POP ?sheet=watering");
+  });
+
+  it("US-QS-18 a page that opens on the entry of the mode has no entry below it: 'Fertig' and Escape take the flag off in place, they never go back past the layer", async () => {
+    fakeServer([ficus, aloe]);
+    // The first entry of a browser session carries react-router's `idx` 0, and here the state of the mode (a restored session).
+    window.history.replaceState({ idx: 0 }, "");
+    const user = userEvent.setup();
+    const opened: InitialEntry = {
+      pathname: "/heute",
+      search: "?sheet=watering",
+      state: { layerFromApp: true, wateringSelect: true },
+    };
+    show([opened]);
+    await screen.findByRole("button", { name: "Fertig" });
+    await user.click(screen.getByRole("button", { name: "Fertig" }));
+    expect(await checkOf("Ficus")).toBeTruthy();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(where()).toBe("REPLACE ?sheet=watering");
+    await user.click(await select());
+    expect(where()).toBe("PUSH ?sheet=watering");
+    // The push gave the page a second entry: a browser would now say idx 1 (the memory router writes none).
+    window.history.replaceState({ idx: 1 }, "");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(where()).toBe("POP ?sheet=watering");
+  });
+
+  it("US-QS-18 the state of the layer stays when the mode is left in place, and the focus is kept", async () => {
+    fakeServer([ficus, aloe]);
+    window.history.replaceState({ idx: 0 }, "");
+    const user = userEvent.setup();
+    show([
+      {
+        pathname: "/heute",
+        search: "?sheet=watering",
+        state: { layerFromApp: true, wateringSelect: true },
+      },
+    ]);
+    await user.click(await screen.findByRole("button", { name: "Fertig" }));
+    await user.click(await select());
+    expect(where()).toBe("PUSH ?sheet=watering");
+    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
   });
 
   it("US-QS-18 once one of two plants is written, only one is due and the button for the mode goes", async () => {
