@@ -12,6 +12,7 @@ import {
   setSpecimenSharing,
   type FriendsData,
 } from "../../../../api/friends-api";
+import type { PlantPhotos } from "../../../../api/plant-photos-api";
 import { SharingPanel } from "../../../../parts/sharing-panel/sharing-panel";
 import { partialText } from "./sharing-text";
 import { Outcome } from "../outcome/outcome";
@@ -107,6 +108,8 @@ export function SharingSection(props: {
   api: string;
   token: Token;
   onWritten: () => void;
+  /** The keeper's own photos by plant for the thumbnails; without them the rows show the placeholder. */
+  photos?: PlantPhotos | undefined;
 }) {
   const { api, data } = props;
   const announce = useAnnounce();
@@ -149,6 +152,9 @@ export function SharingSection(props: {
         specimens={data.specimens}
         shared={data.shared}
         busy={sharing.running}
+        {...(props.photos
+          ? { photos: { access: { api, token: props.token }, byPlant: props.photos } }
+          : {})}
         onSet={set}
         onSetAll={setAll}
       />
