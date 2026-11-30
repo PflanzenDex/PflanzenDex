@@ -10,6 +10,7 @@
   "later.short.one": "{count} Termin später",
   "later.short.other": "{count} Termine später",
   "tasks.title": "Weitere Aufgaben",
+  "tasks.region": "Aufgaben und Neuigkeiten",
   "kind.treatmentOverdue": "Überfällig",
   "kind.treatmentDue": "Heute fällig",
   "kind.phaseDeviation": "Abweichung",

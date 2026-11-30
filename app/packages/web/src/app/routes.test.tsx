@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -19,7 +20,15 @@ vi.mock("../catalog/species-page/species-page", () => {
 });
 vi.mock("@/app/destinations/today-area/today-area", () => {
   loaded.pages.push("today-area");
-  return { TodayArea: () => <h1>Heute</h1> };
+  // The slot of the notice at the top of the further tasks (issue 2702) is drawn, so a test sees what the route wires into it.
+  return {
+    TodayArea: (props: { lead?: ReactNode }) => (
+      <>
+        <h1>Heute</h1>
+        <div data-testid="today-lead">{props.lead}</div>
+      </>
+    ),
+  };
 });
 vi.mock("@/app/flows/add-plant/add-plant", () => {
   loaded.pages.push("add-plant");
@@ -49,10 +58,10 @@ import { captureExpectedErrors } from "@/shared/testing/test-setup/expected-erro
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 
-const renderAt = (path: string) => {
+const renderAt = (path: string, answer: unknown = { candidates: [], zones: [], hint: null }) => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => response(200, { candidates: [], zones: [], hint: null })),
+    vi.fn(async () => response(200, answer)),
   );
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -81,6 +90,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   loaded.pages.length = 0;
+  window.localStorage.clear();
+  window.sessionStorage.clear();
 });
 
 describe("US-QS-07 · DS-08 route-level lazy loading", () => {
@@ -172,6 +183,17 @@ describe("US-QS-07 · DS-08 route-level lazy loading", () => {
     await screen.findByRole("heading", { name: "Sammlung" });
     // Konto is not on this screen: its chunk comes from the idle preload of the shell (issue 1645).
     await waitFor(() => expect(AccountArea.loaded()).not.toBeNull());
+  });
+});
+
+describe("US-QS-27 · issue 2702 the banner after an update on Heute", () => {
+  it("US-QS-27 · SG-LIST-01 the route wires the banner as the notice at the top of the further tasks, not as a block above the area", async () => {
+    // Every line is unseen and calm mode is off: the banner shows (US-QS-27).
+    window.localStorage.setItem("pflanzendex.news-seen-lines", "[]");
+    renderAt("/today", { calmMode: false });
+    const lead = await screen.findByTestId("today-lead");
+    expect(await within(lead).findByText("Neu in PflanzenDéx")).toBeTruthy();
+    expect(screen.getAllByText("Neu in PflanzenDéx")).toHaveLength(1);
   });
 });
 

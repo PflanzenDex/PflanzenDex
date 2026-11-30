@@ -1,20 +1,18 @@
 import type { Locator, Page } from "@playwright/test";
 import { signInToApp } from "../../../support/display/display";
 import { expect, test } from "../../../support/fixtures";
+import {
+  anniversariesTile,
+  boxOf,
+  settleOverview,
+  tasksRegion,
+  type Box,
+} from "./today-layout.parts";
 import { answerOverview } from "./today-overview";
 
 // US-QS-18 (issue 1662): on a phone the settled "Heute" never lets one element cover another. The anniversaries are a tile
 // after the overview, so without room for the further tasks it lands on their rows, their pager and the line below them.
-// The overview's reads come from the fixture of support/today-overview.ts.
-
-type Box = { x: number; y: number; width: number; height: number };
-
-const boxOf = async (locator: Locator): Promise<Box> => {
-  await expect(locator).toBeVisible();
-  const box = await locator.boundingBox();
-  if (!box) throw new Error("the element has no box");
-  return box;
-};
+// The overview's reads come from the fixture of today-overview.ts; the helpers are in today-layout.parts.ts.
 
 /** Whether two boxes share a point: one covers the other, or lies on it. */
 const sharePoint = (a: Box, b: Box): boolean =>
@@ -28,35 +26,6 @@ async function hitsItself(target: Locator): Promise<boolean> {
     const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
     return hit !== null && el.contains(hit);
   });
-}
-
-/** The anniversaries tile: its name ends in its label, "1 Jubiläum" for one anniversary, "2 Jubiläen" for more (tile.label). */
-const anniversariesTile = (page: Page): Locator =>
-  page.getByRole("button", { name: /(Jubiläum|Jubiläen)$/ });
-
-/**
- * After a change of the text size the overview settles: the tile loads lazily, and the app writes the reserve of `main`
- * (`--bar-reserve`, the bottom padding that the frame's height derives from) from a ResizeObserver on the bottom bar. Read
- * before that, the frame still reserves the old bar height and its bottom lies under the bar (28 px at 360 px and 200 %,
- * measured for issue 2281). The test waits for that condition, the reserve equals the bar's height (0.5 px), and assumes no
- * number of frames: a slower runner takes more of them.
- */
-async function settleOverview(page: Page): Promise<void> {
-  await expect(anniversariesTile(page)).toBeVisible();
-  await expect
-    .poll(() =>
-      page.evaluate(() => {
-        const bar = document.querySelector("nav[data-bottom-bar]");
-        const main = document.querySelector<HTMLElement>("main");
-        const reserve = parseFloat(main?.style.getPropertyValue("--bar-reserve") ?? "");
-        return (
-          bar !== null &&
-          Number.isFinite(reserve) &&
-          Math.abs(reserve - bar.getBoundingClientRect().height) <= 0.5
-        );
-      }),
-    )
-    .toBe(true);
 }
 
 /**
@@ -146,8 +115,9 @@ test.describe("US-QS-14 Heute taller than the window", () => {
       box.y + box.height,
       "the bottom of the scrolling frame against the top of the bar",
     ).toBeLessThanOrEqual(bar.y + 0.5);
+    // The further tasks scroll in the one region of the page (issue 2702): its box holds the heading and the list.
     const list = page.getByRole("list", { name: "Weitere Aufgaben" });
-    await list.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
+    await tasksRegion(page).evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
     const last = await boxOf(list.getByRole("listitem").last());
     expect(
       last.y + last.height,

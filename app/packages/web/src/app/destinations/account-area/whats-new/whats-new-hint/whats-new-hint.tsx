@@ -33,7 +33,6 @@ function BatchBanner(props: {
       title={t("section.title")}
       dismissLabel={t("hint.dismiss")}
       onDismiss={props.onDismiss}
-      className="mb-3"
     >
       <p className="m-0">{summary}</p>
       <Button
