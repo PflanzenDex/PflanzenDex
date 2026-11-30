@@ -5,6 +5,7 @@ import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
+import { ScrollRegion } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-region/scroll-region";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import { localToday, type TodayList } from "@pflanzendex/core";
 import type { ReactNode } from "react";
@@ -84,22 +85,52 @@ export function FurtherTasks(props: {
   );
 }
 
-/** What stands below the tiles: the further tasks inline and the later treatments in small text (US-QS-18). */
-export function Below(props: { list: TodayList }) {
+/**
+ * The further tasks with their heading (issue 2702): the section of the page and, inside it, the list. A notice that the
+ * app wires in (`lead`, the banner "Neu in PflanzenDéx") needs room too, so the region of the page is the box of both: the
+ * notice scrolls with the heading and the rows and takes its room from this one region, and nothing else scrolls (SG-LIST-01).
+ * The region hides itself while it holds nothing, so a day without a notice and without further tasks shows no box.
+ */
+function TasksRegion(props: { list: TodayList; rows: boolean; lead: ReactNode }) {
+  return (
+    // The rows do not count towards the height of the region (size containment, issue 1113): the page size follows the free height only.
+    <ScrollRegion label={t("tasks.region")} className="gap-2 [contain:size] empty:hidden">
+      {props.lead}
+      {props.rows && (
+        <section aria-labelledby="tasks-title" className="flex min-w-0 flex-col gap-2">
+          <h2 id="tasks-title" className="text-sm font-semibold">
+            {t("tasks.title")}
+          </h2>
+          <FurtherTasks list={props.list} />
+        </section>
+      )}
+    </ScrollRegion>
+  );
+}
+
+/**
+ * What stands below the tiles: the further tasks inline and the later treatments in small text (US-QS-18). With a `lead`
+ * notice the tasks stand in one scroll region with it (`TasksRegion`, issue 2702).
+ */
+export function Below(props: { list: TodayList; lead?: ReactNode }) {
   const { list } = props;
   const [first] = list.items;
   const rest = list.items.slice(1).filter((item) => !isTreatment(item));
   return (
     <>
-      {rest.length > 0 && (
-        // No min-h-0: when the page has no free height left (200 % text, `main` scrolls), the section keeps one row and
-        // the list instead of collapsing to nothing below the next line.
-        <section aria-labelledby="tasks-title" className="flex min-w-0 flex-1 flex-col gap-2">
-          <h2 id="tasks-title" className="text-sm font-semibold">
-            {t("tasks.title")}
-          </h2>
-          <FurtherTasks list={list} fit />
-        </section>
+      {props.lead !== undefined ? (
+        <TasksRegion list={list} rows={rest.length > 0} lead={props.lead} />
+      ) : (
+        rest.length > 0 && (
+          // No min-h-0: when the page has no free height left (200 % text, `main` scrolls), the section keeps one row and
+          // the list instead of collapsing to nothing below the next line.
+          <section aria-labelledby="tasks-title" className="flex min-w-0 flex-1 flex-col gap-2">
+            <h2 id="tasks-title" className="text-sm font-semibold">
+              {t("tasks.title")}
+            </h2>
+            <FurtherTasks list={list} fit />
+          </section>
+        )
       )}
       {first && list.upcoming > 0 && (
         <p className="text-sm text-muted-foreground">

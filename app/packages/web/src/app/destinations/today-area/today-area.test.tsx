@@ -492,6 +492,28 @@ const DUE = [
 const FILTER_NOTICE = "Nur Gießen ist angezeigt.";
 const HIDDEN_NOTICE = "Behandlungen und fehlende Angaben sind ausgeblendet.";
 
+describe("US-QS-15 · SG-LIST-01 the notice that the app wires in stands in the one scroll region (issue 2702)", () => {
+  it("US-QS-15 · SG-LIST-01 the notice heads the further tasks inside their region, and no second box is marked to scroll", async () => {
+    fakeServer({ items: [todayItem, ...FURTHER_TASKS] });
+    render(
+      <ToastProvider>
+        <MemoryRouter initialEntries={["/today"]}>
+          <TodayArea
+            api="http://api"
+            token={async () => "tok"}
+            onOpen={() => undefined}
+            lead={<p role="status">Neu in PflanzenDéx</p>}
+          />
+        </MemoryRouter>
+      </ToastProvider>,
+    );
+    const region = await screen.findByRole("region", { name: "Aufgaben und Neuigkeiten" });
+    expect(within(region).getByRole("status").textContent).toBe("Neu in PflanzenDéx");
+    expect(within(region).getByRole("list", { name: "Weitere Aufgaben" })).toBeTruthy();
+    expect(document.querySelectorAll("[data-scroll-region]")).toHaveLength(1);
+  });
+});
+
 describe("US-QS-26 Heute narrowed to the watering tasks by its address", () => {
   it("US-QS-26 /today?tasks=watering shows only the watering tasks: a notice names the filter and what stays hidden, and no category or treatment shows", async () => {
     fakeServer({ due: DUE, items: [todayItem] });

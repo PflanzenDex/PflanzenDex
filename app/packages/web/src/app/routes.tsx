@@ -106,21 +106,21 @@ function TodayRoute(props: { api: string; token: Token; onOpen: (v: LinkTarget) 
       onOpen={props.onOpen}
       tiles={tiles}
       notice={<NoticeSlot />}
+      lead={
+        <Suspense fallback={null}>
+          <WhatsNewHint api={api} token={token} />
+        </Suspense>
+      }
       intro={(sections, fallback) => (
-        <>
-          <Suspense fallback={null}>
-            <WhatsNewHint api={api} token={token} />
-          </Suspense>
-          <TodayIntro
-            lookup={SPECIES_LOOKUP}
-            api={props.api}
-            token={props.token}
-            onOpen={props.onOpen}
-            fallback={fallback}
-          >
-            {sections}
-          </TodayIntro>
-        </>
+        <TodayIntro
+          lookup={SPECIES_LOOKUP}
+          api={props.api}
+          token={props.token}
+          onOpen={props.onOpen}
+          fallback={fallback}
+        >
+          {sections}
+        </TodayIntro>
       )}
     />
   );

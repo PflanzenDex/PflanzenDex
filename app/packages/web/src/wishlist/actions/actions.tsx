@@ -2,11 +2,15 @@ import { useEffect, useRef } from "react";
 import { RefusalClose } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
 import { errorText } from "@/shared/lib/error-text";
+import { texts } from "@/shared/lib/text-rules/texts";
 import type { ApiError } from "../../shared/data";
+import table from "../wishlist.de.json";
 import { useCandidateWrite, type Outcome, type WishToPlant } from "./use-candidate-write";
 
 export { useCandidateWrite };
 export type { Outcome, WishToPlant };
+
+const t = texts(table);
 
 function Done(props: { done: Outcome; onCreateSpecimen?: (w: WishToPlant) => void }) {
   const { done, onCreateSpecimen } = props;
@@ -42,6 +46,33 @@ export function CreateSpecimenButton(props: {
       onClick={() => props.onCreate(props.wish)}
     >
       Pflanze anlegen
+    </Button>
+  );
+}
+
+/**
+ * "Wieder offen" on a row of the bought or the discarded wishes (US-WUN-03): the way back, with no question, because
+ * "Gekauft" and "Verwerfen" undo it. It is the single action of a discarded row (tinted); next to "Pflanze anlegen" it is
+ * plain, so a row holds one tinted button (SG-BTN-02, SG-BTN-06). The touch size is the one of its sibling. The name says
+ * which wish it is for, and starts with the visible words (WCAG 2.5.3).
+ */
+export function ReopenButton(props: {
+  wish: WishToPlant;
+  onReopen: (w: WishToPlant) => void;
+  busy: boolean;
+  variant?: "tinted" | "plain";
+}) {
+  return (
+    <Button
+      type="button"
+      variant={props.variant ?? "tinted"}
+      size="touch"
+      className="mt-2"
+      disabled={props.busy}
+      aria-label={t("reopen.label", { title: props.wish.title })}
+      onClick={() => props.onReopen(props.wish)}
+    >
+      {t("reopen.button")}
     </Button>
   );
 }

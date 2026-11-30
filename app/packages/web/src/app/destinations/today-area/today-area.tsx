@@ -58,6 +58,11 @@ export function TodayArea(props: {
   tiles?: readonly TodayTile[];
   /** The line under the title that holds the achievement notice, in the place of the summary (F-0070), wired by the app. */
   notice?: ReactNode;
+  /**
+   * A notice at the top of the further tasks, wired by the app (issue 2702): the banner "Neu in PflanzenDéx". It stands in the
+   * one scroll region of the page with the tasks and takes its room from it, so the frame does not scroll next to the list.
+   */
+  lead?: ReactNode;
 }) {
   useFormerAnchors();
   usePreloadParts();
@@ -135,6 +140,7 @@ function Tasks(props: {
   plan: () => void;
   tiles?: readonly TodayTile[] | undefined;
   notice?: ReactNode;
+  lead?: ReactNode;
 }) {
   const { api, token } = props;
   const watering = useWateringFilter();
@@ -153,6 +159,7 @@ function Tasks(props: {
             open={props.open}
             {...(props.tiles ? { tiles: props.tiles } : {})}
             {...(props.notice ? { notice: props.notice } : {})}
+            {...(props.lead !== undefined ? { lead: props.lead } : {})}
           />
         </Suspense>
       )}

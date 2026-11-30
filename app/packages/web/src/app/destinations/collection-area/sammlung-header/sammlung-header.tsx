@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
-import { PageHeader } from "../../../../shared/patterns/navigation/page-header/page-header";
+import {
+  PageHeader,
+  type PageActions,
+} from "../../../../shared/patterns/navigation/page-header/page-header";
 import {
   SegmentedControl,
   type SegmentedOption,
@@ -25,11 +28,14 @@ export function SammlungHeader<V extends string>(props: {
   children?: ReactNode;
   /** A control beside the heading, e.g. the opener of the layer "Ansicht" (US-QS-19); it goes into the bar below `md`. */
   action?: ReactNode;
+  /** Up to two trailing actions of a list page: "+" and "Mehr" (SG-HEAD-05, US-WUN-03); they replace `action`. */
+  actions?: PageActions;
 }) {
   return (
     <div className="mb-1.5 flex flex-col gap-1.5">
       <PageHeader
         title={props.title ?? "Sammlung"}
+        {...(props.actions ? { actions: props.actions } : {})}
         {...(props.action ? { action: props.action } : {})}
       />
       {props.caption ? (

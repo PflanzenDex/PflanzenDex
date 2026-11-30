@@ -1,22 +1,15 @@
 import type { Candidate, CandidateList } from "@pflanzendex/core";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
-import { LayerOpener, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { LayerOpener } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
-import { Button } from "@/shared/ui/button";
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { Wishlist } from "../../../wishlist-api";
 import table from "../../../wishlist.de.json";
 import { WishRow } from "../../rows/wish-row/wish-row";
-import {
-  BOUGHT_LAYER,
-  DISCARDED_LAYER,
-  HINTS_LAYER,
-  NEW_WISH_LAYER,
-  hintCount,
-} from "../../layers/wishlist-layers/wishlist-layers";
+import { HINTS_LAYER, hintCount } from "../../layers/wishlist-layers/wishlist-layers";
 
 const t = texts(table);
 
@@ -32,8 +25,12 @@ export function Candidates(props: {
   // The starting value until the layout measures the free height; then the page holds the whole rows that fit (issue 1154).
   const size = useRowPageSize();
   if (list.candidates.length === 0)
+    // The text names the "+" of the header, where "Wunsch erfassen" is now (SG-HEAD-05, P-09).
     return (
-      <EmptyState title={t("candidates.emptyTitle")} description={list.hint.nextAction ?? ""} />
+      <EmptyState
+        title={t("candidates.emptyTitle")}
+        description={[list.hint.nextAction, t("candidates.emptyAction")].filter(Boolean).join(" ")}
+      />
     );
   return (
     <>
@@ -63,33 +60,16 @@ export function Candidates(props: {
   );
 }
 
-/** One row of controls: the one primary action and the layers with the rest, each with its count (US-QS-22). */
+/**
+ * The row of controls (US-QS-22): the layer of the hints with its count. "Wunsch erfassen", "Gekauft" and "Verworfen" are
+ * in the bar of the page (SG-HEAD-05, US-WUN-03), so a list without hints has no row at all.
+ */
 export function Controls(props: { data: Wishlist }) {
-  const { data } = props;
-  const create = useLayer(NEW_WISH_LAYER);
-  const hints = hintCount(data.list);
+  const hints = hintCount(props.data.list);
+  if (hints === 0) return null;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button
-        type="button"
-        aria-haspopup="dialog"
-        onClick={(e) => create.openLayer(e.currentTarget)}
-      >
-        {t("controls.create")}
-      </Button>
-      {hints > 0 ? (
-        <LayerOpener id={HINTS_LAYER}>{t("controls.hints", { count: hints })}</LayerOpener>
-      ) : null}
-      {data.bought.bought.length > 0 ? (
-        <LayerOpener id={BOUGHT_LAYER}>
-          {t("controls.bought", { count: data.bought.bought.length })}
-        </LayerOpener>
-      ) : null}
-      {data.discarded.discarded.length > 0 ? (
-        <LayerOpener id={DISCARDED_LAYER}>
-          {t("controls.discarded", { count: data.discarded.discarded.length })}
-        </LayerOpener>
-      ) : null}
+      <LayerOpener id={HINTS_LAYER}>{t("controls.hints", { count: hints })}</LayerOpener>
     </div>
   );
 }

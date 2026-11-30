@@ -127,6 +127,8 @@ export function TodayOverview(props: {
   tiles?: readonly TodayTile[] | undefined;
   /** The slot of the achievement notice, wired by the app (F-0070). */
   notice?: ReactNode;
+  /** The notice at the top of the further tasks, wired by the app (issue 2702). */
+  lead?: ReactNode;
 }) {
   const { api, token } = props;
   return (
@@ -149,6 +151,7 @@ export function TodayOverview(props: {
                   onOpen={props.open}
                   // One region: the page waits for the three counts (and its list) and shows one skeleton (issue 1697).
                   countsPending={[treatments, watering, hints].some((c) => c.status === "pending")}
+                  {...(props.lead !== undefined ? { lead: props.lead } : {})}
                   treatmentsEntry={<TreatmentsEntry treatments={treatments} />}
                   summary={(treatmentFirst) => (
                     <TitleLine notice={props.notice}>
