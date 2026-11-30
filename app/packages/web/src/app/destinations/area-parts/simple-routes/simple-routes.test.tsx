@@ -111,9 +111,15 @@ describe("US-TAU-02 · US-ONB-07 the first match deck names its gestures", () =>
     const calls = stubServer("match_gestures");
     renderAt("/friends/match");
     const note = await screen.findByRole("status", { name: "Hinweis" });
+    // The match deck names the words of its own buttons: Anfragen, Ablehnen, Später (d-202, issue 2720).
     expect(note.querySelector("p")?.textContent).toBe(
-      "Wischen: rechts Ja, links Nein, hoch Später. Hoch ist kein stärkeres Ja.",
+      "Wischen: rechts Anfragen, links Ablehnen, hoch Später. Hoch ist kein stärkeres Ja.",
     );
+    expect(Array.from(note.querySelectorAll("li"), (chip) => chip.textContent)).toEqual([
+      "Ablehnen",
+      "Später",
+      "Anfragen",
+    ]);
     const card = await screen.findByRole("article");
     expect(note.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const asked = calls.filter((c) => c.startsWith("GET /onboarding/hints"));

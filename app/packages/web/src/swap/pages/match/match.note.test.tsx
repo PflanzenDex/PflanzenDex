@@ -84,6 +84,17 @@ afterEach(() => {
   delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
 });
 
+describe("US-TAU-02 · US-QS-15 the match deck keeps its room while the gesture note shows", () => {
+  it("US-TAU-02 · US-QS-15 the region of the answers may shrink to 2.5 rem in a window below 700 px, so the note and the deck fit 360 x 640 without scrolling inside", async () => {
+    open(hostWith(vi.fn()));
+    await current();
+    const region = screen.getByRole("region", { name: "Deine Antworten auf Angebote" });
+    // Normal windows keep the 4 rem floor of the region; a short one lowers it, and the media query is the only switch (no script).
+    expect(region.className).toContain("min-h-16");
+    expect(region.className).toContain("[@media(max-height:700px)]:min-h-10");
+  });
+});
+
 describe("US-TAU-02 the gesture note stands above the card stack of the match deck", () => {
   it("US-TAU-02 the note comes before the counter, the card and the decision buttons", async () => {
     open(hostWith(vi.fn()));
