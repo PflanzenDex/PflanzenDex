@@ -1,69 +1,181 @@
+import type { CSSProperties } from "react";
 import type { MeasurementRow } from "@pflanzendex/core";
-import { dateText, valueText } from "@/shared/lib/format";
+import { dateText, rangeText, valueText } from "@/shared/lib/format";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { PLOT_REM, plotOf, type Plot } from "./chart-plot";
+import table from "./growth-chart.de.json";
 
-const W = 320;
-const H = 140;
-const PAD = 16;
-const DAY = 86_400_000;
+const t = texts(table);
 
-const time = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
-
-/** Linear position of `v` between `lo` and `hi` onto `[from, to]`; a flat range sits in the middle. */
-const scale = (v: number, [lo, hi]: [number, number], [from, to]: [number, number]) =>
-  hi === lo ? (from + to) / 2 : from + ((v - lo) / (hi - lo)) * (to - from);
+/** A share from 0 to 1 as a CSS percent: the place of a point in the plot box. */
+const percent = (share: number) => `${share * 100}%`;
 
 function Marker(props: { x: number; y: number; etiolated: boolean }) {
-  const { x, y } = props;
-  // Etiolated: a hollow diamond (shape, not only colour); healthy: a filled circle.
+  // The place is data, so it goes in as custom properties that the classes read (DS-32).
+  const place = { "--left": percent(props.x), "--top": percent(props.y) } as CSSProperties;
+  // Etiolated: a hollow diamond (shape, not only colour); healthy: a filled circle. Both are centred on their point.
   return props.etiolated ? (
-    <path
+    <span
       data-point="etiolated"
-      d={`M${x} ${y - 6} L${x + 6} ${y} L${x} ${y + 6} L${x - 6} ${y} Z`}
-      className="fill-background stroke-destructive"
-      strokeWidth={2}
+      style={place}
+      className="absolute top-(--top) left-(--left) size-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 border-2 border-destructive bg-background"
     />
   ) : (
-    <circle data-point="healthy" cx={x} cy={y} r={4} className="fill-primary" />
+    <span
+      data-point="healthy"
+      style={place}
+      className="absolute top-(--top) left-(--left) size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary"
+    />
   );
 }
 
 /**
- * History chart of a specimen: value over time from its own measurements, etiolated ones marked (US-WAC-05). The
- * axes carry no invented numbers (P-08): only the first and last date and the lowest and highest measured value.
+ * The plot box: a head line at the highest reading, a foot line at zero (the value axis starts at zero, SG-CHART-01),
+ * the curve and the markers. The lines are drawn in a stretched box with strokes of a fixed width. The markers are
+ * boxes of their own, so the stretch never bends their shape. The box has 0.5 rem of room above and below: half a
+ * line of the labels beside it, so that a label is centred on the head line or on the foot line.
+ */
+function PlotBox({ plot }: { plot: Plot }) {
+  const { points, high, x, y } = plot;
+  return (
+    <div className="relative my-2 h-(--plot)">
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        className="absolute inset-0 size-full overflow-visible"
+      >
+        {high > 0 && (
+          <line
+            x1={0}
+            y1={0}
+            x2={100}
+            y2={0}
+            className="stroke-border"
+            vectorEffect="non-scaling-stroke"
+          />
+        )}
+        <line
+          x1={0}
+          y1={100}
+          x2={100}
+          y2={100}
+          className="stroke-input"
+          vectorEffect="non-scaling-stroke"
+        />
+        <polyline
+          points={points.map((p) => `${x(p) * 100},${y(p) * 100}`).join(" ")}
+          fill="none"
+          className="stroke-muted-foreground"
+          strokeWidth={1.5}
+          strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+      {points.map((p) => (
+        <Marker key={p.id} x={x(p)} y={y(p)} etiolated={p.quality === "etiolated"} />
+      ))}
+    </div>
+  );
+}
+
+/** The labels of the value axis: zero at the foot and the highest reading at the head, nothing between (P-08). */
+function ValueAxis({ high }: { high: number }) {
+  return (
+    <div className="flex flex-col">
+      {high > 0 && <span data-axis="max">{valueText(high)}</span>}
+      <span data-axis="zero" className="mt-auto">
+        {valueText(0)}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * The newest value, right of the plot and level with its point (`level`: 0 at the head line, 1 at the foot line). The
+ * curve ends at the newest point and never runs to its right, so the label never lies on it.
+ */
+function NewestLabel({ last, level }: { last: MeasurementRow; level: number }) {
+  return (
+    <div className="my-2 ps-1">
+      <span
+        data-newest
+        style={{ "--level": level } as CSSProperties}
+        className="relative top-[calc(var(--plot)*var(--level))] block -translate-y-1/2 text-sm font-semibold whitespace-nowrap text-foreground"
+      >
+        {valueText(last.value)}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * The first and the last date under the plot, at its left and right end; they wrap onto two lines when the text size
+ * leaves no room for both. Readings of one day have one date, in the middle.
+ */
+function TimeAxis({ first, last }: { first: MeasurementRow; last: MeasurementRow }) {
+  const sameDay = first.date === last.date;
+  return (
+    <div className="col-start-2 flex flex-wrap justify-between gap-x-2">
+      <span data-time="first" className={sameDay ? "mx-auto" : ""}>
+        {dateText(first.date)}
+      </span>
+      {!sameDay && (
+        <span data-time="last" className="ml-auto">
+          {dateText(last.date)}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/**
+ * History chart of a specimen: value over time from its own measurements, etiolated ones marked (US-WAC-05). It shows
+ * what SG-CHART-01 asks for: the first and the last date, the value range with its unit, the newest point with its
+ * value and a value axis from zero to the highest reading. Every label comes from the readings (P-08): no scale
+ * with invented steps, no value between two readings. The labels are text of the page, not of the drawing, so they
+ * follow the text size of the keeper (WCAG 1.4.4); the picture has one text alternative for all of it.
  */
 export function GrowthChart({ measurements }: { measurements: readonly MeasurementRow[] }) {
-  const points = [...measurements].sort((a, b) => a.date.localeCompare(b.date));
-  const [first, last] = [points[0], points[points.length - 1]];
-  if (!first || !last || points.length < 2)
+  const plot = plotOf(measurements);
+  if (!plot)
     return (
       <p className="text-muted-foreground">
         Ab der 2. Messung siehst du hier den Verlauf als Diagramm.
       </p>
     );
-  const values = points.map((p) => p.value);
-  const [lo, hi] = [Math.min(...values), Math.max(...values)];
-  const [t0, t1] = [time(first.date), time(last.date)];
-  const x = (p: MeasurementRow) =>
-    t1 - t0 < DAY ? W / 2 : scale(time(p.date), [t0, t1], [PAD, W - PAD]);
-  const y = (p: MeasurementRow) => scale(p.value, [lo, hi], [H - PAD, PAD]);
+  const { points, first, last, low, high } = plot;
   const etiolated = points.filter((p) => p.quality === "etiolated").length;
-  const label =
-    `Messverlauf: ${points.length} Messungen von ${dateText(first.date)} bis ${dateText(last.date)}, ` +
-    `Werte von ${valueText(lo)} bis ${valueText(hi)}` +
-    (etiolated ? `, ${etiolated} davon vergeilt/dünn` : "");
+  const summary = [
+    t("summary", {
+      count: points.length,
+      from: dateText(first.date),
+      to: dateText(last.date),
+      low: valueText(low),
+      high: valueText(high),
+      last: valueText(last.value),
+    }),
+    ...(etiolated ? [t("summary.etiolated", { count: etiolated })] : []),
+  ].join(", ");
   return (
     <figure className="m-0 flex max-w-xl flex-col gap-1">
-      <svg role="img" aria-label={label} viewBox={`0 0 ${W} ${H}`} className="h-auto w-full">
-        <polyline
-          points={points.map((p) => `${x(p)},${y(p)}`).join(" ")}
-          fill="none"
-          className="stroke-muted-foreground"
-          strokeWidth={1.5}
-        />
-        {points.map((p) => (
-          <Marker key={p.id} x={x(p)} y={y(p)} etiolated={p.quality === "etiolated"} />
-        ))}
-      </svg>
+      <div role="img" aria-label={summary} className="flex flex-col gap-1">
+        <div
+          style={{ "--plot": `${PLOT_REM}rem` } as CSSProperties}
+          className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2 text-xs leading-4 tabular-nums text-muted-foreground"
+        >
+          <ValueAxis high={high} />
+          <PlotBox plot={plot} />
+          <NewestLabel last={last} level={plot.y(last)} />
+          <TimeAxis first={first} last={last} />
+        </div>
+        <p className="m-0 text-sm text-muted-foreground tabular-nums">
+          {t("range.label")}{" "}
+          <span data-range className="font-semibold whitespace-nowrap text-foreground">
+            {rangeText(low, high)}
+          </span>
+        </p>
+      </div>
       <figcaption className="text-sm text-muted-foreground">
         Kreis: gesund. Raute: vergeilt/dünn; solche Messungen zählen nie als Erfolg.
       </figcaption>

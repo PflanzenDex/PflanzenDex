@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateText, onDate, summaryDate } from "./format";
+import { dateText, onDate, rangeText, summaryDate, valueText } from "./format";
 
 // US-QS-32 (SG-FMT-01): a date is "TT.MM.JJJJ"; in a summary line up to 7 days back or ahead it is relative.
 const NBSP = "\u00a0";
@@ -83,5 +83,24 @@ describe("US-QS-32 onDate: a date in a phrase that reads 'am <date>'", () => {
   it("US-QS-32 the day 8 back and the day 8 ahead read as the absolute date", () => {
     expect(onDate("2026-11-07", TODAY)).toBe("am 07.11.2026");
     expect(onDate("2026-11-23", TODAY)).toBe("am 23.11.2026");
+  });
+});
+
+describe("US-QS-15 SG-CHART-01 rangeText: the value range with its unit once", () => {
+  it("US-QS-15 SG-CHART-01 low and high are joined by an en dash, the unit follows once with a no-break space", () => {
+    expect(rangeText(29, 31)).toBe(`29–31${NBSP}cm`);
+    expect(rangeText(0, 120)).toBe(`0–120${NBSP}cm`);
+  });
+
+  it("US-QS-15 SG-CHART-01 decimals use a comma, thousands a point (SG-FMT-02)", () => {
+    expect(rangeText(12.5, 13)).toBe(`12,5–13${NBSP}cm`);
+    expect(rangeText(950, 1234.5)).toBe(`950–1.234,5${NBSP}cm`);
+  });
+
+  it("US-QS-15 SG-CHART-01 two values that read the same give one value, never '30–30 cm'", () => {
+    expect(rangeText(30, 30)).toBe(valueText(30));
+    expect(rangeText(30, 30)).toBe(`30${NBSP}cm`);
+    // A difference below the shown decimal reads the same: no range that the keeper cannot tell apart.
+    expect(rangeText(30, 30.04)).toBe(`30${NBSP}cm`);
   });
 });

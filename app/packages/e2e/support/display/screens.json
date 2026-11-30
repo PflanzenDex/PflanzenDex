@@ -1612,6 +1612,33 @@
     "title": "Messverlauf: Pflanze"
   },
   {
+    "id": "collection-plants-course-kurve",
+    "account": "test2",
+    "path": "/collection?view=plants",
+    "kind": "sheet",
+    "state": "many",
+    "steps": [
+      {
+        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "nth": 0
+      },
+      {
+        "role": "button",
+        "re": "^messen"
+      },
+      {
+        "role": "button",
+        "re": "verlauf"
+      },
+      {
+        "role": "button",
+        "re": "^kurve"
+      }
+    ],
+    "layerFile": "care/measure/measure-page/course-layer/course-layer.tsx",
+    "title": "Messverlauf: Kurve"
+  },
+  {
     "id": "collection-equipment-item",
     "account": "test2",
     "path": "/collection?view=equipment&sheet=items",
