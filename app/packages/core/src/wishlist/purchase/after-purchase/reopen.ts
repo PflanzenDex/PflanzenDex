@@ -1,5 +1,6 @@
-import { appError, defineOperation, failed, idField, ok, shape } from "../../../kernel";
+import { defineOperation, idField, shape } from "../../../kernel";
 import { titleOf } from "../../candidates";
+import { wishAnswer } from "../wish-answer";
 import type { WishRow, WishStore } from "../../types";
 
 export interface WishReopenDependencies {
@@ -43,9 +44,6 @@ export const wishReopen = (deps: WishReopenDependencies) =>
   defineOperation({
     name: "wish.reopen",
     schema,
-    run: async ({ userId }, input) => {
-      const r = await deps.wishes.reopen(userId, input.wishId);
-      if (typeof r === "string") return failed(appError(ERROR[r]));
-      return ok<WishReopenResult>({ ...r, hint: hintFor(r.wish, r.changed) });
-    },
+    run: async ({ userId }, input) =>
+      wishAnswer(await deps.wishes.reopen(userId, input.wishId), ERROR, hintFor),
   });
