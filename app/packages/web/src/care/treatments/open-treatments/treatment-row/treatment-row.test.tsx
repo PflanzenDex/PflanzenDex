@@ -1,13 +1,27 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { TreatmentListRow } from "@pflanzendex/core";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import {
+  finger,
+  setReducedMotion,
+  sizeRows,
+} from "@/shared/patterns/elements/swipe-row/swipe-row.test-helpers";
 import { filledIn, hasOwnBorder, isTinted } from "@/shared/ui/button.roles";
 import { Row } from "./treatment-row";
 
-afterEach(cleanup);
+// jsdom has no layout and the global setup answers "reduce motion" with yes: the swipe tests set both themselves.
+beforeEach(() => {
+  sizeRows(300);
+  setReducedMotion(false);
+});
+afterEach(() => {
+  cleanup();
+  setViewportWidth(360);
+});
 
 const row: TreatmentListRow = {
   id: "t1",
@@ -21,20 +35,18 @@ const row: TreatmentListRow = {
 
 const classesOf = (el: Element | null | undefined) => (el?.getAttribute("class") ?? "").split(" ");
 
-describe("US-QS-32 a treatment row wraps its action beside the name (issue 2322, SG-LIST-03)", () => {
-  it("US-QS-32 the row may wrap, and its text column keeps 9 rem beside Abhaken (rem, so it grows with the text)", () => {
+describe("US-QS-32 · US-QS-18 a treatment row keeps its name beside its check, and its undo wraps below (issue 2322, SG-LIST-03)", () => {
+  it("US-QS-32 the row may wrap; check and text are one group that keeps 13 rem (rem, so it grows with the text), the check never wraps below the text", () => {
     render(<Row row={row} running={false} onDone={vi.fn()} host={false} />);
-    const root = screen.getByRole("heading", { name: "Birkenfeige" }).closest(".rounded-card");
+    const root = screen.getByRole("heading", { name: "Birkenfeige" }).closest("[data-swipe-row]");
     expect(classesOf(root)).toContain("flex-wrap");
     const text = screen.getByRole("heading", { name: "Birkenfeige" }).parentElement;
-    expect(classesOf(text)).toEqual(expect.arrayContaining(["min-w-0", "basis-36"]));
-  });
-
-  it("US-QS-32 Abhaken is a shrink-0 action at the trailing edge of its own line when the row wraps", () => {
-    render(<Row row={row} running={false} onDone={vi.fn()} host={false} />);
-    const abhaken = screen.getByRole("button", { name: /als erledigt abhaken/ });
-    expect(classesOf(abhaken)).toEqual(
-      expect.arrayContaining(["shrink-0", "ml-auto", "max-w-full"]),
+    expect(classesOf(text)).toEqual(expect.arrayContaining(["min-w-0", "flex-1"]));
+    const group = text?.parentElement;
+    expect(classesOf(group)).toEqual(expect.arrayContaining(["min-w-0", "grow", "basis-52"]));
+    expect(classesOf(group)).not.toContain("flex-wrap");
+    expect(group?.firstElementChild).toBe(
+      screen.getByRole("button", { name: /als erledigt abhaken/ }),
     );
   });
 
@@ -53,10 +65,12 @@ describe("US-QS-32 a treatment row wraps its action beside the name (issue 2322,
         }}
       />,
     );
-    const root = screen.getByRole("heading", { name: "Birkenfeige" }).closest(".rounded-card");
+    const root = screen.getByRole("heading", { name: "Birkenfeige" }).closest("[data-swipe-row]");
     expect(classesOf(root)).toContain("flex-wrap");
     const text = screen.getByRole("heading", { name: "Birkenfeige" }).parentElement;
-    expect(classesOf(text)).toEqual(expect.arrayContaining(["min-w-0", "basis-36"]));
+    expect(classesOf(text?.parentElement)).toEqual(
+      expect.arrayContaining(["min-w-0", "grow", "basis-52"]),
+    );
     const undoBox = screen.getByText("Erledigt").closest("p")?.parentElement;
     expect(classesOf(undoBox)).toEqual(
       expect.arrayContaining(["shrink-0", "ml-auto", "max-w-full"]),
@@ -65,13 +79,125 @@ describe("US-QS-32 a treatment row wraps its action beside the name (issue 2322,
   });
 });
 
-describe("US-QS-32 · SG-BTN-02 a treatment row acts in place with one tinted button (FX-39 sweep 3)", () => {
-  it("US-QS-32 · SG-BTN-02 'Abhaken' is the one tinted button of the row, without a border, and the row has no filled button", () => {
+describe("US-QS-18 a treatment row has a round check and a swipe, no button 'Abhaken' (issue 2434)", () => {
+  it("US-QS-18 · SG-BTN-01 the leading control is the round check with the name of the former button; no tinted button, no 'Abhaken' text", () => {
     const { container } = render(<Row row={row} running={false} onDone={vi.fn()} host={false} />);
-    const tick = screen.getByRole("button", { name: /als erledigt abhaken/ });
-    expect(isTinted(tick)).toBe(true);
-    expect(hasOwnBorder(tick)).toBe(false);
+    const check = screen.getByRole("button", {
+      name: "Wollläuse bei Birkenfeige als erledigt abhaken",
+    });
+    expect(check.textContent).toBe("");
+    expect(classesOf(check)).toContain("size-11");
+    expect(isTinted(check)).toBe(false);
+    expect(hasOwnBorder(check)).toBe(false);
+    expect(screen.queryByText("Abhaken")).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(filledIn(container)).toEqual([]);
+  });
+
+  it("US-QS-18 a tap on the check, Enter and Space each complete that one treatment", async () => {
+    const onDone = vi.fn();
+    const user = userEvent.setup();
+    render(<Row row={row} running={false} onDone={onDone} host={false} />);
+    const check = screen.getByRole("button", { name: /als erledigt abhaken/ });
+    await user.click(check);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    check.focus();
+    await user.keyboard("{Enter}");
+    await user.keyboard(" ");
+    expect(onDone).toHaveBeenCalledTimes(3);
+  });
+
+  it("US-QS-18 a tap on the row outside the check completes nothing", async () => {
+    const onDone = vi.fn();
+    const user = userEvent.setup();
+    render(<Row row={row} running={false} onDone={onDone} host={false} />);
+    await user.click(screen.getByRole("heading", { name: "Birkenfeige" }));
+    await user.click(screen.getByText("3 Tage überfällig"));
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it("US-QS-18 a press while a write runs is ignored, and the check stays focusable", async () => {
+    const onDone = vi.fn();
+    const user = userEvent.setup();
+    render(<Row row={row} running onDone={onDone} host={false} />);
+    const check = screen.getByRole("button", { name: /als erledigt abhaken/ });
+    expect(check.getAttribute("aria-disabled")).toBe("true");
+    await user.click(check);
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it("US-QS-18 a swipe past 40 % of the row completes the treatment, as the check does", () => {
+    const onDone = vi.fn();
+    render(<Row row={row} running={false} onDone={onDone} host={false} />);
+    const swipeRow = screen
+      .getByRole("heading", { name: "Birkenfeige" })
+      .closest("[data-swipe-row]");
+    finger.swipe(swipeRow as Element, 60, 220);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("US-QS-18 a short swipe, a vertical one and one from the screen edge complete nothing", () => {
+    const onDone = vi.fn();
+    render(<Row row={row} running={false} onDone={onDone} host={false} />);
+    const swipeRow = screen
+      .getByRole("heading", { name: "Birkenfeige" })
+      .closest("[data-swipe-row]") as Element;
+    finger.swipe(swipeRow, 60, 150);
+    finger.press(swipeRow, 100, 100);
+    finger.move(swipeRow, 130, 250);
+    finger.lift(swipeRow, 250, 400);
+    finger.swipe(swipeRow, 8, 290);
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it("US-QS-18 a swipe while a write runs completes nothing", () => {
+    const onDone = vi.fn();
+    render(<Row row={row} running onDone={onDone} host={false} />);
+    const swipeRow = screen
+      .getByRole("heading", { name: "Birkenfeige" })
+      .closest("[data-swipe-row]");
+    finger.swipe(swipeRow as Element, 60, 220);
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it("US-QS-18 under reduced motion the row does not follow the finger and the swipe completes the same", () => {
+    setReducedMotion(true);
+    const onDone = vi.fn();
+    render(<Row row={row} running={false} onDone={onDone} host={false} />);
+    const swipeRow = screen
+      .getByRole("heading", { name: "Birkenfeige" })
+      .closest("[data-swipe-row]") as HTMLElement;
+    finger.press(swipeRow, 60);
+    finger.move(swipeRow, 160);
+    expect(swipeRow.style.getPropertyValue("--row-x")).toBe("0px");
+    finger.lift(swipeRow, 220);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("US-QS-18 the held row has no check to press and takes no swipe: its undo is the next stop", () => {
+    const onDone = vi.fn();
+    render(
+      <Row
+        row={row}
+        running={false}
+        onDone={onDone}
+        host={false}
+        held={{
+          result: "Erledigt",
+          subject: "Wollläuse bei Birkenfeige",
+          busy: false,
+          onUndo: vi.fn(),
+        }}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /als erledigt abhaken/ })).toBeNull();
+    const swipeRow = screen
+      .getByRole("heading", { name: "Birkenfeige" })
+      .closest("[data-swipe-row]");
+    finger.swipe(swipeRow as Element, 60, 220);
+    expect(onDone).not.toHaveBeenCalled();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 });
 

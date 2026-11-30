@@ -380,12 +380,12 @@ const doneEntry = (id: string, doneAt: string, agent: string | null = null) => (
 });
 
 describe("US-BEH-03 Behandlung abhaken", () => {
-  it('US-QS-32 · US-BEH-03 every open row has an "Abhaken" action that names the row for screen readers', async () => {
+  it("US-QS-32 · US-BEH-03 · US-QS-18 every open row has a round check, with no text, that names the row for screen readers", async () => {
     doneServer();
     show();
     const list = await openList();
     const buttons = within(list).getAllByRole("button");
-    expect(buttons.map((b) => b.textContent)).toEqual(["Abhaken", "Abhaken"]);
+    expect(buttons.map((b) => b.textContent)).toEqual(["", ""]);
     expect(buttons[0]?.getAttribute("aria-label")).toBe("Grund a bei Aloe als erledigt abhaken");
   });
 
@@ -650,7 +650,7 @@ describe("US-QS-14 · US-BEH-02 the treatments as a section of Heute (host)", ()
 });
 
 describe("US-QS-15 the open treatments fit a layer", () => {
-  it("US-QS-15 · US-BEH-03 a row is compact: reason and agent in one line, the chip, and a tinted Erledigt that names the plant", async () => {
+  it("US-QS-15 · US-BEH-03 · US-QS-18 a row is compact: reason and agent in one line, the chip, and a round check that names the plant", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(
@@ -693,7 +693,7 @@ describe("US-QS-15 the open treatments fit a layer", () => {
     // One heading, no sentence above the list (US-QS-15).
     expect(screen.queryByText(/Behandle diese Pflanzen zuerst/)).toBeNull();
     const done = screen.getByRole("button", { name: "Läuse bei Aloe als erledigt abhaken" });
-    expect(isTinted(done)).toBe(true);
+    expect(isTinted(done)).toBe(false);
     expect(hasOwnBorder(done)).toBe(false);
   });
 });
