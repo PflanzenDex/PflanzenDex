@@ -31,7 +31,16 @@ const CLEAR_ONCE = `(() => {
 })();`;
 
 /**
- * A fresh tab of the phone's Chrome for one cell: the navigator.onLine shim first (PF-040), then the text size and forced colors.
+ * Whether a cell starts from an empty session (issue 2703): when the screen's account is not the one the phone is signed in as.
+ * A signed-out screen (`anon`) counts as an account: after a named account it clears the session, so it never runs on the old
+ * sign-in. `signedAccount` is "" at the start of a run (unknown: the phone may hold a session of an earlier run), which clears.
+ */
+export function needsFreshSession(screenAccount: string, signedAccount: string): boolean {
+  return screenAccount !== signedAccount;
+}
+
+/**
+ * A fresh tab of the phone's Chrome for one cell: the navigator.onLine shim first (PF-040), then the text size and the media.
  * With `switching`, the cookies of the context go first and the tab clears its local storage once (a new account, no old session).
  */
 async function newPhonePage(browser: Browser, cell: Cell, switching: boolean): Promise<Page> {
@@ -64,8 +73,9 @@ interface PhoneAt extends PhoneRun {
 async function judgeOnPhone(at: PhoneAt, plan: PhonePlan): Promise<CellRecord> {
   const { browser, session, base, api, signed } = at;
   const { cell, screen, flow } = plan;
-  // The phone keeps its cookies and tokens between cells: a new account starts from an empty session.
-  const switching = screen.account !== signed.account && screen.account !== "anon";
+  // The phone keeps its cookies and tokens between cells: a new account, or a signed-out screen after one, starts from an empty
+  // session (issue 2703).
+  const switching = needsFreshSession(screen.account, signed.account);
   const page = await newPhonePage(browser, cell, switching);
   try {
     // The phone answers the refused write of a screen in the browser too: it never reaches the API (issue 2676).
@@ -73,6 +83,8 @@ async function judgeOnPhone(at: PhoneAt, plan: PhonePlan): Promise<CellRecord> {
     if (switching) signed.account = screen.account;
     await signInOnPage(page, base, screen.account);
     const online = await page.evaluate(() => navigator.onLine);
+    // A cell is what its name says: the phone must report the theme of the cell, or the cell fails with that reason (issue 2703).
+    const dark = await page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches);
     // A second browser context is not available on the phone: a flow that needs another account's session fails its own check.
     const env: RunEnv = { browser, base, runDir: runDirOf(), signedIn: async () => undefined };
     return await judgeCell({
@@ -87,6 +99,11 @@ async function judgeOnPhone(at: PhoneAt, plan: PhonePlan): Promise<CellRecord> {
           "online: navigator.onLine is true (PF-040)",
           online,
           `navigator.onLine ${online}`,
+        ),
+        boolCheck(
+          `theme: the phone shows the ${cell.theme} theme of the cell`,
+          dark === (cell.theme === "dark"),
+          `prefers-color-scheme dark ${dark}`,
         ),
       ],
     });

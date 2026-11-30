@@ -1,7 +1,7 @@
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 import type { SignedInState } from "../display/one-screen/sign-in";
 import { PASSWORD } from "../display/one-screen/sign-in";
-import { emulatedOf, type Cell, type Device } from "./device";
+import { emulatedOf, type Cell, type Device, type Theme } from "./device";
 
 // Opening one cell on an emulated device (US-DEV-01, issue 2504): a context with the device's viewport, user agent, scale and
 // touch, the theme, and the text size set before the page loads (PF-038: a size set after load races the app's ResizeObserver).
@@ -19,17 +19,32 @@ export const TEXT_200_SCRIPT = `(() => {
     }).observe(document, { childList: true });
 })();`;
 
-/** The page-level settings of a cell that a context does not hold: the text size (before load) and the media (forced colors). */
+/** The media a cell asks the page for: `colorScheme` null means no colour scheme is pinned (the device keeps its own). */
+export interface MediaOptions {
+  colorScheme: Theme | null;
+  forcedColors: "active" | "none";
+}
+
+/**
+ * The media of a cell (issue 2703). An emulated device gets the theme of the cell. The real phone gets `colorScheme: null`: it
+ * follows the night mode that adb sets, and leaving the key out would pin the page to light (measured on the phone, so a dark
+ * cell would show the light theme). The forced colors follow the cell on both.
+ */
+export function mediaOptionsOf(cell: Cell, emulateTheme: boolean): MediaOptions {
+  return {
+    colorScheme: emulateTheme ? cell.theme : null,
+    forcedColors: cell.forced ? "active" : "none",
+  };
+}
+
+/** The page-level settings of a cell that a context does not hold: the text size (before load) and the media (`mediaOptionsOf`). */
 export async function applyPageSettings(
   page: Page,
   cell: Cell,
   emulateTheme = true,
 ): Promise<void> {
   if (cell.text === "200") await page.addInitScript(TEXT_200_SCRIPT);
-  await page.emulateMedia({
-    ...(emulateTheme ? { colorScheme: cell.theme } : {}),
-    forcedColors: cell.forced ? "active" : "none",
-  });
+  await page.emulateMedia(mediaOptionsOf(cell, emulateTheme));
 }
 
 /**
