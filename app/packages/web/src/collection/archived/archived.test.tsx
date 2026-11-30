@@ -163,8 +163,19 @@ const inList = (name: string) =>
       accessible === name ||
       (accessible.startsWith(`${name} `) && !accessible.startsWith(`${name} –`)),
   });
-const archiveBogenhanf = async () =>
+/** One tap on the menu entry; nothing waits for what follows. */
+const tapArchive = async () =>
   userEvent.click(await findCardButton("Pflanze archivieren: Bogenhanf"));
+/**
+ * The archive of a plant that works: the tap, and then no layer is open. The toast shows in the same moment the layer starts
+ * to close, but the router closes the layer as a transition, which a loaded machine runs later; until then the modal layer
+ * holds the focus and makes the page `pointer-events: none`, and when the reload of the list is faster the layer shows for a
+ * moment as the layer of a plant that cannot be read ("Pflanze"). No dialog at all means the close is done (issue 2436, CI of PR 2708).
+ */
+const archiveBogenhanf = async () => {
+  await tapArchive();
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+};
 
 describe("US-BES-07 one tap archives from the Mehr menu, with an undo toast (issue 2436, SG-SHEET-05, SG-SHEET-06)", () => {
   it('US-BES-07 "Pflanze archivieren" archives at once with the reason "ohne Angabe": no form, no question', async () => {
@@ -262,7 +273,7 @@ describe("US-BES-07 one tap archives from the Mehr menu, with an undo toast (iss
       archivedError: refused("specimen.already_archived", "Diese Pflanze ist schon archiviert."),
     });
     render(page());
-    await archiveBogenhanf();
+    await tapArchive();
     const text = await screen.findByText(/schon archiviert/);
     expect(text.closest('[aria-live="assertive"]')).not.toBeNull();
     // No "archiviert" success toast, no undo; the plant and its layer stay, so the keeper can try again.
