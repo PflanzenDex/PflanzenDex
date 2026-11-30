@@ -148,8 +148,9 @@ export function ManageLists({ data, actions }: { data: LightData; actions: Light
         />
         <AddButton kind={list} />
       </div>
-      {/* The lists take the free height of the view, page by page (US-QS-19, issue 1155). */}
-      <div className="grid min-h-0 min-w-0 flex-1 grid-rows-[minmax(0,1fr)] gap-4 md:grid-cols-2">
+      {/* The lists take the free height of the view, page by page (US-QS-19, issue 1155). The grid keeps the `min-h-24` of its
+          lists: at 200 % text it does not collapse under them, the frame scrolls and the notices below stay below (US-QS-15). */}
+      <div className="grid min-h-24 min-w-0 flex-1 grid-rows-[minmax(0,1fr)] gap-4 md:grid-cols-2">
         <ZoneColumn zones={data.zones} active={list === "zones"} size={size} actions={actions} />
         <LocationColumn data={data} active={list === "locations"} size={size} />
       </div>
