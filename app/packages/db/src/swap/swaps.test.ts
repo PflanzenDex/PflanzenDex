@@ -239,10 +239,12 @@ describe("US-SOZ-09 requesting an offer", () => {
   });
 });
 
-// US-SOZ-04, US-SOZ-09, owner decision d-200 (issue 2717): an offer or a counter-offer shows the OTHER keeper only the
-// species name. An approved species (curated, reviewed) shows its display name (German, else Latin) without a marker; a
-// private proposal (also a rejected one) shows no species name, and a counter-offer shows "unbekannte Art". The stored name
-// of a specimen and its marker never reach the other keeper (P-05, FR-BES-11).
+// US-SOZ-04, US-SOZ-09, owner decisions d-200 and d-201 (issue 2717): an offer or a counter-offer shows the OTHER keeper only
+// the species name. An approved species (curated, reviewed) shows its display name (German, else Latin) without a marker; a
+// private proposal (also a rejected one) shows no species name on the recipient's row, and the giver's row shows
+// "unbekannte Art" for the counter-offer. The stored name of a specimen and its marker never reach the other keeper (P-05,
+// FR-BES-11). What a keeper brought into the swap stays on the keeper's own row (d-201): the giver's row holds the real
+// species of the offer, the recipient's row the display name of its own counter species.
 describe("US-SOZ-04 US-SOZ-09 a swap request shares only the species name (d-200)", () => {
   const tag = randomUUID().slice(0, 6);
   let n = 0;
@@ -305,17 +307,19 @@ describe("US-SOZ-04 US-SOZ-09 a swap request shares only the species name (d-200
   );
 
   it.each(["proposal", "rejected"] as const)(
-    "US-SOZ-04 SN-1 an offer of a private species (%s) shows no species name on either row, no stored name, no marker",
+    "US-SOZ-04 SN-1 an offer of a private species (%s) keeps its species on the giver's own row and shows the recipient none, no stored name, no marker",
     async (status) => {
       const sp = await species(anna, status);
       const o = await offered(anna, sp);
       const r = await swaps.request(ben, o.offerId, null, null);
       expect(r.outcome).toBe("requested");
-      const rows = await sides(r.swapId);
-      for (const row of rows)
-        expect(row).toMatchObject({ speciesLatin: null, speciesGerman: null });
+      const [giver, recipient] = await sides(r.swapId);
+      // d-201: the giver's own card still shows the species; the recipient's row has none.
+      expect(giver).toMatchObject({ speciesLatin: sp.latin, speciesGerman: sp.german });
+      expect(recipient).toMatchObject({ speciesLatin: null, speciesGerman: null });
       for (const secret of [sp.latin, sp.german as string, o.name, o.marker])
-        expect(text(rows)).not.toContain(secret);
+        expect(text(recipient)).not.toContain(secret);
+      for (const secret of [o.name, o.marker]) expect(text(giver)).not.toContain(secret);
     },
   );
 
@@ -323,7 +327,7 @@ describe("US-SOZ-04 US-SOZ-09 a swap request shares only the species name (d-200
     ["reviewed", true],
     ["curated", false],
   ] as const)(
-    "US-SOZ-04 SN-2 a counter-offer of an approved species (%s, German name: %s) shows only the species name on both rows, without the marker",
+    "US-SOZ-04 SN-2 a counter-offer of an approved species (%s, German name: %s) shows both keepers only the species name, without the marker",
     async (status, withGerman) => {
       const o = await offered(anna, await species(anna, "reviewed"));
       const sp = await species(ben, status, withGerman);
@@ -339,17 +343,20 @@ describe("US-SOZ-04 US-SOZ-09 a swap request shares only the species name (d-200
   );
 
   it.each(["proposal", "rejected"] as const)(
-    'US-SOZ-04 SN-2 a counter-offer of a private species (%s) shows "unbekannte Art" on both rows, no name, no marker',
+    'US-SOZ-04 SN-2 a counter-offer of a private species (%s) shows the giver "unbekannte Art" and keeps the species name on the requester\'s own row, no marker',
     async (status) => {
       const o = await offered(anna, await species(anna, "reviewed"));
       const sp = await species(ben, status);
       const mine = await shared(ben, sp);
       const r = await swaps.request(ben, o.offerId, mine.id, null);
       expect(r.outcome).toBe("requested");
-      const rows = await sides(r.swapId);
-      for (const row of rows) expect(row.counterName).toBe(UNKNOWN_SPECIES);
+      const [giver, recipient] = await sides(r.swapId);
+      expect(giver.counterName).toBe(UNKNOWN_SPECIES);
+      // d-201: the requester's own card still names the species of its own counter-offer.
+      expect(recipient.counterName).toBe(sp.shown);
       for (const secret of [sp.latin, sp.german as string, mine.name, mine.marker])
-        expect(text(rows)).not.toContain(secret);
+        expect(text(giver)).not.toContain(secret);
+      for (const secret of [mine.name, mine.marker]) expect(text(recipient)).not.toContain(secret);
     },
   );
 
@@ -372,6 +379,10 @@ describe("US-SOZ-04 US-SOZ-09 a swap request shares only the species name (d-200
         expect(text(await stored(swapId, ben))).not.toContain(secret);
       for (const secret of benSecrets)
         expect(text(await stored(swapId, anna))).not.toContain(secret);
+      // No row stores a marker or a stored specimen name, not even the keeper's own (d-201 keeps species names only).
+      for (const account of [anna, ben])
+        for (const secret of [o.name, o.marker, mine.name, mine.marker])
+          expect(text(await stored(swapId, account))).not.toContain(secret);
     };
     const r = await swaps.request(ben, o.offerId, mine.id, "Und etwas Dünger");
     await noCrossLeak(r.swapId as string);
@@ -951,7 +962,7 @@ describe("US-SOZ-09 / US-TAU-03 requesting a friend's offer with a superuser as 
   });
 
   // The superuser owner reads every species, so only the explicit check of the review status keeps a private name out.
-  it('US-SOZ-04 SN-1 SN-2 with a superuser as table owner a private proposal still shows no species name and a counter-offer shows "unbekannte Art" (d-200)', async () => {
+  it('US-SOZ-04 SN-1 SN-2 with a superuser as table owner the recipient still sees no species of a private proposal and the giver "unbekannte Art" as the counter-offer (d-200, d-201)', async () => {
     await suFriends();
     const tag = randomUUID().slice(0, 6);
     const secret = { latin: `Suus privatus ${tag}`, german: `Su Geheimart ${tag}` };
@@ -984,15 +995,23 @@ describe("US-SOZ-09 / US-TAU-03 requesting a friend's offer with a superuser as 
     const sw = new SwapsPostgres(su);
     const r = await sw.request(clara, o.id, mine, null);
     expect(r.outcome).toBe("requested");
-    const rows = [await sw.list(clara), await sw.list(benno)].map((list) =>
+    const [recipient, giver] = [await sw.list(clara), await sw.list(benno)].map((list) =>
       list.find((x) => x.swapId === r.swapId),
     );
-    for (const row of rows)
-      expect(row).toMatchObject({
-        speciesLatin: null,
-        speciesGerman: null,
-        counterName: UNKNOWN_SPECIES,
-      });
-    expect(JSON.stringify(rows)).not.toContain(tag);
+    // The recipient (Clara) sees no species of Benno's proposal; Benno's own row keeps it (d-201).
+    expect(recipient).toMatchObject({
+      speciesLatin: null,
+      speciesGerman: null,
+      counterName: `Suus clarae ${tag}`,
+    });
+    expect(giver).toMatchObject({
+      speciesLatin: secret.latin,
+      speciesGerman: secret.german,
+      counterName: UNKNOWN_SPECIES,
+    });
+    expect(JSON.stringify(recipient)).not.toContain(secret.latin);
+    expect(JSON.stringify(giver)).not.toContain(`Suus clarae ${tag}`);
+    for (const marker of [`bm${tag}`, `cm${tag}`])
+      expect(JSON.stringify([recipient, giver])).not.toContain(marker);
   });
 });

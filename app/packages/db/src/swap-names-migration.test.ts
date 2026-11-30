@@ -11,13 +11,15 @@ import {
   withAccount,
 } from "./kernel/index.ts";
 
-// US-SOZ-04, US-SOZ-09, owner decision d-200, issue 2717, PF-023: `request_swap()` copied the stored name of a counter
-// specimen (species name and marker) and the names of a private proposal into both rows of a swap. Migration 0002 fixes the
-// function and corrects the rows that exist. A data step that the owner role cannot see matches no row under forced row
-// security and succeeds silently (PF-023), so this file seeds a scratch database with legacy rows as they stood before
-// 0002 (as superuser: the seed writes data, it does not test the row rules), migrates it to the end AS THE OWNER (the plain
-// role of deploy) and reads the result as superuser.
-const FIRST_FIX = "0002_"; // the migration under test; everything before it is the state the legacy rows are written for
+// US-SOZ-04, US-SOZ-09, owner decisions d-200 and d-201, issue 2717, PF-023: `request_swap()` copied the stored name of a
+// counter specimen (species name and marker) and the names of a private proposal into both rows of a swap. Migration 0002
+// fixes the function and corrects the rows that exist; migration 0003 (d-201) gives the keepers' own rows their own species
+// back. A data step that the owner role cannot see matches no row under forced row security and succeeds silently (PF-023),
+// so this file seeds a scratch database with legacy rows as they stood before 0002 (as superuser: the seed writes data, it
+// does not test the row rules), migrates it first to 0002 and then to the end AS THE OWNER (the plain role of deploy), and
+// reads both states as superuser.
+const FIRST_FIX = "0002_"; // the first migration under test; everything before it is the state the legacy rows are written for
+const OWN_NAMES = "0003_"; // the migration of d-201: it gives the keepers' own rows their own species back
 const UNKNOWN = "unbekannte Art"; // `unknown_species_name()`; core holds the same text as `UNKNOWN_SPECIES_NAME`
 
 const uid = (n: number) => `a2717000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -158,6 +160,7 @@ let owner: Pool; // the migration runner: the owner role of the scratch database
 let fixture: Pool; // superuser of the scratch database: seeds it and reads what the owner's row rules hide
 let applied: string[] = [];
 let before: Row[] = [];
+let afterFirst: Row[] = []; // the rows after 0002 alone
 const madeDirs: string[] = [];
 
 /** The legacy rows, as `request_swap()` wrote them before 0002 (triggers off: plain legacy data). */
@@ -253,7 +256,13 @@ beforeAll(async () => {
   await migrate(owner, { directory });
   await seedLegacyRows(fixture);
   before = await readRows(fixture);
-  applied = await migrate(owner);
+  const upToFirst = mkdtempSync(join(tmpdir(), "swap-names-first-"));
+  madeDirs.push(upToFirst);
+  for (const f of readdirSync(MIGRATIONS_DIRECTORY).filter((name) => name < OWN_NAMES))
+    copyFileSync(join(MIGRATIONS_DIRECTORY, f), join(upToFirst, f));
+  applied = await migrate(owner, { directory: upToFirst });
+  afterFirst = await readRows(fixture);
+  applied = [...applied, ...(await migrate(owner))];
 }, 120_000);
 afterAll(async () => {
   for (const dir of madeDirs) rmSync(dir, { recursive: true, force: true });
@@ -262,7 +271,7 @@ afterAll(async () => {
   await file?.drop();
 });
 
-describe("US-SOZ-04 US-SOZ-09 migration 0002 corrects the swap rows that leaked names (d-200, issue 2717)", () => {
+describe("US-SOZ-04 US-SOZ-09 migrations 0002 and 0003 correct the swap rows that leaked names (d-200, d-201, issue 2717)", () => {
   it("US-SOZ-04 SN-4 the seed holds the leaks the migration must correct, and the owner role sees none of the rows (PF-023)", async () => {
     const rows = swapRows(before, "privateOfferApprovedCounter");
     expect(rows.giver?.species_latin).toBe(NAMES.annaPrivate.latin);
@@ -273,16 +282,28 @@ describe("US-SOZ-04 US-SOZ-09 migration 0002 corrects the swap rows that leaked 
     expect(before).toHaveLength(ALL.length * 2 - 1);
     const ownerSees = await owner.query("select count(*)::int as n from swap");
     expect(ownerSees.rows[0].n).toBe(0);
-    expect(applied.some((f) => f.startsWith(FIRST_FIX))).toBe(true);
+    expect(applied.map((f) => f.slice(0, 5))).toEqual([FIRST_FIX, OWN_NAMES]);
   });
 
-  it("US-SOZ-04 SN-4 a private proposal loses its names on both rows; an approved species keeps them", async () => {
+  it("US-SOZ-04 SN-4 migration 0002 alone took the names from the giver's own row of a private proposal; 0003 gives them back (d-201)", () => {
+    const first = swapRows(afterFirst, "privateOfferApprovedCounter");
+    expect(first.giver).toMatchObject({ species_latin: null, species_german: null });
+    expect(first.recipient).toMatchObject({ species_latin: null, species_german: null });
+    // The counter name of the requester's own row was the shared one, "unbekannte Art" for a private species.
+    expect(swapRows(afterFirst, "approvedOfferPrivateCounter").recipient?.counter_name).toBe(
+      UNKNOWN,
+    );
+  });
+
+  it("US-SOZ-04 SN-4 the recipient's row loses the names of a private proposal; the giver's own row keeps them (d-201); an approved species keeps them on both", async () => {
     const after = await readRows(fixture);
+    const privateOffer = swapRows(after, "privateOfferApprovedCounter");
+    expect(privateOffer.recipient).toMatchObject({ species_latin: null, species_german: null });
+    expect(privateOffer.giver).toMatchObject({
+      species_latin: NAMES.annaPrivate.latin,
+      species_german: NAMES.annaPrivate.german,
+    });
     for (const role of ["giver", "recipient"] as const) {
-      expect(swapRows(after, "privateOfferApprovedCounter")[role]).toMatchObject({
-        species_latin: null,
-        species_german: null,
-      });
       expect(swapRows(after, "approvedOfferPrivateCounter")[role]).toMatchObject({
         species_latin: NAMES.approvedGerman.latin,
         species_german: NAMES.approvedGerman.german,
@@ -293,29 +314,40 @@ describe("US-SOZ-04 US-SOZ-09 migration 0002 corrects the swap rows that leaked 
     }
   });
 
-  it("US-SOZ-04 SN-4 a counter-offer shows the approved species name or the fixed text on both rows, never the stored name or the marker", async () => {
+  it("US-SOZ-04 SN-4 a counter-offer shows the giver the approved species name or the fixed text, the requester the name of its own species, never the stored name or the marker", async () => {
     const after = await readRows(fixture);
-    const counters: [Name, string | null][] = [
-      ["approvedOfferPrivateCounter", UNKNOWN],
-      ["privateOfferApprovedCounter", NAMES.approvedLatin.latin],
-      ["rejectedCounter", UNKNOWN],
-      ["approvedCounter", NAMES.approvedGerman.german],
+    // [swap, the giver's row, the recipient's own row]
+    const counters: [Name, string, string][] = [
+      ["approvedOfferPrivateCounter", UNKNOWN, NAMES.benPrivate.german],
+      ["privateOfferApprovedCounter", NAMES.approvedLatin.latin, NAMES.approvedLatin.latin],
+      ["rejectedCounter", UNKNOWN, NAMES.benRejected.latin],
+      ["approvedCounter", NAMES.approvedGerman.german, NAMES.approvedGerman.german],
     ];
-    for (const [name, expected] of counters)
-      for (const role of ["giver", "recipient"] as const)
-        expect(swapRows(after, name)[role]?.counter_name, `${name} ${role}`).toBe(expected);
+    for (const [name, giver, recipient] of counters) {
+      expect(swapRows(after, name).giver?.counter_name, `${name} giver`).toBe(giver);
+      expect(swapRows(after, name).recipient?.counter_name, `${name} recipient`).toBe(recipient);
+    }
     for (const marker of ["Blau", "Rot", "Gelb", "Grün", "Weiß", "Lila"])
       expect(JSON.stringify(after)).not.toContain(`– ${marker}`);
+    // The giver's rows hold nothing of the requester's private species.
+    for (const name of ["approvedOfferPrivateCounter", "rejectedCounter"] as const)
+      for (const secret of [NAMES.benPrivate, NAMES.benRejected])
+        expect(JSON.stringify(swapRows(after, name).giver)).not.toContain(secret.latin);
   });
 
   it("US-SOZ-04 SN-4 rows that cannot be resolved are corrected on the safe side: no names, and the fixed text for a counter-offer", async () => {
     const after = await readRows(fixture);
-    for (const role of ["giver", "recipient"] as const)
-      expect(swapRows(after, "specimensGone")[role]).toMatchObject({
-        species_latin: null,
-        species_german: null,
-        counter_name: UNKNOWN,
-      });
+    expect(swapRows(after, "specimensGone").recipient).toMatchObject({
+      species_latin: null,
+      species_german: null,
+      counter_name: UNKNOWN,
+    });
+    // 0002 removed the names of this giver's row, and its offer and specimen are gone: 0003 has nothing to restore them from.
+    expect(swapRows(after, "specimensGone").giver).toMatchObject({
+      species_latin: null,
+      species_german: null,
+      counter_name: UNKNOWN,
+    });
     expect(swapRows(after, "recipientGone")).toEqual({
       giver: expect.objectContaining({
         counter_name: UNKNOWN,

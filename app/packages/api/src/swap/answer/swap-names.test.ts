@@ -223,19 +223,26 @@ describe("US-SOZ-04 US-SOZ-09 the outputs of a swap show the other keeper only t
     expect(received.provenance.from).toBe(sideOf(b.list, swapId).otherName);
   });
 
-  it('US-SOZ-04 SN-3 a private offer and a private counter-offer, accepted: each keeper sees no species name and "unbekannte Art", never the other\'s stored name, marker or proposal name', async () => {
+  it('US-SOZ-04 SN-3 a private offer and a private counter-offer, accepted: the giver keeps its own species, the recipient sees none, the giver sees "unbekannte Art" as the counter-offer, nobody gets the other\'s stored name, marker or proposal name', async () => {
     const [mineA, mineB] = [await propose(subA, "pria"), await propose(subB, "prib")];
     const offered = await specimen(subA, mineA, `Ast${tag}x`);
     const counter = await specimen(subB, mineB, `Blau${tag}x`);
     const swapId = await swap(offered, counter, "plant", false);
     const [a, b] = [await outputs(subA), await outputs(subB)];
-    for (const out of [a, b])
-      expect(sideOf(out.list, swapId)).toMatchObject({
-        status: "accepted",
-        speciesLatin: null,
-        speciesGerman: null,
-        counterName: UNKNOWN_SPECIES_NAME,
-      });
+    // d-201: the giver's own card still shows its species ("Art" is not "unbekannt"); the recipient's row has none.
+    expect(sideOf(a.list, swapId)).toMatchObject({
+      status: "accepted",
+      speciesLatin: mineA.latin,
+      speciesGerman: mineA.german,
+      counterName: UNKNOWN_SPECIES_NAME,
+    });
+    // The recipient's own card names the species of its own counter-offer, without the marker.
+    expect(sideOf(b.list, swapId)).toMatchObject({
+      status: "accepted",
+      speciesLatin: null,
+      speciesGerman: null,
+      counterName: mineB.german,
+    });
     // The own specimen name stays on the giver's own row (a plant to be handed over, US-SOZ-11); it is not the other's.
     expect(sideOf(a.list, swapId).specimenName).toBe(offered.name);
     expect(sideOf(b.list, swapId).specimenName).toBeNull();
@@ -243,5 +250,7 @@ describe("US-SOZ-04 US-SOZ-09 the outputs of a swap show the other keeper only t
       expect(JSON.stringify(b)).not.toContain(secret);
     for (const secret of [mineB.latin, mineB.german, counter.name, counter.marker])
       expect(JSON.stringify(a)).not.toContain(secret);
+    // No stored marker in the swap output of either keeper, not even the own one.
+    expect(JSON.stringify([a.list, b.list])).not.toContain(counter.marker);
   });
 });
