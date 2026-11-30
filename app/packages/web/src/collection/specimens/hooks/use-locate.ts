@@ -21,7 +21,13 @@ import { COLLECTION_KEY, type Token } from "./use-collection";
 export function useLocate(api: string, token: Token, say: Say) {
   // Whether the last write was answered with a refusal, also the one that never ran.
   const refused = useRef(false);
-  const place = useWriteAction(token, useInvalidate(COLLECTION_KEY), (message, kind) => {
+  // The refusal text arrives later (lazy), so a missing sign-in is noted here, when the token is asked for.
+  const checked: Token = async () => {
+    const t = await token();
+    if (t === undefined) refused.current = true;
+    return t;
+  };
+  const place = useWriteAction(checked, useInvalidate(COLLECTION_KEY), (message, kind) => {
     if (kind === "error") refused.current = true;
     else say(message);
   });
