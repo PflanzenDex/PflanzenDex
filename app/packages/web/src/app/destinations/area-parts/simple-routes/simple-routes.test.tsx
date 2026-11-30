@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -54,5 +55,84 @@ describe("US-DEV-06 routes of the function group social", () => {
     renderAt("/friends");
     expect(await screen.findByRole("heading", { name: /Freunde/ })).toBeTruthy();
     expect(screen.queryByText("START")).toBeNull();
+  });
+});
+
+describe("US-TAU-02 · US-ONB-07 the first match deck names its gestures", () => {
+  const offer = {
+    ownerName: "Ben",
+    offerId: "o1",
+    specimenId: "s1",
+    type: "cutting",
+    mode: "swap",
+    wish: "Ein Ableger",
+    note: null,
+    offeredAt: "2026-10-08T10:00:00.000Z",
+    photosShared: false,
+    specimenName: "Ableger",
+    speciesLatin: "Aloe vera",
+    speciesGerman: "Echte Aloe",
+    health: { treatmentOpen: false, lastTreated: null },
+    phase: "dormancy",
+    lack: true,
+    onWishlist: true,
+    requested: false,
+    reasons: [{ kind: "wishlist", species: "Aloe vera", reasoning: null }],
+    imageUrl: null,
+    imageSourceUrl: null,
+  };
+  const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+  /** The server: one offer in the deck and the hint state of the account (`hint` is the occasion it picks, or none). */
+  function stubServer(hint: string | null) {
+    const calls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (url, init) => {
+        const u = new URL(String(url));
+        calls.push(`${init?.method ?? "GET"} ${u.pathname}${u.search}`);
+        if (u.pathname === "/exchange/match")
+          return answer({ cards: [offer, { ...offer, offerId: "o2" }], entries: [], empty: null });
+        if (u.pathname === "/onboarding/hints") return answer({ hint, guideEnded: false });
+        if (u.pathname.startsWith("/onboarding/hints/")) return answer({});
+        if (u.pathname.endsWith("/answer")) return answer({ answeredOn: "2026-10-18" });
+        return answer({}, 404);
+      }),
+    );
+    return calls;
+  }
+
+  it("US-TAU-02 the match deck asks for its own occasion alone, and its note stands above the card", async () => {
+    const calls = stubServer("match_gestures");
+    renderAt("/friends/match");
+    const note = await screen.findByRole("status", { name: "Hinweis" });
+    expect(note.querySelector("p")?.textContent).toBe(
+      "Wischen: rechts Ja, links Nein, hoch Später. Hoch ist kein stärkeres Ja.",
+    );
+    const card = await screen.findByRole("article");
+    expect(note.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const asked = calls.filter((c) => c.startsWith("GET /onboarding/hints"));
+    expect(asked.map((c) => decodeURIComponent(c))).toEqual([
+      expect.stringContaining("applicable=match_gestures"),
+    ]);
+  });
+
+  it("US-TAU-02 answering the first card dismisses the note of the match deck, and only that one", async () => {
+    const calls = stubServer("match_gestures");
+    renderAt("/friends/match");
+    await screen.findByRole("status", { name: "Hinweis" });
+    await userEvent.click(await screen.findByRole("button", { name: /^Ablehnen:/ }));
+    await waitFor(() => expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull());
+    expect(await screen.findByText("Karte 2 von 2")).toBeTruthy();
+    expect(calls.filter((c) => c.startsWith("PUT /onboarding/hints/"))).toEqual([
+      "PUT /onboarding/hints/match_gestures",
+      "PUT /onboarding/hints/match_gestures",
+    ]);
+  });
+
+  it("US-TAU-02 a dismissal on the Discover deck does not hide it: the server picks the occasion of this deck only", async () => {
+    stubServer("deck_gestures");
+    renderAt("/friends/match");
+    expect(await screen.findByRole("article")).toBeTruthy();
+    expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull();
   });
 });

@@ -1,8 +1,6 @@
 import type { EmptyReason, MatchCard as Card, MatchEntry } from "@pflanzendex/core";
-import { type ReactNode, type Ref } from "react";
-import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
+import type { ReactNode } from "react";
 import { Banner } from "@/shared/patterns/states/banner/banner";
-import { EXCHANGE_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import { SwipeCard } from "@/shared/patterns/elements/swipe-card/swipe-card";
 import type { SwipeDirection } from "@/shared/patterns/elements/swipe-card/swipe-gesture";
 import { cn } from "@/shared/lib/utils";
@@ -11,8 +9,9 @@ import { useLargeText } from "@/shared/patterns/display/card/card-picture/use-la
 import table from "../../../swap.de.json";
 import { MatchCard } from "../match-card/match-card";
 import { AnswerLists } from "./answer-lists/answer-lists";
-import { countOf, laterCards, type DeckAction, type DeckState } from "./deck-state";
+import type { DeckAction, DeckState } from "./deck-state";
 import { Confirm, Empty, UndoButton, type Answer } from "./match-actions/match-actions";
+import { End } from "./deck-end/deck-end";
 import { BelowCard } from "./below-card/below-card";
 import { DeckHelp } from "./deck-help/deck-help";
 import { useDeck, type OnAnswer, type OnUndo, type OnYes } from "./use-deck";
@@ -27,49 +26,8 @@ const STAMPS: Record<SwipeDirection, string> = {
   down: t("stamp.later"),
 };
 
-function End(props: {
-  calm: boolean;
-  s: DeckState;
-  undo: () => void;
-  lists: ReactNode;
-  dispatch: (a: DeckAction) => void;
-  heading: Ref<HTMLHeadingElement>;
-}) {
-  const { s, dispatch } = props;
-  const later = laterCards(s).length;
-  return (
-    <div className="grid gap-3">
-      {s.notice !== null && (
-        <p role="status" className="m-0 text-center text-sm">
-          {s.notice}
-        </p>
-      )}
-      <EmptyState
-        title={
-          // Calm mode: no counters (US-TAU-07, US-ACH-08).
-          props.calm
-            ? "Für jetzt durch"
-            : `Für jetzt durch: ${s.requested} angefragt, ${later} für später, ${countOf(s, "no")} abgelehnt`
-        }
-        description={
-          later > 0
-            ? "Die Karten für später kannst du jetzt noch einmal ansehen. Anfragen verfolgst du in der Tauschbörse."
-            : "Deine Anfragen verfolgst du in der Tauschbörse. Neue passende Angebote erscheinen hier von selbst."
-        }
-        titleRef={props.heading}
-        action={
-          later > 0
-            ? { label: "Später-Karten ansehen", onClick: () => dispatch({ type: "again" }) }
-            : { label: "Anfragen ansehen", href: `${EXCHANGE_PATH}?part=requests` }
-        }
-      />
-      {s.last !== null && <UndoButton onClick={props.undo} />}
-      {props.lists}
-    </div>
-  );
-}
-
-function Current(props: {
+/** What the current card of the deck needs from the deck. */
+interface CurrentProps {
   s: DeckState;
   c: Card;
   busy: boolean;
@@ -80,16 +38,21 @@ function Current(props: {
   finish: (d: SwipeDirection) => void;
   /** The direction the card flies to while its answer is written. */
   exit: SwipeDirection | null;
+  /** The calm gesture note above the stack while it is due (US-TAU-02, US-ONB-07). */
+  note: ReactNode;
   ask: (counter: string | null) => void;
   undo: () => void;
   lists: ReactNode;
   dispatch: (a: DeckAction) => void;
   /** Large text (US-QS-32): the row of decision buttons does not stick, because it would cover the card. */
   large: boolean;
-}) {
+}
+
+function Current(props: CurrentProps) {
   const { s, c, dispatch, large } = props;
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+      {props.note}
       {/* The row is as high as the 44 px target of the info button (SG-TOUCH-01), with no negative margin: the whole target and its
           4 px focus ring stand inside the frame, 4 px clear of the counter text (gap-2) and 4 px clear of the card (the column's
           gap-2). The 24 px of the taller row come from the card and the list region below it; the column gap, 4 px less than
@@ -151,6 +114,10 @@ export function MatchDeck(props: {
   requested?: number;
   /** Calm mode: no counters (US-TAU-07, US-ACH-08). */
   calm?: boolean;
+  /** The calm gesture note above the card stack while it is due (US-TAU-02, US-ONB-07); `null` or absent: no note. */
+  note?: ReactNode;
+  /** A card was answered (Yes, No or Later; swipe or button): the note counts as dismissed (US-TAU-02). */
+  onDecided?: () => void;
   onYes: OnYes;
   onAnswer: OnAnswer;
   onUndo: OnUndo;
@@ -190,6 +157,7 @@ export function MatchDeck(props: {
       swipe={swipe}
       finish={finish}
       exit={exit}
+      note={props.note ?? null}
       ask={ask}
       undo={undo}
       lists={lists}

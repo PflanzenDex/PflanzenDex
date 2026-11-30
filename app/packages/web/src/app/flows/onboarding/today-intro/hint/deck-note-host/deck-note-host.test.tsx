@@ -1,0 +1,151 @@
+// @vitest-environment jsdom
+import type { ReactNode } from "react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createQueryClient } from "@/shared/data";
+import type { DeckNote } from "@/shared/patterns/elements/swipe-card/deck-note";
+import type { GestureOccasion } from "../hint-api";
+import { DeckNoteHost } from "./deck-note-host";
+
+const response = (status: number, body: unknown) =>
+  Promise.resolve(new Response(JSON.stringify(body), { status }));
+
+/** The hint state of the account: `due` is the one occasion the server picks; the writes answer at once with `write`. */
+function server(due: string | null, status = 200, write = 200) {
+  const calls: { method: string; path: string; search: string; body: string }[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<typeof fetch>(async (url, init) => {
+      const u = new URL(String(url));
+      calls.push({
+        method: init?.method ?? "GET",
+        path: u.pathname,
+        search: u.search,
+        body: typeof init?.body === "string" ? init.body : "",
+      });
+      if (u.pathname === "/onboarding/hints")
+        return status === 200
+          ? response(200, { hint: due, guideEnded: false })
+          : response(status, { error: { code: "server.error" } });
+      return response(write, { occasion: u.pathname.split("/").at(-1) });
+    }),
+  );
+  return calls;
+}
+
+const token = async () => "tok";
+
+/** A stand-in for a deck: its note above its cards, and a button that decides a card. */
+function Deck(props: { deck: DeckNote }): ReactNode {
+  return (
+    <div>
+      <div data-testid="above-the-stack">{props.deck.note}</div>
+      <p>Die Karten</p>
+      <button type="button" onClick={props.deck.decided}>
+        Karte entscheiden
+      </button>
+    </div>
+  );
+}
+
+const host = (occasion: GestureOccasion) => (
+  <QueryClientProvider client={createQueryClient()}>
+    <MemoryRouter>
+      <DeckNoteHost api="http://api" token={token} occasion={occasion}>
+        {(deck) => <Deck deck={deck} />}
+      </DeckNoteHost>
+    </MemoryRouter>
+  </QueryClientProvider>
+);
+
+const asked = (calls: ReturnType<typeof server>) =>
+  calls.filter((c) => c.method === "GET").map((c) => decodeURIComponent(c.search));
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("US-ENT-01 · US-TAU-02 · US-ONB-07 the host of the gesture note of a deck", () => {
+  it.each(["deck_gestures", "match_gestures"] as const)(
+    "US-ENT-01 · US-TAU-02 the deck of %s asks only for its own occasion, and its note stands above the cards",
+    async (occasion) => {
+      const calls = server(occasion);
+      render(host(occasion));
+      const note = await screen.findByRole("status", { name: "Hinweis" });
+      expect(note.parentElement?.getAttribute("data-testid")).toBe("above-the-stack");
+      expect(note.querySelector("p")?.textContent).toContain("Hoch ist kein stärkeres Ja.");
+      const gets = asked(calls);
+      expect(gets).toHaveLength(1);
+      expect(gets[0]).toContain(`applicable=${occasion}`);
+      expect(gets[0]).not.toContain(
+        occasion === "deck_gestures" ? "match_gestures" : "deck_gestures",
+      );
+      expect(screen.getByText("Die Karten")).toBeTruthy();
+    },
+  );
+
+  it("US-ENT-01 · US-TAU-02 the note is shown once as 'shown' (it starts its 7 days) for its own occasion", async () => {
+    const calls = server("deck_gestures");
+    render(host("deck_gestures"));
+    await screen.findByRole("status", { name: "Hinweis" });
+    await waitFor(() =>
+      expect(calls.filter((c) => c.method === "PUT").map((c) => `${c.path} ${c.body}`)).toEqual([
+        expect.stringMatching(/^\/onboarding\/hints\/deck_gestures .*"state":"shown"/),
+      ]),
+    );
+  });
+
+  it("US-ONB-07 · P-10 no note when the server picks none (calm mode, style many, dismissed, 7 days), and the deck shows as before", async () => {
+    server(null);
+    render(host("deck_gestures"));
+    expect(await screen.findByText("Die Karten")).toBeTruthy();
+    expect(screen.getByTestId("above-the-stack").textContent).toBe("");
+    expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull();
+  });
+
+  it("US-ENT-01 · US-TAU-02 a dismissal on the other deck does not show its note here: only the own occasion counts", async () => {
+    server("match_gestures");
+    render(host("deck_gestures"));
+    expect(await screen.findByText("Die Karten")).toBeTruthy();
+    expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull();
+  });
+
+  it("US-ENT-01 · P-10 a failed load of the hint fails open: no note, the deck works as before", async () => {
+    server(null, 500);
+    render(host("deck_gestures"));
+    await userEvent.click(await screen.findByRole("button", { name: "Karte entscheiden" }));
+    expect(screen.getByText("Die Karten")).toBeTruthy();
+    expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("US-ENT-01 · US-TAU-02 the first decided card dismisses the note for the account, and it does not return", async () => {
+    const calls = server("deck_gestures");
+    render(host("deck_gestures"));
+    await screen.findByRole("status", { name: "Hinweis" });
+    await userEvent.click(screen.getByRole("button", { name: "Karte entscheiden" }));
+    await waitFor(() => expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull());
+    const dismissals = calls.filter((c) => c.method === "PUT" && c.body.includes('"dismissed"'));
+    expect(dismissals.map((c) => c.path)).toEqual(["/onboarding/hints/deck_gestures"]);
+    // A second decided card stores nothing more.
+    await userEvent.click(screen.getByRole("button", { name: "Karte entscheiden" }));
+    expect(calls.filter((c) => c.method === "PUT" && c.body.includes('"dismissed"'))).toHaveLength(
+      1,
+    );
+  });
+
+  it("US-ENT-01 · P-10 when the dismissal cannot be stored the note stays and says nothing; the close icon says so", async () => {
+    server("deck_gestures", 200, 500);
+    render(host("deck_gestures"));
+    await screen.findByRole("status", { name: "Hinweis" });
+    await userEvent.click(screen.getByRole("button", { name: "Karte entscheiden" }));
+    expect(screen.getByRole("status", { name: "Hinweis" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Hinweis schließen" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("nicht sichern");
+  });
+});

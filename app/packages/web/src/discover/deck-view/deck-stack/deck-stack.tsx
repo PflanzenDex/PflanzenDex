@@ -1,0 +1,62 @@
+import type { SuggestionDeck } from "@pflanzendex/core";
+import type { RefObject } from "react";
+import { SwipeCard } from "@/shared/patterns/elements/swipe-card/swipe-card";
+import type { SwipeDirection } from "@/shared/patterns/elements/swipe-card/swipe-gesture";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { cn } from "@/shared/lib/utils";
+import table from "../../discover.de.json";
+import { SuggestionCard } from "../../suggestion-card/suggestion-card";
+
+const t = texts(table);
+
+/** The stamps show the texts of the buttons. */
+const STAMPS: Record<SwipeDirection, string> = {
+  left: t("deck.no"),
+  right: t("deck.yes"),
+  up: t("deck.later"),
+  down: t("deck.later"),
+};
+
+/**
+ * The card stack (US-ENT-10): "Karte n von m" in text, the top card and up to two below it; the next card waits
+ * underneath with its content (aria-hidden, inert). A card taken back comes in from the side it left.
+ */
+export function Stack(props: {
+  deck: SuggestionDeck;
+  position: number;
+  exit: SwipeDirection | null;
+  returned: SwipeDirection | null;
+  frontTitle: RefObject<HTMLHeadingElement | null>;
+  onSwipe: (d: SwipeDirection) => void;
+  onExited: (d: SwipeDirection) => void;
+  /** Large text: the card takes its own height and the deck scrolls as a whole (US-QS-32). */
+  large: boolean;
+}) {
+  const { suggestions } = props.deck;
+  const current = suggestions[props.position];
+  const next = suggestions[props.position + 1];
+  if (current === undefined) return null;
+  return (
+    <>
+      <p aria-live="polite" className="m-0 text-center text-sm text-muted-foreground">
+        {t("deck.position", { position: props.position + 1, total: suggestions.length })}
+      </p>
+      <SwipeCard
+        key={current.species}
+        exit={props.exit}
+        stamps={STAMPS}
+        depth={suggestions.length - props.position - 1}
+        enterFrom={props.returned}
+        under={next && <SuggestionCard suggestion={next} fill={!props.large} preview />}
+        onSwipe={props.onSwipe}
+        onExited={props.onExited}
+        className={cn(
+          "mx-auto flex w-full max-w-md",
+          props.large ? "flex-none" : "min-h-[16.5rem] flex-1 basis-0",
+        )}
+      >
+        <SuggestionCard suggestion={current} titleRef={props.frontTitle} fill={!props.large} />
+      </SwipeCard>
+    </>
+  );
+}

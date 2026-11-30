@@ -1,0 +1,158 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { FeaturesProvider } from "@/shared/data";
+import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
+import { DiscoverArea } from "./discover-area";
+
+// US-ENT-01 · US-ONB-07: "Entdecken" wires the gesture note of its first deck: the app hands `discover` the host of the occasion
+// `deck_gestures`, and nothing else is asked for.
+
+const response = (status: number, body: unknown) =>
+  Promise.resolve(new Response(JSON.stringify(body), { status }));
+const suggestion = (species: string) => ({
+  species,
+  germanName: null,
+  summary: "Eine robuste Zimmerpflanze.",
+  family: null,
+  lightZone: 3,
+  difficulty: 2,
+  imageUrl: null,
+  sourceUrl: null,
+  attributes: { humidity: null, minTemperature: null, toxicToPets: null, growthSize: null },
+  reasons: ["Diese Art hast du noch nicht gefangen."],
+});
+const deck = {
+  deck: 1,
+  suggestions: [suggestion("Aspidistra elatior"), suggestion("Ficus lyrata")],
+  empty: null,
+  zoneFilter: null,
+};
+
+/** The server: the deck, and the hint state of the account (`hint` is the one occasion it picks, or none). */
+function stubServer(hint: string | null) {
+  const calls: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<typeof fetch>(async (url, init) => {
+      const u = new URL(String(url));
+      calls.push(`${init?.method ?? "GET"} ${u.pathname}${u.search}`);
+      if (u.pathname === "/discover/suggestions") return response(200, deck);
+      if (u.pathname === "/discover/decisions")
+        return response(200, { decision: "yes", saved: true });
+      if (u.pathname === "/onboarding/hints") return response(200, { hint, guideEnded: false });
+      if (u.pathname.startsWith("/onboarding/hints/")) return response(200, {});
+      return response(404, {});
+    }),
+  );
+  return calls;
+}
+
+const open = () =>
+  render(
+    <FeaturesProvider features={undefined}>
+      <MemoryRouter initialEntries={["/discover"]}>
+        <AnnouncerProvider>
+          <DiscoverArea
+            api="http://api"
+            token={async () => "tok"}
+            onChoose={() => {}}
+            profileSection={() => null}
+          />
+        </AnnouncerProvider>
+      </MemoryRouter>
+    </FeaturesProvider>,
+  );
+const note = () => screen.findByRole("status", { name: "Hinweis" });
+
+beforeAll(async () => {
+  await import("../../../discover/discover-page/discover-page");
+}, 30_000);
+beforeEach(() => {
+  Object.defineProperty(HTMLElement.prototype, "clientWidth", {
+    configurable: true,
+    get: () => 300,
+  });
+  window.localStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
+});
+
+describe("US-ENT-01 · US-ONB-07 the first deck of Entdecken names its gestures", () => {
+  it("US-ENT-01 the note stands above the card stack, asked for with its own occasion alone", async () => {
+    const calls = stubServer("deck_gestures");
+    open();
+    const hint = await note();
+    expect(hint.querySelector("p")?.textContent).toBe(
+      "Wischen: rechts Ja, links Nein, hoch Später. Hoch ist kein stärkeres Ja.",
+    );
+    const card = await screen.findByRole("article");
+    expect(hint.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const asked = calls.filter((c) => c.startsWith("GET /onboarding/hints"));
+    expect(asked).toHaveLength(1);
+    expect(decodeURIComponent(asked[0] ?? "")).toContain("applicable=deck_gestures");
+    expect(calls).toContain("PUT /onboarding/hints/deck_gestures");
+  });
+
+  it("US-ENT-01 the close icon dismisses the note for the account; the deck stays as it is", async () => {
+    const calls = stubServer("deck_gestures");
+    open();
+    await note();
+    await screen.findByRole("article");
+    await userEvent.click(screen.getByRole("button", { name: "Hinweis schließen" }));
+    await waitFor(() => expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull());
+    expect(screen.getByText("Karte 1 von 2")).toBeTruthy();
+    expect(calls.filter((c) => c.startsWith("PUT /onboarding/hints/deck_gestures"))).toHaveLength(
+      2,
+    );
+  });
+
+  it("US-ENT-01 deciding the first card by button dismisses the note and moves the deck on", async () => {
+    const calls = stubServer("deck_gestures");
+    open();
+    await note();
+    await screen.findByRole("article");
+    await userEvent.click(screen.getByRole("button", { name: "Wünschen" }));
+    await waitFor(() => expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull());
+    expect(await screen.findByText("Karte 2 von 2")).toBeTruthy();
+    expect(calls.filter((c) => c.startsWith("PUT /onboarding/hints/deck_gestures"))).toHaveLength(
+      2,
+    );
+  });
+
+  it("US-ENT-01 deciding the first card by key or by swipe dismisses the note too", async () => {
+    stubServer("deck_gestures");
+    open();
+    await note();
+    await screen.findByRole("article");
+    screen.getByRole("button", { name: "Kein Interesse" }).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await waitFor(() => expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull());
+    cleanup();
+    stubServer("deck_gestures");
+    open();
+    const hint = await note();
+    const card = await screen.findByRole("article");
+    fireEvent.pointerDown(card, { clientX: 200, clientY: 100 });
+    fireEvent.pointerMove(card, { clientX: 60, clientY: 105 });
+    fireEvent.pointerUp(card, { clientX: 60, clientY: 105 });
+    await waitFor(() => expect(hint.isConnected).toBe(false));
+  });
+
+  it("US-ENT-01 P-10 no note while the server picks none (calm mode, style many, dismissed, 7 days) or the other deck's occasion", async () => {
+    stubServer(null);
+    open();
+    expect(await screen.findByRole("article")).toBeTruthy();
+    expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull();
+    cleanup();
+    stubServer("match_gestures");
+    open();
+    expect(await screen.findByRole("article")).toBeTruthy();
+    expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull();
+  });
+});

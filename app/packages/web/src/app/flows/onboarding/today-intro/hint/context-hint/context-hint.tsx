@@ -24,8 +24,11 @@ type Token = () => Promise<string | undefined>;
  */
 const KEEP_TIME = 30 * 60_000;
 
-/** The note of one occasion for its place: the note while the server picks that occasion, else nothing. */
-type Note = (occasion: string) => ReactNode;
+/**
+ * The note of one occasion for its place: the note while the server picks that occasion, else nothing. `decided` is set by a
+ * deck once a card was decided: the note then counts as dismissed (US-ENT-01, US-TAU-02).
+ */
+type Note = (occasion: string, options?: { decided?: boolean }) => ReactNode;
 
 /**
  * Asks for the hint before its view opens (US-QS-23, issue 2384): the plants screen calls it when it shows, so the plant
@@ -80,7 +83,7 @@ export function ContextHint(props: {
   // The picked occasion counts only while the view still lists it: a write may have ended it meanwhile.
   const hint = hints.value?.hint;
   const due: NoteOccasion | null = isNoteOccasion(hint) && applicable.includes(hint) ? hint : null;
-  const note: Note = (occasion) => {
+  const note: Note = (occasion, options) => {
     if (due === null || due !== occasion) return null;
     // A request that is on its way would restore the dismissed note when it answers: it is cancelled first.
     const gone = async () => {
@@ -89,7 +92,13 @@ export function ContextHint(props: {
     };
     return (
       <Suspense fallback={null}>
-        <HintNote occasion={due} api={api} token={token} onGone={() => void gone()} />
+        <HintNote
+          occasion={due}
+          api={api}
+          token={token}
+          onGone={() => void gone()}
+          decided={options?.decided === true}
+        />
       </Suspense>
     );
   };
