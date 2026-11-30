@@ -46,6 +46,41 @@ export function walkOverGuard(
 }
 
 /**
+ * History state of a layer's own entry: how many entries a view pushed above it (issue 2713). The selection mode of the watering
+ * list is one: it pushes an entry so that Back leaves the mode and not the layer. `closeLayer` goes back over these entries
+ * too, so the close of the layer (button, swipe down, outside tap, Escape) shuts it in one action; Back and a view's own
+ * Escape still leave one entry at a time. A view that pushes such an entry copies the state of the entry it leaves and adds
+ * one (`withExtraEntries`), so a nested count adds up; when it takes its entry off in place, it takes the count off too.
+ */
+export const LAYER_EXTRA = "layerExtraEntries";
+
+/** The entries a view pushed above the layer's own entry, from its history state: a positive whole number, otherwise 0. */
+export function extraEntriesOf(state: unknown): number {
+  const count = (state as Record<string, unknown> | null)?.[LAYER_EXTRA];
+  return typeof count === "number" && Number.isInteger(count) && count > 0 ? count : 0;
+}
+
+/** The history state `state` with the count of entries above the layer moved by `by`; the key is gone at 0. */
+export function withExtraEntries(state: unknown, by: number): Record<string, unknown> {
+  const rest = Object.entries((state as Record<string, unknown> | null) ?? {}).filter(
+    ([key]) => key !== LAYER_EXTRA,
+  );
+  const count = Math.max(0, extraEntriesOf(state) + by);
+  return Object.fromEntries(count > 0 ? [...rest, [LAYER_EXTRA, count]] : rest);
+}
+
+/**
+ * The steps `closeLayer` goes back: the layer's own entry and the entries a view pushed above it (`LAYER_EXTRA`). Never past
+ * the first entry of the page (react-router's `idx` in the browser's state): a step out of range does nothing, and a close
+ * that did nothing twice would keep the layer. At least one step, as a layer closes by Back.
+ */
+export function stepsBack(state: unknown): number {
+  const steps = 1 + extraEntriesOf(state);
+  const idx = (window.history.state as { idx?: unknown } | null)?.idx;
+  return typeof idx === "number" ? Math.max(1, Math.min(steps, idx)) : steps;
+}
+
+/**
  * The address parts that a layer owns (issue 2147): the tab of a layer, the part of a tab, the list a tab shows and the pages
  * of the lists in the tabs, with the old page numbers of the pages (`OLD_PARTS`). The list a layer closes to drops them
  * with `sheet` (`dropLayerParts`), so the next layer does not open on the tab or the page of the last one. The parts of the

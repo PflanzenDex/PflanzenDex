@@ -5,6 +5,7 @@ import {
   dropLayerParts,
   isGuarded,
   setClosing,
+  stepsBack,
   walkOverGuard,
   withoutLayer,
   type Below,
@@ -42,11 +43,13 @@ type LayerControl = {
    */
   openLayer: (from?: HTMLElement | null, extra?: Record<string, string>) => void;
   /**
-   * Closes the layer: back when the app opened it, otherwise it only removes the address parts of the layer (`sheet` and
-   * `LAYER_PARTS`, issue 2147). A layer that a reload or a link opened gets its list below it first (`useLayerOrdering`,
-   * issue 2145), so it is back too; the replace is the fallback. On the guard entry above the layer (typed input,
-   * US-QS-32) the guard becomes the list and the step back reaches it (`walkOverGuard`), so no guard entry is left ahead
-   * (issue 2158).
+   * Closes the layer: back when the app opened it, and over the entries a view pushed above the layer's own entry too
+   * (`LAYER_EXTRA`, issue 2713); otherwise it only removes the address parts of the layer (`sheet` and `LAYER_PARTS`,
+   * issue 2147). A layer that a reload or a link opened gets its list below it first (`useLayerOrdering`, issue 2145), so
+   * it is back too; the replace is the fallback. On the guard entry above the layer (typed input, US-QS-32) the guard
+   * becomes the list and the step back reaches it (`walkOverGuard`), so no guard entry is left ahead (issue 2158). That
+   * walk does not count `LAYER_EXTRA`: a layer with typed input and a view that pushes entries is not covered, and no
+   * layer has both (only the selection mode of the watering list pushes one, and it has no typed input).
    */
   closeLayer: () => void;
 };
@@ -126,7 +129,7 @@ export function useLayer(id: string): LayerControl {
         return walkOverGuard(navigate, { pathname, search: withoutLayer(search), hash });
       }
       if (fromApp) {
-        void navigate(-1);
+        void navigate(-stepsBack(location.state));
         return;
       }
       const next = new URLSearchParams(params);
