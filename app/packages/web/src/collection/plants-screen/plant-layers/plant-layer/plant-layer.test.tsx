@@ -478,7 +478,8 @@ describe("US-QS-23 the other tabs", () => {
     await userEvent.selectOptions(within(layer).getByLabelText("Standort für „Aloe“"), "s1");
     await userEvent.click(within(layer).getByRole("button", { name: "Standort setzen: Aloe" }));
     expect(onLocate).toHaveBeenCalledWith("e1", "s1", expect.stringContaining("Regal Süd"));
-    expect(screen.queryByRole("dialog", { name: "Aloe" })).toBeNull();
+    // The layer closes when the write is answered without a refusal, so after a tick.
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Aloe" })).toBeNull());
   });
 });
 
