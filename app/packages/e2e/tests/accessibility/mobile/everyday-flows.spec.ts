@@ -74,19 +74,14 @@ async function startWithPlant(page: Page): Promise<void> {
 const PHOTO_NOT_STORED = /^Die Messung ist gesichert, das Foto nicht\./;
 
 /**
- * After "Messung sichern" with a photo the page shows the success toast or the partial result of a photo that could not be
- * stored (the e2e stack has no image store; the upload is checked on the owner's phone, US-QS-07). Both are accepted.
+ * After "Messung sichern" with a photo the page says the success to the live region or shows the partial result of a photo
+ * that could not be stored as an alert in the form (the e2e stack has no image store; the upload is checked on the owner's
+ * phone, US-QS-07). Both are accepted. The alert is no toast and has no close button (US-QS-32).
  */
 async function settleMeasurementSave(page: Page): Promise<void> {
   const saved = page.locator('[aria-live="polite"]').filter({ hasText: "Gesichert: 12,5" }).first();
-  const partial = page.getByText(PHOTO_NOT_STORED);
+  const partial = page.getByRole("alert").filter({ hasText: PHOTO_NOT_STORED });
   await expect(saved.or(partial)).toBeVisible();
-  if (await partial.isVisible()) {
-    // The error toast has no role: it sits in the assertive region, its close button is named by aria-label.
-    const notice = page.locator('[aria-live="assertive"]').filter({ has: partial });
-    await notice.getByRole("button", { name: "Meldung schließen" }).click({ timeout: 10_000 });
-    await expect(partial).toBeHidden();
-  }
 }
 
 /** 1. Measure with a photo: the photo field sits behind "Mehr Angaben"; "Messung sichern" is the main action, in the bar at the top (SG-SHEET-04). */
