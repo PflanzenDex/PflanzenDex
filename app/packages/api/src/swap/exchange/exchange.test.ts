@@ -154,6 +154,60 @@ describe("US-SOZ-09 the exchange list through the API", () => {
     ).not.toContain(o.offerId);
   });
 
+  it.each([
+    ["without a marker", false],
+    ["with a marker", true],
+  ])(
+    "US-SOZ-09 US-SOZ-04 FR-BES-11 the offered specimen of a private proposal %s is named 'unbekannte Art', never by its stored name or marker (owner decision d-198)",
+    async (_label, withMarker) => {
+      const unique = randomUUID().slice(0, 8);
+      const latinName = `Exchangus${unique.replace(/[0-9-]/g, "x")} privatus`;
+      const germanName = `Privatvorschlag ${unique}`;
+      const species = (
+        await call(subA, "POST", "/species", {
+          latinName,
+          germanName,
+          difficulty: 2,
+          standardLevel: 2,
+          lightDemandLux: 15000,
+          growthMeasure: "rosette_diameter",
+          etiolationSigns: "Rosette streckt sich.",
+          successCriteria: "Dichte, flache Rosette.",
+          source: "RHS",
+        })
+      ).body.id as string;
+      const marker = `Marke${unique}`;
+      const specimenId = (
+        await call(subA, "POST", "/specimens", {
+          timeZone: "Europe/Berlin",
+          speciesId: species,
+          ...(withMarker ? { marker } : {}),
+        })
+      ).body.id as string;
+      await share(subA, specimenId);
+      const made = await call(subA, "POST", "/offers", {
+        specimenId,
+        type: "cutting",
+        mode: "give_away",
+      });
+      try {
+        const list = (await exchange(subB)).body;
+        const shown = list.offers.find((x: { offerId: string }) => x.offerId === made.body.id);
+        expect(shown).toMatchObject({
+          specimenName: "unbekannte Art",
+          speciesLatin: null,
+          speciesGerman: null,
+        });
+        const json = JSON.stringify(list);
+        for (const text of [latinName, germanName, ...(withMarker ? [marker] : [])])
+          expect(json).not.toContain(text);
+      } finally {
+        // The later tests count the open offers of Anna.
+        await call(subA, "POST", `/offers/${made.body.id}/withdraw`, {});
+      }
+    },
+  );
+
   it("US-QG-05 QG-D2 the exchange list carries the offer fields and the health reason and date, and no account id", async () => {
     const id = await specimen(subA, "Q1");
     await share(subA, id);

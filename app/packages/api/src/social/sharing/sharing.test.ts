@@ -88,6 +88,48 @@ const newSpecimen = async (sub: string, name: string, marker?: string) =>
     })
   ).body as { id: string };
 
+// A specimen of a private catalog proposal of Anna (FR-BES-11): the species is not approved, so friends learn none of its
+// names (P-05). A third plant of one species needs a marker on each, so every specimen gets a species of its own. Its
+// stored name is the species name, with a marker the species name and the marker (DM-BES-03).
+const proposalSpecimen = async (marker?: string) => {
+  const unique = randomUUID().slice(0, 8);
+  const latinName = `Sozialis${unique.replace(/[0-9-]/g, "x")} privatus`;
+  const germanName = `Privatvorschlag ${unique}`;
+  const species = (
+    await call(subA, "POST", "/species", {
+      latinName,
+      germanName,
+      difficulty: 2,
+      standardLevel: 2,
+      lightDemandLux: 15000,
+      growthMeasure: "rosette_diameter",
+      etiolationSigns: "Rosette streckt sich.",
+      successCriteria: "Dichte, flache Rosette.",
+      source: "RHS",
+    })
+  ).body.id as string;
+  const id = (
+    await call(subA, "POST", "/specimens", {
+      timeZone: "Europe/Berlin",
+      speciesId: species,
+      ...(marker ? { marker } : {}),
+    })
+  ).body.id as string;
+  return { id, latinName, germanName, marker: marker ?? null };
+};
+type Proposal = Awaited<ReturnType<typeof proposalSpecimen>>;
+const newMarker = () => `Marke${randomUUID().slice(0, 8)}`;
+
+// Owner decision d-198 (2026-11-30, issue 2714): friends see this text as the name of a specimen of a private proposal.
+const UNKNOWN_SPECIES = "unbekannte Art";
+
+/** No friend output carries a name or the marker of a private proposal (P-05, FR-BES-11). */
+function expectNoProposalText(body: unknown, p: Proposal) {
+  const json = JSON.stringify(body);
+  for (const text of [p.latinName, p.germanName, ...(p.marker ? [p.marker] : [])])
+    expect(json).not.toContain(text);
+}
+
 beforeAll(async () => {
   pool = openOwnerPool();
   admin = openFixturePool();
@@ -330,6 +372,80 @@ describe("US-SOZ-04 what a friend sees", () => {
     expect(byId(mine.specimens)).toEqual(byId(theirs.specimens));
   });
 
+  // FR-BES-11 and owner decision d-198 (issue 2714): a specimen of a private proposal can be shared; the species stays
+  // unknown to friends and the name of the specimen is the fixed text, never the stored name or the marker.
+  describe.each([
+    ["without a marker", false],
+    ["with a marker", true],
+  ])("US-SOZ-04 FR-BES-11 a shared specimen of a private proposal %s", (_label, withMarker) => {
+    let p: Proposal;
+    const friendsView = (path: string) => call(subB, "GET", `/friends/${friendOfBen}${path}`);
+    beforeAll(async () => {
+      // Ben marks the feed as seen first, so the new share is news for the banner.
+      const banner = (await call(subB, "GET", "/feed/banner?timeZone=Europe/Berlin")).body;
+      await call(subB, "POST", "/feed/seen", { upTo: banner.asOf });
+      p = await proposalSpecimen(withMarker ? newMarker() : undefined);
+      expect(
+        (await call(subA, "PUT", `/sharing/specimens/${p.id}`, { share: "friends" })).status,
+      ).toBe(200);
+    });
+    afterAll(async () => {
+      await call(subA, "PUT", `/sharing/specimens/${p.id}`, { share: "private" });
+    });
+
+    it("US-QG-05 QG-D2 US-SOZ-04 FR-BES-11 GET /friends/:id/shared names it 'unbekannte Art' and carries no stored name, no species name, no marker", async () => {
+      const body = (await friendsView("/shared")).body;
+      const item = body.specimens.find((s: { id: string }) => s.id === p.id);
+      expect(item).toMatchObject({
+        speciesLatin: null,
+        speciesGerman: null,
+        name: UNKNOWN_SPECIES,
+      });
+      expectExactKeys(
+        { specimens: [item] },
+        { specimens: [SHARED_SPECIMEN] },
+        "GET /friends/:id/shared",
+      );
+      expectNoProposalText(body, p);
+    });
+
+    it("US-SOZ-04 US-SOZ-07 FR-BES-11 the friend's collection card of it is an unknown species and carries no name and no marker", async () => {
+      const body = (await friendsView("/collection")).body;
+      const card = body.cards.find((c: { speciesLatin: string | null }) => c.speciesLatin === null);
+      expect(card).toMatchObject({ speciesGerman: null, specimens: 1, iHave: null });
+      expectExactKeys(
+        { friend: body.friend, cards: [card] },
+        { friend: { name: true }, cards: [COLLECTION_CARD] },
+      );
+      expect(JSON.stringify(body)).not.toContain(UNKNOWN_SPECIES);
+      expectNoProposalText(body, p);
+    });
+
+    it("US-SOZ-05 US-SOZ-06 FR-BES-11 the feed and its banner show it as an unknown species and carry no name and no marker", async () => {
+      const feed = (await call(subB, "GET", "/feed?timeZone=Europe/Berlin")).body;
+      expect(
+        feed.events.some((e: { speciesLatin: string | null }) => e.speciesLatin === null),
+      ).toBe(true);
+      expectNoProposalText(feed, p);
+      const banner = (await call(subB, "GET", "/feed/banner?timeZone=Europe/Berlin")).body;
+      expect(banner.items).toEqual([
+        expect.objectContaining({ speciesLatin: null, speciesGerman: null }),
+      ]);
+      expectNoProposalText(banner, p);
+    });
+
+    it("US-SOZ-04 PV-3 FR-BES-11 GET /sharing/preview shows it as a friend sees it: 'unbekannte Art', no stored name, no marker", async () => {
+      const body = (await call(subA, "GET", "/sharing/preview")).body;
+      const item = body.specimens.find((s: { id: string }) => s.id === p.id);
+      expect(item).toMatchObject({
+        speciesLatin: null,
+        speciesGerman: null,
+        name: UNKNOWN_SPECIES,
+      });
+      expectNoProposalText(body, p);
+    });
+  });
+
   it("US-SOZ-03 US-SOZ-04 ending the friendship withdraws everything at once and deletes nothing", async () => {
     expect((await call(subA, "POST", `/friends/${friendOfAnna}/end`, {})).status).toBe(200);
     expect((await call(subB, "GET", `/friends/${friendOfBen}/shared`)).status).toBe(404);
@@ -340,30 +456,6 @@ describe("US-SOZ-04 what a friend sees", () => {
 describe("US-SOZ-04 the preview of what friends see of me", () => {
   const preview = (sub: string | null, query = "") => call(sub, "GET", `/sharing/preview${query}`);
   const ids = (r: Response) => (r.body.specimens as { id: string }[]).map((x) => x.id);
-  // A private proposal of Anna: not approved, so friends do not learn its names (P-05). A third plant of one species
-  // needs a marker on each, so every specimen of this block gets a species of its own.
-  const ownSpecimen = async () => {
-    const unique = randomUUID().slice(0, 8);
-    const latinName = `Sozialis${unique.replace(/[0-9-]/g, "x")} privatus`;
-    const species = (
-      await call(subA, "POST", "/species", {
-        latinName,
-        germanName: `Privatvorschlag ${unique}`,
-        difficulty: 2,
-        standardLevel: 2,
-        lightDemandLux: 15000,
-        growthMeasure: "rosette_diameter",
-        etiolationSigns: "Rosette streckt sich.",
-        successCriteria: "Dichte, flache Rosette.",
-        source: "RHS",
-      })
-    ).body.id as string;
-    const id = (
-      await call(subA, "POST", "/specimens", { timeZone: "Europe/Berlin", speciesId: species })
-    ).body.id as string;
-    return { id, latinName };
-  };
-
   it("US-SOZ-04 PV-10 without a token: 401", async () => {
     expect((await preview(null)).status).toBe(401);
   });
@@ -384,18 +476,19 @@ describe("US-SOZ-04 the preview of what friends see of me", () => {
       (s: { id: string }) => s.id === annaMarked,
     );
     expect(marked.name).toBe("Freundespflanze");
-    const { id: unknown, latinName: proposalLatin } = await ownSpecimen();
-    await call(subA, "PUT", `/sharing/specimens/${unknown}`, { share: "friends" });
+    const unknown = await proposalSpecimen();
+    await call(subA, "PUT", `/sharing/specimens/${unknown.id}`, { share: "friends" });
     const shown = (await preview(subA)).body.specimens.find(
-      (s: { id: string }) => s.id === unknown,
+      (s: { id: string }) => s.id === unknown.id,
     );
-    expect(shown).toMatchObject({ speciesLatin: null, speciesGerman: null });
-    expect(JSON.stringify((await preview(subA)).body)).not.toContain(proposalLatin);
+    // The name is the fixed text, not the stored name (FR-BES-11, owner decision d-198).
+    expect(shown).toMatchObject({ speciesLatin: null, speciesGerman: null, name: UNKNOWN_SPECIES });
+    expectNoProposalText((await preview(subA)).body, unknown);
   });
 
   it("US-SOZ-04 PV-4 a private and an archived specimen are left out, and a shared one that is archived leaves with the next read", async () => {
-    const { id: priv } = await ownSpecimen();
-    const { id: gone } = await ownSpecimen();
+    const { id: priv } = await proposalSpecimen();
+    const { id: gone } = await proposalSpecimen();
     await call(subA, "PUT", `/sharing/specimens/${gone}`, { share: "friends" });
     expect(ids(await preview(subA))).toContain(gone);
     expect(ids(await preview(subA))).not.toContain(priv);

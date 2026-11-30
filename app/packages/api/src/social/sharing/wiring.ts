@@ -1,4 +1,5 @@
 import {
+  sharedSpecimenName,
   speciesDisplayName,
   type OwnSpeciesNames,
   type PrivacySwitch,
@@ -19,7 +20,9 @@ import type { Pool } from "pg";
  * only after `friend_shares()` proved the confirmed friendship and the sharing row, and only these fields leave
  * this function (US-SOZ-04: species, name, caught date, cutting yes/no; never location, markers, measurements,
  * treatments, prices, wishlist). A marker is part of the stored specimen name (DM-BES-03), so the name shown to a
- * friend is the species name alone when the specimen has a marker (assumption, decided by the PO).
+ * friend is the species name alone when the specimen has a marker (assumption, decided by the PO). While the species is
+ * a private proposal the name is the fixed text `UNKNOWN_SPECIES_NAME`, never the stored name (FR-BES-11, owner decision
+ * d-198); `sharedSpecimenName` is the one rule, shared with the exchange of offers.
  */
 export function sharingPorts(pool: Pool) {
   const specimens = new SpecimenPostgres(pool);
@@ -64,7 +67,7 @@ export function sharingPorts(pool: Pool) {
           id: row.id,
           speciesLatin: s?.latinName ?? null,
           speciesGerman: s?.germanName ?? null,
-          name: row.marker !== null && s ? speciesDisplayName(s) : row.name,
+          name: sharedSpecimenName(row, s ? speciesDisplayName(s) : null),
           caughtAt: row.caughtAt,
           isCutting: row.status === "cutting",
           repottedAt: row.repottedAt ?? null,
