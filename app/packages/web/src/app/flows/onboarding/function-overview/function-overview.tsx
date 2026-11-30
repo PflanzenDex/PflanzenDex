@@ -89,7 +89,9 @@ function Overview(props: { api: string; token: Token }) {
   const entries = overviewEntries(unlocks.entries);
   const allOpen = entries.every((e) => e.state === "open");
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+    // No `min-h-0` here (US-QS-15, issue 2691): the box is as high as its sentence and the list's minimum, because the list is
+    // size-contained below. At 200 % text it does not shrink under the version line, the frame scrolls.
+    <div className="flex min-w-0 flex-1 flex-col gap-3">
       {allOpen && (
         <p className="m-0">
           {t("allOpen")}{" "}
@@ -104,6 +106,9 @@ function Overview(props: { api: string; token: Token }) {
             items={entries}
             pageSize={size}
             fit
+            // The rows do not count towards the height of the overview (size containment, as on Heute): it keeps one row and a
+            // bit (`min-h-24`) without growing with the entries it lists, the list scrolls in its own box (issue 1113).
+            listClassName="[contain:size]"
             label={t("list.label")}
             getKey={(e) => e.id}
             renderItem={(e) => (
@@ -135,7 +140,7 @@ const appVersion = () =>
 /** The overview and below it the version of the app, which no page footer shows any more (US-QS-17, P-08). */
 export default function FunctionOverview(props: { api: string; token: Token }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-6">
+    <div className="flex flex-1 flex-col gap-6">
       <Overview {...props} />
       <p className="m-0 text-sm text-muted-foreground">
         {t("version", { version: appVersion() || t("unknown") })}

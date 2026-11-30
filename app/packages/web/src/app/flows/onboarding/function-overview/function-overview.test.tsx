@@ -111,6 +111,21 @@ describe("US-QS-17 the version in Was die App kann", () => {
   });
 });
 
+describe("US-QS-15 issue 2691 · the overview keeps its boxes whole at 200 % text", () => {
+  it("US-QS-15 the list is size-contained and no box above the version line may shrink below its content", async () => {
+    show(many);
+    const list = await screen.findByRole("list", { name: "Funktionen" });
+    // The rows do not count towards the height of the overview: its box is as high as its sentence and one row and a bit.
+    expect(list.className).toContain("[contain:size]");
+    const version = screen.getByText("Version unbekannt");
+    const overview = version.previousElementSibling;
+    expect(overview?.contains(list)).toBe(true);
+    // A `min-h-0` here would let the box collapse to the free height and its list lie over the version line at 200 % text.
+    expect(overview?.className.split(" ")).not.toContain("min-h-0");
+    expect(version.parentElement?.className.split(" ")).not.toContain("min-h-0");
+  });
+});
+
 describe("US-ONB-06 function overview", () => {
   it("US-ONB-06 lists every function in registry order with its state; its layer has purpose, way and link", async () => {
     show(few);

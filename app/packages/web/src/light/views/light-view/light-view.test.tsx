@@ -104,6 +104,25 @@ describe("US-LIC-05 view locations and light zones", () => {
     expect(parts).toEqual(expect.arrayContaining(["Zone 2 ·", "außen"]));
   });
 
+  it("US-QS-15 the grid of the two lists keeps the minimum of its lists, so it never collapses under them at 200 % text (issue 2691)", () => {
+    const { container } = plainRender(
+      <MemoryRouter>
+        <LightView
+          data={{ ...empty, zones: [zone] }}
+          actions={actions}
+          overview={overview}
+          onRetry={() => undefined}
+        />
+      </MemoryRouter>,
+    );
+    const grid = container.querySelector("section")?.parentElement;
+    cleanup();
+    const classes = grid?.className.split(" ") ?? [];
+    expect(classes).toContain("grid");
+    expect(classes).toContain("min-h-24");
+    expect(classes).not.toContain("min-h-0");
+  });
+
   it("US-QS-19 location without zone: the notice counts the hints, the layer says what to do (P-09)", () => {
     const h = html({
       zones: [zone],

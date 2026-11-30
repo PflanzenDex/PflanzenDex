@@ -662,6 +662,22 @@ describe("US-QS-15 · US-QS-32 the settings list has eight rows and does not scr
     expect(screen.queryByRole("combobox", { name: "Bewegung" })).toBeNull();
   });
 
+  it("US-QS-15 a hosted page may be lower than its content only from 1024 px, where a layer pane stands beside it (issue 2691)", async () => {
+    fakeServer();
+    render(
+      <AnnouncerProvider>
+        <MemoryRouter>
+          <SettingsPage api="http://api" token={token} host />
+        </MemoryRouter>
+      </AnnouncerProvider>,
+    );
+    await screen.findByRole("switch", { name: "Ruhemodus" });
+    const classes = document.querySelector("[data-layer-host]")?.className.split(" ") ?? [];
+    // Below 1024 px a `min-h-0` let the host collapse at 200 % text, and the card lay over the link below it.
+    expect(classes).toContain("lg:min-h-0");
+    expect(classes).not.toContain("min-h-0");
+  });
+
   it("US-QS-32 the row 'Bedienung' says both choices in one line and opens the layer with them", async () => {
     fakeServer();
     const user = userEvent.setup();
