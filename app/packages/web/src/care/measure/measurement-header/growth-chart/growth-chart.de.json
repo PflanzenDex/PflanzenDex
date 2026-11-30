@@ -1,0 +1,5 @@
+{
+  "summary": "Messverlauf: {count} Messungen von {from} bis {to}, Werte von {low} bis {high}, zuletzt {last}",
+  "summary.etiolated": "{count} davon vergeilt/dünn",
+  "range.label": "Werte:"
+}
