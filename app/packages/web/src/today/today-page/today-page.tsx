@@ -39,6 +39,11 @@ export function TodayPage(props: {
    * skeleton until both are there, then its content once (US-QS-14, issue 1697).
    */
   countsPending?: boolean;
+  /**
+   * A notice that stands at the top of the further tasks and scrolls with them, wired by the app (issue 2702): the banner
+   * "Neu in PflanzenDéx". The page keeps its one scroll region; the notice takes its room from it.
+   */
+  lead?: ReactNode;
 }) {
   const { api } = props;
   const load = useCallback((t: string) => loadToday(api, t), [api]);
@@ -66,7 +71,9 @@ export function TodayPage(props: {
         />
       </section>
       {props.tiles?.(treatmentFirst)}
-      {today.value && <Below list={today.value} />}
+      {today.value && (
+        <Below list={today.value} {...(props.lead !== undefined ? { lead: props.lead } : {})} />
+      )}
       {/* The former address of the further tasks stays valid: the layer lists the same rows. */}
       <LayerSheet id={TASKS} title={t("tasks.title")}>
         {/* The same request as the page (no second observer, see above). The rows page by the free height of the layer,

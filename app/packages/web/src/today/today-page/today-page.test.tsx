@@ -284,6 +284,65 @@ describe("US-QS-18 the most urgent item of Heute", () => {
   });
 });
 
+describe("US-QS-15 · SG-LIST-01 a notice at the top of the further tasks (issue 2702)", () => {
+  const FURTHER = [OVERDUE, PHASE, INCOMPLETE];
+  const notice = <p role="status">Neu in PflanzenDéx</p>;
+
+  it("US-QS-15 · SG-LIST-01 the notice, the heading and the list stand in one scroll region: the list is no region of its own", async () => {
+    fakeServer(() => response(200, { date: "2026-10-03", upcoming: 2, items: FURTHER }));
+    render(<TodayPage api="http://api" token={token} onOpen={vi.fn()} lead={notice} />);
+    const region = await screen.findByRole("region", { name: "Aufgaben und Neuigkeiten" });
+    // Exactly one box scrolls, and it is marked, a tab stop and does not chain its scroll to the page.
+    expect(document.querySelectorAll("[data-scroll-region]")).toHaveLength(1);
+    expect(region.hasAttribute("data-scroll-region")).toBe(true);
+    expect(region.getAttribute("tabindex")).toBe("0");
+    expect(region.className).toContain("overflow-y-auto");
+    // The notice comes first, then the heading and the rows; its room is taken from the region, not from the frame.
+    const [first] = Array.from(region.children);
+    expect(first?.textContent).toBe("Neu in PflanzenDéx");
+    const list = within(region).getByRole("list", { name: "Weitere Aufgaben" });
+    expect(
+      within(region).getByRole("heading", { level: 2, name: "Weitere Aufgaben" }),
+    ).toBeTruthy();
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    expect(list.hasAttribute("data-page-fit")).toBe(false);
+    expect(list.hasAttribute("data-scroll-region")).toBe(false);
+    expect(list.className).not.toContain("overflow-y-auto");
+    // The rows do not count towards the height of the region, as they did not for the list (issue 1113).
+    expect(region.className).toContain("[contain:size]");
+    // The later treatments stay below the region, in the frame.
+    const later = screen.getByText("2 Termine später");
+    expect(region.contains(later)).toBe(false);
+  });
+
+  it("US-QS-15 · P-10 without further tasks the notice stands alone in the region: it shows, and nothing is lost", async () => {
+    fakeServer(() => response(200, { date: "2026-10-03", upcoming: 1, items: [PHASE] }));
+    render(<TodayPage api="http://api" token={token} onOpen={vi.fn()} lead={notice} />);
+    const region = await screen.findByRole("region", { name: "Aufgaben und Neuigkeiten" });
+    expect(within(region).getByRole("status").textContent).toBe("Neu in PflanzenDéx");
+    expect(within(region).queryByRole("list")).toBeNull();
+    expect(screen.queryByRole("heading", { level: 2, name: "Weitere Aufgaben" })).toBeNull();
+  });
+
+  it("US-QS-15 · SG-LIST-01 while the notice is empty the region holds nothing and hides itself: a day without news shows no extra box", async () => {
+    fakeServer(() => response(200, { date: "2026-10-03", upcoming: 0, items: [PHASE] }));
+    render(<TodayPage api="http://api" token={token} onOpen={vi.fn()} lead={null} />);
+    await screen.findByText("Stand: 03.10.2026");
+    const region = document.querySelector("[data-scroll-region]");
+    expect(region?.childElementCount).toBe(0);
+    expect(region?.className).toContain("empty:hidden");
+  });
+
+  it("US-QS-15 · SG-LIST-01 without a notice the further tasks are the one region themselves, as before", async () => {
+    fakeServer(() => response(200, { date: "2026-10-03", upcoming: 0, items: FURTHER }));
+    render(<TodayPage api="http://api" token={token} onOpen={vi.fn()} />);
+    const list = await screen.findByRole("list", { name: "Weitere Aufgaben" });
+    expect(document.querySelectorAll("[data-scroll-region]")).toHaveLength(1);
+    expect(list.hasAttribute("data-scroll-region")).toBe(true);
+    expect(screen.queryByRole("region", { name: "Aufgaben und Neuigkeiten" })).toBeNull();
+  });
+});
+
 describe("US-QS-14 Heute mixes no two secondary styles", () => {
   it("US-QS-14 · US-QS-32 the row actions are tinted buttons, so no filled grey button stands on the screen", async () => {
     fakeServer(() =>
