@@ -4,14 +4,17 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   createAccountWithName,
   createFixtureSpecimen,
+  createNamedSpecies,
   createSuperuserOwnerDatabase,
+  deleteAccountsWithCatalog,
+  type FixtureSpeciesStatus,
   type SuperuserOwnerDatabase,
 } from "../fixtures.ts";
 import { migrate, openFixturePool, openOwnerPool, withAccount } from "../kernel/index.ts";
 import { MeasurementsPostgres, TreatmentsPostgres } from "../care/index.ts";
 import { SpecimenPostgres } from "../collection/index.ts";
 import { FriendsPostgres, SharingPostgres } from "../social/index.ts";
-import { OffersPostgres, SwapsPostgres } from "./index.ts";
+import { OffersPostgres, SwapsPostgres, type SwapRow } from "./index.ts";
 
 // US-SOZ-09, DM-SOZ-03, ADR 0012, P-04, P-05: offers of friends and requests (real PostgreSQL, `make db-up`).
 let pool: Pool;
@@ -41,6 +44,8 @@ async function befriend(a: string, b: string) {
   return (await friends.friends(a)).find((f) => f.accountId === b)?.id as string;
 }
 const specimen = (owner: string, name: string) => createFixtureSpecimen(pool, owner, name);
+/** The fixed text for a species that is not approved (`UNKNOWN_SPECIES_NAME` in core; `unknown_species_name()` in SQL). */
+const UNKNOWN_SPECIES = "unbekannte Art";
 /** An open offer of `owner`, shared with friends (the precondition of an offer, US-SOZ-08). */
 async function offer(
   owner: string,
@@ -74,7 +79,7 @@ beforeAll(async () => {
   await befriend(anna, cleo);
 });
 afterAll(async () => {
-  await admin.query("delete from account where id = any($1)", [[anna, ben, cleo, dora]]);
+  await deleteAccountsWithCatalog([anna, ben, cleo, dora]);
   await pool.end();
   await admin.end();
 });
@@ -212,13 +217,15 @@ describe("US-SOZ-09 requesting an offer", () => {
     expect((await swaps.request(ben, gift.offerId, null, "Tausch?")).outcome).toBe(
       "counter_not_allowed",
     );
+    // The specimen carries the species of the fixtures, a private proposal of nobody else's: the counter-offer shows the
+    // fixed text, never the stored name "Mein Gegenangebot" (US-SOZ-04, owner decision d-200).
     const ok = await swaps.request(ben, swapOffer.offerId, mineShared, null);
     expect(ok.outcome).toBe("requested");
     expect((await swaps.list(ben)).find((s) => s.swapId === ok.swapId)).toMatchObject({
-      counterName: "Mein Gegenangebot",
+      counterName: UNKNOWN_SPECIES,
     });
     expect((await swaps.list(anna)).find((s) => s.swapId === ok.swapId)).toMatchObject({
-      counterName: "Mein Gegenangebot",
+      counterName: UNKNOWN_SPECIES,
     });
   });
 
@@ -229,6 +236,164 @@ describe("US-SOZ-09 requesting an offer", () => {
     await friends.end(anna, link);
     expect((await swaps.friendOffers(dora)).map((x) => x.offerId)).not.toContain(o.offerId);
     expect((await swaps.request(dora, o.offerId, null, null)).outcome).toBe("offer_unknown");
+  });
+});
+
+// US-SOZ-04, US-SOZ-09, owner decision d-200 (issue 2717): an offer or a counter-offer shows the OTHER keeper only the
+// species name. An approved species (curated, reviewed) shows its display name (German, else Latin) without a marker; a
+// private proposal (also a rejected one) shows no species name, and a counter-offer shows "unbekannte Art". The stored name
+// of a specimen and its marker never reach the other keeper (P-05, FR-BES-11).
+describe("US-SOZ-04 US-SOZ-09 a swap request shares only the species name (d-200)", () => {
+  const tag = randomUUID().slice(0, 6);
+  let n = 0;
+  type Named = Awaited<ReturnType<typeof species>>;
+  /** A species of `owner`; the names carry the run tag, so nothing else in the shared database holds them. */
+  async function species(owner: string, status: FixtureSpeciesStatus, withGerman = true) {
+    const i = ++n;
+    const latin = `Namus ${status}${i} ${tag}`;
+    const german = withGerman ? `Namensart ${status}${i} ${tag}` : null;
+    const id = await createNamedSpecies(admin, owner, { latin, german }, status);
+    return { id, latin, german, shown: german ?? latin };
+  }
+  /** A shared specimen as the keeper stored it: the species name and the marker (DM-BES-03). */
+  async function shared(owner: string, sp: Named) {
+    const marker = `Marke ${++n} ${tag}`;
+    const name = `${sp.shown} – ${marker}`;
+    const made = await new SpecimenPostgres(pool).create(owner, {
+      speciesId: sp.id,
+      name,
+      marker,
+      locationId: null,
+      caughtAt: "2026-10-03",
+    });
+    if (typeof made === "string") throw new Error(made);
+    await sharing.set(owner, made.id, true, false);
+    return { id: made.id, name, marker };
+  }
+  async function offered(owner: string, sp: Named) {
+    const s = await shared(owner, sp);
+    const o = (await offers.create(owner, {
+      specimenId: s.id,
+      type: "cutting",
+      mode: "swap",
+      wish: null,
+      note: null,
+    })) as { id: string };
+    return { ...s, offerId: o.id };
+  }
+  /** Both rows of a swap as their keepers read them (`list`), the giver's (Anna) first. */
+  const sides = async (swapId: string | null) => {
+    const find = async (user: string) =>
+      (await swaps.list(user)).find((x) => x.swapId === swapId) as SwapRow;
+    return [await find(anna), await find(ben)] as const;
+  };
+  const text = (value: unknown) => JSON.stringify(value);
+
+  it.each(["reviewed", "curated"] as const)(
+    "US-SOZ-04 SN-1 an offer of an approved species (%s) shows both keepers its names, never the marker or the stored name",
+    async (status) => {
+      const sp = await species(anna, status);
+      const o = await offered(anna, sp);
+      const r = await swaps.request(ben, o.offerId, null, null);
+      expect(r.outcome).toBe("requested");
+      const rows = await sides(r.swapId);
+      for (const row of rows)
+        expect(row).toMatchObject({ speciesLatin: sp.latin, speciesGerman: sp.german });
+      expect(text(rows)).not.toContain(o.marker);
+      expect(text(rows)).not.toContain(o.name);
+    },
+  );
+
+  it.each(["proposal", "rejected"] as const)(
+    "US-SOZ-04 SN-1 an offer of a private species (%s) shows no species name on either row, no stored name, no marker",
+    async (status) => {
+      const sp = await species(anna, status);
+      const o = await offered(anna, sp);
+      const r = await swaps.request(ben, o.offerId, null, null);
+      expect(r.outcome).toBe("requested");
+      const rows = await sides(r.swapId);
+      for (const row of rows)
+        expect(row).toMatchObject({ speciesLatin: null, speciesGerman: null });
+      for (const secret of [sp.latin, sp.german as string, o.name, o.marker])
+        expect(text(rows)).not.toContain(secret);
+    },
+  );
+
+  it.each([
+    ["reviewed", true],
+    ["curated", false],
+  ] as const)(
+    "US-SOZ-04 SN-2 a counter-offer of an approved species (%s, German name: %s) shows only the species name on both rows, without the marker",
+    async (status, withGerman) => {
+      const o = await offered(anna, await species(anna, "reviewed"));
+      const sp = await species(ben, status, withGerman);
+      const mine = await shared(ben, sp);
+      const r = await swaps.request(ben, o.offerId, mine.id, "Gern tauschen");
+      expect(r.outcome).toBe("requested");
+      const rows = await sides(r.swapId);
+      for (const row of rows)
+        expect(row).toMatchObject({ counterName: sp.shown, counterText: "Gern tauschen" });
+      expect(text(rows)).not.toContain(mine.marker);
+      expect(text(rows)).not.toContain(mine.name);
+    },
+  );
+
+  it.each(["proposal", "rejected"] as const)(
+    'US-SOZ-04 SN-2 a counter-offer of a private species (%s) shows "unbekannte Art" on both rows, no name, no marker',
+    async (status) => {
+      const o = await offered(anna, await species(anna, "reviewed"));
+      const sp = await species(ben, status);
+      const mine = await shared(ben, sp);
+      const r = await swaps.request(ben, o.offerId, mine.id, null);
+      expect(r.outcome).toBe("requested");
+      const rows = await sides(r.swapId);
+      for (const row of rows) expect(row.counterName).toBe(UNKNOWN_SPECIES);
+      for (const secret of [sp.latin, sp.german as string, mine.name, mine.marker])
+        expect(text(rows)).not.toContain(secret);
+    },
+  );
+
+  it("US-SOZ-04 SN-3 no stored column of either row holds a name or marker of the other keeper, also after the giver accepts or proposes something else", async () => {
+    const sp = await species(anna, "proposal");
+    const o = await offered(anna, sp);
+    const cs = await species(ben, "proposal");
+    const mine = await shared(ben, cs);
+    const stored = async (swapId: string, account: string) =>
+      (
+        await admin.query("select * from swap where swap_id = $1 and account_id = $2", [
+          swapId,
+          account,
+        ])
+      ).rows[0];
+    const annaSecrets = [sp.latin, sp.german as string, o.name, o.marker];
+    const benSecrets = [cs.latin, cs.german as string, mine.name, mine.marker];
+    const noCrossLeak = async (swapId: string) => {
+      for (const secret of annaSecrets)
+        expect(text(await stored(swapId, ben))).not.toContain(secret);
+      for (const secret of benSecrets)
+        expect(text(await stored(swapId, anna))).not.toContain(secret);
+    };
+    const r = await swaps.request(ben, o.offerId, mine.id, "Und etwas Dünger");
+    await noCrossLeak(r.swapId as string);
+    await swaps.answer(anna, r.swapId as string, {
+      action: "accept",
+      reason: null,
+      proposal: null,
+    });
+    await noCrossLeak(r.swapId as string);
+    const other = await offered(anna, await species(anna, "reviewed"));
+    const again = await swaps.request(ben, other.offerId, mine.id, null);
+    await swaps.answer(anna, again.swapId as string, {
+      action: "propose",
+      reason: null,
+      proposal: "Lieber eine Aloe",
+    });
+    for (const user of [anna, ben])
+      expect((await swaps.list(user)).find((x) => x.swapId === again.swapId)).toMatchObject({
+        counterName: null,
+        counterText: "Lieber eine Aloe",
+      });
+    await noCrossLeak(again.swapId as string);
   });
 });
 
@@ -757,12 +922,22 @@ describe("US-SOZ-09 / US-TAU-03 requesting a friend's offer with a superuser as 
     })) as { id: string };
   }
 
+  /** Clara and Benno become friends once for the tests of this block. */
+  let befriended: Promise<void> | undefined;
+  const suFriends = () =>
+    (befriended ??= (async () => {
+      const f = new FriendsPostgres(su);
+      const code = newCode();
+      await f.createCode(benno, {
+        code,
+        expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+      });
+      await f.requestWithCode(clara, code);
+      await f.answer(benno, (await f.openRequests(benno))[0]?.id as string, true);
+    })());
+
   it("US-SOZ-09 a friend can request the offer (not own_offer), a stranger's offer stays unknown, the own one is refused", async () => {
-    const f = new FriendsPostgres(su);
-    const code = newCode();
-    await f.createCode(benno, { code, expiresAt: new Date(Date.now() + 86_400_000).toISOString() });
-    await f.requestWithCode(clara, code);
-    await f.answer(benno, (await f.openRequests(benno))[0]?.id as string, true);
+    await suFriends();
     const bens = await suOffer(benno, "Bens Ableger");
     const fremds = await suOffer(fremd, "Fremder Ableger");
     const sw = new SwapsPostgres(su);
@@ -773,5 +948,51 @@ describe("US-SOZ-09 / US-TAU-03 requesting a friend's offer with a superuser as 
     expect((await sw.request(clara, bens.id, null, "Gern gegen einen Ableger")).outcome).toBe(
       "requested",
     );
+  });
+
+  // The superuser owner reads every species, so only the explicit check of the review status keeps a private name out.
+  it('US-SOZ-04 SN-1 SN-2 with a superuser as table owner a private proposal still shows no species name and a counter-offer shows "unbekannte Art" (d-200)', async () => {
+    await suFriends();
+    const tag = randomUUID().slice(0, 6);
+    const secret = { latin: `Suus privatus ${tag}`, german: `Su Geheimart ${tag}` };
+    const bensSpecies = await createNamedSpecies(su, benno, secret);
+    const clarasSpecies = await createNamedSpecies(su, clara, {
+      latin: `Suus clarae ${tag}`,
+      german: null,
+    });
+    const make = async (owner: string, speciesId: string, marker: string) => {
+      const made = await new SpecimenPostgres(su).create(owner, {
+        speciesId,
+        name: `Name – ${marker}`,
+        marker,
+        locationId: null,
+        caughtAt: "2026-10-03",
+      });
+      if (typeof made === "string") throw new Error(made);
+      await new SharingPostgres(su).set(owner, made.id, true, false);
+      return made.id;
+    };
+    const offered = await make(benno, bensSpecies, `bm${tag}`);
+    const mine = await make(clara, clarasSpecies, `cm${tag}`);
+    const o = (await new OffersPostgres(su).create(benno, {
+      specimenId: offered,
+      type: "cutting",
+      mode: "swap",
+      wish: null,
+      note: null,
+    })) as { id: string };
+    const sw = new SwapsPostgres(su);
+    const r = await sw.request(clara, o.id, mine, null);
+    expect(r.outcome).toBe("requested");
+    const rows = [await sw.list(clara), await sw.list(benno)].map((list) =>
+      list.find((x) => x.swapId === r.swapId),
+    );
+    for (const row of rows)
+      expect(row).toMatchObject({
+        speciesLatin: null,
+        speciesGerman: null,
+        counterName: UNKNOWN_SPECIES,
+      });
+    expect(JSON.stringify(rows)).not.toContain(tag);
   });
 });

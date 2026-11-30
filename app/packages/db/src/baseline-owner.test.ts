@@ -1,6 +1,13 @@
+import { readdirSync } from "node:fs";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createFileDatabase, dbRoleFindings, migrate, openPool } from "./kernel/index.ts";
+import {
+  createFileDatabase,
+  dbRoleFindings,
+  migrate,
+  MIGRATIONS_DIRECTORY,
+  openPool,
+} from "./kernel/index.ts";
 
 // NFR-15, #1809 (owner decision 2026-11-10), US-DEV-07, d-130: migrations run as the plain owner role, the deploy's
 // `migrate` service connects as that role (app/config/deploy/docker-compose.yml). Since the squash (issue 2519) the
@@ -22,8 +29,12 @@ afterAll(async () => {
 });
 
 describe("US-DEV-07 the baseline builds as the plain owner role (NFR-15)", () => {
-  it("US-DEV-07 the owner applies the baseline and nothing else", () => {
-    expect(applied).toEqual(["0001_baseline.sql"]);
+  it("US-DEV-07 the owner applies the baseline and the migrations after it, in name order", () => {
+    const files = readdirSync(MIGRATIONS_DIRECTORY)
+      .filter((name) => name.endsWith(".sql"))
+      .sort();
+    expect(files[0]).toBe("0001_baseline.sql");
+    expect(applied).toEqual(files);
   });
 
   it("US-DEV-07 every table, sequence and function of the schema belongs to the owner, and the start-up role check is clean", async () => {

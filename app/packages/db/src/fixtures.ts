@@ -173,6 +173,9 @@ export async function deleteAccountsWithCatalog(accounts: readonly string[]): Pr
   }
 }
 
+// A species with names and a review status for tests of other modules (AB-9), in its own file (file length limit).
+export { createNamedSpecies, type FixtureSpeciesStatus } from "./fixtures-named-species.ts";
+
 // Superuser-owner mode and the friendship helper live in their own file (file length limit), same entry point (#907).
 export {
   befriend,

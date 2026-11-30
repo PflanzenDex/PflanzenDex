@@ -166,7 +166,7 @@ afterAll(async () => {
 });
 
 describe("US-DEV-07 every migration runs on realistic data", () => {
-  it("US-DEV-07 all migrations after the baseline apply on the filled database (none yet: the baseline is the only one)", () => {
+  it("US-DEV-07 all migrations after the baseline apply on the filled database", () => {
     const all = readdirSync(MIGRATIONS_DIRECTORY).filter(
       (n) => n.endsWith(".sql") && n >= BASELINE,
     );
