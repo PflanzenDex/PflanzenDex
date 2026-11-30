@@ -17,6 +17,12 @@ import { metaParts } from "./row-parts.meta";
  */
 export const OBJECT_TITLE = "line-clamp-2 hyphens-auto";
 export const OBJECT_META = "text-pretty [overflow-wrap:break-word]";
+/**
+ * The meta line of a settings row breaks at German syllables first, so "überfällig" wraps as "überfäl-lig" and not inside a
+ * letter, when one part is wider than the column at 200 % text (`hyphens-auto` with `lang="de"`, issue 2661, as the title and
+ * the label); `anywhere` stays the last resort.
+ */
+const META_LIST = "hyphens-auto [overflow-wrap:anywhere]";
 
 export type RowContentProps = {
   leading: ReactNode;
@@ -76,7 +82,7 @@ export function RowContent(props: RowContentProps) {
               data-row-meta={props.object ? "" : undefined}
               className={cn(
                 "text-sm",
-                props.object ? OBJECT_META : "[overflow-wrap:anywhere]",
+                props.object ? OBJECT_META : META_LIST,
                 !props.warning && "text-muted-foreground",
               )}
             >
