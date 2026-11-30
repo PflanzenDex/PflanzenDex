@@ -113,5 +113,17 @@
   "friendsPage.exchange": "Tauschbörse",
   "friendsPage.match": "Passende Angebote",
   "friendsPage.help": "Ohne deine Freigabe sieht niemand etwas.",
-  "sharing.row": "{name} mit Freunden teilen"
+  "sharing.row": "{name} mit Freunden teilen",
+  "preview.title": "So sehen Freunde dich",
+  "preview.label": "Vorschau",
+  "preview.loading": "Vorschau wird geladen …",
+  "preview.loadFailed": "Die Vorschau konnte gerade nicht geladen werden.",
+  "preview.everythingPrivate": "Alles privat ist an: Freunde sehen nichts.",
+  "preview.toSettings": "Zu den Einstellungen",
+  "preview.none": "Du teilst noch nichts. Freunde sehen nichts.",
+  "preview.share": "Pflanzen teilen",
+  "preview.caught": "Gefangen am {date}",
+  "preview.cutting": "Steckling",
+  "preview.photoShared": "Foto geteilt",
+  "preview.photoPrivate": "Foto nicht geteilt"
 }

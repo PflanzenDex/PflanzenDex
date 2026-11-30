@@ -1,0 +1,145 @@
+import { useCallback, useId } from "react";
+import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { accountAddress } from "@/shared/patterns/navigation/navigation/navigation";
+import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
+import { RetryFailedLoad } from "@/shared/patterns/states/request-state/failed-value/failed-value";
+import { OFFLINE_NOTE } from "@/shared/patterns/states/request-state/request-state";
+import { Badge } from "@/shared/ui/badge";
+import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
+import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
+import { useRequest } from "../../../../../shared/data";
+import {
+  loadSharingPreview,
+  type PreviewSpecimen,
+  type SharingPreview as Preview,
+} from "../../../../api/friends-api";
+import { dateText } from "../../../../parts/invite-card/invite-card";
+import table from "../../../../social.de.json";
+
+const tx = texts(table);
+type Token = () => Promise<string | undefined>;
+
+/**
+ * The cached read of the preview. It sits below the key of the friends page (`["social", "friends"]`), so the reload of the
+ * page after a write (invalidation by prefix) reads the preview again and shows the stored state (US-SOZ-04 PV-8).
+ */
+export const PREVIEW_KEY = ["social", "friends", "sharing-preview"] as const;
+
+/** The specimens of one species, in the order the preview lists them; both names unknown share one group (P-08). */
+type Group = { key: string; label: string; rows: PreviewSpecimen[] };
+
+function speciesLabel(s: PreviewSpecimen): string {
+  if (s.speciesLatin === null && s.speciesGerman === null) return tx("friendCard.unknownSpecies");
+  return [s.speciesGerman, s.speciesLatin].filter((name) => name !== null).join(" · ");
+}
+
+/** The shared specimens grouped by species as a friend's collection view groups them (US-SOZ-07, PV-7). */
+function groupBySpecies(specimens: readonly PreviewSpecimen[]): Group[] {
+  const groups = new Map<string, Group>();
+  for (const s of specimens) {
+    const label = speciesLabel(s);
+    const group = groups.get(label) ?? { key: label, label, rows: [] };
+    group.rows.push(s);
+    groups.set(label, group);
+  }
+  return [...groups.values()];
+}
+
+/** The facts of one shared specimen besides its name: caught date, cutting and whether a photo is shared (PV-2, PV-7). */
+function facts(s: PreviewSpecimen): string {
+  return [
+    s.caughtAt === null
+      ? tx("friendCard.dateUnknown")
+      : tx("preview.caught", { date: dateText(`${s.caughtAt}T12:00:00`) }),
+    s.isCutting ? tx("preview.cutting") : null,
+    s.photoShared ? tx("preview.photoShared") : tx("preview.photoPrivate"),
+  ]
+    .filter((part) => part !== null)
+    .join(" · ");
+}
+
+/** What friends see, as read-only rows: no switch, link or action of their own (PV-7). */
+function Shared(props: { specimens: readonly PreviewSpecimen[] }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-4">
+      {groupBySpecies(props.specimens).map((group) => (
+        <GroupedList key={group.key} label={group.label} level={4}>
+          {group.rows.map((s) => (
+            <GroupedRow key={s.id} variant="object" title={s.name} meta={facts(s)} />
+          ))}
+        </GroupedList>
+      ))}
+    </div>
+  );
+}
+
+/** The state of a preview that has an answer: everything private, nothing shared or the shared specimens (PV-5 to PV-7, P-09). */
+function Answer(props: { preview: Preview; onShare: (() => void) | undefined }) {
+  const { preview, onShare } = props;
+  if (preview.everythingPrivate)
+    return (
+      <EmptySection
+        text={tx("preview.everythingPrivate")}
+        action={{ label: tx("preview.toSettings"), href: accountAddress("settings") }}
+      />
+    );
+  if (preview.specimens.length === 0)
+    return (
+      <EmptySection
+        text={tx("preview.none")}
+        {...(onShare ? { action: { label: tx("preview.share"), onClick: onShare } } : {})}
+      />
+    );
+  return <Shared specimens={preview.specimens} />;
+}
+
+/**
+ * "So sehen Freunde dich" (US-SOZ-04 PV-1 to PV-10): below the switches, what a friend sees of the keeper's sharing, read
+ * from the same projection as a friend's view and shown read-only. It has its own request: a failed load says so here, and
+ * the switches above stay usable (P-10). `onShare` leads from the empty state to the switches (P-09); without plants there
+ * is nothing to switch, so the state shows no action.
+ */
+export function SharingPreview(props: { api: string; token: Token; onShare?: () => void }) {
+  const { api } = props;
+  const load = useCallback((t: string) => loadSharingPreview(api, t), [api]);
+  const preview = useRequest({ queryKey: PREVIEW_KEY, token: props.token, load });
+  const heading = useId();
+  return (
+    <section
+      aria-labelledby={heading}
+      aria-busy={preview.refreshing}
+      className="mt-4 flex min-w-0 flex-col gap-3"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 id={heading} className="text-base font-semibold">
+          {tx("preview.title")}
+        </h3>
+        <Badge variant="outline">{tx("preview.label")}</Badge>
+      </div>
+      {preview.status === "pending" && (
+        <DelayedSkeleton>
+          <SkeletonGroup label={tx("preview.loading")}>
+            <Skeleton className="h-16 w-full" />
+          </SkeletonGroup>
+        </DelayedSkeleton>
+      )}
+      {preview.status === "error" && (
+        <p role="status" className="flex flex-wrap items-center gap-2 text-sm">
+          {tx("preview.loadFailed")}
+          <RetryFailedLoad name={tx("preview.title")} onRetry={preview.retry} />
+        </p>
+      )}
+      {preview.value !== undefined && (
+        <>
+          {preview.offline && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {OFFLINE_NOTE}
+            </p>
+          )}
+          <Answer preview={preview.value} onShare={props.onShare} />
+        </>
+      )}
+    </section>
+  );
+}

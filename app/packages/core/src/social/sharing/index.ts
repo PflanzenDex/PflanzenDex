@@ -2,7 +2,7 @@
 export { sharingSet } from "./write/set";
 export { sharingSetSpecies } from "./write/set-species";
 export { sharingList } from "./read/list";
-export { friendView } from "./read/view";
+export { friendView, sharingPreview } from "./read/view";
 export { friendCollection } from "./read/collection";
 export type { FriendCard } from "./read/collection";
 export { sharedSpeciesCount } from "./read/shared-species";
