@@ -6,6 +6,7 @@ import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { ToastProvider } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
+import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { LayerSheet } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { useInvalidate, useQueryClient, type QueryClient } from "@/shared/data";
 import { AnniversaryLayer, AnniversaryTile } from "@/achievements";
@@ -245,14 +246,15 @@ function Address() {
   return <output data-testid="address">{`${pathname}${search}${hash}`}</output>;
 }
 const address = () => screen.getByTestId("address").textContent;
+// A result is said to the shared live region of the app shell (US-QS-32), so the area sits in its announcer.
 const show = (path = "/today", onOpen?: (v: string) => void) =>
   render(
-    <ToastProvider>
+    <AnnouncerProvider>
       <MemoryRouter initialEntries={[path]}>
         {area(onOpen)}
         <Address />
       </MemoryRouter>
-    </ToastProvider>,
+    </AnnouncerProvider>,
   );
 const dialog = (name: string) => screen.findByRole("dialog", { name });
 

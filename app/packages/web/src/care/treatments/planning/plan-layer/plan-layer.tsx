@@ -4,7 +4,7 @@ import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-secti
 import { ADD_PLANT_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
-import { useSay } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
+import { useSay } from "@/shared/platform/announcer/use-say";
 import { useInvalidate, useRequest, type ApiError } from "@/shared/data";
 import { OPEN_KEY, SPECIMENS_KEY } from "../../../shared/api/query-keys";
 import { RefusalAlert } from "../../../shared/notices/notices";

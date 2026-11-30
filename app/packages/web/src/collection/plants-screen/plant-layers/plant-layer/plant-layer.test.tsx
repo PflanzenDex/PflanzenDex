@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import type { SpecimenCard } from "@pflanzendex/core";
+import { ERROR_TEXTS, type SpecimenCard } from "@pflanzendex/core";
 import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
@@ -479,6 +479,64 @@ describe("US-QS-23 the other tabs", () => {
     await userEvent.click(within(layer).getByRole("button", { name: "Standort setzen: Aloe" }));
     expect(onLocate).toHaveBeenCalledWith("e1", "s1", expect.stringContaining("Regal Süd"));
     expect(screen.queryByRole("dialog", { name: "Aloe" })).toBeNull();
+  });
+});
+
+describe("US-QS-32 · P-10 a refused location shows at its control, in the open layer, never as a toast", () => {
+  const refusal = { code: "location.not_found", text: "raw server text" };
+  const choose = async (layer: HTMLElement) => {
+    await userEvent.click(within(layer).getByRole("tab", { name: "Standort" }));
+    await userEvent.selectOptions(within(layer).getByLabelText("Standort für „Aloe“"), "s1");
+    await userEvent.click(within(layer).getByRole("button", { name: "Standort setzen: Aloe" }));
+  };
+
+  it("US-QS-32 · P-10 a refusal keeps the layer open and shows its German text under the button; no toast", async () => {
+    setViewportWidth(360);
+    const onLocate = vi.fn(async () => refusal);
+    show([card({ location: null })], {
+      locations: [{ id: "s1", name: "Regal Süd" } as never],
+      onLocate,
+    });
+    const layer = await open();
+    await choose(layer);
+    const alert = await within(layer).findByRole("alert");
+    expect(alert.textContent).toContain(ERROR_TEXTS["location.not_found"]);
+    expect(alert.textContent).not.toContain("raw server text");
+    expect(screen.getByRole("dialog", { name: "Aloe" })).toBeTruthy();
+    expect(document.querySelector('[aria-live="assertive"]')?.textContent ?? "").toBe("");
+  });
+
+  it("US-QS-32 · a saved location closes the layer after the write, and keeps it open until then", async () => {
+    setViewportWidth(360);
+    let release: (r: null) => void = () => undefined;
+    const onLocate = vi.fn(() => new Promise<null>((done) => (release = done)));
+    show([card({ location: null })], {
+      locations: [{ id: "s1", name: "Regal Süd" } as never],
+      onLocate,
+    });
+    const layer = await open();
+    await choose(layer);
+    expect(screen.getByRole("dialog", { name: "Aloe" })).toBeTruthy();
+    release(null);
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Aloe" })).toBeNull());
+  });
+
+  it("US-QS-03 · US-QS-32 a key conflict carries 'Hinweis schließen', which hands its key back", async () => {
+    setViewportWidth(360);
+    const dismiss = vi.fn();
+    const onLocate = vi.fn(async () => ({
+      code: "idempotency.key_conflict",
+      text: "raw",
+      dismiss,
+    }));
+    show([card({ location: null })], {
+      locations: [{ id: "s1", name: "Regal Süd" } as never],
+      onLocate,
+    });
+    const layer = await open();
+    await choose(layer);
+    await userEvent.click(await within(layer).findByRole("button", { name: "Hinweis schließen" }));
+    expect(dismiss).toHaveBeenCalledOnce();
   });
 });
 

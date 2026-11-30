@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { useSay } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
+import { useSay } from "@/shared/platform/announcer/use-say";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import {
   createKey,

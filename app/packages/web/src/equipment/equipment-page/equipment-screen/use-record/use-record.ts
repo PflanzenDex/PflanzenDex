@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { useSay } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
+import { useSay } from "@/shared/platform/announcer/use-say";
 import { createKey, useWriteAction } from "../../../../shared/data";
 import { recordEquipment, type EquipmentInput } from "../../../equipment-api";
 import type { EquipmentFill } from "../../../equipment-form/equipment-form";

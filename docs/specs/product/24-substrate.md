@@ -46,7 +46,7 @@ Acceptance criteria:
 - Given I set a component to "empty" ("leer"), when I confirm the offer "Auf die Wunschliste" (put on the wishlist), then an equipment wish for it exists (DM-WUN-01, type `Equipment`). The supply stays "empty" until I change it.
 - Given a component property (drainage, water holding, pH, breaks down over time) without a source, then it shows "unbekannt" (P-08, FR-BES-16).
 - Given a component I need that is not in the catalog, when I propose it, then it goes to the review queue (US-BES-10). It is visible only to me until a reviewer approves it (FR-BES-11).
-- Given I change a supply, then the change is saved with the local date and can be undone with the same toast as US-EQU-05 (P-10).
+- Given I change a supply, then the change is saved with the local date and can be undone with the same "Rückgängig" under its control as US-EQU-05 (US-QS-32, P-10).
 - Given the consumable type "Substrate" of US-EQU-05, then it is replaced by this model. There is no migration job, because no production data exists yet (owner decision).
 
 ### US-SUB-02 · Soil recipes in volume parts with shares and a note · ⬜ new

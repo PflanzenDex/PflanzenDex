@@ -3,7 +3,11 @@ import { useCallback, useRef } from "react";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { UNDO_MS } from "@/shared/feedback/undo-row/use-undo";
-import { useToast, type Say } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
+import {
+  useToast,
+  type ToastApi,
+} from "@/shared/patterns/states/toast/toast-provider/toast-provider";
+import type { Say } from "@/shared/platform/announcer/use-say";
 import { archiveSpecimen, restoreSpecimen } from "../../archived/archived-api";
 import { SIGN_IN, type Token } from "./use-collection";
 import table from "../../archived/archived.de.json";
@@ -14,9 +18,10 @@ type SpecimenName = { id: string; name: string };
 
 /**
  * Restores one plant through the restore operation (P-03); the refusal of a failure is a toast with the text of its code
- * (P-10) and the list reloads either way. Returns whether the restore worked.
+ * (P-10; the row has left the list, so no row can show it, d-194) and the list reloads either way. Returns whether the
+ * restore worked.
  */
-function useRestoreOf(api: string, token: Token, after: () => void, say: Say) {
+function useRestoreOf(api: string, token: Token, after: () => void, toast: ToastApi) {
   const keys = useRepeatKey();
   return useCallback(
     async (e: SpecimenName): Promise<boolean> => {
@@ -27,11 +32,11 @@ function useRestoreOf(api: string, token: Token, after: () => void, say: Say) {
             entityKey("specimen", e.id, "restore"),
           )
         : { ok: false as const, error: SIGN_IN };
-      if (!r.ok) say(refusalText(r.error), "error");
+      if (!r.ok) toast.show({ message: refusalText(r.error), kind: "error" });
       after();
       return r.ok;
     },
-    [api, token, after, say, keys],
+    [api, token, after, toast, keys],
   );
 }
 
@@ -40,13 +45,15 @@ function useRestoreOf(api: string, token: Token, after: () => void, say: Say) {
  * (SG-SHEET-05, SG-SHEET-06): the web sends the reason "ohne Angabe", so it states no fact the keeper did not give (P-08). The
  * row leaves the list and has no place to show the result (DS-69), so a toast says "<Name> archiviert" with the action
  * "Rückgängig" for `UNDO_MS`, which runs the restore operation (P-03). A refused archive or restore is a toast with the
- * German text of its code (P-10). `after` reloads the list after every write. Restoring from the section "Archiv" stays a
- * row action of its own, with its result as a toast.
+ * German text of its code (P-10). These toasts are the last ones of the app besides the failed mark of the news layer:
+ * a plant that leaves its list has no row that could show the result (owner decision d-194, US-QS-32). `after` reloads the
+ * list after every write. Restoring from the section "Archiv" stays a row action of its own, with its result as a toast.
+ * The result of an undo is said to the live region (`say`) and shows in place, as the plant is back in its list.
  */
 export function useArchive(api: string, token: Token, after: () => void, say: Say) {
   const keys = useRepeatKey();
   const toast = useToast();
-  const restoreOf = useRestoreOf(api, token, after, say);
+  const restoreOf = useRestoreOf(api, token, after, toast);
   // The plants whose archive write runs: a second tap on the same plant does not send a second write.
   const running = useRef(new Set<string>());
 
@@ -76,7 +83,7 @@ export function useArchive(api: string, token: Token, after: () => void, say: Sa
             )
           : { ok: false as const, error: SIGN_IN };
         if (!r.ok) {
-          say(refusalText(r.error), "error");
+          toast.show({ message: refusalText(r.error), kind: "error" });
           return;
         }
         onArchived?.();
@@ -90,7 +97,7 @@ export function useArchive(api: string, token: Token, after: () => void, say: Sa
         running.current.delete(e.id);
       }
     },
-    [api, token, keys, say, toast, undo, after],
+    [api, token, keys, toast, undo, after],
   );
 
   const restore = useCallback(

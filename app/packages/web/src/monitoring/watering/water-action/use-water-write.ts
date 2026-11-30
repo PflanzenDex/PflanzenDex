@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { useUndo } from "@/shared/feedback/undo-row/use-undo";
-import { useSay } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
+import { useSay } from "@/shared/platform/announcer/use-say";
 import {
   appendKey,
   todayLocal,
@@ -47,7 +47,8 @@ async function sendUndo(
  * "Gießen" of one plant with its undo (US-QS-32). A write that made the entry holds its result with the undo for the undo
  * window (`held`); a write without an entry (it was there already) says "Zuletzt gegossen: heute" in place and in the live
  * region, no toast (SG-FEED-01); `last` is that day. The undo takes the entry back through `monitoring.unwater`, for the day
- * the write used (its answer), and says so when nothing was left to remove. A refusal stays a toast (P-10).
+ * the write used (its answer), and says so when nothing was left to remove. A refusal is not said: the button shows it in
+ * place from `write.error` and `restore.error` (US-QS-32, P-10).
  */
 export function useWaterWrite(
   api: string,
@@ -59,11 +60,8 @@ export function useWaterWrite(
   const again = useInvalidate(["monitoring", "watering"]);
   const undo = useUndo<string>();
   const answer = useRef<Answer>({ made: false, day: null, removed: 0 });
-  const write = useWriteAction(token, again, (message, kind, onClose) => {
-    if (kind === "error") {
-      say(message, kind, onClose);
-      return;
-    }
+  const write = useWriteAction(token, again, (_message, kind) => {
+    if (kind === "error") return;
     if (answer.current.made) {
       const hold = { key: specimen.id, group: specimen.id, item: specimen.id };
       undo.hold([{ ...hold, index: 0, undoable: true }], t("resultToday"), t("resultSaid"));
@@ -74,17 +72,12 @@ export function useWaterWrite(
     setLast(day);
     say(t("last", { when: summaryDate(day, todayLocal()) }));
   });
-  const restore = useWriteAction(token, again, (message, kind, onClose) => {
-    if (kind !== "error") {
-      undo.release(specimen.id);
-      // A watering taken back is no "Zuletzt gegossen: heute" any more, whatever a later tap said while the undo was open.
-      setLast(null);
-    }
-    say(
-      kind !== "error" && answer.current.removed === 0 ? t("nothingToUndo") : message,
-      kind,
-      onClose,
-    );
+  const restore = useWriteAction(token, again, (message, kind) => {
+    if (kind === "error") return;
+    undo.release(specimen.id);
+    // A watering taken back is no "Zuletzt gegossen: heute" any more, whatever a later tap said while the undo was open.
+    setLast(null);
+    say(answer.current.removed === 0 ? t("nothingToUndo") : message);
   });
   const water = () => {
     // The line of an earlier write is over once a new one starts: it may come back only from this write's own answer.

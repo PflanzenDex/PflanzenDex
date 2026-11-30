@@ -17,6 +17,11 @@
   "zone.missing": "Lichtzone fehlt",
   "lamp.state": "Zustand",
   "lamp.zone": "Lichtzone",
+  "lamp.stateResult": "Zustand: {state}",
+  "lamp.stateSaid": "Zustand von „{name}“ ist jetzt „{state}“.",
+  "lamp.stateSaved": "Zustand von „{name}“ gesichert.",
+  "lamp.stateUndone": "Zustand von „{name}“ zurückgesetzt.",
+  "lamp.stateUndoSubject": "Zustand von „{name}“",
   "zones.heading": "Lampen je Lichtzone",
   "zones.unassigned": "Diese Lampen haben noch keine Lichtzone. Ordne jeder eine Zone zu.",
   "zones.none": "Noch keine Lampe in dieser Zone.",
@@ -93,5 +98,10 @@
   "pot.drainage": "Abfluss",
   "share.more": "Sie sehen Art, Name, Modell, Lichtstufe und deine Erfahrung, aber nie Kaufort, Seriennummer, Standort oder Kaufdatum. Zurückziehen wirkt beim nächsten Abruf; was schon angezeigt wurde, lässt sich nicht zurückholen.",
   "supply.label": "Vorrat",
+  "supply.result": "Vorrat: {level}",
+  "supply.said": "Vorrat von „{name}“ ist jetzt „{level}“.",
+  "supply.saved": "Vorrat von „{name}“ gesichert.",
+  "supply.undone": "Vorrat von „{name}“ zurückgesetzt.",
+  "supply.undoSubject": "Vorrat von „{name}“",
   "link.more": "Die Verknüpfung findet nur den Vorrat dazu."
 }

@@ -13,11 +13,10 @@ const idOf = (scope: KeyScope) => `${scope.target}\u0000${scope.action}`;
  * which frees that key, clears the refusal (`record(null)`) and returns the focus to the control that started the write.
  * The notice that shows the refusal offers it as "Hinweis schließen" (`RefusalClose`, `RefusalAlert`, `ErrorNotice`).
  *
- * `start` notes the control that starts a write. `answered` records the answer's error (a key conflict carries `dismiss`)
- * and returns `onClose` for a toast that says it, which frees the key when the toast is gone. Both free the key only
- * while their conflict is still the last answer of its action: a lost answer that came later keeps its key, so the retap
- * repeats it and no second record is written. `dismissRefusal` clears the refusal on show and frees the key of the
- * conflict that stands.
+ * `start` notes the control that starts a write. `answered` records the answer's error (a key conflict carries `dismiss`).
+ * `dismiss` frees the key only while its conflict is still the last answer of its action: a lost answer that came later
+ * keeps its key, so the retap repeats it and no second record is written. `dismissRefusal` clears the refusal on show and
+ * frees the key of the conflict that stands. There is no toast that could free the key: the notice in place does it (US-QS-32).
  */
 export function useRefusalDismiss(record: (error: ApiError | null) => void) {
   const last = useRef(new Map<string, Conflict>());
@@ -52,9 +51,8 @@ export function useRefusalDismiss(record: (error: ApiError | null) => void) {
         else last.current.delete(idOf(scope));
       }
       record(error && mine ? { ...error, dismiss: () => dismiss(mine) } : error);
-      return { onClose: mine ? () => void release(mine) : undefined };
     },
-    [dismiss, release, record],
+    [dismiss, record],
   );
   const dismissRefusal = useCallback(() => dismiss(shown.current), [dismiss]);
   return { start, answered, dismissRefusal };

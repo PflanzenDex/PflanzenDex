@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { hasOwnBorder, isPlain, isTinted } from "@/shared/ui/button.roles";
-import { ToastProvider } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
+import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { ExchangePage } from "./exchange";
 
 const response = (status: number, body: unknown) =>
@@ -78,9 +78,9 @@ function server(opts: { offers?: unknown[]; preview?: unknown } = {}) {
 const view = (path = "/") =>
   render(
     <MemoryRouter initialEntries={[path]}>
-      <ToastProvider>
+      <AnnouncerProvider>
         <ExchangePage api="http://api" token={token} />
-      </ToastProvider>
+      </AnnouncerProvider>
     </MemoryRouter>,
   );
 
@@ -263,7 +263,7 @@ describe("US-SOZ-08 US-QS-20 exchange page: my offers and the dialog", () => {
     expect(match.some((c) => /^bg-/.test(c))).toBe(false);
   });
 
-  it("US-QS-07 · US-SOZ-08 a created offer closes the layer and is confirmed by a toast, without the open-offer line (issue 1696)", async () => {
+  it("US-QS-07 · US-SOZ-08 a created offer closes the layer and is confirmed in the live region, without the open-offer line (issue 1696, US-QS-32)", async () => {
     server();
     view();
     await screen.findByText(/Noch kein Angebot\./);

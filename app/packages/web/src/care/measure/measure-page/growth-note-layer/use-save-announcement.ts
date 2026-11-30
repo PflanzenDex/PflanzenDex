@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { growthNoteText, type GrowthMoments } from "@/achievements";
 import { useAnnounce } from "@/shared/platform/announcer/context";
-import type { Say } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
+import type { Say } from "@/shared/platform/announcer/use-say";
 
 /**
  * Says the result of each save once, with the growth note of that save (US-QS-08, issue 2323). The confirmation
@@ -17,13 +17,13 @@ export function useSaveAnnouncement(props: {
   /** The confirmed text of the current save (`confirmed` of `useMeasureSend`); `null` while it is pending or refused. */
   confirmed: string | null;
   moments: GrowthMoments | null;
-  /** Says the confirmation: the announcer, or a toast without one (`useSay`, US-QS-07). */
+  /** Says the confirmation to the shared live region (`useSay`, US-QS-32). */
   say: Say;
 }): void {
   const { saves, confirmed, moments, say } = props;
   const announce = useAnnounce()?.announce;
-  // Without an announcer (stories, isolated tests) the note is not read at all: it stays on its card, and the
-  // confirmation is a toast that carries no note (issue 2323, the toast is the fallback of `useSay`).
+  // Without an announcer (stories, isolated tests) nothing is read: the note stays on its card, and the confirmation
+  // shows in place (issue 2323).
   const current = moments !== null && moments.stale !== true;
   // The read after a save may answer during a photo upload, and the view reads again after the photo is stored (its
   // refresh): that second read is in flight at the confirmation. An answer seen for this save stays the answer of it.

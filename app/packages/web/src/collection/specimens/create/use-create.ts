@@ -14,13 +14,13 @@ import type { CreateInput } from "./create-input";
 import { createSpecimen } from "../model/specimens-api";
 import { SIGN_IN, type Token } from "../hooks/use-collection";
 import { texts } from "@/shared/lib/text-rules/texts";
-import type { Say } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
+import type { Say } from "@/shared/platform/announcer/use-say";
 import table from "./create-form/create-form.de.json";
 
 const tx = texts(table);
 const CUTTING_STATUS = "cutting" as const;
 
-/** What the page says after a specimen was created (US-BES-02, US-BES-04): one toast text, nothing inserted above the list. */
+/** What the page says after a specimen was created (US-BES-02, US-BES-04): one text for the live region, nothing inserted above the list. */
 export function createdText(specimen: Specimen): string {
   const cutting = specimen.status === CUTTING_STATUS;
   const head = tx(cutting ? "cutting" : "plant", { name: specimen.name });
@@ -34,7 +34,7 @@ const describeCreated = (saved: unknown): string => (saved as Specimen).name;
 
 /**
  * State and action for creating a specimen of the chosen species (US-BES-02, US-BES-03). After success the page reloads
- * (`after`), the result is a toast (`say`, DS-54) and the caller learns that the creation is complete and gets the new
+ * (`after`), the result is said to the live region (`say`, DS-54, US-QS-32) and the caller learns that the creation is complete and gets the new
  * specimen (US-WUN-05 links it to its wish).
  */
 export function useCreate(

@@ -1,66 +1,15 @@
-import type { Lamp, ZoneEquipment, ZoneEquipmentView } from "@pflanzendex/core";
-import { EQUIPMENT_STATUSES, zoneLabel } from "@pflanzendex/core";
+import type { ZoneEquipment, ZoneEquipmentView } from "@pflanzendex/core";
+import { zoneLabel } from "@pflanzendex/core";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
-import { Select } from "@/shared/ui/select";
+import { useChangeUndo } from "@/shared/feedback/change-line/use-change-undo";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { STATUS_LABELS } from "../../labels";
 import type { EquipmentStatus } from "../../equipment-api";
 import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
 import table from "../../equipment.de.json";
+import { LampRow, type LampActions, type LampRowActions } from "./lamp-row/lamp-row";
 
 const ui = texts(table);
-
-export interface LampActions {
-  onZone: (lamp: Lamp, lightZoneId: string) => void;
-  onStatus: (lamp: Lamp, status: EquipmentStatus) => void;
-  busy: boolean;
-}
-
-function LampRow(props: {
-  lamp: Lamp;
-  zoneId: string;
-  zones: readonly ZoneEquipment[];
-  actions: LampActions;
-}) {
-  const { lamp, zoneId, zones, actions } = props;
-  return (
-    <li className="flex min-w-0 flex-col gap-1">
-      <span className="break-words text-sm font-semibold">{lamp.name}</span>
-      {/* One column below 480 px, so the state and the zone never share a row too narrow for their text (issue 1960). */}
-      <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2">
-        <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
-          {ui("lamp.state")}
-          <Select
-            value={lamp.status}
-            disabled={actions.busy}
-            onChange={(e) => actions.onStatus(lamp, e.target.value as EquipmentStatus)}
-          >
-            {EQUIPMENT_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {STATUS_LABELS[s]}
-              </option>
-            ))}
-          </Select>
-        </label>
-        <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
-          {ui("lamp.zone")}
-          <Select
-            value={zoneId}
-            disabled={actions.busy}
-            onChange={(e) => e.target.value && actions.onZone(lamp, e.target.value)}
-          >
-            {zoneId === "" ? <option value="">{ui("zone.missing")}</option> : null}
-            {zones.map((z) => (
-              <option key={z.zoneId} value={z.zoneId}>
-                {zoneLabel(z.name)}
-              </option>
-            ))}
-          </Select>
-        </label>
-      </div>
-    </li>
-  );
-}
 
 const plants = (n: number) =>
   n === 1 ? ui("zones.plants.one") : ui("zones.plants.other", { count: n });
@@ -70,7 +19,7 @@ const lamps = (n: number) =>
 function ZoneGroup(props: {
   zone: ZoneEquipment;
   all: readonly ZoneEquipment[];
-  actions: LampActions;
+  actions: LampRowActions;
 }) {
   const { zone, all, actions } = props;
   const warning = zone.note?.kind === "no_active_lamp";
@@ -127,11 +76,34 @@ function ZoneGroup(props: {
 /**
  * The lamps per light zone (US-EQU-02): state and zone can be changed here; a zone with specimens but no active lamp
  * is warned about (P-10), an active lamp over an empty zone is only a hint. Nothing is guessed for zones the app does
- * not count (P-08).
+ * not count (P-08). A saved state shows in the row of its lamp as "Zustand: <Name> · Rückgängig" for the undo window
+ * (`ChangeLine`, SG-FEED-03, US-QS-32): the live region says it once, and the undo writes the state from before through
+ * the same validating operation.
  */
 export function ZonesView(props: { view: ZoneEquipmentView; actions: LampActions }) {
   const { view, actions } = props;
+  const changes = useChangeUndo<EquipmentStatus>();
   if (view.zones.length === 0 && view.unassigned.length === 0) return null;
+  const rowActions: LampRowActions = {
+    busy: actions.busy,
+    onZone: actions.onZone,
+    onStatus: (lamp, status) =>
+      void (async () => {
+        const before = lamp.status;
+        if (!(await actions.onStatus(lamp, status))) return;
+        const label = STATUS_LABELS[status];
+        changes.hold(lamp.id, before, {
+          result: ui("lamp.stateResult", { state: label }),
+          said: ui("lamp.stateSaid", { name: lamp.name, state: label }),
+        });
+      })(),
+    resultOf: (lamp) =>
+      changes.resultOf(
+        lamp.id,
+        (before) => actions.onStatus(lamp, before),
+        ui("lamp.stateUndone", { name: lamp.name }),
+      ),
+  };
   return (
     <section aria-labelledby="equipment-zones-title" className="flex min-w-0 flex-col gap-3">
       <h2 id="equipment-zones-title" className="sr-only">
@@ -142,14 +114,14 @@ export function ZonesView(props: { view: ZoneEquipmentView; actions: LampActions
           <p className="text-sm">{ui("zones.unassigned")}</p>
           <ul className="m-0 mt-2 flex list-none flex-col gap-3 p-0 text-foreground">
             {view.unassigned.map((l) => (
-              <LampRow key={l.id} lamp={l} zoneId="" zones={view.zones} actions={actions} />
+              <LampRow key={l.id} lamp={l} zoneId="" zones={view.zones} actions={rowActions} />
             ))}
           </ul>
         </div>
       ) : null}
       <div className="flex flex-col gap-1.5">
         {view.zones.map((z) => (
-          <ZoneGroup key={z.zoneId} zone={z} all={view.zones} actions={actions} />
+          <ZoneGroup key={z.zoneId} zone={z} all={view.zones} actions={rowActions} />
         ))}
       </div>
     </section>

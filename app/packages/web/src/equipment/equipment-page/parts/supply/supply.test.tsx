@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { Context, type Api } from "@/shared/platform/announcer/context";
 import type { EquipmentRow } from "../../../equipment-api";
 import { Supply } from "./supply";
 
@@ -35,7 +36,7 @@ const consumable = (extra: Partial<EquipmentRow> = {}): EquipmentRow => ({
   ...extra,
 });
 
-const actions = () => ({ busy: false, onSupply: vi.fn(), onLink: vi.fn() });
+const actions = () => ({ busy: false, onSupply: vi.fn(async () => true), onLink: vi.fn() });
 
 afterEach(cleanup);
 
@@ -128,5 +129,62 @@ describe("US-EQU-05 supply of a consumable", () => {
     expect(a.onLink).toHaveBeenLastCalledWith(expect.objectContaining({ id: "c1" }), null);
     rerender(<Supply item={consumable({ type: "Substrate" })} actions={a} />);
     expect(screen.queryByLabelText("Text in der Behandlung (optional)")).toBeNull();
+  });
+});
+
+describe("US-QS-32 · SG-FEED-01 · SG-FEED-03 the new level shows under the control, with its undo", () => {
+  /** The line under the segmented control. */
+  const lineOf = () =>
+    screen.getByRole("group", { name: "Vorrat von Neem" }).nextElementSibling as HTMLElement;
+
+  it("US-QS-32 · F-0160 the line is reserved at rest: one text line, empty, so nothing moves when the result comes", () => {
+    render(<Supply item={consumable()} actions={actions()} />);
+    expect(lineOf().textContent).toBe("");
+    expect(lineOf().className.split(" ")).toContain("min-h-[1lh]");
+  });
+
+  it("US-QS-32 · SG-FEED-03 a saved level says 'Vorrat: Wird knapp · Rückgängig' under the control, no toast shows it", async () => {
+    const a = actions();
+    render(<Supply item={consumable()} actions={a} />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Wird knapp" }));
+    await waitFor(() => expect(lineOf().textContent).toBe("Vorrat: Wird knapp · Rückgängig"));
+    expect(screen.queryByRole("button", { name: "Meldung schließen" })).toBeNull();
+    expect(a.onSupply).toHaveBeenCalledWith(expect.objectContaining({ id: "c1" }), "low");
+  });
+
+  it("US-QS-32 · SG-FEED-03 the undo sends the level from before again and clears the line", async () => {
+    const a = actions();
+    render(<Supply item={consumable()} actions={a} />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Leer" }));
+    await waitFor(() => expect(lineOf().textContent).toContain("Vorrat: Leer"));
+    await userEvent.setup().click(within(lineOf()).getByRole("button", { name: /^Rückgängig/ }));
+    await waitFor(() => expect(a.onSupply).toHaveBeenCalledTimes(2));
+    expect(a.onSupply).toHaveBeenLastCalledWith(expect.objectContaining({ id: "c1" }), "available");
+    await waitFor(() => expect(lineOf().textContent).toBe(""));
+  });
+
+  it("US-QS-32 · P-10 a refused write leaves the line empty: the refusal shows in the layer", async () => {
+    const a = { ...actions(), onSupply: vi.fn(async () => false) };
+    render(<Supply item={consumable()} actions={a} />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Leer" }));
+    await waitFor(() => expect(a.onSupply).toHaveBeenCalled());
+    expect(lineOf().textContent).toBe("");
+  });
+
+  it("US-QS-32 · SG-FEED-04 the result and the undo are announced once through the shared live region", async () => {
+    const announce = vi.fn();
+    const api: Api = { announce, buffer: vi.fn(), note: null };
+    render(
+      <Context.Provider value={api}>
+        <Supply item={consumable()} actions={actions()} />
+      </Context.Provider>,
+    );
+    await userEvent.setup().click(screen.getByRole("button", { name: "Wird knapp" }));
+    await waitFor(() =>
+      expect(announce).toHaveBeenCalledWith("Vorrat von „Neem“ ist jetzt „Wird knapp“."),
+    );
+    await userEvent.setup().click(within(lineOf()).getByRole("button", { name: /^Rückgängig/ }));
+    await waitFor(() => expect(announce).toHaveBeenCalledWith("Vorrat von „Neem“ zurückgesetzt."));
+    expect(announce).toHaveBeenCalledTimes(2);
   });
 });

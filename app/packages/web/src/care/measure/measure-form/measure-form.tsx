@@ -115,6 +115,11 @@ export function MeasureForm(props: FormProps) {
             startWithPhoto={props.startWithPhoto === true}
           />
           {refusal && <SaveRefusal error={refusal} onClose={close} />}
+          {props.photoFailure && (
+            <p role="alert" className="text-sm text-destructive">
+              {props.photoFailure}
+            </p>
+          )}
           <MeasureBar
             formId={FORM_ID}
             saving={form.formState.isSubmitting}

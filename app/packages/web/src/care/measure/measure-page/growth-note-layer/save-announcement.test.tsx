@@ -206,10 +206,8 @@ describe("US-QS-08 the growth note after a save comes from the read the save sta
     await userEvent.type(await screen.findByLabelText(/Messwert/), "12,5");
     await userEvent.upload(screen.getByLabelText("Foto wählen"), IMAGE);
     await userEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
-    await vi.waitFor(() =>
-      expect(document.querySelector('[aria-live="assertive"]')?.textContent).toContain(
-        "Die Messung ist gesichert, das Foto nicht.",
-      ),
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Die Messung ist gesichert, das Foto nicht.",
     );
     // The note is read and shown for the kept measurement, but a refused photo confirms nothing: nothing is said.
     await vi.waitFor(() =>

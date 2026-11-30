@@ -3,7 +3,7 @@ import { MemoryRouter } from "react-router";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ToastProvider } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
+import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { EquipmentPage } from "../../equipment-page/equipment-page";
 import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { plain } from "@/shared/testing/plain-text";
@@ -13,14 +13,17 @@ import { setViewportWidth } from "@/shared/testing/viewport-mock";
 Element.prototype.setPointerCapture ??= () => undefined;
 Element.prototype.releasePointerCapture ??= () => undefined;
 
-/** The wishes are a layer of the equipment (US-QS-22), so the page renders in a router that opens it. */
+/**
+ * The wishes are a layer of the equipment (US-QS-22), so the page renders in a router that opens it. A result is said to
+ * the shared live region of the app shell (US-QS-32), so the page sits in its announcer.
+ */
 const view = (url = "/?sheet=wishes") =>
   render(
-    <ToastProvider>
+    <AnnouncerProvider>
       <MemoryRouter initialEntries={[url]}>
         <EquipmentPage api="http://api" token={token} />
       </MemoryRouter>
-    </ToastProvider>,
+    </AnnouncerProvider>,
   );
 
 const response = (status: number, body: unknown) =>

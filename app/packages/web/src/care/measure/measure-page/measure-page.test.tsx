@@ -36,11 +36,14 @@ const rectAt = (top: number, bottom: number): DOMRect =>
     toJSON: () => ({}),
   }) as DOMRect;
 
-/** A refused photo is an assertive toast, and the list or form keeps its place (US-QS-07, DS-54). */
-async function refusalToast(): Promise<HTMLElement> {
-  const region = () => document.querySelector<HTMLElement>('[aria-live="assertive"]');
-  await vi.waitFor(() => expect(region()?.textContent).not.toBe(""));
-  return region() as HTMLElement;
+/**
+ * A refused photo is an alert at its place, in the form or under the field of the entry, never a toast: the list or form
+ * keeps its place (US-QS-32, DS-54). The toast region of the test wrapper stays empty.
+ */
+async function refusalAlert(): Promise<HTMLElement> {
+  const alert = await screen.findByRole("alert");
+  expect(document.querySelector('[aria-live="assertive"]')?.textContent ?? "").toBe("");
+  return alert;
 }
 
 const response = (status: number, body: unknown) =>
@@ -122,6 +125,18 @@ const show = (token: () => Promise<string | undefined> = async () => "tok", onBa
     </MemoryRouter>,
   );
 
+/** The page in the announcer of the app shell: a saved measurement is said to the shared live region (US-QS-32). */
+const showSaid = (token: () => Promise<string | undefined> = async () => "tok") =>
+  render(
+    <AnnouncerProvider>
+      <MemoryRouter>
+        <LayerHost>
+          <MeasurePage api="http://api" token={token} specimen={specimen} onBack={vi.fn()} />
+        </LayerHost>
+      </MemoryRouter>
+    </AnnouncerProvider>,
+  );
+
 beforeEach(() => {
   URL.createObjectURL = vi.fn(() => "blob:photo");
   URL.revokeObjectURL = vi.fn();
@@ -167,7 +182,7 @@ describe("US-WAC-01 Seite Messen", () => {
 
   it("US-WAC-01 saves with Idempotency-Key, reports the measurement and reloads the course", async () => {
     const { posts } = fakeServer();
-    show();
+    showSaid();
     await userEvent.type(await screen.findByLabelText(/Messwert/), "12,5");
     await userEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
     expect(await screen.findByText("Gesichert: 12,5 cm am 01.10.2026.")).toBeTruthy();
@@ -188,7 +203,7 @@ describe("US-WAC-01 Seite Messen", () => {
       .mockRejectedValueOnce(new TypeError("Failed to fetch"))
       .mockImplementation(() => response(201, measurement));
     const { posts } = fakeServer({ save });
-    show();
+    showSaid();
     await userEvent.type(await screen.findByLabelText(/Messwert/), "12,5");
     await userEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
     await vi.waitFor(() => expect(posts).toHaveLength(1));
@@ -235,7 +250,7 @@ describe("US-WAC-01 Seite Messen", () => {
 
   it('US-WAC-02 "Wie erkennen?" opens the etiolation signs of the species; etiolated/thin is sent', async () => {
     const { posts } = fakeServer({ signs: "Rosette streckt sich, Blätter werden blass." });
-    show();
+    showSaid();
     const summary = await screen.findByText("Wie erkennen?");
     const details = summary.closest("details");
     expect(details?.open).toBe(false);
@@ -602,7 +617,7 @@ describe("US-WAC-05 photo in the form and in the course", () => {
 
   it("US-WAC-05 the form sends the chosen photo after the measurement, for its date, as raw file with Idempotency-Key", async () => {
     const { posts, photoPosts } = fakeServer({ withPhoto: true });
-    show();
+    showSaid();
     await fillValue("12,5");
     await userEvent.upload(screen.getByLabelText("Foto wählen"), IMAGE);
     await save();
@@ -618,7 +633,7 @@ describe("US-WAC-05 photo in the form and in the course", () => {
 
   it("US-WAC-05 without a chosen photo nothing is uploaded", async () => {
     const { photoPosts } = fakeServer();
-    show();
+    showSaid();
     await fillValue("12,5");
     await save();
     await screen.findByText(/Gesichert:/);
@@ -713,7 +728,7 @@ describe("US-WAC-05 photo in the form and in the course", () => {
     await fillValue("12,5");
     await userEvent.upload(screen.getByLabelText("Foto wählen"), IMAGE);
     await save();
-    const alert = await refusalToast();
+    const alert = await refusalAlert();
     expect(alert.textContent).toContain("Die Messung ist gesichert, das Foto nicht.");
     expect(alert.textContent).toContain(ERROR_TEXTS["media.type_unsupported"]);
     expect(alert.textContent).not.toContain("raw server text");
@@ -744,7 +759,7 @@ describe("US-WAC-05 photo in the form and in the course", () => {
   it("US-WAC-06 after the photo is stored the confirmation appears once, with the measurement text, and the status is gone", async () => {
     const held = heldPhoto();
     fakeServer({ photoSave: () => held.answer });
-    show();
+    showSaid();
     await fillValue("12,5");
     await userEvent.upload(screen.getByLabelText("Foto wählen"), IMAGE);
     await save();
@@ -764,7 +779,7 @@ describe("US-WAC-05 photo in the form and in the course", () => {
     await fillValue("12,5");
     await userEvent.upload(screen.getByLabelText("Foto wählen"), IMAGE);
     await save();
-    const alert = await refusalToast();
+    const alert = await refusalAlert();
     // Nothing says "Gesichert" before or beside the error: the success text would be a lie about the photo (P-10).
     expect(screen.queryAllByText(/Gesichert/)).toHaveLength(0);
     expect(alert.textContent).toContain("Die Messung ist gesichert, das Foto nicht.");
@@ -866,7 +881,7 @@ describe("US-WAC-05 add or replace the photo of an existing measurement", () => 
     show();
     await openEntries();
     await pick(/Foto hinzufügen/);
-    expect((await refusalToast()).textContent).toContain(ERROR_TEXTS["media.type_unsupported"]);
+    expect((await refusalAlert()).textContent).toContain(ERROR_TEXTS["media.type_unsupported"]);
   });
 
   it("only the latest measurement of a day offers the photo, because the server attaches it to that one (FR-WAC-07)", async () => {
@@ -906,7 +921,7 @@ describe("US-WAC-05 add or replace the photo of an existing measurement", () => 
     show();
     await openEntries();
     await pick(/Foto hinzufügen/);
-    await refusalToast();
+    await refusalAlert();
     const reloadsBefore = loads();
     await pick(/Foto hinzufügen/);
     await vi.waitFor(() => expect(photoPosts).toHaveLength(2));

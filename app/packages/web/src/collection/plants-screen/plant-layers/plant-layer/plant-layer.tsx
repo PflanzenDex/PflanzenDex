@@ -120,9 +120,11 @@ function tabContents(
         locations={p.locations}
         onLocate={
           p.onLocate
-            ? (locationId, success) => {
-                close();
-                p.onLocate?.(card.id, locationId, success);
+            ? async (locationId, success) => {
+                // The layer stays open until the write is not refused, so a refusal shows at its control (P-10).
+                const refusal = await p.onLocate?.(card.id, locationId, success);
+                if (!refusal) close();
+                return refusal ?? null;
               }
             : undefined
         }

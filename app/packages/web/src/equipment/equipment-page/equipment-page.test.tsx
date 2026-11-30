@@ -15,8 +15,8 @@ import { EquipmentPage } from "./equipment-page";
 import { EquipmentPageSkeleton } from "./equipment-page.skeleton";
 
 /** Renders in a router, because layers and pages live in the address (US-QS-22); `url` opens a layer. */
-// The toast of an undo needs the provider of the app shell above the page (US-QS-07). The page sits in the frame of
-// the collection area (US-QS-15), so a layer opens in its pane.
+// The page sits in the announcer and the toast provider of the app shell (US-QS-07, US-QS-32) and in the frame of the
+// collection area (US-QS-15), so a layer opens in its pane.
 const view = (ui: ReactElement, url = "/") =>
   render(
     <ToastProvider>
@@ -268,8 +268,13 @@ describe("US-EQU-01 equipment page", () => {
       return call;
     });
     expect(JSON.parse(String(post[1]?.body))).toEqual({ status: "defective" });
-    // The undo toast stays (US-EQU-02); the box of the layer is gone (SG-FEED-02, F-0160).
-    expect(await screen.findByText(/Zustand von „Lampe Regal“ ist jetzt „Defekt“/)).toBeTruthy();
+    // The new state shows in the row of the lamp with its undo, and the live region says it once (SG-FEED-02, SG-FEED-03,
+    // F-0160, US-QS-32): no toast, no box in the layer.
+    const layer = screen.getByRole("dialog", { name: "Lampen und Zonen" });
+    expect(await within(layer).findByText("Zustand: Defekt")).toBeTruthy();
+    expect(within(layer).getByRole("button", { name: /^Rückgängig/ })).toBeTruthy();
+    await vi.waitFor(() => expect(said()).toBe("Zustand von „Lampe Regal“ ist jetzt „Defekt“."));
+    expect(screen.queryByRole("button", { name: "Meldung schließen" })).toBeNull();
     expect(screen.queryByText(/gesichert/)).toBeNull();
   });
 
@@ -847,7 +852,7 @@ describe("US-QS-22 the equipment fits one screen", () => {
     expect(await within(layer).findByRole("alert")).toBeTruthy();
   });
 
-  it("US-EQU-02 equipment status change offers Rückgängig which restores the previous status (P-10)", async () => {
+  it("US-EQU-02 · US-QS-32 equipment status change offers Rückgängig in its row which restores the previous status (P-10)", async () => {
     const fetchFn = fakeServer([], undefined, {
       zones: [zone({ lamps: [lampOf()] })],
       unassigned: [],
@@ -865,9 +870,8 @@ describe("US-QS-22 the equipment fits one screen", () => {
     view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
     const user = userEvent.setup();
     await user.selectOptions(await screen.findByLabelText("Zustand"), "defective");
-    // jsdom has no CSS: the toast sits beside the modal, whose body has pointer-events none; in the browser the toast is
-    // pointer-events-auto, so a plain click is the same here.
-    fireEvent.click(await screen.findByRole("button", { name: "Rückgängig" }));
+    // jsdom has no CSS: the layer's body has pointer-events none; a plain click is the same here.
+    fireEvent.click(await screen.findByRole("button", { name: /^Rückgängig/ }));
     const posts = await vi.waitFor(() => {
       const calls = fetchFn.mock.calls.filter(
         ([url, init]) =>
@@ -880,7 +884,7 @@ describe("US-QS-22 the equipment fits one screen", () => {
     expect(JSON.parse(String(posts[1]?.[1]?.body))).toEqual({ status: "active" });
   });
 
-  it("US-EQU-05 a supply change offers Rückgängig which restores the previous level (P-10)", async () => {
+  it("US-EQU-05 · US-QS-32 a supply change offers Rückgängig under its control which restores the previous level (P-10)", async () => {
     const substrate = item({
       id: "s1",
       type: "Substrate",
@@ -898,9 +902,11 @@ describe("US-QS-22 the equipment fits one screen", () => {
     view(<EquipmentPage api="http://api" token={token} />, "/?sheet=item-s1");
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Wird knapp" }));
-    const undo = await screen.findByRole("button", { name: "Rückgängig" });
-    // The toast of the undo carries the result; the live region adds no second message for it (SG-FEED-02).
-    expect(said()).toBe("");
+    const undo = await screen.findByRole("button", { name: /^Rückgängig/ });
+    // The line under the control carries the result, and the live region says it once (SG-FEED-02, SG-FEED-04).
+    expect(undo.closest("p")?.textContent).toBe("Vorrat: Wird knapp · Rückgängig");
+    await vi.waitFor(() => expect(said()).toBe("Vorrat von „Kokos“ ist jetzt „Wird knapp“."));
+    expect(screen.queryByRole("button", { name: "Meldung schließen" })).toBeNull();
     fireEvent.click(undo);
     const posts = await vi.waitFor(() => {
       const calls = fetchFn.mock.calls.filter(

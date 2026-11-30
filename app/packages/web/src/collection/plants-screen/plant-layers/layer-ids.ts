@@ -7,6 +7,7 @@ import type {
   SpecimenSummary,
 } from "@pflanzendex/core";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
+import type { ApiError } from "@/shared/data";
 
 export const ARCHIVE_LAYER = "archive";
 
@@ -103,7 +104,10 @@ export type LayerProps = Handlers & {
   hintOccasions?: readonly PlantHintOccasion[] | undefined;
   /** The own locations and the write that sets one (US-PHA-03, US-LIC); without them the layer offers no location change. */
   locations?: readonly LightLocation[] | undefined;
-  onLocate?: ((specimenId: string, locationId: string, success: string) => void) | undefined;
+  /** Sets the location of a plant; resolves with the refusal of the write, or `null` when it was saved or waits offline (P-10). */
+  onLocate?:
+    | ((specimenId: string, locationId: string, success: string) => Promise<ApiError | null>)
+    | undefined;
   cards: readonly SpecimenCard[];
   distribution: Distribution;
   archived: readonly ArchivedEntry[];

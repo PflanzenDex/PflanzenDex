@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import userEvent from "@testing-library/user-event";
 import type { Species, SpecimenCard } from "@pflanzendex/core";
 import { MemoryRouter } from "react-router";
+import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { findCardButton } from "../../specimens/tests/plants-test-helpers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setProfileTimeZone, type ApiError } from "../../../shared/data";
@@ -198,16 +199,19 @@ function fakeServer(cards: SpecimenCard[], answer: () => Promise<Response>) {
   return posts;
 }
 
+// A result is said to the shared live region of the app shell (US-QS-32), so the page sits in its announcer.
 const page = () => (
-  <MemoryRouter>
-    <CollectionPage
-      api="http://api"
-      token={async () => "tok"}
-      newSpecies={null}
-      onSpeciesChoose={vi.fn()}
-      onCompleted={vi.fn()}
-    />
-  </MemoryRouter>
+  <AnnouncerProvider>
+    <MemoryRouter>
+      <CollectionPage
+        api="http://api"
+        token={async () => "tok"}
+        newSpecies={null}
+        onSpeciesChoose={vi.fn()}
+        onCompleted={vi.fn()}
+      />
+    </MemoryRouter>
+  </AnnouncerProvider>
 );
 const openForm = async () => {
   await userEvent.click(await findCardButton("Fangdatum ändern: Bogenhanf"));
