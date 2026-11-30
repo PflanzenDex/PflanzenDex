@@ -1,4 +1,5 @@
 import {
+  isApprovedSpecies,
   sharedSpecimenName,
   speciesDisplayName,
   type OwnSpeciesNames,
@@ -41,13 +42,7 @@ export function sharingPorts(pool: Pool) {
    */
   const approvedById = async (ownerId: string, ids: readonly string[]) => {
     const found = await species.findMany(ownerId, ids);
-    return new Map(
-      found.flatMap((s) =>
-        s && (s.reviewStatus === "curated" || s.reviewStatus === "reviewed")
-          ? [[s.id, s] as const]
-          : [],
-      ),
-    );
+    return new Map(found.flatMap((s) => (isApprovedSpecies(s) ? [[s.id, s] as const] : [])));
   };
   const facts: SharedFacts = {
     async describe(ownerId, ids) {
@@ -67,7 +62,7 @@ export function sharingPorts(pool: Pool) {
           id: row.id,
           speciesLatin: s?.latinName ?? null,
           speciesGerman: s?.germanName ?? null,
-          name: sharedSpecimenName(row, s ? speciesDisplayName(s) : null),
+          name: sharedSpecimenName(s ? speciesDisplayName(s) : null),
           caughtAt: row.caughtAt,
           isCutting: row.status === "cutting",
           repottedAt: row.repottedAt ?? null,

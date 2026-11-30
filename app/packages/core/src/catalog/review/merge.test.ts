@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { catalogMerge } from "./merge";
+import { isApprovedSpecies } from "../types";
 import { FULL, ReviewWorld } from "../test-helpers";
 
 const setup = async () => {
@@ -141,5 +142,27 @@ describe("US-BES-10 merge with an existing species (FR-BES-11, P-10)", () => {
       "proposalId",
       "targetSpeciesId",
     ]);
+  });
+});
+
+describe("US-BES-10 FR-BES-11 which species are approved", () => {
+  it.each([
+    ["curated", true],
+    ["reviewed", true],
+    ["proposal", false],
+    ["ai_unreviewed", false],
+    ["rejected", false],
+    ["merged", false],
+    [null, false],
+  ] as const)(
+    "US-BES-10 FR-BES-11 a species with the status %s is approved: %s",
+    (status, approved) => {
+      expect(isApprovedSpecies({ reviewStatus: status })).toBe(approved);
+    },
+  );
+
+  it("US-BES-10 FR-BES-11 no species is not approved", () => {
+    expect(isApprovedSpecies(null)).toBe(false);
+    expect(isApprovedSpecies(undefined)).toBe(false);
   });
 });

@@ -115,7 +115,7 @@ const proposalSpecimen = async (marker?: string) => {
       ...(marker ? { marker } : {}),
     })
   ).body.id as string;
-  return { id, latinName, germanName, marker: marker ?? null };
+  return { id, speciesId: species, latinName, germanName, marker: marker ?? null };
 };
 type Proposal = Awaited<ReturnType<typeof proposalSpecimen>>;
 const newMarker = () => `Marke${randomUUID().slice(0, 8)}`;
@@ -175,6 +175,13 @@ afterAll(async () => {
   const accounts = "select id from account where subject = any($1)";
   const subs = [[subA, subB, subC, subOp]];
   await admin.query(`delete from specimen where account_id in (${accounts})`, subs);
+  // A merged proposal's case points at its target species (RESTRICT) and its species at the case: species, then case.
+  const merged = "select object_id from review_case where status = 'merged' and account_id in";
+  await admin.query(`delete from species where id in (${merged} (${accounts}))`, subs);
+  await admin.query(
+    `delete from review_case where status = 'merged' and account_id in (${accounts})`,
+    subs,
+  );
   await admin.query(
     `delete from species where id in (select object_id from review_case where account_id in (${accounts}))`,
     subs,
@@ -379,11 +386,24 @@ describe("US-SOZ-04 what a friend sees", () => {
     ["with a marker", true],
   ])("US-SOZ-04 FR-BES-11 a shared specimen of a private proposal %s", (_label, withMarker) => {
     let p: Proposal;
+    // What Ben sees before the share: the share adds exactly one card and one event of an unknown species.
+    let before = { cards: 0, unknownEvents: 0 };
     const friendsView = (path: string) => call(subB, "GET", `/friends/${friendOfBen}${path}`);
+    const unknownEvents = async () =>
+      (
+        (await call(subB, "GET", "/feed?timeZone=Europe/Berlin")).body.events as {
+          speciesLatin: string | null;
+          count: number;
+        }[]
+      ).filter((e) => e.speciesLatin === null);
     beforeAll(async () => {
       // Ben marks the feed as seen first, so the new share is news for the banner.
       const banner = (await call(subB, "GET", "/feed/banner?timeZone=Europe/Berlin")).body;
       await call(subB, "POST", "/feed/seen", { upTo: banner.asOf });
+      before = {
+        cards: (await friendsView("/collection")).body.cards.length,
+        unknownEvents: (await unknownEvents()).length,
+      };
       p = await proposalSpecimen(withMarker ? newMarker() : undefined);
       expect(
         (await call(subA, "PUT", `/sharing/specimens/${p.id}`, { share: "friends" })).status,
@@ -411,8 +431,14 @@ describe("US-SOZ-04 what a friend sees", () => {
 
     it("US-SOZ-04 US-SOZ-07 FR-BES-11 the friend's collection card of it is an unknown species and carries no name and no marker", async () => {
       const body = (await friendsView("/collection")).body;
-      const card = body.cards.find((c: { speciesLatin: string | null }) => c.speciesLatin === null);
-      expect(card).toMatchObject({ speciesGerman: null, specimens: 1, iHave: null });
+      // The share adds exactly one card; an unknown species is a card of its own per specimen.
+      expect(body.cards).toHaveLength(before.cards + 1);
+      const unknown = body.cards.filter(
+        (c: { speciesLatin: string | null }) => c.speciesLatin === null,
+      );
+      expect(unknown).toHaveLength(1);
+      const card = unknown[0];
+      expect(card).toMatchObject({ speciesGerman: null, specimens: 1, cuttings: 0, iHave: null });
       expectExactKeys(
         { friend: body.friend, cards: [card] },
         { friend: { name: true }, cards: [COLLECTION_CARD] },
@@ -423,13 +449,14 @@ describe("US-SOZ-04 what a friend sees", () => {
 
     it("US-SOZ-05 US-SOZ-06 FR-BES-11 the feed and its banner show it as an unknown species and carry no name and no marker", async () => {
       const feed = (await call(subB, "GET", "/feed?timeZone=Europe/Berlin")).body;
-      expect(
-        feed.events.some((e: { speciesLatin: string | null }) => e.speciesLatin === null),
-      ).toBe(true);
+      // The share adds exactly one event of an unknown species, for this one specimen.
+      const events = await unknownEvents();
+      expect(events).toHaveLength(before.unknownEvents + 1);
+      expect(events.filter((e) => e.count === 1)).toHaveLength(1);
       expectNoProposalText(feed, p);
       const banner = (await call(subB, "GET", "/feed/banner?timeZone=Europe/Berlin")).body;
       expect(banner.items).toEqual([
-        expect.objectContaining({ speciesLatin: null, speciesGerman: null }),
+        expect.objectContaining({ speciesLatin: null, speciesGerman: null, count: 1 }),
       ]);
       expectNoProposalText(banner, p);
     });
@@ -445,6 +472,49 @@ describe("US-SOZ-04 what a friend sees", () => {
       expectNoProposalText(body, p);
     });
   });
+
+  // FR-BES-11, US-BES-10: a reviewer merges the proposal into an approved species. The specimen follows the species and
+  // keeps its stored name, the name of the never approved proposal; friends still see the species name only (review of
+  // issue 2714).
+  describe.each([
+    ["without a marker", false],
+    ["with a marker", true],
+  ])(
+    "US-SOZ-04 FR-BES-11 a specimen of a proposal merged into an approved species %s",
+    (_label, withMarker) => {
+      let p: Proposal;
+      beforeAll(async () => {
+        p = await proposalSpecimen(withMarker ? newMarker() : undefined);
+        await call(subA, "PUT", `/sharing/specimens/${p.id}`, { share: "friends" });
+        const entries = (await call(subOp, "GET", "/review")).body.entries as {
+          species: { id: string } | null;
+          reviewCase: { id: string };
+        }[];
+        const entry = entries.find((e) => e.species?.id === p.speciesId);
+        const merged = await call(subOp, "POST", `/review/${entry?.reviewCase.id}/merge`, {
+          targetSpeciesId: speciesId,
+        });
+        expect(merged.status).toBe(200);
+      });
+      afterAll(async () => {
+        await call(subA, "PUT", `/sharing/specimens/${p.id}`, { share: "private" });
+      });
+
+      it("US-SOZ-04 FR-BES-11 friends and the preview see the name of the approved species, never the stored name of the proposal or the marker", async () => {
+        const shared = (await call(subB, "GET", `/friends/${friendOfBen}/shared`)).body;
+        const preview = (await call(subA, "GET", "/sharing/preview")).body;
+        for (const body of [shared, preview]) {
+          const item = body.specimens.find((x: { id: string }) => x.id === p.id);
+          expect(item).toMatchObject({
+            speciesLatin: latin,
+            speciesGerman: "Freundespflanze",
+            name: "Freundespflanze",
+          });
+          expectNoProposalText(body, p);
+        }
+      });
+    },
+  );
 
   it("US-SOZ-03 US-SOZ-04 ending the friendship withdraws everything at once and deletes nothing", async () => {
     expect((await call(subA, "POST", `/friends/${friendOfAnna}/end`, {})).status).toBe(200);

@@ -10,6 +10,17 @@ export type Role = "operator" | "reviewer";
 export type ReviewStatus =
   "proposal" | "ai_unreviewed" | "curated" | "reviewed" | "rejected" | "merged";
 
+/**
+ * Whether a species is approved: `curated` (operator batch) or `reviewed` (a reviewer approved it). Only an approved species
+ * is visible to everybody; every other status (also `ai_unreviewed`, `rejected`, `merged`) is private to its creator
+ * (FR-BES-11). The one predicate for the outputs that leave an account (US-SOZ-04, US-SOZ-09) and for the review.
+ */
+export function isApprovedSpecies<T extends { readonly reviewStatus: ReviewStatus | null }>(
+  species: T | null | undefined,
+): species is T {
+  return species?.reviewStatus === "curated" || species?.reviewStatus === "reviewed";
+}
+
 export const PROPOSAL_STATUS = ["proposal", "ai_unreviewed"] as const;
 export const DECISION_STATUS = ["reviewed", "rejected"] as const;
 /** Open cases: only they can be decided. */

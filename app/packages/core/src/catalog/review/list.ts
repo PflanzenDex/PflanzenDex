@@ -1,7 +1,13 @@
 import { appError, failed, ok, type Result } from "../../kernel";
 import { checkApprovalReadiness, type ApprovalIssue } from "./approval";
 import { normalize, withExactBeyondCap, type Species, type SpeciesStore } from "../species";
-import { OPEN, type ApprovedDuplicate, type ReviewCase, type ReviewStore } from "../types";
+import {
+  isApprovedSpecies,
+  OPEN,
+  type ApprovedDuplicate,
+  type ReviewCase,
+  type ReviewStore,
+} from "../types";
 
 /** An existing approved species that looks like the proposal (duplicate hint, US-BES-10). */
 export interface SimilarSpecies {
@@ -48,8 +54,7 @@ async function similarTo(species: SpeciesStore, userId: string, s: Species) {
       species.exact(userId, key),
     );
     for (const hit of hits) {
-      const approved = hit.reviewStatus === "curated" || hit.reviewStatus === "reviewed";
-      if (approved && hit.id !== s.id && hit.hit && !found.has(hit.id)) {
+      if (isApprovedSpecies(hit) && hit.id !== s.id && hit.hit && !found.has(hit.id)) {
         found.set(hit.id, { id: hit.id, latinName: hit.latinName, matchedOn: hit.hit.display });
       }
     }

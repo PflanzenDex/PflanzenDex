@@ -7,19 +7,11 @@ describe("US-SOZ-04 FR-BES-11 the name of a shared specimen", () => {
     expect(UNKNOWN_SPECIES_NAME).toBe("unbekannte Art");
   });
 
-  it("US-SOZ-04 FR-BES-11 a private proposal gives the fixed text, with and without a marker, never the stored name", () => {
-    const plain = { name: "Privatvorschlag", marker: null };
-    const marked = { name: "Privatvorschlag – M1", marker: "M1" };
-    expect(sharedSpecimenName(plain, null)).toBe(UNKNOWN_SPECIES_NAME);
-    expect(sharedSpecimenName(marked, null)).toBe(UNKNOWN_SPECIES_NAME);
+  it("US-SOZ-04 FR-BES-11 a species that is not approved gives the fixed text", () => {
+    expect(sharedSpecimenName(null)).toBe(UNKNOWN_SPECIES_NAME);
   });
 
-  it("US-SOZ-04 DM-BES-03 an approved species with a marker gives the species name alone, the marker never leaves", () => {
-    const marked = { name: "Zebra-Haworthie – M1", marker: "M1" };
-    expect(sharedSpecimenName(marked, "Zebra-Haworthie")).toBe("Zebra-Haworthie");
-  });
-
-  it("US-SOZ-04 an approved species without a marker keeps the stored name", () => {
-    expect(sharedSpecimenName({ name: "Zebra", marker: null }, "Zebra-Haworthie")).toBe("Zebra");
+  it("US-SOZ-04 DM-BES-03 an approved species gives its own name, never a stored name or a marker", () => {
+    expect(sharedSpecimenName("Zebra-Haworthie")).toBe("Zebra-Haworthie");
   });
 });

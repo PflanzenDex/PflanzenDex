@@ -3,6 +3,7 @@ export { catalogCurate, catalogPropose } from "./propose";
 export { catalogList } from "./review/list";
 export { catalogMerge } from "./review/merge";
 export { checkApprovalReadiness } from "./review/approval";
+export { isApprovedSpecies } from "./types";
 export type {
   ReviewStatus,
   ReviewCase,

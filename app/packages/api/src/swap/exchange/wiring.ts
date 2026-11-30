@@ -1,4 +1,5 @@
 import {
+  isApprovedSpecies,
   sharedSpecimenName,
   speciesDisplayName,
   wishNameKey,
@@ -59,10 +60,11 @@ export function exchangeDependencies(pool: Pool, offer: OfferDependencies): Exch
           rows.map((r) => r.speciesId),
         );
         return rows.map((row, i) => {
-          const s = approvedOf(read[i] ?? null);
+          const found = read[i] ?? null;
+          const s = isApprovedSpecies(found) ? found : null;
           return {
             id: row.id,
-            name: sharedSpecimenName(row, s ? speciesDisplayName(s) : null),
+            name: sharedSpecimenName(s ? speciesDisplayName(s) : null),
             speciesLatin: s?.latinName ?? null,
             speciesGerman: s?.germanName ?? null,
           };
@@ -105,11 +107,6 @@ export function speciesOncePer(species: Pick<SpeciesPostgres, "findMany">) {
 }
 
 const keyOf = (id: string) => id.toLowerCase();
-
-/** Only an approved species (curated or reviewed) leaves the owner's account; a private proposal stays unknown (P-05). */
-function approvedOf<T extends { reviewStatus: string }>(s: T | null): T | null {
-  return s && (s.reviewStatus === "curated" || s.reviewStatus === "reviewed") ? s : null;
-}
 
 /**
  * The wishlist answers a yes or no per species and the own reasoning of the wish, never its list (FR-WUN-07): a wish counts

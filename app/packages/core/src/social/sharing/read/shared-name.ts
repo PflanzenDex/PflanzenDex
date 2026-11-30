@@ -6,15 +6,12 @@
 export const UNKNOWN_SPECIES_NAME = "unbekannte Art";
 
 /**
- * The one rule for the name of a specimen that leaves the account (US-SOZ-04, DM-BES-03): the fixed text
- * `UNKNOWN_SPECIES_NAME` while the species is not approved (`approvedSpeciesName` is `null`), else the species name alone
- * when the specimen has a marker (the marker is part of the stored name and never shared), else the stored name. Friend
- * outputs that carry the name of a specimen take it from here (the shared view, its preview, the exchange of offers).
+ * The one rule for the name of a specimen that leaves the account (US-SOZ-04, DM-BES-03): the name of its approved species,
+ * else the fixed text `UNKNOWN_SPECIES_NAME`. The stored name is never read: it was derived from the species name when the
+ * specimen was created (with the marker, if any), so it can still hold the name of a proposal that a reviewer merged into
+ * an approved species or corrected before approving it (US-BES-10), and the marker is never shared. Friend outputs that
+ * carry the name of a specimen take it from here (the shared view, its preview, the exchange of offers).
  */
-export function sharedSpecimenName(
-  stored: { readonly name: string; readonly marker: string | null },
-  approvedSpeciesName: string | null,
-): string {
-  if (approvedSpeciesName === null) return UNKNOWN_SPECIES_NAME;
-  return stored.marker !== null ? approvedSpeciesName : stored.name;
+export function sharedSpecimenName(approvedSpeciesName: string | null): string {
+  return approvedSpeciesName ?? UNKNOWN_SPECIES_NAME;
 }
