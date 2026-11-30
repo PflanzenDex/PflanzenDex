@@ -306,7 +306,8 @@ describe("US-QS-32 a form of a plant leads back to the plant, on the tab it was 
     await waitFor(() => expect(saves).toEqual(["/specimens/e1/archive"]), { timeout: 5_000 });
     await waitFor(() => expect(route.search).not.toContain("sheet="), { timeout: 5_000 });
     expect(route.search).not.toContain("form=");
-    expect(screen.queryByRole("dialog", { name: "Bogenhanf" })).toBeNull();
+    // The address changes before the layer is gone: the router closes it as a transition, which a loaded machine runs later.
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), { timeout: 5_000 });
     expect(screen.queryByRole("heading", { level: 1, name: "Pflanze archivieren" })).toBeNull();
     expect((await screen.findByRole("status")).textContent).toContain("Bogenhanf archiviert");
     expect(await screen.findByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
