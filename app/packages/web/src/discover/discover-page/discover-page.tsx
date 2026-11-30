@@ -9,6 +9,7 @@ import { decideSuggestion, loadSuggestions, undoSuggestionDecision } from "./dis
 import table from "../discover.de.json";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
+import { NO_NOTE, type DeckNoteHost } from "@/shared/patterns/elements/swipe-card/deck-note";
 
 const t = texts(table);
 
@@ -62,8 +63,11 @@ export function DiscoverPage(props: {
   embedded?: boolean;
   /** Only species of this light zone 2 to 4 (US-ENT-07, "Discover for <zone>" from the buffer warning). */
   zone?: number;
+  /** The host of the calm gesture note above the card stack (US-ENT-01, US-ONB-07); the app wires it. Absent: no note. */
+  noteHost?: DeckNoteHost;
 }) {
   const { api, token, embedded, zone } = props;
+  const withNote = props.noteHost ?? NO_NOTE;
   const [deck, setDeck] = useState(1);
   // Not `fresh`: a return to the view shows the last deck at once and the new one replaces it (US-ENT-01, issue 1652).
   const load = useCallback(
@@ -78,28 +82,33 @@ export function DiscoverPage(props: {
         : { "aria-labelledby": "discover-title" })}
       className="flex min-w-0 flex-1 flex-col"
     >
-      <LoadFrame
-        queryKey={["discover", deck, zone ?? null]}
-        token={token}
-        load={load}
-        loadingText={t("page.loading")}
-        {...(embedded ? {} : { heading: t("page.title") })}
-        loadingFallback={<DiscoverPageSkeleton label={t("page.loading")} />}
-      >
-        {(value: SuggestionDeck) => (
-          <>
-            {embedded ? null : <PageHeader headingId="discover-title" title={t("page.title")} />}
-            <DeckView
-              key={deck}
-              takeFocus={deck > 1}
-              deck={value}
-              onDecide={decide}
-              onUndo={undo}
-              onNewDeck={() => setDeck((d) => d + 1)}
-            />
-          </>
-        )}
-      </LoadFrame>
+      {/* The host asks for the note while the deck loads, so the two requests run side by side (US-ENT-01). */}
+      {withNote(({ note, decided }) => (
+        <LoadFrame
+          queryKey={["discover", deck, zone ?? null]}
+          token={token}
+          load={load}
+          loadingText={t("page.loading")}
+          {...(embedded ? {} : { heading: t("page.title") })}
+          loadingFallback={<DiscoverPageSkeleton label={t("page.loading")} />}
+        >
+          {(value: SuggestionDeck) => (
+            <>
+              {embedded ? null : <PageHeader headingId="discover-title" title={t("page.title")} />}
+              <DeckView
+                key={deck}
+                takeFocus={deck > 1}
+                deck={value}
+                note={note}
+                onDecided={decided}
+                onDecide={decide}
+                onUndo={undo}
+                onNewDeck={() => setDeck((d) => d + 1)}
+              />
+            </>
+          )}
+        </LoadFrame>
+      ))}
     </section>
   );
 }

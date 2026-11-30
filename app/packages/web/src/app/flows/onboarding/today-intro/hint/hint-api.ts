@@ -10,15 +10,30 @@ import {
 export type HintState = { hint: string | null; guideEnded: boolean };
 
 /**
- * The occasions that have a note in the web (US-ONB-07): the plant occasions at the plant layer ("Messen", the tab "Verlauf")
- * and the function occasion on "Heute". Core keeps `plant_without_place` in its list for stored rows; the web shows no note for it.
+ * The occasions that have a note in the web (US-ONB-07): the plant occasions at the plant layer ("Messen", the tab "Verlauf"),
+ * the function occasion on "Heute" and the gesture notes above the card stacks of the two decks (US-ENT-01, US-TAU-02).
+ * Core keeps `plant_without_place` in its list for stored rows; the web shows no note for it.
  */
-const NOTE_OCCASIONS = ["first_plant_saved", "first_measurement", "function_unlocked"] as const;
+const NOTE_OCCASIONS = [
+  "first_plant_saved",
+  "first_measurement",
+  "function_unlocked",
+  "deck_gestures",
+  "match_gestures",
+] as const;
 export type NoteOccasion = (typeof NOTE_OCCASIONS)[number];
 export const isNoteOccasion = (value: unknown): value is NoteOccasion =>
   (NOTE_OCCASIONS as readonly unknown[]).includes(value);
 /** The function occasion of "Heute" (US-ONB-07): the note that a rule's unlock names; compared by this constant (FR-QG-12). */
 export const FUNCTION_UNLOCKED = "function_unlocked" as const;
+
+/** The gesture notes of the two decks (US-ENT-01 "Entdecken", US-TAU-02 the match deck): each deck asks only for its own. */
+export const DECK_GESTURES = "deck_gestures" as const;
+export const MATCH_GESTURES = "match_gestures" as const;
+export type GestureOccasion = typeof DECK_GESTURES | typeof MATCH_GESTURES;
+/** True for the occasions whose note names the swipe gestures, with its three chips (US-ENT-01, US-TAU-02). */
+export const isGestureOccasion = (occasion: string): occasion is GestureOccasion =>
+  occasion === DECK_GESTURES || occasion === MATCH_GESTURES;
 
 /**
  * The key of the answer for a list of occasions in the data layer (DS-09): read by `ContextHint`, filled early by

@@ -628,8 +628,13 @@ describe("US-ONB-07 calm hints on Heute", () => {
     expect(screen.getByRole("status", { name: "Hinweis" })).toBeTruthy();
   });
 
-  it("US-ONB-07 the hint texts have at most 12 words and name no level, rank or pressure", () => {
-    for (const text of [hintTable.firstPlantSaved, hintTable.firstMeasurement, FUNCTION_NOTE]) {
+  it("US-ONB-07 · US-ENT-01 · US-TAU-02 the hint texts have at most 12 words and name no level, rank or pressure", () => {
+    for (const text of [
+      hintTable.firstPlantSaved,
+      hintTable.firstMeasurement,
+      hintTable.deckGestures,
+      FUNCTION_NOTE,
+    ]) {
       expect(text.split(/\s+/).length).toBeLessThanOrEqual(HINT_MAX_WORDS);
       expect(text).not.toMatch(/Level|Rang|Stufe|nur noch|schnell/i);
     }
