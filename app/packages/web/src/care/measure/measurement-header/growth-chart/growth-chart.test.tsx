@@ -245,3 +245,125 @@ describe("US-QS-15 SG-CHART-01 the growth chart has dates, a value range, the ne
       expect(el.closest("[class*='text-xs'], [class*='text-sm']")).not.toBeNull();
   });
 });
+
+/** Big values of a tall plant: three digits and a decimal place, the series that squeezed the plot to 0 px (issue 2707). */
+const TALL = [
+  m("2026-01-01", 85, "healthy"),
+  m("2026-01-20", 120, "healthy"),
+  m("2026-02-10", 180, "etiolated"),
+  m("2026-03-01", 250.5, "healthy"),
+];
+
+/**
+ * jsdom measures no layout, so these tests read the classes: the compact layout is a container query of the box of the
+ * chart (`@max-[<n>rem]:`), and the browser measurement of issue 2707 (320 px, 200 % text) is in the report of the issue.
+ */
+describe("US-QS-15 SG-CHART-01 issue 2707 the chart has a compact layout when its box is narrow", () => {
+  const PREFIX = "@max-[14rem]:";
+  /** The classes an element takes in the compact layout, without the prefix of the query. */
+  const compact = (el: Element | null | undefined) =>
+    (el?.className.split(" ") ?? []).flatMap((c) =>
+      c.startsWith(PREFIX) ? [c.slice(PREFIX.length)] : [],
+    );
+  /** The place of an element in the compact layout: the `order-<n>` class; `NaN` when it has none. */
+  const order = (el: Element | null | undefined) =>
+    Number(
+      compact(el)
+        .find((c) => c.startsWith("order-"))
+        ?.slice("order-".length),
+    );
+  const part = (selector: string) => document.querySelector(selector);
+  /** The parts in the box of the chart, by the hooks of the labels and of the plot. */
+  const parts = () => ({
+    box: screen.getByRole("img"),
+    grid: part("[data-axis='max']")?.parentElement?.parentElement,
+    axis: part("[data-axis='max']")?.parentElement,
+    max: part("[data-axis='max']"),
+    zero: part("[data-axis='zero']"),
+    plot: marker(0).parentElement,
+    newest: part("[data-newest]")?.parentElement,
+    time: part("[data-time='first']")?.parentElement,
+  });
+
+  it("US-QS-15 SG-CHART-01 the box of the chart is a container, and its breakpoints are in rem: they follow the text size", () => {
+    render(<GrowthChart measurements={newestFirst(TALL)} />);
+    const { box, grid } = parts();
+    expect(box.className.split(" ")).toContain("@container");
+    const queries = [...box.querySelectorAll("*")].flatMap((el) =>
+      el.className
+        .toString()
+        .split(" ")
+        .filter((c) => /^@(max|min)-/.test(c)),
+    );
+    expect(queries.length).toBeGreaterThan(0);
+    // A breakpoint in px would stay put when the text grows, and the chart would meet 200 % text in the wide layout.
+    for (const query of queries) expect(query, query).toMatch(/^@max-\[[\d.]+rem\]:/);
+    // The grid is below the container, never the container itself: a query reads the box of an ancestor.
+    expect(grid?.className.split(" ")).not.toContain("@container");
+  });
+
+  it("US-QS-15 SG-CHART-01 the wide layout stays: value axis, plot and newest value in three columns", () => {
+    render(<GrowthChart measurements={newestFirst(TALL)} />);
+    const { grid, plot, max } = parts();
+    expect(grid?.className).toContain("grid-cols-[auto_minmax(0,1fr)_auto]");
+    expect(grid?.className.split(" ")).toContain("grid");
+    expect(plot?.className).toContain("my-2");
+    expect(max?.parentElement?.className.split(" ")).toContain("flex-col");
+  });
+
+  it("US-QS-15 SG-CHART-01 a narrow box: the plot takes a full line, the labels wrap onto lines instead of leaving the box", () => {
+    render(<GrowthChart measurements={newestFirst(TALL)} />);
+    const { grid, plot, zero, time } = parts();
+    // A row of items that wrap: a label that has no room goes to the next line, it never overflows the box.
+    expect(compact(grid)).toEqual(expect.arrayContaining(["flex", "flex-wrap"]));
+    for (const el of [plot, zero, time])
+      expect(compact(el), el?.textContent ?? "plot").toContain("basis-full");
+    // Half a marker of room at both sides: the points at the ends of the plot stay inside the box of the chart.
+    expect(compact(plot)).toContain("mx-2");
+    // The value axis gives up its own column: its labels become items of the row.
+    expect(compact(parts().axis)).toContain("contents");
+  });
+
+  it("US-QS-15 SG-CHART-01 a narrow box: the highest and the newest value above the plot, zero and the dates under it", () => {
+    render(<GrowthChart measurements={newestFirst(TALL)} />);
+    const { max, newest, plot, zero, time } = parts();
+    const places = [max, newest, plot, zero, time].map(order);
+    expect(places.every(Number.isInteger)).toBe(true);
+    expect(order(max)).toBeLessThan(order(plot));
+    expect(order(newest)).toBeLessThan(order(plot));
+    expect(order(zero)).toBeGreaterThan(order(plot));
+    expect(order(time)).toBeGreaterThan(order(plot));
+    // The head of the axis stands left of the newest value, as in the wide layout it stands left of the plot.
+    expect(order(max)).toBeLessThan(order(newest));
+  });
+
+  it("US-QS-15 SG-CHART-01 a narrow box: the newest value stands at the right end above the plot, no longer level with its point", () => {
+    render(<GrowthChart measurements={newestFirst(TALL)} />);
+    const label = document.querySelector("[data-newest]") as HTMLElement;
+    const { newest } = parts();
+    expect(compact(newest)).toEqual(expect.arrayContaining(["ms-auto", "ps-0", "my-0"]));
+    // The wide layout shifts the label by the level of its point; the compact one switches that off.
+    expect(label.className).toContain("top-[calc(var(--plot)*var(--level))]");
+    expect(compact(label)).toEqual(expect.arrayContaining(["static", "translate-y-0"]));
+  });
+
+  it("US-QS-15 SG-CHART-01 P-08 the compact layout adds no text and no value, and the reading order stays", () => {
+    render(<GrowthChart measurements={newestFirst(TALL)} />);
+    // The order classes change the picture only: the texts stay in the order of the document, with the values of the readings.
+    expect(leafTexts()).toEqual([
+      `250,5${NBSP}cm`, // the head of the value axis
+      `0${NBSP}cm`,
+      `250,5${NBSP}cm`, // the newest point
+      "01.01.2026",
+      "01.03.2026",
+      `85–250,5${NBSP}cm`,
+    ]);
+    const { max, plot, newest, time } = parts();
+    const dom = [max, plot, newest, time];
+    dom.slice(1).forEach((el, i) => {
+      expect(dom[i]?.compareDocumentPosition(el as Node) ?? 0).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    });
+  });
+});

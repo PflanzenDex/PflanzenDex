@@ -7,6 +7,14 @@ import table from "./growth-chart.de.json";
 
 const t = texts(table);
 
+/*
+ * Two layouts, one document order (issue 2707). The wide one has the value axis, the plot and the newest value in three
+ * columns. In a box narrower than 14 rem (a query on the box, in rem, so it follows the text size) the label columns left
+ * the plot no room: "250,5 cm" at 200 % text took all of 256 px. The compact layout (`@max-[14rem]:`) is a row of items that
+ * wrap: the head of the axis and the newest value above the plot, the plot over the full width, zero and the dates under it.
+ * The `order-*` classes move the picture only, not the reading order. The wide layout keeps the plot at 5 rem or more.
+ */
+
 /** A share from 0 to 1 as a CSS percent: the place of a point in the plot box. */
 const percent = (share: number) => `${share * 100}%`;
 
@@ -33,12 +41,13 @@ function Marker(props: { x: number; y: number; etiolated: boolean }) {
  * The plot box: a head line at the highest reading, a foot line at zero (the value axis starts at zero, SG-CHART-01),
  * the curve and the markers. The lines are drawn in a stretched box with strokes of a fixed width. The markers are
  * boxes of their own, so the stretch never bends their shape. The box has 0.5 rem of room above and below: half a
- * line of the labels beside it, so that a label is centred on the head line or on the foot line.
+ * line of the labels beside it, so that a label is centred on the head line or on the foot line. The compact layout adds
+ * 0.5 rem at both sides: half a marker, so that the first and the last point stay inside the box of the chart.
  */
 function PlotBox({ plot }: { plot: Plot }) {
   const { points, high, x, y } = plot;
   return (
-    <div className="relative my-2 h-(--plot)">
+    <div className="relative my-2 h-(--plot) @max-[14rem]:order-3 @max-[14rem]:mx-2 @max-[14rem]:my-1 @max-[14rem]:basis-full">
       <svg
         aria-hidden="true"
         viewBox="0 0 100 100"
@@ -79,12 +88,16 @@ function PlotBox({ plot }: { plot: Plot }) {
   );
 }
 
-/** The labels of the value axis: zero at the foot and the highest reading at the head, nothing between (P-08). */
+/** The labels of the value axis: zero at the foot and the highest reading at the head, nothing between (P-08). Compact: no column (`contents`). */
 function ValueAxis({ high }: { high: number }) {
   return (
-    <div className="flex flex-col">
-      {high > 0 && <span data-axis="max">{valueText(high)}</span>}
-      <span data-axis="zero" className="mt-auto">
+    <div className="flex flex-col @max-[14rem]:contents">
+      {high > 0 && (
+        <span data-axis="max" className="@max-[14rem]:order-1">
+          {valueText(high)}
+        </span>
+      )}
+      <span data-axis="zero" className="mt-auto @max-[14rem]:order-4 @max-[14rem]:basis-full">
         {valueText(0)}
       </span>
     </div>
@@ -93,15 +106,15 @@ function ValueAxis({ high }: { high: number }) {
 
 /**
  * The newest value, right of the plot and level with its point (`level`: 0 at the head line, 1 at the foot line). The
- * curve ends at the newest point and never runs to its right, so the label never lies on it.
+ * curve ends at the newest point and never runs to its right, so the label never lies on it. Compact: above the plot's right end.
  */
 function NewestLabel({ last, level }: { last: MeasurementRow; level: number }) {
   return (
-    <div className="my-2 ps-1">
+    <div className="my-2 ps-1 @max-[14rem]:order-2 @max-[14rem]:my-0 @max-[14rem]:ms-auto @max-[14rem]:ps-0">
       <span
         data-newest
         style={{ "--level": level } as CSSProperties}
-        className="relative top-[calc(var(--plot)*var(--level))] block -translate-y-1/2 text-sm font-semibold whitespace-nowrap text-foreground"
+        className="relative top-[calc(var(--plot)*var(--level))] block -translate-y-1/2 text-sm font-semibold whitespace-nowrap text-foreground @max-[14rem]:static @max-[14rem]:translate-y-0"
       >
         {valueText(last.value)}
       </span>
@@ -116,7 +129,7 @@ function NewestLabel({ last, level }: { last: MeasurementRow; level: number }) {
 function TimeAxis({ first, last }: { first: MeasurementRow; last: MeasurementRow }) {
   const sameDay = first.date === last.date;
   return (
-    <div className="col-start-2 flex flex-wrap justify-between gap-x-2">
+    <div className="col-start-2 flex flex-wrap justify-between gap-x-2 @max-[14rem]:order-5 @max-[14rem]:basis-full">
       <span data-time="first" className={sameDay ? "mx-auto" : ""}>
         {dateText(first.date)}
       </span>
@@ -159,10 +172,10 @@ export function GrowthChart({ measurements }: { measurements: readonly Measureme
   ].join(", ");
   return (
     <figure className="m-0 flex max-w-xl flex-col gap-1">
-      <div role="img" aria-label={summary} className="flex flex-col gap-1">
+      <div role="img" aria-label={summary} className="@container flex flex-col gap-1">
         <div
           style={{ "--plot": `${PLOT_REM}rem` } as CSSProperties}
-          className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2 text-xs leading-4 tabular-nums text-muted-foreground"
+          className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2 text-xs leading-4 tabular-nums text-muted-foreground @max-[14rem]:flex @max-[14rem]:flex-wrap @max-[14rem]:items-baseline"
         >
           <ValueAxis high={high} />
           <PlotBox plot={plot} />
