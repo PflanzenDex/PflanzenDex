@@ -1,10 +1,8 @@
 import type { SuggestionDeck } from "@pflanzendex/core";
-import type { RefObject } from "react";
+import type { ReactNode } from "react";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
 import { CATALOG_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
-import { SuggestionCard } from "../suggestion-card/suggestion-card";
-import { SwipeCard } from "@/shared/patterns/elements/swipe-card/swipe-card";
 import type { SwipeDirection } from "@/shared/patterns/elements/swipe-card/swipe-gesture";
 import table from "../discover.de.json";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -13,6 +11,7 @@ import { useDecisions, type Decision, type OnDecide, type OnUndo } from "./use-d
 import { useDeckPosition } from "./use-deck-position";
 import { useDeckKeys } from "./use-deck-keys";
 import { Actions, DeckEmpty, DeckEnd, UndoButton } from "./deck-states/deck-states";
+import { Stack } from "./deck-stack/deck-stack";
 import { useLargeText } from "@/shared/patterns/display/card/card-picture/use-large-text";
 
 const t = texts(table);
@@ -25,13 +24,6 @@ const DECISION: Record<SwipeDirection, Decision> = {
   right: "yes",
   up: "later",
   down: "later",
-};
-/** The stamps show the texts of the buttons. */
-const STAMPS: Record<SwipeDirection, string> = {
-  left: t("deck.no"),
-  right: t("deck.yes"),
-  up: t("deck.later"),
-  down: t("deck.later"),
 };
 
 /** The zone the deck is filtered to and, if the catalog does not suffice for it, what to do next (US-ENT-07, P-09). */
@@ -65,62 +57,14 @@ function ZoneNotice(props: {
 }
 
 /**
- * The card stack (US-ENT-10): "Karte n von m" in text, the top card and up to two below it; the next card waits
- * underneath with its content (aria-hidden, inert). A card taken back comes in from the side it left.
- */
-function Stack(props: {
-  deck: SuggestionDeck;
-  position: number;
-  exit: SwipeDirection | null;
-  returned: SwipeDirection | null;
-  frontTitle: RefObject<HTMLHeadingElement | null>;
-  onSwipe: (d: SwipeDirection) => void;
-  onExited: (d: SwipeDirection) => void;
-  /** Large text: the card takes its own height and the deck scrolls as a whole (US-QS-32). */
-  large: boolean;
-}) {
-  const { suggestions } = props.deck;
-  const current = suggestions[props.position];
-  const next = suggestions[props.position + 1];
-  if (current === undefined) return null;
-  return (
-    <>
-      <p aria-live="polite" className="m-0 text-center text-sm text-muted-foreground">
-        {t("deck.position", { position: props.position + 1, total: suggestions.length })}
-      </p>
-      <SwipeCard
-        key={current.species}
-        exit={props.exit}
-        stamps={STAMPS}
-        depth={suggestions.length - props.position - 1}
-        enterFrom={props.returned}
-        under={next && <SuggestionCard suggestion={next} fill={!props.large} preview />}
-        onSwipe={props.onSwipe}
-        onExited={props.onExited}
-        className={cn(
-          "mx-auto flex w-full max-w-md",
-          props.large ? "flex-none" : "min-h-[16.5rem] flex-1 basis-0",
-        )}
-      >
-        <SuggestionCard suggestion={current} titleRef={props.frontTitle} fill={!props.large} />
-      </SwipeCard>
-    </>
-  );
-}
-
-/**
  * The column of the deck: at the normal size it keeps the height of one card and the card fills the free height, so the
  * deck fits one screen; at large text it takes its own height and the page scrolls (US-QS-32, SG-TYPE-04).
  */
 const deckColumn = (large: boolean) =>
   cn("flex min-w-0 flex-col gap-2", !large && "min-h-[21rem] flex-1");
 
-/**
- * One deck as a card stack, one card at a time, with the arrow keys and Backspace while the deck has the focus
- * (US-ENT-10); after the last card "Für heute durch" and "Neuer Stapel" (US-ENT-01). A Yes or No can be taken back with
- * "Rückgängig" (US-ENT-04).
- */
-function Cards(props: {
+/** What the deck of cards needs from its page. */
+interface DeckProps {
   deck: SuggestionDeck;
   /** Writes "Wünschen" or "Kein Interesse" (US-ENT-04); the card moves on only after it is saved, so nothing is lost silently (P-10). */
   onDecide: OnDecide;
@@ -129,9 +73,20 @@ function Cards(props: {
   onNewDeck: () => void;
   /** True for a deck the keeper asked for ("Neuer Stapel"): the button that had the focus is gone, so the focus moves here (SC 2.4.3). */
   takeFocus?: boolean;
-}) {
-  const { deck } = props;
-  const { position, moves, endTitle, frontTitle } = useDeckPosition(props.takeFocus === true);
+  /** The calm gesture note above the stack while it is due (US-ENT-01, US-ONB-07); `null` or absent: no note. */
+  note?: ReactNode;
+  /** A card was decided by swipe, button or key: the note counts as dismissed (US-ENT-01). */
+  onDecided?: () => void;
+}
+
+/**
+ * One deck as a card stack, one card at a time, with the arrow keys and Backspace while the deck has the focus
+ * (US-ENT-10); after the last card "Für heute durch" and "Neuer Stapel" (US-ENT-01). A Yes or No can be taken back with
+ * "Rückgängig" (US-ENT-04).
+ */
+function Cards(props: DeckProps) {
+  const { deck, takeFocus, onDecided } = props;
+  const { position, moves, endTitle, frontTitle } = useDeckPosition(takeFocus === true, onDecided);
   const { saved, error, taken, decide, exit, returned, fly, takeBack } = useDecisions(
     props.onDecide,
     props.onUndo,
@@ -167,27 +122,31 @@ function Cards(props: {
       </div>
     );
   return (
-    // The card and its buttons share the keys of the deck (US-ENT-10).
-    <div className={deckColumn(large)} onKeyDown={onKeyDown}>
-      <Stack
-        deck={deck}
-        position={position}
-        exit={exit}
-        returned={returned}
-        frontTitle={frontTitle}
-        onSwipe={fly}
-        onExited={(d) => void decide(current.species, DECISION[d])}
-        large={large}
-      />
-      {error !== null && <Banner variant="error">{error}</Banner>}
-      {taken !== null && <UndoButton onClick={takeBack} />}
-      <p className="sr-only">{t("deck.hint")}</p>
-      <Actions onDecide={(d) => fly(FLIGHT[d])} />
-    </div>
+    <>
+      {/* The note stands above the column, not in it: the keys of the deck act on the card and its buttons, never on the note's close icon. */}
+      {props.note}
+      {/* The card and its buttons share the keys of the deck (US-ENT-10). */}
+      <div className={deckColumn(large)} onKeyDown={onKeyDown}>
+        <Stack
+          deck={deck}
+          position={position}
+          exit={exit}
+          returned={returned}
+          frontTitle={frontTitle}
+          onSwipe={fly}
+          onExited={(d) => void decide(current.species, DECISION[d])}
+          large={large}
+        />
+        {error !== null && <Banner variant="error">{error}</Banner>}
+        {taken !== null && <UndoButton onClick={takeBack} />}
+        <p className="sr-only">{t("deck.hint")}</p>
+        <Actions onDecide={(d) => fly(FLIGHT[d])} />
+      </div>
+    </>
   );
 }
 
-export function DeckView(props: Parameters<typeof Cards>[0]) {
+export function DeckView(props: DeckProps) {
   const filter = props.deck.zoneFilter;
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-2">

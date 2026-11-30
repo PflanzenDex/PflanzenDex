@@ -20,6 +20,10 @@ export const HINT_OCCASIONS = [
   "plant_without_place",
   "first_measurement",
   "function_unlocked",
+  // The first deck of "Entdecken" and the first match deck name their gestures once (US-ENT-01, US-TAU-02); the keys are
+  // plain text ids of `account_hint`, so they need no migration.
+  "deck_gestures",
+  "match_gestures",
 ] as const;
 export type HintOccasion = (typeof HINT_OCCASIONS)[number];
 

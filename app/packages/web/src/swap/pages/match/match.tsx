@@ -3,6 +3,7 @@ import { EXCHANGE_PATH } from "@/shared/patterns/navigation/navigation/navigatio
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { entityKey, type Response, useRepeatKey } from "../../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
+import { NO_NOTE, type DeckNoteHost } from "@/shared/patterns/elements/swipe-card/deck-note";
 import {
   answerYes,
   loadMatchDeck,
@@ -68,8 +69,15 @@ function useWrites(api: string, token: Token) {
  * "Ablehnen" and "Später" or a swipe; Ablehnen and Später are stored privately (US-TAU-02). A second view on the data of the exchange (US-SOZ-09), no new way to reach strangers.
  * Private by default (P-05); no ranking, no score (FR-TAU-06).
  */
-export function MatchPage(props: { api: string; token: Token; calm?: boolean }) {
+export function MatchPage(props: {
+  api: string;
+  token: Token;
+  calm?: boolean;
+  /** The host of the calm gesture note above the card stack (US-TAU-02, US-ONB-07); the app wires it. Absent: no note. */
+  noteHost?: DeckNoteHost;
+}) {
   const { api, token } = props;
+  const withNote = props.noteHost ?? NO_NOTE;
   const load = useCallback((t: string) => loadMatchDeck(api, t), [api]);
   const { yes, answer, undo } = useWrites(api, token);
   return (
@@ -81,27 +89,32 @@ export function MatchPage(props: { api: string; token: Token; calm?: boolean }) 
         title="Passende Angebote"
         back={{ label: "Zurück zur Tauschbörse", to: EXCHANGE_PATH }}
       >
-        <LoadFrame
-          queryKey={KEY}
-          token={token}
-          load={load}
-          loadingText="Angebote werden geladen …"
-          loadingFallback={<DeckSkeleton label="Angebote werden geladen …" />}
-          fresh
-        >
-          {(deck: DeckData) => (
-            <MatchDeck
-              cards={deck.cards}
-              entries={deck.entries}
-              empty={deck.empty ?? null}
-              requested={deck.requested ?? 0}
-              calm={props.calm ?? false}
-              onYes={yes}
-              onAnswer={answer}
-              onUndo={undo}
-            />
-          )}
-        </LoadFrame>
+        {/* The host asks for the note while the deck loads, so the two requests run side by side (US-TAU-02). */}
+        {withNote(({ note, decided }) => (
+          <LoadFrame
+            queryKey={KEY}
+            token={token}
+            load={load}
+            loadingText="Angebote werden geladen …"
+            loadingFallback={<DeckSkeleton label="Angebote werden geladen …" />}
+            fresh
+          >
+            {(deck: DeckData) => (
+              <MatchDeck
+                cards={deck.cards}
+                entries={deck.entries}
+                empty={deck.empty ?? null}
+                requested={deck.requested ?? 0}
+                calm={props.calm ?? false}
+                note={note}
+                onDecided={decided}
+                onYes={yes}
+                onAnswer={answer}
+                onUndo={undo}
+              />
+            )}
+          </LoadFrame>
+        ))}
       </FullView>
     </div>
   );

@@ -4,6 +4,8 @@ import { OperatorPage } from "@/account";
 import { ReviewPage } from "@/catalog";
 import { FriendCollectionPage, FriendsPage } from "@/social";
 import { ExchangePage, MatchPage } from "@/swap";
+import { DeckNoteHost } from "@/app/flows";
+import type { DeckNoteHost as NoteHost } from "@/shared/patterns/elements/swipe-card/deck-note";
 import {
   EXCHANGE_PATH,
   MATCH_PATH,
@@ -45,6 +47,18 @@ export function simpleRoutes(api: string, token: Token, roles: Partial<Record<Vi
   ));
 }
 
+/**
+ * The gesture note of the first match deck (US-TAU-02, US-ONB-07): `swap` does not know the onboarding flows, so the app hands it
+ * the host. The match deck asks only for its own occasion, `match_gestures`, so a dismissal on "Entdecken" does not hide it.
+ */
+const matchNoteHost =
+  (api: string, token: Token): NoteHost =>
+  (children) => (
+    <DeckNoteHost api={api} token={token} occasion="match_gestures">
+      {children}
+    </DeckNoteHost>
+  );
+
 /** A friend's shared collection has its own address; the friendship id comes from it (US-SOZ-07). */
 function FriendCollectionRoute(props: { api: string; token: Token }) {
   const { friendId } = useParams();
@@ -73,7 +87,10 @@ export function socialRoutes(
     <Route
       key="match"
       path={MATCH_PATH}
-      element={page("swapping", <CalmGate page={MatchPage} api={api} token={token} />)}
+      element={page(
+        "swapping",
+        <CalmGate page={MatchPage} api={api} token={token} noteHost={matchNoteHost(api, token)} />,
+      )}
     />,
     <Route key="friends" path={PATHS.friends}>
       <Route
