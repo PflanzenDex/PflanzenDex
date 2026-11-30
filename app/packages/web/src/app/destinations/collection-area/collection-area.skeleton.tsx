@@ -69,6 +69,12 @@ function HeaderBlock({ className }: { className: string }) {
   );
 }
 
+/** The room of the wishlist's two bar actions, "+" and "Mehr" (SG-HEAD-05, US-WUN-03): 44 px each, as the loaded header. */
+const WISHLIST_BAR = [
+  <HeaderBlock key="new" className="h-11 w-11 shrink-0" />,
+  <HeaderBlock key="more" className="h-11 w-11 shrink-0" />,
+] as const;
+
 /**
  * The route's fallback of "Sammlung" until its chunk is there (issue 1727, as "Entdecken" in issue 1697): the title stands
  * at once as the one h1 (its focus waits for the page's own heading, RouteFocus), the count line, the switch and the action keep the
@@ -87,6 +93,7 @@ export function CollectionRouteSkeleton({ shape }: { shape: SammlungShape }) {
             fallback
             title={t("title")}
             {...(arranged ? { action: <HeaderBlock className="h-11 w-24 shrink-0" /> } : {})}
+            {...(shape.view === MODE.wishlist ? { actions: WISHLIST_BAR } : {})}
           />
           {/* The count line of `SammlungHeader` (F-0018): its box at once, its bar after the delay. */}
           <HeaderBlock className="h-5 w-24 py-[3px]" />

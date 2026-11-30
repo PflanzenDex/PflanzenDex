@@ -9,7 +9,7 @@ import {
   type WishRow,
   type WishValues,
 } from "./wish-row.ts";
-import { discardedWishes, discardWish, linkWish } from "./wish-outcome.ts";
+import { discardedWishes, discardWish, linkWish, reopenWish } from "./wish-outcome.ts";
 
 export type { WishChange, WishPurchase, WishRow, WishValues } from "./wish-row.ts";
 
@@ -89,6 +89,11 @@ export class WishesPostgres {
   /** Sets an open wish to `discarded` (US-WUN-05); see `discardWish`. */
   discard(userId: string, wishId: string): Promise<WishChange | "not_found" | "not_open"> {
     return discardWish(this.pool, userId, wishId);
+  }
+
+  /** Sets a discarded or bought wish back to open (US-WUN-03, "Wieder offen"); see `reopenWish`. */
+  reopen(userId: string, wishId: string): Promise<WishChange | "not_found" | "has_specimen"> {
+    return reopenWish(this.pool, userId, wishId);
   }
 
   /** Discarded plant wishes, by name; the row rules show only the own ones. */

@@ -345,6 +345,69 @@ describe("US-WUN-05 from purchase to plant in the database", () => {
   });
 });
 
+describe("US-WUN-03 'Wieder offen' in the database", () => {
+  const open = async (account: string, name: string) => {
+    const w = await wishes.create(
+      account,
+      values({ name, german: `${name} deutsch`, difficulty: 2 }),
+    );
+    if (typeof w === "string") throw new Error(w);
+    return w;
+  };
+
+  it("US-WUN-03 a discarded wish becomes open again, leaves 'Verworfen' and keeps all its other fields", async () => {
+    const w = await open(anna, "Verworfen und zurück");
+    await wishes.discard(anna, w.id);
+    const r = await wishes.reopen(anna, w.id);
+    expect(r).toEqual({ changed: true, wish: { ...w, status: "wishlist" } });
+    expect((await wishes.discarded(anna)).map((x) => x.id)).not.toContain(w.id);
+    expect((await wishes.open(anna)).map((x) => x.id)).toContain(w.id);
+  });
+
+  it("US-WUN-03 a bought wish without a specimen becomes open again and leaves 'Gekauft'", async () => {
+    const w = await open(anna, "Gekauft und zurück");
+    await wishes.buy(anna, w.id);
+    expect(await wishes.reopen(anna, w.id)).toMatchObject({
+      changed: true,
+      wish: { id: w.id, status: "wishlist", specimenId: null },
+    });
+    expect((await wishes.bought(anna)).map((x) => x.id)).not.toContain(w.id);
+    expect((await wishes.open(anna)).map((x) => x.id)).toContain(w.id);
+  });
+
+  it("US-WUN-03 a bought wish with a specimen is has_specimen and stays bought and linked", async () => {
+    const w = await open(anna, "Gekauft mit Pflanze");
+    await wishes.buy(anna, w.id);
+    const specimen = await createFixtureSpecimen(pool, anna, "Pflanze zum Wunsch");
+    await wishes.link(anna, w.id, specimen);
+    expect(await wishes.reopen(anna, w.id)).toBe("has_specimen");
+    expect((await wishes.bought(anna)).find((x) => x.id === w.id)).toMatchObject({
+      status: "bought",
+      specimenId: specimen,
+    });
+  });
+
+  it("US-WUN-03 an open wish answers changed false and is written no more than before; two calls at once give one change", async () => {
+    const w = await open(anna, "Schon offen");
+    expect(await wishes.reopen(anna, w.id)).toMatchObject({ changed: false });
+    await wishes.discard(anna, w.id);
+    const both = await Promise.all([wishes.reopen(anna, w.id), wishes.reopen(anna, w.id)]);
+    expect(both.map((r) => typeof r !== "string" && r.changed).sort()).toEqual([false, true]);
+    expect((await wishes.find(anna, w.id))?.status).toBe("wishlist");
+  });
+
+  it("US-WUN-03 a wish of another account or an unknown id is not_found and stays as it was (P-04)", async () => {
+    const theirs = await open(ben, "Bens verworfener Wunsch");
+    await wishes.discard(ben, theirs.id);
+    expect(await wishes.reopen(anna, theirs.id)).toBe("not_found");
+    expect(await wishes.reopen(anna, randomUUID())).toBe("not_found");
+    expect((await wishes.discarded(ben)).map((x) => x.id)).toContain(theirs.id);
+    expect((await wishes.open(anna)).map((x) => x.id)).not.toContain(theirs.id);
+    // Later tests read Ben's list of discarded wishes: leave none behind.
+    await admin.query("delete from wish where id = $1", [theirs.id]);
+  });
+});
+
 // FR-WUN-06 / #303: wishes without a name key (exempt since migration 0020) are found, renamed (which sets the key)
 // or deleted, only by their own account. Such a row can only come from the migration, so the test inserts it as the
 // migration left it.

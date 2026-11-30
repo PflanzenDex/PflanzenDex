@@ -774,8 +774,9 @@ describe("US-WUN-03 record a purchase on the page", () => {
     expect(posts).toHaveLength(1);
     expect(new Headers(posts[0]?.[1]?.headers).get("Idempotency-Key")).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "Keine offenen Kandidaten" })).toBeTruthy();
-    // The history is the layer "Gekauft" (US-QS-22); the row of controls names its count.
-    await userEvent.click(await screen.findByRole("button", { name: "Gekauft (1)" }));
+    // The history is the layer "Gekauft" (US-QS-22), an entry of the menu "Mehr" in the bar (US-WUN-03, SG-HEAD-05).
+    await userEvent.click(await screen.findByRole("button", { name: "Mehr" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Gekauft" }));
     const history = await screen.findByRole("list", { name: "Gekaufte Wünsche" });
     expect(within(history).getByText("Korbmarante (Calathea orbifolia)")).toBeTruthy();
     expect(screen.getAllByRole("heading", { name: "Gekauft" }).length).toBeGreaterThan(0);
@@ -788,6 +789,11 @@ describe("US-WUN-03 record a purchase on the page", () => {
     await screen.findAllByRole("listitem");
     expect(screen.queryByRole("button", { name: /^Gekauft \(/ })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Gekauft" })).toBeNull();
+    // The entry stays in the menu, and its layer says that nothing is bought yet (US-WUN-03, SG-HEAD-05, P-09).
+    await userEvent.click(await screen.findByRole("button", { name: "Mehr" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Gekauft" }));
+    const layer = await screen.findByRole("dialog", { name: "Gekauft" });
+    expect(within(layer).getByText(/Noch kein Wunsch ist als gekauft vermerkt/)).toBeTruthy();
   });
 
   it("US-WUN-03 a refusal shows the German text of its code, never the raw server text (P-10)", async () => {
@@ -997,6 +1003,22 @@ describe("US-QS-14 · US-WUN-01 the wishlist hosted by the Sammlung", () => {
     shown.unmount();
     expect(onCaption).toHaveBeenLastCalledWith(null);
   });
+
+  it("US-WUN-03 · SG-HEAD-05 with a host the '+' and the menu 'Mehr' go to the host's header as its two trailing actions and are taken back with the page", async () => {
+    fakeServer(list([candidate()]));
+    const onActions = vi.fn();
+    const shown = view(
+      <WishlistPage api="http://api" token={token} host={{ onCaption: vi.fn(), onActions }} />,
+    );
+    await screen.findByRole("list", { name: "Offene Kandidaten" });
+    // The page draws neither of them itself: the host's header does (below md in the top bar).
+    expect(screen.queryByRole("button", { name: "Wunsch erfassen" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Mehr" })).toBeNull();
+    const last = onActions.mock.calls.at(-1)?.[0] as unknown[];
+    expect(last).toHaveLength(2);
+    shown.unmount();
+    expect(onActions).toHaveBeenLastCalledWith(null);
+  });
 });
 
 describe("US-QS-22 the wishlist fits one screen", () => {
@@ -1024,19 +1046,26 @@ describe("US-QS-22 the wishlist fits one screen", () => {
     expect(screen.queryByRole("button", { name: /^(Zurück|Weiter)$/ })).toBeNull();
   });
 
-  it("US-QS-22 'Wunsch erfassen' is the one filled primary action and opens the form as a layer", async () => {
+  it("US-QS-22 · US-WUN-03 'Wunsch erfassen' is the one filled action, the '+' of the header, and opens the form as a layer", async () => {
     fakeServer(many(2));
     view(<WishlistPage api="http://api" token={token} />);
     const primary = await screen.findByRole("button", { name: "Wunsch erfassen" });
     await waitFor(() => expect(screen.queryByLabelText("Name")).toBeNull());
-    // The other controls are outline buttons.
+    // An icon button without a visible word; the heading of the page is in the same row (SG-HEAD-05).
+    expect(isFilled(primary)).toBe(true);
+    expect(primary.textContent).toBe("");
+    expect(primary.closest("[data-page-header]")?.querySelector("h1")?.textContent).toBe(
+      "Wunschliste",
+    );
+    // The other controls are in the menu "Mehr", not buttons of the content.
     expect(screen.queryByRole("button", { name: /^Gekauft \(/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Verworfen \(/ })).toBeNull();
     await userEvent.click(primary);
     const layer = await screen.findByRole("dialog", { name: "Neuer Wunsch" });
     expect(within(layer).getByLabelText("Name")).toBeTruthy();
   });
 
-  it("US-QS-22 · P-10 the bought and the discarded wishes and the hints are reachable from the row of controls", async () => {
+  it("US-QS-22 · P-10 · US-WUN-03 the bought and the discarded wishes are reachable from the menu 'Mehr', the hints from the row of controls", async () => {
     fakeServer({
       ...many(1),
       duplicates: [{ id: "w9", name: "Cafe", title: "Cafe" }],
@@ -1048,13 +1077,14 @@ describe("US-QS-22 the wishlist fits one screen", () => {
     expect(await screen.findByRole("dialog", { name: "Hinweise" })).toBeTruthy();
   });
 
-  it("US-QS-22 · P-09 an empty list says what to do next: the primary action stands above it", async () => {
+  it("US-QS-22 · P-09 an empty list says what to do next: its text names 'Wunsch erfassen', the '+' of the header is the one button", async () => {
     fakeServer(
       list([], { text: "Keine offenen Kandidaten.", nextAction: "Erfasse einen Wunsch." }),
     );
     view(<WishlistPage api="http://api" token={token} />);
     await screen.findByRole("heading", { name: "Keine offenen Kandidaten" });
     expect(screen.getByText(/Erfasse einen Wunsch\./)).toBeTruthy();
+    expect(screen.getByText(/„Wunsch erfassen“/)).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "Wunsch erfassen" })).toHaveLength(1);
   });
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../wishlist.de.json";
@@ -9,17 +9,32 @@ import { WriteOutcome, type WishToPlant } from "../actions/actions";
 import { loadWishlist, type Wishlist } from "../wishlist-api";
 import { Candidates, Controls } from "./parts/candidates/candidates";
 import { useWishWrites } from "./parts/use-wish-writes/use-wish-writes";
-import { HINTS_LAYER, WishlistLayers } from "./layers/wishlist-layers/wishlist-layers";
+import { MarkLoaded, useBarActions } from "./parts/bar-actions/bar-actions";
+import {
+  BOUGHT_LAYER,
+  DISCARDED_LAYER,
+  HINTS_LAYER,
+  WishlistLayers,
+} from "./layers/wishlist-layers/wishlist-layers";
 import { WishlistPageSkeleton } from "./wishlist-page.skeleton";
-import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
+import { PageHeader, type PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 
 const t = texts(table);
 const KEY = ["wishlist", "candidates"] as const;
 type Token = () => Promise<string | undefined>;
 
+/** A layer that covers the screen shows the outcome of the last write itself: the page behind it cannot be seen (P-10). */
+function useCoveredByLayer(): boolean {
+  const hints = useLayer(HINTS_LAYER).open;
+  const bought = useLayer(BOUGHT_LAYER).open;
+  const discarded = useLayer(DISCARDED_LAYER).open;
+  return hints || bought || discarded;
+}
+
 /**
- * The wishlist on one screen (US-QS-22): the outcome of the last write, one line of help, one row of controls and the
- * ranked wishes as compact rows in pages. The form, the full card, the history and the hints are layers.
+ * The wishlist on one screen (US-QS-22): the outcome of the last write, one line of help, the row of the hints and the
+ * ranked wishes as compact rows in pages. The form, the full card, the history and the hints are layers; "Wunsch erfassen"
+ * and the history are in the bar (SG-HEAD-05).
  */
 function Body(props: {
   data: Wishlist;
@@ -30,7 +45,7 @@ function Body(props: {
 }) {
   const { data, api, token, onCreateSpecimen } = props;
   const { write, candidate, repair, outcome, send } = useWishWrites(api, token, props.onWritten);
-  const hintsOpen = useLayer(HINTS_LAYER).open;
+  const covered = useCoveredByLayer();
   const outcomeNode = (
     <WriteOutcome
       done={outcome.done}
@@ -45,7 +60,7 @@ function Body(props: {
           {write.message}
         </p>
       ) : null}
-      {hintsOpen ? null : outcomeNode}
+      {covered ? null : outcomeNode}
       <Controls data={data} />
       <Candidates
         list={data.list}
@@ -67,15 +82,22 @@ function Body(props: {
           busy: candidate.running,
         }}
         repair={repair}
-        outcome={hintsOpen ? outcomeNode : null}
+        onReopen={candidate.reopen}
+        outcome={covered ? outcomeNode : null}
         {...(onCreateSpecimen ? { onCreateSpecimen } : {})}
       />
     </div>
   );
 }
 
-/** Set when a destination shows this page below its own title (US-QS-14). */
-type Host = { onCaption: (text: string | null) => void };
+/**
+ * Set when a destination shows this page below its own title (US-QS-14). `onActions` takes the two trailing actions of the
+ * bar, which then belong to the destination's header (SG-HEAD-05, US-WUN-03).
+ */
+type Host = {
+  onCaption: (text: string | null) => void;
+  onActions?: (actions: PageActions | null) => void;
+};
 
 /** Tells the host the count line of the loaded list and takes it back when the page goes away (US-QS-14). */
 function ReportCaption({ host, open }: { host: Host | undefined; open: number }) {
@@ -101,6 +123,8 @@ export function WishlistPage(props: {
 }) {
   const { api, token, onCreateSpecimen, host } = props;
   const reload = useInvalidate(KEY);
+  const [loaded, setLoaded] = useState(false);
+  const ownActions = useBarActions(host, loaded);
   const load = useCallback((t: string) => loadWishlist(api, t), [api]);
   return (
     <div
@@ -120,7 +144,11 @@ export function WishlistPage(props: {
             {t("page.title")}
           </h2>
         ) : (
-          <PageHeader headingId="wishlist-title" title={t("page.title")} />
+          <PageHeader
+            headingId="wishlist-title"
+            title={t("page.title")}
+            {...(ownActions ? { actions: ownActions } : {})}
+          />
         )}
         <LoadFrame
           queryKey={KEY}
@@ -131,6 +159,7 @@ export function WishlistPage(props: {
         >
           {(data: Wishlist) => (
             <>
+              <MarkLoaded onChange={setLoaded} />
               <ReportCaption host={host} open={data.list.candidates.length} />
               <Body
                 data={data}

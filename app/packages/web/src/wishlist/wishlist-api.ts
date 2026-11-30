@@ -7,6 +7,7 @@ import type {
   WishLinkResult,
   WishRemoveResult,
   WishRenameResult,
+  WishReopenResult,
   WishRow,
   WishVisibilityResult,
 } from "@pflanzendex/core";
@@ -76,6 +77,21 @@ export async function discardWish(
     options,
   )("POST", `/wishes/${encodeURIComponent(wishId)}/discard`);
   return r.ok ? { ok: true, value: r.value as WishDiscardResult } : r;
+}
+
+/** "Wieder offen" (US-WUN-03): sets a discarded or bought wish back to open; it is on the wishlist again with all its fields. */
+export async function reopenWish(
+  api: string,
+  token: string,
+  wishId: string,
+  options: WriteOptions,
+): Promise<Response<WishReopenResult>> {
+  const r = await createWrite(
+    api,
+    token,
+    options,
+  )("POST", `/wishes/${encodeURIComponent(wishId)}/reopen`);
+  return r.ok ? { ok: true, value: r.value as WishReopenResult } : r;
 }
 
 /** Links a bought wish to the specimen it became (US-WUN-05, "bought → specimen"). */

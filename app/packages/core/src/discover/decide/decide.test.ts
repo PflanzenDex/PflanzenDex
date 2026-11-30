@@ -239,6 +239,14 @@ describe("US-ENT-04 undo takes the last decision back", () => {
     expect(wishes.rows[0]?.status).toBe("discarded");
   });
 
+  it("US-WUN-03 a No that was set open again in the wishlist stays: the undo is refused with discover.undo_changed", async () => {
+    await decide({ decision: "no" });
+    expect(await wishes.reopen("anna", "w1")).toMatchObject({ changed: true });
+    const r = await takeBack({});
+    expect(!r.ok && r.error.code).toBe("discover.undo_changed");
+    expect(wishes.rows[0]?.status).toBe("wishlist");
+  });
+
   it("US-ENT-04 a manual wish of the same species is no Discover decision: refused with discover.not_a_decision and kept", async () => {
     wishes.seed("anna", { id: "m1", name: "Aloe vera" });
     const r = await takeBack({});

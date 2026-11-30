@@ -16,6 +16,8 @@ export const WUN_ERROR_TEXTS = {
     "Dieser Wunsch ist gekauft oder verworfen und kann nicht mehr für Freunde sichtbar gemacht werden. Es wurde nichts geändert.",
   "wish.already_bought":
     "Dieser Wunsch ist schon als gekauft vermerkt und lässt sich nicht mehr verwerfen. Es wurde nichts geändert.",
+  "wish.has_specimen":
+    "Aus diesem Wunsch ist schon eine Pflanze geworden. Er bleibt gekauft, und die Pflanze bleibt in deiner Sammlung; es wurde nichts geändert.",
   "wish.not_bought":
     "Dieser Wunsch ist nicht als gekauft vermerkt. Nur ein gekaufter Wunsch wird mit einer Pflanze verknüpft; es wurde nichts geändert.",
   "wish.already_linked":

@@ -13,6 +13,7 @@ import { PokedexPage } from "@/pokedex";
 import { WishlistPage, type WishToPlant } from "@/wishlist";
 import { EquipmentPage } from "@/equipment";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
+import type { PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 import { DelayedSkeleton, useHeldLoader } from "@/shared/ui/skeleton.delayed";
 import { useQueryClient } from "@/shared/data";
 import { plantSlots } from "../plant-slots/plant-slots";
@@ -54,7 +55,12 @@ export type ModeProps = AreaProps & {
   managing: boolean;
   onCloseManage: () => void;
   onOpenManage: () => void;
-  host: { onCaption: (t: string | null) => void; onFullView: (open: boolean) => void };
+  host: {
+    onCaption: (t: string | null) => void;
+    onFullView: (open: boolean) => void;
+    /** The trailing actions of the mode's bar (SG-HEAD-05); only the wishlist reports them. */
+    onActions: (actions: PageActions | null) => void;
+  };
   /** The plant of the measure view, once it is known. */
   measure: { id: string; name: string } | null;
   /** The address names the measure view. */

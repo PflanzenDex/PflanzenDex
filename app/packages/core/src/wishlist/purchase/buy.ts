@@ -1,5 +1,6 @@
-import { appError, defineOperation, failed, idField, ok, shape } from "../../kernel";
+import { defineOperation, idField, shape } from "../../kernel";
 import { titleOf } from "../candidates";
+import { wishAnswer } from "./wish-answer";
 import type { WishRow, WishStore } from "../types";
 
 export interface BuyWishDependencies {
@@ -43,9 +44,6 @@ export const wishBuy = (deps: BuyWishDependencies) =>
   defineOperation({
     name: "wish.buy",
     schema,
-    run: async ({ userId }, input) => {
-      const r = await deps.wishes.buy(userId, input.wishId);
-      if (typeof r === "string") return failed(appError(ERROR[r]));
-      return ok<WishBuyResult>({ ...r, hint: hintFor(r.wish, r.changed) });
-    },
+    run: async ({ userId }, input) =>
+      wishAnswer(await deps.wishes.buy(userId, input.wishId), ERROR, hintFor),
   });
