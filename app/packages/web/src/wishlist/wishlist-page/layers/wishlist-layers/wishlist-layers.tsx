@@ -62,8 +62,58 @@ function NewWishLayer(props: {
 }
 
 /**
+ * The layers of the bought and the discarded wishes (US-WUN-03, US-WUN-05): the lists with "Wieder offen" and, above them,
+ * the outcome of the last write, because the screen behind a layer is covered (P-10).
+ */
+function HistoryLayers(props: {
+  data: Wishlist;
+  onReopen: (w: WishToPlant) => void;
+  busy: boolean;
+  outcome: ReactNode;
+  onCreateSpecimen?: (w: WishToPlant) => void;
+}) {
+  const { data, outcome, onReopen, busy } = props;
+  const create = props.onCreateSpecimen ? { onCreateSpecimen: props.onCreateSpecimen } : {};
+  return (
+    <>
+      <LayerSheet id={BOUGHT_LAYER} title={t("layers.bought")}>
+        <div className="flex min-h-0 flex-1 flex-col gap-4">
+          {outcome}
+          <BoughtList bought={data.bought} onReopen={onReopen} busy={busy} {...create} />
+        </div>
+      </LayerSheet>
+      <LayerSheet id={DISCARDED_LAYER} title={t("layers.discarded")}>
+        <div className="flex min-h-0 flex-1 flex-col gap-4">
+          {outcome}
+          <DiscardedList discarded={data.discarded} onReopen={onReopen} busy={busy} />
+        </div>
+      </LayerSheet>
+    </>
+  );
+}
+
+/** The layer of the hints (US-QS-22): the outcome of a write or a repair on top, then the three kinds of hint. */
+function HintsLayer(props: {
+  list: CandidateList;
+  repair: ReturnType<typeof useRepair>;
+  outcome: ReactNode;
+}) {
+  return (
+    <LayerSheet id={HINTS_LAYER} title={t("layers.hints")}>
+      <div className="flex min-h-0 flex-1 flex-col gap-4">
+        {props.outcome}
+        <ReplenishWarning replenishment={props.list.replenishment} />
+        <DuplicateWishes list={props.list} repair={props.repair} />
+        <UnfitWishes wishes={props.list.unfit} />
+      </div>
+    </LayerSheet>
+  );
+}
+
+/**
  * The layers of the wishlist (US-QS-22): the form, the full card of a wish, the bought and the discarded wishes and
- * the hints. Each mounts its content only while it is open.
+ * the hints. Each mounts its content only while it is open. The layers of the bought and the discarded wishes show the
+ * outcome of a write too ("Wieder offen"), as the screen behind them is covered (US-WUN-03, P-10).
  */
 export function WishlistLayers(props: {
   data: Wishlist;
@@ -78,7 +128,9 @@ export function WishlistLayers(props: {
     busy: boolean;
   };
   repair: ReturnType<typeof useRepair>;
-  /** The outcome of a repair is shown inside the layer, because the screen behind it is covered (P-10). */
+  /** "Wieder offen" on a row of the bought or the discarded wishes (US-WUN-03). */
+  onReopen: (w: WishToPlant) => void;
+  /** The outcome of a write is shown inside the layer, because the screen behind it is covered (P-10). */
   outcome: ReactNode;
   onCreateSpecimen?: (w: WishToPlant) => void;
 }) {
@@ -110,20 +162,14 @@ export function WishlistLayers(props: {
           </ul>
         </LayerSheet>
       ) : null}
-      <LayerSheet id={BOUGHT_LAYER} title={t("layers.bought")}>
-        <BoughtList bought={data.bought} {...create} />
-      </LayerSheet>
-      <LayerSheet id={DISCARDED_LAYER} title={t("layers.discarded")}>
-        <DiscardedList discarded={data.discarded} />
-      </LayerSheet>
-      <LayerSheet id={HINTS_LAYER} title={t("layers.hints")}>
-        <div className="flex min-h-0 flex-1 flex-col gap-4">
-          {props.outcome}
-          <ReplenishWarning replenishment={data.list.replenishment} />
-          <DuplicateWishes list={data.list} repair={props.repair} />
-          <UnfitWishes wishes={data.list.unfit} />
-        </div>
-      </LayerSheet>
+      <HistoryLayers
+        data={data}
+        onReopen={props.onReopen}
+        busy={props.card.busy}
+        outcome={props.outcome}
+        {...create}
+      />
+      <HintsLayer list={data.list} repair={props.repair} outcome={props.outcome} />
     </>
   );
 }

@@ -1,16 +1,8 @@
 import type { WishChange, WishPurchase, WishRow, WishStatus, WishStore, WishValues } from "./types";
 import { wishNameKey } from "./repair/name-key";
+import { bare, type Stored } from "./candidates/stored-wish-test-helpers";
 
-/** A stored wish with its owner; `keyless`: no name key (migration 0020), exempt from the unique name rule (FR-WUN-06, #303). */
-type Stored = Omit<WishRow, "status"> & {
-  status: WishStatus;
-  userId: string;
-  nameKey?: string;
-  keyless?: boolean;
-  source?: string;
-  decidedAt?: string | undefined;
-  lastDecision?: "yes" | "no" | null;
-};
+export { bare };
 
 /** In-memory adapter for tests only; the real adapter lives in `db`. Zones are the ones each account owns. */
 export class InMemoryWishes implements WishStore {
@@ -125,6 +117,16 @@ export class InMemoryWishes implements WishStore {
     return this.rows.filter((r) => r.userId === userId && r.status === "discarded").map(bare);
   }
 
+  async reopen(userId: string, wishId: string): Promise<WishChange | "not_found" | "has_specimen"> {
+    const row = this.rows.find((r) => r.userId === userId && r.id === wishId);
+    if (!row) return "not_found";
+    if (row.specimenId !== null) return "has_specimen";
+    if (row.status === "wishlist") return { wish: bare(row), changed: false };
+    this.writes += 1;
+    row.status = "wishlist";
+    return { wish: bare(row), changed: true };
+  }
+
   readonly specimens: Record<string, readonly string[]> = {};
 
   async link(
@@ -188,11 +190,5 @@ export class InMemoryWishes implements WishStore {
     return this.rows.filter((r) => r.userId === userId && r.targetZoneId === zoneId).map(bare);
   }
 }
-
-export const bare = (row: Stored): WishRow => {
-  const { userId, nameKey, keyless, source, decidedAt, ...wish } = row;
-  void [userId, nameKey, keyless, source, decidedAt];
-  return wish;
-};
 
 export { ZoneStockStub } from "./candidates/zone-stock-stub";

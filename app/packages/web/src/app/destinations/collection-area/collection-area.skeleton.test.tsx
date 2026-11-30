@@ -58,6 +58,13 @@ describe("CollectionRouteSkeleton (US-QS-14, DS-52, DS-57, issue 1727)", () => {
     expect(container.querySelectorAll(".animate-pulse").length).toBeGreaterThan(0);
   });
 
+  it("US-WUN-03 · SG-HEAD-05 the wishlist's route skeleton keeps room for its two bar actions, so the header does not grow when they arrive (DS-52)", async () => {
+    const { container } = render(<CollectionRouteSkeleton shape={shape({ view: "wishlist" })} />);
+    expect(container.querySelectorAll(".h-11.w-11")).toHaveLength(2);
+    expect(container.querySelector(".h-11.w-24")).toBeNull();
+    await screen.findByRole("status");
+  });
+
   it("US-QS-14 issue 1727 · no number is shown while the Sammlung loads (P-08)", async () => {
     render(<CollectionRouteSkeleton shape={shape({ view: "wishlist" })} />);
     expect((await screen.findByRole("status")).textContent).not.toMatch(/\d/);

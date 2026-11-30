@@ -1,6 +1,6 @@
 // Public interface of the module `wishlist` (ADR 0003): the wish list and its priority by space need (US-WUN-01), the
 // purchase and its history (US-WUN-03), the link to the specimen and
-// "Discarded" (US-WUN-05).
+// "Discarded" (US-WUN-05), "Wieder offen" (US-WUN-03).
 export { REPLENISH_BUFFER, replenishment, wishCandidates } from "./candidates";
 export { wishCreate, wishCreateSchema } from "./create";
 export { wishNameKey } from "./repair/name-key";
@@ -15,7 +15,14 @@ export type {
 export { wishRemove, wishRename } from "./repair";
 export type { RepairDependencies, WishRemoveResult, WishRenameResult } from "./repair";
 export { wishZoneUsage } from "./zone-usage";
-export { wishBought, wishBuy, wishDiscard, wishDiscarded, wishLinkSpecimen } from "./purchase";
+export {
+  wishBought,
+  wishBuy,
+  wishDiscard,
+  wishDiscarded,
+  wishLinkSpecimen,
+  wishReopen,
+} from "./purchase";
 export type {
   BoughtDependencies,
   BoughtList,
@@ -26,9 +33,11 @@ export type {
   DiscardedList,
   DiscardedWish,
   LinkDependencies,
+  WishReopenDependencies,
   WishBuyResult,
   WishDiscardResult,
   WishLinkResult,
+  WishReopenResult,
 } from "./purchase";
 export type { WishZoneUsageDependencies } from "./zone-usage";
 export type { CreateWishDependencies } from "./create";

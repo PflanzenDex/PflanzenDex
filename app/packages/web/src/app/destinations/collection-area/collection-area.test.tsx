@@ -787,3 +787,65 @@ describe("US-BES-17 the entry to the pot labels", () => {
     expect(within(layer).queryByRole("link", { name: "Etiketten drucken" })).toBeNull();
   });
 });
+
+describe("US-WUN-03 · SG-HEAD-05 the wishlist mode puts '+' and 'Mehr' into the title area of the Sammlung", () => {
+  const WISH_LIST = {
+    candidates: [],
+    zones: [],
+    hint: { text: "Keine offenen Kandidaten.", nextAction: "Erfasse einen Wunsch." },
+    duplicates: [],
+    unfit: [],
+    duplicateHint: null,
+    replenishment: {
+      buffer: 2,
+      zones: [],
+      actions: { discover: false, suggestions: false },
+      nextAction: null,
+    },
+  };
+
+  function stubWishes() {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (url) => {
+        const path = new URL(String(url)).pathname;
+        if (path === "/wishes/candidates") return response(200, WISH_LIST);
+        if (path === "/wishes/bought")
+          return response(200, { bought: [], hint: { text: "-", nextAction: "-" } });
+        if (path === "/wishes/discarded")
+          return response(200, { discarded: [], hint: { text: "-", nextAction: "-" } });
+        if (path === "/specimens/distribution") return response(200, EMPTY_DISTRIBUTION);
+        if (path === "/locations") return response(200, { locations: [] });
+        if (path === "/specimens/archived") return response(200, { archived: [] });
+        return answerCardRead(new URL(String(url)), [card as SpecimenCard]) ?? response(404, {});
+      }),
+    );
+  }
+
+  it("US-WUN-03 · SG-HEAD-05 the two actions stand in the row of the heading 'Sammlung' once the wishes are loaded, and leave with the mode", async () => {
+    stubWishes();
+    render(
+      <MemoryRouter initialEntries={["/collection?view=wishlist"]}>
+        <CollectionArea
+          api="http://api"
+          token={async () => "tok"}
+          newSpecies={null}
+          onSpeciesChoose={() => {}}
+          onCompleted={() => {}}
+        />
+      </MemoryRouter>,
+    );
+    const plus = await screen.findByRole("button", { name: "Wunsch erfassen" }, { timeout: 5_000 });
+    const row = plus.closest("[data-page-header]") as HTMLElement;
+    expect(row.querySelector("h1")?.textContent).toBe("Sammlung");
+    expect(within(row).getByRole("button", { name: "Mehr" })).toBeTruthy();
+    // The wishlist has nothing to arrange: no opener "Ansicht" beside them.
+    expect(screen.queryByRole("button", { name: "Ansicht" })).toBeNull();
+    await userEvent.click(
+      within(screen.getByRole("group", { name: "Ansicht der Sammlung" })).getByText("Pflanzen"),
+    );
+    await screen.findByRole("button", { name: "Ansicht" }, { timeout: 5_000 });
+    expect(screen.queryByRole("button", { name: "Wunsch erfassen" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Mehr" })).toBeNull();
+  });
+});

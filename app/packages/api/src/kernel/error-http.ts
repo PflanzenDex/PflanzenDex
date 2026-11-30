@@ -135,6 +135,7 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   "wish.already_bought": 409,
   "wish.not_bought": 409,
   "wish.already_linked": 409,
+  "wish.has_specimen": 409,
   "specimen.marker_taken": 409,
   "specimen.marker_required": 409,
   "specimen.markers_missing": 409,

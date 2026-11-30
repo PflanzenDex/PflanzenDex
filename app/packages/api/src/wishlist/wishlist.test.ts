@@ -527,6 +527,103 @@ describe("US-WUN-05 from purchase to plant through the API", () => {
   });
 });
 
+describe("US-WUN-03 'Wieder offen' through the API", () => {
+  const post = (sub: string | null, id: string, action: string, key?: string | null) =>
+    call(sub, "POST", `/wishes/${id}/${action}`, undefined, key);
+  const reopen = (sub: string | null, id: string, key?: string | null) =>
+    post(sub, id, "reopen", key);
+  /** A wish of the account, then bought (`buy`) or discarded (`discard`), or left open. */
+  const made = async (sub: string, name: string, then?: "buy" | "discard") => {
+    const id = (await wish(sub, { name, german: `${name} deutsch` })).body["wish"].id as string;
+    if (then) await post(sub, id, then);
+    return id;
+  };
+
+  it("US-WUN-03 a discarded wish is reopened: 200, back in the candidate list, gone from 'Verworfen'", async () => {
+    const id = await made(subA, `Zurück ${run}`, "discard");
+    expect(await names(subA)).not.toContain(`Zurück ${run}`);
+    const r = await reopen(subA, id);
+    expect(r).toMatchObject({
+      status: 200,
+      body: { changed: true, wish: { id, status: "wishlist" } },
+    });
+    expect(r.body["hint"].text).toBe(
+      `„Zurück ${run} deutsch (Zurück ${run})“ ist wieder offen und steht auf der Wunschliste.`,
+    );
+    expect(await names(subA)).toContain(`Zurück ${run}`);
+    const discarded = (await call(subA, "GET", "/wishes/discarded")).body["discarded"] as {
+      id: string;
+    }[];
+    expect(discarded.map((w) => w.id)).not.toContain(id);
+  });
+
+  it("US-WUN-03 a bought wish without a specimen is reopened and leaves 'Gekauft'", async () => {
+    const id = await made(subA, `Fehlkauf ${run}`, "buy");
+    expect(await reopen(subA, id)).toMatchObject({
+      status: 200,
+      body: { changed: true, wish: { id, status: "wishlist" } },
+    });
+    const bought = (await call(subA, "GET", "/wishes/bought")).body["bought"] as { id: string }[];
+    expect(bought.map((w) => w.id)).not.toContain(id);
+    expect(await names(subA)).toContain(`Fehlkauf ${run}`);
+  });
+
+  it("US-WUN-03 a bought wish with a specimen: 409 wish.has_specimen, it stays bought and linked", async () => {
+    const id = await made(subA, `Mit Pflanze ${run}`, "buy");
+    const speciesId = await newSpecies(subA, `Wun${run} zz`);
+    const specimenId = (
+      await call(subA, "POST", "/specimens", {
+        timeZone: "Europe/Berlin",
+        speciesId,
+        marker: `ro${run}`,
+      })
+    ).body["id"] as string;
+    await call(subA, "POST", `/wishes/${id}/specimen`, { specimenId });
+    expect(await reopen(subA, id)).toMatchObject({
+      status: 409,
+      body: { error: { code: "wish.has_specimen" } },
+    });
+    const bought = (await call(subA, "GET", "/wishes/bought")).body["bought"] as {
+      id: string;
+      specimenId: string | null;
+    }[];
+    expect(bought.find((w) => w.id === id)?.specimenId).toBe(specimenId);
+  });
+
+  it("US-WUN-03 an open wish: 200 with changed false, no error", async () => {
+    const id = await made(subA, `Schon offen ${run}`);
+    const r = await reopen(subA, id);
+    expect(r).toMatchObject({ status: 200, body: { changed: false, wish: { id } } });
+    expect(r.body["hint"].text).toContain("schon offen");
+  });
+
+  it("US-WUN-03 needs sign-in and an Idempotency-Key; the same key replays the first answer", async () => {
+    const id = await made(subA, `Schlüssel offen ${run}`, "discard");
+    expect((await reopen(null, id)).status).toBe(401);
+    expect(await reopen(subA, id, null)).toMatchObject({
+      status: 400,
+      body: { error: { code: "idempotency.key_missing" } },
+    });
+    const key = randomUUID();
+    const first = await reopen(subA, id, key);
+    expect(first).toMatchObject({ status: 200, body: { changed: true } });
+    expect(await reopen(subA, id, key)).toEqual(first);
+    expect(await reopen(subA, id)).toMatchObject({ status: 200, body: { changed: false } });
+  });
+
+  it("US-WUN-03 a wish of another account or an unknown id: 404 wish.not_found, a bad id 400 (P-04)", async () => {
+    const theirs = await made(subB, `Bens verworfen ${run}`, "discard");
+    expect(await reopen(subA, theirs)).toMatchObject({
+      status: 404,
+      body: { error: { code: "wish.not_found" } },
+    });
+    expect((await reopen(subA, randomUUID())).status).toBe(404);
+    expect((await reopen(subA, "kein-id")).status).toBe(400);
+    expect(await names(subB)).not.toContain(`Bens verworfen ${run}`);
+    expect(await names(subA)).not.toContain(`Bens verworfen ${run}`);
+  });
+});
+
 // FR-WUN-06 / #303: key-less duplicate wishes (as migration 0020 leaves them) are listed, renamed and deleted.
 describe("FR-WUN-06 #303 repair of duplicate wish names through the API", () => {
   const rename = (sub: string | null, id: string, input: unknown, key?: string | null) =>
