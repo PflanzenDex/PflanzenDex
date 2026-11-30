@@ -1,7 +1,8 @@
 import type {
   PrivacySwitch,
+  SharedFact,
   SharedFacts,
-  SharedSpecimen,
+  SharedPhotos,
   SharingRow,
   SharingRowSince,
   SharingStore,
@@ -77,10 +78,23 @@ export class InMemoryPrivacy implements PrivacySwitch {
 
 /** Facts per specimen id; a specimen id that is missing is left out like an archived one. */
 export class InMemoryFacts implements SharedFacts {
-  constructor(
-    private readonly table: Readonly<Record<string, Omit<SharedSpecimen, "photoShared">>>,
-  ) {}
+  constructor(private readonly table: Readonly<Record<string, SharedFact>>) {}
   async describe(_ownerId: string, ids: readonly string[]) {
     return ids.flatMap((id) => (this.table[id] ? [this.table[id]] : []));
+  }
+}
+
+/** The stored photo name per `owner:specimen`; counts the reads, so a test proves a private photo is never asked for. */
+export class InMemorySharedPhotos implements SharedPhotos {
+  readonly names = new Map<string, string>();
+  readonly asked: string[][] = [];
+  async of(ownerId: string, specimenIds: readonly string[]) {
+    this.asked.push([...specimenIds]);
+    return new Map(
+      specimenIds.flatMap((id) => {
+        const name = this.names.get(`${ownerId}:${id}`);
+        return name === undefined ? [] : [[id, name] as const];
+      }),
+    );
   }
 }

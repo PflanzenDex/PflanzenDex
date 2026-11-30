@@ -14,6 +14,7 @@ const SHARED_SPECIMEN: KeyShape = {
   caughtAt: true,
   isCutting: true,
   photoShared: true,
+  photo: true,
 };
 const COLLECTION_CARD: KeyShape = {
   speciesLatin: true,
@@ -235,12 +236,14 @@ describe("US-SOZ-04 what a friend sees", () => {
       name: "Freundespflanze",
       isCutting: false,
       photoShared: false,
+      photo: null,
     });
     expect(Object.keys(specimens[0]).sort()).toEqual([
       "caughtAt",
       "id",
       "isCutting",
       "name",
+      "photo",
       "photoShared",
       "speciesGerman",
       "speciesLatin",

@@ -38,7 +38,7 @@ export const DifficultyPage = lazyPage(() =>
     default: m.DifficultyPage,
   })),
 );
-export { loadCardSummary, loadSpecimenCount } from "./specimens/cards/cards-api";
+export { loadCardPage, loadCardSummary, loadSpecimenCount } from "./specimens/cards/cards-api";
 export { createSpecimen, setSpecimenLocation } from "./specimens/model/specimens-api";
 export { careProfileLayerId } from "./plants-screen/plant-layers/plant-layer/plant-care-tab/plant-care-tab";
 /**

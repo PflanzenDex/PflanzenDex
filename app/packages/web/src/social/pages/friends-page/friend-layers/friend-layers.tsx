@@ -8,7 +8,7 @@ import { entityKey, useWriteAction } from "../../../../shared/data";
 import { Layer } from "./layer/layer";
 import { Outcome } from "./outcome/outcome";
 import { SharingPreview } from "./sharing-preview/sharing-preview";
-import { SharingSection } from "./sharing-section/sharing-section";
+import { SharingWithPhotos } from "./sharing-with-photos/sharing-with-photos";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../social.de.json";
 
@@ -64,7 +64,7 @@ export function ListLayers(props: {
       </Layer>
       <Layer id="sharing" title={tx("layers.sharing")}>
         <div ref={switches}>
-          <SharingSection data={data} api={api} token={token} onWritten={props.onWritten} />
+          <SharingWithPhotos data={data} api={api} token={token} onWritten={props.onWritten} />
         </div>
         <SharingPreview api={api} token={token} {...(onShare ? { onShare } : {})} />
       </Layer>

@@ -1,6 +1,11 @@
 import { useCallback, useId } from "react";
-import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { previewPhotoPath } from "@pflanzendex/core";
+import { HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
+import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
+import { ObjectRow } from "@/shared/lists/object-row/object-row";
+import { useObjectPhoto } from "@/shared/lists/object-row/use-object-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
+import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { accountAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { RetryFailedLoad } from "@/shared/patterns/states/request-state/failed-value/failed-value";
@@ -59,14 +64,34 @@ function facts(s: PreviewSpecimen): string {
     .join(" · ");
 }
 
+/**
+ * One shared specimen, read-only (PV-7): an object row with the photo a friend would get as its thumbnail (the drawn
+ * placeholder while there is none, SG-PHOTO-02). The photo is asked only where `photo` is set, which needs `Share_Photos`
+ * (PV-2); a row without it asks for nothing and watches nothing (NFR-12).
+ */
+function PreviewRow(props: { specimen: PreviewSpecimen; access: PhotoAccess }) {
+  const { specimen: s } = props;
+  // `typeof`: an answer kept offline before this field existed has no `photo`, and shows the placeholder.
+  const path =
+    typeof s.photo === "string"
+      ? previewPhotoPath({ specimenId: s.id, photo: s.photo })
+      : undefined;
+  const [ref, src] = useObjectPhoto(path === undefined ? undefined : props.access, path);
+  return (
+    <li className={HAIRLINE}>
+      <ObjectRow rootRef={ref} src={src} title={s.name} meta={facts(s)} />
+    </li>
+  );
+}
+
 /** What friends see, as read-only rows: no switch, link or action of their own (PV-7). */
-function Shared(props: { specimens: readonly PreviewSpecimen[] }) {
+function Shared(props: { specimens: readonly PreviewSpecimen[]; access: PhotoAccess }) {
   return (
     <div className="flex min-w-0 flex-col gap-4">
       {groupBySpecies(props.specimens).map((group) => (
         <GroupedList key={group.key} label={group.label} level={4}>
           {group.rows.map((s) => (
-            <GroupedRow key={s.id} variant="object" title={s.name} meta={facts(s)} />
+            <PreviewRow key={s.id} specimen={s} access={props.access} />
           ))}
         </GroupedList>
       ))}
@@ -75,7 +100,11 @@ function Shared(props: { specimens: readonly PreviewSpecimen[] }) {
 }
 
 /** The state of a preview that has an answer: everything private, nothing shared or the shared specimens (PV-5 to PV-7, P-09). */
-function Answer(props: { preview: Preview; onShare: (() => void) | undefined }) {
+function Answer(props: {
+  preview: Preview;
+  access: PhotoAccess;
+  onShare: (() => void) | undefined;
+}) {
   const { preview, onShare } = props;
   if (preview.everythingPrivate)
     return (
@@ -91,7 +120,7 @@ function Answer(props: { preview: Preview; onShare: (() => void) | undefined }) 
         {...(onShare ? { action: { label: tx("preview.share"), onClick: onShare } } : {})}
       />
     );
-  return <Shared specimens={preview.specimens} />;
+  return <Shared specimens={preview.specimens} access={props.access} />;
 }
 
 /**
@@ -105,6 +134,7 @@ export function SharingPreview(props: { api: string; token: Token; onShare?: () 
   const load = useCallback((t: string) => loadSharingPreview(api, t), [api]);
   const preview = useRequest({ queryKey: PREVIEW_KEY, token: props.token, load });
   const heading = useId();
+  const access = { api, token: props.token };
   return (
     <section
       aria-labelledby={heading}
@@ -137,7 +167,7 @@ export function SharingPreview(props: { api: string; token: Token; onShare?: () 
               {OFFLINE_NOTE}
             </p>
           )}
-          <Answer preview={preview.value} onShare={props.onShare} />
+          <Answer preview={preview.value} access={access} onShare={props.onShare} />
         </>
       )}
     </section>

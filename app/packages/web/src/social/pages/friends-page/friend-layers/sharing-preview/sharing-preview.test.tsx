@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -20,6 +20,7 @@ const zebra: PreviewSpecimen = {
   caughtAt: "2026-05-01",
   isCutting: false,
   photoShared: false,
+  photo: null,
 };
 const cutting: PreviewSpecimen = {
   ...zebra,
@@ -28,6 +29,7 @@ const cutting: PreviewSpecimen = {
   caughtAt: null,
   isCutting: true,
   photoShared: true,
+  photo: null,
 };
 const proposal: PreviewSpecimen = {
   id: "s3",
@@ -37,6 +39,7 @@ const proposal: PreviewSpecimen = {
   caughtAt: "2026-06-02",
   isCutting: false,
   photoShared: false,
+  photo: null,
 };
 
 function server(...answers: (Preview | "fail")[]) {
@@ -61,6 +64,95 @@ const show = (onShare?: () => void) =>
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+});
+
+/** A server that answers the preview, and the photos of `photos` (path to the bytes' answer status). */
+function serverWithPhotos(preview: Preview, photos: Record<string, number> = {}) {
+  const fetchFn = vi.fn<typeof fetch>(async (url) => {
+    const { pathname } = new URL(String(url));
+    if (pathname === "/sharing/preview") return response(200, preview);
+    const status = photos[pathname];
+    if (status === 200)
+      return { ok: true, status, blob: async () => new Blob([new Uint8Array([1])]) } as Response;
+    return response(status ?? 404, { error: { code: "sharing.photo_not_found", text: "raw" } });
+  });
+  vi.stubGlobal("fetch", fetchFn);
+  return fetchFn;
+}
+const photoCalls = (fetchFn: ReturnType<typeof serverWithPhotos>) =>
+  fetchFn.mock.calls.filter(([url]) => new URL(String(url)).pathname !== "/sharing/preview");
+
+describe("US-SOZ-04 PV-7 US-WAC-05 the preview shows the photo a friend would get as the row's thumbnail", () => {
+  const withPhoto: PreviewSpecimen = { ...cutting, photo: "0a1b2c" };
+
+  it("US-SOZ-04 PV-7 a row with a shared photo asks its thumbnail with the token and shows the picture it gets", async () => {
+    URL.createObjectURL = vi.fn(() => "blob:preview");
+    const fetchFn = serverWithPhotos(
+      { everythingPrivate: false, specimens: [withPhoto] },
+      { "/sharing/preview/s2/photo": 200 },
+    );
+    const { container } = show();
+    await waitFor(() =>
+      expect(container.querySelector("img")?.getAttribute("src")).toBe("blob:preview"),
+    );
+    const [url, init] = photoCalls(fetchFn)[0] ?? [];
+    expect(String(url)).toBe("http://api/sharing/preview/s2/photo?v=0a1b2c&size=thumb");
+    expect((init?.headers as Record<string, string>)["Authorization"]).toBe("Bearer tok");
+    expect(photoCalls(fetchFn)).toHaveLength(1);
+  });
+
+  it("US-SOZ-04 PV-7 SG-PHOTO-02 without Share_Photos the drawn placeholder stays and no photo is asked for (P-05)", async () => {
+    const fetchFn = serverWithPhotos({ everythingPrivate: false, specimens: [zebra, proposal] });
+    const { container } = show();
+    await screen.findByText("Zebra – M1");
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelectorAll('[class~="size-[56px]"] svg')).toHaveLength(2);
+    expect(photoCalls(fetchFn)).toEqual([]);
+  });
+
+  it("US-SOZ-04 PV-7 an answer kept offline before the field existed has no photo: the placeholder shows, nothing breaks", async () => {
+    const { photo, ...old } = withPhoto;
+    expect(photo).toBe("0a1b2c");
+    const fetchFn = serverWithPhotos({
+      everythingPrivate: false,
+      specimens: [old as PreviewSpecimen],
+    });
+    const { container } = show();
+    await screen.findByText("Zebra – M2");
+    expect(container.querySelector("img")).toBeNull();
+    expect(photoCalls(fetchFn)).toEqual([]);
+  });
+
+  it("US-SOZ-04 PV-7 a shared photo that is not there yet keeps the placeholder (P-08), and a failed one too (P-10)", async () => {
+    const fetchFn = serverWithPhotos(
+      {
+        everythingPrivate: false,
+        specimens: [{ ...cutting, id: "s4", name: "Zebra – M4", photo: null }, withPhoto],
+      },
+      { "/sharing/preview/s2/photo": 404 },
+    );
+    const { container } = show();
+    await screen.findByText("Zebra – M4");
+    await waitFor(() => expect(photoCalls(fetchFn)).toHaveLength(1));
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelectorAll('[class~="size-[56px]"] svg')).toHaveLength(2);
+  });
+
+  it("US-SOZ-04 PV-7 the row stays read-only and keeps its facts line with the photo shown", async () => {
+    URL.createObjectURL = vi.fn(() => "blob:preview");
+    serverWithPhotos(
+      { everythingPrivate: false, specimens: [withPhoto] },
+      { "/sharing/preview/s2/photo": 200 },
+    );
+    const { container } = show();
+    const card = await screen.findByRole("region", { name: "So sehen Freunde dich" });
+    await waitFor(() => expect(container.querySelector("img")).not.toBeNull());
+    expect(within(card).getAllByRole("listitem").map(read)).toEqual([
+      "Zebra – M2 Fangdatum unbekannt · Steckling · Foto geteilt",
+    ]);
+    expect(within(card).queryAllByRole("button")).toEqual([]);
+    expect(within(card).queryAllByRole("link")).toEqual([]);
+  });
 });
 
 describe("US-SOZ-04 PV-7 the preview 'So sehen Freunde dich'", () => {

@@ -38,6 +38,8 @@ const EXCLUDED: Record<string, string> = {
   "/catalog/gaps": "reviewer role; the gap list reads the installation-wide catalog (as /review)",
   "/specimens/:id/measurements/:measurementId/photo":
     "photo download: 502 without the media store of the app",
+  "/friends/:id/shared/:specimenId/photo": "photo download: 502 without the media store of the app",
+  "/sharing/preview/:specimenId/photo": "photo download: 502 without the media store of the app",
   "/wishes/:id/image": "image download: 502 without the wish image sources of the app",
 };
 

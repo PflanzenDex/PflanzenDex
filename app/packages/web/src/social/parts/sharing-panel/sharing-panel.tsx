@@ -5,6 +5,8 @@ import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/sc
 import { Button } from "@/shared/ui/button";
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { Thumbnail } from "@/shared/lists/object-row/object-row";
+import { useObjectPhoto } from "@/shared/lists/object-row/use-object-photo";
+import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { SwitchRow } from "@/shared/lists/switch-row/switch-row";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
@@ -50,26 +52,35 @@ export function hasSwitches(specimens: readonly Specimen[]): boolean {
   return ordered(specimens).length > 0;
 }
 
+/** Where the keeper's own photos are read from, and the address of each plant's photo (US-WAC-05). */
+type Photos = { readonly access: PhotoAccess; readonly byPlant: Readonly<Record<string, string>> };
+
 /**
  * One row per plant (US-QS-32, SG-CTRL-02, SG-LIST-03): the thumbnail, the plant's name with "mit Freunden teilen" and the
- * switch at the trailing edge; no heading of the species above it. The friends' list data has no picture of the plant, so the
- * drawn placeholder shows (SG-PHOTO-02).
+ * switch at the trailing edge; no heading of the species above it. The thumbnail is the keeper's own latest photo of the
+ * plant (private plants too, it is the keeper's own account), asked once the row is near the viewport (NFR-12). A plant
+ * without a photo, and a photo that is not there yet or failed, keep the drawn placeholder (SG-PHOTO-02).
  */
 function Row(props: {
   row: Specimen;
   checked: boolean;
   busy: boolean;
+  photos: Photos | undefined;
   onSet: (specimenId: string, share: boolean) => void;
 }) {
+  const path = props.photos?.byPlant[props.row.id];
+  const [ref, src] = useObjectPhoto(path === undefined ? undefined : props.photos?.access, path);
   return (
-    <SwitchRow
-      bare
-      leading={<Thumbnail src={undefined} alt="" />}
-      label={tx("sharing.row", { name: props.row.name })}
-      checked={props.checked}
-      busy={props.busy}
-      onCheckedChange={(share) => props.onSet(props.row.id, share)}
-    />
+    <div ref={ref}>
+      <SwitchRow
+        bare
+        leading={<Thumbnail src={src} alt="" />}
+        label={tx("sharing.row", { name: props.row.name })}
+        checked={props.checked}
+        busy={props.busy}
+        onCheckedChange={(share) => props.onSet(props.row.id, share)}
+      />
+    </div>
   );
 }
 
@@ -140,6 +151,8 @@ export function SharingPanel(props: {
   specimens: readonly Specimen[];
   shared: readonly SharingRow[];
   busy: boolean;
+  /** The keeper's own photos for the thumbnails; without them every row shows the placeholder. */
+  photos?: Photos;
   onSet: (specimenId: string, share: boolean) => void;
   onSetAll: (share: boolean) => void;
 }) {
@@ -164,7 +177,13 @@ export function SharingPanel(props: {
             getKey={(r) => r.id}
             listClassName={OBJECT_GROUP}
             renderItem={(r) => (
-              <Row row={r} checked={shared.has(r.id)} busy={props.busy} onSet={props.onSet} />
+              <Row
+                row={r}
+                checked={shared.has(r.id)}
+                busy={props.busy}
+                photos={props.photos}
+                onSet={props.onSet}
+              />
             )}
           />
         </>
