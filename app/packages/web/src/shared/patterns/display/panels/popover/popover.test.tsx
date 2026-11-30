@@ -4,11 +4,13 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Dialog, DialogContent } from "@/shared/ui/dialog";
 import { Popover } from "./popover";
+import { layOut, setWindowHeight } from "./use-popup.test-helpers";
 
 afterEach(cleanup);
 afterEach(() => {
   vi.restoreAllMocks();
   Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 1024 });
+  setWindowHeight(768);
 });
 
 /** The DOM rectangle of a panel, as jsdom has no layout. */
@@ -119,5 +121,24 @@ describe("Popover (US-QS-07, DS-34)", () => {
     expect(screen.getByRole("dialog", { name: "Zur Pflanze" }).style.transform).toBe(
       "translateX(56px)",
     );
+  });
+
+  it("US-QS-32 a popover panel that does not fit below its trigger opens above it, inside the window (SG-SHEET-02, issue 2700)", async () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 360 });
+    setWindowHeight(640);
+    layOut(
+      {
+        root: { left: 20, top: 468, width: 120, height: 44 },
+        panel: { left: 20, top: 520, width: 288, height: 200 },
+      },
+      () => screen.queryByRole("dialog", { name: "Zur Pflanze" }),
+    );
+    const user = userEvent.setup();
+    render(<Popover label="Zur Pflanze">Text</Popover>);
+    await user.click(screen.getByRole("button", { name: "Zur Pflanze" }));
+    const style = screen.getByRole("dialog", { name: "Zur Pflanze" }).style;
+    expect(style.position).toBe("fixed");
+    expect(style.top).toBe("260px");
+    expect(style.maxHeight).toBe("");
   });
 });
