@@ -78,6 +78,20 @@ describe("US-QS-15 SG-TYPE-05 the lines of the Heute overview break only between
     expectWholeParts(row, ["2 ·", "1 überfällig"]);
   });
 
+  it("US-QS-15 SG-TYPE-04 the meta line of the Behandlungen row hyphenates at German syllables, so 'überfällig' never breaks inside a letter (issue 2661)", () => {
+    setViewportWidth(360);
+    renderEntry();
+    const row = screen.getByRole("button", { name: /^Behandlungen/ });
+    const boxes = expectWholeParts(row, ["2 ·", "1 überfällig"]);
+    // The part stays one part with the no-break space; a part wider than the column then breaks at a syllable ("überfäl-lig").
+    expect(boxes[1]?.textContent).toBe("1\u00A0überfällig");
+    // The meta line is the element around the parts: syllable hyphens first, any letter only as the last resort.
+    const meta = boxes[0]?.parentElement as HTMLElement;
+    expect(meta.className.split(" ")).toEqual(
+      expect.arrayContaining(["hyphens-auto", "[overflow-wrap:anywhere]"]),
+    );
+  });
+
   it("US-QS-15 at 360 px each category of the summary is one part, also the one that did not load", () => {
     setViewportWidth(360);
     const { container } = render(
