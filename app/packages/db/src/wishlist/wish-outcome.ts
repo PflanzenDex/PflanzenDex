@@ -26,6 +26,29 @@ export async function discardWish(
   });
 }
 
+/**
+ * Sets a discarded wish, or a bought wish without a specimen, back to `wishlist` (US-WUN-03, "Wieder offen") in one
+ * statement, so two calls cannot both change it; every other field stays (P-10). An open wish is returned unchanged; a
+ * bought wish with a specimen is `has_specimen` (the plant exists, the check `wish_specimen_only_when_bought` would
+ * refuse an open wish with a link anyway); a wish the row rules hide (another account) is `not_found`.
+ */
+export async function reopenWish(
+  pool: Pool,
+  userId: string,
+  wishId: string,
+): Promise<WishChange | "not_found" | "has_specimen"> {
+  return withAccount(pool, userId, async (c) => {
+    const changed = await c.query<WishRow>(
+      `update wish set status = 'wishlist' where id = $1 and type = 'plant' and status <> 'wishlist' and specimen_id is null returning ${COLUMNS}`,
+      [wishId],
+    );
+    if (changed.rows[0]) return { wish: changed.rows[0], changed: true };
+    const wish = await findWish(c, wishId);
+    if (!wish) return "not_found";
+    return wish.specimenId !== null ? "has_specimen" : { wish, changed: false };
+  });
+}
+
 /** Discarded plant wishes, by name; the row rules show only the own ones. */
 export async function discardedWishes(pool: Pool, userId: string): Promise<readonly WishRow[]> {
   const r = await withAccount(pool, userId, (c) =>

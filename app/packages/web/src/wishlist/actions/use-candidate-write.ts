@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Candidate } from "@pflanzendex/core";
 import { entityKey, useWriteAction, type Response, type WriteOptions } from "../../shared/data";
-import { buyWish, discardWish, storeWishImage } from "../wishlist-api";
+import { buyWish, discardWish, reopenWish, storeWishImage } from "../wishlist-api";
 
 export type Token = () => Promise<string | undefined>;
 export type Hint = { text: string; nextAction: string };
@@ -21,9 +21,18 @@ export interface Outcome {
   readonly toPlant: WishToPlant | null;
 }
 
+/** What "Bild sichern" (US-WUN-04) says when the copy is stored: what happened and the next step (P-09, P-10). */
+const imageStored = (c: Candidate): Outcome => ({
+  hint: {
+    text: `Das Bild von „${c.title}“ ist bei dir gesichert. Quelle und Lizenz stehen am Bild.`,
+    nextAction: "Entscheide jetzt: Gekauft oder Verwerfen, oder schau dir die nächste Karte an.",
+  },
+  toPlant: null,
+});
+
 /**
- * "Gekauft" (US-WUN-03) and "Verwerfen" (US-WUN-05) on a candidate: the answer of the server says what happened and what
- * comes next (P-09, P-10).
+ * "Gekauft" (US-WUN-03) and "Verwerfen" (US-WUN-05) on a candidate, "Wieder offen" (US-WUN-03) on a bought or discarded
+ * wish: the answer of the server says what happened and what comes next (P-09, P-10).
  */
 export function useCandidateWrite(
   api: string,
@@ -34,7 +43,7 @@ export function useCandidateWrite(
   const write = useWriteAction(token, onWritten);
   const [done, setDone] = useState<Outcome | null>(null);
   const run = (
-    c: Candidate,
+    c: WishToPlant,
     send: (t: string, opts: WriteOptions) => Promise<Response<{ hint: Hint }>>,
     toPlant: boolean,
     action: string,
@@ -60,22 +69,12 @@ export function useCandidateWrite(
   return {
     buy: (c: Candidate) => run(c, (t, o) => buyWish(api, t, c.id, o), true, "buy"),
     discard: (c: Candidate) => run(c, (t, o) => discardWish(api, t, c.id, o), false, "discard"),
+    reopen: (w: WishToPlant) => run(w, (t, o) => reopenWish(api, t, w.id, o), false, "reopen"),
     storeImage: (c: Candidate) => {
       onRun();
       const send: Parameters<typeof write.run>[0] = async (t, o) => {
         const r = await storeWishImage(api, t, c.id, o);
-        setDone(
-          r.ok
-            ? {
-                hint: {
-                  text: `Das Bild von „${c.title}“ ist bei dir gesichert. Quelle und Lizenz stehen am Bild.`,
-                  nextAction:
-                    "Entscheide jetzt: Gekauft oder Verwerfen, oder schau dir die nächste Karte an.",
-                },
-                toPlant: null,
-              }
-            : null,
-        );
+        setDone(r.ok ? imageStored(c) : null);
         return r;
       };
       void write.run(send, "", entityKey("wish", c.id, "image"));

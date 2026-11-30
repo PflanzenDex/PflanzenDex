@@ -60,7 +60,7 @@ export type WishValues = Omit<WishRow, "id" | "type" | "status" | "specimenId" |
   readonly lastDecision?: "yes" | "no";
 };
 
-/** A wish after a status change ("Bought", US-WUN-03; "Discarded", US-WUN-05). `changed` is false when nothing was written. */
+/** A wish after a status change ("Bought", US-WUN-03; "Discarded", US-WUN-05; "Wieder offen", US-WUN-03). `changed` is false when nothing was written. */
 export interface WishChange {
   readonly wish: WishRow;
   readonly changed: boolean;
@@ -135,6 +135,8 @@ export interface WishStore {
   discard(userId: string, wishId: string): Promise<WishChange | "not_found" | "not_open">;
   /** Discarded plant wishes, so a discarded wish stays readable (P-10); by name. */
   discarded(userId: string): Promise<readonly WishRow[]>;
+  /** Sets a discarded wish, or a bought one without a specimen, back to open (US-WUN-03); `has_specimen`: it stays bought. */
+  reopen(userId: string, wishId: string): Promise<WishChange | "not_found" | "has_specimen">;
   /**
    * Links a bought wish to the specimen it became (US-WUN-05). Linking the same specimen again changes nothing.
    * `not_found`: no wish of the account (a foreign one looks the same, P-04); `not_bought`: only a bought wish is linked;

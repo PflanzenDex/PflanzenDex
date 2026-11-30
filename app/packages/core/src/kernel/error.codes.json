@@ -156,6 +156,7 @@
   "treatment.not_reopenable",
   "wish.already_bought",
   "wish.already_linked",
+  "wish.has_specimen",
   "wish.image_license_unsupported",
   "wish.image_not_found",
   "wish.image_source_unsupported",

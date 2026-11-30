@@ -2,6 +2,7 @@ import { Suspense, useMemo, useState, type ReactNode } from "react";
 import { PlantsViewLayer, UnsavedInputDialog, ViewLayer, usePlantForm } from "@/collection";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import type { PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 import { AreaHeader } from "./area-header/area-header";
 import {
   PLANT_GROUPS,
@@ -18,12 +19,19 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./collection-area.de.json";
 import type { FormAddress } from "@/collection";
 
-/** What the shown mode reports to the area: its caption and whether it is a full view with its own heading. */
+/**
+ * What the shown mode reports to the area: its caption, whether it is a full view with its own heading, and the trailing
+ * actions of its bar (the wishlist, SG-HEAD-05).
+ */
 function useHostState() {
   const [caption, setCaption] = useState<string | null>(null);
   const [fullView, setFullView] = useState(false);
-  const host = useMemo(() => ({ onCaption: setCaption, onFullView: setFullView }), []);
-  return { caption, fullView, host };
+  const [actions, setActions] = useState<PageActions | null>(null);
+  const host = useMemo(
+    () => ({ onCaption: setCaption, onFullView: setFullView, onActions: setActions }),
+    [],
+  );
+  return { caption, fullView, actions, host };
 }
 
 /**
@@ -45,14 +53,16 @@ export function CollectionArea(props: AreaProps) {
   const view = props.newSpecies ? "plants" : chosen;
   const plantForm = usePlantForm(props.api, props.token, view === "plants");
   const { form, measureOpen } = plantForm;
-  const { caption, fullView, host } = useHostState();
+  const { caption, fullView, actions, host } = useHostState();
   const managing = view === "plants" && manage.open && !props.newSpecies;
   const own = view === "plants" && (form.kind !== null || fullView || managing);
   const plantsOnScreen = view === "plants" && !own;
   return (
     <LayerHost className="min-h-0" data-fit-screen="" data-fit-fill="">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {own ? null : <AreaHeader view={view} caption={caption} onChoose={choose} />}
+        {own ? null : (
+          <AreaHeader view={view} caption={caption} onChoose={choose} actions={actions} />
+        )}
         <FormFrame form={form}>
           <Suspense fallback={<CollectionModeSkeleton shape={{ view, sort, group, managing }} />}>
             <ModeBody
