@@ -50,6 +50,13 @@ Acceptance criteria:
 - Given a Yes or No has been written, when the keeper taps "Rückgängig" under the card, then the decision is taken back and the card returns to the deck (US-ENT-04); the button is an equal alternative for keyboard and screen reader (NFR-13), no swipe is needed.
 - After the last suggestion: "Done for today. N new on the wishlist." Further suggestions only via "New deck".
 - Without candidates: "No new suggestions" with the reason (everything owned or decided, or filter too narrow) and the matching action (loosen filter, propose species US-BES-01).
+- Given the keeper opens the first deck of the account, when the hint `deck_gestures` is due (US-ONB-07), then one calm note stands above the card stack. The note names the three gestures and says that up is "Später", not a stronger Yes. Proposed text (assumption, to be confirmed by the owner): "Wischen: rechts Ja, links Nein, hoch Später. Hoch ist kein stärkeres Ja." (12 words).
+- Given the gesture note is shown, then three small labelled chips stand beside the text: "Nein" with an arrow to the left, "Später" with an arrow up, "Ja" with an arrow to the right. Each chip carries its word, so colour or icon alone never carries the meaning (NFR-13). The chips are text, not buttons (assumption).
+- Given the gesture note is shown, when the keeper taps "Hinweis schließen" (44 px) or decides one card by swipe, button or key, then the note leaves and counts as dismissed for the account (DM-ONB-03). It does not return on another device.
+- Given calm mode (US-ACH-08), style `many` (US-ONB-03), a dismissal, the 7-day limit of US-ONB-07, or a failed load of the hint, then the deck shows without the note and works as before (P-10). The stamps while dragging stay in every case.
+- Given the gesture note stands above the stack, then it takes one line of text at 100 % text size and does not cover the card, the buttons No, Later, Yes or "Rückgängig" (assumption; at 200 % text the close icon goes below the text, SG-TYPE-04).
+
+State of implementation (gesture note): open. Decision of the orchestrator (2026-11-30, issue 2440, to be confirmed by the owner): the deck names its gestures once, through the hint of US-ONB-07. The stamps while dragging already exist; the note adds only the names. No new table and no new route.
 
 ### US-ENT-02 · See only species that come into question · ⬜ new
 

@@ -60,6 +60,10 @@ Acceptance criteria:
 - Given a drag left, a drag up or down, or a button answers a card, then the card flies off in the direction of the answer and the answer is written once it has left; a refused write brings the card back with the error (P-10).
 - Given `prefers-reduced-motion: reduce`, then a drag does not move the card and the answer, the stamp and the next card appear at once (NFR-13).
 - After the last card: "Done for now. N requested, M for later." with the next step (open "Requests" or the Later list, P-09). N counts my open requests on matching offers, read from the server, so it stays right after a reload (P-10).
+- Given I open the first match deck of my account, when the hint `match_gestures` is due (US-ONB-07), then one calm note stands above the card stack. It names the three gestures and says that up is "Später", not a stronger Yes. It uses the text and the three labelled chips of the gesture note of US-ENT-01 (assumption, to be confirmed by the owner). Later here keeps the card in the Later list (US-TAU-06); the note does not change that.
+- Given the gesture note of the match deck is shown, when I tap "Hinweis schließen" (44 px) or answer one card by swipe, button or key, then the note leaves and counts as dismissed for my account (DM-ONB-03). The rules of calm mode, style `many`, the 7-day limit and a failed load are those of US-ENT-01 (P-10).
+
+State of implementation (gesture note): open. Decision of the orchestrator (2026-11-30, issue 2440, to be confirmed by the owner): the match deck names its gestures once, with its own occasion, so a dismissal on the Discover deck does not hide the note here.
 
 ### US-TAU-03 · A request arises only from Yes · 🟨 new
 
