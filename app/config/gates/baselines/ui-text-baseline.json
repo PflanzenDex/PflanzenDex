@@ -1,5 +1,5 @@
 {
-  "maxTotal": 858,
+  "maxTotal": 856,
   "entries": [
     {
       "file": "packages/web/src/account/invitation-page/invitation-page.tsx",
@@ -155,7 +155,7 @@
     },
     {
       "file": "packages/web/src/care/plant-detail/plant-care/open-row/open-row.tsx",
-      "count": 3
+      "count": 2
     },
     {
       "file": "packages/web/src/care/plant-detail/plant-care/plant-care.tsx",
@@ -167,7 +167,7 @@
     },
     {
       "file": "packages/web/src/care/treatments/open-treatments/treatment-row/treatment-row.tsx",
-      "count": 3
+      "count": 2
     },
     {
       "file": "packages/web/src/care/treatments/planning/plan-layer/plan-form/plan-form.tsx",

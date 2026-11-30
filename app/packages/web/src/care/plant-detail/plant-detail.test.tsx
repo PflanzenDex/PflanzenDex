@@ -295,7 +295,7 @@ describe("US-QS-23 Pflege", () => {
     );
   });
 
-  it("US-QS-32 · US-QS-23 Abhaken ticks the treatment off through the existing operation and says so", async () => {
+  it("US-QS-32 · US-QS-23 · US-QS-18 the round check ticks the treatment off through the existing operation and says so", async () => {
     const posts = server({
       ...base,
       "POST /treatments/t1/complete": () =>
@@ -303,7 +303,7 @@ describe("US-QS-23 Pflege", () => {
     });
     show();
     const tick = await screen.findByRole("button", { name: "Neem bei Aloe als erledigt abhaken" });
-    expect(tick.textContent).toBe("Abhaken");
+    expect(tick.textContent).toBe("");
     await userEvent.click(tick);
     expect((await screen.findByRole("status")).textContent).toContain("als erledigt eingetragen");
     expect(posts.map((p) => p.path)).toContain("/treatments/t1/complete");

@@ -5,6 +5,7 @@ import type {
   FriendRequest,
   OpenRequests,
   SharedDevice,
+  SharedSpecimen,
   SharingRow,
   SpecimenRow,
 } from "@pflanzendex/core";
@@ -127,6 +128,24 @@ export async function setSpeciesSharing(
     { share: target.share ? "friends" : "private" },
   );
   return r.ok ? { ok: true, value: r.value as { changed: number } } : r;
+}
+
+/** What a friend sees of a shared specimen; the repot day reaches friends as a feed event, not here (US-SOZ-04 PV-2). */
+export type PreviewSpecimen = Omit<SharedSpecimen, "repottedAt">;
+
+/** "So sehen Freunde dich" (US-SOZ-04 PV-1 to PV-10): what friends see of the keeper; `everythingPrivate` suspends all of it. */
+export interface SharingPreview {
+  readonly everythingPrivate: boolean;
+  readonly specimens: readonly PreviewSpecimen[];
+}
+
+/** The preview of the caller's own account; it takes no account id (PV-10). */
+export function loadSharingPreview(
+  api: string,
+  token: string,
+  fetchFn: FetchFn = fetch,
+): Promise<Response<SharingPreview>> {
+  return call(fetchFn, `${api}/sharing/preview`, token);
 }
 
 /** The shared collection of one friend as cards, with "you have it" (US-SOZ-07); `friendId` is the friendship id. */
