@@ -132,26 +132,67 @@ describe("US-ONB-07 · SG-ONB-02 the note closes with its X, named Hinweis schli
   });
 });
 
-const GESTURE_SENTENCE = "Wischen: rechts Ja, links Nein, hoch Später. Hoch ist kein stärkeres Ja.";
+/**
+ * What the note of each deck says (owner decision d-202, issue 2720): the words of that deck's own buttons, so the keeper finds
+ * the word in the note on the button below. `chips` stand in the order of the swipe: left, up, right. `short` is the short text
+ * of a short window (below 780 px of height), which has no chips.
+ */
+const DECK_WORDS = {
+  deck_gestures: {
+    sentence:
+      "Wischen: rechts Wünschen, links Kein Interesse, hoch Später. Hoch ist kein stärkeres Ja.",
+    short: "Rechts Wünschen, links Kein Interesse, hoch Später.",
+    chips: ["Kein Interesse", "Später", "Wünschen"],
+    key: "deckGestures",
+    shortKey: "deckGesturesShort",
+  },
+  match_gestures: {
+    sentence: "Wischen: rechts Anfragen, links Ablehnen, hoch Später. Hoch ist kein stärkeres Ja.",
+    short: "Rechts Anfragen, links Ablehnen, hoch Später.",
+    chips: ["Ablehnen", "Später", "Anfragen"],
+    key: "matchGestures",
+    shortKey: "matchGesturesShort",
+  },
+} as const;
 const GESTURE_OCCASIONS = ["deck_gestures", "match_gestures"] as const;
+/** The class that takes a part out of a short window (below 780 px of height): `display: none`, so a screen reader skips it too. */
+const GONE_WHEN_SHORT = "[@media(max-height:780px)]:hidden";
+
+/**
+ * The words of a sentence by the rule of the hint (at most `HINT_MAX_WORDS`): the name of a button is one word, as it is one
+ * thing the keeper looks for ("Kein Interesse"), so the sentence of Entdecken stays within the limit.
+ */
+const words = (text: string, buttons: readonly string[]) =>
+  buttons.reduce((rest, name) => rest.replace(name, "Knopf"), text).split(/\s+/).length;
 
 describe.each(GESTURE_OCCASIONS)("US-ENT-01 · US-TAU-02 the gesture note %s", (occasion) => {
-  it("US-ENT-01 · US-TAU-02 names the three gestures and says that up is Später, in at most 12 words", async () => {
+  const deck = DECK_WORDS[occasion];
+
+  it("US-ENT-01 · US-TAU-02 names the gestures with the words of its own buttons and says that up is Später, in at most 12 words", async () => {
     server();
     render(note(occasion));
     const status = await screen.findByRole("status", { name: "Hinweis" });
     const sentence = status.querySelector("p");
-    expect(sentence?.textContent).toBe(GESTURE_SENTENCE);
-    expect(table.deckGestures).toBe(GESTURE_SENTENCE);
-    expect(GESTURE_SENTENCE.split(/\s+/).length).toBeLessThanOrEqual(HINT_MAX_WORDS);
+    expect(sentence?.textContent).toBe(deck.sentence);
+    expect(table[deck.key]).toBe(deck.sentence);
+    expect(words(deck.sentence, deck.chips)).toBeLessThanOrEqual(HINT_MAX_WORDS);
   });
 
-  it("US-ENT-01 · US-TAU-02 NFR-13 stands beside three labelled chips, in the order of the swipe: Nein (left), Später (up), Ja (right)", async () => {
+  it("US-ENT-01 · US-TAU-02 the note carries no plain Ja or Nein as a button word: only 'Hoch ist kein stärkeres Ja.' names the Yes", async () => {
+    server();
+    render(note(occasion));
+    const status = await screen.findByRole("status", { name: "Hinweis" });
+    for (const text of Array.from(status.querySelectorAll("p, li"), (e) => e.textContent ?? ""))
+      expect(text).not.toMatch(/rechts Ja|links Nein|^Nein$|^Ja$/i);
+    expect(status.textContent).not.toContain("Wischen: rechts Ja, links Nein");
+  });
+
+  it("US-ENT-01 · US-TAU-02 NFR-13 stands beside three labelled chips with the words of its deck's buttons, in the order of the swipe: left, up, right", async () => {
     server();
     render(note(occasion));
     const status = await screen.findByRole("status", { name: "Hinweis" });
     const chips = Array.from(status.querySelectorAll("li"));
-    expect(chips.map((chip) => chip.textContent)).toEqual(["Nein", "Später", "Ja"]);
+    expect(chips.map((chip) => chip.textContent)).toEqual(deck.chips);
     // Each chip has its word and an arrow glyph, so neither colour nor the icon alone carries the meaning.
     const arrows = chips.map((chip) => chip.querySelector("svg")?.getAttribute("class") ?? "");
     expect(arrows[0]).toContain("lucide-arrow-left");
@@ -159,6 +200,35 @@ describe.each(GESTURE_OCCASIONS)("US-ENT-01 · US-TAU-02 the gesture note %s", (
     expect(arrows[2]).toContain("lucide-arrow-right");
     // The sentence says the same, so a screen reader skips the chips instead of reading the answers twice.
     expect(chips[0]?.closest("ul")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("US-ENT-01 · US-TAU-02 US-QS-15 a short window (below 780 px of height) shows a short text with the words of its buttons and no chips", async () => {
+    server();
+    render(note(occasion));
+    const status = await screen.findByRole("status", { name: "Hinweis" });
+    const short = screen.getByText(deck.short);
+    expect(table[deck.shortKey]).toBe(deck.short);
+    expect(words(deck.short, deck.chips)).toBeLessThanOrEqual(HINT_MAX_WORDS);
+    // Hidden at every height, shown only below 780 px: the media query switches the three parts, no script measures.
+    expect(short.className).toMatch(/(^|\s)hidden(\s|$)/);
+    expect(short.className).toContain("[@media(max-height:780px)]:block");
+    expect(screen.getByText(deck.sentence).className).toContain(GONE_WHEN_SHORT);
+    expect(status.querySelector("ul")?.className).toContain(GONE_WHEN_SHORT);
+  });
+
+  it("US-ENT-01 · US-TAU-02 NFR-13 the long and the short text are never both shown, so a screen reader reads one of them: each part is switched by display, not by opacity or size", async () => {
+    server();
+    render(note(occasion));
+    await screen.findByRole("status", { name: "Hinweis" });
+    const [long, short] = [screen.getByText(deck.sentence), screen.getByText(deck.short)];
+    for (const part of [long, short]) {
+      expect(part.className).not.toMatch(/sr-only|opacity-0|invisible|aria-hidden/);
+      expect(part.hasAttribute("aria-hidden")).toBe(false);
+    }
+    // One of them is `display: none` at every height: the short line by default, the long one below 780 px.
+    expect(short.className).toMatch(/(^|\s)hidden(\s|$)/);
+    expect(long.className).not.toMatch(/(^|\s)hidden(\s|$)/);
+    expect(long.className).toContain(GONE_WHEN_SHORT);
   });
 
   it("US-ENT-01 · US-TAU-02 the chips are text, not controls: the close icon is the only button", async () => {

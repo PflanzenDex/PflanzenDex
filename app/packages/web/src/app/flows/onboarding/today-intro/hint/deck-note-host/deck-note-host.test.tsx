@@ -82,7 +82,12 @@ describe("US-ENT-01 · US-TAU-02 · US-ONB-07 the host of the gesture note of a 
       render(host(occasion));
       const note = await screen.findByRole("status", { name: "Hinweis" });
       expect(note.parentElement?.getAttribute("data-testid")).toBe("above-the-stack");
+      // Each deck's note names the words of its own buttons, and the other deck's words stand nowhere in it (d-202, issue 2720).
+      const own = occasion === "deck_gestures" ? "Wünschen" : "Anfragen";
+      const other = occasion === "deck_gestures" ? "Anfragen" : "Wünschen";
       expect(note.querySelector("p")?.textContent).toContain("Hoch ist kein stärkeres Ja.");
+      expect(note.querySelector("p")?.textContent).toContain(`rechts ${own}`);
+      expect(note.textContent).not.toContain(other);
       const gets = asked(calls);
       expect(gets).toHaveLength(1);
       expect(gets[0]).toContain(`applicable=${occasion}`);

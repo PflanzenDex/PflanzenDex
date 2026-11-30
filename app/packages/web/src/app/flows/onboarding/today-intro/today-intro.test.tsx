@@ -629,13 +629,20 @@ describe("US-ONB-07 calm hints on Heute", () => {
   });
 
   it("US-ONB-07 · US-ENT-01 · US-TAU-02 the hint texts have at most 12 words and name no level, rank or pressure", () => {
+    // The name of a button is one word ("Kein Interesse"), as it is one thing the keeper looks for (US-ENT-01, US-TAU-02, d-202).
+    const buttons = ["Kein Interesse", "Wünschen", "Ablehnen", "Anfragen"];
+    const words = (text: string) =>
+      buttons.reduce((rest, name) => rest.replace(name, "Knopf"), text).split(/\s+/).length;
     for (const text of [
       hintTable.firstPlantSaved,
       hintTable.firstMeasurement,
       hintTable.deckGestures,
+      hintTable.deckGesturesShort,
+      hintTable.matchGestures,
+      hintTable.matchGesturesShort,
       FUNCTION_NOTE,
     ]) {
-      expect(text.split(/\s+/).length).toBeLessThanOrEqual(HINT_MAX_WORDS);
+      expect(words(text)).toBeLessThanOrEqual(HINT_MAX_WORDS);
       expect(text).not.toMatch(/Level|Rang|Stufe|nur noch|schnell/i);
     }
   });
