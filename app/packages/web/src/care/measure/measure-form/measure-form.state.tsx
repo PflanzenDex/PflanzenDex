@@ -35,6 +35,8 @@ export type FormProps = {
   focusRef?: React.MutableRefObject<HTMLInputElement | null>;
   /** The status while the photo is stored (US-WAC-06); `null` shows nothing. */
   photoStatus?: string | null;
+  /** The measurement is saved but its photo was refused (US-WAC-06): the alert says so, with the text of the code (P-10). */
+  photoFailure?: string | null;
   /** "Abbrechen" of the bar: leaves the page the way Back does (US-QS-32, SG-SHEET-04). */
   onCancel: () => void;
   /** Frees the key of the save when the keeper dismisses a key conflict (US-QS-03). */

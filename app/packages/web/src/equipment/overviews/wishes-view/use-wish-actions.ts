@@ -1,4 +1,4 @@
-import { useSay } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
+import { useSay } from "@/shared/platform/announcer/use-say";
 import { createKey, entityKey, useWriteAction } from "../../../shared/data";
 import type { WishActions } from "./wishes-view";
 import {

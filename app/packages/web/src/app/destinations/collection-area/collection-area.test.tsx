@@ -196,17 +196,20 @@ const NOT_FOUND_TEXT =
   "Diese Pflanze gibt es in deiner Sammlung nicht (mehr). Die Ansicht ist geschlossen.";
 
 function renderAt(entry: string) {
+  // A result is said to the shared live region of the app shell (US-QS-32), so the area sits in its announcer.
   render(
-    <MemoryRouter initialEntries={[entry]}>
-      <Address />
-      <CollectionArea
-        api="http://api"
-        token={async () => "tok"}
-        newSpecies={null}
-        onSpeciesChoose={() => {}}
-        onCompleted={() => {}}
-      />
-    </MemoryRouter>,
+    <AnnouncerProvider>
+      <MemoryRouter initialEntries={[entry]}>
+        <Address />
+        <CollectionArea
+          api="http://api"
+          token={async () => "tok"}
+          newSpecies={null}
+          onSpeciesChoose={() => {}}
+          onCompleted={() => {}}
+        />
+      </MemoryRouter>
+    </AnnouncerProvider>,
   );
 }
 
@@ -536,7 +539,7 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
  * typed input pushed. The measurement is saved with the form's own button, as a person does.
  */
 describe("US-QS-15 a save that keeps the form open leaves no guard entry ahead (issue 2165)", () => {
-  /** Types a measurement, waits for the guard entry to commit (PF-031), saves and waits for the saved toast. */
+  /** Types a measurement, waits for the guard entry to commit (PF-031), saves and waits for the saved result, said to the live region. */
   async function typeAndSave(saves: string[]) {
     await userEvent.type(await screen.findByLabelText(/^Messwert/), "44");
     await waitFor(() => expect(route.guarded).toBe(true));

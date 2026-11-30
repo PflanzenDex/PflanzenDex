@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { ApiError } from "../../../shared/data";
-import type { Say } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
+import type { Say } from "@/shared/platform/announcer/use-say";
 import { repotSpecimen } from "../model/specimens-api";
 import { SIGN_IN, type Token } from "./use-collection";
 import table from "../../markers/repot/repot.de.json";

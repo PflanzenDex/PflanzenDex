@@ -6,6 +6,8 @@ import type { EquipmentRow, SupplyLevel } from "../../../equipment-api";
 import { SUPPLY_LABELS } from "../../../labels";
 import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
 import { MoreHelp } from "@/shared/ui/more-help";
+import { ChangeLine } from "@/shared/feedback/change-line/change-line";
+import { useChangeUndo } from "@/shared/feedback/change-line/use-change-undo";
 import {
   SegmentedControl,
   type SegmentedOption,
@@ -24,7 +26,8 @@ const LABEL = "flex min-w-0 flex-col gap-1 text-sm";
 
 export interface SupplyActions {
   busy: boolean;
-  onSupply: (item: EquipmentRow, supply: SupplyLevel) => void;
+  /** Saves the supply; resolves with whether the server saved it (a refusal shows at the layer, P-10). */
+  onSupply: (item: EquipmentRow, supply: SupplyLevel) => Promise<boolean>;
   onLink: (item: EquipmentRow, agentLink: string | null) => void;
 }
 
@@ -57,11 +60,22 @@ function LinkForm(props: { item: EquipmentRow; actions: SupplyActions }) {
 /**
  * The supply of a consumable (US-EQU-05): one tap sets it to available, low or empty. A consumable that is low or empty
  * is a need that "Was fehlt?" derives (US-EQU-07). A plant agent can be linked to the text of a treatment. A device has
- * no supply.
+ * no supply. A saved level shows under the control as "Vorrat: <Stufe> · Rückgängig" for the undo window (`ChangeLine`,
+ * SG-FEED-03, US-QS-32): the live region says it once, and the undo writes the level from before through the same operation.
  */
 export function Supply(props: { item: EquipmentRow; actions: SupplyActions }) {
   const { item, actions } = props;
+  const changes = useChangeUndo<SupplyLevel>();
   if (item.supply === null) return null;
+  const change = async (level: SupplyLevel) => {
+    const before = item.supply;
+    if (before === null || level === before) return;
+    if (!(await actions.onSupply(item, level))) return;
+    changes.hold(item.id, before, {
+      result: t("supply.result", { level: SUPPLY_LABELS[level] }),
+      said: t("supply.said", { name: item.name, level: SUPPLY_LABELS[level] }),
+    });
+  };
   return (
     <div className="mt-2 flex flex-col gap-2 text-sm">
       <div className="flex flex-col gap-1">
@@ -71,9 +85,16 @@ export function Supply(props: { item: EquipmentRow; actions: SupplyActions }) {
           options={LEVEL_OPTIONS}
           value={item.supply}
           disabled={actions.busy}
-          onChange={(level) => {
-            if (level !== item.supply) actions.onSupply(item, level);
-          }}
+          onChange={(level) => void change(level)}
+        />
+        <ChangeLine
+          result={changes.resultOf(
+            item.id,
+            (before) => actions.onSupply(item, before),
+            t("supply.undone", { name: item.name }),
+          )}
+          subject={t("supply.undoSubject", { name: item.name })}
+          busy={actions.busy}
         />
       </div>
       {item.type === "Plant agent" ? (

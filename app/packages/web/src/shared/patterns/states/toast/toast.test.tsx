@@ -1,30 +1,15 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { createRoot } from "react-dom/client";
-import { AnnouncerProvider } from "../../../platform/announcer/announcer";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toastDuration } from "./toast-item/toast-item";
-import {
-  ToastProvider,
-  useSay,
-  useToast,
-  type Say,
-  type ToastOptions,
-} from "./toast-provider/toast-provider";
+import { ToastProvider, useToast, type ToastOptions } from "./toast-provider/toast-provider";
 
 let api: ReturnType<typeof useToast>;
 function Capture() {
   api = useToast();
   return null;
 }
-let say: Say = () => undefined;
-function CaptureSay() {
-  say = useSay();
-  return null;
-}
-/** The announcer's own live region (`sr-only`), not the viewport of the toasts. */
-const announcer = () => document.querySelector<HTMLElement>('.sr-only[aria-live="polite"]');
 function setup() {
   render(
     <ToastProvider>
@@ -154,22 +139,6 @@ describe("Toast (US-QS-07, P-10)", () => {
     expect(screen.queryByText("Zwei.")).toBeNull();
   });
 
-  it("US-QS-03 · P-10 onClose runs once when the toast is gone, by its close button, by Escape or by its time (a key conflict frees its key then)", () => {
-    setup();
-    const closed = vi.fn();
-    show({ message: "Eins.", kind: "error", onClose: closed });
-    fireEvent.click(screen.getByRole("button", { name: "Meldung schließen" }));
-    expect(closed).toHaveBeenCalledTimes(1);
-    show({ message: "Zwei.", kind: "error", onClose: closed });
-    fireEvent.keyDown(screen.getByRole("button", { name: "Meldung schließen" }), { key: "Escape" });
-    expect(closed).toHaveBeenCalledTimes(2);
-    show({ message: "Drei.", kind: "error", onClose: closed });
-    expect(closed).toHaveBeenCalledTimes(2);
-    wait(toastDuration({ kind: "error", message: "Drei." }));
-    expect(screen.queryByText("Drei.")).toBeNull();
-    expect(closed).toHaveBeenCalledTimes(3);
-  });
-
   it("US-QS-07 · dismiss by id removes only that toast", () => {
     setup();
     let id = 0;
@@ -216,59 +185,5 @@ describe("Toast (US-QS-07, P-10)", () => {
     setup();
     const viewport = region("polite").parentElement as HTMLElement;
     expect(viewport.className).toContain("md:right-[max(1.5rem,calc((100vw-120rem)/2+1.5rem))]");
-  });
-});
-
-describe("US-QS-32 · a result is said, a refusal stays a toast (SG-FEED-01, SG-FEED-04, P-10)", () => {
-  it("US-QS-32 · useSay success goes to the announcer's live region and renders no toast", () => {
-    render(
-      <AnnouncerProvider>
-        <CaptureSay />
-      </AnnouncerProvider>,
-    );
-    act(() => say("Gesichert."));
-    expect(announcer()?.textContent).toBe("Gesichert.");
-    expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Meldung schließen" })).toBeNull();
-  });
-
-  it("US-QS-32 · useSay error still renders the toast in the assertive region, and is not said as a success", () => {
-    render(
-      <AnnouncerProvider>
-        <CaptureSay />
-      </AnnouncerProvider>,
-    );
-    act(() => say("Sichern fehlgeschlagen.", "error"));
-    expect(within(region("assertive")).getByText("Sichern fehlgeschlagen.")).toBeTruthy();
-    expect(announcer()?.textContent).toBe("");
-  });
-
-  it("US-QS-03 · useSay hands the onClose of a refusal to its toast", () => {
-    render(
-      <ToastProvider>
-        <CaptureSay />
-      </ToastProvider>,
-    );
-    const closed = vi.fn();
-    act(() => say("Deine erste Eingabe ist gesichert.", "error", closed));
-    fireEvent.click(screen.getByRole("button", { name: "Meldung schließen" }));
-    expect(closed).toHaveBeenCalledTimes(1);
-  });
-
-  it("US-QS-32 · without an announcer above, a success is a toast, so nothing is lost (P-10)", () => {
-    const host = document.createElement("div");
-    document.body.append(host);
-    const root = createRoot(host);
-    act(() =>
-      root.render(
-        <ToastProvider>
-          <CaptureSay />
-        </ToastProvider>,
-      ),
-    );
-    act(() => say("Gegossen."));
-    expect(screen.getByRole("status").textContent).toContain("Gegossen.");
-    act(() => root.unmount());
-    host.remove();
   });
 });

@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LINE_HIT } from "@/shared/feedback/line-hit";
 import { hasOwnBorder, isTinted } from "@/shared/ui/button.roles";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { Context as AnnouncerContext } from "@/shared/platform/announcer/context";
+import { ERROR_TEXTS } from "@pflanzendex/core";
 import { WaterAction } from "./water-action";
 
 afterEach(() => {
@@ -85,7 +86,7 @@ describe("US-QS-23 Gießen of a plant", () => {
     expect(button.hasAttribute("disabled")).toBe(false);
   });
 
-  it("US-QS-23 · P-10 a refusal stays visible with the German text of its code (issue 1644, F8)", async () => {
+  it("US-QS-23 · US-QS-32 · P-10 a refusal stays visible in the result line with the German text of its code, never as a toast (SG-FEED-01)", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(async () =>
@@ -93,11 +94,56 @@ describe("US-QS-23 Gießen of a plant", () => {
       ),
     );
     show();
+    const button = screen.getByRole("button", { name: "Gießen: Aloe" });
+    await userEvent.click(button);
+    const alert = await within(host).findByRole("alert");
+    expect(alert.textContent).toBe(ERROR_TEXTS["access.not_signed_in"]);
+    expect(alert.textContent).not.toContain("raw");
+    // No toast: the toast regions of the test wrapper stay empty, and the button keeps its place and its focus.
+    expect(document.querySelector('[aria-live="assertive"]')?.textContent ?? "").toBe("");
+    expect(screen.queryByRole("button", { name: "Meldung schließen" })).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("US-QS-32 · P-10 a refusal without a result host stands next to the button, so it is never lost", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () =>
+        Response.json({ error: { code: "access.not_signed_in", text: "raw" } }, { status: 401 }),
+      ),
+    );
+    show(null);
     await userEvent.click(screen.getByRole("button", { name: "Gießen: Aloe" }));
-    // The refusal is an assertive toast with the German text of its code, never the raw server text (P-10).
-    const assertive = () => document.querySelector('[aria-live="assertive"]')?.textContent ?? "";
-    await vi.waitFor(() => expect(assertive()).not.toBe(""));
-    expect(assertive()).not.toContain("raw");
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      ERROR_TEXTS["access.not_signed_in"],
+    );
+  });
+
+  it("US-QS-03 · US-QS-32 a key conflict of the watering is shown in place with 'Hinweis schließen', which frees its key", async () => {
+    const keys: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (_url, init) => {
+        keys.push((init?.headers as Record<string, string>)["Idempotency-Key"] ?? "");
+        return Response.json(
+          { error: { code: "idempotency.key_conflict", text: "raw" } },
+          { status: 409 },
+        );
+      }),
+    );
+    show();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Gießen: Aloe" }));
+    await within(host).findByRole("alert");
+    // The key is held while the notice stands: the next tap repeats it.
+    await user.click(screen.getByRole("button", { name: "Gießen: Aloe" }));
+    await vi.waitFor(() => expect(keys).toHaveLength(2));
+    expect(keys[1]).toBe(keys[0]);
+    await user.click(await within(host).findByRole("button", { name: "Hinweis schließen" }));
+    expect(within(host).queryByRole("alert")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Gießen: Aloe" }));
+    await vi.waitFor(() => expect(keys).toHaveLength(3));
+    expect(keys[2]).not.toBe(keys[0]);
   });
 });
 

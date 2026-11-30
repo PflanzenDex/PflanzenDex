@@ -5,22 +5,23 @@ import { FileField } from "@/shared/ui/input.file-field";
 import { Label } from "@/shared/ui/label";
 import { ResponsiveModal } from "@/shared/patterns/responsive/responsive-modal/responsive-modal";
 import { errorText, refusalText } from "@/shared/lib/error-text";
-import { useSay, type Say } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { photoProblem, uploadPhoto } from "../measurement-photo";
 import { MEDIA_LIMITS } from "@pflanzendex/core";
 
 type Upload = ReturnType<typeof usePhotoUpload>;
 
-/** State of choosing and sending the photo; the first try never replaces (the server says `photo_exists`). */
+/**
+ * State of choosing and sending the photo; the first try never replaces (the server says `photo_exists`). `problem` is the
+ * text under the field: the check of the chosen file, or the refusal of the server (P-10).
+ */
 function usePhotoUpload(props: {
   access: PhotoAccess;
   specimenId: string;
   date: string;
   onSaved: () => void;
-  say: Say;
 }) {
-  const { access, specimenId, date, onSaved, say } = props;
+  const { access, specimenId, date, onSaved } = props;
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, setPending] = useState<File | null>(null);
   const [inputKey, setInputKey] = useState(0);
@@ -43,8 +44,8 @@ function usePhotoUpload(props: {
     }
     if (r.error.code === "measurement.photo_exists" && !replace) return setPending(file);
     setPending(null);
-    // A refused upload is a toast (P-10, DS-54): the list keeps its place.
-    say(refusalText(r.error), "error");
+    // A refused upload shows at its field as an alert with the text of its code (US-QS-32, P-10, DS-54): no toast.
+    setProblem(refusalText(r.error));
   };
   const pick = (file: File | undefined) => {
     const found = file ? photoProblem(file) : null;
@@ -89,8 +90,7 @@ export function PhotoAction(props: {
   hasPhoto: boolean;
   onSaved: () => void;
 }) {
-  const say = useSay();
-  const up = usePhotoUpload({ ...props, say });
+  const up = usePhotoUpload(props);
   const id = `photo-action-${props.date}`;
   const labelId = `${id}-label`;
   return (

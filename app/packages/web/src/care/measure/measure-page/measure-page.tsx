@@ -3,7 +3,7 @@ import type { MeasurementView } from "@pflanzendex/core";
 import { growthNoteText, useGrowthMoments } from "@/achievements";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { LayerOpener } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { useSay } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
+import { useSay } from "@/shared/platform/announcer/use-say";
 import { useInvalidate } from "../../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { MeasureForm } from "../measure-form/measure-form";
@@ -53,6 +53,7 @@ type MeasuredProps = {
   saves: number;
   send: ReturnType<typeof useMeasureSend>["send"];
   photoStatus: string | null;
+  photoFailure: string | null;
   dismissRefusal: () => void;
   valueRef: NonNullable<ComponentProps<typeof MeasureForm>["focusRef"]>;
   invalidate: () => void;
@@ -75,6 +76,7 @@ function MeasuredView(props: MeasuredProps) {
     send,
     valueRef,
     photoStatus,
+    photoFailure,
   } = props;
   return (
     <>
@@ -89,6 +91,7 @@ function MeasuredView(props: MeasuredProps) {
           onSend={send}
           focusRef={valueRef}
           photoStatus={photoStatus}
+          photoFailure={photoFailure}
           onCancel={props.onBack}
           onDismissRefusal={props.dismissRefusal}
           startWithPhoto={props.startWithPhoto}
@@ -112,20 +115,19 @@ export function MeasurePage(props: MeasurePageProps) {
   const key = useMemo(() => ["care", "measurements", specimen.id], [specimen.id]);
   const invalidate = useInvalidate(key);
   const valueRef = useRef<HTMLInputElement | null>(null);
-  const course = `verlauf-${specimen.id}`;
   const load = useCallback(
     (t: string) => loadMeasurementView(api, t, specimen.id),
     [api, specimen.id],
   );
   const say = useSay();
-  const { send, saved, saves, confirmed, photoStatus, dismissRefusal } = useMeasureSend({
-    api,
-    token,
-    specimenId: specimen.id,
-    invalidate,
-    say,
-    ...(props.onSaved ? { onSaved: props.onSaved } : {}),
-  });
+  const { send, saved, saves, confirmed, photoStatus, photoFailure, dismissRefusal } =
+    useMeasureSend({
+      api,
+      token,
+      specimenId: specimen.id,
+      invalidate,
+      ...(props.onSaved ? { onSaved: props.onSaved } : {}),
+    });
   const moments = useGrowthMoments(api, token, specimen.id);
   // One announcement per save: the confirmation with its growth note (US-QS-08, issue 2323).
   useSaveAnnouncement({ saves, confirmed, moments, say });
@@ -150,12 +152,13 @@ export function MeasurePage(props: MeasurePageProps) {
             api={api}
             token={token}
             specimen={specimen}
-            course={course}
+            course={`verlauf-${specimen.id}`}
             moments={moments}
             justSaved={Boolean(saved)}
             saves={saves}
             send={send}
             photoStatus={photoStatus}
+            photoFailure={photoFailure}
             dismissRefusal={dismissRefusal}
             valueRef={valueRef}
             invalidate={invalidate}

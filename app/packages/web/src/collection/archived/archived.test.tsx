@@ -7,6 +7,7 @@ import { findCardButton, openArchive } from "../specimens/tests/plants-test-help
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FORM_KINDS, formOf } from "../plants-screen/plant-layers/plant-forms/address/form-address";
 import { archiveSpecimen, loadArchived, restoreSpecimen } from "./archived-api";
+import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { CollectionPage } from "../collection-page/collection-page";
 import { EMPTY_DISTRIBUTION } from "../insights/distribution-test-helpers";
 import { answerCardRead } from "../specimens/tests/cards-fake";
@@ -96,16 +97,19 @@ function fakeServer(
   vi.stubGlobal("fetch", fetchFn);
   return { fetchFn, posts };
 }
+// The result of a write is said to the shared live region of the app shell (US-QS-32); the archive keeps its toast.
 const page = (entry = "/") => (
-  <MemoryRouter initialEntries={[entry]}>
-    <CollectionPage
-      api="http://api"
-      token={async () => "tok"}
-      newSpecies={null}
-      onSpeciesChoose={vi.fn()}
-      onCompleted={vi.fn()}
-    />
-  </MemoryRouter>
+  <AnnouncerProvider>
+    <MemoryRouter initialEntries={[entry]}>
+      <CollectionPage
+        api="http://api"
+        token={async () => "tok"}
+        newSpecies={null}
+        onSpeciesChoose={vi.fn()}
+        onCompleted={vi.fn()}
+      />
+    </MemoryRouter>
+  </AnnouncerProvider>
 );
 
 afterEach(() => {

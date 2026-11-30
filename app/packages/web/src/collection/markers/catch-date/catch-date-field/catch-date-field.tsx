@@ -27,7 +27,7 @@ import { UNKNOWN, dateText } from "../../../specimens/model/text";
 import { SIGN_IN, type Token } from "../../../specimens/hooks/use-collection";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
-import type { Say } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
+import type { Say } from "@/shared/platform/announcer/use-say";
 import { useToday } from "../use-today";
 import table from "./catch-date-field.de.json";
 

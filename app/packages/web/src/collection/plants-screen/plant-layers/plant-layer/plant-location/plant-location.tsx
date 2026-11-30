@@ -1,6 +1,7 @@
 import type { LightLocation, SpecimenCard } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { LightNeedAction } from "@/light";
+import type { ApiError } from "@/shared/data";
 import { LocateControl } from "../../../../markers/locate/locate-control/locate-control";
 import { Actions, Quiet } from "../../../../specimens/cards/parts/parts";
 import { UNKNOWN, zoneText } from "../../../../specimens/model/text";
@@ -17,7 +18,7 @@ export function PlantLocation(props: {
   card: SpecimenCard;
   locations?: readonly LightLocation[] | undefined;
   busy?: boolean;
-  onLocate?: ((locationId: string, success: string) => void) | undefined;
+  onLocate?: ((locationId: string, success: string) => Promise<ApiError | null>) | undefined;
   onLightZone?: (() => void) | undefined;
   onManage?: (() => void) | undefined;
 }) {

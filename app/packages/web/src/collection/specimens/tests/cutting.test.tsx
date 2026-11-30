@@ -5,6 +5,7 @@ import { currentTimeZone } from "../../../shared/data";
 import { localToday, type Species, type SpecimenCard } from "@pflanzendex/core";
 import { showDateText } from "@/shared/ui/input.date-field";
 import { MemoryRouter } from "react-router";
+import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { findCardButton, openPlant } from "./plants-test-helpers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CollectionPage } from "../../collection-page/collection-page";
@@ -74,16 +75,19 @@ function fakeServer(opts: { repotError?: Response } = {}) {
   vi.stubGlobal("fetch", fetchFn);
   return { posts };
 }
+// A result is said to the shared live region of the app shell (US-QS-32), so the page sits in its announcer.
 const page = (newSpecies: Species | null = null) => (
-  <MemoryRouter>
-    <CollectionPage
-      api="http://api"
-      token={async () => "tok"}
-      newSpecies={newSpecies}
-      onSpeciesChoose={vi.fn()}
-      onCompleted={vi.fn()}
-    />
-  </MemoryRouter>
+  <AnnouncerProvider>
+    <MemoryRouter>
+      <CollectionPage
+        api="http://api"
+        token={async () => "tok"}
+        newSpecies={newSpecies}
+        onSpeciesChoose={vi.fn()}
+        onCompleted={vi.fn()}
+      />
+    </MemoryRouter>
+  </AnnouncerProvider>
 );
 
 afterEach(() => {

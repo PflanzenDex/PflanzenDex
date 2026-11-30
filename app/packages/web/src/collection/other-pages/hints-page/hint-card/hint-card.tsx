@@ -35,7 +35,7 @@ export function HintCard(props: {
           specimenName={h.specimenName}
           locations={props.locations}
           busy={props.busy}
-          onLocate={(locationId, success) => props.onLocate(h.specimenId, locationId, success)}
+          onLocate={(locationId, success) => void props.onLocate(h.specimenId, locationId, success)}
           onCreateLocation={() => props.onOpen("light")}
         />
       )}

@@ -24,10 +24,13 @@ const t = texts(table);
 const NO_TOKEN = { ok: false as const, error: SIGN_IN };
 
 /**
- * Says the result of a write: the German text and its kind (`useSay` of the toast provider: a success is announced, an error is a
- * toast, US-QS-32). A key conflict comes with `onClose`, which the toast calls when it is gone: it frees the key (US-QS-03).
+ * Tells the caller the result of a write: the German text of a success, or `kind: "error"` for a refusal (`useSay` of the
+ * announcer says a success and ignores the rest, US-QS-32). A refusal is not said and not shown as a toast: it shows in
+ * place, at the control or row that caused it, from `error` of this hook (SG-FEED-01, P-10). The kind lets a caller that
+ * holds state for the write (a held row, a tap in flight) drop it when the write is refused; its message is then the
+ * generic German text of this module.
  */
-export type WriteSay = (message: string, kind?: "success" | "error", onClose?: () => void) => void;
+export type WriteSay = (message: string, kind?: "success" | "error") => void;
 
 /** The latest refusal and how many there were: a repeated refusal can be the very same error object (F-0160). */
 function useRefusals() {
@@ -48,22 +51,10 @@ function useRefusals() {
  */
 export type WriteSend = (token: string, options: WriteOptions) => Promise<Response<unknown>>;
 
-/**
- * The German text of a refusal. The error-text module (the error code table) is loaded when a refusal is said, not
- * with the first load: this module sits in the shell (`shared/data` is imported by `main.tsx`), and the initial JS
- * budget (QG-U6, DS-08) would otherwise carry the whole table (US-QS-15). When that module cannot load, the refusal
- * still gets a toast with the generic text of this module's table, never silence (P-10).
- */
-const refusalTextLazily = (error: ApiError) =>
-  import("@/shared/lib/error-text").then(
-    ({ refusalText }) => refusalText(error),
-    () => t("refusal"),
-  );
-
-/** Says the result of a write to `say`: a success as it is, a refusal by the text of its code (`onClose` of a key conflict). */
-const sayResult = (say: WriteSay, r: Response<unknown>, success: string, onClose?: () => void) => {
+/** Tells `say` the result of a write: a success as it is, a refusal as `kind: "error"` (its text shows in place). */
+const sayResult = (say: WriteSay, r: Response<unknown>, success: string) => {
   if (r.ok) say(success);
-  else void refusalTextLazily(r.error).then((text) => say(text, "error", onClose));
+  else say(t("refusal"), "error");
 };
 
 /**
@@ -71,8 +62,9 @@ const sayResult = (say: WriteSay, r: Response<unknown>, success: string, onClose
  * so it shows the real state, and the message says what changed (P-09). A refusal stays visible (P-10) and no message
  * is shown then. Without a token nothing is sent and the user is asked to sign in again. Without a network the write is
  * buffered as plain data and sent later with the same key (`outbox.ts`, US-QS-10, US-QS-03); the buffer says the result.
- * With `say` the result goes to `say` instead of `message`: a success is announced and a refusal is a toast
- * (`useSay`, US-QS-32), so it inserts nothing above the content (DS-54); the caller then shows no inline notice of its own.
+ * With `say` the result goes to `say` instead of `message`: a success is announced (`useSay`, US-QS-32), so it inserts
+ * nothing above the content (DS-54). A refusal is never a toast: the caller shows `error` at the control or row that caused
+ * the write, as an alert with the text of its code (US-QS-32, P-10).
  *
  * The repeat-guard key belongs to the action (US-QS-03): `run` takes it for the action in `scope` (the row or item id,
  * when this hook serves many), so a lost answer keeps its key for the next tap of that same action and nothing else.
@@ -127,8 +119,8 @@ export function useWriteAction(
       busy.current = false;
       setRunning(false);
       if (buffered) return;
-      const shown = answered(r.ok ? null : r.error, scope);
-      if (say) sayResult(say, r, success, shown.onClose);
+      answered(r.ok ? null : r.error, scope);
+      if (say) sayResult(say, r, success);
       else setMessage(r.ok ? success : null);
       after();
     },

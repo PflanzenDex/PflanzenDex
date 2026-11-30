@@ -1,9 +1,10 @@
 import { useCallback, useRef, useState } from "react";
 import type { CreatedFriendCode } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
-import { useSay } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
+import { useSay } from "@/shared/platform/announcer/use-say";
 import {
   createKey,
+  SIGN_IN,
   useWriteAction,
   type ApiError,
   type WriteOptions,
@@ -18,23 +19,24 @@ type Token = () => Promise<string | undefined>;
 /**
  * Sends the code form's request and hands a refusal back to the field; one request at a time (a double tap sends one).
  * The confirmation is the line of the form (`sent`) and is said to the live region, no toast (SG-FEED-01, SG-FEED-04,
- * US-QS-32). A refused code stays at its field (P-10); a request that never went out (no sign-in) has no field to show it
- * at, so it is a toast (`useSay`).
+ * US-QS-32). A refused code stays at its field (P-10); a request that never went out (no sign-in) names no code, so its
+ * refusal shows at the same field, never as a toast.
  */
 function useSendRequest(api: string, token: Token, reload: () => void) {
   const say = useSay();
   const [sent, setSent] = useState<string | null>(null);
+  const [refusal, setRefusal] = useState<ApiError | null>(null);
   const reached = useRef(false);
   const write = useWriteAction(token, reload, (message, kind) => {
     if (kind === "error") {
-      if (!reached.current) say(message, kind);
+      // The send never ran (no sign-in): no answer of the server names the field, so the refusal is the sign-in one.
+      if (!reached.current) setRefusal({ ...SIGN_IN });
       return;
     }
     setSent(message);
     say(message);
   });
   const edit = useCallback(() => setSent(null), []);
-  const [refusal, setRefusal] = useState<ApiError | null>(null);
   const send = async (code: string): Promise<boolean> => {
     let ok = false;
     // A create (a request is sent): the operation only, the code is the body (US-QS-03).
@@ -82,7 +84,8 @@ export function AddFriendLayer(props: { api: string; token: Token; onWritten: ()
   const { api, token } = props;
   const [tab, setTab] = useState<Tab>("invite");
   const [created, setCreated] = useState<CreatedFriendCode | null>(null);
-  // The code of an invitation shows in place (the card), so its result is said; a sent request is the line of its form.
+  // The code of an invitation shows in place (the card), so its result is said; a refusal shows in the card too. A sent
+  // request is the line of its form.
   const say = useSay();
   const invite = useWriteAction(token, props.onWritten, say);
   const request = useSendRequest(api, token, props.onWritten);
@@ -115,6 +118,7 @@ export function AddFriendLayer(props: { api: string; token: Token; onWritten: ()
             <InviteCard
               created={created}
               running={invite.running}
+              error={invite.error}
               onCreate={() =>
                 void invite.run(createCode(api, setCreated), "Code erzeugt.", CODE_KEY)
               }

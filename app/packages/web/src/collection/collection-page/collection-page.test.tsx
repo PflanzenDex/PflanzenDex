@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Species, Specimen, SpecimenCard } from "@pflanzendex/core";
+import { ERROR_TEXTS, type Species, type Specimen, type SpecimenCard } from "@pflanzendex/core";
 import { MemoryRouter, useLocation } from "react-router";
 import { openPlant, openTab } from "../specimens/tests/plants-test-helpers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { CollectionPage } from "./collection-page";
 import { EMPTY_DISTRIBUTION } from "../insights/distribution-test-helpers";
 import { answerCardRead } from "../specimens/tests/cards-fake";
@@ -105,17 +106,20 @@ const many = (n: number, locationId: string | null = "s1") =>
     }),
   );
 
+// A result is said to the shared live region of the app shell (US-QS-32), so the page sits in its announcer.
 const page = (extra: Partial<Parameters<typeof CollectionPage>[0]> = {}, at = "/") => (
-  <MemoryRouter initialEntries={[at]}>
-    <CollectionPage
-      api="http://api"
-      token={async () => "tok"}
-      newSpecies={null}
-      onSpeciesChoose={vi.fn()}
-      onCompleted={vi.fn()}
-      {...extra}
-    />
-  </MemoryRouter>
+  <AnnouncerProvider>
+    <MemoryRouter initialEntries={[at]}>
+      <CollectionPage
+        api="http://api"
+        token={async () => "tok"}
+        newSpecies={null}
+        onSpeciesChoose={vi.fn()}
+        onCompleted={vi.fn()}
+        {...extra}
+      />
+    </MemoryRouter>
+  </AnnouncerProvider>
 );
 
 afterEach(() => {
@@ -225,7 +229,7 @@ describe("US-BES-02 Seite Sammlung", () => {
     expect(onSpeciesChoose).not.toHaveBeenCalled();
   });
 
-  it("US-BES-02 after creating with an unknown location the toast says why it is unknown (issue 1644, F8)", async () => {
+  it("US-BES-02 · US-QS-32 after creating with an unknown location the live region says why it is unknown (issue 1644, F8)", async () => {
     fakeServer();
     const { rerender } = render(page({ newSpecies: species }));
     await userEvent.click(await screen.findByRole("button", { name: "Pflanze anlegen" }));
@@ -236,10 +240,69 @@ describe("US-BES-02 Seite Sammlung", () => {
       ),
     );
     rerender(page({ newSpecies: null }));
-    // The result is a toast with role=status above the page, not a note inserted above the list (US-QS-07, DS-54, issue 1644).
-    const toast = await screen.findByRole("status");
-    expect(toast.textContent).toContain("ist angelegt");
-    expect(toast.textContent).toContain("Der Standort ist unbekannt");
+    // The result is said to the shared live region, not shown as a toast or a note inserted above the list (US-QS-32, DS-54).
+    const said = await screen.findByText(/ist angelegt/);
+    expect(said.closest('[aria-live="polite"]')).not.toBeNull();
+    expect(said.textContent).toContain("Der Standort ist unbekannt");
+    expect(screen.queryByRole("button", { name: "Meldung schließen" })).toBeNull();
+  });
+});
+
+describe("US-QS-32 · P-10 the location chosen in the layer of a plant is refused at its control, never as a toast", () => {
+  const setLocation = async () => {
+    await openPlant("Bogenhanf");
+    await openTab("Standort");
+    await userEvent.selectOptions(await screen.findByLabelText("Standort für „Bogenhanf“"), "s1");
+    await userEvent.click(screen.getByRole("button", { name: "Standort setzen: Bogenhanf" }));
+  };
+  const toastRegion = () => document.querySelector('[aria-live="assertive"]')?.textContent ?? "";
+
+  it("US-QS-32 · P-10 a refusal keeps the layer open with its German text under the button", async () => {
+    fakeServer({
+      specimens: [specimen()],
+      answer: (u) =>
+        u.pathname === "/specimens/e1/location"
+          ? response(404, { error: { code: "location.not_found", text: "raw server text" } })
+          : null,
+    });
+    render(page());
+    await setLocation();
+    const layer = screen.getByRole("dialog", { name: "Bogenhanf" });
+    const alert = await within(layer).findByRole("alert");
+    expect(alert.textContent).toContain(ERROR_TEXTS["location.not_found"]);
+    expect(alert.textContent).not.toContain("raw server text");
+    expect(toastRegion()).toBe("");
+  });
+
+  it("US-QS-32 · a saved location closes the layer and is said to the live region, no toast", async () => {
+    fakeServer({
+      specimens: [specimen()],
+      answer: (u) => (u.pathname === "/specimens/e1/location" ? response(200, { id: "e1" }) : null),
+    });
+    render(page());
+    await setLocation();
+    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Bogenhanf" })).toBeNull());
+    expect(
+      (await screen.findByText("„Bogenhanf“ steht jetzt am Standort „Regal Süd“.")).closest(
+        '[aria-live="polite"]',
+      ),
+    ).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Meldung schließen" })).toBeNull();
+  });
+
+  it("US-QS-32 · P-10 without sign-in nothing is written, and the keeper is asked to sign in at the control", async () => {
+    let signedIn = true;
+    const { fetchFn } = fakeServer({ specimens: [specimen()] });
+    render(page({ token: async () => (signedIn ? "tok" : undefined) }));
+    await openPlant("Bogenhanf");
+    await openTab("Standort");
+    await userEvent.selectOptions(await screen.findByLabelText("Standort für „Bogenhanf“"), "s1");
+    signedIn = false;
+    await userEvent.click(screen.getByRole("button", { name: "Standort setzen: Bogenhanf" }));
+    // The refusal by its code at the control or, once the page has reloaded, the load error: both ask to sign in (P-10).
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Bitte melde dich/);
+    expect(toastRegion()).toBe("");
+    expect(fetchFn.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
   });
 });
 

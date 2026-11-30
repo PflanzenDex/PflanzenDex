@@ -347,7 +347,7 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Anfrage senden" }));
   });
 
-  it("US-QS-32 · P-10 a request that cannot be sent at all (the sign-in is gone) is not silent: it shows as a toast with the German text", async () => {
+  it("US-QS-32 · P-10 a request that cannot be sent at all (the sign-in is gone) is not silent: it shows at the code field with the German text, no toast", async () => {
     const { calls } = fakeServer();
     let signedOut = false;
     show("add", { token: async () => (signedOut ? undefined : "tok") });
@@ -355,12 +355,28 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     await userEvent.type(await screen.findByLabelText("Freundescode"), "ABCD-EFGH");
     signedOut = true;
     await userEvent.click(screen.getByRole("button", { name: "Anfrage senden" }));
-    await waitFor(() =>
-      expect(document.querySelector("[aria-live=assertive]")?.textContent).toContain(
-        "nicht angemeldet",
-      ),
-    );
+    expect(
+      (await screen.findByText(/Bitte melde dich neu an/)).closest("[role=alert]"),
+    ).not.toBeNull();
+    expect(document.querySelector("[aria-live=assertive]")?.textContent ?? "").toBe("");
     expect(calls.filter((c) => c.path === "/friends/requests")).toEqual([]);
+    expect(said()).toBe("");
+  });
+
+  it("US-QS-32 · P-10 a refused invitation code shows under its button with the German text of its code, no toast", async () => {
+    const { fetchFn } = fakeServer();
+    const base = fetchFn.getMockImplementation();
+    fetchFn.mockImplementation(async (url, init) =>
+      new URL(String(url)).pathname === "/friends/invitations"
+        ? response(500, { error: { code: "server.unexpected", text: "raw" } })
+        : (base?.(url, init) ?? response(404, {})),
+    );
+    show("add");
+    await userEvent.click(await screen.findByRole("button", { name: "Einladungscode erzeugen" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.closest("section")?.getAttribute("aria-label")).toBe("Freund einladen");
+    expect(alert.textContent).not.toContain("raw");
+    expect(document.querySelector("[aria-live=assertive]")?.textContent ?? "").toBe("");
     expect(said()).toBe("");
   });
 

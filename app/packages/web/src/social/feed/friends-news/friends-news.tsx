@@ -50,8 +50,8 @@ const failureText = (error?: Parameters<typeof refusalText>[0]) =>
 /**
  * The mark of the copy the layer showed (US-SOZ-06, owner decision P4-C3): once per `asOf`, online, and only a copy with new
  * plants. It goes up to that copy's `asOf`, so what became visible later stays new. A failed or refused mark resets the
- * guard, so a later close sends again, and a toast says so (P-10). The shared banner reloads after every attempt, so the
- * tile still counts what is new.
+ * guard, so a later close sends again, and a toast says so (P-10): the layer is closed when the mark fails, so no control
+ * could show it (US-QS-32). The shared banner reloads after every attempt, so the tile still counts what is new.
  */
 function useMarkRead(deps: { api: string; token: Token; reload: () => void }): Mark {
   const { api, token, reload } = deps;

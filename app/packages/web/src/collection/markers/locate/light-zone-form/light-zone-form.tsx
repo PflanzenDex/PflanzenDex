@@ -24,7 +24,7 @@ import { zoneText } from "../../../specimens/model/text";
 import { zoneLabel } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
-import type { Say } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
+import type { Say } from "@/shared/platform/announcer/use-say";
 import table from "./light-zone-form.de.json";
 
 type ZoneFields = { lightZoneId: string };

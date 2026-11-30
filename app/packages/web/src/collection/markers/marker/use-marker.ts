@@ -2,7 +2,7 @@ import { entityKey, useRepeatKey } from "@/shared/data";
 import { useCallback, useState } from "react";
 import type { ApiError } from "../../../shared/data";
 import { texts } from "@/shared/lib/text-rules/texts";
-import type { Say } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
+import type { Say } from "@/shared/platform/announcer/use-say";
 import { markSpecimen } from "../../specimens/model/specimens-api";
 import { SIGN_IN, type Token } from "../../specimens/hooks/use-collection";
 import table from "./marker-form/marker-form.de.json";
@@ -18,7 +18,7 @@ export type MarkTarget = {
 };
 
 /**
- * State and action for giving a specimen a marker (US-BES-03). After success the page reloads (`after`) and a toast
+ * State and action for giving a specimen a marker (US-BES-03). After success the page reloads (`after`) and the live region
  * names the old and the new name (P-09); an error stays in the form (P-10).
  */
 export function useMarker(api: string, token: Token, after: () => void, say: Say) {

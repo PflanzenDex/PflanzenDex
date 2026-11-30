@@ -3,6 +3,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { MemoryRouter } from "react-router";
+import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { findCardButton } from "../../specimens/tests/plants-test-helpers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CollectionPage } from "../../collection-page/collection-page";
@@ -72,16 +73,19 @@ function fakeServer(state: {
   return posts;
 }
 
+// A result is said to the shared live region of the app shell (US-QS-32), so the page sits in its announcer.
 const page = () => (
-  <MemoryRouter>
-    <CollectionPage
-      api="http://api"
-      token={async () => "tok"}
-      newSpecies={null}
-      onSpeciesChoose={vi.fn()}
-      onCompleted={vi.fn()}
-    />
-  </MemoryRouter>
+  <AnnouncerProvider>
+    <MemoryRouter>
+      <CollectionPage
+        api="http://api"
+        token={async () => "tok"}
+        newSpecies={null}
+        onSpeciesChoose={vi.fn()}
+        onCompleted={vi.fn()}
+      />
+    </MemoryRouter>
+  </AnnouncerProvider>
 );
 const open = async () => userEvent.click(await findCardButton("Lichtzone ändern: Bogenhanf"));
 const select = async () => (await screen.findByLabelText("Eigene Lichtzone")) as HTMLSelectElement;

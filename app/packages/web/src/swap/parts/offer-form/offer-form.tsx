@@ -72,7 +72,7 @@ function useOfferForm(
     // A create: the operation only, the offer's fields are the body (US-QS-03).
     await write.run(send, CREATED, createKey("offer", "create"));
     setConfirm(false);
-    // A form in a layer ends on success: the host closes the layer and confirms with a toast (issue 1696, D10).
+    // A form in a layer ends on success: the host closes the layer and says the result (issue 1696, D10, US-QS-32).
     if (created) onCreated?.(CREATED);
   };
   const share = () =>
@@ -109,7 +109,7 @@ export function OfferForm(props: {
   token: Token;
   specimens: readonly OwnSpecimenRow[];
   onChanged: () => void;
-  /** The offer was created: the host closes the layer and shows `message` as a toast (issue 1696). */
+  /** The offer was created: the host closes the layer and says `message` to the live region (issue 1696, US-QS-32). */
   onCreated?: (message: string) => void;
 }) {
   const s = useOfferForm(props.api, props.token, props.onChanged, props.onCreated);

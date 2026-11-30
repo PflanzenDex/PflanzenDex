@@ -1,5 +1,8 @@
 import type { CreatedFriendCode } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
+import { RefusalClose } from "@/shared/patterns/states/banner/banner";
+import { refusalText } from "@/shared/lib/error-text";
+import type { ApiError } from "../../../shared/data";
 
 /** Calendar date of an instant in the viewer's time zone (NFR-08), e.g. 13.10.2026. */
 export const dateText = (iso: string): string =>
@@ -7,11 +10,14 @@ export const dateText = (iso: string): string =>
 
 /**
  * "Einladen", the first tab of the layer "Freund hinzufügen" (US-SOZ-01, US-QS-20): creates a single-use code that is passed on outside the app. There is no user
- * search, friends find each other only this way (FR-SOZ-08). The code is shown exactly once (only its hash exists).
+ * search, friends find each other only this way (FR-SOZ-08). The code is shown exactly once (only its hash exists). A refused
+ * creation shows under the button with the German text of its code, never as a toast (US-QS-32, P-10); a key conflict
+ * carries "Hinweis schließen", which frees its key.
  */
 export function InviteCard(props: {
   created: CreatedFriendCode | null;
   running: boolean;
+  error?: ApiError | null;
   onCreate: () => void;
 }) {
   const { created } = props;
@@ -23,6 +29,12 @@ export function InviteCard(props: {
           {props.running ? "Erzeugt …" : "Einladungscode erzeugen"}
         </Button>
       </div>
+      {props.error && (
+        <p role="alert" className="text-destructive">
+          {refusalText(props.error)}
+          <RefusalClose error={props.error} />
+        </p>
+      )}
       {created && (
         <div
           role="status"
