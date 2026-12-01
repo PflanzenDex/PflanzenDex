@@ -32,27 +32,44 @@ const due = (specimenId: string, name: string, last: string | null, intervalDays
   daysSince: last ? 12 : 0,
 });
 
-/** The text column, the button and the row of every checkbox row in the open sheet (in rem of the root font size). */
-function checkRows(page: Page) {
-  return page.evaluate(() => {
+/** What a row of the open sheet keeps at 200 % text: the width of its text column (in rem of the root font size) and its place inside the row. */
+type RowFit = { name: string; textRem: number; inside: boolean };
+
+/**
+ * The rows of the open sheet that the page shows. `round`: a due plant with the round check before its text (US-QS-18, issue
+ * 2434), whose button is named "<name> als gegossen eintragen"; the text takes the rest of the row, no button sits at its end.
+ * `box`: a row that is a label with a checkbox, as in the selection mode of the due plants and in the plant picker.
+ */
+function rowFits(page: Page, kind: "round" | "box"): Promise<RowFit[]> {
+  return page.evaluate((kind) => {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    const labels = document.querySelectorAll("[role=dialog] label:has(input[type=checkbox])");
-    // A label of the other view of the sheet is not shown and has no box.
-    const shown = Array.from(labels).filter((label) => label.getBoundingClientRect().width > 0);
     const rect = (el: Element | null) => el?.getBoundingClientRect() ?? new DOMRect();
-    return shown.map((label) => {
-      const text = rect(label.querySelector(":scope > span"));
-      const box = rect(label);
-      const row = rect(label.parentElement);
-      const button = rect(label.nextElementSibling);
+    // An element of the other view of the sheet is not shown and has no box.
+    const shown = (list: Element[]) => list.filter((el) => el.getBoundingClientRect().width > 0);
+    if (kind === "box") {
+      const labels = document.querySelectorAll("[role=dialog] label:has(input[type=checkbox])");
+      return shown(Array.from(labels)).map((label) => {
+        const [text, box, row] = [label.querySelector(":scope > span"), label, label.parentElement];
+        return {
+          name: (label.textContent ?? "").slice(0, 20),
+          textRem: rect(text).width / rem,
+          inside: rect(text).right <= rect(box).right + 1 && rect(box).right <= rect(row).right + 1,
+        };
+      });
+    }
+    const checks = Array.from(document.querySelectorAll("[role=dialog] button")).filter((b) =>
+      b.getAttribute("aria-label")?.endsWith(" als gegossen eintragen"),
+    );
+    return shown(checks).map((check) => {
+      const [text, row] = [check.nextElementSibling, check.parentElement];
+      const swipe = row?.parentElement ?? null;
       return {
-        name: (label.textContent ?? "").slice(0, 20),
-        textRem: text.width / rem,
-        buttonBelow: button.top >= box.bottom - 1,
-        inside: button.right <= row.right + 1 && box.right <= row.right + 1,
+        name: (check.getAttribute("aria-label") ?? "").slice(0, 20),
+        textRem: rect(text).width / rem,
+        inside: rect(text).right <= rect(row).right + 1 && rect(row).right <= rect(swipe).right + 1,
       };
     });
-  });
+  }, kind);
 }
 
 test.describe("US-QS-15 due watering rows at 200 % text (issue 1903)", () => {
@@ -64,24 +81,40 @@ test.describe("US-QS-15 due watering rows at 200 % text (issue 1903)", () => {
     ],
   };
 
-  test("US-QS-15 the name of a due plant keeps its column and 'Gegossen' wraps below it at 360 to 430 px", async ({
-    page,
-    account,
-  }, info) => {
-    await openSheet({ page, account, info }, "/today?sheet=watering", { "/watering/due": DUE });
-    await expect(page.getByRole("checkbox", { name: /Efeu/ })).toBeVisible();
+  /** The text column keeps four rem and the row stays inside at every width; the page has no layout problem (issue 1903). */
+  async function expectRowsFit(page: Page, kind: "round" | "box"): Promise<void> {
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 800 });
-      const rows = await checkRows(page);
+      const rows = await rowFits(page, kind);
       expect(rows).toHaveLength(3);
       for (const row of rows) {
         // One letter per line was a column of 25 px (under one rem); a name keeps at least four rem.
         expect(row.textRem, `${width} px: the text column of ${row.name}`).toBeGreaterThan(4);
-        expect(row.buttonBelow, `${width} px: Gegossen below ${row.name}`).toBe(true);
         expect(row.inside, `${width} px: ${row.name} stays inside its row`).toBe(true);
       }
       expect(await layoutProblems(page), `${width} px`).toEqual([]);
     }
+  }
+
+  test("US-QS-15 · US-QS-18 the name of a due plant keeps its column beside the round check, and the row stays inside at 360 to 430 px", async ({
+    page,
+    account,
+  }, info) => {
+    await openSheet({ page, account, info }, "/today?sheet=watering", { "/watering/due": DUE });
+    await expect(page.getByRole("button", { name: /^Efeu als gegossen eintragen$/ })).toBeVisible();
+    await expectRowsFit(page, "round");
+  });
+
+  test("US-QS-15 · US-QS-18 in the selection mode the name keeps its column beside the box, and the row stays inside at 360 to 430 px", async ({
+    page,
+    account,
+  }, info) => {
+    await openSheet({ page, account, info }, "/today?sheet=watering", { "/watering/due": DUE });
+    // The boxes show in the selection mode only, which "Mehrere auswählen" starts from two due plants.
+    await expect(page.getByRole("checkbox")).toHaveCount(0);
+    await page.getByRole("button", { name: "Mehrere auswählen" }).click();
+    await expect(page.getByRole("checkbox", { name: /Efeu/ })).toBeVisible();
+    await expectRowsFit(page, "box");
   });
 });
 
@@ -135,7 +168,7 @@ test.describe("US-QS-15 the plant picker of 'Behandlung planen' at 200 % text (i
       expect(below, `${width} px: the location lies below the search`).toBe(true);
       const same = s && p && Math.abs(s.width - p.width) <= 1;
       expect(same, `${width} px: the search and the location are full width`).toBe(true);
-      for (const row of await checkRows(page))
+      for (const row of await rowFits(page, "box"))
         expect(row.textRem, `${width} px: the name column of ${row.name}`).toBeGreaterThan(4);
       expect(await layoutProblems(page), `${width} px`).toEqual([]);
     }
