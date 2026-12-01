@@ -5,12 +5,17 @@ import { Banner } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
 import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
 import { SIGN_IN, type ApiError } from "../../shared/data";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { useKeptFriendCode } from "@/shared/platform/browser/use-kept-friend-code";
+import table from "../views/views.de.json";
 import { redeemInvitation } from "../api/access-api";
 import { useServerRefusal } from "@/shared/ui/form.server-refusal";
 import { TextField } from "@/shared/ui/input";
 import { invitationCodeSchema, type InvitationCodeFields } from "../schemas";
 
 type Token = () => Promise<string | undefined>;
+
+const t = texts(table);
 
 /** A refusal of the server always belongs to the one field of this form. */
 const codeField = () => ["code" as const];
@@ -52,6 +57,8 @@ export function InvitationPage(props: {
   error?: string;
 }) {
   const { form, submit, pending } = useRedeem(props.api, props.token, props.onRegistered);
+  // A friend link waits for the account: registering with a code comes first (US-SOZ-01 IL-7, US-ACC-05).
+  const linkKept = useKeptFriendCode() !== null;
   return (
     <section
       aria-labelledby="invitation-title"
@@ -67,6 +74,11 @@ export function InvitationPage(props: {
       <p className="text-sm text-muted-foreground">
         Du hast keinen Code? Bitte die Person, die PflanzenDéx betreibt, um eine Einladung.
       </p>
+      {linkKept && (
+        <p role="status" className="rounded-lg border border-border p-3">
+          {t("invitation.friendLink")}
+        </p>
+      )}
       <Form {...form}>
         <FormRoot onSubmit={submit} className="flex flex-col gap-4">
           <TextField

@@ -9,6 +9,7 @@ import {
   accountRoutes,
   authentication,
   operatorRoutes,
+  redeemGuard,
   registrationRoutes,
   signOutRoutes,
   unlockRoutes,
@@ -140,6 +141,7 @@ function bindApi(app: Hono, opt: AppOptions, reviewer: TokenVerifier, pool: Pool
   const clock = opt.clock ? { clock: opt.clock } : {};
   bindFriends(app, pool, auth, {
     ...clock,
+    ...(opt.redeemLimit ? { redeem: redeemGuard(reviewer, redeemGate(opt.redeemLimit)) } : {}),
     targetLocation: opt.targetLocation ?? targetLocationFor(pool),
     features,
     ...(opt.media ? { images: imageReader(opt.media.store) } : {}),

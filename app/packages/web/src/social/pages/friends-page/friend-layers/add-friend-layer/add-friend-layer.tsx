@@ -1,7 +1,10 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { CreatedFriendCode } from "@pflanzendex/core";
-import { Button } from "@/shared/ui/button";
+import { Tabs } from "@/shared/patterns/display/panels/tabs/tabs";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { useSay } from "@/shared/platform/announcer/use-say";
+import { takeOpenRequest } from "@/shared/platform/browser/friend-link";
+import { useKeptFriendCode } from "@/shared/platform/browser/use-kept-friend-code";
 import {
   createKey,
   SIGN_IN,
@@ -10,11 +13,24 @@ import {
   type WriteOptions,
 } from "../../../../../shared/data";
 import { createFriendCode, sendFriendRequest } from "../../../../api/friends-api";
-import { CodeForm } from "../../../../parts/code-form/code-form";
+import { CodeForm, type SendOutcome } from "../../../../parts/code-form/code-form";
 import { InviteCard } from "../../../../parts/invite-card/invite-card";
 import { Layer } from "../layer/layer";
+import table from "../../../../social.de.json";
+
+const tx = texts(table);
 
 type Token = () => Promise<string | undefined>;
+
+/** The refusals that judge the code itself (US-SOZ-01 IL-12 to IL-14): the kept code goes with them (IL-8). */
+const JUDGED = new Set([
+  "friend.unknown_code",
+  "friend.code_used",
+  "friend.code_expired",
+  "friend.own_code",
+  "friend.already_linked",
+  "input.invalid",
+]);
 
 /**
  * Sends the code form's request and hands a refusal back to the field; one request at a time (a double tap sends one).
@@ -37,8 +53,9 @@ function useSendRequest(api: string, token: Token, reload: () => void) {
     say(message);
   });
   const edit = useCallback(() => setSent(null), []);
-  const send = async (code: string): Promise<boolean> => {
-    let ok = false;
+  const send = async (code: string): Promise<SendOutcome> => {
+    // No judgement of the code unless the server answered about it (IL-8): a send that never went out is a failure.
+    let outcome: SendOutcome = "failed";
     // A create (a request is sent): the operation only, the code is the body (US-QS-03).
     const key = createKey("friend", "request");
     reached.current = false;
@@ -46,14 +63,14 @@ function useSendRequest(api: string, token: Token, reload: () => void) {
       async (t, opts) => {
         reached.current = true;
         const r = await sendFriendRequest(api, t, code, opts);
-        ok = r.ok;
+        outcome = r.ok ? "sent" : JUDGED.has(r.error.code) ? "refused" : "failed";
         setRefusal(r.ok ? null : r.error);
         return r;
       },
       "Anfrage gesendet. Sobald die Person sie annimmt, seid ihr befreundet.",
       key,
     );
-    return ok;
+    return outcome;
   };
   // The key conflict of a request is shown above the code field; its control frees the key of the request (US-QS-03).
   const dismiss = useCallback(() => {
@@ -76,55 +93,54 @@ const createCode =
   };
 
 /**
- * The layer "Freund hinzufügen" (`?sheet=add`, US-QS-20): "Einladen" creates and shows the code (US-SOZ-01), "Code eingeben"
- * sends the request with a code from someone else. Two tabs, each with its one filled action; a refused code stays at the
- * field with its German text by code (FR-QG-11, P-10).
+ * The two tabs of the layer. A code kept from an invitation link (US-SOZ-01 IL-6) opens the layer at "Code eingeben" with the
+ * code in the field, also when the link arrives while the layer is open; nothing is sent before the person presses the button.
+ * The state lives here, inside the layer: it goes when the layer closes, so the link and the code of an invitation show only
+ * as long as the layer is open (IL-1).
  */
-export function AddFriendLayer(props: { api: string; token: Token; onWritten: () => void }) {
+function AddFriendBody(props: { api: string; token: Token; onWritten: () => void }) {
   const { api, token } = props;
-  const [tab, setTab] = useState<Tab>("invite");
+  const kept = useKeptFriendCode();
+  const [tab, setTab] = useState<Tab>(kept === null ? "invite" : "code");
   const [created, setCreated] = useState<CreatedFriendCode | null>(null);
-  // The code of an invitation shows in place (the card), so its result is said; a refusal shows in the card too. A sent
+  useEffect(() => {
+    if (kept === null) return;
+    setTab("code");
+    // The layer shows the code of the link: the request to open it is settled (a layer that is open is not opened again, IL-6).
+    takeOpenRequest();
+  }, [kept]);
+  // The code of an invitation shows in place (its card), so its result is said; a refusal shows in the card too. A sent
   // request is the line of its form.
   const say = useSay();
   const invite = useWriteAction(token, props.onWritten, say);
   const request = useSendRequest(api, token, props.onWritten);
-  const tabs: { id: Tab; label: string }[] = [
-    { id: "invite", label: "Einladen" },
-    { id: "code", label: "Code eingeben" },
-  ];
   return (
-    <Layer id="add" title="Freund hinzufügen">
-      <div className="flex min-w-0 flex-col gap-4">
-        <div role="tablist" aria-label="Freund hinzufügen" className="flex flex-wrap gap-2">
-          {tabs.map((t) => (
-            <Button
-              key={t.id}
-              type="button"
-              role="tab"
-              id={`add-tab-${t.id}`}
-              aria-selected={tab === t.id}
-              aria-controls={`add-panel-${t.id}`}
-              variant={tab === t.id ? "secondary" : "ghost"}
-              className="max-w-full flex-1"
-              onClick={() => setTab(t.id)}
-            >
-              {t.label}
-            </Button>
-          ))}
-        </div>
-        <div role="tabpanel" id={`add-panel-${tab}`} aria-labelledby={`add-tab-${tab}`}>
-          {tab === "invite" ? (
+    <Tabs
+      label={tx("add.tabs")}
+      wrap
+      value={tab}
+      onValueChange={(value) => setTab(value as Tab)}
+      tabs={[
+        {
+          value: "invite",
+          label: tx("add.tab.invite"),
+          content: (
             <InviteCard
               created={created}
               running={invite.running}
               error={invite.error}
               onCreate={() =>
-                void invite.run(createCode(api, setCreated), "Code erzeugt.", CODE_KEY)
+                void invite.run(createCode(api, setCreated), tx("invite.created"), CODE_KEY)
               }
             />
-          ) : (
+          ),
+        },
+        {
+          value: "code",
+          label: tx("add.tab.code"),
+          content: (
             <CodeForm
+              kept={kept}
               running={request.write.running}
               refusal={request.refusal}
               sent={request.sent}
@@ -132,9 +148,22 @@ export function AddFriendLayer(props: { api: string; token: Token; onWritten: ()
               onDismiss={request.dismiss}
               onSend={request.send}
             />
-          )}
-        </div>
-      </div>
+          ),
+        },
+      ]}
+    />
+  );
+}
+
+/**
+ * The layer "Freund hinzufügen" (`?sheet=add`, US-QS-20): "Einladen" creates an invitation and shows its link and code
+ * (US-SOZ-01 IL-1 to IL-5), "Code eingeben" sends the request with a code or link from someone else. Two tabs, each with its
+ * one filled action; a refused code stays at the field with its German text by code (FR-QG-11, P-10).
+ */
+export function AddFriendLayer(props: { api: string; token: Token; onWritten: () => void }) {
+  return (
+    <Layer id="add" title={tx("add.title")}>
+      <AddFriendBody {...props} />
     </Layer>
   );
 }

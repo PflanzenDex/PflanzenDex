@@ -50,7 +50,7 @@ afterAll(async () => {
 });
 
 describe("US-SOZ-01 friend codes and requests in the database", () => {
-  it("US-SOZ-01 stores only the hash of a code and the application role cannot read the table", async () => {
+  it("US-SOZ-01 IL-1 IL-16 stores only the hash of a code and the application role cannot read the table", async () => {
     const c = await code(anna);
     const rows = await admin.query("select code_hash from friend_code where created_by = $1", [
       anna,

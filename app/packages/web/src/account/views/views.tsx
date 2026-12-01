@@ -4,6 +4,7 @@ import { Button } from "@/shared/ui/button";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 import { DISPLAY_NAME } from "@/shared/patterns/navigation/nav-item";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { useKeptFriendCode } from "@/shared/platform/browser/use-kept-friend-code";
 import { AuthFrame } from "./auth-frame/auth-frame";
 import table from "./views.de.json";
 
@@ -34,6 +35,8 @@ export function Welcome(props: {
    */
   error?: string | undefined;
 }) {
+  // The code of an invitation link survives the sign-in: the page says so (US-SOZ-01 IL-7).
+  const linkKept = useKeptFriendCode() !== null;
   return (
     <AuthFrame>
       <section aria-labelledby="title" className="flex flex-col gap-4">
@@ -44,6 +47,11 @@ export function Welcome(props: {
         {props.hint && (
           <p role="status" className="rounded-lg border border-border p-3">
             {props.hint}
+          </p>
+        )}
+        {linkKept && (
+          <p role="status" className="rounded-lg border border-border p-3">
+            {t("welcome.friendLink")}
           </p>
         )}
         {props.error && <Banner variant="error">{props.error}</Banner>}

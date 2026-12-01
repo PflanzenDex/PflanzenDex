@@ -85,7 +85,7 @@ describe("US-SOZ-01 sign-in and input", () => {
 });
 
 describe("US-SOZ-01 invite, redeem, request", () => {
-  it("US-SOZ-01 invite answers 201 with a code that is not cached", async () => {
+  it("US-SOZ-01 IL-1 invite answers 201 with a code that is not cached", async () => {
     const r = await call(subA, "POST", "/friends/invitations", {});
     expect(r.status).toBe(201);
     expect(r.headers.get("cache-control")).toBe("no-store");
@@ -94,7 +94,7 @@ describe("US-SOZ-01 invite, redeem, request", () => {
     expect(new Date(r.body["expiresAt"]).getTime()).toBeGreaterThan(Date.now() + 6.9 * 86_400_000);
   });
 
-  it("US-SOZ-01 redeeming shows the request with the display name to the inviter, not yet a friendship", async () => {
+  it("US-SOZ-01 IL-17 redeeming shows the request with the display name to the inviter, not yet a friendship", async () => {
     const { code } = await invite(subA);
     const r = await redeem(subB, code);
     expect(r).toMatchObject({ status: 201, body: { otherName: "Anna", direction: "sent" } });
@@ -112,7 +112,7 @@ describe("US-SOZ-01 invite, redeem, request", () => {
     expect(await requests(subC)).toEqual({ incoming: [], outgoing: [] });
   });
 
-  it("US-SOZ-01 a used code answers 409 friend.code_used, an unknown one 404 friend.unknown_code", async () => {
+  it("US-SOZ-01 IL-10 IL-12 a used code answers 409 friend.code_used, an unknown one 404 friend.unknown_code", async () => {
     const { code } = await invite(subC);
     await redeem(subB, code);
     expect(await redeem(subA, code)).toMatchObject({
@@ -125,7 +125,7 @@ describe("US-SOZ-01 invite, redeem, request", () => {
     });
   });
 
-  it("US-SOZ-01 an own code answers 409 friend.own_code; a duplicate request 409 friend.already_linked", async () => {
+  it("US-SOZ-01 IL-13 IL-14 an own code answers 409 friend.own_code; a duplicate request 409 friend.already_linked", async () => {
     const own = await invite(subA);
     expect(await redeem(subA, own["code"])).toMatchObject({
       status: 409,
@@ -137,7 +137,7 @@ describe("US-SOZ-01 invite, redeem, request", () => {
     });
   });
 
-  it("US-SOZ-01 an expired code answers 409 friend.code_expired", async () => {
+  it("US-SOZ-01 IL-11 IL-12 an expired code answers 409 friend.code_expired", async () => {
     const { code } = await invite(subA);
     await admin.query(
       "update friend_code set created_at = now() - interval '8 days', expires_at = now() - interval '1 day' where created_by in (select id from account where subject = $1)",

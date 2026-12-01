@@ -3,6 +3,7 @@ import { act, cleanup, render, screen, waitFor, within } from "@testing-library/
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import "../../../collection/specimens/tests/plants-test-helpers";
+import { forgetFriendCode, keepFriendLink } from "@/shared/platform/browser/friend-link";
 
 // The sign-in service is a foreign system: UserManager is replaced, app and modules run for real.
 const mgr = vi.hoisted(() => ({
@@ -305,6 +306,25 @@ describe("US-ACC-01 App", () => {
     await screen.findByRole("button", { name: "Konto anlegen" });
     expect(screen.queryByRole("button", { name: "Konto wechseln" })).toBeNull();
     expect(screen.queryByText("Du bist abgemeldet.")).toBeNull();
+  });
+
+  it("US-SOZ-01 IL-7 signed out with an opened friend link: the welcome page says the link stays, the address holds no code and nothing is sent", async () => {
+    window.history.replaceState({}, "", "/friends#friend-code=ABCDEFGHJKMNPQRSTVWXYZ01");
+    keepFriendLink();
+    fakeServer();
+    mgr.getUser.mockResolvedValue(null);
+    try {
+      renderApp();
+      expect(await screen.findByText("Melde dich an. Dein Link bleibt erhalten.")).toBeTruthy();
+      expect(window.location.href).not.toContain("ABCD");
+      const sent = vi
+        .mocked(fetch)
+        .mock.calls.map(([url, init]) => `${String(url)} ${String(init?.body ?? "")}`);
+      expect(sent.join("\n")).not.toContain("ABCD");
+      expect(screen.queryByText("Du bist abgemeldet.")).toBeNull();
+    } finally {
+      forgetFriendCode();
+    }
   });
 
   it('an error while loading the account offers "Erneut versuchen" and then loads the account', async () => {

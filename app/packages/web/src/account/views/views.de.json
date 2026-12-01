@@ -3,6 +3,8 @@
   "welcome.signIn": "Anmelden",
   "welcome.register": "Konto anlegen",
   "welcome.switchAccount": "Konto wechseln",
+  "welcome.friendLink": "Melde dich an. Dein Link bleibt erhalten.",
+  "invitation.friendLink": "Dein Freundeslink gilt erst nach der Registrierung. Dafür brauchst du einen Einladungscode.",
   "frame.region": "Über PflanzenDéx",
   "loading.label": "Einen Moment, die Anmeldung wird geprüft …",
   "error.retry": "Erneut versuchen",

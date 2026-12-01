@@ -79,7 +79,6 @@ export function HelpLayer() {
       <div className="flex flex-col gap-3">
         <p>{tx("help.code")}</p>
         <p>{tx("help.sharing", { fields: tx("shared.fields") })}</p>
-        <p>{tx("help.photo")}</p>
         <p>{tx("help.withdraw")}</p>
       </div>
     </Layer>

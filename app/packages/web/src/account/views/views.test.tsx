@@ -4,6 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { filledIn, hasOwnBorder, isFilled, isTinted } from "@/shared/ui/button.roles";
+import { forgetFriendCode, keepFriendLink } from "@/shared/platform/browser/friend-link";
 import { AppError, Loading, Welcome } from "./views";
 import { AccountView } from "./account-views/account-views";
 import type { Account } from "../api/account-api";
@@ -49,6 +50,23 @@ describe("welcome (US-ACC-01)", () => {
     expect(tag).not.toContain("bg-warning");
     expect(tag).not.toContain("border-warning-border");
     expect(html).toContain("Die Anmeldung ist gerade nicht erreichbar.");
+  });
+
+  it("US-SOZ-01 IL-7 a kept invitation link is named on the welcome page, so the person knows it survives the sign-in", () => {
+    window.history.replaceState(null, "", "/friends#friend-code=ABCDEFGHJKMNPQRSTVWXYZ01");
+    keepFriendLink();
+    try {
+      render(<Welcome onRegister={nothing} onSignIn={nothing} onSwitchAccount={nothing} />);
+      expect(screen.getByText("Melde dich an. Dein Link bleibt erhalten.")).toBeTruthy();
+    } finally {
+      forgetFriendCode();
+      window.sessionStorage.clear();
+    }
+  });
+
+  it("US-SOZ-01 IL-7 without a kept link the welcome page says nothing about one", () => {
+    render(<Welcome onRegister={nothing} onSignIn={nothing} onSwitchAccount={nothing} />);
+    expect(screen.queryByText(/Dein Link bleibt erhalten/)).toBeNull();
   });
 
   it("offers register and sign in", () => {

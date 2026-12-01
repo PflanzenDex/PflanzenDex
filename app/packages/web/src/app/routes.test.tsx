@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // A mocked module factory runs only when the module is imported: this records which page chunks a route loads.
@@ -51,6 +51,7 @@ vi.mock("../pokedex/pokedex-page/pokedex-page", () => {
 
 import { AppRoutes } from "./routes";
 import { HomeRedirect } from "./destinations/area-parts/simple-routes/route-fallback/home-redirect/home-redirect";
+import { forgetFriendCode, keepFriendLink } from "@/shared/platform/browser/friend-link";
 import { AddPlant } from "@/app/flows";
 import { AccountArea, TodayArea } from "@/app/destinations/area-parts/lazy-areas";
 import { captureExpectedErrors } from "@/shared/testing/test-setup/expected-errors";
@@ -206,5 +207,30 @@ describe("US-QS-16 · issue 2230 the root address has no empty frame", () => {
     );
     const title = screen.getByRole("heading", { level: 1, name: "Heute" });
     expect(title.hasAttribute("data-route-fallback")).toBe(true);
+  });
+
+  it("US-SOZ-01 IL-7 the root address leads to Freunde while a kept link waits, else to Heute", () => {
+    const whereTo = () => {
+      render(
+        <MemoryRouter initialEntries={["/"]}>
+          <Routes>
+            <Route path="/" element={<HomeRedirect />} />
+            <Route path="/friends" element={<p>Freunde-Seite</p>} />
+            <Route path="/today" element={<p>Heute-Seite</p>} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      return screen.queryByText("Freunde-Seite") ? "friends" : "today";
+    };
+    expect(whereTo()).toBe("today");
+    cleanup();
+    window.history.replaceState(null, "", "/#friend-code=ABCDEFGHJKMNPQRSTVWXYZ01");
+    keepFriendLink();
+    try {
+      expect(whereTo()).toBe("friends");
+    } finally {
+      forgetFriendCode();
+      window.sessionStorage.clear();
+    }
   });
 });

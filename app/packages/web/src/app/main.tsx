@@ -8,7 +8,12 @@ import { scheduleAppWorker } from "../shared/platform/device/service-worker/regi
 import { startInstallPrompt } from "../shared/platform/device/service-worker/install-prompt";
 import { restoreMotion } from "../shared/platform/device/motion/motion-setting";
 import { beginAppStart } from "@/shared/ui/skeleton.delayed";
+import { startFriendLink } from "@/shared/platform/browser/friend-link";
 import "../styles/tokens.css";
+
+// First of all, before any request: the code of an invitation link leaves the address and the history entry and stays in this
+// browser session (US-SOZ-01 IL-2, IL-6, IL-9).
+startFriendLink();
 
 // Before the first frame (US-QS-33): the last motion choice known on this device, so nothing moves that it forbids.
 restoreMotion();

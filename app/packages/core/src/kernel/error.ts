@@ -82,7 +82,7 @@ export const ERROR_TEXTS = {
     "Es ist kein KI-Client verbunden, darum wurde kein Auftrag angelegt. Verbinde einen KI-Client oder kopiere den Auftrag als Text.",
   "friend.own_code": "Das ist dein eigener Freundescode. Gib ihn an jemand anderen weiter.",
   "friend.already_linked":
-    "Mit dieser Person gibt es schon eine Anfrage oder Freundschaft. Es wurde nichts geändert und der Code ist nicht verbraucht.",
+    "Mit dieser Person gibt es schon eine Anfrage oder Freundschaft. Sieh unter „Anfragen“ nach. Der Code ist nicht verbraucht.",
   "friend.request_not_found": "Diese Freundschaftsanfrage gibt es nicht. Lade die Liste neu.",
   "friend.request_answered":
     "Diese Anfrage hast du schon anders beantwortet. Es wurde nichts geändert.",
