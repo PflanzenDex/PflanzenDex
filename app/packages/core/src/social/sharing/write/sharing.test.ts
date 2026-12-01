@@ -115,3 +115,110 @@ describe("US-SOZ-04 decide what friends see", () => {
     expect(await sharingList({ sharing }, "ben")).toEqual({ shared: [] });
   });
 });
+
+describe("US-SOZ-14 the keeper decides per plant whether friends see its photo", () => {
+  const S4 = "00000000-0000-4000-8000-0000000000a5";
+  const photosOf = async () =>
+    Object.fromEntries(
+      (await sharingList({ sharing }, "anna")).shared.map((r) => [r.specimenId, r.photos]),
+    );
+
+  beforeEach(() => {
+    specimens = new InMemorySpecimens({
+      anna: [
+        { id: S1, speciesId: SP_A, status: "plant" },
+        { id: S2, speciesId: SP_A, status: "cutting" },
+        { id: S3, speciesId: SP_A, status: "archived" },
+        { id: S4, speciesId: SP_A, status: "plant" },
+      ],
+    });
+  });
+
+  it("US-SOZ-14 SP-1 a plant that is shared without a photo choice has Share_Photos off", async () => {
+    await run(sharingSet(deps()), { specimenId: S1, share: "friends" });
+    expect(await photosOf()).toEqual({ [S1]: false });
+  });
+
+  it("US-SOZ-14 SP-2 switching a photo on stores it for this plant only; the others keep their setting", async () => {
+    await run(sharingSet(deps()), { specimenId: S1, share: "friends" });
+    await run(sharingSet(deps()), { specimenId: S2, share: "friends" });
+    await run(sharingSet(deps()), { specimenId: S1, share: "friends", photos: true });
+    expect(await photosOf()).toEqual({ [S1]: true, [S2]: false });
+    await run(sharingSet(deps()), { specimenId: S1, share: "friends", photos: false });
+    expect(await photosOf()).toEqual({ [S1]: false, [S2]: false });
+  });
+
+  it("US-SOZ-14 SP-3 a private plant has no photo choice; withdrawing drops it and sharing again starts with the photo off", async () => {
+    expect(
+      await run(sharingSet(deps()), { specimenId: S1, share: "private", photos: true }),
+    ).toMatchObject({ ok: true, value: { share: "private", photos: false } });
+    expect(await photosOf()).toEqual({});
+    await run(sharingSet(deps()), { specimenId: S1, share: "friends", photos: true });
+    await run(sharingSet(deps()), { specimenId: S1, share: "private" });
+    expect(await photosOf()).toEqual({});
+    await run(sharingSet(deps()), { specimenId: S1, share: "friends" });
+    expect(await photosOf()).toEqual({ [S1]: false });
+  });
+
+  it("US-SOZ-14 SP-9 the bulk action keeps the photo choice of a plant that is already shared and starts a new share with the photo off", async () => {
+    await run(sharingSet(deps()), { specimenId: S1, share: "friends", photos: true });
+    await run(sharingSet(deps()), { specimenId: S2, share: "friends" });
+    expect(
+      await run(sharingSetSpecies(deps()), { speciesId: SP_A, share: "friends" }),
+    ).toMatchObject({ ok: true, value: { changed: 3, share: "friends" } });
+    expect(await photosOf()).toEqual({ [S1]: true, [S2]: false, [S4]: false });
+  });
+
+  it("US-SOZ-14 SP-9 a bulk call never switches a photo on: a photo choice in the call changes no stored value (P-05)", async () => {
+    await run(sharingSet(deps()), { specimenId: S1, share: "friends" });
+    await run(sharingSetSpecies(deps()), { speciesId: SP_A, share: "friends", photos: true });
+    expect(await photosOf()).toEqual({ [S1]: false, [S2]: false, [S4]: false });
+  });
+
+  it("US-SOZ-14 SP-9 a call without a photo choice never switches a stored photo off (P-10), also when every plant is shared already", async () => {
+    await run(sharingSetSpecies(deps()), { speciesId: SP_A, share: "friends" });
+    await run(sharingSet(deps()), { specimenId: S1, share: "friends", photos: true });
+    await run(sharingSet(deps()), { specimenId: S4, share: "friends", photos: true });
+    const before = sharing.writes;
+    expect(
+      await run(sharingSetSpecies(deps()), { speciesId: SP_A, share: "friends" }),
+    ).toMatchObject({ ok: true, value: { changed: 3 } });
+    expect(await photosOf()).toEqual({ [S1]: true, [S2]: false, [S4]: true });
+    expect(sharing.writes).toBe(before);
+  });
+
+  it("US-SOZ-14 SP-9 withdrawing a species drops its photo choices; sharing it again starts every plant with the photo off", async () => {
+    await run(sharingSet(deps()), { specimenId: S1, share: "friends", photos: true });
+    await run(sharingSetSpecies(deps()), { speciesId: SP_A, share: "private" });
+    expect(await photosOf()).toEqual({});
+    await run(sharingSetSpecies(deps()), { speciesId: SP_A, share: "friends" });
+    expect(await photosOf()).toEqual({ [S1]: false, [S2]: false, [S4]: false });
+  });
+
+  it("US-SOZ-14 SP-9 the bulk action leaves the plants of other species and an archived plant alone", async () => {
+    const other = "00000000-0000-4000-8000-0000000000a6";
+    specimens = new InMemorySpecimens({
+      anna: [
+        { id: S1, speciesId: SP_A, status: "plant" },
+        { id: S3, speciesId: SP_A, status: "archived" },
+        { id: other, speciesId: SP_B, status: "plant" },
+      ],
+    });
+    await run(sharingSet(deps()), { specimenId: other, share: "friends", photos: true });
+    await run(sharingSetSpecies(deps()), { speciesId: SP_A, share: "friends" });
+    expect(await photosOf()).toEqual({ [S1]: false, [other]: true });
+  });
+
+  it("US-SOZ-14 SP-9 a bad photo choice is refused before anything is written", async () => {
+    expect(
+      errorOf(
+        await run(sharingSetSpecies(deps()), {
+          speciesId: SP_A,
+          share: "friends",
+          photos: "yes",
+        }),
+      ),
+    ).toBe("input.invalid");
+    expect(sharing.writes).toBe(0);
+  });
+});

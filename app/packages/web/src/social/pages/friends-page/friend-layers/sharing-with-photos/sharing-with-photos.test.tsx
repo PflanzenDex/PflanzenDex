@@ -128,14 +128,19 @@ describe("US-QS-32 SG-LIST-03 the switch rows show the keeper's own photo of eac
   it("US-QS-32 P-10 when the read of the cards failed, the rows keep the placeholder and the switches work", async () => {
     const { requested } = server([], { cards: "fail" });
     const { container } = show();
-    expect(await screen.findAllByRole("switch")).toHaveLength(3);
+    // Each plant has its share switch and, under it, its photo switch (US-SOZ-14).
+    expect(await screen.findAllByRole("switch")).toHaveLength(6);
     await waitFor(() => expect(requested.some((r) => r.path === "/specimens/cards")).toBe(true));
     expect(container.querySelectorAll("img")).toHaveLength(0);
     expect(placeholders(container)).toBe(3);
-    expect(screen.getByRole("switch", { name: /Farn/ }).getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByRole("switch", { name: /Monstera/ }).getAttribute("aria-checked")).toBe(
-      "false",
-    );
+    expect(
+      screen.getByRole("switch", { name: /Farn mit Freunden teilen/ }).getAttribute("aria-checked"),
+    ).toBe("true");
+    expect(
+      screen
+        .getByRole("switch", { name: /Monstera mit Freunden teilen/ })
+        .getAttribute("aria-checked"),
+    ).toBe("false");
   });
 
   it("US-QS-32 P-10 a picture that cannot be loaded keeps the placeholder", async () => {

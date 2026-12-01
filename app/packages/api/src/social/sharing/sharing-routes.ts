@@ -30,7 +30,8 @@ export const SHARING_PATHS = ["/sharing"] as const;
  * What friends see (US-SOZ-04, FR-SOZ-01): private by default, nothing leaves the account without a decision (P-05).
  * - GET /sharing: `{ shared: [{ specimenId, photos }] }`, the keeper's own settings; every other specimen is private
  * - PUT /sharing/specimens/:id `{ share: "private" | "friends", photos? }` (with `Idempotency-Key`): one specimen
- * - PUT /sharing/species/:id `{ share, photos? }`: every active specimen of the species in one transaction, `{ changed }`
+ * - PUT /sharing/species/:id `{ share, photos? }`: every active specimen of the species, `{ changed }`; a shared specimen keeps
+ *   its `Share_Photos`, a new share starts with the photo off, and `photos` of the call changes nothing (US-SOZ-14 SP-9)
  * - GET /sharing/preview: `{ everythingPrivate, specimens }`, what friends see of the keeper (PV-1 to PV-10): the same
  *   projection and whitelist as `GET /friends/:id/shared` (no repot day), read for the caller's own account only
  * - GET /sharing/preview/:specimenId/photo[?size=thumb]: the photo a friend would get of that specimen, same rules
