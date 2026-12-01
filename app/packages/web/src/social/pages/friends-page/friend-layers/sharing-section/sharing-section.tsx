@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import { isOnline } from "@/shared/platform/browser/network";
+import { texts } from "@/shared/lib/text-rules/texts";
 import {
   accountKey,
   entityKey,
@@ -14,8 +15,11 @@ import {
 } from "../../../../api/friends-api";
 import type { PlantPhotos } from "../../../../api/plant-photos-api";
 import { SharingPanel } from "../../../../parts/sharing-panel/sharing-panel";
+import table from "../../../../social.de.json";
 import { partialText } from "./sharing-text";
 import { Outcome } from "../outcome/outcome";
+
+const tx = texts(table);
 
 type Token = () => Promise<string | undefined>;
 type Announce = ReturnType<typeof useAnnounce>;
@@ -94,6 +98,31 @@ function queueAll(p: {
   );
 }
 
+type Sharing = ReturnType<typeof useWriteAction>;
+
+/** The share or the withdrawal of one plant (US-SOZ-04); the page reloads after the write. */
+function writeShare(sharing: Sharing, api: string, specimenId: string, share: boolean) {
+  void sharing.run(
+    (t, opts) => setSpecimenSharing(api, t, { specimenId, share }, opts),
+    share
+      ? "Freigegeben: Freunde sehen diese Pflanze ab jetzt."
+      : "Zurückgezogen: Freunde sehen diese Pflanze ab dem nächsten Abruf nicht mehr.",
+    entityKey("specimen", specimenId, `share:${share}`),
+  );
+}
+
+/**
+ * The photo choice of a shared plant (US-SOZ-14 SP-2): the share stays on, only `photos` changes. A refusal leaves the
+ * switch where it was and the outcome says so (SP-8, P-10); a success reloads the page, so the preview reads again.
+ */
+function writePhotos(sharing: Sharing, api: string, specimenId: string, photos: boolean) {
+  void sharing.run(
+    (t, opts) => setSpecimenSharing(api, t, { specimenId, share: true, photos }, opts),
+    tx(photos ? "sharing.photoOn" : "sharing.photoOff"),
+    entityKey("specimen", specimenId, `photos:${photos}`),
+  );
+}
+
 /** The species of the keeper's active plants, with the name of one of their plants (US-SOZ-04). */
 function activeSpecies(data: FriendsData) {
   const seen = new Map<string, string>();
@@ -117,14 +146,9 @@ export function SharingSection(props: {
   const bulk = { api, announce, token: props.token, after: props.onWritten };
   // How far a refused bulk action got: the page reloads, so the switches show the real state (P-10).
   const [partial, setPartial] = useState<string | null>(null);
-  const set = (specimenId: string, share: boolean) =>
-    void sharing.run(
-      (t, opts) => setSpecimenSharing(api, t, { specimenId, share }, opts),
-      share
-        ? "Freigegeben: Freunde sehen diese Pflanze ab jetzt."
-        : "Zurückgezogen: Freunde sehen diese Pflanze ab dem nächsten Abruf nicht mehr.",
-      entityKey("specimen", specimenId, `share:${share}`),
-    );
+  const set = (specimenId: string, share: boolean) => writeShare(sharing, api, specimenId, share);
+  const setPhotos = (specimenId: string, photos: boolean) =>
+    writePhotos(sharing, api, specimenId, photos);
   const setAll = (share: boolean) => {
     const species = activeSpecies(data);
     setPartial(null);
@@ -156,6 +180,7 @@ export function SharingSection(props: {
           ? { photos: { access: { api, token: props.token }, byPlant: props.photos } }
           : {})}
         onSet={set}
+        onSetPhotos={setPhotos}
         onSetAll={setAll}
       />
     </>

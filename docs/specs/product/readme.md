@@ -73,7 +73,7 @@ The table is generated from the spec files: `node app/tools/dev/agent/spec-statu
 | WUN Wishlist                     | 6       | 1      | 5       | 0      | 2 · 0 · 5                 | 5                      | 1       |
 | POK Pokédex                      | 12      | 2      | 10      | 0      | 0 · 0 · 11                | 10                     | 2       |
 | MON Reminders/sensors            | 9       | 0      | 7       | 2      | 0 · 0 · 8                 | 0                      | 9       |
-| SOZ Social                       | 13      | 3      | 10      | 0      | 1 · 0 · 10                | 0                      | 13      |
+| SOZ Social                       | 14      | 3      | 11      | 0      | 1 · 0 · 10                | 0                      | 14      |
 | EQU Equipment                    | 12      | 0      | 11      | 1      | 0 · 0 · 10                | 0                      | 12      |
 | KI AI access                     | 17      | 3      | 10      | 4      | 1 · 5 · 17                | 3                      | 14      |
 | QS Cross-cutting                 | 33      | 0      | 29      | 4      | 0 · 0 · 0                 | 6                      | 27      |
@@ -87,7 +87,7 @@ The table is generated from the spec files: `node app/tools/dev/agent/spec-statu
 | VAR Variegated cultivars         | 8       | 0      | 0       | 8      | 0 · 0 · 9                 | 0                      | 8       |
 | SUB Substrate                    | 10      | 0      | 0       | 10     | 0 · 0 · 9                 | 0                      | 10      |
 | DEAL Shop offers and sale alerts | 6       | 0      | 0       | 6      | 0 · 0 · 10                | 0                      | 6       |
-| **Total**                        | **229** | **47** | **144** | **38** |                           | **50**                 | **179** |
+| **Total**                        | **230** | **47** | **145** | **38** |                           | **50**                 | **180** |
 
 <!-- spec-status:end -->
 

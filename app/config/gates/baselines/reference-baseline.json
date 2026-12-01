@@ -151,8 +151,6 @@
     "operator_cost.set",
     "privacy.cancel_deletion",
     "privacy.request_deletion",
-    "sharing.set",
-    "sharing.set_species",
     "species.propose",
     "specimen.set_light_zone",
     "specimen.set_location",
