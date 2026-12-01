@@ -45,6 +45,19 @@ describe("US-DEV-06 routes of the function group social", () => {
     }
   });
 
+  it("US-SOZ-14 SP-10 while social is off, the layer 'Was Freunde sehen' and its photo switches are not offered", async () => {
+    const fetchFn = vi.fn<typeof fetch>(async () => new Response("{}", { status: 404 }));
+    vi.stubGlobal("fetch", fetchFn);
+    renderAt("/friends?sheet=sharing", { social: false });
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Diese Seite gibt es nicht" }),
+    ).toBeTruthy();
+    expect(screen.queryAllByRole("switch")).toHaveLength(0);
+    expect(screen.queryByText("Was Freunde sehen")).toBeNull();
+    // Nothing of the sharing is read either: the stored choices stay and apply again when social is switched on.
+    expect(fetchFn.mock.calls.some(([url]) => String(url).includes("/sharing"))).toBe(false);
+  });
+
   it("US-DEV-06 without a state or with social on, /friends opens the friends page", async () => {
     vi.stubGlobal(
       "fetch",

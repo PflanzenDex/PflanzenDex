@@ -296,14 +296,46 @@ describe("US-SOZ-04 what a friend sees", () => {
       1,
     );
     expect(
-      await call(subA, "PUT", `/sharing/species/${speciesId}`, { share: "friends", photos: true }),
+      await call(subA, "PUT", `/sharing/species/${speciesId}`, { share: "friends" }),
     ).toMatchObject({
       status: 200,
       body: { changed: 2 },
     });
-    expect((await call(subA, "GET", "/sharing")).body.shared).toEqual(
-      expect.arrayContaining([expect.objectContaining({ photos: true })]),
+    const ids = (await call(subA, "GET", "/sharing")).body.shared.map(
+      (r: { specimenId: string }) => r.specimenId,
     );
+    expect(ids.sort()).toEqual([annaSpecimen, annaMarked].sort());
+  });
+
+  it("US-SOZ-14 SP-2 SP-9 a photo is switched on for one plant; the bulk action keeps it, starts a new share with the photo off and never switches one on", async () => {
+    const photosOf = async () =>
+      Object.fromEntries(
+        (await call(subA, "GET", "/sharing")).body.shared.map(
+          (r: { specimenId: string; photos: boolean }) => [r.specimenId, r.photos],
+        ),
+      );
+    expect(await photosOf()).toEqual({ [annaSpecimen]: false, [annaMarked]: false });
+    expect(
+      await call(subA, "PUT", `/sharing/specimens/${annaMarked}`, {
+        share: "friends",
+        photos: true,
+      }),
+    ).toMatchObject({ status: 200, body: { share: "friends", photos: true } });
+    expect(await photosOf()).toEqual({ [annaSpecimen]: false, [annaMarked]: true });
+    await call(subA, "PUT", `/sharing/specimens/${annaSpecimen}`, { share: "private" });
+    expect(
+      await call(subA, "PUT", `/sharing/species/${speciesId}`, { share: "friends" }),
+    ).toMatchObject({ status: 200, body: { changed: 2 } });
+    expect(await photosOf()).toEqual({ [annaSpecimen]: false, [annaMarked]: true });
+    expect(
+      await call(subA, "PUT", `/sharing/species/${speciesId}`, { share: "friends", photos: true }),
+    ).toMatchObject({ status: 200, body: { changed: 2 } });
+    expect(await photosOf()).toEqual({ [annaSpecimen]: false, [annaMarked]: true });
+    await call(subA, "PUT", `/sharing/species/${speciesId}`, { share: "private" });
+    await call(subA, "PUT", `/sharing/species/${speciesId}`, { share: "friends" });
+    expect(await photosOf()).toEqual({ [annaSpecimen]: false, [annaMarked]: false });
+    const { specimens } = (await call(subB, "GET", `/friends/${friendOfBen}/shared`)).body;
+    expect(specimens.map((s: { photoShared: boolean }) => s.photoShared)).toEqual([false, false]);
   });
 
   it("US-SOZ-07 the friend's collection as cards with 'you have it'; strangers get 404 (P-05)", async () => {

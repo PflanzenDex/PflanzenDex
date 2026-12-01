@@ -46,6 +46,8 @@ type Initial = {
   /** Replaces the specimens; `failSpecies` makes the bulk write for that species refuse. */
   specimens?: { id: string; speciesId: string; name: string; status: string }[];
   failSpecies?: string;
+  /** Makes the photo choice of a plant refuse (US-SOZ-14 SP-8). */
+  failPhotos?: boolean;
 };
 type State = {
   incoming: Req[];
@@ -54,6 +56,7 @@ type State = {
   shared: { specimenId: string; photos: boolean }[];
   specimens: { id: string; speciesId: string; name: string; status: string }[];
   failSpecies?: string;
+  failPhotos?: boolean;
 };
 const SPECIMENS = [
   { id: "s1", speciesId: "sp1", name: "Zebra – M1", status: "plant" },
@@ -63,7 +66,7 @@ const SPECIMENS = [
 
 /** What the preview reads (US-SOZ-04 PV-1): the shared specimens as a friend would see them, from the same state as the switches. */
 function previewOf(state: State) {
-  const shared = new Set(state.shared.map((r) => r.specimenId));
+  const shared = new Map(state.shared.map((r) => [r.specimenId, r.photos]));
   return {
     everythingPrivate: false,
     specimens: state.specimens
@@ -75,17 +78,48 @@ function previewOf(state: State) {
         name: s.name,
         caughtAt: "2026-05-01",
         isCutting: s.status === "cutting",
-        photoShared: false,
+        photoShared: shared.get(s.id) === true,
         photo: null,
       })),
   };
+}
+
+/**
+ * The sharing writes of the fake server (US-SOZ-04, US-SOZ-14), like the real routes: a bulk action leaves the photo choice
+ * of a plant that is shared, and a share of one plant stores the photo choice it names, off without one.
+ */
+function writeSharing(
+  state: State,
+  path: string,
+  body: { share?: string; photos?: boolean },
+): Promise<Response> {
+  const id = path.split("/").pop() as string;
+  const bulk = path.includes("/species/");
+  if (bulk && id === state.failSpecies)
+    return response(500, { error: { code: "internal", text: "raw" } });
+  if (state.failPhotos && body.photos !== undefined)
+    return response(500, { error: { code: "internal", text: "raw" } });
+  const ids = bulk
+    ? state.specimens.filter((s) => s.speciesId === id && s.status !== "archived").map((s) => s.id)
+    : [id];
+  const kept = new Map(state.shared.map((r) => [r.specimenId, r.photos]));
+  const photosOf = (specimenId: string) =>
+    !bulk && specimenId === id ? (body.photos ?? false) : (kept.get(specimenId) ?? false);
+  state.shared =
+    body.share === "friends"
+      ? [...new Set([...kept.keys(), ...ids])].map((specimenId) => ({
+          specimenId,
+          photos: photosOf(specimenId),
+        }))
+      : state.shared.filter((r) => !ids.includes(r.specimenId));
+  return response(200, { share: body.share, changed: ids.length, photos: body.photos ?? false });
 }
 
 /** The writes of the fake server; the state changes like the real one would. */
 function write(
   state: State,
   path: string,
-  body: { code?: string; decision?: string; share?: string },
+  body: { code?: string; decision?: string; share?: string; photos?: boolean },
 ) {
   if (path === "/friends/invitations")
     return response(201, {
@@ -101,24 +135,7 @@ function write(
     state.outgoing = [req({ direction: "sent", otherName: "Anna" })];
     return response(201, state.outgoing[0]);
   }
-  if (path.startsWith("/sharing/")) {
-    const id = path.split("/").pop() as string;
-    if (path.includes("/species/") && id === state.failSpecies)
-      return response(500, { error: { code: "internal", text: "raw" } });
-    const ids = path.includes("/species/")
-      ? state.specimens
-          .filter((s) => s.speciesId === id && s.status !== "archived")
-          .map((s) => s.id)
-      : [id];
-    state.shared =
-      body.share === "friends"
-        ? [...new Set([...state.shared.map((r) => r.specimenId), ...ids])].map((specimenId) => ({
-            specimenId,
-            photos: false,
-          }))
-        : state.shared.filter((r) => !ids.includes(r.specimenId));
-    return response(200, { share: body.share, changed: ids.length });
-  }
+  if (path.startsWith("/sharing/")) return writeSharing(state, path, body);
   if (path.endsWith("/end")) {
     state.friends = [];
     return response(200, { status: "ended" });
@@ -154,6 +171,7 @@ function fakeServer(initial: Initial = {}) {
     shared: [],
     specimens: initial.specimens ?? SPECIMENS,
     ...(initial.failSpecies ? { failSpecies: initial.failSpecies } : {}),
+    ...(initial.failPhotos ? { failPhotos: true } : {}),
   };
   const calls: { path: string; body: unknown }[] = [];
   const fetchFn = vi.fn<typeof fetch>(async (url, init) => {
@@ -906,5 +924,135 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     expect(await screen.findByText(/Person1 möchte/)).toBeTruthy();
     expect(screen.getByText(/Person5 möchte/)).toBeTruthy();
     expect(screen.queryByText(/Seite \d+ von \d+/)).toBeNull();
+  });
+});
+
+describe("US-SOZ-14 the keeper shares a plant's photo with friends, plant by plant", () => {
+  const SHARE = "Zebra – M1 mit Freunden teilen";
+  const PHOTO = "Foto von Zebra – M1 teilen";
+  const previewReads = (fetchFn: ReturnType<typeof fakeServer>["fetchFn"]) =>
+    fetchFn.mock.calls.filter(([url]) => new URL(String(url)).pathname === "/sharing/preview");
+  const checked = (name: string) =>
+    screen.getByRole("switch", { name }).getAttribute("aria-checked") === "true";
+  const sharePlant = async () => {
+    await userEvent.click(await screen.findByRole("switch", { name: SHARE }));
+    await vi.waitFor(() => expect(checked(SHARE)).toBe(true));
+  };
+
+  it("US-SOZ-14 SP-3 a plant that is private shows its photo switch inactive with the reason; sharing the plant makes it usable", async () => {
+    fakeServer();
+    show("sharing");
+    const photo = await screen.findByRole("switch", { name: PHOTO });
+    expect(photo.getAttribute("aria-disabled")).toBe("true");
+    expect(photo.getAttribute("aria-checked")).toBe("false");
+    expect(screen.getAllByText("Nur für geteilte Pflanzen.")).toHaveLength(2);
+    await sharePlant();
+    await vi.waitFor(() =>
+      expect(screen.getByRole("switch", { name: PHOTO }).getAttribute("aria-disabled")).toBeNull(),
+    );
+    expect(screen.getAllByText("Nur für geteilte Pflanzen.")).toHaveLength(1);
+  });
+
+  it("US-SOZ-14 SP-2 SP-8 the photo switch keeps the share, stores the photo choice, and the preview reads again and shows it", async () => {
+    const { calls, fetchFn } = fakeServer();
+    show("sharing");
+    await sharePlant();
+    const card = screen.getByRole("region", { name: "So sehen Freunde dich" });
+    expect(await within(card).findByText(/Foto nicht geteilt/)).toBeTruthy();
+    const reads = previewReads(fetchFn).length;
+    await userEvent.click(screen.getByRole("switch", { name: PHOTO }));
+    expect(
+      await screen.findByText(/Foto freigegeben: Freunde sehen das neueste Foto/),
+    ).toBeTruthy();
+    expect(calls[1]).toEqual({
+      path: "/sharing/specimens/s1",
+      body: { share: "friends", photos: true },
+    });
+    await vi.waitFor(() => expect(checked(PHOTO)).toBe(true));
+    expect(await within(card).findByText(/Foto geteilt/)).toBeTruthy();
+    expect(previewReads(fetchFn).length).toBeGreaterThan(reads);
+    expect(checked(SHARE)).toBe(true);
+    await userEvent.click(screen.getByRole("switch", { name: PHOTO }));
+    expect(
+      await screen.findByText(/Foto zurückgezogen: Freunde sehen es ab dem nächsten Abruf/),
+    ).toBeTruthy();
+    expect(calls[2]?.body).toEqual({ share: "friends", photos: false });
+    await vi.waitFor(() => expect(checked(PHOTO)).toBe(false));
+    expect(await within(card).findByText(/Foto nicht geteilt/)).toBeTruthy();
+  });
+
+  it("US-SOZ-14 SP-2 the photo choice of one plant changes no other plant", async () => {
+    fakeServer({
+      specimens: [
+        { id: "s1", speciesId: "sp1", name: "Zebra – M1", status: "plant" },
+        { id: "s2", speciesId: "sp1", name: "Zebra – M2", status: "plant" },
+      ],
+    });
+    show("sharing");
+    await sharePlant();
+    await userEvent.click(
+      await screen.findByRole("switch", { name: "Zebra – M2 mit Freunden teilen" }),
+    );
+    await vi.waitFor(() => expect(checked("Zebra – M2 mit Freunden teilen")).toBe(true));
+    await userEvent.click(screen.getByRole("switch", { name: PHOTO }));
+    await vi.waitFor(() => expect(checked(PHOTO)).toBe(true));
+    expect(checked("Foto von Zebra – M2 teilen")).toBe(false);
+  });
+
+  it("US-SOZ-14 SP-8 · P-10 a refused photo save leaves the switch and the preview as they were, and the page says so", async () => {
+    const { calls } = fakeServer({ failPhotos: true });
+    show("sharing");
+    await sharePlant();
+    const card = screen.getByRole("region", { name: "So sehen Freunde dich" });
+    expect(await within(card).findByText(/Foto nicht geteilt/)).toBeTruthy();
+    await userEvent.click(screen.getByRole("switch", { name: PHOTO }));
+    expect((await screen.findByRole("alert")).textContent).toContain(errorText("internal"));
+    expect(calls[1]?.body).toEqual({ share: "friends", photos: true });
+    expect(checked(PHOTO)).toBe(false);
+    expect(checked(SHARE)).toBe(true);
+    expect(within(card).queryByText(/Foto geteilt/)).toBeNull();
+    expect(screen.getByRole("switch", { name: PHOTO }).getAttribute("aria-disabled")).toBeNull();
+  });
+
+  it("US-SOZ-14 SP-3 withdrawing a plant drops its photo choice: sharing it again starts with the photo off", async () => {
+    fakeServer();
+    show("sharing");
+    await sharePlant();
+    await userEvent.click(screen.getByRole("switch", { name: PHOTO }));
+    await vi.waitFor(() => expect(checked(PHOTO)).toBe(true));
+    await userEvent.click(screen.getByRole("switch", { name: SHARE }));
+    await vi.waitFor(() => expect(checked(SHARE)).toBe(false));
+    expect(checked(PHOTO)).toBe(false);
+    expect(screen.getByRole("switch", { name: PHOTO }).getAttribute("aria-disabled")).toBe("true");
+    await sharePlant();
+    expect(checked(PHOTO)).toBe(false);
+  });
+
+  it("US-SOZ-14 SP-6 · P-05 the help layer says that friends see a photo only with the switch of its plant, and what a withdrawal cannot undo", async () => {
+    fakeServer();
+    show("help");
+    expect(
+      await screen.findByText(
+        /Das neueste Foto einer Pflanze sehen Freunde nur, wenn du es für diese Pflanze einschaltest/,
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/was schon angezeigt wurde, lässt sich nicht zurückholen/),
+    ).toBeTruthy();
+  });
+
+  it("US-SOZ-14 SP-9 the bulk action sends no photo choice, and a plant that has its photo on keeps it", async () => {
+    const { calls } = fakeServer();
+    show("sharing");
+    await sharePlant();
+    await userEvent.click(screen.getByRole("switch", { name: PHOTO }));
+    await vi.waitFor(() => expect(checked(PHOTO)).toBe(true));
+    await userEvent.click(screen.getByRole("button", { name: "Alle teilen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Alle teilen" }));
+    expect(await screen.findByText(/Alle Pflanzen sind für Freunde freigegeben/)).toBeTruthy();
+    expect(calls[2]).toEqual({ path: "/sharing/species/sp1", body: { share: "friends" } });
+    await vi.waitFor(() => expect(checked("Foto von Zebra – M2 teilen")).toBe(false));
+    expect(checked("Zebra – M2 mit Freunden teilen")).toBe(true);
+    expect(checked(PHOTO)).toBe(true);
   });
 });
