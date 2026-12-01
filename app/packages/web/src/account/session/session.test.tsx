@@ -37,6 +37,11 @@ vi.mock("oidc-client-ts", () => ({
 }));
 
 import { currentTimeZone, setProfileTimeZone } from "../../shared/data";
+import {
+  forgetFriendCode,
+  keepFriendLink,
+  keptFriendCode,
+} from "@/shared/platform/browser/friend-link";
 import { useSession } from "./session";
 
 const account = {
@@ -182,6 +187,24 @@ describe("US-ACC-01 session", () => {
     );
     await act(() => result.current.reload());
     expect(result.current.state.kind).toBe("signedIn");
+  });
+
+  it("US-SOZ-01 IL-8 signing out deletes the code kept from an invitation link; the detour to another account keeps it", async () => {
+    mgr.getUser.mockResolvedValue(user);
+    const { result } = renderHook(() => useSession());
+    await waitFor(() => expect(result.current.state.kind).toBe("signedIn"));
+    window.history.replaceState(null, "", "/friends#friend-code=ABCDEFGHJKMNPQRSTVWXYZ01");
+    keepFriendLink();
+    act(() => result.current.switchAccount());
+    await waitFor(() => expect(mgr.signoutRedirect).toHaveBeenCalledOnce());
+    expect(keptFriendCode()).toBe("ABCD-EFGH-JKMN-PQRS-TVWX-YZ01");
+    cleanup();
+    const again = renderHook(() => useSession());
+    await waitFor(() => expect(again.result.current.state.kind).toBe("signedIn"));
+    act(() => again.result.current.signOut());
+    await waitFor(() => expect(mgr.signoutRedirect).toHaveBeenCalledTimes(2));
+    expect(keptFriendCode()).toBeNull();
+    forgetFriendCode();
   });
 
   it("signing out remembers this for the next page and shows the hint there", async () => {
@@ -366,6 +389,20 @@ describe("US-ACC-01 session", () => {
       kind: "signedOut",
       hint: "Du bist auf allen Geräten abgemeldet.",
     });
+  });
+
+  it("US-SOZ-01 IL-8 signing out on all devices deletes the kept code too", async () => {
+    mgr.getUser.mockResolvedValue(user);
+    const { result } = renderHook(() => useSession());
+    await waitFor(() => expect(result.current.state.kind).toBe("signedIn"));
+    window.history.replaceState(null, "", "/friends#friend-code=ABCDEFGHJKMNPQRSTVWXYZ01");
+    keepFriendLink();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () => response(200, { ended: true })),
+    );
+    await act(() => result.current.everywhereSignOut());
+    expect(keptFriendCode()).toBeNull();
   });
 
   it("US-ACC-01 if signing out on all devices fails, the session stays with the text of its code and the dialog can press again (P-10)", async () => {

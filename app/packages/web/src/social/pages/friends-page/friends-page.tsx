@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { Button } from "@/shared/ui/button";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { LayerHost, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
@@ -24,6 +24,8 @@ import { useTileCounts, type Options, type Token } from "./tile-counts/use-tile-
 import { FriendsPageSkeleton } from "./friends-page-body/friends-page-body";
 import { FriendList } from "../../parts/friend-list/friend-list";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { keptFriendCode, takeOpenRequest } from "@/shared/platform/browser/friend-link";
+import { useKeptFriendCode } from "@/shared/platform/browser/use-kept-friend-code";
 import table from "../../social.de.json";
 
 /** The cached read of the friends page; a friend's page that ends a friendship reloads it (US-QS-32). */
@@ -44,6 +46,20 @@ function CountedRows(props: { requests: TileCount; news: TileCount }) {
   );
 }
 
+/**
+ * A code kept from an invitation link opens the layer "Freund hinzufügen" once, at "Code eingeben", with the code filled in
+ * (US-SOZ-01 IL-6); the page has its data by then, so a keeper whose email address is unconfirmed or whose feature is off
+ * gets the layer after the confirmation or the switch, in the same session (IL-7). Opening redeems nothing.
+ */
+function useOpenForKeptCode(open: () => void) {
+  const kept = useKeptFriendCode();
+  const opener = useRef(open);
+  opener.current = open;
+  useEffect(() => {
+    if (kept !== null && takeOpenRequest()) opener.current();
+  }, [kept]);
+}
+
 function Body(props: {
   data: FriendsData;
   api: string;
@@ -54,6 +70,9 @@ function Body(props: {
   const { api, token, data, options } = props;
   const { news, offers, matching } = useTileCounts(api, token, options);
   const add = useLayer("add");
+  useOpenForKeptCode(() => {
+    if (!add.open) add.openLayer(null);
+  });
   const requests: TileCount = options.calm ? "hidden" : data.requests.incoming.length;
   const none = data.friends.length === 0;
   return (
@@ -110,7 +129,16 @@ export function FriendsPage(props: {
   const { api, token } = props;
   const options: Options = { calm: props.calm ?? false, swapMark: props.swapMark };
   const reload = useInvalidate(FRIENDS_KEY);
-  const load = useCallback((t: string) => loadFriends(api, t), [api]);
+  const load = useCallback(
+    async (t: string) => {
+      const r = await loadFriends(api, t);
+      // A kept code from a link waits for the confirmation of the email address; the page says what comes next (IL-7, P-09).
+      return !r.ok && r.error.code === "account.email_unconfirmed" && keptFriendCode() !== null
+        ? { ...r, error: { ...r.error, text: tx("link.unconfirmed") } }
+        : r;
+    },
+    [api],
+  );
   return (
     <LayerHost className="min-h-0" data-fit-screen="" data-fit-fill="">
       <section

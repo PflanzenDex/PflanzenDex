@@ -8,6 +8,11 @@ import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { filledIn, hasOwnBorder, isPlain, isTinted } from "@/shared/ui/button.roles";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
+import {
+  forgetFriendCode,
+  keepFriendLink,
+  keptFriendCode,
+} from "@/shared/platform/browser/friend-link";
 import { FriendsPage } from "./friends-page";
 
 beforeAll(() => {
@@ -48,6 +53,8 @@ type Initial = {
   failSpecies?: string;
   /** Makes the photo choice of a plant refuse (US-SOZ-14 SP-8). */
   failPhotos?: boolean;
+  /** The email address is not confirmed: the friend routes answer 403 `account.email_unconfirmed` until `confirm()` (US-ACC-01). */
+  unconfirmed?: boolean;
 };
 type State = {
   incoming: Req[];
@@ -162,6 +169,13 @@ function exchangeResponse(path: string, initial: Initial) {
   return undefined;
 }
 
+/** The answer of the friend routes while the email address is not confirmed (US-ACC-01), else nothing. */
+function unconfirmedReply(initial: Initial, path: string) {
+  if (!initial.unconfirmed || !path.startsWith("/friends")) return undefined;
+  const code = "account.email_unconfirmed";
+  return response(403, { error: { code, text: errorText(code) } });
+}
+
 /** A fake server with the reads and writes of the page. */
 function fakeServer(initial: Initial = {}) {
   const state: State = {
@@ -204,6 +218,12 @@ function fakeServer(initial: Initial = {}) {
     if (path === "/sharing") return response(200, { shared: state.shared });
     if (path === "/sharing/preview") return response(200, previewOf(state));
     return response(404, {});
+  });
+  // The email address is not confirmed yet: every friend route refuses, before anything else answers (US-ACC-01).
+  const answer = fetchFn.getMockImplementation() as typeof fetch;
+  fetchFn.mockImplementation(async (url, init) => {
+    const unconfirmed = unconfirmedReply(initial, new URL(String(url)).pathname);
+    return unconfirmed ?? answer(url, init);
   });
   vi.stubGlobal("fetch", fetchFn);
   return { fetchFn, calls };
@@ -296,14 +316,15 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     expect(await screen.findByText(/Name unbekannt möchte/)).toBeTruthy();
   });
 
-  it("US-SOZ-01 creates a code and shows it once with its expiry", async () => {
+  it("US-SOZ-01 IL-1 creates an invitation and shows its link and code once, with the end of validity", async () => {
     fakeServer();
     show("add");
-    await userEvent.click(await screen.findByRole("button", { name: "Einladungscode erzeugen" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Link erstellen" }));
     expect((await screen.findByLabelText("Dein Freundescode")).textContent).toBe(
       "ABCD-EFGH-JKMN-PQRS-TVWX-YZ01",
     );
-    expect(screen.getByText(/Einmal verwendbar, gültig bis 13\.10\.2026/)).toBeTruthy();
+    expect(screen.getByText("Einmal gültig, bis 13.10.2026.")).toBeTruthy();
+    expect(screen.getByText("Link und Code siehst du nur jetzt.")).toBeTruthy();
   });
 
   it("US-SOZ-01 sends a request with a code and lists it as waiting", async () => {
@@ -391,7 +412,7 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
         : (base?.(url, init) ?? response(404, {})),
     );
     show("add");
-    await userEvent.click(await screen.findByRole("button", { name: "Einladungscode erzeugen" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Link erstellen" }));
     const alert = await screen.findByRole("alert");
     expect(alert.closest("section")?.getAttribute("aria-label")).toBe("Freund einladen");
     expect(alert.textContent).not.toContain("raw");
@@ -876,17 +897,23 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     const invite = await screen.findByRole("tab", { name: "Einladen" });
     const code = screen.getByRole("tab", { name: "Code eingeben" });
     expect(invite.getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByRole("button", { name: "Einladungscode erzeugen" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Link erstellen" })).toBeTruthy();
     await userEvent.click(code);
     expect(code.getAttribute("aria-selected")).toBe("true");
     expect(screen.getByLabelText("Freundescode")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Einladungscode erzeugen" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Link erstellen" })).toBeNull();
   });
 
-  it("US-QS-20 the help layer holds the full explanation that the screen keeps to one line", async () => {
+  it("US-QS-20 the help layer holds the full explanation that the screen keeps to one line; it names the link and the code, and the photo has no line of its own (US-SOZ-01 IL-1)", async () => {
     fakeServer();
     show("help");
     expect(await screen.findByText(/nie Standort, Messwerte, Behandlungen/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Freunde findest du nur über einen Link oder Code, den du außerhalb der App weitergibst. Wer ihn nutzt, schickt dir eine Anfrage; erst wenn du sie annimmst, seid ihr befreundet.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Das neueste Foto einer Pflanze/)).toBeNull();
     expect(screen.getByText(/Ein Zurückziehen gilt ab dem nächsten Abruf/)).toBeTruthy();
   });
 
@@ -1028,16 +1055,11 @@ describe("US-SOZ-14 the keeper shares a plant's photo with friends, plant by pla
     expect(checked(PHOTO)).toBe(false);
   });
 
-  it("US-SOZ-14 SP-6 · P-05 the help layer says that friends see a photo only with the switch of its plant, and what a withdrawal cannot undo", async () => {
+  it("US-SOZ-14 SP-6 · P-05 the help layer says what a withdrawal cannot undo", async () => {
     fakeServer();
     show("help");
     expect(
-      await screen.findByText(
-        /Das neueste Foto einer Pflanze sehen Freunde nur, wenn du es für diese Pflanze einschaltest/,
-      ),
-    ).toBeTruthy();
-    expect(
-      screen.getByText(/was schon angezeigt wurde, lässt sich nicht zurückholen/),
+      await screen.findByText(/was schon angezeigt wurde, lässt sich nicht zurückholen/),
     ).toBeTruthy();
   });
 
@@ -1054,5 +1076,80 @@ describe("US-SOZ-14 the keeper shares a plant's photo with friends, plant by pla
     await vi.waitFor(() => expect(checked("Foto von Zebra – M2 teilen")).toBe(false));
     expect(checked("Zebra – M2 mit Freunden teilen")).toBe(true);
     expect(checked(PHOTO)).toBe(true);
+  });
+});
+
+describe("US-SOZ-01 IL-6 IL-7 a link opens the layer at 'Code eingeben' once the page has its data", () => {
+  const link = () => {
+    window.history.replaceState(null, "", "/friends#friend-code=ABCDEFGHJKMNPQRSTVWXYZ01");
+    keepFriendLink();
+  };
+  afterEach(() => {
+    forgetFriendCode();
+    window.sessionStorage.clear();
+  });
+
+  it("US-SOZ-01 IL-6 a signed-in keeper opening a link gets the layer 'Freund hinzufügen' at 'Code eingeben' with the code filled in, and nothing is sent", async () => {
+    const { calls } = fakeServer();
+    link();
+    show();
+    const field = (await screen.findByLabelText("Freundescode")) as HTMLInputElement;
+    expect(field.value).toBe("ABCD-EFGH-JKMN-PQRS-TVWX-YZ01");
+    expect(screen.getByRole("dialog", { name: "Freund hinzufügen" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Code eingeben" }).getAttribute("aria-selected")).toBe(
+      "true",
+    );
+    expect(calls).toEqual([]);
+    expect(window.location.href).not.toContain("ABCD");
+  });
+
+  it("US-SOZ-01 IL-6 a page without a kept code opens no layer", async () => {
+    fakeServer();
+    show();
+    await screen.findByText("Noch keine Freunde");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("US-SOZ-01 IL-6 the layer opens once per link: after the keeper closes it, it stays closed", async () => {
+    fakeServer();
+    link();
+    const { rerender } = show();
+    await userEvent.click(await screen.findByRole("button", { name: "Schließen" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    rerender(
+      <AnnouncerProvider>
+        <MemoryRouter initialEntries={["/friends"]}>
+          <FriendsPage api="http://api" token={token} />
+        </MemoryRouter>
+      </AnnouncerProvider>,
+    );
+    await screen.findByText("Noch keine Freunde");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(keptFriendCode()).toBe("ABCD-EFGH-JKMN-PQRS-TVWX-YZ01");
+  });
+
+  it("US-SOZ-01 IL-7 an unconfirmed email address shows that state, keeps the code and opens the tab after the confirmation in the same session", async () => {
+    fakeServer({ unconfirmed: true });
+    link();
+    show();
+    expect(
+      await screen.findByText(
+        "Bestätige zuerst deine E-Mail-Adresse. Danach sendest du hier die Anfrage.",
+      ),
+    ).toBeTruthy();
+    expect(keptFriendCode()).toBe("ABCD-EFGH-JKMN-PQRS-TVWX-YZ01");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // The address is confirmed: the same page asks again and the layer opens with the kept code.
+    fakeServer();
+    await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
+    const field = (await screen.findByLabelText("Freundescode")) as HTMLInputElement;
+    expect(field.value).toBe("ABCD-EFGH-JKMN-PQRS-TVWX-YZ01");
+  });
+
+  it("US-SOZ-01 IL-7 without a kept code the unconfirmed state keeps the text of its error code", async () => {
+    fakeServer({ unconfirmed: true });
+    show();
+    expect(await screen.findByText(errorText("account.email_unconfirmed"))).toBeTruthy();
+    expect(screen.queryByText(/Danach sendest du hier die Anfrage/)).toBeNull();
   });
 });

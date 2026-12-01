@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useRef } from "react";
+import type { UseFormReturn } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/shared/ui/button";
 import { Banner } from "@/shared/patterns/states/banner/banner";
@@ -7,10 +8,33 @@ import { BUSY_LOOK, cn } from "@/shared/lib/utils";
 import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
 import { TextField } from "@/shared/ui/input";
 import { refusalText } from "@/shared/lib/error-text";
+import { forgetFriendCode } from "@/shared/platform/browser/friend-link";
 import { isKeyConflict, type ApiError } from "../../../shared/data";
 
 const schema = z.object({ code: z.string().trim().min(1, "Gib den Freundescode ein.") });
 type Fields = z.infer<typeof schema>;
+
+/**
+ * The field of the code and what it tells the form (US-SOZ-01 IL-6, IL-8): typing brings the hint back (`onEdit`); a link
+ * that arrives while the form is open fills the field; the person who clears the field takes the kept code away with it.
+ * Only typing counts as clearing, not a reset.
+ */
+function useCodeField(form: UseFormReturn<Fields>, kept: string | null, onEdit: () => void) {
+  const { setValue, watch } = form;
+  const typed = watch("code");
+  useEffect(() => {
+    if (typed !== "") onEdit();
+  }, [typed, onEdit]);
+  useEffect(() => {
+    if (kept !== null) setValue("code", kept);
+  }, [kept, setValue]);
+  useEffect(() => {
+    const subscription = watch((values, info) => {
+      if (info.type === "change" && (values.code ?? "").trim() === "") forgetFriendCode();
+    });
+    return () => subscription.unsubscribe();
+  }, [watch]);
+}
 
 /** A key conflict names no field: an alert above the field that takes the focus, with its one control (US-QS-03, P-10). */
 function ConflictNote(props: { refusal: ApiError; onDismiss: () => void }) {
@@ -34,6 +58,8 @@ function ConflictNote(props: { refusal: ApiError; onDismiss: () => void }) {
  * the field with its one control, "Hinweis schließen" (`onDismiss`), which frees the key of the request.
  */
 export function CodeForm(props: {
+  /** The code of an opened invitation link, kept for this session (US-SOZ-01 IL-6): it fills the field, nothing is sent. */
+  kept: string | null;
   running: boolean;
   refusal: ApiError | null;
   sent: string | null;
@@ -41,14 +67,14 @@ export function CodeForm(props: {
   onDismiss: () => void;
   onSend: (code: string) => Promise<boolean>;
 }) {
-  const form = useFieldForm<Fields>({ resolver: zodResolver(schema), defaultValues: { code: "" } });
+  const { kept, refusal, onEdit } = props;
+  const form = useFieldForm<Fields>({
+    resolver: zodResolver(schema),
+    defaultValues: { code: kept ?? "" },
+  });
   const { setError } = form;
-  const { refusal, onEdit } = props;
   const conflict = refusal !== null && isKeyConflict(refusal);
-  const typed = form.watch("code");
-  useEffect(() => {
-    if (typed !== "") onEdit();
-  }, [typed, onEdit]);
+  useCodeField(form, kept, onEdit);
   useEffect(() => {
     if (refusal && !conflict)
       setError("code", { type: "server", message: refusalText(refusal) }, { shouldFocus: true });
@@ -56,6 +82,8 @@ export function CodeForm(props: {
   const pending = props.running || form.formState.isSubmitting;
   const submit = form.handleSubmit(async ({ code }) => {
     if (pending) return;
+    // Sent: the kept code goes, whatever the answer is; the field keeps what was typed for another try (IL-8).
+    forgetFriendCode();
     if (await props.onSend(code)) form.reset({ code: "" });
   });
   return (

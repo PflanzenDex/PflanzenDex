@@ -34,10 +34,14 @@ export function bindFriends(
     features?: FeatureAccess;
     /** Reads the stored photos friends may see (US-WAC-06); without it the photo routes answer 502. */
     images?: ImageReader;
+    /** The limit on redeeming a friend code (US-SOZ-01 IL-15); without it nothing is limited, as with `writeLimit`. */
+    redeem?: MiddlewareHandler;
   } = {},
 ) {
-  const { clock, targetLocation, features, images } = sources;
+  const { clock, targetLocation, features, images, redeem } = sources;
   const gate = features && featureGate(features, "social");
+  // Before the sign-in guard: a refused attempt asks the database for nothing, not even for the account (IL-15).
+  if (redeem) app.post("/friends/requests", redeem);
   for (const path of [
     ...FRIEND_PATHS,
     ...SHARING_PATHS,

@@ -10,6 +10,7 @@ import {
   tabRefusal,
 } from "../../shared/data";
 import { SIGN_OUT_UNREACHABLE, signOutEverywhere } from "../api/account-api";
+import { forgetFriendCode } from "@/shared/platform/browser/friend-link";
 import { here, hereState } from "../api/sign-in-client";
 import { texts } from "../../shared/lib/text-rules/texts";
 import table from "../views/views.de.json";
@@ -55,6 +56,8 @@ export function endSession(
 ): Promise<void> {
   // Sign-out and account switch both end the session: the held repeat-guard keys of the account go too (US-QS-03).
   forgetRepeatKeys();
+  // A sign-out ends what the browser session kept of an invitation link; a detour to a sign-in form keeps it (US-SOZ-01 IL-7, IL-8).
+  if (!then) forgetFriendCode();
   // On the way to a sign-in form nobody signed out: the marker would stay in the tab and show "Du bist abgemeldet.".
   window.sessionStorage.setItem(then ? REGISTER : MARKER, then ?? "1");
   // The session ends here, so this tab no longer knows of a live one.
@@ -97,6 +100,7 @@ async function signedInUser(mgr: UserManager): Promise<User | null | undefined> 
 // there, US-QS-32), the time zone and the photos. The page goes on, so no picture of the signed-out keeper stays in memory (P-05).
 async function forgetSignIn(mgr: UserManager): Promise<void> {
   await mgr.removeUser();
+  forgetFriendCode();
   window.sessionStorage.removeItem(LIVE);
   setProfileTimeZone(null);
   // The photo module is loaded here, not at the start (DS-08); a module never loaded has an empty cache, so a failed import loses nothing.

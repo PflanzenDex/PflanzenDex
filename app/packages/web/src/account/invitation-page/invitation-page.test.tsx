@@ -3,6 +3,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { filledIn, hasOwnBorder, isFilled, isPlain } from "@/shared/ui/button.roles";
+import { forgetFriendCode, keepFriendLink } from "@/shared/platform/browser/friend-link";
 import { InvitationPage } from "./invitation-page";
 
 const token = async () => "tok";
@@ -228,5 +229,28 @@ describe("US-ACC-05 · DS-48 states and primitives", () => {
     await user.click(field);
     await user.paste("ABCD-EFGH-JKMN");
     expect((field as HTMLInputElement).value).toBe("ABCD-EFGH-JKMN");
+  });
+});
+
+describe("US-SOZ-01 IL-7 a friend link and registration by invitation", () => {
+  afterEach(() => {
+    forgetFriendCode();
+    window.sessionStorage.clear();
+  });
+
+  it("US-SOZ-01 IL-7 a person who comes with a friend link is told that the link counts after the registration and needs an invitation code (P-09)", () => {
+    window.history.replaceState(null, "", "/friends#friend-code=ABCDEFGHJKMNPQRSTVWXYZ01");
+    keepFriendLink();
+    open();
+    expect(
+      screen.getByText(
+        "Dein Freundeslink gilt erst nach der Registrierung. Dafür brauchst du einen Einladungscode.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("US-SOZ-01 IL-7 without a friend link the page says nothing about one", () => {
+    open();
+    expect(screen.queryByText(/Freundeslink/)).toBeNull();
   });
 });

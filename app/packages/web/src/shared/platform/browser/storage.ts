@@ -47,3 +47,13 @@ export function writeSessionStored(key: string, value: string): boolean {
     return false;
   }
 }
+
+/** Removes a value stored for this browser tab's session (US-SOZ-01 IL-8). `false` when storage is unavailable. */
+export function removeSessionStored(key: string): boolean {
+  try {
+    window.sessionStorage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}

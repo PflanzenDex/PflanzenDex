@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   readSessionStored,
   readStored,
+  removeSessionStored,
   removeStored,
   writeSessionStored,
   writeStored,
@@ -63,5 +64,19 @@ describe("US-QS-27 · the storage of the news banner", () => {
     });
     expect(readSessionStored("s")).toBeUndefined();
     expect(writeSessionStored("s", "1")).toBe(false);
+  });
+});
+
+describe("US-SOZ-01 IL-8 session storage removal", () => {
+  it("US-SOZ-01 IL-8 removes a value of the session and does not throw when storage refuses", () => {
+    writeSessionStored("k", "1");
+    expect(removeSessionStored("k")).toBe(true);
+    expect(readSessionStored("k")).toBeUndefined();
+    vi.stubGlobal("sessionStorage", {
+      removeItem: () => {
+        throw new Error("denied");
+      },
+    });
+    expect(removeSessionStored("k")).toBe(false);
   });
 });

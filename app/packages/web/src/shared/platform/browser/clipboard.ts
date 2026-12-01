@@ -14,14 +14,23 @@ export async function copyText(text: string): Promise<boolean> {
  */
 export type ShareOutcome = "shared" | "cancelled" | "unsupported" | "failed";
 
-/** Shares only the text through the device's share sheet (Web Share API, DS-10); the caller decides what a fallback is. Never throws. */
-export async function shareText(text: string): Promise<ShareOutcome> {
-  if (typeof navigator === "undefined" || typeof navigator.share !== "function")
-    return "unsupported";
+/** What a device shares through its share sheet (Web Share API): a link with a title and one short text (US-SOZ-01 IL-3). */
+export type SharedLink = { title?: string; text?: string; url?: string };
+
+/** Whether the device has a system share sheet (US-SOZ-01 IL-3, IL-5): where it has none, the app offers to copy. */
+export const hasShareSheet = (): boolean =>
+  typeof navigator !== "undefined" && typeof navigator.share === "function";
+
+/** Opens the share sheet with `data`; the caller decides what a fallback is. Never throws. */
+export async function share(data: SharedLink): Promise<ShareOutcome> {
+  if (!hasShareSheet()) return "unsupported";
   try {
-    await navigator.share({ text });
+    await navigator.share(data);
     return "shared";
   } catch (error) {
     return (error as { name?: unknown } | null)?.name === "AbortError" ? "cancelled" : "failed";
   }
 }
+
+/** Shares only the text through the device's share sheet (Web Share API, DS-10); the caller decides what a fallback is. Never throws. */
+export const shareText = (text: string): Promise<ShareOutcome> => share({ text });
