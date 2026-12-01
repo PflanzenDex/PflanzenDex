@@ -21,7 +21,7 @@ export function LayerBody({
   useScrollAccess(region);
   return (
     <div data-layer-body="" className="flex min-h-0 flex-1 flex-col gap-4">
-      {/* The quick actions of a layer stay under its title, above the scroll region, so the filled one never scrolls away (US-QS-15). The sheet counts them with its header for the heights, as the primary action below. */}
+      {/* The quick actions of a layer stay under its title, above the scroll region, so the filled one never scrolls away (US-QS-15). The sheet counts them with its header for the heights, as the primary action below, except a line of feedback in them (`data-sheet-feedback`, issue 2734). */}
       {topAction ? (
         <div data-sheet-pinned="" className="flex flex-col gap-2">
           {topAction}

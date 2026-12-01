@@ -37,7 +37,8 @@ function slotFallback(
 
 /**
  * The line directly below the quick actions that holds a result of "Gießen" (`SlotContext.resultHost`, SG-FEED-05, issues
- * 2462, 2536): the quick actions provide it around the part, the slot hands it on; `null` outside them and until it has mounted.
+ * 2462, 2536, 2734): the quick actions provide it around the part, the slot hands it on; `null` outside them and until it has
+ * mounted. It keeps the height of one text line while it is empty, so the result moves nothing.
  */
 export const ResultHost = createContext<HTMLElement | null>(null);
 

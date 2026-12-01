@@ -5,9 +5,10 @@ import { vi } from "vitest";
  * header (handle, title row, description) and `content` the height of what the body holds. A sheet is as high as the
  * `--sheet-height` of its style says; with `auto` it is as high as header, content and the actions that stay below it (`pinned`), up
  * to its `--sheet-max`. The body shows what
- * the sheet leaves it and overflows by the rest, as a scroll region does.
+ * the sheet leaves it and overflows by the rest, as a scroll region does. `feedback` is the room of a line of feedback inside
+ * the pinned part (`data-sheet-feedback`, issue 2734): it is part of `pinned`, and a sheet does not count it for its heights.
  */
-export const layout = { header: 90, content: 200, pinned: 0 };
+export const layout = { header: 90, content: 200, pinned: 0, feedback: 0 };
 
 const sheetOf = (el: Element): HTMLElement | null => el.closest<HTMLElement>("[data-sheet-height]");
 
@@ -32,6 +33,7 @@ export function stubSheetLayout(): void {
   ) {
     if (this.hasAttribute("data-sheet-height")) return sheetPx(this);
     if (this.hasAttribute("data-sheet-pinned")) return layout.pinned;
+    if (this.hasAttribute("data-sheet-feedback")) return layout.feedback;
     return this.hasAttribute("data-sheet-header") ? layout.header : 0;
   });
   vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(function (this: Element) {
