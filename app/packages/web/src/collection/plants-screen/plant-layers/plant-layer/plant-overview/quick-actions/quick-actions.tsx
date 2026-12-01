@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
+import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../plant-layers.de.json";
 import { ResultHost } from "../../plant-layer.slot";
@@ -26,10 +27,13 @@ export function MeasureButton(props: { card: SpecimenCard; onMeasure: () => void
  * photo picker started (`onPhoto`); a layer that cannot measure shows neither. "Gießen" is the slot of `monitoring`; its result
  * is drawn into the line directly below the row (owner decision d-130, issue 2536): "Gegossen heute · Rückgängig" or "Zuletzt
  * gegossen: heute". The line is in the part of the layer that stays in place, so it is in view wherever the content is scrolled,
- * and "Gießen" keeps the focus (SG-FEED-03, SG-FEED-05); it is empty and hidden (`empty:hidden`) until a result is in it, so it takes no
- * place and no gap before. It is no live region: the shared live region says the result (SG-FEED-04, DS-69). The row wraps (the
- * buttons share it and move to the next row at 200 % text, NFR-13) and every button keeps its 44 px. The calm note of the first
- * plant (US-ONB-07) stands under the line.
+ * and "Gießen" keeps the focus (SG-FEED-03, SG-FEED-05). With a "Gießen" slot the line keeps the height of one text line at rest
+ * (`min-h-[1lh]` with `text-sm`, as `ChangeLine`, issue 2734), so a result does not make the layer higher: a sheet grows from its
+ * bottom edge, and a line that appeared would push the row up (SG-FEED-05). The line marks itself as feedback
+ * (`data-sheet-feedback`): the sheet leaves it out of the room that title and actions fill, so the line does not turn a layer at
+ * half height into one at full height. Without a slot the line is empty and hidden (`empty:hidden`) and takes no place. It is no
+ * live region: the shared live region says the result (SG-FEED-04, DS-69). The row wraps (the buttons share it and move to the
+ * next row at 200 % text, NFR-13) and every button keeps its 44 px. The calm note of the first plant (US-ONB-07) stands under the line.
  */
 export function QuickActions(props: {
   card: SpecimenCard;
@@ -62,7 +66,11 @@ export function QuickActions(props: {
           </Button>
         ) : null}
       </div>
-      <div ref={setResultHost} className="empty:hidden" />
+      <div
+        ref={setResultHost}
+        data-sheet-feedback=""
+        className={cn("text-sm", props.water ? "min-h-[1lh]" : "empty:hidden")}
+      />
       {props.note}
     </div>
   );

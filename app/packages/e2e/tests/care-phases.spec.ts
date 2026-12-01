@@ -84,7 +84,8 @@ async function archivePlant(page: Page, plant: string): Promise<void> {
   await openPlant(page, plant);
   await page.getByRole("button", { name: "Mehr" }).click();
   await page.getByRole("menuitem", { name: "Pflanze archivieren" }).click();
-  await expect(page.getByRole("status").filter({ hasText: /archiviert$/ })).toBeVisible();
+  // The status holds the result and its undo ("<Name> archiviert · Rückgängig"), so the matcher is not anchored at the end.
+  await expect(page.getByRole("status").filter({ hasText: /archiviert/ })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Sammlung" })).toBeVisible();
 }
 

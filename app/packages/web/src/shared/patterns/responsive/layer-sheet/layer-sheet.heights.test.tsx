@@ -224,6 +224,53 @@ describe("US-QS-15 · issue 2424 the actions of a layer under its title stay in 
   });
 });
 
+describe("US-QS-15 · SG-FEED-05 · issue 2734 a line of feedback in the top action does not count for what title and actions fill of half height", () => {
+  function Feedback(props: { line: boolean }) {
+    return (
+      <MemoryRouter initialEntries={["/start"]}>
+        <LayerHost>
+          <LayerOpener id="notiz">Notiz</LayerOpener>
+          <LayerSheet
+            id="notiz"
+            title="Notiz"
+            topAction={
+              <>
+                <button>Messen</button>
+                {props.line ? <div data-sheet-feedback="" /> : null}
+              </>
+            }
+          >
+            <p>Inhalt</p>
+          </LayerSheet>
+        </LayerHost>
+      </MemoryRouter>
+    );
+  }
+
+  // Half is 400 px, and the header (90) and the pinned part (200) with the gap of 1 rem leave 94 px of it: less than the
+  // 6 rem that the body keeps at half height, so the sheet opens at full height, unless 28 px of the pinned part are the line.
+  beforeEach(() => {
+    layout.pinned = 200;
+    layout.feedback = 28;
+  });
+  afterEach(() => {
+    layout.feedback = 0;
+  });
+
+  it("US-QS-15 · issue 2734 the room of the line is left out: the layer keeps half height with two heights", async () => {
+    render(<Feedback line />);
+    const sheet = await open();
+    await waitFor(() => expect(sheet.getAttribute("data-sheet-height")).toBe("two"));
+    expect(heightOf(sheet)).toBe("400px");
+  });
+
+  it("US-QS-15 · issue 2734 the same room without the mark of feedback counts for the actions: the layer opens at full height", async () => {
+    render(<Feedback line={false} />);
+    const sheet = await open();
+    await waitFor(() => expect(sheet.getAttribute("data-sheet-height")).toBe("full"));
+  });
+});
+
 describe("US-QS-15 · Escape, Schließen and Back close a layer at half height", () => {
   it("US-QS-15 Escape closes the layer at half height and its address is gone", async () => {
     render(<Example />);

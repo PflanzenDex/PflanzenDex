@@ -16,13 +16,27 @@ function overflowOf(sheet: HTMLElement): number {
 }
 
 /**
+ * The room of the lines of feedback in a pinned part (`data-sheet-feedback`, issue 2734): the line of a result that a control
+ * keeps free under it, so the result moves nothing (SG-FEED-05). It is no title and no action, so it does not count for what they
+ * fill of the half height; else the result that shows in it would turn a layer at half height into one at full height.
+ */
+function feedbackOf(pinned: HTMLElement): number {
+  let total = 0;
+  pinned.querySelectorAll<HTMLElement>("[data-sheet-feedback]").forEach((line) => {
+    total += line.offsetHeight;
+  });
+  return total;
+}
+
+/**
  * What the content leaves in place below its scroll region: the primary action of a layer (`data-sheet-pinned`, `LayerBody`),
- * with the gap of one root font size between them (US-QS-15: title and actions stay, so they count for the half height).
+ * with the gap of one root font size between them (US-QS-15: title and actions stay, so they count for the half height),
+ * without its lines of feedback (`feedbackOf`).
  */
 function pinnedOf(sheet: HTMLElement, rem: number): number {
   let total = 0;
   sheet.querySelectorAll<HTMLElement>("[data-sheet-pinned]").forEach((pinned) => {
-    total += pinned.offsetHeight + rem;
+    total += pinned.offsetHeight - feedbackOf(pinned) + rem;
   });
   return total;
 }
