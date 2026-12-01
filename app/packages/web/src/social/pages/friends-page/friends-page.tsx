@@ -49,14 +49,19 @@ function CountedRows(props: { requests: TileCount; news: TileCount }) {
 /**
  * A code kept from an invitation link opens the layer "Freund hinzufügen" once, at "Code eingeben", with the code filled in
  * (US-SOZ-01 IL-6); the page has its data by then, so a keeper whose email address is unconfirmed or whose feature is off
- * gets the layer after the confirmation or the switch, in the same session (IL-7). Opening redeems nothing.
+ * gets the layer after the confirmation or the switch, in the same session (IL-7). Opening redeems nothing. A layer that is
+ * open already is not opened again and the request stays: the layer shows the code and settles it itself (`AddFriendBody`),
+ * so closing the layer never opens it again.
  */
-function useOpenForKeptCode(open: () => void) {
+function useOpenForKeptCode(layer: {
+  open: boolean;
+  openLayer: (from?: HTMLElement | null) => void;
+}) {
   const kept = useKeptFriendCode();
-  const opener = useRef(open);
-  opener.current = open;
+  const latest = useRef(layer);
+  latest.current = layer;
   useEffect(() => {
-    if (kept !== null && takeOpenRequest()) opener.current();
+    if (kept !== null && !latest.current.open && takeOpenRequest()) latest.current.openLayer(null);
   }, [kept]);
 }
 
@@ -70,9 +75,7 @@ function Body(props: {
   const { api, token, data, options } = props;
   const { news, offers, matching } = useTileCounts(api, token, options);
   const add = useLayer("add");
-  useOpenForKeptCode(() => {
-    if (!add.open) add.openLayer(null);
-  });
+  useOpenForKeptCode(add);
   const requests: TileCount = options.calm ? "hidden" : data.requests.incoming.length;
   const none = data.friends.length === 0;
   return (

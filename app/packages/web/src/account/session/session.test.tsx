@@ -189,6 +189,36 @@ describe("US-ACC-01 session", () => {
     expect(result.current.state.kind).toBe("signedIn");
   });
 
+  it("US-SOZ-01 IL-7 a stored sign-in that the API no longer knows keeps the link: the welcome page can say it stays", async () => {
+    window.history.replaceState(null, "", "/friends#friend-code=ABCDEFGHJKMNPQRSTVWXYZ01");
+    keepFriendLink();
+    mgr.getUser.mockResolvedValue(user);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () => response(401, { error: { code: "not_signed_in" } })),
+    );
+    const { result } = renderHook(() => useSession());
+    await waitFor(() => expect(result.current.state.kind).toBe("signedOut"));
+    expect(mgr.removeUser).toHaveBeenCalled();
+    expect(keptFriendCode()).toBe("ABCD-EFGH-JKMN-PQRS-TVWX-YZ01");
+    forgetFriendCode();
+  });
+
+  it("US-SOZ-01 IL-8 a sign-out that cannot start leaves the person signed in with the link they brought", async () => {
+    mgr.getUser.mockResolvedValue(user);
+    const { result } = renderHook(() => useSession());
+    await waitFor(() => expect(result.current.state.kind).toBe("signedIn"));
+    window.history.replaceState(null, "", "/friends#friend-code=ABCDEFGHJKMNPQRSTVWXYZ01");
+    keepFriendLink();
+    mgr.signoutRedirect.mockRejectedValueOnce(new Error("unreachable"));
+    act(() => result.current.signOut());
+    await waitFor(() =>
+      expect(result.current.state).toMatchObject({ kind: "signedIn", error: expect.any(String) }),
+    );
+    expect(keptFriendCode()).toBe("ABCD-EFGH-JKMN-PQRS-TVWX-YZ01");
+    forgetFriendCode();
+  });
+
   it("US-SOZ-01 IL-8 signing out deletes the code kept from an invitation link; the detour to another account keeps it", async () => {
     mgr.getUser.mockResolvedValue(user);
     const { result } = renderHook(() => useSession());

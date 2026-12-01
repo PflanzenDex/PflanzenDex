@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  detachFriendCode,
   forgetFriendCode,
   friendLinkFor,
   groupedFriendCode,
   keepFriendLink,
   keptFriendCode,
+  setFriendCodeFieldUsed,
   startFriendLink,
   subscribeFriendCode,
   takeOpenRequest,
@@ -175,5 +177,51 @@ describe("US-SOZ-01 IL-7 IL-8 the kept code lives in this browser session only a
     forgetFriendCode();
     expect(request).not.toHaveBeenCalled();
     expect(lines.join("\n")).not.toContain(CODE);
+  });
+});
+
+describe("US-SOZ-01 IL-6 a link never overwrites a field that holds text", () => {
+  afterEach(() => setFriendCodeFieldUsed(false));
+
+  it("US-SOZ-01 IL-6 while the field holds text, a later link is ignored: nothing kept, the fragment still leaves the address", () => {
+    setFriendCodeFieldUsed(true);
+    openAt(`/friends#friend-code=${CODE}`);
+    keepFriendLink();
+    expect(keptFriendCode()).toBeNull();
+    expect(window.location.hash).toBe("");
+    expect(takeOpenRequest()).toBe(false);
+  });
+
+  it("US-SOZ-01 IL-6 when the field is empty again, the next link is kept", () => {
+    setFriendCodeFieldUsed(true);
+    setFriendCodeFieldUsed(false);
+    openAt(`/friends#friend-code=${CODE}`);
+    keepFriendLink();
+    expect(keptFriendCode()).toBe(GROUPED);
+  });
+});
+
+describe("US-SOZ-01 IL-8 a sign-out that fails gives the kept code back", () => {
+  it("US-SOZ-01 IL-8 detaching takes the code away for the sign-out; restoring puts it back with its request to open", () => {
+    openAt(`/friends#friend-code=${CODE}`);
+    keepFriendLink();
+    const restore = detachFriendCode();
+    expect(keptFriendCode()).toBeNull();
+    expect(window.sessionStorage.length).toBe(0);
+    restore();
+    expect(keptFriendCode()).toBe(GROUPED);
+    expect(takeOpenRequest()).toBe(true);
+  });
+
+  it("US-SOZ-01 IL-8 nothing kept: nothing comes back; a newer link is not replaced by the old one", () => {
+    detachFriendCode()();
+    expect(keptFriendCode()).toBeNull();
+    openAt(`/friends#friend-code=${CODE}`);
+    keepFriendLink();
+    const restore = detachFriendCode();
+    openAt("/friends#friend-code=ZZZZYYYYXXXXWWWWVVVVTTTT");
+    keepFriendLink();
+    restore();
+    expect(keptFriendCode()).toBe("ZZZZ-YYYY-XXXX-WWWW-VVVV-TTTT");
   });
 });

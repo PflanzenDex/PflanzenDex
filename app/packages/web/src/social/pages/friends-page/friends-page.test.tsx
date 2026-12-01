@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { errorText } from "@/shared/lib/error-text";
@@ -10,6 +10,7 @@ import { filledIn, hasOwnBorder, isPlain, isTinted } from "@/shared/ui/button.ro
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import {
   forgetFriendCode,
+  friendLinkPending,
   keepFriendLink,
   keptFriendCode,
 } from "@/shared/platform/browser/friend-link";
@@ -1126,6 +1127,31 @@ describe("US-SOZ-01 IL-6 IL-7 a link opens the layer at 'Code eingeben' once the
     await screen.findByText("Noch keine Freunde");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(keptFriendCode()).toBe("ABCD-EFGH-JKMN-PQRS-TVWX-YZ01");
+  });
+
+  it("US-SOZ-01 IL-6 a layer that is open already shows the code and settles the request: closing it does not open it again", async () => {
+    fakeServer();
+    link();
+    show("add");
+    const field = (await screen.findByLabelText("Freundescode")) as HTMLInputElement;
+    expect(field.value).toBe("ABCD-EFGH-JKMN-PQRS-TVWX-YZ01");
+    await waitFor(() => expect(friendLinkPending()).toBe(false));
+    await userEvent.click(screen.getByRole("button", { name: "Schließen" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await screen.findByText("Noch keine Freunde");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(keptFriendCode()).toBe("ABCD-EFGH-JKMN-PQRS-TVWX-YZ01");
+  });
+
+  it("US-SOZ-01 IL-6 a link that arrives while another layer is open replaces it with 'Freund hinzufügen' once", async () => {
+    fakeServer();
+    show("requests");
+    await screen.findByText("Keine offene Anfrage.");
+    act(() => link());
+    const field = (await screen.findByLabelText("Freundescode")) as HTMLInputElement;
+    expect(field.value).toBe("ABCD-EFGH-JKMN-PQRS-TVWX-YZ01");
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(friendLinkPending()).toBe(false);
   });
 
   it("US-SOZ-01 IL-7 an unconfirmed email address shows that state, keeps the code and opens the tab after the confirmation in the same session", async () => {

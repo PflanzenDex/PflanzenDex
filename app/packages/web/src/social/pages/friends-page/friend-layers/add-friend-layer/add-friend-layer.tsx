@@ -3,6 +3,7 @@ import type { CreatedFriendCode } from "@pflanzendex/core";
 import { Tabs } from "@/shared/patterns/display/panels/tabs/tabs";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { useSay } from "@/shared/platform/announcer/use-say";
+import { takeOpenRequest } from "@/shared/platform/browser/friend-link";
 import { useKeptFriendCode } from "@/shared/platform/browser/use-kept-friend-code";
 import {
   createKey,
@@ -12,7 +13,7 @@ import {
   type WriteOptions,
 } from "../../../../../shared/data";
 import { createFriendCode, sendFriendRequest } from "../../../../api/friends-api";
-import { CodeForm } from "../../../../parts/code-form/code-form";
+import { CodeForm, type SendOutcome } from "../../../../parts/code-form/code-form";
 import { InviteCard } from "../../../../parts/invite-card/invite-card";
 import { Layer } from "../layer/layer";
 import table from "../../../../social.de.json";
@@ -20,6 +21,16 @@ import table from "../../../../social.de.json";
 const tx = texts(table);
 
 type Token = () => Promise<string | undefined>;
+
+/** The refusals that judge the code itself (US-SOZ-01 IL-12 to IL-14): the kept code goes with them (IL-8). */
+const JUDGED = new Set([
+  "friend.unknown_code",
+  "friend.code_used",
+  "friend.code_expired",
+  "friend.own_code",
+  "friend.already_linked",
+  "input.invalid",
+]);
 
 /**
  * Sends the code form's request and hands a refusal back to the field; one request at a time (a double tap sends one).
@@ -42,8 +53,9 @@ function useSendRequest(api: string, token: Token, reload: () => void) {
     say(message);
   });
   const edit = useCallback(() => setSent(null), []);
-  const send = async (code: string): Promise<boolean> => {
-    let ok = false;
+  const send = async (code: string): Promise<SendOutcome> => {
+    // No judgement of the code unless the server answered about it (IL-8): a send that never went out is a failure.
+    let outcome: SendOutcome = "failed";
     // A create (a request is sent): the operation only, the code is the body (US-QS-03).
     const key = createKey("friend", "request");
     reached.current = false;
@@ -51,14 +63,14 @@ function useSendRequest(api: string, token: Token, reload: () => void) {
       async (t, opts) => {
         reached.current = true;
         const r = await sendFriendRequest(api, t, code, opts);
-        ok = r.ok;
+        outcome = r.ok ? "sent" : JUDGED.has(r.error.code) ? "refused" : "failed";
         setRefusal(r.ok ? null : r.error);
         return r;
       },
       "Anfrage gesendet. Sobald die Person sie annimmt, seid ihr befreundet.",
       key,
     );
-    return ok;
+    return outcome;
   };
   // The key conflict of a request is shown above the code field; its control frees the key of the request (US-QS-03).
   const dismiss = useCallback(() => {
@@ -92,7 +104,10 @@ function AddFriendBody(props: { api: string; token: Token; onWritten: () => void
   const [tab, setTab] = useState<Tab>(kept === null ? "invite" : "code");
   const [created, setCreated] = useState<CreatedFriendCode | null>(null);
   useEffect(() => {
-    if (kept !== null) setTab("code");
+    if (kept === null) return;
+    setTab("code");
+    // The layer shows the code of the link: the request to open it is settled (a layer that is open is not opened again, IL-6).
+    takeOpenRequest();
   }, [kept]);
   // The code of an invitation shows in place (its card), so its result is said; a refusal shows in the card too. A sent
   // request is the line of its form.

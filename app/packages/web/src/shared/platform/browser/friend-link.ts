@@ -21,6 +21,8 @@ type Kept = { code: string; open: boolean };
 
 /** `undefined`: not read from the session storage yet; `null`: nothing kept. */
 let memory: Kept | null | undefined;
+/** The field "Freundescode" holds text: a link that arrives now must not overwrite it (IL-6). */
+let fieldUsed = false;
 const listeners = new Set<() => void>();
 
 const parse = (raw: string | undefined): Kept | null => {
@@ -65,7 +67,8 @@ export function keepFriendLink(): void {
   const { pathname, search } = window.location;
   window.history.replaceState(window.history.state, "", pathname + search);
   const code = (params.get(FRAGMENT) ?? "").trim().slice(0, MAX_LENGTH);
-  if (code === "") return;
+  // A link that arrives while the field holds text is ignored, and its fragment is gone from the address all the same (IL-6).
+  if (code === "" || fieldUsed) return;
   write({ code: groupedFriendCode(code), open: true });
   notify();
 }
@@ -97,6 +100,28 @@ export function forgetFriendCode(): void {
   memory = null;
   removeSessionStored(KEY);
   if (had) notify();
+}
+
+/**
+ * Tells the store whether the field "Freundescode" holds text, so a later link never overwrites what the person typed or
+ * pasted (US-SOZ-01 IL-6); the form sets it while it is open.
+ */
+export function setFriendCodeFieldUsed(used: boolean): void {
+  fieldUsed = used;
+}
+
+/**
+ * Takes the kept code away for a sign-out that may still fail; the returned function puts it back (US-SOZ-01 IL-8): a
+ * sign-out that did not start leaves the person signed in, with the link they brought.
+ */
+export function detachFriendCode(): () => void {
+  const saved = read();
+  forgetFriendCode();
+  return () => {
+    if (!saved || read() !== null) return;
+    write(saved);
+    notify();
+  };
 }
 
 /** Calls `listener` when a code is kept or forgotten; returns the stop. */

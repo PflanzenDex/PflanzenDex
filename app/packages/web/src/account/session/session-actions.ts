@@ -10,7 +10,7 @@ import {
   tabRefusal,
 } from "../../shared/data";
 import { SIGN_OUT_UNREACHABLE, signOutEverywhere } from "../api/account-api";
-import { forgetFriendCode } from "@/shared/platform/browser/friend-link";
+import { detachFriendCode, forgetFriendCode } from "@/shared/platform/browser/friend-link";
 import { here, hereState } from "../api/sign-in-client";
 import { texts } from "../../shared/lib/text-rules/texts";
 import table from "../views/views.de.json";
@@ -56,13 +56,17 @@ export function endSession(
 ): Promise<void> {
   // Sign-out and account switch both end the session: the held repeat-guard keys of the account go too (US-QS-03).
   forgetRepeatKeys();
-  // A sign-out ends what the browser session kept of an invitation link; a detour to a sign-in form keeps it (US-SOZ-01 IL-7, IL-8).
-  if (!then) forgetFriendCode();
+  // A sign-out ends what the browser session kept of an invitation link, and a sign-out that fails gives it back; a detour to
+  // a sign-in form keeps it (US-SOZ-01 IL-7, IL-8).
+  const restore = then ? undefined : detachFriendCode();
   // On the way to a sign-in form nobody signed out: the marker would stay in the tab and show "Du bist abgemeldet.".
   window.sessionStorage.setItem(then ? REGISTER : MARKER, then ?? "1");
   // The session ends here, so this tab no longer knows of a live one.
   window.sessionStorage.removeItem(LIVE);
-  return mgr.signoutRedirect();
+  return mgr.signoutRedirect().catch((error: unknown) => {
+    restore?.();
+    throw error;
+  });
 }
 
 // "Konto wechseln" ends the session first, and its return opens the sign-in form for the other account (owner decision
@@ -100,7 +104,6 @@ async function signedInUser(mgr: UserManager): Promise<User | null | undefined> 
 // there, US-QS-32), the time zone and the photos. The page goes on, so no picture of the signed-out keeper stays in memory (P-05).
 async function forgetSignIn(mgr: UserManager): Promise<void> {
   await mgr.removeUser();
-  forgetFriendCode();
   window.sessionStorage.removeItem(LIVE);
   setProfileTimeZone(null);
   // The photo module is loaded here, not at the start (DS-08); a module never loaded has an empty cache, so a failed import loses nothing.
@@ -108,6 +111,13 @@ async function forgetSignIn(mgr: UserManager): Promise<void> {
     (m) => m.clearPhotoCache(),
     () => undefined,
   );
+}
+
+// The sessions ended everywhere, so this is a real sign-out: the stored sign-in goes and with it the link that the browser
+// session kept (US-SOZ-01 IL-8). A failed attempt never gets here and keeps the link.
+async function leaveEverywhere(mgr: UserManager): Promise<void> {
+  await forgetSignIn(mgr);
+  forgetFriendCode();
 }
 
 // The text of a failed sign-out, chosen by code: no answer says the connection is missing, a server text is shown as it is,
@@ -175,7 +185,7 @@ export function sessionActions(
         if (!user) return showError(t("everywhere.failed"));
         const r = await endEverywhere(api, user.access_token);
         if (!r.ok) return showError(everywhereText(r.error));
-        await forgetSignIn(mgr);
+        await leaveEverywhere(mgr);
         setState({ kind: "signedOut", hint: "Du bist auf allen Geräten abgemeldet." });
       } catch {
         showError(t("everywhere.failed"));

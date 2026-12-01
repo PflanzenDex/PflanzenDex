@@ -5,7 +5,12 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { errorText } from "@/shared/lib/error-text";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
-import { forgetFriendCode, keptFriendCode } from "@/shared/platform/browser/friend-link";
+import {
+  forgetFriendCode,
+  keepFriendLink,
+  keptFriendCode,
+  startFriendLink,
+} from "@/shared/platform/browser/friend-link";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { filledIn } from "@/shared/ui/button.roles";
 import { AddFriendLayer } from "./add-friend-layer";
@@ -23,8 +28,8 @@ const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 const token = async () => "tok";
 
-/** The calls of the fake server; with `refuse` every request with a code is refused with that error code. */
-function fakeServer(refuse?: string) {
+/** The calls of the fake server; with `refuse` every request with a code is refused with that error code and `status`. */
+function fakeServer(refuse?: string, status = 409) {
   const calls: { path: string; body: unknown }[] = [];
   let created = 0;
   vi.stubGlobal(
@@ -35,7 +40,7 @@ function fakeServer(refuse?: string) {
       calls.push({ path, body });
       if (path === "/friends/invitations")
         return response(201, { id: `c${created}`, ...CODES[created++] });
-      if (refuse) return response(409, { error: { code: refuse, text: "raw" } });
+      if (refuse) return response(status, { error: { code: refuse, text: "raw" } });
       return response(201, {
         id: "r1",
         otherName: "Anna",
@@ -47,14 +52,25 @@ function fakeServer(refuse?: string) {
   return calls;
 }
 
-function show(props: { onWritten?: () => void } = {}) {
+function show(props: { onWritten?: () => void; token?: () => Promise<string | undefined> } = {}) {
   return render(
     <AnnouncerProvider>
       <MemoryRouter initialEntries={["/friends?sheet=add"]}>
-        <AddFriendLayer api="http://api" token={token} onWritten={props.onWritten ?? (() => {})} />
+        <AddFriendLayer
+          api="http://api"
+          token={props.token ?? token}
+          onWritten={props.onWritten ?? (() => {})}
+        />
       </MemoryRouter>
     </AnnouncerProvider>,
   );
+}
+
+/** A link arrives in the page that is open: the address gets a fragment and the browser says `hashchange`. */
+function arrive(code: string) {
+  window.history.replaceState(null, "", "/friends");
+  window.location.hash = `friend-code=${code}`;
+  window.dispatchEvent(new HashChangeEvent("hashchange"));
 }
 
 const said = () => document.querySelector(".sr-only[aria-live=polite]")?.textContent?.trim() ?? "";
@@ -367,5 +383,127 @@ describe("US-SOZ-01 IL-6 IL-8 a kept code from a link fills the field", () => {
     expect(
       within(screen.getByRole("dialog")).queryByRole("button", { name: "Link erstellen" }),
     ).toBeNull();
+  });
+});
+
+describe("US-SOZ-01 IL-8 a send that got no judgement of the code keeps the kept code", () => {
+  const link = () => {
+    window.history.replaceState(null, "", "/friends#friend-code=ABCDEFGHJKMNPQRSTVWXYZ01");
+    keepFriendLink();
+  };
+  const GROUPED = "ABCD-EFGH-JKMN-PQRS-TVWX-YZ01";
+  const send = async () => {
+    await screen.findByLabelText("Freundescode");
+    await userEvent.click(screen.getByRole("button", { name: "Anfrage senden" }));
+  };
+
+  it.each([
+    ["a server error", "system.unexpected", 500],
+    ["the limit on redeeming", "request.rate_limited", 429],
+  ] as const)(
+    "US-SOZ-01 IL-8 IL-15 %s shows its text at the field, and the link stays kept so the person can try again",
+    async (_name, code, status) => {
+      fakeServer(code, status);
+      link();
+      show();
+      await send();
+      expect(await screen.findByText(errorText(code))).toBeTruthy();
+      expect(keptFriendCode()).toBe(GROUPED);
+      expect((screen.getByLabelText("Freundescode") as HTMLInputElement).value).toBe(GROUPED);
+    },
+  );
+
+  it("US-SOZ-01 IL-8 a request that gets no answer (no connection) keeps the kept code and the field", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () => {
+        throw new TypeError("Failed to fetch");
+      }),
+    );
+    link();
+    show();
+    await send();
+    expect(await screen.findByText(/Der Server ist gerade nicht erreichbar/)).toBeTruthy();
+    expect(keptFriendCode()).toBe(GROUPED);
+    expect((screen.getByLabelText("Freundescode") as HTMLInputElement).value).toBe(GROUPED);
+  });
+
+  it("US-SOZ-01 IL-8 a request that cannot go out at all (the sign-in is gone) keeps the kept code", async () => {
+    const calls = fakeServer();
+    link();
+    show({ token: async () => undefined });
+    await send();
+    expect(await screen.findByText(/Bitte melde dich/)).toBeTruthy();
+    expect(calls).toEqual([]);
+    expect(keptFriendCode()).toBe(GROUPED);
+  });
+
+  it("US-SOZ-01 IL-8 a refusal that judges the code (malformed input) deletes the kept code, like the friend refusals", async () => {
+    fakeServer("input.invalid", 400);
+    link();
+    show();
+    await send();
+    expect(await screen.findByText(errorText("input.invalid"))).toBeTruthy();
+    expect(keptFriendCode()).toBeNull();
+  });
+});
+
+describe("US-SOZ-01 IL-6 a link that arrives later never overwrites what the person typed", () => {
+  const FIRST = "ABCD-EFGH-JKMN-PQRS-TVWX-YZ01";
+  const first = () => {
+    window.history.replaceState(null, "", "/friends#friend-code=ABCDEFGHJKMNPQRSTVWXYZ01");
+    keepFriendLink();
+  };
+  let stop: () => void = () => undefined;
+  beforeEach(() => {
+    stop = startFriendLink();
+  });
+  afterEach(() => stop());
+
+  it("US-SOZ-01 IL-6 text the person typed or pasted stays: the later link is ignored, its fragment leaves the address and nothing of it is kept", async () => {
+    fakeServer();
+    first();
+    show();
+    const field = (await screen.findByLabelText("Freundescode")) as HTMLInputElement;
+    await userEvent.clear(field);
+    await userEvent.type(field, "MEIN-CODE");
+    arrive("222233334444555566667777");
+    expect(window.location.hash).toBe("");
+    expect(field.value).toBe("MEIN-CODE");
+    expect(keptFriendCode()).toBeNull();
+  });
+
+  it("US-SOZ-01 IL-6 a field that still holds the first link is not overwritten by a second one either", async () => {
+    fakeServer();
+    first();
+    show();
+    const field = (await screen.findByLabelText("Freundescode")) as HTMLInputElement;
+    arrive("222233334444555566667777");
+    expect(window.location.hash).toBe("");
+    expect(field.value).toBe(FIRST);
+    expect(keptFriendCode()).toBe(FIRST);
+  });
+
+  it("US-SOZ-01 IL-6 an empty field takes a later link", async () => {
+    fakeServer();
+    first();
+    show();
+    const field = (await screen.findByLabelText("Freundescode")) as HTMLInputElement;
+    await userEvent.clear(field);
+    arrive("222233334444555566667777");
+    await waitFor(() => expect(field.value).toBe("2222-3333-4444-5555-6666-7777"));
+    expect(window.location.hash).toBe("");
+  });
+
+  it("US-SOZ-01 IL-6 once the form is closed again, a later link is kept again (the field is no longer in use)", async () => {
+    fakeServer();
+    first();
+    const view = show();
+    const field = (await screen.findByLabelText("Freundescode")) as HTMLInputElement;
+    await userEvent.clear(field);
+    await userEvent.type(field, "MEIN-CODE");
+    view.unmount();
+    arrive("222233334444555566667777");
+    expect(keptFriendCode()).toBe("2222-3333-4444-5555-6666-7777");
   });
 });
