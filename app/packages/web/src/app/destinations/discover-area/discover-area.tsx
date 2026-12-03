@@ -77,15 +77,20 @@ export function DiscoverArea(props: {
   profileSection: (species: Species) => ReactNode;
   /** The catalog search starts with this text while a bought wish is on its way to the specimen (US-WUN-05). */
   searchStart?: string;
+  /**
+   * The pushed species page beside the catalog (US-QS-32, DS-59): the frame shows it in its pane from 1024 px. An address of a
+   * page that names no mode shows the catalog it was opened from, not the mode the device remembers.
+   */
+  page?: ReactNode;
 }) {
-  const { view, choose } = useDiscoverView();
+  const { view, choose } = useDiscoverView(props.page !== undefined);
   const zone = zoneOf(useSearchParams()[0].get("zone"));
   // Without the suggestions (function "discover" or wishlist switched off, US-ONB-09) only the catalog is offered.
   const options = useSuggestionsOn()
     ? DISCOVER_VIEWS
     : DISCOVER_VIEWS.filter((o) => o.value === "catalog");
   return (
-    <LayerHost className="min-h-0" data-fit-screen="" data-fit-fill="">
+    <LayerHost className="min-h-0" data-fit-screen="" data-fit-fill="" page={props.page}>
       <SammlungHeader
         title={t("page.title")}
         switchLabel={t("switch.label")}

@@ -1,16 +1,11 @@
+import type { ReactElement } from "react";
 import { Route, useParams } from "react-router";
 import type { Species, Specimen } from "@pflanzendex/core";
-import { CareProfileSection, CareProfileSectionSkeleton } from "@/collection";
 import { loadSpecies, searchSpecies, SpeciesPage } from "@/catalog";
 import type { WishToPlant } from "@/wishlist";
 import { AddPlant } from "@/app/flows";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { AreaSection } from "../../area-parts/area-section/area-section";
-import { texts } from "@/shared/lib/text-rules/texts";
-import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
-import table from "./hand-over-routes.de.json";
-
-const t = texts(table);
+import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { CollectionArea, DiscoverArea } from "../../area-parts/lazy-areas";
 import { ADD_PLANT_PATH, PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import {
@@ -19,51 +14,49 @@ import {
   pushedPagePattern,
   type PageTab,
 } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { careProfile } from "./care-profile/care-profile";
 
 /** The start page and the further-plant flow find species through the catalog without importing it (ADR 0003). */
 export const SPECIES_LOOKUP = { search: searchSpecies, load: loadSpecies };
 type Token = () => Promise<string | undefined>;
 
-/** My care profile is a section of the species profile (US-BES-09, US-QS-14); the app wires `collection` into `catalog`. */
-const careProfile = (api: string, token: Token) =>
-  function CareProfile(species: Species) {
-    return (
-      <AreaSection
-        anchor="pflegeprofil"
-        title={t("careProfile.title")}
-        skeleton={
-          <DelayedSkeleton>
-            <CareProfileSectionSkeleton label={t("careProfile.loading")} />
-          </DelayedSkeleton>
-        }
-      >
-        <CareProfileSection api={api} token={token} speciesId={species.id} />
-      </AreaSection>
-    );
-  };
+/** The species page of the address, as a page of its own or, from 1024 px, in the pane beside the list of its tab (`embedded`). */
+function SpeciesProfile(props: {
+  api: string;
+  token: Token;
+  tab: PageTab;
+  onChoose: (s: Species) => void;
+  embedded: boolean;
+}) {
+  const id = useParams()[PAGE_ID];
+  const { tab, embedded, ...page } = props;
+  return (
+    <SpeciesPage
+      {...page}
+      key={id}
+      openId={id ?? null}
+      tab={tab}
+      embedded={embedded}
+      profileSection={careProfile(props.api, props.token)}
+    />
+  );
+}
 
 /**
- * The species page is pushed in the stack of the tab it was opened from (US-QS-32, SG-NAV-08): `/collection/species/:id` and
- * `/discover/species/:id`, one route per tab. The id comes from the address (US-POK-09); the tab names the chevron.
+ * The species page below 1024 px, pushed in the stack of the tab it was opened from (US-QS-32, SG-NAV-08): a page of its own,
+ * the one thing in its frame. The id comes from the address (US-POK-09); the tab names the chevron.
  */
-function SpeciesProfileRoute(props: {
+function FullSpeciesPage(props: {
   api: string;
   token: Token;
   tab: PageTab;
   onChoose: (s: Species) => void;
 }) {
-  const id = useParams()[PAGE_ID];
-  const { tab, ...page } = props;
   // The profile has layers of its own (the catalog's "Art vorschlagen"), so it has a frame too (US-QS-15). It is one
   // screen like "Entdecken" (US-QS-21): the frame takes the viewport and the facts scroll inside themselves at most.
   return (
     <LayerHost className="min-h-0" data-fit-screen="" data-fit-fill="">
-      <SpeciesPage
-        {...page}
-        openId={id ?? null}
-        tab={tab}
-        profileSection={careProfile(props.api, props.token)}
-      />
+      <SpeciesProfile {...props} embedded={false} />
     </LayerHost>
   );
 }
@@ -83,8 +76,66 @@ export type HandOver = {
   searchStart?: string;
 };
 
+type Wiring = { api: string; token: Token; h: HandOver; open: (id: string) => void };
+
+/**
+ * The route of "Sammlung" and of its species page (`page`): from 1024 px the page is in the pane of the area, beside the list
+ * it was chosen in (split view, DS-59), and both routes render the same element, so the list keeps its state (scroll, loaded
+ * rows, search) while the pane changes. Below 1024 px the page is a page of its own and the list is not shown (SG-NAV-04).
+ */
+function CollectionRoute(props: Wiring & { page: boolean }) {
+  const { api, token, h, open } = props;
+  const split = useIsLg();
+  if (props.page && !split)
+    return <FullSpeciesPage api={api} token={token} tab="collection" onChoose={h.choose} />;
+  const page = props.page ? (
+    <SpeciesProfile api={api} token={token} tab="collection" onChoose={h.choose} embedded />
+  ) : undefined;
+  return (
+    <CollectionArea
+      api={api}
+      token={token}
+      newSpecies={h.newSpecies}
+      onSpeciesChoose={h.toTheCatalog}
+      onAdd={h.toAddPlant}
+      onCompleted={h.onCreated}
+      onOpenSpecies={open}
+      onCreateSpecimen={h.startFromWish}
+      {...(page ? { page } : {})}
+    />
+  );
+}
+
+/** The route of "Entdecken" and of its species page, wired like `CollectionRoute`. */
+function DiscoverRoute(props: Wiring & { page: boolean }) {
+  const { api, token, h } = props;
+  const split = useIsLg();
+  if (props.page && !split)
+    return <FullSpeciesPage api={api} token={token} tab="discover" onChoose={h.choose} />;
+  const page = props.page ? (
+    <SpeciesProfile api={api} token={token} tab="discover" onChoose={h.choose} embedded />
+  ) : undefined;
+  return (
+    <DiscoverArea
+      api={api}
+      token={token}
+      onChoose={h.choose}
+      profileSection={careProfile(api, token)}
+      {...(h.searchStart ? { searchStart: h.searchStart } : {})}
+      {...(page ? { page } : {})}
+    />
+  );
+}
+
+/** The route of the species page of each tab: the area of that tab, with the page beside its list. */
+const TAB_ROUTE: Record<PageTab, (props: Wiring & { page: boolean }) => ReactElement> = {
+  collection: CollectionRoute,
+  discover: DiscoverRoute,
+};
+
 /** The catalog and the collection hand the chosen species over to each other (US-BES-02); the wishlist starts the way to the plant (US-WUN-05). */
 export function handOverRoutes(api: string, token: Token, h: HandOver, open: (id: string) => void) {
+  const wiring = { api, token, h, open };
   return [
     <Route
       key="add-plant"
@@ -102,38 +153,22 @@ export function handOverRoutes(api: string, token: Token, h: HandOver, open: (id
     <Route
       key="collection"
       path={PATHS.collection}
-      element={
-        <CollectionArea
-          api={api}
-          token={token}
-          newSpecies={h.newSpecies}
-          onSpeciesChoose={h.toTheCatalog}
-          onAdd={h.toAddPlant}
-          onCompleted={h.onCreated}
-          onOpenSpecies={open}
-          onCreateSpecimen={h.startFromWish}
-        />
-      }
+      element={<CollectionRoute {...wiring} page={false} />}
     />,
     <Route
       key="discover"
       path={PATHS.discover}
-      element={
-        <DiscoverArea
-          api={api}
-          token={token}
-          onChoose={h.choose}
-          profileSection={careProfile(api, token)}
-          {...(h.searchStart ? { searchStart: h.searchStart } : {})}
-        />
-      }
+      element={<DiscoverRoute {...wiring} page={false} />}
     />,
-    ...PAGE_TABS.map((tab) => (
-      <Route
-        key={`species-${tab}`}
-        path={pushedPagePattern(tab, "species")}
-        element={<SpeciesProfileRoute api={api} token={token} tab={tab} onChoose={h.choose} />}
-      />
-    )),
+    ...PAGE_TABS.map((tab) => {
+      const Area = TAB_ROUTE[tab];
+      return (
+        <Route
+          key={`species-${tab}`}
+          path={pushedPagePattern(tab, "species")}
+          element={<Area {...wiring} page />}
+        />
+      );
+    }),
   ];
 }

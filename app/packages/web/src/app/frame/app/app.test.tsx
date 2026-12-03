@@ -691,7 +691,7 @@ describe("US-ACC-01 App", () => {
     expect(await screen.findByRole("heading", { name: "Art wählen" })).toBeTruthy();
   });
 
-  it("US-QS-32 · SG-NAV-08 a species opened from the Sammlung stays in that tab: the bar keeps Sammlung selected and the chevron names it and returns to the layer it came from", async () => {
+  it("US-QS-32 · SG-NAV-08 a species opened from the Sammlung stays in that tab: the bar keeps Sammlung selected and the chevron names it and returns to the list, the layer it left stays closed", async () => {
     await openSpeciesFromSammlung();
     expect(
       await screen.findByRole("heading", { level: 1, name: "Dracaena trifasciata" }),
@@ -699,8 +699,11 @@ describe("US-ACC-01 App", () => {
     // The sheet of the species leaves the screen first; the bar is reachable again when its exit is over.
     expect((await findTab("Sammlung")).getAttribute("aria-current")).toBe("page");
     expect(tab("Entdecken").getAttribute("aria-current")).toBeNull();
+    // The page replaced the entry of the layer (SG-NAV-05): Back lands on the list of the species, not on the layer.
     await userEvent.click(screen.getByRole("button", { name: "Zurück zur Sammlung" }));
-    expect(await screen.findByRole("dialog", { name: "Dracaena trifasciata" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "Dracaena trifasciata" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Dracaena trifasciata" })).toBeNull();
   });
 
   it("US-QS-17 no page shows a version footer", async () => {

@@ -640,6 +640,27 @@ const notFound = () =>
     ),
   );
 
+describe("US-QS-32 · SG-NAV-09 · SG-STATE-01 a species page that cannot be read says so under a heading", () => {
+  it("US-QS-32 a page of its own has the title of the error as its one h1, and the link to the parent below it", async () => {
+    notFound();
+    render(page({ openId: "unbekannt" }));
+    const title = await screen.findByRole("heading", {
+      name: "Die Art konnte nicht geladen werden",
+    });
+    expect(title.tagName).toBe("H1");
+    expect(screen.getByRole("link", { name: "Zurück zu Entdecken" })).toBeTruthy();
+  });
+
+  it("US-QS-32 in the pane beside a list (embedded) the list's page owns the h1, so the title is an h2", async () => {
+    notFound();
+    render(page({ openId: "unbekannt", embedded: true }));
+    const title = await screen.findByRole("heading", {
+      name: "Die Art konnte nicht geladen werden",
+    });
+    expect(title.tagName).toBe("H2");
+  });
+});
+
 describe("US-QS-32 · SG-NAV-04 · SG-NAV-08 the species page is a page pushed in the stack of its tab", () => {
   it("US-QS-32 a hit of the catalog opens the species page at its own address, pushed: Back and the chevron return to the catalog", async () => {
     fakeServer({ species: [hit] });

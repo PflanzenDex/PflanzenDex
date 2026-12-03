@@ -5,6 +5,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { PARAM, dropLayerParts } from "../use-layer.history";
 import { PaneRegion } from "./layer-pane/layer-pane";
+import { PageSlot } from "./page-slot/page-slot";
 import table from "./layer-host.de.json";
 
 const t = texts(table);
@@ -112,7 +113,7 @@ function UnknownSheet({ known }: { known: ReadonlySet<string> }) {
   // Compact, and its own scroll region of at most 40 % of the window: the frame of a destination never scrolls for it (QG-U8),
   // also at 200 % text, where its lines grow and the region scrolls instead. A control inside it gives the keyboard its access.
   return (
-    <PaneRegion role="status" className="max-h-[40dvh] min-h-0 shrink-0">
+    <PaneRegion role="status" data-sheet-notice="" className="max-h-[40dvh] min-h-0 shrink-0">
       <EmptyState
         compact
         title={own?.title ?? t("title")}
@@ -139,12 +140,18 @@ export type LayerHostProps = Omit<React.HTMLAttributes<HTMLDivElement>, "childre
    * names none yet is no reason for a notice (US-QS-32).
    */
   placeholder?: boolean;
+  /**
+   * The pushed page of this frame (US-QS-32, DS-59): from 1024 px it shows in the pane column beside the content, like the detail
+   * of a split view, and a layer that opens above it takes its place while it is open. Below 1024 px the frame draws no pane:
+   * the caller shows the page as the content instead (see `PageSlot`).
+   */
+  page?: React.ReactNode;
 };
 
 /**
  * The frame of a destination with layers (US-QS-15, DS-59): the content in one column of at most 720 px, centred in the
  * frame (US-QS-18, issue 1027); from 1024 px the pane of an open layer takes the second column beside it and the content gives
- * it its room. Every `LayerSheet` inside renders its pane here, in whatever component it sits, so a layer never stacks
+ * it its room (a pushed page takes that column too, `page`). Every `LayerSheet` inside renders its pane here, in whatever component it sits, so a layer never stacks
  * below the list. Render one frame at the top of each destination: the pane then starts where the content starts and
  * reaches to the bottom of the viewport.
  */
@@ -153,6 +160,7 @@ export function LayerHost({
   className,
   contentClassName,
   placeholder,
+  page,
   ...rest
 }: LayerHostProps) {
   const [pane, setPane] = React.useState<HTMLDivElement | null>(null);
@@ -169,7 +177,9 @@ export function LayerHost({
           {outer === null && placeholder !== true ? <UnknownSheet known={known} /> : null}
           {children}
         </div>
-        <div ref={setPane} className={PANE_SLOT} />
+        <div ref={setPane} className={PANE_SLOT}>
+          {page ? <PageSlot known={known}>{page}</PageSlot> : null}
+        </div>
       </div>
     </LayerHostContext.Provider>
   );

@@ -1,5 +1,7 @@
 import { useLocation, useNavigate } from "react-router";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
+import { PARAM, withoutLayer } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
 import {
   CATALOG_ADDRESS,
   COLLECTION_PROFILE_BASE,
@@ -83,18 +85,30 @@ export function inAppBelow(state: unknown): boolean {
   return (state as Record<string, unknown> | null)?.[PAGE_PUSHED] === true;
 }
 
-/** Opens a page of a tab by pushing it, or by replacing the current entry (a layer that the page leaves behind). */
+/**
+ * Opens a page of a tab (US-QS-32, SG-NAV-05, DS-59). Below 1024 px the page is a page of its own: a step that pushes, with
+ * the focus moving to it, and it replaces the entry of a layer that it leaves behind (Back then lands on the list, not on the
+ * layer). From 1024 px it opens beside its list, as in a split view: the address keeps the parts of the list (the mode, the sort,
+ * the search text), so the list shows what it showed; the row that was chosen keeps the focus (`keepFocus`); and choosing
+ * another page while one is open replaces it, as a change inside the view (one Back leaves the view). `replace` in the options
+ * decides alone when it is given.
+ */
 export function useOpenPage() {
   const navigate = useNavigate();
+  const { pathname, search } = useLocation();
+  const split = useIsLg();
   return (
     tab: PageTab,
     kind: PageKind,
     id: string,
     options: { replace?: boolean; state?: Record<string, unknown> } = {},
   ): void => {
-    void navigate(pushedPageAddress(tab, kind, id), {
-      replace: options.replace === true,
-      state: pushedState(options.state),
+    const leavesLayer = new URLSearchParams(search).has(PARAM);
+    const replace =
+      options.replace ?? (leavesLayer || (split && pushedPageKindOf(pathname) !== null));
+    void navigate(`${pushedPageAddress(tab, kind, id)}${split ? withoutLayer(search) : ""}`, {
+      replace,
+      state: pushedState({ ...(split ? { keepFocus: true } : {}), ...options.state }),
     });
   };
 }

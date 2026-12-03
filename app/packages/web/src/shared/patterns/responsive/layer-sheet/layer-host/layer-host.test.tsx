@@ -183,6 +183,13 @@ describe("US-QS-32 · SG-NAV-09 an address that names no layer of the page says 
     expect(screen.getByRole("button", { name: "Schließen" })).toBeTruthy();
   });
 
+  it("US-QS-32 the notice is marked as the answer of the frame to an address (`data-sheet-notice`), so a check finds it without its words", async () => {
+    render(page("/heute?sheet=gibt-es-nicht"));
+    expect(document.querySelector("[data-sheet-notice]")).toBeNull();
+    await wait(UNKNOWN_SHEET_HOLD_MS + 50);
+    expect(document.querySelector("[data-sheet-notice]")?.getAttribute("role")).toBe("status");
+  });
+
   it("US-QS-32 the notice is said to assistive technology as a status, not as an alert", async () => {
     render(page("/heute?sheet=gibt-es-nicht"));
     await wait(UNKNOWN_SHEET_HOLD_MS + 50);

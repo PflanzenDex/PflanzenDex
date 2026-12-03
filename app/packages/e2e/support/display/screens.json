@@ -1767,7 +1767,7 @@
   {
     "id": "species-profile-care",
     "tab": "collection",
-    "parent": "/collection?view=species",
+    "parent": "/collection/species/*",
     "account": "test2",
     "path": "/collection?view=species&sheet=species-Adiantum+raddianum",
     "kind": "sheet",

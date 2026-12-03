@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import { VIEW_KEY } from "@/app/sammlung-view";
+import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
 import {
   expectTitleInBar,
@@ -127,4 +128,32 @@ describe("routeFallbackOf: the root address (US-QS-16, issue 2230)", () => {
     const title = screen.getByRole("heading", { level: 1, name: "Betreiber" });
     expect(title.hasAttribute("data-route-fallback")).toBe(true);
   });
+});
+
+describe("routeFallbackOf: the species page beside its list from 1024 px (US-QS-32, DS-59, issue 1727)", () => {
+  it.each(["/discover/species/adiantum", "/collection/species/adiantum"])(
+    "US-QS-32 %s: from 1024 px the card of the profile is in the pane of the frame, where the page will be, and the list's column stays free",
+    async (path) => {
+      setViewportWidth(1280);
+      await expectOneLoadingStatus(
+        <MemoryRouter>{routeFallbackOf(path, "", state)}</MemoryRouter>,
+        "Art wird geladen …",
+      );
+      const pane = document.querySelector("[data-page-pane]");
+      expect(pane?.contains(screen.getByRole("status"))).toBe(true);
+      expect(screen.queryAllByRole("heading", { level: 1 })).toHaveLength(0);
+    },
+  );
+
+  it.each(["/discover/species/adiantum", "/collection/species/adiantum"])(
+    "US-QS-32 %s: below 1024 px the card is the page of its own, with no pane",
+    async (path) => {
+      setViewportWidth(768);
+      await expectOneLoadingStatus(
+        <MemoryRouter>{routeFallbackOf(path, "", state)}</MemoryRouter>,
+        "Art wird geladen …",
+      );
+      expect(document.querySelector("[data-page-pane]")).toBeNull();
+    },
+  );
 });
