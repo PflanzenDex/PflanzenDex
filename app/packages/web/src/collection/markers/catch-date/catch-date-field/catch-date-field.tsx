@@ -89,7 +89,7 @@ export function useCatchDate(api: string, token: Token, after: () => void, say: 
       after();
       return null;
     },
-    [api, token, open, after, say],
+    [api, token, open, after, say, keys],
   );
 
   return { open, send, setOpen };

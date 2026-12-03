@@ -67,9 +67,10 @@ export function PlanLayer(props: { api: string; token: Token }) {
     refreshOpen();
     say(message);
   });
+  const { reset } = planning;
   useEffect(() => {
-    if (!open) planning.reset();
-  }, [open, planning.reset]);
+    if (!open) reset();
+  }, [open, reset]);
   const send = async (input: TreatmentInput) => {
     const ok = await planning.send(input);
     if (ok) closeLayer();

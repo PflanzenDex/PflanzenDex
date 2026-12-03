@@ -141,7 +141,7 @@ export function CreateForm(props: {
   // is not saved yet (US-QS-03).
   useEdited(
     form,
-    useCallback(() => setError((e) => (e && isKeyConflict(e) ? e : null)), []),
+    useCallback(() => setError((e) => (e && isKeyConflict(e) ? e : null)), [setError]),
   );
   const speciesName = speciesDisplayName(props.species);
   const submit = form.handleSubmit(async (values) =>

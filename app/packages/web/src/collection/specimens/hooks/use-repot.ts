@@ -49,7 +49,7 @@ export function useRepot(api: string, token: Token, after: () => void, say: Say)
       after();
       return null;
     },
-    [api, token, open, after, say],
+    [api, token, open, after, say, keys],
   );
 
   return { open, send, setOpen, access: { api, token } };

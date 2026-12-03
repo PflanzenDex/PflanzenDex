@@ -153,7 +153,7 @@ export function RouteFocus({ titleOf }: { titleOf: (pathname: string) => string 
       type,
       announce: () => announcer?.announce(shownTitle),
     });
-  }, [key, type, title, announcer, keepFocus, here]);
+  }, [key, type, title, announcer, keepFocus, here, pathname]);
 
   return null;
 }

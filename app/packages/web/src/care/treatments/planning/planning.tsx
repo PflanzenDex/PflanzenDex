@@ -56,7 +56,7 @@ export function usePlanning(api: string, token: Token, onPlanned: (message: stri
       if (text !== null) onPlanned(text);
       return r.ok;
     },
-    [api, token, onPlanned],
+    [api, token, onPlanned, keys],
   );
   /** Forgets the last attempt (a closed layer must not show an old refusal when it opens again). */
   const reset = useCallback(() => {
