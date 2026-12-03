@@ -92,7 +92,7 @@ function bindAccount(
   app.route("/account", deletionRoutes(pool, opt.clock));
   app.route("/account", signOutRoutes(pool, opt.identitySessions));
   for (const path of OPERATOR_PATHS) app.use(`${path}/*`, auth);
-  app.route("/", operatorRoutes(pool, opt.clock));
+  app.route("/", operatorRoutes(pool, opt.clock, opt.registrationNotice));
   app.route("/", operatorDeletionRoutes(pool, opt.clock));
   return auth;
 }

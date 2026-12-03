@@ -2,9 +2,10 @@ import { identityKept, type IdentityRemoval } from "@pflanzendex/core";
 import { keycloakIdentityRemoval } from "./keycloak-identity";
 
 // The sign-in service's admin interface (US-ACC-04, issue 1673; US-ACC-01, issue 2065): one service client serves the
-// removal of a deleted keeper's user and "Auf allen Geräten abmelden" (the logout of its sessions). It needs only the realm
-// role `manage-users` of `realm-management`, which covers both, and no other role. Four variables, all or none; the values
-// never leave the process (no log line, no answer, no database row).
+// removal of a deleted keeper's user and "Auf allen Geräten abmelden" (the logout of its sessions). It needs the realm role
+// `manage-users` of `realm-management`, which covers both, and the realm role `manage-realm` of `realm-management` for the
+// registration mode (US-ACC-05, issue 2077: a realm update takes a realm-wide role, no finer one exists). No other role.
+// Four variables, all or none; the values never leave the process (no log line, no answer, no database row).
 const NAMES = [
   "IDENTITY_ADMIN_URL",
   "IDENTITY_TOKEN_URL",

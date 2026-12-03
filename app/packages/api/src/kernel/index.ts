@@ -14,3 +14,5 @@ export type { FeatureAccess } from "./feature-gate";
 export { adminRequest } from "./identity/admin-client";
 export { identityConfigFromEnv, identityRemovalFor } from "./identity/identity-config";
 export type { IdentityAdminConfig } from "./identity/identity-config";
+export { registrationNoticeFor } from "./identity/keycloak-registration-notice";
+export { syncRegistrationNotice } from "./identity/registration-sync";

@@ -29,6 +29,11 @@
             <#if realm.internationalizationEnabled && locale.currentLanguageTag?has_content>
                 <input type="hidden" id="locale" name="locale" value="${locale.currentLanguageTag}"/>
             </#if>
+            <#-- US-ACC-05 (issue 2077): while the operator needs an invitation code, the page names it before the first field. The API
+                 writes the realm attribute pdxInvitationOnly ("true" or "false"); a missing attribute shows nothing. -->
+            <#if (realm.getAttribute("pdxInvitationOnly")!"") == "true">
+                <p class="instruction" id="pdx-invitation-notice">${msg("registerInvitationNotice")}</p>
+            </#if>
             <#list profile.attributes?filter(a -> a.name != 'locale') as attribute>
                 <@field.input name=attribute.name label=advancedMsg(attribute.displayName!'') value=(attribute.value!attribute.defaultValue!'') error=messagesPerField.get(attribute.name)
                     type=(attribute.name == "email")?then("email", "text") autocomplete=attribute.autocomplete!"off" enterkeyhint=(attribute?is_last && !passwordRequired??)?then("done", "next") />
