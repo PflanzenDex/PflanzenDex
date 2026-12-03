@@ -142,8 +142,7 @@ describe("US-QS-32 · SG-PHOTO-05 a photo opens in a full-screen viewer inside t
     await userEvent.click(screen.getByRole("button", { name: "Foto groß öffnen" }));
     drag(100, 100 + DISMISS_DISTANCE / 3);
     expect(dialog()).not.toBeNull();
-    const image = screen.getByRole("img", { name: ALT });
-    expect(image.style.transform).toBe("");
+    expect(dialog()?.style.getPropertyValue("--drag")).toBe("0px");
     drag(100, 100 + DISMISS_DISTANCE + 20);
     expect(dialog()).toBeNull();
     expect(where()).toContain("/collection?view=plants POP");
@@ -164,9 +163,11 @@ describe("US-QS-32 · SG-PHOTO-05 a photo opens in a full-screen viewer inside t
     const surface = document.querySelector("[data-photo-viewer-surface]") as HTMLElement;
     fireEvent.pointerDown(surface, { pointerId: 1, clientY: 200, button: 0 });
     fireEvent.pointerMove(surface, { pointerId: 1, clientY: 230 });
-    expect(screen.getByRole("img", { name: ALT }).style.transform).toBe("translateY(30px)");
+    const offset = () => dialog()?.style.getPropertyValue("--drag");
+    expect(offset()).toBe("30px");
+    expect(screen.getByRole("img", { name: ALT }).className).toContain("translate-y-(--drag)");
     fireEvent.pointerMove(surface, { pointerId: 1, clientY: 150 });
-    expect(screen.getByRole("img", { name: ALT }).style.transform).toBe("");
+    expect(offset()).toBe("0px");
     fireEvent.pointerCancel(surface, { pointerId: 1 });
     expect(dialog()).not.toBeNull();
   });

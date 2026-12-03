@@ -103,6 +103,7 @@ const TEXT_PAIRS: [string, string][] = [
   ["accent-foreground", "accent"],
   ["destructive-foreground", "destructive"],
   ["warning-foreground", "warning"],
+  ["viewer-foreground", "viewer"], // US-QS-32: the photo viewer, white controls on near-black
   ["primary", "background"],
   ["primary", "card"],
   ["destructive", "background"],

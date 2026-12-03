@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import type { CSSProperties, RefObject } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
@@ -29,13 +29,18 @@ type PhotoViewerProps = {
  */
 export function PhotoViewer({ open, src, alt, opener, onClose }: PhotoViewerProps) {
   const swipe = useSwipeDown(onClose);
+  // The drag reaches the CSS as variables (DS-32): the photo moves by `--drag`, and the backdrop fades by `--dim`.
+  const drag = {
+    "--drag": `${swipe.offset}px`,
+    "--dim": 1 - Math.min(swipe.offset / 400, 0.5),
+  } as CSSProperties;
   return (
     <DialogPrimitive.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Content
           aria-describedby={undefined}
-          className="fixed inset-0 z-50 flex flex-col bg-viewer text-viewer-foreground focus-visible:outline-none"
-          style={{ opacity: 1 - Math.min(swipe.offset / 400, 0.5) }}
+          className="fixed inset-0 z-50 flex flex-col bg-viewer text-viewer-foreground opacity-(--dim) focus-visible:outline-none"
+          style={drag}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             (event.currentTarget as HTMLElement)
@@ -65,11 +70,10 @@ export function PhotoViewer({ open, src, alt, opener, onClose }: PhotoViewerProp
               alt={alt}
               draggable={false}
               className={cn(
-                "max-h-full max-w-full select-none object-contain",
+                "max-h-full max-w-full translate-y-(--drag) select-none object-contain",
                 !swipe.dragging &&
                   "transition-transform duration-(--motion-fast) ease-(--ease-enter) motion-reduce:transition-none",
               )}
-              style={swipe.offset > 0 ? { transform: `translateY(${swipe.offset}px)` } : {}}
             />
           </div>
         </DialogPrimitive.Content>

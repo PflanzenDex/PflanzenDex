@@ -107,9 +107,9 @@
   --scrim: rgb(0 0 0 / 0.45);
   /*
    * Photo viewer (US-QS-32, SG-PHOTO-05): a photo is shown on near-black with white controls in both schemes (starting values,
-   * assumption), so the picture's own colours read the same in light and dark and the controls keep 4.5:1.
+   * assumption; opaque, so the page behind never tints it), so the picture's own colours read the same in light and dark and the controls keep 4.5:1.
    */
-  --viewer: rgb(0 0 0 / 0.94);
+  --viewer: #0a0a0a;
   --viewer-foreground: #ffffff;
 
   color-scheme: light dark;
@@ -150,7 +150,7 @@
 
     /* The same in both schemes (US-QS-32): black dims the dark page as it dims the light one. */
     --scrim: rgb(0 0 0 / 0.45);
-    --viewer: rgb(0 0 0 / 0.94);
+    --viewer: #0a0a0a;
     --viewer-foreground: #ffffff;
   }
 }
