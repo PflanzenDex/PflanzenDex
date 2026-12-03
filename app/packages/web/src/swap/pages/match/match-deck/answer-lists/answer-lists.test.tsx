@@ -55,12 +55,49 @@ describe("US-QS-15 SG-TYPE-05 the line of an answered offer breaks only between 
   it("US-QS-15 the line of a declined offer is split the same way", () => {
     show([entry({ answer: "no", speciesGerman: null, giverName: null })]);
     const section = screen.getByRole("heading", { name: /Abgelehnt/ }).closest("section");
-    const parts = Array.from(
-      (section as HTMLElement).querySelectorAll<HTMLElement>("[data-meta-part]"),
-    );
+    // The heading is split into parts too (its dot ends a line, never starts one): the line of the offer is the list item.
+    const item = within(section as HTMLElement).getByRole("listitem");
+    const parts = Array.from(item.querySelectorAll<HTMLElement>("[data-meta-part]"));
     expect(parts.map((p) => plain(p.textContent))).toEqual([
       "Aloe vera von einem Freund ·",
       "12.10.2026",
     ]);
+  });
+});
+
+describe("US-TAU-06 · F-0280 an empty list is one quiet line, a list with entries has a counted heading", () => {
+  it("US-TAU-06 two empty lists show two quiet lines, without a frame, a heading or an explanation", () => {
+    const { container } = show([]);
+    expect(screen.getByText("Noch nichts für später.")).toBeTruthy();
+    expect(screen.getByText("Noch nichts abgelehnt.")).toBeTruthy();
+    expect(container.querySelectorAll("section, [role='region'], h2")).toHaveLength(0);
+    expect(container.querySelector("[class*='border']")).toBeNull();
+    // The long explanations are in the help of the deck, not in the empty list.
+    expect(container.textContent).not.toMatch(/nächsten Tag|überlegen/);
+  });
+
+  it("US-TAU-06 a list with entries has a framed section whose heading counts the offers: 'Später ansehen · 2 Angebote'", () => {
+    show([entry(), entry({ offerId: "o2" })]);
+    const heading = screen.getByRole("heading", { name: /^Später ansehen/ });
+    expect(plain(heading.textContent)).toBe("Später ansehen · 2 Angebote");
+    expect(screen.getByRole("region", { name: /^Später ansehen/ })).toBeTruthy();
+    // The other list stays empty: its quiet line, no section.
+    expect(screen.getByText("Noch nichts abgelehnt.")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: /^Abgelehnt/ })).toBeNull();
+  });
+
+  it("US-TAU-06 SG-FMT-03 one offer reads '1 Angebot', and the number never breaks from its word", () => {
+    show([entry({ answer: "no" })]);
+    const heading = screen.getByRole("heading", { name: /^Abgelehnt/ });
+    expect(plain(heading.textContent)).toBe("Abgelehnt · 1 Angebot");
+    expect(heading.textContent).toContain("1 Angebot");
+  });
+
+  it("US-TAU-06 P-09 both lists with entries keep their buttons and the empty one says nothing more than its line", () => {
+    show([entry(), entry({ offerId: "o2", answer: "no" })]);
+    expect(screen.getByRole("region", { name: /^Später ansehen/ })).toBeTruthy();
+    expect(screen.getByRole("region", { name: /^Abgelehnt/ })).toBeTruthy();
+    expect(screen.queryByText("Noch nichts für später.")).toBeNull();
+    expect(screen.queryByText("Noch nichts abgelehnt.")).toBeNull();
   });
 });

@@ -319,7 +319,7 @@ describe("US-ACC-05 · registration mode", () => {
     expect(await admitAccount(pool, subject(), { invitationOnly: true })).toBeNull();
   });
 
-  it("US-ACC-05 the start reads the stored mode with no signed-in subject, for the sign-in service (issue 2077)", async () => {
+  it("US-ACC-05 the public mode route reads the stored mode with no signed-in subject (issue 2765)", async () => {
     expect(await registrationInvitationOnly(pool)).toBe(false);
     await store.setInvitationOnly(operator, true);
     try {

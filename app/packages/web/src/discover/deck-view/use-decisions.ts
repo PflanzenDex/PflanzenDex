@@ -1,4 +1,4 @@
-import type { DecideResult, UndoDecisionResult } from "@pflanzendex/core";
+import type { DecideResult, Suggestion, UndoDecisionResult } from "@pflanzendex/core";
 import { useRef, useState } from "react";
 import { refusalText } from "@/shared/lib/error-text";
 import type { SwipeDirection } from "@/shared/patterns/elements/swipe-card/swipe-gesture";
@@ -8,11 +8,12 @@ import { offlineReason } from "@/shared/ui/button.network-gate";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { Response } from "../../shared/data";
 import table from "../discover.de.json";
+import { useResultLine, type Decision } from "./decision-line/use-result-line";
+import { useVisitSaved } from "./use-visit-saved";
 
 const t = texts(table);
 
-/** What the keeper decided on a card (US-ENT-04): "Wünschen" and "Kein Interesse" are written at once, "Später" writes nothing. */
-export type Decision = "no" | "later" | "yes";
+export type { Decision };
 
 export type OnDecide = (species: string, decision: "yes" | "no") => Promise<Response<DecideResult>>;
 export type OnUndo = (species: string) => Promise<Response<UndoDecisionResult>>;
@@ -38,13 +39,8 @@ const EFFECT: Record<Decision, { write: "yes" | "no" | null; counts: boolean }> 
   yes: { write: "yes", counts: true },
 };
 
-/** What a screen reader hears after each decision and after "Rückgängig" (US-QS-10, US-ENT-10). */
-const RESULT = {
-  no: t("deck.result.no"),
-  later: t("deck.result.later"),
-  yes: t("deck.result.yes"),
-  undone: t("deck.result.undone"),
-} as const;
+/** What a screen reader hears after "Rückgängig" (US-QS-10, US-ENT-10). */
+const UNDONE = t("deck.result.undone");
 
 /** The directions whose decision writes nothing: "Später" (up and down). */
 const WRITES_NOTHING: ReadonlySet<SwipeDirection> = new Set<SwipeDirection>(["up", "down"]);
@@ -55,25 +51,27 @@ const SIDE = { yes: "right", no: "left" } as const satisfies Record<"yes" | "no"
 /**
  * Writes "Wünschen" and "Kein Interesse" (US-ENT-04) and moves on only after the write succeeded; a refusal stays visible and the card
  * stays (P-10). `exit` is the flight of the card while its decision is written: it ends with the write, so a refusal
- * brings the card back and a success lets the next card take its place. Counts the saved "Wünschen" of this deck, not the
- * taps. "Rückgängig" (`undo`) takes back the last decision that wrote something and moves back to its card; any other
- * decision ends that possibility, because only the last Yes or No is taken back. One write at a time. `returned` is the
- * side the card taken back comes in from; each result is told to a screen reader.
+ * brings the card back and a success lets the next card take its place. Counts the saved "Wünschen" of this visit (all its
+ * decks, F-0237), not the taps. "Rückgängig" (`undo`) takes back the last decision that wrote something and moves back to
+ * its card; any other decision ends that possibility, because only the last Yes or No is taken back, and so does the end of
+ * the undo window (`UNDO_MS`, SG-FEED-03). One write at a time. `returned` is the side the card taken back comes in from.
+ * Each decision leaves `result` for the line under the card, and the shared live region says the same words (F-0231).
  */
-export function useDecisions(onDecide: OnDecide, onUndo: OnUndo, moves: Moves) {
-  const [saved, setSaved] = useState(0);
+export function useDecisions(onDecide: OnDecide, onUndo: OnUndo, moves: Moves, deck: number) {
+  const [saved, count] = useVisitSaved(deck);
   const [error, setError] = useState<string | null>(null);
   const [exit, setExit] = useState<SwipeDirection | null>(null);
   const [taken, setTaken] = useState<Taken | null>(null);
   const [returned, setReturned] = useState<SwipeDirection | null>(null);
   const busy = useRef(false);
   const announce = useAnnounce()?.announce;
-  const decide = async (species: string, d: Decision) => {
+  const { result, canUndo, show, end } = useResultLine();
+  const decide = async (card: Suggestion, d: Decision) => {
     if (busy.current) return;
     const { write, counts } = EFFECT[d];
     setReturned(null);
     if (write === null) {
-      announce?.(RESULT.later);
+      show(card, d, false);
       setError(null);
       setExit(null);
       setTaken(null);
@@ -81,7 +79,7 @@ export function useDecisions(onDecide: OnDecide, onUndo: OnUndo, moves: Moves) {
       return;
     }
     busy.current = true;
-    const r = await onDecide(species, write);
+    const r = await onDecide(card.species, write);
     busy.current = false;
     if (!r.ok) {
       setExit(null);
@@ -90,32 +88,34 @@ export function useDecisions(onDecide: OnDecide, onUndo: OnUndo, moves: Moves) {
       return;
     }
     setError(null);
-    announce?.(RESULT[d]);
     const counted = counts && r.value.saved;
-    if (counted) setSaved((n) => n + 1);
+    if (counted) count(1);
     // A repeat writes nothing on the server, so it leaves nothing to take back on the screen either.
-    setTaken(r.value.saved ? { species, decision: write, counted } : null);
+    setTaken(r.value.saved ? { species: card.species, decision: write, counted } : null);
+    show(card, d, r.value.saved);
     setExit(null);
     moves.advance();
   };
   const undo = async () => {
-    if (busy.current || exit !== null || taken === null) return;
+    if (busy.current || exit !== null || taken === null || !canUndo) return;
     busy.current = true;
     const r = await onUndo(taken.species);
     busy.current = false;
-    setTaken(null);
+    // A refusal shows its error and keeps the line with its Rückgängig for another try (P-10); only a success ends them.
     if (!r.ok) {
       setError(refusalText(r.error));
       return;
     }
+    setTaken(null);
+    end();
     setError(null);
-    announce?.(RESULT.undone);
-    if (taken.counted) setSaved((n) => n - 1);
+    announce?.(UNDONE);
+    if (taken.counted) count(-1);
     setReturned(SIDE[taken.decision]);
     moves.back();
   };
   const { fly, takeBack } = useDeckGate(exit, setExit, undo, announce);
-  return { saved, error, decide, undo, taken, exit, setExit, returned, fly, takeBack };
+  return { saved, error, decide, undo, result, canUndo, exit, setExit, returned, fly, takeBack };
 }
 
 /**

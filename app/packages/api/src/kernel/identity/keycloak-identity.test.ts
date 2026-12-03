@@ -153,7 +153,7 @@ describe("US-ACC-04 the identity settings are read once and are four variables, 
 describe("US-ACC-01 the token and the request share one deadline, below the browser's 15 seconds", () => {
   it("US-ACC-01 both calls of one request carry the same signal, and its budget is 10 seconds", async () => {
     const { calls, fetchFn } = fakeFetch(tokenOk());
-    await adminRequest(config, fetchFn, { method: "POST", path: "/users/sub-1/logout" });
+    await adminRequest(config, fetchFn, "POST", "/users/sub-1/logout");
     expect(calls).toHaveLength(2);
     expect(calls[0]?.signal).toBeDefined();
     expect(calls[1]?.signal).toBe(calls[0]?.signal);

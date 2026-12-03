@@ -1,10 +1,10 @@
 import type { MatchCard as Card } from "@pflanzendex/core";
-import { Badge } from "@/shared/ui/badge";
 import { CardPicture } from "@/shared/patterns/display/card/card-picture/card-picture";
 import { Fact, FactList } from "@/shared/patterns/display/card/card-facts/card-facts";
 import { CardMore } from "@/shared/patterns/display/card/card-more/card-more";
 import { WikipediaSource } from "@/pokedex";
 import { cn } from "@/shared/lib/utils";
+import { SCIENTIFIC } from "@/shared/species-name/species-name";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { MODE_TEXT, TYPE_TEXT } from "../../../parts/offer-form/health-text";
@@ -16,28 +16,18 @@ const t = texts(table);
 
 /**
  * The height the rest of the card needs inside its padding, in rem (see `CardPicture`): the credit, the gaps, the name block of
- * three lines and the row of facts. The picture takes what the deck leaves beyond it.
+ * four lines (name, scientific name, giver and reason) and the row of facts. The picture takes what the deck leaves beyond it.
  */
-const REST = "9.5rem";
+const REST = "11rem";
 
 /**
- * The one reason on the front (US-TAU-04, US-TAU-05, owner decision d-160): the most specific one. "Passt in beide Richtungen"
- * wins over "Auf deiner Wunschliste"; the other one is in the sheet of "Mehr". The wish names no species: it is the species
- * of the card. The caller shows it only for a card that has a reason; a card with none shows no badge and no empty box.
+ * The one reason on the front (US-TAU-04, US-TAU-05, owner decisions d-160 and F-0282): the most specific one, as one meta line
+ * under the giver. "Passt in beide Richtungen" wins over "Auf deiner Wunschliste"; the other one is in the sheet of "Mehr". The
+ * wish names no species: it is the species of the card. A card with no reason has no line and no empty box.
  */
-function Reason({ card: c }: { card: Card }) {
-  if (c.reasons.some((r) => r.kind === "both_ways"))
-    return (
-      <Badge variant="default" className="max-w-full whitespace-normal">
-        {t("card.reasonBothWays")}
-      </Badge>
-    );
-  // The other kind of reason is the wish on the keeper's list: the species of the card.
-  return (
-    <Badge variant="outline" className="max-w-full whitespace-normal">
-      {t("card.reasonWishlist")}
-    </Badge>
-  );
+function reasonOf(card: Card): string | null {
+  if (card.reasons.some((r) => r.kind === "both_ways")) return t("card.reasonBothWays");
+  return card.reasons.length > 0 ? t("card.reasonWishlist") : null;
 }
 
 /**
@@ -52,7 +42,6 @@ function Picture({ c, fit }: { c: Card; fit: boolean }) {
       src={c.imageUrl}
       alt={t("card.imageAlt", { species: cardTitle(c) })}
       {...(fit ? { reserve: REST } : {})}
-      overlay={c.reasons.length > 0 ? <Reason card={c} /> : undefined}
       credit={
         c.imageSourceUrl !== null || shown ? (
           <WikipediaSource
@@ -69,7 +58,7 @@ function Picture({ c, fit }: { c: Card; fit: boolean }) {
 
 /**
  * One offer of a friend as a two-level card (US-TAU-01, US-QS-32, owner decisions d-066 and d-160): the front shows the
- * catalog picture with its credit, the one reason, the name, the giver, the offer as one fact ("Steckling · Tauschen") and,
+ * catalog picture with its credit, the name, the giver, the one reason, the offer as one fact ("Steckling · Tauschen") and,
  * while a treatment is open, "Behandlung offen" as the second fact. The health, the note, the wish and the other reason are in
  * the sheet of "Mehr". No score; the gesture and its stamps are the shared `SwipeCard` around it (US-TAU-02). The card never
  * scrolls: the deck fits one screen, and at large text the page scrolls as a whole (US-QS-15).
@@ -84,6 +73,7 @@ export function MatchCard(props: {
 }) {
   const c = props.card;
   const title = cardTitle(c);
+  const reason = reasonOf(c);
   const fill = props.fill ?? true;
   return (
     <article
@@ -99,11 +89,18 @@ export function MatchCard(props: {
       <Picture c={c} fit={fill} />
       {/* "Mehr" stands beside the name and costs no line of its own; at large text it drops below the name. */}
       <div className="flex flex-wrap items-start justify-between gap-x-2">
-        <div className="grid min-w-0 flex-[1_1_12rem] justify-items-start gap-1">
+        {/* One column that shrinks to the block, and a word that is wider than it breaks (F-0283): at 200 % text "Kammmarante" stuck out
+            of the card by 27 px, because a grid item is as wide as its longest word (`break-words` does not count in that width,
+            `anywhere` does) and `justify-items-start` does not stretch it to the column. A German name breaks at its syllables, a
+            scientific name never hyphenates (SG-TYPE-08). */}
+        <div className="grid min-w-0 flex-[1_1_12rem] grid-cols-[minmax(0,1fr)] justify-items-start gap-1 [overflow-wrap:anywhere]">
           <h2
             id="match-title"
             tabIndex={-1}
-            className="m-0 text-xl font-semibold focus:outline-none"
+            className={cn(
+              "m-0 text-xl font-semibold focus:outline-none",
+              c.speciesGerman ? "hyphens-auto" : SCIENTIFIC,
+            )}
           >
             {title}
           </h2>
@@ -113,6 +110,9 @@ export function MatchCard(props: {
           <p className="m-0 text-sm">
             {t("card.byline", { name: c.ownerName ?? t("card.ownerFallback") })}
           </p>
+          {reason !== null && (
+            <p className="m-0 break-words text-sm text-muted-foreground">{reason}</p>
+          )}
         </div>
         <CardMore name={title}>
           <MatchDetails card={c} />

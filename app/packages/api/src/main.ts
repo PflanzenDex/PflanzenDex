@@ -5,7 +5,6 @@ import {
   JobsPostgres,
   openPool,
   poolConfigFromEnv,
-  registrationInvitationOnly,
   roleCheckMode,
   testDatabaseUrl,
 } from "@pflanzendex/db";
@@ -25,8 +24,6 @@ import {
   createSourceClient,
   identityConfigFromEnv,
   identityRemovalFor,
-  registrationNoticeFor,
-  syncRegistrationNotice,
 } from "./kernel";
 import { createTokenVerifier, identitySessionsFor } from "./account";
 import { deleteAccountHandlers, NO_STORE } from "./privacy";
@@ -73,8 +70,6 @@ const catalogFill = catalogFillEnabled(process.env);
 const attributeFill = attributeFillEnabled(process.env);
 // The identity settings are read once for both features (removal of users, sign out on all devices).
 const identityConfig = identityConfigFromEnv(process.env);
-// The registration mode at the sign-in service (US-ACC-05, issue 2077): the same settings, the stub without them.
-const registrationNotice = registrationNoticeFor(identityConfig);
 const app = createApp({
   features,
   ...(media ? { media } : {}),
@@ -104,19 +99,8 @@ const app = createApp({
   redeemLimit: REDEEM_LIMIT,
   // Sign out on all devices (US-ACC-01): the sign-in service's admin interface, unavailable without its settings.
   identitySessions: identitySessionsFor(identityConfig),
-  // The registration mode at the sign-in service (US-ACC-05, issue 2077): the realm attribute the sign-up page reads.
-  registrationNotice,
   webOrigin: process.env["WEB_ORIGIN"] ?? "http://localhost:5173",
 });
-
-// Startup sync (US-ACC-05, issue 2077): the stored mode is written to the sign-in service before the API listens, so a switch
-// cannot be overtaken by an older value. It never stops the API: a failure is logged and the next start or switch retries.
-if (identityConfig !== null)
-  await syncRegistrationNotice({
-    read: () => registrationInvitationOnly(pool),
-    notice: registrationNotice,
-    log: (line) => console.warn(line),
-  });
 
 const port = Number(process.env["PORT"] ?? 3000);
 serve({ fetch: app.fetch, port }, (info) => {

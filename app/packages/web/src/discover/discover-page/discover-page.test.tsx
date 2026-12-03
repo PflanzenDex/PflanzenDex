@@ -499,7 +499,7 @@ describe("US-ENT-04 Rückgängig takes the last decision back", () => {
     expect(screen.queryByRole("button", { name: "Rückgängig" })).toBeNull();
   });
 
-  it("US-ENT-04 a refused undo keeps the card where it is and shows the reason with the next step (P-10)", async () => {
+  it("US-ENT-04 a refused undo keeps the card and the line, and shows the reason with the next step (P-10)", async () => {
     const fetchFn = fakeServer(
       async () => response(200, two()),
       undefined,
@@ -516,7 +516,8 @@ describe("US-ENT-04 Rückgängig takes the last decision back", () => {
       ERROR_TEXTS["discover.undo_changed"],
     );
     expect(screen.getByText("Karte 2 von 2")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Rückgängig" })).toBeNull();
+    // Only a success ends the result line: after a refusal the keeper can try again within the 8 s.
+    expect(screen.queryByRole("button", { name: "Rückgängig" })).not.toBeNull();
     expect(undoPosts(fetchFn)).toHaveLength(1);
   });
 

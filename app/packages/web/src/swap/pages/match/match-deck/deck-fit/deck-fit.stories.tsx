@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { withRouter } from "@/shared/testing/story-frame/story-frame";
-import { FramedDeck } from "./deck-fit.frame";
-import { judgeDeckFit } from "./deck-fit.play";
+import { atLargeText, FramedDeck } from "./deck-fit.frame";
+import { judgeDeckFit, judgeNoSidewaysOverflow } from "./deck-fit.play";
 
 // The card of the match deck in the frame of the phone, 360 x 640 px (US-QS-15, US-TAU-01, SG-TYPE-04, issue 2637): at the normal
 // text size the card takes the free height and the decision buttons sit below it; at 200 % text the card keeps the height of its
@@ -26,10 +26,14 @@ export const CardFillsFrame: Story = {
 // card is as high as its content and the buttons follow it below.
 export const CardKeepsContentAtLargeText: Story = {
   render: () => <FramedDeck />,
-  beforeEach: () => {
-    const root = document.documentElement;
-    root.style.setProperty("font-size", "200%", "important");
-    return () => root.style.removeProperty("font-size");
-  },
+  beforeEach: atLargeText,
   play: async ({ canvasElement }) => judgeDeckFit(canvasElement, "large"),
+};
+
+// At 200 % text with a name of one long word (issue 2637, F-0283): the word breaks inside the card, nothing sticks out of it and the
+// page does not scroll sideways.
+export const LongNameStaysInCardAtLargeText: Story = {
+  render: () => <FramedDeck long />,
+  beforeEach: atLargeText,
+  play: async ({ canvasElement }) => judgeNoSidewaysOverflow(canvasElement),
 };
