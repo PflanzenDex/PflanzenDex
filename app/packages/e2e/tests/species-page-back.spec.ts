@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { axeReport } from "../support/axe";
 import {
   createLocation,
   createPlant,
@@ -53,7 +54,7 @@ test.describe("US-QS-32 the chevron of the species page equals system Back, from
   test("US-QS-32 · SG-NAV-05 · Q-46 the chevron, history.back() and a reload land on the catalog the page was opened from", async ({
     page,
     account,
-  }) => {
+  }, info) => {
     test.setTimeout(120_000);
     const latin = uniqueLatin("Backia");
     await signIn(page, account);
@@ -64,15 +65,18 @@ test.describe("US-QS-32 the chevron of the species page equals system Back, from
     const pageAddress = addressOf(page);
     await expectPage(page, latin, "Zurück zu Entdecken");
     await expectTabSelected(page, "Entdecken");
+    await axeReport(page, info, "species-page-discover", { blocking: true });
     await page.getByRole("button", { name: "Zurück zu Entdecken" }).click();
     await expect(page.getByLabel("Lateinischer oder deutscher Name")).toHaveValue(latin);
     const parent = addressOf(page);
     expect(new URL(page.url()).pathname).toBe("/discover");
-    expect(parent).toContain("view=catalog");
+    expect(new URL(page.url()).searchParams.get("q")).toBe(latin);
 
     // System Back from the page lands on the same parent.
     await page.getByRole("button", { name: latin }).click();
     await expectAddress(page, pageAddress);
+    // Back waits until the page is on screen: a Back in the frame between the push and its view transition would lose to it.
+    await expectPage(page, latin, "Zurück zu Entdecken");
     await page.goBack();
     await expectAddress(page, parent);
     await expect(page.getByLabel("Lateinischer oder deutscher Name")).toHaveValue(latin);
@@ -99,12 +103,14 @@ test.describe("US-QS-32 the chevron of the species page equals system Back, from
     const pageAddress = addressOf(page);
     expect(pageAddress).toMatch(/^\/discover\/species\/[^/?]+$/);
 
-    // A fresh load of the address is a direct link: the first entry of the history.
-    await page.goto(pageAddress);
-    await expectPage(page, latin, "Zurück zu Entdecken");
-    await page.getByRole("button", { name: "Zurück zu Entdecken" }).click();
-    await expectAddress(page, "/discover?view=catalog");
-    await expect(page.getByLabel("Lateinischer oder deutscher Name")).toBeVisible();
+    // A new tab of the same session opened at the address is a direct link: the first entry of its history. (A load of the
+    // address in the tab that shows it is a reload, which keeps the entries below it.)
+    const direct = await page.context().newPage();
+    await direct.goto(pageAddress);
+    await expectPage(direct, latin, "Zurück zu Entdecken");
+    await direct.getByRole("button", { name: "Zurück zu Entdecken" }).click();
+    await expectAddress(direct, "/discover?view=catalog");
+    await expect(direct.getByLabel("Lateinischer oder deutscher Name")).toBeVisible();
   });
 });
 
@@ -112,7 +118,7 @@ test.describe("US-QS-32 the chevron of the species page equals system Back, from
   test("US-QS-32 · SG-NAV-08 a species opened from Sammlung lives at /collection/species/<id>; chevron, history.back() and a reload land on the same parent", async ({
     page,
     account,
-  }) => {
+  }, info) => {
     test.setTimeout(150_000);
     const latin = uniqueLatin("Sammlia");
     await signIn(page, account);
@@ -124,6 +130,8 @@ test.describe("US-QS-32 the chevron of the species page equals system Back, from
     const openPage = async () => {
       await page.getByRole("button", { name: "Zum Artprofil" }).click();
       await expect(page).toHaveURL(/\/collection\/species\//);
+      // The page is on screen before a Back: one in the frame between the push and its view transition loses to it.
+      await expectPage(page, latin, "Zurück zur Sammlung");
     };
     await page.getByRole("link", { name: "Sammlung", exact: true }).click();
     const species = page.getByRole("button", { name: "Arten", exact: true });
@@ -138,6 +146,7 @@ test.describe("US-QS-32 the chevron of the species page equals system Back, from
     expect(pageAddress).toMatch(/^\/collection\/species\/[^/?]+$/);
     await expectPage(page, latin, "Zurück zur Sammlung");
     await expectTabSelected(page, "Sammlung");
+    await axeReport(page, info, "species-page-collection", { blocking: true });
 
     // The chevron, system Back and a reload all end at the entry the page was opened from.
     await page.getByRole("button", { name: "Zurück zur Sammlung" }).click();
@@ -153,10 +162,11 @@ test.describe("US-QS-32 the chevron of the species page equals system Back, from
     await expectAddress(page, parent);
 
     // A direct link goes to the species mode of the Sammlung, by replace: it never leaves the app.
-    await page.goto(pageAddress);
-    await expectPage(page, latin, "Zurück zur Sammlung");
-    await page.getByRole("button", { name: "Zurück zur Sammlung" }).click();
-    await expectAddress(page, "/collection?view=species");
+    const direct = await page.context().newPage();
+    await direct.goto(pageAddress);
+    await expectPage(direct, latin, "Zurück zur Sammlung");
+    await direct.getByRole("button", { name: "Zurück zur Sammlung" }).click();
+    await expectAddress(direct, "/collection?view=species");
   });
 
   test("US-QS-32 · SG-NAV-09 a species that is not there shows its empty state with a link to its tab, never the search", async ({
