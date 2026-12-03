@@ -6,7 +6,7 @@ import { MemoryRouter, useLocation, useNavigationType } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { LayerHost, LayerSheet } from "../layer-sheet";
-import { UNKNOWN_SHEET_HOLD_MS } from "./layer-host";
+import { SheetNoticeContext, UNKNOWN_SHEET_HOLD_MS } from "./layer-host";
 
 beforeAll(() => {
   Element.prototype.setPointerCapture ??= () => undefined;
@@ -177,5 +177,37 @@ describe("US-QS-32 · SG-NAV-09 an address that names no layer of the page says 
     const notice = screen.getByRole("status");
     expect(notice.textContent).toContain(TITLE);
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("US-ONB-05 · US-QS-32 an address that the app knows as a locked function says so with its lock line and a link to its lock page (F-0103)", async () => {
+    const lookup = (sheet: string) =>
+      sheet === "anniversaries"
+        ? {
+            title: "Jahrestage: lege noch 3 Pflanzen an",
+            description: "Zeigt die Jahrestage deiner Pflanzen.",
+            action: { label: "Jetzt freischalten", to: "/unlock/anniversaries" },
+          }
+        : null;
+    const at = (sheet: string) => (
+      <SheetNoticeContext.Provider value={lookup}>
+        {page(`/heute?sheet=${sheet}`)}
+      </SheetNoticeContext.Provider>
+    );
+    render(at("anniversaries"));
+    await wait(UNKNOWN_SHEET_HOLD_MS + 50);
+    expect(
+      screen.getByRole("heading", { name: "Jahrestage: lege noch 3 Pflanzen an" }),
+    ).toBeTruthy();
+    expect(screen.getByText("Zeigt die Jahrestage deiner Pflanzen.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Jetzt freischalten" }).getAttribute("href")).toBe(
+      "/unlock/anniversaries",
+    );
+    expect(screen.getByRole("button", { name: "Schließen" })).toBeTruthy();
+    expect(screen.queryByText(TITLE)).toBeNull();
+    cleanup();
+    render(at("gibt-es-nicht"));
+    await wait(UNKNOWN_SHEET_HOLD_MS + 50);
+    expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Jetzt freischalten" })).toBeNull();
   });
 });

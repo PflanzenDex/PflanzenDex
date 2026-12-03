@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useSearchParams } from "react-router";
-import { SearchX } from "lucide-react";
+import { Lock, SearchX } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
@@ -74,6 +74,21 @@ function useSettled(key: string | null, ms: number): string | null {
   return settled;
 }
 
+/** What an address of a layer says instead of the plain notice (a locked function, US-ONB-05): title, line and the next step. */
+export type SheetNotice = {
+  title: string;
+  description?: string;
+  action: { label: string; to: string };
+};
+
+/**
+ * Asked for the layer address before the frame calls it unknown: the app answers for a locked function (`LockNotices`). The
+ * answer is `null` for every other address.
+ */
+export const SheetNoticeContext = React.createContext<
+  ((sheet: string) => SheetNotice | null) | null
+>(null);
+
 /**
  * The page's answer to an address whose `?sheet=` names no layer that the page has mounted (a wrong id, a layer that is gone,
  * an unreadable value): an empty state that says why and what is next, with the way to drop the layer from the address by
@@ -82,6 +97,7 @@ function useSettled(key: string | null, ms: number): string | null {
  */
 function UnknownSheet({ known }: { known: ReadonlySet<string> }) {
   const [params, setParams] = useSearchParams();
+  const noticeOf = React.useContext(SheetNoticeContext);
   const sheet = params.get(PARAM);
   const unknown = sheet !== null && !known.has(sheet);
   const settled = useSettled(unknown ? sheet : null, UNKNOWN_SHEET_HOLD_MS);
@@ -91,13 +107,16 @@ function UnknownSheet({ known }: { known: ReadonlySet<string> }) {
     dropLayerParts(next);
     setParams(next, { replace: true, state: { keepFocus: true } });
   };
+  // A locked function says so in its own words, with the way to its lock page; any other address gets the plain notice.
+  const own = noticeOf?.(sheet) ?? null;
   return (
     <div role="status" className="shrink-0">
       <EmptyState
-        icon={SearchX}
-        title={t("title")}
-        description={t("description")}
-        action={{ label: t("close"), onClick: close }}
+        icon={own ? Lock : SearchX}
+        title={own?.title ?? t("title")}
+        description={own?.description ?? t("description")}
+        action={own ? own.action : { label: t("close"), onClick: close }}
+        {...(own ? { secondary: { label: t("close"), onClick: close } } : {})}
       />
     </div>
   );
