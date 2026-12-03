@@ -1,4 +1,119 @@
 {
   "_comment": "Tolerated high/critical npm advisories (QG-S2). Only unpatched dev/release tooling (semantic-release, markdownlint-cli2, never shipped in the app runtime). The expiry is 30 days (an assumption, starting value; chosen by the owner on 2026-10-29), so upstream fixes get picked up soon; when it passes, tools/check/delivery/supply/check-audit.mjs fails so each entry gets re-reviewed: look for a patched release first, then extend with a new reason or remove the entry.",
-  "entries": []
+  "entries": [
+    {
+      "advisory": "GHSA-25mm-r35j-6hgm",
+      "package": "tar",
+      "reason": "tar 7.5.22 bundled in npm 12 inside @semantic-release/npm (release tooling, not shipped); fix is tar 8, latest npm 12.2.3 still requires ^7.5.22 (issue 2741, owner 2026-12-03)",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-3wwj-8j6r-q339",
+      "package": "tar",
+      "reason": "tar 7.5.22 bundled in npm 12 inside @semantic-release/npm (release tooling, not shipped); fix is tar 8, latest npm 12.2.3 still requires ^7.5.22 (issue 2741, owner 2026-12-03)",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-4pf9-5fpx-xmr6",
+      "package": "tar",
+      "reason": "tar 7.5.22 bundled in npm 12 inside @semantic-release/npm (release tooling, not shipped); fix is tar 8, latest npm 12.2.3 still requires ^7.5.22 (issue 2741, owner 2026-12-03)",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-6wwr-g865-f46r",
+      "package": "tar",
+      "reason": "tar 7.5.22 bundled in npm 12 inside @semantic-release/npm (release tooling, not shipped); fix is tar 8, latest npm 12.2.3 still requires ^7.5.22 (issue 2741, owner 2026-12-03)",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-72fp-85cc-g945",
+      "package": "tar",
+      "reason": "tar 7.5.22 bundled in npm 12 inside @semantic-release/npm (release tooling, not shipped); fix is tar 8, latest npm 12.2.3 still requires ^7.5.22 (issue 2741, owner 2026-12-03)",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-7c32-79xj-j3jp",
+      "package": "tar",
+      "reason": "tar 7.5.22 bundled in npm 12 inside @semantic-release/npm (release tooling, not shipped); fix is tar 8.0.2, latest npm 12.2.3 still requires ^7.5.22 (issue 2741, owner 2026-12-03)",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-98v3-7xjr-fg83",
+      "package": "tar",
+      "reason": "tar 7.5.22 bundled in npm 12 inside @semantic-release/npm (release tooling, not shipped); fix is tar 8, latest npm 12.2.3 still requires ^7.5.22 (issue 2741, owner 2026-12-03)",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-9hmx-4f52-v64x",
+      "package": "tar",
+      "reason": "tar 7.5.22 bundled in npm 12 inside @semantic-release/npm (release tooling, not shipped); fix is tar 8, latest npm 12.2.3 still requires ^7.5.22 (issue 2741, owner 2026-12-03)",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-ffhw-4r4q-5cwv",
+      "package": "tar",
+      "reason": "tar 7.5.22 bundled in npm 12 inside @semantic-release/npm (release tooling, not shipped); fix is tar 8, latest npm 12.2.3 still requires ^7.5.22 (issue 2741, owner 2026-12-03)",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-gvrf-jx37-rjv5",
+      "package": "tar",
+      "reason": "tar 7.5.22 bundled in npm 12 inside @semantic-release/npm (release tooling, not shipped); fix is tar 8, latest npm 12.2.3 still requires ^7.5.22 (issue 2741, owner 2026-12-03)",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-hqgx-p3r3-2cfg",
+      "package": "tar",
+      "reason": "tar 7.5.22 bundled in npm 12 inside @semantic-release/npm (release tooling, not shipped); fix is tar 8, latest npm 12.2.3 still requires ^7.5.22 (issue 2741, owner 2026-12-03)",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-jmj2-9c5q-vw73",
+      "package": "tar",
+      "reason": "tar 7.5.22 bundled in npm 12 inside @semantic-release/npm (release tooling, not shipped); fix is tar 8, latest npm 12.2.3 still requires ^7.5.22 (issue 2741, owner 2026-12-03)",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-mhqm-9wj8-w7r4",
+      "package": "tar",
+      "reason": "tar 7.5.22 bundled in npm 12 inside @semantic-release/npm (release tooling, not shipped); fix is tar 8, latest npm 12.2.3 still requires ^7.5.22 (issue 2741, owner 2026-12-03)",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-mpg7-vg3p-wc3m",
+      "package": "tar",
+      "reason": "tar 7.5.22 bundled in npm 12 inside @semantic-release/npm (release tooling, not shipped); fix is tar 8, latest npm 12.2.3 still requires ^7.5.22 (issue 2741, owner 2026-12-03)",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-ph3c-p786-j4rp",
+      "package": "tar",
+      "reason": "tar 7.5.22 bundled in npm 12 inside @semantic-release/npm (release tooling, not shipped); fix is tar 7.5.24, which npm 12.2.3 does not bundle yet (issue 2741, owner 2026-12-03)",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-qv2w-fc3h-pm27",
+      "package": "tar",
+      "reason": "tar 7.5.22 bundled in npm 12 inside @semantic-release/npm (release tooling, not shipped); fix is tar 8, latest npm 12.2.3 still requires ^7.5.22 (issue 2741, owner 2026-12-03)",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-rgjp-p5j7-w36x",
+      "package": "tar",
+      "reason": "tar 7.5.22 bundled in npm 12 inside @semantic-release/npm (release tooling, not shipped); fix is tar 8, latest npm 12.2.3 still requires ^7.5.22 (issue 2741, owner 2026-12-03)",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-wpwg-r92p-fjjh",
+      "package": "tar",
+      "reason": "tar 7.5.22 bundled in npm 12 inside @semantic-release/npm (release tooling, not shipped); fix is tar 8, latest npm 12.2.3 still requires ^7.5.22 (issue 2741, owner 2026-12-03)",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-xm6h-2993-3ch9",
+      "package": "tar",
+      "reason": "tar 7.5.22 bundled in npm 12 inside @semantic-release/npm (release tooling, not shipped); fix is tar 8, latest npm 12.2.3 still requires ^7.5.22 (issue 2741, owner 2026-12-03)",
+      "expires": "2027-01-02"
+    }
+  ]
 }
