@@ -192,10 +192,16 @@ test("US-QS-14: the fields are 48 px high and the boundary of a field is the inp
   );
 });
 
-test("US-QS-14: reduced motion and forced colours are respected by the stylesheet", () => {
+test("US-QS-14 · F-0385: reduced motion and forced colours are respected; the one animation is the spinner of a busy button, and it stops under reduced motion", () => {
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(css, /@media \(forced-colors: active\)/);
-  assert.doesNotMatch(css, /animation\s*:/, "the frame has no animation to run");
+  const animations = [...css.matchAll(/animation\s*:\s*([^;]+);/g)].map((m) => m[1].trim());
+  assert.ok(animations.length > 0, "the spinner runs");
+  for (const value of animations) {
+    assert.match(value, /^(pdx-spin\b|none$)/, `no animation but the spinner: ${value}`);
+  }
+  const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.match(reduced, /\.pdx-spinner\s*\{[^}]*animation:\s*none/, "the spinner stands still");
 });
 
 test("US-QS-14: the German texts use the du form in the overridden messages and carry the sign-in wording", () => {
@@ -377,11 +383,12 @@ test("US-QS-32 · issue 2214: the reset page never fills its field from the last
     blank < input.indexOf('value="${value}"'),
     "the value is cleared before the field is rendered",
   );
-  // No theme template may bring the attempted user name back onto the reset page.
-  assert.equal(
-    existsSync(join(login, "login-reset-password.ftl")),
-    false,
-    "keycloak.v2 renders the reset page itself",
+  // No theme template may bring the attempted user name back onto the reset page. The page is overridden since FX-56 (its
+  // button reads "Link senden"), and the override does not pass the attempted user name to the field (the macro blanks it too).
+  assert.doesNotMatch(
+    readFileSync(join(login, "login-reset-password.ftl"), "utf8"),
+    /attemptedUsername/,
+    "the reset page does not fill its field from the last sign-in attempt",
   );
   // An empty field is refused by Keycloak with missingUsernameMessage, which the reset page shows as its own text.
   assert.equal(
@@ -396,9 +403,9 @@ test("US-QS-32 · F-0321 · F-0322: no page id in the theme carries .ftl (Keyclo
   }
 });
 
-test("US-QS-32 · F-0326: doClickHere is shared by the verify-email and the page-expired pages, so it names no page result; the verify sentence continues the link with ', um'", () => {
+test('US-QS-32 · F-0326: doClickHere is shared by the page-expired and the identity-link pages, so it names no page result; "Hier klicken" is gone from the verify page', () => {
   // The base page-expired template uses doClickHere for its restart and continue links (pageExpiredMsg1/2), so a result such
-  // as "E-Mail erneut senden" would label the wrong action there.
+  // as "E-Mail erneut senden" would label the wrong action there. The verify page has its own control (emailVerifyResend).
   assert.notEqual(
     de.doClickHere,
     "Hier klicken",
@@ -409,12 +416,7 @@ test("US-QS-32 · F-0326: doClickHere is shared by the verify-email and the page
     /E-Mail|Anmeldung|Passwort|senden|erneut/,
     "no page result in the shared text",
   );
-  assert.equal(de.emailVerifyInstruction2, "Keine E-Mail bekommen?");
-  assert.match(
-    de.emailVerifyInstruction3,
-    /^, um dir eine neue E-Mail schicken zu lassen\.$/,
-    "the sentence continues the link",
-  );
+  assert.doesNotMatch(read("login-verify-email.ftl"), /doClickHere|Hier klicken|Hier tippen/);
   assert.equal(de.backToLogin, "Zurück zur Anmeldung");
   assert.equal(de.backToApplication, "Zurück zur App");
   assert.equal(de.updatePasswordMessage, "Lege ein Passwort fest, um dein Konto zu aktivieren.");
@@ -575,4 +577,265 @@ test("US-QS-32 · F-0376: the e-mail theme ships no external request and names i
   }
   assert.equal(emailDe()["requiredAction.VERIFY_EMAIL"], "E-Mail-Adresse bestätigen");
   assert.equal(emailDe()["requiredAction.UPDATE_PASSWORD"], "Passwort festlegen");
+});
+
+// US-QS-32 (FX-56, issues 2030, 2033, 2059, 2060): the pages of the sign-in theme. The checks read the templates as text (the
+// base theme is not in the repo, and FreeMarker does not run here); the real pages were checked in a browser, see the PR notes.
+/** A theme page without its FreeMarker comments, so a rule that a page must NOT hold is not met by a comment about it. */
+const page = (name) => read(`${name}.ftl`).replace(/<#--[\s\S]*?-->/g, "");
+
+test("US-QS-32 · F-0318: a refused sign-in shows one message above both fields, with the reset link right under it, keeps the user value and puts the focus into the password field", () => {
+  const login = page("login");
+  assert.doesNotMatch(
+    login,
+    /displayMessage=!messagesPerField/,
+    "the page does not hide its message for the field error",
+  );
+  assert.doesNotMatch(
+    login,
+    /getFirstError|error=messagesPerField/,
+    "no single field carries the refusal",
+  );
+  assert.match(
+    login,
+    /<#assign refused = messagesPerField\.existsError\('username',\s*'password'\)>/,
+  );
+  const link = login.indexOf('id="kc-forgot-password"');
+  assert.ok(
+    link > 0 && link < login.indexOf("<form"),
+    "the reset link stands before the form, under the message",
+  );
+  assert.match(
+    login,
+    /forgotPassword=realm\.resetPasswordAllowed && !refused/,
+    "the link shows once",
+  );
+  assert.match(login, /name="username"[^>]*autofocus=!refused/);
+  assert.match(login, /name="password"[^>]*autofocus=refused/);
+  assert.match(login, /value=login\.username!''/, "the typed user value stays");
+  assert.match(page("template"), /role="alert"/, "a refusal is announced");
+});
+
+test("US-QS-32 · F-0320: the viewport resizes with the keyboard, and the drawing band leaves a short phone window so the submit stays above the keyboard", () => {
+  assert.match(
+    template,
+    /<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">/,
+  );
+  assert.match(css, /@media \(max-height: 500px\)[^{]*\{\s*\.pdx-side\s*\{[^}]*display:\s*none/);
+});
+
+test('US-QS-32 · F-0326: the password step ends with "Passwort sichern", the reset page with "Link senden", the resend is its own control "E-Mail erneut senden", and no glyph stands for a back icon', () => {
+  assert.equal(de.pdxPasswordSave, "Passwort sichern");
+  assert.equal(de.pdxResetSend, "Link senden");
+  assert.equal(de.emailVerifyResend, "E-Mail erneut senden");
+  assert.equal(de.emailVerifySend, "E-Mail senden");
+  assert.match(page("login-update-password"), /<@buttons\.button[^>]*label="pdxPasswordSave"/);
+  assert.match(page("login-reset-password"), /<@buttons\.button[^>]*label="pdxResetSend"/);
+  assert.match(page("login-verify-email"), /<@buttons\.button[^>]*label="emailVerifyResend"/);
+  assert.ok(
+    !("doSubmit" in de),
+    'doSubmit ("Absenden") names no result and no page uses it any more',
+  );
+  for (const file of themeFiles().filter((f) => /\.(ftl|properties|css)$/.test(f))) {
+    assert.doesNotMatch(
+      readFileSync(file, "utf8"),
+      /[«»]/,
+      `${relative(login, file)} uses a text glyph as a mark`,
+    );
+  }
+});
+
+test("US-QS-32 · F-0326 · F-0330: the e-mail step is one sentence with the address, then the resend control; the address wraps", () => {
+  assert.equal(
+    de.emailVerifyInstruction1,
+    "Wir haben dir eine E-Mail an {0} geschickt. Öffne den Link darin.",
+  );
+  assert.match(de.emailVerifyInstruction4, /\{0\}/);
+  assert.ok(!("emailVerifyInstruction3" in de), "the sentence that continued the link is gone");
+  const verify = page("login-verify-email");
+  assert.match(verify, /msg\("emailVerifyInstruction1",\s*verifyEmail\)/);
+  assert.match(verify, /<form[^>]*method="post"/, "the resend is a form, a button and no link");
+});
+
+test("US-QS-32 · F-0327: the two normal sign-up steps open without a warning box", () => {
+  const frame = page("template");
+  assert.match(
+    frame,
+    /<#assign pdxQuietWarning = message\?has_content && message\.type == 'warning' && \(pageId == "login-verify-email" \|\| pageId == "login-update-password"\)>/,
+  );
+  assert.match(frame, /<#if displayMessage && message\?has_content && !pdxQuietWarning/);
+});
+
+test('US-QS-32 · F-0328: the password rule shows under "Neues Passwort" before the first send, and its number comes from the realm policy, not from the text', () => {
+  const update = page("login-update-password");
+  assert.match(update, /msg\("pdxPasswordRule",\s*passwordPolicies\.length\)/);
+  assert.match(update, /describedby="password-new-rule"/, "the field is described by the rule");
+  assert.doesNotMatch(update, /\b1[0-9]\b/, "no number of the policy in the template");
+  assert.equal(de.pdxPasswordRule, "Mindestens {0} Zeichen, nicht deine E-Mail-Adresse.");
+  assert.doesNotMatch(
+    de.pdxPasswordRule.replace("{0}", ""),
+    /\d/,
+    "no number of the policy in the text, only its place",
+  );
+});
+
+test('US-QS-32 · F-0329: a mismatch shows when "Passwort bestätigen" is left and again at the send, before anything leaves the page, and no value is cleared', () => {
+  const update = page("login-update-password");
+  assert.match(update, /msg\("notMatchPasswordMessage"\)/);
+  assert.match(update, /addEventListener\("blur"/);
+  assert.match(
+    update,
+    /addEventListener\("submit"[\s\S]*preventDefault\(\)/,
+    "a mismatch is not sent",
+  );
+  assert.doesNotMatch(
+    update,
+    /\.value\s*=[^=]|\.reset\(\)|\.value = ""/,
+    "the script clears no field",
+  );
+  assert.match(
+    update,
+    /autofocus=messagesPerField\.existsError\('password-confirm'\)/,
+    "after a refusal the focus is in the confirmation",
+  );
+});
+
+test('US-QS-32 · F-0331: a brand-new account sees no "Auf anderen Geräten abmelden" on its first password, a real password change keeps it', () => {
+  const update = page("login-update-password");
+  assert.match(
+    update,
+    /<#assign firstPassword = message\?has_content && message\.summary == msg\("updatePasswordMessage"\)>/,
+  );
+  assert.match(update, /<#if !firstPassword>[\s\S]*logoutOtherSessions[\s\S]*<\/#if>/);
+});
+
+test('US-QS-32 · F-0319 · Q-157: no "Angemeldet bleiben" box on the sign-in page, and no message key for it', () => {
+  assert.doesNotMatch(page("login"), /rememberMe/);
+  assert.ok(!("rememberMe" in de));
+});
+
+test("US-QS-32 · F-0319: every link and box of the theme pages is a 44 px target; the back control is one outline button on every page, 12 px under the submit", () => {
+  assert.match(css, /\.pdx-link[^{]*\{[^}]*min-height:\s*44px/);
+  assert.match(css, /\.pf-v5-c-check\s*\{[^}]*min-height:\s*44px/);
+  assert.match(css, /#kc-info-message a[^{]*\{[^}]*min-height:\s*44px/);
+  assert.match(css, /\.pf-v5-c-form__actions\s*\{[^}]*gap:\s*12px/);
+  for (const name of ["register", "login-reset-password"]) {
+    assert.match(
+      page(name),
+      /<@buttons\.buttonLink[^>]*href=url\.loginUrl[^>]*label="backToLogin"/,
+      `${name} has the back control`,
+    );
+  }
+  assert.doesNotMatch(
+    page("register"),
+    /<a href="\$\{url\.loginUrl\}">/,
+    "the sign-up draws no second kind of back link",
+  );
+  assert.match(page("field"), /class="pdx-link"/, '"Passwort vergessen?" is a target too');
+});
+
+test("US-QS-32 · F-0323: the e-mail field is of type email with the e-mail autocomplete, the user field asks for the e-mail keyboard, and every field sets its return key", () => {
+  const fields = page("field");
+  for (const tag of fields.match(/<input\b[^>]*>/g)) {
+    if (/readonly|type="checkbox"|type="hidden"/.test(tag)) continue;
+    assert.match(tag, /enterkeyhint="/, `${tag.slice(0, 60)} sets enterkeyhint`);
+  }
+  const register = page("register");
+  assert.match(register, /type=\(attribute\.name == "email"\)\?then\("email", "text"\)/);
+  assert.match(register, /autocomplete=attribute\.autocomplete!"off"/);
+  assert.match(register, /enterkeyhint=/);
+  const login = page("login");
+  assert.match(login, /name="username"[^>]*inputmode="email"[^>]*enterkeyhint="next"/);
+  assert.match(login, /name="password"[^>]*enterkeyhint="done"/);
+  assert.match(page("login-reset-password"), /name="username"[^>]*enterkeyhint="done"/);
+  assert.match(page("login-update-password"), /name="password-new"[^>]*enterkeyhint="next"/);
+  assert.match(page("login-update-password"), /name="password-confirm"[^>]*enterkeyhint="done"/);
+});
+
+test('US-QS-32 · F-0325: no field carries a red asterisk and no page shows the legend "Pflichtfelder"', () => {
+  assert.doesNotMatch(page("field"), /kcInputRequiredClass|kcCheckboxLabelRequiredClass|&#42;/);
+  assert.doesNotMatch(page("template"), /requiredFields|kcInputRequiredClass/);
+  assert.ok(!("requiredFields" in de));
+  assert.doesNotMatch(css, /form__label-required/);
+});
+
+test("US-QS-32 · Q-158: the sign-up asks for the e-mail and nothing else the realm does not require; the name keys of the old form are gone", () => {
+  assert.doesNotMatch(page("register"), /firstName|lastName|"username"/);
+  for (const key of [
+    "firstName",
+    "lastName",
+    "missingFirstNameMessage",
+    "missingLastNameMessage",
+  ]) {
+    assert.ok(!(key in de), `${key} has no page to show on`);
+  }
+  assert.doesNotMatch(
+    css,
+    /#kc-register-form[^{]*\{[^}]*grid-template-columns/,
+    "no side-by-side names",
+  );
+});
+
+test("US-QS-32 · F-0378 (script error of the sign-up page, issue 2077): the password script loads only when the form has a password field", () => {
+  assert.match(
+    page("register"),
+    /<#if passwordRequired\?\?>(?:(?!<\/#if>)[\s\S])*validator\.script/,
+  );
+});
+
+test("US-QS-32 · F-0385: a send turns its button into a spinner with a busy label and cannot be tapped twice", () => {
+  assert.equal(de.pdxBusySignIn, "Meldet an …");
+  assert.equal(de.pdxBusyRegister, "Legt an …");
+  assert.equal(de.pdxBusySave, "Sichert …");
+  assert.equal(de.pdxBusySend, "Sendet …");
+  assert.match(page("buttons"), /data-busy-label="\$\{msg\(busy\)\}"/);
+  assert.match(page("login-update-password"), /label="pdxPasswordSave"[^>]*busy="pdxBusySave"/);
+  assert.match(page("login-reset-password"), /label="pdxResetSend"[^>]*busy="pdxBusySend"/);
+  assert.match(page("login-verify-email"), /label="emailVerifyResend"[^>]*busy="pdxBusySend"/);
+  assert.match(page("register"), /label="doRegister"[^>]*busy="pdxBusyRegister"/);
+  assert.match(page("buttons"), /busy="pdxBusySignIn"/);
+  const frame = page("template");
+  assert.match(frame, /addEventListener\("submit"/);
+  assert.match(frame, /\.disabled = true/);
+  assert.match(frame, /role="status"/, "the busy label is announced");
+  assert.match(
+    frame,
+    /addEventListener\("pageshow"/,
+    "a page restored from the cache has no stuck button",
+  );
+  assert.match(css, /\.pdx-spinner\s*\{/);
+});
+
+test('US-QS-32 · F-0385: "Konto aktualisiert" ends in the filled action "Zu PflanzenDéx" that opens the app', () => {
+  assert.equal(de.pdxToApp, "Zu PflanzenDéx");
+  const info = page("info");
+  assert.match(
+    info,
+    /class="\$\{properties\.kcButtonPrimaryClass\} \$\{properties\.kcButtonBlockClass\}"[^>]*>\s*\$\{msg\("pdxToApp"\)\}/,
+  );
+  assert.match(info, /client\.baseUrl/);
+  assert.match(info, /pageRedirectUri/);
+});
+
+test("US-QS-32 · FX-56: every pdx message key a page uses has a German text, and each new text is used by a page", () => {
+  const used = new Set();
+  for (const file of themeFiles().filter((f) => f.endsWith(".ftl"))) {
+    const text = readFileSync(file, "utf8").replace(/<#--[\s\S]*?-->/g, "");
+    for (const [, key] of text.matchAll(/["']((?:pdx|emailVerify)[A-Za-z0-9]*)["']/g))
+      used.add(key);
+  }
+  for (const key of used) assert.ok(key in de, `${key} has a German text`);
+  for (const key of [
+    "pdxPasswordSave",
+    "pdxResetSend",
+    "pdxPasswordRule",
+    "pdxToApp",
+    "pdxBusySignIn",
+    "pdxBusyRegister",
+    "pdxBusySave",
+    "pdxBusySend",
+    "emailVerifyResend",
+  ]) {
+    assert.ok(used.has(key), `${key} is used by a page`);
+  }
 });

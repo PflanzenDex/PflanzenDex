@@ -54,13 +54,15 @@ The other volumes need nothing: the PostgreSQL entrypoint already gave the data 
 
 ## Realm security defaults (#757)
 
-The deployment realm is stricter than the development realm, because anyone may register on a public installation. The development realm keeps `length(10)` and its long sessions, so its test users and their passwords stay valid.
+The deployment realm is stricter than the development realm, because anyone may register on a public installation. The development realm keeps a password length of 10 (its rules are otherwise the same) and its long sessions, so its test users and their passwords stay valid: Keycloak refuses to import a password that is shorter than the policy. The development realm also keeps its own user names (`registrationEmailAsUsername` off), because the accounts of the seed and the gates sign in with them (`test`, `test2`, …).
 
 | Setting                                                      | Deployment realm                                             | Why                                                                                                                                   |
 | ------------------------------------------------------------ | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `passwordPolicy`                                             | `length(12) and maxLength(128) and notUsername and notEmail` | at least 12 characters (starting value, assumption); Keycloak shows its own German messages ("muss mindestens 12 Zeichen beinhalten") |
-| `ssoSessionIdleTimeout` / `ssoSessionMaxLifespan`            | 1 day / 7 days                                               | a forgotten session on a shared device ends after a day without use (starting values, assumption)                                     |
-| `ssoSessionIdleTimeoutRememberMe` / `…MaxLifespanRememberMe` | 7 days / 30 days                                             | "Angemeldet bleiben" on the own phone: sign in again at the latest after a month (starting values, assumption)                        |
+| `ssoSessionIdleTimeout` / `ssoSessionMaxLifespan`            | 7 days / 30 days                                             | the long session of every keeper: sign in again at the latest after a month (owner decision Q-157; starting values, assumption)      |
+| `ssoSessionIdleTimeoutRememberMe` / `…MaxLifespanRememberMe` | 7 days / 30 days                                             | the same two values; unused while `rememberMe` is off                                                                                 |
+| `rememberMe`                                                 | off                                                          | the sign-in page has no box "Angemeldet bleiben" (owner decision Q-157, US-QS-32)                                                     |
+| `registrationEmailAsUsername`                                | on                                                           | the sign-up asks for the e-mail address and no user name (owner decision Q-158, US-QS-32); Keycloak sets the user name to the e-mail  |
 | `eventsEnabled`, `eventsExpiration`                          | on, 30 days                                                  | failed and successful sign-ins can be traced after an incident; they hold IP addresses, so they expire (assumption)                   |
 | `adminEventsEnabled`, `adminEventsDetailsEnabled`            | on, without details                                          | every change in the admin console is logged; the details would copy whole representations into the log                                |
 
@@ -74,14 +76,24 @@ docker compose --env-file app/config/deploy/.env exec keycloak /opt/keycloak/bin
   --server http://localhost:8080 --realm master --user <admin>
 $c update realms/pflanzendex \
   -s 'passwordPolicy=length(12) and maxLength(128) and notUsername and notEmail' \
-  -s ssoSessionIdleTimeout=86400 -s ssoSessionMaxLifespan=604800 \
-  -s ssoSessionIdleTimeoutRememberMe=604800 -s ssoSessionMaxLifespanRememberMe=2592000
+  -s ssoSessionIdleTimeout=604800 -s ssoSessionMaxLifespan=2592000 \
+  -s ssoSessionIdleTimeoutRememberMe=604800 -s ssoSessionMaxLifespanRememberMe=2592000 \
+  -s rememberMe=false -s registrationEmailAsUsername=true
 $c update events/config -r pflanzendex \
   -s eventsEnabled=true -s eventsExpiration=2592000 -s adminEventsEnabled=true -s adminEventsDetailsEnabled=false
 $c get realms/pflanzendex --fields passwordPolicy,ssoSessionIdleTimeout,ssoSessionMaxLifespan,eventsEnabled
 ```
 
 `config credentials` asks for the password interactively (QG-S1). The new password policy applies to passwords set from now on; existing passwords stay valid until they are changed. Running sessions keep their old limits until they end.
+
+**Sign-up with the e-mail alone, and the link of "Konto aktualisiert" (US-QS-32, owner decisions Q-157 and Q-158).** The client and the user profile of the realm are imported on the first start only too. On a running realm, set the base URL of the web client, so the page "Konto aktualisiert" can show its action "Zu PflanzenDéx", and take the user profile from the realm file:
+
+```bash
+id=$($c get clients -r pflanzendex -q clientId=pflanzendex-web --fields id --format csv --noquotes | tr -d '\r')
+$c update "clients/$id" -r pflanzendex -s baseUrl=/
+```
+
+The user profile: in the admin console, "Realm settings", "User profile", "JSON editor", give `firstName` and `lastName` no `required` entry and `"edit": ["admin"]` in their `permissions` (the same as the entry `kc.user.profile.config` in `app/config/deploy/keycloak/pflanzendex-realm.json`), so the sign-up form asks for the e-mail address only. Accounts that exist keep their user names; Keycloak sets the user name of every new account to its e-mail address, also when an admin creates it (`smoke-user.sh` does this).
 
 ## Backup
 

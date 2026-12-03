@@ -35,7 +35,9 @@
     <#-- The browser bar follows the page (ADR 0017, decision 4). -->
     <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <#-- interactive-widget=resizes-content: with the keyboard open the window shrinks, so the field in use and the submit stay in
+         view (US-QS-32, F-0320, SG-FORM-02); the web app's index.html does the same. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
     <#-- The UI is German only, so no browser translation bar covers the page (US-QS-32, Q-44, style guide SG-SYS-04). -->
     <meta name="google" content="notranslate">
 
@@ -214,41 +216,22 @@
       <main class="pdx-main">
         <h1 class="pdx-title" id="kc-page-title"><#nested "header"></h1>
         <div class="pdx-body">
-        <#if !(auth?has_content && auth.showUsername() && !auth.showResetCredentials())>
-            <#if displayRequiredFields>
-                <div class="${properties.kcContentWrapperClass!}">
-                    <div class="${properties.kcLabelWrapperClass!} subtitle">
-                        <span class="${properties.kcInputHelperTextItemTextClass!}">
-                          <span class="${properties.kcInputRequiredClass!}">*</span> ${msg("requiredFields")}
-                        </span>
-                    </div>
-                </div>
-            </#if>
-        <#else>
-            <#if displayRequiredFields>
-                <div class="${properties.kcContentWrapperClass!}">
-                    <div class="${properties.kcLabelWrapperClass!} subtitle">
-                        <span class="${properties.kcInputHelperTextItemTextClass!}">
-                          <span class="${properties.kcInputRequiredClass!}">*</span> ${msg("requiredFields")}
-                        </span>
-                    </div>
-                    <div class="${properties.kcFormClass} ${properties.kcContentWrapperClass}">
-                        <#nested "show-username">
-                        <@username />
-                    </div>
-                </div>
-            <#else>
-                <div class="${properties.kcFormClass} ${properties.kcContentWrapperClass}">
-                  <#nested "show-username">
-                  <@username />
-                </div>
-            </#if>
+        <#-- The step that shows the attempted user name (the password step of a split sign-in). No legend of required fields: a required
+             field carries no mark (US-QS-32, F-0325). -->
+        <#if auth?has_content && auth.showUsername() && !auth.showResetCredentials()>
+            <div class="${properties.kcFormClass} ${properties.kcContentWrapperClass}">
+              <#nested "show-username">
+              <@username />
+            </div>
         </#if>
 
         <#-- App-initiated actions should not see warning messages about the need to complete the action -->
         <#-- during login.                                                                               -->
-        <#if displayMessage && message?has_content && (message.type != 'warning' || !isAppInitiatedAction??)>
-            <div class="${properties.kcAlertClass!} pf-m-${(message.type = 'error')?then('danger', message.type)}">
+        <#-- The two normal sign-up steps, confirming the e-mail address and setting the first password, open without the amber box of their
+             required action: nothing deviates, and the sentence of the page carries the step (US-QS-32, F-0327, SG-COLOR-04). -->
+        <#assign pdxQuietWarning = message?has_content && message.type == 'warning' && (pageId == "login-verify-email" || pageId == "login-update-password")>
+        <#if displayMessage && message?has_content && !pdxQuietWarning && (message.type != 'warning' || !isAppInitiatedAction??)>
+            <div class="${properties.kcAlertClass!} pf-m-${(message.type = 'error')?then('danger', message.type)}" id="pdx-message"<#if message.type == 'error'> role="alert"</#if>>
                 <div class="${properties.kcAlertIconClass!}">
                     <#if message.type = 'success'><span class="${properties.kcFeedbackSuccessIcon!}"></span></#if>
                     <#if message.type = 'warning'><span class="${properties.kcFeedbackWarningIcon!}"></span></#if>
@@ -306,6 +289,46 @@
     </div>
   </div>
 </div>
+<div id="pdx-status" class="pdx-visually-hidden" role="status" aria-live="polite"></div>
+<#-- A send turns its button into a spinner with a busy text and cannot be tapped twice (US-QS-32, F-0385, SG-BTN-04). The button names
+     its text in data-busy-label (buttons.ftl). A send that a page stops (a mismatch of two passwords) is not busy: its script calls
+     preventDefault first. A page restored from the cache (back button) gets its button back. -->
+<script>
+  (function () {
+    var status = document.getElementById("pdx-status");
+    function idle(button) {
+      var text = button.querySelector(".pdx-button-text");
+      var spinner = button.querySelector(".pdx-spinner");
+      if (spinner) spinner.remove();
+      if (text && button.hasAttribute("data-idle-label")) text.textContent = button.getAttribute("data-idle-label");
+      button.removeAttribute("data-idle-label");
+      button.disabled = false;
+      if (button.form) button.form.removeAttribute("aria-busy");
+    }
+    document.addEventListener("submit", function (event) {
+      if (event.defaultPrevented) return;
+      var form = event.target;
+      var button = event.submitter || form.querySelector("button[data-busy-label]");
+      if (!button || !button.hasAttribute("data-busy-label") || button.disabled) return;
+      var text = button.querySelector(".pdx-button-text");
+      var label = button.getAttribute("data-busy-label");
+      var spinner = document.createElement("span");
+      spinner.className = "pdx-spinner";
+      spinner.setAttribute("aria-hidden", "true");
+      button.setAttribute("data-idle-label", text ? text.textContent : "");
+      if (text) text.textContent = label;
+      button.insertBefore(spinner, button.firstChild);
+      form.setAttribute("aria-busy", "true");
+      if (status) status.textContent = label;
+      button.disabled = true;
+    });
+    window.addEventListener("pageshow", function (event) {
+      if (!event.persisted) return;
+      document.querySelectorAll("button[data-idle-label]").forEach(idle);
+      if (status) status.textContent = "";
+    });
+  })();
+</script>
 </body>
 </html>
 </#macro>

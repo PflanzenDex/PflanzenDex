@@ -446,11 +446,18 @@ describe("TE-03 · realm for deployments", () => {
     expect(realm["passwordPolicy"]).toBe(
       "length(12) and maxLength(128) and notUsername and notEmail",
     );
-    expect(devRealm["passwordPolicy"]).toBe("length(10)");
+    // The dev realm holds the same rules but a length of 10: its accounts have the password `testtest12`, and the import of a
+    // password shorter than the policy fails (US-QS-32, FX-56).
+    expect(devRealm["passwordPolicy"]).toBe(
+      "length(10) and maxLength(128) and notUsername and notEmail",
+    );
     const day = 86400;
+    // "Angemeldet bleiben" is dropped (Q-157), so the long session is the one of every keeper; the two "RememberMe" pairs stay equal
+    // to it and are unused while `rememberMe` is off.
     expect(realm).toMatchObject({
-      ssoSessionIdleTimeout: day,
-      ssoSessionMaxLifespan: 7 * day,
+      rememberMe: false,
+      ssoSessionIdleTimeout: 7 * day,
+      ssoSessionMaxLifespan: 30 * day,
       ssoSessionIdleTimeoutRememberMe: 7 * day,
       ssoSessionMaxLifespanRememberMe: 30 * day,
       eventsEnabled: true,
@@ -470,6 +477,8 @@ describe("TE-03 · realm for deployments", () => {
     );
     expect(runbook).toContain(`-s 'passwordPolicy=${String(realm["passwordPolicy"])}'`);
     for (const key of [
+      "rememberMe",
+      "registrationEmailAsUsername",
       "ssoSessionIdleTimeout",
       "ssoSessionMaxLifespan",
       "ssoSessionIdleTimeoutRememberMe",
