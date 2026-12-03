@@ -38,6 +38,16 @@ export interface SharingStore {
     shared: boolean,
     photos: boolean,
   ): Promise<void>;
+  /**
+   * Shares the caller's specimens that are not shared yet, with the photo off, in one statement. A row that exists keeps
+   * its `Share_Photos` (US-SOZ-14 SP-9): a photo switched on meanwhile is never reset by a bulk share.
+   */
+  shareMany(userId: string, specimenIds: readonly string[]): Promise<void>;
+  /**
+   * Switches `Share_Photos` of one specimen of the caller in one statement, only if the specimen is shared. Answers
+   * `false` and writes nothing when it is not shared, so a stale tab cannot share it again (US-SOZ-14 SP-2).
+   */
+  setPhotos(userId: string, specimenId: string, photos: boolean): Promise<boolean>;
   /** The caller's own sharing settings. */
   list(userId: string): Promise<readonly SharingRow[]>;
   /**

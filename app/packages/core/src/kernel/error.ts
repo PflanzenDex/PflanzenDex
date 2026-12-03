@@ -88,6 +88,7 @@ export const ERROR_TEXTS = {
     "Diese Anfrage hast du schon anders beantwortet. Es wurde nichts geändert.",
   "friend.not_found": "Diesen Freund gibt es nicht. Lade die Liste neu.",
   "sharing.photo_not_found": "Zu dieser Pflanze gibt es kein geteiltes Foto.",
+  "sharing.not_shared": "Diese Pflanze ist nicht mehr für Freunde freigegeben.",
   "offer.not_shared":
     "Diese Pflanze ist nicht für Freunde freigegeben. Gib sie zuerst unter „Was Freunde sehen“ frei, dann kannst du sie anbieten.",
   "offer.already_open":
