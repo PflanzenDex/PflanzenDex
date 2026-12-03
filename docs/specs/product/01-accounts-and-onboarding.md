@@ -97,12 +97,12 @@ Acceptance criteria:
 
 - Registration only with a valid invitation code, as long as the operator has set it that way. Codes are single-use and expire.
 - The operator sees the number of accounts, active users and cost per user (NFR-16), no content.
-- Given the operator switches "registration only with invitation code", when the switch is saved, then the API writes the same value to the realm attribute `pdxInvitationOnly` at the sign-in service. The stored mode is saved first, the write follows it.
-- Given the realm attribute `pdxInvitationOnly` is `"true"`, when a person opens the sign-up page, then the page names the invitation code in one line before the first field: "Du brauchst einen Einladungscode. Du gibst ihn nach dem ersten Anmelden ein." Given the attribute is `"false"` or missing, then the page shows no such line.
-- Given the identity settings are set, when the API starts, then it reads the stored mode and writes it to the realm attribute, so a restart brings the attribute back in line with the stored mode. Given the realm files of this repository, when the realm is imported, then the attribute is `"false"`, the default switch state.
-- Given the sign-in service refuses the write or does not answer, when the operator switches the mode, then the answer is the error `registration.notice_failed` (502) with a text that says the mode is saved and what to do next. The mode stays stored. The next start or the next switch writes the attribute again. At start a failure is logged with its reason, without any secret, and the API starts anyway (P-10).
+- Given the operator switches "registration only with invitation code", when the switch is saved, then the API stores the mode and changes nothing at the sign-in service. The identity client of the API needs no realm role beyond `manage-users` of `realm-management`.
+- Given the API answers `GET /registration/mode` with `{ "invitationOnly": true }`, when a person opens the sign-up page of the sign-in service, then the page names the invitation code in one line before the first field: "Du brauchst einen Einladungscode. Du gibst ihn nach dem ersten Anmelden ein." Given the answer is `false`, then the page shows no such line.
+- Given the API does not answer, answers with an error, or the page runs without its script, when a person opens the sign-up page, then the page shows no such line and the sign-up works as before.
+- Given a request to `GET /registration/mode` with no sign-in, then the answer is 200 with `{ "invitationOnly": <true or false> }` and nothing else: no account, subject or code. It sends `Access-Control-Allow-Origin: *` (the sign-up page runs on the sign-in host) and `Cache-Control: public, max-age=30`.
 
-Note (issue 2077): the service client of the identity settings needs the realm role `manage-realm` of `realm-management` in addition to `manage-users`. Only a realm-wide role can update a realm; Keycloak has no finer role for the realm attributes. The attribute `pdxInvitationOnly` holds no secret: it is a flag that the sign-up page reads.
+Note (issue 2765): the sign-up page takes the API address from the web client's base URL plus `/api`, the way the deployment's proxy routes the API, unless the theme property `pdxApiUrl` is set. The first version (issue 2077) had the API write a realm attribute, which needed the realm role `manage-realm`; that version is withdrawn, and no realm setting is written any more.
 
 Details (decided with the story):
 

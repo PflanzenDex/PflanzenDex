@@ -63,6 +63,7 @@ export const MEASURED: Record<string, Query> = {
   "/pokedex/ownership": zone,
   "/pokedex/seen": none,
   "/pokedex/tree": none,
+  "/registration/mode": none,
   "/reminders": none,
   "/reminders/settings": none,
   "/reminders/subscriptions": none,
