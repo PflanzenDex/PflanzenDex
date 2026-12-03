@@ -1,0 +1,181 @@
+// @vitest-environment jsdom
+import { useEffect, useState } from "react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, useLocation, useNavigationType } from "react-router";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { LayerHost, LayerSheet } from "../../layer-sheet";
+import { UNKNOWN_SHEET_HOLD_MS } from "./unknown-sheet";
+
+beforeAll(() => {
+  Element.prototype.setPointerCapture ??= () => undefined;
+  Element.prototype.releasePointerCapture ??= () => undefined;
+});
+beforeEach(() => {
+  setViewportWidth(360);
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  cleanup();
+});
+
+const TITLE = "Diese Ansicht gibt es nicht";
+
+/** Shows the address and how the router got there. */
+function Where() {
+  const { pathname, search } = useLocation();
+  return <p data-testid="where">{`${pathname}${search} ${useNavigationType()}`}</p>;
+}
+
+const wait = (ms: number) => act(async () => void vi.advanceTimersByTime(ms));
+
+/** A destination with one layer, "licht", as every destination mounts its layers inside its frame. */
+const page = (at: string, extra?: React.ReactNode) => (
+  <MemoryRouter initialEntries={[at]}>
+    <LayerHost>
+      <h1>Seite</h1>
+      <LayerSheet id="licht" title="Lichtzonen">
+        <p>Inhalt der Lichtzonen</p>
+      </LayerSheet>
+      {extra}
+    </LayerHost>
+    <Where />
+  </MemoryRouter>
+);
+
+describe("US-QS-32 · SG-NAV-09 an address that names no layer of the page says so (F-0103, F-0168, issues 1902, 1963)", () => {
+  it("US-QS-32 an unknown ?sheet=<id> shows an empty state that says why and what is next, after the page has settled", async () => {
+    render(page("/heute?sheet=gibt-es-nicht"));
+    // Nothing flashes while a layer may still mount: the notice waits for the hold.
+    expect(screen.queryByText(TITLE)).toBeNull();
+    await wait(UNKNOWN_SHEET_HOLD_MS + 50);
+    expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
+    expect(screen.getByText(/passt zu keiner Ansicht dieser Seite/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Schließen" })).toBeTruthy();
+    // The page behind it stays as it is.
+    expect(screen.getByRole("heading", { name: "Seite" })).toBeTruthy();
+  });
+
+  it("US-QS-32 the way to close it replaces the address without the layer and its parts, no new entry", async () => {
+    render(page("/heute?view=plants&sheet=gibt-es-nicht&tab=standort"));
+    await wait(UNKNOWN_SHEET_HOLD_MS + 50);
+    await userEvent.click(screen.getByRole("button", { name: "Schließen" }), {
+      advanceTimers: vi.advanceTimersByTime,
+    });
+    expect(screen.getByTestId("where").textContent).toBe("/heute?view=plants REPLACE");
+    expect(screen.queryByText(TITLE)).toBeNull();
+  });
+
+  it("US-QS-32 a sheet that names a layer of the page shows no notice, open or not", async () => {
+    render(page("/heute?sheet=licht"));
+    await wait(UNKNOWN_SHEET_HOLD_MS * 2);
+    expect(screen.queryByText(TITLE)).toBeNull();
+    expect(await screen.findByRole("dialog", { name: "Lichtzonen" })).toBeTruthy();
+  });
+
+  it("US-QS-32 an address without ?sheet shows no notice", async () => {
+    render(page("/heute"));
+    await wait(UNKNOWN_SHEET_HOLD_MS * 2);
+    expect(screen.queryByText(TITLE)).toBeNull();
+  });
+
+  it("US-QS-32 a layer that the page mounts only when its data is there ends the wait: no notice before, none after", async () => {
+    function Late() {
+      const [ready, setReady] = useState(false);
+      useEffect(() => {
+        const timer = setTimeout(() => setReady(true), UNKNOWN_SHEET_HOLD_MS - 500);
+        return () => clearTimeout(timer);
+      }, []);
+      return ready ? (
+        <LayerSheet id="spaet" title="Später da">
+          <p>Inhalt</p>
+        </LayerSheet>
+      ) : null;
+    }
+    render(page("/heute?sheet=spaet", <Late />));
+    await wait(UNKNOWN_SHEET_HOLD_MS * 2);
+    expect(screen.queryByText(TITLE)).toBeNull();
+    expect(await screen.findByRole("dialog", { name: "Später da" })).toBeTruthy();
+  });
+
+  it("US-QS-32 a layer that leaves the page while its address stays brings the notice back after the hold", async () => {
+    function Leaving() {
+      const [shown, setShown] = useState(true);
+      return (
+        <>
+          <button type="button" onClick={() => setShown(false)}>
+            Weg
+          </button>
+          {shown ? (
+            <LayerSheet id="weg" title="Gleich weg">
+              <p>Inhalt</p>
+            </LayerSheet>
+          ) : null}
+        </>
+      );
+    }
+    render(page("/heute?sheet=weg", <Leaving />));
+    await wait(UNKNOWN_SHEET_HOLD_MS * 2);
+    expect(screen.queryByText(TITLE)).toBeNull();
+    // The open sheet hides the page behind it from the accessibility tree, so the control is found by its text.
+    fireEvent.click(screen.getByText("Weg"));
+    await wait(UNKNOWN_SHEET_HOLD_MS + 50);
+    expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
+  });
+
+  it("US-QS-32 a nested frame hands its layers to the frame around it, and only the outer frame shows the notice", async () => {
+    render(
+      <MemoryRouter initialEntries={["/konto?sheet=innen"]}>
+        <LayerHost>
+          <LayerHost>
+            <LayerSheet id="innen" title="Innen">
+              <p>Inhalt</p>
+            </LayerSheet>
+          </LayerHost>
+        </LayerHost>
+      </MemoryRouter>,
+    );
+    await wait(UNKNOWN_SHEET_HOLD_MS * 2);
+    expect(screen.queryByText(TITLE)).toBeNull();
+    cleanup();
+    render(
+      <MemoryRouter initialEntries={["/konto?sheet=nirgends"]}>
+        <LayerHost>
+          <LayerHost>
+            <p>Innen</p>
+          </LayerHost>
+        </LayerHost>
+      </MemoryRouter>,
+    );
+    await wait(UNKNOWN_SHEET_HOLD_MS * 2);
+    expect(screen.getAllByRole("heading", { name: TITLE })).toHaveLength(1);
+  });
+
+  it("US-QS-32 a frame that is only the shape of a page while it loads shows no notice", async () => {
+    render(
+      <MemoryRouter initialEntries={["/heute?sheet=gibt-es-nicht"]}>
+        <LayerHost placeholder>
+          <p>Lädt</p>
+        </LayerHost>
+      </MemoryRouter>,
+    );
+    await wait(UNKNOWN_SHEET_HOLD_MS * 2);
+    expect(screen.queryByText(TITLE)).toBeNull();
+  });
+
+  it("US-QS-32 an empty ?sheet= is unreadable too: it gets the same notice", async () => {
+    render(page("/heute?sheet="));
+    await wait(UNKNOWN_SHEET_HOLD_MS + 50);
+    expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
+  });
+
+  it("US-QS-32 the notice is said to assistive technology as a status, not as an alert", async () => {
+    render(page("/heute?sheet=gibt-es-nicht"));
+    await wait(UNKNOWN_SHEET_HOLD_MS + 50);
+    const notice = screen.getByRole("status");
+    expect(notice.textContent).toContain(TITLE);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});

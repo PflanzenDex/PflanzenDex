@@ -54,14 +54,21 @@ export function useFocusOnLeave(open: boolean): void {
   }, []);
 }
 
-/** A pane that renders outside a `LayerHost` would stack below the list: the dev build says so (US-QS-15). */
-export function useFrameWarning(id: string, active: boolean): void {
+/**
+ * The frame of a layer (US-QS-15, DS-59), or `null` outside one. A layer reports itself to its frame while it is mounted, open
+ * or not: an address that names a layer nobody mounted gets the notice of the frame (US-QS-32, SG-NAV-09). A pane that renders
+ * outside a `LayerHost` would stack below the list: the dev build says so (US-QS-15).
+ */
+export function useLayerFrame(id: string, paneOpen: boolean) {
   const host = React.useContext(LayerHostContext);
+  const register = host?.register;
+  React.useEffect(() => register?.(id), [register, id]);
   React.useEffect(() => {
-    if (import.meta.env.DEV && active && !host) {
+    if (import.meta.env.DEV && paneOpen && !host) {
       console.warn(
         `LayerSheet "${id}" renders outside a LayerHost: its pane would stack below the list (US-QS-15).`,
       );
     }
-  }, [host, id, active]);
+  }, [host, id, paneOpen]);
+  return host;
 }
