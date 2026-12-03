@@ -264,6 +264,44 @@ describe("US-QS-32 · DS-59 a page opens beside its list from 1024 px, and as a 
     expect(screen.getByTestId("state").textContent).toContain('"pagePushed":true');
   });
 
+  it("US-QS-32 from 1024 px a page of the other tab is a step into that tab: it pushes with a clean address and the focus moves to it", async () => {
+    setViewportWidth(1280);
+    render(listApp("/discover/species/a1?view=catalog&q=ficus"));
+    await userEvent.click(screen.getByRole("button", { name: "weiter" }));
+    expect(where()).toBe("/discover/species/a2?view=catalog&q=ficus REPLACE");
+    cleanup();
+    render(
+      <MemoryRouter
+        initialEntries={["/today", "/discover/species/a1?view=catalog&q=ficus"]}
+        initialIndex={1}
+      >
+        <Routes>
+          <Route path="/discover/species/:pageId" element={<Next tab="collection" />} />
+          <Route path="/collection/species/:pageId" element={<Next tab="collection" />} />
+        </Routes>
+        <Where />
+      </MemoryRouter>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "weiter" }));
+    expect(where()).toBe("/collection/species/a2 PUSH");
+    expect(screen.getByTestId("state").textContent).not.toContain("keepFocus");
+  });
+
+  it("US-QS-32 from 1024 px a page opened from a place that is no tab (Heute) is a step too, with no part of that address", async () => {
+    setViewportWidth(1280);
+    render(
+      <MemoryRouter initialEntries={["/today?tasks=watering"]}>
+        <Routes>
+          <Route path="/today" element={<Next tab="collection" />} />
+          <Route path="/collection/species/:pageId" element={<Next tab="collection" />} />
+        </Routes>
+        <Where />
+      </MemoryRouter>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "weiter" }));
+    expect(where()).toBe("/collection/species/a2 PUSH");
+  });
+
   it("US-QS-32 below 1024 px the page is a page of its own: a step that pushes, with no part of the list in its address and the focus moving to it", async () => {
     setViewportWidth(768);
     render(listApp("/collection?view=species&sort=difficulty"));

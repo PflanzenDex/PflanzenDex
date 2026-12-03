@@ -5,6 +5,7 @@ import { PARAM, withoutLayer } from "@/shared/patterns/responsive/layer-sheet/us
 import {
   CATALOG_ADDRESS,
   COLLECTION_PROFILE_BASE,
+  PATHS,
   PROFILE_BASE,
   SPECIES_MODE_ADDRESS,
 } from "../navigation/navigation";
@@ -88,27 +89,29 @@ export function inAppBelow(state: unknown): boolean {
 /**
  * Opens a page of a tab (US-QS-32, SG-NAV-05, DS-59). Below 1024 px the page is a page of its own: a step that pushes, with
  * the focus moving to it, and it replaces the entry of a layer that it leaves behind (Back then lands on the list, not on the
- * layer). From 1024 px it opens beside its list, as in a split view: the address keeps the parts of the list (the mode, the sort,
- * the search text), so the list shows what it showed; the row that was chosen keeps the focus (`keepFocus`); and choosing
- * another page while one is open replaces it, as a change inside the view (one Back leaves the view). `replace` in the options
- * decides alone when it is given.
+ * layer). From 1024 px, and from a place of the same tab, it opens beside its list, as in a split view: the address keeps the
+ * parts of the list (the mode, the sort, the search text), so the list shows what it showed; the row that was chosen keeps the
+ * focus (`keepFocus`); and choosing another page while one is open replaces it, as a change inside the view (one Back leaves
+ * the view). From another tab, or from a place that is no tab (Heute), it is a step into the tab: a push with a clean address
+ * and the focus on the page. `replace` in the options decides alone when it is given.
  */
 export function useOpenPage() {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
-  const split = useIsLg();
+  const wide = useIsLg();
   return (
     tab: PageTab,
     kind: PageKind,
     id: string,
     options: { replace?: boolean; state?: Record<string, unknown> } = {},
   ): void => {
+    const beside = wide && (pathname === PATHS[tab] || pathname.startsWith(`${PATHS[tab]}/`));
     const leavesLayer = new URLSearchParams(search).has(PARAM);
     const replace =
-      options.replace ?? (leavesLayer || (split && pushedPageKindOf(pathname) !== null));
-    void navigate(`${pushedPageAddress(tab, kind, id)}${split ? withoutLayer(search) : ""}`, {
+      options.replace ?? (leavesLayer || (beside && pushedPageKindOf(pathname) !== null));
+    void navigate(`${pushedPageAddress(tab, kind, id)}${beside ? withoutLayer(search) : ""}`, {
       replace,
-      state: pushedState({ ...(split ? { keepFocus: true } : {}), ...options.state }),
+      state: pushedState({ ...(beside ? { keepFocus: true } : {}), ...options.state }),
     });
   };
 }

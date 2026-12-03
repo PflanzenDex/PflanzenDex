@@ -134,4 +134,43 @@ describe("US-QS-32 · US-ONB-05 the layer of the news on Heute while Freunde is 
     await screen.findByRole("heading", { level: 1, name: "Heute" });
     await waitFor(() => expect(open.container.querySelector("[data-tile=news]")).not.toBeNull());
   });
+
+  it("US-QS-32 while the lock states are still on their way nothing of the news is wired, so no request for a locked account goes out", async () => {
+    let answer: (functions: unknown[]) => void = () => undefined;
+    const unlocks = new Promise<unknown[]>((resolve) => (answer = resolve));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (url) =>
+        new URL(String(url)).pathname === "/onboarding/unlocks"
+          ? response(200, { functions: await unlocks })
+          : response(200, { friends: [], incoming: [], outgoing: [] }),
+      ),
+    );
+    const { container } = render(
+      <MemoryRouter initialEntries={["/today"]}>
+        <UnlocksProvider api="http://api.test" token={async () => "tok"}>
+          <AppRoutes
+            api="http://api.test"
+            session={{ token: async () => "tok" } as never}
+            account={{ id: "1" } as never}
+            onOpen={() => undefined}
+            onOpenProfile={() => undefined}
+            handOver={{
+              newSpecies: null,
+              setNewSpecies: () => undefined,
+              choose: () => undefined,
+              toTheCatalog: () => undefined,
+              toAddPlant: () => undefined,
+              onCreated: () => undefined,
+              startFromWish: () => undefined,
+            }}
+          />
+        </UnlocksProvider>
+      </MemoryRouter>,
+    );
+    await screen.findByRole("heading", { level: 1, name: "Heute" });
+    expect(container.querySelector("[data-tile=news]")).toBeNull();
+    answer([entry("friends", "open")]);
+    await waitFor(() => expect(container.querySelector("[data-tile=news]")).not.toBeNull());
+  });
 });

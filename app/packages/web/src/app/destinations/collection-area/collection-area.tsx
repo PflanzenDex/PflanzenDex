@@ -53,7 +53,7 @@ function useHostState(view: SammlungView) {
  */
 export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
   const { page, ...area } = props;
-  const { view: chosen, choose } = useSammlungView(page !== undefined);
+  const { view: chosen, choose } = useSammlungView();
   const { sort, choose: chooseSort } = useSpeciesSort();
   const { group, choose: chooseGroup } = usePlantGroup();
   const manage = useManage();

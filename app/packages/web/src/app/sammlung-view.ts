@@ -102,21 +102,15 @@ export function sammlungShapeOf(
 /**
  * The mode of the destination "Sammlung" (US-QS-14): from the address, else the one remembered on this device, else
  * the plants. A mode that is not offered (US-ONB-09) falls back to the plants. Switching adds a history entry (back
- * works), remembers the choice and tells screen readers; the state `keepFocus` leaves the focus on the control (RouteFocus). With
- * `beside` (a pushed species page stands beside the list, US-QS-32) an address that names no mode shows the species, the list the
- * page was opened from, not the mode the device remembers.
+ * works), remembers the choice and tells screen readers; the state `keepFocus` leaves the focus on the control (RouteFocus). A
+ * pushed species page beside the list (US-QS-32) changes nothing here: its address keeps the mode of the list (`useOpenPage`),
+ * and one that names none shows the mode the device remembers, as every address of the Sammlung does.
  */
-export function useSammlungView(beside = false): {
-  view: SammlungView;
-  choose: (v: SammlungView) => void;
-} {
+export function useSammlungView(): { view: SammlungView; choose: (v: SammlungView) => void } {
   const [params, setParams] = useSearchParams();
   const announce = useAnnounce();
   const offered = useOfferedView();
-  const view =
-    beside && !params.has(VIEW_PARAM)
-      ? "species"
-      : sammlungViewOf(params.toString(), readStored(VIEW_KEY) ?? null, offered);
+  const view = sammlungViewOf(params.toString(), readStored(VIEW_KEY) ?? null, offered);
   const choose = (next: SammlungView) => {
     if (next === view) return;
     writeStored(VIEW_KEY, next);

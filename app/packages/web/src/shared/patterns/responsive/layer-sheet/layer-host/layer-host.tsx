@@ -31,9 +31,12 @@ const CONTENT_COLUMN = "mx-auto flex w-full min-h-0 min-w-0 max-w-180 flex-1 fle
  * How long an address that names no mounted layer may wait before the page says so (US-QS-32, SG-NAV-09). A layer that
  * mounts only once its data is there (a plant, a wish, a list) needs this time, and a fast one shows no notice at all, so
  * a layer that is only slow never flashes it. The hold runs while no request of the page is in flight (`useRequestsIdle`): a layer
- * whose data is still on its way is not unknown. Starting value, assumption; a layer that mounts later takes the notice away.
+ * whose data is still on its way is not unknown; `UNKNOWN_SHEET_CAP_MS` ends the wait of a page that never stops fetching, and a
+ * notice that has shown stays (`useSheetHold`). Starting value, assumption; a layer that mounts later takes the notice away.
  */
 export const UNKNOWN_SHEET_HOLD_MS = 1500;
+/** The longest an address waits for the page to be idle before the notice shows anyway (US-QS-32): a page that never stops fetching. Starting value, assumption. */
+export const UNKNOWN_SHEET_CAP_MS = 6000;
 
 /** The layers that are mounted in a frame and in the frames inside it, by id, and the way a layer reports itself (US-QS-32). */
 type LayerRegistry = {
@@ -162,7 +165,7 @@ export function LayerHost({
   const { known, register } = useLayerRegistry(outer?.register);
   const value = React.useMemo(() => ({ pane, register }), [pane, register]);
   // The hold counts only while no request runs: a layer that waits for its data is not unknown (SG-STATE-02).
-  const { sheet, unknown, held } = useSheetHold(known, UNKNOWN_SHEET_HOLD_MS);
+  const { sheet, unknown, held } = useSheetHold(known, UNKNOWN_SHEET_HOLD_MS, UNKNOWN_SHEET_CAP_MS);
   // A loading shape keeps the room until its page replaces it: the page decides whether the address is unknown.
   const reserve = reservePane === true && unknown && (placeholder === true || !held);
   const frame = cn("flex min-w-0 flex-col lg:flex-row lg:gap-4", className);

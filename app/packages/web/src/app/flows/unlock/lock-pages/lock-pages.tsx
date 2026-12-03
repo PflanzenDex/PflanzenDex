@@ -30,11 +30,14 @@ export function useLockPages(api: string, token: Token) {
 }
 
 /**
- * Whether the function is locked for the account (US-ONB-05, US-QS-32): a part of a page that belongs to it, such as the news
- * of friends on "Heute", is not drawn then, and its layer address shows the lock line (`LockNotices`).
+ * Whether a part of a page that belongs to the function may not be drawn yet (US-ONB-05, US-QS-32): the function is locked for
+ * the account, or the lock states are not there yet, so nothing is fetched for a function that may turn out to be locked. The
+ * news of friends on "Heute" is one; while it stays out, its layer address shows the lock line (`LockNotices`). When the lock
+ * states cannot be loaded they are no reason to hold a part back: the lock is information, never a permission (FR-ONB-04).
  */
 export function useFunctionLocked(id: string): boolean {
-  return useUnlocks().entries.some((e) => e.id === id && isShownLocked(e));
+  const { status, entries } = useUnlocks();
+  return status === "pending" || entries.some((e) => e.id === id && isShownLocked(e));
 }
 
 /**

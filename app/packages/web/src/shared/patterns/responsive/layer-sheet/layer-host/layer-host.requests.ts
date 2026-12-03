@@ -18,29 +18,33 @@ export function useRequestsIdle(): boolean {
   );
 }
 
-/** The key once it has stood unchanged for `ms`; `null` before that and while there is no key. */
-function useSettled(key: string | null, ms: number): string | null {
-  const [settled, setSettled] = React.useState<string | null>(null);
-  React.useEffect(() => {
-    if (key === null) {
-      setSettled(null);
-      return;
-    }
-    const timer = setTimeout(() => setSettled(key), ms);
-    return () => clearTimeout(timer);
-  }, [key, ms]);
-  return settled;
-}
-
 /**
  * What the address says about the layers of a frame (US-QS-32): the layer it names (`sheet`), whether the frame has none with
- * that id (`unknown`), and whether the hold is over (`held`): the address stood unknown for `ms` while no request ran. The
- * notice of an unknown address shows then, and the room that the frame reserved for a layer on its way is given back.
+ * that id (`unknown`), and whether the hold is over (`held`). The hold is over once the address has stood unknown for `ms`
+ * while no request ran, or, at the latest, after `capMs`, so a page that keeps fetching still says so. Once it is over it stays
+ * over until the address changes or a layer of that id mounts: a request of another part of the page that starts later neither
+ * withdraws the notice nor takes back the room that the frame gave back. The notice shows then, and the room that the frame
+ * reserved for a layer on its way is given back.
  */
-export function useSheetHold(known: ReadonlySet<string>, ms: number) {
+export function useSheetHold(known: ReadonlySet<string>, ms: number, capMs: number) {
   const sheet = useSearchParams()[0].get(PARAM);
   const unknown = sheet !== null && !known.has(sheet);
   const idle = useRequestsIdle();
-  const settled = useSettled(unknown && idle ? sheet : null, ms);
-  return { sheet, unknown, held: unknown && settled === sheet };
+  const [over, setOver] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (!unknown) setOver(null);
+  }, [unknown, sheet]);
+  // The cap runs from the moment the address is unknown, whatever the page fetches.
+  React.useEffect(() => {
+    if (!unknown) return;
+    const timer = setTimeout(() => setOver(sheet), capMs);
+    return () => clearTimeout(timer);
+  }, [unknown, sheet, capMs]);
+  // The hold runs while the page is idle; a request that starts within it starts it again.
+  React.useEffect(() => {
+    if (!unknown || !idle) return;
+    const timer = setTimeout(() => setOver(sheet), ms);
+    return () => clearTimeout(timer);
+  }, [unknown, idle, sheet, ms]);
+  return { sheet, unknown, held: unknown && over === sheet };
 }

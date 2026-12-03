@@ -21,21 +21,18 @@ export const DISCOVER_VIEWS: readonly { value: DiscoverView; label: string }[] =
 
 /**
  * The mode of the destination "Entdecken" (US-QS-14), see `discoverViewOf`. Switching adds a history entry (back works),
- * remembers the choice and tells screen readers; the state `keepFocus` leaves the focus on the control (RouteFocus). With
- * `beside` (a pushed species page stands beside the catalog, US-QS-32) an address that names no mode shows the catalog the
- * page was opened from, not the mode the device remembers.
+ * remembers the choice and tells screen readers; the state `keepFocus` leaves the focus on the control (RouteFocus). A pushed
+ * species page beside the catalog (US-QS-32) changes nothing here: its address keeps the mode of the list (`useOpenPage`).
  */
-export function useDiscoverView(beside = false): {
-  view: DiscoverView;
-  choose: (v: DiscoverView) => void;
-} {
+export function useDiscoverView(): { view: DiscoverView; choose: (v: DiscoverView) => void } {
   const [params, setParams] = useSearchParams();
   const announce = useAnnounce();
   const suggestions = useSuggestionsOn();
-  const view =
-    beside && !params.has(DISCOVER_VIEW_PARAM)
-      ? "catalog"
-      : discoverViewOf(params.toString(), readStored(DISCOVER_VIEW_KEY) ?? null, suggestions);
+  const view = discoverViewOf(
+    params.toString(),
+    readStored(DISCOVER_VIEW_KEY) ?? null,
+    suggestions,
+  );
   const choose = (next: DiscoverView) => {
     if (next === view) return;
     writeStored(DISCOVER_VIEW_KEY, next);

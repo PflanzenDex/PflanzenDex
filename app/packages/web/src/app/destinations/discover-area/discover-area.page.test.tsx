@@ -71,19 +71,28 @@ describe("US-QS-32 · DS-59 Entdecken with a pushed species page beside the cata
     expect(pane?.contains(screen.getByRole("searchbox"))).toBe(false);
   });
 
-  it("US-QS-32 the address of a page without ?view= shows the catalog beside it, not the suggestions the device remembers", async () => {
+  it("US-QS-32 a page opened from the suggestions keeps them beside it: the address of a page without ?view= shows the mode the device remembers", async () => {
     setViewportWidth(1280);
-    window.localStorage.setItem(DISCOVER_VIEW_KEY, "suggestions");
+    window.localStorage.setItem(DISCOVER_VIEW_KEY, "catalog");
     renderAt("/discover/species/a1", true);
     expect(await screen.findByRole("searchbox")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Katalog" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
+    cleanup();
+    window.localStorage.setItem(DISCOVER_VIEW_KEY, "suggestions");
+    renderAt("/discover/species/a1", true);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Vorschläge" }).getAttribute("aria-pressed")).toBe(
+        "true",
+      ),
+    );
+    expect(document.querySelector("[data-page-pane]")?.textContent).toBe("Seite der Art");
   });
 
   it("US-QS-32 a mode that the keeper chooses while the page is open is shown, and the page stays", async () => {
     setViewportWidth(1280);
-    renderAt("/discover/species/a1", true);
+    renderAt("/discover/species/a1?view=catalog", true);
     await screen.findByRole("searchbox");
     await userEvent.click(screen.getByRole("button", { name: "Vorschläge" }));
     await waitFor(() =>

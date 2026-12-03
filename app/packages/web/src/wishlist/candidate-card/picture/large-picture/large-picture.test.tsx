@@ -48,6 +48,18 @@ describe("US-WUN-06 the large view of a stored picture", () => {
     expect((await screen.findByRole("status")).textContent).toBe("Bild wird geladen …");
   });
 
+  it("US-QS-32 the viewer says at once that the picture is on its way, never an empty window while it waits for the delay of the skeleton (P-10)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(() => new Promise<Response>(() => undefined)),
+    );
+    render(view());
+    // No wait: the dialog and its status are there in the first paint of the viewer.
+    expect(screen.getByRole("dialog", { name: `Bild von ${TITLE}` })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("Bild wird geladen …");
+    expect(screen.queryByRole("img")).toBeNull();
+  });
+
   it("names the failure with the German text of its code (P-10)", async () => {
     vi.stubGlobal(
       "fetch",

@@ -1,5 +1,5 @@
 import type { RefObject } from "react";
-import { DelayedSkeleton, useHeldLoader } from "@/shared/ui/skeleton.delayed";
+import { useHeldLoader } from "@/shared/ui/skeleton.delayed";
 import { PhotoViewer } from "@/shared/patterns/display/photo-viewer/photo-viewer";
 import { errorText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -12,9 +12,9 @@ const t = texts(table);
 /**
  * The large view of a stored picture (US-WUN-06, US-QS-32, SG-PHOTO-05, F-0045): the full-screen viewer of the app. It is
  * mounted only while it is open, so the full copy (no size) is asked for only after the tap (NFR-12); the cache keeps it for
- * the next opening. The viewer opens at once: while the copy loads or when it fails it says so (P-10), and the source and the
- * license stay under the picture (US-WUN-04). The X, Escape, a swipe down and Back close it (`onClose`), and the focus returns
- * to the picture button (`opener`).
+ * the next opening. The viewer opens at once: until the copy is there it says that it loads, with no delay of its own (a full
+ * window must never be empty), and when it fails it says why (P-10); the source and the license stay under the picture
+ * (US-WUN-04). The X, Escape, a swipe down and Back close it (`onClose`), and the focus returns to the picture button (`opener`).
  */
 export function LargePicture(props: {
   access: PhotoAccess;
@@ -37,13 +37,11 @@ export function LargePicture(props: {
       opener={opener}
       onClose={onClose}
       message={
-        loading ? (
-          <DelayedSkeleton>
-            <p role="status">{t("picture.loading")}</p>
-          </DelayedSkeleton>
-        ) : state && typeof state !== "string" ? (
+        state && typeof state !== "string" ? (
           <p role="alert">{errorText(state.code)}</p>
-        ) : null
+        ) : (
+          <p role="status">{t("picture.loading")}</p>
+        )
       }
       // The source and the license break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675).
       caption={metaParts(sourceLine)}

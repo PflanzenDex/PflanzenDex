@@ -50,17 +50,17 @@ describe("US-QS-32 · DS-59 Sammlung with a pushed species page beside its list"
     expect(pane?.contains(screen.getByTestId("mode"))).toBe(false);
   });
 
-  it("US-QS-32 the address of a page without ?view= shows the species list it was opened from, not the mode the device remembers", async () => {
+  it("US-QS-32 a page opened from another mode keeps that list beside it: the address of a page without ?view= shows the mode the device remembers, as every address of the Sammlung", async () => {
     setViewportWidth(1280);
-    window.localStorage.setItem(VIEW_KEY, "plants");
+    window.localStorage.setItem(VIEW_KEY, "wishlist");
     renderAt("/collection/species/a1", true);
-    expect((await screen.findByTestId("mode")).textContent).toBe("species");
-    expect(screen.getByRole("button", { name: "Arten" }).getAttribute("aria-pressed")).toBe("true");
+    expect((await screen.findByTestId("mode")).textContent).toBe("wishlist");
+    expect(document.querySelector("[data-page-pane]")?.textContent).toBe("Seite der Art");
   });
 
   it("US-QS-32 a mode that the keeper chooses while the page is open is shown, and the page stays", async () => {
     setViewportWidth(1280);
-    renderAt("/collection/species/a1", true);
+    renderAt("/collection/species/a1?view=species", true);
     await screen.findByTestId("mode");
     await userEvent.click(screen.getByRole("button", { name: "Pflanzen" }));
     await waitFor(() => expect(screen.getByTestId("mode").textContent).toBe("plants"));

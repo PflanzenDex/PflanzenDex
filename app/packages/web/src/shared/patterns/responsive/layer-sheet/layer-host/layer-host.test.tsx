@@ -7,7 +7,7 @@ import { MemoryRouter, useLocation, useNavigationType } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { LayerHost, LayerSheet } from "../layer-sheet";
-import { SheetNoticeContext, UNKNOWN_SHEET_HOLD_MS } from "./layer-host";
+import { SheetNoticeContext, UNKNOWN_SHEET_CAP_MS, UNKNOWN_SHEET_HOLD_MS } from "./layer-host";
 
 beforeAll(() => {
   Element.prototype.setPointerCapture ??= () => undefined;
@@ -122,6 +122,43 @@ describe("US-QS-32 · SG-NAV-09 an address that names no layer of the page says 
     expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
   });
 
+  it("US-QS-32 once the hold is over the notice stays: a request of another part of the page that starts later neither withdraws nor delays it", async () => {
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        {page("/heute?sheet=gibt-es-nicht")}
+      </QueryClientProvider>,
+    );
+    await wait(UNKNOWN_SHEET_HOLD_MS + 50);
+    expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
+    let done: (value: string) => void = () => undefined;
+    void client.fetchQuery({
+      queryKey: ["elsewhere"],
+      queryFn: () => new Promise<string>((resolve) => (done = resolve)),
+    });
+    await wait(UNKNOWN_SHEET_HOLD_MS * 2);
+    expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
+    await act(async () => done("fertig"));
+    expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
+  });
+
+  it("US-QS-32 a request that never ends does not hide the notice for good: it shows after the cap", async () => {
+    const client = new QueryClient();
+    void client.fetchQuery({
+      queryKey: ["endless"],
+      queryFn: () => new Promise<string>(() => undefined),
+    });
+    render(
+      <QueryClientProvider client={client}>
+        {page("/heute?sheet=gibt-es-nicht")}
+      </QueryClientProvider>,
+    );
+    await wait(UNKNOWN_SHEET_CAP_MS - 100);
+    expect(screen.queryByText(TITLE)).toBeNull();
+    await wait(200);
+    expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
+  });
+
   it("US-QS-32 a new request that starts within the hold starts the hold again", async () => {
     const client = new QueryClient();
     render(
@@ -135,6 +172,8 @@ describe("US-QS-32 · SG-NAV-09 an address that names no layer of the page says 
       queryKey: ["later"],
       queryFn: () => new Promise<string>((resolve) => (done = resolve)),
     });
+    // The page sees the request before the hold would end (a fake clock runs all its timers before React renders).
+    await wait(10);
     await wait(UNKNOWN_SHEET_HOLD_MS);
     expect(screen.queryByText(TITLE)).toBeNull();
     await act(async () => done("fertig"));
