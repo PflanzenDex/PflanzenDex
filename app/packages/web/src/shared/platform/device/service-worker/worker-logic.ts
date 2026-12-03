@@ -102,7 +102,13 @@ async function storeShell(cache: Cache): Promise<void> {
   if (!shell.ok) {
     throw new Error(`service worker: the app shell could not be fetched (HTTP ${shell.status})`);
   }
-  await cache.put(SHELL_KEY, shell);
+  // A copy without the redirect flag: the browser refuses a redirected response as the answer to a navigation (US-QS-30).
+  const copy = new Response(await shell.blob(), {
+    status: shell.status,
+    statusText: shell.statusText,
+    headers: shell.headers,
+  });
+  await cache.put(SHELL_KEY, copy);
 }
 
 /** The part of the cache storage the worker uses. */

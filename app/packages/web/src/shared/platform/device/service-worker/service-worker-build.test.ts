@@ -236,11 +236,13 @@ async function installedBy(code: string): Promise<{
       },
     },
     caches: store,
-    // The root answers OK, so the install stores the app shell as well (US-QS-30).
+    // The root answers OK, so the install stores the app shell as well (US-QS-30). The install copies the answer into a new
+    // Response, so the context has the Response class too.
     fetch: async (url: string) => {
       root = url;
-      return { ok: true };
+      return new Response("<!doctype html>", { status: 200 });
     },
+    Response,
   });
   const tasks: Promise<unknown>[] = [];
   listeners["install"]?.({ waitUntil: (task) => tasks.push(task) });

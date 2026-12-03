@@ -281,6 +281,31 @@ describe("US-QS-30 the app shell", () => {
     expect(copies.get(CURRENT)?.put).toHaveBeenCalledWith(SHELL_KEY, expect.any(Response));
   });
 
+  it("US-QS-30 the stored shell is a copy without the redirect flag, because a navigation cannot be answered with a redirected response", async () => {
+    const redirected = {
+      ok: true,
+      status: 200,
+      statusText: "OK",
+      headers: new Headers({ "content-type": "text/html" }),
+      redirected: true,
+      blob: async () => new Blob(["<!doctype html>Schale"]),
+    } as unknown as Response;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => redirected),
+    );
+    const { scope, fire } = fakeScope();
+    const { store, copies } = fakeStore();
+    installWorker(scope, MANIFEST, store);
+    const { event, tasks } = waitingEvent();
+    fire("install", event);
+    await Promise.all(tasks);
+    const stored = copies.get(CURRENT)?.put.mock.calls[0]?.[1] as Response;
+    expect(stored.redirected).toBe(false);
+    expect(stored.status).toBe(200);
+    expect(await stored.text()).toBe("<!doctype html>Schale");
+  });
+
   it("US-QS-30 the install fails when the root does not answer OK, so the running version keeps running", async () => {
     stubRoot(500);
     const { scope, fire, skipWaiting } = fakeScope();
