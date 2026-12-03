@@ -1,9 +1,8 @@
-// The result of the CSV import (US-BES-18, P-10): what was created, what was skipped and what was refused with the reason
-// of each refusal, the locations that still lack a light zone, and the next steps.
+// The result of the CSV import (US-BES-18, P-10): every row of the file in one count, the faulty rows with their reasons and
+// as a file to correct, the locations that still lack a light zone, and the next steps.
 import { useEffect, useRef } from "react";
 import { Link } from "react-router";
-import type { ConfirmResult } from "@pflanzendex/core";
-import { errorText } from "@/shared/lib/error-text";
+import { faultyRowsCsv } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { PATHS, todayAddress } from "@/shared/patterns/navigation/navigation/navigation";
@@ -11,71 +10,80 @@ import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/sc
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
 import { Button, buttonVariants } from "@/shared/ui/button";
 import { focusIt } from "@/shared/platform/routing/route-focus/view-start";
+import { downloadFile, faultyBlob } from "../../import-api";
 import type { ImportFlow } from "../../import-flow";
+import { summaryOf, type Outcome, type Summary } from "../../import-rows";
 import table from "../../import-page.de.json";
 
 const ui = texts(table);
+const FAULTY_TITLE = "import-faulty-title";
 
-/** One line of the result per row the import touched, in file order (P-10: nothing disappears silently). */
-interface Outcome {
-  readonly line: number;
-  readonly key: string;
-  readonly text: string;
+/** One line of the result as text: the fact of a faulty row, the name of a created one, a row that was there already. */
+function textOf(outcome: Outcome): string {
+  if (outcome.kind === "faulty") return ui("faultyRow", { line: outcome.line, fact: outcome.fact });
+  if (outcome.kind === "created")
+    return ui("createdRow", { line: outcome.line, name: outcome.name });
+  return ui("skippedRow", { line: outcome.line });
 }
 
-function outcomesOf(result: ConfirmResult): Outcome[] {
-  const created = result.created.map((c) => ({
-    line: c.line,
-    key: `created-${c.line}`,
-    text: ui("createdRow", { line: c.line, name: c.name }),
-  }));
-  const skipped = result.skipped.map((s) => ({
-    line: s.line,
-    key: `skipped-${s.line}`,
-    text: ui("skippedRow", { line: s.line }),
-  }));
-  const refused = result.refused.map((r) => ({
-    line: r.line,
-    key: `refused-${r.line}`,
-    text: ui("refusedRow", { line: r.line, reason: errorText(r.code) }),
-  }));
-  return [...created, ...skipped, ...refused].sort((a, b) => a.line - b.line);
-}
-
-/** The three counts of the result in one line; they break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */
-function ResultCounts(props: { result: ConfirmResult }) {
-  const { created, skipped, refused } = props.result;
+/** The four counts of the result in one line; they break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */
+function ResultCounts(props: { counts: Summary["counts"] }) {
+  const { created, alreadyThere, skipped, faulty } = props.counts;
   return (
     <p className="m-0 text-sm font-semibold">
       {metaParts(
         [
-          ui("resultCreated", { count: created.length }),
-          ui("resultSkipped", { count: skipped.length }),
-          ui("resultRefused", { count: refused.length }),
+          ui("resultCreated", { count: created }),
+          ui("resultAlready", { count: alreadyThere }),
+          ui("resultSkipped", { count: skipped }),
+          ui("resultFaulty", { count: faulty }),
         ].join(" · "),
       )}
     </p>
   );
 }
 
-/** The result step: what the import did, and where to go next (P-09). */
+/** The faulty rows: why they were not imported, and the file of them to correct and import again (P-09, issue 1948). */
+function FaultyRows(props: { csv: string; lines: readonly number[] }) {
+  const { csv, lines } = props;
+  return (
+    <section aria-labelledby={FAULTY_TITLE} className="flex flex-col gap-2">
+      <h3 id={FAULTY_TITLE} className="text-base font-semibold">
+        {ui("faultyHeading")}
+      </h3>
+      <p className="m-0 text-sm">{ui("faultyLead")}</p>
+      <div>
+        <Button
+          type="button"
+          variant="tinted"
+          onClick={() => downloadFile(faultyBlob(faultyRowsCsv(csv, lines)), ui("faultyName"))}
+        >
+          {ui("faultyDownload")}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+/** The result step: what the import did to every row, and where to go next (P-09). */
 export function ResultStep(props: { view: ImportFlow; moved: boolean }) {
   const { view, moved } = props;
-  const result = view.flow.result;
+  const { result, preview, file } = view.flow;
   const heading = useRef<HTMLHeadingElement>(null);
   const rows = useRowPageSize();
   useEffect(() => {
     if (moved && heading.current) focusIt(heading.current);
   }, [moved]);
   if (result === null) return null;
-  const outcomes = outcomesOf(result);
+  const { counts, outcomes } = summaryOf(preview?.rows ?? [], result);
+  const faultyLines = outcomes.flatMap((o) => (o.kind === "faulty" ? [o.line] : []));
   return (
     // No min-h-0: the step grows with its content and the list pages inside the frame (issue 1113).
     <section className="flex min-w-0 flex-1 flex-col gap-4">
       <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold">
         {ui("resultHeading")}
       </h2>
-      <ResultCounts result={result} />
+      <ResultCounts counts={counts} />
       {result.created.length === 0 ? <p className="m-0 text-sm">{ui("resultNone")}</p> : null}
       {result.locationsCreated.length > 0 ? (
         <div className="flex flex-col gap-2 text-sm">
@@ -90,14 +98,15 @@ export function ResultStep(props: { view: ImportFlow; moved: boolean }) {
       {result.unusedMarkers.length > 0 ? (
         <p className="m-0 text-sm">{ui("markersUnused", { count: result.unusedMarkers.length })}</p>
       ) : null}
+      {faultyLines.length > 0 ? <FaultyRows csv={file?.text ?? ""} lines={faultyLines} /> : null}
       {outcomes.length > 0 ? (
         <ScrollEntries
           items={outcomes}
           pageSize={rows}
           fit
           label={ui("resultList")}
-          getKey={(o) => o.key}
-          renderItem={(o) => <p className="m-0 text-sm">{o.text}</p>}
+          getKey={(o) => `${o.kind}-${o.line}`}
+          renderItem={(o) => <p className="m-0 text-sm">{textOf(o)}</p>}
         />
       ) : null}
       <div className="flex flex-col gap-3 sm:flex-row">

@@ -5,6 +5,7 @@ import { ERROR_TEXTS, IMPORT_LIMITS, type PreviewRow } from "@pflanzendex/core";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FeaturesProvider, forgetRepeatKeys } from "@/shared/data";
+import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { ImportPage } from "./import-page";
 import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { plain } from "@/shared/testing/plain-text";
@@ -16,7 +17,7 @@ const API = "http://api";
 const TOKEN = async () => "tok";
 const MON = "11111111-1111-4111-8111-111111111111";
 const FICUS = "22222222-2222-4222-8222-222222222222";
-const HEADER = "Art;Spitzname;Standort;Kaufdatum;Notizen";
+const HEADER = "Art;Kennzeichen;Standort;Fangdatum;Notizen";
 const CSV = [
   HEADER,
   "Monstera;Lulu;;;",
@@ -59,7 +60,7 @@ const FILE_ROWS: PreviewRow[] = [
       more: false,
     },
     nickname: "Lulu",
-    reasons: [{ code: "import.species_candidates", field: "species" }],
+    reasons: [{ code: "import.species_candidates", field: "species", value: "Monstera" }],
   }),
   row({
     line: 3,
@@ -81,7 +82,7 @@ const FILE_ROWS: PreviewRow[] = [
     line: 5,
     state: "flagged",
     species: { name: "Kaktus", id: null, candidates: [], more: false },
-    reasons: [{ code: "import.species_not_found", field: "species" }],
+    reasons: [{ code: "import.species_not_found", field: "species", value: "Kaktus" }],
   }),
 ];
 
@@ -114,6 +115,8 @@ interface Opts {
   /** A marker the file needs for an existing specimen (US-BES-03), until it is answered. */
   missing?: { id: string; name: string };
   previewFails?: number;
+  /** The preview answers after this promise settles, from the second request on (the first shows the page). */
+  holdFixes?: Promise<void>;
   confirmFails?: number;
   /** Answers of the confirmation that are `idempotency.key_conflict` (the key came back with another body, US-QS-03). */
   confirmConflicts?: number;
@@ -137,6 +140,7 @@ function server(opts: Opts = {}) {
       sent.push({ path, body, key });
       if (path === "/specimens/import/preview") {
         if (previewFails-- > 0) return Promise.reject(new TypeError("Failed to fetch"));
+        if (opts.holdFixes && (body.overrides ?? []).length > 0) await opts.holdFixes;
         return json(200, previewAnswer(body, opts));
       }
       if (path === "/specimens/import") {
@@ -200,10 +204,12 @@ function show(features: Record<string, boolean> = { csv_import: true }) {
   return render(
     <MemoryRouter initialEntries={["/collection/import"]}>
       <FeaturesProvider features={features}>
-        <Routes>
-          <Route path="/collection/import" element={<ImportPage api={API} token={TOKEN} />} />
-          <Route path="/collection" element={<Address />} />
-        </Routes>
+        <AnnouncerProvider>
+          <Routes>
+            <Route path="/collection/import" element={<ImportPage api={API} token={TOKEN} />} />
+            <Route path="/collection" element={<Address />} />
+          </Routes>
+        </AnnouncerProvider>
       </FeaturesProvider>
     </MemoryRouter>,
   );
@@ -219,6 +225,14 @@ const rowOf = (line: number): HTMLElement => {
   if (!el) throw new Error(`row ${line} is not on the page`);
   return el;
 };
+/** The bytes of a Blob (jsdom's Blob has no `arrayBuffer`): the byte order mark shows only here, `text()` reads it away. */
+const bytesOf = (blob: Blob | undefined): Promise<Uint8Array> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsArrayBuffer(blob ?? new Blob());
+  });
 const sentTo = (sent: Sent[], path: string) => sent.filter((s) => s.path === path);
 
 /** Picks the file and asks for the preview; returns once the preview is on the screen. */
@@ -288,6 +302,24 @@ describe("US-BES-18 the import page follows its keeper switch and offers the tem
     expect(details?.textContent).toContain("höchstens 500 Pflanzen");
   });
 
+  it("US-BES-18 the help names the columns in the words of the app and says that the older words still count (issue 1948)", () => {
+    server();
+    show();
+    const text = screen.getByText("Mehr erfahren").closest("details")?.textContent ?? "";
+    expect(text).toContain(
+      "Kennzeichen: zum Beispiel eine Farbe. Leer lassen, wenn die Pflanze keins braucht.",
+    );
+    expect(text).toContain(
+      "Fangdatum: seit wann du die Pflanze hast, als TT.MM.JJJJ oder JJJJ-MM-TT. Leer heißt heute.",
+    );
+    expect(text).not.toContain("Spitzname:");
+    expect(text).not.toContain("Kaufdatum:");
+    // The note about the older words stands after the list of columns and before the limits.
+    const older = text.indexOf("Auch „Spitzname“ und „Kaufdatum“ gelten weiter.");
+    expect(older).toBeGreaterThan(text.indexOf("Notizen: freier Text"));
+    expect(older).toBeLessThan(text.indexOf("höchstens 500 Pflanzen"));
+  });
+
   it("US-BES-18 a file over 1 MB is refused in the browser with the server's text, and nothing is sent", async () => {
     const sent = server();
     show();
@@ -302,17 +334,65 @@ describe("US-BES-18 the import page follows its keeper switch and offers the tem
 });
 
 describe("US-BES-18 the preview shows counts, new locations and reasons in German", () => {
-  it("US-BES-18 the preview says what is ready, flagged and new, and each reason by its text, never by its code", async () => {
+  it("US-BES-18 the preview says what is ready, faulty and new, and each reason by its text with the cell, never by its code", async () => {
     server();
     show();
     await previewOfCsv();
     expect(screen.getByText("1 bereit")).toBeTruthy();
-    expect(screen.getByText("3 markiert")).toBeTruthy();
+    expect(screen.getByText("3 fehlerhaft")).toBeTruthy();
+    expect(screen.queryByText(/markiert/)).toBeNull();
     expect(screen.getByText("0 übersprungen")).toBeTruthy();
     expect(screen.getByText("„Balkon“ wird neu angelegt, ohne Lichtzone.")).toBeTruthy();
-    expect(screen.getByText(ERROR_TEXTS["import.species_not_found"])).toBeTruthy();
+    expect(
+      screen.getByText("Art „Kaktus“ steht nicht im Katalog. Berichtige den Namen in der Datei."),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Art „Monstera“ ist nicht eindeutig. Wähle eine der Arten oder schreibe den Namen in der Datei genauer.",
+      ),
+    ).toBeTruthy();
     expect(screen.getByText(ERROR_TEXTS["specimen.marker_required"])).toBeTruthy();
-    expect(screen.queryByText(/import\.species_not_found|specimen\.marker_required/)).toBeNull();
+    expect(
+      screen.queryByText(/import\.species_not_found|specimen\.marker_required|\{value\}/),
+    ).toBeNull();
+  });
+
+  it("US-BES-18 a faulty row has its own mark: the word fehlerhaft with a hidden circle-alert icon in the destructive colour (SG-STATE-03)", async () => {
+    server();
+    show();
+    await previewOfCsv();
+    for (const line of [2, 4, 5]) {
+      const word = within(rowOf(line)).getByText("fehlerhaft");
+      const icon = word.parentElement?.querySelector("svg");
+      expect(icon?.getAttribute("aria-hidden")).toBe("true");
+      expect(icon?.getAttribute("class")).toContain("text-destructive");
+    }
+    // A ready row has the word and no error mark.
+    const ready = within(rowOf(3)).getByText("bereit");
+    expect(ready.parentElement?.querySelector("svg")).toBeNull();
+  });
+
+  it("US-BES-18 the faulty rows come first, each group in file order", async () => {
+    server();
+    show();
+    await previewOfCsv();
+    const order = [...document.querySelectorAll('[id^="import-row-"]')].map((el) => el.id);
+    expect(order).toEqual(["import-row-2", "import-row-4", "import-row-5", "import-row-3"]);
+  });
+
+  it("US-BES-18 a faulty row offers only what exists on it: its candidates and a marker field, no skip; a ready row can be skipped", async () => {
+    server();
+    show();
+    await previewOfCsv();
+    const skip = (line: number) =>
+      within(rowOf(line)).queryByRole("button", { name: "Zeile überspringen" });
+    for (const line of [2, 4, 5]) expect(skip(line)).toBeNull();
+    expect(skip(3)).toBeTruthy();
+    expect(
+      within(rowOf(2)).getByRole("button", { name: "Diese Art wählen: Fensterblatt" }),
+    ).toBeTruthy();
+    expect(within(rowOf(4)).getByLabelText("Kennzeichen")).toBeTruthy();
+    expect(within(rowOf(5)).queryByRole("button")).toBeNull();
   });
 
   it("US-BES-18 the preview moves the focus to its heading on arrival", async () => {
@@ -322,12 +402,20 @@ describe("US-BES-18 the preview shows counts, new locations and reasons in Germa
     expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Vorschau" }));
   });
 
-  it("US-BES-18 the flagged rows are said not to be imported, before the keeper confirms", async () => {
+  it("US-BES-18 the faulty rows are said not to be imported, before the keeper confirms", async () => {
     server();
     show();
     await previewOfCsv();
-    expect(screen.getByText("3 markierte Zeilen werden nicht importiert.")).toBeTruthy();
+    expect(screen.getByText("3 fehlerhafte Zeilen werden nicht importiert.")).toBeTruthy();
     expect(isDisabled(screen.getByRole("button", { name: "1 Pflanze importieren" }))).toBe(false);
+  });
+
+  it("US-BES-18 one faulty row says so in the singular", async () => {
+    server({ rows: FILE_ROWS.filter((r) => r.line === 2 || r.line === 3) });
+    show();
+    await previewOfCsv();
+    expect(screen.getByText("1 fehlerhaft")).toBeTruthy();
+    expect(screen.getByText("1 fehlerhafte Zeile wird nicht importiert.")).toBeTruthy();
   });
 });
 
@@ -345,6 +433,25 @@ describe("US-BES-18 each fix sends the file again and shows the new answer", () 
     expect(within(rowOf(2)).getByText("bereit")).toBeTruthy();
   });
 
+  it("US-BES-18 a fixed row that changes its place keeps the focus: the browser drops it on a move, so it returns to the row with the answer (US-QS-10)", async () => {
+    let release = () => {};
+    const holdFixes = new Promise<void>((resolve) => (release = resolve));
+    server({ holdFixes });
+    show();
+    await previewOfCsv();
+    await user().click(
+      within(rowOf(2)).getByRole("button", { name: "Diese Art wählen: Fensterblatt" }),
+    );
+    // While the answer is on its way the row moves in a real browser, and the browser drops the focus of a moved element.
+    (document.activeElement as HTMLElement).blur();
+    expect(document.activeElement).toBe(document.body);
+    release();
+    await waitFor(() => expect(screen.getByText("2 bereit")).toBeTruthy());
+    expect(document.activeElement).toBe(rowOf(2));
+    const order = [...document.querySelectorAll('[id^="import-row-"]')].map((el) => el.id);
+    expect(order).toEqual(["import-row-4", "import-row-5", "import-row-2", "import-row-3"]);
+  });
+
   it("US-BES-18 a marker given to a row without one is sent as its marker, and the reason is gone", async () => {
     const sent = server();
     show();
@@ -358,22 +465,22 @@ describe("US-BES-18 each fix sends the file again and shows the new answer", () 
     expect(screen.queryByText(ERROR_TEXTS["specimen.marker_required"])).toBeNull();
   });
 
-  it("US-BES-18 a skipped row is sent as skipped, shows as skipped, and can be taken back", async () => {
+  it("US-BES-18 a ready row is sent as skipped, shows as skipped, and can be taken back", async () => {
     const sent = server();
     show();
     await previewOfCsv();
     const u = user();
-    await u.click(within(rowOf(5)).getByRole("button", { name: "Zeile überspringen" }));
+    await u.click(within(rowOf(3)).getByRole("button", { name: "Zeile überspringen" }));
     await waitFor(() => expect(screen.getByText("1 übersprungen")).toBeTruthy());
     expect(sentTo(sent, "/specimens/import/preview").at(-1)?.body.overrides).toContainEqual({
-      line: 5,
+      line: 3,
       skip: true,
     });
-    expect(within(rowOf(5)).getByText("übersprungen, wird nicht importiert")).toBeTruthy();
-    await u.click(within(rowOf(5)).getByRole("button", { name: "Zeile doch aufnehmen" }));
+    expect(within(rowOf(3)).getByText("übersprungen, wird nicht importiert")).toBeTruthy();
+    await u.click(within(rowOf(3)).getByRole("button", { name: "Zeile doch aufnehmen" }));
     await waitFor(() => expect(screen.getByText("0 übersprungen")).toBeTruthy());
     expect(sentTo(sent, "/specimens/import/preview").at(-1)?.body.overrides).toContainEqual({
-      line: 5,
+      line: 3,
       skip: false,
     });
   });
@@ -409,10 +516,23 @@ describe("US-BES-18 the import is one filled action that says what is missing", 
     await previewOfCsv();
     const action = screen.getByRole("button", { name: "0 Pflanzen importieren" });
     expect(isDisabled(action)).toBe(true);
-    expect(screen.getByText(/Keine Zeile ist bereit/)).toBeTruthy();
+    expect(
+      screen.getByText("Keine Zeile ist bereit. Behebe einen Fehler, dann kannst du importieren."),
+    ).toBeTruthy();
   });
 
-  it("US-BES-18 the import sends only the ready rows with the Idempotency-Key and lists created, skipped and refused rows", async () => {
+  it("US-BES-18 the missing markers of existing specimens say that the rows of these species stay faulty until they are given", async () => {
+    server({ missing: { id: "99999999-9999-4999-8999-999999999999", name: "Geigenfeige – Alt" } });
+    show();
+    await previewOfCsv();
+    expect(
+      screen.getByText(
+        "Es fehlen noch Kennzeichen. Die Zeilen dieser Arten bleiben fehlerhaft, bis du sie vergibst.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("US-BES-18 the import sends only the ready rows with the Idempotency-Key", async () => {
     const sent = server({ skipOnConfirm: [3], refuseOnConfirm: [4] });
     show();
     await previewOfCsv();
@@ -429,22 +549,147 @@ describe("US-BES-18 the import is one filled action that says what is missing", 
       expect.objectContaining({ line: 3, speciesId: FICUS, newLocation: "Balkon" }),
     );
     expect(confirm?.key).toBeTruthy();
+  });
+
+  it("US-BES-18 the result counts every row of the file in the words of the preview and lists the faulty rows first with their fact (issue 1948)", async () => {
+    server({ skipOnConfirm: [3], refuseOnConfirm: [4] });
+    show();
+    await previewOfCsv();
+    const u = user();
+    await u.click(within(rowOf(2)).getByRole("button", { name: "Diese Art wählen: Fensterblatt" }));
+    await u.type(within(rowOf(4)).getByLabelText("Kennzeichen"), "Rot");
+    await u.click(within(rowOf(4)).getByRole("button", { name: "Kennzeichen übernehmen" }));
+    await u.click(await screen.findByRole("button", { name: "3 Pflanzen importieren" }));
+    await screen.findByRole("heading", { name: "Import abgeschlossen" });
+    // Row 2 is created, row 3 is there already (the server says so), row 4 is refused at the write, row 5 stayed faulty.
+    const counts = "Angelegt: 1 · Schon vorhanden: 1 · Übersprungen: 0 · Fehlerhaft: 2";
     expect(
-      screen.getByText(
-        (_, el) =>
-          plain(el?.textContent) === "Angelegt: 1 · Übersprungen: 1 · Abgelehnt: 1" &&
-          el?.tagName === "P",
-      ),
+      screen.getByText((_, el) => plain(el?.textContent) === counts && el?.tagName === "P"),
     ).toBeTruthy();
     // The counts break between them and not inside one (US-QS-15, SG-TYPE-05, issue 2675).
     expectWholeParts(screen.getByText("Angelegt: 1 ·").parentElement as HTMLElement, [
       "Angelegt: 1 ·",
-      "Übersprungen: 1 ·",
-      "Abgelehnt: 1",
+      "Schon vorhanden: 1 ·",
+      "Übersprungen: 0 ·",
+      "Fehlerhaft: 2",
     ]);
-    expect(screen.getByText("Zeile 2: Pflanze 2 ist angelegt.")).toBeTruthy();
-    expect(screen.getByText("Zeile 3: schon vorhanden, übersprungen.")).toBeTruthy();
-    expect(screen.getByText(`Zeile 4: ${ERROR_TEXTS["location.not_found"]}`)).toBeTruthy();
+    expect(screen.queryByText(/Abgelehnt/)).toBeNull();
+    const list = screen.getByRole("list", { name: "Ergebnis je Zeile" });
+    const lines = within(list)
+      .getAllByRole("listitem")
+      .map((el) => plain(el.textContent));
+    expect(lines).toEqual([
+      "Zeile 4: Diesen Standort gibt es nicht.",
+      "Zeile 5: Art „Kaktus“ steht nicht im Katalog.",
+      "Zeile 2: Pflanze 2 ist angelegt.",
+      "Zeile 3: schon vorhanden, übersprungen.",
+    ]);
+    // The list names the fact only; what to do stays in the preview and in the lead of the section.
+    expect(screen.queryByText(/Berichtige den Namen in der Datei\./)).toBeNull();
+  });
+
+  it("US-BES-18 a row the keeper skipped and a row that was there already are counted in the result, every row is accounted for", async () => {
+    server({
+      rows: [
+        row({ line: 2, state: "skipped" }),
+        row({ line: 3, state: "already_there", specimenName: "Geigenfeige – Pit" }),
+        row({
+          line: 4,
+          species: { name: "Ficus lyrata", id: FICUS, candidates: [], more: false },
+          marker: "Pit",
+        }),
+        row({
+          line: 5,
+          state: "flagged",
+          species: { name: "Kaktus", id: null, candidates: [], more: false },
+          reasons: [{ code: "import.species_not_found", field: "species", value: "Kaktus" }],
+        }),
+      ],
+    });
+    show();
+    await previewOfCsv();
+    await user().click(await screen.findByRole("button", { name: "1 Pflanze importieren" }));
+    await screen.findByRole("heading", { name: "Import abgeschlossen" });
+    expect(
+      screen.getByText(
+        (_, el) =>
+          plain(el?.textContent) ===
+            "Angelegt: 1 · Schon vorhanden: 1 · Übersprungen: 1 · Fehlerhaft: 1" &&
+          el?.tagName === "P",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("US-BES-18 the faulty rows are a section of the result with a lead and a button that downloads them as a file to correct (issue 1948)", async () => {
+    const created: Blob[] = [];
+    const names: string[] = [];
+    URL.createObjectURL = vi.fn((blob: Blob) => (created.push(blob), "blob:faulty"));
+    URL.revokeObjectURL = vi.fn();
+    vi.mocked(HTMLAnchorElement.prototype.click).mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      names.push(this.download);
+    });
+    server({ refuseOnConfirm: [3] });
+    show();
+    await previewOfCsv();
+    await user().click(await screen.findByRole("button", { name: "1 Pflanze importieren" }));
+    await screen.findByRole("heading", { name: "Import abgeschlossen" });
+    expect(screen.getByRole("heading", { name: "Fehlerhafte Zeilen" })).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Diese Zeilen wurden nicht importiert. Berichtige sie und importiere die Datei erneut.",
+      ),
+    ).toBeTruthy();
+    await user().click(screen.getByRole("button", { name: "Fehlerhafte Zeilen herunterladen" }));
+    expect(names).toEqual(["pflanzen-fehlerhafte-zeilen.csv"]);
+    expect(created).toHaveLength(1);
+    // Row 3 was refused at the write, rows 2, 4 and 5 were faulty: the header and their original cells, quoted.
+    const bytes = await bytesOf(created[0]);
+    expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    const text = new TextDecoder().decode(bytes.slice(3));
+    expect(text).toBe(
+      [
+        '"Art";"Kennzeichen";"Standort";"Fangdatum";"Notizen"',
+        '"Monstera";"Lulu";"";"";""',
+        '"Ficus lyrata";"Pit";"Balkon";"2026-03-01";""',
+        '"Ficus lyrata";"";"";"";""',
+        '"Kaktus";"";"";"";""',
+      ].join("\n"),
+    );
+  });
+
+  it("US-BES-18 a result without a faulty row has no section for them and no download", async () => {
+    server({ rows: FILE_ROWS.filter((r) => r.state === "ready") });
+    show();
+    await previewOfCsv();
+    await user().click(await screen.findByRole("button", { name: "1 Pflanze importieren" }));
+    await screen.findByRole("heading", { name: "Import abgeschlossen" });
+    expect(screen.queryByRole("heading", { name: "Fehlerhafte Zeilen" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Fehlerhafte Zeilen herunterladen" })).toBeNull();
+    expect(
+      screen.getByText(
+        (_, el) =>
+          plain(el?.textContent) ===
+            "Angelegt: 1 · Schon vorhanden: 0 · Übersprungen: 0 · Fehlerhaft: 0" &&
+          el?.tagName === "P",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("US-BES-18 the preview and the result are announced with the words of the page: fehlerhaft, schon vorhanden, übersprungen (SG-FEED-04)", async () => {
+    server({ refuseOnConfirm: [3] });
+    show();
+    const live = () => document.querySelector('[aria-live="polite"]')?.textContent ?? "";
+    await previewOfCsv();
+    expect(plain(live())).toBe(
+      "Vorschau: 1 bereit, 3 fehlerhaft, 0 schon vorhanden, 0 übersprungen.",
+    );
+    await user().click(await screen.findByRole("button", { name: "1 Pflanze importieren" }));
+    await screen.findByRole("heading", { name: "Import abgeschlossen" });
+    expect(plain(live())).toBe(
+      "Import abgeschlossen: 0 angelegt, 0 schon vorhanden, 0 übersprungen, 4 fehlerhaft.",
+    );
   });
 
   it("US-BES-18 the result says which locations lack a light zone, and links to the hints", async () => {

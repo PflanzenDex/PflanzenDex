@@ -78,7 +78,9 @@ describe("US-BES-18 a chosen species replaces the name match of its row", () => 
     for (const speciesId of [PRIVATE, UNKNOWN]) {
       const r = await previewOf(csv, [{ line: 2, speciesId }]);
       expect(r.rows[0]).toMatchObject({ state: "flagged", species: { id: null } });
-      expect(r.rows[0]?.reasons).toEqual([{ code: "import.species_not_found", field: "species" }]);
+      expect(r.rows[0]?.reasons).toEqual([
+        { code: "import.species_not_found", field: "species", value: "Hoya" },
+      ]);
     }
   });
 });

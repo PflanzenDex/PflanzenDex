@@ -18,6 +18,7 @@ import {
   type MarkerAnswer,
   type RowFix,
 } from "./import-api";
+import { summaryOf } from "./import-rows";
 import type { Fixes, Flow, Picked, Step, Token } from "./import-flow";
 
 const ui = texts(table);
@@ -69,15 +70,8 @@ async function askPreview(ctx: Ctx, ask: Ask): Promise<Response<ImportPreview>> 
 function showPreview(ctx: Ctx, ask: Ask, preview: ImportPreview): void {
   ctx.refs.fixes.current = ask.fixes;
   ctx.refs.answers.current = ask.answers;
-  const c = preview.counts;
-  ctx.announce?.announce(
-    ui("announcePreview", {
-      ready: c.ready,
-      flagged: c.flagged,
-      alreadyThere: c.alreadyThere,
-      skipped: c.skipped,
-    }),
-  );
+  // The counts are named like the placeholders of the text: ready, flagged, alreadyThere, skipped.
+  ctx.announce?.announce(ui("announcePreview", { ...preview.counts }));
   const change = { busy: false, preview, fixes: ask.fixes, answers: ask.answers, notice: null };
   if (ask.step) ctx.moveTo(ask.step, change);
   else ctx.patch(change);
@@ -165,11 +159,14 @@ async function confirmImport(ctx: Ctx): Promise<void> {
   const noteGone = () => ctx.patch({ failure: null });
   if (!r.ok)
     return ctx.patch({ busy: false, failure: withConflictDismiss(r.error, CONFIRM, noteGone) });
+  // Every row of the file is in one count, in the words of the preview (P-10).
+  const counts = summaryOf(preview.rows, r.value).counts;
   ctx.announce?.announce(
     ui("announceResult", {
-      created: r.value.created.length,
-      skipped: r.value.skipped.length,
-      refused: r.value.refused.length,
+      created: counts.created,
+      already: counts.alreadyThere,
+      skipped: counts.skipped,
+      failed: counts.faulty,
     }),
   );
   ctx.moveTo("result", { busy: false, result: r.value });

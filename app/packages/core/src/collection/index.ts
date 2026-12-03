@@ -174,6 +174,7 @@ export {
   CSV_IMPORT_KEEPER_SWITCH,
   IMPORT_CANDIDATES,
   IMPORT_LIMITS,
+  faultyRowsCsv,
   parseImportCsv,
   specimenImport,
   specimenImportPreview,
