@@ -4,6 +4,7 @@ import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { PARAM, dropLayerParts } from "../use-layer.history";
+import { PaneRegion } from "./layer-pane/layer-pane";
 import table from "./layer-host.de.json";
 
 const t = texts(table);
@@ -111,11 +112,7 @@ function UnknownSheet({ known }: { known: ReadonlySet<string> }) {
   // Compact, and its own scroll region of at most 40 % of the window: the frame of a destination never scrolls for it (QG-U8),
   // also at 200 % text, where its lines grow and the region scrolls instead. A control inside it gives the keyboard its access.
   return (
-    <div
-      role="status"
-      data-scroll-region=""
-      className="max-h-[40dvh] min-h-0 shrink-0 overflow-y-auto overscroll-contain"
-    >
+    <PaneRegion role="status" className="max-h-[40dvh] min-h-0 shrink-0">
       <EmptyState
         compact
         title={own?.title ?? t("title")}
@@ -123,7 +120,7 @@ function UnknownSheet({ known }: { known: ReadonlySet<string> }) {
         action={own ? own.action : { label: t("close"), onClick: close }}
         {...(own ? { secondary: { label: t("close"), onClick: close } } : {})}
       />
-    </div>
+    </PaneRegion>
   );
 }
 
