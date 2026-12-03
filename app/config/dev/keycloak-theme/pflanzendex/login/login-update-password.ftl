@@ -10,12 +10,13 @@
      F-0329: two different passwords show their message when "Passwort bestätigen" is left, and a send with a mismatch stays on the
        page; nothing typed is cleared. After a refusal of the server (a page without this script, or a policy refusal) the focus goes to
        the confirmation. Keycloak itself returns the page without the passwords, which the theme cannot change.
-     F-0331: the question "Auf anderen Geräten abmelden" is for a real change of a password that exists: a reset (Keycloak's message
-       "resetPasswordMessage") or a change that the keeper started (isAppInitiatedAction). A brand-new account, whose password is the
-       required action of its activation, has no other device to sign out and is not asked. After a refusal of the server the page has
-       no message of the step any more, so the question stays away there too.
+     F-0331: the first password of a brand-new account, whose password is the required action of its activation (Keycloak's message
+       "updatePasswordMessage"), is not asked to sign out other devices: the account has none. Every other view of the step keeps the
+       question: a reset, a change the keeper started, and a view after a refusal of the server (that page has no message of the
+       step any more, so a new account sees the question there too). Keycloak gives a password change that an operator forces the
+       same message as a new account, so the theme cannot tell the two apart.
      F-0323: the return key says "Weiter", then "Fertig". F-0385: the send shows its progress. -->
-<#assign pdxRealChange = isAppInitiatedAction?? || (message?has_content && message.summary == msg("resetPasswordMessage"))>
+<#assign firstPassword = message?has_content && message.summary == msg("updatePasswordMessage")>
 <@layout.registrationLayout displayMessage=!messagesPerField.existsError('password','password-confirm'); section>
 <!-- template: login-update-password.ftl -->
     <#if section = "header">
@@ -31,7 +32,7 @@
             </@field.password>
             <@field.password name="password-confirm" label=msg("passwordConfirm") autocomplete="new-password" enterkeyhint="done" autofocus=messagesPerField.existsError('password-confirm') />
 
-            <#if pdxRealChange>
+            <#if !firstPassword>
                 <div class="${properties.kcFormGroupClass!}">
                     <@passwordCommons.logoutOtherSessions/>
                 </div>

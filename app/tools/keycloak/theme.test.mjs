@@ -700,13 +700,18 @@ test('US-QS-32 · F-0329: a mismatch shows when "Passwort bestätigen" is left a
   );
 });
 
-test('US-QS-32 · F-0331: a brand-new account sees no "Auf anderen Geräten abmelden" on its first password, a reset or a change of the keeper keeps it', () => {
+test('US-QS-32 · F-0331: the first password of a brand-new account is not asked "Auf anderen Geräten abmelden", every other view of the step keeps the question', () => {
   const update = page("login-update-password");
   assert.match(
     update,
-    /<#assign pdxRealChange = isAppInitiatedAction\?\? \|\| \(message\?has_content && message\.summary == msg\("resetPasswordMessage"\)\)>/,
+    /<#assign firstPassword = message\?has_content && message\.summary == msg\("updatePasswordMessage"\)>/,
   );
-  assert.match(update, /<#if pdxRealChange>[\s\S]*logoutOtherSessions[\s\S]*<\/#if>/);
+  assert.match(update, /<#if !firstPassword>[\s\S]*logoutOtherSessions[\s\S]*<\/#if>/);
+  assert.doesNotMatch(
+    update,
+    /resetPasswordMessage|isAppInitiatedAction\?\? \|\|/,
+    "no other view hides the question",
+  );
 });
 
 test("US-QS-32 · Q-158: where the e-mail address is the user name, the refusals of the sign-in and of the reset page name the e-mail address, not a Benutzername", () => {

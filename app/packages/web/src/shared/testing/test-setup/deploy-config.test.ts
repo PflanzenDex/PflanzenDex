@@ -452,14 +452,11 @@ describe("TE-03 · realm for deployments", () => {
       "length(10) and maxLength(128) and notUsername and notEmail",
     );
     const day = 86400;
-    // "Angemeldet bleiben" is dropped (Q-157), so the long session is the one of every keeper; the two "RememberMe" pairs stay equal
-    // to it and are unused while `rememberMe` is off.
+    // "Angemeldet bleiben" is dropped (Q-157), so the long session is the one of every keeper; the realm has no "RememberMe" limits.
     expect(realm).toMatchObject({
       rememberMe: false,
       ssoSessionIdleTimeout: 7 * day,
       ssoSessionMaxLifespan: 30 * day,
-      ssoSessionIdleTimeoutRememberMe: 7 * day,
-      ssoSessionMaxLifespanRememberMe: 30 * day,
       eventsEnabled: true,
       eventsExpiration: 30 * day,
       adminEventsEnabled: true,
@@ -481,8 +478,6 @@ describe("TE-03 · realm for deployments", () => {
       "registrationEmailAsUsername",
       "ssoSessionIdleTimeout",
       "ssoSessionMaxLifespan",
-      "ssoSessionIdleTimeoutRememberMe",
-      "ssoSessionMaxLifespanRememberMe",
       "eventsEnabled",
       "eventsExpiration",
       "adminEventsEnabled",

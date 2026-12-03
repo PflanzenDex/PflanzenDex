@@ -60,7 +60,6 @@ The deployment realm is stricter than the development realm, because anyone may 
 | ------------------------------------------------------------ | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `passwordPolicy`                                             | `length(12) and maxLength(128) and notUsername and notEmail` | at least 12 characters (starting value, assumption); Keycloak shows its own German messages ("muss mindestens 12 Zeichen beinhalten") |
 | `ssoSessionIdleTimeout` / `ssoSessionMaxLifespan`            | 7 days / 30 days                                             | the long session of every keeper: sign in again at the latest after a month (owner decision Q-157; starting values, assumption)      |
-| `ssoSessionIdleTimeoutRememberMe` / `…MaxLifespanRememberMe` | 7 days / 30 days                                             | the same two values; unused while `rememberMe` is off                                                                                 |
 | `rememberMe`                                                 | off                                                          | the sign-in page has no box "Angemeldet bleiben" (owner decision Q-157, US-QS-32)                                                     |
 | `registrationEmailAsUsername`                                | on                                                           | the sign-up asks for the e-mail address and no user name (owner decision Q-158, US-QS-32); Keycloak sets the user name to the e-mail  |
 | `eventsEnabled`, `eventsExpiration`                          | on, 30 days                                                  | failed and successful sign-ins can be traced after an incident; they hold IP addresses, so they expire (assumption)                   |
@@ -77,7 +76,6 @@ docker compose --env-file app/config/deploy/.env exec keycloak /opt/keycloak/bin
 $c update realms/pflanzendex \
   -s 'passwordPolicy=length(12) and maxLength(128) and notUsername and notEmail' \
   -s ssoSessionIdleTimeout=604800 -s ssoSessionMaxLifespan=2592000 \
-  -s ssoSessionIdleTimeoutRememberMe=604800 -s ssoSessionMaxLifespanRememberMe=2592000 \
   -s rememberMe=false -s registrationEmailAsUsername=true
 $c update events/config -r pflanzendex \
   -s eventsEnabled=true -s eventsExpiration=2592000 -s adminEventsEnabled=true -s adminEventsDetailsEnabled=false

@@ -24,8 +24,6 @@
   "accessTokenLifespan": 300,
   "ssoSessionIdleTimeout": 2592000,
   "ssoSessionMaxLifespan": 7776000,
-  "ssoSessionIdleTimeoutRememberMe": 2592000,
-  "ssoSessionMaxLifespanRememberMe": 7776000,
   "smtpServer": {
     "host": "mailpit",
     "port": "1025",

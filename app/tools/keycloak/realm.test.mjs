@@ -12,6 +12,13 @@ const deploy = JSON.parse(
   readFileSync(join(dev, "..", "deploy", "keycloak", "pflanzendex-realm.json"), "utf8"),
 );
 const DAY = 86400;
+// Two places where the dev realm deliberately differs from the deploy realm (US-QS-32, FX-56; measured on Keycloak 26.8.1):
+// 1. The dev realm keeps registrationEmailAsUsername off. With it on, Keycloak sets the user name to the e-mail address also for
+//    the users of a realm import, so `test2` could no longer sign in with that name (the one-screen gate, the measure tools, the
+//    lighthouse run and the demo seed do). The deploy realm has it on (owner decision Q-158).
+// 2. The dev password policy has the length 10, the deploy policy 12 (the rules are the same). The dev accounts have the password
+//    `testtest12`; under length(12) the import of the dev realm fails and Keycloak does not start.
+// Both can be aligned when the dev accounts sign in with their e-mail address and a longer password.
 /** The user profile of a realm file (a JSON text inside the realm JSON). */
 const profileOf = (file) =>
   JSON.parse(
@@ -102,11 +109,9 @@ test('US-QS-32 · Q-157 · F-0319: both realms drop "Angemeldet bleiben" and kee
     assert.equal(file.rememberMe, false, `${name} realm`);
     assert.ok(file.ssoSessionIdleTimeout >= 7 * DAY, `${name}: the idle limit is the long one`);
     assert.ok(file.ssoSessionMaxLifespan >= 30 * DAY, `${name}: the maximum is the long one`);
-    assert.ok(
-      file.ssoSessionIdleTimeoutRememberMe <= file.ssoSessionIdleTimeout &&
-        file.ssoSessionMaxLifespanRememberMe <= file.ssoSessionMaxLifespan,
-      `${name}: no session is longer than the one of every keeper`,
-    );
+    // The limits for a kept sign-in would be dead settings while rememberMe is off.
+    assert.equal(file.ssoSessionIdleTimeoutRememberMe, undefined, `${name} realm`);
+    assert.equal(file.ssoSessionMaxLifespanRememberMe, undefined, `${name} realm`);
   }
 });
 
