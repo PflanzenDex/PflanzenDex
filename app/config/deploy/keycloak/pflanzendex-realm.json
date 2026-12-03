@@ -6,12 +6,12 @@
   "emailTheme": "pflanzendex",
   "sslRequired": "external",
   "registrationAllowed": true,
-  "registrationEmailAsUsername": false,
+  "registrationEmailAsUsername": true,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
   "verifyEmail": true,
   "resetPasswordAllowed": true,
-  "rememberMe": true,
+  "rememberMe": false,
   "editUsernameAllowed": false,
   "internationalizationEnabled": true,
   "supportedLocales": ["de", "en"],
@@ -22,10 +22,8 @@
   "revokeRefreshToken": true,
   "refreshTokenMaxReuse": 0,
   "accessTokenLifespan": 300,
-  "ssoSessionIdleTimeout": 86400,
-  "ssoSessionMaxLifespan": 604800,
-  "ssoSessionIdleTimeoutRememberMe": 604800,
-  "ssoSessionMaxLifespanRememberMe": 2592000,
+  "ssoSessionIdleTimeout": 604800,
+  "ssoSessionMaxLifespan": 2592000,
   "eventsEnabled": true,
   "eventsExpiration": 2592000,
   "adminEventsEnabled": true,
@@ -40,6 +38,19 @@
     "password": "${KC_SMTP_PASSWORD}",
     "starttls": "${KC_SMTP_STARTTLS}",
     "ssl": "${KC_SMTP_SSL}"
+  },
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "subComponents": {},
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\":[{\"name\":\"username\",\"displayName\":\"${username}\",\"validations\":{\"length\":{\"min\":3,\"max\":255},\"username-prohibited-characters\":{},\"up-username-not-idn-homograph\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"email\",\"displayName\":\"${email}\",\"validations\":{\"email\":{},\"length\":{\"max\":255}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"firstName\",\"displayName\":\"${firstName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false},{\"name\":\"lastName\",\"displayName\":\"${lastName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false}]}"
+          ]
+        }
+      }
+    ]
   },
   "clients": [
     {
@@ -58,6 +69,7 @@
       "directAccessGrantsEnabled": false,
       "fullScopeAllowed": false,
       "rootUrl": "${WEB_BASE_URL}",
+      "baseUrl": "/",
       "redirectUris": ["${WEB_BASE_URL}/*"],
       "webOrigins": ["${WEB_BASE_URL}"],
       "attributes": {

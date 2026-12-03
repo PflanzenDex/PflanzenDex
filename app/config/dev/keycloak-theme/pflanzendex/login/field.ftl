@@ -1,4 +1,7 @@
-<#-- PflanzenDéx (US-QS-14): aria-invalid only when there is an error; an empty value is not a valid ARIA state. -->
+<#-- PflanzenDéx (US-QS-14): aria-invalid only when there is an error; an empty value is not a valid ARIA state.
+     US-QS-32 (FX-56): a required field carries no mark (F-0325, SG-FORM-01: a field that is optional says so, one that is required
+     says nothing), so `required` stays a parameter for the base pages that pass it and shows nothing. Every field sets its input
+     type, autocomplete and return key (F-0323, SG-FORM-03): `enterkeyhint` is "next" on every field but the last one, "done" there. -->
 <#macro group name label error="" required=false>
 
 <div class="${properties.kcFormGroupClass}">
@@ -7,9 +10,6 @@
         <span class="${properties.kcFormLabelTextClass}">
             ${label}
         </span>
-            <#if required>
-                <span class="${properties.kcInputRequiredClass}" aria-hidden="true">&#42;</span>
-            </#if>
         </label>
     </div>
 
@@ -42,11 +42,11 @@
   </#if>
 </#macro>
 
-<#macro input name label value="" required=false autocomplete="off" fieldName=name error=messagesPerField.get(fieldName) autofocus=false>
+<#macro input name label value="" required=false autocomplete="off" fieldName=name error=messagesPerField.get(fieldName) autofocus=false type="text" inputmode="" enterkeyhint="done" describedby="" invalid=false>
   <#-- The reset page names its empty field as the field's label does (US-QS-32, F-0322); the sign-up keeps the user name text.
        pageId is the template name without ".ftl" (FreeMarkerLoginFormsProvider: "login-reset-password"). -->
   <#if pageId == "login-reset-password" && name == "username" && error == msg("missingUsernameMessage")>
-    <#local error = msg("pdxResetMissingUsername")>
+    <#local error = realm.registrationEmailAsUsername?then(msg("pdxMissingEmail"), msg("pdxResetMissingUsername"))>
   </#if>
   <#-- The reset page starts empty (issue 2214, owner decision 2026-11-16): keycloak.v2 fills it with the user name of the last
        sign-in attempt (auth.attemptedUsername), so a keeper who sent it untouched got a mail for an account they never named.
@@ -57,21 +57,24 @@
   </#if>
   <@group name=name label=label error=error required=required>
     <span class="${properties.kcInputClass} <#if error?has_content>${properties.kcError}</#if>">
-        <input id="${name}" name="${name}" value="${value}" type="text" autocomplete="${autocomplete}" <#if autofocus>autofocus</#if>
-                <#if autocomplete == "one-time-code">inputmode="numeric"</#if>
-                <#if error?has_content>aria-invalid="true"</#if>/>
+        <input id="${name}" name="${name}" value="${value}" type="${type}" autocomplete="${autocomplete}" enterkeyhint="${enterkeyhint}" <#if autofocus>autofocus</#if>
+                <#if inputmode?has_content>inputmode="${inputmode}"<#elseif autocomplete == "one-time-code">inputmode="numeric"</#if>
+                <#if type == "email" || inputmode == "email">autocapitalize="none" spellcheck="false"</#if>
+                <#if describedby?has_content>aria-describedby="${describedby}"</#if>
+                <#if error?has_content || invalid>aria-invalid="true"</#if>/>
         <@errorIcon error=error/>
     </span>
   </@group>
 </#macro>
 
-<#macro password name label value="" required=false forgotPassword=false fieldName=name error=messagesPerField.get(fieldName) autocomplete="off" autofocus=false>
+<#macro password name label value="" required=false forgotPassword=false fieldName=name error=messagesPerField.get(fieldName) autocomplete="off" autofocus=false enterkeyhint="done" describedby="" invalid=false>
   <@group name=name label=label error=error required=required>
     <div class="${properties.kcInputGroup}">
       <div class="${properties.kcInputGroupItemClass} ${properties.kcFill}">
         <span class="${properties.kcInputClass} <#if error?has_content>${properties.kcError}</#if>">
-          <input id="${name}" name="${name}" value="${value}" type="password" autocomplete="${autocomplete}" <#if autofocus>autofocus</#if>
-                  <#if error?has_content>aria-invalid="true"</#if>/>
+          <input id="${name}" name="${name}" value="${value}" type="password" autocomplete="${autocomplete}" enterkeyhint="${enterkeyhint}" <#if autofocus>autofocus</#if>
+                  <#if describedby?has_content>aria-describedby="${describedby}"</#if>
+                  <#if error?has_content || invalid>aria-invalid="true"</#if>/>
           <@errorIcon error=error/>
         </span>
       </div>
@@ -91,7 +94,7 @@
             <#if forgotPassword>
                 <div class="${properties.kcInputHelperTextItemClass}">
                   <span class="${properties.kcInputHelperTextItemTextClass}">
-                      <a href="${url.loginResetCredentialsUrl}">${msg("doForgotPassword")}</a>
+                      <a class="pdx-link" id="kc-forgot-password" href="${url.loginResetCredentialsUrl}">${msg("doForgotPassword")}</a>
                   </span>
                 </div>
             </#if>
@@ -167,9 +170,6 @@
         <#if value>checked</#if>
       />
       <span class="${properties.kcCheckboxLabelClass}">${label}</span>
-      <#if required>
-        <span class="${properties.kcCheckboxLabelRequiredClass}" aria-hidden="true">&#42;</span>
-      </#if>
     </label>
   </div>
 </#macro>

@@ -320,22 +320,6 @@
   box-shadow: none;
 }
 
-/* Registration: first and last name side by side, so the six-field form with a message stays within 640 px at 360 px (US-QS-14). */
-#kc-register-form {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  column-gap: 12px;
-}
-
-#kc-register-form > * {
-  grid-column: 1 / -1;
-}
-
-#kc-register-form > .pf-v5-c-form__group:has(#firstName),
-#kc-register-form > .pf-v5-c-form__group:has(#lastName) {
-  grid-column: auto;
-}
-
 /* PatternFly draws a second border on buttons in an ::after layer; our borders carry the boundary. */
 .pf-v5-c-button::after {
   display: none;
@@ -431,7 +415,11 @@ select:focus-visible {
   outline-offset: 2px;
 }
 
+/* The submit and the way back stand 12 px apart (US-QS-32, F-0319, SG-TOUCH-01: neighbours at least 8 px apart). */
 .pf-v5-c-form__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   margin: 0;
   padding: 0;
 }
@@ -440,10 +428,6 @@ select:focus-visible {
 .pf-v5-c-form {
   gap: 0;
   row-gap: 0;
-}
-
-.pf-v5-c-form__label-required {
-  color: var(--destructive);
 }
 
 /* Footer: text and the outline link to the registration. */
@@ -534,13 +518,88 @@ a {
   line-height: 1.4;
 }
 
+/* A box and its text are one 44 px target (US-QS-32, F-0319, SG-TOUCH-01). */
+.pf-v5-c-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+
 .pf-v5-c-check__input {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  margin: 0;
   accent-color: var(--primary);
 }
 
 .pf-v5-c-check__label {
   color: var(--foreground);
   font-size: 0.9375rem;
+}
+
+/* A link of a form ("Passwort vergessen?") is a 44 px target on its own row. */
+.pdx-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* After a refused sign-in the reset link stands right under the message, which then has no gap below it. */
+.pdx-after-message {
+  margin: 0 0 8px;
+}
+
+.pf-v5-c-alert:has(+ #kc-form .pdx-after-message) {
+  margin-bottom: 0;
+}
+
+/* The page text of the info and error pages ends in a link or a filled action; the link is a 44 px target. */
+#kc-info-message a:not(.pf-v5-c-button),
+#kc-error-message a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.pdx-resend-hint {
+  margin-bottom: 8px;
+}
+
+/* A send in progress (US-QS-32, F-0385, SG-BTN-04): the button keeps its look, shows a spinner and its busy text, and cannot be tapped. */
+.pf-v5-c-button:disabled {
+  cursor: progress;
+}
+
+.pdx-spinner {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 1em;
+  height: 1em;
+  margin-right: 8px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: pdx-spin 0.8s linear infinite;
+}
+
+@keyframes pdx-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pdx-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 #kc-info,
@@ -587,6 +646,31 @@ a {
 @media (prefers-reduced-motion: reduce) {
   .pf-v5-c-button {
     transition: none;
+  }
+
+  .pdx-spinner {
+    animation: none;
+  }
+}
+
+/* With the keyboard open the window of a phone is short (interactive-widget=resizes-content in template.ftl): the drawing band leaves
+   the page, so the field in use and the submit stay in view (US-QS-32, F-0320, SG-FORM-02). On a wide screen the band is a column
+   beside the form and stays. */
+@media (max-height: 500px) and (max-width: 767px) {
+  .pdx-side {
+    display: none;
+  }
+
+  .pdx-page {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .pdx-content {
+    padding-top: 4px;
+  }
+
+  .pdx-title {
+    margin-bottom: 8px;
   }
 }
 
