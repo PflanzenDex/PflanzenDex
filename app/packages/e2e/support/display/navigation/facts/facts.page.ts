@@ -8,11 +8,8 @@ import type { BackControl, DialogFacts, PageFacts, Slot } from "./facts.types";
 /** The bottom bar: its visible slots, and which one holds the page. */
 function slotsOf(page: Page): Promise<Slot[]> {
   return page.evaluate((): Slot[] => {
-    const shown = (el: Element): boolean => {
-      const r = el.getBoundingClientRect();
-      const s = getComputedStyle(el);
-      return r.width > 1 && r.height > 1 && s.visibility !== "hidden" && s.display !== "none";
-    };
+    const shown = (el: Element): boolean =>
+      el.checkVisibility({ visibilityProperty: true }) && el.getBoundingClientRect().width > 1;
     const nameOf = (el: Element): string =>
       (el.getAttribute("aria-label") ?? el.textContent ?? "").trim().replace(/\s+/g, " ");
     const bar = document.querySelector("nav[data-bottom-bar]");
@@ -33,11 +30,8 @@ function slotsOf(page: Page): Promise<Slot[]> {
 /** The h1 of the page (not a dialog's, not a route's fallback) and its back chevron. */
 function headerOf(page: Page): Promise<{ heading: string | null; back: BackControl | null }> {
   return page.evaluate(() => {
-    const shown = (el: Element): boolean => {
-      const r = el.getBoundingClientRect();
-      const s = getComputedStyle(el);
-      return r.width > 1 && r.height > 1 && s.visibility !== "hidden" && s.display !== "none";
-    };
+    const shown = (el: Element): boolean =>
+      el.checkVisibility({ visibilityProperty: true }) && el.getBoundingClientRect().width > 1;
     const clean = (text: string | null): string => (text ?? "").trim().replace(/\s+/g, " ");
     const behind = (el: Element): boolean =>
       el.closest("[role=dialog], [role=alertdialog]") === null;
@@ -64,11 +58,8 @@ function headerOf(page: Page): Promise<{ heading: string | null; back: BackContr
 /** The open dialogs and sheets: title, buttons, the buttons of the bar, the ways back, and how much text they hold. */
 function dialogsOf(page: Page): Promise<DialogFacts[]> {
   return page.evaluate((): DialogFacts[] => {
-    const shown = (el: Element): boolean => {
-      const r = el.getBoundingClientRect();
-      const s = getComputedStyle(el);
-      return r.width > 1 && r.height > 1 && s.visibility !== "hidden" && s.display !== "none";
-    };
+    const shown = (el: Element): boolean =>
+      el.checkVisibility({ visibilityProperty: true }) && el.getBoundingClientRect().width > 1;
     const clean = (text: string | null | undefined): string =>
       (text ?? "").trim().replace(/\s+/g, " ");
     const nameOf = (el: Element): string => clean(el.getAttribute("aria-label") ?? el.textContent);
@@ -106,11 +97,8 @@ function dialogsOf(page: Page): Promise<DialogFacts[]> {
 /** The text of the page behind the dialogs (its lines, rows and notices) and how many controls it holds. */
 function bodyOf(page: Page): Promise<{ text: string; controls: number }> {
   return page.evaluate(() => {
-    const shown = (el: Element): boolean => {
-      const r = el.getBoundingClientRect();
-      const s = getComputedStyle(el);
-      return r.width > 1 && r.height > 1 && s.visibility !== "hidden" && s.display !== "none";
-    };
+    const shown = (el: Element): boolean =>
+      el.checkVisibility({ visibilityProperty: true }) && el.getBoundingClientRect().width > 1;
     const behind = (el: Element): boolean =>
       el.closest("[role=dialog], [role=alertdialog]") === null;
     // A page can have no body (the Keycloak registration page), so the root is the last place to look.

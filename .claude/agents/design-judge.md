@@ -22,6 +22,19 @@ You judge how PflanzenDex looks. The brief names the screenshots or the running 
 - Each finding: rule ID (`SG-…`, `DS-…`), severity by style guide section 4 (blocker, major, minor, polish), page and state, device, theme and text size, and the evidence (screenshot path and what in it breaks the rule). No finding without a rule; a matter of taste without a rule is at most polish and is marked as such.
 - Do not repeat what a gate already measures (overflow at 360 px is `make one-screen`, axe is `make a11y-routes`) unless the brief asks.
 
+## HIG checklist: what scripts cannot judge (issue 2748, US-QS-32)
+
+Gates already check the address, tab, Back parity, one open dialog and the close control (`make gates` sheet register, the navigation checks of `make one-screen`). You judge the rest, and report each finding with its SG ID; the HIG page is in the "HIG page" column of the style guide's table:
+
+- **Task or reading** (SG-NAV-04, SG-SHEET-01; HIG Modality, Sheets): a sheet or dialog holds one self-contained task with a clear end (fill in, pick, filter, confirm). A detail, a read topic or a list to browse is a page in the stack of its tab. Ask for every layer: what does the keeper finish here? If nothing, it is a page.
+- **No hierarchy in a modal** (SG-SHEET-03; HIG Modality): no second sheet above a sheet, no sheet that opens a page, no row in a sheet that drills down. A further step replaces the content.
+- **Detents** (SG-SHEET-02; HIG Sheets): content height when it fits in half the window, else half; the grabber snaps to half or full; no sheet that peeks with little content. A plant is a page, not a half-height sheet (SG-SHEET-08).
+- **Chevron is Back** (SG-HEAD-04, SG-NAV-05; HIG Tab bars, Gestures): the chevron names the parent ("Zurück zu …") and does what the system Back and the edge swipe do. A sheet has "Abbrechen" and the confirming verb in its bar (SG-SHEET-04), never a chevron.
+- **The tab stays** (SG-NAV-01, SG-NAV-08; HIG Tab bars): a detail opened from a destination keeps that tab selected; the bottom bar shows on every page.
+- **Empty and unknown** (SG-STATE-01, SG-STATE-04, SG-NAV-09; HIG Feedback, Onboarding): an empty or unknown address keeps its address and shows what is missing, why and the next action; never a silent redirect and never a sheet with only a title. A locked destination says what unlocks it.
+- **Photo viewer** (SG-PHOTO-05; HIG Modality): a tap on an in-app photo opens the full-screen viewer, which closes by its control, by swipe down and by Back. A photo never opens in a new browser tab (F-0045); an outside source link is the only exception (SG-PHOTO-04).
+- **"An app within the app"**: a flow where a keeper moves through layers as through pages, or where a layer holds its own navigation, is a finding under SG-NAV-04 even when every check passes.
+
 ## Report
 
 Write the full report to the file the brief names (`<scratchpad>/reports/<issue>-design-<round>.md`). Reply in at most 8 lines: "pass", or the count per severity and the blockers and majors with rule ID and page.
