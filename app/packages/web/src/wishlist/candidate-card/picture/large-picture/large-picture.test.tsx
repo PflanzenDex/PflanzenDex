@@ -27,7 +27,14 @@ describe("US-WUN-06 the large view of a stored picture", () => {
   });
 
   const view = (onClose = vi.fn()) => (
-    <LargePicture access={ACCESS} path={PATH} title={TITLE} sourceLine={SOURCE} onClose={onClose} />
+    <LargePicture
+      access={ACCESS}
+      path={PATH}
+      title={TITLE}
+      sourceLine={SOURCE}
+      opener={{ current: null }}
+      onClose={onClose}
+    />
   );
 
   it("says that the full copy is loading while it is requested (P-10)", async () => {
@@ -87,12 +94,12 @@ describe("US-WUN-06 the large view of a stored picture", () => {
     const onClose = vi.fn();
     render(view(onClose));
     await screen.findByRole("dialog");
-    await userEvent.click(screen.getByRole("button", { name: "Schließen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Foto schließen" }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
 
-describe("US-QS-15 the large view keeps a long source address inside the sheet (issue 1903)", () => {
+describe("US-QS-15 the large view keeps a long source address inside the window (issue 1903)", () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
@@ -111,6 +118,7 @@ describe("US-QS-15 the large view keeps a long source address inside the sheet (
         path={PATH}
         title={TITLE}
         sourceLine={SOURCE}
+        opener={{ current: null }}
         onClose={vi.fn()}
       />,
     );

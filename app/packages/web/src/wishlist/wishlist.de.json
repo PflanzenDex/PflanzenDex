@@ -38,8 +38,6 @@
   "picture.loading": "Bild wird geladen …",
   "picture.source": "Quelle: {source}",
   "picture.license": "Lizenz: {license}",
-  "large.title": "Bild von {title}",
-  "large.close": "Schließen",
   "pick.label": "Art suchen",
   "pick.hint": "Tippe einen Namen und wähle eine Art.",
   "pick.chosen": "Gewählt: {name}",

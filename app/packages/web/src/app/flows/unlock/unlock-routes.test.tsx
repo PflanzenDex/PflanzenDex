@@ -3,7 +3,23 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppRoutes } from "../../routes";
+import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { UNKNOWN_SHEET_HOLD_MS } from "@/shared/patterns/responsive/layer-sheet/layer-host/layer-host";
 import { UnlocksProvider } from "./model/unlocks/unlocks";
+
+// "Heute" is drawn as its frame and the ids of the tiles that the route hands it, so a test sees what the route wires in.
+vi.mock("@/app/destinations/today-area/today-area", () => ({
+  TodayArea: (props: { tiles?: readonly { id: string }[] }) => (
+    <LayerHost>
+      <h1>Heute</h1>
+      <ul>
+        {props.tiles?.map((tile) => (
+          <li key={tile.id} data-tile={tile.id} />
+        ))}
+      </ul>
+    </LayerHost>
+  ),
+}));
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -92,5 +108,30 @@ describe("US-ONB-05 routes of locked functions", () => {
     expect(screen.queryByRole("link", { name: /Wunschliste: lege noch 3 Pflanzen an/ })).toBeNull();
     expect(screen.queryByText(/Noch gesperrt/)).toBeNull();
     expect(screen.queryByRole("link", { name: /Geräte:/ })).toBeNull();
+  });
+});
+
+describe("US-QS-32 · US-ONB-05 the layer of the news on Heute while Freunde is locked (F-0103)", () => {
+  it("US-QS-32 /today?sheet=news names the lock of Freunde and leads to its lock page, it neither closes nor says the view does not exist", async () => {
+    renderAt("/today?sheet=news", [entry("friends", "locked")]);
+    const link = await screen.findByRole(
+      "link",
+      { name: "Jetzt freischalten" },
+      { timeout: UNKNOWN_SHEET_HOLD_MS + 3000 },
+    );
+    expect(link.getAttribute("href")).toBe("/unlock/friends");
+    expect(screen.getByRole("heading", { name: "Freunde: lege noch 3 Pflanzen an" })).toBeTruthy();
+    expect(screen.queryByText("Diese Ansicht gibt es nicht")).toBeNull();
+  }, 15_000);
+
+  it("US-QS-32 the tile and the layer of the news are wired only while Freunde is open", async () => {
+    const { container, unmount } = renderAt("/today", [entry("friends", "locked")]);
+    await screen.findByRole("heading", { level: 1, name: "Heute" });
+    // The lock states arrive after the page: the tile leaves again once Freunde is known to be locked.
+    await waitFor(() => expect(container.querySelector("[data-tile=news]")).toBeNull());
+    unmount();
+    const open = renderAt("/today", [entry("friends", "open")]);
+    await screen.findByRole("heading", { level: 1, name: "Heute" });
+    await waitFor(() => expect(open.container.querySelector("[data-tile=news]")).not.toBeNull());
   });
 });

@@ -30,15 +30,31 @@ export function useLockPages(api: string, token: Token) {
 }
 
 /**
+ * Whether the function is locked for the account (US-ONB-05, US-QS-32): a part of a page that belongs to it, such as the news
+ * of friends on "Heute", is not drawn then, and its layer address shows the lock line (`LockNotices`).
+ */
+export function useFunctionLocked(id: string): boolean {
+  return useUnlocks().entries.some((e) => e.id === id && isShownLocked(e));
+}
+
+/**
+ * The layers whose id differs from the id of the function they belong to (US-QS-32, F-0103): "Neu bei Freunden"
+ * (`?sheet=news`) is a part of "Freunde". Every other layer is named like its function (`?sheet=anniversaries`).
+ */
+const LAYER_FUNCTION: Readonly<Record<string, string>> = { news: "friends" };
+
+/**
  * The layer address of a locked function shows its lock line, not the notice of an unknown address (US-QS-32, SG-NAV-09,
  * SG-STATE-04, F-0103, issue 1902): what the function does, the condition that opens it, and the way to the lock page.
- * A layer is named like its function (`?sheet=anniversaries`); the frame asks this lookup before it says "unknown".
+ * A layer is named like its function (`?sheet=anniversaries`) or has its function in `LAYER_FUNCTION` (`?sheet=news`
+ * belongs to "Freunde"); the frame asks this lookup before it says "unknown".
  */
 export function LockNotices({ children }: { children: ReactNode }) {
   const { entries } = useUnlocks();
   const lookup = useCallback(
     (sheet: string): SheetNotice | null => {
-      const entry = entries.find((e) => e.id === sheet && isShownLocked(e));
+      const id = Object.hasOwn(LAYER_FUNCTION, sheet) ? LAYER_FUNCTION[sheet] : sheet;
+      const entry = entries.find((e) => e.id === id && isShownLocked(e));
       if (!entry) return null;
       const purpose = Object.hasOwn(FUNCTION_PURPOSES, entry.id)
         ? FUNCTION_PURPOSES[entry.id as keyof typeof FUNCTION_PURPOSES]

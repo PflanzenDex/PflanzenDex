@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import type { Candidate } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
 import { DelayedSkeleton, useHeldLoader } from "@/shared/ui/skeleton.delayed";
+import { usePhotoViewer } from "@/shared/patterns/display/photo-viewer/photo-viewer.state";
 import { useStoredPhoto, type PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { errorText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -34,26 +35,18 @@ function PictureLoading() {
 
 /**
  * The local copy (US-WUN-04): fetched with the token, so a viewer's browser never contacts a third-party host (P-05). The
- * card asks for the small thumbnail, not the full stored copy (NFR-12). A tap on the thumbnail opens the large view,
- * which asks for the full copy (US-WUN-06); when it closes, the focus goes back to the picture, as Radix would do for a
- * trigger (this view has none).
+ * card asks for the small thumbnail, not the full stored copy (NFR-12). A tap on the thumbnail opens the large view, the
+ * full-screen viewer of the app, which asks for the full copy (US-WUN-06, US-QS-32, SG-PHOTO-05); when it closes, the focus
+ * goes back to the picture. The viewer is an entry of the history, so Back closes it and a reload keeps it.
  */
 export function StoredPicture(props: { c: Candidate; access: PhotoAccess; sourceLine: string }) {
   const { c, access, sourceLine } = props;
   const path = `/wishes/${encodeURIComponent(c.id)}/image`;
-  const [large, setLarge] = useState(false);
   const pictureRef = useRef<HTMLButtonElement>(null);
-  const wasLarge = useRef(false);
+  const viewer = usePhotoViewer(`wish-${c.id}`);
   const state = useStoredPhoto(access, path, { size: "thumb" });
   // The loading status holds once shown (US-QS-14, D5, issue 1772); the picture waits for the hold.
   const loading = useHeldLoader(!state);
-  useEffect(() => {
-    if (large) wasLarge.current = true;
-    else if (wasLarge.current) {
-      wasLarge.current = false;
-      pictureRef.current?.focus();
-    }
-  }, [large]);
   if (loading) return <PictureLoading />;
   if (typeof state !== "string")
     return state ? (
@@ -69,8 +62,9 @@ export function StoredPicture(props: { c: Candidate; access: PhotoAccess; source
         ref={pictureRef}
         type="button"
         variant="ghost"
+        aria-haspopup="dialog"
         aria-label={t("picture.open", { title: c.title })}
-        onClick={() => setLarge(true)}
+        onClick={viewer.show}
         className={cn(PICTURE_BOX, "block p-0")}
       >
         <img
@@ -79,13 +73,14 @@ export function StoredPicture(props: { c: Candidate; access: PhotoAccess; source
           className="block size-full object-cover"
         />
       </Button>
-      {large && (
+      {viewer.open && (
         <LargePicture
           access={access}
           path={path}
           title={c.title}
           sourceLine={sourceLine}
-          onClose={() => setLarge(false)}
+          opener={pictureRef}
+          onClose={viewer.close}
         />
       )}
     </>

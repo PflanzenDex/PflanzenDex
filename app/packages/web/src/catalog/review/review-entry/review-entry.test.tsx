@@ -99,3 +99,29 @@ describe("US-QS-15 SG-TYPE-05 the lines of a review row break only between their
     expect(plain(kind?.textContent)).toBe("Betreiber-Charge");
   });
 });
+
+// A row that opens a layer shows the chevron at its trailing edge (SG-TOUCH-02, owner decision d-026, issue 2389); the row has no
+// trailing action, so nothing takes the place of the mark.
+describe("US-QS-32 · issue 2389 a review row that opens its case shows the chevron (SG-TOUCH-02)", () => {
+  const row = () => {
+    render(
+      <MemoryRouter>
+        <ReviewRow entry={entry} now={Date.parse("2026-11-28T00:00:00Z")} />
+      </MemoryRouter>,
+    );
+    return screen.getByRole("button");
+  };
+
+  it("US-QS-32 the row ends with the decorative chevron and no other control", () => {
+    const button = row();
+    const icon = button.querySelector("svg.lucide-chevron-right");
+    expect(icon).not.toBeNull();
+    expect(icon?.getAttribute("aria-hidden")).toBe("true");
+    expect(button.lastElementChild).toBe(icon);
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+  });
+
+  it("US-QS-32 the chevron adds no word to the name of the row", () => {
+    expect(plain(row().textContent)).toBe("Echeveria elegansNutzervorschlag · vor 1 Tag");
+  });
+});
