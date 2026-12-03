@@ -1,13 +1,9 @@
 import type { ReactNode } from "react";
 import { NetworkSlot } from "@/shared/ui/button.network-gate";
-import type { SpecimenCard } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { Banner, type BannerAction } from "@/shared/patterns/states/banner/banner";
-import { useStoredPhoto, type PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
-import { refusalText } from "@/shared/lib/error-text";
-import { dateText } from "../../model/text";
 import { cn } from "@/shared/lib/utils";
-import { DelayedSkeleton, useHeldLoader } from "@/shared/ui/skeleton.delayed";
+import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 
 /**
  * The page of the module on the page colour, flat (US-QS-32, SG-SHAPE-06): no frame and no border around it, so a group
@@ -132,54 +128,5 @@ export function FormButtons(props: {
         </Button>
       </div>
     </NetworkSlot>
-  );
-}
-
-/** The latest photo (US-WAC-05): private, fetched with the token and shown from an object URL (P-05, P-10). */
-export function Photo({
-  card,
-  access,
-  compact = false,
-}: {
-  card: SpecimenCard;
-  access: PhotoAccess;
-  /** A thumbnail beside the facts instead of the full-width picture, so the overview fits one screen (US-QS-23). */
-  compact?: boolean;
-}) {
-  const state = useStoredPhoto(access, card.photo?.url);
-  // The picture is not there yet: its text holds once shown (D5), and the picture waits for the hold.
-  const loading = useHeldLoader(card.photo !== undefined && !state);
-  if (!card.photo) {
-    return (
-      <div
-        className={cn(
-          "grid place-items-center rounded-lg border border-dashed border-border text-center text-muted-foreground",
-          compact ? "size-20 shrink-0 p-1 text-sm" : "min-h-[72px]",
-        )}
-      >
-        <span>Noch kein Foto</span>
-      </div>
-    );
-  }
-  const waiting = <DelayedSkeleton>{"Lädt …"}</DelayedSkeleton>;
-  if (loading) return <Quiet>{waiting}</Quiet>;
-  if (typeof state !== "string") return <Quiet>{state ? refusalText(state) : waiting}</Quiet>;
-  return (
-    <a
-      className={cn(
-        "block overflow-hidden rounded-lg bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-        compact ? "size-20 shrink-0" : "aspect-[4/3]",
-      )}
-      href={state}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={`Foto von ${card.name} groß öffnen`}
-    >
-      <img
-        className="block size-full object-cover"
-        src={state}
-        alt={`Foto von ${card.name} vom ${dateText(card.photo.date)}`}
-      />
-    </a>
   );
 }

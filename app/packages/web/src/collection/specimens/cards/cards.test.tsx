@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render as rtl, screen } from "@testing-library/react";
+import { cleanup, render as rtl, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { renderToString as render } from "react-dom/server";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { MemoryRouter } from "react-router";
@@ -214,7 +215,7 @@ describe("US-WAC-05 the latest photo on the card is private (P-05)", () => {
     vi.unstubAllGlobals();
   });
 
-  it("fetches the photo with the token and shows it as a link that opens it large, with description and date", async () => {
+  it("US-QS-32 · SG-PHOTO-05 fetches the photo with the token and shows it as a button that opens it in the viewer of the app, with description and date", async () => {
     const fetchFn = vi.fn<typeof fetch>(
       async () => new Response(new Uint8Array([1]), { status: 200 }),
     );
@@ -222,13 +223,21 @@ describe("US-WAC-05 the latest photo on the card is private (P-05)", () => {
     show();
     const img = await screen.findByRole("img", { name: "Foto von Bogenhanf vom 28.09.2026" });
     expect(img.getAttribute("src")).toBe("blob:card");
-    expect(img.closest("a")?.getAttribute("href")).toBe("blob:card");
-    expect(
-      await screen.findByRole("link", { name: "Foto von Bogenhanf groß öffnen" }),
-    ).toBeTruthy();
+    // No link that opens a new tab: the photo is a button with the viewer behind it (F-0045).
+    expect(img.closest("a")).toBeNull();
+    expect(document.querySelector("a[target='_blank']")).toBeNull();
+    const open = await screen.findByRole("button", { name: "Foto von Bogenhanf groß öffnen" });
+    expect(img.closest("button")).toBe(open);
     const [url, init] = fetchFn.mock.calls[0] ?? [];
     expect(String(url)).toBe("http://api/specimens/e1/measurements/m1/photo");
     expect((init?.headers as Record<string, string>)["Authorization"]).toBe("Bearer tok");
+    // The tap opens the viewer, in the app, with the same photo and its description.
+    await userEvent.click(open);
+    const viewer = await screen.findByRole("dialog", { name: "Foto von Bogenhanf vom 28.09.2026" });
+    expect(viewer.querySelector("img")?.getAttribute("src")).toBe("blob:card");
+    await userEvent.click(within(viewer).getByRole("button", { name: "Foto schließen" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(open);
   });
 
   it("says that it is loading, and why when the photo is gone (German text of the code)", async () => {

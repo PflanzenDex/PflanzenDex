@@ -12,6 +12,7 @@ import * as popover from "./panels/popover/popover.stories";
 import * as loadMore from "./panels/pagination/load-more/load-more.stories";
 import * as pagination from "./panels/pagination/pagination.stories";
 import * as tabs from "./panels/tabs/tabs.stories";
+import * as photoViewer from "./photo-viewer/photo-viewer.stories";
 import * as progress from "./progress/progress.stories";
 
 setProjectAnnotations([preview]);
@@ -21,6 +22,7 @@ const catalog = {
   Avatar: composeStories(avatar),
   Card: composeStories(card),
   Menu: composeStories(menu),
+  PhotoViewer: composeStories(photoViewer),
   LoadMore: composeStories(loadMore),
   Pagination: composeStories(pagination),
   Popover: composeStories(popover),
