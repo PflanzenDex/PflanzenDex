@@ -42,18 +42,30 @@ async function expectFitsWidth(page: Page, view: string): Promise<void> {
 }
 
 /**
- * The main action lies in the lower half of the window: its centre is below half the window height. The check waits
- * for a layer that is still sliding in before it reads the position (US-QS-07).
+ * The main action lies in the lower half of the window: its centre is below half the window height. A layer slides in for
+ * about 320 ms from below the window, so a read on the way (the button at 728 px) would pass for any height. The check
+ * waits until the button holds its place for two animation frames in a row and measures only then (US-QS-07, issue 2739).
  */
 async function expectLowerHalf(page: Page, action: Locator, what: string): Promise<void> {
   await expect(action).toBeVisible();
   const half = await page.evaluate(() => window.innerHeight / 2);
-  const centre = async (): Promise<number> => {
-    const box = await action.boundingBox();
-    return box ? box.y + box.height / 2 : 0;
-  };
-  await expect.poll(centre).toBeGreaterThan(half);
-  expect(await centre(), `${what}: the main action is not in the lower half`).toBeGreaterThan(half);
+  await expect(async () => {
+    const still = await action.evaluate(
+      (el) =>
+        new Promise<boolean>((resolve) => {
+          const first = JSON.stringify(el.getBoundingClientRect());
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              resolve(JSON.stringify(el.getBoundingClientRect()) === first);
+            }),
+          );
+        }),
+    );
+    expect(still, `${what}: the layer is still moving`).toBe(true);
+  }).toPass();
+  const box = await action.boundingBox();
+  const centre = box ? box.y + box.height / 2 : 0;
+  expect(centre, `${what}: the main action is not in the lower half`).toBeGreaterThan(half);
 }
 
 /** The bottom bar of the phone: the destinations of the app (US-QS-16). */
