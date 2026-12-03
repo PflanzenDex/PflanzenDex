@@ -170,7 +170,7 @@ The UI gates, Lighthouse, the e2e tests and `make ci` load the workstation so mu
 
 ### The orchestrating session
 
-The roles are indexed in `CLAUDE.md` ("Agent sessions and models"); each subagent's rules are in its `.claude/agents/<name>.md`. The orchestrating session (the main session, Opus at effort medium; ticket leads run on Sonnet; implementers run on Haiku, and on Sonnet for UI and layout tickets) has no definition file; its rules are these:
+The roles are indexed in `CLAUDE.md` ("Agent sessions and models"); each subagent's rules are in its `.claude/agents/<name>.md`. The orchestrating session (the main session, Opus at effort medium; ticket leads run on Sonnet; implementers run on Haiku, and UI and layout tickets on `ui-implementer`) has no definition file; its rules are these:
 
 - It picks and claims tickets (`make claim`, `make worktree`), sets the PR title and starts one `ticket-lead` per ticket with only the ticket's facts. When it works a ticket itself, it takes the ticket-lead role and follows `.claude/agents/ticket-lead.md`.
 - One lead runs one implementer. The orchestrator adds implementers by the machine's resources (CPU, free RAM, running heavy jobs); heavy work waits on the heavy lock: `make heavy-lock` for a heavy target, `make heavy RUN="<command>"` for an ad-hoc command (see "One heavy job at a time").

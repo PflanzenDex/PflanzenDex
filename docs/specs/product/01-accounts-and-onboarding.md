@@ -139,9 +139,9 @@ Acceptance criteria:
 - Given a listed account whose sign-in has expired or was revoked ("sign out on all devices"), when I pick it, then I am asked to sign in again for that account only; the entry stays listed with the note that the sign-in has expired (P-10).
 - Given the device holds the limit of accounts, when I add another, then I am told the limit and offered to sign out of one.
 
-Details (proposed with the story, for the owner to confirm):
+Details:
 
-- **Limit:** 5 accounts per device (assumption, starting value).
+- **Limit:** 5 accounts per device.
 - **Local only:** the account list lives on the device. The server learns nothing about other accounts on the same device and never links them (P-05); there is no merging of data and no sharing between own accounts.
 - **Same guarantees per account:** each sign-in stays revocable from the account itself (US-ACC-01), and a revoked account stops working on this device at the latest at its next request.
 - **Adding must show the sign-in form** even if the sign-in service still holds a session for another person, and must never end in the "already signed in with another user" page. Whether that needs a prompt option or ending the service session first is an implementation spike (Keycloak behavior with `prompt=login` and with registration); the result goes into the implementation PR. Result for sign-in (issue 667, 2026-11-06, read from the Keycloak 26.8.1 source, not run): a prompt option does not help, because the service refuses another person while the first session is alive; the session ends first, as in US-ACC-01. Registration with a live session of another person ends in the same refusal (measured 2026-11-06 on Keycloak 26.8.1 with the app, at the password step); decided: "Konto anlegen" ends that session first (US-ACC-01).
