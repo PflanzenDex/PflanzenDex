@@ -36,7 +36,9 @@ const SEARCH_PARAM = "q";
  * The text of the catalog search. It starts with the text of the address (`?q=`), else with `initial`, and follows the
  * typing into the address after the same short pause as the search, by replacing the entry (no new entry per letter,
  * SG-NAV-05). A page of a species opened from a hit is pushed above that entry, so Back lands on the same search
- * (US-QS-32). The write keeps the focus where it is (`keepFocus`).
+ * (US-QS-32). The write keeps the focus where it is (`keepFocus`). The address is written only when the pause is over:
+ * two history changes in one tick (a write, then the page) would let the first one win on screen, so a hit that is
+ * pressed within the pause of the last letter returns to the search without it.
  */
 export function useSearchText(initial: string | undefined): [string, (text: string) => void] {
   const [params, setParams] = useSearchParams();
