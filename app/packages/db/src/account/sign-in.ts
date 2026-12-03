@@ -76,6 +76,24 @@ export async function admitAccount(
 }
 
 /**
+ * The registration mode as the database stores it (US-ACC-05, issue 2077), read at the start of the API to write it to the
+ * sign-in service. No signed-in subject is needed: `invitation_required()` is a definer function, like the one `admitAccount`
+ * asks. Only reads; nothing is kept.
+ */
+export async function registrationInvitationOnly(pool: Pool): Promise<boolean> {
+  return settleTransaction(
+    pool,
+    (client) => beginAsApplicationRole(client, poolLimits(pool), []),
+    async (client) => {
+      const mode = await client.query<{ required: boolean }>(
+        "select invitation_required() as required",
+      );
+      return { commit: false, value: mode.rows[0]?.required === true };
+    },
+  );
+}
+
+/**
  * The account an operator batch acts as (#991): found or created by its subject, then given the `operator` role.
  * The role is the operator's job and runs on the owner connection (the application role may not write `account_role`);
  * the account cannot sign in, because no identity provider knows its subject. Idempotent.

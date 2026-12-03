@@ -10,7 +10,7 @@ import {
   tenantsTables,
 } from "../kernel/index.ts";
 import { assignRole } from "../fixtures.ts";
-import { AccessPostgres, admitAccount } from "./index.ts";
+import { AccessPostgres, admitAccount, registrationInvitationOnly } from "./index.ts";
 
 // US-ACC-05 against a real PostgreSQL: invitation codes, the registration mode and the operator overview. The rights
 // hold without the operations from `core`: a wrong application cannot get past the database.
@@ -317,6 +317,17 @@ describe("US-ACC-05 · registration mode", () => {
 
   it("US-ACC-05 the mode can be forced for a request (tests of the API)", async () => {
     expect(await admitAccount(pool, subject(), { invitationOnly: true })).toBeNull();
+  });
+
+  it("US-ACC-05 the start reads the stored mode with no signed-in subject, for the sign-in service (issue 2077)", async () => {
+    expect(await registrationInvitationOnly(pool)).toBe(false);
+    await store.setInvitationOnly(operator, true);
+    try {
+      expect(await registrationInvitationOnly(pool)).toBe(true);
+    } finally {
+      await store.setInvitationOnly(operator, false);
+    }
+    expect(await registrationInvitationOnly(pool)).toBe(false);
   });
 });
 

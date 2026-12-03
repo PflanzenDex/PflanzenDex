@@ -27,6 +27,7 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   "account.sign_out_everywhere_unavailable": 503,
   "invitation.invalid": 403,
   "invitation.required": 403,
+  "registration.notice_failed": 502,
   "light_zone.not_found": 404,
   "location.not_found": 404,
   "review.not_found": 404,

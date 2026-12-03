@@ -16,6 +16,13 @@ export interface Step {
   key?: string;
 }
 
+/**
+ * The destination that the bottom bar selects on a screen (US-QS-32, SG-NAV-01, F-0219): one of the destinations of the shell. A
+ * destination that the bar holds in its drawer ("Prüfliste", "Betreiber", or "Konto" with a long bar) is selected as "Mehr".
+ */
+export type Tab =
+  "today" | "collection" | "discover" | "friends" | "account" | "review" | "operator";
+
 /** What a view is (issue 2431): its rules are the required states of REQUIRED_STATES in register.check.ts. */
 export type Kind = "overview" | "list" | "table" | "sheet" | "card-row" | "deck";
 
@@ -58,6 +65,9 @@ export interface Reply {
 // Issue 2431: `kind` is what the view is and `state` the state this entry measures; `family` groups the states of one view;
 // `fail` is a path whose GET is refused (the error state); `reply` answers one write of a step (see Reply); `expect` is the
 // precondition; `sizes` names the sizes of a new state (three; no field means every size of SIZES).
+// US-QS-32 (issue 2748, SG-NAV-04, SG-NAV-05): `tab` is the destination that the bottom bar selects on the screen (`null`: none, as on
+// the welcome page), and `parent` the address (path and query) that the back chevron, Back of the browser, Escape on a sheet and
+// a reload land on (`null`: the screen is a page of a destination itself, with no way back). A sheet's parent is its page.
 export interface Screen {
   id: string;
   account: "test" | "test2" | "test3" | "test4" | "test5" | "test6" | "test7" | "anon";
@@ -76,4 +86,6 @@ export interface Screen {
   reply?: Reply;
   expect?: Expect;
   sizes?: string[];
+  tab?: Tab | null;
+  parent?: string | null;
 }

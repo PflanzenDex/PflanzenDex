@@ -24,6 +24,9 @@
   "accessTokenLifespan": 300,
   "ssoSessionIdleTimeout": 604800,
   "ssoSessionMaxLifespan": 2592000,
+  "attributes": {
+    "pdxInvitationOnly": "false"
+  },
   "eventsEnabled": true,
   "eventsExpiration": 2592000,
   "adminEventsEnabled": true,

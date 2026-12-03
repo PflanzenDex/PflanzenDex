@@ -43,7 +43,12 @@ export {
 } from "./invitation-code";
 export { invitationCreate } from "./invitation";
 export type { CreatedInvitation, InvitationDependencies } from "./invitation";
-export { registrationSetMode, registerWithInvitation } from "./registration";
+export {
+  registrationNoticeNotConfigured,
+  registrationSetMode,
+  registerWithInvitation,
+} from "./registration";
+export type { RegistrationNotice } from "./registration";
 export { ACTIVE_WINDOW_DAYS, operatorOverview } from "./operator/operator-overview";
 export { costPerUser, OPERATOR_COST_CENTS, operatorCostSet } from "./operator/operator-cost";
 export type { CostPerUser, OperatorCostFigure } from "./operator/operator-cost";
