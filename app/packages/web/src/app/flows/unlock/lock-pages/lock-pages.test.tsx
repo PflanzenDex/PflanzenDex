@@ -1,0 +1,75 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { UNKNOWN_SHEET_HOLD_MS } from "@/shared/patterns/responsive/layer-sheet/layer-host/layer-host";
+import { UnlocksProvider } from "../model/unlocks/unlocks";
+import { LockNotices } from "./lock-pages";
+
+const response = (status: number, body: unknown) =>
+  Promise.resolve(new Response(JSON.stringify(body), { status }));
+
+const entry = (id: string, state: "open" | "locked") => ({
+  id,
+  state,
+  announced: true,
+  reasons: state === "locked" ? [{ kind: "specimens", needed: 5, have: 2 }] : [],
+  ways: state === "locked" ? [{ kind: "add_specimens", missing: 3 }] : [],
+  mayUnlockNow: state === "locked",
+});
+
+/** A destination with a frame and no layer at all, under the lock states of the account, at the address `at`. */
+function renderAt(at: string, functions: unknown[]) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<typeof fetch>(async () => response(200, { functions })),
+  );
+  return render(
+    <MemoryRouter initialEntries={[at]}>
+      <UnlocksProvider api="http://api.test" token={async () => "tok"}>
+        <LockNotices>
+          <LayerHost>
+            <h1>Heute</h1>
+          </LayerHost>
+        </LockNotices>
+      </UnlocksProvider>
+    </MemoryRouter>,
+  );
+}
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("US-ONB-05 · US-QS-32 the layer address of a locked function shows its lock line (F-0103, SG-STATE-04)", () => {
+  it("US-ONB-05 · US-QS-32 ?sheet=anniversaries of a locked function says what it does, what opens it, and leads to its lock page", async () => {
+    renderAt("/today?sheet=anniversaries", [entry("anniversaries", "locked")]);
+    const link = await screen.findByRole(
+      "link",
+      { name: "Jetzt freischalten" },
+      { timeout: UNKNOWN_SHEET_HOLD_MS + 3000 },
+    );
+    expect(link.getAttribute("href")).toBe("/unlock/anniversaries");
+    expect(
+      screen.getByRole("heading", { name: "Jahrestage: lege noch 3 Pflanzen an" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("Erinnert an Jahrestage, an denen eine Pflanze zu dir gekommen ist."),
+    ).toBeTruthy();
+    expect(screen.queryByText("Diese Ansicht gibt es nicht")).toBeNull();
+  }, 15_000);
+
+  it("US-ONB-05 · US-QS-32 the same address of an open function is an unknown address with the plain notice", async () => {
+    renderAt("/today?sheet=anniversaries", [entry("anniversaries", "open")]);
+    expect(
+      await screen.findByRole(
+        "heading",
+        { name: "Diese Ansicht gibt es nicht" },
+        { timeout: UNKNOWN_SHEET_HOLD_MS + 3000 },
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Jetzt freischalten" })).toBeNull();
+  }, 15_000);
+});

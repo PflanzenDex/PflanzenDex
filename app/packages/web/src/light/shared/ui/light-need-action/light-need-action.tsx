@@ -1,6 +1,10 @@
 import { Link } from "react-router";
 import { Button } from "@/shared/ui/button";
-import { profileAddress } from "@/shared/patterns/navigation/navigation/navigation";
+import {
+  DEFAULT_TAB,
+  pushedPageLink,
+  type PageTab,
+} from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../light.de.json";
 
@@ -13,19 +17,24 @@ const CARE_SHEET = "care";
  * species at the zone choice. Every view that derives a zone shows this one control. Inside that profile `onChoose`
  * moves the focus to the zone choice instead of opening the address again. `inline` is a text link inside a line of
  * text that already names the species; its accessible name keeps the species (no button height, the distribution has no room for one).
+ * The species page opens in the tab of the view that shows the action (`tab`, US-QS-32, SG-NAV-08): the Sammlung's views pass
+ * "collection"; a place that belongs to no tab keeps "Entdecken".
  */
 export function LightNeedAction(props: {
   speciesId: string;
   speciesName: string;
   onChoose?: () => void;
   inline?: boolean;
+  tab?: PageTab;
 }) {
   const label = t("need.labelFor", { name: props.speciesName });
   const onChoose = props.onChoose;
+  const tab = props.tab ?? DEFAULT_TAB;
+  const page = pushedPageLink(tab, "species", props.speciesId, `?sheet=${CARE_SHEET}`);
   if (props.inline)
     return (
       <Link
-        to={`${profileAddress(props.speciesId)}?sheet=${CARE_SHEET}`}
+        {...page}
         aria-label={label}
         className="font-semibold text-foreground underline underline-offset-2"
       >
@@ -40,7 +49,7 @@ export function LightNeedAction(props: {
     );
   return (
     <Button asChild variant="tinted" size="sm">
-      <Link to={`${profileAddress(props.speciesId)}?sheet=${CARE_SHEET}`} aria-label={label}>
+      <Link {...page} aria-label={label}>
         {t("need.action")}
       </Link>
     </Button>

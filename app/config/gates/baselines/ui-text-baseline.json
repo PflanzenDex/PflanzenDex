@@ -1,5 +1,5 @@
 {
-  "maxTotal": 689,
+  "maxTotal": 679,
   "entries": [
     {
       "file": "packages/web/src/account/invitation-page/invitation-page.tsx",
@@ -198,10 +198,6 @@
       "count": 10
     },
     {
-      "file": "packages/web/src/catalog/species-page/species-page.tsx",
-      "count": 6
-    },
-    {
       "file": "packages/web/src/collection/archived/archived-list/archived-list.tsx",
       "count": 10
     },
@@ -268,10 +264,6 @@
     {
       "file": "packages/web/src/collection/plants-screen/plants-screen.tsx",
       "count": 6
-    },
-    {
-      "file": "packages/web/src/collection/specimens/cards/parts/parts.tsx",
-      "count": 4
     },
     {
       "file": "packages/web/src/collection/specimens/cards/specimen-card/specimen-card.tsx",

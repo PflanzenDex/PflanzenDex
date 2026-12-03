@@ -4,7 +4,8 @@ import { useLocation } from "react-router";
 import type { Species, Specimen } from "@pflanzendex/core";
 import { loadSpecies, searchSpecies } from "../../../catalog";
 import { linkWishSpecimen, type PathNotice as Notice, type WishToPlant } from "../../../wishlist";
-import { PATHS, PROFILE_BASE } from "../../../shared/patterns/navigation/navigation/navigation";
+import { PATHS } from "../../../shared/patterns/navigation/navigation/navigation";
+import { pushedPageKindOf } from "../../../shared/patterns/navigation/pushed-page/pushed-page";
 
 type Token = () => Promise<string | undefined>;
 
@@ -80,7 +81,7 @@ export function useWishToSpecimen(
 
   // Leaving the way drops the link and a notice of another page; the effect runs on address changes only.
   useEffect(() => {
-    const onTheWay = pathname === PATHS.discover || pathname.startsWith(`${PROFILE_BASE}/`);
+    const onTheWay = pathname === PATHS.discover || pushedPageKindOf(pathname) === "species";
     if (!onTheWay && pathname !== PATHS.collection) {
       current.current = null;
       setWish(null);

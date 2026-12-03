@@ -5,7 +5,8 @@ import { Button } from "@/shared/ui/button";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
-import { Photo, Quiet } from "../../../../specimens/cards/parts/parts";
+import { Quiet } from "../../../../specimens/cards/parts/parts";
+import { Photo } from "../../../../specimens/cards/photo/photo";
 import {
   Measurement,
   Provenance,

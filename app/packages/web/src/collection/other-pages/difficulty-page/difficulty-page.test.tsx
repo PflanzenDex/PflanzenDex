@@ -136,7 +136,7 @@ describe("US-BES-05 page of the difficulty overview", () => {
     const layer = screen.getByRole("dialog", { name: "Bogenhanf" });
     expect(within(layer).getByText("4 Vergleichswerte fehlen")).toBeTruthy();
     expect(within(layer).getByRole("link", { name: "Artprofil öffnen" }).getAttribute("href")).toBe(
-      "/discover/species/sp1",
+      "/collection/species/sp1",
     );
     expect(screen.queryByText(/unbekannt/)).toBeNull();
   });
@@ -163,7 +163,7 @@ describe("US-BES-05 page of the difficulty overview", () => {
       within(layer)
         .getByRole("link", { name: "Lichtbedarf eintragen für „Bogenhanf“" })
         .getAttribute("href"),
-    ).toBe("/discover/species/sp1?sheet=care");
+    ).toBe("/collection/species/sp1?sheet=care");
     expect(within(layer).queryByRole("link", { name: "Artprofil öffnen" })).toBeNull();
   });
 

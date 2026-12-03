@@ -3,11 +3,20 @@ import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { MemoryRouter, useLocation } from "react-router";
+import {
+  MemoryRouter,
+  Route,
+  Routes,
+  useLocation,
+  useNavigationType,
+  useParams,
+  type InitialEntry,
+} from "react-router";
 import { ERROR_TEXTS, type Species } from "@pflanzendex/core";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "@/shared/data";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { SEARCH_KEY } from "../species-hooks";
 import { SpeciesPage } from "./species-page";
 import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
@@ -62,11 +71,47 @@ function fakeServer(opts: { species?: unknown[]; proposal?: () => Promise<Respon
   return { query };
 }
 
-const page = (extra: Partial<Parameters<typeof SpeciesPage>[0]> = {}) => (
-  <MemoryRouter>
-    <SpeciesPage api="http://api" token={async () => "tok"} onChoose={vi.fn()} {...extra} />
+type PageProps = Partial<Parameters<typeof SpeciesPage>[0]>;
+const base = { api: "http://api", token: async () => "tok", onChoose: vi.fn() };
+
+/** The route of a species page in its tab (US-QS-32): the id is the parameter of the address, as the app's route reads it. */
+function ProfileRoute(props: { tab: "collection" | "discover"; extra: PageProps }) {
+  const { pageId } = useParams();
+  return <SpeciesPage {...base} {...props.extra} openId={pageId ?? null} tab={props.tab} />;
+}
+
+/** Shows where the router is, so a test reads the address a click leads to (and how it got there). */
+function Address() {
+  const l = useLocation();
+  return <p data-testid="address">{`${l.pathname}${l.search} ${useNavigationType()}`}</p>;
+}
+
+/**
+ * The catalog at `/discover` and the species page of each tab, as the app wires them: a hit opens the page at its address,
+ * and a page given by `openId` starts there. `entries` replaces the history of the router.
+ */
+const pageAt = (entries: InitialEntry[], extra: PageProps = {}, index?: number) => (
+  <MemoryRouter initialEntries={entries} {...(index === undefined ? {} : { initialIndex: index })}>
+    <Routes>
+      <Route path="/discover" element={<SpeciesPage {...base} {...extra} />} />
+      <Route
+        path="/discover/species/:pageId"
+        element={<ProfileRoute tab="discover" extra={extra} />}
+      />
+      <Route
+        path="/collection/species/:pageId"
+        element={<ProfileRoute tab="collection" extra={extra} />}
+      />
+      <Route path="/collection" element={<p>Sammlung der Arten</p>} />
+    </Routes>
+    <Address />
   </MemoryRouter>
 );
+
+const page = (extra: PageProps = {}) =>
+  extra.openId
+    ? pageAt([`/discover/species/${extra.openId}`], extra)
+    : pageAt(["/discover?view=catalog"], extra);
 const hit = { ...species, hit: null };
 
 beforeAll(() => {
@@ -176,8 +221,10 @@ describe("US-BES-01 Seite Arten", () => {
     expect((await screen.findByRole("alert")).textContent).toContain(
       ERROR_TEXTS["species.not_found"],
     );
-    await userEvent.click(screen.getByRole("button", { name: "Zurück zur Suche" }));
+    // The next step is a link to the parent of the page, not a silent fallback to the search (SG-NAV-09, US-QS-32).
+    await userEvent.click(screen.getByRole("link", { name: "Zurück zu Entdecken" }));
     expect(await screen.findByRole("heading", { name: "Art wählen" })).toBeTruthy();
+    expect(screen.getByTestId("address").textContent).toBe("/discover?view=catalog REPLACE");
   });
 
   it("US-QS-32 · SG-COLOR-04 a saved proposal says in one neutral line that only the keeper sees it until it is reviewed, with no amber and no Prüfliste", async () => {
@@ -193,8 +240,11 @@ describe("US-BES-01 Seite Arten", () => {
     expect(result.className).toContain("border-border");
     expect(result.textContent).not.toContain("Prüfliste");
     expect(await screen.findByRole("heading", { name: "Dracaena trifasciata" })).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Zurück zur Suche" }));
+    // The page replaced the entry of the proposal layer, so the chevron goes back to the catalog, not to the form (US-QS-32).
+    await userEvent.click(screen.getByRole("button", { name: "Zurück zu Entdecken" }));
+    expect(await screen.findByRole("heading", { name: "Art wählen" })).toBeTruthy();
     expect(screen.queryByText(/Vorschlag gesichert/)).toBeNull();
+    expect(screen.getByTestId("address").textContent).toBe("/discover?view=catalog POP");
   });
 
   it("US-LIC-01 the form asks for the soft-leaf flag and explains its effect on the zone derivation", async () => {
@@ -303,7 +353,7 @@ describe("US-QS-14 · US-QS-15 the species route is a page with one page header"
     const header = title.closest("[data-page-header]") as HTMLElement | null;
     expect(header).not.toBeNull();
     expect(
-      within(header as HTMLElement).getByRole("button", { name: "Zurück zur Suche" }),
+      within(header as HTMLElement).getByRole("button", { name: "Zurück zu Entdecken" }),
     ).toBeTruthy();
   });
 });
@@ -313,7 +363,7 @@ describe("US-POK-09 open a species profile from outside", () => {
     fakeServer();
     render(page({ openId: "a1" }));
     expect(await screen.findByText(/Bogenhanf/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Zurück zur Suche/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Zurück zu Entdecken" })).toBeTruthy();
   });
 });
 
@@ -429,16 +479,7 @@ describe("US-QS-07 the catalog search keeps its status until the new hits are th
 });
 
 describe("US-QS-21 the proposal opens as a layer", () => {
-  function Address() {
-    const l = useLocation();
-    return <output data-testid="address">{l.pathname + l.search}</output>;
-  }
-  const at = (path: string) => (
-    <MemoryRouter initialEntries={[path]}>
-      <SpeciesPage api="http://api" token={async () => "tok"} onChoose={vi.fn()} embedded />
-      <Address />
-    </MemoryRouter>
-  );
+  const at = (path: string) => pageAt([path], { embedded: true });
 
   it("US-QS-21 'Art vorschlagen' opens the layer named in the address with one primary action; Escape closes it", async () => {
     fakeServer({ species: [hit] });
@@ -487,7 +528,7 @@ describe("US-QS-21 the proposal opens as a layer", () => {
     await userEvent.click(screen.getByRole("button", { name: "Vorschlag sichern" }));
     expect(await screen.findByRole("heading", { name: "Dracaena trifasciata" })).toBeTruthy();
     await vi.waitFor(() =>
-      expect(screen.getByTestId("address").textContent).not.toContain("sheet="),
+      expect(screen.getByTestId("address").textContent).toBe("/discover/species/a1 REPLACE"),
     );
   }, 20_000);
 
@@ -586,5 +627,121 @@ describe("US-QS-15 · US-QS-21 the quick filters are an option of the page (issu
     await userEvent.click(screen.getByRole("button", { name: "Noch nicht gefangen" }));
     expect(screen.queryByText("Dracaena trifasciata")).toBeNull();
     expect(screen.getByText("Ficus lyrata")).toBeTruthy();
+  });
+});
+
+const notFound = () =>
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<typeof fetch>(async (url) =>
+      new URL(String(url)).pathname === "/species"
+        ? response(200, { species: [hit] })
+        : response(404, { error: { code: "species.not_found", text: "Art nicht gefunden." } }),
+    ),
+  );
+
+describe("US-QS-32 · SG-NAV-04 · SG-NAV-08 the species page is a page pushed in the stack of its tab", () => {
+  it("US-QS-32 a hit of the catalog opens the species page at its own address, pushed: Back and the chevron return to the catalog", async () => {
+    fakeServer({ species: [hit] });
+    render(page());
+    await userEvent.click(await screen.findByRole("button", { name: /Dracaena trifasciata/ }));
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Dracaena trifasciata" }),
+    ).toBeTruthy();
+    expect(screen.getByTestId("address").textContent).toBe("/discover/species/a1 PUSH");
+    // The search is gone from the page: it is no longer a view inside the profile address (SG-NAV-09).
+    expect(screen.queryByRole("heading", { name: "Art wählen" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Zurück zu Entdecken" }));
+    expect(await screen.findByRole("heading", { name: "Art wählen" })).toBeTruthy();
+    expect(screen.getByTestId("address").textContent).toBe("/discover?view=catalog POP");
+  });
+
+  it("US-QS-32 · SG-NAV-02 the search text lives in the address by replace, so Back from the page shows the same search", async () => {
+    fakeServer({ species: [hit] });
+    render(page());
+    await userEvent.type(await screen.findByLabelText("Lateinischer oder deutscher Name"), "Bogen");
+    await vi.waitFor(
+      () =>
+        expect(screen.getByTestId("address").textContent).toBe(
+          "/discover?view=catalog&q=Bogen REPLACE",
+        ),
+      { timeout: 2000 },
+    );
+    await userEvent.click(await screen.findByRole("button", { name: /Dracaena trifasciata/ }));
+    await screen.findByRole("heading", { level: 1, name: "Dracaena trifasciata" });
+    await userEvent.click(screen.getByRole("button", { name: "Zurück zu Entdecken" }));
+    expect(
+      ((await screen.findByLabelText("Lateinischer oder deutscher Name")) as HTMLInputElement)
+        .value,
+    ).toBe("Bogen");
+  });
+
+  it("US-QS-32 the search starts with the text of the address, and a link with a start text takes it when the address has none", async () => {
+    const { query } = fakeServer({ species: [hit] });
+    render(pageAt(["/discover?view=catalog&q=Dra"]));
+    expect(
+      ((await screen.findByLabelText("Lateinischer oder deutscher Name")) as HTMLInputElement)
+        .value,
+    ).toBe("Dra");
+    await vi.waitFor(() => expect(query).toContain("Dra"), { timeout: 2000 });
+    cleanup();
+    render(pageAt(["/discover?view=catalog"], { initialSearch: "Ficus" }));
+    expect(
+      ((await screen.findByLabelText("Lateinischer oder deutscher Name")) as HTMLInputElement)
+        .value,
+    ).toBe("Ficus");
+  });
+
+  it("US-QS-32 the page of the Sammlung names its parent in the chevron, and the app pushed it: the chevron goes one entry back", async () => {
+    fakeServer();
+    render(
+      pageAt(
+        [
+          "/collection?view=species&sort=difficulty",
+          { pathname: "/collection/species/a1", state: pushedState() },
+        ],
+        {},
+        1,
+      ),
+    );
+    await screen.findByRole("heading", { level: 1, name: "Dracaena trifasciata" });
+    expect(screen.queryByRole("button", { name: "Zurück zu Entdecken" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Zurück zur Sammlung" }));
+    expect(await screen.findByText("Sammlung der Arten")).toBeTruthy();
+    expect(screen.getByTestId("address").textContent).toBe(
+      "/collection?view=species&sort=difficulty POP",
+    );
+  });
+
+  it("US-QS-32 a direct link has nothing of the app below it: the chevron replaces the page by the place of its tab", async () => {
+    fakeServer();
+    render(pageAt(["/collection/species/a1"]));
+    await userEvent.click(await screen.findByRole("button", { name: "Zurück zur Sammlung" }));
+    expect(await screen.findByText("Sammlung der Arten")).toBeTruthy();
+    expect(screen.getByTestId("address").textContent).toBe("/collection?view=species REPLACE");
+  });
+
+  it("US-QS-32 · SG-NAV-09 a species that does not exist shows its empty state with a link to the tab it was opened from, never the search", async () => {
+    notFound();
+    render(pageAt(["/collection/species/gone"]));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain(ERROR_TEXTS["species.not_found"]);
+    expect(screen.queryByRole("heading", { name: "Art wählen" })).toBeNull();
+    const link = within(alert).getByRole("link", { name: "Zurück zur Sammlung" });
+    expect(link.getAttribute("href")).toBe("/collection?view=species");
+    cleanup();
+    notFound();
+    render(pageAt(["/discover/species/gone"]));
+    const other = await screen.findByRole("alert");
+    expect(
+      within(other).getByRole("link", { name: "Zurück zu Entdecken" }).getAttribute("href"),
+    ).toBe("/discover?view=catalog");
+  });
+
+  it("US-QS-32 the saved-proposal line comes with the page the proposal opened, not with any page of the same species", async () => {
+    fakeServer();
+    render(pageAt(["/discover/species/a1"]));
+    await screen.findByRole("heading", { level: 1, name: "Dracaena trifasciata" });
+    expect(screen.queryByText(/Vorschlag gesichert/)).toBeNull();
   });
 });

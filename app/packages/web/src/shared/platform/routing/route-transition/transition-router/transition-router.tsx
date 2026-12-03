@@ -22,6 +22,10 @@ export function TransitionRouter({ children }: { children: ReactNode }) {
   const h = history.current;
   const [state, setState] = useState({ action: h.action, location: h.location });
   const shown = useRef(state.location);
+  // The last change of the history. A view transition runs its update one frame after it was asked for, and a Back in that
+  // frame is applied first: the late callback of the push must then show the address the history is at now, not its own
+  // (US-QS-32, SG-NAV-05).
+  const latest = useRef(state);
   const transitions = useRef<Awaited<ReturnType<typeof load>> | null>(null);
 
   useEffect(() => {
@@ -37,7 +41,8 @@ export function TransitionRouter({ children }: { children: ReactNode }) {
   useLayoutEffect(
     () =>
       h.listen((next) => {
-        const apply = () => startTransition(() => setState(next));
+        latest.current = next;
+        const apply = () => startTransition(() => setState(latest.current));
         if (!transitions.current?.run(shown.current, next.location, apply)) apply();
       }),
     [h],

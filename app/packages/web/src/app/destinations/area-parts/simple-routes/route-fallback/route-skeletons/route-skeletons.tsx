@@ -20,7 +20,7 @@ const t = texts(table);
  */
 export function FriendsRouteSkeleton() {
   return (
-    <LayerHost className="min-h-0" data-fit-screen="" data-fit-fill="">
+    <LayerHost placeholder className="min-h-0" data-fit-screen="" data-fit-fill="">
       <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
         {/* The title is the page's header: in the top bar below md, where the page puts it (issue 2230). */}
         <PageHeader fallback title={t("friends.title")} />
@@ -37,7 +37,7 @@ export function FriendsRouteSkeleton() {
  */
 export function FriendCollectionRouteSkeleton() {
   return (
-    <LayerHost data-fit-screen="">
+    <LayerHost placeholder data-fit-screen="">
       <FullView
         fallback
         title={t("friendCollection.title")}
@@ -66,7 +66,7 @@ export function FriendCollectionRouteSkeleton() {
  */
 export function ProfileRouteSkeleton() {
   return (
-    <LayerHost className="min-h-0" data-fit-screen="" data-fit-fill="">
+    <LayerHost placeholder className="min-h-0" data-fit-screen="" data-fit-fill="">
       <DelayedSkeleton>
         <div className={PROFILE_CARD}>
           <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">

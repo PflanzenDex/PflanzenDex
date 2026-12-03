@@ -53,7 +53,7 @@ describe("US-LIC-01 the distribution names the species without lux need (P-08, P
       </MemoryRouter>,
     );
     const link = screen.getByRole("link", { name: "Lichtbedarf eintragen für „Bogenhanf“" });
-    expect(link.getAttribute("href")).toBe("/discover/species/s9?sheet=care");
+    expect(link.getAttribute("href")).toBe("/collection/species/s9?sheet=care");
     expect(screen.getByText(/Nicht mitgezählt: 1 mit unbekannter Zone/).textContent).toContain(
       "Lichtbedarf eintragen",
     );

@@ -1,5 +1,5 @@
 {
-  "maxEntries": 56,
+  "maxEntries": 54,
   "entries": [
     {
       "screen": "friends-sheet-add",
@@ -28,12 +28,6 @@
       "screen": "collection-view-wishlist-sheet-hints",
       "rule": "sheet-confirm",
       "reason": "SG-SHEET-04: the confirming verb of the register is not in the bar of the sheet (it stands in the content, or there is none)"
-    },
-    {
-      "screen": "species-profile",
-      "rule": "tab-stack",
-      "issue": 2755,
-      "reason": "F-0219: the species page that a keeper opens from the Sammlung lives below Entdecken, so the bar selects Entdecken"
     },
     {
       "screen": "species-profile",
@@ -89,12 +83,6 @@
       "screen": "account-functions-fn-today",
       "rule": "sheet-confirm",
       "reason": "SG-SHEET-04: the confirming verb of the register is not in the bar of the sheet (it stands in the content, or there is none)"
-    },
-    {
-      "screen": "species-profile-care",
-      "rule": "tab-stack",
-      "issue": 2755,
-      "reason": "F-0219: the species page that a keeper opens from the Sammlung lives below Entdecken, so the bar selects Entdecken"
     },
     {
       "screen": "species-profile-care",

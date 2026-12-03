@@ -42,28 +42,14 @@ export interface Navigation {
   parent: string | null;
 }
 
-/**
- * The screens whose entry has no `tab` and `parent` yet: the species profile that a keeper opens from the Sammlung. Today it lives
- * below Entdecken, so the bar selects the wrong destination (F-0219); FX-41.1 (issue 2755) moves it to `/collection/species/<id>`
- * and writes both fields into the two entries. Until then the navigation check expects the destination the keeper came from.
- * Remove an id here when its entry has the fields.
- */
-export const NAVIGATION_PENDING: Readonly<Record<string, Navigation>> = {
-  "species-profile": { tab: "collection", parent: "/collection?view=species" },
-  "species-profile-care": { tab: "collection", parent: "/collection?view=species" },
-};
-
-/** The tab and parent of a screen: its own fields, else its pending ones, else `null` (the screen has none). */
+/** The tab and parent of a screen: its own fields, else `null` (the screen has none). */
 export function navigationOf(s: Screen): Navigation | null {
   if (s.tab !== undefined && s.parent !== undefined) return { tab: s.tab, parent: s.parent };
-  return NAVIGATION_PENDING[s.id] ?? null;
+  return null;
 }
 
 /** What is wrong with the tab and the parent of an entry (US-QS-32): a missing or unknown value, or a parent that is a sheet. */
-function navigationProblems(s: Screen, pending: boolean): string[] {
-  const own = s.tab !== undefined || s.parent !== undefined;
-  if (pending)
-    return own ? [`${s.id}: has its own tab and parent, remove it from NAVIGATION_PENDING`] : [];
+function navigationProblems(s: Screen): string[] {
   if (s.tab === undefined || s.parent === undefined)
     return [`${s.id}: tab and parent are both needed (US-QS-32, SG-NAV-05)`];
   const problems: string[] = [];
@@ -102,7 +88,7 @@ function entryProblems(s: Screen, sizeNames: ReadonlySet<string>): string[] {
   if (s.expect && !s.expect.text && !s.expect.css)
     problems.push(`${s.id}: expect names neither a text nor a css selector`);
   problems.push(...replyProblems(s));
-  problems.push(...navigationProblems(s, s.id in NAVIGATION_PENDING));
+  problems.push(...navigationProblems(s));
   return problems;
 }
 

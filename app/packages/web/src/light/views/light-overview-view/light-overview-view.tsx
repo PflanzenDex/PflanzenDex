@@ -33,7 +33,7 @@ function Row({ r }: { r: LightOverviewRow }) {
       {r.position ? <span>{r.position.description}</span> : null}
       {r.lightNeedUnknown ? (
         <span className="pt-1">
-          <LightNeedAction speciesId={r.speciesId} speciesName={r.speciesName} />
+          <LightNeedAction speciesId={r.speciesId} speciesName={r.speciesName} tab="collection" />
         </span>
       ) : null}
     </div>

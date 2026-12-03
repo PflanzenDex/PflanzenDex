@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from "react";
-import { useSearchParams } from "react-router";
+import type { ReactNode } from "react";
+import { useLocation, useSearchParams } from "react-router";
 import type { Species } from "@pflanzendex/core";
 import {
   LayerOpener,
@@ -8,102 +8,49 @@ import {
 } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { OFFLINE_NOTE } from "@/shared/patterns/states/request-state/request-state";
-import type { ApiError, Request } from "../../shared/data";
-import { useOpenId, useProfile, useSearch, useSend } from "../species-hooks";
+import {
+  useOpenPage,
+  useParentBack,
+  type PageTab,
+} from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { refusalText } from "@/shared/lib/error-text";
+import type { ApiError } from "../../shared/data";
+import { useProfile, useSearch, useSearchText, useSend } from "../species-hooks";
 import { SpeciesProfile } from "../profile-view/profile-view";
 import { SpeciesSearch } from "../search-view/search-view";
 import type { QuickFilters } from "../search-view/search-filters/search-filters";
 import { ProposalForm } from "../proposal/proposal-form/proposal-form";
 import { ProfileSkeleton } from "../profile-view/profile-view.skeleton";
 import { PROFILE_CARD } from "../profile-view/profile-card";
-import { refusalText } from "@/shared/lib/error-text";
+import table from "./species-page.de.json";
 
-type View = { kind: "search" } | { kind: "profile" };
+const t = texts(table);
 
 /** The layer with the proposal form (`?sheet=propose`, US-QS-21). */
 const PROPOSE_LAYER = "propose";
 /** The layer with my care profile of the species (`?sheet=care`, US-BES-09, US-QS-21). */
 const CARE_LAYER = "care";
+/** History state of the page that a saved proposal opened: it says so in one line, until the keeper leaves the page (US-QS-32). */
+const PROPOSAL_SAVED = "proposalSaved";
 /**
  * The opener of the care profile in the action bar: 48 px at normal text like before, but it grows with its label at a
  * larger text size. The side padding is 20 px at any text size (the value of `px-5` at normal text), so "Pflegeprofil"
  * fits the button at 200 % text (issue 1217).
  */
 const CARE_OPENER = "h-auto min-h-12 px-[20px] py-0";
-function ProfilePage(props: {
-  profile: Request<Species>;
-  fresh: boolean;
-  embedded: boolean | undefined;
-  onChoose: (a: Species) => void;
-  onBack: () => void;
-  section: ((species: Species) => ReactNode) | undefined;
-}) {
-  const { profile } = props;
-  return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-      {/* A saved proposal is a success: the neutral status look of StatusNote, no amber (F-0246, SG-COLOR-04). */}
-      {props.fresh && (
-        <p role="status" className="rounded-lg border border-border p-3">
-          Vorschlag gesichert. Nur du siehst ihn, bis er geprüft ist.
-        </p>
-      )}
-      {profile.status === "pending" && <ProfileSkeleton />}
-      {profile.status === "error" && profile.error && (
-        <EmptyState
-          variant="error"
-          title="Die Art konnte nicht geladen werden"
-          description={refusalText(profile.error)}
-          action={{ label: "Zurück zur Suche", onClick: props.onBack }}
-        />
-      )}
-      {profile.status === "ready" && profile.value && (
-        <>
-          {profile.offline && (
-            <p role="status" className="text-sm text-muted-foreground">
-              {OFFLINE_NOTE}
-            </p>
-          )}
-          <SpeciesProfile
-            species={profile.value}
-            onChoose={() => props.onChoose(profile.value as Species)}
-            onBack={props.onBack}
-            embedded={props.embedded}
-            extra={
-              props.section && (
-                <LayerOpener id={CARE_LAYER} className={CARE_OPENER}>
-                  Mein Pflegeprofil
-                </LayerOpener>
-              )
-            }
-          />
-          {props.section && (
-            <LayerSheet id={CARE_LAYER} title="Mein Pflegeprofil">
-              {props.section(profile.value)}
-            </LayerSheet>
-          )}
-        </>
-      )}
-    </div>
-  );
-}
-
-function SearchFailure(props: { error: ApiError; onRetry: () => void }) {
-  return (
-    <EmptyState
-      variant="error"
-      title="Die Suche hat nicht geklappt"
-      description={refusalText(props.error)}
-      action={{ label: "Erneut versuchen", onClick: props.onRetry }}
-    />
-  );
-}
 
 type SpeciesPageProps = {
   api: string;
   token: () => Promise<string | undefined>;
   onChoose: (species: Species) => void;
-  /** Start on the profile of this species (a link from another area, e.g. the Pokédex, US-POK-09). */
+  /**
+   * The species page of a tab (US-QS-32): the page shows the profile of this species, the one the address names (a link
+   * from another area, e.g. the Pokédex, US-POK-09). Without it the page is the search of the catalog.
+   */
   openId?: string | null;
+  /** The tab whose stack holds the species page; "Entdecken" for a link that belongs to no tab. */
+  tab?: PageTab;
   /** Start the search with this text (a bought wish whose species is not in the catalog yet, US-WUN-05). */
   initialSearch?: string;
   /**
@@ -121,74 +68,126 @@ type SpeciesPageProps = {
   quickFilters?: QuickFilters;
 };
 
-/** The address without its layer (`sheet`): the page of the list stays. */
-function withoutSheet(params: URLSearchParams): URLSearchParams {
-  const next = new URLSearchParams(params);
-  next.delete("sheet");
-  return next;
+function SearchFailure(props: { error: ApiError; onRetry: () => void }) {
+  return (
+    <EmptyState
+      variant="error"
+      title={t("search.failed")}
+      description={refusalText(props.error)}
+      action={{ label: t("search.retry"), onClick: props.onRetry }}
+    />
+  );
 }
 
 /**
- * Search, view, choose or propose a species in the catalog (US-BES-01). "Choose" reports the species outward; the
- * specimen for it is created by `collection` (US-BES-02), the app wires both (`catalog` does not know `collection`).
+ * The search of the catalog (US-BES-01, US-QS-21): a hit opens the species page of "Entdecken" as a page of its own, pushed on
+ * the catalog, so Back and the chevron return to the same search (US-QS-32, SG-NAV-04). The proposal layer is left by
+ * replacing its entry with the page, so Back never returns to the form.
+ */
+function CatalogSearch(props: SpeciesPageProps) {
+  const [searchText, setSearchText] = useSearchText(props.initialSearch);
+  const [params] = useSearchParams();
+  const propose = useLayer(PROPOSE_LAYER);
+  const search = useSearch(props.api, props.token, searchText);
+  const openPage = useOpenPage();
+  const open = (id: string, saved = false) =>
+    openPage("discover", "species", id, {
+      replace: params.has("sheet"),
+      ...(saved ? { state: { [PROPOSAL_SAVED]: true } } : {}),
+    });
+  const send = useSend(props.api, props.token, (id) => open(id, true));
+  return (
+    <>
+      {search.error && <SearchFailure error={search.error} onRetry={search.retry} />}
+      <SpeciesSearch
+        searchText={searchText}
+        hit={search.hit}
+        more={search.more}
+        loading={search.loading}
+        failed={search.error !== null}
+        onSearch={setSearchText}
+        onOpen={open}
+        onPropose={() => propose.openLayer()}
+        embedded={props.embedded}
+        quickFilters={props.quickFilters}
+      >
+        <LayerSheet id={PROPOSE_LAYER} title={t("propose.layer")}>
+          <ProposalForm start={searchText} onSend={send} onExisting={open} />
+        </LayerSheet>
+      </SpeciesSearch>
+    </>
+  );
+}
+
+/**
+ * The species page, pushed in the stack of its tab (US-QS-32, SG-NAV-04): the profile of the species the address names, with
+ * the chevron of the tab as its way back. A species that cannot be read shows its error with a link to that tab, never a
+ * silent fall back to the search (SG-NAV-09, P-10).
+ */
+function ProfilePage(props: SpeciesPageProps & { openId: string }) {
+  const profile = useProfile(props.api, props.token, props.openId);
+  const { onBack, label, parent } = useParentBack(props.tab ?? "discover", "species");
+  const fresh = (useLocation().state as Record<string, unknown> | null)?.[PROPOSAL_SAVED] === true;
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+      {/* A saved proposal is a success: the neutral status look of StatusNote, no amber (F-0246, SG-COLOR-04). */}
+      {fresh && (
+        <p role="status" className="rounded-lg border border-border p-3">
+          {t("proposalSaved")}
+        </p>
+      )}
+      {profile.status === "pending" && <ProfileSkeleton />}
+      {profile.status === "error" && profile.error && (
+        <EmptyState
+          variant="error"
+          title={t("error.title")}
+          description={refusalText(profile.error)}
+          action={{ label, to: parent, replace: true }}
+        />
+      )}
+      {profile.status === "ready" && profile.value && (
+        <>
+          {profile.offline && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {OFFLINE_NOTE}
+            </p>
+          )}
+          <SpeciesProfile
+            species={profile.value}
+            onChoose={() => props.onChoose(profile.value as Species)}
+            back={{ label, onBack }}
+            embedded={props.embedded}
+            extra={
+              props.profileSection && (
+                <LayerOpener id={CARE_LAYER} className={CARE_OPENER}>
+                  {t("care.opener")}
+                </LayerOpener>
+              )
+            }
+          />
+          {props.profileSection && (
+            <LayerSheet id={CARE_LAYER} title={t("care.layer")}>
+              {props.profileSection(profile.value)}
+            </LayerSheet>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The catalog of the species (US-BES-01): the search, or, when the address names a species (`openId`), its page. "Choose"
+ * reports the species outward; the specimen for it is created by `collection` (US-BES-02), the app wires both (`catalog`
+ * does not know `collection`).
  */
 export function SpeciesPage(props: SpeciesPageProps) {
-  const { api, token, onChoose, openId } = props;
-  const [view, setView] = useState<View>(openId ? { kind: "profile" } : { kind: "search" });
-  const [searchText, setSearchText] = useState(props.initialSearch ?? "");
-  const [fresh, setNew] = useState(false);
-  const [profileId, setProfileId] = useOpenId(openId);
-  const [params, setParams] = useSearchParams();
-  const propose = useLayer(PROPOSE_LAYER);
-  const search = useSearch(api, token, searchText);
-  const profile = useProfile(api, token, profileId);
-  const open = (id: string) => {
-    // The profile is no place for a layer: it leaves the address (replace, no new entry); the page of the list stays.
-    if (params.has("sheet")) {
-      setParams(withoutSheet(params), { replace: true });
-    }
-    setView({ kind: "profile" });
-    setProfileId(id);
-  };
-  const send = useSend(api, token, (id) => {
-    setNew(true);
-    open(id);
-  });
-  const back = () => {
-    setNew(false);
-    setView({ kind: "search" });
-  };
-  const searchError = view.kind === "search" ? search.error : null;
   return (
     <div className={PROFILE_CARD}>
-      {searchError && <SearchFailure error={searchError} onRetry={search.retry} />}
-      {view.kind === "search" && (
-        <SpeciesSearch
-          searchText={searchText}
-          hit={search.hit}
-          more={search.more}
-          loading={search.loading}
-          failed={searchError !== null}
-          onSearch={setSearchText}
-          onOpen={open}
-          onPropose={() => propose.openLayer()}
-          embedded={props.embedded}
-          quickFilters={props.quickFilters}
-        >
-          <LayerSheet id={PROPOSE_LAYER} title="Art vorschlagen">
-            <ProposalForm start={searchText} onSend={send} onExisting={open} />
-          </LayerSheet>
-        </SpeciesSearch>
-      )}
-      {view.kind === "profile" && (
-        <ProfilePage
-          profile={profile}
-          fresh={fresh}
-          embedded={props.embedded}
-          onChoose={onChoose}
-          onBack={back}
-          section={props.profileSection}
-        />
+      {props.openId ? (
+        <ProfilePage {...props} openId={props.openId} />
+      ) : (
+        <CatalogSearch {...props} />
       )}
     </div>
   );

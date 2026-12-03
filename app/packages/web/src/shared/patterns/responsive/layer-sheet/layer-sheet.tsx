@@ -7,11 +7,10 @@ import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { UnsavedQuestion } from "@/shared/patterns/responsive/unsaved-input-dialog/unsaved-question/unsaved-question";
 import { LayerGuardContext, layerOpenerId, useLayer } from "./use-layer";
 import { useLayerGuard, type LayerGuard } from "./layer-sheet.guard";
-import { LayerHostContext } from "./layer-host/layer-host";
 import {
   focusLayerStart,
   useFocusOnLeave,
-  useFrameWarning,
+  useLayerFrame,
   useLeavingBody,
 } from "./layer-sheet.leave";
 import { LayerBody, LayerPane } from "./layer-host/layer-pane/layer-pane";
@@ -114,13 +113,12 @@ export function LayerSheet({
   // (issue 2145): the address alone would close it in this render.
   const shown = open || guard.held;
   const isLg = useIsLg();
-  const host = React.useContext(LayerHostContext);
+  const host = useLayerFrame(id, open && isLg);
   const pane = host?.pane ?? null;
   // A layer that mounts on Back (a POP) is one that was left for a layer above it: its opener may be back (issue 1363).
   const returning = useNavigationType() === "POP";
   const { showBody, onExited } = useLeavingBody(shown, replaced, isLg);
   useFocusOnLeave(shown);
-  useFrameWarning(id, open && isLg);
   // What stays in place around the content: the quick actions above it and the primary action below it.
   const actions = { primaryAction, topAction };
 

@@ -1,9 +1,16 @@
+import { Link } from "react-router";
 import { CircleAlert, Sprout, type LucideIcon } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
 
+/**
+ * What the next step does: runs a handler, opens a plain address (`href`), or leads to another address of the app (`to`,
+ * a router link: no reload; `replace` takes the place of the current entry, as a page with nothing to show leaves it).
+ */
 export type EmptyStateAction = { label: string } & (
-  { onClick: () => void; href?: undefined } | { href: string; onClick?: undefined }
+  | { onClick: () => void; href?: undefined; to?: undefined; replace?: undefined }
+  | { href: string; onClick?: undefined; to?: undefined; replace?: undefined }
+  | { to: string; replace?: boolean; onClick?: undefined; href?: undefined }
 );
 
 export type EmptyStateProps = {
@@ -51,8 +58,16 @@ function IconTile({ variant, icon }: { variant: "empty" | "error"; icon: LucideI
   );
 }
 
-/** The button of an action: a link when it has an `href`, else a button that runs its handler (US-QS-07). */
+/** The button of an action: a router link with `to`, a plain link with an `href`, else a button that runs its handler (US-QS-07). */
 function ActionControl({ action, variant }: { action: EmptyStateAction; variant: ButtonVariant }) {
+  if (action.to !== undefined)
+    return (
+      <Button asChild variant={variant}>
+        <Link to={action.to} replace={action.replace === true}>
+          {action.label}
+        </Link>
+      </Button>
+    );
   return action.href !== undefined ? (
     <Button asChild variant={variant}>
       <a href={action.href}>{action.label}</a>
