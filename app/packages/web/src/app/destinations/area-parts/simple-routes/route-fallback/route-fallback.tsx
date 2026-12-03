@@ -3,8 +3,8 @@ import {
   EXCHANGE_PATH,
   MATCH_PATH,
   PATHS,
-  PROFILE_BASE,
 } from "@/shared/patterns/navigation/navigation/navigation";
+import { pushedPageKindOf } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { readStored } from "@/shared/platform/browser/storage";
 import { TodaySkeleton } from "@/today";
 import {
@@ -69,7 +69,7 @@ export function routeFallbackOf(
   if (pathname === EXCHANGE_PATH) return <ExchangeRouteSkeleton />;
   if (pathname === MATCH_PATH) return <MatchRouteSkeleton />;
   if (pathname.startsWith(`${PATHS.friends}/`)) return <FriendCollectionRouteSkeleton />;
-  if (pathname.startsWith(`${PROFILE_BASE}/`)) return <ProfileRouteSkeleton />;
+  if (pushedPageKindOf(pathname) === "species") return <ProfileRouteSkeleton />;
   if (pathname.startsWith(PATHS.account))
     return <AccountRouteSkeleton section={sectionOf(pathname)} />;
   return undefined;

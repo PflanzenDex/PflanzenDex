@@ -119,7 +119,8 @@ const HEADER =
 export function SpeciesProfile(props: {
   species: Species;
   onChoose?: () => void;
-  onBack?: () => void;
+  /** The chevron of the page: it names the tab the page was opened from and goes where system Back goes (US-QS-32, SG-NAV-05). */
+  back?: { label: string; onBack: () => void };
   /** Below a destination title the profile is a section: its name is then an h2 (US-QS-14). */
   embedded?: boolean | undefined;
   /** A further action beside the primary one, e.g. the opener of "Mein Pflegeprofil" (US-BES-09), wired by the app. */
@@ -134,12 +135,12 @@ export function SpeciesProfile(props: {
        * position (a sticky bar lay over the title at 200 % text). At normal text the three keep their places.
        */}
       <div className={HEADER}>
-        {/* The way back "Zurück zur Suche" is the page header's chevron (issue 1031); embedded, the name is a level-2 heading. */}
+        {/* The way back is the page header's chevron (issue 1031): it names the parent tab; embedded, the name is a level-2 heading. */}
         <PageHeader
           headingId="species-title"
           heading={props.embedded ? "h2" : "h1"}
           title={<i>{species.latinName}</i>}
-          {...(props.onBack ? { back: { label: "Zurück zur Suche", onBack: props.onBack } } : {})}
+          {...(props.back ? { back: props.back } : {})}
         />
         <div className="flex min-w-0 flex-wrap items-center gap-3">
           <PhotoSlot />

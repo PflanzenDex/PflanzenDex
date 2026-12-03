@@ -1,5 +1,5 @@
 {
-  "maxEntries": 65,
+  "maxEntries": 64,
   "entries": [
     {
       "kind": "layer",
@@ -378,12 +378,6 @@
       "id": "wish-*",
       "file": "packages/web/src/wishlist/wishlist-page/layers/wishlist-layers/wishlist-layers.tsx",
       "step": "wishes and devices"
-    },
-    {
-      "kind": "blank-photo-link",
-      "id": "state",
-      "file": "packages/web/src/collection/specimens/cards/parts/parts.tsx",
-      "step": "foundation"
     },
     {
       "kind": "nested-layer",

@@ -162,6 +162,14 @@ test('US-QS-32 · F-0385: the web client of both realms has a base URL, so the p
   }
 });
 
+// US-ACC-05 (issue 2765): the sign-up page reads the registration mode from the API, not from a realm attribute. The API writes
+// no realm setting, so the identity client needs no realm role beyond manage-users, and no realm file carries the attribute.
+// The page takes the API address from the web client's base URL (F-0385 above), which both realms set.
+test("US-ACC-05 · no realm file carries the pdxInvitationOnly attribute (the sign-up page asks the API)", () => {
+  assert.equal(realm.attributes?.pdxInvitationOnly, undefined, "dev realm");
+  assert.equal(deploy.attributes?.pdxInvitationOnly, undefined, "deploy realm");
+});
+
 test("US-DEV-01: the imported test users are dev-only (@example.test), enabled and verified", () => {
   const users = realm.users ?? [];
   assert.deepEqual(users.map((u) => u.username).sort(), ["test", "test2", "test3"]);

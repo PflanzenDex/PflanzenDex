@@ -51,10 +51,9 @@ export const PATHS: Record<View, string> = {
 
 /**
  * The catalog of the species is the mode "Katalog" of "Entdecken" (US-QS-14); the former destination "Arten" at
- * `/species` redirects there (`LEGACY_SPECIES_PATH`). The profile of one species is a page of
- * its own with a way back, linked from the Pokédex, wishes and old bookmarks. It lives below Entdecken
- * (`/discover/species/:id`), so the navigation keeps "Entdecken" as the current destination; the old
- * `/species/:id` redirects there.
+ * `/species` redirects there (`LEGACY_SPECIES_PATH`). The page of one species is pushed in the stack of the tab it was
+ * opened from (US-QS-32, SG-NAV-08): below "Entdecken" (`/discover/species/:id`, also the place of a link that belongs to no
+ * tab) or below "Sammlung" (`/collection/species/:id`). The bar keeps that tab selected; the old `/species/:id` redirects.
  */
 /** The quick flow for a further plant, below the Sammlung (US-ONB-01). */
 export const ADD_PLANT_PATH = `${PATHS.collection}/new`;
@@ -64,6 +63,7 @@ export const IMPORT_PATH = `${PATHS.collection}/import`;
 export const LEGACY_SPECIES_PATH = "/species";
 export const CATALOG_ADDRESS = `${PATHS.discover}?view=catalog`;
 export const PROFILE_BASE = `${PATHS.discover}/species`;
+export const COLLECTION_PROFILE_BASE = `${PATHS.collection}/species`;
 export const profileAddress = (id: string) => `${PROFILE_BASE}/${encodeURIComponent(id)}`;
 /** The layer of one plant is named after the plant: `plant-<id>` (US-QS-19); the plant rows open it, and so does every link to it. */
 export const plantLayerId = (id: string): string => `plant-${id}`;
@@ -129,11 +129,6 @@ export const MANAGE_PARAM = "manage";
 export const PHASES_ADDRESS = `${PATHS.collection}?view=plants&${GROUP_PARAM}=phase`;
 /** The management of locations and light zones, opened in the plants of the Sammlung (US-LIC). */
 export const MANAGE_ADDRESS = `${PATHS.collection}?view=plants&${MANAGE_PARAM}=locations`;
-/**
- * Where a user without a chosen species lands for the care profile: `SPECIES_MODE_ADDRESS`, the species mode of the
- * Sammlung. The profile of a species has the section "Mein Pflegeprofil" (US-BES-09), and a keeper reaches a species there (US-QS-14).
- */
-
 /** The address a link inside the app opens for a view: the three merged views lead to their place in the Sammlung. */
 export const viewAddress = (v: LinkTarget): string =>
   v === "species"
@@ -180,7 +175,7 @@ export function navItems(who: Who): NavItem[] {
 
 /**
  * The page title of the address (US-QS-09, WCAG 2.4.2): the name of the navigation entry, so title, entry and heading
- * agree; a species profile has its own address below `/discover/species`. Unknown addresses redirect, so they only get the product.
+ * agree; a species profile has its own address below its tab (`/discover/species`, `/collection/species`). Unknown addresses redirect, so they only get the product.
  */
 export function viewTitle(pathname: string): string {
   const entry = ENTRIES.find(
@@ -193,5 +188,6 @@ export function viewTitle(pathname: string): string {
   if (pathname === MATCH_PATH) return pageTitle("Passende Angebote");
   if (pathname.startsWith(`${PATHS.friends}/`)) return pageTitle("Sammlung eines Freundes");
   if (pathname.startsWith("/unlock/")) return pageTitle("Funktion freischalten");
-  return pathname.startsWith(`${PROFILE_BASE}/`) ? pageTitle("Artprofil") : pageTitle();
+  const species = [PROFILE_BASE, COLLECTION_PROFILE_BASE].some((b) => pathname.startsWith(`${b}/`));
+  return species ? pageTitle("Artprofil") : pageTitle();
 }

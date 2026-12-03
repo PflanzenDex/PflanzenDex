@@ -21,7 +21,7 @@ import { layoutSelfTests } from "./one-screen.layout";
 import { layerSelfTests } from "./one-screen.phone";
 import { measuredSelfTests, sizeSelfTests } from "./one-screen.size";
 import { sidewaysSelfTests } from "./one-screen-sideways";
-import { shiftJudgeSelfTests, shiftSelfTests, shiftTests } from "./one-screen.shift";
+import { laterChecks } from "./one-screen.checks";
 // Registers the browser self-test of the settle (US-QG-01, issue 2429): its tests run in the browser of the gate.
 import "./one-screen.settle";
 import {
@@ -195,6 +195,4 @@ test("QG-U8 self-test: a screen that lands on Heute instead of its path is named
   expect(lostScreen("http://x/today?sheet=plan", "http://x/today")).toBeNull();
 });
 
-shiftSelfTests();
-shiftJudgeSelfTests();
-shiftTests(SELECTED, API, WRITE);
+laterChecks(SELECTED, API, WRITE); // the layout shift (US-QS-14) and the navigation (US-QS-32)

@@ -346,6 +346,29 @@ test("US-QG-07: the display tolerances (one-screen baseline and judge, a11y find
   }
 });
 
+test("US-QG-07 US-QS-32: the navigation judgement (judge and baseline) is a gate file; its facts, probes, file readers and tests are not (FR-QG-17, issue 2748)", () => {
+  for (const f of [
+    "app/packages/e2e/support/display/navigation/judge.ts",
+    "app/packages/e2e/support/display/navigation/judge.sheet.ts",
+    "app/packages/e2e/support/display/navigation/judge.types.ts",
+    "app/packages/e2e/support/display/navigation/baseline.ts",
+  ]) {
+    assert.equal(isGateFile(f), true, f);
+  }
+  for (const f of [
+    "app/packages/e2e/support/display/navigation/facts/facts.page.ts",
+    "app/packages/e2e/support/display/navigation/facts/facts.moves.ts",
+    "app/packages/e2e/support/display/navigation/facts/facts.types.ts",
+    "app/packages/e2e/support/display/navigation/unknown.ts",
+    "app/packages/e2e/support/display/navigation/files.ts",
+    "app/packages/e2e/tests/accessibility/routes/one-screen.navigation.ts",
+    "app/packages/e2e/tests/accessibility/routes/one-screen.navigation.self.ts",
+    "app/config/gates/baselines/navigation-baseline.json",
+  ]) {
+    assert.equal(isGateFile(f), false, f);
+  }
+});
+
 test("US-QG-07: the news logic behind the changelog check is a gate file; its types, its tests and the news display beside it are not", () => {
   assert.equal(
     isGateFile("app/packages/web/src/app/destinations/account-area/whats-new/news-lines.mjs"),

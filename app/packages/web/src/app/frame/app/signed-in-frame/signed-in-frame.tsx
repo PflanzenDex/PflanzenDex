@@ -11,11 +11,11 @@ import { lazyPage } from "@/shared/platform/routing/lazy-page/lazy-page";
 import { AppShell } from "@/app/frame/app-shell/app-shell";
 import {
   navItems,
-  profileAddress,
   viewAddress,
   viewTitle,
   type LinkTarget,
 } from "@/shared/patterns/navigation/navigation/navigation";
+import { useOpenPage } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { PathNotes } from "@/wishlist";
 import { useWishHandOver } from "@/app/flows/add-plant/wish-to-specimen";
 import { UnlocksProvider, isShownLocked, lockMark, useUnlocks } from "@/app/flows/unlock";
@@ -53,8 +53,10 @@ type SignedInAccount = Extract<State, { kind: "signedIn" }>["account"];
 function useViews() {
   const navigate = useNavigate();
   const setView = (next: LinkTarget) => void navigate(viewAddress(next));
-  // The Pokédex links to a species profile, so the app wires pokedex and catalog (US-POK-09).
-  const openProfile = (id: string) => void navigate(profileAddress(id));
+  // The Pokédex links to a species profile, so the app wires pokedex and catalog (US-POK-09). It lives in the Sammlung, so
+  // the page opens in the stack of that tab (`/collection/species/<id>`) and the bar keeps "Sammlung" (US-QS-32, SG-NAV-08).
+  const openPage = useOpenPage();
+  const openProfile = (id: string) => openPage("collection", "species", id);
   return { setView, openProfile };
 }
 

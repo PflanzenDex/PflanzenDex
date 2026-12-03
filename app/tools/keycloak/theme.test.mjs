@@ -866,3 +866,87 @@ test("US-QS-32 · FX-56: every pdx message key a page uses has a German text, an
     assert.ok(used.has(key), `${key} is used by a page`);
   }
 });
+
+// US-ACC-05 (issue 2765): the sign-up page shows the invitation line only while the API answers invitationOnly true at
+// GET <api>/registration/mode. The line is in the markup, hidden; a script shows it. No realm attribute decides it any more.
+test("US-ACC-05 · the sign-up line is in the markup hidden, before the first field and inside the form, and no realm attribute decides it", () => {
+  const register = page("register");
+  assert.match(
+    register,
+    /<p class="instruction" id="pdx-invitation-notice" hidden>\$\{msg\("registerInvitationNotice"\)\}<\/p>/,
+    "one paragraph, hidden until the script shows it",
+  );
+  assert.doesNotMatch(register, /pdxInvitationOnly/, "no realm attribute is read");
+  const line = register.indexOf('id="pdx-invitation-notice"');
+  assert.ok(
+    line < register.indexOf("<#list profile.attributes"),
+    "the line stands before the first field",
+  );
+  assert.ok(
+    line > register.indexOf('<form id="kc-register-form"'),
+    "the line stands inside the form",
+  );
+});
+
+test("US-ACC-05 · the script shows the line only for invitationOnly === true from GET <api>/registration/mode, sends no credentials and gives up after 5 seconds", () => {
+  const register = page("register");
+  assert.match(
+    register,
+    /<#if pdxApiBase\?has_content>(?:(?!<\/#if>)[\s\S])*fetch\(\$\{\(pdxApiBase \+ "\/registration\/mode"\)\?c\}, \{ credentials: "omit", signal: controller\.signal \}\)/,
+    "the request goes to the API base of the page, without credentials, and carries the abort signal",
+  );
+  assert.match(register, /setTimeout\(function \(\) \{ controller\.abort\(\); \}, 5000\)/);
+  assert.match(register, /body && body\.invitationOnly === true\) notice\.hidden = false;/);
+});
+
+test("US-ACC-05 · every failure leaves the line hidden: no answer, an error answer, a refusal or a timeout", () => {
+  const register = page("register");
+  assert.match(register, /response\.ok \? response\.json\(\) : null/, "an error answer is no mode");
+  assert.match(
+    register,
+    /\.catch\(function \(\) \{/,
+    "a failed request is caught, the line stays hidden",
+  );
+  assert.match(register, /clearTimeout\(timer\)/, "the timer ends with the request");
+  assert.match(
+    register,
+    /if \(!notice \|\| typeof fetch !== "function" \|\| typeof AbortController !== "function"\) return;/,
+    "without the script's features the line stays hidden",
+  );
+});
+
+test("US-ACC-05 · the API address is the theme property pdxApiUrl (empty) or the client's web root with /api; the theme writes no host", () => {
+  assert.match(
+    properties,
+    /^pdxApiUrl=$/m,
+    "empty in the theme: every environment takes its own web root",
+  );
+  const register = page("register");
+  assert.match(register, /\(properties\.pdxApiUrl!""\)\?has_content/);
+  assert.match(
+    register,
+    /client\?\? && \(client\.baseUrl!""\)\?has_content/,
+    "no client, no address, no line",
+  );
+  assert.match(register, /client\.baseUrl\?remove_ending\("\/"\) \+ "\/api"/);
+  assert.doesNotMatch(
+    properties.replace(/^#.*$/gm, ""),
+    /https?:\/\//,
+    "theme.properties names no host outside its comments",
+  );
+});
+
+test("US-ACC-05 · the hidden line is not shown by a display rule of the theme (the instruction class sets no display)", () => {
+  const rule = css.match(/\.instruction\s*\{[^}]*\}/)?.[0] ?? "";
+  assert.ok(rule.length > 0, "the instruction class exists");
+  assert.doesNotMatch(rule, /display\s*:/, "a display rule would override the hidden attribute");
+  assert.match(rule, /color:\s*var\(--foreground\)/);
+});
+
+test("US-ACC-05 · the invitation line is German du text and its key is in the message table", () => {
+  assert.equal(
+    de.registerInvitationNotice,
+    "Du brauchst einen Einladungscode. Du gibst ihn nach dem ersten Anmelden ein.",
+  );
+  assert.doesNotMatch(de.registerInvitationNotice, FORMAL);
+});

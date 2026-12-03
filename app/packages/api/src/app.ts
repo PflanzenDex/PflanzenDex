@@ -83,7 +83,12 @@ function bindAccount(
   );
   app.route(
     "/",
-    registrationRoutes(pool, verifier, opt.redeemLimit ? redeemGate(opt.redeemLimit) : undefined),
+    registrationRoutes(
+      pool,
+      verifier,
+      opt.redeemLimit ? redeemGate(opt.redeemLimit) : undefined,
+      opt.invitationOnly,
+    ),
   );
   // `/account/*` also matches `/account` itself: one registration guards both (NFR-12).
   app.use("/account/*", auth);

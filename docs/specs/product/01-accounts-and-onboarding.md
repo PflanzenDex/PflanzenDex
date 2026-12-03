@@ -28,6 +28,11 @@ Acceptance criteria:
 - Given the sign-in service does not answer, then a sign-in call gives up after 15 s (starting value, assumption) and the failure is shown as above.
 - Given our API does not answer while the account loads, then the call gives up after 15 s (starting value, assumption), the page says what failed in plain German from the message table (no connection, or the server is not reachable, or the account could not be loaded, with the text of a known refusal code) and offers "Erneut versuchen", and it never stays on the loading state. A retry that fails again says so ("Wieder keine Verbindung."), and a keeper signed in on this device sees the failure inside the frame with both bars (US-QS-32, finding F-0059).
 - Given I am signed in in two tabs, or in the installed app and a tab of the same device, when the access token is renewed, then the session goes on in both, and "Deine Sitzung wurde beendet" shows only when the session really ended (issue 2274).
+- Given I signed in and then do not use the app for 7 days, when I open it again, then my session has ended and the app asks me to sign in again. The same limit applies to every keeper (owner decision Q-157, d-237, 2026-12-03, issue 2760).
+- Given I use the app regularly, when 30 days have passed since I signed in, then my session ends and the app asks me to sign in again, even if I used it the day before (owner decision Q-157, d-237, 2026-12-03).
+
+- **Session lifetime (owner decision Q-157, confirmed 2026-12-03, d-237, issue 2760):** a session ends after 7 days without use or after 30 days in total, whichever comes first. The limits are the same for every keeper; the app offers no "stay signed in" choice. The sign-in service enforces both limits. The deployed realm sets an idle limit of 604800 s (7 days) and a total limit of 2592000 s (30 days) (`app/config/deploy/keycloak/pflanzendex-realm.json`). The local development realm keeps longer limits (30 days idle, 90 days in total) and is not what keepers use.
+- **Accepted risk (owner decision Q-157, 2026-12-03):** the browser keeps the renewal token of the session in its local storage. On a shared device the keeper therefore stays signed in until a limit above ends the session. The owner accepts this risk. The remedy is in the keeper's hands: "Abmelden" in the app ends the session on this device. "Auf anderen Geräten abmelden" on the password pages of the sign-in service ends the sessions on every other device (US-QS-32, FX-56, PR #2751).
 
 ### US-ACC-02 · Profile and settings · 🟨 new
 
@@ -92,6 +97,12 @@ Acceptance criteria:
 
 - Registration only with a valid invitation code, as long as the operator has set it that way. Codes are single-use and expire.
 - The operator sees the number of accounts, active users and cost per user (NFR-16), no content.
+- Given the operator switches "registration only with invitation code", when the switch is saved, then the API stores the mode and changes nothing at the sign-in service. The identity client of the API needs no realm role beyond `manage-users` of `realm-management`.
+- Given the API answers `GET /registration/mode` with `{ "invitationOnly": true }`, when a person opens the sign-up page of the sign-in service, then the page names the invitation code in one line before the first field: "Du brauchst einen Einladungscode. Du gibst ihn nach dem ersten Anmelden ein." Given the answer is `false`, then the page shows no such line.
+- Given the API does not answer, answers with an error, or the page runs without its script, when a person opens the sign-up page, then the page shows no such line and the sign-up works as before.
+- Given a request to `GET /registration/mode` with no sign-in, then the answer is 200 with `{ "invitationOnly": <true or false> }` and nothing else: no account, subject or code. It sends `Access-Control-Allow-Origin: *` (the sign-up page runs on the sign-in host) and `Cache-Control: public, max-age=30`.
+
+Note (issue 2765): the sign-up page takes the API address from the web client's base URL plus `/api`, the way the deployment's proxy routes the API, unless the theme property `pdxApiUrl` is set. The first version (issue 2077) had the API write a realm attribute, which needed the realm role `manage-realm`; that version is withdrawn, and no realm setting is written any more.
 
 Details (decided with the story):
 

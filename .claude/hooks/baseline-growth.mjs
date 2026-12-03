@@ -142,6 +142,18 @@ export const BASELINE_FORMATS = {
       judged: ["count"],
     },
   },
+  // FX-41 (US-QS-32, issue 2748): the baseline of the navigation check of the one-screen run (the bottom bar, Back, sheets and
+  // addresses that name nothing). One entry for a screen (or an address that names nothing) and the rule that it breaks today:
+  // a new entry or a raised maxEntries is growth, a removed entry a shrink. `issue` and `reason` are metadata.
+  "navigation-baseline.json": {
+    limits: ["maxEntries"],
+    entries: {
+      key: ["screen", "rule"],
+      fields: { screen: TEXT, rule: TEXT },
+      judged: [],
+      meta: { issue: NUMBER, reason: TEXT },
+    },
+  },
   "layout-baseline.json": { nested: true },
   // US-QG-06: the quarantine list (`make quarantine`). An entry or a raised maxEntries is growth, a removal a shrink; `since`,
   // `issue` and `reason` are metadata. The reader (app/tools/workflow/actions/ci-reuse/verdict/quarantine.mjs) checks the jobs.

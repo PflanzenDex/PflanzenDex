@@ -13,6 +13,8 @@ const entry = (over: Partial<Screen> & Pick<Screen, "id">): Screen => ({
   path: "/",
   kind: "deck",
   state: "card",
+  tab: "friends",
+  parent: null,
   ...over,
 });
 

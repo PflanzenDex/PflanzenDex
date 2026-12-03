@@ -5,6 +5,8 @@
     "path": "/today",
     "kind": "overview",
     "state": "many",
+    "tab": "today",
+    "parent": null,
     "family": "today",
     "title": "Heute"
   },
@@ -14,6 +16,8 @@
     "path": "/today?sheet=treatments",
     "kind": "sheet",
     "state": "many",
+    "tab": "today",
+    "parent": "/today",
     "layerFile": "app/destinations/today-area/today-area.tsx",
     "title": "Behandlungen"
   },
@@ -23,6 +27,8 @@
     "path": "/collection?view=plants&group=phase",
     "kind": "list",
     "state": "many",
+    "tab": "collection",
+    "parent": null,
     "title": "Sammlung"
   },
   {
@@ -31,6 +37,8 @@
     "path": "/collection?view=species",
     "kind": "list",
     "state": "many",
+    "tab": "collection",
+    "parent": null,
     "title": "Sammlung",
     "family": "collection-species"
   },
@@ -40,6 +48,8 @@
     "path": "/collection?view=species",
     "kind": "list",
     "state": "empty",
+    "tab": "collection",
+    "parent": null,
     "title": "Sammlung",
     "family": "collection-species",
     "expect": {
@@ -53,6 +63,8 @@
     "path": "/collection?view=species",
     "kind": "list",
     "state": "one",
+    "tab": "collection",
+    "parent": null,
     "title": "Sammlung",
     "family": "collection-species",
     "expect": {
@@ -67,6 +79,8 @@
     "path": "/collection?view=species",
     "kind": "list",
     "state": "error",
+    "tab": "collection",
+    "parent": null,
     "title": "Sammlung",
     "family": "collection-species",
     "fail": "/pokedex/ownership",
@@ -81,6 +95,8 @@
     "path": "/collection?view=species&sheet=view",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=species",
     "layerFile": "collection/plants-screen/plant-layers/view-layer/view-layer.tsx",
     "title": "Ansicht"
   },
@@ -90,6 +106,8 @@
     "path": "/collection?view=plants",
     "kind": "list",
     "state": "many",
+    "tab": "collection",
+    "parent": null,
     "title": "Sammlung",
     "family": "collection-plants"
   },
@@ -99,6 +117,8 @@
     "path": "/collection?view=plants",
     "kind": "list",
     "state": "empty",
+    "tab": "collection",
+    "parent": null,
     "title": "Sammlung",
     "family": "collection-plants",
     "expect": {
@@ -112,6 +132,8 @@
     "path": "/collection?view=plants",
     "kind": "list",
     "state": "one",
+    "tab": "collection",
+    "parent": null,
     "title": "Sammlung",
     "family": "collection-plants",
     "expect": {
@@ -126,6 +148,8 @@
     "path": "/collection?view=plants",
     "kind": "list",
     "state": "error",
+    "tab": "collection",
+    "parent": null,
     "title": "Sammlung",
     "family": "collection-plants",
     "fail": "/specimens/cards",
@@ -140,6 +164,8 @@
     "path": "/collection/labels",
     "kind": "overview",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection",
     "title": "Etiketten drucken"
   },
   {
@@ -148,6 +174,8 @@
     "path": "/collection/import",
     "kind": "overview",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection",
     "title": "Pflanzen importieren"
   },
   {
@@ -156,6 +184,8 @@
     "path": "/collection?view=wishlist",
     "kind": "list",
     "state": "many",
+    "tab": "collection",
+    "parent": null,
     "title": "Sammlung"
   },
   {
@@ -164,6 +194,8 @@
     "path": "/collection?view=wishlist",
     "kind": "list",
     "state": "empty",
+    "tab": "collection",
+    "parent": null,
     "title": "Sammlung",
     "expect": {
       "text": "Keine offenen Kandidaten"
@@ -176,6 +208,8 @@
     "path": "/collection?view=wishlist",
     "kind": "list",
     "state": "error",
+    "tab": "collection",
+    "parent": null,
     "title": "Sammlung",
     "fail": "/wishes/candidates",
     "expect": {
@@ -189,6 +223,8 @@
     "path": "/collection?view=equipment",
     "kind": "list",
     "state": "many",
+    "tab": "collection",
+    "parent": null,
     "title": "Sammlung"
   },
   {
@@ -197,6 +233,8 @@
     "path": "/collection?view=species&sheet=progress",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=species",
     "layerFile": "pokedex/pokedex-page/pokedex-page.tsx",
     "title": "Fortschritt"
   },
@@ -206,6 +244,8 @@
     "path": "/collection?view=species&sheet=milestones",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=species",
     "layerFile": "pokedex/pokedex-page/pokedex-page.tsx",
     "title": "Meilensteine"
   },
@@ -215,6 +255,8 @@
     "path": "/collection?view=species&sheet=filters",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=species",
     "layerFile": "pokedex/pokedex-browse/browse-layers/browse-layers.tsx",
     "title": "Filter"
   },
@@ -224,6 +266,8 @@
     "path": "/collection?view=species&sheet=species-Adiantum+raddianum",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=species",
     "layerFile": "pokedex/pokedex-browse/browse-layers/browse-layers.tsx",
     "title": "Frauenhaarfarn"
   },
@@ -233,6 +277,8 @@
     "path": "/discover",
     "kind": "overview",
     "state": "many",
+    "tab": "discover",
+    "parent": null,
     "title": "Entdecken"
   },
   {
@@ -241,6 +287,8 @@
     "path": "/discover?view=catalog",
     "kind": "list",
     "state": "many",
+    "tab": "discover",
+    "parent": null,
     "title": "Entdecken"
   },
   {
@@ -249,6 +297,8 @@
     "path": "/friends",
     "kind": "overview",
     "state": "many",
+    "tab": "friends",
+    "parent": null,
     "title": "Freunde"
   },
   {
@@ -257,6 +307,8 @@
     "path": "/friends?sheet=add",
     "kind": "sheet",
     "state": "many",
+    "tab": "friends",
+    "parent": "/friends",
     "layerFile": "social/pages/friends-page/friend-layers/layer/layer.tsx",
     "title": "Freund hinzufügen"
   },
@@ -266,6 +318,8 @@
     "path": "/friends?sheet=help",
     "kind": "sheet",
     "state": "many",
+    "tab": "friends",
+    "parent": "/friends",
     "layerFile": "social/pages/friends-page/friend-layers/layer/layer.tsx",
     "title": "Freunde und Freigaben"
   },
@@ -275,6 +329,8 @@
     "path": "/friends/exchange",
     "kind": "overview",
     "state": "many",
+    "tab": "friends",
+    "parent": "/friends",
     "title": "Tauschbörse"
   },
   {
@@ -283,6 +339,8 @@
     "path": "/friends/exchange?sheet=offer",
     "kind": "sheet",
     "state": "many",
+    "tab": "friends",
+    "parent": "/friends/exchange",
     "layerFile": "swap/pages/exchange/exchange.tsx",
     "title": "Zum Tausch anbieten"
   },
@@ -292,6 +350,8 @@
     "path": "/friends/match",
     "kind": "deck",
     "state": "empty",
+    "tab": "friends",
+    "parent": "/friends/exchange",
     "title": "Passende Angebote",
     "expect": {
       "css": "article[aria-labelledby='match-title']",
@@ -305,6 +365,8 @@
     "path": "/friends/match",
     "kind": "deck",
     "state": "card",
+    "tab": "friends",
+    "parent": "/friends/exchange",
     "family": "friends-match",
     "title": "Passende Angebote",
     "expect": {
@@ -318,15 +380,25 @@
     "path": "/friends/match",
     "kind": "deck",
     "state": "card",
+    "tab": "friends",
+    "parent": "/friends/exchange",
     "family": "friends-match",
     "title": "Passende Angebote",
-    "steps": [{ "role": "button", "re": "^Ablehnen:" }],
+    "steps": [
+      {
+        "role": "button",
+        "re": "^Ablehnen:"
+      }
+    ],
     "reply": {
       "method": "PUT",
       "path": "/exchange/match/*/answer",
       "status": 409,
       "body": {
-        "error": { "code": "swap.already_requested", "text": "The offer has an open request." }
+        "error": {
+          "code": "swap.already_requested",
+          "text": "The offer has an open request."
+        }
       }
     },
     "expect": {
@@ -340,6 +412,8 @@
     "path": "/friends/exchange?part=friends",
     "kind": "overview",
     "state": "many",
+    "tab": "friends",
+    "parent": "/friends",
     "title": "Tauschbörse"
   },
   {
@@ -348,6 +422,8 @@
     "path": "/friends/exchange?part=requests",
     "kind": "overview",
     "state": "many",
+    "tab": "friends",
+    "parent": "/friends",
     "title": "Tauschbörse"
   },
   {
@@ -356,6 +432,8 @@
     "path": "/friends/exchange?part=history",
     "kind": "overview",
     "state": "many",
+    "tab": "friends",
+    "parent": "/friends",
     "title": "Tauschbörse"
   },
   {
@@ -364,6 +442,8 @@
     "path": "/account",
     "kind": "overview",
     "state": "many",
+    "tab": "account",
+    "parent": null,
     "title": "Konto"
   },
   {
@@ -372,6 +452,8 @@
     "path": "/account/measured",
     "kind": "overview",
     "state": "many",
+    "tab": "account",
+    "parent": "/account",
     "title": "Nutzungsdaten"
   },
   {
@@ -380,6 +462,8 @@
     "path": "/account/functions",
     "kind": "overview",
     "state": "many",
+    "tab": "account",
+    "parent": "/account",
     "title": "Was die App kann"
   },
   {
@@ -388,6 +472,8 @@
     "path": "/account/news",
     "kind": "overview",
     "state": "many",
+    "tab": "account",
+    "parent": "/account",
     "title": "Neu in PflanzenDéx"
   },
   {
@@ -396,6 +482,8 @@
     "path": "/account/data",
     "kind": "overview",
     "state": "many",
+    "tab": "account",
+    "parent": "/account",
     "title": "Meine Daten"
   },
   {
@@ -404,6 +492,8 @@
     "path": "/account",
     "kind": "sheet",
     "state": "many",
+    "tab": "account",
+    "parent": "/account",
     "steps": [
       {
         "role": "button",
@@ -419,6 +509,8 @@
     "path": "/account/settings",
     "kind": "overview",
     "state": "many",
+    "tab": "account",
+    "parent": "/account",
     "title": "Einstellungen"
   },
   {
@@ -427,6 +519,8 @@
     "path": "/collection?view=plants&manage=locations",
     "kind": "overview",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "title": "Standorte und Lichtzonen"
   },
   {
@@ -435,6 +529,8 @@
     "path": "/unlock/friends",
     "kind": "overview",
     "state": "many",
+    "tab": "today",
+    "parent": "/today",
     "route": "/unlock/:id",
     "title": "Freunde"
   },
@@ -444,6 +540,8 @@
     "path": "/today?sheet=plan",
     "kind": "sheet",
     "state": "many",
+    "tab": "today",
+    "parent": "/today",
     "layerFile": "care/treatments/planning/plan-layer/plan-layer.tsx",
     "title": "Behandlung planen"
   },
@@ -453,6 +551,8 @@
     "path": "/collection?view=species&sort=difficulty",
     "kind": "list",
     "state": "many",
+    "tab": "collection",
+    "parent": null,
     "title": "Sammlung"
   },
   {
@@ -461,6 +561,8 @@
     "path": "/collection?view=species",
     "kind": "list",
     "state": "many",
+    "tab": "collection",
+    "parent": null,
     "steps": [
       {
         "role": "button",
@@ -483,6 +585,8 @@
     "path": "/collection?view=plants&sheet=view",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "layerFile": "collection/plants-screen/plant-layers/view-layer/view-layer.tsx",
     "title": "Ansicht"
   },
@@ -492,6 +596,8 @@
     "path": "/collection?view=plants&sheet=zones",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "layerFile": "collection/plants-screen/plant-layers/plant-layers.tsx",
     "title": "Lichtzonen"
   },
@@ -501,6 +607,8 @@
     "path": "/collection?view=plants&sheet=archive",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "layerFile": "collection/plants-screen/plant-layers/plant-layers.tsx",
     "title": "Archiv"
   },
@@ -510,6 +618,8 @@
     "path": "/collection/new",
     "kind": "overview",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection",
     "title": "Pflanze anlegen"
   },
   {
@@ -518,6 +628,8 @@
     "path": "/collection?view=plants",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "steps": [
       {
         "css": "ul[aria-label=\"Pflanzen\"] button",
@@ -533,6 +645,8 @@
     "path": "/collection?view=wishlist&sheet=new-wish",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=wishlist",
     "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
     "title": "Neuer Wunsch"
   },
@@ -542,6 +656,8 @@
     "path": "/collection?view=wishlist&sheet=hints",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=wishlist",
     "layerFile": "wishlist/wishlist-page/layers/wishlist-layers/wishlist-layers.tsx",
     "title": "Hinweise"
   },
@@ -551,6 +667,8 @@
     "path": "/collection?view=wishlist",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=wishlist",
     "steps": [
       {
         "css": "ul[aria-label=\"Offene Kandidaten\"] button",
@@ -566,6 +684,8 @@
     "path": "/collection?view=equipment&sheet=new",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
     "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
     "title": "Neues Gerät"
   },
@@ -575,11 +695,15 @@
     "path": "/collection?view=species&sheet=cards",
     "kind": "card-row",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=species",
     "layerFile": "pokedex/pokedex-cards/collector-cards-layer/collector-cards-layer.tsx",
     "title": "Sammlerkarten"
   },
   {
     "id": "species-profile",
+    "tab": "collection",
+    "parent": "/collection?view=species",
     "account": "test2",
     "path": "/collection?view=species&sheet=species-Adiantum+raddianum",
     "kind": "sheet",
@@ -588,6 +712,23 @@
       {
         "role": "button",
         "name": "Zum Artprofil"
+      }
+    ],
+    "route": "/collection/species/:id",
+    "title": "Adiantum raddianum"
+  },
+  {
+    "id": "species-profile-discover",
+    "tab": "discover",
+    "parent": "/discover?view=catalog",
+    "account": "test2",
+    "path": "/discover?view=catalog",
+    "kind": "sheet",
+    "state": "many",
+    "steps": [
+      {
+        "role": "button",
+        "re": "^Adiantum raddianum"
       }
     ],
     "route": "/discover/species/:id",
@@ -599,6 +740,8 @@
     "path": "/discover?view=suggestions",
     "kind": "deck",
     "state": "many",
+    "tab": "discover",
+    "parent": null,
     "title": "Entdecken"
   },
   {
@@ -607,6 +750,8 @@
     "path": "/discover?view=catalog&sheet=propose",
     "kind": "sheet",
     "state": "many",
+    "tab": "discover",
+    "parent": "/discover?view=catalog",
     "layerFile": "catalog/species-page/species-page.tsx",
     "title": "Art vorschlagen"
   },
@@ -616,6 +761,8 @@
     "path": "/discover?view=catalog&sheet=filters",
     "kind": "sheet",
     "state": "many",
+    "tab": "discover",
+    "parent": "/discover?view=catalog",
     "layerFile": "catalog/search-view/search-filters/search-filters.tsx",
     "title": "Filter"
   },
@@ -625,6 +772,8 @@
     "path": "/collection?view=plants&manage=locations&list=locations",
     "kind": "list",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "title": "Standorte und Lichtzonen"
   },
   {
@@ -633,6 +782,8 @@
     "path": "/collection?view=plants&manage=locations&sheet=new-zone",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants&manage=locations",
     "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
     "title": "Neue Lichtzone"
   },
@@ -642,6 +793,8 @@
     "path": "/collection?view=plants&manage=locations",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants&manage=locations",
     "steps": [
       {
         "role": "button",
@@ -657,6 +810,8 @@
     "path": "/collection?view=plants&manage=locations&sheet=hints",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants&manage=locations",
     "layerFile": "light/views/light-view/light-layers/light-layers.tsx",
     "title": "Hinweise"
   },
@@ -666,6 +821,8 @@
     "path": "/collection?view=plants&manage=locations&sheet=reference",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants&manage=locations",
     "layerFile": "light/views/light-view/light-layers/light-layers.tsx",
     "title": "Lichtbedarf und Einstufung"
   },
@@ -675,6 +832,8 @@
     "path": "/collection?view=plants&group=location",
     "kind": "list",
     "state": "many",
+    "tab": "collection",
+    "parent": null,
     "title": "Sammlung"
   },
   {
@@ -683,6 +842,8 @@
     "path": "/collection?view=species&sort=difficulty",
     "kind": "table",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=species&sort=difficulty",
     "steps": [
       {
         "css": "button[aria-label^=\"Vergleichswerte\"]",
@@ -698,6 +859,8 @@
     "path": "/collection?view=plants",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "steps": [
       {
         "css": "ul[aria-label=\"Pflanzen\"] button",
@@ -717,6 +880,8 @@
     "path": "/collection?view=plants",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "steps": [
       {
         "css": "ul[aria-label=\"Pflanzen\"] button",
@@ -736,6 +901,8 @@
     "path": "/collection?view=plants",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "steps": [
       {
         "css": "ul[aria-label=\"Pflanzen\"] button",
@@ -759,6 +926,8 @@
     "path": "/collection?view=plants",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "steps": [
       {
         "css": "ul[aria-label=\"Pflanzen\"] button",
@@ -778,6 +947,8 @@
     "path": "/collection?view=plants",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "steps": [
       {
         "css": "ul[aria-label=\"Pflanzen\"] button",
@@ -801,6 +972,8 @@
     "path": "/collection?view=plants",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "steps": [
       {
         "css": "ul[aria-label=\"Pflanzen\"] button",
@@ -828,6 +1001,8 @@
     "path": "/collection?view=plants",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "steps": [
       {
         "css": "ul[aria-label=\"Pflanzen\"] button",
@@ -847,6 +1022,8 @@
     "path": "/discover?view=suggestions&zone=2",
     "kind": "deck",
     "state": "many",
+    "tab": "discover",
+    "parent": null,
     "title": "Entdecken",
     "unstable": "The deck is seeded by account id and date (FR-ENT-05); a fresh database has new account ids, so the cards and their height change between runs."
   },
@@ -856,6 +1033,8 @@
     "path": "/collection?view=plants&manage=locations&list=locations&sheet=new-location",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants&manage=locations&list=locations",
     "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
     "title": "Neuer Standort"
   },
@@ -865,6 +1044,8 @@
     "path": "/collection?view=plants&manage=locations&list=locations",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants&manage=locations&list=locations",
     "steps": [
       {
         "role": "button",
@@ -880,6 +1061,8 @@
     "path": "/collection?view=plants&manage=locations&list=locations&sheet=hints",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants&manage=locations&list=locations",
     "layerFile": "light/views/light-view/light-layers/light-layers.tsx",
     "title": "Hinweise"
   },
@@ -889,6 +1072,8 @@
     "path": "/collection?view=plants&manage=locations&list=locations&sheet=reference",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants&manage=locations&list=locations",
     "layerFile": "light/views/light-view/light-layers/light-layers.tsx",
     "title": "Lichtbedarf und Einstufung"
   },
@@ -898,6 +1083,8 @@
     "path": "/today?sheet=hints",
     "kind": "sheet",
     "state": "many",
+    "tab": "today",
+    "parent": "/today",
     "layerFile": "app/destinations/today-area/today-area.tsx",
     "title": "Fehlt noch"
   },
@@ -907,6 +1094,8 @@
     "path": "/review",
     "kind": "overview",
     "state": "many",
+    "tab": "review",
+    "parent": null,
     "title": "Prüfliste"
   },
   {
@@ -915,6 +1104,8 @@
     "path": "/review?show=approved",
     "kind": "overview",
     "state": "many",
+    "tab": "review",
+    "parent": null,
     "title": "Prüfliste"
   },
   {
@@ -923,6 +1114,8 @@
     "path": "/operator",
     "kind": "overview",
     "state": "many",
+    "tab": "operator",
+    "parent": null,
     "title": "Betreiber"
   },
   {
@@ -931,6 +1124,8 @@
     "path": "/collection?view=wishlist&sheet=bought",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=wishlist",
     "layerFile": "wishlist/wishlist-page/layers/wishlist-layers/wishlist-layers.tsx",
     "title": "Gekauft"
   },
@@ -940,6 +1135,8 @@
     "path": "/collection?view=wishlist&sheet=discarded",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=wishlist",
     "layerFile": "wishlist/wishlist-page/layers/wishlist-layers/wishlist-layers.tsx",
     "title": "Verworfen"
   },
@@ -949,6 +1146,8 @@
     "path": "/today?sheet=locked",
     "kind": "sheet",
     "state": "many",
+    "tab": "today",
+    "parent": "/today",
     "layerFile": "app/flows/unlock/locked-rows/collapsed-rows/collapsed-rows.tsx",
     "title": "Weitere Funktionen"
   },
@@ -958,6 +1157,8 @@
     "path": "/today?sheet=news",
     "kind": "sheet",
     "state": "many",
+    "tab": "today",
+    "parent": "/today",
     "layerFile": "social/feed/friends-news/friends-news.tsx",
     "title": "Neu bei Freunden"
   },
@@ -967,6 +1168,8 @@
     "path": "/today?sheet=anniversaries",
     "kind": "sheet",
     "state": "many",
+    "tab": "today",
+    "parent": "/today",
     "layerFile": "achievements/anniversaries/anniversary-tile/anniversary-tile.tsx",
     "title": "Jubiläen"
   },
@@ -976,6 +1179,8 @@
     "path": "/friends?sheet=requests",
     "kind": "sheet",
     "state": "many",
+    "tab": "friends",
+    "parent": "/friends",
     "layerFile": "social/pages/friends-page/friend-layers/layer/layer.tsx",
     "title": "Anfragen"
   },
@@ -985,6 +1190,8 @@
     "path": "/friends?sheet=news",
     "kind": "sheet",
     "state": "many",
+    "tab": "friends",
+    "parent": "/friends",
     "layerFile": "social/pages/friends-page/friend-layers/layer/layer.tsx",
     "title": "Neu bei Freunden"
   },
@@ -994,6 +1201,8 @@
     "path": "/today?sheet=watering",
     "kind": "sheet",
     "state": "many",
+    "tab": "today",
+    "parent": "/today",
     "layerFile": "app/destinations/today-area/today-area.tsx",
     "title": "Gießen"
   },
@@ -1003,6 +1212,8 @@
     "path": "/collection?view=species&sheet=uncounted",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=species",
     "layerFile": "pokedex/pokedex-page/pokedex-page.tsx",
     "title": "Noch nicht gezählt"
   },
@@ -1012,6 +1223,8 @@
     "path": "/collection?view=equipment&sheet=items",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
     "layerFile": "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
     "title": "Geräte"
   },
@@ -1021,6 +1234,8 @@
     "path": "/collection?view=equipment&sheet=costs",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
     "layerFile": "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
     "title": "Kosten"
   },
@@ -1030,6 +1245,8 @@
     "path": "/collection?view=equipment&sheet=needs",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
     "layerFile": "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
     "title": "Bedarf"
   },
@@ -1039,6 +1256,8 @@
     "path": "/collection?view=equipment&sheet=lamps",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
     "layerFile": "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
     "title": "Lampen und Zonen"
   },
@@ -1048,6 +1267,8 @@
     "path": "/collection?view=equipment&sheet=sensors",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
     "layerFile": "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
     "title": "Sensoren"
   },
@@ -1057,6 +1278,8 @@
     "path": "/collection?view=equipment&sheet=wishes",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
     "layerFile": "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
     "title": "Geräte-Wünsche"
   },
@@ -1066,6 +1289,8 @@
     "path": "/friends",
     "kind": "list",
     "state": "error",
+    "tab": "friends",
+    "parent": null,
     "title": "Freunde",
     "fail": "/friends",
     "expect": {
@@ -1079,6 +1304,8 @@
     "path": "/friends?sheet=sharing",
     "kind": "sheet",
     "state": "many",
+    "tab": "friends",
+    "parent": "/friends",
     "layerFile": "social/pages/friends-page/friend-layers/layer/layer.tsx",
     "title": "Was Freunde sehen"
   },
@@ -1088,6 +1315,8 @@
     "path": "/friends",
     "kind": "sheet",
     "state": "many",
+    "tab": "friends",
+    "parent": "/friends",
     "steps": [
       {
         "css": "main a[href^=\"/friends/\"]:not([href*=exchange]):not([href*=match])"
@@ -1103,6 +1332,8 @@
     "path": "/account/profile",
     "kind": "overview",
     "state": "many",
+    "tab": "account",
+    "parent": "/account",
     "title": "Profil"
   },
   {
@@ -1111,6 +1342,8 @@
     "path": "/account/achievements",
     "kind": "overview",
     "state": "many",
+    "tab": "account",
+    "parent": "/account",
     "title": "Erfolge und Rückblick"
   },
   {
@@ -1119,6 +1352,8 @@
     "path": "/account/reminders",
     "kind": "overview",
     "state": "many",
+    "tab": "account",
+    "parent": "/account",
     "title": "Erinnerungen"
   },
   {
@@ -1127,6 +1362,8 @@
     "path": "/account/ai-clients",
     "kind": "overview",
     "state": "many",
+    "tab": "account",
+    "parent": "/account",
     "title": "KI-Clients"
   },
   {
@@ -1135,6 +1372,8 @@
     "path": "/account/settings?sheet=profile",
     "kind": "sheet",
     "state": "many",
+    "tab": "account",
+    "parent": "/account/settings",
     "layerFile": "account/settings-page/settings-page.tsx",
     "title": "Einstellungen: Profil"
   },
@@ -1144,6 +1383,8 @@
     "path": "/account/settings?sheet=notifications",
     "kind": "sheet",
     "state": "many",
+    "tab": "account",
+    "parent": "/account/settings",
     "layerFile": "account/settings-page/settings-page.tsx",
     "title": "Einstellungen: Benachrichtigungen"
   },
@@ -1153,6 +1394,8 @@
     "path": "/account/settings?sheet=privacy",
     "kind": "sheet",
     "state": "many",
+    "tab": "account",
+    "parent": "/account/settings",
     "layerFile": "account/settings-page/settings-page.tsx",
     "title": "Einstellungen: Datenschutz und Empfehlungen"
   },
@@ -1162,6 +1405,8 @@
     "path": "/account/settings?sheet=style",
     "kind": "sheet",
     "state": "many",
+    "tab": "account",
+    "parent": "/account/settings",
     "layerFile": "account/settings-page/settings-page.tsx",
     "title": "Einstellungen: Wie nutzt du die App?"
   },
@@ -1171,6 +1416,8 @@
     "path": "/account/settings?sheet=control",
     "kind": "sheet",
     "state": "many",
+    "tab": "account",
+    "parent": "/account/settings",
     "layerFile": "account/settings-page/settings-page.tsx",
     "title": "Einstellungen: Bedienung"
   },
@@ -1180,6 +1427,8 @@
     "path": "/account/settings?sheet=wishlist",
     "kind": "sheet",
     "state": "many",
+    "tab": "account",
+    "parent": "/account/settings",
     "layerFile": "account/settings-page/settings-page.tsx",
     "title": "Einstellungen: Wunschliste"
   },
@@ -1189,6 +1438,8 @@
     "path": "/account/settings?sheet=light",
     "kind": "sheet",
     "state": "many",
+    "tab": "account",
+    "parent": "/account/settings",
     "layerFile": "account/settings-page/settings-page.tsx",
     "title": "Einstellungen: Licht"
   },
@@ -1198,6 +1449,8 @@
     "path": "/account/data",
     "kind": "sheet",
     "state": "many",
+    "tab": "account",
+    "parent": "/account/data",
     "steps": [
       {
         "role": "button",
@@ -1212,6 +1465,8 @@
     "path": "/collection?view=plants",
     "kind": "overview",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "steps": [
       {
         "css": "ul[aria-label=\"Pflanzen\"] button",
@@ -1230,6 +1485,8 @@
     "path": "/collection?view=plants",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants&sheet=plant-*",
     "steps": [
       {
         "css": "ul[aria-label=\"Pflanzen\"] button",
@@ -1252,6 +1509,8 @@
     "path": "/collection?view=plants",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants&sheet=plant-*",
     "steps": [
       {
         "css": "ul[aria-label=\"Pflanzen\"] button",
@@ -1274,6 +1533,8 @@
     "path": "/collection?view=plants",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants&sheet=plant-*",
     "steps": [
       {
         "css": "ul[aria-label=\"Pflanzen\"] button",
@@ -1293,6 +1554,8 @@
     "path": "/unlock/unbekannt",
     "kind": "overview",
     "state": "many",
+    "tab": "today",
+    "parent": "/today",
     "route": "/unlock/:id",
     "title": "Freischalten: unbekannt"
   },
@@ -1302,6 +1565,8 @@
     "path": "/label/unbekannt",
     "kind": "overview",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "route": "/label/:id",
     "title": "Etikett ohne Pflanze"
   },
@@ -1311,6 +1576,8 @@
     "path": "/operator?sheet=zahlen",
     "kind": "sheet",
     "state": "many",
+    "tab": "operator",
+    "parent": "/operator",
     "layerFile": "account/operator/operator-page/operator-page.tsx",
     "title": "Betreiber: Zahlen"
   },
@@ -1320,6 +1587,8 @@
     "path": "/operator?sheet=einstieg",
     "kind": "sheet",
     "state": "many",
+    "tab": "operator",
+    "parent": "/operator",
     "layerFile": "account/operator/operator-page/operator-page.tsx",
     "title": "Betreiber: Einstieg"
   },
@@ -1329,6 +1598,8 @@
     "path": "/operator?sheet=kosten",
     "kind": "sheet",
     "state": "many",
+    "tab": "operator",
+    "parent": "/operator",
     "layerFile": "account/operator/operator-page/operator-page.tsx",
     "title": "Betreiber: Monatliche Kosten"
   },
@@ -1338,6 +1609,8 @@
     "path": "/operator?sheet=fristen",
     "kind": "sheet",
     "state": "many",
+    "tab": "operator",
+    "parent": "/operator",
     "layerFile": "account/operator/operator-page/operator-page.tsx",
     "title": "Betreiber: Löschfristen"
   },
@@ -1347,6 +1620,8 @@
     "path": "/operator?sheet=einladungscodes",
     "kind": "sheet",
     "state": "many",
+    "tab": "operator",
+    "parent": "/operator",
     "layerFile": "account/operator/operator-page/operator-page.tsx",
     "title": "Betreiber: Einladungscodes"
   },
@@ -1356,6 +1631,8 @@
     "path": "/",
     "kind": "overview",
     "state": "many",
+    "tab": null,
+    "parent": null,
     "title": "Willkommen (abgemeldet)"
   },
   {
@@ -1364,6 +1641,8 @@
     "path": "/",
     "kind": "overview",
     "state": "many",
+    "tab": null,
+    "parent": null,
     "steps": [
       {
         "role": "button",
@@ -1379,6 +1658,8 @@
     "path": "/",
     "kind": "overview",
     "state": "many",
+    "tab": null,
+    "parent": null,
     "steps": [
       {
         "role": "button",
@@ -1397,6 +1678,8 @@
     "path": "/",
     "kind": "overview",
     "state": "many",
+    "tab": null,
+    "parent": null,
     "steps": [
       {
         "role": "button",
@@ -1415,6 +1698,8 @@
     "path": "/account/achievements?sheet=earned",
     "kind": "sheet",
     "state": "many",
+    "tab": "account",
+    "parent": "/account/achievements",
     "layerFile": "shared/patterns/responsive/layer-sheet/layer-part/layer-part.tsx",
     "title": "Erfolge"
   },
@@ -1424,6 +1709,8 @@
     "path": "/account/achievements?sheet=rhythm",
     "kind": "sheet",
     "state": "many",
+    "tab": "account",
+    "parent": "/account/achievements",
     "layerFile": "shared/patterns/responsive/layer-sheet/layer-part/layer-part.tsx",
     "title": "Pflegerhythmus"
   },
@@ -1433,6 +1720,8 @@
     "path": "/account/achievements?sheet=year",
     "kind": "sheet",
     "state": "many",
+    "tab": "account",
+    "parent": "/account/achievements",
     "layerFile": "shared/patterns/responsive/layer-sheet/layer-part/layer-part.tsx",
     "title": "Jahresrückblick"
   },
@@ -1442,6 +1731,8 @@
     "path": "/account/achievements?sheet=pause",
     "kind": "sheet",
     "state": "many",
+    "tab": "account",
+    "parent": "/account/achievements",
     "layerFile": "shared/patterns/responsive/layer-sheet/layer-part/layer-part.tsx",
     "title": "Urlaub eintragen"
   },
@@ -1451,6 +1742,8 @@
     "path": "/today?sheet=tasks",
     "kind": "sheet",
     "state": "many",
+    "tab": "today",
+    "parent": "/today",
     "layerFile": "today/today-page/today-page.tsx",
     "title": "Weitere Aufgaben"
   },
@@ -1460,6 +1753,8 @@
     "path": "/account/functions",
     "kind": "sheet",
     "state": "many",
+    "tab": "account",
+    "parent": "/account/functions",
     "steps": [
       {
         "role": "button",
@@ -1471,6 +1766,8 @@
   },
   {
     "id": "species-profile-care",
+    "tab": "collection",
+    "parent": "/collection?view=species",
     "account": "test2",
     "path": "/collection?view=species&sheet=species-Adiantum+raddianum",
     "kind": "sheet",
@@ -1485,7 +1782,7 @@
         "re": "pflegeprofil"
       }
     ],
-    "route": "/discover/species/:id",
+    "route": "/collection/species/:id",
     "layerFile": "catalog/species-page/species-page.tsx",
     "title": "Mein Pflegeprofil"
   },
@@ -1495,6 +1792,8 @@
     "path": "/collection?view=plants",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "steps": [
       {
         "css": "ul[aria-label=\"Pflanzen\"] button",
@@ -1522,6 +1821,8 @@
     "path": "/collection?view=plants",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "steps": [
       {
         "css": "ul[aria-label=\"Pflanzen\"] button",
@@ -1545,6 +1846,8 @@
     "path": "/collection?view=plants",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "steps": [
       {
         "css": "ul[aria-label=\"Pflanzen\"] button",
@@ -1572,6 +1875,8 @@
     "path": "/collection?view=plants",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants&form=measure&plant=*",
     "steps": [
       {
         "css": "ul[aria-label=\"Pflanzen\"] button",
@@ -1595,6 +1900,8 @@
     "path": "/collection?view=plants",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants&form=measure&plant=*",
     "steps": [
       {
         "css": "ul[aria-label=\"Pflanzen\"] button",
@@ -1622,6 +1929,8 @@
     "path": "/collection?view=equipment&sheet=items",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
     "steps": [
       {
         "css": "[role=dialog] ul button, [data-layer-pane] ul button"
@@ -1636,6 +1945,8 @@
     "path": "/collection?view=equipment&sheet=items",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
     "steps": [
       {
         "css": "[role=dialog] ul button, [data-layer-pane] ul button",
@@ -1651,6 +1962,8 @@
     "path": "/collection?view=equipment&sheet=items",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
     "steps": [
       {
         "css": "[role=dialog] ul button, [data-layer-pane] ul button",
@@ -1666,6 +1979,8 @@
     "path": "/collection?view=equipment&sheet=items",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
     "steps": [
       {
         "css": "[role=dialog] ul button, [data-layer-pane] ul button",
@@ -1681,6 +1996,8 @@
     "path": "/collection?view=equipment&sheet=items",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
     "steps": [
       {
         "css": "[role=dialog] ul button, [data-layer-pane] ul button",
@@ -1696,6 +2013,8 @@
     "path": "/collection?view=equipment&sheet=items",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
     "steps": [
       {
         "css": "[role=dialog] ul button, [data-layer-pane] ul button",
@@ -1711,6 +2030,8 @@
     "path": "/collection?view=equipment&sheet=items&lpage=2",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
     "steps": [
       {
         "css": "[role=dialog] ul button, [data-layer-pane] ul button",
@@ -1726,6 +2047,8 @@
     "path": "/collection?view=equipment&sheet=items&lpage=2",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
     "steps": [
       {
         "css": "[role=dialog] ul button, [data-layer-pane] ul button",
@@ -1741,6 +2064,8 @@
     "path": "/collection?view=equipment&sheet=items&lpage=2",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
     "steps": [
       {
         "css": "[role=dialog] ul button, [data-layer-pane] ul button",
@@ -1756,6 +2081,8 @@
     "path": "/collection?view=equipment&sheet=items&lpage=2",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
     "steps": [
       {
         "css": "[role=dialog] ul button, [data-layer-pane] ul button",
@@ -1771,6 +2098,8 @@
     "path": "/collection?view=equipment&sheet=items&lpage=2",
     "kind": "sheet",
     "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
     "steps": [
       {
         "css": "[role=dialog] ul button, [data-layer-pane] ul button",
@@ -1786,6 +2115,8 @@
     "path": "/review",
     "kind": "sheet",
     "state": "many",
+    "tab": "review",
+    "parent": "/review",
     "steps": [
       {
         "css": "main ul button"
@@ -1800,6 +2131,8 @@
     "path": "/review",
     "kind": "sheet",
     "state": "many",
+    "tab": "review",
+    "parent": "/review",
     "steps": [
       {
         "css": "main ul button"
@@ -1818,6 +2151,8 @@
     "path": "/review",
     "kind": "sheet",
     "state": "many",
+    "tab": "review",
+    "parent": "/review",
     "steps": [
       {
         "css": "main ul button"
@@ -1836,6 +2171,8 @@
     "path": "/friends",
     "kind": "sheet",
     "state": "many",
+    "tab": "friends",
+    "parent": "/friends/*",
     "steps": [
       {
         "css": "main a[href^=\"/friends/\"]:not([href*=exchange]):not([href*=match])"
@@ -1855,6 +2192,8 @@
     "path": "/friends",
     "kind": "sheet",
     "state": "many",
+    "tab": "friends",
+    "parent": "/friends/*",
     "steps": [
       {
         "css": "main a[href^=\"/friends/\"]:not([href*=exchange]):not([href*=match])"
@@ -1878,6 +2217,8 @@
     "path": "/collection",
     "kind": "overview",
     "state": "many",
+    "tab": "collection",
+    "parent": null,
     "title": "Sammlung"
   },
   {
@@ -1886,6 +2227,8 @@
     "path": "/collection?view=plants&from=6",
     "kind": "list",
     "state": "many",
+    "tab": "collection",
+    "parent": null,
     "title": "Sammlung"
   },
   {
@@ -1894,6 +2237,8 @@
     "path": "/collection?view=plants&from=99999",
     "kind": "list",
     "state": "many",
+    "tab": "collection",
+    "parent": null,
     "title": "Sammlung"
   },
   {
@@ -1902,6 +2247,8 @@
     "path": "/collection?view=plants",
     "kind": "sheet",
     "state": "due-hints",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "steps": [
       {
         "css": "ul[aria-label=\"Pflanzen\"] button",
@@ -1920,6 +2267,8 @@
     "path": "/collection?view=plants",
     "kind": "sheet",
     "state": "due-hints",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "steps": [
       {
         "css": "ul[aria-label=\"Pflanzen\"] button",
@@ -1942,6 +2291,8 @@
     "path": "/today",
     "kind": "overview",
     "state": "due-hints",
+    "tab": "today",
+    "parent": null,
     "family": "today",
     "title": "Heute",
     "expect": {

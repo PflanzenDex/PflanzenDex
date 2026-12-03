@@ -52,6 +52,10 @@ const GATE_FILES = [
   /^app\/packages\/e2e\/support\/display\/one-screen\/judge\.shift\.ts$/,
   // The layout judgement (QG-U8, issue 2645, owner decision 2026-11-28): content boxes over one another, a collapsed box.
   /^app\/packages\/e2e\/support\/display\/one-screen\/judge\.layout\.ts$/,
+  // The navigation judgement (US-QS-32, issue 2748, FX-41): what the bottom bar, the back chevron, Back, Escape and an address that
+  // names nothing must do (judge*.ts), and how a finding meets the baseline (baseline.ts). The browser side that reads the facts
+  // (facts/), the addresses that are probed (unknown.ts) and the file readers (files.ts) are no gate files, as fit.ts is none.
+  /^app\/packages\/e2e\/support\/display\/navigation\/(?:judge|baseline)[^/]*\.ts$/,
   /^app\/packages\/e2e\/support\/display\/a11y\/findings\.ts$/,
   /^app\/packages\/e2e\/support\/display\/a11y\/axe-findings\.ts$/,
   // check-changelog.mjs imports its logic from this file (US-QG-07).

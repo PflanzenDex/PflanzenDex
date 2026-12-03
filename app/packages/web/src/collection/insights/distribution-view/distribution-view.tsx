@@ -24,6 +24,18 @@ function notCounted(n: NotCounted): string | null {
   return share.length === 0 ? null : `Nicht mitgezählt: ${share.join(", ")}.`;
 }
 
+/** The next step of an unknown light need, inline: the species page opens in the Sammlung, the tab of this view (US-QS-32). */
+function LightNeedStep({ species }: { species: { speciesId: string; speciesName: string } }) {
+  return (
+    <LightNeedAction
+      speciesId={species.speciesId}
+      speciesName={species.speciesName}
+      tab="collection"
+      inline
+    />
+  );
+}
+
 /**
  * Where there is still room (US-LIC-02): specimens per light zone 2 to 4, the thinnest zone (all with a tie) and what
  * to do next (P-09). Cutting light does not count; the numbers come from the API, nothing is calculated here.
@@ -81,7 +93,7 @@ export function DistributionView({ distribution }: { distribution: Distribution 
           {first && (
             <>
               {" "}
-              <LightNeedAction speciesId={first.speciesId} speciesName={first.speciesName} inline />
+              <LightNeedStep species={first} />
             </>
           )}
         </Quiet>

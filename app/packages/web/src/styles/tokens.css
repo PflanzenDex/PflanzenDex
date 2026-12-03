@@ -105,6 +105,12 @@
    * the page behind a sheet went light grey there. The status bar dims to the same value (status-bar/theme-colour.ts).
    */
   --scrim: rgb(0 0 0 / 0.45);
+  /*
+   * Photo viewer (US-QS-32, SG-PHOTO-05): a photo is shown on near-black with white controls in both schemes (starting values,
+   * assumption; opaque, so the page behind never tints it), so the picture's own colours read the same in light and dark and the controls keep 4.5:1.
+   */
+  --viewer: #0a0a0a;
+  --viewer-foreground: #ffffff;
 
   color-scheme: light dark;
 }
@@ -144,6 +150,8 @@
 
     /* The same in both schemes (US-QS-32): black dims the dark page as it dims the light one. */
     --scrim: rgb(0 0 0 / 0.45);
+    --viewer: #0a0a0a;
+    --viewer-foreground: #ffffff;
   }
 }
 
@@ -177,6 +185,8 @@
   --color-phase-growth: var(--phase-growth);
   --color-phase-dormancy: var(--phase-dormancy);
   --color-scrim: var(--scrim);
+  --color-viewer: var(--viewer);
+  --color-viewer-foreground: var(--viewer-foreground);
   --shadow-elevation-1: var(--elevation-1);
   --shadow-elevation-2: var(--elevation-2), 0 0 0 1px var(--elevation-2-border);
 }

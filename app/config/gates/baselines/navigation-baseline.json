@@ -1,0 +1,291 @@
+{
+  "maxEntries": 54,
+  "entries": [
+    {
+      "screen": "friends-sheet-add",
+      "rule": "sheet-confirm",
+      "reason": "SG-SHEET-04: the confirming verb of the register is not in the bar of the sheet (it stands in the content, or there is none)"
+    },
+    {
+      "screen": "unlock-friends",
+      "rule": "tab-stack",
+      "issue": 2755,
+      "reason": "SG-NAV-06: a lock page and a label page keep the destination they belong to selected; the bar selects none"
+    },
+    {
+      "screen": "unlock-friends",
+      "rule": "back-parity",
+      "issue": 2755,
+      "reason": "SG-NAV-06, SG-HEAD-04: the page has no back chevron"
+    },
+    {
+      "screen": "collection-view-plants-sheet-archive",
+      "rule": "empty-address",
+      "issue": 2755,
+      "reason": "F-0103, F-0168, SG-STATE-01: the address falls back silently (a redirect, a missing heading, or no sheet and no word about it)"
+    },
+    {
+      "screen": "collection-view-wishlist-sheet-hints",
+      "rule": "sheet-confirm",
+      "reason": "SG-SHEET-04: the confirming verb of the register is not in the bar of the sheet (it stands in the content, or there is none)"
+    },
+    {
+      "screen": "species-profile",
+      "rule": "back-parity",
+      "issue": 2755,
+      "reason": "SG-NAV-05, SG-HEAD-04: the chevron is \"Zurück zur Suche\" and goes back in the history, not to the Sammlung"
+    },
+    {
+      "screen": "collection-view-plants-manage-locations-list-locations",
+      "rule": "back-parity",
+      "reason": "SG-NAV-05: the chevron leaves the parameter list=locations on the address of the Sammlung"
+    },
+    {
+      "screen": "collection-plant-repot-signs",
+      "rule": "back-parity",
+      "reason": "SG-SHEET-03, SG-NAV-04: a layer opens above the plant layer (a nested step), so Back and Escape return to the plant layer (FX-41 plant step)"
+    },
+    {
+      "screen": "collection-plant-repot-signs",
+      "rule": "sheet-escape",
+      "reason": "SG-SHEET-03, SG-NAV-04: a layer opens above the plant layer (a nested step), so Back and Escape return to the plant layer (FX-41 plant step)"
+    },
+    {
+      "screen": "unlock-unbekannt",
+      "rule": "tab-stack",
+      "issue": 2755,
+      "reason": "SG-NAV-06: a lock page and a label page keep the destination they belong to selected; the bar selects none"
+    },
+    {
+      "screen": "unlock-unbekannt",
+      "rule": "back-parity",
+      "issue": 2755,
+      "reason": "SG-NAV-06, SG-HEAD-04: the page has no back chevron"
+    },
+    {
+      "screen": "label-unbekannt",
+      "rule": "tab-stack",
+      "issue": 2755,
+      "reason": "SG-NAV-06: a lock page and a label page keep the destination they belong to selected; the bar selects none"
+    },
+    {
+      "screen": "label-unbekannt",
+      "rule": "back-parity",
+      "issue": 2755,
+      "reason": "SG-NAV-06, SG-HEAD-04: the page has no back chevron"
+    },
+    {
+      "screen": "operator-sheet-einladungscodes",
+      "rule": "sheet-confirm",
+      "reason": "SG-SHEET-04: the confirming verb of the register is not in the bar of the sheet (it stands in the content, or there is none)"
+    },
+    {
+      "screen": "account-functions-fn-today",
+      "rule": "sheet-confirm",
+      "reason": "SG-SHEET-04: the confirming verb of the register is not in the bar of the sheet (it stands in the content, or there is none)"
+    },
+    {
+      "screen": "species-profile-care",
+      "rule": "back-parity",
+      "issue": 2755,
+      "reason": "SG-NAV-05, SG-HEAD-04: the chevron is \"Zurück zur Suche\" and goes back in the history, not to the Sammlung"
+    },
+    {
+      "screen": "collection-plants-care-profile",
+      "rule": "back-parity",
+      "reason": "SG-SHEET-03, SG-NAV-04: a layer opens above the plant layer (a nested step), so Back and Escape return to the plant layer (FX-41 plant step)"
+    },
+    {
+      "screen": "collection-plants-care-profile",
+      "rule": "sheet-escape",
+      "reason": "SG-SHEET-03, SG-NAV-04: a layer opens above the plant layer (a nested step), so Back and Escape return to the plant layer (FX-41 plant step)"
+    },
+    {
+      "screen": "collection-plant-notes",
+      "rule": "back-parity",
+      "reason": "SG-SHEET-03, SG-NAV-04: a layer opens above the plant layer (a nested step), so Back and Escape return to the plant layer (FX-41 plant step)"
+    },
+    {
+      "screen": "collection-plant-notes",
+      "rule": "sheet-escape",
+      "reason": "SG-SHEET-03, SG-NAV-04: a layer opens above the plant layer (a nested step), so Back and Escape return to the plant layer (FX-41 plant step)"
+    },
+    {
+      "screen": "collection-plant-notes-form",
+      "rule": "back-parity",
+      "reason": "SG-SHEET-03, SG-NAV-04: a layer opens above the plant layer (a nested step), so Back and Escape return to the plant layer (FX-41 plant step)"
+    },
+    {
+      "screen": "collection-plant-notes-form",
+      "rule": "sheet-escape",
+      "reason": "SG-SHEET-03, SG-NAV-04: a layer opens above the plant layer (a nested step), so Back and Escape return to the plant layer (FX-41 plant step)"
+    },
+    {
+      "screen": "collection-plants-course",
+      "rule": "back-parity",
+      "reason": "SG-SHEET-03, SG-NAV-04: a layer opens above the plant layer (a nested step), so Back and Escape return to the plant layer (FX-41 plant step)"
+    },
+    {
+      "screen": "collection-plants-course-kurve",
+      "rule": "back-parity",
+      "reason": "SG-SHEET-03, SG-NAV-04: a layer opens above the plant layer (a nested step), so Back and Escape return to the plant layer (FX-41 plant step)"
+    },
+    {
+      "screen": "collection-equipment-item",
+      "rule": "back-parity",
+      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
+    },
+    {
+      "screen": "collection-equipment-item",
+      "rule": "sheet-escape",
+      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
+    },
+    {
+      "screen": "collection-equipment-item-substrate-aroid-mix",
+      "rule": "back-parity",
+      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
+    },
+    {
+      "screen": "collection-equipment-item-substrate-aroid-mix",
+      "rule": "sheet-escape",
+      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
+    },
+    {
+      "screen": "collection-equipment-item-sensor-bodenfeuchte",
+      "rule": "back-parity",
+      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
+    },
+    {
+      "screen": "collection-equipment-item-sensor-bodenfeuchte",
+      "rule": "sheet-escape",
+      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
+    },
+    {
+      "screen": "collection-equipment-item-fertilizer-fluessigduenger",
+      "rule": "back-parity",
+      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
+    },
+    {
+      "screen": "collection-equipment-item-fertilizer-fluessigduenger",
+      "rule": "sheet-escape",
+      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
+    },
+    {
+      "screen": "collection-equipment-item-lamp-growbox",
+      "rule": "back-parity",
+      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
+    },
+    {
+      "screen": "collection-equipment-item-lamp-growbox",
+      "rule": "sheet-escape",
+      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
+    },
+    {
+      "screen": "collection-equipment-item-substrate-kakteenerde",
+      "rule": "back-parity",
+      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
+    },
+    {
+      "screen": "collection-equipment-item-substrate-kakteenerde",
+      "rule": "sheet-escape",
+      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
+    },
+    {
+      "screen": "collection-equipment-item-plant-agent-neemoel",
+      "rule": "back-parity",
+      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
+    },
+    {
+      "screen": "collection-equipment-item-plant-agent-neemoel",
+      "rule": "sheet-escape",
+      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
+    },
+    {
+      "screen": "collection-equipment-item-lamp-pflanzenlampe-led",
+      "rule": "back-parity",
+      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
+    },
+    {
+      "screen": "collection-equipment-item-lamp-pflanzenlampe-led",
+      "rule": "sheet-escape",
+      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
+    },
+    {
+      "screen": "collection-equipment-item-lamp-regallampe",
+      "rule": "back-parity",
+      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
+    },
+    {
+      "screen": "collection-equipment-item-lamp-regallampe",
+      "rule": "sheet-escape",
+      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
+    },
+    {
+      "screen": "collection-equipment-item-lamp-stecklingslampe",
+      "rule": "back-parity",
+      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
+    },
+    {
+      "screen": "collection-equipment-item-lamp-stecklingslampe",
+      "rule": "sheet-escape",
+      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
+    },
+    {
+      "screen": "collection-equipment-item-timer-zeitschaltuhr",
+      "rule": "back-parity",
+      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
+    },
+    {
+      "screen": "collection-equipment-item-timer-zeitschaltuhr",
+      "rule": "sheet-escape",
+      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
+    },
+    {
+      "screen": "friend-end",
+      "rule": "sheet-confirm",
+      "reason": "SG-SHEET-04: the confirming verb of the register is not in the bar of the sheet (it stands in the content, or there is none)"
+    },
+    {
+      "screen": "unknown:species-page",
+      "rule": "empty-address",
+      "issue": 2755,
+      "reason": "F-0103, F-0168, SG-STATE-01: the address falls back silently (a redirect, a missing heading, or no sheet and no word about it)"
+    },
+    {
+      "screen": "unknown:species-sheet",
+      "rule": "empty-address",
+      "issue": 2755,
+      "reason": "F-0103, F-0168, SG-STATE-01: the address falls back silently (a redirect, a missing heading, or no sheet and no word about it)"
+    },
+    {
+      "screen": "unknown:item",
+      "rule": "empty-address",
+      "issue": 2755,
+      "reason": "F-0103, F-0168, SG-STATE-01: the address falls back silently (a redirect, a missing heading, or no sheet and no word about it)"
+    },
+    {
+      "screen": "unknown:wish",
+      "rule": "empty-address",
+      "issue": 2755,
+      "reason": "F-0103, F-0168, SG-STATE-01: the address falls back silently (a redirect, a missing heading, or no sheet and no word about it)"
+    },
+    {
+      "screen": "empty:anniversaries",
+      "rule": "empty-address",
+      "issue": 2755,
+      "reason": "F-0103, F-0168, SG-STATE-01: the address falls back silently (a redirect, a missing heading, or no sheet and no word about it)"
+    },
+    {
+      "screen": "empty:news",
+      "rule": "empty-address",
+      "issue": 2755,
+      "reason": "F-0103, F-0168, SG-STATE-01: the address falls back silently (a redirect, a missing heading, or no sheet and no word about it)"
+    },
+    {
+      "screen": "empty:archive",
+      "rule": "empty-address",
+      "issue": 2755,
+      "reason": "F-0103, F-0168, SG-STATE-01: the address falls back silently (a redirect, a missing heading, or no sheet and no word about it)"
+    }
+  ]
+}

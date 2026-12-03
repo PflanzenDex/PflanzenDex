@@ -1,6 +1,6 @@
 import { SIZES, type Size } from "./judge";
 import { activeSizeSet, sizesIn, type SizeSet } from "../selection/size-set";
-import type { Kind, Screen, State } from "./register.types";
+import type { Kind, Screen, State, Tab } from "./register.types";
 
 // The checks of the screen register (US-QS-15, QG-U8; issue 2431): which states a family of a kind needs, what is wrong with the
 // kinds, states, sizes and families of the entries, and the sizes an entry is measured at. Pure, no browser. Registered through
@@ -24,6 +24,43 @@ const STATES: readonly State[] = [
   "fitting",
   "half",
 ];
+
+/** The destinations that a screen may name as its `tab` (US-QS-32). */
+export const TABS: readonly Tab[] = [
+  "today",
+  "collection",
+  "discover",
+  "friends",
+  "account",
+  "review",
+  "operator",
+];
+
+/** The tab and the parent that the navigation check expects of a screen (US-QS-32, issue 2748). */
+export interface Navigation {
+  tab: Tab | null;
+  parent: string | null;
+}
+
+/** The tab and parent of a screen: its own fields, else `null` (the screen has none). */
+export function navigationOf(s: Screen): Navigation | null {
+  if (s.tab !== undefined && s.parent !== undefined) return { tab: s.tab, parent: s.parent };
+  return null;
+}
+
+/** What is wrong with the tab and the parent of an entry (US-QS-32): a missing or unknown value, or a parent that is a sheet. */
+function navigationProblems(s: Screen): string[] {
+  if (s.tab === undefined || s.parent === undefined)
+    return [`${s.id}: tab and parent are both needed (US-QS-32, SG-NAV-05)`];
+  const problems: string[] = [];
+  if (s.tab !== null && !TABS.includes(s.tab))
+    problems.push(`${s.id}: tab "${String(s.tab)}" is not one of ${TABS.join(", ")}`);
+  if (s.parent !== null && !s.parent.startsWith("/"))
+    problems.push(`${s.id}: parent "${s.parent}" is no address (path and query)`);
+  if (s.parent !== null && s.tab === null)
+    problems.push(`${s.id}: a screen with a parent belongs to a tab (SG-NAV-01)`);
+  return problems;
+}
 
 /** A reply answers the write of a step (issue 2622): it needs a step, an API path and a status of an answer. */
 function replyProblems(s: Screen): string[] {
@@ -51,6 +88,7 @@ function entryProblems(s: Screen, sizeNames: ReadonlySet<string>): string[] {
   if (s.expect && !s.expect.text && !s.expect.css)
     problems.push(`${s.id}: expect names neither a text nor a css selector`);
   problems.push(...replyProblems(s));
+  problems.push(...navigationProblems(s));
   return problems;
 }
 

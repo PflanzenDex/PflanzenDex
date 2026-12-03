@@ -354,6 +354,45 @@ const CASES = {
       },
     },
   },
+  "navigation-baseline.json": {
+    base: {
+      maxEntries: 2,
+      entries: [
+        { screen: "species-profile", rule: "tab-stack" },
+        { screen: "unlock-friends", rule: "back-parity", issue: 2755, reason: "no chevron" },
+      ],
+    },
+    grow: {
+      "a new entry": {
+        maxEntries: 3,
+        entries: [
+          { screen: "species-profile", rule: "tab-stack" },
+          { screen: "unlock-friends", rule: "back-parity" },
+          { screen: "unlock-friends", rule: "tab-stack" },
+        ],
+      },
+      "a raised maxEntries": {
+        maxEntries: 3,
+        entries: [
+          { screen: "species-profile", rule: "tab-stack" },
+          { screen: "unlock-friends", rule: "back-parity" },
+        ],
+      },
+    },
+    shrink: {
+      "a removed entry": {
+        maxEntries: 1,
+        entries: [{ screen: "species-profile", rule: "tab-stack" }],
+      },
+      "a changed reason and issue (metadata)": {
+        maxEntries: 2,
+        entries: [
+          { screen: "species-profile", rule: "tab-stack", issue: 2755 },
+          { screen: "unlock-friends", rule: "back-parity", issue: 2756, reason: "x" },
+        ],
+      },
+    },
+  },
   "constants-baseline.json": {
     base: { maxTotal: 4, entries: [CON_A, CON_B] },
     grow: {
@@ -476,7 +515,7 @@ const CASES = {
 
 test("US-QG-07: every baseline file has a growth format, and the formats name exactly those files", () => {
   assert.deepEqual(Object.keys(BASELINE_FORMATS).sort(), Object.keys(CASES).sort());
-  assert.equal(Object.keys(BASELINE_FORMATS).length, 14);
+  assert.equal(Object.keys(BASELINE_FORMATS).length, 15);
 });
 
 test("US-QG-06: the quarantine list grows on a new entry or a raised maxEntries, and shrinks when an entry is removed", () => {

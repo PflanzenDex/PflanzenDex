@@ -343,7 +343,7 @@ describe("US-QS-32 the page hosted by Sammlung has no frame of its own", () => {
 });
 
 describe("US-BES-06 cards on the collection page", () => {
-  it("shows measurement, note (collapsible), photo link and treatment from the cards API", async () => {
+  it("shows measurement, note (collapsible), photo button and treatment from the cards API", async () => {
     const card: SpecimenCard = {
       ...cardFrom(specimen({ locationId: "s1" })),
       lightZone: "Zone 3",
@@ -377,8 +377,10 @@ describe("US-BES-06 cards on the collection page", () => {
     render(page());
     await openPlant("Bogenhanf");
     expect(await screen.findByText(metaLine("Art: Bogenhanf · Status: Pflanze"))).toBeTruthy();
-    const photo = await screen.findByRole("link", { name: "Foto von Bogenhanf groß öffnen" });
-    expect(photo.getAttribute("href")).toBe("blob:card");
+    // US-QS-32 · SG-PHOTO-05: the photo is a button that opens the viewer of the app, not a link to a new tab.
+    const photo = await screen.findByRole("button", { name: "Foto von Bogenhanf groß öffnen" });
+    expect(photo.querySelector("img")?.getAttribute("src")).toBe("blob:card");
+    expect(document.querySelector("a[target='_blank']")).toBeNull();
     expect(screen.getByText(/kein Erfolgssignal/)).toBeTruthy();
     expect(screen.getByText("1 Tag überfällig")).toBeTruthy();
     expect(screen.getByText(/\+2 weitere/)).toBeTruthy();

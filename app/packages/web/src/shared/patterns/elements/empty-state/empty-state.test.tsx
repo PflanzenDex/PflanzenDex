@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Bell } from "lucide-react";
+import { MemoryRouter, useLocation, useNavigationType } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EmptyState } from "./empty-state";
 
@@ -64,6 +65,27 @@ describe("EmptyState (US-QS-07, DS-26, P-09)", () => {
   it("US-QS-07 · DS-26 an action can be a link", () => {
     render(<EmptyState title="Leer" action={{ label: "Zum Pokédex", href: "/pokedex" }} />);
     expect(screen.getByRole("link", { name: "Zum Pokédex" }).getAttribute("href")).toBe("/pokedex");
+  });
+
+  it("US-QS-32 · SG-NAV-09 an action can lead to another address of the app, replacing the entry of the page that has nothing to show", async () => {
+    function Where() {
+      const { pathname } = useLocation();
+      return <p data-testid="where">{`${pathname} ${useNavigationType()}`}</p>;
+    }
+    render(
+      <MemoryRouter initialEntries={["/collection/species/x"]}>
+        <EmptyState
+          variant="error"
+          title="Die Art konnte nicht geladen werden"
+          action={{ label: "Zurück zur Sammlung", to: "/collection", replace: true }}
+        />
+        <Where />
+      </MemoryRouter>,
+    );
+    const link = screen.getByRole("link", { name: "Zurück zur Sammlung" });
+    expect(link.getAttribute("href")).toBe("/collection");
+    await userEvent.click(link);
+    expect(screen.getByTestId("where").textContent).toBe("/collection REPLACE");
   });
 
   it("US-QS-14 · Greenhouse look: card surface with an icon tile and the next step", () => {

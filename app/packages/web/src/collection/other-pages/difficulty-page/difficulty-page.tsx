@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { ChevronRight } from "lucide-react";
 import type { DifficultyOverview, DifficultyRow } from "@pflanzendex/core";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
-import { profileAddress } from "@/shared/patterns/navigation/navigation/navigation";
+import { pushedPageLink } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import {
   LayerSheet,
   useExitValue,
@@ -122,16 +122,17 @@ function Entry({ row, hidden }: { row: DifficultyRow; hidden: readonly string[] 
  * names "Lichtbedarf eintragen" instead of the profile (US-LIC-01, P-09).
  */
 function Values({ row }: { row: DifficultyRow }) {
+  const { speciesId, speciesName } = row;
   return (
     <FactGrid
       facts={factsOf(row)}
       countText={missingValuesText}
       next={
         row.lightNeedUnknown ? (
-          <LightNeedAction speciesId={row.speciesId} speciesName={row.speciesName} />
+          <LightNeedAction speciesId={speciesId} speciesName={speciesName} tab="collection" />
         ) : (
           <Button asChild variant="tinted" size="sm">
-            <Link to={profileAddress(row.speciesId)}>Artprofil öffnen</Link>
+            <Link {...pushedPageLink("collection", "species", speciesId)}>Artprofil öffnen</Link>
           </Button>
         )
       }

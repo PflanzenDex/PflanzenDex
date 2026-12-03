@@ -626,7 +626,8 @@ describe("US-ACC-01 App", () => {
     expect(await screen.findByRole("heading", { name: "Art wählen" })).toBeTruthy();
   });
 
-  it("US-POK-09 · US-QS-32 after the way Sammlung species mode, species profile, collection, Abbrechen the catalog search opens, not the old profile", async () => {
+  /** The species mode of the Sammlung: its row opens the layer of the species, and "Zum Artprofil" opens the page (US-POK-09). */
+  async function openSpeciesFromSammlung() {
     const species = {
       id: "a1",
       latinName: "Dracaena trifasciata",
@@ -681,9 +682,25 @@ describe("US-ACC-01 App", () => {
     await userEvent.click(screen.getByRole("button", { name: "Arten" }));
     await userEvent.click(await screen.findByRole("button", { name: /^Dracaena trifasciata/ }));
     await userEvent.click(screen.getByRole("button", { name: "Zum Artprofil" }));
+  }
+
+  it("US-POK-09 · US-QS-32 after the way Sammlung species mode, species profile, collection, Abbrechen the catalog search opens, not the old profile", async () => {
+    await openSpeciesFromSammlung();
     await userEvent.click(await screen.findByRole("button", { name: "Diese Art wählen" }));
     await userEvent.click(await screen.findByRole("button", { name: "Abbrechen" }));
     expect(await screen.findByRole("heading", { name: "Art wählen" })).toBeTruthy();
+  });
+
+  it("US-QS-32 · SG-NAV-08 a species opened from the Sammlung stays in that tab: the bar keeps Sammlung selected and the chevron names it and returns to the layer it came from", async () => {
+    await openSpeciesFromSammlung();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Dracaena trifasciata" }),
+    ).toBeTruthy();
+    // The sheet of the species leaves the screen first; the bar is reachable again when its exit is over.
+    expect((await findTab("Sammlung")).getAttribute("aria-current")).toBe("page");
+    expect(tab("Entdecken").getAttribute("aria-current")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Zurück zur Sammlung" }));
+    expect(await screen.findByRole("dialog", { name: "Dracaena trifasciata" })).toBeTruthy();
   });
 
   it("US-QS-17 no page shows a version footer", async () => {
