@@ -22,6 +22,7 @@ export const page = (over: Partial<PageFacts> = {}): PageFacts => ({
   heading: "Tauschbörse",
   back: { label: "Zurück zu Freunde", href: "/friends" },
   dialogs: [],
+  notice: false,
   text: "Hier tauschst du Pflanzen mit deinen Freunden.",
   controls: 3,
   ...over,

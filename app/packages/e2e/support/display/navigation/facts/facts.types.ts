@@ -37,6 +37,8 @@ export interface PageFacts {
   heading: string | null;
   back: BackControl | null;
   dialogs: DialogFacts[];
+  /** The notice of the frame to an address that names no layer (`[data-sheet-notice]`) is on screen. */
+  notice: boolean;
   /** The visible text of the main region without its heading, and how many controls it holds. */
   text: string;
   controls: number;

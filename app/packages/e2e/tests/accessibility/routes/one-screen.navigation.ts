@@ -89,6 +89,14 @@ export function navigationTests(screens: readonly Screen[], api: string, write: 
         try {
           await page.goto(WEB + probe.path);
           await settle(page);
+          // The frame holds its notice for 1.5 s while a layer may still register (SG-STATE-02, layer-host.tsx), and a sheet
+          // that opens is a dialog: wait for either, a silent address shows neither and is judged as it is.
+          if (sheetOf(probe.path) !== null)
+            await page
+              .locator("[data-sheet-notice], [role=dialog]")
+              .first()
+              .waitFor({ state: "visible", timeout: 8000 })
+              .catch(() => undefined);
           const found = judgeUnknown(probe.path, await pageFacts(page));
           saveNavigationResults({ screen: probe.id, findings: found });
           if (!write)

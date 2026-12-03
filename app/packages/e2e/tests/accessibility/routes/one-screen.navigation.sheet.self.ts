@@ -149,6 +149,8 @@ function unknownTests(): void {
     expect(judgeUnknown("/today?sheet=anniversaries", silent)[0]?.message).toContain(
       "no sheet opens",
     );
+    const noticed = page({ address: "/today?sheet=anniversaries", dialogs: [], notice: true });
+    expect(judgeUnknown("/today?sheet=anniversaries", noticed)).toEqual([]);
     const registered = judgeNavigation(subject({ tab: "friends", parent: "/friends" }), {
       page: page({ address: "/friends?sheet=news", dialogs: [] }),
       moves: moves(),

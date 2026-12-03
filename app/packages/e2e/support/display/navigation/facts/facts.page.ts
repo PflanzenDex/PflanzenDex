@@ -114,14 +114,25 @@ function bodyOf(page: Page): Promise<{ text: string; controls: number }> {
   });
 }
 
+/** The notice of the frame to an address that names no layer (an empty state with its reason, or the lock line). */
+function noticeOf(page: Page): Promise<boolean> {
+  return page.evaluate(() =>
+    Array.from(document.querySelectorAll("[data-sheet-notice]")).some(
+      (el) =>
+        el.checkVisibility({ visibilityProperty: true }) && el.getBoundingClientRect().width > 1,
+    ),
+  );
+}
+
 /** The page as the keeper sees it now: the bottom bar, the heading, the back chevron, the open dialogs and the text. */
 export async function pageFacts(page: Page): Promise<PageFacts> {
-  const [slots, header, dialogs, body] = await Promise.all([
+  const [slots, header, dialogs, body, notice] = await Promise.all([
     slotsOf(page),
     headerOf(page),
     dialogsOf(page),
     bodyOf(page),
+    noticeOf(page),
   ]);
   const url = new URL(page.url());
-  return { address: url.pathname + url.search, slots, dialogs, ...header, ...body };
+  return { address: url.pathname + url.search, slots, dialogs, notice, ...header, ...body };
 }
