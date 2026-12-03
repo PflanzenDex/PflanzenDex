@@ -86,7 +86,7 @@ describe("routeFallbackOf: the routes of 'Freunde' and the species profile (US-Q
 describe("routeFallbackOf: 'Sammlung' follows the mode the address names (US-QS-14, issue 1727)", () => {
   it("US-QS-14 issue 1727 · the address names the mode: the species show the Pokédex's skeleton", async () => {
     await expectOneLoadingStatus(
-      <>{routeFallbackOf("/collection", "?view=species", state)}</>,
+      <MemoryRouter>{routeFallbackOf("/collection", "?view=species", state)}</MemoryRouter>,
       "Arten werden geladen …",
     );
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Sammlung");
@@ -95,19 +95,19 @@ describe("routeFallbackOf: 'Sammlung' follows the mode the address names (US-QS-
   it("US-QS-14 issue 1727 · without an address the mode remembered on this device is shown", async () => {
     localStorage.setItem(VIEW_KEY, "wishlist");
     await expectOneLoadingStatus(
-      <>{routeFallbackOf("/collection", "", state)}</>,
+      <MemoryRouter>{routeFallbackOf("/collection", "", state)}</MemoryRouter>,
       "Wunschliste wird geladen …",
     );
   });
 
   it("US-QS-14 issue 1727 · a mode the keeper switched off falls back to the plants, as the page does (US-ONB-09)", async () => {
     await expectOneLoadingStatus(
-      <>
+      <MemoryRouter>
         {routeFallbackOf("/collection", "?view=equipment", {
           ...state,
           offered: (v) => v !== "equipment",
         })}
-      </>,
+      </MemoryRouter>,
       "Sammlung wird geladen …",
     );
   });
@@ -156,4 +156,17 @@ describe("routeFallbackOf: the species page beside its list from 1024 px (US-QS-
       expect(document.querySelector("[data-page-pane]")).toBeNull();
     },
   );
+});
+
+describe("routeFallbackOf: the loading shape of 'Sammlung' keeps the room of the pane of its layer (US-QS-32, DS-52)", () => {
+  it("US-QS-32 from 1024 px a layer in the address reserves the pane column in the shape too, so nothing moves when the page replaces it", async () => {
+    setViewportWidth(1280);
+    await expectOneLoadingStatus(
+      <MemoryRouter initialEntries={["/collection?view=species&sheet=species-Adiantum"]}>
+        {routeFallbackOf("/collection", "?view=species&sheet=species-Adiantum", state)}
+      </MemoryRouter>,
+      "Arten werden geladen …",
+    );
+    expect(document.querySelector("[data-pane-reserve]")).not.toBeNull();
+  });
 });

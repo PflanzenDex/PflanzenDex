@@ -66,7 +66,7 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
   const own = view === "plants" && (form.kind !== null || fullView || managing);
   const plantsOnScreen = view === "plants" && !own;
   return (
-    <LayerHost className="min-h-0" data-fit-screen="" data-fit-fill="" page={page}>
+    <LayerHost className="min-h-0" data-fit-screen="" data-fit-fill="" page={page} reservePane>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {own ? null : (
           <AreaHeader view={view} caption={caption} onChoose={choose} actions={actions} />

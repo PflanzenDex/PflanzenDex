@@ -3,9 +3,10 @@ import { useSearchParams } from "react-router";
 import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
-import { PARAM, dropLayerParts } from "../use-layer.history";
+import { dropLayerParts } from "../use-layer.history";
 import { PaneRegion } from "./layer-pane/pane-region/pane-region";
 import { PageSlot } from "./page-slot/page-slot";
+import { useSheetHold } from "./layer-host.requests";
 import table from "./layer-host.de.json";
 
 const t = texts(table);
@@ -29,7 +30,8 @@ const CONTENT_COLUMN = "mx-auto flex w-full min-h-0 min-w-0 max-w-180 flex-1 fle
 /**
  * How long an address that names no mounted layer may wait before the page says so (US-QS-32, SG-NAV-09). A layer that
  * mounts only once its data is there (a plant, a wish, a list) needs this time, and a fast one shows no notice at all, so
- * a layer that is only slow never flashes it. Starting value, assumption; a layer that mounts later takes the notice away.
+ * a layer that is only slow never flashes it. The hold runs while no request of the page is in flight (`useRequestsIdle`): a layer
+ * whose data is still on its way is not unknown. Starting value, assumption; a layer that mounts later takes the notice away.
  */
 export const UNKNOWN_SHEET_HOLD_MS = 1500;
 
@@ -61,20 +63,6 @@ function useLayerRegistry(parent: LayerRegistry["register"] | undefined): LayerR
   return { known, register };
 }
 
-/** The key once it has stood unchanged for `ms`; `null` before that and while there is no key. */
-function useSettled(key: string | null, ms: number): string | null {
-  const [settled, setSettled] = React.useState<string | null>(null);
-  React.useEffect(() => {
-    if (key === null) {
-      setSettled(null);
-      return;
-    }
-    const timer = setTimeout(() => setSettled(key), ms);
-    return () => clearTimeout(timer);
-  }, [key, ms]);
-  return settled;
-}
-
 /** What an address of a layer says instead of the plain notice (a locked function, US-ONB-05): title, line and the next step. */
 export type SheetNotice = {
   title: string;
@@ -96,13 +84,9 @@ export const SheetNoticeContext = React.createContext<
  * replacing the entry (US-QS-32, SG-NAV-09, P-09, P-10). It never falls back silently to the plain page. A status, not an
  * alert: the keeper did not do anything wrong.
  */
-function UnknownSheet({ known }: { known: ReadonlySet<string> }) {
+function UnknownSheet({ sheet }: { sheet: string }) {
   const [params, setParams] = useSearchParams();
   const noticeOf = React.useContext(SheetNoticeContext);
-  const sheet = params.get(PARAM);
-  const unknown = sheet !== null && !known.has(sheet);
-  const settled = useSettled(unknown ? sheet : null, UNKNOWN_SHEET_HOLD_MS);
-  if (!unknown || settled !== sheet) return null;
   const close = () => {
     const next = new URLSearchParams(params);
     dropLayerParts(next);
@@ -146,6 +130,13 @@ export type LayerHostProps = Omit<React.HTMLAttributes<HTMLDivElement>, "childre
    * the caller shows the page as the content instead (see `PageSlot`).
    */
   page?: React.ReactNode;
+  /**
+   * Keeps the room of the pane while the address names a layer that is not on screen yet, from 1024 px (US-QS-32, DS-52): the
+   * content column then has the width it keeps when the layer comes, so a layer that mounts once its data is there moves
+   * nothing. The room goes back to the content when the notice of an unknown address shows. For the frame of a destination
+   * whose layers open in its own pane, and its loading shape.
+   */
+  reservePane?: boolean;
 };
 
 /**
@@ -161,6 +152,7 @@ export function LayerHost({
   contentClassName,
   placeholder,
   page,
+  reservePane,
   ...rest
 }: LayerHostProps) {
   const [pane, setPane] = React.useState<HTMLDivElement | null>(null);
@@ -169,16 +161,30 @@ export function LayerHost({
   // none of them gets the notice of the outermost frame (US-QS-32, SG-NAV-09).
   const { known, register } = useLayerRegistry(outer?.register);
   const value = React.useMemo(() => ({ pane, register }), [pane, register]);
+  // The hold counts only while no request runs: a layer that waits for its data is not unknown (SG-STATE-02).
+  const { sheet, unknown, held } = useSheetHold(known, UNKNOWN_SHEET_HOLD_MS);
+  // A loading shape keeps the room until its page replaces it: the page decides whether the address is unknown.
+  const reserve = reservePane === true && unknown && (placeholder === true || !held);
   const frame = cn("flex min-w-0 flex-col lg:flex-row lg:gap-4", className);
   return (
     <LayerHostContext.Provider value={value}>
       <div data-layer-host="" {...rest} className={frame}>
         <div className={cn(CONTENT_COLUMN, contentClassName)}>
-          {outer === null && placeholder !== true ? <UnknownSheet known={known} /> : null}
+          {outer === null && placeholder !== true && held && sheet !== null ? (
+            <UnknownSheet sheet={sheet} />
+          ) : null}
           {children}
         </div>
         <div ref={setPane} className={PANE_SLOT}>
           {page ? <PageSlot known={known}>{page}</PageSlot> : null}
+          {/* Hides itself as soon as a layer or the page is in the column too, in the same paint (`not-only`). */}
+          {reserve ? (
+            <div
+              data-pane-reserve=""
+              aria-hidden="true"
+              className="w-96 shrink-0 not-only:hidden"
+            />
+          ) : null}
         </div>
       </div>
     </LayerHostContext.Provider>

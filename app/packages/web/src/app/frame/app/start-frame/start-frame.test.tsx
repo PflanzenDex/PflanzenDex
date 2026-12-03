@@ -314,7 +314,9 @@ describe("US-QS-32 the start frame draws the body of Freunde and Entdecken as th
       expect(container.querySelector("[data-app-bar-slot] h1")?.textContent).toBe("Freunde");
       expect(container.querySelector("main h1")).toBeNull();
       expect(within(main).getByRole("status").textContent).toContain("Freunde werden geladen …");
-      const route = render(<>{routeFallbackOf(PATHS.friends, "", fallbackState)}</>);
+      const route = render(
+        <MemoryRouter>{routeFallbackOf(PATHS.friends, "", fallbackState)}</MemoryRouter>,
+      );
       expect(shapeOf(main)).toEqual(shapeOf(route.container));
     } finally {
       end();
@@ -327,7 +329,11 @@ describe("US-QS-32 the start frame draws the body of Freunde and Entdecken as th
       const main = container.querySelector("main") as HTMLElement;
       expect(container.querySelector("[data-app-bar-slot] h1")?.textContent).toBe("Entdecken");
       expect(within(main).getByRole("status").textContent).toContain("Katalog wird geladen …");
-      const route = render(<>{routeFallbackOf(PATHS.discover, "?view=catalog", fallbackState)}</>);
+      const route = render(
+        <MemoryRouter>
+          {routeFallbackOf(PATHS.discover, "?view=catalog", fallbackState)}
+        </MemoryRouter>,
+      );
       expect(shapeOf(main)).toEqual(shapeOf(route.container));
     } finally {
       end();

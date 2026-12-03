@@ -81,4 +81,11 @@ describe("US-QS-32 · DS-59 Sammlung with a pushed species page beside its list"
     expect((await screen.findByTestId("mode")).textContent).toBe("equipment");
     expect(document.querySelector("[data-page-pane]")).toBeNull();
   });
+
+  it("US-QS-32 · DS-52 the frame keeps the room of the pane while the address names a layer that is not there yet, so the list does not move when the layer comes", async () => {
+    setViewportWidth(1280);
+    renderAt("/collection?view=species&sheet=species-Adiantum", false);
+    await screen.findByTestId("mode");
+    expect(document.querySelector("[data-pane-reserve]")).not.toBeNull();
+  });
 });
