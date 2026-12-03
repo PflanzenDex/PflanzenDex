@@ -3,8 +3,12 @@ import { Button } from "@/shared/ui/button";
 import { MoreHelp } from "@/shared/ui/more-help";
 import { LayerPart } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part";
 import { errorText } from "@/shared/lib/error-text";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { SIGN_IN, type ApiError } from "../../shared/data";
 import { fetchExport, saveFile } from "../privacy-api";
+import table from "./export-card.de.json";
+
+const t = texts(table);
 
 type Token = () => Promise<string | undefined>;
 
@@ -27,8 +31,10 @@ export function ExportCard(props: { api: string; token: Token }) {
     busy.current = true;
     setRunning(true);
     setMessage(null);
-    const t = await props.token();
-    const r = t ? await fetchExport(props.api, t) : { ok: false as const, error: SIGN_IN };
+    const access = await props.token();
+    const r = access
+      ? await fetchExport(props.api, access)
+      : { ok: false as const, error: SIGN_IN };
     busy.current = false;
     setRunning(false);
     setError(r.ok ? null : r.error);
@@ -36,28 +42,27 @@ export function ExportCard(props: { api: string; token: Token }) {
     saveFile(r.value.blob, "pflanzendex-export.zip");
     const missing = r.value.missingPhotos;
     setMessage(
-      "Das Archiv wurde heruntergeladen. " +
-        (missing > 0
-          ? `${missing} ${missing === 1 ? "Foto fehlt" : "Fotos fehlen"} im Speicher und ${missing === 1 ? "ist" : "sind"} in der Datei data.json vermerkt.`
-          : "Alle deine Fotos sind dabei."),
+      `${t("done")} ${
+        missing > 0
+          ? t(missing === 1 ? "photos.missing.one" : "photos.missing.other", { count: missing })
+          : t("photos.complete")
+      }`,
     );
   };
 
   return (
     <LayerPart
       id="export"
-      title="Meine Daten herunterladen"
-      value="ZIP-Archiv mit allen deinen Daten"
+      title={t("title")}
+      value={t("value")}
       primaryAction={
         <Button type="button" className="w-full" disabled={running} onClick={() => void download()}>
-          {running ? "Archiv wird vorbereitet …" : "Daten herunterladen"}
+          {running ? t("running") : t("action")}
         </Button>
       }
     >
       <div className="flex min-w-0 flex-col gap-3">
-        <MoreHelp more="Du bekommst ein ZIP-Archiv mit allen deinen Daten: Pflanzen, Messungen, Behandlungen, Wünsche, Geräte, Einstellungen, Freigaben, deine Seite der Freundschaften und Tausche sowie die KI-Verbindungen. Die Datei data.json ist ein offenes Format, deine Fotos liegen im Ordner photos. Gleiche Daten ergeben dieselbe Datei. Zugangsdaten für Push-Mitteilungen sind nicht enthalten.">
-          Ein ZIP-Archiv mit allen deinen Daten, deine Fotos liegen im Ordner photos.
-        </MoreHelp>
+        <MoreHelp more={t("more")}>{t("line")}</MoreHelp>
         {error && (
           <p role="alert" className={ALERT}>
             {error.code === "network.not_reachable" ? error.text : errorText(error.code)}

@@ -750,7 +750,8 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     // Only the one action is filled: the rows and tiles are neutral (DS-58).
     const filled = screen.getAllByRole("button").filter((b) => b.className.includes("bg-primary "));
-    expect(filled.map((b) => b.textContent)).toEqual(["Freund hinzufügen"]);
+    // The action is the icon button "+" of the page header (SG-HEAD-05): its name is its aria-label, it has no text.
+    expect(filled.map((b) => b.getAttribute("aria-label"))).toEqual(["Freund hinzufügen"]);
   });
 
   it("US-QS-20 the two counted rows form one group of rows, and the exchange tiles stand two in a row while the labels fit (issue 1019)", async () => {

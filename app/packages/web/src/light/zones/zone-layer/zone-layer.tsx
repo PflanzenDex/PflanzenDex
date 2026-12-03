@@ -6,6 +6,10 @@ import type { ApiError, LightZone } from "../../shared/light-api/light-api";
 import { ErrorMessage } from "../../shared/ui/message/message";
 import { ZoneForm, type ZoneInput } from "../zones-view/zones-view";
 import { zoneLabel } from "@pflanzendex/core";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "../../light.de.json";
+
+const t = texts(table);
 
 type Save = (e: ZoneInput) => Promise<ApiError | null>;
 
@@ -51,7 +55,7 @@ export function ZoneLayer(props: {
   const [error, setError] = useState<ApiError | null>(null);
   const remove = useDeleteWithFocus(props.onDelete);
   return (
-    <LayerSheet id={zoneLayerId(zone.id)} title="Lichtzone ändern">
+    <LayerSheet id={zoneLayerId(zone.id)} title={t("zoneLayer.title")}>
       <div className="flex flex-col gap-4">
         <ZoneForm
           start={zone}
@@ -65,7 +69,7 @@ export function ZoneLayer(props: {
         {error && <ErrorMessage error={error} />}
         {asking ? (
           <div className="flex flex-col gap-3">
-            <p>Lichtzone „{zoneLabel(zone.name)}“ wirklich löschen?</p>
+            <p>{t("zoneLayer.ask", { name: zoneLabel(zone.name) })}</p>
             <Button
               type="button"
               variant="destructive"
@@ -77,10 +81,10 @@ export function ZoneLayer(props: {
                 })
               }
             >
-              „{zoneLabel(zone.name)}“ löschen
+              {t("zoneLayer.confirm", { name: zoneLabel(zone.name) })}
             </Button>
             <Button type="button" variant="secondary" onClick={() => setAsking(false)}>
-              Nicht löschen
+              {t("zoneLayer.cancel")}
             </Button>
           </div>
         ) : (
@@ -92,7 +96,7 @@ export function ZoneLayer(props: {
               setAsking(true);
             }}
           >
-            Lichtzone löschen
+            {t("zoneLayer.delete")}
           </Button>
         )}
       </div>

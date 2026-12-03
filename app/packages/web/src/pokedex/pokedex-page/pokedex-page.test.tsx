@@ -31,6 +31,7 @@ const lemon = {
   chips: [],
   specimenCount: 1,
   caughtDate: exact,
+  source: null,
 };
 const caught = [
   lemon,
@@ -40,6 +41,7 @@ const caught = [
     chips: ["'Albispina'"],
     specimenCount: 2,
     caughtDate: { date: "2026-09-01", source: "created_at" },
+    source: null,
   },
 ];
 const riddle = {

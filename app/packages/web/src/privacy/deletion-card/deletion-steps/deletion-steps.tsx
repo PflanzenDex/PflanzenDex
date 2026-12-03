@@ -9,6 +9,10 @@ import { MoreHelp } from "@/shared/ui/more-help";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { CONFIRM_WORD, WhatHappens } from "../what-happens/what-happens";
 import type { useDeletionAction } from "../use-deletion-action/use-deletion-action";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "../deletion-card.de.json";
+
+const t = texts(table);
 
 /** The two steps of asking for the deletion (US-ACC-04): what goes and stays, then the typed word. */
 export type Step = 1 | 2;
@@ -27,19 +31,13 @@ const failure = (e: ApiError) => (e.code === "network.not_reachable" ? e.text : 
  * "Mehr erfahren", so the layer and its footer fit a phone of 360 × 640 px.
  */
 function DeletionSummary() {
-  return (
-    <MoreHelp more={<WhatHappens />}>
-      Nach der Bestätigung passiert 7&nbsp;Tage lang nichts. Was gelöscht wird und was bleibt, steht
-      hinter „Mehr erfahren“.
-    </MoreHelp>
-  );
+  return <MoreHelp more={<WhatHappens />}>{t("summary")}</MoreHelp>;
 }
 
 /** The keys of the two deletion writes: a request and its cancel share the account target (US-QS-03). */
 const REQUEST = accountKey("deletion:request");
 const CANCEL = accountKey("deletion:cancel");
-const cancelWrite = (act: Act) =>
-  void act.send(cancelDeletion, "Die Löschung ist zurückgenommen. Dein Konto bleibt.", CANCEL);
+const cancelWrite = (act: Act) => void act.send(cancelDeletion, t("requested.cancelled"), CANCEL);
 
 /** The deletion is requested: the date, and the way to take it back (US-ACC-04). */
 function RequestedState(props: { state: Extract<DeletionState, { requested: true }>; act: Act }) {
@@ -47,9 +45,7 @@ function RequestedState(props: { state: Extract<DeletionState, { requested: true
   return (
     <div className="flex flex-col gap-3">
       <p role="status" className="m-0 rounded-lg border border-border p-3">
-        Die Löschung ist vorgemerkt: Dein Konto und alle deine Daten werden am{" "}
-        <strong>{day(state.dueAt)}</strong> gelöscht. Bis dahin ändert sich nichts. Willst du sie
-        behalten, nimm die Löschung zurück.
+        {t("requested.before")} <strong>{day(state.dueAt)}</strong> {t("requested.after")}
       </p>
       <Button
         type="button"
@@ -59,7 +55,7 @@ function RequestedState(props: { state: Extract<DeletionState, { requested: true
         needsNetwork
         onClick={() => cancelWrite(act)}
       >
-        Löschung zurücknehmen
+        {t("requested.cancel")}
       </Button>
     </div>
   );
@@ -75,17 +71,17 @@ function ConfirmStep(props: {
     <div className="flex flex-col gap-3">
       <label className="flex flex-col gap-1 text-sm">
         <span>
-          Zur Bestätigung tippe <strong>{CONFIRM_WORD}</strong>
+          {t("confirm.prompt")} <strong>{CONFIRM_WORD}</strong>
         </span>
         <Input
           value={props.typed}
           autoComplete="off"
           onChange={(e) => props.onType(e.target.value)}
-          aria-label={`Zur Bestätigung ${CONFIRM_WORD} eingeben`}
+          aria-label={t("confirm.input", { word: CONFIRM_WORD })}
         />
       </label>
       <Button type="button" variant="plain" className="self-start" onClick={() => props.onStep(1)}>
-        Zurück
+        {t("confirm.back")}
       </Button>
     </div>
   );
@@ -110,7 +106,7 @@ function StepContent(props: {
     ) : (
       <DelayedSkeleton>
         <p role="status" className="m-0">
-          Löschung wird geladen …
+          {t("loading")}
         </p>
       </DelayedSkeleton>
     );
@@ -161,15 +157,15 @@ export function DeletionBar(props: {
 }) {
   const { state, act } = props;
   if (state === undefined || state.requested) return null;
-  if (props.step === 1) return <FormBar onConfirm={() => props.onStep(2)}>Weiter</FormBar>;
+  if (props.step === 1) return <FormBar onConfirm={() => props.onStep(2)}>{t("bar.next")}</FormBar>;
   return (
     <FormBar
       destructive
       disabled={props.typed.trim() !== CONFIRM_WORD || act.running}
       needsNetwork
-      onConfirm={() => void act.send(requestDeletion, "Die Löschung ist vorgemerkt.", REQUEST)}
+      onConfirm={() => void act.send(requestDeletion, t("bar.sent"), REQUEST)}
     >
-      {act.running ? "Wird vorgemerkt …" : keepTogether("Konto in 7 Tagen löschen")}
+      {act.running ? t("bar.running") : keepTogether(t("bar.confirm"))}
     </FormBar>
   );
 }

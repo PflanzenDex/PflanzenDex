@@ -35,13 +35,9 @@ function Empty(props: { searchText: string; onPropose: () => void }) {
   const text = props.searchText.trim();
   return (
     <EmptyState
-      title={text ? `Keine Art zu „${text}“ gefunden` : "Der gemeinsame Katalog ist noch leer"}
-      description={
-        text
-          ? "Prüfe die Schreibweise oder schlage die Art vor. Findest du ohne Suchtext auch nichts, ist der Katalog noch leer."
-          : "Schlage die erste Art vor oder bitte den Betreiber, den Start-Katalog zu laden."
-      }
-      action={{ label: "Art vorschlagen", onClick: props.onPropose }}
+      title={text ? t("empty.noHit", { text }) : t("empty.noCatalog")}
+      description={text ? t("empty.noHitDescription") : t("empty.noCatalogDescription")}
+      action={{ label: t("propose"), onClick: props.onPropose }}
     />
   );
 }
@@ -49,9 +45,9 @@ function Empty(props: { searchText: string; onPropose: () => void }) {
 function NoMatch(props: { onClear: () => void }) {
   return (
     <EmptyState
-      title="Keine Art passt zu den Filtern"
-      description="Nimm einen Filter heraus, dann siehst du mehr Arten."
-      action={{ label: "Filter zurücksetzen", onClick: props.onClear }}
+      title={t("noMatch.title")}
+      description={t("noMatch.description")}
+      action={{ label: t("noMatch.action"), onClick: props.onClear }}
     />
   );
 }
@@ -71,7 +67,7 @@ function SearchField(props: { searchText: string; onSearch: (text: string) => vo
           name="search"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="sr-only">Lateinischer oder deutscher Name</FormLabel>
+              <FormLabel className="sr-only">{t("search.label")}</FormLabel>
               <FormControl>
                 <SearchInput
                   {...field}
@@ -104,11 +100,11 @@ function SearchTitle(props: { Heading: "h1" | "h2"; hasHits: boolean }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <Heading id="search-title" className="text-2xl font-semibold">
-        Art wählen
+        {t("title")}
       </Heading>
       {props.hasHits && (
         <LayerOpener id="propose" className="max-w-full shrink-0">
-          Art vorschlagen
+          {t("propose")}
         </LayerOpener>
       )}
     </div>
@@ -157,7 +153,7 @@ export function SpeciesSearch(props: SpeciesSearchProps) {
           <SearchField searchText={props.searchText} onSearch={props.onSearch} />
           {(hasHits || active > 0) && (
             <LayerOpener id={FILTERS_LAYER} className="shrink-0">
-              {active > 0 ? `Filter (${active})` : "Filter"}
+              {active > 0 ? t("filter.active", { count: active }) : t("filter")}
             </LayerOpener>
           )}
         </div>
@@ -166,7 +162,7 @@ export function SpeciesSearch(props: SpeciesSearchProps) {
         {running && (
           <DelayedSkeleton>
             <p role="status" className="text-sm text-muted-foreground">
-              Suche läuft …
+              {t("running")}
             </p>
           </DelayedSkeleton>
         )}

@@ -6,14 +6,14 @@ import table from "./friends-page-body.de.json";
 const t = texts(table);
 
 /**
- * Placeholder with the layout of the screen on a phone: the action, then the region that scrolls with the two counted rows,
- * the section of the friends, the two exchange tiles and the row of what friends see (DS-52, DS-53). The gaps are those of
- * the page (`gap-3` around the region, `gap-4` inside it), so the blocks do not move when the page arrives.
+ * Placeholder with the layout of the screen on a phone: the region that scrolls with the two counted rows, the section of
+ * the friends, the two exchange tiles and the row of what friends see (DS-52, DS-53); the action is the "+" of the bar and
+ * has no block of its own (SG-HEAD-05). The gaps are those of the page (`gap-3` around the region, `gap-4` inside it), so
+ * the blocks do not move when the page arrives.
  */
 export function FriendsPageSkeleton({ label }: { label: string }) {
   return (
     <SkeletonGroup label={label} className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-      <Skeleton className="h-12 w-full" />
       <div className="flex min-w-0 flex-col gap-4">
         <Skeleton className="h-36 w-full" />
         <div className="flex flex-col gap-2">
