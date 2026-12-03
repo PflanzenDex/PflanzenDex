@@ -75,8 +75,7 @@ test.describe("US-QS-32 the chevron of the species page equals system Back, from
     // System Back from the page lands on the same parent.
     await page.getByRole("button", { name: latin }).click();
     await expectAddress(page, pageAddress);
-    // Back waits until the page is on screen: a Back in the frame between the push and its view transition would lose to it.
-    await expectPage(page, latin, "Zurück zu Entdecken");
+    // Back at once, in the frame between the push and its view transition: the Back wins (TransitionRouter, FX-07).
     await page.goBack();
     await expectAddress(page, parent);
     await expect(page.getByLabel("Lateinischer oder deutscher Name")).toHaveValue(latin);
@@ -130,7 +129,6 @@ test.describe("US-QS-32 the chevron of the species page equals system Back, from
     const openPage = async () => {
       await page.getByRole("button", { name: "Zum Artprofil" }).click();
       await expect(page).toHaveURL(/\/collection\/species\//);
-      // The page is on screen before a Back: one in the frame between the push and its view transition loses to it.
       await expectPage(page, latin, "Zurück zur Sammlung");
     };
     await page.getByRole("link", { name: "Sammlung", exact: true }).click();
