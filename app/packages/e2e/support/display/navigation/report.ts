@@ -56,7 +56,7 @@ export function navigationVerdict(
     const sorted = [...results].sort(
       (a, b) => (order.get(a.screen) ?? 0) - (order.get(b.screen) ?? 0),
     );
-    const baseline = buildBaseline(sorted);
+    const baseline = buildBaseline(sorted, readNavigationBaseline().entries);
     writeFileSync(BASELINE_FILE, JSON.stringify(baseline, null, 2) + "\n");
     console.log(`navigation: baseline written (${baseline.entries.length} entries)`);
   }

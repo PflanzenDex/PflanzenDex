@@ -82,9 +82,20 @@ export function judgeBaseline(
 /** The baseline that a full run would write: every screen and rule that breaks, in the order of the screens. */
 export function buildBaseline(
   results: readonly { screen: string; findings: readonly Finding[] }[],
+  previous: readonly NavigationEntry[] = [],
 ): NavigationBaseline {
+  // The metadata (issue, reason) of an entry that stays is kept: a rewrite never drops it.
+  const kept = new Map(previous.map((e) => [`${e.screen}|${e.rule}`, e]));
   const entries = results.flatMap((r) =>
-    rulesOf(r.findings).map((rule): NavigationEntry => ({ screen: r.screen, rule })),
+    rulesOf(r.findings).map((rule): NavigationEntry => {
+      const old = kept.get(`${r.screen}|${rule}`);
+      return {
+        screen: r.screen,
+        rule,
+        ...(old?.issue !== undefined ? { issue: old.issue } : {}),
+        ...(old?.reason !== undefined ? { reason: old.reason } : {}),
+      };
+    }),
   );
   return { maxEntries: entries.length, entries };
 }

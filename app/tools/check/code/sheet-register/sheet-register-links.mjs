@@ -89,6 +89,9 @@ function openCallOf(node, cx) {
     ts.isIdentifier(callee.expression) &&
     (callee.expression.text === "window" || callee.expression.text === "globalThis");
   if (!isOpen) return null;
+  // A named target other than `_blank` (`_self`, `_top`, a window name) opens in place or in a named window: no new tab.
+  const target = node.arguments[1];
+  if (target && ts.isStringLiteralLike(target) && target.text !== "_blank") return null;
   const arg = node.arguments[0];
   const hrefs = arg ? valuesOf(arg, cx) : [];
   const photo = hrefs.some((v) => isTextValue(v) && PHOTO_PATH.test(v.v));

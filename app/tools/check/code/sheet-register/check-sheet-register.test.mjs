@@ -308,6 +308,13 @@ describe("US-QS-32 sheet register: links that open in a new tab (SR-4, SR-5)", (
     assert.match(oneError(run(external), "SR-5"), /external link/);
   });
 
+  it("US-QS-32 window.open with a named target other than _blank opens no new tab", () => {
+    const files = {
+      [FILE]: `export function F() { return <button onClick={() => window.open("/photos/1.webp", "_self")}>x</button>; }`,
+    };
+    assert.deepEqual(run(files).errors, []);
+  });
+
   it("US-QS-32 SR-4 a custom link component with target=_blank is a link (F-0045)", () => {
     const files = {
       [FILE]: `export function F() { return <PhotoLink href="/photos/1.webp" target="_blank">x</PhotoLink>; }`,
