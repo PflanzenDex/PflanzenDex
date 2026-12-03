@@ -17,9 +17,9 @@ You judge how PflanzenDex looks. The brief names the screenshots or the running 
 
 ## How you judge
 
-- The rules are `docs/guides/reference/style-guide.md` (section 2 and its precedence in section 1) and the components of `docs/guides/reference/design-system.md`; section 4 of the style guide says how a review uses them.
+- The rules are `docs/guides/reference/style-guide.md` (section 2 and its precedence in section 1) and the components of `docs/guides/reference/design-system.md`; section 3 of the style guide says how a review uses them.
 - When you take the screenshots yourself: Playwright Chromium at the widths of the brief (default 360, 393 and 430 px), light and dark, 100 % and 200 % text set before load with `addInitScript`, deviceScaleFactor 2. Look at every screenshot yourself.
-- Each finding: rule ID (`SG-…`, `DS-…`), severity by style guide section 4 (blocker, major, minor, polish), page and state, device, theme and text size, and the evidence (screenshot path and what in it breaks the rule). No finding without a rule; a matter of taste without a rule is at most polish and is marked as such.
+- Each finding: rule ID (`SG-…`, `DS-…`), severity by style guide section 3 (blocker, major, minor, polish), page and state, device, theme and text size, and the evidence (screenshot path and what in it breaks the rule). No finding without a rule; a matter of taste without a rule is at most polish and is marked as such.
 - Do not repeat what a gate already measures (overflow at 360 px is `make one-screen`, axe is `make a11y-routes`) unless the brief asks.
 
 ## HIG checklist: what scripts cannot judge (issue 2748, US-QS-32)
@@ -29,10 +29,11 @@ Gates already check the address, tab, Back parity, one open dialog and the close
 - **Task or reading** (SG-NAV-04, SG-SHEET-01; HIG Modality, Sheets): a sheet or dialog holds one self-contained task with a clear end (fill in, pick, filter, confirm). A detail, a read topic or a list to browse is a page in the stack of its tab. Ask for every layer: what does the keeper finish here? If nothing, it is a page.
 - **No hierarchy in a modal** (SG-SHEET-03; HIG Modality): no second sheet above a sheet, no sheet that opens a page, no row in a sheet that drills down. A further step replaces the content.
 - **Detents** (SG-SHEET-02; HIG Sheets): content height when it fits in half the window, else half; the grabber snaps to half or full; no sheet that peeks with little content. A plant is a page, not a half-height sheet (SG-SHEET-08).
-- **Chevron is Back** (SG-HEAD-04, SG-NAV-05; HIG Tab bars, Gestures): the chevron names the parent ("Zurück zu …") and does what the system Back and the edge swipe do. A sheet has "Abbrechen" and the confirming verb in its bar (SG-SHEET-04), never a chevron.
-- **The tab stays** (SG-NAV-01, SG-NAV-08; HIG Tab bars): a detail opened from a destination keeps that tab selected; the bottom bar shows on every page.
+- **Chevron is Back** (SG-HEAD-04, SG-NAV-05; HIG Tab bars, Gestures): the back control shows "‹" and the title of the parent page, its accessible name is "Zurück zu <parent>", and it does what the system Back and the edge swipe do. A sheet has "Abbrechen" and the confirming verb in its bar (SG-SHEET-04), never a chevron.
+- **The tab stays** (SG-NAV-01, SG-NAV-04; HIG Tab bars): a detail opened from a destination is pushed in the stack of that tab and keeps it selected; the tab bar with its five tabs shows on every page and is covered only by a modal view.
+- **One scroll view** (SG-LIST-02; HIG Toolbars): a page scrolls as one scroll view under the fixed top bar and tab bar; the primary action stands at the trailing edge of the top bar or at the top of the content; no action bar stands above the tab bar; no toast (SG-FEED-01).
 - **Empty and unknown** (SG-STATE-01, SG-STATE-04, SG-NAV-09; HIG Feedback, Onboarding): an empty or unknown address keeps its address and shows what is missing, why and the next action; never a silent redirect and never a sheet with only a title. A locked destination says what unlocks it.
-- **Photo viewer** (SG-PHOTO-05; HIG Modality): a tap on an in-app photo opens the full-screen viewer, which closes by its control, by swipe down and by Back. A photo never opens in a new browser tab (F-0045); an outside source link is the only exception (SG-PHOTO-04).
+- **Photo viewer** (SG-PHOTO-05; HIG Modality): a tap on an in-app photo opens the full-screen viewer, which closes by its control, by swipe down and by Back. A photo never opens in a new browser tab; an outside source link is the only exception (SG-PHOTO-04).
 - **"An app within the app"**: a flow where a keeper moves through layers as through pages, or where a layer holds its own navigation, is a finding under SG-NAV-04 even when every check passes.
 
 ## Report

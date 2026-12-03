@@ -35,7 +35,7 @@ rely on the row rule. Row security stays as the second line of defence for the a
 - `confirm_handover` was redefined in migration 0120 (US-BES-07, issue 2294) to return `recipient_name`. The new read of
   the other side's `other_name` happens in the update that names `account_id = s.other_id`, so it names the account; the
   function keeps the explicit predicates of 0092.
-- `request_swap` was redefined in migration 0002 (US-SOZ-04, owner decision d-200, issue 2717) and again in 0003 (d-201): the requester's
+- `request_swap` was redefined in migration 0002 (US-SOZ-04) and again in 0003: the requester's
   row gets the species names of the offered specimen only for an approved species, and the giver's row names the counter-offer
   after the species of the counter specimen only for an approved species (else the fixed text of `unknown_species_name()`);
   never the stored name. A keeper's own row keeps the keeper's own species. The approval is the review status on the

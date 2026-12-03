@@ -38,7 +38,7 @@ Acceptance criteria:
 - "Bought" sets `Status: Bought` and hides the candidate from the list, but it stays in the history.
 - The guided path to the plant follows (US-WUN-05).
 
-Decision (assumption, decided by the orchestrator while the owner was away, 2026-11-30, issue 2437, rank 7 of the UX benchmark `docs/records/spikes/2026-11-22-ux-benchmark/`; to confirm): a bought or discarded plant wish can become open again. Nothing is lost when the keeper chose "Gekauft" or "Verwerfen" by mistake (P-10). The way back is not offered to the AI client; `12-ai-assistant.md` does not change.
+Rule: a bought or discarded plant wish can become open again. Nothing is lost when the keeper chose "Gekauft" or "Verwerfen" by mistake (P-10). The way back is not offered to the AI client; `12-ai-assistant.md` does not change.
 
 - Given a discarded plant wish of my account, when I choose "Wieder offen" on its row in "Verworfen", then the validating operation `wish.reopen` (owner only, `Idempotency-Key`) sets it to `Status: Wishlist`. The wish leaves "Verworfen" and is back in the candidate list (FR-WUN-02). It keeps all its other fields (P-10).
 - Given a bought plant wish without a specimen, when I choose "Wieder offen" on its row in "Gekauft", then `wish.reopen` sets it to `Status: Wishlist`. The wish leaves "Gekauft" and is back in the candidate list.

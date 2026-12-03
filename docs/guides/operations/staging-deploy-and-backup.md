@@ -56,14 +56,14 @@ The other volumes need nothing: the PostgreSQL entrypoint already gave the data 
 
 The deployment realm is stricter than the development realm, because anyone may register on a public installation. The development realm keeps a password length of 10 (its rules are otherwise the same) and its long sessions, so its test users and their passwords stay valid: Keycloak refuses to import a password that is shorter than the policy. The development realm also keeps its own user names (`registrationEmailAsUsername` off), because the accounts of the seed and the gates sign in with them (`test`, `test2`, …).
 
-| Setting                                                      | Deployment realm                                             | Why                                                                                                                                   |
-| ------------------------------------------------------------ | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `passwordPolicy`                                             | `length(12) and maxLength(128) and notUsername and notEmail` | at least 12 characters (starting value, assumption); Keycloak shows its own German messages ("muss mindestens 12 Zeichen beinhalten") |
-| `ssoSessionIdleTimeout` / `ssoSessionMaxLifespan`            | 7 days / 30 days                                             | the long session of every keeper: sign in again at the latest after a month (owner decision Q-157; starting values, assumption)      |
-| `rememberMe`                                                 | off                                                          | the sign-in page has no box "Angemeldet bleiben" (owner decision Q-157, US-QS-32)                                                     |
-| `registrationEmailAsUsername`                                | on                                                           | the sign-up asks for the e-mail address and no user name (owner decision Q-158, US-QS-32); Keycloak sets the user name to the e-mail  |
-| `eventsEnabled`, `eventsExpiration`                          | on, 30 days                                                  | failed and successful sign-ins can be traced after an incident; they hold IP addresses, so they expire (assumption)                   |
-| `adminEventsEnabled`, `adminEventsDetailsEnabled`            | on, without details                                          | every change in the admin console is logged; the details would copy whole representations into the log                                |
+| Setting                                           | Deployment realm                                             | Why                                                                                                                                   |
+| ------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `passwordPolicy`                                  | `length(12) and maxLength(128) and notUsername and notEmail` | at least 12 characters (starting value, assumption); Keycloak shows its own German messages ("muss mindestens 12 Zeichen beinhalten") |
+| `ssoSessionIdleTimeout` / `ssoSessionMaxLifespan` | 7 days / 30 days                                             | the long session of every keeper: sign in again at the latest after a month (US-QS-32; starting values, assumption)                   |
+| `rememberMe`                                      | off                                                          | the sign-in page has no box "Angemeldet bleiben" (US-QS-32)                                                                           |
+| `registrationEmailAsUsername`                     | on                                                           | the sign-up asks for the e-mail address and no user name (US-QS-32); Keycloak sets the user name to the e-mail                        |
+| `eventsEnabled`, `eventsExpiration`               | on, 30 days                                                  | failed and successful sign-ins can be traced after an incident; they hold IP addresses, so they expire (assumption)                   |
+| `adminEventsEnabled`, `adminEventsDetailsEnabled` | on, without details                                          | every change in the admin console is logged; the details would copy whole representations into the log                                |
 
 A list of forbidden passwords (`passwordBlacklist`) needs a file inside the Keycloak container and is not set yet. Whether self-registration stays on is decided per installation (test: on; invitation phase: off, `invitation-phase.md`).
 
@@ -84,7 +84,7 @@ $c get realms/pflanzendex --fields passwordPolicy,ssoSessionIdleTimeout,ssoSessi
 
 `config credentials` asks for the password interactively (QG-S1). The new password policy applies to passwords set from now on; existing passwords stay valid until they are changed. Running sessions keep their old limits until they end.
 
-**Sign-up with the e-mail alone, and the link of "Konto aktualisiert" (US-QS-32, owner decisions Q-157 and Q-158).** The client and the user profile of the realm are imported on the first start only too. On a running realm, set the base URL of the web client, so the page "Konto aktualisiert" can show its action "Zu PflanzenDéx", and take the user profile from the realm file:
+**Sign-up with the e-mail alone, and the link of "Konto aktualisiert" (US-QS-32).** The client and the user profile of the realm are imported on the first start only too. On a running realm, set the base URL of the web client, so the page "Konto aktualisiert" can show its action "Zu PflanzenDéx", and take the user profile from the realm file:
 
 ```bash
 id=$($c get clients -r pflanzendex -q clientId=pflanzendex-web --fields id --format csv --noquotes | tr -d '\r')
@@ -604,9 +604,9 @@ The migration role is the owner role. A separate runtime role is not possible ye
 6. Local development (`make dev`, `make db-up`) still uses the image's superuser; `DB_ROLE_CHECK` defaults to `warn` there and logs the finding. The test suite runs as a plain owner (QG-D1) and in a superuser-owner scratch database for the functions that matter.
 7. Rolling back to a release before this change works without touching the database: the old compose file connects as the cluster user (a superuser can use everything the owner owns), the policies already follow the owner. Do not move the ownership back; fix forward.
 
-## Reset the test host database to the baseline (issue 2519, d-130, d-157)
+## Reset the test host database to the baseline
 
-Owner decision (2026-11-26, d-130): the database of the test host is rebuilt from `app/packages/db/migrations/0001_baseline.sql`. The migrations 0001 to 0120 are deleted from the repository; git history keeps them. The reset loses the app data on the test host. No backup is needed, because no production data exists. Owner decision d-157: the volume `${COMPOSE_PROJECT_NAME:-pflanzendex}_dbdata` stays. It also holds the sign-in service's database (`KEYCLOAK_DB_NAME`, default `keycloak`), so only the app database (`POSTGRES_DB`) is dropped and created again. The steps follow the normal deploy path. Nothing here is run from the devbox.
+A reset rebuilds the database of the test host from `app/packages/db/migrations/0001_baseline.sql`. The migrations 0001 to 0120 are deleted from the repository; git history keeps them. The reset loses the app data on the test host. No backup is needed, because no production data exists. The volume `${COMPOSE_PROJECT_NAME:-pflanzendex}_dbdata` stays. It also holds the sign-in service's database (`KEYCLOAK_DB_NAME`, default `keycloak`), so only the app database (`POSTGRES_DB`) is dropped and created again. The steps follow the normal deploy path. Nothing here is run from the devbox.
 
 The Deploy workflow runs steps 2 and 3 in one go: Actions, "Deploy", environment `test`, task `reset-db`, the ref from step 1. It refuses `prod`. Steps 2 and 3 below are what it runs, for a reset by hand.
 

@@ -38,7 +38,7 @@ Acceptance criteria:
 
 - A lamp device belongs to exactly one light zone (selection, no text).
 - The zone view shows per zone the assigned devices and their state (`active`, `defective`, `retired`).
-- Given a changed state of a device, when it is saved, then its row says the new state ("Zustand: Defekt") with "Rückgängig" for 8 s, which writes the previous state back, and the live region says it once (US-QS-32, SG-FEED-03, P-10, issue 2458; a toast before, US-QS-07, issue 1028).
+- Given a changed state of a device, when it is saved, then its row says the new state ("Zustand: Defekt") with "Rückgängig" for 8 s, which writes the previous state back, and the live region says it once (US-QS-32, SG-FEED-03, P-10).
 - Warning if a zone 2–4 has specimens but **no active lamp device** (P-10).
 - Hint (no error) if an active lamp device serves no occupied zone (unused capacity).
 - The distribution of the specimens (US-LIC-02) stays unchanged; equipment extends it with the device list.
@@ -74,7 +74,7 @@ Acceptance criteria:
 - `low`/`empty` creates an entry in "Rebuy" (US-EQU-07).
 - A plant agent can be linked to `Treatment.Agent`; without a link the free text stays unchanged.
 - The species' `Substrate` stays free text; optional link to a consumable.
-- Given a changed supply, when it is saved, then the line under its control says the new level ("Vorrat: Wird knapp") with "Rückgängig" for 8 s, which writes the previous level back, and the live region says it once (US-QS-32, SG-FEED-03, P-10, issue 2458; a toast before, US-QS-07, issue 1028).
+- Given a changed supply, when it is saved, then the line under its control says the new level ("Vorrat: Wird knapp") with "Rückgängig" for 8 s, which writes the previous level back, and the live region says it once (US-QS-32, SG-FEED-03, P-10).
 
 Decisions (assumption, decided by the PO): the consumable types are `Substrate`, `Fertilizer` and `Plant agent`; `Other` stays a device with a state, because a generic record cannot be both. A new consumable starts `available`; a consumable recorded before has no value and reads `available`; a device has no supply. The supply changes by tap and may jump to any level. `Agent_Link` is a text of up to 80 characters that the keeper links to a plant agent; it is matched against `Treatment.Agent` case-insensitively and never changes the free text of a treatment. The entry in "Rebuy" is derived by US-EQU-07, not stored. The link from the species' `Substrate` to a consumable is open: a species is shared, equipment is private to the account (P-05), so the link needs its own decision.
 
@@ -110,7 +110,7 @@ Acceptance criteria:
 - The wishlist knows wishes of type equipment; "Bought" opens US-EQU-01 with prefilled fields (name, product id, type).
 - Price and purchase date go, if set, into the cost view (US-EQU-09); if they are missing, nothing is invented.
 - Plant and equipment wishes are counted separately; the buffer check (US-WUN-02) counts only plants.
-- Given the layer "Geräte-Wünsche", then it fits one screen (US-QS-15): a segment "Offen | Gekauft | Verworfen" with the count of each shows one group as a list that scrolls inside the layer (owner decision 2026-11-21, issue 2412), and "Geräte-Wunsch erfassen" opens the form as a layer of its own; saving or Back returns to the wishes (decision of the owner, 2026-11-02, issue 1154).
+- Given the page "Geräte-Wünsche", then a segmented control "Offen | Gekauft | Verworfen" with the count of each shows one group as a list that scrolls with the page (US-QS-15), and "Geräte-Wunsch erfassen" opens the form as a sheet; saving or "Abbrechen" returns to the wishes. Target for the page and the sheet; today "Geräte-Wünsche" is a layer that fits one screen, its list scrolls inside the layer, and the form is a layer of its own.
 
 Decisions (assumption, decided by the PO): an equipment wish lives in the same table as the plant wishes (`Type: equipment`) with the equipment `Type`, an optional product id and an optional planned price; it has no target zone and no difficulty. The name is unique among all wishes of the account (FR-WUN-06). It is created, bought and discarded through its own operations (`equipment_wish.*`); every plant query keeps filtering on `Type: plant`, so the candidate list, the buffer and the zone hints of the plant wishes are unchanged and the equipment wishes are counted apart. "Bought" sets the status `bought`, keeps the wish under "bought" (P-10) and returns the prefill (type, name, product id, price) that fills the form of US-EQU-01; the keeper confirms the form, the wish is not linked to the record. The purchase date is not prefilled (nothing invented, P-08); the price only reaches the cost view (US-EQU-09) once the equipment is recorded. The schema change is additive (expand, migration 0061); the previous app version ignores it.
 
