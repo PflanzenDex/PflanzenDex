@@ -221,4 +221,21 @@ describe("US-SOZ-14 the keeper decides per plant whether friends see its photo",
     ).toBe("input.invalid");
     expect(sharing.writes).toBe(0);
   });
+
+  it("US-SOZ-14 SP-9 a photo switched on between the bulk action's read and its write is kept (P-10)", async () => {
+    // Another tab shares S4 with its photo on after the bulk action read the shared rows and before it writes.
+    class OtherTabSharesWithPhoto extends InMemorySharing {
+      override async list(userId: string) {
+        const rows = await super.list(userId);
+        this.rows.set(`${userId}:${S4}`, true);
+        return rows;
+      }
+    }
+    sharing = new OtherTabSharesWithPhoto();
+    await run(sharingSet(deps()), { specimenId: S1, share: "friends" });
+    expect(
+      await run(sharingSetSpecies(deps()), { speciesId: SP_A, share: "friends" }),
+    ).toMatchObject({ ok: true, value: { changed: 3 } });
+    expect(await photosOf()).toEqual({ [S1]: false, [S2]: false, [S4]: true });
+  });
 });

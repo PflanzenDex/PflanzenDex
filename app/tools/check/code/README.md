@@ -1,7 +1,7 @@
 ---
 topic: the code gates: one folder per gate (layout, constants, ui-text, db-indexes and the others)
 why: one folder per gate; a new gate folder needs its own reason in its issue (US-QG-07, FR-QG-12, FR-QG-26)
-expect: 9
+expect: 10
 ---
 
 # check/code

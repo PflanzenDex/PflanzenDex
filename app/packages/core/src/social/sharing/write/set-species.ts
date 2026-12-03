@@ -34,7 +34,8 @@ export const sharingSetSpecies = (deps: SetDependencies) =>
       } else {
         const shared = new Set((await deps.sharing.list(userId)).map((r) => r.specimenId));
         const fresh = ids.filter((id) => !shared.has(id));
-        if (fresh.length > 0) await deps.sharing.setMany(userId, fresh, true, false);
+        // `shareMany` keeps a row that another tab shares with its photo meanwhile (US-SOZ-14 SP-9, P-10).
+        if (fresh.length > 0) await deps.sharing.shareMany(userId, fresh);
       }
       return ok({ changed: ids.length, share: input.share });
     },

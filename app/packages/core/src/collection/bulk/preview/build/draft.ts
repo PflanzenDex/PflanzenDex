@@ -26,11 +26,13 @@ export interface Draft {
   readonly already: boolean;
 }
 
-const speciesReason = (match: SpeciesMatch): Reason | null => {
+/** The reason of the species column; the name is quoted as the keeper wrote it (an empty cell has none). */
+const speciesReason = (match: SpeciesMatch, cell: string): Reason | null => {
   if (match.kind === "ready") return null;
   if (match.kind === "absent") return { code: "import.species_missing", field: "species" };
-  if (match.kind === "none") return { code: "import.species_not_found", field: "species" };
-  return { code: "import.species_candidates", field: "species" };
+  if (match.kind === "none")
+    return { code: "import.species_not_found", field: "species", value: cell };
+  return { code: "import.species_candidates", field: "species", value: cell };
 };
 
 /** Whether the nickname was refused by its check (an invalid marker has no name, so no existing one can match it). */
@@ -58,7 +60,9 @@ function draftOf(args: {
 }): Draft {
   const { row, match, today, locations, specimens } = args;
   const checked = checkRow(row, today, locations);
-  const reasons = [speciesReason(match), ...checked.reasons].flatMap((r) => (r ? [r] : []));
+  const reasons = [speciesReason(match, row.species), ...checked.reasons].flatMap((r) =>
+    r ? [r] : [],
+  );
   const species = match.kind === "ready" ? match.species : null;
   const name =
     species && !markerRefused(reasons)

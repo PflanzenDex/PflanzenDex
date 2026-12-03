@@ -1,0 +1,396 @@
+{
+  "maxEntries": 65,
+  "entries": [
+    {
+      "kind": "layer",
+      "id": "einstieg",
+      "file": "packages/web/src/account/operator/operator-page/operator-page.tsx",
+      "step": "operator and review"
+    },
+    {
+      "kind": "layer",
+      "id": "fristen",
+      "file": "packages/web/src/account/operator/operator-page/operator-page.tsx",
+      "step": "operator and review"
+    },
+    {
+      "kind": "layer",
+      "id": "zahlen",
+      "file": "packages/web/src/account/operator/operator-page/operator-page.tsx",
+      "step": "operator and review"
+    },
+    {
+      "kind": "layer",
+      "id": "control",
+      "file": "packages/web/src/account/settings-page/settings-page.tsx",
+      "step": "account"
+    },
+    {
+      "kind": "layer",
+      "id": "light",
+      "file": "packages/web/src/account/settings-page/settings-page.tsx",
+      "step": "account"
+    },
+    {
+      "kind": "layer",
+      "id": "notifications",
+      "file": "packages/web/src/account/settings-page/settings-page.tsx",
+      "step": "account"
+    },
+    {
+      "kind": "layer",
+      "id": "privacy",
+      "file": "packages/web/src/account/settings-page/settings-page.tsx",
+      "step": "account"
+    },
+    {
+      "kind": "layer",
+      "id": "profile",
+      "file": "packages/web/src/account/settings-page/settings-page.tsx",
+      "step": "account"
+    },
+    {
+      "kind": "layer",
+      "id": "style",
+      "file": "packages/web/src/account/settings-page/settings-page.tsx",
+      "step": "account"
+    },
+    {
+      "kind": "layer",
+      "id": "wishlist",
+      "file": "packages/web/src/account/settings-page/settings-page.tsx",
+      "step": "account"
+    },
+    {
+      "kind": "layer",
+      "id": "anniversaries",
+      "file": "packages/web/src/achievements/anniversaries/anniversary-tile/anniversary-tile.tsx",
+      "step": "today lists"
+    },
+    {
+      "kind": "layer",
+      "id": "rhythm",
+      "file": "packages/web/src/achievements/care-rhythm/care-rhythm.tsx",
+      "step": "account"
+    },
+    {
+      "kind": "layer",
+      "id": "earned",
+      "file": "packages/web/src/achievements/overview/overview.tsx",
+      "step": "account"
+    },
+    {
+      "kind": "layer",
+      "id": "year",
+      "file": "packages/web/src/achievements/year-in-review/year-in-review.tsx",
+      "step": "account"
+    },
+    {
+      "kind": "layer",
+      "id": "clients",
+      "file": "packages/web/src/ai/ai-section/ai-section.tsx",
+      "step": "account"
+    },
+    {
+      "kind": "layer",
+      "id": "drafts",
+      "file": "packages/web/src/ai/ai-section/ai-section.tsx",
+      "step": "account"
+    },
+    {
+      "kind": "layer",
+      "id": "howto",
+      "file": "packages/web/src/ai/ai-section/ai-section.tsx",
+      "step": "account"
+    },
+    {
+      "kind": "layer",
+      "id": "log",
+      "file": "packages/web/src/ai/ai-section/ai-section.tsx",
+      "step": "account"
+    },
+    {
+      "kind": "layer",
+      "id": "tasks",
+      "file": "packages/web/src/ai/ai-section/ai-section.tsx",
+      "step": "account"
+    },
+    {
+      "kind": "layer",
+      "id": "hints",
+      "file": "packages/web/src/app/destinations/today-area/today-area.tsx",
+      "step": "today lists"
+    },
+    {
+      "kind": "layer",
+      "id": "treatments",
+      "file": "packages/web/src/app/destinations/today-area/today-area.tsx",
+      "step": "today lists"
+    },
+    {
+      "kind": "layer",
+      "id": "watering",
+      "file": "packages/web/src/app/destinations/today-area/today-area.tsx",
+      "step": "today lists"
+    },
+    {
+      "kind": "layer",
+      "id": "locked",
+      "file": "packages/web/src/app/flows/unlock/locked-rows/collapsed-rows/collapsed-rows.tsx",
+      "step": "today lists"
+    },
+    {
+      "kind": "layer",
+      "id": "verlauf-*",
+      "file": "packages/web/src/care/measure/measure-page/course-layer/course-layer.tsx",
+      "step": "plant page"
+    },
+    {
+      "kind": "layer",
+      "id": "case-*",
+      "file": "packages/web/src/catalog/review/review-layer/review-layer.tsx",
+      "step": "operator and review"
+    },
+    {
+      "kind": "layer",
+      "id": "care",
+      "file": "packages/web/src/catalog/species-page/species-page.tsx",
+      "step": "unassigned"
+    },
+    {
+      "kind": "layer",
+      "id": "compare-*",
+      "file": "packages/web/src/collection/other-pages/difficulty-page/difficulty-page.tsx",
+      "step": "collection"
+    },
+    {
+      "kind": "layer",
+      "id": "profil-*",
+      "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-care-tab/plant-care-tab.tsx",
+      "step": "plant page"
+    },
+    {
+      "kind": "layer",
+      "id": "signs-*",
+      "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-care-tab/plant-care-tab.tsx",
+      "step": "plant page"
+    },
+    {
+      "kind": "layer",
+      "id": "plant-*",
+      "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-layer.tsx",
+      "step": "plant page"
+    },
+    {
+      "kind": "layer",
+      "id": "archive",
+      "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layers.tsx",
+      "step": "collection"
+    },
+    {
+      "kind": "layer",
+      "id": "notes-*",
+      "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layers.tsx",
+      "step": "plant page"
+    },
+    {
+      "kind": "layer",
+      "id": "plant-*",
+      "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layers.tsx",
+      "step": "plant page"
+    },
+    {
+      "kind": "layer",
+      "id": "profil-*",
+      "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layers.tsx",
+      "step": "plant page"
+    },
+    {
+      "kind": "layer",
+      "id": "signs-*",
+      "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layers.tsx",
+      "step": "plant page"
+    },
+    {
+      "kind": "layer",
+      "id": "zones",
+      "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layers.tsx",
+      "step": "collection"
+    },
+    {
+      "kind": "layer",
+      "id": "view",
+      "file": "packages/web/src/collection/plants-screen/plant-layers/view-layer/view-layer.tsx",
+      "step": "collection"
+    },
+    {
+      "kind": "layer",
+      "id": "item-*",
+      "file": "packages/web/src/equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
+      "step": "wishes and devices"
+    },
+    {
+      "kind": "layer",
+      "id": "costs",
+      "file": "packages/web/src/equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
+      "step": "wishes and devices"
+    },
+    {
+      "kind": "layer",
+      "id": "items",
+      "file": "packages/web/src/equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
+      "step": "wishes and devices"
+    },
+    {
+      "kind": "layer",
+      "id": "lamps",
+      "file": "packages/web/src/equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
+      "step": "wishes and devices"
+    },
+    {
+      "kind": "layer",
+      "id": "needs",
+      "file": "packages/web/src/equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
+      "step": "wishes and devices"
+    },
+    {
+      "kind": "layer",
+      "id": "sensors",
+      "file": "packages/web/src/equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
+      "step": "wishes and devices"
+    },
+    {
+      "kind": "layer",
+      "id": "wishes",
+      "file": "packages/web/src/equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
+      "step": "wishes and devices"
+    },
+    {
+      "kind": "layer",
+      "id": "hints",
+      "file": "packages/web/src/light/views/light-view/light-layers/light-layers.tsx",
+      "step": "collection"
+    },
+    {
+      "kind": "layer",
+      "id": "reference",
+      "file": "packages/web/src/light/views/light-view/light-layers/light-layers.tsx",
+      "step": "collection"
+    },
+    {
+      "kind": "layer",
+      "id": "devices",
+      "file": "packages/web/src/monitoring/reminders-section/reminders-section.tsx",
+      "step": "account"
+    },
+    {
+      "kind": "layer",
+      "id": "inbox",
+      "file": "packages/web/src/monitoring/reminders-section/reminders-section.tsx",
+      "step": "account"
+    },
+    {
+      "kind": "layer",
+      "id": "species-*",
+      "file": "packages/web/src/pokedex/pokedex-browse/browse-layers/browse-layers.tsx",
+      "step": "collection"
+    },
+    {
+      "kind": "layer",
+      "id": "cards",
+      "file": "packages/web/src/pokedex/pokedex-cards/collector-cards-layer/collector-cards-layer.tsx",
+      "step": "collection"
+    },
+    {
+      "kind": "layer",
+      "id": "milestones",
+      "file": "packages/web/src/pokedex/pokedex-page/pokedex-page.tsx",
+      "step": "collection"
+    },
+    {
+      "kind": "layer",
+      "id": "progress",
+      "file": "packages/web/src/pokedex/pokedex-page/pokedex-page.tsx",
+      "step": "collection"
+    },
+    {
+      "kind": "layer",
+      "id": "uncounted",
+      "file": "packages/web/src/pokedex/pokedex-page/pokedex-page.tsx",
+      "step": "collection"
+    },
+    {
+      "kind": "layer",
+      "id": "news",
+      "file": "packages/web/src/social/feed/friends-news/friends-news.tsx",
+      "step": "friends"
+    },
+    {
+      "kind": "layer",
+      "id": "equipment",
+      "file": "packages/web/src/social/pages/friend-collection/friend-collection.tsx",
+      "step": "friends"
+    },
+    {
+      "kind": "layer",
+      "id": "help",
+      "file": "packages/web/src/social/pages/friends-page/friend-layers/layer/layer.tsx",
+      "step": "friends"
+    },
+    {
+      "kind": "layer",
+      "id": "news",
+      "file": "packages/web/src/social/pages/friends-page/friend-layers/layer/layer.tsx",
+      "step": "friends"
+    },
+    {
+      "kind": "layer",
+      "id": "requests",
+      "file": "packages/web/src/social/pages/friends-page/friend-layers/layer/layer.tsx",
+      "step": "friends"
+    },
+    {
+      "kind": "layer",
+      "id": "sharing",
+      "file": "packages/web/src/social/pages/friends-page/friend-layers/layer/layer.tsx",
+      "step": "friends"
+    },
+    {
+      "kind": "layer",
+      "id": "tasks",
+      "file": "packages/web/src/today/today-page/today-page.tsx",
+      "step": "today lists"
+    },
+    {
+      "kind": "layer",
+      "id": "bought",
+      "file": "packages/web/src/wishlist/wishlist-page/layers/wishlist-layers/wishlist-layers.tsx",
+      "step": "wishes and devices"
+    },
+    {
+      "kind": "layer",
+      "id": "discarded",
+      "file": "packages/web/src/wishlist/wishlist-page/layers/wishlist-layers/wishlist-layers.tsx",
+      "step": "wishes and devices"
+    },
+    {
+      "kind": "layer",
+      "id": "wish-*",
+      "file": "packages/web/src/wishlist/wishlist-page/layers/wishlist-layers/wishlist-layers.tsx",
+      "step": "wishes and devices"
+    },
+    {
+      "kind": "blank-photo-link",
+      "id": "state",
+      "file": "packages/web/src/collection/specimens/cards/parts/parts.tsx",
+      "step": "foundation"
+    },
+    {
+      "kind": "nested-layer",
+      "id": "new-task",
+      "file": "packages/web/src/ai/ai-section/ai-section.tsx",
+      "step": "account",
+      "count": 1
+    }
+  ]
+}

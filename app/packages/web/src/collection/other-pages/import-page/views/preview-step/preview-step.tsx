@@ -1,20 +1,23 @@
 // The preview of the CSV import (US-BES-18): the counts, the locations that will be created, the markers the file still
-// needs, every row with its state and reasons, and the one filled action. Nothing is written before "importieren".
-import { useLayoutEffect, useRef } from "react";
+// needs, every row with its state and reasons (the faulty rows first), and the one filled action. Nothing is written before
+// "importieren".
+import { useLayoutEffect, useMemo, useRef } from "react";
 import type { ImportPreview } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
-import { texts } from "@/shared/lib/text-rules/texts";
+import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import { focusIt } from "@/shared/platform/routing/route-focus/view-start";
 import type { ImportFlow } from "../../import-flow";
-import type { RowFix } from "../../import-api";
+import type { MarkerAnswer, RowFix } from "../../import-api";
+import { faultyFirst } from "../../import-rows";
 import { FailureNote } from "../failure-note/failure-note";
 import { MarkerAnswers } from "./marker-answers/marker-answers";
 import { PreviewRow, rowId } from "./preview-row/preview-row";
 import table from "../../import-page.de.json";
 
 const ui = texts(table);
+const plural = plurals(table);
 type Counts = ImportPreview["counts"];
 
 /** The four counts of the file, each a plain fact (P-08, P-10). */
@@ -45,7 +48,7 @@ function Hints(props: { counts: Counts; markers: number }) {
       {counts.ready === 0 ? <p className="m-0">{ui("hintNothingReady")}</p> : null}
       {markers > 0 ? <p className="m-0">{ui("hintMarkers")}</p> : null}
       {counts.flagged > 0 ? (
-        <p className="m-0">{ui("hintFlagged", { count: counts.flagged })}</p>
+        <p className="m-0">{plural.counted("hintFlagged", counts.flagged)}</p>
       ) : null}
     </div>
   );
@@ -75,6 +78,21 @@ function ImportAction(props: { view: ImportFlow; counts: Counts; markers: number
   );
 }
 
+/**
+ * The row the keeper fixed keeps the focus (US-QS-10). A fixed row can change its place, because the faulty rows come first,
+ * and a browser drops the focus of an element that is moved in the page: so the focus goes back to the row when the new
+ * answer is in. The returned ref holds the line to follow; it is cleared once the answer has been used.
+ */
+function useFixedRowFocus(preview: ImportPreview | null) {
+  const line = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const row = line.current === null ? null : document.getElementById(rowId(line.current));
+    line.current = null;
+    if (row && !row.contains(document.activeElement)) focusIt(row);
+  }, [preview]);
+  return line;
+}
+
 /** The preview step: the answer of the server to the file and the fixes so far. */
 export function PreviewStep(props: { view: ImportFlow; moved: boolean }) {
   const { view, moved } = props;
@@ -86,11 +104,20 @@ export function PreviewStep(props: { view: ImportFlow; moved: boolean }) {
     if (moved && heading.current) focusIt(heading.current);
   }, [moved]);
   const preview = flow.preview;
+  // The faulty rows first; the order is kept while the preview is the same, so the list does not start again on a render.
+  const ordered = useMemo(() => faultyFirst(preview?.rows ?? []), [preview]);
+  const fixed = useFixedRowFocus(preview);
   // The keeper's control moves the focus to its row first, so the focus is not lost when the row changes (US-QS-10).
   const fixRow = (line: number, change: RowFix) => {
     const row = document.getElementById(rowId(line));
     if (row) focusIt(row);
+    fixed.current = line;
     view.fix(line, change);
+  };
+  // A marker answer is not a fix of a row: it must not pull the focus back to a row whose fix failed.
+  const answer = (a: MarkerAnswer) => {
+    fixed.current = null;
+    view.answer(a);
   };
   if (preview === null) return null;
   return (
@@ -112,9 +139,9 @@ export function PreviewStep(props: { view: ImportFlow; moved: boolean }) {
         </p>
       ) : null}
       {flow.failure ? <FailureNote error={flow.failure} onRetry={view.retry} /> : null}
-      <MarkerAnswers requests={preview.markers} onAnswer={view.answer} />
+      <MarkerAnswers requests={preview.markers} onAnswer={answer} />
       <ScrollEntries
-        items={preview.rows}
+        items={ordered}
         pageSize={rows}
         fit
         label={ui("rowsLabel")}

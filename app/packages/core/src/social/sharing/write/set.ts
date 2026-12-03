@@ -6,8 +6,31 @@ import {
   ok,
   shape,
   type ErrorDetail,
+  type Result,
 } from "../../../kernel";
-import { SHARE, type Share, type SharingStore, type SpecimenLookup } from "../types";
+import {
+  SHARE,
+  type Share,
+  type SharingStore,
+  type SpecimenFact,
+  type SpecimenLookup,
+} from "../types";
+
+/** An archived plant cannot be shared, and its photo cannot be switched on; withdrawing it works (US-SOZ-04, US-SOZ-14). */
+export const isArchived = (specimen: SpecimenFact) => specimen.status === "archived";
+
+/**
+ * The keeper's own specimen for a sharing write (P-04): a foreign and an unknown one get the same `specimen.not_found`,
+ * so existence does not leak. An archived one is returned; each write decides what an archived plant may do.
+ */
+export async function ownSpecimen(
+  specimens: SpecimenLookup,
+  userId: string,
+  specimenId: string,
+): Promise<Result<SpecimenFact>> {
+  const specimen = await specimens.find(userId, specimenId);
+  return specimen ? ok(specimen) : failed(appError("specimen.not_found"));
+}
 
 export interface SetDependencies {
   readonly sharing: SharingStore;
@@ -46,9 +69,10 @@ export const sharingSet = (deps: SetDependencies) =>
       photos: photosField("photos"),
     }),
     run: async ({ userId }, input) => {
-      const specimen = await deps.specimens.find(userId, input.specimenId);
-      if (!specimen) return failed(appError("specimen.not_found"));
-      if (input.share === "friends" && specimen.status === "archived")
+      const found = await ownSpecimen(deps.specimens, userId, input.specimenId);
+      if (!found.ok) return found;
+      const specimen = found.value;
+      if (input.share === "friends" && isArchived(specimen))
         return failed(appError("specimen.archived"));
       const shared = input.share === "friends";
       await deps.sharing.set(userId, specimen.id, shared, shared && input.photos);

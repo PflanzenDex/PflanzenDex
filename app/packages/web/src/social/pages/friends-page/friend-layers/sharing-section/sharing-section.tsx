@@ -10,6 +10,7 @@ import {
 } from "../../../../../shared/data";
 import {
   setSpeciesSharing,
+  setSpecimenPhotos,
   setSpecimenSharing,
   type FriendsData,
 } from "../../../../api/friends-api";
@@ -117,7 +118,7 @@ function writeShare(sharing: Sharing, api: string, specimenId: string, share: bo
  */
 function writePhotos(sharing: Sharing, api: string, specimenId: string, photos: boolean) {
   void sharing.run(
-    (t, opts) => setSpecimenSharing(api, t, { specimenId, share: true, photos }, opts),
+    (t, opts) => setSpecimenPhotos(api, t, { specimenId, photos }, opts),
     tx(photos ? "sharing.photoOn" : "sharing.photoOff"),
     entityKey("specimen", specimenId, `photos:${photos}`),
   );

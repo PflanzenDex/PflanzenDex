@@ -7,7 +7,7 @@ import { MoreHelp } from "@/shared/ui/more-help";
 import { FileField } from "@/shared/ui/input.file-field";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { focusIt } from "@/shared/platform/routing/route-focus/view-start";
-import { templateBlob } from "../../import-api";
+import { downloadFile, templateBlob } from "../../import-api";
 import type { ImportFlow } from "../../import-flow";
 import { FailureNote } from "../failure-note/failure-note";
 import table from "../../import-page.de.json";
@@ -15,16 +15,6 @@ import table from "../../import-page.de.json";
 const ui = texts(table);
 const FILE_ID = "import-file";
 const FILE_LABEL_ID = `${FILE_ID}-label`;
-
-/** The template as a file: its one header line, generated in the browser (US-BES-18). */
-function downloadTemplate(): void {
-  const url = URL.createObjectURL(templateBlob());
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = ui("templateName");
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 /**
  * What the columns of the template mean, in their order, and the limits of one file (FR-BES-26). One line shows; the rest
@@ -43,6 +33,7 @@ function Columns() {
             <li>{ui("columnPurchase")}</li>
             <li>{ui("columnNotes")}</li>
           </ul>
+          <p className="m-0">{ui("columnsOlder")}</p>
           <p className="m-0">{ui("limits")}</p>
         </div>
       }
@@ -80,7 +71,11 @@ export function ChooseStep(props: { view: ImportFlow; moved: boolean }) {
         />
       </div>
       <div>
-        <Button type="button" variant="tinted" onClick={downloadTemplate}>
+        <Button
+          type="button"
+          variant="tinted"
+          onClick={() => downloadFile(templateBlob(), ui("templateName"))}
+        >
           {ui("template")}
         </Button>
       </div>

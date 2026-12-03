@@ -1,0 +1,222 @@
+{
+  "_comment": "FX-41 sheet register (US-QS-32, issue 2748). layers: the task sheets (fill-in, pick, filter, confirm) with the control that ends each one; an id ending in * is a family (plant-*). Read layers are not here: they are in sheet-register-baseline.json and that baseline only shrinks. externalLinks: files whose link may open in a new tab, with the reason (F-0045). dynamic: layer ids that the static reading cannot name, with the ids they can take (each id must be an entry). Checked by tools/check/code/sheet-register/check-sheet-register.mjs; never loosen it to pass.",
+  "layers": [
+    {
+      "id": "einladungscodes",
+      "destination": "account",
+      "file": "packages/web/src/account/operator/operator-page/operator-page.tsx",
+      "class": "fill-in",
+      "endsWith": "Code erstellen"
+    },
+    {
+      "id": "kosten",
+      "destination": "account",
+      "file": "packages/web/src/account/operator/operator-page/operator-page.tsx",
+      "class": "fill-in",
+      "endsWith": "Kosten sichern"
+    },
+    {
+      "id": "pause",
+      "destination": "achievements",
+      "file": "packages/web/src/achievements/care-rhythm/care-rhythm.tsx",
+      "class": "fill-in",
+      "endsWith": "Urlaub eintragen"
+    },
+    {
+      "id": "new-task",
+      "destination": "ai",
+      "file": "packages/web/src/ai/ai-section/ai-section.tsx",
+      "class": "fill-in",
+      "endsWith": "Auftrag anlegen"
+    },
+    {
+      "id": "fn-*",
+      "destination": "onboarding",
+      "file": "packages/web/src/app/flows/onboarding/function-overview/function-layer/function-layer.tsx",
+      "class": "confirm",
+      "endsWith": "Jetzt freischalten"
+    },
+    {
+      "id": "plan",
+      "destination": "care",
+      "file": "packages/web/src/care/treatments/planning/plan-layer/plan-layer.tsx",
+      "class": "fill-in",
+      "endsWith": "Behandlung sichern"
+    },
+    {
+      "id": "filters",
+      "destination": "catalog",
+      "file": "packages/web/src/catalog/search-view/search-filters/search-filters.tsx",
+      "class": "filter",
+      "endsWith": "Fertig"
+    },
+    {
+      "id": "propose",
+      "destination": "catalog",
+      "file": "packages/web/src/catalog/species-page/species-page.tsx",
+      "class": "fill-in",
+      "endsWith": "Vorschlag sichern"
+    },
+    {
+      "id": "notes-*",
+      "destination": "collection",
+      "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-notes/plant-notes.tsx",
+      "class": "fill-in",
+      "endsWith": "Notiz sichern"
+    },
+    {
+      "id": "new",
+      "destination": "equipment",
+      "file": "packages/web/src/equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
+      "class": "fill-in",
+      "endsWith": "Gerät sichern"
+    },
+    {
+      "id": "new-equipment-wish",
+      "destination": "equipment",
+      "file": "packages/web/src/equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
+      "class": "fill-in",
+      "endsWith": "Wunsch sichern"
+    },
+    {
+      "id": "new-location",
+      "destination": "light",
+      "file": "packages/web/src/light/views/light-view/light-layers/light-layers.tsx",
+      "class": "fill-in",
+      "endsWith": "Standort anlegen"
+    },
+    {
+      "id": "new-zone",
+      "destination": "light",
+      "file": "packages/web/src/light/views/light-view/light-layers/light-layers.tsx",
+      "class": "fill-in",
+      "endsWith": "Lichtzone anlegen"
+    },
+    {
+      "id": "location-*",
+      "destination": "light",
+      "file": "packages/web/src/light/zones/location-layer/location-layer.tsx",
+      "class": "fill-in",
+      "endsWith": "Sichern"
+    },
+    {
+      "id": "zone-*",
+      "destination": "light",
+      "file": "packages/web/src/light/zones/zone-layer/zone-layer.tsx",
+      "class": "fill-in",
+      "endsWith": "Sichern"
+    },
+    {
+      "id": "pauses",
+      "destination": "monitoring",
+      "file": "packages/web/src/monitoring/reminders-section/reminders-section.tsx",
+      "class": "fill-in",
+      "endsWith": "Pausen sichern"
+    },
+    {
+      "id": "times",
+      "destination": "monitoring",
+      "file": "packages/web/src/monitoring/reminders-section/reminders-section.tsx",
+      "class": "fill-in",
+      "endsWith": "Erinnerungen sichern"
+    },
+    {
+      "id": "filters",
+      "destination": "pokedex",
+      "file": "packages/web/src/pokedex/pokedex-browse/browse-layers/browse-layers.tsx",
+      "class": "filter",
+      "endsWith": "Schließen"
+    },
+    {
+      "id": "delete",
+      "destination": "privacy",
+      "file": "packages/web/src/privacy/deletion-card/deletion-card.tsx",
+      "class": "confirm",
+      "endsWith": "Konto in 7 Tagen löschen"
+    },
+    {
+      "id": "export",
+      "destination": "privacy",
+      "file": "packages/web/src/privacy/export-card/export-card.tsx",
+      "class": "confirm",
+      "endsWith": "Daten herunterladen"
+    },
+    {
+      "id": "end-friendship",
+      "destination": "social",
+      "file": "packages/web/src/social/pages/friend-collection/parts/friend-end/friend-end.tsx",
+      "class": "confirm",
+      "endsWith": "Beenden"
+    },
+    {
+      "id": "add",
+      "destination": "social",
+      "file": "packages/web/src/social/pages/friends-page/friend-layers/layer/layer.tsx",
+      "class": "fill-in",
+      "endsWith": "Link erstellen"
+    },
+    {
+      "id": "offer",
+      "destination": "swap",
+      "file": "packages/web/src/swap/pages/exchange/exchange.tsx",
+      "class": "fill-in",
+      "endsWith": "Angebot erstellen"
+    },
+    {
+      "id": "hints",
+      "destination": "wishlist",
+      "file": "packages/web/src/wishlist/wishlist-page/layers/wishlist-layers/wishlist-layers.tsx",
+      "class": "fill-in",
+      "endsWith": "Umbenennen"
+    },
+    {
+      "id": "new-wish",
+      "destination": "wishlist",
+      "file": "packages/web/src/wishlist/wishlist-page/layers/wishlist-layers/wishlist-layers.tsx",
+      "class": "fill-in",
+      "endsWith": "Wunsch sichern"
+    }
+  ],
+  "externalLinks": [
+    {
+      "file": "packages/web/src/discover/suggestion-card/attribute-view/attribute-view.tsx",
+      "reason": "a source link of an attribute of a species (an external source site, F-0045)"
+    },
+    {
+      "file": "packages/web/src/pokedex/pokedex-detail/pokedex-detail.tsx",
+      "reason": "the source link of a species (an external source site, F-0045)"
+    },
+    {
+      "file": "packages/web/src/pokedex/pokedex-cards/collector-card/sources-row/sources-row.tsx",
+      "reason": "the source links of a collector card (external source sites, F-0045)"
+    },
+    {
+      "file": "packages/web/src/pokedex/pokedex-cards/collector-card/wikipedia-source/wikipedia-source.tsx",
+      "reason": "the Wikipedia source of a collector card (an external source, F-0045)"
+    },
+    {
+      "file": "packages/web/src/wishlist/candidate-card/picture/picture.tsx",
+      "reason": "the picture source of a candidate, https only (isPlainHttps), an external source (F-0045)"
+    }
+  ],
+  "dynamic": [
+    {
+      "file": "packages/web/src/app/destinations/today-area/today-overview/tiles/tiles.tsx",
+      "expression": "props.id",
+      "ids": ["locked", "anniversaries", "news"],
+      "reason": "the tiles of other modules: the draw helper is passed to them, and the ids they draw are the layers of collapsed-rows, anniversary-tile and friends-news"
+    },
+    {
+      "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layers.tsx",
+      "expression": "sheet",
+      "ids": ["plant-*", "profil-*", "notes-*", "signs-*"],
+      "reason": "the address names the layer while the plant is read: plantIdOf accepts plant-, profil-, notes- and signs- ids"
+    },
+    {
+      "file": "packages/web/src/equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
+      "expression": "sheet",
+      "ids": ["item-*"],
+      "reason": "ItemLayer renders only when the address is item- and an item of that id exists (the early return)"
+    }
+  ]
+}
