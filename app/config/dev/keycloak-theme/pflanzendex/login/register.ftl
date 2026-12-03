@@ -48,7 +48,7 @@
                         if (!notice || typeof fetch !== "function" || typeof AbortController !== "function") return;
                         var controller = new AbortController();
                         var timer = setTimeout(function () { controller.abort(); }, 5000);
-                        fetch("${pdxApiBase}/registration/mode", { credentials: "omit", signal: controller.signal })
+                        fetch(${(pdxApiBase + "/registration/mode")?c}, { credentials: "omit", signal: controller.signal })
                             .then(function (response) { return response.ok ? response.json() : null; })
                             .then(function (body) { if (body && body.invitationOnly === true) notice.hidden = false; })
                             .catch(function () { /* the line stays hidden: the sign-up works without it */ })

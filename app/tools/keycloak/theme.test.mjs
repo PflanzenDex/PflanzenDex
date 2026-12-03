@@ -892,7 +892,7 @@ test("US-ACC-05 · the script shows the line only for invitationOnly === true fr
   const register = page("register");
   assert.match(
     register,
-    /<#if pdxApiBase\?has_content>(?:(?!<\/#if>)[\s\S])*fetch\("\$\{pdxApiBase\}\/registration\/mode", \{ credentials: "omit", signal: controller\.signal \}\)/,
+    /<#if pdxApiBase\?has_content>(?:(?!<\/#if>)[\s\S])*fetch\(\$\{\(pdxApiBase \+ "\/registration\/mode"\)\?c\}, \{ credentials: "omit", signal: controller\.signal \}\)/,
     "the request goes to the API base of the page, without credentials, and carries the abort signal",
   );
   assert.match(register, /setTimeout\(function \(\) \{ controller\.abort\(\); \}, 5000\)/);

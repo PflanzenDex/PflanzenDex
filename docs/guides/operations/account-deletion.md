@@ -64,7 +64,8 @@ sign-in service:
    flow on (no standard flow, no direct access grants, no redirect URIs).
 2. Credentials: copy the client secret into `IDENTITY_ADMIN_CLIENT_SECRET` in the host's `.env`.
 3. Service account roles: assign the client role `manage-users` of `realm-management`, and no other role (it covers both the
-   removal of a user and the logout of its sessions).
+   removal of a user and the logout of its sessions). A deployment set up under PR 2759 may still hold `manage-realm` on this
+   client: remove that role (issue 2765); nothing needs it any more.
 4. Restart the API so it reads the variables. The start log then names nothing about the identity removal.
 
 To rotate the secret: regenerate it in the Credentials tab, put it into `.env`, restart the API. A refused token (401) or
