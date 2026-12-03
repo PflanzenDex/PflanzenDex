@@ -116,10 +116,13 @@ function sheetBack(parent: string, moves: Moves): string[] {
 export const sheetOf = (address: string): string | null =>
   new URL(address, BASE).searchParams.get("sheet");
 
-/** An address that names a sheet that does not open: the page shows its list as if nothing was asked (F-0103, F-0168). */
+/**
+ * An address that names a sheet that does not open and says nothing: the page shows its list as if nothing was asked
+ * (F-0103, F-0168). The frame's notice (`[data-sheet-notice]`: an empty state with its reason, or the lock line) says why.
+ */
 function silentSheet(page: PageFacts): string | null {
   const sheet = sheetOf(page.address);
-  return sheet !== null && page.dialogs.length === 0
+  return sheet !== null && page.dialogs.length === 0 && !page.notice
     ? `the address names the sheet "${sheet}", no sheet opens and nothing says why (F-0103, F-0168, SG-STATE-01)`
     : null;
 }
