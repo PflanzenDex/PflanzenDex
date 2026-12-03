@@ -38,7 +38,8 @@ function wrapsImage(opening) {
     if (found) return;
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       const tag = ts.isIdentifier(node.tagName) ? node.tagName.text : "";
-      if (tag === "img" || /Photo/.test(tag)) found = true;
+      // A credit or a source line of a photo is no image (a link to its source is an external link).
+      if (tag === "img" || (/Photo/.test(tag) && !/(Credit|Source)/.test(tag))) found = true;
     }
     ts.forEachChild(node, visit);
   };
@@ -56,9 +57,11 @@ function kindOf(opening, hrefs) {
 
 // The elements that open an address: an anchor, an area, a form, and the router's links. A `target` prop of another component
 // (a figure's target value) is no link.
-const LINK_TAGS = new Set(["a", "area", "form", "Link", "NavLink"]);
+// A custom link component (`ExternalLink`, `PhotoLink`, any name ending in `Link`) is a link too (issue 2748, F-0045).
+const LINK_TAGS = new Set(["a", "area", "form"]);
 const isLinkTag = (opening) =>
-  ts.isIdentifier(opening.tagName) && LINK_TAGS.has(opening.tagName.text);
+  ts.isIdentifier(opening.tagName) &&
+  (LINK_TAGS.has(opening.tagName.text) || /Link$/.test(opening.tagName.text));
 
 // The link of one element, or null when it does not open in a new tab. A target that cannot be read is a link of its own kind.
 function linkOf(opening, cx) {
@@ -76,13 +79,39 @@ function linkOf(opening, cx) {
   };
 }
 
-/** Every element of the web app that opens in a new tab (or whose target cannot be read), in file order. */
+// A `window.open(address, ...)` call opens a new tab or window (F-0045, issue 2748). Its first argument is the address;
+// the kind follows the same rule as a link (no element, so an image is told by the address only).
+function openCallOf(node, cx) {
+  const callee = node.expression;
+  const isOpen =
+    ts.isPropertyAccessExpression(callee) &&
+    callee.name.text === "open" &&
+    ts.isIdentifier(callee.expression) &&
+    (callee.expression.text === "window" || callee.expression.text === "globalThis");
+  if (!isOpen) return null;
+  const arg = node.arguments[0];
+  const hrefs = arg ? valuesOf(arg, cx) : [];
+  const photo = hrefs.some((v) => isTextValue(v) && PHOTO_PATH.test(v.v));
+  const kind = photo ? "photo" : hrefs.some(isInApp) ? "in-app" : "external";
+  return {
+    rel: node.getSourceFile().fileName,
+    line: lineOf(node),
+    expr: arg ? arg.getText() : "",
+    kind,
+  };
+}
+
+/** Every element or `window.open` call of the web app that opens in a new tab (or whose target cannot be read), in file order. */
 export function blankLinks(index, cx) {
   const links = [];
   const visit = (node) => {
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       const link = linkOf(node, cx);
       if (link) links.push(link);
+    }
+    if (ts.isCallExpression(node)) {
+      const call = openCallOf(node, cx);
+      if (call) links.push(call);
     }
     ts.forEachChild(node, visit);
   };

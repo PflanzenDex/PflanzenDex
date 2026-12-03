@@ -290,6 +290,42 @@ describe("US-QS-32 sheet register: links that open in a new tab (SR-4, SR-5)", (
     assert.deepEqual(codes(run(files, listed).errors), ["SR-12"]);
   });
 
+  it("US-QS-32 SR-4 window.open on a photo address is reported (F-0045)", () => {
+    const files = {
+      [FILE]: `export function F() { return <button onClick={() => window.open("/photos/1.webp", "_blank")}>x</button>; }`,
+    };
+    assert.match(oneError(run(files), "SR-4"), /a photo or an image/);
+  });
+
+  it("US-QS-32 SR-4 window.open on an in-app path is reported, on an external address it needs the allowlist (F-0045)", () => {
+    const inApp = {
+      [FILE]: `export function F() { return <button onClick={() => window.open("/collection/plant/1")}>x</button>; }`,
+    };
+    assert.match(oneError(run(inApp), "SR-4"), /in-app path/);
+    const external = {
+      [FILE]: `export function F() { return <button onClick={() => window.open("https://de.wikipedia.org/wiki/Aloe")}>x</button>; }`,
+    };
+    assert.match(oneError(run(external), "SR-5"), /external link/);
+  });
+
+  it("US-QS-32 SR-4 a custom link component with target=_blank is a link (F-0045)", () => {
+    const files = {
+      [FILE]: `export function F() { return <PhotoLink href="/photos/1.webp" target="_blank">x</PhotoLink>; }`,
+    };
+    assert.match(oneError(run(files), "SR-4"), /a photo or an image/);
+    const external = {
+      [FILE]: `export function F() { return <ExternalLink href="https://example.org/a" target="_blank">x</ExternalLink>; }`,
+    };
+    assert.match(oneError(run(external), "SR-5"), /external link/);
+  });
+
+  it("US-QS-32 a photo credit or source component inside a link is no image, the link stays external", () => {
+    const files = {
+      [FILE]: `export function F() { return <a href="https://commons.example.org/x" target="_blank"><PhotoCredit /></a>; }`,
+    };
+    assert.match(oneError(run(files), "SR-5"), /external link/);
+  });
+
   it("US-QS-32 a target prop of a component (a figure) is no link", () => {
     const files = { [FILE]: `export function F() { return <Figure target="12 s" />; }` };
     assert.deepEqual(run(files).errors, []);
