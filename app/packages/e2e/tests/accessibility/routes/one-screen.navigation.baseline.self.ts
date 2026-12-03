@@ -1,11 +1,7 @@
 import { expect } from "@playwright/test";
 import { test } from "../../../support/display/one-screen/sign-in";
 import { SCREENS, type Screen } from "../../../support/display/one-screen/register";
-import {
-  NAVIGATION_PENDING,
-  navigationOf,
-  registerProblems,
-} from "../../../support/display/one-screen/register.check";
+import { navigationOf, registerProblems } from "../../../support/display/one-screen/register.check";
 import {
   buildBaseline,
   judgeBaseline,
@@ -109,21 +105,8 @@ function registerTests(): void {
     ...over,
   });
 
-  test("US-QS-32 every screen of the register has a tab and a parent, or is pending (FX-41.1, issue 2755) with the same two values", () => {
+  test("US-QS-32 every screen of the register has a tab and a parent", () => {
     for (const s of SCREENS) expect(navigationOf(s), s.id).not.toBeNull();
-    expect(Object.keys(NAVIGATION_PENDING).sort()).toEqual([
-      "species-profile",
-      "species-profile-care",
-    ]);
-    for (const id of Object.keys(NAVIGATION_PENDING)) {
-      const own = SCREENS.find((s) => s.id === id) as Screen;
-      expect(own.tab, id).toBeUndefined();
-      expect(own.parent, id).toBeUndefined();
-      expect(NAVIGATION_PENDING[id]).toEqual({
-        tab: "collection",
-        parent: "/collection?view=species",
-      });
-    }
   });
 
   test("US-QS-32 a missing, unknown or odd tab and parent in an entry of the register is named", () => {

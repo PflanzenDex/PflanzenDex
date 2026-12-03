@@ -702,6 +702,8 @@
   },
   {
     "id": "species-profile",
+    "tab": "collection",
+    "parent": "/collection?view=species",
     "account": "test2",
     "path": "/collection?view=species&sheet=species-Adiantum+raddianum",
     "kind": "sheet",
@@ -717,6 +719,8 @@
   },
   {
     "id": "species-profile-discover",
+    "tab": "discover",
+    "parent": "/discover?view=catalog",
     "account": "test2",
     "path": "/discover?view=catalog",
     "kind": "sheet",
@@ -1762,6 +1766,8 @@
   },
   {
     "id": "species-profile-care",
+    "tab": "collection",
+    "parent": "/collection?view=species",
     "account": "test2",
     "path": "/collection?view=species&sheet=species-Adiantum+raddianum",
     "kind": "sheet",
