@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router";
 import type { Species, SpeciesSearch } from "@pflanzendex/core";
 import {
   createKey,
@@ -26,6 +27,31 @@ function useDebounced(text: string, ms: number): string {
     return () => clearTimeout(timer);
   }, [text, ms]);
   return settled;
+}
+
+/** The address part that holds the search text of the catalog (US-QS-32, SG-NAV-02). */
+const SEARCH_PARAM = "q";
+
+/**
+ * The text of the catalog search. It starts with the text of the address (`?q=`), else with `initial`, and follows the
+ * typing into the address after the same short pause as the search, by replacing the entry (no new entry per letter,
+ * SG-NAV-05). A page of a species opened from a hit is pushed above that entry, so Back lands on the same search
+ * (US-QS-32). The write keeps the focus where it is (`keepFocus`).
+ */
+export function useSearchText(initial: string | undefined): [string, (text: string) => void] {
+  const [params, setParams] = useSearchParams();
+  const [text, setText] = useState(params.get(SEARCH_PARAM) ?? initial ?? "");
+  const term = useDebounced(text, 250);
+  const written = useRef(text);
+  useEffect(() => {
+    if (term === written.current) return;
+    written.current = term;
+    const next = new URLSearchParams(params);
+    if (term) next.set(SEARCH_PARAM, term);
+    else next.delete(SEARCH_PARAM);
+    setParams(next, { replace: true, state: { keepFocus: true } });
+  }, [term, params, setParams]);
+  return [text, setText];
 }
 
 /**
@@ -78,14 +104,4 @@ export function useSend(api: string, token: Token, onSaved: (id: string) => void
     onSaved(r.value.id);
     return null;
   };
-}
-
-/** The species whose profile shows: starts with the one of the address and follows it when it changes (US-POK-09). */
-export function useOpenId(openId: string | null | undefined) {
-  const state = useState<string | null>(openId ?? null);
-  const set = state[1];
-  useEffect(() => {
-    if (openId) set(openId);
-  }, [openId, set]);
-  return state;
 }

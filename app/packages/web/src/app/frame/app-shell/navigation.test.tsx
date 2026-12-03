@@ -307,6 +307,7 @@ describe("US-QS-14 · issue 1097 the heading of a destination while it loads", (
       "/account",
       "/account/settings",
       "/discover/species/x",
+      "/collection/species/x",
       "/friends/abc",
       "/review",
       "/operator",
@@ -383,6 +384,19 @@ describe("US-QS-14 the catalog is a mode of Entdecken, not a destination", () =>
     expect(viewTitle(profileAddress("a1"))).toBe(pageTitle("Artprofil"));
     const nav = headerLinks(profileAddress("a1"), {});
     expect(nav.getByRole("link", { name: "Entdecken" }).getAttribute("aria-current")).toBe("page");
+  });
+
+  it("US-QS-32 · SG-NAV-08 a species page keeps the tab it was opened from selected, and only that one", () => {
+    const opened: [string, string, string][] = [
+      ["/collection/species/a1", "Sammlung", "Entdecken"],
+      ["/discover/species/a1", "Entdecken", "Sammlung"],
+    ];
+    for (const [path, selected, other] of opened) {
+      const nav = headerLinks(path, {});
+      expect(nav.getByRole("link", { name: selected }).getAttribute("aria-current")).toBe("page");
+      expect(nav.getByRole("link", { name: other }).getAttribute("aria-current")).toBeNull();
+      cleanup();
+    }
   });
 
   it("US-QS-14 five destinations fit the bottom bar without Mehr, Prüfliste and Betreiber open the drawer", () => {

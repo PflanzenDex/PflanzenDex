@@ -1,0 +1,122 @@
+import { useLocation, useNavigate } from "react-router";
+import { texts } from "@/shared/lib/text-rules/texts";
+import {
+  CATALOG_ADDRESS,
+  COLLECTION_PROFILE_BASE,
+  PROFILE_BASE,
+  SPECIES_MODE_ADDRESS,
+} from "../navigation/navigation";
+import table from "./pushed-page.de.json";
+
+const t = texts(table);
+
+/**
+ * The pages that are pushed in the stack of a tab (US-QS-32, SG-NAV-04, SG-NAV-08, DS-58): the detail of an object stays in
+ * the tab it was opened from, so a species opened from "Sammlung" lives at `/collection/species/<id>` and the same species
+ * opened from "Entdecken" at `/discover/species/<id>`. The bottom bar keeps the tab selected, because both addresses lie
+ * below the path of their tab (`isActivePath`). A later step adds its kind of page here (a plant, a wish, a device) and
+ * its parent below; the helpers do not change.
+ */
+export type PageTab = "collection" | "discover";
+export type PageKind = "species";
+
+/** The tabs that hold pushed pages; a link from a place that belongs to no tab keeps "Entdecken" (`DEFAULT_TAB`). */
+export const PAGE_TABS: readonly PageTab[] = ["collection", "discover"];
+export const DEFAULT_TAB: PageTab = "discover";
+
+/** The route parameter that carries the id of a pushed page. */
+export const PAGE_ID = "pageId";
+
+/** The address a kind of page has below each tab, without its id. */
+const BASE: Record<PageKind, Record<PageTab, string>> = {
+  species: { collection: COLLECTION_PROFILE_BASE, discover: PROFILE_BASE },
+};
+
+/**
+ * The address the chevron leads to when no entry of the app lies below the page (a direct link, a reload of the first
+ * entry): the place of the tab the page belongs to, as its list shows it.
+ */
+const PARENT: Record<PageKind, Record<PageTab, string>> = {
+  species: { collection: SPECIES_MODE_ADDRESS, discover: CATALOG_ADDRESS },
+};
+
+/** The route pattern of a kind of page in a tab, e.g. `/collection/species/:pageId`. */
+export const pushedPagePattern = (tab: PageTab, kind: PageKind): string =>
+  `${BASE[kind][tab]}/:${PAGE_ID}`;
+
+/** The address of one page: `/collection/species/<id>`, the id URI-encoded. */
+export const pushedPageAddress = (tab: PageTab, kind: PageKind, id: string): string =>
+  `${BASE[kind][tab]}/${encodeURIComponent(id)}`;
+
+/** The kind of page an address names, in whichever tab; `null` for every other address. */
+export function pushedPageKindOf(pathname: string): PageKind | null {
+  for (const kind of Object.keys(BASE) as PageKind[])
+    if (PAGE_TABS.some((tab) => pathname.startsWith(`${BASE[kind][tab]}/`))) return kind;
+  return null;
+}
+
+/**
+ * History state of an entry the app pushed for a page: the chevron then goes back. Browsers also record the position of an
+ * entry (`history.state.idx`), which stays after a reload and which a layer of the page cannot drop; `inAppBelow` reads that first.
+ */
+export const PAGE_PUSHED = "pagePushed";
+export const pushedState = (extra: Record<string, unknown> = {}): Record<string, unknown> => ({
+  [PAGE_PUSHED]: true,
+  ...extra,
+});
+
+/** The props of a `Link` that pushes a page of a tab (`search` is the part after the address, e.g. `?sheet=care`). */
+export const pushedPageLink = (tab: PageTab, kind: PageKind, id: string, search = "") => ({
+  to: `${pushedPageAddress(tab, kind, id)}${search}`,
+  state: pushedState(),
+});
+
+/**
+ * Whether an entry of the app lies below the current one (SG-NAV-05): a browser knows it by the position of the entry
+ * (`idx` above 0 means the app pushed entries before this one, also after a reload); without a browser history (a test
+ * router) the state flag of `pushedState` says it. Never true for a direct link or a reload of the first entry, so the
+ * chevron never leaves the app.
+ */
+export function inAppBelow(state: unknown): boolean {
+  const idx = (window.history.state as { idx?: unknown } | null)?.idx;
+  if (typeof idx === "number") return idx > 0;
+  return (state as Record<string, unknown> | null)?.[PAGE_PUSHED] === true;
+}
+
+/** Opens a page of a tab by pushing it, or by replacing the current entry (a layer that the page leaves behind). */
+export function useOpenPage() {
+  const navigate = useNavigate();
+  return (
+    tab: PageTab,
+    kind: PageKind,
+    id: string,
+    options: { replace?: boolean; state?: Record<string, unknown> } = {},
+  ): void => {
+    void navigate(pushedPageAddress(tab, kind, id), {
+      replace: options.replace === true,
+      state: pushedState(options.state),
+    });
+  };
+}
+
+/**
+ * The chevron of a pushed page (SG-NAV-05, SG-NAV-08): named after the tab it belongs to ("Zurück zur Sammlung"), with
+ * the target of system Back. When the app pushed the page it goes one entry back; for a direct link, or a reload with no
+ * entry of the app below, it replaces the page by the place of its tab, so it never leaves the app.
+ */
+export function useParentBack(
+  tab: PageTab,
+  kind: PageKind,
+): { label: string; onBack: () => void; parent: string } {
+  const navigate = useNavigate();
+  const { state } = useLocation();
+  const parent = PARENT[kind][tab];
+  return {
+    label: t(`back.${tab}`),
+    parent,
+    onBack: () => {
+      if (inAppBelow(state)) void navigate(-1);
+      else void navigate(parent, { replace: true });
+    },
+  };
+}

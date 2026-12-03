@@ -10,8 +10,8 @@ import {
   LABELS_PATH,
   MATCH_PATH,
   PATHS,
-  PROFILE_BASE,
 } from "@/shared/patterns/navigation/navigation/navigation";
+import { PAGE_TABS, pushedPagePattern } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 
 // US-QS-15 (issue 1137): the one-screen gate (QG-U8) measures every route; a route missing from its register fails here.
 describe("US-QS-15 every route is in the register of the one-screen gate", () => {
@@ -35,7 +35,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     EXCHANGE_PATH,
     MATCH_PATH,
     `${PATHS.friends}/:friendId`,
-    `${PROFILE_BASE}/:profileId`,
+    ...PAGE_TABS.map((tab) => pushedPagePattern(tab, "species")),
     ...Object.values(ACCOUNT_SECTIONS).map((section) => `${PATHS.account}/${section}`),
   ].map(norm);
 
@@ -63,7 +63,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     "PATHS.today",
     "PATHS[v]",
     "`${PATHS.account}/*`",
-    "`${PROFILE_BASE}/:profileId`",
+    'pushedPagePattern(tab, "species")',
   ];
 
   /** The expression after each `path=`: a quoted string, or the text between the braces (template strings may hold braces). */

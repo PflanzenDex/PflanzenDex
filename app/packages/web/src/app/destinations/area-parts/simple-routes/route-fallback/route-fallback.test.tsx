@@ -24,6 +24,7 @@ const ROUTES: [string, string, string][] = [
   ["/friends/match", "Passende Angebote", "Angebote werden geladen …"],
   ["/friends/clara-1", "Sammlung eines Freundes", "Sammlung wird geladen …"],
   ["/discover/species/adiantum", "none", "Art wird geladen …"],
+  ["/collection/species/adiantum", "none", "Art wird geladen …"],
 ];
 
 describe("routeFallbackOf: the routes of 'Freunde' and the species profile (US-QS-14, DS-52, DS-57, issue 1727)", () => {

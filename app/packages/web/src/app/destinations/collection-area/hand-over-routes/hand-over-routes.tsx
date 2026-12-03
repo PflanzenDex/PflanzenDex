@@ -12,11 +12,13 @@ import table from "./hand-over-routes.de.json";
 
 const t = texts(table);
 import { CollectionArea, DiscoverArea } from "../../area-parts/lazy-areas";
+import { ADD_PLANT_PATH, PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import {
-  ADD_PLANT_PATH,
-  PATHS,
-  PROFILE_BASE,
-} from "@/shared/patterns/navigation/navigation/navigation";
+  PAGE_ID,
+  PAGE_TABS,
+  pushedPagePattern,
+  type PageTab,
+} from "@/shared/patterns/navigation/pushed-page/pushed-page";
 
 /** The start page and the further-plant flow find species through the catalog without importing it (ADR 0003). */
 export const SPECIES_LOOKUP = { search: searchSpecies, load: loadSpecies };
@@ -40,16 +42,26 @@ const careProfile = (api: string, token: Token) =>
     );
   };
 
-/** The species profile has its own address; the id comes from it (US-POK-09). */
-function SpeciesProfileRoute(props: { api: string; token: Token; onChoose: (s: Species) => void }) {
-  const { profileId } = useParams();
+/**
+ * The species page is pushed in the stack of the tab it was opened from (US-QS-32, SG-NAV-08): `/collection/species/:id` and
+ * `/discover/species/:id`, one route per tab. The id comes from the address (US-POK-09); the tab names the chevron.
+ */
+function SpeciesProfileRoute(props: {
+  api: string;
+  token: Token;
+  tab: PageTab;
+  onChoose: (s: Species) => void;
+}) {
+  const id = useParams()[PAGE_ID];
+  const { tab, ...page } = props;
   // The profile has layers of its own (the catalog's "Art vorschlagen"), so it has a frame too (US-QS-15). It is one
   // screen like "Entdecken" (US-QS-21): the frame takes the viewport and the facts scroll inside themselves at most.
   return (
     <LayerHost className="min-h-0" data-fit-screen="" data-fit-fill="">
       <SpeciesPage
-        {...props}
-        openId={profileId ?? null}
+        {...page}
+        openId={id ?? null}
+        tab={tab}
         profileSection={careProfile(props.api, props.token)}
       />
     </LayerHost>
@@ -116,10 +128,12 @@ export function handOverRoutes(api: string, token: Token, h: HandOver, open: (id
         />
       }
     />,
-    <Route
-      key="profile"
-      path={`${PROFILE_BASE}/:profileId`}
-      element={<SpeciesProfileRoute api={api} token={token} onChoose={h.choose} />}
-    />,
+    ...PAGE_TABS.map((tab) => (
+      <Route
+        key={`species-${tab}`}
+        path={pushedPagePattern(tab, "species")}
+        element={<SpeciesProfileRoute api={api} token={token} tab={tab} onChoose={h.choose} />}
+      />
+    )),
   ];
 }

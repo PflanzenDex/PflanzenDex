@@ -29,7 +29,11 @@ export function PlantLocation(props: {
       <Quiet className={FIELD}>Lichtzone: {zoneText(card)}</Quiet>
       {card.lightNeedUnknown ? (
         <Actions>
-          <LightNeedAction speciesId={card.speciesId} speciesName={card.speciesName ?? card.name} />
+          <LightNeedAction
+            speciesId={card.speciesId}
+            speciesName={card.speciesName ?? card.name}
+            tab="collection"
+          />
         </Actions>
       ) : null}
       {props.onLightZone ? (
