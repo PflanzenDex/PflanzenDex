@@ -1,3 +1,8 @@
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "../deletion-card.de.json";
+
+const t = texts(table);
+
 /** The word the keeper types to confirm (US-ACC-04: deleting needs a confirmation). */
 export const CONFIRM_WORD = "LÖSCHEN";
 
@@ -5,38 +10,20 @@ export const CONFIRM_WORD = "LÖSCHEN";
 export function WhatHappens() {
   return (
     <div className="flex flex-col gap-2 text-sm">
-      <p className="m-0 font-semibold">Das wird gelöscht:</p>
+      <p className="m-0 font-semibold">{t("what.goes")}</p>
       <ul className="m-0 list-disc pl-5">
-        <li>
-          alle deine Pflanzen, Messungen, Behandlungen, Wünsche und die Geräte mit allem, was
-          dazugehört
-        </li>
-        <li>alle deine Fotos im Speicher</li>
-        <li>dein Profil, deine Einstellungen, Erinnerungen, Freigaben und KI-Verbindungen</li>
-        <li>
-          deine Freundschaften: Freunde sehen dich und deine Pflanzen danach nicht mehr; laufende
-          Tausche werden abgebrochen, mit dem Grund „Konto gelöscht“
-        </li>
+        <li>{t("what.goes.data")}</li>
+        <li>{t("what.goes.photos")}</li>
+        <li>{t("what.goes.profile")}</li>
+        <li>{t("what.goes.friends")}</li>
       </ul>
-      <p className="m-0 font-semibold">Das bleibt:</p>
+      <p className="m-0 font-semibold">{t("what.stays")}</p>
       <ul className="m-0 list-disc pl-5">
-        <li>
-          abgeschlossene Tausche beim Tauschpartner, mit dem Namen, den er gespeichert hat, aber
-          ohne Verbindung zu dir
-        </li>
-        <li>
-          von dir vorgeschlagene Arten, die freigegeben wurden, im gemeinsamen Katalog, ohne deinen
-          Namen
-        </li>
-        <li>
-          dein Anmeldekonto (E-Mail und Passwort) beim Anmeldedienst; das entfernt der Betreiber
-          danach von Hand
-        </li>
+        <li>{t("what.stays.swaps")}</li>
+        <li>{t("what.stays.species")}</li>
+        <li>{t("what.stays.login")}</li>
       </ul>
-      <p className="m-0">
-        Nach der Bestätigung passiert 7&nbsp;Tage lang nichts, du kannst die Löschung zurücknehmen.
-        Danach ist sie endgültig. Lade vorher deine Daten herunter, wenn du sie behalten willst.
-      </p>
+      <p className="m-0">{t("what.wait")}</p>
     </div>
   );
 }

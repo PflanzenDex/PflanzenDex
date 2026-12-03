@@ -1,5 +1,9 @@
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./search-view.de.json";
+
+const t = texts(table);
 
 /**
  * Placeholder with the layout of the hit list on a phone: three rows of name, German name and badge (DS-52, DS-53). It shows
@@ -8,7 +12,7 @@ import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 export function SearchResultsSkeleton() {
   return (
     <DelayedSkeleton>
-      <SkeletonGroup label="Suche läuft …" className="grid list-none gap-2">
+      <SkeletonGroup label={t("running")} className="grid list-none gap-2">
         {[0, 1, 2].map((i) => (
           <div key={i} className="grid min-h-16 gap-1 rounded-xl border border-border p-3">
             <Skeleton className="h-5 w-2/3" />

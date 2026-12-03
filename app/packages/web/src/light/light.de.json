@@ -49,5 +49,10 @@
   "location.outdoor": "außen",
   "location.editLabel": "{name} ändern",
   "location.createLabel": "Standort anlegen",
-  "location.save": "Sichern"
+  "location.save": "Sichern",
+  "zoneLayer.title": "Lichtzone ändern",
+  "zoneLayer.ask": "Lichtzone „{name}“ wirklich löschen?",
+  "zoneLayer.confirm": "„{name}“ löschen",
+  "zoneLayer.cancel": "Abbrechen",
+  "zoneLayer.delete": "Lichtzone löschen"
 }

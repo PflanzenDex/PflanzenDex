@@ -11,17 +11,12 @@ const ui = texts(table);
 type Token = () => Promise<string | undefined>;
 
 function Entries({ rows }: { rows: readonly AiLogEntry[] }) {
-  if (rows.length === 0)
-    return (
-      <p className="m-0">
-        Noch nichts geschehen. Hier steht, was dein KI-Client in deinem Konto liest und ändert.
-      </p>
-    );
+  if (rows.length === 0) return <p className="m-0">{ui("log.empty")}</p>;
   return (
     <ScrollEntries
       items={rows}
       pageSize={3}
-      label="KI-Protokoll"
+      label={ui("log.label")}
       getKey={(row) => row.id}
       renderItem={(row) => (
         <div className="flex flex-col gap-1 rounded-lg border border-border p-3">

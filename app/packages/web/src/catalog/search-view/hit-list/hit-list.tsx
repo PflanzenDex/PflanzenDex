@@ -4,24 +4,28 @@ import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta"
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { Button } from "@/shared/ui/button";
 import { badge, difficultyText } from "../../shared/text";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "../search-view.de.json";
+
+const ui = texts(table);
 
 /** Hits per page without a layout: three compact rows fit a 360 x 640 px screen with the search above (starting value, assumption; US-QS-21). With a layout the page takes the free height (issue 1029). */
 export const HITS_PER_PAGE = 3;
 
 const FOUND: Record<NameField, string> = {
-  latin: "lateinischen Namen",
-  german: "deutschen Namen",
-  english: "englischen Namen",
-  synonym: "Synonym",
+  latin: ui("found.latin"),
+  german: ui("found.german"),
+  english: ui("found.english"),
+  synonym: ui("found.synonym"),
 };
 
 /** The one fact of a row: how it was found when that deviates, a proposal's status, else the difficulty (P-08). */
 function fact(t: SpeciesHit): string {
   // Searching by the own Latin/German name is self-evident; explain only what deviates.
   if (t.hit && t.hit.field !== "latin" && t.hit.field !== "german")
-    return `Gefunden über ${FOUND[t.hit.field]}: ${t.hit.display}`;
+    return ui("hit.foundVia", { field: FOUND[t.hit.field], display: t.hit.display });
   if (t.reviewStatus === "proposal" || t.reviewStatus === "rejected") return badge(t);
-  return `Schwierigkeit: ${difficultyText(t.difficulty)}`;
+  return ui("hit.difficulty", { difficulty: difficultyText(t.difficulty) });
 }
 
 /**
@@ -79,7 +83,7 @@ export function HitList(props: {
       items={props.hit}
       pageSize={HITS_PER_PAGE}
       fit
-      label="Treffer"
+      label={ui("hits.label")}
       resetKey={props.resetKey}
       getKey={(t) => t.id}
       renderItem={(t) => <Hit t={t} onOpen={props.onOpen} />}

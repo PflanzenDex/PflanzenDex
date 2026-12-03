@@ -16,26 +16,32 @@ type Token = () => Promise<string | undefined>;
 const KEY = ["ai", "drafts"] as const;
 
 const TYPE_TEXT: Record<string, string> = {
-  wish: "Wunsch",
-  species: "Artprofil",
-  photo_assessment: "Fotobeurteilung",
-  discover_decision: "Entscheidung bei Entdecken",
+  wish: ui("drafts.type.wish"),
+  species: ui("drafts.type.species"),
+  photo_assessment: ui("drafts.type.photoAssessment"),
+  discover_decision: ui("drafts.type.discoverDecision"),
   // The writes of a client that may only create drafts (US-KI-14): one label per write tool.
-  create_specimen: "Neue Pflanze",
-  set_specimen_marker: "Markierung",
-  correct_catch_date: "Fangdatum korrigieren",
-  set_specimen_location: "Standort setzen",
-  set_specimen_light_zone: "Lichtzone setzen",
-  repot_specimen: "Eintopfen oder umtopfen",
-  restore_specimen: "Aus dem Archiv holen",
+  create_specimen: ui("drafts.type.createSpecimen"),
+  set_specimen_marker: ui("drafts.type.setSpecimenMarker"),
+  correct_catch_date: ui("drafts.type.correctCatchDate"),
+  set_specimen_location: ui("drafts.type.setSpecimenLocation"),
+  set_specimen_light_zone: ui("drafts.type.setSpecimenLightZone"),
+  repot_specimen: ui("drafts.type.repotSpecimen"),
+  restore_specimen: ui("drafts.type.restoreSpecimen"),
 };
-const DECISION_TEXT: Record<string, string> = { yes: "Ja", no: "Nein" };
-const QUALITY_TEXT: Record<string, string> = { healthy: "gesund", etiolated: "vergeilt" };
+const DECISION_TEXT: Record<string, string> = {
+  yes: ui("drafts.decision.yes"),
+  no: ui("drafts.decision.no"),
+};
+const QUALITY_TEXT: Record<string, string> = {
+  healthy: ui("drafts.quality.healthy"),
+  etiolated: ui("drafts.quality.etiolated"),
+};
 const STATUS_TEXT: Record<AiDraftRow["status"], string> = {
-  open: "Offen",
-  adopted: "Übernommen",
-  discarded: "Verworfen",
-  expired: "Abgelaufen",
+  open: ui("drafts.status.open"),
+  adopted: ui("drafts.status.adopted"),
+  discarded: ui("drafts.status.discarded"),
+  expired: ui("drafts.status.expired"),
 };
 
 const title = (d: AiDraftRow) => {
@@ -69,7 +75,7 @@ function Draft(props: {
         <span>{STATUS_TEXT[row.status]}</span>
       </div>
       <p className="m-0 text-sm text-muted-foreground">
-        KI-Entwurf von {row.clientName}, noch nicht geprüft. Quelle:{" "}
+        {ui("drafts.from", { name: row.clientName })}{" "}
         <span className="break-all">{row.source}</span>
       </p>
       {row.status === "open" && (
@@ -77,31 +83,31 @@ function Draft(props: {
           <Button
             size="sm"
             disabled={busy}
-            aria-label={`${title(row)} übernehmen`}
+            aria-label={ui("drafts.adoptLabel", { title: title(row) })}
             onClick={() =>
               void run(
                 (t, opts) => adoptDraft(api, t, row.id, opts),
-                "Der Entwurf ist übernommen.",
+                ui("drafts.adopted"),
                 entityKey("draft", row.id, "adopt"),
               )
             }
           >
-            Übernehmen
+            {ui("drafts.adopt")}
           </Button>
           <Button
             variant="plain"
             size="sm"
             disabled={busy}
-            aria-label={`${title(row)} verwerfen`}
+            aria-label={ui("drafts.discardLabel", { title: title(row) })}
             onClick={() =>
               void run(
                 (t, opts) => discardDraft(api, t, row.id, opts),
-                "Der Entwurf ist verworfen.",
+                ui("drafts.discarded"),
                 entityKey("draft", row.id, "discard"),
               )
             }
           >
-            Verwerfen
+            {ui("drafts.discard")}
           </Button>
         </div>
       )}
@@ -114,13 +120,10 @@ function List(props: { api: string; token: Token; rows: readonly AiDraftRow[] })
   const write = useWriteAction(props.token, again);
   return (
     <div className="flex max-w-xl flex-col gap-3">
-      <p className="m-0 text-sm text-muted-foreground">
-        Ergebnisse deines KI-Clients zählen erst, wenn du sie übernimmst. Offene Entwürfe verfallen
-        nach 14&nbsp;Tagen und bleiben danach sichtbar.
-      </p>
+      <p className="m-0 text-sm text-muted-foreground">{ui("drafts.intro")}</p>
       {props.rows.length === 0 ? (
         <EmptySheet
-          title="Noch keine Entwürfe"
+          title={ui("drafts.emptyTitle")}
           description={ui("drafts.empty")}
           layer={NEW_TASK_LAYER}
           label={ui("step.newTask")}
@@ -129,7 +132,7 @@ function List(props: { api: string; token: Token; rows: readonly AiDraftRow[] })
         <ScrollEntries
           items={props.rows}
           pageSize={2}
-          label="KI-Entwürfe"
+          label={ui("drafts.label")}
           getKey={(row) => row.id}
           renderItem={(row) => (
             <Draft api={props.api} row={row} busy={write.running} run={write.run} />

@@ -1,5 +1,4 @@
 import type { SpecimenCard, SpecimenSummary } from "@pflanzendex/core";
-import { Plus } from "lucide-react";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { Button } from "@/shared/ui/button";
@@ -13,12 +12,15 @@ import { LocationSections } from "./location-sections/location-sections";
 import { pagingOf, usePageSize } from "./plants-parts/plants-paging/plants-paging";
 import { ZoneInsightRow } from "./rows/zone-insight/zone-insight";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
+import { usePlantsBarActions, type ReportActions } from "./plants-parts/plants-bar/plants-bar";
 
 type Props = LayerProps & {
   /** Adds a plant: the app opens the quick flow (US-ONB-01), otherwise the species catalog. */
   onSpeciesChoose: () => void;
   /** Shown below the title of a destination: the heading is then a screen reader section name. */
   embedded?: boolean;
+  /** The bar of the destination takes the action "+" (SG-HEAD-05); without it the screen's own header carries it. */
+  onBarActions?: ReportActions;
   /** Groups the plants by location and zone: one section per location, chips jump to it (SG-LIST-06). */
   groupBy?: "location";
   /** The plants as the server pages them (FR-BES-23): `cards` of the layer props are the loaded ones of this list. */
@@ -50,11 +52,11 @@ function Tiles(props: Props & { items: readonly SpecimenCard[]; resetKey: string
 function Row(props: Props) {
   const archive = useLayer(ARCHIVE_LAYER);
   return (
-    // The light-zone row is a row of its own above the buttons (F-0114, US-QS-32); the buttons wrap at a larger text size.
+    // The light-zone row is a row of its own above the button (F-0114, US-QS-32). The add action is in the bar (SG-HEAD-05).
     <div className="flex flex-col gap-2">
       <ZoneInsightRow distribution={props.distribution} />
-      <div className="flex flex-wrap items-center gap-2">
-        {props.archived.length > 0 ? (
+      {props.archived.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
             variant="plain"
@@ -64,16 +66,8 @@ function Row(props: Props) {
           >
             Archiv ({props.archived.length})
           </Button>
-        ) : null}
-        <Button
-          type="button"
-          size="icon"
-          aria-label="Pflanze anlegen"
-          onClick={props.onSpeciesChoose}
-        >
-          <Plus aria-hidden="true" className="size-5" />
-        </Button>
-      </div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -84,6 +78,11 @@ function Row(props: Props) {
  * and the plant with its card and actions. Every view says what to do next (P-09).
  */
 export function PlantsScreen(props: Props) {
+  const ownActions = usePlantsBarActions({
+    hasPlants: props.summary.total > 0,
+    onAdd: props.onSpeciesChoose,
+    report: props.onBarActions,
+  });
   const body =
     props.summary.total === 0 ? (
       <EmptyState
@@ -109,7 +108,11 @@ export function PlantsScreen(props: Props) {
             Pflanzen
           </h2>
         ) : (
-          <PageHeader headingId="collection-title" title="Sammlung" />
+          <PageHeader
+            headingId="collection-title"
+            title="Sammlung"
+            {...(ownActions ? { actions: ownActions } : {})}
+          />
         )}
         <Row {...props} />
         {body}

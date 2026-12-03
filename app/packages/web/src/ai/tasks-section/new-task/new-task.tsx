@@ -15,9 +15,18 @@ const ui = texts(table);
 type Token = () => Promise<string | undefined>;
 
 const TYPES: Record<AiTaskType, { title: string; field: string }> = {
-  species_profile: { title: "Artprofil recherchieren", field: "Name der Art" },
-  wish_candidates: { title: "Wunschkandidaten suchen", field: "Lichtzone" },
-  photo_assessment: { title: "Foto beurteilen", field: "Kennung der Messung" },
+  species_profile: {
+    title: ui("newTask.type.speciesProfile"),
+    field: ui("newTask.field.speciesProfile"),
+  },
+  wish_candidates: {
+    title: ui("newTask.type.wishCandidates"),
+    field: ui("newTask.field.wishCandidates"),
+  },
+  photo_assessment: {
+    title: ui("newTask.type.photoAssessment"),
+    field: ui("newTask.field.photoAssessment"),
+  },
 };
 
 function Fields(props: {
@@ -29,7 +38,7 @@ function Fields(props: {
   return (
     <>
       <label className="flex flex-col gap-1">
-        Auftrag
+        {ui("newTask.type")}
         <Select value={props.type} onChange={(e) => props.onType(e.target.value as AiTaskType)}>
           {Object.entries(TYPES).map(([value, t]) => (
             <option key={value} value={value}>
@@ -46,7 +55,9 @@ function Fields(props: {
             onChange={(e) => props.onReference(e.target.value)}
           >
             {["2", "3", "4"].map((z) => (
-              <option key={z} value={z}>{`Lichtzone ${z}`}</option>
+              <option key={z} value={z}>
+                {ui("newTask.zone", { zone: z })}
+              </option>
             ))}
           </Select>
         ) : (
@@ -65,7 +76,7 @@ function TextBox(props: { text: string; onCopy: () => void }) {
       </pre>
       <div>
         <Button type="button" size="sm" onClick={props.onCopy}>
-          Auftrag als Text kopieren
+          {ui("newTask.copy")}
         </Button>
       </div>
     </div>
@@ -73,12 +84,7 @@ function TextBox(props: { text: string; onCopy: () => void }) {
 }
 
 function NoClient() {
-  return (
-    <p className="m-0 rounded-lg border border-border p-3">
-      Es ist kein KI-Client verbunden, darum kannst du keinen Auftrag anlegen. Verbinde einen
-      KI-Client oder kopiere den Auftrag als Text und füge ihn selbst in deinen Client ein.
-    </p>
-  );
+  return <p className="m-0 rounded-lg border border-border p-3">{ui("newTask.noClient")}</p>;
 }
 
 /** Without a client: the line, then the step to connect one above the disabled "Auftrag anlegen" (FX-81). */
@@ -143,12 +149,12 @@ export function NewTask(props: {
     setText(r?.ok ? r.value.prompt : null);
   };
   const copy = async (value: string) => {
-    setNotice((await copyText(value)) ? "Der Text liegt in der Zwischenablage." : null);
+    setNotice((await copyText(value)) ? ui("newTask.copied") : null);
     setProblem(null);
   };
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-border p-3">
-      <strong>Neuen Auftrag anlegen</strong>
+      <strong>{ui("newTask.heading")}</strong>
       <Fields
         type={type}
         reference={reference}
@@ -167,16 +173,16 @@ export function NewTask(props: {
           onClick={() =>
             void write.run(
               (t, opts) => createTask(props.api, t, { type, reference }, opts),
-              "Der Auftrag ist angelegt.",
+              ui("newTask.created"),
               // A create (an AI task is added): the operation only, the type and the reference are the body (US-QS-03).
               createKey("task", "create"),
             )
           }
         >
-          Auftrag anlegen
+          {ui("newTask.create")}
         </Button>
         <Button type="button" variant="tinted" onClick={() => void preview()}>
-          Auftrag als Text anzeigen
+          {ui("newTask.show")}
         </Button>
       </div>
       {text && <TextBox text={text} onCopy={() => void copy(text)} />}

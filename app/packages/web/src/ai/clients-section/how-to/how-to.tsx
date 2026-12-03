@@ -31,22 +31,15 @@ export function HowTo({ address }: { address: string }) {
   };
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
-      <strong>So verbindest du einen KI-Client</strong>
+      <strong>{ui("howTo.title")}</strong>
       <ol className="m-0 flex list-decimal flex-col gap-1 pl-5">
         <li>
           {ui("howTo.add")} <code className="break-all">{address}</code>
         </li>
-        <li>Melde dich im Fenster des Anmeldedienstes an und bestätige die Anfrage.</li>
-        <li>
-          Der Client erscheint hier mit dem Recht „Entwürfe“. Höhere Rechte erlaubst du hier
-          ausdrücklich.
-        </li>
+        <li>{ui("howTo.signIn")}</li>
+        <li>{ui("howTo.rights")}</li>
       </ol>
-      <p className="m-0 text-sm text-muted-foreground">
-        Wichtig: Dein KI-Anbieter erhält die Daten, die dein Client bei PflanzenDéx abruft. Die App
-        selbst sendet nichts an einen KI-Dienst. Pro Verbindung gibt es ein Tageslimit an Aufrufen;
-        ist es erreicht, funktionieren alle Formulare der App weiter.
-      </p>
+      <p className="m-0 text-sm text-muted-foreground">{ui("howTo.important")}</p>
       <Button variant="secondary" size="sm" className="self-start" onClick={() => void tryCopy()}>
         {copy?.ok ? ui("howTo.copied") : ui("howTo.copy")}
       </Button>

@@ -135,6 +135,7 @@ function List(p: { data: Loaded; plants: CardPages; actions: ListActions; props:
         onSpeciesChoose={p.props.onAdd ?? p.props.onSpeciesChoose}
         onManage={p.props.onManage ?? p.props.onSpeciesChoose}
         embedded={p.props.host !== undefined}
+        {...(p.props.host?.onActions ? { onBarActions: p.props.host.onActions } : {})}
         photoAccess={{ api, token }}
         {...(p.props.groupBy ? { groupBy: p.props.groupBy } : {})}
         slots={p.props.plantSlots}

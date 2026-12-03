@@ -374,6 +374,25 @@ describe("US-QS-32 PageHeader in the top bar below md (SG-HEAD-01, SG-HEAD-04, S
     ).toHaveLength(2);
   });
 
+  it("US-QS-32 · SG-HEAD-05 an action keeps its element when a further action joins the row before it, so its focus stays", () => {
+    const view = <button key="view">Ansicht</button>;
+    const { rerender } = render(
+      <InShell>
+        <PageHeader title="Sammlung" actions={[view]} />
+      </InShell>,
+    );
+    const opener = screen.getByRole("button", { name: "Ansicht" });
+    opener.focus();
+    rerender(
+      <InShell>
+        <PageHeader title="Sammlung" actions={[<button key="add">Neu</button>, view]} />
+      </InShell>,
+    );
+    expect(screen.getByRole("button", { name: "Ansicht" })).toBe(opener);
+    expect(document.activeElement).toBe(opener);
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Neu", "Ansicht"]);
+  });
+
   it("US-QS-32 the claim is released when the header unmounts: the brand comes back", () => {
     const { rerender, container } = render(
       <InShell>

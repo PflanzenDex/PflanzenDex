@@ -321,7 +321,6 @@ describe("US-QS-32 · SG-COLOR-02 'Sammlung': the archive opener is plain, the z
           onManage={vi.fn()}
           onRestore={vi.fn()}
           onArchivedCatchDate={vi.fn()}
-          embedded
           slots={{}}
         />
       </LayerHost>,

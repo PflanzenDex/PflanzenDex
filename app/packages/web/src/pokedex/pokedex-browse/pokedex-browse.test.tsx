@@ -27,6 +27,7 @@ const species = (name: string, extra: Record<string, unknown> = {}) => ({
   familyLatin: null,
   familyGerman: null,
   genusSpeciesCount: null,
+  source: null,
   ...extra,
 });
 const moraceae = { familyLatin: "Moraceae", familyGerman: "Maulbeergewächse" };

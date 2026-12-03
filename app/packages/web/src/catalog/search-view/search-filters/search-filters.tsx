@@ -110,21 +110,20 @@ export function FilterChips(props: { filters: Filters; quick?: boolean; onChange
   const chips: { name: string; remove: () => void }[] = [];
   if (filters.difficulty !== null && !(props.quick && filters.difficulty === 1))
     chips.push({
-      name: `Schwierigkeit: ${DIFFICULTY[filters.difficulty]}`,
+      name: t("chip.difficulty", { difficulty: DIFFICULTY[filters.difficulty] ?? "" }),
       remove: () => onChange({ difficulty: null }),
     });
-  if (filters.own)
-    chips.push({ name: "Nur meine Vorschläge", remove: () => onChange({ own: false }) });
+  if (filters.own) chips.push({ name: t("chip.own"), remove: () => onChange({ own: false }) });
   if (chips.length === 0) return null;
   return (
-    <ul aria-label="Gewählte Filter" className="m-0 flex list-none flex-wrap gap-2 p-0">
+    <ul aria-label={t("chips.label")} className="m-0 flex list-none flex-wrap gap-2 p-0">
       {chips.map((chip) => (
         <li key={chip.name}>
           <Button
             type="button"
             variant="tinted"
             size="sm"
-            aria-label={`Filter entfernen: ${chip.name}`}
+            aria-label={t("chip.remove", { name: chip.name })}
             onClick={chip.remove}
           >
             {chip.name} <span aria-hidden="true">×</span>
@@ -139,13 +138,13 @@ function Done() {
   const { closeLayer } = useLayer(FILTERS_LAYER);
   return (
     <Button type="button" onClick={closeLayer}>
-      Fertig
+      {t("filters.done")}
     </Button>
   );
 }
 
 const CHOICES: readonly { value: Filters["difficulty"]; label: string }[] = [
-  { value: null, label: "Alle" },
+  { value: null, label: t("filters.all") },
   { value: 1, label: DIFFICULTY[1] ?? "" },
   { value: 2, label: DIFFICULTY[2] ?? "" },
   { value: 3, label: DIFFICULTY[3] ?? "" },
@@ -164,10 +163,10 @@ export function FiltersLayer(props: {
   // The controls stay in the layer after a change, so the focus stays on the one that was used (issue 2628).
   const change = (patch: Partial<Filters>) => props.onChange(patch, { keepFocus: true });
   return (
-    <LayerSheet id={FILTERS_LAYER} title="Filter" primaryAction={<Done />}>
+    <LayerSheet id={FILTERS_LAYER} title={t("filter")} primaryAction={<Done />}>
       <div className="flex flex-col gap-3">
         <label className="flex flex-col gap-1 text-sm font-semibold">
-          Schwierigkeit
+          {t("filters.difficulty")}
           <Select
             value={props.filters.difficulty === null ? "" : String(props.filters.difficulty)}
             onChange={(e) => change({ difficulty: difficultyOf(e.target.value || null) })}
@@ -180,7 +179,7 @@ export function FiltersLayer(props: {
           </Select>
         </label>
         <Checkbox checked={props.filters.own} onChange={(e) => change({ own: e.target.checked })}>
-          Nur meine Vorschläge
+          {t("chip.own")}
         </Checkbox>
         {props.quick && (
           <Checkbox

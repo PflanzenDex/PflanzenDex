@@ -51,5 +51,9 @@
   "pick.hits": "Treffer",
   "form.section": "Wunsch erfassen",
   "form.saving": "Sichert …",
-  "form.save": "Wunsch sichern"
+  "form.save": "Wunsch sichern",
+  "discard.trigger": "Verwerfen",
+  "discard.label": "Verwerfen: {title}",
+  "discard.question": "Wirklich verwerfen? Der Wunsch bleibt unter „Verworfen“ gespeichert.",
+  "discard.cancel": "Abbrechen"
 }

@@ -1,17 +1,21 @@
 import type { ReactNode } from "react";
 import type { AppRarity, CollectorCard as Card } from "@pflanzendex/core";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "../collector-card.de.json";
+
+const ui = texts(table);
 
 type Rarity = Card["natureRarity"];
 
 const CATEGORY_TEXT = {
-  LC: "nicht gefährdet",
-  NT: "potenziell gefährdet",
-  VU: "gefährdet",
-  EN: "stark gefährdet",
-  CR: "vom Aussterben bedroht",
-  EW: "in der Natur ausgestorben",
-  EX: "ausgestorben",
-  DD: "Datenlage unzureichend",
+  LC: ui("rarity.category.lc"),
+  NT: ui("rarity.category.nt"),
+  VU: ui("rarity.category.vu"),
+  EN: ui("rarity.category.en"),
+  CR: ui("rarity.category.cr"),
+  EW: ui("rarity.category.ew"),
+  EX: ui("rarity.category.ex"),
+  DD: ui("rarity.category.dd"),
 } as const;
 
 /** One line of the card; `unknown` lines fold on a short screen (US-QS-24, issue 1154). */
@@ -29,26 +33,30 @@ export function rarityLines(rarity: Rarity): CardLine[] {
       ? {
           key: "iucn",
           unknown: true,
-          node: <span className="text-sm">In der Natur: Gefährdung unbekannt</span>,
+          node: <span className="text-sm">{ui("rarity.iucnUnknown")}</span>,
         }
       : {
           key: "iucn",
           unknown: false,
           node: (
-            <span className="text-sm">{`In der Natur: ${CATEGORY_TEXT[iucn.category]} (${iucn.category})`}</span>
+            <span className="text-sm">
+              {ui("rarity.iucn", { category: CATEGORY_TEXT[iucn.category], code: iucn.category })}
+            </span>
           ),
         },
     occurrences === null
       ? {
           key: "occurrences",
           unknown: true,
-          node: <span className="text-sm">In der Natur: Fundmeldungen unbekannt</span>,
+          node: <span className="text-sm">{ui("rarity.occurrencesUnknown")}</span>,
         }
       : {
           key: "occurrences",
           unknown: false,
           node: (
-            <span className="text-sm">{`In der Natur: ${occurrences.count.toLocaleString("de-DE")} Fundmeldungen (GBIF)`}</span>
+            <span className="text-sm">
+              {ui("rarity.occurrences", { count: occurrences.count.toLocaleString("de-DE") })}
+            </span>
           ),
         },
   ];
@@ -56,19 +64,15 @@ export function rarityLines(rarity: Rarity): CardLine[] {
     lines.push({
       key: "threatened",
       unknown: false,
-      node: (
-        <span className="text-sm text-muted-foreground">
-          Hinweis: Diese Art gilt in der Natur als bedroht.
-        </span>
-      ),
+      node: <span className="text-sm text-muted-foreground">{ui("rarity.threatened")}</span>,
     });
   return lines;
 }
 
 /** "40 %", but never "0 %" for a species somebody owns and never "100 %" while one account lacks it. */
 function percentText(r: AppRarity): string {
-  if (r.owners > 0 && r.percent === 0) return "weniger als 1 %";
-  if (r.owners < r.participants && r.percent === 100) return "mehr als 99 %";
+  if (r.owners > 0 && r.percent === 0) return ui("rarity.percent.less");
+  if (r.owners < r.participants && r.percent === 100) return ui("rarity.percent.more");
   return `${r.percent} %`;
 }
 
@@ -82,14 +86,21 @@ export function appRarityLine(r: AppRarity | null): CardLine {
     return {
       key: "app",
       unknown: true,
-      node: <span className="text-sm">In PflanzenDéx: unbekannt (noch kein Konto nimmt teil)</span>,
+      node: <span className="text-sm">{ui("rarity.app.unknown")}</span>,
     };
-  const accounts = r.participants === 1 ? "Konto" : "Konten";
+  const accounts = ui(r.participants === 1 ? "rarity.accounts.one" : "rarity.accounts.other");
   return {
     key: "app",
     unknown: false,
     node: (
-      <span className="text-sm">{`In PflanzenDéx: ${percentText(r)} (${r.owners} von ${r.participants} ${accounts})`}</span>
+      <span className="text-sm">
+        {ui("rarity.app", {
+          percent: percentText(r),
+          owners: r.owners,
+          participants: r.participants,
+          accounts,
+        })}
+      </span>
     ),
   };
 }
