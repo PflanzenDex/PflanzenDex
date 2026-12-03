@@ -18,10 +18,12 @@ export function keycloakIdentityRemoval(
   return {
     async remove(subject) {
       try {
-        const r = await adminRequest(config, fetchFn, {
-          method: "DELETE",
-          path: `/users/${encodeURIComponent(subject)}`,
-        });
+        const r = await adminRequest(
+          config,
+          fetchFn,
+          "DELETE",
+          `/users/${encodeURIComponent(subject)}`,
+        );
         if (r.status === 204 || r.status === 200 || r.status === 404) return ok("removed");
         return fail(new Error(`user delete answered ${r.status}`));
       } catch (cause) {

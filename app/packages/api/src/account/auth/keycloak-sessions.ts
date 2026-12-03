@@ -31,10 +31,12 @@ export function keycloakSessionsEnding(
   return {
     async endAll(subject) {
       try {
-        const r = await adminRequest(config, fetchFn, {
-          method: "POST",
-          path: `/users/${encodeURIComponent(subject)}/logout`,
-        });
+        const r = await adminRequest(
+          config,
+          fetchFn,
+          "POST",
+          `/users/${encodeURIComponent(subject)}/logout`,
+        );
         if (r.status === 204 || r.status === 200) return ok("ended");
         return fail(new Error(`logout answered ${r.status}`));
       } catch (cause) {

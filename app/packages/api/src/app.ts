@@ -83,7 +83,12 @@ function bindAccount(
   );
   app.route(
     "/",
-    registrationRoutes(pool, verifier, opt.redeemLimit ? redeemGate(opt.redeemLimit) : undefined),
+    registrationRoutes(
+      pool,
+      verifier,
+      opt.redeemLimit ? redeemGate(opt.redeemLimit) : undefined,
+      opt.invitationOnly,
+    ),
   );
   // `/account/*` also matches `/account` itself: one registration guards both (NFR-12).
   app.use("/account/*", auth);
@@ -92,7 +97,7 @@ function bindAccount(
   app.route("/account", deletionRoutes(pool, opt.clock));
   app.route("/account", signOutRoutes(pool, opt.identitySessions));
   for (const path of OPERATOR_PATHS) app.use(`${path}/*`, auth);
-  app.route("/", operatorRoutes(pool, opt.clock, opt.registrationNotice));
+  app.route("/", operatorRoutes(pool, opt.clock));
   app.route("/", operatorDeletionRoutes(pool, opt.clock));
   return auth;
 }

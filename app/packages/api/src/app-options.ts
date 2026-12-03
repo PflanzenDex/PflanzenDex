@@ -11,7 +11,6 @@ import type {
   FeatureSet,
   ProductEntry,
   IdentitySessions,
-  RegistrationNotice,
 } from "@pflanzendex/core";
 import type { TokenVerifier } from "./account";
 import type { AiAccessOptions } from "./ai";
@@ -65,8 +64,6 @@ export type AppOptions = {
   redeemLimit?: RedeemLimit;
   /** The operator's product catalog for equipment recommendations (US-EQU-10); without it nothing is recommended. */
   products?: readonly ProductEntry[];
-  /** Publishes the registration mode to the sign-in service (US-ACC-05, issue 2077); without it the switch publishes nothing. */
-  registrationNotice?: RegistrationNotice;
   /** Ends the keeper's sessions at the sign-in service (US-ACC-01, sign out on all devices); without it the answer is 503 unavailable. */
   identitySessions?: IdentitySessions;
 };

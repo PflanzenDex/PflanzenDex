@@ -848,10 +848,7 @@ test("US-QS-32 · FX-56: every pdx message key a page uses has a German text, an
   const used = new Set();
   for (const file of themeFiles().filter((f) => f.endsWith(".ftl"))) {
     const text = readFileSync(file, "utf8").replace(/<#--[\s\S]*?-->/g, "");
-    // A realm attribute read (`realm.getAttribute("pdx…")`, US-ACC-05) is no message key.
-    for (const [, key] of text.matchAll(
-      /(?<!getAttribute\()["']((?:pdx|emailVerify)[A-Za-z0-9]*)["']/g,
-    ))
+    for (const [, key] of text.matchAll(/["']((?:pdx|emailVerify)[A-Za-z0-9]*)["']/g))
       used.add(key);
   }
   for (const key of used) assert.ok(key in de, `${key} has a German text`);
@@ -870,34 +867,80 @@ test("US-QS-32 · FX-56: every pdx message key a page uses has a German text, an
   }
 });
 
-// US-ACC-05 (issue 2077): while the operator needs an invitation code, the sign-up page names it before the first field. The
-// API writes the realm attribute pdxInvitationOnly ("true" or "false"); the page reads it and shows the line only for "true".
-test('US-ACC-05 · the sign-up page names the invitation code before the first field, only while the realm attribute pdxInvitationOnly is "true"', () => {
+// US-ACC-05 (issue 2765): the sign-up page shows the invitation line only while the API answers invitationOnly true at
+// GET <api>/registration/mode. The line is in the markup, hidden; a script shows it. No realm attribute decides it any more.
+test("US-ACC-05 · the sign-up line is in the markup hidden, before the first field and inside the form, and no realm attribute decides it", () => {
   const register = page("register");
   assert.match(
     register,
-    /<#if \(realm\.getAttribute\("pdxInvitationOnly"\)!""\) == "true">/,
-    "the page reads the realm attribute, with an empty default when it is missing",
+    /<p class="instruction" id="pdx-invitation-notice" hidden>\$\{msg\("registerInvitationNotice"\)\}<\/p>/,
+    "one paragraph, hidden until the script shows it",
   );
-  assert.match(
-    register,
-    /<#if \(realm\.getAttribute\("pdxInvitationOnly"\)!""\) == "true">\s*<p class="instruction" id="pdx-invitation-notice">\$\{msg\("registerInvitationNotice"\)\}<\/p>\s*<\/#if>/,
-    "the line is one paragraph inside that condition, and no other",
-  );
+  assert.doesNotMatch(register, /pdxInvitationOnly/, "no realm attribute is read");
+  const line = register.indexOf('id="pdx-invitation-notice"');
   assert.ok(
-    register.indexOf('id="pdx-invitation-notice"') < register.indexOf("<#list profile.attributes"),
+    line < register.indexOf("<#list profile.attributes"),
     "the line stands before the first field",
   );
   assert.ok(
-    register.indexOf('id="pdx-invitation-notice"') >
-      register.indexOf('<form id="kc-register-form"'),
+    line > register.indexOf('<form id="kc-register-form"'),
     "the line stands inside the form",
   );
 });
 
-test("US-ACC-05 · the invitation line reuses the theme's instruction class, whose text is the foreground token (the contrast guards above cover that pair)", () => {
-  assert.match(css, /\.instruction\s*\{[^}]*color:\s*var\(--foreground\)/);
-  assert.match(page("register"), /<p class="instruction" id="pdx-invitation-notice">/);
+test("US-ACC-05 · the script shows the line only for invitationOnly === true from GET <api>/registration/mode, sends no credentials and gives up after 5 seconds", () => {
+  const register = page("register");
+  assert.match(
+    register,
+    /<#if pdxApiBase\?has_content>(?:(?!<\/#if>)[\s\S])*fetch\("\$\{pdxApiBase\}\/registration\/mode", \{ credentials: "omit", signal: controller\.signal \}\)/,
+    "the request goes to the API base of the page, without credentials, and carries the abort signal",
+  );
+  assert.match(register, /setTimeout\(function \(\) \{ controller\.abort\(\); \}, 5000\)/);
+  assert.match(register, /body && body\.invitationOnly === true\) notice\.hidden = false;/);
+});
+
+test("US-ACC-05 · every failure leaves the line hidden: no answer, an error answer, a refusal or a timeout", () => {
+  const register = page("register");
+  assert.match(register, /response\.ok \? response\.json\(\) : null/, "an error answer is no mode");
+  assert.match(
+    register,
+    /\.catch\(function \(\) \{/,
+    "a failed request is caught, the line stays hidden",
+  );
+  assert.match(register, /clearTimeout\(timer\)/, "the timer ends with the request");
+  assert.match(
+    register,
+    /if \(!notice \|\| typeof fetch !== "function" \|\| typeof AbortController !== "function"\) return;/,
+    "without the script's features the line stays hidden",
+  );
+});
+
+test("US-ACC-05 · the API address is the theme property pdxApiUrl (empty) or the client's web root with /api; the theme writes no host", () => {
+  assert.match(
+    properties,
+    /^pdxApiUrl=$/m,
+    "empty in the theme: every environment takes its own web root",
+  );
+  const register = page("register");
+  assert.match(register, /\(properties\.pdxApiUrl!""\)\?has_content/);
+  assert.match(
+    register,
+    /client\?\? && \(client\.baseUrl!""\)\?has_content/,
+    "no client, no address, no line",
+  );
+  assert.match(register, /client\.baseUrl\?remove_ending\("\/"\) \+ "\/api"/);
+  assert.doesNotMatch(
+    properties.replace(/^#.*$/gm, ""),
+    /https?:\/\//,
+    "theme.properties names no host outside its comments",
+  );
+});
+
+test("US-ACC-05 · the hidden line is not shown by a display rule of the theme (the instruction class sets no display)", () => {
+  const rule = css.match(/\.instruction\s*\{[^}]*\}/)?.[0] ?? "";
+  assert.ok(rule.length > 0, "the instruction class exists");
+  assert.doesNotMatch(rule, /display\s*:/, "a display rule would override the hidden attribute");
+  assert.match(rule, /color:\s*var\(--foreground\)/);
 });
 
 test("US-ACC-05 · the invitation line is German du text and its key is in the message table", () => {

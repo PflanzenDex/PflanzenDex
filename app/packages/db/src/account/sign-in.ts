@@ -76,9 +76,9 @@ export async function admitAccount(
 }
 
 /**
- * The registration mode as the database stores it (US-ACC-05, issue 2077), read at the start of the API to write it to the
- * sign-in service. No signed-in subject is needed: `invitation_required()` is a definer function, like the one `admitAccount`
- * asks. Only reads; nothing is kept.
+ * The registration mode as the database stores it (US-ACC-05, issue 2765), read by the public route `GET /registration/mode`
+ * for the sign-up page. No signed-in subject is needed: `invitation_required()` is a definer function, like the one
+ * `admitAccount` asks. Only reads; nothing is kept.
  */
 export async function registrationInvitationOnly(pool: Pool): Promise<boolean> {
   return settleTransaction(

@@ -4,9 +4,7 @@ import {
   operatorIntroduction,
   operatorCostSet,
   operatorOverview,
-  registrationNoticeNotConfigured,
   registrationSetMode,
-  type RegistrationNotice,
 } from "@pflanzendex/core";
 import { AccessPostgres, IdempotencyPostgres, IntroductionPostgres } from "@pflanzendex/db";
 import { Hono } from "hono";
@@ -24,19 +22,14 @@ export const OPERATOR_PATHS = ["/operator"] as const;
  * - GET /operator/introduction: the figures of the introduction against the targets (US-ONB-08): counts and one
  *   median from creation instants, unknown below a minimum of accounts, never an account
  * - PUT /operator/cost `{ amountCents, currency, month }`: the real hosting cost of one month (NFR-16)
- * - PUT /operator/registration `{ invitationOnly }`: registration with or without invitation code; the mode is also
- *   written to the sign-in service (US-ACC-05, issue 2077): 502 `registration.notice_failed` when it does not take it
+ * - PUT /operator/registration `{ invitationOnly }`: registration with or without invitation code
  * - POST /operator/invitations `{ validForDays? }`: 201 with the code, shown this once
  */
-export function operatorRoutes(
-  pool: Pool,
-  clock: () => Date = () => new Date(),
-  notice: RegistrationNotice = registrationNoticeNotConfigured,
-): Hono<AuthEnv> {
+export function operatorRoutes(pool: Pool, clock: () => Date = () => new Date()): Hono<AuthEnv> {
   const access = new AccessPostgres(pool);
   const deps = { idempotency: new IdempotencyPostgres(pool) };
   const create = invitationCreate({ access, random: (n) => randomBytes(n), now: clock });
-  const setMode = registrationSetMode({ access, notice });
+  const setMode = registrationSetMode({ access });
   const setCost = operatorCostSet({ access, now: clock });
   const routes = new Hono<AuthEnv>();
   routes.get("/operator/overview", async (c) => {

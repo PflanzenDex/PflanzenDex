@@ -162,11 +162,12 @@ test('US-QS-32 · F-0385: the web client of both realms has a base URL, so the p
   }
 });
 
-// US-ACC-05 (issue 2077): the realm attribute of the registration mode, read by the sign-up page. "false" is the default switch
-// state; the API writes the stored mode at its start and after each switch, so a realm file must not carry "true".
-test('US-ACC-05 · the realm attribute pdxInvitationOnly is "false" in both realm files (the default switch state)', () => {
-  assert.equal(realm.attributes?.pdxInvitationOnly, "false", "dev realm");
-  assert.equal(deploy.attributes?.pdxInvitationOnly, "false", "deploy realm");
+// US-ACC-05 (issue 2765): the sign-up page reads the registration mode from the API, not from a realm attribute. The API writes
+// no realm setting, so the identity client needs no realm role beyond manage-users, and no realm file carries the attribute.
+// The page takes the API address from the web client's base URL (F-0385 above), which both realms set.
+test("US-ACC-05 · no realm file carries the pdxInvitationOnly attribute (the sign-up page asks the API)", () => {
+  assert.equal(realm.attributes?.pdxInvitationOnly, undefined, "dev realm");
+  assert.equal(deploy.attributes?.pdxInvitationOnly, undefined, "deploy realm");
 });
 
 test("US-DEV-01: the imported test users are dev-only (@example.test), enabled and verified", () => {

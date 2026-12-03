@@ -29,10 +29,33 @@
             <#if realm.internationalizationEnabled && locale.currentLanguageTag?has_content>
                 <input type="hidden" id="locale" name="locale" value="${locale.currentLanguageTag}"/>
             </#if>
-            <#-- US-ACC-05 (issue 2077): while the operator needs an invitation code, the page names it before the first field. The API
-                 writes the realm attribute pdxInvitationOnly ("true" or "false"); a missing attribute shows nothing. -->
-            <#if (realm.getAttribute("pdxInvitationOnly")!"") == "true">
-                <p class="instruction" id="pdx-invitation-notice">${msg("registerInvitationNotice")}</p>
+            <#-- US-ACC-05 (issue 2077, issue 2765): while the operator needs an invitation code, the page names it before the first field.
+                 The line is hidden in the markup and the script below shows it once the API answers invitationOnly true (GET
+                 <api>/registration/mode). No answer, a failed answer or no script leaves it hidden. The API address is the theme
+                 property pdxApiUrl, or else the web root of the client with /api: the deployment's proxy routes /api to the API. -->
+            <#assign pdxApiBase = "">
+            <#if (properties.pdxApiUrl!"")?has_content>
+                <#assign pdxApiBase = properties.pdxApiUrl?remove_ending("/")>
+            <#elseif client?? && (client.baseUrl!"")?has_content>
+                <#assign pdxApiBase = client.baseUrl?remove_ending("/") + "/api">
+            </#if>
+            <p class="instruction" id="pdx-invitation-notice" hidden>${msg("registerInvitationNotice")}</p>
+            <#if pdxApiBase?has_content>
+                <script>
+                    <#outputformat "JavaScript">
+                    (function () {
+                        var notice = document.getElementById("pdx-invitation-notice");
+                        if (!notice || typeof fetch !== "function" || typeof AbortController !== "function") return;
+                        var controller = new AbortController();
+                        var timer = setTimeout(function () { controller.abort(); }, 5000);
+                        fetch("${pdxApiBase}/registration/mode", { credentials: "omit", signal: controller.signal })
+                            .then(function (response) { return response.ok ? response.json() : null; })
+                            .then(function (body) { if (body && body.invitationOnly === true) notice.hidden = false; })
+                            .catch(function () { /* the line stays hidden: the sign-up works without it */ })
+                            .then(function () { clearTimeout(timer); });
+                    })();
+                    </#outputformat>
+                </script>
             </#if>
             <#list profile.attributes?filter(a -> a.name != 'locale') as attribute>
                 <@field.input name=attribute.name label=advancedMsg(attribute.displayName!'') value=(attribute.value!attribute.defaultValue!'') error=messagesPerField.get(attribute.name)

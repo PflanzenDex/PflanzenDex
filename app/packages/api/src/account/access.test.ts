@@ -181,6 +181,53 @@ describe("US-ACC-05 · registration only with a valid invitation code", () => {
   });
 });
 
+describe("US-ACC-05 · the registration mode for the sign-up page (public, read only, issue 2765)", () => {
+  const mode = (app: ReturnType<typeof createApp>, origin?: string) =>
+    app.request("/registration/mode", origin ? { headers: { origin } } : {});
+
+  it("US-ACC-05 answers the stored mode with no bearer token: false while the shared database is open", async () => {
+    const r = await mode(open);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ invitationOnly: false });
+  });
+
+  it("US-ACC-05 answers true while the mode is on for this app instance", async () => {
+    const r = await mode(closed);
+    expect(await r.json()).toEqual({ invitationOnly: true });
+  });
+
+  it("US-ACC-05 the answer holds only the flag: no subject, account or code", async () => {
+    const r = await mode(closed);
+    expect(Object.keys((await r.json()) as object)).toEqual(["invitationOnly"]);
+  });
+
+  it("US-ACC-05 the sign-up page's origin may read it: CORS wildcard and a 30-second public cache, also with the web origin set", async () => {
+    const withWebOrigin = createApp({
+      reviewer: verifier,
+      pool,
+      webOrigin: "http://localhost:5173",
+      invitationOnly: true,
+    });
+    for (const origin of ["http://localhost:18081", "http://localhost:5173"]) {
+      const r = await mode(withWebOrigin, origin);
+      expect(r.status).toBe(200);
+      expect(r.headers.get("access-control-allow-origin")).toBe("*");
+      expect(r.headers.get("cache-control")).toBe("public, max-age=30");
+    }
+  });
+
+  it("US-ACC-05 a failed read answers the app's error without the public cache rule or the wildcard", async () => {
+    const down = createApp({
+      reviewer: verifier,
+      pool: { connect: () => Promise.reject(new Error("database down")) } as unknown as Pool,
+    });
+    const r = await mode(down);
+    expect(r.status).toBeGreaterThanOrEqual(500);
+    expect(r.headers.get("cache-control")).toBeNull();
+    expect(r.headers.get("access-control-allow-origin")).toBeNull();
+  });
+});
+
 describe("US-ACC-05 · the operator area (role checked in the operation and in the database)", () => {
   it("US-ACC-05 GET /account tells only the caller whether they are the operator", async () => {
     expect((await call(open, subOperator, "GET", "/account")).body["operator"]).toBe(true);
@@ -373,7 +420,7 @@ describe("US-ACC-05 · the operator area (role checked in the operation and in t
     expect([r.status, r.body["error"].code]).toEqual([400, "input.invalid"]);
   });
 
-  it("US-ACC-05 switching to the current value (off) works and is reported back", async () => {
+  it("US-ACC-05 switching to the current value (off) works and is reported back, with no call to the sign-in service (issue 2765)", async () => {
     const r = await call(open, subOperator, "PUT", "/operator/registration", {
       invitationOnly: false,
     });
