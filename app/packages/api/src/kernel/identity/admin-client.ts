@@ -32,22 +32,36 @@ async function clientToken(
   return answer.access_token;
 }
 
+/** One call to the realm's admin base. `path` starts with `/` and is appended to the admin base (empty: the realm itself). */
+interface AdminRequest {
+  readonly method: "DELETE" | "GET" | "POST" | "PUT";
+  readonly path: string;
+  /** Sent as JSON when given. */
+  readonly body?: unknown;
+  /** The deadline a caller shares with its other calls (two calls of one publish); by default the budget of one call. */
+  readonly deadline?: AbortSignal;
+}
+
 /**
- * One request to the realm's admin base with the service token. `path` starts with `/` and is appended to the admin base.
- * The token request and the request share one deadline (`IDENTITY_BUDGET_MS`). Resolves with the service's answer,
- * whatever its status; a refused token, an unreachable service or the deadline throws.
+ * One request to the realm's admin base with the service token. The token request and the request share one deadline
+ * (`IDENTITY_BUDGET_MS`, or the `deadline` of the caller). Resolves with the service's answer, whatever its status; a refused
+ * token, an unreachable service or the deadline throws.
  */
 export async function adminRequest(
   config: IdentityAdminConfig,
   fetchFn: typeof fetch,
-  method: "DELETE" | "POST",
-  path: string,
+  request: AdminRequest,
 ): Promise<Response> {
-  const signal = AbortSignal.timeout(IDENTITY_BUDGET_MS);
+  const signal = request.deadline ?? AbortSignal.timeout(IDENTITY_BUDGET_MS);
   const token = await clientToken(config, fetchFn, signal);
-  return fetchFn(`${config.adminUrl}${path}`, {
-    method,
-    headers: { authorization: `Bearer ${token}` },
+  const hasBody = request.body !== undefined;
+  return fetchFn(`${config.adminUrl}${request.path}`, {
+    method: request.method,
+    headers: {
+      authorization: `Bearer ${token}`,
+      ...(hasBody ? { "content-type": "application/json" } : {}),
+    },
+    ...(hasBody ? { body: JSON.stringify(request.body) } : {}),
     signal,
   });
 }

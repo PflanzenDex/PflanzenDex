@@ -16,6 +16,8 @@ export const ONBOARDING_ERROR_TEXTS = {
     "Abmelden auf allen Geräten hat nicht geklappt. Die anderen Geräte sind vielleicht noch angemeldet; versuche es gleich noch einmal.",
   "account.sign_out_everywhere_unavailable":
     "Abmelden auf allen Geräten ist auf diesem Server nicht eingerichtet. Melde dich hier ab; andere Geräte bleiben dann angemeldet.",
+  "registration.notice_failed":
+    "Die Einstellung ist gespeichert. Der Anmeldedienst hat sie aber noch nicht übernommen. Schalte sie noch einmal um, oder lass den Server neu starten; dann wird sie übernommen.",
   "onboarding.unknown_function":
     "Diese Funktion kennt die App nicht. Öffne sie über die Navigation oder über „Was die App kann“; es wurde nichts geändert.",
   "onboarding.locked":

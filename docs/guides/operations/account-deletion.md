@@ -63,8 +63,12 @@ sign-in service:
 1. Clients, Create client: Client ID `pflanzendex-identity`; Client authentication on (confidential); only the service accounts
    flow on (no standard flow, no direct access grants, no redirect URIs).
 2. Credentials: copy the client secret into `IDENTITY_ADMIN_CLIENT_SECRET` in the host's `.env`.
-3. Service account roles: assign the client role `manage-users` of `realm-management`, and no other role (it covers both the
-   removal of a user and the logout of its sessions).
+3. Service account roles: assign the client roles `manage-users` and `manage-realm` of `realm-management`, and no other role.
+   `manage-users` covers the removal of a user and the logout of its sessions. `manage-realm` is for the registration mode
+   (US-ACC-05, issue 2077): the API writes the realm attribute `pdxInvitationOnly` that the sign-up page reads, and only a realm-wide
+   role can update a realm (Keycloak has no finer role for it). Without `manage-realm` the switch "registration only with invitation
+   code" answers 502 `registration.notice_failed`; the mode is still stored, and the next start or switch writes it again. The
+   attribute holds no secret.
 4. Restart the API so it reads the variables. The start log then names nothing about the identity removal.
 
 To rotate the secret: regenerate it in the Credentials tab, put it into `.env`, restart the API. A refused token (401) or

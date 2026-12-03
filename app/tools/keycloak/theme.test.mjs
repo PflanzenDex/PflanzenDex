@@ -848,7 +848,10 @@ test("US-QS-32 · FX-56: every pdx message key a page uses has a German text, an
   const used = new Set();
   for (const file of themeFiles().filter((f) => f.endsWith(".ftl"))) {
     const text = readFileSync(file, "utf8").replace(/<#--[\s\S]*?-->/g, "");
-    for (const [, key] of text.matchAll(/["']((?:pdx|emailVerify)[A-Za-z0-9]*)["']/g))
+    // A realm attribute read (`realm.getAttribute("pdx…")`, US-ACC-05) is no message key.
+    for (const [, key] of text.matchAll(
+      /(?<!getAttribute\()["']((?:pdx|emailVerify)[A-Za-z0-9]*)["']/g,
+    ))
       used.add(key);
   }
   for (const key of used) assert.ok(key in de, `${key} has a German text`);
@@ -865,4 +868,42 @@ test("US-QS-32 · FX-56: every pdx message key a page uses has a German text, an
   ]) {
     assert.ok(used.has(key), `${key} is used by a page`);
   }
+});
+
+// US-ACC-05 (issue 2077): while the operator needs an invitation code, the sign-up page names it before the first field. The
+// API writes the realm attribute pdxInvitationOnly ("true" or "false"); the page reads it and shows the line only for "true".
+test('US-ACC-05 · the sign-up page names the invitation code before the first field, only while the realm attribute pdxInvitationOnly is "true"', () => {
+  const register = page("register");
+  assert.match(
+    register,
+    /<#if \(realm\.getAttribute\("pdxInvitationOnly"\)!""\) == "true">/,
+    "the page reads the realm attribute, with an empty default when it is missing",
+  );
+  assert.match(
+    register,
+    /<#if \(realm\.getAttribute\("pdxInvitationOnly"\)!""\) == "true">\s*<p class="instruction" id="pdx-invitation-notice">\$\{msg\("registerInvitationNotice"\)\}<\/p>\s*<\/#if>/,
+    "the line is one paragraph inside that condition, and no other",
+  );
+  assert.ok(
+    register.indexOf('id="pdx-invitation-notice"') < register.indexOf("<#list profile.attributes"),
+    "the line stands before the first field",
+  );
+  assert.ok(
+    register.indexOf('id="pdx-invitation-notice"') >
+      register.indexOf('<form id="kc-register-form"'),
+    "the line stands inside the form",
+  );
+});
+
+test("US-ACC-05 · the invitation line reuses the theme's instruction class, whose text is the foreground token (the contrast guards above cover that pair)", () => {
+  assert.match(css, /\.instruction\s*\{[^}]*color:\s*var\(--foreground\)/);
+  assert.match(page("register"), /<p class="instruction" id="pdx-invitation-notice">/);
+});
+
+test("US-ACC-05 · the invitation line is German du text and its key is in the message table", () => {
+  assert.equal(
+    de.registerInvitationNotice,
+    "Du brauchst einen Einladungscode. Du gibst ihn nach dem ersten Anmelden ein.",
+  );
+  assert.doesNotMatch(de.registerInvitationNotice, FORMAL);
 });
