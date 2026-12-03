@@ -98,8 +98,9 @@ export function App() {
   // A sign-in on this device (its token) fetches the frame and the route table while the account loads, so the page opens
   // without a wait; a failure shows at the routes, with "Erneut versuchen" (P-10). A signed-out visitor fetches neither:
   // their downloads would compete with the sign-in check on the first screen (issue 1728, NFR-12).
+  const { token: sessionToken } = s;
   useEffect(() => {
-    void s.token().then(
+    void sessionToken().then(
       (token) => {
         if (!token) return;
         void SignedInFrame.load().catch(() => undefined);
@@ -107,7 +108,7 @@ export function App() {
       },
       () => undefined,
     );
-  }, [s.token]);
+  }, [sessionToken]);
   // Heute is the landing page: once the account is known its code is fetched in parallel with the routes (NFR-12).
   const signedIn = z.kind === "signedIn";
   useEffect(() => {

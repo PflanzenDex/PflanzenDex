@@ -3,7 +3,11 @@ import { Button } from "@/shared/ui/button";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { RowChevron } from "@/shared/lists/grouped-list/row-parts/row-parts";
 import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { ageText, flagsOf, isBatch } from "../review-text";
+import table from "./review-entry.de.json";
+
+const t = texts(table);
 
 /** The layer id of a case: the address holds `?sheet=case-<id>` while it is open (US-QS-15). */
 export const caseSheet = (entry: ReviewEntry) => `case-${entry.reviewCase.id}`;
@@ -17,8 +21,8 @@ export function ReviewRow(props: { entry: ReviewEntry; now: number }) {
   const { entry, now } = props;
   const { openLayer } = useLayer(caseSheet(entry));
   const kind = isBatch(entry)
-    ? "Betreiber-Charge"
-    : `Nutzervorschlag · ${ageText(entry.reviewCase.createdAt, now)}`;
+    ? t("batch")
+    : t("proposal", { age: ageText(entry.reviewCase.createdAt, now) });
   const flags = flagsOf(entry);
   return (
     <div className="rounded-xl border border-border bg-card text-card-foreground">
@@ -32,7 +36,7 @@ export function ReviewRow(props: { entry: ReviewEntry; now: number }) {
       >
         <span className="grid min-w-0 flex-1 justify-items-start gap-0">
           <span className="break-words text-base font-semibold">
-            <i>{entry.species?.latinName ?? "Unbekannte Art"}</i>
+            <i>{entry.species?.latinName ?? t("unknownSpecies")}</i>
           </span>
           <span className="break-words text-sm text-muted-foreground">{metaParts(kind)}</span>
           {flags.length > 0 && (

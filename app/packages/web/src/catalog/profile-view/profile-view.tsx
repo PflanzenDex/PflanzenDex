@@ -3,12 +3,14 @@ import { Leaf } from "lucide-react";
 import { speciesHints, type Species } from "@pflanzendex/core";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import {
   FactGrid,
   type Fact,
 } from "@/shared/patterns/responsive/responsive-table/fact-grid/fact-grid";
 import { Tabs } from "@/shared/patterns/display/panels/tabs/tabs";
+import { PaneRegion } from "@/shared/patterns/responsive/layer-sheet/layer-host/layer-pane/pane-region/pane-region";
 import {
   STATUS,
   UNKNOWN,
@@ -18,6 +20,12 @@ import {
   difficultyText,
   levelText,
 } from "../shared/text";
+import table from "./profile-view.de.json";
+
+const t = texts(table);
+
+/** The level of the species name: the one h1 of a page of its own, an h2 in the pane beside a list (DS-59). */
+const headingOf = (embedded: boolean | undefined): "h1" | "h2" => (embedded ? "h2" : "h1");
 
 const known = (value: string | null | undefined): string | null => value ?? null;
 const text = (value: string): string | null => (value === UNKNOWN ? null : value);
@@ -78,9 +86,10 @@ function ProfileTabs({ species }: { species: Species }) {
   return (
     <Tabs
       className="flex min-h-0 flex-1 flex-col"
-      panelClassName="mt-1 min-h-[40dvh] flex-1 overflow-y-auto"
+      panelClassName="mt-1 min-h-[40dvh] flex-1"
+      scroll
       wrap
-      label="Angaben zur Art"
+      label={t("tabs.label")}
       tabs={[
         {
           value: "basics",
@@ -108,8 +117,7 @@ function ProfileTabs({ species }: { species: Species }) {
  * follow a scroll of the facts. The negative margin and the padding cancel out, so the position does not change; the
  * padding keeps the focus ring of the way back inside the region (DS-37).
  */
-const HEADER =
-  "-m-1 flex max-h-[40%] min-h-0 min-w-0 flex-col gap-2 overflow-y-auto overscroll-contain p-1";
+const HEADER = "-m-1 flex max-h-[40%] min-h-0 min-w-0 flex-col gap-2 p-1";
 
 /**
  * Profile with the fields from DM-BES-01 (US-QS-21): a header with name, photo slot and the primary action, then the
@@ -134,11 +142,11 @@ export function SpeciesProfile(props: {
        * between the header and the facts and is not sticky, so no part of the profile can lie under it at any scroll
        * position (a sticky bar lay over the title at 200 % text). At normal text the three keep their places.
        */}
-      <div className={HEADER}>
+      <PaneRegion className={HEADER}>
         {/* The way back is the page header's chevron (issue 1031): it names the parent tab; embedded, the name is a level-2 heading. */}
         <PageHeader
           headingId="species-title"
-          heading={props.embedded ? "h2" : "h1"}
+          heading={headingOf(props.embedded)}
           title={<i>{species.latinName}</i>}
           {...(props.back ? { back: props.back } : {})}
         />
@@ -148,13 +156,13 @@ export function SpeciesProfile(props: {
             {STATUS[species.reviewStatus]}
           </Badge>
         </div>
-      </div>
+      </PaneRegion>
       {/* Each action takes at least the width of its longest word, so the row stacks when the words no longer fit side by side (issue 1217). */}
       {(props.onChoose || props.extra) && (
         <div className="flex shrink-0 flex-wrap gap-2 bg-background [&>*]:min-w-min [&>*]:flex-1">
           {props.onChoose && (
             <Button type="button" size="touch" onClick={props.onChoose}>
-              Diese Art wählen
+              {t("choose")}
             </Button>
           )}
           {props.extra}

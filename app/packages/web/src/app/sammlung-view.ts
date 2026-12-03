@@ -27,13 +27,15 @@ export const SAMMLUNG_VIEWS: readonly { value: SammlungView; label: string }[] =
 
 /** The query parameter of the arrangement of the species, e.g. `/collection?view=species&sort=difficulty` (US-QS-14). */
 export const SORT_PARAM = "sort";
+/** The name order is the arrangement that needs no address part. */
+const DEFAULT_SORT: SpeciesSort = "pokedex";
 export const SPECIES_SORTS: readonly { value: SpeciesSort; label: string }[] = [
   { value: "pokedex", label: "Name" },
   { value: "difficulty", label: "Schwierigkeit" },
 ];
 
 const parse = (v: string | null | undefined): SammlungView | null =>
-  v === "plants" || v === "species" || v === "wishlist" || v === "equipment" ? v : null;
+  SAMMLUNG_VIEWS.find((o) => o.value === v)?.value ?? null;
 
 /**
  * Whether a mode is offered: Wunschliste and Geräte follow the keeper's switches of the wishlist and the equipment (US-ONB-09);
@@ -64,12 +66,12 @@ export function sammlungViewOf(
 
 /** The arrangement of the species from the address: `sort=difficulty` or the name order (US-BES-05). */
 const speciesSortOf = (params: URLSearchParams): SpeciesSort =>
-  params.get(SORT_PARAM) === "difficulty" ? "difficulty" : "pokedex";
+  SPECIES_SORTS.find((o) => o.value === params.get(SORT_PARAM))?.value ?? DEFAULT_SORT;
 
 /** The grouping of the plants from the address: `group=phase` or `group=location`, anything else shows all (US-QS-14). */
 const plantGroupOf = (params: URLSearchParams): PlantGroup => {
   const raw = params.get(GROUP_PARAM);
-  return raw === "phase" || raw === "location" ? raw : "all";
+  return PLANT_GROUPS.find((o) => o.value === raw)?.value ?? "all";
 };
 
 /** What "Sammlung" shows for an address (US-QS-14, issue 1727): the mode, the arrangement, the grouping and the open locations. */
@@ -135,7 +137,7 @@ export function useSpeciesSort(): { sort: SpeciesSort; choose: (s: SpeciesSort) 
   const choose = (next: SpeciesSort) => {
     if (next === sort) return;
     const query: Record<string, string> = { [VIEW_PARAM]: "species" };
-    if (next !== "pokedex") query[SORT_PARAM] = next;
+    if (next !== DEFAULT_SORT) query[SORT_PARAM] = next;
     setParams(query, { state: { keepFocus: true } });
     announce?.announce(SPECIES_SORTS.find((o) => o.value === next)?.label ?? "");
   };

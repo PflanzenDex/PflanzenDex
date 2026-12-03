@@ -1,0 +1,12 @@
+{
+  "title": "Verteilung auf die Lichtzonen",
+  "zones.label": "Pflanzen je Lichtzone",
+  "thinnest": "am leersten",
+  "note": "Stecklingslicht zählt nicht; es zählt die Zone der Pflanze, des Standorts, der Art.",
+  "specimens.one": "{count} Pflanze",
+  "specimens.other": "{count} Pflanzen",
+  "not.cutting": "{count} unter Stecklingslicht",
+  "not.archived": "{count} archiviert",
+  "not.zone": "{count} mit unbekannter Zone (siehe Hinweise)",
+  "not.line": "Nicht mitgezählt: {list}."
+}

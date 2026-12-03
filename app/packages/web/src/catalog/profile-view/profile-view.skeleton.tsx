@@ -1,5 +1,9 @@
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./profile-view.de.json";
+
+const t = texts(table);
 
 /**
  * Placeholder with the layout of the species profile (DS-52, DS-53), as `SpeciesProfile` lays it out: the way back beside
@@ -11,7 +15,7 @@ import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 export function ProfileSkeleton() {
   return (
     <DelayedSkeleton>
-      <SkeletonGroup label="Art wird geladen …" className="flex min-w-0 flex-col gap-2">
+      <SkeletonGroup label={t("loading")} className="flex min-w-0 flex-col gap-2">
         <div className="flex min-w-0 flex-col gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <span aria-hidden="true" className="block size-11 shrink-0" />

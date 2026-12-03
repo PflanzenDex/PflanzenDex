@@ -4,7 +4,7 @@ import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { PARAM, dropLayerParts } from "../use-layer.history";
-import { PaneRegion } from "./layer-pane/layer-pane";
+import { PaneRegion } from "./layer-pane/pane-region/pane-region";
 import { PageSlot } from "./page-slot/page-slot";
 import table from "./layer-host.de.json";
 

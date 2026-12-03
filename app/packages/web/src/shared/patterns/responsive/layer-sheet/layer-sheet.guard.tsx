@@ -177,12 +177,13 @@ export function useLayerGuard(id: string, open: boolean, closeLayer: () => void)
     },
     [refs, id],
   );
+  const { ask } = q;
   const leave = React.useCallback(
     (action: () => void) => {
-      if (refs.dirty.current) q.ask(action);
+      if (refs.dirty.current) ask(action);
       else action();
     },
-    [q.ask, refs],
+    [ask, refs],
   );
   const value = React.useMemo<UnsavedGuard>(() => ({ setDirty, leave }), [setDirty, leave]);
   const { asking, refusals, requestClose, keep, discard } = q;

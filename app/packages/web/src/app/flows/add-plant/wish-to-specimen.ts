@@ -55,7 +55,7 @@ function useLink(api: string, token: Token, setNotice: (n: Notice) => void) {
             },
       );
     },
-    [api, token, setNotice],
+    [api, token, setNotice, keys],
   );
   return link;
 }

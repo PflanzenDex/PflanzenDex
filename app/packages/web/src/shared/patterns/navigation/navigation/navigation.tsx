@@ -152,12 +152,16 @@ type Who = {
   locks?: Partial<Record<View, string>> | undefined;
 };
 
+/** The destinations that depend on a switch or on the account's role (the ids are the keys of `PATHS`). */
+const FRIENDS_VIEW: View = "friends";
+const ACCOUNT_VIEW: View = "account";
+
 const visible = (id: View, who: Who) =>
   id === "review"
     ? who.reviewer === true
     : id === "operator"
       ? who.operator === true
-      : id === "friends"
+      : id === FRIENDS_VIEW
         ? who.social !== false
         : true;
 
@@ -180,7 +184,8 @@ export function navItems(who: Who): NavItem[] {
 export function viewTitle(pathname: string): string {
   const entry = ENTRIES.find(
     (e) =>
-      PATHS[e.id] === pathname || (e.id === "account" && pathname.startsWith(`${PATHS.account}/`)),
+      PATHS[e.id] === pathname ||
+      (e.id === ACCOUNT_VIEW && pathname.startsWith(`${PATHS.account}/`)),
   );
   if (entry) return pageTitle(entry.text);
   if (pathname === ADD_PLANT_PATH) return pageTitle("Pflanze anlegen");

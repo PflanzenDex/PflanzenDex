@@ -25,6 +25,10 @@ import { DifficultyPageSkeleton } from "./difficulty-page.skeleton";
 import { PageFrame, Plain, Quiet } from "../../specimens/cards/parts/parts";
 import { ENTRY_FACTS, entryLine, factsOf, missingValuesText } from "./difficulty-page.values";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./difficulty-page.de.json";
+
+const t = texts(table);
 
 /** A species row of the grouped list (US-QS-32, SG-COLOR-02): neutral, with the hover of the grouped rows and the chevron. */
 const ENTRY_ROW =
@@ -64,9 +68,9 @@ export function DifficultyPage(props: {
         queryKey={["collection", "difficulty"]}
         token={token}
         load={load}
-        loadingText="Artenvergleich wird geladen …"
-        {...(host ? {} : { heading: "Artenvergleich" })}
-        loadingFallback={<DifficultyPageSkeleton label="Artenvergleich wird geladen …" />}
+        loadingText={t("loading")}
+        {...(host ? {} : { heading: t("title") })}
+        loadingFallback={<DifficultyPageSkeleton label={t("loading")} />}
       >
         {({ rows, unreadable }: DifficultyOverview) => (
           <>
@@ -82,12 +86,7 @@ export function DifficultyPage(props: {
 /** Species the account can no longer read have no row; the page says how many are missing (P-10). */
 function UnreadableNote({ count }: { count: number }) {
   if (count === 0) return null;
-  const species = count === 1 ? "1 Art" : `${count} Arten`;
-  return (
-    <Quiet>
-      {`${species} deiner Pflanzen kannst du nicht mehr lesen; sie fehlen in diesem Vergleich.`}
-    </Quiet>
-  );
+  return <Quiet>{count === 1 ? t("unreadable.one") : t("unreadable.other", { count })}</Quiet>;
 }
 
 function Entry({ row, hidden }: { row: DifficultyRow; hidden: readonly string[] }) {
@@ -104,7 +103,7 @@ function Entry({ row, hidden }: { row: DifficultyRow; hidden: readonly string[] 
       size="row"
       aria-haspopup="dialog"
       aria-expanded={open}
-      aria-label={`Vergleichswerte: ${named}`}
+      aria-label={t("entry.label", { named })}
       className={ENTRY_ROW}
       onClick={(event) => openLayer(event.currentTarget)}
     >
@@ -132,7 +131,7 @@ function Values({ row }: { row: DifficultyRow }) {
           <LightNeedAction speciesId={speciesId} speciesName={speciesName} tab="collection" />
         ) : (
           <Button asChild variant="tinted" size="sm">
-            <Link {...pushedPageLink("collection", "species", speciesId)}>Artprofil öffnen</Link>
+            <Link {...pushedPageLink("collection", "species", speciesId)}>{t("open")}</Link>
           </Button>
         )
       }
@@ -159,29 +158,27 @@ function DifficultyTable(props: {
     >
       {host ? (
         <h2 id="difficulty-title" className="sr-only">
-          Artenvergleich
+          {t("title")}
         </h2>
       ) : (
-        <PageHeader headingId="difficulty-title" title="Artenvergleich" />
+        <PageHeader headingId="difficulty-title" title={t("title")} />
       )}
       <UnreadableNote count={props.unreadable} />
       {rows.length === 0 ? (
         <EmptyState
-          title="Noch keine Art mit aktiver Pflanze"
-          description="Lege in der Sammlung eine Pflanze an, dann erscheint ihre Art hier."
-          action={{ label: "Pflanze anlegen", href: "/collection" }}
+          title={t("empty.title")}
+          description={t("empty.description")}
+          action={{ label: t("empty.action"), href: "/collection" }}
         />
       ) : (
         <>
-          <Quiet>Deine Arten nach Schwierigkeit, die leichtesten zuerst.</Quiet>
-          {hidden.length > 0 ? (
-            <Quiet>{`Bei keiner Art angegeben, deshalb nicht in der Liste: ${hidden.join(", ")}.`}</Quiet>
-          ) : null}
+          <Quiet>{t("intro")}</Quiet>
+          {hidden.length > 0 ? <Quiet>{t("hidden", { list: hidden.join(", ") })}</Quiet> : null}
           <ScrollEntries
             items={rows}
             pageSize={size}
             fit
-            label="Artenvergleich"
+            label={t("title")}
             getKey={(r) => r.speciesId}
             listClassName={`${ROW_GROUP} [&>li]:shrink-0`}
             renderItem={(r) => <Entry row={r} hidden={hidden} />}

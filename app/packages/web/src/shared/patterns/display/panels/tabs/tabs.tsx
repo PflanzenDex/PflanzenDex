@@ -14,8 +14,10 @@ export type TabsProps = {
   defaultValue?: string;
   onValueChange?: (value: string) => void;
   className?: string;
-  /** Classes of the panel, e.g. to let it scroll inside a frame of fixed height (US-QS-21). */
+  /** Classes of the panel, e.g. to give it the room of a frame of fixed height (US-QS-21). */
   panelClassName?: string;
+  /** The panel scrolls inside itself: a marked scroll region (`data-scroll-region`, DS-61) that keeps its scroll to itself (US-QS-32). */
+  scroll?: boolean;
   /**
    * Breaks the tabs onto further lines when they do not fit (text at 200 %), instead of scrolling the list sideways
    * (US-QS-21: nothing scrolls horizontally). The default keeps one line and scrolls the list.
@@ -79,6 +81,7 @@ type TabPanelProps = {
   id: string;
   labelledBy: string;
   className?: string | undefined;
+  scroll?: boolean | undefined;
   children: React.ReactNode;
 };
 
@@ -90,8 +93,10 @@ function TabPanel(props: TabPanelProps) {
       role="tabpanel"
       aria-labelledby={props.labelledBy}
       tabIndex={0}
+      {...(props.scroll ? { "data-scroll-region": "" } : {})}
       className={cn(
         "mt-3 min-h-[44px] rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        props.scroll && "overflow-y-auto overscroll-contain",
         props.className,
       )}
     >
@@ -173,6 +178,7 @@ export function Tabs(props: TabsProps) {
           id={idOf("panel", panel.value)}
           labelledBy={idOf("tab", panel.value)}
           className={props.panelClassName}
+          scroll={props.scroll}
         >
           {panel.content}
         </TabPanel>
