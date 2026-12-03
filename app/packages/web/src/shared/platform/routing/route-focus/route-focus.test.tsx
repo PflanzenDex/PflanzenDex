@@ -206,6 +206,25 @@ describe("US-QS-09 · RouteFocus (2.4.2, 2.4.3)", () => {
     expect(document.activeElement).toBe(focused);
   });
 
+  it("US-QS-09 a rerender at the same address moves no focus, the keeper's control keeps it", async () => {
+    const { rerender } = view();
+    await userEvent.click(screen.getByRole("link", { name: "Zweite" }));
+    const heading = await screen.findByRole("heading", { level: 1, name: "Zweite Seite" });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    const back = screen.getByRole("button", { name: "Zurück" });
+    back.focus();
+    rerender(
+      <AnnouncerProvider>
+        <MemoryRouter initialEntries={["/"]}>
+          <Harness />
+        </MemoryRouter>
+      </AnnouncerProvider>,
+    );
+    await new Promise((r) => setTimeout(r, 50));
+    expect(document.activeElement).toBe(back);
+    expect(document.title).toBe("Zweite – PflanzenDéx");
+  });
+
   it("US-QS-08 the tab or part of a layer (?ltab, ?tab, ?teil) is no new view: the focus stays (issue 1315)", async () => {
     function Tabs() {
       const [, setParams] = useSearchParams();

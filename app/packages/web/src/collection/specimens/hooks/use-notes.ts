@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { entityKey, useReload, type ApiError, useRepeatKey } from "../../../shared/data";
@@ -18,9 +18,11 @@ export const notesKey = (specimenId: string) => ["specimen-notes", specimenId];
 export function useNotes(access: PhotoAccess, plant: { id: string; name: string }) {
   const [message, setMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const reload = useReload(notesKey(plant.id));
   const { api, token } = access;
   const { id, name } = plant;
+  // The key is memoized per plant: a new array each render would make `reload` and `send` new on every rerender.
+  const queryKey = useMemo(() => notesKey(id), [id]);
+  const reload = useReload(queryKey);
   const keys = useRepeatKey();
 
   const send = useCallback(
@@ -44,7 +46,7 @@ export function useNotes(access: PhotoAccess, plant: { id: string; name: string 
         setSaving(false);
       }
     },
-    [api, token, id, name, reload],
+    [api, token, id, name, reload, keys],
   );
 
   return { message, saving, send, setMessage };

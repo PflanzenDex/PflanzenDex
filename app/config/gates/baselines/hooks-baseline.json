@@ -9,51 +9,6 @@
       "count": 1
     }
   },
-  "packages/web/src/care/treatments/planning/plan-layer/plan-layer.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
-  "packages/web/src/care/treatments/planning/planning.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/markers/catch-date/catch-date-field/catch-date-field.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/markers/locate/light-zone-form/light-zone-form.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/markers/marker/use-marker.ts": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/specimens/create/create-form/create-form.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/specimens/hooks/use-notes.ts": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/specimens/hooks/use-repot.ts": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
-  "packages/web/src/shared/platform/routing/route-focus/route-focus.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
   "packages/web/src/swap/pages/match/match.tsx": {
     "react-hooks/exhaustive-deps": {
       "count": 3

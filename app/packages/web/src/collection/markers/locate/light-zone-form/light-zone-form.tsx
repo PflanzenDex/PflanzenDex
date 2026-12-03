@@ -74,7 +74,7 @@ export function useLightZone(api: string, token: Token, after: () => void, say: 
       after();
       return null;
     },
-    [api, token, open, zones.items, after, say],
+    [api, token, open, zones.items, after, say, keys],
   );
 
   return { open, send, setOpen, zones };
