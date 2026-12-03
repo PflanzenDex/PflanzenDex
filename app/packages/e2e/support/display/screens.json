@@ -320,13 +320,21 @@
     "state": "card",
     "family": "friends-match",
     "title": "Passende Angebote",
-    "steps": [{ "role": "button", "re": "^Ablehnen:" }],
+    "steps": [
+      {
+        "role": "button",
+        "re": "^Ablehnen:"
+      }
+    ],
     "reply": {
       "method": "PUT",
       "path": "/exchange/match/*/answer",
       "status": 409,
       "body": {
-        "error": { "code": "swap.already_requested", "text": "The offer has an open request." }
+        "error": {
+          "code": "swap.already_requested",
+          "text": "The offer has an open request."
+        }
       }
     },
     "expect": {
@@ -588,6 +596,21 @@
       {
         "role": "button",
         "name": "Zum Artprofil"
+      }
+    ],
+    "route": "/collection/species/:id",
+    "title": "Adiantum raddianum"
+  },
+  {
+    "id": "species-profile-discover",
+    "account": "test2",
+    "path": "/discover?view=catalog",
+    "kind": "sheet",
+    "state": "many",
+    "steps": [
+      {
+        "role": "button",
+        "re": "^Adiantum raddianum"
       }
     ],
     "route": "/discover/species/:id",
@@ -1485,7 +1508,7 @@
         "re": "pflegeprofil"
       }
     ],
-    "route": "/discover/species/:id",
+    "route": "/collection/species/:id",
     "layerFile": "catalog/species-page/species-page.tsx",
     "title": "Mein Pflegeprofil"
   },
