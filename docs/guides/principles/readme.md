@@ -167,7 +167,7 @@ One entry per rule. The maturity is what is true on `dev` today. Every gate of `
 | PRIN-062 | Every GET route stays within its load budget at 1,000 specimens (report)                        | checked    |
 | PRIN-063 | Core flows work end to end on mobile and desktop before a release                               | gated      |
 | PRIN-064 | Every view and layer is checked for accessibility violations and keyboard reachability          | gated      |
-| PRIN-065 | Every view and layer fits the window at phone and desktop sizes                                 | gated      |
+| PRIN-065 | Every view scrolls as one scroll view and never sideways at phone and desktop sizes             | gated      |
 | PRIN-066 | The full suite runs nightly on dev and opens an issue when it fails                             | checked    |
 | PRIN-067 | The repository's supply-chain hygiene is measured by OpenSSF Scorecard (report)                 | checked    |
 

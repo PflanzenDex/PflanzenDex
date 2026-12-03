@@ -1,6 +1,6 @@
 # File layout: how to group files by topic
 
-`make layout` checks the file layout (FR-QG-21, US-QG-09). The rules are in `app/config/lint/layout.config.mjs`, the check is `app/tools/check/code/layout/check-layout.mjs`. Files that belong to one topic stay together. A big topic holds more files, and a sub-topic becomes a subfolder (owner decisions d-136 and d-138 of 2026-11-26, issue 2546).
+`make layout` checks the file layout (FR-QG-21, US-QG-09). The rules are in `app/config/lint/layout.config.mjs`, the check is `app/tools/check/code/layout/check-layout.mjs`. Files that belong to one topic stay together. A big topic holds more files, and a sub-topic becomes a subfolder.
 
 ## Units
 
@@ -42,14 +42,14 @@ expect: 25
 
 ## What stays hard
 
-- A per-path rule in `app/config/lint/layout.config.mjs` is a hard limit. A manifest does not raise it. Since d-139 (issue 2546) no per-path rule sets a number: the fixed limits are manifests (see below), and `app/packages/*/src` keeps no limit.
+- A per-path rule in `app/config/lint/layout.config.mjs` is a hard limit. A manifest does not raise it. No per-path rule sets a number: the fixed limits are manifests (see below), and `app/packages/*/src` keeps no limit.
 - Kebab-case names, one folder per component and the collections (migrations, ADRs, test logs, dated spike folders) keep their rules. A manifest does not replace a name pattern.
-- One folder is the exception to "one folder per component": `app/packages/web/src/shared/ui` (rule R3, d-132 and d-133, issue 2509). It is a collection of flat files, so that `npx shadcn@latest add <name>` writes `<name>.tsx` where the layout expects it. It has no unit limit, no subfolder and no LY-4. A name there is `<name>.tsx`, `<name>.stories.tsx`, `<name>.test.tsx`, `<name>.de.json`, `<name>.<kind>.ts`, `<name>.<kind>.tsx` (a part or sidecar, for example `button.roles.ts` and `sheet.panel.tsx`, with the tests `<name>.<kind>.test.ts(x)`) or a helper module `<name>.ts`. Any other name, and any subfolder, fails with `LY-2`. The rules for the folder and its files are in `docs/guides/reference/design-system.md`, section 1.4.
+- One folder is the exception to "one folder per component": `app/packages/web/src/shared/ui` (rule R3). It is a collection of flat files, so that `npx shadcn@latest add <name>` writes `<name>.tsx` where the layout expects it. It has no unit limit, no subfolder and no LY-4. A name there is `<name>.tsx`, `<name>.stories.tsx`, `<name>.test.tsx`, `<name>.de.json`, `<name>.<kind>.ts`, `<name>.<kind>.tsx` (a part or sidecar, for example `button.roles.ts` and `sheet.panel.tsx`, with the tests `<name>.<kind>.test.ts(x)`) or a helper module `<name>.ts`. Any other name, and any subfolder, fails with `LY-2`. The rules for the folder and its files are in `docs/guides/reference/design-system.md`, section 1.4.
 
 ## Approval
 
-A new manifest and a raised `expect` count as baseline growth. `make merge` refuses such a pull request, so the owner merges it. A lowered `expect` and a removed manifest pass. A limit that a per-path rule of the merge base gave the folder carries over into its manifest and is no growth (d-139): the `expect` may be that limit plus one unit for a new `README.md`. The hook (`run.mjs`) and `make merge` judge it the same way.
+A new manifest and a raised `expect` count as baseline growth. `make merge` refuses such a pull request, so the owner merges it. A lowered `expect` and a removed manifest pass. A limit that a per-path rule of the merge base gave the folder carries over into its manifest and is no growth: the `expect` may be that limit plus one unit for a new `README.md`. The hook (`run.mjs`) and `make merge` judge it the same way.
 
-## The limits moved into manifests (d-139)
+## Fixed limits are manifests
 
-Before issue 2546 four places had a fixed per-path limit: the app root (6 units), `app/tools/check/code` (8), `docs/guides/operations` (10) and the module folders `app/packages/*/src/*` (10, for the folders with more than 8 units). Each has a manifest now, and `expect` is the old limit plus the README unit: 7, 9, 11 and 11. The module root `app/packages/*/src` has no limit, and the collections keep their name patterns.
+Four places have a fixed limit, each in a manifest: the app root (`expect` 7), `app/tools/check/code` (9), `docs/guides/operations` (11) and the module folders `app/packages/*/src/*` with more than 8 units (11). Each `expect` includes the README unit. The module root `app/packages/*/src` has no limit, and the collections keep their name patterns.

@@ -3,7 +3,7 @@
 - **Status:** proposed (2026-10-05). The project owner confirms or changes each decision in the review of this ADR's PR; the status of every decision is stated below.
 - **Refines:** TE-17 (design system migration), TE-18 (living component catalog); complements ADR [0006](0006-vite-spa-pwa-capacitor.md) (E-21), which decides framework, router and data layer
 - **Decision record:** E-22 in `docs/specs/product/16-releases-and-decisions.md`
-- **Rules:** `docs/guides/reference/design-system.md` (DS-01, DS-08, DS-15, DS-23, DS-28 and sections 3 and 6), `US-QS-07`
+- **Rules:** `docs/guides/reference/design-system.md` (DS-01, DS-08, DS-23, DS-28 and sections 3 and 6), `docs/guides/reference/style-guide.md` (SG-TOUCH-01), `US-QS-07`
 
 ## Context
 
@@ -15,14 +15,14 @@ This ADR contains six decisions. Each states status, reason, alternatives and co
 
 - **Status:** proposed, owner confirms in the ADR PR review. The choice between Radix and Base UI is made once, here (see alternatives).
 - **Decision:** components are owned code in `app/packages/web/src/shared/ui` (copied and adapted, not an npm dependency of shadcn). Behavior and accessibility come from Radix UI primitives (the unified `radix-ui` package or `@radix-ui/react-*`), the bottom Sheet from Vaul, variants from `class-variance-authority`, class merging from `cn()` (`clsx` + `tailwind-merge`) in `src/shared/lib/utils.ts`.
-- **Update (2026-11-26, issue 2509, owner decisions d-132 and d-133):** the folder `shared/ui` is flat (one file `<name>.tsx` for each primitive) and `app/packages/web/components.json` lets the shadcn commands (`info`, `view`, `docs`, `add --dry-run --diff`) work on it. An agent may add a new primitive with `shadcn add` and adapts it in the same pull request; it never overwrites an owned primitive. The rules are in `docs/guides/reference/design-system.md`, section 1.4. The owned code stays owned: it is still no npm dependency of shadcn.
+- **Folder and shadcn commands:** the folder `shared/ui` is flat (one file `<name>.tsx` for each primitive) and `app/packages/web/components.json` lets the shadcn commands (`info`, `view`, `docs`, `add --dry-run --diff`) work on it. An agent may add a new primitive with `shadcn add` and adapts it in the same pull request; it never overwrites an owned primitive. The rules are in `docs/guides/reference/design-system.md`, section 1.4. The owned code stays owned: it is still no npm dependency of shadcn.
 - **Reason:** one place for styling; focus handling, ARIA and keyboard behavior come from tested primitives instead of hand-written code; no runtime styling library (styles are Tailwind v4 classes); it fits the placement rules DS-01 and DS-06 and the token rules DS-28 to DS-36.
 - **Alternatives:**
 
 | Option                                    | Verdict                                                                                                                                                                 |
 | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Base UI instead of Radix                  | Possible and similar in shape. Not chosen as default because the shadcn pattern, its examples and Vaul are Radix-centered. Decided once here; a switch needs a new ADR. |
-| A packaged library (MUI, Mantine, Chakra) | Rejected: runtime styling or a theme system that competes with Tailwind tokens, less control over the 44 px targets (DS-15), larger bundle.                             |
+| A packaged library (MUI, Mantine, Chakra) | Rejected: runtime styling or a theme system that competes with Tailwind tokens, less control over the 44 px targets (SG-TOUCH-01), larger bundle.                       |
 | Headless UI                               | Rejected: smaller primitive set, no bottom sheet.                                                                                                                       |
 | Hand-written primitives                   | Rejected: accessibility behavior (focus trap, dismissal, roving focus) would have to be built and tested by us.                                                         |
 
@@ -56,7 +56,7 @@ This ADR contains six decisions. Each states status, reason, alternatives and co
 
 - **Status:** proposed, owner confirms in the ADR PR review.
 - **Decision:** every component in `shared/ui`, `shared/patterns` and `app/frame` has a `*.stories.tsx` file covering all variants and sizes, and the states default, focus, disabled, invalid and loading (where the component has them), each in light and dark.
-- **Reason:** the catalog is only trustworthy if it is complete; the states listed are the ones that break most often on a phone and in dark mode, and they are where DS-15 to DS-20 are checked.
+- **Reason:** the catalog is only trustworthy if it is complete; the states listed are the ones that break most often on a phone and in dark mode, and they are where the touch target, icon, field text, colour and input rules (SG-TOUCH-01, SG-ICON-02, SG-FORM-03, DS-19, SG-COLOR-06) are checked.
 - **Alternatives:** stories only for "important" components (rejected: the cut is arbitrary and drifts); stories required by review only (rejected: not enforceable, see AGENTS.md on gates over goodwill).
 - **Consequences:**
   - Enforcement is a separate gate issue, not part of this ADR. Until it exists the rule is checked by review.
@@ -71,7 +71,7 @@ This ADR contains six decisions. Each states status, reason, alternatives and co
 - **Alternatives:** Radix Select for everything (rejected as default: custom listbox on a phone is worse than the OS picker, more code, more bundle); a combobox library (not needed now).
 - **Consequences:**
   - Styling of the open list is limited to what the browser allows; this is accepted.
-  - The 44 px target (DS-15) and `text-base` (DS-18) are baked into the wrapper.
+  - The 44 px target (SG-TOUCH-01) and `text-base` (SG-FORM-03) are baked into the wrapper.
   - No new dependency, so no Renovate or knip effect; a later Radix Select is a new issue and a new dependency use.
 
 ## Decision 5 · Bundle budget (DS-08)
@@ -89,13 +89,12 @@ This ADR contains six decisions. Each states status, reason, alternatives and co
 ## Decision 6 · Dark mode follows the system
 
 - **Status:** proposed, owner confirms in the ADR PR review.
-- **Decision:** dark mode keeps `prefers-color-scheme` (today's behavior). Tailwind's `dark:` variant is bound to it with `@custom-variant dark (@media (prefers-color-scheme: dark));`. A manual light/dark toggle is a separate story and not part of this migration.
+- **Decision:** dark mode keeps `prefers-color-scheme` (today's behavior). Tailwind's `dark:` variant is bound to it with `@custom-variant dark (@media (prefers-color-scheme: dark));`. The app has no light/dark switch of its own: the appearance follows the system (HIG Dark Mode).
 - **Reason:** it is what the app does today, needs no stored preference and no flash-of-wrong-theme handling, and keeps the migration small.
-- **Alternatives:** the `.dark` class sketched in `docs/guides/reference/design-system.md` section 3.1 with a toggle (deferred: it needs a story, a stored setting and a no-flash bootstrap); a `data-theme` attribute (same cost).
+- **Alternatives:** the `.dark` class sketched in `docs/guides/reference/design-system.md` section 3.1 with an app toggle, or a `data-theme` attribute; both rejected, because the system owns the appearance and a toggle needs a stored setting and a no-flash bootstrap.
 - **Consequences:**
   - Tokens are redefined for dark inside `@media (prefers-color-scheme: dark)` instead of under `.dark`; the sketch in `docs/guides/reference/design-system.md` section 3.1 differs in selector only. The stack issue adjusts the sketch when the tokens are implemented; this ADR does not edit `docs/guides/reference/design-system.md`.
   - Storybook shows dark by emulating the media feature (toolbar), which the catalog setup must support, so stories can be checked in both themes (decision 3).
-  - If a toggle is added later, the variant is redefined in one place (`@custom-variant`); components keep using `dark:` and tokens.
 
 ## Overall consequences
 

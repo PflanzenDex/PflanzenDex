@@ -6,4 +6,4 @@ expect: 12
 
 # Operations runbooks
 
-One runbook per operational task. It holds at most 11 units plus this README; the limit is in this manifest (d-139).
+One runbook per operational task. It holds at most 11 units plus this README; the limit is in this manifest.
