@@ -5,8 +5,8 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation, useNavigationType } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
-import { LayerHost, LayerSheet } from "../../layer-sheet";
-import { UNKNOWN_SHEET_HOLD_MS } from "./unknown-sheet";
+import { LayerHost, LayerSheet } from "../layer-sheet";
+import { UNKNOWN_SHEET_HOLD_MS } from "./layer-host";
 
 beforeAll(() => {
   Element.prototype.setPointerCapture ??= () => undefined;
