@@ -9,16 +9,6 @@
       "count": 1
     }
   },
-  "packages/web/src/app/flows/add-plant/wish-to-specimen.ts": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
-  "packages/web/src/app/frame/app/app.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
   "packages/web/src/care/treatments/planning/plan-layer/plan-layer.tsx": {
     "react-hooks/exhaustive-deps": {
       "count": 1
@@ -55,16 +45,6 @@
     }
   },
   "packages/web/src/collection/specimens/hooks/use-repot.ts": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
-  "packages/web/src/shared/patterns/display/panels/pagination/load-more/load-more.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
-  "packages/web/src/shared/patterns/responsive/layer-sheet/layer-sheet.guard.tsx": {
     "react-hooks/exhaustive-deps": {
       "count": 1
     }

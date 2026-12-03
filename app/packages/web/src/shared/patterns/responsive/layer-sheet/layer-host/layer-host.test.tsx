@@ -2,11 +2,12 @@
 import { useEffect, useState } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useLocation, useNavigationType } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { LayerHost, LayerSheet } from "../layer-sheet";
-import { SheetNoticeContext, UNKNOWN_SHEET_HOLD_MS } from "./layer-host";
+import { SheetNoticeContext, UNKNOWN_SHEET_CAP_MS, UNKNOWN_SHEET_HOLD_MS } from "./layer-host";
 
 beforeAll(() => {
   Element.prototype.setPointerCapture ??= () => undefined;
@@ -100,6 +101,86 @@ describe("US-QS-32 · SG-NAV-09 an address that names no layer of the page says 
     expect(await screen.findByRole("dialog", { name: "Später da" })).toBeTruthy();
   });
 
+  it("US-QS-32 · SG-STATE-02 while the page still loads data the notice waits, so a layer that is only slow never flashes it; it comes after the hold of the idle page", async () => {
+    const client = new QueryClient();
+    let done: (value: string) => void = () => undefined;
+    void client.fetchQuery({
+      queryKey: ["slow"],
+      queryFn: () => new Promise<string>((resolve) => (done = resolve)),
+    });
+    render(
+      <QueryClientProvider client={client}>
+        {page("/heute?sheet=gibt-es-nicht")}
+      </QueryClientProvider>,
+    );
+    await wait(UNKNOWN_SHEET_HOLD_MS * 3);
+    expect(screen.queryByText(TITLE)).toBeNull();
+    await act(async () => done("fertig"));
+    await wait(UNKNOWN_SHEET_HOLD_MS - 100);
+    expect(screen.queryByText(TITLE)).toBeNull();
+    await wait(200);
+    expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
+  });
+
+  it("US-QS-32 once the hold is over the notice stays: a request of another part of the page that starts later neither withdraws nor delays it", async () => {
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        {page("/heute?sheet=gibt-es-nicht")}
+      </QueryClientProvider>,
+    );
+    await wait(UNKNOWN_SHEET_HOLD_MS + 50);
+    expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
+    let done: (value: string) => void = () => undefined;
+    void client.fetchQuery({
+      queryKey: ["elsewhere"],
+      queryFn: () => new Promise<string>((resolve) => (done = resolve)),
+    });
+    await wait(UNKNOWN_SHEET_HOLD_MS * 2);
+    expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
+    await act(async () => done("fertig"));
+    expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
+  });
+
+  it("US-QS-32 a request that never ends does not hide the notice for good: it shows after the cap", async () => {
+    const client = new QueryClient();
+    void client.fetchQuery({
+      queryKey: ["endless"],
+      queryFn: () => new Promise<string>(() => undefined),
+    });
+    render(
+      <QueryClientProvider client={client}>
+        {page("/heute?sheet=gibt-es-nicht")}
+      </QueryClientProvider>,
+    );
+    await wait(UNKNOWN_SHEET_CAP_MS - 100);
+    expect(screen.queryByText(TITLE)).toBeNull();
+    await wait(200);
+    expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
+  });
+
+  it("US-QS-32 a new request that starts within the hold starts the hold again", async () => {
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        {page("/heute?sheet=gibt-es-nicht")}
+      </QueryClientProvider>,
+    );
+    await wait(UNKNOWN_SHEET_HOLD_MS - 300);
+    let done: (value: string) => void = () => undefined;
+    void client.fetchQuery({
+      queryKey: ["later"],
+      queryFn: () => new Promise<string>((resolve) => (done = resolve)),
+    });
+    // The page sees the request before the hold would end (a fake clock runs all its timers before React renders).
+    await wait(10);
+    await wait(UNKNOWN_SHEET_HOLD_MS);
+    expect(screen.queryByText(TITLE)).toBeNull();
+    await act(async () => done("fertig"));
+    await wait(UNKNOWN_SHEET_HOLD_MS + 50);
+    expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
+  });
+
   it("US-QS-32 a layer that leaves the page while its address stays brings the notice back after the hold", async () => {
     function Leaving() {
       const [shown, setShown] = useState(true);
@@ -181,6 +262,13 @@ describe("US-QS-32 · SG-NAV-09 an address that names no layer of the page says 
     // No icon tile: a notice inside a page is one line and one action (SG-STATE-01).
     expect(container.querySelector(".rounded-tile")).toBeNull();
     expect(screen.getByRole("button", { name: "Schließen" })).toBeTruthy();
+  });
+
+  it("US-QS-32 the notice is marked as the answer of the frame to an address (`data-sheet-notice`), so a check finds it without its words", async () => {
+    render(page("/heute?sheet=gibt-es-nicht"));
+    expect(document.querySelector("[data-sheet-notice]")).toBeNull();
+    await wait(UNKNOWN_SHEET_HOLD_MS + 50);
+    expect(document.querySelector("[data-sheet-notice]")?.getAttribute("role")).toBe("status");
   });
 
   it("US-QS-32 the notice is said to assistive technology as a status, not as an alert", async () => {

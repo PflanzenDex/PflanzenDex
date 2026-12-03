@@ -227,3 +227,47 @@ describe("US-QS-32 · SG-PHOTO-05 a photo opens in a full-screen viewer inside t
     expect(image.className).toContain("motion-reduce:transition-none");
   });
 });
+
+// A photo that is not there yet, or that cannot be read, and a photo with a source line (US-WUN-06, US-WUN-04, P-10): the viewer
+// opens at once and says what is going on instead of an empty window, and it keeps the source and the license under the photo.
+describe("US-QS-32 · SG-PHOTO-05 the viewer says why there is no photo and keeps the line under it (P-10, US-WUN-04)", () => {
+  const withOpen = (props: Partial<React.ComponentProps<typeof PhotoViewer>>) => {
+    const opener = { current: null };
+    return render(
+      <PhotoViewer open src={SRC} alt={ALT} opener={opener} onClose={() => undefined} {...props} />,
+    );
+  };
+
+  it("US-QS-32 without a photo (`src` null) the viewer shows the message and no picture, and it still closes", () => {
+    const onClose = vi.fn();
+    withOpen({ src: null, message: <p role="status">Bild wird geladen …</p>, onClose });
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.getByRole("dialog", { name: ALT })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("Bild wird geladen …");
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("US-QS-32 the message of a failure is read out at once and stays light on the dark backdrop", () => {
+    withOpen({ src: null, message: <p role="alert">Das Bild gibt es nicht mehr.</p> });
+    const message = screen.getByRole("alert");
+    expect(message.textContent).toBe("Das Bild gibt es nicht mehr.");
+    expect(screen.getByRole("dialog").className).toContain("text-viewer-foreground");
+  });
+
+  it("US-QS-32 the caption stands under the photo, inside the dialog, and wraps inside the window", () => {
+    withOpen({ caption: "Quelle: Anna Beispiel · Lizenz: CC BY-SA 4.0" });
+    const caption = screen.getByText("Quelle: Anna Beispiel · Lizenz: CC BY-SA 4.0");
+    expect(screen.getByRole("dialog").contains(caption)).toBe(true);
+    expect(caption.className).toContain("[overflow-wrap:anywhere]");
+    const image = screen.getByRole("img", { name: ALT });
+    expect(image.compareDocumentPosition(caption) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("US-QS-32 a swipe down on the message closes the viewer too", () => {
+    const onClose = vi.fn();
+    withOpen({ src: null, message: <p role="status">Bild wird geladen …</p>, onClose });
+    drag(100, 400);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});

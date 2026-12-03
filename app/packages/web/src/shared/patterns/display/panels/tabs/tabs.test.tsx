@@ -158,3 +158,21 @@ describe("US-QS-32 the selected tab has two cues besides the fill (SG-CTRL-01)",
       expect(tab.className.split(" ")).toContain("flex-1");
   });
 });
+
+describe("Tabs: a panel that scrolls inside its frame (US-QS-32, DS-61, QG-U8)", () => {
+  it("US-QS-32 `scroll` makes the panel a marked scroll region that keeps its scroll to itself", () => {
+    render(<Tabs label="Pflegeprofil" tabs={tabs} scroll />);
+    const panel = screen.getByRole("tabpanel");
+    expect(panel.hasAttribute("data-scroll-region")).toBe(true);
+    expect(panel.className.split(" ")).toEqual(
+      expect.arrayContaining(["overflow-y-auto", "overscroll-contain"]),
+    );
+  });
+
+  it("US-QS-32 without `scroll` the panel is no scroll region", () => {
+    render(<Tabs label="Pflegeprofil" tabs={tabs} />);
+    const panel = screen.getByRole("tabpanel");
+    expect(panel.hasAttribute("data-scroll-region")).toBe(false);
+    expect(panel.className).not.toContain("overflow-y-auto");
+  });
+});

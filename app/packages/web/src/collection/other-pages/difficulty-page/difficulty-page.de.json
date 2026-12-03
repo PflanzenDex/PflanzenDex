@@ -1,4 +1,15 @@
 {
   "missing.one": "{count} Vergleichswert fehlt",
-  "missing.other": "{count} Vergleichswerte fehlen"
+  "missing.other": "{count} Vergleichswerte fehlen",
+  "title": "Artenvergleich",
+  "loading": "Artenvergleich wird geladen …",
+  "unreadable.one": "1 Art deiner Pflanzen kannst du nicht mehr lesen; sie fehlen in diesem Vergleich.",
+  "unreadable.other": "{count} Arten deiner Pflanzen kannst du nicht mehr lesen; sie fehlen in diesem Vergleich.",
+  "entry.label": "Vergleichswerte: {named}",
+  "open": "Artprofil öffnen",
+  "empty.title": "Noch keine Art mit aktiver Pflanze",
+  "empty.description": "Lege in der Sammlung eine Pflanze an, dann erscheint ihre Art hier.",
+  "empty.action": "Pflanze anlegen",
+  "intro": "Deine Arten nach Schwierigkeit, die leichtesten zuerst.",
+  "hidden": "Bei keiner Art angegeben, deshalb nicht in der Liste: {list}."
 }

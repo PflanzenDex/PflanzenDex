@@ -27,7 +27,14 @@ describe("US-WUN-06 the large view of a stored picture", () => {
   });
 
   const view = (onClose = vi.fn()) => (
-    <LargePicture access={ACCESS} path={PATH} title={TITLE} sourceLine={SOURCE} onClose={onClose} />
+    <LargePicture
+      access={ACCESS}
+      path={PATH}
+      title={TITLE}
+      sourceLine={SOURCE}
+      opener={{ current: null }}
+      onClose={onClose}
+    />
   );
 
   it("says that the full copy is loading while it is requested (P-10)", async () => {
@@ -39,6 +46,18 @@ describe("US-WUN-06 the large view of a stored picture", () => {
     await screen.findByRole("dialog", { name: `Bild von ${TITLE}` });
     // The status shows after the delay of DS-57 (issue 1726); the request never answers, so it stays.
     expect((await screen.findByRole("status")).textContent).toBe("Bild wird geladen …");
+  });
+
+  it("US-QS-32 the viewer says at once that the picture is on its way, never an empty window while it waits for the delay of the skeleton (P-10)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(() => new Promise<Response>(() => undefined)),
+    );
+    render(view());
+    // No wait: the dialog and its status are there in the first paint of the viewer.
+    expect(screen.getByRole("dialog", { name: `Bild von ${TITLE}` })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("Bild wird geladen …");
+    expect(screen.queryByRole("img")).toBeNull();
   });
 
   it("names the failure with the German text of its code (P-10)", async () => {
@@ -87,12 +106,12 @@ describe("US-WUN-06 the large view of a stored picture", () => {
     const onClose = vi.fn();
     render(view(onClose));
     await screen.findByRole("dialog");
-    await userEvent.click(screen.getByRole("button", { name: "Schließen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Foto schließen" }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
 
-describe("US-QS-15 the large view keeps a long source address inside the sheet (issue 1903)", () => {
+describe("US-QS-15 the large view keeps a long source address inside the window (issue 1903)", () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
@@ -111,6 +130,7 @@ describe("US-QS-15 the large view keeps a long source address inside the sheet (
         path={PATH}
         title={TITLE}
         sourceLine={SOURCE}
+        opener={{ current: null }}
         onClose={vi.fn()}
       />,
     );

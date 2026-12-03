@@ -1,5 +1,5 @@
 {
-  "maxEntries": 54,
+  "maxEntries": 51,
   "entries": [
     {
       "screen": "friends-sheet-add",
@@ -28,12 +28,6 @@
       "screen": "collection-view-wishlist-sheet-hints",
       "rule": "sheet-confirm",
       "reason": "SG-SHEET-04: the confirming verb of the register is not in the bar of the sheet (it stands in the content, or there is none)"
-    },
-    {
-      "screen": "species-profile",
-      "rule": "back-parity",
-      "issue": 2755,
-      "reason": "SG-NAV-05, SG-HEAD-04: the chevron is \"Zurück zur Suche\" and goes back in the history, not to the Sammlung"
     },
     {
       "screen": "collection-view-plants-manage-locations-list-locations",
@@ -83,12 +77,6 @@
       "screen": "account-functions-fn-today",
       "rule": "sheet-confirm",
       "reason": "SG-SHEET-04: the confirming verb of the register is not in the bar of the sheet (it stands in the content, or there is none)"
-    },
-    {
-      "screen": "species-profile-care",
-      "rule": "back-parity",
-      "issue": 2755,
-      "reason": "SG-NAV-05, SG-HEAD-04: the chevron is \"Zurück zur Suche\" and goes back in the history, not to the Sammlung"
     },
     {
       "screen": "collection-plants-care-profile",
@@ -244,12 +232,6 @@
       "screen": "friend-end",
       "rule": "sheet-confirm",
       "reason": "SG-SHEET-04: the confirming verb of the register is not in the bar of the sheet (it stands in the content, or there is none)"
-    },
-    {
-      "screen": "unknown:species-page",
-      "rule": "empty-address",
-      "issue": 2755,
-      "reason": "F-0103, F-0168, SG-STATE-01: the address falls back silently (a redirect, a missing heading, or no sheet and no word about it)"
     },
     {
       "screen": "unknown:species-sheet",

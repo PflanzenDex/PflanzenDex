@@ -76,7 +76,7 @@ The table is generated from the spec files: `node app/tools/dev/agent/spec-statu
 | SOZ Social                       | 14      | 2      | 12      | 0      | 1 · 0 · 10                | 0                      | 14      |
 | EQU Equipment                    | 12      | 0      | 11      | 1      | 0 · 0 · 10                | 0                      | 12      |
 | KI AI access                     | 17      | 3      | 10      | 4      | 1 · 5 · 17                | 3                      | 14      |
-| QS Cross-cutting                 | 33      | 0      | 29      | 4      | 0 · 0 · 0                 | 6                      | 27      |
+| QS Cross-cutting                 | 33      | 0      | 30      | 3      | 0 · 0 · 0                 | 6                      | 27      |
 | MIG Migration (dropped)          | 0       | 0      | 0       | 0      | 0 · 0 · 0                 | 0                      | 0       |
 | ENT Discover                     | 11      | 0      | 9       | 2      | 0 · 0 · 9                 | 0                      | 11      |
 | QG Quality gates                 | 10      | 2      | 8       | 0      | 14 · 11 · 2               | 0                      | 10      |
@@ -87,7 +87,7 @@ The table is generated from the spec files: `node app/tools/dev/agent/spec-statu
 | VAR Variegated cultivars         | 8       | 0      | 0       | 8      | 0 · 0 · 9                 | 0                      | 8       |
 | SUB Substrate                    | 10      | 0      | 0       | 10     | 0 · 0 · 9                 | 0                      | 10      |
 | DEAL Shop offers and sale alerts | 6       | 0      | 0       | 6      | 0 · 0 · 10                | 0                      | 6       |
-| **Total**                        | **230** | **46** | **146** | **38** |                           | **50**                 | **180** |
+| **Total**                        | **230** | **46** | **147** | **37** |                           | **50**                 | **180** |
 
 <!-- spec-status:end -->
 

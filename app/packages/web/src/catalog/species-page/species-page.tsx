@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useLocation, useSearchParams } from "react-router";
+import { useLocation } from "react-router";
 import type { Species } from "@pflanzendex/core";
 import {
   LayerOpener,
@@ -86,15 +86,12 @@ function SearchFailure(props: { error: ApiError; onRetry: () => void }) {
  */
 function CatalogSearch(props: SpeciesPageProps) {
   const [searchText, setSearchText] = useSearchText(props.initialSearch);
-  const [params] = useSearchParams();
   const propose = useLayer(PROPOSE_LAYER);
   const search = useSearch(props.api, props.token, searchText);
   const openPage = useOpenPage();
+  // A page opened from the proposal layer replaces the layer's entry (`useOpenPage`), so Back never returns to the form.
   const open = (id: string, saved = false) =>
-    openPage("discover", "species", id, {
-      replace: params.has("sheet"),
-      ...(saved ? { state: { [PROPOSAL_SAVED]: true } } : {}),
-    });
+    openPage("discover", "species", id, saved ? { state: { [PROPOSAL_SAVED]: true } } : {});
   const send = useSend(props.api, props.token, (id) => open(id, true));
   return (
     <>
@@ -140,6 +137,8 @@ function ProfilePage(props: SpeciesPageProps & { openId: string }) {
       {profile.status === "error" && profile.error && (
         <EmptyState
           variant="error"
+          // A page of its own has no other heading than this title (SG-STATE-01); beside a list the list's page owns the h1.
+          level={props.embedded ? 2 : 1}
           title={t("error.title")}
           description={refusalText(profile.error)}
           action={{ label, to: parent, replace: true }}

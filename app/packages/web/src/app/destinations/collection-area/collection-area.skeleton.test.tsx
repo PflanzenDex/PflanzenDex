@@ -1,9 +1,14 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render as renderPlain, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
 import type { SammlungShape } from "../../sammlung-view";
 import { CollectionModeSkeleton, CollectionRouteSkeleton } from "./collection-area.skeleton";
+
+/** The frame of the shape reads the address (the room of a layer on its way, US-QS-32), so a shape renders inside a router. */
+const render = (ui: ReactElement) => renderPlain(<MemoryRouter>{ui}</MemoryRouter>);
 
 afterEach(cleanup);
 
@@ -45,7 +50,12 @@ describe("CollectionRouteSkeleton (US-QS-14, DS-52, DS-57, issue 1727)", () => {
   it.each(MODES)(
     "US-QS-14 issue 1727 · the route skeleton has the shape of %s, the address names it",
     async (_name, mode, label) => {
-      await expectOneLoadingStatus(<CollectionRouteSkeleton shape={mode} />, label);
+      await expectOneLoadingStatus(
+        <MemoryRouter>
+          <CollectionRouteSkeleton shape={mode} />
+        </MemoryRouter>,
+        label,
+      );
     },
   );
 

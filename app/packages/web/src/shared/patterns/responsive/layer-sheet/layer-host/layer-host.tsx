@@ -3,8 +3,10 @@ import { useSearchParams } from "react-router";
 import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
-import { PARAM, dropLayerParts } from "../use-layer.history";
-import { PaneRegion } from "./layer-pane/layer-pane";
+import { dropLayerParts } from "../use-layer.history";
+import { PaneRegion } from "./layer-pane/pane-region/pane-region";
+import { PageSlot } from "./page-slot/page-slot";
+import { useSheetHold } from "./layer-host.requests";
 import table from "./layer-host.de.json";
 
 const t = texts(table);
@@ -28,9 +30,13 @@ const CONTENT_COLUMN = "mx-auto flex w-full min-h-0 min-w-0 max-w-180 flex-1 fle
 /**
  * How long an address that names no mounted layer may wait before the page says so (US-QS-32, SG-NAV-09). A layer that
  * mounts only once its data is there (a plant, a wish, a list) needs this time, and a fast one shows no notice at all, so
- * a layer that is only slow never flashes it. Starting value, assumption; a layer that mounts later takes the notice away.
+ * a layer that is only slow never flashes it. The hold runs while no request of the page is in flight (`useRequestsIdle`): a layer
+ * whose data is still on its way is not unknown; `UNKNOWN_SHEET_CAP_MS` ends the wait of a page that never stops fetching, and a
+ * notice that has shown stays (`useSheetHold`). Starting value, assumption; a layer that mounts later takes the notice away.
  */
 export const UNKNOWN_SHEET_HOLD_MS = 1500;
+/** The longest an address waits for the page to be idle before the notice shows anyway (US-QS-32): a page that never stops fetching. Starting value, assumption. */
+export const UNKNOWN_SHEET_CAP_MS = 6000;
 
 /** The layers that are mounted in a frame and in the frames inside it, by id, and the way a layer reports itself (US-QS-32). */
 type LayerRegistry = {
@@ -60,20 +66,6 @@ function useLayerRegistry(parent: LayerRegistry["register"] | undefined): LayerR
   return { known, register };
 }
 
-/** The key once it has stood unchanged for `ms`; `null` before that and while there is no key. */
-function useSettled(key: string | null, ms: number): string | null {
-  const [settled, setSettled] = React.useState<string | null>(null);
-  React.useEffect(() => {
-    if (key === null) {
-      setSettled(null);
-      return;
-    }
-    const timer = setTimeout(() => setSettled(key), ms);
-    return () => clearTimeout(timer);
-  }, [key, ms]);
-  return settled;
-}
-
 /** What an address of a layer says instead of the plain notice (a locked function, US-ONB-05): title, line and the next step. */
 export type SheetNotice = {
   title: string;
@@ -95,13 +87,9 @@ export const SheetNoticeContext = React.createContext<
  * replacing the entry (US-QS-32, SG-NAV-09, P-09, P-10). It never falls back silently to the plain page. A status, not an
  * alert: the keeper did not do anything wrong.
  */
-function UnknownSheet({ known }: { known: ReadonlySet<string> }) {
+function UnknownSheet({ sheet }: { sheet: string }) {
   const [params, setParams] = useSearchParams();
   const noticeOf = React.useContext(SheetNoticeContext);
-  const sheet = params.get(PARAM);
-  const unknown = sheet !== null && !known.has(sheet);
-  const settled = useSettled(unknown ? sheet : null, UNKNOWN_SHEET_HOLD_MS);
-  if (!unknown || settled !== sheet) return null;
   const close = () => {
     const next = new URLSearchParams(params);
     dropLayerParts(next);
@@ -112,7 +100,7 @@ function UnknownSheet({ known }: { known: ReadonlySet<string> }) {
   // Compact, and its own scroll region of at most 40 % of the window: the frame of a destination never scrolls for it (QG-U8),
   // also at 200 % text, where its lines grow and the region scrolls instead. A control inside it gives the keyboard its access.
   return (
-    <PaneRegion role="status" className="max-h-[40dvh] min-h-0 shrink-0">
+    <PaneRegion role="status" data-sheet-notice="" className="max-h-[40dvh] min-h-0 shrink-0">
       <EmptyState
         compact
         title={own?.title ?? t("title")}
@@ -139,12 +127,25 @@ export type LayerHostProps = Omit<React.HTMLAttributes<HTMLDivElement>, "childre
    * names none yet is no reason for a notice (US-QS-32).
    */
   placeholder?: boolean;
+  /**
+   * The pushed page of this frame (US-QS-32, DS-59): from 1024 px it shows in the pane column beside the content, like the detail
+   * of a split view, and a layer that opens above it takes its place while it is open. Below 1024 px the frame draws no pane:
+   * the caller shows the page as the content instead (see `PageSlot`).
+   */
+  page?: React.ReactNode;
+  /**
+   * Keeps the room of the pane while the address names a layer that is not on screen yet, from 1024 px (US-QS-32, DS-52): the
+   * content column then has the width it keeps when the layer comes, so a layer that mounts once its data is there moves
+   * nothing. The room goes back to the content when the notice of an unknown address shows. For the frame of a destination
+   * whose layers open in its own pane, and its loading shape.
+   */
+  reservePane?: boolean;
 };
 
 /**
  * The frame of a destination with layers (US-QS-15, DS-59): the content in one column of at most 720 px, centred in the
  * frame (US-QS-18, issue 1027); from 1024 px the pane of an open layer takes the second column beside it and the content gives
- * it its room. Every `LayerSheet` inside renders its pane here, in whatever component it sits, so a layer never stacks
+ * it its room (a pushed page takes that column too, `page`). Every `LayerSheet` inside renders its pane here, in whatever component it sits, so a layer never stacks
  * below the list. Render one frame at the top of each destination: the pane then starts where the content starts and
  * reaches to the bottom of the viewport.
  */
@@ -153,6 +154,8 @@ export function LayerHost({
   className,
   contentClassName,
   placeholder,
+  page,
+  reservePane,
   ...rest
 }: LayerHostProps) {
   const [pane, setPane] = React.useState<HTMLDivElement | null>(null);
@@ -161,15 +164,31 @@ export function LayerHost({
   // none of them gets the notice of the outermost frame (US-QS-32, SG-NAV-09).
   const { known, register } = useLayerRegistry(outer?.register);
   const value = React.useMemo(() => ({ pane, register }), [pane, register]);
+  // The hold counts only while no request runs: a layer that waits for its data is not unknown (SG-STATE-02).
+  const { sheet, unknown, held } = useSheetHold(known, UNKNOWN_SHEET_HOLD_MS, UNKNOWN_SHEET_CAP_MS);
+  // A loading shape keeps the room until its page replaces it: the page decides whether the address is unknown.
+  const reserve = reservePane === true && unknown && (placeholder === true || !held);
   const frame = cn("flex min-w-0 flex-col lg:flex-row lg:gap-4", className);
   return (
     <LayerHostContext.Provider value={value}>
       <div data-layer-host="" {...rest} className={frame}>
         <div className={cn(CONTENT_COLUMN, contentClassName)}>
-          {outer === null && placeholder !== true ? <UnknownSheet known={known} /> : null}
+          {outer === null && placeholder !== true && held && sheet !== null ? (
+            <UnknownSheet sheet={sheet} />
+          ) : null}
           {children}
         </div>
-        <div ref={setPane} className={PANE_SLOT} />
+        <div ref={setPane} className={PANE_SLOT}>
+          {page ? <PageSlot known={known}>{page}</PageSlot> : null}
+          {/* Hides itself as soon as a layer or the page is in the column too, in the same paint (`not-only`). */}
+          {reserve ? (
+            <div
+              data-pane-reserve=""
+              aria-hidden="true"
+              className="w-96 shrink-0 not-only:hidden"
+            />
+          ) : null}
+        </div>
       </div>
     </LayerHostContext.Provider>
   );

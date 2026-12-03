@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "@/shared/ui/button";
 import { withRouter } from "@/shared/testing/story-frame/story-frame";
@@ -31,7 +31,13 @@ const picture = (width: number, height: number) =>
  * The viewer with its own open state. With a trigger it is opened by a button, as a photo is, and the focus returns to that
  * button when it closes; without one it is open on load.
  */
-function Viewer(props: { src: string; alt: string; trigger: boolean }) {
+function Viewer(props: {
+  src: string | null;
+  alt: string;
+  trigger: boolean;
+  message?: ReactNode;
+  caption?: ReactNode;
+}) {
   const [open, setOpen] = useState(!props.trigger);
   const opener = useRef<HTMLButtonElement>(null);
   return (
@@ -45,6 +51,8 @@ function Viewer(props: { src: string; alt: string; trigger: boolean }) {
         open={open}
         src={props.src}
         alt={props.alt}
+        message={props.message}
+        caption={props.caption}
         opener={opener}
         onClose={() => setOpen(false)}
       />
@@ -65,4 +73,40 @@ export const Open: Story = {
 /** A photo taller than the window is fitted to its height; it never forces a scroll. */
 export const Portrait: Story = {
   render: (args) => <Viewer src={picture(600, 1200)} alt={args.alt} trigger={false} />,
+};
+
+/** A photo with its source and license under it, as the picture of a wish shows it (US-WUN-04, US-WUN-06). */
+export const WithCaption: Story = {
+  render: (args) => (
+    <Viewer
+      src={picture(1200, 800)}
+      alt={args.alt}
+      trigger={false}
+      caption="Quelle: Anna Beispiel · Lizenz: CC BY-SA 4.0"
+    />
+  ),
+};
+
+/** The full copy is on its way: the viewer is open and says so (P-10). */
+export const Loading: Story = {
+  render: (args) => (
+    <Viewer
+      src={null}
+      alt={args.alt}
+      trigger={false}
+      message={<p role="status">Bild wird geladen …</p>}
+    />
+  ),
+};
+
+/** The full copy cannot be read: the viewer says why and closes like any other. */
+export const Failed: Story = {
+  render: (args) => (
+    <Viewer
+      src={null}
+      alt={args.alt}
+      trigger={false}
+      message={<p role="alert">Das Bild gibt es bei Wikimedia Commons nicht mehr.</p>}
+    />
+  ),
 };

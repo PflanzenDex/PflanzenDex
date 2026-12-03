@@ -1,5 +1,5 @@
 {
-  "maxEntries": 59,
+  "maxEntries": 33,
   "entries": [
     {
       "screen": "account-achievements-year",
@@ -87,84 +87,9 @@
       "cls": 0.092
     },
     {
-      "screen": "collection-species-layer",
-      "size": "1280x800",
-      "cls": 0.136
-    },
-    {
-      "screen": "collection-view-plants-sheet-archive",
-      "size": "1280x800",
-      "cls": 0.14
-    },
-    {
-      "screen": "collection-view-plants-sheet-zones",
-      "size": "1280x800",
-      "cls": 0.14
-    },
-    {
-      "screen": "collection-view-species-sheet-cards",
-      "size": "360x640",
-      "cls": 0.424
-    },
-    {
-      "screen": "collection-view-species-sheet-cards",
-      "size": "390x844",
-      "cls": 0.339
-    },
-    {
-      "screen": "collection-view-species-sheet-cards",
-      "size": "1280x800",
-      "cls": 0.136
-    },
-    {
-      "screen": "collection-view-species-sheet-filters",
-      "size": "1280x800",
-      "cls": 0.136
-    },
-    {
-      "screen": "collection-view-species-sheet-milestones",
-      "size": "360x640",
-      "cls": 0.145
-    },
-    {
-      "screen": "collection-view-species-sheet-milestones",
-      "size": "390x844",
-      "cls": 0.085
-    },
-    {
-      "screen": "collection-view-species-sheet-milestones",
-      "size": "1280x800",
-      "cls": 0.136
-    },
-    {
-      "screen": "collection-view-species-sheet-progress",
-      "size": "360x640",
-      "cls": 0.103
-    },
-    {
-      "screen": "collection-view-species-sheet-progress",
-      "size": "1280x800",
-      "cls": 0.139
-    },
-    {
-      "screen": "collection-view-species-sheet-uncounted",
-      "size": "1280x800",
-      "cls": 0.136
-    },
-    {
       "screen": "friends-exchange-sheet-offer",
       "size": "1280x800",
       "cls": 0.136
-    },
-    {
-      "screen": "friends-sheet-news",
-      "size": "360x640",
-      "cls": 0.387
-    },
-    {
-      "screen": "friends-sheet-news",
-      "size": "390x844",
-      "cls": 0.405
     },
     {
       "screen": "operator-sheet-einstieg",
@@ -197,39 +122,9 @@
       "cls": 0.235
     },
     {
-      "screen": "species-profile-care",
-      "size": "1280x800",
-      "cls": 0.136
-    },
-    {
-      "screen": "species-profile",
-      "size": "1280x800",
-      "cls": 0.136
-    },
-    {
       "screen": "today-sheet-anniversaries",
       "size": "360x640",
       "cls": 0.144
-    },
-    {
-      "screen": "today-sheet-anniversaries",
-      "size": "1280x800",
-      "cls": 0.096
-    },
-    {
-      "screen": "today-sheet-hints",
-      "size": "360x640",
-      "cls": 0.233
-    },
-    {
-      "screen": "today-sheet-hints",
-      "size": "390x844",
-      "cls": 0.378
-    },
-    {
-      "screen": "today-sheet-locked",
-      "size": "1280x800",
-      "cls": 0.098
     },
     {
       "screen": "today-sheet-plan",
@@ -270,16 +165,6 @@
       "screen": "today-tasks",
       "size": "1280x800",
       "cls": 0.098
-    },
-    {
-      "screen": "wishlist-wish-layer",
-      "size": "360x640",
-      "cls": 0.208
-    },
-    {
-      "screen": "wishlist-wish-layer",
-      "size": "390x844",
-      "cls": 0.12
     }
   ]
 }

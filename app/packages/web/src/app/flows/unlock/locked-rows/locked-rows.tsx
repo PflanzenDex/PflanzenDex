@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { cn } from "@/shared/lib/utils";
+import { RowChevron } from "@/shared/lists/grouped-list/row-parts/row-parts";
 import table from "../../flows.de.json";
 import { isShownLocked, lockAddress, lockMark, lockLine } from "../model/unlock-texts";
 import type { UnlockEntry } from "../model/unlock-api";
@@ -68,7 +69,10 @@ export function LockedRows(props: {
   );
 }
 
-/** One locked function: its marking, then reason and way; it opens the lock page (US-ONB-05). */
+/**
+ * One locked function: its marking, then reason and way; it opens the lock page, so the chevron stands at its trailing edge
+ * (US-ONB-05, SG-TOUCH-02, issue 2389). The row has no action of its own.
+ */
 function LockedRow({ entry: e }: { entry: UnlockEntry }) {
   return (
     <Link
@@ -78,7 +82,8 @@ function LockedRow({ entry: e }: { entry: UnlockEntry }) {
       <span className="rounded-control border border-border px-2 text-sm font-semibold">
         {lockMark(e)}
       </span>
-      <span>{lockLine(e)}</span>
+      <span className="min-w-0 flex-1">{lockLine(e)}</span>
+      <RowChevron />
     </Link>
   );
 }

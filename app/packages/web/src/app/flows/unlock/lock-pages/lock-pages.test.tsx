@@ -61,6 +61,33 @@ describe("US-ONB-05 · US-QS-32 the layer address of a locked function shows its
     expect(screen.queryByText("Diese Ansicht gibt es nicht")).toBeNull();
   }, 15_000);
 
+  it("US-ONB-05 · US-QS-32 ?sheet=news (Neu bei Freunden) while Freunde is locked shows the lock line of Freunde and leads to its lock page (F-0103)", async () => {
+    renderAt("/today?sheet=news", [entry("friends", "locked")]);
+    const link = await screen.findByRole(
+      "link",
+      { name: "Jetzt freischalten" },
+      { timeout: UNKNOWN_SHEET_HOLD_MS + 3000 },
+    );
+    expect(link.getAttribute("href")).toBe("/unlock/friends");
+    expect(screen.getByRole("heading", { name: "Freunde: lege noch 3 Pflanzen an" })).toBeTruthy();
+    expect(
+      screen.getByText("Lade Freunde ein und sieh, was sie dir freigegeben haben."),
+    ).toBeTruthy();
+    expect(screen.queryByText("Diese Ansicht gibt es nicht")).toBeNull();
+  }, 15_000);
+
+  it("US-ONB-05 · US-QS-32 ?sheet=news once Freunde is open is an unknown address with the plain notice", async () => {
+    renderAt("/today?sheet=news", [entry("friends", "open")]);
+    expect(
+      await screen.findByRole(
+        "heading",
+        { name: "Diese Ansicht gibt es nicht" },
+        { timeout: UNKNOWN_SHEET_HOLD_MS + 3000 },
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Jetzt freischalten" })).toBeNull();
+  }, 15_000);
+
   it("US-ONB-05 · US-QS-32 the same address of an open function is an unknown address with the plain notice", async () => {
     renderAt("/today?sheet=anniversaries", [entry("anniversaries", "open")]);
     expect(

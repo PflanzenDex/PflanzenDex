@@ -1,4 +1,4 @@
-import type { CSSProperties, RefObject } from "react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
@@ -10,8 +10,12 @@ const t = texts(table);
 
 type PhotoViewerProps = {
   open: boolean;
-  /** The picture: an object URL of a private photo (P-05). */
-  src: string;
+  /** The picture: an object URL of a private photo (P-05); `null` while it loads or when it cannot be read (see `message`). */
+  src: string | null;
+  /** What stands in the place of the photo while `src` is `null`: the loading text or the reason it failed (P-10). */
+  message?: ReactNode;
+  /** A line under the photo, e.g. its source and license (US-WUN-04, US-WUN-06); it wraps inside the window. */
+  caption?: ReactNode;
   /** The alt text of the photo; it names the dialog too, so the photo keeps its description (1.1.1). */
   alt: string;
   /** The control that opened the viewer: it takes the focus back when the viewer closes, also where a tap does not focus a button. */
@@ -20,6 +24,29 @@ type PhotoViewerProps = {
   onClose: () => void;
 };
 
+/** The photo, or what stands in its place while it loads or when it cannot be read (P-10); it follows the finger of a swipe. */
+function Picture(props: {
+  src: string | null;
+  alt: string;
+  message: ReactNode;
+  dragging: boolean;
+}) {
+  if (props.src === null)
+    return <div className="max-w-full text-center [overflow-wrap:anywhere]">{props.message}</div>;
+  return (
+    <img
+      src={props.src}
+      alt={props.alt}
+      draggable={false}
+      className={cn(
+        "max-h-full max-w-full translate-y-(--drag) select-none object-contain",
+        !props.dragging &&
+          "transition-transform duration-(--motion-fast) ease-(--ease-enter) motion-reduce:transition-none",
+      )}
+    />
+  );
+}
+
 /**
  * The viewer of a photo, full screen inside the app (US-QS-32, SG-PHOTO-05, F-0045): a dark backdrop that reads the same in
  * light and dark (`bg-viewer`), the photo fitted to the window, and a close control of 44 px. Escape, the close control, the
@@ -27,7 +54,15 @@ type PhotoViewerProps = {
  * it returns to the opener. The photo needs no animation, so there is none to reduce; the spring-back of a short swipe runs
  * on the motion token, which is 0 ms under reduced motion.
  */
-export function PhotoViewer({ open, src, alt, opener, onClose }: PhotoViewerProps) {
+export function PhotoViewer({
+  open,
+  src,
+  message,
+  caption,
+  alt,
+  opener,
+  onClose,
+}: PhotoViewerProps) {
   const swipe = useSwipeDown(onClose);
   // The drag reaches the CSS as variables (DS-32): the photo moves by `--drag`, and the backdrop fades by `--dim`.
   const drag = {
@@ -65,17 +100,13 @@ export function PhotoViewer({ open, src, alt, opener, onClose }: PhotoViewerProp
             className="flex min-h-0 flex-1 touch-none items-center justify-center p-4 pt-16"
             {...swipe.handlers}
           >
-            <img
-              src={src}
-              alt={alt}
-              draggable={false}
-              className={cn(
-                "max-h-full max-w-full translate-y-(--drag) select-none object-contain",
-                !swipe.dragging &&
-                  "transition-transform duration-(--motion-fast) ease-(--ease-enter) motion-reduce:transition-none",
-              )}
-            />
+            <Picture src={src} alt={alt} message={message} dragging={swipe.dragging} />
           </div>
+          {caption ? (
+            <p className="px-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-sm [overflow-wrap:anywhere]">
+              {caption}
+            </p>
+          ) : null}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

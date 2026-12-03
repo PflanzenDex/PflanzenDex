@@ -5,6 +5,10 @@ import type { ApiError } from "@/shared/data";
 import { LocateControl } from "../../../../markers/locate/locate-control/locate-control";
 import { Actions, Quiet } from "../../../../specimens/cards/parts/parts";
 import { UNKNOWN, zoneText } from "../../../../specimens/model/text";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./plant-location.de.json";
+
+const t = texts(table);
 
 /** A field value of the location: 16 px in the text colour (SG-TYPE-02), not a grey meta line. */
 const FIELD = "text-base text-foreground";
@@ -25,8 +29,8 @@ export function PlantLocation(props: {
   const { card } = props;
   return (
     <div className="grid gap-2">
-      <Quiet className={FIELD}>Standort: {card.location ?? UNKNOWN}</Quiet>
-      <Quiet className={FIELD}>Lichtzone: {zoneText(card)}</Quiet>
+      <Quiet className={FIELD}>{t("location", { value: card.location ?? UNKNOWN })}</Quiet>
+      <Quiet className={FIELD}>{t("zone", { value: zoneText(card) })}</Quiet>
       {card.lightNeedUnknown ? (
         <Actions>
           <LightNeedAction
@@ -41,10 +45,10 @@ export function PlantLocation(props: {
           <Button
             type="button"
             variant="tinted"
-            aria-label={`Lichtzone ändern: ${card.name}`}
+            aria-label={t("zone.change.label", { name: card.name })}
             onClick={props.onLightZone}
           >
-            Lichtzone ändern
+            {t("zone.change")}
           </Button>
         </Actions>
       ) : null}

@@ -1,6 +1,15 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render as renderPlain,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import type { ReactElement } from "react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Candidate } from "@pflanzendex/core";
 import { expectWholeParts } from "@/shared/testing/meta-parts";
@@ -8,6 +17,20 @@ import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { classesOf, filledIn, hasOwnBorder, isPlain, isTinted } from "@/shared/ui/button.roles";
 import { CandidateCard } from "./candidate-card";
 import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
+
+/** The stored picture opens its viewer through the history (`usePhotoViewer`, US-QS-32), so a card renders inside a router. */
+const render = (ui: ReactElement) =>
+  renderPlain(
+    <MemoryRouter initialEntries={["/collection?view=wishlist"]}>
+      {ui}
+      <Where />
+    </MemoryRouter>,
+  );
+
+function Where() {
+  const { pathname, search, state } = useLocation();
+  return <p data-testid="where">{`${pathname}${search} ${JSON.stringify(state)}`}</p>;
+}
 
 const mockCandidate = (overrides: Partial<Candidate> = {}): Candidate => ({
   id: "w1",
@@ -234,7 +257,7 @@ describe("US-WUN-06 a stored picture opens large from the card", () => {
       const picture = await screen.findByRole("button", { name: PICTURE });
       await userEvent.click(picture);
       const dialog = await screen.findByRole("dialog", { name: DIALOG });
-      await userEvent.click(within(dialog).getByRole("button", { name: "Schließen" }));
+      await userEvent.click(within(dialog).getByRole("button", { name: "Foto schließen" }));
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       await waitFor(() => expect(document.activeElement).toBe(picture));
     },
@@ -351,6 +374,81 @@ describe("US-WUN-06 a stored picture opens large from the card", () => {
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: /groß anzeigen/ })).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("US-QS-32 · SG-PHOTO-05 the large view of a stored picture is the full-screen viewer of the app (F-0045)", () => {
+  beforeEach(() => {
+    URL.createObjectURL = vi.fn(() => "blob:wish");
+    URL.revokeObjectURL = vi.fn();
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+  const open = async () => {
+    routeFetch();
+    render(
+      <CandidateCard c={mockCandidate({ image: image(true) })} rank={1} photoAccess={ACCESS} />,
+    );
+    const picture = await screen.findByRole("button", { name: PICTURE });
+    await userEvent.click(picture);
+    return { picture, dialog: await screen.findByRole("dialog", { name: DIALOG }) };
+  };
+  const where = () => screen.getByTestId("where").textContent ?? "";
+
+  it("US-QS-32 the picture button says that it opens a dialog, and the view is the dark full-screen viewer, not a sheet", async () => {
+    const { picture, dialog } = await open();
+    expect(picture.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(dialog.className).toContain("bg-viewer");
+    expect(dialog.className).toContain("fixed");
+    expect(document.querySelector("a[target='_blank']")).toBeNull();
+  });
+
+  it("US-QS-32 opening pushes an entry at the same address that names the viewer, so Back closes it (SG-NAV-05)", async () => {
+    await open();
+    expect(where()).toContain("/collection?view=wishlist");
+    expect(where()).toContain('"photoViewer":"wish-w1"');
+  });
+
+  it("US-QS-32 a swipe down closes the viewer and the focus returns to the picture", async () => {
+    const { picture, dialog } = await open();
+    await within(dialog).findByRole("img", { name: DIALOG });
+    const surface = dialog.querySelector("[data-photo-viewer-surface]") as HTMLElement;
+    fireEvent.pointerDown(surface, { pointerId: 1, clientY: 100, button: 0 });
+    fireEvent.pointerMove(surface, { pointerId: 1, clientY: 400 });
+    fireEvent.pointerUp(surface, { pointerId: 1, clientY: 400 });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(picture));
+    expect(where()).not.toContain("photoViewer");
+  });
+
+  it("US-QS-32 the failure of the full copy shows in the viewer with the text of its code, and the viewer closes (P-10)", async () => {
+    routeFetch(
+      () =>
+        new Response(JSON.stringify({ error: { code: "wish.image_not_found", text: "raw" } }), {
+          status: 404,
+        }),
+    );
+    render(
+      <CandidateCard c={mockCandidate({ image: image(true) })} rank={1} photoAccess={ACCESS} />,
+    );
+    await userEvent.click(await screen.findByRole("button", { name: PICTURE }));
+    const dialog = await screen.findByRole("dialog", { name: DIALOG });
+    expect((await within(dialog).findByRole("alert")).textContent).toMatch(
+      /gibt es bei Wikimedia Commons nicht/,
+    );
+    expect(within(dialog).queryByRole("img")).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("US-QS-32 the source and the license stand under the photo in the viewer (US-WUN-04, CC BY-SA needs the credit)", async () => {
+    const { dialog } = await open();
+    await within(dialog).findByRole("img", { name: DIALOG });
+    const line = within(dialog).getByText(/^Quelle: Anna Beispiel/).parentElement as HTMLElement;
+    expect(line.tagName).toBe("P");
+    expect(line.textContent).toContain("Lizenz: CC BY-SA 4.0");
   });
 });
 

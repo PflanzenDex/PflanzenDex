@@ -85,7 +85,7 @@ export function CollectionRouteSkeleton({ shape }: { shape: SammlungShape }) {
   // The frame of `CollectionArea`, one screen like it (US-QS-15, US-QS-19): the same fit attributes, so the frame has the
   // height of the loaded page and nothing below the title moves when the page replaces the fallback.
   return (
-    <LayerHost placeholder className="min-h-0" data-fit-screen="" data-fit-fill="">
+    <LayerHost placeholder reservePane className="min-h-0" data-fit-screen="" data-fit-fill="">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="mb-1.5 flex flex-col gap-1.5">
           {/* The title is the page's header (US-QS-32): in the top bar below md, where the page's own header goes. */}

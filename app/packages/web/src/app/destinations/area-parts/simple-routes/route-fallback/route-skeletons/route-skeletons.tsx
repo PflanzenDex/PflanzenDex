@@ -2,6 +2,7 @@ import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Skeleton } from "@/shared/ui/skeleton";
@@ -62,18 +63,30 @@ export function FriendCollectionRouteSkeleton() {
  * The route's fallback of the species profile (`/discover/species/:id`) until its chunk is there (issue 1727): the frame
  * and the card the profile is shown in, with the profile's own skeleton inside, so the card does not change size when the
  * page arrives. The card waits for the delay like every skeleton (DS-57), so a fast load draws no empty card. The profile
- * has no heading before its name is known, so the fallback has none either (moved here from the module, issue 2243).
+ * has no heading before its name is known, so the fallback has none either (moved here from the module, issue 2243). From
+ * 1024 px the card stands in the pane of the frame, where the page will be beside its list (US-QS-32, DS-59), and the
+ * column of the list stays free, so nothing of the page moves when the area arrives.
  */
 export function ProfileRouteSkeleton() {
-  return (
-    <LayerHost placeholder className="min-h-0" data-fit-screen="" data-fit-fill="">
-      <DelayedSkeleton>
-        <div className={PROFILE_CARD}>
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-            <ProfileSkeleton />
-          </div>
+  const split = useIsLg();
+  const card = (
+    <DelayedSkeleton>
+      <div className={PROFILE_CARD}>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+          <ProfileSkeleton />
         </div>
-      </DelayedSkeleton>
+      </div>
+    </DelayedSkeleton>
+  );
+  return (
+    <LayerHost
+      placeholder
+      className="min-h-0"
+      data-fit-screen=""
+      data-fit-fill=""
+      {...(split ? { page: card } : {})}
+    >
+      {split ? null : card}
     </LayerHost>
   );
 }

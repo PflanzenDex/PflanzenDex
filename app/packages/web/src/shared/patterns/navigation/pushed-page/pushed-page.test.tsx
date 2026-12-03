@@ -10,6 +10,7 @@ import {
   type InitialEntry,
 } from "react-router";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import {
   CATALOG_ADDRESS,
   COLLECTION_PROFILE_BASE,
@@ -206,5 +207,113 @@ describe("US-QS-32 · SG-NAV-05 the chevron of a pushed page goes where system B
     render(app(["/collection"]));
     await userEvent.click(screen.getByRole("button", { name: "öffnen" }));
     expect(where()).toBe("/collection/species/a1 REPLACE");
+  });
+});
+
+function Next(props: { tab: PageTab }) {
+  const open = useOpenPage();
+  const { state } = useLocation();
+  return (
+    <>
+      <button type="button" onClick={() => open(props.tab, "species", "a2")}>
+        weiter
+      </button>
+      <p data-testid="state">{JSON.stringify(state)}</p>
+    </>
+  );
+}
+
+const listApp = (at: string) => (
+  <MemoryRouter initialEntries={["/today", at]} initialIndex={1}>
+    <Routes>
+      <Route path="/collection" element={<Next tab="collection" />} />
+      <Route path="/collection/species/:pageId" element={<Next tab="collection" />} />
+      <Route path="/discover/species/:pageId" element={<Next tab="discover" />} />
+    </Routes>
+    <Where />
+  </MemoryRouter>
+);
+
+describe("US-QS-32 · DS-59 a page opens beside its list from 1024 px, and as a page of its own below (split view)", () => {
+  it("US-QS-32 from 1024 px the list's own address parts stay in the address, so the list beside the page shows what it showed", async () => {
+    setViewportWidth(1280);
+    render(listApp("/collection?view=species&sort=difficulty"));
+    await userEvent.click(screen.getByRole("button", { name: "weiter" }));
+    expect(where()).toBe("/collection/species/a2?view=species&sort=difficulty PUSH");
+  });
+
+  it("US-QS-32 from 1024 px a layer of the list is left behind: the page replaces its entry and the address keeps no layer part", async () => {
+    setViewportWidth(1280);
+    render(listApp("/collection?view=species&sheet=species-Ficus&ltab=pflege"));
+    await userEvent.click(screen.getByRole("button", { name: "weiter" }));
+    expect(where()).toBe("/collection/species/a2?view=species REPLACE");
+  });
+
+  it("US-QS-32 from 1024 px a second species chosen in the list replaces the page in the pane: it is a change inside the view, so one Back leaves it (SG-NAV-05)", async () => {
+    setViewportWidth(1280);
+    render(listApp("/discover/species/a1?view=catalog&q=ficus"));
+    await userEvent.click(screen.getByRole("button", { name: "weiter" }));
+    expect(where()).toBe("/discover/species/a2?view=catalog&q=ficus REPLACE");
+  });
+
+  it("US-QS-32 from 1024 px the page opens without a move of the focus: the row that was chosen keeps it, as in a split view", async () => {
+    setViewportWidth(1280);
+    render(listApp("/collection?view=species"));
+    await userEvent.click(screen.getByRole("button", { name: "weiter" }));
+    expect(screen.getByTestId("state").textContent).toContain('"keepFocus":true');
+    expect(screen.getByTestId("state").textContent).toContain('"pagePushed":true');
+  });
+
+  it("US-QS-32 from 1024 px a page of the other tab is a step into that tab: it pushes with a clean address and the focus moves to it", async () => {
+    setViewportWidth(1280);
+    render(listApp("/discover/species/a1?view=catalog&q=ficus"));
+    await userEvent.click(screen.getByRole("button", { name: "weiter" }));
+    expect(where()).toBe("/discover/species/a2?view=catalog&q=ficus REPLACE");
+    cleanup();
+    render(
+      <MemoryRouter
+        initialEntries={["/today", "/discover/species/a1?view=catalog&q=ficus"]}
+        initialIndex={1}
+      >
+        <Routes>
+          <Route path="/discover/species/:pageId" element={<Next tab="collection" />} />
+          <Route path="/collection/species/:pageId" element={<Next tab="collection" />} />
+        </Routes>
+        <Where />
+      </MemoryRouter>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "weiter" }));
+    expect(where()).toBe("/collection/species/a2 PUSH");
+    expect(screen.getByTestId("state").textContent).not.toContain("keepFocus");
+  });
+
+  it("US-QS-32 from 1024 px a page opened from a place that is no tab (Heute) is a step too, with no part of that address", async () => {
+    setViewportWidth(1280);
+    render(
+      <MemoryRouter initialEntries={["/today?tasks=watering"]}>
+        <Routes>
+          <Route path="/today" element={<Next tab="collection" />} />
+          <Route path="/collection/species/:pageId" element={<Next tab="collection" />} />
+        </Routes>
+        <Where />
+      </MemoryRouter>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "weiter" }));
+    expect(where()).toBe("/collection/species/a2 PUSH");
+  });
+
+  it("US-QS-32 below 1024 px the page is a page of its own: a step that pushes, with no part of the list in its address and the focus moving to it", async () => {
+    setViewportWidth(768);
+    render(listApp("/collection?view=species&sort=difficulty"));
+    await userEvent.click(screen.getByRole("button", { name: "weiter" }));
+    expect(where()).toBe("/collection/species/a2 PUSH");
+    expect(screen.getByTestId("state").textContent).not.toContain("keepFocus");
+  });
+
+  it("US-QS-32 below 1024 px a page opened from a layer replaces the layer's entry, so Back lands on the list and not on the layer (SG-NAV-05)", async () => {
+    setViewportWidth(768);
+    render(listApp("/collection?view=species&sheet=species-Ficus"));
+    await userEvent.click(screen.getByRole("button", { name: "weiter" }));
+    expect(where()).toBe("/collection/species/a2 REPLACE");
   });
 });

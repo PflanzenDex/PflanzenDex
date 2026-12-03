@@ -2,6 +2,8 @@ import { Fragment } from "react";
 import { Leaf } from "lucide-react";
 import { Link } from "react-router";
 import { cn } from "@/shared/lib/utils";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { PaneRegion } from "@/shared/patterns/responsive/layer-sheet/layer-host/layer-pane/pane-region/pane-region";
 import {
   BRAND_HREF,
   DISPLAY_NAME,
@@ -15,6 +17,10 @@ import { NavNote, ShortcutKeyNote } from "../../../shared/patterns/navigation/na
 import { ReselectLink } from "../../../shared/patterns/navigation/navigation/reselect-link/reselect-link";
 import { useShortcuts } from "@/shared/platform/device/keyboard/shortcut-provider/shortcut-provider";
 import { navigationHint } from "../app-shell/shortcut-targets";
+import { groupId, runs } from "./side-nav.runs";
+import table from "./side-nav.de.json";
+
+const t = texts(table);
 
 /**
  * The first four destinations are the primary ones (the bottom bar); a hairline separates the rest in the sidebar, and
@@ -32,7 +38,7 @@ function NavRail({ items, className }: { items: NavItem[]; className?: string })
   const { hint } = useShortcuts();
   return (
     <nav
-      aria-label="Navigation seitlich"
+      aria-label={t("rail")}
       data-side-nav="rail"
       className={cn(
         "sticky top-0 hidden h-dvh w-20 shrink-0 flex-col items-stretch overflow-hidden border-r border-border bg-card px-1 pt-3 md:flex xl:hidden",
@@ -46,7 +52,7 @@ function NavRail({ items, className }: { items: NavItem[]; className?: string })
       >
         <Leaf aria-hidden="true" className="size-5" />
       </Link>
-      <div className="flex min-h-0 flex-1 scroll-py-3 flex-col gap-1 overflow-y-auto pb-3">
+      <PaneRegion className="flex min-h-0 flex-1 scroll-py-3 flex-col gap-1 pb-3">
         {items.map((item) => {
           const key = navigationHint(hint, item.href);
           return (
@@ -68,25 +74,10 @@ function NavRail({ items, className }: { items: NavItem[]; className?: string })
             </ReselectLink>
           );
         })}
-      </div>
+      </PaneRegion>
     </nav>
   );
 }
-
-type Run = { group: string | undefined; items: { item: NavItem; index: number }[] };
-
-/** Consecutive items of the same group form one run; a run with a group gets its heading (issue 1093). */
-function runs(items: NavItem[]): Run[] {
-  const out: Run[] = [];
-  items.forEach((item, index) => {
-    const last = out.at(-1);
-    if (last && last.group === item.group) last.items.push({ item, index });
-    else out.push({ group: item.group, items: [{ item, index }] });
-  });
-  return out;
-}
-
-const groupId = (group: string) => `nav-group-${group.toLowerCase()}`;
 
 /** One entry of the sidebar; a hairline stands before the first entry after the primary ones. */
 function SidebarLink({ item, index, total }: { item: NavItem; index: number; total: number }) {
@@ -125,7 +116,7 @@ function SidebarLink({ item, index, total }: { item: NavItem; index: number; tot
 function NavSidebar({ items, className }: { items: NavItem[]; className?: string }) {
   return (
     <nav
-      aria-label="Hauptnavigation"
+      aria-label={t("sidebar")}
       data-side-nav="sidebar"
       className={cn(
         "sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col overflow-hidden border-r border-border bg-card px-3 pt-3 xl:flex",
@@ -142,7 +133,7 @@ function NavSidebar({ items, className }: { items: NavItem[]; className?: string
         </span>
         <span className="text-xl font-bold">{DISPLAY_NAME}</span>
       </Link>
-      <div className="flex min-h-0 flex-1 scroll-py-3 flex-col gap-1 overflow-y-auto pb-3">
+      <PaneRegion className="flex min-h-0 flex-1 scroll-py-3 flex-col gap-1 pb-3">
         {runs(items).map((run) =>
           run.group ? (
             <div
@@ -169,7 +160,7 @@ function NavSidebar({ items, className }: { items: NavItem[]; className?: string
             </Fragment>
           ),
         )}
-      </div>
+      </PaneRegion>
     </nav>
   );
 }

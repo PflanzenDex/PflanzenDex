@@ -1,5 +1,5 @@
 {
-  "maxTotal": 675,
+  "maxTotal": 648,
   "entries": [
     {
       "file": "packages/web/src/account/invitation-page/invitation-page.tsx",
@@ -94,10 +94,6 @@
       "count": 4
     },
     {
-      "file": "packages/web/src/app/frame/side-nav/side-nav.tsx",
-      "count": 2
-    },
-    {
       "file": "packages/web/src/care/measure/measure-form/measure-form.tsx",
       "count": 6
     },
@@ -162,14 +158,6 @@
       "count": 4
     },
     {
-      "file": "packages/web/src/catalog/profile-view/profile-view.skeleton.tsx",
-      "count": 1
-    },
-    {
-      "file": "packages/web/src/catalog/profile-view/profile-view.tsx",
-      "count": 4
-    },
-    {
       "file": "packages/web/src/catalog/proposal/field-controls/field-controls.tsx",
       "count": 1
     },
@@ -184,10 +172,6 @@
     {
       "file": "packages/web/src/catalog/proposal/required-fields/required-fields.tsx",
       "count": 15
-    },
-    {
-      "file": "packages/web/src/catalog/review/review-entry/review-entry.tsx",
-      "count": 1
     },
     {
       "file": "packages/web/src/catalog/review/review-layer/review-layer.tsx",
@@ -226,10 +210,6 @@
       "count": 1
     },
     {
-      "file": "packages/web/src/collection/insights/distribution-view/distribution-view.tsx",
-      "count": 4
-    },
-    {
       "file": "packages/web/src/collection/markers/catch-date/catch-date-field/catch-date-field.tsx",
       "count": 7
     },
@@ -247,14 +227,6 @@
     },
     {
       "file": "packages/web/src/collection/markers/marker/marker-form/marker-form.tsx",
-      "count": 4
-    },
-    {
-      "file": "packages/web/src/collection/other-pages/difficulty-page/difficulty-page.tsx",
-      "count": 12
-    },
-    {
-      "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-location/plant-location.tsx",
       "count": 4
     },
     {
@@ -356,10 +328,6 @@
     {
       "file": "packages/web/src/monitoring/settings/subscriptions/subscriptions.tsx",
       "count": 6
-    },
-    {
-      "file": "packages/web/src/shared/patterns/display/panels/pagination/load-more/load-more.tsx",
-      "count": 3
     },
     {
       "file": "packages/web/src/shared/patterns/display/panels/pagination/pagination.tsx",

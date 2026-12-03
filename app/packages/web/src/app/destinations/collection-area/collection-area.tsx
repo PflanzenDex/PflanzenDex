@@ -51,21 +51,22 @@ function useHostState(view: SammlungView) {
  * of the collection or the measure view replaces the title area, because it has its own heading and a way back. Every
  * mode is one screen (US-QS-19, issue 1029, US-QS-15): its content takes the free height and scrolls inside the frame.
  */
-export function CollectionArea(props: AreaProps) {
+export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
+  const { page, ...area } = props;
   const { view: chosen, choose } = useSammlungView();
   const { sort, choose: chooseSort } = useSpeciesSort();
   const { group, choose: chooseGroup } = usePlantGroup();
   const manage = useManage();
   // A species handed over from the catalog is created in the plants, whatever mode was remembered (US-BES-02).
-  const view = props.newSpecies ? "plants" : chosen;
-  const plantForm = usePlantForm(props.api, props.token, view === "plants");
+  const view = area.newSpecies ? "plants" : chosen;
+  const plantForm = usePlantForm(area.api, area.token, view === "plants");
   const { form, measureOpen } = plantForm;
   const { caption, fullView, actions, host } = useHostState(view);
-  const managing = view === "plants" && manage.open && !props.newSpecies;
+  const managing = view === "plants" && manage.open && !area.newSpecies;
   const own = view === "plants" && (form.kind !== null || fullView || managing);
   const plantsOnScreen = view === "plants" && !own;
   return (
-    <LayerHost className="min-h-0" data-fit-screen="" data-fit-fill="">
+    <LayerHost className="min-h-0" data-fit-screen="" data-fit-fill="" page={page} reservePane>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {own ? null : (
           <AreaHeader view={view} caption={caption} onChoose={choose} actions={actions} />
@@ -73,7 +74,7 @@ export function CollectionArea(props: AreaProps) {
         <FormFrame form={form}>
           <Suspense fallback={<CollectionModeSkeleton shape={{ view, sort, group, managing }} />}>
             <ModeBody
-              {...props}
+              {...area}
               view={view}
               sort={sort}
               group={group}

@@ -21,7 +21,8 @@ export const DISCOVER_VIEWS: readonly { value: DiscoverView; label: string }[] =
 
 /**
  * The mode of the destination "Entdecken" (US-QS-14), see `discoverViewOf`. Switching adds a history entry (back works),
- * remembers the choice and tells screen readers; the state `keepFocus` leaves the focus on the control (RouteFocus).
+ * remembers the choice and tells screen readers; the state `keepFocus` leaves the focus on the control (RouteFocus). A pushed
+ * species page beside the catalog (US-QS-32) changes nothing here: its address keeps the mode of the list (`useOpenPage`).
  */
 export function useDiscoverView(): { view: DiscoverView; choose: (v: DiscoverView) => void } {
   const [params, setParams] = useSearchParams();
