@@ -350,14 +350,22 @@ describe("US-LIC-05 page locations and light zones", () => {
     );
   });
 
-  it("US-QS-19 deleting can be cancelled; the rows have no delete button", async () => {
+  it("US-QS-19 · SG-SHEET-05 deleting can be cancelled with 'Abbrechen', the safe default; the rows have no delete button", async () => {
     fakeServer({ zones: [zone] });
     render(<LightPage api="http://api" token={async () => "tok"} />);
     expect(screen.queryByRole("button", { name: "Löschen" })).toBeNull();
     await userEvent.click(await screen.findByRole("button", { name: /^Zone 2\b/ }));
     await userEvent.click(screen.getByRole("button", { name: "Lichtzone löschen" }));
-    await userEvent.click(screen.getByRole("button", { name: "Nicht löschen" }));
+    expect(screen.queryByRole("button", { name: "Nicht löschen" })).toBeNull();
+    // The form has its own "Abbrechen" in its bar; the one of the question stands beside the destructive action, after it.
+    const confirm = screen.getByRole("button", { name: "„Zone 2“ löschen" });
+    const cancel = within(confirm.parentElement as HTMLElement).getByRole("button", {
+      name: "Abbrechen",
+    });
+    expect(confirm.compareDocumentPosition(cancel)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    await userEvent.click(cancel);
     expect(screen.getByRole("button", { name: "Lichtzone löschen" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "„Zone 2“ löschen" })).toBeNull();
   });
 
   it("assigns a light zone to a location without zone", async () => {

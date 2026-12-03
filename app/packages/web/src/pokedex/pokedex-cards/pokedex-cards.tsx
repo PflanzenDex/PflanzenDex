@@ -7,12 +7,16 @@ import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/sc
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
 import type { CaughtSpecies } from "@pflanzendex/core";
 import { catchText } from "./collector-card/catch-text";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./collector-card/collector-card.de.json";
+
+const ui = texts(table);
 
 /** Small pills for the additions of a species (chips). */
 export function Chips(props: { chips: readonly string[] }) {
   if (props.chips.length === 0) return null;
   return (
-    <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label="Zusätze">
+    <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label={ui("chips.label")}>
       {props.chips.map((chip) => (
         <li
           key={chip}
@@ -26,7 +30,7 @@ export function Chips(props: { chips: readonly string[] }) {
 }
 
 export { catchText };
-export const countText = (n: number) => `${n} ${n === 1 ? "Pflanze" : "Pflanzen"}`;
+export const countText = (n: number) => ui(n === 1 ? "plants.one" : "plants.other", { count: n });
 
 /** The layer of one caught species is named after the species: `?sheet=species-<name>` (US-QS-22). */
 export const speciesLayerId = (species: string): string => `species-${species}`;

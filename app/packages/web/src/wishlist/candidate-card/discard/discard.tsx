@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState, type Ref } from "react";
 import type { Candidate } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "../../wishlist.de.json";
+
+const t = texts(table);
 
 /**
  * "Verwerfen" asks before it writes: the wish stays stored under "Verworfen", but there is no way back yet (P-10). The
@@ -27,10 +31,10 @@ export function DiscardTrigger(props: {
       size={compact ? "sm" : "touch"}
       className={compact ? undefined : "rounded-full"}
       disabled={props.busy}
-      aria-label={`Verwerfen: ${c.title}`}
+      aria-label={t("discard.label", { title: c.title })}
       onClick={() => props.onAsk()}
     >
-      Verwerfen
+      {t("discard.trigger")}
     </Button>
   );
 }
@@ -49,7 +53,7 @@ export function DiscardQuestion(props: {
   }, []);
   return (
     <div className="grid gap-2">
-      <p>Wirklich verwerfen? Der Wunsch bleibt unter „Verworfen“ gespeichert.</p>
+      <p>{t("discard.question")}</p>
       <div className="flex flex-wrap gap-2">
         <Button
           ref={yes}
@@ -57,13 +61,13 @@ export function DiscardQuestion(props: {
           variant="destructive"
           size="touch"
           disabled={props.busy}
-          aria-label={`Verwerfen: ${c.title}`}
+          aria-label={t("discard.label", { title: c.title })}
           onClick={() => props.onDiscard(c)}
         >
-          Verwerfen
+          {t("discard.trigger")}
         </Button>
         <Button type="button" variant="plain" size="touch" onClick={() => props.onCancel()}>
-          Abbrechen
+          {t("discard.cancel")}
         </Button>
       </div>
     </div>

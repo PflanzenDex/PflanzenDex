@@ -12,6 +12,7 @@ import {
   useSammlungView,
   useSpeciesSort,
   type PlantGroup,
+  type SammlungView,
 } from "../../sammlung-view";
 import { ModeBody, type AreaProps } from "./wiring/area-modes/area-modes";
 import { CollectionModeSkeleton } from "./collection-area.skeleton";
@@ -21,12 +22,18 @@ import type { FormAddress } from "@/collection";
 
 /**
  * What the shown mode reports to the area: its caption, whether it is a full view with its own heading, and the trailing
- * actions of its bar (the wishlist, SG-HEAD-05).
+ * actions of its bar (the plants and the wishlist, SG-HEAD-05). The actions belong to the mode that reported them: a mode
+ * that is still on its way to the screen must not show those of the one before it, so another mode starts without any.
  */
-function useHostState() {
+function useHostState(view: SammlungView) {
   const [caption, setCaption] = useState<string | null>(null);
   const [fullView, setFullView] = useState(false);
   const [actions, setActions] = useState<PageActions | null>(null);
+  const [actionsOf, setActionsOf] = useState(view);
+  if (actionsOf !== view) {
+    setActionsOf(view);
+    setActions(null);
+  }
   const host = useMemo(
     () => ({ onCaption: setCaption, onFullView: setFullView, onActions: setActions }),
     [],
@@ -53,7 +60,7 @@ export function CollectionArea(props: AreaProps) {
   const view = props.newSpecies ? "plants" : chosen;
   const plantForm = usePlantForm(props.api, props.token, view === "plants");
   const { form, measureOpen } = plantForm;
-  const { caption, fullView, actions, host } = useHostState();
+  const { caption, fullView, actions, host } = useHostState(view);
   const managing = view === "plants" && manage.open && !props.newSpecies;
   const own = view === "plants" && (form.kind !== null || fullView || managing);
   const plantsOnScreen = view === "plants" && !own;

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { isValidElement, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import { ChevronLeft } from "lucide-react";
@@ -139,7 +139,12 @@ function HeaderRow(props: {
         {props.title}
       </Heading>
       {actions.map((node, index) => (
-        <div key={index} className="min-w-0 max-w-full shrink-0 [&>*]:max-w-full">
+        // An action keeps its place by the key of its element: when a further action joins the row ("+" before "Ansicht"),
+        // the ones that were there are not mounted again, and a focused one keeps its focus (US-QS-32).
+        <div
+          key={isValidElement(node) && node.key !== null ? node.key : index}
+          className="min-w-0 max-w-full shrink-0 [&>*]:max-w-full"
+        >
           {node}
         </div>
       ))}

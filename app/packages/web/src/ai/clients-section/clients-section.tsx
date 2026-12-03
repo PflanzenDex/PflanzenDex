@@ -20,7 +20,11 @@ const KEY = ["ai", "connections"] as const;
 /** Connected clients per page inside the layer (starting value, assumption; US-QS-15). */
 const PAGE = 2;
 
-const SHORT: Record<AiRights, string> = { read: "Lesen", drafts: "Entwürfe", write: "Schreiben" };
+const SHORT: Record<AiRights, string> = {
+  read: ui("rights.short.read"),
+  drafts: ui("rights.short.drafts"),
+  write: ui("rights.short.write"),
+};
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" });
@@ -34,25 +38,23 @@ function Request({ api, row, busy, run }: RowProps) {
   return (
     <div
       role="group"
-      aria-label={`Anfrage von ${row.clientName}`}
+      aria-label={ui("request.group", { name: row.clientName })}
       className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-2"
     >
-      <span>
-        {row.clientName} fragt nach dem Recht „{SHORT[wanted]}“.
-      </span>
+      <span>{ui("request.text", { name: row.clientName, right: SHORT[wanted] })}</span>
       <Button
         size="sm"
         disabled={busy}
-        aria-label={`Recht „${SHORT[wanted]}“ für ${row.clientName} erlauben`}
+        aria-label={ui("request.allowLabel", { right: SHORT[wanted], name: row.clientName })}
         onClick={() =>
           void run(
             (t, o) => setRights(api, t, { id: row.id, rights: wanted }, o),
-            "Das Recht ist erlaubt.",
+            ui("request.allowed"),
             entityKey("client", row.id, `rights:${wanted}`),
           )
         }
       >
-        Erlauben
+        {ui("request.allow")}
       </Button>
     </div>
   );
@@ -63,16 +65,16 @@ function Controls({ api, row, busy, run }: RowProps) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <label className="flex items-center gap-2">
-        <span>Recht</span>
+        <span>{ui("controls.right")}</span>
         <Select
           value={row.rights}
           disabled={busy}
-          aria-label={`Recht für ${name}`}
+          aria-label={ui("controls.rightFor", { name })}
           onChange={(e) => {
             const rights = e.target.value as AiRights;
             void run(
               (t, o) => setRights(api, t, { id: row.id, rights }, o),
-              "Das Recht ist geändert.",
+              ui("controls.changed"),
               entityKey("client", row.id, `rights:${rights}`),
             );
           }}
@@ -86,16 +88,16 @@ function Controls({ api, row, busy, run }: RowProps) {
         variant="tinted"
         size="sm"
         disabled={busy}
-        aria-label={`${name} trennen`}
+        aria-label={ui("controls.revokeLabel", { name })}
         onClick={() =>
           void run(
             (t, o) => revokeConnection(api, t, row.id, o),
-            "Der KI-Client ist getrennt.",
+            ui("controls.revoked"),
             entityKey("client", row.id, "revoke"),
           )
         }
       >
-        Trennen
+        {ui("controls.revoke")}
       </Button>
     </div>
   );
@@ -109,12 +111,16 @@ function Connection(props: RowProps) {
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <strong className="break-all">{name}</strong>
         <span>
-          {row.revokedAt ? `Getrennt am ${when(row.revokedAt)}` : ui(`rights.${row.rights}`)}
+          {row.revokedAt
+            ? ui("connection.revokedAt", { date: when(row.revokedAt) })
+            : ui(`rights.${row.rights}`)}
         </span>
       </div>
       <p className="m-0 text-sm text-muted-foreground">
-        Verbunden seit {when(row.createdAt)}.{" "}
-        {row.lastUse ? `Zuletzt genutzt: ${when(row.lastUse)}.` : "Noch nicht genutzt."}
+        {ui("connection.since", { date: when(row.createdAt) })}{" "}
+        {row.lastUse
+          ? ui("connection.lastUse", { date: when(row.lastUse) })
+          : ui("connection.neverUsed")}
       </p>
       {row.revokedAt ? (
         <Button
@@ -122,16 +128,16 @@ function Connection(props: RowProps) {
           size="sm"
           className="self-start"
           disabled={busy}
-          aria-label={`${name} wieder zulassen`}
+          aria-label={ui("connection.allowAgainLabel", { name })}
           onClick={() =>
             void run(
               (t, o) => allowAgain(api, t, row.id, o),
-              "Der KI-Client ist wieder zugelassen.",
+              ui("connection.allowedAgain"),
               entityKey("client", row.id, "allow-again"),
             )
           }
         >
-          Wieder zulassen
+          {ui("connection.allowAgain")}
         </Button>
       ) : (
         <>
@@ -148,18 +154,14 @@ function List(props: { api: string; token: Token; rows: readonly AiConnection[] 
   const write = useWriteAction(props.token, again);
   return (
     <div className="flex min-w-0 max-w-xl flex-col gap-3">
-      <MoreHelp more={ui("clients.more")}>Ein KI-Client sieht nur deine eigenen Daten.</MoreHelp>
+      <MoreHelp more={ui("clients.more")}>{ui("clients.intro")}</MoreHelp>
       {props.rows.length === 0 ? (
-        <EmptySheet
-          title="Noch ist kein KI-Client verbunden"
-          layer={HOWTO_LAYER}
-          label={ui("step.connect")}
-        />
+        <EmptySheet title={ui("clients.empty")} layer={HOWTO_LAYER} label={ui("step.connect")} />
       ) : (
         <ScrollEntries
           items={props.rows}
           pageSize={PAGE}
-          label="Verbundene KI-Clients"
+          label={ui("clients.label")}
           getKey={(row) => row.id}
           renderItem={(row) => (
             <Connection api={props.api} row={row} busy={write.running} run={write.run} />

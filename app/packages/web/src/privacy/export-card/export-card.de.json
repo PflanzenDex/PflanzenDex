@@ -1,0 +1,12 @@
+{
+  "title": "Meine Daten herunterladen",
+  "value": "ZIP-Archiv mit allen deinen Daten",
+  "running": "Archiv wird vorbereitet …",
+  "action": "Daten herunterladen",
+  "more": "Du bekommst ein ZIP-Archiv mit allen deinen Daten: Pflanzen, Messungen, Behandlungen, Wünsche, Geräte, Einstellungen, Freigaben, deine Seite der Freundschaften und Tausche sowie die KI-Verbindungen. Die Datei data.json ist ein offenes Format, deine Fotos liegen im Ordner photos. Gleiche Daten ergeben dieselbe Datei. Zugangsdaten für Push-Mitteilungen sind nicht enthalten.",
+  "line": "Ein ZIP-Archiv mit allen deinen Daten, deine Fotos liegen im Ordner photos.",
+  "done": "Das Archiv wurde heruntergeladen.",
+  "photos.complete": "Alle deine Fotos sind dabei.",
+  "photos.missing.one": "{count} Foto fehlt im Speicher und ist in der Datei data.json vermerkt.",
+  "photos.missing.other": "{count} Fotos fehlen im Speicher und sind in der Datei data.json vermerkt."
+}

@@ -5,6 +5,7 @@ import type { SpecimenCard } from "@pflanzendex/core";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { renderInTopBar } from "@/shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot.test-helpers";
 import { CollectionArea } from "../../destinations/collection-area/collection-area";
 import { EMPTY_DISTRIBUTION } from "../../../collection/insights/distribution-test-helpers";
 import { answerCardRead } from "../../../collection/specimens/tests/cards-fake";
@@ -371,5 +372,63 @@ describe("US-QS-14 · US-LIC-01 the locations view is a sub-page with one page h
     expect(
       within(header as HTMLElement).getByRole("button", { name: "Zurück zur Sammlung" }),
     ).toBeTruthy();
+  });
+});
+
+describe("US-QS-32 · SG-HEAD-05 the bar of the plants carries '+' before 'Ansicht'", () => {
+  const barOf = () => document.querySelector<HTMLElement>("[data-app-bar-slot]") as HTMLElement;
+  const inBar = (path: string, onSpeciesChoose = () => {}) =>
+    renderInTopBar(
+      <ToastProvider>
+        <AnnouncerProvider>
+          <CollectionArea
+            api="http://api"
+            token={async () => "tok"}
+            newSpecies={null}
+            onSpeciesChoose={onSpeciesChoose}
+            onCompleted={() => {}}
+          />
+        </AnnouncerProvider>
+      </ToastProvider>,
+      path,
+    );
+
+  it("US-QS-32 · SG-HEAD-05 the bar holds '+' named 'Pflanze anlegen' and then 'Ansicht'; the content holds no add button, and the '+' starts the way to a new plant", async () => {
+    const onSpeciesChoose = vi.fn();
+    inBar("/collection?view=plants", onSpeciesChoose);
+    const plus = await within(barOf()).findByRole("button", { name: "Pflanze anlegen" });
+    const opener = within(barOf()).getByRole("button", { name: "Ansicht" });
+    expect(plus.compareDocumentPosition(opener)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(within(barOf()).getAllByRole("button")).toHaveLength(2);
+    await screen.findByText("4 Pflanzen");
+    expect(
+      within(screen.getByRole("main")).queryByRole("button", { name: "Pflanze anlegen" }),
+    ).toBeNull();
+    await userEvent.click(plus);
+    expect(onSpeciesChoose).toHaveBeenCalledOnce();
+  });
+
+  it("US-QS-32 · SG-HEAD-05 the '+' joining the bar does not mount 'Ansicht' again, so a focus on it stays", async () => {
+    inBar("/collection?view=plants");
+    const opener = await screen.findByRole("button", { name: "Ansicht" });
+    expect(within(barOf()).queryByRole("button", { name: "Pflanze anlegen" })).toBeNull();
+    opener.focus();
+    await within(barOf()).findByRole("button", { name: "Pflanze anlegen" });
+    expect(opener.isConnected).toBe(true);
+    expect(within(barOf()).getByRole("button", { name: "Ansicht" })).toBe(opener);
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it("US-QS-32 · SG-HEAD-05 the '+' belongs to the plants: the wishlist shows its own actions and the species mode shows only 'Ansicht'", async () => {
+    inBar("/collection?view=plants");
+    await within(barOf()).findByRole("button", { name: "Pflanze anlegen" });
+    await userEvent.click(screen.getByRole("button", { name: "Wünsche" }));
+    await within(barOf()).findByRole("button", { name: "Wunsch erfassen" });
+    expect(within(barOf()).queryByRole("button", { name: "Pflanze anlegen" })).toBeNull();
+    expect(within(barOf()).queryByRole("button", { name: "Ansicht" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Arten" }));
+    await within(barOf()).findByRole("button", { name: "Ansicht" });
+    expect(within(barOf()).queryByRole("button", { name: "Pflanze anlegen" })).toBeNull();
+    expect(within(barOf()).queryByRole("button", { name: "Wunsch erfassen" })).toBeNull();
   });
 });

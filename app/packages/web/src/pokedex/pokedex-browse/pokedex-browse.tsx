@@ -24,7 +24,7 @@ const ui = texts(table);
 /** The name a species is sorted and filed by: the one its row shows, the German name where there is one (P-08). */
 const shownName = (c: CaughtSpecies): string => germanNameOf(c.species, c.germanName) ?? c.species;
 
-const plural = (n: number) => `${n} ${n === 1 ? "Art" : "Arten"}`;
+const plural = (n: number) => ui(n === 1 ? "species.one" : "species.other", { count: n });
 
 /**
  * Search, filter and sort of the caught species (US-POK-08) on one screen (US-QS-22): the row of search and "Filter",
@@ -60,9 +60,7 @@ export function Browse(props: {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
       <Controls query={query} searchRef={search} onQuery={setQuery} />
-      {shown !== caught.length && (
-        <p className="m-0 text-sm text-muted-foreground">{`${shown} von ${plural(caught.length)}`}</p>
-      )}
+      {shown !== caught.length && <ShownCount shown={shown} total={caught.length} />}
       {shown === 0 ? (
         <NoHit onReset={reset} />
       ) : sort === "family" ? (
@@ -76,7 +74,7 @@ export function Browse(props: {
           label={ui("letterIndex")}
         >
           <SpeciesList
-            label="Gefangene Arten"
+            label={ui("browse.label")}
             species={result.flat}
             resetKey={`${query}|${filter}|${sort}`}
           />
@@ -95,12 +93,21 @@ export function Browse(props: {
   );
 }
 
+/** "n von m Arten" while a search or filter hides some of the caught species. */
+function ShownCount(props: { shown: number; total: number }) {
+  return (
+    <p className="m-0 text-sm text-muted-foreground">
+      {ui("browse.shown", { shown: props.shown, total: plural(props.total) })}
+    </p>
+  );
+}
+
 function NothingCaught() {
   return (
     <EmptyState
-      title="Noch keine Art gefangen"
-      description="Lege eine Pflanze mit bestimmter Art an, dann zählt sie."
-      action={{ label: "Pflanze anlegen", href: "/collection" }}
+      title={ui("browse.empty.title")}
+      description={ui("browse.empty.description")}
+      action={{ label: ui("browse.empty.action"), href: "/collection" }}
     />
   );
 }
@@ -108,9 +115,9 @@ function NothingCaught() {
 function NoHit(props: { onReset: () => void }) {
   return (
     <EmptyState
-      title="Keine Art gefunden"
-      description="Ändere die Suche oder den Filter."
-      action={{ label: "Suche zurücksetzen", onClick: props.onReset }}
+      title={ui("browse.noHit.title")}
+      description={ui("browse.noHit.description")}
+      action={{ label: ui("browse.noHit.action"), onClick: props.onReset }}
     />
   );
 }
@@ -122,10 +129,13 @@ function NoHit(props: { onReset: () => void }) {
  */
 function Families(props: { result: ReturnType<typeof browsePokedex>; level: 2 | 3 }) {
   const groups: SectionGroup<CaughtSpecies>[] = props.result.groups.map((g) => {
-    const name = g.family === null ? "Ohne bekannte Familie" : g.family;
+    const name = g.family === null ? ui("browse.noFamily") : g.family;
     const german = g.familyGerman === null ? "" : ` (${g.familyGerman})`;
     // Without a family there is no family total to compare with: "1 Art", not "1 / unbekannt" (P-08).
-    const count = g.family === null ? plural(g.caught) : `${g.caught} / ${g.total ?? "unbekannt"}`;
+    const count =
+      g.family === null
+        ? plural(g.caught)
+        : ui("browse.familyCount", { caught: g.caught, total: g.total ?? ui("browse.unknown") });
     return {
       key: g.family ?? "none",
       label: name,
@@ -137,12 +147,12 @@ function Families(props: { result: ReturnType<typeof browsePokedex>; level: 2 | 
   });
   return (
     <GroupSections
-      label="Gefangene Arten"
+      label={ui("browse.label")}
       jumpLabel={ui("familyJump")}
       level={props.level}
       groups={groups}
       list={{
-        listLabel: "Gefangene Arten",
+        listLabel: ui("browse.label"),
         pageSize: 20,
         getKey: (c) => c.species,
         listClassName: OBJECT_GROUP,

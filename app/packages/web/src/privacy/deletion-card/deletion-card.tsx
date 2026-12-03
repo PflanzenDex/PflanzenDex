@@ -16,14 +16,11 @@ const t = texts(table);
 
 type Token = () => Promise<string | undefined>;
 
-const UNKNOWN = "unbekannt";
-const LOADING = "wird geladen …";
-
 /** The value of the row: the state as text, "unbekannt" when it cannot be read (P-08); while it waits, the loader (DS-57, D5). */
 function deletionValue(state: DeletionState | undefined, waiting: boolean): ReactNode {
-  if (waiting) return <DelayedSkeleton>{LOADING}</DelayedSkeleton>;
-  if (state === undefined) return UNKNOWN;
-  return state.requested ? `Löschung vorgemerkt für ${day(state.dueAt)}` : "Noch nichts vorgemerkt";
+  if (waiting) return <DelayedSkeleton>{t("value.loading")}</DelayedSkeleton>;
+  if (state === undefined) return t("value.unknown");
+  return state.requested ? t("value.requested", { date: day(state.dueAt) }) : t("value.none");
 }
 
 /** The state under the opener; a failed read says so and offers its retry (US-QS-32, P-08). */
@@ -71,7 +68,7 @@ export function DeletionCard(props: { api: string; token: Token }) {
   return (
     <LayerPart
       id="delete"
-      title="Konto löschen?"
+      title={t("title")}
       opener={
         <div className="@lg:col-span-2 mt-3 grid justify-items-start gap-1">
           <Button

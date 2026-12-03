@@ -9,6 +9,10 @@ import { Label } from "@/shared/ui/label";
 import { Select } from "@/shared/ui/select";
 import { cn } from "@/shared/lib/utils";
 import { useShortcuts } from "@/shared/platform/device/keyboard/shortcut-provider/shortcut-provider";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "../pokedex-page/pokedex-page.de.json";
+
+const ui = texts(table);
 
 export const FILTER_LAYER = "filters";
 
@@ -16,15 +20,15 @@ const HINT = "m-0 text-sm text-muted-foreground";
 
 /** The filters that work today; "Artenarm" needs the genus counts and appears as a chip once they exist. */
 const FILTERS: readonly { id: PokedexFilter; label: string }[] = [
-  { id: "all", label: "Alle" },
-  { id: "caught", label: "Gefangen" },
-  { id: "species_poor", label: "Artenarm" },
+  { id: "all", label: ui("filters.all") },
+  { id: "caught", label: ui("filters.caught") },
+  { id: "species_poor", label: ui("filters.speciesPoor") },
 ];
 const SORTS: readonly { id: PokedexSort; label: string }[] = [
-  { id: "alphabetical", label: "Alphabetisch" },
-  { id: "family", label: "Familie" },
-  { id: "catch_date", label: "Fangdatum" },
-  { id: "species_count", label: "Artenzahl" },
+  { id: "alphabetical", label: ui("sorts.alphabetical") },
+  { id: "family", label: ui("sorts.family") },
+  { id: "catch_date", label: ui("sorts.catchDate") },
+  { id: "species_count", label: ui("sorts.speciesCount") },
 ];
 
 /**
@@ -43,12 +47,12 @@ export function Controls(props: {
     <div className="flex flex-wrap items-start gap-2">
       <div className="min-w-0 grow basis-40">
         <Label htmlFor={searchId} className="sr-only">
-          Suche (Art, deutscher Name, Gattung, Familie)
+          {ui("controls.searchLabel")}
         </Label>
         <SearchInput
           id={searchId}
           ref={props.searchRef}
-          placeholder="Suche"
+          placeholder={ui("controls.placeholder")}
           keyHint={hint("search")}
           value={props.query}
           onChange={(e) => props.onQuery(e.target.value)}
@@ -56,7 +60,7 @@ export function Controls(props: {
         />
       </div>
       <LayerOpener id={FILTER_LAYER} className="shrink-0">
-        Filter
+        {ui("controls.filter")}
       </LayerOpener>
     </div>
   );
@@ -79,7 +83,7 @@ export function FilterPanel(props: {
   const sortId = useId();
   return (
     <div className="grid min-w-0 gap-3">
-      <div role="group" aria-label="Filter" className="flex flex-wrap gap-2">
+      <div role="group" aria-label={ui("controls.filter")} className="flex flex-wrap gap-2">
         {FILTERS.filter((f) => f.id !== "species_poor" || poorKnown).map((f) => {
           const selected = f.id === props.filter;
           return (
@@ -98,7 +102,7 @@ export function FilterPanel(props: {
         })}
       </div>
       <div className="grid gap-1">
-        <Label htmlFor={sortId}>Sortierung</Label>
+        <Label htmlFor={sortId}>{ui("controls.sort")}</Label>
         <Select
           id={sortId}
           value={props.sort}
@@ -112,18 +116,12 @@ export function FilterPanel(props: {
         </Select>
       </div>
       {props.sort === "species_count" && !poorKnown && (
-        <p className={HINT}>
-          Die Artenzahl der Gattungen ist noch unbekannt, deshalb stehen die Arten alphabetisch.
-        </p>
+        <p className={HINT}>{ui("controls.poorUnknown")}</p>
       )}
       <div className="grid gap-1">
-        <p className="m-0 font-semibold">Noch nicht verfügbar</p>
-        <p className={HINT}>
-          „Fehlend“: Fehlende Arten zeigt „Arten“ erst, wenn der Artenkatalog aufgebaut ist.
-        </p>
-        {!poorKnown && (
-          <p className={HINT}>„Artenarm“: braucht die Artenzahl der Gattungen, die noch fehlt.</p>
-        )}
+        <p className="m-0 font-semibold">{ui("controls.unavailable")}</p>
+        <p className={HINT}>{ui("controls.missingNote")}</p>
+        {!poorKnown && <p className={HINT}>{ui("controls.poorNote")}</p>}
       </div>
     </div>
   );

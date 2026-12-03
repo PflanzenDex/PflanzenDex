@@ -5,6 +5,10 @@ import { Button } from "@/shared/ui/button";
 import { errorText } from "@/shared/lib/error-text";
 import { useInvalidate, useRequest, useWriteAction } from "../../../shared/data";
 import { loadSeen, markSeen } from "../seen-api";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "../../pokedex-page/pokedex-page.de.json";
+
+const ui = texts(table);
 
 const SEEN_KEY = ["pokedex", "seen"] as const;
 
@@ -51,10 +55,10 @@ export function NewlyCaught(props: {
   return (
     <section
       role="status"
-      aria-label="Neu gefangen"
+      aria-label={ui("newlyCaught.label")}
       className="mb-3 grid gap-2 rounded-lg border border-primary p-3"
     >
-      <p className="font-semibold">{`Neu gefangen: ${names.join(", ")}`}</p>
+      <p className="font-semibold">{ui("newlyCaught.text", { names: names.join(", ") })}</p>
       {write.error && (
         <p role="alert" className="text-destructive">
           {errorText(write.error.code)}
@@ -63,13 +67,13 @@ export function NewlyCaught(props: {
       <Button
         variant="tinted"
         pending={write.running}
-        pendingLabel="Sichert …"
+        pendingLabel={ui("newlyCaught.pending")}
         onClick={() =>
           // A seen mark: a background write with its own key, it frees no held key (US-QS-03).
           void write.runSilent((t, opts) => markSeen(api, t, names, opts), "")
         }
       >
-        Als gesehen markieren
+        {ui("newlyCaught.action")}
       </Button>
     </section>
   );

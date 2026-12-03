@@ -5,6 +5,7 @@ import type {
   SpecimenSummary,
 } from "@pflanzendex/core";
 import { useCallback, useEffect } from "react";
+import type { PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 import { sharedLocations } from "../../../light";
 import { useQueryClient, useRequest, type Request } from "../../../shared/data";
 import { loadArchived } from "../../archived/archived-api";
@@ -50,6 +51,8 @@ export function useCollection(api: string, token: Token): Request<Loaded> {
 export type Host = {
   onCaption: (text: string | null) => void;
   onFullView: (open: boolean) => void;
+  /** The bar of the host takes the trailing action of the plants, "+" (SG-HEAD-05); `null` when the list goes away. */
+  onActions?: (actions: PageActions | null) => void;
 };
 
 const plantCount = (n: number) => (n === 1 ? "1 Pflanze" : `${n} Pflanzen`);

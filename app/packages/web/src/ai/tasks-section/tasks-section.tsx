@@ -26,11 +26,11 @@ const KEY = ["ai", "tasks"] as const;
 const PAGE = 2;
 
 const STATUS_TEXT: Record<AiTaskRow["status"], string> = {
-  open: "Offen",
-  in_progress: "In Arbeit",
-  done: "Erledigt",
-  declined: "Abgelehnt",
-  expired: "Abgelaufen",
+  open: ui("tasks.status.open"),
+  in_progress: ui("tasks.status.inProgress"),
+  done: ui("tasks.status.done"),
+  declined: ui("tasks.status.declined"),
+  expired: ui("tasks.status.expired"),
 };
 
 function Task(props: {
@@ -48,35 +48,35 @@ function Task(props: {
         <span>{STATUS_TEXT[row.status]}</span>
       </div>
       {row.status === "in_progress" && row.clientName && (
-        <p className="m-0 text-sm text-muted-foreground">{row.clientName} arbeitet daran.</p>
+        <p className="m-0 text-sm text-muted-foreground">
+          {ui("tasks.working", { name: row.clientName })}
+        </p>
       )}
       {row.status === "done" && (
-        <p className="m-0 text-sm text-muted-foreground">
-          Das Ergebnis liegt unter „Entwürfe“ zur Prüfung.
-        </p>
+        <p className="m-0 text-sm text-muted-foreground">{ui("tasks.resultInDrafts")}</p>
       )}
       {row.prompt && (
         <>
           <details>
-            <DisclosureSummary>Text des Auftrags ansehen</DisclosureSummary>
+            <DisclosureSummary>{ui("tasks.viewText")}</DisclosureSummary>
             <pre className="m-0 mt-2 whitespace-pre-wrap break-words text-sm">{row.prompt}</pre>
           </details>
           <div className="flex flex-wrap gap-2">
             <Button
               size="sm"
-              aria-label={`${name} in KI-Client öffnen`}
+              aria-label={ui("tasks.openLabel", { name })}
               onClick={() => props.onCopy(row.prompt ?? "")}
             >
-              In KI-Client öffnen
+              {ui("tasks.open")}
             </Button>
             <Button
               variant="plain"
               size="sm"
               disabled={props.busy}
-              aria-label={`${name} zurückziehen`}
+              aria-label={ui("tasks.cancelLabel", { name })}
               onClick={props.onCancel}
             >
-              Zurückziehen
+              {ui("tasks.cancel")}
             </Button>
           </div>
         </>
@@ -89,7 +89,7 @@ function Task(props: {
 function NoTasks({ clientConnected }: { clientConnected: boolean }) {
   return (
     <EmptySheet
-      title="Keine Aufträge vorhanden"
+      title={ui("tasks.emptyTitle")}
       layer={clientConnected ? NEW_TASK_LAYER : HOWTO_LAYER}
       label={ui(clientConnected ? "step.newTask" : "step.connect")}
     />
@@ -106,21 +106,17 @@ function List(props: {
   const write = useWriteAction(props.token, again);
   const [copied, setCopied] = useState<string | null>(null);
   const copy = async (text: string) =>
-    setCopied(
-      (await copyText(text))
-        ? "Der Auftrag liegt in der Zwischenablage. Füge ihn in deinen KI-Client ein."
-        : "Das Kopieren ging nicht. Öffne „Text des Auftrags ansehen“ und kopiere ihn selbst.",
-    );
+    setCopied((await copyText(text)) ? ui("tasks.copied") : ui("tasks.copyFailed"));
   return (
     <div className="flex min-w-0 max-w-xl flex-col gap-3">
-      <MoreHelp more={ui("tasks.more")}>Ein Auftrag bittet deinen KI-Client um etwas.</MoreHelp>
+      <MoreHelp more={ui("tasks.more")}>{ui("tasks.intro")}</MoreHelp>
       {props.rows.length === 0 ? (
         <NoTasks clientConnected={props.clientConnected} />
       ) : (
         <ScrollEntries
           items={props.rows}
           pageSize={PAGE}
-          label="KI-Aufträge"
+          label={ui("tasks.label")}
           getKey={(row) => row.id}
           renderItem={(row) => (
             <Task
@@ -130,7 +126,7 @@ function List(props: {
               onCancel={() =>
                 void write.run(
                   (t, opts) => cancelTask(props.api, t, row.id, opts),
-                  "Der Auftrag ist zurückgezogen.",
+                  ui("tasks.cancelled"),
                   entityKey("task", row.id, "cancel"),
                 )
               }
