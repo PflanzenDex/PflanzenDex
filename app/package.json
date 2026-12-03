@@ -68,6 +68,7 @@
     "skills": "node tools/check/docs/agents/check-skills.mjs",
     "codeowners": "node tools/check/docs/agents/check-codeowners.mjs",
     "reference": "node tools/check/docs/agents/check-reference.mjs",
+    "sheet-register": "node tools/check/code/sheet-register/check-sheet-register.mjs && node --test tools/check/code/sheet-register/check-sheet-register.selftest.mjs",
     "dup": "node tools/check/quality/duplicates/check-dup.mjs",
     "duplicates": "node tools/check/quality/duplicates/check-duplicates.mjs",
     "release-tags": "node tools/check/delivery/release/check-release-tags.mjs",

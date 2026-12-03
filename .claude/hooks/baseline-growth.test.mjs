@@ -322,6 +322,38 @@ const CASES = {
       },
     },
   },
+  "sheet-register-baseline.json": {
+    base: {
+      maxEntries: 2,
+      entries: [
+        { kind: "read", file: "a.tsx", id: "x", step: "account" },
+        { kind: "photo", file: "b.tsx", id: "-", step: "foundation", count: 1 },
+      ],
+    },
+    grow: {
+      "a new entry": {
+        maxEntries: 3,
+        entries: [
+          { kind: "read", file: "a.tsx", id: "x", step: "account" },
+          { kind: "photo", file: "b.tsx", id: "-", step: "foundation", count: 1 },
+          { kind: "read", file: "c.tsx", id: "y", step: "account" },
+        ],
+      },
+      "a raised count": {
+        maxEntries: 2,
+        entries: [
+          { kind: "read", file: "a.tsx", id: "x", step: "account" },
+          { kind: "photo", file: "b.tsx", id: "-", step: "foundation", count: 2 },
+        ],
+      },
+    },
+    shrink: {
+      "a removed entry": {
+        maxEntries: 1,
+        entries: [{ kind: "read", file: "a.tsx", id: "x", step: "account" }],
+      },
+    },
+  },
   "constants-baseline.json": {
     base: { maxTotal: 4, entries: [CON_A, CON_B] },
     grow: {
@@ -444,7 +476,7 @@ const CASES = {
 
 test("US-QG-07: every baseline file has a growth format, and the formats name exactly those files", () => {
   assert.deepEqual(Object.keys(BASELINE_FORMATS).sort(), Object.keys(CASES).sort());
-  assert.equal(Object.keys(BASELINE_FORMATS).length, 13);
+  assert.equal(Object.keys(BASELINE_FORMATS).length, 14);
 });
 
 test("US-QG-06: the quarantine list grows on a new entry or a raised maxEntries, and shrinks when an entry is removed", () => {

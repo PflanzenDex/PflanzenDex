@@ -42,6 +42,7 @@ const CHAIN = [
   "skills",
   "codeowners",
   "reference",
+  "sheet-register",
   "duplicates",
   "dup",
   "format:check",

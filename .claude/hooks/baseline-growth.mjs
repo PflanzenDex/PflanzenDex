@@ -130,6 +130,18 @@ export const BASELINE_FORMATS = {
     },
   },
   "reference-baseline.json": { lists: ["routes", "operations", "components"] },
+  // FX-41 (US-QS-32, issue 2748): the sheet register baseline. A read layer, a photo link or a nested layer that is added is a
+  // new entry (growth), a raised count or maxEntries is growth, a removed entry or a lowered count a shrink. `count` is
+  // optional: it is the number of nested layers that a task sheet still holds (the other kinds have none).
+  "sheet-register-baseline.json": {
+    limits: ["maxEntries"],
+    entries: {
+      key: ["kind", "file", "id"],
+      fields: { kind: TEXT, id: TEXT, file: TEXT, step: TEXT },
+      optional: { count: 0 },
+      judged: ["count"],
+    },
+  },
   "layout-baseline.json": { nested: true },
   // US-QG-06: the quarantine list (`make quarantine`). An entry or a raised maxEntries is growth, a removal a shrink; `since`,
   // `issue` and `reason` are metadata. The reader (app/tools/workflow/actions/ci-reuse/verdict/quarantine.mjs) checks the jobs.
