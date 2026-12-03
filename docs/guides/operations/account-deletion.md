@@ -69,6 +69,9 @@ sign-in service:
    role can update a realm (Keycloak has no finer role for it). Without `manage-realm` the switch "registration only with invitation
    code" answers 502 `registration.notice_failed`; the mode is still stored, and the next start or switch writes it again. The
    attribute holds no secret.
+   Risk the owner accepted (d-233 b, issue 2077): with `manage-realm` a stolen client secret can change realm settings (switch off
+   the admin events or the login lockout, add a key provider). Watch the admin events REALM, COMPONENT and AUTH_FLOW of the client
+   `pflanzendex-identity`, and keep the secret only in the host's `.env`.
 4. Restart the API so it reads the variables. The start log then names nothing about the identity removal.
 
 To rotate the secret: regenerate it in the Credentials tab, put it into `.env`, restart the API. A refused token (401) or
