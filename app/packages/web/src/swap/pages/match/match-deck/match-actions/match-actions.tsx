@@ -71,11 +71,11 @@ export function Actions(props: {
 /** The text and the one filled action (label and href) of each empty reason (US-TAU-07, P-09); the texts of the two reasons of US-TAU-03 come from the message table. */
 type EmptyText = { title: string; description: string; action: string; href: string };
 const EMPTY_TEXT: Record<EmptyReason, EmptyText> = {
+  // F-0281: the title says the state, the description the reason in one line; the button stays "Freund einladen" and its link.
   no_friends: {
-    title: "Du hast noch keine Freunde in der App",
-    description:
-      "Passende Angebote kommen von Freunden. Lade zuerst einen Freund ein; sobald er etwas anbietet, das auf deiner Wunschliste steht, erscheint es hier.",
-    action: "Freund einladen",
+    title: t("match.empty.noFriends.title"),
+    description: t("match.empty.noFriends.description"),
+    action: t("match.empty.noFriends.action"),
     href: PATHS.friends,
   },
   no_wishes: {

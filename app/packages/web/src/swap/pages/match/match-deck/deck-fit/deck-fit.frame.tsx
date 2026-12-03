@@ -33,8 +33,23 @@ export const CARD: MatchCard = {
   imageSourceUrl: null,
 };
 const SECOND: MatchCard = { ...CARD, offerId: "o2", specimenId: "s2" };
+/** An offer whose German name is one long word, as a word of 11 letters ("Kammmarante", F-0283): the widest word of the card. */
+export const LONG_WORD = "Kammmarante";
+const LONG: MatchCard = {
+  ...CARD,
+  speciesGerman: LONG_WORD,
+  speciesLatin: "Ctenanthe setosa",
+  ownerName: "Annemarie",
+};
 
 const never = <T,>() => new Promise<T>(() => undefined);
+
+/** The root text size of 200 % while a story runs, set before the deck mounts and put back afterwards (`beforeEach` of a story). */
+export function atLargeText() {
+  const root = document.documentElement;
+  root.style.setProperty("font-size", "200%", "important");
+  return () => root.style.removeProperty("font-size");
+}
 
 /**
  * The page frame of the phone, as `AppShell` and `MatchPage` build it (US-QS-15, DS-61): the shell, `main` with its padding, the
@@ -60,12 +75,12 @@ function PageFrame(props: { children: ReactNode }) {
   );
 }
 
-/** The deck with two cards in the frame of the page; no answer ever arrives. */
-export function FramedDeck() {
+/** The deck with two cards in the frame of the page; no answer ever arrives. `long` puts the card with the long word in front. */
+export function FramedDeck(props: { long?: boolean }) {
   return (
     <PageFrame>
       <MatchDeck
-        cards={[CARD, SECOND]}
+        cards={props.long === true ? [LONG, SECOND] : [CARD, SECOND]}
         entries={[]}
         onYes={never}
         onAnswer={never}

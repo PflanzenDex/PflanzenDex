@@ -138,3 +138,34 @@ export async function judgeDeckFit(canvas: HTMLElement, size: TextSize): Promise
     `the card takes the free height: ${gap} px lie between the card and the buttons (at most ${MAX_GAP})`,
   );
 }
+
+/**
+ * At 200 % text a card with a name of one long word stays whole sideways (F-0283): no box inside the card reaches past its right
+ * edge, the card has no hidden width of its content, and neither the frame nor the page scrolls sideways. The play waits until the
+ * deck follows the large text size.
+ */
+export async function judgeNoSidewaysOverflow(canvas: HTMLElement): Promise<void> {
+  const first = must(canvas.querySelector(CARD), "the card of the deck");
+  if (!hasLayout(first)) return;
+  await waitForTextSize(canvas, "large");
+  await settle();
+  const card = must(canvas.querySelector(CARD), "the card of the deck");
+  const edge = boxOf(card).right;
+  for (const element of Array.from(card.querySelectorAll("h2, p, span, li, a, button, figure"))) {
+    const box = boxOf(element);
+    if (box.right - box.left === 0) continue;
+    check(
+      box.right <= edge + TOLERANCE,
+      `${element.tagName.toLowerCase()} "${(element.textContent ?? "").slice(0, 24)}" sticks out of the card by ${Math.round((box.right - edge) * 10) / 10} px (it ends at ${box.right} px, the card at ${edge} px)`,
+    );
+  }
+  check(
+    card.scrollWidth <= card.clientWidth + TOLERANCE,
+    `the card has no hidden width: ${card.scrollWidth} px of content in ${card.clientWidth} px`,
+  );
+  const root = document.documentElement;
+  check(
+    root.scrollWidth <= root.clientWidth + TOLERANCE,
+    `the page does not scroll sideways: ${root.scrollWidth} px of content in ${root.clientWidth} px`,
+  );
+}

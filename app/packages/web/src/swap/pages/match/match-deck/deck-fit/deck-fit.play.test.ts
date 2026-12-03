@@ -4,7 +4,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import type { Box } from "@/shared/testing/story-frame/table-measure";
 import table from "../../../../swap.de.json";
 import { OWNER } from "./deck-fit.frame";
-import { judgeDeckFit } from "./deck-fit.play";
+import { judgeDeckFit, judgeNoSidewaysOverflow } from "./deck-fit.play";
 
 // US-QS-15, US-TAU-01 (issue 2637): the measures of the card play, run against the boxes this test sets. jsdom has no layout, so
 // the story test returns before the first measure (deck-fit.stories.test.tsx). Here `getBoundingClientRect` and
@@ -315,5 +315,96 @@ describe("US-QS-15 · US-TAU-01 · the card of the match deck: the play measures
     const d = deck();
     remove(d);
     await expect(judgeDeckFit(d.canvas, "normal")).rejects.toThrow(`play: ${what} is missing`);
+  });
+});
+
+describe("US-QS-15 · US-QS-32 · F-0283 · a name of one long word stays in the card at 200 % text: the play measures", () => {
+  /** The widths of the card and of the page, as the browser reports them; the page is as wide as its window by default. */
+  const widths = (card: Element, content: number, shown: number, page = [360, 360]) => {
+    Object.defineProperty(card, "scrollWidth", { value: content, configurable: true });
+    Object.defineProperty(card, "clientWidth", { value: shown, configurable: true });
+    Object.defineProperty(document.documentElement, "scrollWidth", {
+      value: page[0],
+      configurable: true,
+    });
+    Object.defineProperty(document.documentElement, "clientWidth", {
+      value: page[1],
+      configurable: true,
+    });
+  };
+  const large = () => {
+    const d = deck(true);
+    atLargeText(d);
+    widths(d.card, 296, 296);
+    return d;
+  };
+
+  afterEach(() => {
+    Reflect.deleteProperty(document.documentElement, "scrollWidth");
+    Reflect.deleteProperty(document.documentElement, "clientWidth");
+  });
+
+  it("US-QS-15 without layout (jsdom) the play returns before its first measure", async () => {
+    laidOut = false;
+    const { canvas } = large();
+    await expect(judgeNoSidewaysOverflow(canvas)).resolves.toBeUndefined();
+  });
+
+  it("US-QS-32 a card whose boxes all end inside it, with no hidden width and no sideways scroll, passes", async () => {
+    const { canvas } = large();
+    await expect(judgeNoSidewaysOverflow(canvas)).resolves.toBeUndefined();
+  });
+
+  it("US-QS-32 a name that ends past the edge of the card fails, names the element and says by how many px", async () => {
+    const { canvas, card, name } = large();
+    name.textContent = "Kammmarante";
+    boxes.set(card, { top: 92, left: 16, right: 328, bottom: 647.5 });
+    boxes.set(name, { top: 180, left: 49, right: 355.4, bottom: 220 });
+    await expect(judgeNoSidewaysOverflow(canvas)).rejects.toThrow(
+      'play: h2 "Kammmarante" sticks out of the card by 27.4 px (it ends at 355.4 px, the card at 328 px)',
+    );
+  });
+
+  it("US-QS-32 a box that is 1 px past the edge counts as inside (sub-pixel rounding)", async () => {
+    const { canvas, name } = large();
+    boxes.set(name, { top: 180, left: 0, right: 361, bottom: 220 });
+    await expect(judgeNoSidewaysOverflow(canvas)).resolves.toBeUndefined();
+  });
+
+  it("US-QS-32 an element with no box (hidden) is not measured", async () => {
+    const { canvas, byline } = large();
+    boxes.set(byline, { top: 0, left: 0, right: 0, bottom: 0 });
+    await expect(judgeNoSidewaysOverflow(canvas)).resolves.toBeUndefined();
+  });
+
+  it("US-QS-32 a card whose content is wider than its box fails", async () => {
+    const { canvas, card } = large();
+    widths(card, 330, 296);
+    await expect(judgeNoSidewaysOverflow(canvas)).rejects.toThrow(
+      "play: the card has no hidden width: 330 px of content in 296 px",
+    );
+  });
+
+  it("US-QS-32 a page that scrolls sideways fails", async () => {
+    const { canvas, card } = large();
+    widths(card, 296, 296, [389, 360]);
+    await expect(judgeNoSidewaysOverflow(canvas)).rejects.toThrow(
+      "play: the page does not scroll sideways: 389 px of content in 360 px",
+    );
+  });
+
+  it("US-QS-32 the play waits until the deck follows the large text size", async () => {
+    const d = large();
+    containers.set(d.card, "size");
+    setTimeout(() => containers.set(d.card, "normal"), 80);
+    await expect(judgeNoSidewaysOverflow(d.canvas)).resolves.toBeUndefined();
+  });
+
+  it("US-QS-32 a deck without its card names what is missing", async () => {
+    const d = large();
+    d.card.remove();
+    await expect(judgeNoSidewaysOverflow(d.canvas)).rejects.toThrow(
+      "play: the card of the deck is missing",
+    );
   });
 });
