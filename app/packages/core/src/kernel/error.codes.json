@@ -118,6 +118,7 @@
   "review.not_found",
   "review.reason_missing",
   "review.status_invalid",
+  "sharing.not_shared",
   "sharing.photo_not_found",
   "source.rate_limited",
   "source.request_rejected",

@@ -6,6 +6,7 @@ import {
   sharingList,
   sharingPreview,
   sharingSet,
+  sharingSetPhotos,
   sharingSetSpecies,
   type ImageReader,
   type SharedSpecimen,
@@ -30,6 +31,9 @@ export const SHARING_PATHS = ["/sharing"] as const;
  * What friends see (US-SOZ-04, FR-SOZ-01): private by default, nothing leaves the account without a decision (P-05).
  * - GET /sharing: `{ shared: [{ specimenId, photos }] }`, the keeper's own settings; every other specimen is private
  * - PUT /sharing/specimens/:id `{ share: "private" | "friends", photos? }` (with `Idempotency-Key`): one specimen
+ * - PUT /sharing/specimens/:id/photos `{ photos }` (with `Idempotency-Key`): the photo choice of a shared plant only, `{ share,
+ *   photos }`; 409 `sharing.not_shared` when the plant is not shared (a stale tab cannot share it again), 404
+ *   `specimen.not_found` for a foreign or unknown one (US-SOZ-14 SP-2)
  * - PUT /sharing/species/:id `{ share, photos? }`: every active specimen of the species, `{ changed }`; a shared specimen keeps
  *   its `Share_Photos`, a new share starts with the photo off, and `photos` of the call changes nothing (US-SOZ-14 SP-9)
  * - GET /sharing/preview: `{ everythingPrivate, specimens }`, what friends see of the keeper (PV-1 to PV-10): the same
@@ -45,6 +49,7 @@ export function sharingRoutes(pool: Pool, images?: ImageReader): Hono<AuthEnv> {
   const ops = { sharing, specimens: lookup };
   const set = sharingSet(ops);
   const setSpecies = sharingSetSpecies(ops);
+  const setPhotos = sharingSetPhotos(ops);
   const routes = new Hono<AuthEnv>();
   routes.get("/sharing", async (c) => c.json(await sharingList({ sharing }, c.get("account").id)));
   routes.get("/sharing/preview", async (c) => {
@@ -57,6 +62,9 @@ export function sharingRoutes(pool: Pool, images?: ImageReader): Hono<AuthEnv> {
   routes.get("/sharing/preview/:specimenId/photo", previewPhotoRoute(pool, images));
   routes.put("/sharing/specimens/:id", async (c) =>
     write(c, deps, set, { input: { ...(await body(c)), specimenId: c.req.param("id") } }),
+  );
+  routes.put("/sharing/specimens/:id/photos", async (c) =>
+    write(c, deps, setPhotos, { input: { ...(await body(c)), specimenId: c.req.param("id") } }),
   );
   routes.put("/sharing/species/:id", async (c) =>
     write(c, deps, setSpecies, { input: { ...(await body(c)), speciesId: c.req.param("id") } }),

@@ -42,6 +42,37 @@ export class SharingPostgres {
     });
   }
 
+  /**
+   * Shares the specimens that are not shared yet, with the photo off (US-SOZ-14 SP-9). A row that exists is left as it
+   * is (`on conflict do nothing`), so a photo switched on meanwhile is never reset by a bulk share.
+   */
+  async shareMany(userId: string, specimenIds: readonly string[]): Promise<void> {
+    await withAccount(this.pool, userId, (c) =>
+      c.query(
+        `insert into sharing (account_id, specimen_id, share_photos)
+         select $1, id, false from unnest($2::uuid[]) as id
+         on conflict (account_id, specimen_id) do nothing`,
+        [userId, specimenIds],
+      ),
+    );
+  }
+
+  /**
+   * Switches `Share_Photos` of one specimen of the caller in one statement (US-SOZ-14 SP-2). Answers `false` and writes
+   * nothing when the specimen is not shared, so the check and the write cannot be separated by a withdrawal.
+   */
+  async setPhotos(userId: string, specimenId: string, photos: boolean): Promise<boolean> {
+    const r = await withAccount(this.pool, userId, (c) =>
+      c.query(
+        `update sharing set share_photos = $3
+          where account_id = $1 and specimen_id = $2
+         returning 1`,
+        [userId, specimenId, photos],
+      ),
+    );
+    return (r.rowCount ?? 0) > 0;
+  }
+
   async list(userId: string): Promise<readonly SharingRow[]> {
     const r = await withAccount(this.pool, userId, (c) =>
       c.query<SharingRow>(

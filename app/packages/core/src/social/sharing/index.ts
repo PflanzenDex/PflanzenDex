@@ -1,6 +1,7 @@
 // Public interface of the feature `sharing` (US-SOZ-04).
 export { sharingSet } from "./write/set";
 export { sharingSetSpecies } from "./write/set-species";
+export { sharingSetPhotos } from "./write/set-photos";
 export { sharingList } from "./read/list";
 export { friendView, sharingPreview } from "./read/view";
 export { friendPhotoFile, previewPhotoFile } from "./read/photo";

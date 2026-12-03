@@ -35,6 +35,26 @@ export class InMemorySharing implements SharingStore {
       } else this.rows.delete(`${userId}:${id}`);
   }
 
+  /** Like the database: a row that exists keeps its photo choice (`on conflict do nothing`). */
+  async shareMany(userId: string, ids: readonly string[]) {
+    this.writes += 1;
+    for (const id of ids) {
+      const key = `${userId}:${id}`;
+      if (this.rows.has(key)) continue;
+      this.rows.set(key, false);
+      if (!this.sharedAt.has(key)) this.sharedAt.set(key, this.now);
+    }
+  }
+
+  /** One statement like the database: `false` and no write when the specimen is not shared. */
+  async setPhotos(userId: string, specimenId: string, photos: boolean): Promise<boolean> {
+    const key = `${userId}:${specimenId}`;
+    if (!this.rows.has(key)) return false;
+    this.writes += 1;
+    this.rows.set(key, photos);
+    return true;
+  }
+
   async list(userId: string): Promise<readonly SharingRow[]> {
     return this.of(userId);
   }

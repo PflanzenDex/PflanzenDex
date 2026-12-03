@@ -156,3 +156,44 @@ describe("US-SOZ-06 visible since and the seen state in the database", () => {
     expect(Math.abs(new Date(got).getTime() - (rows[0]?.t.getTime() ?? NaN))).toBeLessThan(5_000);
   });
 });
+
+describe("US-SOZ-14 the photo choice in the database", () => {
+  it("US-SOZ-14 SP-2 setPhotos switches Share_Photos of a shared row and answers false, writing nothing, for a plant that is not shared", async () => {
+    const s = await specimen(anna, "Foto schalten");
+    expect(await sharing.setPhotos(anna, s, true)).toBe(false);
+    expect((await sharing.list(anna)).map((r) => r.specimenId)).not.toContain(s);
+    await sharing.set(anna, s, true, false);
+    expect(await sharing.setPhotos(anna, s, true)).toBe(true);
+    expect(await sharing.list(anna)).toContainEqual({ specimenId: s, photos: true });
+    await sharing.set(anna, s, false, false);
+    expect(await sharing.setPhotos(anna, s, true)).toBe(false);
+    expect((await sharing.list(anna)).map((r) => r.specimenId)).not.toContain(s);
+  });
+
+  it("US-SOZ-14 SP-2 setPhotos of another account's shared plant changes nothing (P-04)", async () => {
+    const s = await specimen(anna, "Foto von Anna");
+    await sharing.set(anna, s, true, false);
+    expect(await sharing.setPhotos(ben, s, true)).toBe(false);
+    expect(await sharing.list(anna)).toContainEqual({ specimenId: s, photos: false });
+    await sharing.set(anna, s, false, false);
+  });
+
+  it("US-SOZ-14 SP-9 shareMany keeps the photo choice of a row that exists and shares the others with the photo off", async () => {
+    const [a, b] = [await specimen(anna, "Viele Fotos 1"), await specimen(anna, "Viele Fotos 2")];
+    await sharing.set(anna, a, true, true);
+    await sharing.shareMany(anna, [a, b]);
+    const mine = (await sharing.list(anna)).filter((r) => r.specimenId === a || r.specimenId === b);
+    expect(mine).toHaveLength(2);
+    expect(mine).toContainEqual({ specimenId: a, photos: true });
+    expect(mine).toContainEqual({ specimenId: b, photos: false });
+    await sharing.setMany(anna, [a, b], false, false);
+  });
+
+  it("US-SOZ-14 SP-9 shareMany is all or nothing and writes no other account's row (P-04)", async () => {
+    const a = await specimen(anna, "Viele Fotos 3");
+    await expect(sharing.shareMany(anna, [a, randomUUID()])).rejects.toThrow();
+    expect((await sharing.list(anna)).map((r) => r.specimenId)).not.toContain(a);
+    await expect(sharing.shareMany(ben, [a])).rejects.toThrow(/foreign key|violates/);
+    expect((await sharing.list(anna)).map((r) => r.specimenId)).not.toContain(a);
+  });
+});

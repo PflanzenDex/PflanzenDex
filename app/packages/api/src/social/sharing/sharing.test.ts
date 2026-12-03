@@ -632,3 +632,106 @@ describe("US-SOZ-04 the preview of what friends see of me", () => {
     );
   });
 });
+
+// US-SOZ-14 SP-2: the photo switch is its own route, so it cannot share a withdrawn plant again (the route of the share
+// would). The plants are proposals of their own species, so the counts of the bulk tests above stay as they are.
+describe("US-SOZ-14 the photo switch of a shared plant", () => {
+  const photo = (sub: string | null, id: string, payload: unknown) =>
+    call(sub, "PUT", `/sharing/specimens/${id}/photos`, payload);
+  const sharedIds = async () =>
+    (
+      (await call(subA, "GET", "/sharing")).body.shared as { specimenId: string; photos: boolean }[]
+    ).map((r) => r.specimenId);
+  let kept: Proposal;
+  let withdrawn: Proposal;
+  beforeAll(async () => {
+    kept = await proposalSpecimen();
+    withdrawn = await proposalSpecimen();
+    await call(subA, "PUT", `/sharing/specimens/${kept.id}`, { share: "friends" });
+    await call(subA, "PUT", `/sharing/specimens/${withdrawn.id}`, { share: "friends" });
+    await call(subA, "PUT", `/sharing/specimens/${withdrawn.id}`, { share: "private" });
+  });
+  afterAll(async () => {
+    await call(subA, "PUT", `/sharing/specimens/${kept.id}`, { share: "private" });
+  });
+
+  it("US-SOZ-14 SP-2 without a token: 401", async () => {
+    expect((await photo(null, kept.id, { photos: true })).status).toBe(401);
+  });
+
+  it("US-SOZ-14 SP-2 switching the photo on for a shared plant answers the share and the photo, and the share stays", async () => {
+    expect(await photo(subA, kept.id, { photos: true })).toMatchObject({
+      status: 200,
+      body: { share: "friends", photos: true },
+    });
+    expect((await call(subA, "GET", "/sharing")).body.shared).toContainEqual({
+      specimenId: kept.id,
+      photos: true,
+    });
+    const preview = (await call(subA, "GET", "/sharing/preview")).body.specimens as {
+      id: string;
+      photoShared: boolean;
+    }[];
+    expect(preview.find((s) => s.id === kept.id)?.photoShared).toBe(true);
+  });
+
+  it("US-SOZ-14 SP-2 switching the photo off again keeps the plant shared", async () => {
+    expect(await photo(subA, kept.id, { photos: false })).toMatchObject({
+      status: 200,
+      body: { share: "friends", photos: false },
+    });
+    expect(await sharedIds()).toContain(kept.id);
+    expect((await call(subA, "GET", "/sharing")).body.shared).toContainEqual({
+      specimenId: kept.id,
+      photos: false,
+    });
+  });
+
+  it("US-SOZ-14 SP-2 a stale tab after a withdrawal: 409 sharing.not_shared, nothing is shared again", async () => {
+    const r = await photo(subA, withdrawn.id, { photos: true });
+    expect(r).toMatchObject({ status: 409, body: { error: { code: "sharing.not_shared" } } });
+    expect(typeof r.body.error.text).toBe("string");
+    expect(await sharedIds()).not.toContain(withdrawn.id);
+  });
+
+  it("US-SOZ-14 SP-2 a foreign or unknown plant: 404 specimen.not_found, and nothing of its keeper changes (P-04)", async () => {
+    expect(await photo(subB, kept.id, { photos: false })).toMatchObject({
+      status: 404,
+      body: { error: { code: "specimen.not_found" } },
+    });
+    expect(await photo(subA, randomUUID(), { photos: true })).toMatchObject({
+      status: 404,
+      body: { error: { code: "specimen.not_found" } },
+    });
+    expect((await call(subA, "GET", "/sharing")).body.shared).toContainEqual({
+      specimenId: kept.id,
+      photos: false,
+    });
+  });
+
+  it("US-SOZ-14 SP-2 bad input: 400 input.invalid, nothing is written", async () => {
+    for (const payload of [{}, { photos: "yes" }, { photos: null }])
+      expect((await photo(subA, kept.id, payload)).status).toBe(400);
+    expect((await call(subA, "GET", "/sharing")).body.shared).toContainEqual({
+      specimenId: kept.id,
+      photos: false,
+    });
+  });
+
+  it("US-SOZ-14 SP-2 an archived plant: the photo cannot be switched on (409 specimen.archived)", async () => {
+    const archived = await proposalSpecimen();
+    await call(subA, "PUT", `/sharing/specimens/${archived.id}`, { share: "friends" });
+    expect(
+      (
+        await call(subA, "POST", `/specimens/${archived.id}/archive`, {
+          timeZone: "Europe/Berlin",
+          reason: "abgegeben",
+        })
+      ).status,
+    ).toBe(200);
+    expect(await photo(subA, archived.id, { photos: true })).toMatchObject({
+      status: 409,
+      body: { error: { code: "specimen.archived" } },
+    });
+  });
+});
