@@ -1,6 +1,5 @@
 import * as React from "react";
 import { useSearchParams } from "react-router";
-import { Lock, SearchX } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
@@ -109,10 +108,16 @@ function UnknownSheet({ known }: { known: ReadonlySet<string> }) {
   };
   // A locked function says so in its own words, with the way to its lock page; any other address gets the plain notice.
   const own = noticeOf?.(sheet) ?? null;
+  // Compact, and its own scroll region of at most 40 % of the window: the frame of a destination never scrolls for it (QG-U8),
+  // also at 200 % text, where its lines grow and the region scrolls instead. A control inside it gives the keyboard its access.
   return (
-    <div role="status" className="shrink-0">
+    <div
+      role="status"
+      data-scroll-region=""
+      className="max-h-[40dvh] min-h-0 shrink-0 overflow-y-auto overscroll-contain"
+    >
       <EmptyState
-        icon={own ? Lock : SearchX}
+        compact
         title={own?.title ?? t("title")}
         description={own?.description ?? t("description")}
         action={own ? own.action : { label: t("close"), onClick: close }}
