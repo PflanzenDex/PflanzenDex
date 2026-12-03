@@ -32,7 +32,7 @@ const DECK: SuggestionDeck = {
   empty: null,
   zoneFilter: null,
   suggestions: [
-    suggestion("Dracaena marginata", null),
+    suggestion("Zamioculcas zamiifolia", null),
     suggestion("Aloe vera", "Echte Aloe"),
     suggestion("Hoya carnosa", null),
   ],

@@ -101,12 +101,13 @@ export function useDecisions(onDecide: OnDecide, onUndo: OnUndo, moves: Moves, d
     busy.current = true;
     const r = await onUndo(taken.species);
     busy.current = false;
-    setTaken(null);
-    end();
+    // A refusal shows its error and keeps the line with its Rückgängig for another try (P-10); only a success ends them.
     if (!r.ok) {
       setError(refusalText(r.error));
       return;
     }
+    setTaken(null);
+    end();
     setError(null);
     announce?.(UNDONE);
     if (taken.counted) count(-1);

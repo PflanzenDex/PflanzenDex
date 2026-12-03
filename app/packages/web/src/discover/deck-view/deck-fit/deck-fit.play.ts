@@ -82,12 +82,15 @@ export async function judgeResultLine(canvas: HTMLElement, size: TextSize): Prom
     Array.from(canvas.querySelectorAll("button")).find((b) => b.textContent === t("deck.yes")),
     "the button Wünschen",
   );
-  const heightBefore = heightOf(boxOf(frontCard(canvas)));
+  const row = must(wish.parentElement?.parentElement, "the row of decision buttons");
+  const cardBefore = boxOf(frontCard(canvas));
+  const heightBefore = heightOf(cardBefore);
+  // What lies between the card and the row (the reserved room of the line and the gap): it must be the same with the result.
+  const betweenBefore = boxOf(row).top - cardBefore.bottom;
   wish.click();
   const undo = await waitForUndo(canvas);
   await settle();
   const line = must(canvas.querySelector("[data-decision-line]"), "the result line");
-  const row = must(wish.parentElement?.parentElement, "the row of decision buttons");
   // Scrolled to the middle of the frame, not to its edge: the ring of a button that sits flush with the edge is cut by the edge of every scroll box.
   undo.scrollIntoView({ block: "center" });
   const [card, lineBox, rowBox, button] = [frontCard(canvas), line, row, undo].map(boxOf) as [
@@ -96,6 +99,12 @@ export async function judgeResultLine(canvas: HTMLElement, size: TextSize): Prom
     Box,
     Box,
   ];
+  // The buttons do not jump when the result comes, at every text size: the same room lies between the card and the row. At 200 %
+  // text the result wraps to three or four lines, so a room of two lines would move the row (measured by the lead: 40 to 80 px).
+  check(
+    Math.abs(rowBox.top - card.bottom - betweenBefore) <= TOLERANCE,
+    `the decision row does not move: ${betweenBefore} px lay between the card and the row, ${rowBox.top - card.bottom} px lie there with the result (text ${size})`,
+  );
   // The card fills the free height at the normal size, so it is as high as before; at 200 % text it has the height of its own
   // content, which differs from card to card.
   if (size === "normal")
@@ -111,6 +120,16 @@ export async function judgeResultLine(canvas: HTMLElement, size: TextSize): Prom
     lineBox.bottom <= rowBox.top + TOLERANCE,
     `the line is above the decision row: it ends at ${lineBox.bottom} px, the row starts at ${rowBox.top} px (text ${size})`,
   );
+  judgeUndoButton(undo, button, size);
+  if (size === "normal")
+    check(
+      frame.scrollHeight <= frame.clientHeight + TOLERANCE,
+      `the frame does not scroll with the line: ${frame.scrollHeight} px of content in ${frame.clientHeight} px`,
+    );
+}
+
+/** The button "Rückgängig" itself: a 44 px target, on top at its centre, and its keyboard ring whole inside the window that shows. */
+function judgeUndoButton(undo: Element, button: Box, size: TextSize): void {
   const [width, height] = [button.right - button.left, button.bottom - button.top];
   check(
     width >= TARGET - TOLERANCE && height >= TARGET - TOLERANCE,
@@ -129,11 +148,6 @@ export async function judgeResultLine(canvas: HTMLElement, size: TextSize): Prom
       button.right + RING <= shown.right + TOLERANCE,
     `the focus ring of Rückgängig is cut off: the button spans ${button.top} to ${button.bottom} px and ${button.left} to ${button.right} px, the window ${shown.top} to ${shown.bottom} px and ${shown.left} to ${shown.right} px (text ${size})`,
   );
-  if (size === "normal")
-    check(
-      frame.scrollHeight <= frame.clientHeight + TOLERANCE,
-      `the frame does not scroll with the line: ${frame.scrollHeight} px of content in ${frame.clientHeight} px`,
-    );
 }
 
 /** Waits for the button of the result line: the card has left and the decision is saved. */

@@ -363,3 +363,109 @@ describe("US-ENT-01 the end line counts the wishes of the whole visit, across th
     expect(await screen.findByText(/^1 neu auf der Wunschliste\./)).toBeTruthy();
   });
 });
+
+describe("US-ENT-04 · P-10 a refused Rückgängig keeps the line, so the keeper can try again (F-0231)", () => {
+  const NO_ANSWER = "Der Server ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.";
+  const refusal = {
+    ok: false as const,
+    error: { code: "network.not_reachable", text: NO_ANSWER },
+  };
+  const undone = { ok: true as const, value: { undone: true } };
+
+  function refusedOnce() {
+    const onUndo = vi.fn().mockResolvedValueOnce(refusal).mockResolvedValue(undone);
+    render(
+      <DeckView
+        deck={two()}
+        onDecide={async () => ({
+          ok: true as const,
+          value: { decision: "yes" as const, saved: true },
+        })}
+        onUndo={onUndo}
+        onNewDeck={() => undefined}
+      />,
+    );
+    return onUndo;
+  }
+
+  it("US-ENT-04 after a refused Rückgängig the line and its button stay, the error shows, and the card stays where it is", async () => {
+    refusedOnce();
+    await decide("Wünschen");
+    await userEvent.click(await screen.findByRole("button", { name: "Rückgängig" }));
+    expect(await screen.findByText(NO_ANSWER)).toBeTruthy();
+    expect(undoButton()).not.toBeNull();
+    expect(text()).toBe("Geigenfeige auf der Wunschliste · Rückgängig");
+    expect(screen.getByText("Karte 2 von 2")).toBeTruthy();
+  });
+
+  it("US-ENT-04 the second try after a refusal takes the decision back: the card returns, the error and the line go", async () => {
+    const onUndo = refusedOnce();
+    await decide("Wünschen");
+    await userEvent.click(await screen.findByRole("button", { name: "Rückgängig" }));
+    await screen.findByText(NO_ANSWER);
+    await userEvent.click(screen.getByRole("button", { name: "Rückgängig" }));
+    expect(await screen.findByText("Karte 1 von 2")).toBeTruthy();
+    expect(onUndo).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(NO_ANSWER)).toBeNull();
+    expect(undoButton()).toBeNull();
+    expect(text()).toBe("");
+  });
+
+  it("US-ENT-10 Backspace tries again after a refusal, as the button does", async () => {
+    const onUndo = refusedOnce();
+    await decide("Wünschen");
+    await userEvent.click(await screen.findByRole("button", { name: "Rückgängig" }));
+    await screen.findByText(NO_ANSWER);
+    fireEvent.keyDown(screen.getByRole("heading", { name: "Aloe vera" }), { key: "Backspace" });
+    await waitFor(() => expect(onUndo).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Karte 1 von 2")).toBeTruthy();
+  });
+
+  it("US-ENT-04 a refusal does not stop the undo window: the line still goes after 8 seconds", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    refusedOnce();
+    fireEvent.click(screen.getByRole("button", { name: "Wünschen" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Rückgängig" }));
+    await screen.findByText(NO_ANSWER);
+    await act(() => vi.advanceTimersByTimeAsync(UNDO_MS + 500));
+    expect(undoButton()).toBeNull();
+    expect(text()).toBe("");
+  });
+});
+
+describe("US-QS-32 · SG-FEED-05 the reserved room of the line follows the text size (200 %: a long result wraps to four lines)", () => {
+  /** Runs `run` while the root text size reads `size`, as the keeper's setting gives it (WCAG 1.4.4). */
+  const at = (size: string, run: () => void) => {
+    const spy = vi
+      .spyOn(window, "getComputedStyle")
+      .mockReturnValue({ fontSize: size } as CSSStyleDeclaration);
+    run();
+    spy.mockRestore();
+  };
+
+  it("US-QS-32 at the normal text size the room is two lines, and at 200 % text four lines of the larger text, so the buttons do not move", () => {
+    at("16px", () => setup());
+    expect(line()?.className).toContain("min-h-[2lh]");
+    expect(line()?.className).not.toContain("min-h-[4lh]");
+    cleanup();
+    at("32px", () => setup());
+    expect(line()?.className).toContain("min-h-[4lh]");
+    expect(line()?.className).not.toContain("min-h-[2lh]");
+  });
+
+  it("US-QS-32 a text size that is raised after the deck has mounted raises the room too, and back", () => {
+    setup();
+    expect(line()?.className).toContain("min-h-[2lh]");
+    at("32px", () => act(() => void window.dispatchEvent(new Event("resize"))));
+    expect(line()?.className).toContain("min-h-[4lh]");
+    act(() => void window.dispatchEvent(new Event("resize")));
+    expect(line()?.className).toContain("min-h-[2lh]");
+  });
+
+  it("US-QS-32 the end card has the same room as the card, at 200 % text too", async () => {
+    at("32px", () => setup(deckOf([suggestion("Ficus lyrata")])));
+    await decide("Wünschen");
+    await screen.findByRole("heading", { name: "Für heute durch" });
+    expect(line()?.className).toContain("min-h-[4lh]");
+  });
+});

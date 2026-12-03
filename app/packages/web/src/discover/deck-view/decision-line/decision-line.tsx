@@ -23,17 +23,29 @@ const SENTENCE = {
  * übersprungen" (a "Später" writes nothing, so it has nothing to take back). The room of two text lines is reserved from the
  * first card on, so a result moves nothing (SG-FEED-05): a long name with its words wraps to a second line at 360 px (measured:
  * with one reserved line the card of 407 px became 387 px when the result came, and grew back when it went); the button keeps
- * its 44 px hit area through `LINE_HIT`. The line
- * lies above the stack and above the decision row (`z-20`, the row is `z-10`), so neither covers the button. It never takes
+ * its 44 px hit area through `LINE_HIT`. At 200 % text the same words wrap to three or four lines (measured by the lead: 120 to
+ * 160 px), so the room follows the text size: four lines at large text, and the buttons below do not move (`large`, issue 1989).
+ * The line lies above the stack and above the decision row (`z-20`, the row is `z-10`), so neither covers the button. It never takes
  * the focus (the next card's heading has it, SC 2.4.3): the button is the next stop of the keyboard after the card, and a
  * screen reader hears the result once from the shared live region, not from the line. The button is named by its visible
  * word, as the page's tests and the shortcut overview name it. The name of a species without a German name is the
  * scientific name in italics (SG-TYPE-06); the shared `UndoRow` takes plain text only, so the line is built here from the same parts.
  */
-export function DecisionLine(props: { result: Shown | null; onUndo: () => void }) {
+export function DecisionLine(props: {
+  result: Shown | null;
+  onUndo: () => void;
+  /** Large text (200 %): the room is four lines, because the same words wrap to three or four of them (`useLargeText`). */
+  large: boolean;
+}) {
   const { result } = props;
   return (
-    <div data-decision-line="" className="relative z-20 min-h-[2lh] text-center text-sm">
+    <div
+      data-decision-line=""
+      className={cn(
+        "relative z-20 text-center text-sm",
+        props.large ? "min-h-[4lh]" : "min-h-[2lh]",
+      )}
+    >
       {result && <Result result={result} onUndo={props.onUndo} />}
     </div>
   );

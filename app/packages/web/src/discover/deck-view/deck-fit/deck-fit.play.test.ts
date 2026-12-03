@@ -181,12 +181,38 @@ describe("US-ENT-04 · US-QS-15 · the result line of the Entdecken deck: the pl
   });
 
   it("US-ENT-04 SG-FEED-05 a card that is 20 px lower once the line is there fails: the result must move nothing", async () => {
-    const { canvas, card, wish } = deck();
-    // The line wraps to a second line that was not reserved: the card gives up the room.
-    wish.addEventListener("click", () => boxes.set(card, at(68, 380)));
+    const { canvas, card, row, wish } = deck();
+    // The line wraps to a second line that was not reserved: the card gives up the room (the row stays 120 px below the card).
+    wish.addEventListener("click", () => {
+      boxes.set(card, at(68, 380));
+      boxes.set(row, at(500, 548));
+    });
     await expect(judgeResultLine(canvas, "normal")).rejects.toThrow(
       "play: the result moves nothing: the card was 332 px high and is 312 px high with the line (text normal)",
     );
+  });
+
+  it("US-QS-32 SG-FEED-05 a decision row that moves down by 40 px once a long result wraps (200 % text) fails and names both distances", async () => {
+    const { canvas, card, row, wish } = deck();
+    containers.set(card, "normal");
+    // At 200 % text the result wraps to three lines, which the room of two lines does not hold: the row gives way.
+    wish.addEventListener("click", () => boxes.set(row, at(560, 608)));
+    await expect(judgeResultLine(canvas, "large")).rejects.toThrow(
+      "play: the decision row does not move: 120 px lay between the card and the row, 160 px lie there with the result (text large)",
+    );
+  });
+
+  it("US-QS-32 a row that keeps its distance to the card passes at 200 % text, whatever the height of the card", async () => {
+    const { canvas, card, row, wish, frame, line } = deck();
+    containers.set(card, "normal");
+    sizeOf(frame, 1177, 496);
+    // The next card is 30 px higher than the one before; the room between card and row is the same.
+    wish.addEventListener("click", () => {
+      boxes.set(card, at(68, 430));
+      boxes.set(line, at(438, 478));
+      boxes.set(row, at(550, 598));
+    });
+    await expect(judgeResultLine(canvas, "large")).resolves.toBeUndefined();
   });
 
   it("US-ENT-04 a line that starts above the end of the card fails and names both positions", async () => {

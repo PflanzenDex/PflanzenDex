@@ -115,7 +115,7 @@ function Cards(props: DeckProps) {
       // the last card stands under the end card, in the line that keeps its "Rückgängig" (F-0231).
       <div className="contents" onKeyDown={onKeyDown}>
         <DeckEnd saved={saved} error={error} titleRef={endTitle} onNewDeck={props.onNewDeck} />
-        <DecisionLine result={result} onUndo={takeBack} />
+        <DecisionLine result={result} onUndo={takeBack} large={large} />
       </div>
     );
   return (
@@ -135,7 +135,7 @@ function Cards(props: DeckProps) {
           large={large}
         />
         {error !== null && <Banner variant="error">{error}</Banner>}
-        <DecisionLine result={result} onUndo={takeBack} />
+        <DecisionLine result={result} onUndo={takeBack} large={large} />
         <p className="sr-only">{t("deck.hint")}</p>
         <Actions onDecide={(d) => fly(FLIGHT[d])} />
       </div>
