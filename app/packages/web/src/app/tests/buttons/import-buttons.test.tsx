@@ -98,7 +98,7 @@ describe("US-QS-32 · SG-BTN-02 the import: the preview", () => {
     expect(isPlain(button("Andere Datei wählen"))).toBe(true);
   });
 
-  it("US-QS-32 the fixes of a flagged row are tinted, 'Zeile überspringen' stays neutral, nothing is filled", () => {
+  it("US-QS-32 the fixes of a faulty row are tinted and it offers no skip, nothing is filled (issue 1948)", () => {
     const flagged = row({
       line: 3,
       state: "flagged",
@@ -113,6 +113,12 @@ describe("US-QS-32 · SG-BTN-02 the import: the preview", () => {
     render(<RowFixControls row={flagged} onFix={vi.fn()} />);
     expect(isTinted(button("Diese Art wählen: Fensterblatt"))).toBe(true);
     expect(isTinted(button("Kennzeichen übernehmen"))).toBe(true);
+    expect(screen.queryByRole("button", { name: "Zeile überspringen" })).toBeNull();
+    expect(filledIn(document.body)).toHaveLength(0);
+  });
+
+  it("US-QS-32 'Zeile überspringen' on a ready row stays neutral, nothing is filled", () => {
+    render(<RowFixControls row={row({ line: 5 })} onFix={vi.fn()} />);
     expect(isFilled(button("Zeile überspringen"))).toBe(false);
     expect(filledIn(document.body)).toHaveLength(0);
   });
@@ -148,6 +154,25 @@ describe("US-QS-32 · SG-BTN-02 the import: the result and the entry", () => {
     inRouter(<ResultStep view={flowOf({ step: "result", result })} moved={false} />);
     expect(filledIn(document.body).map((b) => b.textContent)).toEqual(["Zur Sammlung"]);
     expect(isTinted(button("Weitere Datei importieren"))).toBe(true);
+  });
+
+  it("US-QS-32 the faulty rows are downloaded with a tinted button, the one filled link stays 'Zur Sammlung' (issue 1948)", () => {
+    const faulty: ConfirmResult = {
+      ...result,
+      refused: [{ line: 3, code: "location.not_found" }],
+    };
+    inRouter(
+      <ResultStep
+        view={flowOf({
+          step: "result",
+          result: faulty,
+          file: { name: "a.csv", text: "Art\nFicus\nHoya" },
+        })}
+        moved={false}
+      />,
+    );
+    expect(isTinted(button("Fehlerhafte Zeilen herunterladen"))).toBe(true);
+    expect(filledIn(document.body).map((b) => b.textContent)).toEqual(["Zur Sammlung"]);
   });
 
   it("US-QS-32 the entry 'Aus Datei importieren' is a tinted link, never a second filled action", () => {

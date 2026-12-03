@@ -1,5 +1,6 @@
-// The HTTP side of the CSV import of plants (US-BES-18, FR-BES-26): the template, the size check of the browser, the preview
-// (a read, sent as POST without a repeat key) and the confirmation (the one guarded write). The answers are the core's shapes.
+// The HTTP side of the CSV import of plants (US-BES-18, FR-BES-26): the template and the file of faulty rows as downloads, the
+// size check of the browser, the preview (a read, sent as POST without a repeat key) and the confirmation (the one guarded
+// write). The answers are the core's shapes.
 import type { Fixes } from "./import-flow";
 import {
   IMPORT_LIMITS,
@@ -16,11 +17,28 @@ import {
 } from "@/shared/data";
 
 /** The one line of the template: the column names, nothing else (an example row would be imported as a real plant). */
-export const TEMPLATE_HEADER = "Art;Spitzname;Standort;Kaufdatum;Notizen";
+export const TEMPLATE_HEADER = "Art;Kennzeichen;Standort;Fangdatum;Notizen";
 
 /** The template as a Blob, generated in the browser (US-BES-18). */
 export const templateBlob = (): Blob =>
   new Blob([`${TEMPLATE_HEADER}\n`], { type: "text/csv;charset=utf-8" });
+
+/**
+ * The faulty rows as a file (issue 1948): the text of `faultyRowsCsv`, with a byte order mark so a spreadsheet reads the
+ * umlauts as UTF-8; the import reads the mark away again.
+ */
+export const faultyBlob = (csv: string): Blob =>
+  new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
+
+/** Hands a file to the browser as a download. */
+export function downloadFile(blob: Blob, name: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 /** A file the browser refuses before it is sent: over the size limit of FR-BES-26 (the server's own check stays). */
 export const tooLarge = (file: { readonly size: number }): boolean =>

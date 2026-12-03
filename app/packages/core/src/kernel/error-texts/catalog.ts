@@ -37,7 +37,9 @@ export const CORRECTION_ERROR_TEXTS = {
     "Diese Meldung enthält keinen Vorschlag und kann nicht übernommen werden. Lehne sie mit einer Begründung ab oder lass sie offen.",
 } as const;
 
-// The CSV import (US-BES-18, FR-BES-26): whole-file refusals (nothing is written) and the reasons a row is flagged.
+// The CSV import (US-BES-18, FR-BES-26): whole-file refusals (nothing is written) and the reasons a row is faulty. A row
+// reason names its column and, where the cell is short enough to quote, the cell: `{value}` is filled by the page from the
+// `value` of the reason (issue 1948). Each text is a fact, then what to do: the first sentence alone is the fact.
 export const IMPORT_ERROR_TEXTS = {
   "import.file_unreadable":
     "Die Datei lässt sich nicht als Tabelle lesen. Speichere sie als CSV in UTF-8 mit Komma oder Semikolon als Trennzeichen; jede Zeile darf nicht mehr Felder haben als die Kopfzeile. Es wurde nichts gespeichert.",
@@ -47,12 +49,22 @@ export const IMPORT_ERROR_TEXTS = {
     "Die Datei ist zu groß. Ein Import umfasst höchstens 500 Pflanzen und 1 MB; teile die Datei auf und versuche es erneut. Es wurde nichts gespeichert.",
   "import.column_repeated":
     "Eine Spalte steht zweimal in der Kopfzeile. Lass nur eine stehen und lade die Datei erneut. Es wurde nichts gespeichert.",
-  "import.species_missing":
-    "Diese Zeile hat keinen Artnamen. Trage ihn ein oder überspringe die Zeile.",
+  "import.species_missing": "Die Spalte „Art“ ist leer. Trage die Art in der Datei ein.",
   "import.species_not_found":
-    "Diese Art steht nicht im Katalog. Wähle eine Art aus dem Katalog oder überspringe die Zeile; eine neue Art legst du zuerst im Katalog an.",
+    "Art „{value}“ steht nicht im Katalog. Berichtige den Namen in der Datei.",
   "import.species_candidates":
-    "Der Name passt nicht genau auf eine Art. Wähle eine der genannten Arten oder überspringe die Zeile.",
+    "Art „{value}“ ist nicht eindeutig. Wähle eine der Arten oder schreibe den Namen in der Datei genauer.",
+  "import.date_invalid":
+    "Fangdatum „{value}“ ist kein gültiges Datum. Schreibe es in der Datei als TT.MM.JJJJ, ab 1900.",
+  "import.date_in_future":
+    "Fangdatum „{value}“ liegt in der Zukunft. Trage in der Datei heute oder ein früheres Datum ein.",
+  "import.marker_too_long": "Kennzeichen „{value}“ ist zu lang. Kürze es auf höchstens 40 Zeichen.",
+  "import.location_too_long":
+    "Standort „{value}“ ist zu lang. Kürze den Namen in der Datei auf höchstens 60 Zeichen.",
+  "import.location_symbols_only":
+    "Standort „{value}“ hat keinen Buchstaben und keine Ziffer. Berichtige den Namen in der Datei.",
+  "import.notes_too_long":
+    "Die Notizen sind zu lang. Kürze sie in der Datei auf höchstens 2.000 Zeichen.",
   "import.duplicate_row":
-    "Diese Pflanze steht schon weiter oben in der Datei, mit derselben Art und demselben Kennzeichen. Sie wird nur einmal angelegt.",
+    "Art und Kennzeichen stehen schon weiter oben in der Datei. Gib einer zweiten Pflanze ein anderes Kennzeichen.",
 } as const;

@@ -98,20 +98,24 @@ describe("US-BES-18 CSV preview: every row is ready, flagged or already there", 
       notes: "ok",
       reasons: [],
     });
-    expect(r.rows[1]?.reasons).toEqual([{ code: "import.species_candidates", field: "species" }]);
+    expect(r.rows[1]?.reasons).toEqual([
+      { code: "import.species_candidates", field: "species", value: "Monstera" },
+    ]);
     expect(r.rows[1]?.species.candidates.map((c) => c.id)).toEqual([MONSTERA]);
-    expect(r.rows[2]?.reasons).toEqual([{ code: "import.species_not_found", field: "species" }]);
+    expect(r.rows[2]?.reasons).toEqual([
+      { code: "import.species_not_found", field: "species", value: "Kaktusxyz" },
+    ]);
     expect(r.rows[3]?.reasons).toEqual([{ code: "import.species_missing", field: "species" }]);
     expect(r.rows[4]?.reasons).toEqual([]);
     expect(r.counts).toEqual({ ready: 2, flagged: 3, alreadyThere: 0, skipped: 0 });
   });
 
-  it("US-BES-18 a flagged row names the field and the reason: impossible, future and early dates, long texts", async () => {
+  it("US-BES-18 a flagged row names its column and the cell value: impossible, future and early dates, long texts (issue 1948)", async () => {
     const r = await previewRows(
       [
         HEADER,
         "Monstera deliciosa,,,31.02.2026,",
-        "Monstera deliciosa,,,2026-11-08,",
+        "Monstera deliciosa,,,08.11.2026,",
         "Monstera deliciosa,,,1899-12-31,",
         `Monstera deliciosa,${"x".repeat(41)},,,`,
         `Monstera deliciosa,,${"z".repeat(61)},,`,
@@ -119,12 +123,50 @@ describe("US-BES-18 CSV preview: every row is ready, flagged or already there", 
       ].join("\n"),
     );
     expect(r.rows.map((x) => x.reasons.map((y) => [y.code, y.field]))).toEqual([
-      [["input.invalid", "purchaseDate"]],
-      [["specimen.caught_in_future", "purchaseDate"]],
-      [["input.invalid", "purchaseDate"]],
-      [["input.invalid", "nickname"]],
-      [["input.invalid", "location"]],
-      [["input.invalid", "notes"]],
+      [["import.date_invalid", "purchaseDate"]],
+      [["import.date_in_future", "purchaseDate"]],
+      [["import.date_invalid", "purchaseDate"]],
+      [["import.marker_too_long", "nickname"]],
+      [["import.location_too_long", "location"]],
+      [["import.notes_too_long", "notes"]],
+    ]);
+    // The value is the cell as the keeper wrote it, not the date as the page reads it; Kennzeichen and Standort are cut.
+    expect(r.rows.map((x) => x.reasons.map((y) => y.value))).toEqual([
+      ["31.02.2026"],
+      ["08.11.2026"],
+      ["1899-12-31"],
+      [`${"x".repeat(22)} …`],
+      [`${"z".repeat(22)} …`],
+      // The notes are never quoted.
+      [undefined],
+    ]);
+  });
+
+  it("US-BES-18 a location without a letter or a digit has its own reason and shows the cell; a short value is not cut", async () => {
+    const r = await previewRows([HEADER, "Monstera deliciosa,,?!-,,"].join("\n"));
+    expect(r.rows[0]?.reasons).toEqual([
+      { code: "import.location_symbols_only", field: "location", value: "?!-" },
+    ]);
+  });
+
+  it("US-BES-18 the cut of a long value counts characters, not UTF-16 units, so no character is split", async () => {
+    const r = await previewRows(
+      [
+        HEADER,
+        `Monstera deliciosa,${"🌱".repeat(41)},,,`,
+        `Ficus lyrata,,${"ä".repeat(61)},,`,
+      ].join("\n"),
+    );
+    expect(r.rows[0]?.reasons[0]?.value).toBe(`${"🌱".repeat(22)} …`);
+    expect(r.rows[1]?.reasons[0]?.value).toBe(`${"ä".repeat(22)} …`);
+  });
+
+  it("US-BES-18 a row with several faults lists each reason with its own value", async () => {
+    const r = await previewRows([HEADER, `Kaktusxyz,${"x".repeat(41)},,2099-01-01,`].join("\n"));
+    expect(r.rows[0]?.reasons.map((y) => [y.code, y.value])).toEqual([
+      ["import.species_not_found", "Kaktusxyz"],
+      ["import.marker_too_long", `${"x".repeat(22)} …`],
+      ["import.date_in_future", "2099-01-01"],
     ]);
   });
 
@@ -276,7 +318,9 @@ describe("US-BES-18 the keeper switch and the file's own refusals", () => {
 
   it("US-BES-18 a species the account does not see is no match (P-04): another keeper's private proposal", async () => {
     const r = await previewRows([HEADER, "Hoya kerrii,,,,"].join("\n"));
-    expect(r.rows[0]?.reasons).toEqual([{ code: "import.species_not_found", field: "species" }]);
+    expect(r.rows[0]?.reasons).toEqual([
+      { code: "import.species_not_found", field: "species", value: "Hoya kerrii" },
+    ]);
     const own = await previewRows([HEADER, "Hoya kerrii,,,,"].join("\n"), { user: "ben" });
     expect(own.rows[0]?.state).toBe("ready");
   });

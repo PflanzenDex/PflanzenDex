@@ -38,12 +38,12 @@ export interface ImportSpeciesSource {
 }
 
 /**
- * A date cell after parsing: `absent` (today on create), `iso` (`YYYY-MM-DD`, an existing calendar date) or `invalid`
- * (an unknown format or an impossible date such as 31.02.2026, which flags the row).
+ * A date cell after parsing: `absent` (today on create), `iso` (`YYYY-MM-DD`, an existing calendar date; `raw` is the cell as
+ * the keeper wrote it) or `invalid` (an unknown format or an impossible date such as 31.02.2026, which flags the row).
  */
 export type ImportDate =
   | { readonly kind: "absent" }
-  | { readonly kind: "iso"; readonly value: string }
+  | { readonly kind: "iso"; readonly value: string; readonly raw: string }
   | { readonly kind: "invalid"; readonly raw: string };
 
 /** One data row of the file as the parser reads it: cells trimmed, empty cells `null`. `line` is the physical line. */

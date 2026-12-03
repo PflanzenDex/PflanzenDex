@@ -2,7 +2,7 @@
 // confirmation writes the rows the keeper confirmed, each through the validating operations for specimens and locations.
 export { CSV_IMPORT_KEEPER_SWITCH, IMPORT_CANDIDATES, IMPORT_LIMITS } from "./types";
 export type { ImportDate, ImportSpeciesSource, ParsedRow, SpeciesCandidate } from "./types";
-export { parseImportCsv } from "./csv";
+export { faultyRowsCsv, parseImportCsv } from "./csv";
 export { specimenImportPreview } from "./preview";
 export type {
   ImportOverride,
