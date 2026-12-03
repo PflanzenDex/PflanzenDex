@@ -14,6 +14,7 @@ import {
   type ShiftBaseline,
   type ShiftResult,
 } from "./one-screen/judge.shift";
+import { navigationVerdict } from "./navigation/report";
 
 // Playwright reporter of the one-screen gate (issue 1137, QG-U8): after the run it merges the results of all workers,
 // writes the table for the job summary, checks the baseline itself and, with ONE_SCREEN_WRITE=1, rewrites the baseline.
@@ -157,16 +158,17 @@ export default class OneScreenReporter implements Reporter {
   onBegin(_config: FullConfig, suite: Suite): void {
     this.active = suite.suites.some((s) => s.project()?.name === PROJECT);
     if (!this.active) return;
-    rmSync(new URL("results/", REPORT_DIR), { recursive: true, force: true });
-    rmSync(new URL("shift/", REPORT_DIR), { recursive: true, force: true });
+    for (const dir of ["results/", "shift/", "navigation/"])
+      rmSync(new URL(dir, REPORT_DIR), { recursive: true, force: true });
   }
 
   async onEnd(result: FullResult): Promise<{ status: FullResult["status"] } | undefined> {
     if (!this.active) return undefined;
     mkdirSync(REPORT_DIR, { recursive: true });
     const shift = shiftVerdict(result.status);
+    const navigation = navigationVerdict(shift?.status ?? result.status); // US-QS-32: its own results and baseline
     const results = readResults();
-    if (results.length === 0) return shift; // only the self-test ran, or the layout-shift tests alone
+    if (results.length === 0) return shift ?? navigation; // only the self-test, layout-shift or navigation tests ran
     // A full run measures every selected screen at every size of the run (UI_SCREENS, ONE_SCREEN_SIZES; US-QG-02 issue 2666).
     const complete = results.length === measurementsOf(selectedScreens());
     if (process.env["ONE_SCREEN_WRITE"] === "1") {
@@ -193,6 +195,6 @@ export default class OneScreenReporter implements Reporter {
     );
     for (const p of problems) console.error(`one-screen: ${p} (${BASELINE_FILE.pathname})`);
     if (problems.length > 0 && result.status === "passed") return { status: "failed" };
-    return shift;
+    return shift ?? navigation;
   }
 }
