@@ -58,14 +58,14 @@ function scanLines(file, language, content, add) {
   }
 }
 
-// DS-57: the web package must actually use the design system stack.
+// DS-73: the web package must actually use the design system stack.
 function scanStack(webRoot, add) {
   const pkgPath = path.join(webRoot, "package.json");
   const pkg = fs.existsSync(pkgPath) ? JSON.parse(fs.readFileSync(pkgPath, "utf8")) : {};
   const deps = { ...pkg.dependencies, ...pkg.devDependencies };
-  for (const name of REQUIRED_DEPENDENCIES) if (!(name in deps)) add("DS-57", `dependency:${name}`);
+  for (const name of REQUIRED_DEPENDENCIES) if (!(name in deps)) add("DS-73", `dependency:${name}`);
   for (const rel of REQUIRED_FILES)
-    if (!fs.existsSync(path.join(webRoot, rel))) add("DS-57", `missing:${rel}`);
+    if (!fs.existsSync(path.join(webRoot, rel))) add("DS-73", `missing:${rel}`);
 }
 
 // Count violations per "rule|file" in one web package root; returns Map<string, number>.

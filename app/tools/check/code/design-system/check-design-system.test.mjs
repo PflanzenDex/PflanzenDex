@@ -160,10 +160,10 @@ describe("design system gate (docs/guides/reference/design-system.md section 6)"
     assert.deepEqual([...scan(dir).keys()].sort(), ["DS-07|a.tsx", "DS-10|a.tsx"]);
   });
 
-  it("reports the missing design system stack (DS-57)", () => {
+  it("reports the missing design system stack (DS-73)", () => {
     const keys = [...scan(web({ "package.json": "{}" })).keys()];
-    assert.ok(keys.includes("DS-57|dependency:tailwindcss"));
-    assert.ok(keys.includes("DS-57|missing:src/shared/ui"));
+    assert.ok(keys.includes("DS-73|dependency:tailwindcss"));
+    assert.ok(keys.includes("DS-73|missing:src/shared/ui"));
   });
 
   it("ratchets: new and grown violations fail, fixed ones must leave the baseline", () => {

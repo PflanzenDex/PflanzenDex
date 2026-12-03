@@ -14,7 +14,7 @@ The specs of PflanzenDex, a multi-user, mobile-first plant-keeping PWA with a sh
 
 - **English:** everything in the repo: specs, glossary, code identifiers (`account`, `specimen`, `withAccount`, …), database objects, error codes, scripts, workflows, docs, PR/issue templates, labels, branch names, commit messages, PR titles and descriptions (ADR `docs/adr/0004-english-repository.md`).
 - **German:** only the text users see in the app UI (kept in message tables: `ERROR_TEXTS` for error codes, one `web/src/<feature>/<feature>.de.json` per feature read through `texts()`; enforced by the ESLint rule `ui-text/no-literal-text` with a shrinking baseline, FR-QG-26) and quoted terms of the vault prototype (`docs/specs/prototype/`, vault paths, original data keys). The app shows the product name as "PflanzenDéx" (owner decision, 2026-11-05); the repo and code name stay "PflanzenDex".
-- Never mix languages within one file. When you touch a file that still contains German outside UI texts or quoted prototype terms, translate it completely. Dated records (`docs/records/spikes/`, `docs/records/test-logs/`) are English too; raw `.txt` logs stay as recorded. The migrations 0001 to 0120 (German history, then the English rename) were squashed into `0001_baseline.sql` (English, issue 2519, owner decision d-122); the old files are in git history only, and forward-only migrations apply from the baseline on.
+- Never mix languages within one file. When you touch a file that still contains German outside UI texts or quoted prototype terms, translate it completely. Dated records (`docs/records/spikes/`, `docs/records/test-logs/`) are English too; raw `.txt` logs stay as recorded. The migrations 0001 to 0120 (German history, then the English rename) were squashed into `0001_baseline.sql` (English); the old files are in git history only, and forward-only migrations apply from the baseline on.
 
 ## Principles
 
@@ -40,7 +40,7 @@ Each subagent's fixed rules are in `.claude/agents/<name>.md`; start it with `su
 - **Orchestrating session** (main session, Opus at effort medium): claims tickets and starts one `ticket-lead` per ticket; its rules are in `docs/guides/operations/parallel-work.md` ("The orchestrating session").
 - `ticket-lead`: one claimed ticket from the implementer brief to the merge into `dev`.
 - Taking over another contributor's pull request: skill `takeover-pr` (`pr-reviewer` verdict first, `ci-triager` on red CI; issue 2373).
-- `implementer` (Haiku, effort xhigh, owner decision 2026-11-03): edits, commits and pushes in the claimed worktree; `scout`: read-only search and measurement.
+- `implementer` (Haiku, effort xhigh; UI and layout tickets run it on Sonnet through the model override in the lead's Agent call): edits, commits and pushes in the claimed worktree; `scout`: read-only search and measurement.
 - Read-only reviews: `pr-reviewer` (merge verdict), `security-reviewer` (tenant isolation, privacy, auth, AI interface), `design-judge` (style guide), `a11y-auditor` (keyboard and screen reader).
 - `ci-triager` (red `ci-status`), `device-checker` (rechecks merged FX fixes on the devices).
 - `illustrator` (SVG motifs, US-QS-31), `copywriter` (German wording proposals), `spec-writer` (spec text), `catalog-researcher` (catalog batch attributes).
