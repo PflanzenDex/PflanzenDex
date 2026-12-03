@@ -11,6 +11,12 @@ const answerLine = (text: string) => (_: string, el: Element | null) =>
   !!el?.querySelector(":scope > [data-meta-part]") && plain(el.textContent) === text;
 import { MatchPage } from "./match";
 
+/** The meta line of the end card: the counts above zero, "1 angefragt · 2 abgelehnt" (F-0283). */
+const endCounts = () => plain(document.querySelector("[data-end-counts]")?.textContent);
+/** The name of the region of an answer list with entries: "Später ansehen · 2 Angebote" (F-0280; the dot and the number keep their no-break spaces). */
+const listName = (title: string, count: number) => (name: string) =>
+  plain(name) === `${title} · ${count} Angebot${count === 1 ? "" : "e"}`;
+
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 const token = async () => "tok";
@@ -208,14 +214,15 @@ describe("US-TAU-03 Yes asks for the offer", () => {
     expect(await screen.findByText("Schon angefragt: Echte Aloe 1.")).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "Echte Aloe 2" })).toBeTruthy();
     expect(posts.answers).toEqual(["PUT o1 no"]);
-    expect(screen.getByRole("region", { name: "Abgelehnt (0)" })).toBeTruthy();
+    expect(screen.getByText("Noch nichts abgelehnt.")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: /^Abgelehnt/ })).toBeNull();
   });
 
   it("US-TAU-06 P-10 a Later entry whose offer I requested stays listed, with a link to Requests and no silent drop", async () => {
     server([card(2)], undefined, [entry(1, "later", "requested")]);
     open();
     await current();
-    const section = within(screen.getByRole("region", { name: "Später ansehen (1)" }));
+    const section = within(screen.getByRole("region", { name: listName("Später ansehen", 1) }));
     expect(section.getByText("Schon angefragt, du findest sie unter Anfragen.")).toBeTruthy();
     expect(section.getByRole("link", { name: /^Anfrage ansehen/ }).getAttribute("href")).toBe(
       "/friends/exchange?part=requests",
@@ -272,12 +279,11 @@ describe("US-TAU-02 answering with buttons and swipe, stored privately", () => {
       "Abgelehnt: Echte Aloe 1. Der Freund erfährt davon nichts.",
     );
     await press(/^Später/);
-    expect(
-      await screen.findByText("Für jetzt durch: 0 angefragt, 1 für später, 1 abgelehnt"),
-    ).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Für jetzt durch" })).toBeTruthy();
+    expect(endCounts()).toBe("1 für später · 1 abgelehnt");
     expect([...posts]).toEqual([]);
     expect(posts.answers).toEqual(["PUT o1 no", "PUT o2 later"]);
-    await press("Später-Karten ansehen");
+    await press("Später ansehen");
     expect(await screen.findByRole("heading", { name: "Echte Aloe 2" })).toBeTruthy();
   });
 
@@ -307,7 +313,7 @@ describe("US-TAU-02 answering with buttons and swipe, stored privately", () => {
     server([card(2)], undefined, [entry(1, "later")]);
     open();
     await current();
-    const section = within(screen.getByRole("region", { name: "Später ansehen (1)" }));
+    const section = within(screen.getByRole("region", { name: listName("Später ansehen", 1) }));
     expect(section.getByText(answerLine("Echte Aloe 1 von Ben1 · 12.10.2026"))).toBeTruthy();
     await userEvent.click(section.getByRole("button", { name: "Diese Karten jetzt ansehen" }));
     expect(await screen.findByRole("heading", { name: "Echte Aloe 1" })).toBeTruthy();
@@ -316,23 +322,24 @@ describe("US-TAU-02 answering with buttons and swipe, stored privately", () => {
   it("US-TAU-02 with only Später cards left the deck says so instead of looking empty", async () => {
     server([], undefined, [entry(1, "later")]);
     open();
-    expect(await screen.findByText(/Für jetzt durch. 0 angefragt, 1 für später/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Später-Karten ansehen" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Für jetzt durch" })).toBeTruthy();
+    expect(endCounts()).toBe("1 für später");
+    expect(screen.getByRole("button", { name: "Später ansehen" })).toBeTruthy();
   });
 
   it("US-TAU-06 the lists show Später and Abgelehnt with dates; Wieder ansehen puts a declined card back into the deck", async () => {
     const posts = server([card(2)], undefined, [entry(1, "no"), entry(3, "later")]);
     open();
     await current();
-    const declined = within(screen.getByRole("region", { name: "Abgelehnt (1)" }));
+    const declined = within(screen.getByRole("region", { name: listName("Abgelehnt", 1) }));
     expect(declined.getByText(answerLine("Echte Aloe 1 von Ben1 · 12.10.2026"))).toBeTruthy();
     expect(
-      within(screen.getByRole("region", { name: "Später ansehen (1)" })).getByText(
+      within(screen.getByRole("region", { name: listName("Später ansehen", 1) })).getByText(
         answerLine("Echte Aloe 3 von Ben3 · 12.10.2026"),
       ),
     ).toBeTruthy();
     await userEvent.click(declined.getByRole("button", { name: /^Wieder ansehen/ }));
-    expect(await screen.findByRole("region", { name: "Abgelehnt (0)" })).toBeTruthy();
+    expect(await screen.findByText("Noch nichts abgelehnt.")).toBeTruthy();
     expect(posts.answers).toEqual(["DELETE o1"]);
     await press(/^Ablehnen:/);
     expect(await screen.findByRole("heading", { name: "Echte Aloe 1" })).toBeTruthy();
@@ -350,17 +357,19 @@ describe("US-TAU-02 answering with buttons and swipe, stored privately", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Aus der Liste entfernen: Echte Aloe 1 von Ben1" }),
     );
-    expect(await screen.findByRole("region", { name: "Später ansehen (0)" })).toBeTruthy();
+    expect(await screen.findByText("Noch nichts für später.")).toBeTruthy();
     expect(posts.answers).toEqual(["DELETE o1"]);
     expect(screen.getByText(/Wunsch erledigt/)).toBeTruthy();
   });
 
-  it("US-TAU-06 P-09 an empty list says what to do next", async () => {
+  it("US-TAU-06 F-0280 an empty list is one quiet line without a frame; what Später and Ablehnen do is in the help of the deck, not in the list", async () => {
     server([card(2)]);
     open();
     await current();
-    expect(screen.getByText(/Noch nichts auf später gesetzt/)).toBeTruthy();
-    expect(screen.getByText(/Noch nichts abgelehnt/)).toBeTruthy();
+    expect(screen.getByText("Noch nichts für später.")).toBeTruthy();
+    expect(screen.getByText("Noch nichts abgelehnt.")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: /^Später ansehen|^Abgelehnt/ })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/nächsten Tag|noch einmal überlegen/);
   });
 
   it("US-TAU-02 a swipe to the left is Ablehnen", async () => {
@@ -503,7 +512,7 @@ describe("US-TAU-05 fits both ways in the web app", () => {
 
 describe("US-TAU-07 empty states and calm mode", () => {
   it.each([
-    ["no_friends", /noch keine Freunde/, "Freund einladen", "/friends"],
+    ["no_friends", /Noch keine Freunde/, "Freund einladen", "/friends"],
     ["no_wishes", /Wunschliste ist leer/, "Wunsch hinzufügen", "/collection?view=wishlist"],
     ["no_offers", /bieten gerade nichts an/, "Tauschbörse öffnen", "/friends/exchange"],
     ["no_match", /passt kein Angebot/, "Tauschbörse öffnen", "/friends/exchange"],
@@ -522,21 +531,36 @@ describe("US-TAU-07 empty states and calm mode", () => {
     },
   );
 
+  it("US-TAU-07 F-0281 the deck of a keeper without friends says 'Noch keine Freunde' and, in one line, where offers come from; the button stays 'Freund einladen'", async () => {
+    emptyReason = "no_friends";
+    server([]);
+    open();
+    expect(await screen.findByRole("heading", { name: "Noch keine Freunde" })).toBeTruthy();
+    expect(screen.getByText("Passende Angebote kommen von Freunden.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Freund einladen" }).getAttribute("href")).toBe(
+      "/friends",
+    );
+    // The long explanation and the first person of the old title are gone.
+    expect(document.body.textContent).not.toMatch(
+      /Du hast noch keine Freunde|Lade zuerst einen Freund ein/,
+    );
+  });
+
   it("US-TAU-07 US-ACH-08 calm mode shows no counters at the end of the deck, normal mode does", async () => {
     server([card(1)]);
     open(true);
     await current();
     await press(/^Ablehnen:/);
     expect(await screen.findByText("Für jetzt durch")).toBeTruthy();
-    expect(document.body.textContent).not.toMatch(/angefragt,|für später,/);
+    expect(document.querySelector("[data-end-counts]")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/\d angefragt|\d für später/);
     cleanup();
     server([card(1)]);
     open(false);
     await current();
     await press(/^Ablehnen:/);
-    expect(
-      await screen.findByText("Für jetzt durch: 0 angefragt, 0 für später, 1 abgelehnt"),
-    ).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Für jetzt durch" })).toBeTruthy();
+    expect(endCounts()).toBe("1 abgelehnt");
   });
 });
 
@@ -564,9 +588,8 @@ describe("US-TAU-02 the summary counts the open requests the server holds", () =
     serverRequested = 4;
     server([], undefined, [entry(1, "later")]);
     open();
-    expect(
-      await screen.findByText("Für jetzt durch: 4 angefragt, 1 für später, 0 abgelehnt"),
-    ).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Für jetzt durch" })).toBeTruthy();
+    expect(endCounts()).toBe("4 angefragt · 1 für später");
   });
 
   it("US-TAU-02 a Yes in this session adds one to the count the server gave", async () => {
@@ -577,9 +600,8 @@ describe("US-TAU-02 the summary counts the open requests the server holds", () =
     await press(/^Anfragen:/);
     await screen.findByRole("heading", { name: "Echte Aloe 2" });
     await press(/^Ablehnen:/);
-    expect(
-      await screen.findByText("Für jetzt durch: 5 angefragt, 0 für später, 1 abgelehnt"),
-    ).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Für jetzt durch" })).toBeTruthy();
+    expect(endCounts()).toBe("5 angefragt · 1 abgelehnt");
   });
 
   it("US-TAU-02 a Yes that finds the offer already requested still counts, as a reload would", async () => {
@@ -593,9 +615,8 @@ describe("US-TAU-02 the summary counts the open requests the server holds", () =
     await press(/^Anfragen:/);
     await screen.findByRole("heading", { name: "Echte Aloe 2" });
     await press(/^Ablehnen:/);
-    expect(
-      await screen.findByText("Für jetzt durch: 5 angefragt, 0 für später, 1 abgelehnt"),
-    ).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Für jetzt durch" })).toBeTruthy();
+    expect(endCounts()).toBe("5 angefragt · 1 abgelehnt");
   });
 
   it("US-TAU-02 without a count from the server the summary starts at 0 and counts this session only", async () => {
@@ -603,9 +624,8 @@ describe("US-TAU-02 the summary counts the open requests the server holds", () =
     open();
     await current();
     await press(/^Anfragen:/);
-    expect(
-      await screen.findByText("Für jetzt durch: 1 angefragt, 0 für später, 0 abgelehnt"),
-    ).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Für jetzt durch" })).toBeTruthy();
+    expect(endCounts()).toBe("1 angefragt");
   });
 
   it("US-TAU-07 US-ACH-08 calm mode shows no count from the server either", async () => {
@@ -615,7 +635,8 @@ describe("US-TAU-02 the summary counts the open requests the server holds", () =
     await current();
     await press(/^Ablehnen:/);
     expect(await screen.findByText("Für jetzt durch")).toBeTruthy();
-    expect(document.body.textContent).not.toMatch(/angefragt,|für später,/);
+    expect(document.querySelector("[data-end-counts]")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/\d angefragt|\d für später/);
   });
 });
 
@@ -674,6 +695,24 @@ describe("US-QS-32 · US-QS-15 the match deck: no intro under the title, the hel
       sheet.getByText(/Bei Tauschangeboten ergänzt du die Gegengabe unter Anfragen\./),
     ).toBeTruthy();
     expect(sheet.queryByText(/Der Freund erfährt davon nichts/)).toBeNull();
+  });
+
+  it("US-TAU-06 F-0280 the help says what Später and Ablehnen do and where the cards are found again: the text the empty lists no longer carry", async () => {
+    server([card(1)]);
+    open();
+    await current();
+    await userEvent.click(helpButton());
+    const sheet = within(await screen.findByRole("dialog", { name: "So funktionieren Anfragen" }));
+    expect(
+      sheet.getByText(
+        "Mit „Später“ legst du eine Karte unter „Später ansehen“ ab; sie kommt am nächsten Tag wieder in den Stapel.",
+      ),
+    ).toBeTruthy();
+    expect(
+      sheet.getByText(
+        "Mit „Ablehnen“ sortierst du eine Karte aus; unter „Abgelehnt“ findest du sie wieder und kannst sie dir noch einmal überlegen.",
+      ),
+    ).toBeTruthy();
   });
 
   it("US-QS-32 F-0279 d-170 a card without its giver's name says 'Ein Freund' in the sheet", async () => {

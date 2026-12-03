@@ -63,24 +63,14 @@ export function Actions(props: { onDecide: (d: Decision) => void }) {
   );
 }
 
-/** "Rückgängig" takes the last Yes or No back (US-ENT-04): a button, the same reach for keyboard and screen reader (NFR-13). */
-export function UndoButton(props: { onClick: () => void }) {
-  return (
-    <div className="text-center">
-      <Button variant="plain" size="touch" needsNetwork onClick={props.onClick}>
-        {t("deck.undo")}
-      </Button>
-    </div>
-  );
-}
-
-/** The end of the deck: the count of new wishes, the take-back of the last Yes or No, and the next deck (US-ENT-01, US-ENT-04). */
+/**
+ * The end of the deck: the count of new wishes of the visit and the next deck (US-ENT-01). The take-back of the last Yes or No
+ * is the result line under it, not a button of the end card (F-0231, US-ENT-04).
+ */
 export function DeckEnd(props: {
   saved: number;
   error: string | null;
-  taken: boolean;
   titleRef: RefObject<HTMLHeadingElement | null>;
-  onUndo: () => void;
   onNewDeck: () => void;
 }) {
   return (
@@ -92,7 +82,6 @@ export function DeckEnd(props: {
         action={{ label: t("deck.newDeck"), onClick: props.onNewDeck }}
       />
       {props.error !== null && <Banner variant="error">{props.error}</Banner>}
-      {props.taken && <UndoButton onClick={props.onUndo} />}
     </>
   );
 }

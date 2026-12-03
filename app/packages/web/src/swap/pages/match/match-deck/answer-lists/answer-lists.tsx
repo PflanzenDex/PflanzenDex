@@ -3,10 +3,12 @@ import { Link } from "react-router";
 import { Button } from "@/shared/ui/button";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { EXCHANGE_PATH } from "@/shared/patterns/navigation/navigation/navigation";
-import { texts } from "@/shared/lib/text-rules/texts";
+import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
+import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../../swap.de.json";
 
 const t = texts(table);
+const plural = plurals(table);
 
 const germanDate = (d: string) => d.split("-").reverse().join(".");
 const entryName = (e: MatchEntry) =>
@@ -58,7 +60,9 @@ function EntryRow(props: {
 }
 
 const BOX = "grid gap-2 rounded-lg border border-border p-3";
-const HINT = "m-0 text-sm text-muted-foreground";
+
+/** The id of the heading of the list "Abgelehnt": the end card scrolls to it and moves the focus there (F-0283). */
+export const DECLINED_TITLE = "declined-title";
 
 interface Handlers {
   readonly busy: boolean;
@@ -70,29 +74,22 @@ interface Handlers {
 function LaterList(props: Handlers & { rows: readonly MatchEntry[] }) {
   const { rows } = props;
   const act = (e: MatchEntry) => props.onRemove(e.offerId);
+  // An empty list is one quiet line, no frame and no heading (F-0280, SG-STATE-01): what "Später" does is in the help of the deck.
+  if (rows.length === 0) return <EmptySection text={t("match.later.empty")} />;
   return (
     <section aria-labelledby="later-title" className={BOX}>
       <h2 id="later-title" className="m-0 text-base font-semibold">
-        {`Später ansehen (${rows.length})`}
+        {metaParts(plural.counted("match.later.heading", rows.length))}
       </h2>
-      {rows.length === 0 ? (
-        <p className={HINT}>
-          Noch nichts auf später gesetzt. Mit „Später“ legst du eine Karte hierher; sie kommt am
-          nächsten Tag wieder in den Stapel.
-        </p>
-      ) : (
-        <>
-          <ul className="m-0 list-none p-0 text-sm">
-            {rows.map((e) => (
-              <EntryRow key={e.offerId} e={e} busy={props.busy} label="" onAct={act} />
-            ))}
-          </ul>
-          {rows.some((e) => e.card) && (
-            <Button variant="tinted" size="touch" onClick={props.onShowLater}>
-              Diese Karten jetzt ansehen
-            </Button>
-          )}
-        </>
+      <ul className="m-0 list-none p-0 text-sm">
+        {rows.map((e) => (
+          <EntryRow key={e.offerId} e={e} busy={props.busy} label="" onAct={act} />
+        ))}
+      </ul>
+      {rows.some((e) => e.card) && (
+        <Button variant="tinted" size="touch" onClick={props.onShowLater}>
+          Diese Karten jetzt ansehen
+        </Button>
       )}
     </section>
   );
@@ -102,30 +99,29 @@ function DeclinedList(props: Handlers & { rows: readonly MatchEntry[] }) {
   const { rows } = props;
   const act = (e: MatchEntry) =>
     e.state === "open" ? props.onReconsider(e.offerId) : props.onRemove(e.offerId);
+  if (rows.length === 0) return <EmptySection text={t("match.declined.empty")} />;
   return (
-    <section aria-labelledby="declined-title" className={BOX}>
-      <h2 id="declined-title" className="m-0 text-base font-semibold">
-        {`Abgelehnt (${rows.length})`}
+    <section aria-labelledby={DECLINED_TITLE} className={BOX}>
+      {/* The end card moves the focus here when it opens the list (`tabIndex`, SC 2.4.3). */}
+      <h2
+        id={DECLINED_TITLE}
+        tabIndex={-1}
+        className="m-0 text-base font-semibold focus:outline-none"
+      >
+        {metaParts(plural.counted("match.declined.heading", rows.length))}
       </h2>
-      {rows.length === 0 ? (
-        <p className={HINT}>
-          Noch nichts abgelehnt. Mit „Ablehnen“ sortierst du eine Karte aus; hier findest du sie
-          wieder und kannst sie dir noch einmal überlegen.
-        </p>
-      ) : (
-        <ul className="m-0 list-none p-0 text-sm">
-          {rows.map((e) => (
-            <EntryRow key={e.offerId} e={e} busy={props.busy} label="Wieder ansehen" onAct={act} />
-          ))}
-        </ul>
-      )}
+      <ul className="m-0 list-none p-0 text-sm">
+        {rows.map((e) => (
+          <EntryRow key={e.offerId} e={e} busy={props.busy} label="Wieder ansehen" onAct={act} />
+        ))}
+      </ul>
     </section>
   );
 }
 
 /**
  * The private lists "Später ansehen" and "Abgelehnt" (US-TAU-06, P-10): every answer stays findable with its date, an
- * offer that ended is marked and removed only by the keeper, and each empty list says what to do next (P-09). The giver
+ * offer that ended is marked and removed only by the keeper, and an empty list is one quiet line (F-0280); the help of the deck says what "Später" and "Ablehnen" do (P-09). The giver
  * sees none of it (FR-TAU-02).
  */
 export function AnswerLists(props: Handlers & { entries: readonly MatchEntry[] }) {

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { withRouter } from "@/shared/testing/story-frame/story-frame";
-import { FramedDeck } from "../deck-fit/deck-fit.frame";
+import { atLargeText, FramedDeck } from "../deck-fit/deck-fit.frame";
 import { judgeInfoButton } from "./deck-help.play";
 
 // The info button of the match deck in the frame of the page (US-QS-15, SG-TOUCH-01, DS-37, issue 2611): its whole 44 px target
@@ -26,10 +26,6 @@ export const InfoButtonInFrame: Story = {
 // the same boxes stand clear.
 export const InfoButtonAtLargeText: Story = {
   render: () => <FramedDeck />,
-  beforeEach: () => {
-    const root = document.documentElement;
-    root.style.setProperty("font-size", "200%", "important");
-    return () => root.style.removeProperty("font-size");
-  },
+  beforeEach: atLargeText,
   play: async ({ canvasElement }) => judgeInfoButton(canvasElement, "large"),
 };

@@ -10,7 +10,8 @@ import { cn } from "@/shared/lib/utils";
 import { useDecisions, type Decision, type OnDecide, type OnUndo } from "./use-decisions";
 import { useDeckPosition } from "./use-deck-position";
 import { useDeckKeys } from "./use-deck-keys";
-import { Actions, DeckEmpty, DeckEnd, UndoButton } from "./deck-states/deck-states";
+import { Actions, DeckEmpty, DeckEnd } from "./deck-states/deck-states";
+import { DecisionLine } from "./decision-line/decision-line";
 import { Stack } from "./deck-stack/deck-stack";
 import { useLargeText } from "@/shared/patterns/display/card/card-picture/use-large-text";
 
@@ -87,17 +88,18 @@ interface DeckProps {
 function Cards(props: DeckProps) {
   const { deck, takeFocus, onDecided } = props;
   const { position, moves, endTitle, frontTitle } = useDeckPosition(takeFocus === true, onDecided);
-  const { saved, error, taken, decide, exit, returned, fly, takeBack } = useDecisions(
+  const { saved, error, result, canUndo, decide, exit, returned, fly, takeBack } = useDecisions(
     props.onDecide,
     props.onUndo,
     moves,
+    deck.deck,
   );
   // Kept current, as the decision row is: a text size set while the deck is open lays the deck out again (issue 2622, US-QS-32).
   const large = useLargeText();
   const current = deck.empty === null ? deck.suggestions[position] : undefined;
   const onKeyDown = useDeckKeys({
     onFly: current === undefined ? undefined : fly,
-    onUndo: taken === null ? undefined : takeBack,
+    onUndo: canUndo ? takeBack : undefined,
   });
   if (deck.empty !== null)
     return (
@@ -109,16 +111,11 @@ function Cards(props: DeckProps) {
     );
   if (current === undefined)
     return (
-      // The keys of the deck act where the deck has the focus: here Backspace for "Rückgängig" (US-ENT-10).
+      // The keys of the deck act where the deck has the focus: here Backspace for "Rückgängig" (US-ENT-10). The result of
+      // the last card stands under the end card, in the line that keeps its "Rückgängig" (F-0231).
       <div className="contents" onKeyDown={onKeyDown}>
-        <DeckEnd
-          saved={saved}
-          error={error}
-          taken={taken !== null}
-          titleRef={endTitle}
-          onUndo={takeBack}
-          onNewDeck={props.onNewDeck}
-        />
+        <DeckEnd saved={saved} error={error} titleRef={endTitle} onNewDeck={props.onNewDeck} />
+        <DecisionLine result={result} onUndo={takeBack} large={large} />
       </div>
     );
   return (
@@ -134,11 +131,11 @@ function Cards(props: DeckProps) {
           returned={returned}
           frontTitle={frontTitle}
           onSwipe={fly}
-          onExited={(d) => void decide(current.species, DECISION[d])}
+          onExited={(d) => void decide(current, DECISION[d])}
           large={large}
         />
         {error !== null && <Banner variant="error">{error}</Banner>}
-        {taken !== null && <UndoButton onClick={takeBack} />}
+        <DecisionLine result={result} onUndo={takeBack} large={large} />
         <p className="sr-only">{t("deck.hint")}</p>
         <Actions onDecide={(d) => fly(FLIGHT[d])} />
       </div>

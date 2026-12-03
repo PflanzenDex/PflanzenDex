@@ -193,35 +193,44 @@ describe("US-QS-32 · d-160 the front of the match card: one reason, the giver, 
     expect(screen.queryByText("Zurzeit in der Ruhephase.")).toBeNull();
   });
 
-  it("US-QS-32 · d-160 a wish reason shows one badge 'Auf deiner Wunschliste' without the species appended", () => {
-    render(<MatchCard card={card()} />);
-    expect(screen.getByText("Auf deiner Wunschliste")).toBeTruthy();
+  it("US-QS-32 · d-160 F-0282 a wish reason is one meta line 'Auf deiner Wunschliste' under 'Von Ben', without the species appended", () => {
+    const { container } = render(<MatchCard card={card()} />);
+    const reason = screen.getByText("Auf deiner Wunschliste");
+    expect(reason.tagName).toBe("P");
     expect(screen.queryByText(/Passt in beide Richtungen/)).toBeNull();
     expect(screen.queryByText(/Wunschliste: /)).toBeNull();
+    // It stands in the name block, directly after the byline, and not as a badge on the picture.
+    expect(reason.previousElementSibling?.textContent).toBe("Von Ben");
+    expect(boxOf(container).contains(reason)).toBe(false);
+    expect(boxOf(container).children).toHaveLength(1);
+    expect(reason.className).toContain("text-sm");
   });
 
-  it("US-QS-32 · d-160 'Passt in beide Richtungen' wins over the wish: it is the one badge, the wish goes into the sheet", async () => {
+  it("US-QS-32 · d-160 F-0282 'Passt in beide Richtungen' wins over the wish: it is the one reason line, the wish goes into the sheet", async () => {
     render(<MatchCard card={card({ reasons: [wishlist, bothWays] })} />);
     const front = screen.getByRole("article");
-    expect(within(front).getByText("Passt in beide Richtungen")).toBeTruthy();
+    const reason = within(front).getByText("Passt in beide Richtungen");
+    expect(reason.tagName).toBe("P");
+    expect(reason.previousElementSibling?.textContent).toBe("Von Ben");
     expect(within(front).queryByText("Auf deiner Wunschliste")).toBeNull();
     const sheet = await openMore();
     expect(sheet.getByText("Auf deiner Wunschliste")).toBeTruthy();
     expect(sheet.getByText(/Ben möchte Geigenfeige von dir\./)).toBeTruthy();
   });
 
-  it("US-QS-32 · d-160 a card with no reason shows no badge, and no empty box on the picture", () => {
+  it("US-QS-32 · d-160 a card with no reason shows no reason line, and no empty box on the picture", () => {
     const { container } = render(<MatchCard card={card({ reasons: [] })} />);
     expect(screen.queryByText("Auf deiner Wunschliste")).toBeNull();
     expect(screen.queryByText("Passt in beide Richtungen")).toBeNull();
     expect(boxOf(container).children).toHaveLength(1);
+    expect(screen.getByText("Von Ben").nextElementSibling).toBeNull();
   });
 
-  it("US-QS-32 · SG-TYPE-04 a reason badge may wrap inside the card at large text (no nowrap, never wider than the card)", () => {
+  it("US-QS-32 · SG-TYPE-04 F-0282 a reason line may wrap inside the card at large text (never wider than the card)", () => {
     render(<MatchCard card={card({ reasons: [wishlist, bothWays] })} />);
-    const badge = screen.getByText("Passt in beide Richtungen");
-    expect(badge.className).toContain("whitespace-normal");
-    expect(badge.className).toContain("max-w-full");
+    const reason = screen.getByText("Passt in beide Richtungen");
+    expect(reason.className).toContain("break-words");
+    expect(reason.parentElement?.className).toContain("min-w-0");
   });
 });
 
