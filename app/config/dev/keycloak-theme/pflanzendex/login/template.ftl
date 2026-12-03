@@ -230,6 +230,16 @@
         <#-- The two normal sign-up steps, confirming the e-mail address and setting the first password, open without the amber box of their
              required action: nothing deviates, and the sentence of the page carries the step (US-QS-32, F-0327, SG-COLOR-04). -->
         <#assign pdxQuietWarning = message?has_content && message.type == 'warning' && (pageId == "login-verify-email" || pageId == "login-update-password")>
+        <#-- A realm that uses the e-mail address as the user name (Q-158) has no "Benutzername" for the keeper: two refusals of the sign-in
+             speak of the e-mail address instead (SG-COPY-03). -->
+        <#assign pdxSummary = message?has_content?then(message.summary, "")>
+        <#if realm.registrationEmailAsUsername && message?has_content>
+            <#if message.summary == msg("invalidUserMessage")>
+                <#assign pdxSummary = msg("pdxInvalidEmailMessage")>
+            <#elseif message.summary == msg("missingUsernameMessage")>
+                <#assign pdxSummary = msg("pdxMissingEmail")>
+            </#if>
+        </#if>
         <#if displayMessage && message?has_content && !pdxQuietWarning && (message.type != 'warning' || !isAppInitiatedAction??)>
             <div class="${properties.kcAlertClass!} pf-m-${(message.type = 'error')?then('danger', message.type)}" id="pdx-message"<#if message.type == 'error'> role="alert"</#if>>
                 <div class="${properties.kcAlertIconClass!}">
@@ -238,7 +248,7 @@
                     <#if message.type = 'error'><span class="${properties.kcFeedbackErrorIcon!}"></span></#if>
                     <#if message.type = 'info'><span class="${properties.kcFeedbackInfoIcon!}"></span></#if>
                 </div>
-                <span class="${properties.kcAlertTitleClass!} kc-feedback-text">${message.summary}</span>
+                <span class="${properties.kcAlertTitleClass!} kc-feedback-text">${pdxSummary}</span>
             </div>
         </#if>
 

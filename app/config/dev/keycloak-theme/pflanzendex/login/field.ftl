@@ -46,7 +46,7 @@
   <#-- The reset page names its empty field as the field's label does (US-QS-32, F-0322); the sign-up keeps the user name text.
        pageId is the template name without ".ftl" (FreeMarkerLoginFormsProvider: "login-reset-password"). -->
   <#if pageId == "login-reset-password" && name == "username" && error == msg("missingUsernameMessage")>
-    <#local error = msg("pdxResetMissingUsername")>
+    <#local error = realm.registrationEmailAsUsername?then(msg("pdxMissingEmail"), msg("pdxResetMissingUsername"))>
   </#if>
   <#-- The reset page starts empty (issue 2214, owner decision 2026-11-16): keycloak.v2 fills it with the user name of the last
        sign-in attempt (auth.attemptedUsername), so a keeper who sent it untouched got a mail for an account they never named.

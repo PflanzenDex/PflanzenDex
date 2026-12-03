@@ -700,13 +700,35 @@ test('US-QS-32 · F-0329: a mismatch shows when "Passwort bestätigen" is left a
   );
 });
 
-test('US-QS-32 · F-0331: a brand-new account sees no "Auf anderen Geräten abmelden" on its first password, a real password change keeps it', () => {
+test('US-QS-32 · F-0331: a brand-new account sees no "Auf anderen Geräten abmelden" on its first password, a reset or a change of the keeper keeps it', () => {
   const update = page("login-update-password");
   assert.match(
     update,
-    /<#assign firstPassword = message\?has_content && message\.summary == msg\("updatePasswordMessage"\)>/,
+    /<#assign pdxRealChange = isAppInitiatedAction\?\? \|\| \(message\?has_content && message\.summary == msg\("resetPasswordMessage"\)\)>/,
   );
-  assert.match(update, /<#if !firstPassword>[\s\S]*logoutOtherSessions[\s\S]*<\/#if>/);
+  assert.match(update, /<#if pdxRealChange>[\s\S]*logoutOtherSessions[\s\S]*<\/#if>/);
+});
+
+test("US-QS-32 · Q-158: where the e-mail address is the user name, the refusals of the sign-in and of the reset page name the e-mail address, not a Benutzername", () => {
+  assert.equal(
+    de.pdxInvalidEmailMessage,
+    "E-Mail oder Passwort stimmen nicht. Prüfe beides oder setz dein Passwort über „Passwort vergessen?“ zurück.",
+  );
+  assert.equal(de.pdxMissingEmail, "Gib deine E-Mail-Adresse ein.");
+  assert.doesNotMatch(de.pdxInvalidEmailMessage + de.pdxMissingEmail, /Benutzername/);
+  const frame = page("template");
+  assert.match(frame, /realm\.registrationEmailAsUsername && message\?has_content/);
+  assert.match(frame, /message\.summary == msg\("invalidUserMessage"\)/);
+  assert.match(frame, /message\.summary == msg\("missingUsernameMessage"\)/);
+  assert.match(frame, /kc-feedback-text">\$\{pdxSummary\}/);
+  assert.match(page("field"), /realm\.registrationEmailAsUsername\?then\(msg\("pdxMissingEmail"\)/);
+});
+
+test('US-QS-32 · F-0326: the cooldown of the resend names the button, not the old "Bestätigungs-E-Mail"', () => {
+  assert.equal(
+    de.emailVerifySendCooldown,
+    "Warte noch {0} Sekunden, dann kannst du die E-Mail erneut senden.",
+  );
 });
 
 test('US-QS-32 · F-0319 · Q-157: no "Angemeldet bleiben" box on the sign-in page, and no message key for it', () => {
