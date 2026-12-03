@@ -107,6 +107,13 @@ function writeSharing(
     return response(500, { error: { code: "internal", text: "raw" } });
   if (state.failPhotos && body.photos !== undefined)
     return response(500, { error: { code: "internal", text: "raw" } });
+  if (path.endsWith("/photos")) {
+    // The photo route (US-SOZ-14 SP-2): it switches the photo of a shared plant only, and refuses a plant that is not shared.
+    const row = state.shared.find((r) => r.specimenId === path.split("/")[3]);
+    if (!row) return response(409, { error: { code: "sharing.not_shared", text: "raw" } });
+    row.photos = body.photos ?? false;
+    return response(200, { share: "friends", photos: row.photos });
+  }
   const ids = bulk
     ? state.specimens.filter((s) => s.speciesId === id && s.status !== "archived").map((s) => s.id)
     : [id];
@@ -993,8 +1000,8 @@ describe("US-SOZ-14 the keeper shares a plant's photo with friends, plant by pla
       await screen.findByText(/Foto freigegeben: Freunde sehen das neueste Foto/),
     ).toBeTruthy();
     expect(calls[1]).toEqual({
-      path: "/sharing/specimens/s1",
-      body: { share: "friends", photos: true },
+      path: "/sharing/specimens/s1/photos",
+      body: { photos: true },
     });
     await vi.waitFor(() => expect(checked(PHOTO)).toBe(true));
     expect(await within(card).findByText(/Foto geteilt/)).toBeTruthy();
@@ -1004,7 +1011,7 @@ describe("US-SOZ-14 the keeper shares a plant's photo with friends, plant by pla
     expect(
       await screen.findByText(/Foto zurückgezogen: Freunde sehen es ab dem nächsten Abruf/),
     ).toBeTruthy();
-    expect(calls[2]?.body).toEqual({ share: "friends", photos: false });
+    expect(calls[2]?.body).toEqual({ photos: false });
     await vi.waitFor(() => expect(checked(PHOTO)).toBe(false));
     expect(await within(card).findByText(/Foto nicht geteilt/)).toBeTruthy();
   });
@@ -1035,11 +1042,28 @@ describe("US-SOZ-14 the keeper shares a plant's photo with friends, plant by pla
     expect(await within(card).findByText(/Foto nicht geteilt/)).toBeTruthy();
     await userEvent.click(screen.getByRole("switch", { name: PHOTO }));
     expect((await screen.findByRole("alert")).textContent).toContain(errorText("internal"));
-    expect(calls[1]?.body).toEqual({ share: "friends", photos: true });
+    expect(calls[1]?.body).toEqual({ photos: true });
     expect(checked(PHOTO)).toBe(false);
     expect(checked(SHARE)).toBe(true);
     expect(within(card).queryByText(/Foto geteilt/)).toBeNull();
     expect(screen.getByRole("switch", { name: PHOTO }).getAttribute("aria-disabled")).toBeNull();
+  });
+
+  it("US-SOZ-14 SP-8 · P-10 a photo switch of a plant that another tab withdrew is refused with sharing.not_shared: the alert shows its text and the switch stays off", async () => {
+    const { calls } = fakeServer();
+    show("sharing");
+    await sharePlant();
+    // Another tab withdraws the plant; this page still shows it as shared.
+    await fetch("http://api/sharing/specimens/s1", {
+      method: "PUT",
+      body: JSON.stringify({ share: "private" }),
+    });
+    await userEvent.click(screen.getByRole("switch", { name: PHOTO }));
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      errorText("sharing.not_shared"),
+    );
+    expect(calls[2]).toEqual({ path: "/sharing/specimens/s1/photos", body: { photos: true } });
+    expect(checked(PHOTO)).toBe(false);
   });
 
   it("US-SOZ-14 SP-3 withdrawing a plant drops its photo choice: sharing it again starts with the photo off", async () => {

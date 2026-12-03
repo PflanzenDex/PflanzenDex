@@ -22,7 +22,7 @@ describe("US-SOZ-14 SP-2 the photo switch client", () => {
   it("US-SOZ-14 SP-2 a plant that is not shared any more is refused with its stable code and text", async () => {
     const error = {
       code: "sharing.not_shared",
-      text: "Diese Pflanze ist nicht mehr für Freunde freigegeben.",
+      text: "Du hast diese Pflanze inzwischen zurückgezogen. Sie und ihr Foto bleiben privat.",
     };
     const f = vi
       .fn<typeof fetch>()
