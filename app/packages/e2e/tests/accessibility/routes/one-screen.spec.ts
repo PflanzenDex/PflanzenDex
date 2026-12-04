@@ -112,12 +112,11 @@ test.describe("QG-U8 self-test: the one-screen judgement", () => {
       ...over,
     });
 
-  test("QG-U8 a page one pixel too tall still fits, two pixels do not (from 768 px)", () => {
+  test("QG-U8 US-QS-32 the page is one scroll view: its height is free from 768 px up", () => {
     expect(evaluate("s", tablet, rawTablet({ scrollHeight: 1025 })).failures).toEqual([]);
     const tall = evaluate("s", tablet, rawTablet({ scrollHeight: 1536, pageEl: "ul.list" }));
     expect(tall.page).toBe(1.5);
-    expect(tall.failures[0]).toContain("page 1.50");
-    expect(tall.failures[0]).toContain("ul.list");
+    expect(tall.failures).toEqual([]);
   });
 
   test("QG-U8 the 1920 px cap needs a painted width of at most 1921 px, centered", () => {
@@ -139,11 +138,12 @@ test.describe("QG-U8 self-test: the one-screen judgement", () => {
   });
 
   test("QG-U8 a new failure, a worse one and a stale entry are violations; a known one is not", () => {
-    const failing = evaluate("s", tablet, rawTablet({ scrollHeight: 1536 }));
+    const box = { el: "main.flex-1", marked: false, scroll: 1200, client: 600 };
+    const failing = evaluate("s", tablet, rawTablet({ scrollers: [box] }));
     expect(judgeScreen([failing], none)).toHaveLength(1);
     const listed = buildBaseline([failing]);
     expect(judgeScreen([failing], listed)).toEqual([]);
-    const worse = evaluate("s", tablet, rawTablet({ scrollHeight: 1760 }));
+    const worse = evaluate("s", tablet, rawTablet({ scrollers: [{ ...box, scroll: 1800 }] }));
     expect(judgeScreen([worse], listed)[0]).toContain("worse than the baseline");
     const fits = evaluate("s", tablet, rawTablet({}));
     expect(judgeScreen([fits], listed)[0]).toContain("fits now");
