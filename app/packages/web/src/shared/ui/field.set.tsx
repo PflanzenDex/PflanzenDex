@@ -29,8 +29,8 @@ const legendVariants = cva("", {
     srOnly: { true: "sr-only", false: "" },
   },
   compoundVariants: [
-    { variant: "legend", srOnly: false, className: "mb-1.5 text-base font-medium" },
-    { variant: "label", srOnly: false, className: "mb-1.5 text-sm font-medium" },
+    { variant: "legend", srOnly: false, className: "mb-1.5 text-base font-semibold" },
+    { variant: "label", srOnly: false, className: "mb-1.5 text-sm font-semibold" },
   ],
   defaultVariants: { variant: "legend", srOnly: false },
 });

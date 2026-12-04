@@ -28,7 +28,7 @@ export function CostsView(props: { items: readonly EquipmentRow[] }) {
         {t("costs.title")}
       </h2>
       <p className="m-0">
-        <span className="text-2xl font-semibold">{euro(view.total.sumEur)}</span>{" "}
+        <span className="text-xl font-semibold">{euro(view.total.sumEur)}</span>{" "}
         <span className="text-muted-foreground">{view.coverage}</span>
       </p>
       <ScrollEntries

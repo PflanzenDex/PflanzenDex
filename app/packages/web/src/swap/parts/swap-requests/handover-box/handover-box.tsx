@@ -76,7 +76,7 @@ export function HandoverBox(props: {
     <div className="grid gap-2">
       {!recipient && s.type === PLANT_TYPE && <p className="text-sm">{archiveSentence(s)}</p>}
       {recipient && (
-        <label className="grid gap-1 text-sm font-medium">
+        <label className="grid gap-1 text-sm font-semibold">
           {t("handover.marker")}
           <Input value={marker} maxLength={40} onChange={(e) => setMarker(e.target.value)} />
         </label>

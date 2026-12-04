@@ -57,7 +57,7 @@ export function TodayPage(props: {
     // No min-h-0 here either (issue 1662): the page never shrinks below its content. With min-h-0 the page took the free
     // height and the content past it lay under whatever followed it (the anniversary card then, a tile now).
     <div className="flex min-w-0 flex-1 flex-col gap-2">
-      <PageHeader headingId="today-title" title={t("page.title")} />
+      <PageHeader large headingId="today-title" title={t("page.title")} />
       {props.summary?.(treatmentFirst)}
       <section aria-labelledby="now-title" className="flex min-w-0 flex-col gap-2">
         <h2 id="now-title" className="sr-only">

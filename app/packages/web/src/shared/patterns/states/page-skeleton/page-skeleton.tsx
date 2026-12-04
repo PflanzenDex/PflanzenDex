@@ -6,7 +6,7 @@ import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 export type PageSkeletonProps = {
   /** Loading text for assistive technology (German). */
   label?: string;
-  /** The destination's own heading, shown where its page puts it while the page loads (issue 1097). */
+  /** The destination's own heading, shown where its page puts it while the page loads (issue 1097): the large title of the start page of a tab (US-QS-32). */
   heading?: string;
 };
 
@@ -21,7 +21,7 @@ export function PageSkeleton({ label = "Lädt …", heading }: PageSkeletonProps
       // The title sits where the destination's header puts it (in the top bar below md, in the content from md, US-QS-32), so
       // it does not move when the page arrives; the focus mover skips it and waits for the page's own heading (US-QS-09).
       <div className="mx-auto flex w-full min-w-0 max-w-180 flex-col gap-4">
-        <PageTitle title={heading} />
+        <PageTitle title={heading} large />
         <DelayedSkeleton>
           <SkeletonGroup label={label} className="flex min-w-0 flex-col gap-4">
             <div className="flex items-center gap-3">

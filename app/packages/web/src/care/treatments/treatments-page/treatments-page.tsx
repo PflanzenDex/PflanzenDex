@@ -108,7 +108,7 @@ function TreatmentsList(props: { api: string; token: Token; host?: boolean; onPl
       <PageHeader headingId="treatments-title" title="Behandlung" />
       <OpenTreatments api={api} token={token} next={next} />
       <section aria-labelledby="plan-title" className="flex flex-col gap-3">
-        <h2 id="plan-title" className="text-xl font-semibold">
+        <h2 id="plan-title" className="text-base font-semibold">
           Behandlung planen
         </h2>
         <Planning request={request} planning={planning} focusRef={firstField} />

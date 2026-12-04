@@ -40,7 +40,7 @@ export function Welcome(props: {
   return (
     <AuthFrame>
       <section aria-labelledby="title" className="flex flex-col gap-4">
-        <h1 id="title" className="text-[1.5rem] leading-tight font-bold">
+        <h1 id="title" className="text-xl leading-tight font-semibold">
           {DISPLAY_NAME}
         </h1>
         <p className="text-muted-foreground">{t("welcome.tagline")}</p>

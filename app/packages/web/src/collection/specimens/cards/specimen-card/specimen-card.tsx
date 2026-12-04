@@ -30,7 +30,7 @@ const qualityMark = cva("", {
 const dueMark = cva("", {
   variants: {
     kind: {
-      overdue: "border-b-2 border-warning-border bg-warning px-1 font-bold",
+      overdue: "border-b-2 border-warning-border bg-warning px-1 font-semibold",
       today: "",
       soon: "",
     },

@@ -17,7 +17,7 @@ const pagesOf = <T,>(entries: readonly T[], size: number): T[][] =>
     entries.slice(i * size, (i + 1) * size),
   );
 
-const H2 = "text-xl font-semibold";
+const H2 = "text-base font-semibold";
 const H3 = "text-base font-semibold";
 const LIST = "m-0 flex flex-col gap-2 pl-5";
 

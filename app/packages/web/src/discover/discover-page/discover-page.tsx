@@ -94,7 +94,9 @@ export function DiscoverPage(props: {
         >
           {(value: SuggestionDeck) => (
             <>
-              {embedded ? null : <PageHeader headingId="discover-title" title={t("page.title")} />}
+              {embedded ? null : (
+                <PageHeader large headingId="discover-title" title={t("page.title")} />
+              )}
               <DeckView
                 key={deck}
                 takeFocus={deck > 1}

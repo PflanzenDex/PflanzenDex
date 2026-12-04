@@ -2,7 +2,7 @@
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, it, vi } from "vitest";
 import {
-  expectTitleInBar,
+  expectLargeTitle,
   renderInTopBar,
 } from "@/shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot.test-helpers";
 import { DiscoverPage } from "./discover-page";
@@ -35,6 +35,6 @@ describe("US-QS-32 · SG-HEAD-01 the suggestions on their own put their title in
     );
     renderInTopBar(<DiscoverPage api="http://api" token={async () => "tok"} />);
     await screen.findByRole("heading", { level: 1 });
-    expectTitleInBar("Entdecken");
+    expectLargeTitle("Entdecken");
   });
 });

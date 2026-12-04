@@ -205,19 +205,31 @@
   --radius-2xl: var(--radius-card);
 
   --font-sans: "Figtree", system-ui, sans-serif;
+  /*
+   * Type scale (US-QS-32, SG-TYPE-01 to SG-TYPE-04, ADR 0011 decision 3): the HIG text styles in rem on a 16 px root, so the
+   * text follows the browser's text size. These are the only steps; the default steps of Tailwind (lg, 2xl, 3xl, 4xl, ...)
+   * are removed, and `text-[...]` sizes are not used (DS-63). Weights: 400 and 600; 700 only for the large title.
+   *   text-large-title  34 px  Large Title (700)  the title of the start page of a tab
+   *   text-xl           22 px  Title 2 (600)      the title of a sheet, a dialog or a pushed page beside the tab bar
+   *   text-base         17 px  Body (400) and Headline (600): names, sentences, row titles, field values; section headers, the title in the top bar
+   *   text-sm           15 px  Subheadline (400)  meta lines and hints
+   *   text-label        13 px  Footnote (400)     chips, badges and labels
+   *   text-xs           12 px  Caption (400)      chips, badges and labels where Footnote does not fit; never smaller
+   * Line height: 1.2 and 1.25 for the titles, 1.4 for Body, about 1.33 below it.
+   */
+  --text-*: initial;
   --text-xs: 0.75rem;
+  --text-xs--line-height: 1.3333;
   --text-label: 0.8125rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-lg: 1.125rem;
+  --text-label--line-height: 1.3846;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.3333;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.4;
   --text-xl: 1.375rem;
   --text-xl--line-height: 1.25;
-  --text-2xl: 1.75rem;
-  --text-2xl--line-height: 1.25;
-  --text-3xl: 2rem;
-  --text-3xl--line-height: 1.25;
-  --text-4xl: 2.5rem;
-  --text-4xl--line-height: 1.25;
+  --text-large-title: 2.125rem;
+  --text-large-title--line-height: 1.2;
 
   --ease-enter: cubic-bezier(0.2, 0, 0, 1);
   --ease-leave: cubic-bezier(0.4, 0, 1, 1);
@@ -272,7 +284,7 @@
 @layer base {
   body {
     @apply bg-background font-sans text-foreground;
-    font-size: 1rem;
+    font-size: 1.0625rem; /* Body, 17 px (SG-TYPE-02) */
     line-height: 1.45; /* running text; headings 1.25 */
   }
   h1,

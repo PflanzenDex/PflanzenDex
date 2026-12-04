@@ -101,7 +101,7 @@ function Sections(props: {
             aria-labelledby={`care-phases-${status}`}
             className="flex flex-col gap-3"
           >
-            <h2 id={`care-phases-${status}`} className="text-xl font-semibold">
+            <h2 id={`care-phases-${status}`} className="text-base font-semibold">
               {`${title} (${rows.length})`}
             </h2>
             <ul className={LIST_CLASSES}>

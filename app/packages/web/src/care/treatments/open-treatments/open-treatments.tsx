@@ -172,7 +172,7 @@ export function OpenTreatments(props: {
   const load = useCallback((t: string) => loadOpenTreatments(api, t), [api]);
   return (
     <section aria-labelledby="open-treatments-title" className="flex flex-col gap-3">
-      <Title id="open-treatments-title" className={host ? "sr-only" : "text-xl font-semibold"}>
+      <Title id="open-treatments-title" className={host ? "sr-only" : "text-base font-semibold"}>
         Offene Behandlungen
       </Title>
       {completion.failure && <RefusalAlert error={completion.failure} />}

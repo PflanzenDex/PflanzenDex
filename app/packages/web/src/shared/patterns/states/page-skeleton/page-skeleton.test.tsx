@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  expectTitleInBar,
+  expectLargeTitle,
   renderInTopBar,
 } from "@/shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot.test-helpers";
 import { PageSkeleton } from "./page-skeleton";
@@ -32,7 +32,7 @@ describe("PageSkeleton with the destination heading (US-QS-14, DS-55, issue 1097
     const heading = screen.getByRole("heading", { level: 1 });
     expect(heading.textContent).toBe("Sammlung");
     expect(heading.hasAttribute("data-route-fallback")).toBe(true);
-    expect(heading.className).toContain("text-2xl");
+    expect(heading.className).toContain("text-large-title");
     expect(await screen.findByRole("status")).toBeTruthy();
     expect(screen.getAllByRole("status")).toHaveLength(1);
     expect(screen.getByText("Lädt …")).toBeTruthy();
@@ -69,8 +69,8 @@ describe("PageSkeleton delay (US-QS-14, DS-57, issue 1697)", () => {
 });
 
 describe("PageSkeleton: the destination's title in the top bar (US-QS-32, SG-HEAD-01)", () => {
-  it("US-QS-32 below md the title of a loading destination is the one h1, in the bar, and the brand waits", () => {
+  it("US-QS-32 below md the title of a loading destination is the large title, the one h1, in the content, the bar holds its place, and the brand waits", () => {
     renderInTopBar(<PageSkeleton heading="Sammlung" />);
-    expectTitleInBar("Sammlung");
+    expectLargeTitle("Sammlung");
   });
 });

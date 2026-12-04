@@ -109,7 +109,7 @@ export function EmptyState({
       <Title
         ref={titleRef}
         tabIndex={titleRef ? -1 : undefined}
-        className="break-words text-lg font-semibold focus:outline-none"
+        className="break-words text-base font-semibold focus:outline-none"
       >
         {title}
       </Title>

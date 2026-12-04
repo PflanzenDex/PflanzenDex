@@ -57,6 +57,18 @@ function frameAt(path: string, body?: ReactNode) {
   );
 }
 
+/**
+ * The title of a tab start page as the start draws it below md (US-QS-32, SG-HEAD-01): the large title is the one h1, in the
+ * content; the bar holds the hidden place of the title's copy and no h1, so nothing moves when the page puts its header there.
+ */
+const largeTitleOf = (container: HTMLElement) => ({
+  h1: container.querySelector("main h1")?.textContent,
+  bar: container.querySelector("[data-app-bar-slot] [data-bar-title]")?.textContent,
+  barH1: container.querySelector("[data-app-bar-slot] h1"),
+  large: container.querySelector("main h1")?.className.includes("text-large-title"),
+});
+const LARGE = (title: string) => ({ h1: title, bar: title, barH1: null, large: true });
+
 describe("US-QS-32 one loading picture from the app start to the page (SG-STATE-02, F-0060, issue 1876)", () => {
   it("US-QS-32 · SG-STATE-02 the start frame draws both bars with the boxes of the shell and the page skeleton in main", () => {
     const end = beginAppStart();
@@ -119,12 +131,16 @@ describe("US-QS-32 the start frame carries a failed account load inside the fram
 });
 
 describe("US-QS-32 the start frame carries the title of the page where it is shown (issue 2230)", () => {
-  it("US-QS-32 below md the title of Heute is the top bar's title, and the brand is gone", () => {
+  it("US-QS-32 below md the title of Heute is the large title in the content, the bar holds its hidden place, and the brand is gone", () => {
     const { container } = frameAt(PATHS.today);
-    const bar = container.querySelector("[data-app-bar-slot]");
-    expect(bar?.querySelector("h1")?.textContent).toBe("Heute");
+    expect(largeTitleOf(container)).toEqual(LARGE("Heute"));
     expect(container.textContent).not.toContain("PflanzenDéx");
-    expect(container.querySelector("main h1")).toBeNull();
+  });
+
+  it("US-QS-32 below 1024 px the index of Konto is a start page: its title is the large title, and the brand is gone", () => {
+    const { container } = frameAt(PATHS.account);
+    expect(largeTitleOf(container)).toEqual(LARGE("Konto"));
+    expect(container.textContent).not.toContain("PflanzenDéx");
   });
 
   it("US-QS-32 from md the title is the h1 of the content, and the top bar holds no title", () => {
@@ -137,7 +153,7 @@ describe("US-QS-32 the start frame carries the title of the page where it is sho
   it("US-QS-32 the root shows the title and the body of Heute, the page it redirects to", () => {
     const { container, end } = startingAt("/");
     try {
-      expect(container.querySelector("[data-app-bar-slot] h1")?.textContent).toBe("Heute");
+      expect(largeTitleOf(container)).toEqual(LARGE("Heute"));
       expect(screen.getByRole("status").textContent).toContain("Heute wird geladen …");
     } finally {
       end();
@@ -155,7 +171,7 @@ describe("US-QS-32 the start frame carries the title of the page where it is sho
   });
 
   it("US-QS-32 an address without a page title of its own keeps the brand in the top bar", () => {
-    const { container } = frameAt(PATHS.account);
+    const { container } = frameAt(PATHS.review);
     expect(container.querySelector("[data-app-bar-slot]")).toBeNull();
     expect(container.textContent).toContain("PflanzenDéx");
   });
@@ -252,10 +268,9 @@ describe("US-QS-32 the shell's start skeleton hands the title over to the route'
   );
   const shell = (content: ReactNode) => shellAt(PATHS.today, content);
 
-  it("US-QS-32 below md the start's title is in the bar, not the content, and no brand shows in its place", () => {
+  it("US-QS-32 below md the start's title is the large title in the content, the bar holds its place, and no brand shows", () => {
     const { container } = render(shell(<StartPageSkeleton />));
-    expect(container.querySelector("[data-app-bar-slot] h1")?.textContent).toBe("Heute");
-    expect(container.querySelector("main h1")).toBeNull();
+    expect(largeTitleOf(container)).toEqual(LARGE("Heute"));
     expect(container.textContent).not.toContain("PflanzenDéx");
   });
 
@@ -264,11 +279,10 @@ describe("US-QS-32 the shell's start skeleton hands the title over to the route'
     const rowBefore = container.querySelector("[data-app-bar-slot] [data-page-header]")?.className;
     rerender(shell(<TodaySkeleton />));
     expect(container.querySelectorAll("h1")).toHaveLength(1);
-    expect(container.querySelector("[data-app-bar-slot] h1")?.textContent).toBe("Heute");
+    expect(largeTitleOf(container)).toEqual(LARGE("Heute"));
     expect(container.querySelector("[data-app-bar-slot] [data-page-header]")?.className).toBe(
       rowBefore,
     );
-    expect(container.querySelector("main h1")).toBeNull();
   });
 });
 
@@ -285,12 +299,11 @@ const shapeOf = (root: Element) =>
 const fallbackState = { suggestionsOn: true, offered: () => true };
 
 describe("US-QS-32 the start frame draws the body of Freunde and Entdecken as their routes do (issue 2243)", () => {
-  it("US-QS-32 · issue 2243 /friends: the start frame draws the body of the route's skeleton of Freunde, its title in the bar below md", () => {
+  it("US-QS-32 · issue 2243 /friends: the start frame draws the body of the route's skeleton of Freunde, its large title in the content below md", () => {
     const { container, end } = startingAt(PATHS.friends);
     try {
       const main = container.querySelector("main") as HTMLElement;
-      expect(container.querySelector("[data-app-bar-slot] h1")?.textContent).toBe("Freunde");
-      expect(container.querySelector("main h1")).toBeNull();
+      expect(largeTitleOf(container)).toEqual(LARGE("Freunde"));
       expect(within(main).getByRole("status").textContent).toContain("Freunde werden geladen …");
       const route = render(
         <MemoryRouter>{routeFallbackOf(PATHS.friends, "", fallbackState)}</MemoryRouter>,
@@ -305,7 +318,7 @@ describe("US-QS-32 the start frame draws the body of Freunde and Entdecken as th
     const { container, end } = startingAt(`${PATHS.discover}?view=catalog`);
     try {
       const main = container.querySelector("main") as HTMLElement;
-      expect(container.querySelector("[data-app-bar-slot] h1")?.textContent).toBe("Entdecken");
+      expect(largeTitleOf(container)).toEqual(LARGE("Entdecken"));
       expect(within(main).getByRole("status").textContent).toContain("Katalog wird geladen …");
       const route = render(
         <MemoryRouter>
@@ -367,28 +380,28 @@ describe("US-QS-32 the start hands the body of Freunde and Entdecken over to the
     </MemoryRouter>
   );
 
-  it("US-QS-32 · issue 2243 from the start of /friends to its route's skeleton: the same body, one h1, the title stays in the bar", () => {
+  it("US-QS-32 · issue 2243 from the start of /friends to its route's skeleton: the same body, one h1, the large title stays", () => {
     const end = beginAppStart();
     try {
       const { container, rerender } = render(shellAt(PATHS.friends, <StartPageSkeleton />));
       const before = shapeOf(container.querySelector("main") as HTMLElement);
       rerender(shellAt(PATHS.friends, <FriendsRouteSkeleton />));
       expect(container.querySelectorAll("h1")).toHaveLength(1);
-      expect(container.querySelector("[data-app-bar-slot] h1")?.textContent).toBe("Freunde");
+      expect(largeTitleOf(container)).toEqual(LARGE("Freunde"));
       expect(shapeOf(container.querySelector("main") as HTMLElement)).toEqual(before);
     } finally {
       end();
     }
   });
 
-  it("US-QS-32 · issue 2243 from the start of /discover to its route's skeleton: the same body, one h1, the title stays in the bar", () => {
+  it("US-QS-32 · issue 2243 from the start of /discover to its route's skeleton: the same body, one h1, the large title stays", () => {
     const end = beginAppStart();
     try {
       const { container, rerender } = render(shellAt(PATHS.discover, <StartPageSkeleton />));
       const before = shapeOf(container.querySelector("main") as HTMLElement);
       rerender(shellAt(PATHS.discover, <DiscoverRouteSkeleton view="suggestions" />));
       expect(container.querySelectorAll("h1")).toHaveLength(1);
-      expect(container.querySelector("[data-app-bar-slot] h1")?.textContent).toBe("Entdecken");
+      expect(largeTitleOf(container)).toEqual(LARGE("Entdecken"));
       expect(shapeOf(container.querySelector("main") as HTMLElement)).toEqual(before);
     } finally {
       end();

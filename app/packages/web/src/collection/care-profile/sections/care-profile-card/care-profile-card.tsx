@@ -48,7 +48,7 @@ export function CareProfileCard(props: {
   const shared = { entry, control: form.control, reset, busy };
   return (
     <section className="grid min-w-0 gap-1" aria-labelledby={`profile-${entry.speciesId}`}>
-      <h3 id={`profile-${entry.speciesId}`} className="text-xl font-semibold">
+      <h3 id={`profile-${entry.speciesId}`} className="text-base font-semibold">
         {name}
       </h3>
       {/* The count and the mark break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */}

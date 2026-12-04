@@ -3,7 +3,7 @@ import { cleanup, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, it, vi } from "vitest";
 import { FeaturesProvider } from "@/shared/data";
 import {
-  expectTitleInBar,
+  expectLargeTitle,
   renderInTopBar,
 } from "@/shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot.test-helpers";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
@@ -47,7 +47,7 @@ describe("US-QS-32 · SG-HEAD-01 Entdecken puts its title into the top bar", () 
         entry,
       );
       await screen.findByRole("group", { name: /Entdecken|Ansicht/ });
-      expectTitleInBar("Entdecken");
+      expectLargeTitle("Entdecken");
     },
   );
 });

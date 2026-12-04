@@ -1,4 +1,5 @@
 import { Suspense, useLayoutEffect, useState, type ReactNode } from "react";
+import { BarYield } from "@/shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot";
 import { isNewAccount, type OnboardingCounts } from "@pflanzendex/core";
 import { loadSpecimenCount } from "../../../../collection";
 import { useFeature, useRequest, type Request } from "../../../../shared/data";
@@ -88,12 +89,13 @@ function noteOf(hints: HintState | "failed" | null): typeof FUNCTION_UNLOCKED | 
 /**
  * A wrapper that is hidden as a whole while `shown` is false and otherwise takes no box of its own (`contents`), so the
  * children keep their place in the layout of "Heute". It stays mounted, so its requests run without waiting for a
- * decision (issue 1244) and a change of visibility never remounts (and refetches) its content.
+ * decision (issue 1244) and a change of visibility never remounts (and refetches) its content. A header inside it does not claim
+ * the top bar while it is hidden (`BarYield`), so the title that shows is the one of the guide or the skeleton (US-QS-32).
  */
 function Shown(props: { shown: boolean; children: ReactNode }) {
   return (
     <div hidden={!props.shown} className={props.shown ? "contents" : undefined}>
-      {props.children}
+      <BarYield hidden={!props.shown}>{props.children}</BarYield>
     </div>
   );
 }

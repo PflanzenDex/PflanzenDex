@@ -19,7 +19,7 @@ export function DiscardedList(props: {
     return <EmptySection text={`${discarded.hint.text} ${discarded.hint.nextAction}`} />;
   return (
     <section aria-labelledby="discarded-title" className="flex min-w-0 flex-col gap-2">
-      <h2 id="discarded-title" className="text-xl font-semibold">
+      <h2 id="discarded-title" className="text-base font-semibold">
         Verworfen
       </h2>
       <p className="text-muted-foreground">{discarded.hint.text}</p>

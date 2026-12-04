@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  expectLargeTitle,
+  renderInTopBar,
+} from "@/shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot.test-helpers";
 import { SammlungHeader } from "./sammlung-header";
 
 afterEach(cleanup);
@@ -91,4 +95,32 @@ describe("US-QS-32 from md only the title row sticks: the count, the switch and 
       screen.getByRole("button", { name: "Sortieren" }).closest("[class*='sticky']"),
     ).toBeNull();
   });
+});
+
+describe("US-QS-32 · SG-HEAD-01 the title of a destination with modes is its large title in every mode", () => {
+  it.each([
+    ["Sammlung", undefined],
+    ["Entdecken", "Entdecken"],
+  ])(
+    'US-QS-32 below md the title "%s" is the large title and the one h1 in the content, the action stands in the bar, the mode names stay in the switch',
+    (name, title) => {
+      renderInTopBar(
+        <SammlungHeader
+          {...(title ? { title } : {})}
+          view="plants"
+          options={[
+            { value: "plants", label: "Pflanzen" },
+            { value: "species", label: "Arten" },
+          ]}
+          onChoose={vi.fn()}
+          caption={null}
+          action={<button type="button">Ansicht</button>}
+        />,
+      );
+      expectLargeTitle(name);
+      const bar = document.querySelector("[data-app-bar-slot]") as HTMLElement;
+      expect(bar.querySelector("button")?.textContent).toBe("Ansicht");
+      expect(screen.getByRole("group", { name: "Ansicht der Sammlung" })).toBeTruthy();
+    },
+  );
 });

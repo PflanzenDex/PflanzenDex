@@ -110,7 +110,7 @@ export function LayerPane({
             id={`layer-${id}`}
             ref={heading}
             tabIndex={-1}
-            className="text-lg font-semibold focus-visible:outline-none"
+            className="text-base font-semibold focus-visible:outline-none"
           >
             {title}
           </h2>

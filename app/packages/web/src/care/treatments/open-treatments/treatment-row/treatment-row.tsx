@@ -31,7 +31,7 @@ function Details(props: { row: TreatmentListRow; Name: "h4" | "h5" }) {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
       <Name className="text-base font-semibold">{row.specimenName}</Name>
-      <p className="text-label text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         {metaParts(
           <>
             {row.reason} · {row.agent ?? "kein Mittel"}
@@ -47,7 +47,7 @@ function Details(props: { row: TreatmentListRow; Name: "h4" | "h5" }) {
         >
           {overdueChip(row.status.text) ?? keepTogether(row.status.text)}
         </p>
-        <p className="text-label tabular-nums text-muted-foreground">{dateText(row.dueAt)}</p>
+        <p className="text-sm tabular-nums text-muted-foreground">{dateText(row.dueAt)}</p>
       </div>
     </div>
   );

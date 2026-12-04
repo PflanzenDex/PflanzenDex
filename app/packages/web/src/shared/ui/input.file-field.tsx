@@ -9,7 +9,7 @@ const t = texts(table);
 const INPUT =
   "peer absolute inset-0 h-full w-full cursor-pointer rounded-control border border-input opacity-0";
 const FACE =
-  "inline-flex min-h-[44px] items-center rounded-control border border-input bg-card px-4 text-base font-medium text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background forced-colors:peer-focus-visible:outline-2 forced-colors:peer-focus-visible:outline-offset-2 forced-colors:peer-focus-visible:outline-[color:Highlight] forced-colors:peer-focus-visible:outline-solid";
+  "inline-flex min-h-[44px] items-center rounded-control border border-input bg-card px-4 text-base font-semibold text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background forced-colors:peer-focus-visible:outline-2 forced-colors:peer-focus-visible:outline-offset-2 forced-colors:peer-focus-visible:outline-[color:Highlight] forced-colors:peer-focus-visible:outline-solid";
 
 export type FileFieldProps = Omit<InputProps, "type" | "value"> & {
   /**

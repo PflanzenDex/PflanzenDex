@@ -16,7 +16,7 @@ const t = texts(table);
 export function TodaySkeleton() {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-      <PageTitle title={t("page.title")} />
+      <PageTitle title={t("page.title")} large />
       <TodaySkeletonBody />
     </div>
   );

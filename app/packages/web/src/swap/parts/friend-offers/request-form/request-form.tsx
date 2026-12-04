@@ -17,7 +17,7 @@ function CounterFields(props: {
 }) {
   return (
     <>
-      <label className="grid gap-1 text-sm font-medium">
+      <label className="grid gap-1 text-sm font-semibold">
         Eigene Pflanze als Gegenangebot
         <Select value={props.specimen} onChange={(e) => props.onSpecimen(e.target.value)}>
           <option value="">Offen lassen</option>
@@ -31,7 +31,7 @@ function CounterFields(props: {
       <p className="text-sm text-muted-foreground">
         Zur Wahl stehen nur Pflanzen, die du für Freunde freigegeben hast.
       </p>
-      <label className="grid gap-1 text-sm font-medium">
+      <label className="grid gap-1 text-sm font-semibold">
         Was bietest du an? (optional)
         <Textarea
           value={props.text}

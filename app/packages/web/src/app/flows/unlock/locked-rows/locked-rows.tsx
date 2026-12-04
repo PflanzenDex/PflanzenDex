@@ -41,10 +41,7 @@ export function LockedRows(props: {
       aria-labelledby={id}
       className={cn("flex flex-col gap-2", inLayer && "min-h-0 flex-1")}
     >
-      <Heading
-        id={id}
-        className={inLayer ? "sr-only" : only ? "text-lg font-semibold" : "text-xl font-semibold"}
-      >
+      <Heading id={id} className={inLayer ? "sr-only" : "text-base font-semibold"}>
         {t("locked.title")}
       </Heading>
       {inLayer ? (

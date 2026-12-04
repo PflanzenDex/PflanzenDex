@@ -146,7 +146,7 @@ const TypedDate = React.forwardRef<HTMLInputElement, DateProps>((props, ref) => 
         }}
       />
       {message && (
-        <p id={messageId} role="alert" className="text-sm font-medium text-destructive">
+        <p id={messageId} role="alert" className="text-sm font-semibold text-destructive">
           {message}
         </p>
       )}

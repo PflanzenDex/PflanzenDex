@@ -58,3 +58,24 @@ export function expectTitleInBar(title: string | RegExp, back?: string): void {
     ).not.toBeNull();
   }
 }
+
+/**
+ * SG-HEAD-01 for the start page of a tab, below `md`: the page has exactly one h1, the title it names, it is the large title
+ * (Large Title, bold) in the content and not in the bar; the bar holds the title's hidden copy for the moment the content
+ * scrolls, and the brand is not shown there.
+ */
+export function expectLargeTitle(title: string | RegExp): void {
+  const headings = screen.getAllByRole("heading", { level: 1 });
+  expect(headings).toHaveLength(1);
+  const h1 = headings[0] as HTMLElement;
+  expect(h1.textContent).toMatch(title);
+  expect(h1.className).toContain("text-large-title");
+  expect(h1.className).toContain("font-bold");
+  const bar = document.querySelector<HTMLElement>("[data-app-bar-slot]");
+  expect(bar?.contains(h1)).toBe(false);
+  expect(document.querySelector("main")?.contains(h1)).toBe(true);
+  const copy = bar?.querySelector("[data-bar-title]");
+  expect(copy?.textContent).toMatch(title);
+  expect(copy?.getAttribute("aria-hidden")).toBe("true");
+  expect(screen.queryByRole("link", { name: BRAND_LINK_LABEL })).toBeNull();
+}

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import {
-  expectTitleInBar,
+  expectLargeTitle,
   renderInTopBar,
 } from "@/shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot.test-helpers";
 import { FriendsPage } from "./friends-page";
@@ -26,7 +26,7 @@ describe("US-QS-32 · SG-HEAD-01 Freunde puts its title into the top bar", () =>
       vi.fn(() => new Promise<Response>(() => undefined)),
     );
     renderInTopBar(<FriendsPage api="http://api" token={async () => "tok"} />);
-    expectTitleInBar("Freunde");
+    expectLargeTitle("Freunde");
   });
 });
 

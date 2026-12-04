@@ -15,7 +15,7 @@ export function ReasonForm(props: {
   const [missing, setMissing] = useState(false);
   return (
     <div className="grid gap-2">
-      <label className="grid gap-1 text-sm font-medium">
+      <label className="grid gap-1 text-sm font-semibold">
         {props.label}
         <Textarea value={text} rows={2} maxLength={500} onChange={(e) => setText(e.target.value)} />
       </label>

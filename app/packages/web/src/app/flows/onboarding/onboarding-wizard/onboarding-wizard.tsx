@@ -30,7 +30,7 @@ function Created(props: {
   const heading = useRef<HTMLHeadingElement>(null);
   return (
     <section className="flex flex-col gap-3">
-      <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold">
+      <h2 ref={heading} tabIndex={-1} className="text-base font-semibold">
         {ui("created", { name: props.name })}
       </h2>
       <p className="m-0">{ui("howItGrows")}</p>
@@ -159,7 +159,7 @@ export function OnboardingWizard(props: {
   const stepLabel = ui("stepOf", { n: f.index + 1, total: FIRST_PLANT_STEPS.length });
   return (
     <div className="flex flex-col gap-3" ref={f.box}>
-      <PageHeader headingId="today-title" title={ui("today")} />
+      <PageHeader large headingId="today-title" title={ui("today")} />
       {f.created !== null ? (
         <Created
           name={f.created.name}

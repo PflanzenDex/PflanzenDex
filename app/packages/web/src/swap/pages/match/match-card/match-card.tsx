@@ -82,7 +82,7 @@ export function MatchCard(props: { card: Card }) {
             id="match-title"
             tabIndex={-1}
             className={cn(
-              "m-0 text-xl font-semibold focus:outline-none",
+              "m-0 text-base font-semibold focus:outline-none",
               c.speciesGerman ? "hyphens-auto" : SCIENTIFIC,
             )}
           >

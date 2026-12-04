@@ -534,6 +534,37 @@ describe("US-QS-14 · US-QS-17 Konto has exactly one h1 on every width", () => {
     expect(headings1()).toEqual(["Einstellungen"]);
   });
 
+  it("US-QS-32 · SG-HEAD-01 the index on a phone shows the large title Konto: the one h1 in the content, its copy hidden in the bar, no brand in the bar", async () => {
+    setViewportWidth(390);
+    fakeServer();
+    const { container } = render(
+      <MemoryRouter initialEntries={["/account"]}>
+        <AppBarSlotProvider>
+          <TestBar />
+          <main>
+            <AccountArea
+              api="http://api"
+              token={async () => "tok"}
+              account={account}
+              onSignOut={() => undefined}
+              onEverywhereSignOut={() => undefined}
+            />
+          </main>
+        </AppBarSlotProvider>
+      </MemoryRouter>,
+    );
+    await screen.findByRole("navigation", { name: "Abschnitte von Konto" });
+    const h1 = container.querySelector("main h1") as HTMLElement;
+    expect(h1.textContent).toBe("Konto");
+    expect(h1.className).toContain("text-large-title");
+    expect(h1.className).toContain("font-bold");
+    const bar = container.querySelector("[data-app-bar-slot]") as HTMLElement;
+    expect(bar.querySelector("h1")).toBeNull();
+    expect(bar.querySelector("[data-bar-title]")?.textContent).toBe("Konto");
+    expect(screen.queryByText("Marke")).toBeNull();
+    expect(headings1()).toEqual(["Konto"]);
+  });
+
   it("US-QS-14 the index on a phone keeps the one h1 Konto", async () => {
     setViewportWidth(390);
     fakeServer();

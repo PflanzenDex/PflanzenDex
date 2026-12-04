@@ -37,7 +37,7 @@ export function AccountView(props: { account: Account; error?: string }) {
         </span>
         <dl className="m-0 min-w-0">
           <dt className="sr-only">Name</dt>
-          <dd className="m-0 text-lg font-semibold [overflow-wrap:anywhere]">
+          <dd className="m-0 text-base font-semibold [overflow-wrap:anywhere]">
             Hallo{account.displayName ? `, ${account.displayName}` : ""}
           </dd>
           <dt className="sr-only">E-Mail</dt>
