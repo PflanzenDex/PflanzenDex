@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { X } from "lucide-react";
 import { Button } from "./button";
@@ -13,8 +14,11 @@ function Bar(props: {
   actions?: boolean;
   readOnlyTitle?: boolean;
   status?: string | null;
+  /** The name of the form: unique in the page, so a story with two bars has two distinct landmarks. */
+  label?: string;
 }) {
   const { host, bar } = useBarHost(() => undefined);
+  const formId = useId();
   return (
     <FormBarHostContext.Provider value={host}>
       <div className="w-[22.5rem] max-w-full rounded-card bg-card p-4 text-foreground">
@@ -33,9 +37,9 @@ function Bar(props: {
           }
         />
         {props.actions ? (
-          <form id="story-bar" aria-label="Messung erfassen">
+          <form id={formId} aria-label={props.label ?? "Messung erfassen"}>
             <FormBar
-              formId="story-bar"
+              formId={formId}
               {...(props.status !== undefined ? { status: props.status } : {})}
             >
               Sichern
@@ -72,8 +76,8 @@ export const LongTitle: Story = {
 export const AllVariants: Story = {
   render: () => (
     <div className="flex flex-col gap-4">
-      <Bar title="Messen" actions readOnlyTitle={false} />
-      <Bar title="Messen" actions readOnlyTitle />
+      <Bar title="Messen" actions readOnlyTitle={false} label="Messung mit sichtbarem Titel" />
+      <Bar title="Messen" actions readOnlyTitle label="Messung mit gelesenem Titel" />
     </div>
   ),
 };
