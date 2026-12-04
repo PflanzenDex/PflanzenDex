@@ -35,6 +35,11 @@ function clearance(bar: Element | null | undefined): string {
   return `${height > 0 ? height + FOCUS_RING_ROOM : 0}px`;
 }
 
+/** The bar's real height without the ring room, as `--bar-height` for the pinned row (issue 2777). */
+function barHeight(bar: Element | null | undefined): string {
+  return `${bar?.getBoundingClientRect().height ?? 0}px`;
+}
+
 /**
  * The bottom padding of `main` for the bar, as the variable `--bar-reserve`: its real height plus the focus ring room, because
  * the class reserves 4 rem and a bar whose labels wrap is taller (93 px at 412 px wide): the last line of the content sat under
@@ -49,7 +54,7 @@ function barReserve(bar: Element | null | undefined): string {
 
 /**
  * Keeps the focused element out from under the sticky header and the fixed bottom bar (US-QS-08, WCAG 2.4.11): the
- * real heights of both are written as variables (`--header-clearance`, `--bar-clearance`, `--bar-reserve`), because they
+ * real heights of both are written as variables (`--header-clearance`, `--bar-clearance`, `--bar-height`, `--bar-reserve`), because they
  * change with wrapping, safe areas and the `md` breakpoint. tokens.css applies them as scroll padding and bottom padding
  * of `main` only in the tall window (`tall-window`, from 30 rem of height, US-QS-14); below it the bars scroll with the
  * content. Variables, not inline padding, so the stylesheet decides; this component only measures.
@@ -66,6 +71,7 @@ function useStickyScrollPadding(shell: RefObject<HTMLDivElement | null>) {
     const update = () => {
       html.setProperty("--header-clearance", clearance(header));
       html.setProperty("--bar-clearance", clearance(bar));
+      html.setProperty("--bar-height", barHeight(bar));
       main?.style.setProperty("--bar-reserve", barReserve(bar));
     };
     const observer = new ResizeObserver(update);
@@ -77,6 +83,7 @@ function useStickyScrollPadding(shell: RefObject<HTMLDivElement | null>) {
       observer.disconnect();
       html.removeProperty("--header-clearance");
       html.removeProperty("--bar-clearance");
+      html.removeProperty("--bar-height");
       main?.style.removeProperty("--bar-reserve");
     };
   }, [shell]);

@@ -18,8 +18,9 @@ export function Actions(props: { onDecide: (d: Decision) => void }) {
     <div
       className={cn(
         // A toolbar pinned above the tab bar while the card scrolls under it, in a tall window at every text size (owner
-        // decision 2026-12-04, 17-discover, SG-LIST-02): the offset is the bar's clearance, so the row never lies under the bar.
-        "shrink-0 z-10 border-t border-border bg-background py-2 tall-window:sticky tall-window:bottom-[var(--bar-clearance,0px)]",
+        // decision 2026-12-04, 17-discover, SG-LIST-02): it sticks on the bar's real height, and its own bottom padding carries
+        // the focus ring room, so no card shows in the gap between the row and the bar (issue 2777).
+        "shrink-0 z-10 border-t border-border bg-background py-2 tall-window:sticky tall-window:bottom-[var(--bar-height,0px)]",
       )}
     >
       <div className="mx-auto flex w-full max-w-md flex-wrap gap-2">

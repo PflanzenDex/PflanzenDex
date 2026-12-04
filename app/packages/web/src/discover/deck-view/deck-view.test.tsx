@@ -89,8 +89,8 @@ describe("US-QS-14 decision buttons stay with the card", () => {
     for (const name of ["Kein Interesse", "Später", "Wünschen"])
       expect(screen.getByRole("button", { name }).parentElement?.parentElement).toBe(row);
     expect(row?.className).toContain("sticky");
-    // The frame of the deck ends above the phone bar already, so the row sticks at its bottom edge (issue 2421).
-    expect(row?.className).toContain("bottom-[var(--bar-clearance,0px)]");
+    // The row sticks on the bar's real height; its own bottom padding carries the focus ring room (issues 2421, 2777).
+    expect(row?.className).toContain("bottom-[var(--bar-height,0px)]");
     expect(row?.className).not.toContain("3.5rem");
     expect(row?.className).toContain("bg-background");
   });
@@ -111,7 +111,7 @@ describe("US-QS-14 decision buttons stay with the card", () => {
     // Base style: no sticky class; the tall-window variant (from 30 rem of height) makes it sticky at the bottom of the frame.
     expect(row?.classList).toContain("tall-window:sticky");
     expect(row?.classList).not.toContain("sticky");
-    expect(row?.className).toContain("tall-window:bottom-[var(--bar-clearance,0px)]");
+    expect(row?.className).toContain("tall-window:bottom-[var(--bar-height,0px)]");
   });
 });
 
