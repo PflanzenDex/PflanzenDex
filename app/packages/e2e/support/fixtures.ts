@@ -159,19 +159,6 @@ export async function chooseSpecies(page: Page, latinName: string): Promise<void
   await page.getByRole("button", { name: "Diese Art wählen" }).click();
 }
 
-/** Creates the plant of the chosen species ("Pflanze anlegen"); the marker and the cutting are optional. */
-export async function createPlant(
-  page: Page,
-  options: { location: string; marker?: string; cutting?: boolean },
-): Promise<void> {
-  const form = page.getByRole("form", { name: "Pflanze anlegen" });
-  await form.getByLabel("Standort", { exact: true }).selectOption({ label: options.location });
-  if (options.marker) await form.getByLabel(/^Kennzeichen/).fill(options.marker);
-  if (options.cutting) await form.getByLabel("Das ist ein Steckling").check();
-  await form.getByRole("button", { name: "Pflanze anlegen" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Sammlung" })).toBeVisible();
-}
-
 /** The local calendar date `YYYY-MM-DD` of a zone now, as a UTC midnight date: the day the server computes as "today" (NFR-08). */
 export function localToday(zone: string): Date {
   const parts = new Intl.DateTimeFormat("en-CA", {

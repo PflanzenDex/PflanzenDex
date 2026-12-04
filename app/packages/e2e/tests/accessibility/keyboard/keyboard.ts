@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { TestAccount } from "../../../support/account";
 import { layerOf } from "../../../support/fixtures";
+import { closeNewPlantPage, newPlantAction } from "../../../support/new-plant";
 
 // US-QS-08: keyboard-only helpers. Nothing here clicks; every step is Tab, Shift+Tab, Enter, Space, Esc or an arrow key.
 
@@ -99,9 +100,8 @@ export async function specimenByKeyboard(page: Page, species: string): Promise<v
   await typeInto(page, form.getByLabel(/Lichtbedarf/), "40000");
   await press(page, form.getByRole("button", { name: "Vorschlag sichern" }));
   await press(page, page.getByRole("button", { name: "Diese Art wählen" }));
-  const create = page.getByRole("form", { name: "Pflanze anlegen" });
-  await press(page, create.getByRole("button", { name: "Pflanze anlegen" }));
-  await expect(page.getByRole("heading", { level: 1, name: "Sammlung" })).toBeVisible();
+  await press(page, newPlantAction(page));
+  await closeNewPlantPage(page);
 }
 
 export interface WalkStep {

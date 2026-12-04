@@ -1,5 +1,5 @@
 {
-  "maxEntries": 46,
+  "maxEntries": 51,
   "entries": [
     {
       "screen": "friends-sheet-add",
@@ -117,6 +117,36 @@
       "screen": "collection-plants-course-kurve",
       "rule": "back-parity",
       "reason": "SG-SHEET-03, SG-NAV-04: a layer opens above the plant layer (a nested step), so Back and Escape return to the plant layer (FX-41 plant step)"
+    },
+    {
+      "screen": "plant-dialog-marker",
+      "rule": "sheet-escape",
+      "issue": 2780,
+      "reason": "SG-SHEET-03, SG-NAV-04: a form sheet opens above the plant layer (a nested step), so Back and Escape return to the plant layer; it goes away with FX-41.2 (the plant as a page, where a form returns to a page that is no dialog) (US-QS-32, issue 2780)"
+    },
+    {
+      "screen": "plant-dialog-caught-date",
+      "rule": "sheet-escape",
+      "issue": 2780,
+      "reason": "SG-SHEET-03, SG-NAV-04: a form sheet opens above the plant layer (a nested step), so Back and Escape return to the plant layer; it goes away with FX-41.2 (the plant as a page, where a form returns to a page that is no dialog) (US-QS-32, issue 2780)"
+    },
+    {
+      "screen": "plant-measure",
+      "rule": "sheet-escape",
+      "issue": 2780,
+      "reason": "SG-SHEET-03, SG-NAV-04: a form sheet opens above the plant layer (a nested step), so Back and Escape return to the plant layer; it goes away with FX-41.2 (the plant as a page, where a form returns to a page that is no dialog) (US-QS-32, issue 2780)"
+    },
+    {
+      "screen": "collection-plants-course",
+      "rule": "sheet-escape",
+      "issue": 2780,
+      "reason": "SG-SHEET-03, SG-NAV-04: the course layer opens above the Messen form sheet (a nested step), so Back and Escape return to it; it goes away with FX-41.2 (the plant as a page) (US-QS-32, issue 2780)"
+    },
+    {
+      "screen": "collection-plants-course-kurve",
+      "rule": "sheet-escape",
+      "issue": 2780,
+      "reason": "SG-SHEET-03, SG-NAV-04: the course layer opens above the Messen form sheet (a nested step), so Back and Escape return to it; it goes away with FX-41.2 (the plant as a page) (US-QS-32, issue 2780)"
     },
     {
       "screen": "collection-equipment-item",

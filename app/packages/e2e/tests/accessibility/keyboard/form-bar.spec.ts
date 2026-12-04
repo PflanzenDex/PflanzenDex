@@ -2,7 +2,6 @@ import type { Page } from "@playwright/test";
 import {
   createLocation,
   expect,
-  expectAnnounced,
   layerOf,
   openFirstPlant,
   proposeSpecies,
@@ -10,6 +9,7 @@ import {
   test,
   uniqueLatin,
 } from "../../../support/fixtures";
+import { saveNewPlant } from "../../../support/new-plant";
 import {
   PHONES,
   SCHEMES,
@@ -33,12 +33,7 @@ type Form = { name: string; open: (page: Page) => Promise<void> };
 /** The plant of a species of its own, as the other e2e flows create it. */
 async function startWithPlant(page: Page): Promise<void> {
   await proposeSpecies(page, uniqueLatin("Echeveria"));
-  await page
-    .getByRole("form", { name: "Pflanze anlegen" })
-    .getByRole("button", { name: "Pflanze anlegen" })
-    .click();
-  await expect(page.getByRole("heading", { level: 1, name: "Sammlung" })).toBeVisible();
-  await expectAnnounced(page, "ist angelegt");
+  await saveNewPlant(page);
 }
 
 /** Every phone, text size and scheme: opens the form, and runs the checks of the bar on it. */

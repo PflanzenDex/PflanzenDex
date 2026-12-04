@@ -1,6 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
 import {
-  expectAnnounced,
   expect,
   expectUndoInPlace,
   openFirstPlant,
@@ -9,6 +8,7 @@ import {
   test,
   uniqueLatin,
 } from "../../../support/fixtures";
+import { saveNewPlant } from "../../../support/new-plant";
 import { placesOf, settledPlaces } from "./quick-action-places";
 
 // US-QS-07 (issue 144): the four everyday flows on a phone of 360 x 640 px (starting value, assumption): measure with a photo,
@@ -74,12 +74,7 @@ const bottomBar = (page: Page) => page.getByRole("navigation", { name: "Navigati
 /** The start: a species of the catalog and its plant, as the other e2e flows make them. */
 async function startWithPlant(page: Page): Promise<void> {
   await proposeSpecies(page, uniqueLatin("Echeveria"));
-  await page
-    .getByRole("form", { name: "Pflanze anlegen" })
-    .getByRole("button", { name: "Pflanze anlegen" })
-    .click();
-  await expect(page.getByRole("heading", { level: 1, name: "Sammlung" })).toBeVisible();
-  await expectAnnounced(page, "ist angelegt");
+  await saveNewPlant(page);
 }
 
 /** The partial result of a save whose photo could not be stored: the measurement is kept, the photo is not (issue 144). */

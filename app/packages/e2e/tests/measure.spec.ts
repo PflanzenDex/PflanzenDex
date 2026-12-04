@@ -1,13 +1,14 @@
 import { axeReport } from "../support/axe";
 import {
+  expect,
   expectAnnounced,
   layerOf,
   openFirstPlant,
   signIn,
-  expect,
   test,
   uniqueLatin,
 } from "../support/fixtures";
+import { saveNewPlant } from "../support/new-plant";
 import type { Page } from "@playwright/test";
 
 // Core flow R1: record a measurement (US-WAC-01), signed in, against the real API and database.
@@ -30,12 +31,7 @@ async function withSpecimen(page: Page, species: string): Promise<void> {
   await proposal.getByLabel(/Lichtbedarf/).fill("40000");
   await proposal.getByRole("button", { name: "Vorschlag sichern" }).click();
   await page.getByRole("button", { name: "Diese Art wählen" }).click();
-  await page
-    .getByRole("form", { name: "Pflanze anlegen" })
-    .getByRole("button", { name: "Pflanze anlegen" })
-    .click();
-  await expect(page.getByRole("heading", { level: 1, name: "Sammlung" })).toBeVisible();
-  await expectAnnounced(page, "ist angelegt");
+  await saveNewPlant(page);
 }
 
 /** From any view: the Sammlung, then the measuring view of the first plant. */

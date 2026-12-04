@@ -1,13 +1,13 @@
 import { axeReport } from "../support/axe";
 import {
   createLocation,
-  createPlant,
   expect,
   proposeSpecies,
   signIn,
   test,
   uniqueLatin,
 } from "../support/fixtures";
+import { createPlant } from "../support/new-plant";
 import {
   addressOf,
   expectAddress,
