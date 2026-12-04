@@ -20,7 +20,7 @@ export function SettingsRow(props: { id: string; title: string; value: ReactNode
       className="h-auto min-h-12 w-full justify-start gap-3 whitespace-normal rounded-xl px-3 py-1 text-left text-base font-normal focus-visible:ring-inset focus-visible:ring-offset-0"
     >
       <span className="min-w-0 flex-1">
-        <span className="block font-semibold hyphens-auto [overflow-wrap:anywhere]">
+        <span className="block font-normal hyphens-auto [overflow-wrap:anywhere]">
           {props.title}
         </span>
         <span className="block text-sm text-muted-foreground hyphens-auto [overflow-wrap:anywhere]">

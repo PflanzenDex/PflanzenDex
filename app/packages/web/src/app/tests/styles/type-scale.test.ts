@@ -94,6 +94,13 @@ describe("US-QS-32 · SG-TYPE-01 the weights are 400 and 600, and 700 is for the
     expect(nav).toContain('export const largeTitleText = "text-large-title font-bold";');
   });
 
+  it("US-QS-32 · SG-TYPE-01 emphasis is 600: b, strong and th are set in the base layer, so the browser's bolder (700) never draws", () => {
+    const base = /@layer base\s*{([\s\S]*?)\n}/.exec(css)?.[1] ?? "";
+    expect(/\bb,\s*strong,\s*th\s*{[^}]*font-weight:\s*600/.test(base)).toBe(true);
+    // A tag that carries a weight of its own does not need the rule, but none may ask for more than 600.
+    expect(offenders(/<(strong|b|th)\b[^>]*font-bold/)).toEqual([]);
+  });
+
   it("US-QS-32 · SG-TYPE-01 the variable font carries 400, 600 and 700 in one file (no extra weight is loaded)", () => {
     expect(css).toMatch(/font-weight:\s*300 900/);
     expect(css.match(/@font-face/g)).toHaveLength(1);
@@ -104,6 +111,12 @@ describe("US-QS-32 · SG-HEAD-03 a screen has three heading levels: the page tit
   it("US-QS-32 · SG-HEAD-03 no section heading (h2 to h6) is set at title size: sections are Headline (17 px semibold)", () => {
     expect(offenders(/<h[2-6]\b[^>]*className=["{`][^>]*\btext-(xl|large-title)\b/)).toEqual([]);
     expect(offenders(/\bconst H2 = "[^"]*\btext-(xl|large-title)\b/)).toEqual([]);
+  });
+
+  it("US-QS-32 · SG-HEAD-03 a section heading (h2 to h6) is Headline, 17 px: none is set smaller, unless it is for assistive technology only", () => {
+    expect(
+      offenders(/^(?!.*sr-only).*<h[2-6]\b[^>]*className=["{`][^>]*\btext-(sm|xs|label)\b/),
+    ).toEqual([]);
   });
 
   it("US-QS-32 · SG-HEAD-03 the large title class is used by the header of a tab start page only", () => {

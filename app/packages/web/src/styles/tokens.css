@@ -292,6 +292,12 @@
   h3 {
     line-height: 1.25;
   }
+  /* Emphasis is 600 (US-QS-32, SG-TYPE-01): the browser's `bolder` and the default of a header cell would draw 700, which only the large title has. */
+  b,
+  strong,
+  th {
+    font-weight: 600;
+  }
   /* A word wider than the window at 200 % text breaks at a syllable, not between random letters (issue 1315). */
   h1 {
     hyphens: auto;
