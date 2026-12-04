@@ -27,6 +27,8 @@
   "card.unknown": "unbekannt",
   "card.buy": "Gekauft",
   "card.buyLabel": "Gekauft: {title}",
+  "path.note": "Du legst gerade die Pflanze zum Wunsch „{title}“ an. Nach dem Anlegen wird der Wunsch mit der Pflanze verknüpft.",
+  "path.drop": "Verknüpfung abbrechen",
   "reopen.button": "Wieder offen",
   "reopen.label": "Wieder offen: {title}",
   "picture.none": "Kein Bild",

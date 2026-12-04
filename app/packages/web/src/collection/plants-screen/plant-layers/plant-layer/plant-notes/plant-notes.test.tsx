@@ -92,13 +92,7 @@ function fakeServer(
 
 const page = () => (
   <MemoryRouter>
-    <CollectionPage
-      api="http://api"
-      token={async () => "tok"}
-      newSpecies={null}
-      onSpeciesChoose={vi.fn()}
-      onCompleted={vi.fn()}
-    />
+    <CollectionPage api="http://api" token={async () => "tok"} onSpeciesChoose={vi.fn()} />
   </MemoryRouter>
 );
 
@@ -310,13 +304,7 @@ describe("US-BES-18 unsaved notes survive a second Back (US-QS-15, issue 2145)",
     render(
       <MemoryRouter>
         <Route />
-        <CollectionPage
-          api="http://api"
-          token={async () => "tok"}
-          newSpecies={null}
-          onSpeciesChoose={vi.fn()}
-          onCompleted={vi.fn()}
-        />
+        <CollectionPage api="http://api" token={async () => "tok"} onSpeciesChoose={vi.fn()} />
       </MemoryRouter>,
     );
     const { field } = await notesForm("Notiz schreiben");

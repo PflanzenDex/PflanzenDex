@@ -58,12 +58,11 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
   const { sort, choose: chooseSort } = useSpeciesSort();
   const { group, choose: chooseGroup } = usePlantGroup();
   const manage = useManage();
-  // A species handed over from the catalog is created in the plants, whatever mode was remembered (US-BES-02).
-  const view = area.newSpecies ? "plants" : chosen;
+  const view = chosen;
   const plantForm = usePlantForm(area.api, area.token, view === "plants");
   const { form, measureOpen } = plantForm;
   const { caption, fullView, actions, host } = useHostState(view);
-  const managing = view === "plants" && manage.open && !area.newSpecies;
+  const managing = view === "plants" && manage.open;
   // The forms of a plant are sheets above the plants (SG-SHEET-02): they replace nothing, so the title area stays.
   const own = view === "plants" && (fullView || managing);
   const plantsOnScreen = view === "plants" && !own && form.kind === null;
@@ -150,6 +149,10 @@ function AddPlantLayer(props: AreaProps & { addPlant: NonNullable<AreaProps["add
         token={props.token}
         onCatalog={props.onSpeciesChoose}
         onMore={props.addPlant.onMore}
+        species={props.addPlant.species}
+        onCreated={props.addPlant.onCreated}
+        onDismiss={props.addPlant.onDismiss}
+        {...(props.addPlant.wish ? { wish: props.addPlant.wish } : {})}
       />
     </Suspense>
   );

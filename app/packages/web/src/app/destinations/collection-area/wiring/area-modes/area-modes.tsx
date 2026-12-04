@@ -37,12 +37,22 @@ type Token = () => Promise<string | undefined>;
 export type AreaProps = {
   api: string;
   token: Token;
-  newSpecies: Species | null;
   onSpeciesChoose: () => void;
   onAdd?: () => void;
-  /** What the sheet "Pflanze anlegen" needs from the app (US-QS-32, SG-SHEET-09); without it the area has no such sheet. */
-  addPlant?: { lookup: SpeciesLookup; onMore: (species: Species) => void };
-  onCompleted: (specimen: Specimen) => void;
+  /**
+   * What the sheet "Pflanze anlegen" needs from the app (US-QS-32, SG-SHEET-09); without it the area has no such sheet. It is the
+   * quick flow, or the long form for `species` (from "Mehr Angaben", the catalog or a bought wish); `onCreated` hands the new
+   * specimen over (US-WUN-05) and `onDismiss` drops the species when the sheet is left without a plant.
+   */
+  addPlant?: {
+    lookup: SpeciesLookup;
+    onMore: (species: Species) => void;
+    species: Species | null;
+    onCreated: (specimen: Specimen) => void;
+    onDismiss: () => void;
+    /** The bought wish whose plant the long form creates, and the way to drop its link (US-WUN-05); the sheet names it. */
+    wish?: { title: string; onDrop: () => void };
+  };
   onOpenSpecies?: (id: string) => void;
   /** Starts the way from a bought wish to its specimen (US-WUN-05); the app wires it. */
   onCreateSpecimen?: (wish: WishToPlant) => void;
@@ -110,7 +120,7 @@ export function ModeBody(p: ModeProps) {
       </FullView>
     );
   const plants =
-    p.group === GROUP.phase && !p.newSpecies ? (
+    p.group === GROUP.phase ? (
       <CarePhasesPage api={api} token={token} host={host} />
     ) : (
       <PlantsMode {...p} />
@@ -144,10 +154,8 @@ function PlantsMode(p: ModeProps) {
     <CollectionPage
       api={api}
       token={token}
-      newSpecies={p.newSpecies}
       onSpeciesChoose={p.onSpeciesChoose}
       {...(p.onAdd ? { onAdd: p.onAdd } : {})}
-      onCompleted={p.onCompleted}
       host={host}
       {...(p.group === "location" ? { groupBy: "location" as const } : {})}
       onMeasure={p.openMeasure}

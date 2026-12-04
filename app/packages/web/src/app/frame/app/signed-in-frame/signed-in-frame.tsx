@@ -12,6 +12,8 @@ import { AppShell } from "@/app/frame/app-shell/app-shell";
 import {
   navItems,
   viewAddress,
+  NEW_PLANT_LAYER,
+  PATHS,
   viewTitle,
   type LinkTarget,
 } from "@/shared/patterns/navigation/navigation/navigation";
@@ -52,7 +54,8 @@ type SignedInAccount = Extract<State, { kind: "signedIn" }>["account"];
 /** The active view comes from the address; going to a view is a navigation, so back and deep links work (US-QS-07). */
 function useViews() {
   const navigate = useNavigate();
-  const setView = (next: LinkTarget) => void navigate(viewAddress(next));
+  const setView = (next: LinkTarget, options?: { replace: boolean }) =>
+    void navigate(viewAddress(next), options);
   // The Pokédex links to a species profile, so the app wires pokedex and catalog (US-POK-09). It lives in the Sammlung, so
   // the page opens in the stack of that tab (`/collection/species/<id>`) and the bar keeps "Sammlung" (US-QS-32, SG-NAV-08).
   const openPage = useOpenPage();
@@ -60,12 +63,18 @@ function useViews() {
   return { setView, openProfile };
 }
 
-/** The chosen species travels from the catalog to the collection: the app wires both modules (US-BES-02). */
-function useSpeciesHandOver(setView: (v: LinkTarget) => void) {
+/**
+ * The chosen species travels from the catalog, the quick flow ("Mehr Angaben") or a bought wish to the sheet "Pflanze anlegen",
+ * which shows the long form for it: the app wires the modules (US-BES-02, US-QS-32, SG-SHEET-09). From the open sheet the form
+ * replaces its entry, so Back leaves the sheet in one step.
+ */
+function useSpeciesHandOver(setView: (v: LinkTarget, options?: { replace: boolean }) => void) {
   const [newSpecies, setNewSpecies] = useState<Species | null>(null);
+  const { pathname, search } = useLocation();
+  const onSheet = pathname === PATHS.collection && search.includes(`sheet=${NEW_PLANT_LAYER}`);
   const choose = (species: Species) => {
     setNewSpecies(species);
-    setView("collection");
+    setView("addPlant", { replace: onSheet });
   };
   const toTheCatalog = () => {
     setNewSpecies(null);

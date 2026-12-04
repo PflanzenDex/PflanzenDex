@@ -78,13 +78,7 @@ const renderAt = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
       <AnnouncerProvider>
-        <CollectionArea
-          api="http://api"
-          token={async () => "tok"}
-          newSpecies={null}
-          onSpeciesChoose={() => {}}
-          onCompleted={() => {}}
-        />
+        <CollectionArea api="http://api" token={async () => "tok"} onSpeciesChoose={() => {}} />
         <Probe />
       </AnnouncerProvider>
     </MemoryRouter>,

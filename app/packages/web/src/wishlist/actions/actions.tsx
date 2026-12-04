@@ -1,7 +1,10 @@
 import { useEffect, useRef } from "react";
+import { useLocation } from "react-router";
 import { RefusalClose } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
 import { errorText } from "@/shared/lib/error-text";
+import { cn } from "@/shared/lib/utils";
+import { useSay } from "@/shared/platform/announcer/use-say";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { ApiError } from "../../shared/data";
 import table from "../wishlist.de.json";
@@ -111,8 +114,34 @@ export type PathNotice = {
 };
 
 /**
+ * The line that says a plant is on its way from a bought wish (US-WUN-05, P-10): above the page, and inside the create sheet
+ * above its form, where the page behind it cannot be reached. "Verknüpfung abbrechen" drops the link.
+ */
+export function WishNote(props: {
+  wish: { title: string };
+  onDrop: () => void;
+  className?: string;
+}) {
+  return (
+    <div
+      role="status"
+      className={cn("grid gap-2 rounded-lg border border-primary p-3", props.className)}
+    >
+      <p className="m-0">{t("path.note", { title: props.wish.title })}</p>
+      <div>
+        <Button type="button" variant="plain" size="touch" onClick={props.onDrop}>
+          {t("path.drop")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/**
  * What the keeper sees above the page while a bought wish is on its way to the specimen (US-WUN-05), and the outcome of
- * the link afterwards. The app owns the state (it wires `wishlist`, `catalog` and `collection`); this only shows it.
+ * the link afterwards. The app owns the state (it wires `wishlist`, `catalog` and `collection`); this only shows it. The
+ * outcome comes while the page of the new plant is open above this page: that layer hides the line from assistive
+ * technology, so the text is also said to the shared live region (SG-FEED-04, P-10).
  */
 export function PathNotes(props: {
   wish: WishToPlant | null;
@@ -122,21 +151,15 @@ export function PathNotes(props: {
   onDrop: () => void;
 }) {
   const { wish, notice, onDrop } = props;
+  const say = useSay();
+  const covered = new URLSearchParams(useLocation().search).has("sheet");
+  const text = notice && notice.path === props.pathname && covered ? notice.text : null;
+  useEffect(() => {
+    if (text) say(text);
+  }, [text, say]);
   return (
     <>
-      {wish && (
-        <div role="status" className="mb-3 grid gap-2 rounded-lg border border-primary p-3">
-          <p>
-            Du legst gerade die Pflanze zum Wunsch „{wish.title}“ an. Nach dem Anlegen wird der
-            Wunsch mit der Pflanze verknüpft.
-          </p>
-          <div>
-            <Button type="button" variant="plain" size="touch" onClick={onDrop}>
-              Verknüpfung abbrechen
-            </Button>
-          </div>
-        </div>
-      )}
+      {wish && <WishNote wish={wish} onDrop={onDrop} className="mb-3" />}
       {notice && notice.path === props.pathname && (
         <div
           role={notice.kind === "alert" ? "alert" : "status"}

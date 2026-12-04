@@ -37,7 +37,6 @@ const show = (onSend = vi.fn(async (): Promise<ApiError | null> => null)) => {
       locations={[]}
       zones={{ items: [], failed: false }}
       onSend={onSend}
-      onCancel={vi.fn()}
     />,
   );
   return onSend;
@@ -72,21 +71,21 @@ describe("US-BES-02 FR-BES-04 catch date field", () => {
 
   it("untouched, nothing is sent: the server uses today's local date", async () => {
     const onSend = show();
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze anlegen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     expect(onSend).toHaveBeenCalledWith({});
   });
 
   it("a back-dated value is sent as catchDate", async () => {
     const onSend = show();
     fireEvent.change(field(), { target: { value: "2022-02-03" } });
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze anlegen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     expect(onSend).toHaveBeenCalledWith({ catchDate: "2022-02-03" });
   });
 
   it("a cleared field sends nothing (default applies)", async () => {
     const onSend = show();
     fireEvent.change(field(), { target: { value: "" } });
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze anlegen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     expect(onSend).toHaveBeenCalledWith({});
   });
 
@@ -98,7 +97,7 @@ describe("US-BES-02 FR-BES-04 catch date field", () => {
     };
     const onSend = show(vi.fn(async () => error));
     fireEvent.change(field(), { target: { value: "2026-10-04" } });
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze anlegen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     await waitFor(() => expect(document.activeElement).toBe(field()));
     expect(onSend).toHaveBeenCalledWith({ catchDate: "2026-10-04" });
     expect(field().getAttribute("aria-invalid")).toBe("true");
@@ -111,7 +110,7 @@ describe("US-BES-02 FR-BES-04 catch date field", () => {
   it("an error about something else does not mark the date field", async () => {
     const error: ApiError = { code: "species.not_found", text: "Diese Art gibt es nicht." };
     show(vi.fn(async () => error));
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze anlegen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     expect(field().getAttribute("aria-invalid")).not.toBe("true");
   });
 });
@@ -203,13 +202,7 @@ function fakeServer(cards: SpecimenCard[], answer: () => Promise<Response>) {
 const page = () => (
   <AnnouncerProvider>
     <MemoryRouter>
-      <CollectionPage
-        api="http://api"
-        token={async () => "tok"}
-        newSpecies={null}
-        onSpeciesChoose={vi.fn()}
-        onCompleted={vi.fn()}
-      />
+      <CollectionPage api="http://api" token={async () => "tok"} onSpeciesChoose={vi.fn()} />
     </MemoryRouter>
   </AnnouncerProvider>
 );

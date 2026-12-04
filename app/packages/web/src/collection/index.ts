@@ -4,6 +4,10 @@ import { lazyPage } from "@/shared/platform/routing/lazy-page/lazy-page";
 export const CollectionPage = lazyPage(() =>
   import("./collection-page/collection-page").then((m) => ({ default: m.CollectionPage })),
 );
+/** The long form "Pflanze anlegen" for a chosen species, the content of the create sheet (US-QS-32, SG-SHEET-09): its own chunk. */
+export const CreatePlant = lazyPage(() =>
+  import("./specimens/create/create-plant/create-plant").then((m) => ({ default: m.CreatePlant })),
+);
 export const PlantsViewLayer = lazyPage(() =>
   import("./plants-screen/plants-parts/plants-parts").then((m) => ({ default: m.PlantsViewLayer })),
 );

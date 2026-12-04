@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { CollectionPage } from "./collection-page";
+import { CreatePlant } from "../specimens/create/create-plant/create-plant";
 import { EMPTY_DISTRIBUTION } from "../insights/distribution-test-helpers";
 import { answerCardRead } from "../specimens/tests/cards-fake";
 import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
@@ -113,9 +114,7 @@ const page = (extra: Partial<Parameters<typeof CollectionPage>[0]> = {}, at = "/
       <CollectionPage
         api="http://api"
         token={async () => "tok"}
-        newSpecies={null}
         onSpeciesChoose={vi.fn()}
-        onCompleted={vi.fn()}
         {...extra}
       />
     </MemoryRouter>
@@ -165,61 +164,6 @@ describe("US-BES-02 Seite Sammlung", () => {
     expect(screen.queryByText("Bogenhanf")).toBeNull();
   });
 
-  it("with a chosen species: creates the specimen with marker and location and reports completion", async () => {
-    const { posts } = fakeServer();
-    const onCompleted = vi.fn();
-    render(page({ newSpecies: species, onCompleted }));
-    expect(await screen.findByText("Name: Bogenhanf")).toBeTruthy();
-    await userEvent.type(screen.getByLabelText("Kennzeichen (optional)"), "rot");
-    expect(screen.getByText("Name: Bogenhanf – rot")).toBeTruthy();
-    await userEvent.selectOptions(screen.getByLabelText("Standort"), "s1");
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze anlegen" }));
-    await vi.waitFor(() => expect(onCompleted).toHaveBeenCalledOnce());
-    expect(posts).toHaveLength(1);
-    expect(posts[0]?.body).toMatchObject({ speciesId: "a1", marker: "rot", locationId: "s1" });
-    expect(posts[0]?.key).toBeTruthy();
-  });
-
-  it("only the species is required: without a location it stays unknown and is not sent (P-08)", async () => {
-    const { posts } = fakeServer();
-    render(page({ newSpecies: species }));
-    await userEvent.click(await screen.findByRole("button", { name: "Pflanze anlegen" }));
-    await vi.waitFor(() => expect(posts).toHaveLength(1));
-    expect(posts[0]?.body["locationId"]).toBeUndefined();
-    expect(posts[0]?.body["marker"]).toBeUndefined();
-  });
-
-  it("a taken name stays in the form with error, existing specimens and call to action", async () => {
-    fakeServer({
-      create: () =>
-        response(409, {
-          error: {
-            code: "specimen.name_taken",
-            text: "Eine Pflanze mit diesem Namen gibt es schon.",
-            data: { name: "Bogenhanf", existing: [{ id: "e1", name: "Bogenhanf" }] },
-          },
-        }),
-    });
-    const onCompleted = vi.fn();
-    render(page({ newSpecies: species, onCompleted }));
-    await userEvent.click(await screen.findByRole("button", { name: "Pflanze anlegen" }));
-    const box = await screen.findByRole("alert");
-    expect(box.textContent).toContain("Eine Pflanze mit diesem Namen gibt es schon.");
-    expect(box.textContent).toContain("Schon vorhanden: Bogenhanf");
-    expect(onCompleted).not.toHaveBeenCalled();
-    // Typing in a marker clears the error: the next input counts.
-    await userEvent.type(screen.getByLabelText("Kennzeichen (optional)"), "r");
-    expect(screen.queryByRole("alert")).toBeNull();
-  });
-
-  it("US-QS-32 · SG-SHEET-04 Abbrechen in the bar of the form leads to the species choice, as the back button did", async () => {
-    fakeServer();
-    const onSpeciesChoose = vi.fn();
-    render(page({ newSpecies: species, onSpeciesChoose }));
-    await userEvent.click(await screen.findByRole("button", { name: "Abbrechen" }));
-    expect(onSpeciesChoose).toHaveBeenCalledOnce();
-  });
-
   it("US-ONB-01 Pflanze anlegen (the plus) opens the quick flow, not the species choice", async () => {
     fakeServer({ specimens: [specimen()] });
     const [onAdd, onSpeciesChoose] = [vi.fn(), vi.fn()];
@@ -227,24 +171,6 @@ describe("US-BES-02 Seite Sammlung", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Pflanze anlegen" }));
     expect(onAdd).toHaveBeenCalledOnce();
     expect(onSpeciesChoose).not.toHaveBeenCalled();
-  });
-
-  it("US-BES-02 · US-QS-32 after creating with an unknown location the live region says why it is unknown (issue 1644, F8)", async () => {
-    fakeServer();
-    const { rerender } = render(page({ newSpecies: species }));
-    await userEvent.click(await screen.findByRole("button", { name: "Pflanze anlegen" }));
-    await vi.waitFor(() =>
-      expect(fetch).toHaveBeenCalledWith(
-        "http://api/specimens",
-        expect.objectContaining({ method: "POST" }),
-      ),
-    );
-    rerender(page({ newSpecies: null }));
-    // The result is said to the shared live region, not shown as a toast or a note inserted above the list (US-QS-32, DS-54).
-    const said = await screen.findByText(/ist angelegt/);
-    expect(said.closest('[aria-live="polite"]')).not.toBeNull();
-    expect(said.textContent).toContain("Der Standort ist unbekannt");
-    expect(screen.queryByRole("button", { name: "Meldung schließen" })).toBeNull();
   });
 });
 
@@ -421,13 +347,7 @@ describe("US-BES-06 · FR-BES-23 the server list of the collection page scrolls 
     }
     render(
       <MemoryRouter initialEntries={["/?from=144"]}>
-        <CollectionPage
-          api="http://api"
-          token={async () => "tok"}
-          newSpecies={null}
-          onSpeciesChoose={vi.fn()}
-          onCompleted={vi.fn()}
-        />
+        <CollectionPage api="http://api" token={async () => "tok"} onSpeciesChoose={vi.fn()} />
         <Address />
       </MemoryRouter>,
     );
@@ -492,25 +412,6 @@ describe("US-BES-06 · FR-BES-23 the server list of the collection page scrolls 
     expect(screen.queryByText(/Hinweis|plant_without_place/)).toBeNull();
   });
 
-  it("US-BES-03 · FR-BES-23 the other specimens of a species come from the species filter, not from the loaded page", async () => {
-    const others = Array.from({ length: 100 }, (_, i) =>
-      specimen({
-        id: `o${i}`,
-        speciesId: "a2",
-        name: `Aaa ${String(i).padStart(3, "0")}`,
-        locationId: "s1",
-      }),
-    );
-    const sibling = specimen({ id: "z1", speciesId: "a1", name: "Zzz Eins", locationId: "s1" });
-    const { fetchFn } = fakeServer({ specimens: [...others, sibling] });
-    render(page({ newSpecies: species }));
-    // One other specimen of the species exists, beyond the first page: the marker is required.
-    expect(await screen.findByLabelText("Kennzeichen")).toBeTruthy();
-    const ofSpecies = cardCalls(fetchFn).filter((u) => u.searchParams.get("species") === "a1");
-    expect(ofSpecies.length).toBeGreaterThan(0);
-    expect(ofSpecies[0]?.searchParams.get("limit")).toBe("200");
-  });
-
   it("FR-BES-23 the caption of the host names the total of all plants, not the loaded ones", async () => {
     fakeServer({ specimens: many(150) });
     const host = { onCaption: vi.fn(), onFullView: vi.fn() };
@@ -520,10 +421,22 @@ describe("US-BES-06 · FR-BES-23 the server list of the collection page scrolls 
 
   it("FR-BES-23 after a write the total is refreshed: the list follows the new total", async () => {
     const { posts } = fakeServer({ specimens: many(144) });
-    const { rerender } = render(page({ newSpecies: { ...species, id: "a9" } as Species }));
-    await userEvent.click(await screen.findByRole("button", { name: "Pflanze anlegen" }));
+    // The long form sits in the create sheet, above the list: both share the app's copy of the collection (US-QS-32).
+    render(
+      <AnnouncerProvider>
+        <MemoryRouter>
+          <CollectionPage api="http://api" token={async () => "tok"} onSpeciesChoose={vi.fn()} />
+          <CreatePlant
+            species={{ ...species, id: "a9" } as Species}
+            api="http://api"
+            token={async () => "tok"}
+            onCreated={vi.fn()}
+          />
+        </MemoryRouter>
+      </AnnouncerProvider>,
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Anlegen" }));
     await vi.waitFor(() => expect(posts).toHaveLength(1));
-    rerender(page());
     expect(await screen.findByRole("button", { name: /^Pflanze 144(\s|$)/ })).toBeTruthy();
   });
 

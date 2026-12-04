@@ -122,13 +122,7 @@ export function fakeRepotServer(
 export function renderCollection(at = "/collection?view=plants") {
   return render(
     <MemoryRouter initialEntries={[at]}>
-      <CollectionPage
-        api="http://api"
-        token={async () => "tok"}
-        newSpecies={null}
-        onSpeciesChoose={vi.fn()}
-        onCompleted={vi.fn()}
-      />
+      <CollectionPage api="http://api" token={async () => "tok"} onSpeciesChoose={vi.fn()} />
     </MemoryRouter>,
   );
 }

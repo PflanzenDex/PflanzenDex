@@ -24,7 +24,6 @@ const props = {
   locations: [],
   zones: { items: [], failed: false },
   onSend: vi.fn(async () => null),
-  onCancel: vi.fn(),
 };
 
 afterEach(() => {

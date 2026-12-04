@@ -105,13 +105,7 @@ function stubCollection(saves: string[] = []) {
 function renderArea() {
   render(
     <MemoryRouter>
-      <CollectionArea
-        api="http://api"
-        token={async () => "tok"}
-        newSpecies={null}
-        onSpeciesChoose={() => {}}
-        onCompleted={() => {}}
-      />
+      <CollectionArea api="http://api" token={async () => "tok"} onSpeciesChoose={() => {}} />
     </MemoryRouter>,
   );
 }
@@ -183,13 +177,7 @@ function renderHeldAt(entry: string) {
   render(
     <GatedRouter entry={entry}>
       <Address />
-      <CollectionArea
-        api="http://api"
-        token={async () => "tok"}
-        newSpecies={null}
-        onSpeciesChoose={() => {}}
-        onCompleted={() => {}}
-      />
+      <CollectionArea api="http://api" token={async () => "tok"} onSpeciesChoose={() => {}} />
     </GatedRouter>,
   );
 }
@@ -202,13 +190,7 @@ function renderAt(entry: string) {
     <AnnouncerProvider>
       <MemoryRouter initialEntries={[entry]}>
         <Address />
-        <CollectionArea
-          api="http://api"
-          token={async () => "tok"}
-          newSpecies={null}
-          onSpeciesChoose={() => {}}
-          onCompleted={() => {}}
-        />
+        <CollectionArea api="http://api" token={async () => "tok"} onSpeciesChoose={() => {}} />
       </MemoryRouter>
     </AnnouncerProvider>,
   );
@@ -239,13 +221,7 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
       <MemoryRouter>
         <Address />
         <RouteFocus titleOf={() => "Sammlung"} />
-        <CollectionArea
-          api="http://api"
-          token={async () => "tok"}
-          newSpecies={null}
-          onSpeciesChoose={() => {}}
-          onCompleted={() => {}}
-        />
+        <CollectionArea api="http://api" token={async () => "tok"} onSpeciesChoose={() => {}} />
       </MemoryRouter>,
     );
     await screen.findByRole("button", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
@@ -650,13 +626,7 @@ function renderFocusedArea() {
         <Address />
         <main id="inhalt" tabIndex={-1}>
           <RouteFocus titleOf={() => "Sammlung"} />
-          <CollectionArea
-            api="http://api"
-            token={async () => "tok"}
-            newSpecies={null}
-            onSpeciesChoose={() => {}}
-            onCompleted={() => {}}
-          />
+          <CollectionArea api="http://api" token={async () => "tok"} onSpeciesChoose={() => {}} />
         </main>
       </MemoryRouter>
     </AnnouncerProvider>,
@@ -758,13 +728,7 @@ describe("US-ONB-09 the keeper's switches in the Sammlung", () => {
             equipment: true,
           }}
         >
-          <CollectionArea
-            api="http://api"
-            token={async () => "tok"}
-            newSpecies={null}
-            onSpeciesChoose={() => {}}
-            onCompleted={() => {}}
-          />
+          <CollectionArea api="http://api" token={async () => "tok"} onSpeciesChoose={() => {}} />
         </FeaturesProvider>
       </MemoryRouter>,
     );
@@ -779,13 +743,7 @@ describe("US-BES-17 the entry to the pot labels", () => {
   const collection = (potLabels: boolean) => (
     <MemoryRouter initialEntries={["/collection?view=plants"]}>
       <FeaturesProvider features={{ pot_labels: potLabels }}>
-        <CollectionArea
-          api="http://api"
-          token={async () => "tok"}
-          newSpecies={null}
-          onSpeciesChoose={() => {}}
-          onCompleted={() => {}}
-        />
+        <CollectionArea api="http://api" token={async () => "tok"} onSpeciesChoose={() => {}} />
       </FeaturesProvider>
     </MemoryRouter>
   );
@@ -857,13 +815,7 @@ describe("US-WUN-03 · SG-HEAD-05 the wishlist mode puts '+' and 'Mehr' into the
     stubWishes();
     render(
       <MemoryRouter initialEntries={["/collection?view=wishlist"]}>
-        <CollectionArea
-          api="http://api"
-          token={async () => "tok"}
-          newSpecies={null}
-          onSpeciesChoose={() => {}}
-          onCompleted={() => {}}
-        />
+        <CollectionArea api="http://api" token={async () => "tok"} onSpeciesChoose={() => {}} />
       </MemoryRouter>,
     );
     const plus = await screen.findByRole("button", { name: "Wunsch erfassen" }, { timeout: 5_000 });
@@ -886,16 +838,21 @@ describe("US-QS-32 · SG-SHEET-09 the plants of the Sammlung carry the sheet 'Pf
     search: async () => ({ ok: true as const, value: [] }),
     load: async () => ({ ok: false as const, error: { code: "server.error" } }),
   };
-  const at = (address: string, addPlant = true) =>
+  const handOver = {
+    lookup,
+    onMore: () => {},
+    species: null,
+    onCreated: () => {},
+    onDismiss: () => {},
+  };
+  const at = (address: string, addPlant: Partial<typeof handOver> | false = {}) =>
     render(
       <MemoryRouter initialEntries={[address]}>
         <CollectionArea
           api="http://api"
           token={async () => "tok"}
-          newSpecies={null}
           onSpeciesChoose={() => {}}
-          onCompleted={() => {}}
-          {...(addPlant ? { addPlant: { lookup, onMore: () => {} } } : {})}
+          {...(addPlant ? { addPlant: { ...handOver, ...addPlant } } : {})}
         />
       </MemoryRouter>,
     );
@@ -914,6 +871,30 @@ describe("US-QS-32 · SG-SHEET-09 the plants of the Sammlung carry the sheet 'Pf
     expect(
       await screen.findByRole("heading", { name: "Sammlung", hidden: true }, { timeout: 5_000 }),
     ).toBeTruthy();
+  }, 15_000);
+
+  it("US-QS-32 · SG-SHEET-09 a species handed over turns the sheet into the long form for it, with Abbrechen and Anlegen in the same bar", async () => {
+    stubCollection();
+    const species = { id: "a1", latinName: "Dracaena trifasciata", germanName: "Bogenhanf" };
+    at("/collection?view=plants&sheet=new-plant", { species: species as never });
+    const sheet = await screen.findByRole(
+      "dialog",
+      { name: "Pflanze anlegen" },
+      { timeout: 5_000 },
+    );
+    const form = await within(sheet).findByRole(
+      "form",
+      { name: "Pflanze anlegen" },
+      { timeout: 5_000 },
+    );
+    expect(within(form).getByLabelText("Fangdatum")).toBeTruthy();
+    const save = within(sheet).getByRole("button", { name: "Anlegen" });
+    expect(save.closest("[data-top-bar-trailing]")).not.toBeNull();
+    expect(
+      within(sheet).getByRole("button", { name: "Abbrechen" }).closest("[data-top-bar-leading]"),
+    ).not.toBeNull();
+    expect(within(sheet).queryByRole("button", { name: "Weiter" })).toBeNull();
+    expect(within(sheet).getAllByRole("heading", { name: "Pflanze anlegen" })).toHaveLength(1);
   }, 15_000);
 
   it("US-QS-32 without a species step wired the area has no such sheet, and another mode has none", async () => {

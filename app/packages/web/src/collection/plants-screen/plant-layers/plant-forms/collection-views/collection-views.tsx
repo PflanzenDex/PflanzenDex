@@ -1,9 +1,7 @@
 import { type Dispatch, type ReactNode, type SetStateAction } from "react";
-import { CreateWithSiblings } from "../../../../collection-page/create-with-siblings/create-with-siblings";
 import type { Props } from "../../../../collection-page/collection-props";
 import type { Loaded } from "../../../../specimens/hooks/use-collection";
 import { RepotForm } from "../../../../markers/repot/repot-form/repot-form";
-import type { useCreate } from "../../../../specimens/create/use-create";
 import { MarkerForm } from "../../../../markers/marker/marker-form/marker-form";
 import { CatchDateForm } from "../../../../markers/catch-date/catch-date-field/catch-date-field";
 import { LightZoneForm } from "../../../../markers/locate/light-zone-form/light-zone-form";
@@ -79,30 +77,18 @@ function OpenForm(p: { actions: ListActions; form: FormAddress }): ReactNode {
 }
 
 /**
- * The create form or the list, and above the list the form of a plant as a modal sheet at full height (US-QS-32, SG-SHEET-02,
- * SG-SHEET-09): the list stays behind it, so a form that is still being read (a reload at its address) shows no loader.
+ * The list, and above it the form of a plant as a modal sheet at full height (US-QS-32, SG-SHEET-02): the list stays behind
+ * it, so a form that is still being read (a reload at its address) shows no loader. Creating a plant is the sheet
+ * "Pflanze anlegen" of the app (SG-SHEET-09).
  */
 export function Views(p: {
   data: Loaded;
   plants: CardPages;
-  create: ReturnType<typeof useCreate>;
   actions: ListActions;
   form: FormAddress;
   props: Props;
 }) {
-  const { data, create, props, form } = p;
-  if (props.newSpecies) {
-    return (
-      <CreateWithSiblings
-        species={props.newSpecies}
-        api={props.api}
-        token={props.token}
-        data={data}
-        create={create}
-        onCancel={props.onSpeciesChoose}
-      />
-    );
-  }
+  const { data, props, form } = p;
   return (
     <>
       <List

@@ -135,13 +135,7 @@ function renderAt(entry: string) {
   render(
     <MemoryRouter initialEntries={[entry]}>
       <Address />
-      <CollectionArea
-        api="http://api"
-        token={async () => "tok"}
-        newSpecies={null}
-        onSpeciesChoose={() => {}}
-        onCompleted={() => {}}
-      />
+      <CollectionArea api="http://api" token={async () => "tok"} onSpeciesChoose={() => {}} />
     </MemoryRouter>,
   );
 }

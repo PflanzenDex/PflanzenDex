@@ -8,7 +8,6 @@ import { COLLECTION_KEY, useCollection, useHostReport } from "../specimens/hooks
 import { useArchive } from "../specimens/hooks/use-archive";
 import { useRepot } from "../specimens/hooks/use-repot";
 import { useMarker } from "../markers/marker/use-marker";
-import { useCreate } from "../specimens/create/use-create";
 import { useCatchDate } from "../markers/catch-date/catch-date-field/catch-date-field";
 import { useLightZone } from "../markers/locate/light-zone-form/light-zone-form";
 import { useCardPages } from "../specimens/cards/use-card-pages";
@@ -30,7 +29,7 @@ function pageStatus(summary: string, first: string): "ready" | "pending" | "erro
  * gutter is the only one, so the list and its skeleton start at the same x as the grouped lists.
  */
 export function CollectionPage(props: Props) {
-  const { api, token, newSpecies } = props;
+  const { api, token } = props;
   const Frame = props.host ? Plain : PageFrame;
   const { form, formPlant } = usePageAddress(api, token, props);
   const request = useCollection(api, token);
@@ -46,19 +45,13 @@ export function CollectionPage(props: Props) {
   const zoned = useLightZone(api, token, afterAction, say);
   const hooks = { potted, marked, caught, zoned };
   const opened = [potted.open, marked.open, caught.open, zoned.open];
-  const formOpen = !!newSpecies || opened.some(Boolean);
-  useHostReport(props.host, request.value?.summary.total, formOpen);
+  useHostReport(props.host, request.value?.summary.total, opened.some(Boolean));
   useFormMirrors({
     form,
     plant: formPlant,
     archivedEntry: request.value?.archived.find((e) => e.id === form.plantId),
     archiveRead: request.status !== "pending",
     hooks,
-  });
-  const create = useCreate(api, token, newSpecies, {
-    after: afterAction,
-    completed: props.onCompleted,
-    say,
   });
   // The view waits for the summary and the first page; either failing fails the whole view with its text (P-10).
   const requestFailed = request.status === "error" ? request.error : plants.error;
@@ -83,7 +76,6 @@ export function CollectionPage(props: Props) {
           <Views
             data={request.value}
             plants={plants}
-            create={create}
             actions={{ ...hooks, archived, say, open: form.open }}
             form={form}
             props={props}

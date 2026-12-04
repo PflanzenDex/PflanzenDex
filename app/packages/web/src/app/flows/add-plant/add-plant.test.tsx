@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import * as React from "react";
 import type { ReactNode } from "react";
 import {
   cleanup,
@@ -21,6 +22,7 @@ import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { FeaturesProvider } from "@/shared/data";
 import { answerCardRead } from "../../../collection/specimens/tests/cards-fake";
+import { EMPTY_DISTRIBUTION } from "../../../collection/insights/distribution-test-helpers";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -60,12 +62,20 @@ function server(
         writes.push({ path, body, key: new Headers(init.headers).get("Idempotency-Key") });
         const refused = refuse(body);
         if (refused) return response(409, { error: { code: refused.code, text: refused.code } });
-        return response(201, { id: "e1", speciesId: "sp1" });
+        return response(201, {
+          id: "e1",
+          speciesId: "sp1",
+          name: "Fensterblatt",
+          status: "plant",
+          locationId: null,
+        });
       }
       if (path === "/light-zones") return response(200, { zones });
       if (path === "/locations") return response(200, { locations });
       if (path.startsWith("/specimens/cards"))
         return answerCardRead(new URL(String(url)), cards as SpecimenCard[]) ?? response(404, {});
+      if (path === "/specimens/archived") return response(200, { archived: [] });
+      if (path === "/specimens/distribution") return response(200, EMPTY_DISTRIBUTION);
       if (path === "/species") return response(200, { species: [HIT] });
       if (path === "/species/sp1") return response(200, SPECIES);
       return response(404, {});
@@ -376,6 +386,140 @@ describe("US-QS-32 · SG-SHEET-09 Pflanze anlegen is a modal sheet at full heigh
     await toSave();
     const save = await screen.findByRole("heading", { level: 2, name: /Schritt 2 von 2/ });
     expect(section(save)).toEqual(expect.arrayContaining(["text-base", "font-semibold"]));
+  });
+});
+
+const LONG_SPECIES = { ...SPECIES, hit: null } as never;
+const longProps = () => ({
+  ...props,
+  species: LONG_SPECIES,
+  onCreated: vi.fn(),
+  onDismiss: vi.fn(),
+});
+
+describe("US-BES-02 · US-QS-32 · SG-SHEET-09 a species handed over turns the sheet into the long form for it", () => {
+  const long = (extra: Record<string, unknown> = {}) => {
+    const given = { ...longProps(), ...extra };
+    hosted(<AddPlant {...given} />);
+    return given;
+  };
+
+  it("US-QS-32 · SG-SHEET-09 it is the same sheet: one dialog named Pflanze anlegen, Abbrechen leading, Anlegen trailing, no Weiter", async () => {
+    server();
+    long();
+    const sheet = await screen.findByRole("dialog", { name: "Pflanze anlegen" });
+    const form = await within(sheet).findByRole("form", { name: "Pflanze anlegen" });
+    expect(within(form).getByLabelText("Fangdatum")).toBeTruthy();
+    expect(within(sheet).getAllByRole("heading", { name: "Pflanze anlegen" })).toHaveLength(1);
+    const bar = sheet.querySelector("[data-top-bar]") as HTMLElement;
+    expect(
+      within(bar).getByRole("button", { name: "Abbrechen" }).closest("[data-top-bar-leading]"),
+    ).not.toBeNull();
+    expect(
+      within(bar).getByRole("button", { name: "Anlegen" }).closest("[data-top-bar-trailing]"),
+    ).not.toBeNull();
+    expect(within(sheet).queryByRole("button", { name: "Weiter" })).toBeNull();
+    expect(within(sheet).queryByRole("button", { name: "Mehr Angaben" })).toBeNull();
+  });
+
+  it("US-BES-02 · US-QS-32 saving sends the form, hands the specimen to the app and lands on the page of the new plant, with no done screen", async () => {
+    server();
+    const given = long();
+    await userEvent.type(await screen.findByLabelText("Kennzeichen (optional)"), "rot");
+    await userEvent.click(await screen.findByRole("button", { name: "Anlegen" }));
+    await landed();
+    expect(address).toBe("/collection?view=plants&sheet=plant-e1");
+    expect(writes.find((w) => w.path === "/specimens")?.body).toMatchObject({
+      speciesId: "sp1",
+      marker: "rot",
+    });
+    expect(given.onCreated).toHaveBeenCalledWith(expect.objectContaining({ id: "e1" }));
+    // Closing after the save asks nothing, although input was typed.
+    expect(screen.queryByRole("dialog", { name: "Eingabe verwerfen?" })).toBeNull();
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Pflanze anlegen" })).toBeNull(),
+    );
+  });
+
+  it("US-BES-02 · US-QS-32 the live region says what was saved once, by the text of the form (SG-FEED-04)", async () => {
+    server();
+    render(
+      <AnnouncerProvider>
+        <MemoryRouter
+          initialEntries={["/collection?view=plants", ADD_PLANT_ADDRESS]}
+          initialIndex={1}
+        >
+          <Probe />
+          <LayerHost>
+            <AddPlant {...longProps()} />
+          </LayerHost>
+        </MemoryRouter>
+      </AnnouncerProvider>,
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Anlegen" }));
+    await landed();
+    expect(liveRegionsSaying("ist angelegt").map((el) => el.textContent)).toEqual([
+      expect.stringContaining("Fensterblatt"),
+    ]);
+  });
+
+  it("US-QS-32 · SG-FORM-06 Abbrechen without input closes the sheet at once and drops the species; with input it asks first", async () => {
+    server();
+    const given = long();
+    await userEvent.click(await screen.findByRole("button", { name: "Abbrechen" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Pflanze anlegen" })).toBeNull(),
+    );
+    expect(address).not.toContain("sheet=new-plant");
+    expect(given.onDismiss).toHaveBeenCalledOnce();
+    expect(writes).toEqual([]);
+    cleanup();
+    server();
+    const typed = long();
+    await userEvent.type(await screen.findByLabelText("Kennzeichen (optional)"), "rot");
+    await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+    const question = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
+    expect(typed.onDismiss).not.toHaveBeenCalled();
+    await userEvent.click(within(question).getByRole("button", { name: "Eingabe verwerfen" }));
+    await waitFor(() => expect(typed.onDismiss).toHaveBeenCalledOnce());
+    expect(writes).toEqual([]);
+  });
+
+  it("US-WUN-05 · P-10 a bought wish on its way is named in the sheet, with the control that drops the link", async () => {
+    server();
+    const onDrop = vi.fn();
+    long({ wish: { title: "Monstera deliciosa", onDrop } });
+    const sheet = await screen.findByRole("dialog", { name: "Pflanze anlegen" });
+    expect(await within(sheet).findByText(/zum Wunsch „Monstera deliciosa“/)).toBeTruthy();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Verknüpfung abbrechen" }));
+    expect(onDrop).toHaveBeenCalledOnce();
+  });
+
+  it("US-ONB-01 · US-QS-32 Mehr Angaben of the quick flow hands the species over, and the app gives it back as the long form", async () => {
+    server();
+    const onMoreCalls: unknown[] = [];
+    const Wrapper = () => {
+      const [species, setSpecies] = React.useState<typeof LONG_SPECIES | null>(null);
+      return (
+        <AddPlant
+          {...props}
+          onMore={(s) => {
+            onMoreCalls.push(s);
+            setSpecies({ ...s, hit: null } as never);
+          }}
+          species={species}
+          onDismiss={() => setSpecies(null)}
+        />
+      );
+    };
+    hosted(<Wrapper />);
+    await toSave();
+    await userEvent.click(await screen.findByRole("button", { name: "Mehr Angaben" }));
+    const form = await screen.findByRole("form", { name: "Pflanze anlegen" });
+    expect(onMoreCalls).toHaveLength(1);
+    expect(within(form).getByLabelText("Fangdatum")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Weiter" })).toBeNull();
+    expect(address).toBe(ADD_PLANT_ADDRESS);
   });
 });
 

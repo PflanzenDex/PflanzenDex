@@ -188,33 +188,60 @@ afterEach(() => {
   window.localStorage.removeItem(SIGNED_IN_KEY);
 });
 
+/** The create sheet with the long form for the species of the wish (US-QS-32, SG-SHEET-09). */
+const createSheet = () => screen.findByRole("dialog", { name: "Pflanze anlegen" });
+/** The text of the shared live regions: a result that the page behind a modal layer cannot show is said here (SG-FEED-04). */
+const said = () =>
+  Array.from(document.querySelectorAll('[aria-live="polite"]'))
+    .map((el) => el.textContent)
+    .join(" ");
+const save = async () => {
+  const sheet = await createSheet();
+  await userEvent.click(await within(sheet).findByRole("button", { name: "Anlegen" }));
+};
+
 describe("US-WUN-05 the species is preselected from the catalog", { timeout: 20000 }, () => {
-  it("US-WUN-05 the form opens with the species of the wish and says which wish it belongs to", async () => {
+  it("US-WUN-05 · US-QS-32 the create sheet opens with the long form for the species of the wish and says which wish it belongs to", async () => {
     server();
     await open();
-    expect(await screen.findByRole("heading", { name: "Pflanze anlegen" })).toBeTruthy();
-    expect(screen.getByText(/Dracaena trifasciata/, { selector: "i, em, h2 *" })).toBeTruthy();
-    expect(screen.getByText(/Wunsch „Dracaena trifasciata“/)).toBeTruthy();
+    const sheet = await createSheet();
+    expect(await within(sheet).findByText(/Dracaena trifasciata/, { selector: "i" })).toBeTruthy();
+    // The line of the page is behind the modal sheet, so the sheet names the wish itself (P-10).
+    expect(within(sheet).getByText(/Wunsch „Dracaena trifasciata“/)).toBeTruthy();
+    expect(within(sheet).getByRole("button", { name: "Verknüpfung abbrechen" })).toBeTruthy();
   });
 
   it("US-WUN-05 after creating, the wish is linked to the new specimen and the page says so (P-10)", async () => {
     const f = server();
     await open();
-    await userEvent.click(await screen.findByRole("button", { name: "Pflanze anlegen" }));
+    await save();
     await waitFor(() => expect(sent(f, "/wishes/w1/specimen")).toHaveLength(1));
     expect(JSON.parse(String(sent(f, "/wishes/w1/specimen")[0]?.[1]?.body))).toEqual({
       specimenId: "s1",
     });
-    expect(await screen.findByText(LINK_HINT)).toBeTruthy();
+    // The line of the page and, because the page of the new plant opens above it and hides it, the live region (SG-FEED-04).
+    await waitFor(() => expect(said()).toContain(LINK_HINT));
+    const lines = await screen.findAllByText(LINK_HINT);
+    expect(lines.some((line) => line.closest("[aria-live]") === null)).toBe(true);
     expect(screen.queryByText(/legst gerade/)).toBeNull();
   });
 
   it("US-WUN-05 a failing link says so in German and offers a retry; the specimen stays (P-10)", async () => {
     const f = server({ linkFails: true });
     await open();
-    await userEvent.click(await screen.findByRole("button", { name: "Pflanze anlegen" }));
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("Pflanze ist angelegt");
+    await save();
+    await waitFor(() => expect(sent(f, "/wishes/w1/specimen")).toHaveLength(1));
+    await waitFor(() => expect(said()).toContain("schon mit einer anderen Pflanze verknüpft"));
+    // The page of the new plant covers the line; with it closed, the alert and its retry are in reach.
+    await userEvent.keyboard("{Escape}");
+    // Other alerts may stand beside it (the layer of the new plant has no data in this fake server): the one of the link.
+    const alert = await waitFor(() => {
+      const found = screen
+        .getAllByRole("alert")
+        .find((el) => el.textContent?.includes("Pflanze ist angelegt"));
+      expect(found).toBeTruthy();
+      return found as HTMLElement;
+    });
     expect(alert.textContent).toContain("schon mit einer anderen Pflanze verknüpft");
     expect(alert.textContent).not.toContain("roh vom Server");
     await userEvent.click(within(alert).getByRole("button", { name: "Erneut verknüpfen" }));
@@ -222,13 +249,15 @@ describe("US-WUN-05 the species is preselected from the catalog", { timeout: 200
     expect(sent(f, "/specimens")).toHaveLength(1);
   });
 
-  it("US-WUN-05 'Abbrechen' drops the link: the next specimen is not linked", async () => {
+  it("US-WUN-05 'Verknüpfung abbrechen' in the sheet drops the link: the next specimen is not linked", async () => {
     const f = server();
     await open();
-    await screen.findByRole("heading", { name: "Pflanze anlegen" });
-    await userEvent.click(screen.getByRole("button", { name: "Verknüpfung abbrechen" }));
+    const sheet = await createSheet();
+    await userEvent.click(
+      await within(sheet).findByRole("button", { name: "Verknüpfung abbrechen" }),
+    );
     expect(screen.queryByText(/legst gerade/)).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze anlegen" }));
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Anlegen" }));
     await screen.findByText(/ist angelegt/);
     expect(sent(f, "/wishes/w1/specimen")).toHaveLength(0);
   });
@@ -236,7 +265,11 @@ describe("US-WUN-05 the species is preselected from the catalog", { timeout: 200
   it("US-WUN-05 leaving the creation drops the link, so an unrelated specimen is never linked", async () => {
     const f = server();
     await open();
-    await screen.findByRole("heading", { name: "Pflanze anlegen" });
+    const sheet = await createSheet();
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Abbrechen" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Pflanze anlegen" })).toBeNull(),
+    );
     await userEvent.click(tab("Freunde"));
     await screen.findByRole("heading", { name: "Freunde" });
     await userEvent.click(tab("Entdecken"));
@@ -244,7 +277,7 @@ describe("US-WUN-05 the species is preselected from the catalog", { timeout: 200
     await screen.findByRole("heading", { name: "Art wählen" });
     await userEvent.click(await screen.findByRole("button", { name: /Dracaena trifasciata/ }));
     await userEvent.click(await screen.findByRole("button", { name: "Diese Art wählen" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Pflanze anlegen" }));
+    await save();
     await screen.findByText(/ist angelegt/);
     expect(sent(f, "/wishes/w1/specimen")).toHaveLength(0);
   });
