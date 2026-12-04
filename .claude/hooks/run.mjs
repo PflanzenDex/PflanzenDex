@@ -327,7 +327,7 @@ function fingerprintStates() {
     if (folder !== own && Object.keys(next).length === 0 && prev && Object.keys(prev).length > 0)
       return null;
     const named = (p) => path.relative(realpath(root), path.join(folder, p)) || p;
-    // Issue 2557 (d-148): a gate file equal to its blob in origin/dev is reviewed work brought in by a fast-forward, a merge or a
+    // Issue 2557: a gate file equal to its blob in origin/dev is reviewed work brought in by a fast-forward, a merge or a
     // fresh worktree. It does not block and is logged as applied. A file that differs, a missing origin/dev or a git error blocks.
     // A worktree without a stored state (a fresh one) is verified only when all its gate files and those of origin/dev are equal.
     const candidates = prev === null ? null : changedPaths(prev, next);
@@ -652,7 +652,7 @@ function textOf(folder, file) {
   return fs.existsSync(abs) ? fs.readFileSync(abs, "utf8") : null;
 }
 
-// What the merge base with origin/dev holds of the layout config and of one README (US-QG-09, d-139): the texts that a limit
+// What the merge base with origin/dev holds of the layout config and of one README (US-QG-09): the texts that a limit
 // carried over from a per-path rule is judged on. A text git cannot give is null, so a new manifest asks (fail closed).
 function manifestBaseOf(folder, file) {
   const shown = (rev, name) => {
@@ -736,8 +736,8 @@ const handlers = {
           `${file} is a baseline and this change grows it: ${reason}. A baseline may only shrink; growth needs a human (US-QG-07, FR-QG-17).`,
         );
     } else if (isManifestPath(file)) {
-      // A layout manifest that adds or raises its expect is growth too (US-QG-09, d-138). The limit the merge base gave the
-      // folder carries over (d-139), so the merge base is read as well.
+      // A layout manifest that adds or raises its expect is growth too (US-QG-09). The limit the merge base gave the
+      // folder carries over (FR-QG-21), so the merge base is read as well.
       let reason;
       try {
         reason = manifestEditGrowth(
@@ -759,7 +759,7 @@ const handlers = {
   },
   "guard-bash"() {
     const command = input.tool_input?.command ?? "";
-    // The state of the gate files before the command (issue 2554, second layer; round 3, d-146). A change since the last check
+    // The state of the gate files before the command (issue 2554, second layer; round 3). A change since the last check
     // refuses this command, and so does a state that cannot be checked. The state moves on after the refusal is printed.
     let states;
     try {

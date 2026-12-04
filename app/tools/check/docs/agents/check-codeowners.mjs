@@ -1,4 +1,4 @@
-// CODEOWNERS sync check (US-QG-07, issue 2556, owner decisions d-146, d-155). .github/CODEOWNERS owns the gate paths and
+// CODEOWNERS sync check (US-QG-07, issue 2556). .github/CODEOWNERS owns the gate paths and
 // nothing else: every path that isGateFile of .claude/hooks/rules.mjs marks needs a line with the three owners (any one
 // approval is enough), and no line may own a file that is no gate file (no `*` default line). The one list of gate paths
 // stays isGateFile; this check never keeps a second one. It judges the files that git tracks, so a new gate file without

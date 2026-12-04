@@ -1,6 +1,6 @@
-// Tests for the hook entry run.mjs (US-QG-09, owner decision d-138 point 3): the edit hook asks before an edit that adds a
+// Tests for the hook entry run.mjs (US-QG-09): the edit hook asks before an edit that adds a
 // layout manifest or raises its expect, as make merge does, and it asks nothing for a limit that the merge base gave the
-// folder (d-139). The hook runs as Claude Code runs it: the request on stdin, the answer on stdout, in a fixture repository.
+// folder (FR-QG-21). The hook runs as Claude Code runs it: the request on stdin, the answer on stdout, in a fixture repository.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -58,7 +58,7 @@ const editReadme = (dir, oldText, newText) =>
     new_string: newText,
   });
 
-test("US-QG-09 (d-139): a README manifest within the limit the merge base gave the folder asks nothing, one above it asks", () => {
+test("US-QG-09 (FR-QG-21): a README manifest within the limit the merge base gave the folder asks nothing, one above it asks", () => {
   const dir = repoWith({ "app/config/lint/layout.config.mjs": CONFIG, "app/x/index.ts": "" });
   try {
     assert.equal(writeReadme(dir, manifest(7)), null);
@@ -74,7 +74,7 @@ test("US-QG-09 (d-139): a README manifest within the limit the merge base gave t
   }
 });
 
-test("US-QG-09 (d-138): a new manifest in a folder without a per-path rule asks, and a README without frontmatter asks nothing", () => {
+test("US-QG-09:a new manifest in a folder without a per-path rule asks, and a README without frontmatter asks nothing", () => {
   const dir = repoWith({ "app/config/lint/layout.config.mjs": CONFIG, "app/y/index.ts": "" });
   try {
     assert.equal(writeReadme(dir, "# x\n"), null, "no manifest, no question");
@@ -89,7 +89,7 @@ test("US-QG-09 (d-138): a new manifest in a folder without a per-path rule asks,
   }
 });
 
-test("US-QG-09 (d-138): raising the expect of a manifest on dev asks, lowering it does not", () => {
+test("US-QG-09:raising the expect of a manifest on dev asks, lowering it does not", () => {
   const dir = repoWith({
     "app/config/lint/layout.config.mjs": CONFIG,
     "app/x/README.md": manifest(11),
@@ -104,7 +104,7 @@ test("US-QG-09 (d-138): raising the expect of a manifest on dev asks, lowering i
   }
 });
 
-test("US-QG-09 (d-139): a README made on this branch counts its unit as new, judged against the merge base", () => {
+test("US-QG-09 (FR-QG-21): a README made on this branch counts its unit as new, judged against the merge base", () => {
   const dir = repoWith({ "app/config/lint/layout.config.mjs": CONFIG, "app/x/index.ts": "" });
   try {
     fs.writeFileSync(path.join(dir, "app/x/README.md"), "# x\n");
@@ -115,7 +115,7 @@ test("US-QG-09 (d-139): a README made on this branch counts its unit as new, jud
   }
 });
 
-test("US-QG-09 (d-138): without a merge base the hook cannot read the carried limit, so a new manifest asks (fail closed)", () => {
+test("US-QG-09:without a merge base the hook cannot read the carried limit, so a new manifest asks (fail closed)", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "run-hook-"));
   try {
     assert.equal(writeReadme(dir, manifest(7)).permissionDecision, "ask");
@@ -125,7 +125,7 @@ test("US-QG-09 (d-138): without a merge base the hook cannot read the carried li
   }
 });
 
-test("US-QG-09 (d-138): an edit of a manifest that cannot be placed exactly on the file asks (fail closed)", () => {
+test("US-QG-09:an edit of a manifest that cannot be placed exactly on the file asks (fail closed)", () => {
   const dir = repoWith({
     "app/config/lint/layout.config.mjs": CONFIG,
     "app/x/README.md": manifest(11),

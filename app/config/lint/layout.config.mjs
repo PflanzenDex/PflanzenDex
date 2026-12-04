@@ -4,15 +4,15 @@ const story = "[a-z0-9][a-z0-9-]*";
 // One kebab-case word group of a file name (the same pattern as `story`, one star only: ESLint security/detect-unsafe-regex).
 const word = story;
 export default {
-  // The size hint of a module directory (FR-QG-21, d-136 of 2026-11-26, issue 2546): above it `make layout` prints a hint
-  // and does not fail (8 since owner decision d-133, issue 2543; 5 before). A per-path rule below is a hard limit (d-133);
-  // the fixed limits of the app root, the gate folder, the runbooks and the module folders are README manifests (d-139).
+  // The size hint of a module directory (FR-QG-21, 2026-11-26, issue 2546): above it `make layout` prints a hint
+  // and does not fail (8 since issue 2543; 5 before). A per-path rule below is a hard limit;
+  // the fixed limits of the app root, the gate folder, the runbooks and the module folders are README manifests (FR-QG-21).
   maxUnits: 8,
-  // A folder without a manifest fails above this many units: twice the size hint (d-138). A manifest (README.md
+  // A folder without a manifest fails above this many units: twice the size hint. A manifest (README.md
   // frontmatter, LY-1a) sets its own limit, expect.
   failUnits: 16,
   // A directory without a per-path rule that holds this many files of one extension family is an automatic collection:
-  // no unit limit, LY-3 still applies (FR-QG-21, d-133).
+  // no unit limit, LY-3 still applies (FR-QG-21).
   autoCollectionMin: 8,
   rootFiles: [
     "README.md",
@@ -44,8 +44,8 @@ export default {
   // First match wins; "*" is one path segment. A collection has no entry limit but a name pattern (LY-2).
   dirs: [
     // Module roots (FR-QG-21): the `src/` folder holds the modules, and there are more modules than the unit limit, so it
-    // has none. A module folder holds its limit in its README manifest (10 feature directories, d-139, issue 2546).
-    // A package root (d-133): its tool configuration files (package and lock files, tsconfig, components.json and the
+    // has none. A module folder holds its limit in its README manifest (10 feature directories, issue 2546).
+    // A package root: its tool configuration files (package and lock files, tsconfig, components.json and the
     // *.config.* files of Vite, Vitest, Playwright and ESLint) are no units; LY-3 still checks their names.
     {
       path: "app/packages/*",
@@ -53,7 +53,7 @@ export default {
         /^(package(-lock)?\.json|tsconfig[a-z0-9.-]*\.json|components\.json|[a-z0-9.-]+\.config\.(m?js|ts|cjs))$/,
     },
     { path: "app/packages/*/src", maxUnits: Infinity },
-    // The flat UI primitives (R3, owner decisions d-132 and d-133, issue 2509): `npx shadcn add <name>` writes `<name>.tsx` into
+    // The flat UI primitives (R3, issue 2509): `npx shadcn add <name>` writes `<name>.tsx` into
     // `src/shared/ui`, so this folder is a collection of files with no unit limit, no subfolder and no LY-4 (a flat component is
     // the layout here). A name is a component (`button.tsx`), its story or test (`button.stories.tsx`, `button.test.tsx`), its
     // message table (`button.de.json`), a part or sidecar of it (`<name>.<kind>.ts` and `<name>.<kind>.tsx`: `button.roles.ts`,
@@ -69,7 +69,7 @@ export default {
     // file is a unit of its own, so a unit cap would stop the folder after nine PRs; the name pattern (LY-2) is the rule.
     { path: "app/packages/web/src/news/unreleased", collection: /^\d+-[a-z0-9-]+\.json$/ },
     // The gate folder app/tools/check/code (its reason is in its manifest), the runbooks in docs/guides/operations (one per
-    // task, looked up by name in an incident, #985) and the module folders hold their limits in README manifests (d-139).
+    // task, looked up by name in an incident, #985) and the module folders hold their limits in README manifests (FR-QG-21).
     // One ratchet file per gate (FR-QG-17); every new gate brings its own (issue 1137 added the sixth), so the folder is
     // a collection with a strict name instead of a unit limit.
     { path: "app/config/gates/baselines", collection: /^[a-z0-9-]+-baseline\.json$/ },
@@ -98,7 +98,7 @@ export default {
       path: "docs/records/test-logs/*",
       collection: new RegExp(`^${story}\\.(png|md|txt|json)$`),
     },
-    // The spike folders (d-133, issue 2543): `<yyyy-mm-dd>-<topic>` with a kebab-case topic, or te-15-oauth by name. A
+    // The spike folders (issue 2543): `<yyyy-mm-dd>-<topic>` with a kebab-case topic, or te-15-oauth by name. A
     // collection has no unit limit.
     { path: "docs/records/spikes", collection: /^(\d{4}-\d{2}-\d{2}-[a-z0-9-]+|te-15-oauth)$/ },
     // Inside a spike folder: flat kebab-case names with dotted extensions (a dot needs a letter or digit after it, so no

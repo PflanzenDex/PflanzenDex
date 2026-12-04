@@ -1,4 +1,4 @@
-// Tests of issue 2557 (US-QG-07, d-148): a gate file that equals its blob in origin/dev does not block the fingerprint check and is
+// Tests of issue 2557 (US-QG-07): a gate file that equals its blob in origin/dev does not block the fingerprint check and is
 // logged as `applied (origin/dev)`. A hidden write, a differing file, a missing origin/dev and a fresh worktree that differs still
 // block. Real git, temporary repositories, each removed when its test ends.
 import { test } from "node:test";

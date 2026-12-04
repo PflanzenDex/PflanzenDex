@@ -8,9 +8,9 @@
 // unknown field and a deletion whose gate still names the file all count as growth (fail closed). A changed `date`
 // is metadata and does not count.
 //
-// A layout manifest (the frontmatter of a README.md, FR-QG-21, owner decision d-136, LY-1c) is judged the same way by
+// A layout manifest (the frontmatter of a README.md, FR-QG-21, LY-1c) is judged the same way by
 // manifestGrowth: a new manifest or a raised `expect` is growth; a lowered `expect` and a removed manifest are not.
-// The fixed per-path limits that d-139 (issue 2546) moved into manifests carry over: a new manifest within the limit the
+// The fixed per-path limits that issue 2546 moved into manifests carry over: a new manifest within the limit the
 // merge base gave its folder (the README unit it adds counted on top) is no growth (carriedLimit).
 
 import vm from "node:vm";
@@ -377,14 +377,14 @@ export function textAfter(toolInput, before) {
   return text;
 }
 
-// The layout manifest of a README.md text; null text means the file is absent (US-QG-09, d-136).
+// The layout manifest of a README.md text; null text means the file is absent (US-QG-09).
 const manifestOf = (text) => (text === null ? { state: "none" } : parseManifest(text));
 
 /**
  * Whether a layout manifest grows from `before` to `after` (texts; null when the file is absent): a new manifest and a
  * raised `expect` grow it, a lowered one, a removed manifest and a README without frontmatter do not. A manifest that
  * does not parse counts as growth (fail closed), as a baseline text that does not parse does (US-QG-09, LY-1c, LY-7).
- * `carried` is the limit the merge base gave the folder (carriedLimit, d-139): a new manifest whose expect stays within it
+ * `carried` is the limit the merge base gave the folder (carriedLimit): a new manifest whose expect stays within it
  * is no growth; without one (undefined) a new manifest is growth.
  */
 export function manifestGrowth(before, after, carried) {
@@ -405,7 +405,7 @@ export function manifestGrowth(before, after, carried) {
   return { grows: false, reasons: [] };
 }
 
-// The layout config (FR-QG-21): its per-path rules are the limits a folder had at the merge base (d-139).
+// The layout config (FR-QG-21): its per-path rules are the limits a folder had at the merge base (FR-QG-21).
 export const LAYOUT_CONFIG = "app/config/lint/layout.config.mjs";
 
 // The config read as data: its default export runs in an empty context (no imports, no I/O); a text that does not run throws.
@@ -418,7 +418,7 @@ function layoutConfigOf(text) {
 }
 
 /**
- * The units a folder may carry over from the per-path rule of the merge base into its manifest (d-139): the rule's
+ * The units a folder may carry over from the per-path rule of the merge base into its manifest (FR-QG-21): the rule's
  * maxUnits, plus the README unit when the README is new at the merge base (`readmeAtBase` null), because the manifest adds
  * that unit. Undefined when no finite per-path rule matches the folder, or the config text is missing or does not run (fail
  * closed: a manifest then counts as growth).
@@ -438,7 +438,7 @@ export function carriedLimit(configText, dir, readmeAtBase) {
 /**
  * The reason a layout manifest edit grows the manifest, or null. `before` is the file on disk (null when absent); the edit
  * is placed on it (textAfter) and judged by manifestGrowth. `base` holds the layout config and the README at the merge base,
- * so the carried limit (d-139) is judged there: a README made on this branch still counts its unit as new. An edit that
+ * so the carried limit (FR-QG-21) is judged there: a README made on this branch still counts its unit as new. An edit that
  * cannot be placed exactly grows the manifest (fail closed).
  */
 export function manifestEditGrowth(file, before, toolInput, base) {
@@ -472,7 +472,7 @@ export function baselineChanges(pr, { mergeBase, readAt, namedAtHead }) {
       error: `the merge base is unknown: ${error.message}`,
     }));
   }
-  // The layout config of the merge base, read once and only when a manifest changes (d-139): its per-path limits carry over.
+  // The layout config of the merge base, read once and only when a manifest changes (FR-QG-21): its per-path limits carry over.
   let layoutAtBase;
   const layoutConfigAtBase = () => {
     if (layoutAtBase === undefined) layoutAtBase = readAt(base, LAYOUT_CONFIG);

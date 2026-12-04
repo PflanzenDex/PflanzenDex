@@ -1,13 +1,13 @@
-// Who may edit a gate file, and how the hook answers (US-QG-07, owner decision d-144, issue 2554). Pure; run.mjs calls it for
+// Who may edit a gate file, and how the hook answers (US-QG-07, issue 2554). Pure; run.mjs calls it for
 // every Edit, Write, MultiEdit or NotebookEdit of a file that asks (asksBeforeEdit).
 // - A subagent never edits a gate file: the change goes to the ticket lead, and the main session makes it after the owner
 //   answers. A branch allow does not change that.
 // - In an automatic permission mode (auto, bypassPermissions, dontAsk) the main session is asked at every edit, also for a file
-//   the branch allows (owner decision d-145). A subagent is still denied.
+//   the branch allows. A subagent is still denied.
 // - When the hook input does not say whether the caller is a subagent (null), the edit is asked, never silent (round 3).
 // - Otherwise the owner is asked, unless the branch allows the file for good (make gate-allow, gate-confirmations.mjs).
 //
-// Known limits (round 3, owner decision d-146): the hooks guard against accidents, not against a determined agent. The GitHub
+// Known limits (round 3): the hooks guard against accidents, not against a determined agent. The GitHub
 // identity ticket and the merge review are the enforcement, not these hooks. Specifically:
 // - Any process that runs node as the user can forge an allowance: it can read the repository key and sign a record or a log line.
 //   The seals (gate-seal.mjs) stop a forgery that does not know the key, not one that does.
@@ -40,10 +40,10 @@ export function gateEditVerdict({ subagent, mode, needsAsk, file }) {
     return {
       decision: "deny",
       reason:
-        "Subagents do not edit gate files. Report the change to the ticket lead; the main session makes it after the owner answers (owner decision d-144, issue 2554).",
+        "Subagents do not edit gate files. Report the change to the ticket lead; the main session makes it after the owner answers (issue 2554).",
       source: "subagent",
     };
-  // Owner decision d-145: in an automatic mode the main session is asked at every edit, also for a file the branch allows, so the
+  // In an automatic mode the main session is asked at every edit, also for a file the branch allows, so the
   // question reaches the owner. The mode is logged with each decision (run.mjs).
   if (AUTOMATIC_MODES.has(mode))
     return { decision: "ask", reason: questionReason(file), source: "mode" };

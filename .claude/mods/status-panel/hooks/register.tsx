@@ -192,7 +192,7 @@ async function readGh($: $T, root: string) {
         "--state",
         "open",
         "--assignee",
-        // Claims assign the responsible human, not the bot (#2580, d-161). The mod may run without `process`.
+        // Claims assign the responsible human, not the bot (#2580). The mod may run without `process`.
         (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env
           ?.PFLANZENDEX_CLAIM_ASSIGNEE || login,
         "--limit",

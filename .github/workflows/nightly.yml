@@ -167,7 +167,7 @@ jobs:
   # QG-T3 + QG-U1 (axe, report only): Playwright against the real stack, mobile and desktop. Nightly on `dev`; manual runs test the dispatched ref.
   e2e:
     runs-on: ubuntu-24.04
-    # The full e2e suite takes about 21 min alone (issue 2535, d-141); 25 min left no room and cancelled the nightly.
+    # The full e2e suite takes about 21 min alone (issue 2535); 25 min left no room and cancelled the nightly.
     timeout-minutes: 45
     services:
       postgres:
@@ -201,7 +201,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # US-QG-02 (owner decision d-190, issue 2666), the BLOCKING tier: every screen of the register at the six fit and cap sizes
+  # US-QG-02 (issue 2666), the BLOCKING tier: every screen of the register at the six fit and cap sizes
   # (ONE_SCREEN_SIZES=gate, no 200 % text size), the keyboard walk and axe over every screen, and the component conformance run.
   # It is a release blocker: `make release` (release.yml) refuses unless the last commit status `nightly-a11y` of the dev head is
   # green (`make nightly-a11y-check`). The job sets that status on the head it tested. A scheduled run tests `dev`; a dispatch tests

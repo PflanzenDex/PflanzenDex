@@ -610,7 +610,8 @@
     "tab": "collection",
     "parent": "/collection?view=plants",
     "layerFile": "collection/plants-screen/plant-layers/plant-layers.tsx",
-    "title": "Archiv"
+    "title": "Archiv",
+    "unstable": "The empty-address finding of the archive sheet comes and goes between CI runs (PR #2793: run 47309610543 passed it, run 47317665520 found it); issue 2794 finds why."
   },
   {
     "id": "collection-new",

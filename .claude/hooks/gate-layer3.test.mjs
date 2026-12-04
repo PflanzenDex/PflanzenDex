@@ -1,4 +1,4 @@
-// Tests of the second layer, round 3 (US-QG-07, issue 2554, d-146): drift between two Bash calls refuses the next one, a worktree under
+// Tests of the second layer, round 3 (US-QG-07, issue 2554): drift between two Bash calls refuses the next one, a worktree under
 // .worktrees/ is watched too, a content change is found even when the mtime and the size stay the same, and a gate file that cannot
 // be read blocks and is logged, never silent. Real git, temporary repositories, each removed when its test ends.
 import { test } from "node:test";

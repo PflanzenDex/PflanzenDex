@@ -331,7 +331,7 @@ const PTY_RUN = [
   "sys.exit(os.waitstatus_to_exitcode(status))",
 ].join("\n");
 // The owner's branch-wide answer: the command line runs in a pseudo-terminal, as the owner's own shell gives it, with CLAUDECODE
-// removed (round 3, d-146). `script` gives any command a pseudo-terminal: that is a known limit of the terminal check, and the tests
+// removed (round 3). `script` gives any command a pseudo-terminal: that is a known limit of the terminal check, and the tests
 // use it to reach the command line's own checks. Its output (stdout and stderr) comes back on stdout.
 const allow = (dir, files) => {
   const env = Object.fromEntries(Object.entries(ENV).filter(([name]) => name !== "CLAUDECODE"));
@@ -649,7 +649,7 @@ test("US-QG-07, issue 2554: in an automatic permission mode a gate file edit ask
     guard(wt, { file_path: makefile }, { permission_mode: "default" }),
     /^Makefile defines a gate/,
   );
-  // An allowed file asks in an automatic mode too (d-145).
+  // An allowed file asks in an automatic mode too.
   assert.equal(allow(wt, "Makefile").status, 0);
   assertAsks(
     guard(wt, { file_path: makefile }, { permission_mode: "auto" }),

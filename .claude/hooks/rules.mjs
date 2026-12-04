@@ -13,11 +13,10 @@ const GATE_FILES = [
   /^\.github\/rulesets\//,
   /^\.github\/CODEOWNERS$/,
   /^\.github\/dependabot\.ya?ml$/,
-  // Everything under .claude/ (hooks, settings, rules, agents, skills, mods) as AGENTS.md says (owner decision d-128,
-  // 2026-11-26, issue 2528).
+  // Everything under .claude/ (hooks, settings, rules, agents, skills, mods) as AGENTS.md says
+  // (2026-11-26, issue 2528).
   /^\.claude\//,
-  // .claude/skills/* are symlinks into .agents/skills/: an edit of a SKILL.md there changes a project skill (issue 2540,
-  // owner decision d-131).
+  // .claude/skills/* are symlinks into .agents/skills/: an edit of a SKILL.md there changes a project skill (issue 2540).
   /^\.agents\/skills\//,
   /^\.gitleaksignore$/,
   /^Makefile$/,

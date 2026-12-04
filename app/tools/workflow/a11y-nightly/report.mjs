@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The warning tier of the accessibility gate (US-QG-02, owner decision d-190, issue 2666): the nightly job `nightly-a11y-report`
+// The warning tier of the accessibility gate (US-QG-02, issue 2666): the nightly job `nightly-a11y-report`
 // counts the findings of its runs (200 % text, forced colors, reduced motion) and keeps them in ONE rolling issue with the label
 // `a11y-nightly`. It never fails a job and never blocks a release; a missing results file is "unknown", never 0 (P-10).
 // The CI step calls `make a11y-warning-report`, which runs `publish` with the environment WARN_DIR (the folder of the three results
