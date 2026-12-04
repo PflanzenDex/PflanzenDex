@@ -11,8 +11,8 @@ import table from "./measurement-list.de.json";
 const t = texts(table);
 
 /**
- * The measurements of a specimen, newest first, paged by the free height of the layer "Messverlauf" (US-QS-15): whole
- * entries per page, `data-page-fit`. The pictures are the compact ones of a paged list, so one entry with its photo
+ * The measurements of a specimen, newest first, in one list that flows in the layer "Messverlauf" (US-QS-15, SG-LIST-01): every
+ * entry is on it, and the layer scrolls. The pictures are the compact ones of a list, so one entry with its photo
  * fits a phone (`MeasurementPhoto`, US-QS-23). The caller shows the empty state; this list has at least one measurement.
  */
 export function MeasurementList(props: {

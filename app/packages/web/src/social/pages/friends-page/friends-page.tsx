@@ -90,7 +90,7 @@ function Body(props: {
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
       {/* The action "Freund hinzufügen" is the "+" of the bar; without a friend the empty state below carries it, so it shows once (SG-HEAD-05, SG-STATE-01). */}
       {/* The page scrolls as one view: the list of friends is its main part, and the rows before and after it scroll with it (US-QS-32, SG-LIST-01, SG-LIST-02). */}
-      <div className="flex min-w-0 flex-col gap-4">
+      <section aria-label={tx("friendsPage.region")} className="flex min-w-0 flex-col gap-4">
         <CountedRows requests={requests} news={news} />
         <FriendList friends={data.friends} />
         <ExchangeTiles counts={{ offers, matching }} swapMark={options.swapMark} />
@@ -102,7 +102,7 @@ function Body(props: {
         <p className="text-sm text-muted-foreground">
           {tx("friendsPage.help")} <HelpOpener />
         </p>
-      </div>
+      </section>
       <AddFriendLayer api={api} token={token} onWritten={props.onWritten} />
       <ListLayers api={api} token={token} data={data} onWritten={props.onWritten} />
       <HelpLayer />

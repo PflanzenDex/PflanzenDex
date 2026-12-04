@@ -14,20 +14,18 @@ function entriesOf(list: HTMLElement): Element[] {
 
 /**
  * Whether the entries reach beyond what the keeper sees. In a marked scroll region (a sheet, a dialog, the side pane) that is
- * the bottom of the region; on a page, where the window is the one scroll view, the list is longer than the screen when its
- * entries span more than the window's height (SG-LIST-01). Without layout (jsdom) nothing overflows.
+ * the bottom of the region. On a page, where the window is the one scroll view, the end of the list lies beyond the first
+ * screen when its last entry ends below the window's bottom at the top of the page (document coordinates). That holds for a
+ * long list and for a short list low on the page, and not for a short list that fits the first screen. The entries only
+ * are measured, never the end row, so the marker's own row cannot flip the answer (SG-LIST-01). Without layout (jsdom)
+ * nothing overflows.
  */
 function overflows(list: HTMLElement): boolean {
   const rows = entriesOf(list);
-  const first = rows[0];
   const last = rows.at(-1);
-  if (!first || !last) return false;
+  if (!last) return false;
   const box = list.closest<HTMLElement>("[data-scroll-region]");
-  if (!box)
-    return (
-      last.getBoundingClientRect().bottom - first.getBoundingClientRect().top >
-      window.innerHeight + 1
-    );
+  if (!box) return last.getBoundingClientRect().bottom + window.scrollY > window.innerHeight + 1;
   const end = last.getBoundingClientRect().bottom - box.getBoundingClientRect().top + box.scrollTop;
   return end > box.clientHeight + 1;
 }

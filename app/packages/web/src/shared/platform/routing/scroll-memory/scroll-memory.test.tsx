@@ -30,6 +30,39 @@ function Shell() {
   );
 }
 
+/** A view that replaces its own entry (a navigation with `replace`), then goes on to the account and Back. */
+function ReplaceShell() {
+  const navigate = useNavigate();
+  return (
+    <main id="inhalt">
+      <ScrollMemory />
+      <Routes>
+        <Route
+          path="/today"
+          element={
+            <>
+              <button type="button" onClick={() => void navigate("/replaced", { replace: true })}>
+                Ersetzen
+              </button>
+              <Link to="/account">Konto</Link>
+            </>
+          }
+        />
+        <Route
+          path="/replaced"
+          element={
+            <>
+              <p>Ersetzt</p>
+              <Link to="/account">Konto</Link>
+            </>
+          }
+        />
+        <Route path="/account" element={<Back />} />
+      </Routes>
+    </main>
+  );
+}
+
 /**
  * Gives the window (the page, the one scroll view of a page, SG-LIST-02) a scroll offset that keeps what is set, as a browser
  * does for a tall enough page. The scroll event of a page is fired at the document.
@@ -97,6 +130,47 @@ describe("US-QS-14 Back restores the scroll position of a view (issue 1655)", ()
     } finally {
       window.history.replaceState(null, "");
     }
+  });
+
+  it("US-QS-32 · SG-NAV-02 a navigation that never completes does not stop the record: after the hold the place is kept again", async () => {
+    render(
+      <MemoryRouter initialEntries={["/today"]}>
+        <Shell />
+      </MemoryRouter>,
+    );
+    const scrollTo = scrollable();
+    window.history.replaceState({ key: "blocked-entry" }, "");
+    try {
+      scrollTo(0);
+      await new Promise((resolve) => setTimeout(resolve, 450));
+      scrollTo(150);
+      act(() => screen.getByRole("link", { name: "Konto" }).click());
+      scrollTo(0);
+      act(() => screen.getByRole("button", { name: "Zurück" }).click());
+      await screen.findByRole("link", { name: "Konto" });
+      await waitFor(() => expect(window.scrollY).toBe(150));
+    } finally {
+      window.history.replaceState(null, "");
+    }
+  });
+
+  it("US-QS-32 · SG-NAV-02 a replace keeps the place of the replaced entry, and Back returns to it", async () => {
+    render(
+      <MemoryRouter initialEntries={["/today"]}>
+        <ReplaceShell />
+      </MemoryRouter>,
+    );
+    const scrollTo = scrollable();
+    scrollTo(320);
+    act(() => screen.getByRole("button", { name: "Ersetzen" }).click());
+    await screen.findByText("Ersetzt");
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    scrollTo(180);
+    act(() => screen.getByRole("link", { name: "Konto" }).click());
+    scrollTo(0);
+    act(() => screen.getByRole("button", { name: "Zurück" }).click());
+    await screen.findByText("Ersetzt");
+    await waitFor(() => expect(window.scrollY).toBe(180));
   });
 
   it("US-QS-14 a new visit of a view (not Back) starts at the top", async () => {

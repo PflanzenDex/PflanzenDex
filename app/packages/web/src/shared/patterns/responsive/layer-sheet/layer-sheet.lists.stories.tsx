@@ -47,8 +47,14 @@ export const ListScrollsInLayer: Story = {
     if (!list) throw new Error("play: the list is missing");
     if (list.children.length !== PLANTS.length)
       throw new Error("play: the list must hold every entry, not one page");
-    if (layer.querySelector("[data-page-fit]"))
-      throw new Error("play: a list in a layer takes no scroll box of its own");
+    // The list scrolls with the layer's body, the one scroll region of the layer, and holds no box of its own (DS-61).
+    if (
+      list.closest("[data-scroll-region]") !==
+      layer.querySelector("[data-layer-body] > [data-scroll-region]")
+    )
+      throw new Error(
+        "play: a list in a layer scrolls in the layer's body, not in a box of its own",
+      );
     if (Array.from(layer.querySelectorAll("button")).some((b) => b.textContent === "Weiter"))
       throw new Error("play: a list in a layer has no Weiter");
     const sheet = sheetOf();

@@ -12,14 +12,11 @@ import { GroupSection, GroupSections, type SectionGroup } from "./grouped-sectio
 let layout = { region: 400, heading: 32 };
 // A page without a region is as tall as the window: its room for the headings is the layout of the test (SG-LIST-06).
 Object.defineProperty(window, "innerHeight", { configurable: true, get: () => layout.region });
-/** jsdom has no scrollIntoView: a test stubs it and reads the calls (the page scrolls to a section, SG-LIST-02). */
-function stubScrollIntoView() {
-  const scrollIntoView = vi.fn();
-  Object.defineProperty(Element.prototype, "scrollIntoView", {
-    configurable: true,
-    value: scrollIntoView,
-  });
-  return scrollIntoView;
+/** jsdom has no scrolling: a test stubs the window's scrollTo and reads the calls (the page scrolls to a section, SG-LIST-02). */
+function stubPageScroll() {
+  const scrollTo = vi.fn();
+  window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
+  return scrollTo;
 }
 const observers: (() => void)[] = [];
 
@@ -237,13 +234,11 @@ describe("US-QS-15 · SG-LIST-06 the chips jump, they do not filter", () => {
 
   it("US-QS-32 · SG-LIST-06 a tap on a page scrolls that section to the top, moves the focus to its heading and writes nothing into the address", async () => {
     show(THREE);
-    const scrollIntoView = stubScrollIntoView();
+    const scrollTo = stubPageScroll();
     const target = nth(sections(), 1);
     await userEvent.click(screen.getByRole("button", { name: "Küche · 2 Pflanzen" }));
     // The page scrolls: the section is brought to the top below the bar (scroll padding of html).
-    expect(scrollIntoView).toHaveBeenCalledWith(
-      expect.objectContaining({ block: "start", behavior: "smooth" }),
-    );
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: "smooth" }));
     expect(document.activeElement).toBe(target.querySelector("h2"));
     expect(screen.getByTestId("address").textContent).toBe("/sammlung");
     // The other sections are still there: the jump hid nothing.
@@ -253,9 +248,9 @@ describe("US-QS-15 · SG-LIST-06 the chips jump, they do not filter", () => {
   it("US-QS-12 · US-QS-33 with reduced motion the jump is at once, not smooth", async () => {
     document.documentElement.dataset["motion"] = "reduced";
     show(THREE);
-    const scrollIntoView = stubScrollIntoView();
+    const scrollTo = stubPageScroll();
     await userEvent.click(screen.getByRole("button", { name: "Flur · 1 Pflanzen" }));
-    expect(scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ behavior: "auto" }));
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: "auto" }));
   });
 
   it("US-QS-15 a jump in a layer scrolls the layer's own region, which is the nearest marked one", async () => {

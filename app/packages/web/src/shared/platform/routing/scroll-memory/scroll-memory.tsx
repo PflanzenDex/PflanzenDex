@@ -9,6 +9,8 @@ type Offsets = { page: number; regions: Record<string, number> };
 
 /** How long Back waits for a lazy view and its data to be tall enough (starting value, assumption). */
 const MAX_WAIT_MS = 3000;
+/** How long a scroll waits for a navigation in flight before it counts for the view on screen (starting value, assumption). */
+const NAVIGATION_HOLD_MS = 400;
 /** Input that means the person took over: the restore stops and leaves the scroll alone. */
 const TAKE_OVER = ["keydown", "pointerdown", "wheel", "touchstart"] as const;
 
@@ -103,11 +105,19 @@ export function ScrollMemory() {
   const current = useRef(key);
 
   useEffect(() => {
+    // When the address first names another entry than the view on screen (a push, a replace or a POP in flight), the scroll
+    // of that short time is no place of this view. The hold ends after NAVIGATION_HOLD_MS from the first mismatch, so a
+    // navigation that never completes (a blocked one) cannot stop the record of the view (US-QS-32, SG-NAV-02).
+    let mismatchSince = 0;
     const record = () => {
-      // A navigation in flight: the address already names the new entry, the view still shows the old one. A scroll then (a
-      // focus that moves the page to the title of a sheet, a clamp) is not the place of the old entry: it is not kept (US-QS-32).
-      const address = (window.history.state as { key?: string } | null)?.key;
-      if (address !== undefined && address !== current.current) return;
+      const address = (window.history.state as { key?: unknown } | null)?.key;
+      if (typeof address === "string" && address !== current.current) {
+        const now = Date.now();
+        if (mismatchSince === 0) mismatchSince = now;
+        if (now - mismatchSince < NAVIGATION_HOLD_MS) return;
+      } else {
+        mismatchSince = 0;
+      }
       saved.set(current.current, read(saved.get(current.current)));
     };
     document.addEventListener("scroll", record, { capture: true, passive: true });
