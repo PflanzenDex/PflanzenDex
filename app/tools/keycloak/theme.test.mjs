@@ -233,16 +233,30 @@ test("US-QS-14: the registration link on the sign-in page is an outline button b
   assert.match(css, /#kc-registration a[^{]*\{[^}]*border-radius:\s*var\(--radius-pill\)/);
 });
 
-test("US-QS-15: the sign-in page is one screen (NFR-13, DS-61): the page is the viewport, its form column scrolls inside it", () => {
-  assert.match(css, /\.pdx-page\s*\{[^}]*height:\s*100dvh/);
+test("US-QS-32: the sign-in page is one scroll view (DS-61): the page is at least the window high and grows with its content, no region of it scrolls inside", () => {
+  assert.match(css, /\.pdx-page\s*\{[^}]*min-height:\s*100dvh/);
   assert.doesNotMatch(
     css,
-    /\.pdx-page\s*\{[^}]*min-height/,
-    "the page does not grow with its content",
+    /\.pdx-page\s*\{[^}]*(?<![-\w])height:\s*100dvh/,
+    "the page is not a fixed one-screen box any more",
   );
-  assert.match(css, /\.pdx-page\s*\{[^}]*grid-template-rows:\s*auto minmax\(0, 1fr\)/);
-  assert.match(css, /\.pdx-content\s*\{[^}]*min-height:\s*0[^}]*overflow-y:\s*auto/);
-  assert.match(css, /\.pdx-side\s*\{[^}]*overflow-y:\s*auto/, "the wide panel scrolls inside too");
+  assert.doesNotMatch(
+    css,
+    /\.pdx-content\s*\{[^}]*overflow-y:\s*auto/,
+    "the form column does not scroll inside: the page does",
+  );
+  assert.doesNotMatch(
+    css,
+    /\.pdx-side\s*\{[^}]*overflow-y:\s*auto/,
+    "the band does not scroll inside, on a phone or on a wide screen",
+  );
+  assert.doesNotMatch(css, /max-height:\s*36dvh/, "the band has no 36 % cap (US-QS-32)");
+  assert.doesNotMatch(css, /pdx-side:focus-visible/, "the band is no tab stop: it never scrolls");
+});
+
+test("US-QS-32: the sign-in page keeps no script that sets a tab stop on the band (the band never scrolls)", () => {
+  assert.doesNotMatch(template, /tabindex/, "the band has no tabindex in the markup or a script");
+  assert.doesNotMatch(template, /ResizeObserver/);
 });
 
 test("US-QS-14: the drawing is decorative and the value lines are text", () => {
