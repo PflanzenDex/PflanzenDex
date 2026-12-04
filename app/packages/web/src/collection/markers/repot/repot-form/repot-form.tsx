@@ -5,7 +5,7 @@ import { useRequest, type ApiError } from "@/shared/data";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Button } from "@/shared/ui/button";
-import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
+import { FormBar } from "@/shared/ui/form-bar";
 import { useHeldLoader } from "@/shared/ui/skeleton.delayed";
 import {
   Form,
@@ -19,7 +19,7 @@ import {
   useFieldForm,
 } from "@/shared/ui/form";
 import { DateField } from "@/shared/ui/input.date-field";
-import { FormButtons, LoadingNote, Quiet, ErrorNotice } from "../../../specimens/cards/parts/parts";
+import { LoadingNote, PlantTask, ErrorNotice } from "../../../specimens/cards/parts/parts";
 import { useEdited, useRefusal } from "../../../specimens/model/refusal";
 import { repotSchema, type RepotFields } from "../../../specimens/model/schemas";
 import type { RepotTarget, useRepot } from "../../../specimens/hooks/use-repot";
@@ -29,14 +29,16 @@ import table from "../repot.de.json";
 import { PotField } from "./pot-field/pot-field";
 
 const t = texts(table);
+const FORM_ID = "repot-form"; // the bar of the sheet submits the form through the `form` attribute (SG-SHEET-04)
 
-/** The status names of a plant and a cutting, compared as values (FR-QG-12). */
+/** The status names of a plant and a cutting (FR-QG-12). */
 const PLANT_STATUS = "plant" as const;
 const CUTTING_STATUS = "cutting" as const;
 
-/** What the form needs from the page: the target, the write and the access to the plant's plan. */
+/** What the form needs: the target, the write and the access to the plant's plan. */
 type FormState = Pick<ReturnType<typeof useRepot>, "send" | "setOpen" | "access"> & {
   open: RepotTarget;
+  asking?: boolean | undefined; // the question "Eingabe verwerfen?" is up (SG-FORM-06)
 };
 
 /** The fields the server refused by name: the day (`date`) and the pot it named (`potId`, US-BES-19). */
@@ -79,20 +81,24 @@ function RepotDateField(props: {
   );
 }
 
-/** The frame of the form: the one heading, the target's name and what the write does (P-09). */
-function RepotFrame(props: { open: RepotTarget; onBack: () => void; children: ReactNode }) {
+/** The frame of the form: its sheet, the target's name and what the write does (P-09). */
+function RepotFrame(props: {
+  open: RepotTarget;
+  onBack: () => void;
+  asking?: boolean | undefined;
+  children: ReactNode;
+}) {
   const planted = props.open.status === PLANT_STATUS;
   return (
-    <section aria-labelledby="repot-title" className="flex min-w-0 flex-col gap-2">
-      <PageHeader
-        headingId="repot-title"
-        title={planted ? t("form.titlePlant") : t("form.titleCutting")}
-        subject={props.open.name}
-        back={{ label: t("form.back", { name: props.open.name }), onBack: props.onBack }}
-      />
-      <Quiet className="mb-5">{planted ? t("form.quietPlant") : t("form.quietCutting")}</Quiet>
+    <PlantTask
+      title={planted ? t("form.titlePlant") : t("form.titleCutting")}
+      name={props.open.name}
+      quiet={planted ? t("form.quietPlant") : t("form.quietCutting")}
+      onClose={props.onBack}
+      asking={props.asking}
+    >
       {props.children}
-    </section>
+    </PlantTask>
   );
 }
 
@@ -101,7 +107,7 @@ function RepotFrame(props: { open: RepotTarget; onBack: () => void; children: Re
  * refusal stays in the form by its code (P-10), and "Sichern" writes nothing before it is pressed.
  */
 function RepotFormBody(props: FormState & { plan: RepotPlanView | null; reload: () => void }) {
-  const { open, send, setOpen, plan, reload } = props;
+  const { open, send, setOpen, plan, reload, asking } = props;
   const planted = open.status === PLANT_STATUS;
   const today = useToday();
   const [error, setError] = useState<ApiError | null>(null);
@@ -123,9 +129,10 @@ function RepotFormBody(props: FormState & { plan: RepotPlanView | null; reload: 
     if (refused && planted) reload();
   });
   return (
-    <RepotFrame open={open} onBack={() => setOpen(null)}>
+    <RepotFrame open={open} onBack={() => setOpen(null)} asking={asking}>
       <Form {...form}>
         <FormRoot
+          id={FORM_ID}
           onSubmit={submit}
           aria-label={planted ? t("form.ariaPlant") : t("form.ariaCutting")}
           className="flex max-w-xl flex-col gap-4"
@@ -142,12 +149,9 @@ function RepotFormBody(props: FormState & { plan: RepotPlanView | null; reload: 
               <p>{alertText}</p>
             </ErrorNotice>
           )}
-          <FormButtons
-            submit={t("form.submit")}
-            cancel={t("form.cancel")}
-            pending={form.formState.isSubmitting}
-            onCancel={() => setOpen(null)}
-          />
+          <FormBar formId={FORM_ID} pending={form.formState.isSubmitting} needsNetwork>
+            {t("form.submit")}
+          </FormBar>
         </FormRoot>
       </Form>
     </RepotFrame>
@@ -156,7 +160,7 @@ function RepotFormBody(props: FormState & { plan: RepotPlanView | null; reload: 
 
 /** A plant's repot waits for its plan: the pots it may name come from there, so nothing is sent before it is read. */
 function PlantRepotForm(props: FormState & { open: RepotTarget }) {
-  const { open, access, setOpen } = props;
+  const { open, access, setOpen, asking } = props;
   const plan = useRequest<RepotPlanView>({
     queryKey: REPOT_PLAN_KEY(open.id),
     token: access.token,
@@ -166,13 +170,13 @@ function PlantRepotForm(props: FormState & { open: RepotTarget }) {
   const loading = useHeldLoader(plan.status === "pending");
   if (loading)
     return (
-      <RepotFrame open={open} onBack={() => setOpen(null)}>
+      <RepotFrame open={open} onBack={() => setOpen(null)} asking={asking}>
         <LoadingNote>{t("form.loadingPots")}</LoadingNote>
       </RepotFrame>
     );
   if (plan.status === "error" || plan.value === undefined)
     return (
-      <RepotFrame open={open} onBack={() => setOpen(null)}>
+      <RepotFrame open={open} onBack={() => setOpen(null)} asking={asking}>
         <ErrorNotice>
           <p>{t("form.potsFailed")}</p>
           {plan.error ? <p>{refusalText(plan.error)}</p> : null}
@@ -180,9 +184,6 @@ function PlantRepotForm(props: FormState & { open: RepotTarget }) {
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button type="button" size="touch" onClick={plan.retry}>
             {t("form.retry")}
-          </Button>
-          <Button type="button" size="touch" variant="plain" onClick={() => setOpen(null)}>
-            {t("form.cancel")}
           </Button>
         </div>
       </RepotFrame>

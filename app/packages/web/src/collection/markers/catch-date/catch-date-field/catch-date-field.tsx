@@ -15,7 +15,8 @@ import {
 } from "@/shared/ui/form";
 import { DateField } from "@/shared/ui/input.date-field";
 import type { ApiError } from "../../../../shared/data";
-import { FormButtons, Quiet, ErrorNotice } from "../../../specimens/cards/parts/parts";
+import { PlantTask, ErrorNotice } from "../../../specimens/cards/parts/parts";
+import { FormBar } from "@/shared/ui/form-bar";
 import { useEdited, useRefusal } from "../../../specimens/model/refusal";
 import {
   catchDateSchema,
@@ -26,12 +27,14 @@ import { correctCatchDate } from "../../../specimens/model/specimens-api";
 import { UNKNOWN, dateText } from "../../../specimens/model/text";
 import { SIGN_IN, type Token } from "../../../specimens/hooks/use-collection";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import type { Say } from "@/shared/platform/announcer/use-say";
 import { useToday } from "../use-today";
 import table from "./catch-date-field.de.json";
 
 const tx = texts(table);
+
+/** The id of the form; the bar of its sheet submits it through the `form` attribute (SG-SHEET-04). */
+const FORM_ID = "catch-date-form";
 
 /** True when the server refused the catch date itself (field `catchDate`). */
 export const refusesCatchDate = (error: ApiError | null): boolean =>
@@ -49,13 +52,11 @@ export function CatchDateField(props: { control: Control<CreateFields>; today: s
       name="catchDate"
       render={({ field }) => (
         <FormItem>
-          <FormLabel>Fangdatum</FormLabel>
+          <FormLabel>{tx("label")}</FormLabel>
           <FormControl>
             <DateField {...field} max={props.today} />
           </FormControl>
-          <FormDescription>
-            Ist sie schon länger bei dir, trage ein früheres Datum ein; die Zukunft geht nicht.
-          </FormDescription>
+          <FormDescription>{tx("newHint")}</FormDescription>
           <FormMessage />
         </FormItem>
       )}
@@ -106,11 +107,11 @@ function CorrectedDateField(props: { control: Control<CatchDateFields>; today: s
       name="catchDate"
       render={({ field }) => (
         <FormItem>
-          <FormLabel>Fangdatum</FormLabel>
+          <FormLabel>{tx("label")}</FormLabel>
           <FormControl>
             <DateField {...field} max={props.today} />
           </FormControl>
-          <FormDescription>Heute oder ein früheres Datum; die Zukunft geht nicht.</FormDescription>
+          <FormDescription>{tx("correctHint")}</FormDescription>
           <FormMessage />
         </FormItem>
       )}
@@ -124,8 +125,8 @@ function CorrectedDateField(props: { control: Control<CatchDateFields>; today: s
  */
 export function CatchDateForm(props: {
   state: Pick<ReturnType<typeof useCatchDate>, "send" | "setOpen"> & { open: CatchDateTarget };
-  /** Opened from the Archiv layer: the back control names it instead of the plant (US-QS-32). */
-  fromArchive?: boolean;
+  /** The question "Eingabe verwerfen?" is up (SG-FORM-06). */
+  asking?: boolean;
 }) {
   const { open, send, setOpen } = props.state;
   const today = useToday();
@@ -141,24 +142,19 @@ export function CatchDateForm(props: {
   );
   const submit = form.handleSubmit(async (values) => setError(await send(values.catchDate)));
   return (
-    <section aria-labelledby="catch-date-title" className="flex min-w-0 flex-col gap-2">
-      <PageHeader
-        headingId="catch-date-title"
-        title={tx("title")}
-        subject={open.name}
-        back={{
-          label: props.fromArchive ? tx("backArchive") : tx("back", { name: open.name }),
-          onBack: () => setOpen(null),
-        }}
-      />
-      <Quiet className="mb-5">
-        Bisher: {open.caughtAt ? dateText(open.caughtAt) : UNKNOWN}. Nur das Fangdatum ändert sich;
-        die Ansicht „Arten“ rechnet mit dem neuen Datum.
-      </Quiet>
+    <PlantTask
+      title={tx("title")}
+      name={open.name}
+      quiet={tx("quiet", { date: open.caughtAt ? dateText(open.caughtAt) : UNKNOWN })}
+      onClose={() => setOpen(null)}
+      asking={props.asking}
+      editsStored
+    >
       <Form {...form}>
         <FormRoot
+          id={FORM_ID}
           onSubmit={submit}
-          aria-label="Fangdatum korrigieren"
+          aria-label={tx("form")}
           className="flex max-w-xl flex-col gap-4"
         >
           <CorrectedDateField control={form.control} today={today} />
@@ -167,14 +163,11 @@ export function CatchDateForm(props: {
               <p>{alertText}</p>
             </ErrorNotice>
           )}
-          <FormButtons
-            submit="Fangdatum sichern"
-            cancel="Abbrechen"
-            pending={form.formState.isSubmitting}
-            onCancel={() => setOpen(null)}
-          />
+          <FormBar formId={FORM_ID} pending={form.formState.isSubmitting} needsNetwork>
+            {tx("submit")}
+          </FormBar>
         </FormRoot>
       </Form>
-    </section>
+    </PlantTask>
   );
 }

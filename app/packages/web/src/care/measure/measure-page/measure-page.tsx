@@ -1,8 +1,9 @@
 import { useCallback, useMemo, useRef, type ComponentProps } from "react";
 import type { MeasurementView } from "@pflanzendex/core";
 import { growthNoteText, useGrowthMoments } from "@/achievements";
-import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
+import { useSearchParams } from "react-router";
 import { LayerOpener } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { FormSheet } from "@/shared/patterns/responsive/form-sheet/form-sheet";
 import { useSay } from "@/shared/platform/announcer/use-say";
 import { useInvalidate } from "../../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
@@ -25,16 +26,20 @@ type Token = () => Promise<string | undefined>;
 const LOADING = "Messungen werden geladen …";
 
 /**
- * Measure (US-WAC-01): on the page the one fact line (last measurement, value and date) with the link "Messverlauf (n)", the
- * input form with its bar "Abbrechen" and "Messung sichern" at the top (SG-SHEET-04). The facts and the course of the specimen live in the layer "Messverlauf"
- * (US-QS-15). Every view says what to do next (P-09).
+ * Measure (US-WAC-01): a modal sheet at full height (US-QS-32, SG-SHEET-02) with the plant's name as its first line, the one
+ * fact line (last measurement, value and date) with the link "Messverlauf (n)", and the input form with its top bar "Abbrechen" and
+ * "Messung sichern" (SG-SHEET-04). The facts and the course of the specimen live in the layer "Messverlauf" (US-QS-15), which
+ * takes the place of the sheet while it is open (SG-SHEET-03). Every view says what to do next (P-09).
  */
-/** `onSaved` is called after a measurement was written; the page stays open (US-QS-15). */
+/** `onSaved` is called after a measurement was written; the sheet stays open (US-QS-15). */
 type MeasurePageProps = {
   api: string;
   token: Token;
   specimen: { id: string; name: string };
+  /** The close the person asks for (Abbrechen, Escape, a swipe, Back): the owner of the address leaves, or asks first. */
   onBack: () => void;
+  /** The question "Eingabe verwerfen?" is up (SG-FORM-06). */
+  asking?: boolean;
   onSaved?: () => void;
   /** "Foto" of the plant layer (US-QS-15, issue 2424): the form opens on its photo field and starts the picker once. */
   startWithPhoto?: boolean;
@@ -57,7 +62,6 @@ type MeasuredProps = {
   dismissRefusal: () => void;
   valueRef: NonNullable<ComponentProps<typeof MeasureForm>["focusRef"]>;
   invalidate: () => void;
-  onBack: () => void;
   startWithPhoto: boolean;
   onPhotoStarted: (() => void) | undefined;
 };
@@ -82,7 +86,9 @@ function MeasuredView(props: MeasuredProps) {
     <>
       <MeasurementHeader
         view={view}
-        action={<LayerOpener id={course}>Messverlauf ({view.measurements.length})</LayerOpener>}
+        action={
+          <LayerOpener id={course}>{ui("course", { count: view.measurements.length })}</LayerOpener>
+        }
       />
       <GrowthNoteLayer note={growthNoteText({ moments, justSaved })} saves={saves}>
         <MeasureForm
@@ -92,7 +98,6 @@ function MeasuredView(props: MeasuredProps) {
           focusRef={valueRef}
           photoStatus={photoStatus}
           photoFailure={photoFailure}
-          onCancel={props.onBack}
           onDismissRefusal={props.dismissRefusal}
           startWithPhoto={props.startWithPhoto}
           {...(props.onPhotoStarted ? { onPhotoStarted: props.onPhotoStarted } : {})}
@@ -110,8 +115,17 @@ function MeasuredView(props: MeasuredProps) {
   );
 }
 
-export function MeasurePage(props: MeasurePageProps) {
-  const { api, token, specimen } = props;
+/**
+ * The course layer takes the place of the sheet while it is open; the form keeps what was typed (SG-SHEET-03). Any other
+ * address that passes by (a Back that is held, US-QS-15) leaves the sheet where it is, so its question stays above it.
+ */
+function useCourseOpen(course: string): boolean {
+  return useSearchParams()[0].get("sheet") === course;
+}
+
+/** The content of the sheet: the plant's name, then the loaded page with its fact line, the form and the course layer. */
+function MeasureBody(props: MeasurePageProps & { course: string }) {
+  const { api, token, specimen, course } = props;
   const key = useMemo(() => ["care", "measurements", specimen.id], [specimen.id]);
   const invalidate = useInvalidate(key);
   const valueRef = useRef<HTMLInputElement | null>(null);
@@ -132,13 +146,9 @@ export function MeasurePage(props: MeasurePageProps) {
   // One announcement per save: the confirmation with its growth note (US-QS-08, issue 2323).
   useSaveAnnouncement({ saves, confirmed, moments, say });
   return (
-    <section aria-labelledby="measure-title" className="flex min-w-0 flex-col gap-3">
-      <PageHeader
-        headingId="measure-title"
-        title={ui("title")}
-        subject={specimen.name}
-        back={{ label: ui("back", { name: specimen.name }), onBack: props.onBack }}
-      />
+    <div className="flex min-w-0 flex-col gap-3">
+      {/* The object's name is the first line of the task (SG-HEAD-01). */}
+      <p className="m-0 break-words font-semibold">{specimen.name}</p>
       <LoadFrame
         queryKey={key}
         token={token}
@@ -152,7 +162,7 @@ export function MeasurePage(props: MeasurePageProps) {
             api={api}
             token={token}
             specimen={specimen}
-            course={`verlauf-${specimen.id}`}
+            course={course}
             moments={moments}
             justSaved={Boolean(saved)}
             saves={saves}
@@ -162,12 +172,25 @@ export function MeasurePage(props: MeasurePageProps) {
             dismissRefusal={dismissRefusal}
             valueRef={valueRef}
             invalidate={invalidate}
-            onBack={props.onBack}
             startWithPhoto={props.startWithPhoto === true}
             onPhotoStarted={props.onPhotoStarted}
           />
         )}
       </LoadFrame>
-    </section>
+    </div>
+  );
+}
+
+export function MeasurePage(props: MeasurePageProps) {
+  const course = `verlauf-${props.specimen.id}`;
+  return (
+    <FormSheet
+      title={ui("title")}
+      onClose={props.onBack}
+      asking={props.asking}
+      hidden={useCourseOpen(course)}
+    >
+      <MeasureBody {...props} course={course} />
+    </FormSheet>
   );
 }

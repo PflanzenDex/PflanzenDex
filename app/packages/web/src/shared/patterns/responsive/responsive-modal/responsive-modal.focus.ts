@@ -38,8 +38,11 @@ export const opensOnTitle = (editsStored: boolean): boolean => editsStored && is
  */
 export function focusModalTitle(event: Event, editsStored = false): void {
   const modal = event.currentTarget as HTMLElement | null;
-  const field = opensOnTitle(editsStored) ? null : leadingTextField(modal);
+  const active = document.activeElement;
   event.preventDefault();
+  // A part of the content that took the focus itself (the photo field of "Messen" after "Foto") keeps it.
+  if (modal && active && active !== modal && modal.contains(active)) return;
+  const field = opensOnTitle(editsStored) ? null : leadingTextField(modal);
   // The top bar stands before the fields in the DOM, so the container's own focus on open would take its close control: the
   // field is focused here, as the sheet's own rule does (`focusOnOpen`, which selects what a text field holds).
   if (field) {

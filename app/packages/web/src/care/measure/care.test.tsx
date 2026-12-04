@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
-import { cleanup, render as mount, screen } from "@testing-library/react";
+import { cleanup, render as mount, screen, within } from "@testing-library/react";
 import { createQueryClient, deviceTimeZone, setProfileTimeZone } from "../../shared/data";
 import { renderToString as render } from "react-dom/server";
 import { ToastProvider } from "../../shared/patterns/states/toast/toast-provider/toast-provider";
@@ -197,9 +197,7 @@ describe("US-WAC-01 default date in the profile's time zone (NFR-08, US-ACC-02)"
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(NOW);
     setProfileTimeZone(profile ?? null);
-    const html = renderToString(
-      <MeasureForm unit="cm" onSend={async () => null} onCancel={() => undefined} />,
-    );
+    const html = renderToString(<MeasureForm unit="cm" onSend={async () => null} />);
     expect(html).toContain(`value="${formDate(localToday(NOW, profile ?? ""))}"`);
     expect(html).not.toContain(`value="${formDate(localToday(NOW, device))}"`);
   });
@@ -207,9 +205,7 @@ describe("US-WAC-01 default date in the profile's time zone (NFR-08, US-ACC-02)"
   it("US-WAC-01 without a chosen zone the form's date is today in the device's zone", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(NOW);
-    const html = renderToString(
-      <MeasureForm unit="cm" onSend={async () => null} onCancel={() => undefined} />,
-    );
+    const html = renderToString(<MeasureForm unit="cm" onSend={async () => null} />);
     expect(html).toContain(`value="${formDate(localToday(NOW, deviceTimeZone()))}"`);
   });
 });
@@ -305,9 +301,7 @@ describe("US-WAC-01 Ansicht „Messen“", () => {
   });
 
   it("the form has number, date, quality (healthy preset), note and the optional photo (US-WAC-05)", () => {
-    const html = renderToString(
-      <MeasureForm unit="cm" onSend={async () => null} onCancel={() => undefined} />,
-    );
+    const html = renderToString(<MeasureForm unit="cm" onSend={async () => null} />);
     expect(html).toContain("Messwert (cm, in Schritten von 0,5)");
     expect(html).toMatch(/<input[^>]*placeholder="TT.MM.JJJJ"[^>]*>/);
     expect(html).toMatch(/<input[^>]*value="\d{2}\.\d{2}\.\d{4}"[^>]*>/);
@@ -319,12 +313,7 @@ describe("US-WAC-01 Ansicht „Messen“", () => {
 
   it('US-WAC-02 the quality choice offers healthy (preset) and etiolated/thin with "Wie erkennen?" closed', () => {
     const html = renderToString(
-      <MeasureForm
-        unit="cm"
-        signs="Rosette streckt sich."
-        onSend={async () => null}
-        onCancel={() => undefined}
-      />,
+      <MeasureForm unit="cm" signs="Rosette streckt sich." onSend={async () => null} />,
     );
     expect(html).toMatch(/<option value="healthy" selected[^>]*>Gesund<\/option>/);
     expect(html).toMatch(/<option value="etiolated"[^>]*>Vergeilt\/dünn<\/option>/);
@@ -336,24 +325,19 @@ describe("US-WAC-01 Ansicht „Messen“", () => {
   it("US-WAC-02 without etiolation signs (or from an older server) the form shows no disclosure", () => {
     for (const signs of [null, undefined]) {
       const html = renderToString(
-        <MeasureForm
-          unit="cm"
-          signs={signs}
-          onSend={async () => null}
-          onCancel={() => undefined}
-        />,
+        <MeasureForm unit="cm" signs={signs} onSend={async () => null} />,
       );
       expect(html).not.toContain("Wie erkennen?");
     }
   });
 
-  it('the page shows "wird geladen" first and offers the way back', async () => {
+  it('the sheet shows "wird geladen" first and offers the way out in its top bar', async () => {
     // The loading status waits for the delay of DS-57 (issue 1726): the request never answers, so the status stays.
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(() => new Promise<Response>(() => undefined)),
     );
-    const { container } = mount(
+    mount(
       <QueryClientProvider client={createQueryClient()}>
         <MemoryRouter>
           <MeasurePage
@@ -365,13 +349,13 @@ describe("US-WAC-01 Ansicht „Messen“", () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    expect(await screen.findByRole("status")).toBeTruthy();
-    const html = container.innerHTML;
+    const sheet = await screen.findByRole("dialog", { name: "Messen" });
+    expect(await within(sheet).findByRole("status")).toBeTruthy();
     // The title is "Messen" and the plant name is the line under it (US-QS-32).
-    expect(html).toContain(">Messen<");
+    const html = sheet.innerHTML;
     expect(html).toContain("Bogenhanf");
     expect(html).toContain("Messungen werden geladen");
-    expect(html).toContain("Zurück zu Bogenhanf");
+    expect(within(sheet).getByRole("button", { name: "Schließen" })).toBeTruthy();
   });
 });
 

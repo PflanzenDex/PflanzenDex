@@ -64,8 +64,9 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
   const { form, measureOpen } = plantForm;
   const { caption, fullView, actions, host } = useHostState(view);
   const managing = view === "plants" && manage.open && !area.newSpecies;
-  const own = view === "plants" && (form.kind !== null || fullView || managing);
-  const plantsOnScreen = view === "plants" && !own;
+  // The forms of a plant are sheets above the plants (SG-SHEET-02): they replace nothing, so the title area stays.
+  const own = view === "plants" && (fullView || managing);
+  const plantsOnScreen = view === "plants" && !own && form.kind === null;
   return (
     <LayerHost className="min-h-0" page={page} reservePane>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">

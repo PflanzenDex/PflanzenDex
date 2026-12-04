@@ -1,5 +1,4 @@
 {
-  "form.back": "Zurück zu {name}",
   "form.titleCutting": "Steckling eintopfen",
   "form.titlePlant": "Pflanze umtopfen",
   "form.quietCutting": "Nur der Status ändert sich: Aus dem Steckling wird eine Pflanze. Ab dem Datum gilt die Lichtzone ihres Standorts oder der Art.",
@@ -11,7 +10,6 @@
   "form.ariaCutting": "Steckling eintopfen",
   "form.ariaPlant": "Pflanze umtopfen",
   "form.submit": "Sichern",
-  "form.cancel": "Abbrechen",
   "form.retry": "Erneut versuchen",
   "form.loadingPots": "Die Töpfe werden geladen …",
   "form.potsFailed": "Die Töpfe konnten nicht geladen werden.",

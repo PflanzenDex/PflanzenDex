@@ -29,6 +29,8 @@ export function focusOnOpen(event: Event, close: HTMLElement | null): void {
   event.preventDefault();
   const root = event.currentTarget as HTMLElement;
   const before = document.activeElement;
+  // A part of the content that took the focus itself keeps it.
+  if (before && before !== root && root.contains(before)) return;
   for (const el of openCandidates(root, close)) {
     el.focus({ preventScroll: true });
     if (el !== before && el instanceof HTMLInputElement) el.select();

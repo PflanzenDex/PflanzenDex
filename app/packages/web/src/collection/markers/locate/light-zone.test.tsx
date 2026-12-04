@@ -238,19 +238,24 @@ describe("US-LIC-02 US-BES-04 set the own light zone of an existing specimen", (
   });
 });
 
-describe("US-QS-32 the light-zone form is a full view: the task in the header, the plant's name as the subject", () => {
-  it("US-QS-32 one h1 with the task, the plant's name on the line under it, and a back control named after the plant", async () => {
+describe("US-QS-32 · SG-SHEET-09 the light-zone form is a modal sheet: the task is its title, the plant's name its first line", () => {
+  it("US-QS-32 a dialog named after the task with Abbrechen in its top bar and the plant's name as its first line", async () => {
     fakeServer({ cards: [card()] });
     render(page());
     await open();
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole("heading", { level: 1, name: "Lichtzone ändern" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Zurück zu Bogenhanf" })).toBeTruthy();
-    expect(screen.getByText("Bogenhanf", { selector: "p" })).toBeTruthy();
-    // The chevron closes the form (US-QS-32, SG-HEAD-04).
-    await userEvent.click(screen.getByRole("button", { name: "Zurück zu Bogenhanf" }));
+    const sheet = await screen.findByRole("dialog", { name: "Lichtzone ändern" });
+    // A modal sheet with the task as its title (US-QS-32, SG-SHEET-09): no page header, no h1, no back chevron.
+    expect(screen.queryAllByRole("heading", { level: 1 })).toHaveLength(0);
+    expect(sheet.querySelector("[data-page-header]")).toBeNull();
+    expect(within(sheet).queryByRole("button", { name: /^Zurück zu / })).toBeNull();
+    // The plant's name is the first line of the task.
+    expect(within(sheet).getByText("Bogenhanf", { selector: "p" })).toBeTruthy();
+    // Abbrechen is in the top bar, before the title's content, and closes the sheet (SG-SHEET-04).
+    const cancel = within(sheet).getByRole("button", { name: "Abbrechen" });
+    expect(cancel.closest("[data-top-bar-leading]")).not.toBeNull();
+    await userEvent.click(cancel);
     await waitFor(() =>
-      expect(screen.queryByRole("heading", { level: 1, name: "Lichtzone ändern" })).toBeNull(),
+      expect(screen.queryByRole("dialog", { name: "Lichtzone ändern" })).toBeNull(),
     );
   });
 });

@@ -15,7 +15,8 @@ import {
 import { Select } from "@/shared/ui/select";
 import type { ApiError } from "../../../../shared/data";
 import { loadCard } from "../../../specimens/cards/cards-api";
-import { FormButtons, Quiet, ErrorNotice } from "../../../specimens/cards/parts/parts";
+import { PlantTask, ErrorNotice } from "../../../specimens/cards/parts/parts";
+import { FormBar } from "@/shared/ui/form-bar";
 import { useZones } from "../../../specimens/create/use-create";
 import { SIGN_IN, type Token } from "../../../specimens/hooks/use-collection";
 import { refusalText } from "@/shared/lib/error-text";
@@ -23,13 +24,19 @@ import { setLightZone } from "../../../specimens/model/specimens-api";
 import { zoneText } from "../../../specimens/model/text";
 import { zoneLabel } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import type { Say } from "@/shared/platform/announcer/use-say";
 import table from "./light-zone-form.de.json";
 
 type ZoneFields = { lightZoneId: string };
 
 const tx = texts(table);
+
+/** The id of the form; the bar of its sheet submits it through the `form` attribute (SG-SHEET-04). */
+const FORM_ID = "light-zone-form";
+/** The status of a cutting, compared as a value (FR-QG-12). */
+const CUTTING_STATUS = "cutting" as const;
+/** The light zone source of a zone that the keeper set on the plant (FR-LIC-02). */
+const SPECIMEN_SOURCE = "specimen" as const;
 
 /** What the keeper sees after clearing: which zone applies again, from the freshly loaded card (P-09, P-08). */
 async function derivedText(api: string, token: string, id: string, name: string): Promise<string> {
@@ -46,7 +53,7 @@ const setText = (card: SpecimenCard, zone: LightZone): string =>
   tx("set", {
     name: card.name,
     zone: zoneLabel(zone.name),
-    effect: tx(card.status === "cutting" ? "setCutting" : "setPlant"),
+    effect: tx(card.status === CUTTING_STATUS ? "setCutting" : "setPlant"),
   });
 
 /**
@@ -82,7 +89,7 @@ export function useLightZone(api: string, token: Token, after: () => void, say: 
 
 /** The id of the own zone of the card (empty when the zone is derived). The card names the zone, not its id. */
 const ownZoneId = (card: SpecimenCard, zones: readonly LightZone[]): string =>
-  card.lightZoneSource === "specimen"
+  card.lightZoneSource === SPECIMEN_SOURCE
     ? (zones.find((z) => z.name === card.lightZone)?.id ?? "")
     : "";
 
@@ -94,10 +101,10 @@ function ZoneSelect(props: { control: Control<ZoneFields>; zones: readonly Light
       name="lightZoneId"
       render={({ field }) => (
         <FormItem>
-          <FormLabel>Eigene Lichtzone</FormLabel>
+          <FormLabel>{tx("label")}</FormLabel>
           <FormControl>
             <Select {...field}>
-              <option value="">Aus Standort und Art ableiten</option>
+              <option value="">{tx("derive")}</option>
               {props.zones.map((z) => (
                 <option key={z.id} value={z.id}>
                   {zoneLabel(z.name)}
@@ -105,10 +112,7 @@ function ZoneSelect(props: { control: Control<ZoneFields>; zones: readonly Light
               ))}
             </Select>
           </FormControl>
-          <FormDescription>
-            Ohne Auswahl wird die Zone wieder abgeleitet; danach siehst du auf der Karte, welche
-            gilt.
-          </FormDescription>
+          <FormDescription>{tx("hint")}</FormDescription>
         </FormItem>
       )}
     />
@@ -123,6 +127,8 @@ export function LightZoneForm(props: {
   state: Pick<ReturnType<typeof useLightZone>, "send" | "setOpen" | "zones"> & {
     open: SpecimenCard;
   };
+  /** The question "Eingabe verwerfen?" is up (SG-FORM-06). */
+  asking?: boolean;
 }) {
   const { open: card, send, setOpen, zones } = props.state;
   const [error, setError] = useState<ApiError | null>(null);
@@ -131,28 +137,27 @@ export function LightZoneForm(props: {
     setError(await send(lightZoneId === "" ? null : lightZoneId)),
   );
   return (
-    <section aria-labelledby="light-zone-title" className="flex min-w-0 flex-col gap-2">
-      <PageHeader
-        headingId="light-zone-title"
-        title={tx("title")}
-        subject={card.name}
-        back={{ label: tx("back", { name: card.name }), onBack: () => setOpen(null) }}
-      />
-      <Quiet className="mb-5">
-        Jetzt: {zoneText(card)}.{" "}
-        {card.status === "cutting"
-          ? "Ein Steckling steht unter Stecklingslicht; die eigene Zone gilt erst nach dem Eintopfen."
-          : "Die eigene Zone geht vor der Zone von Standort und Art."}
-      </Quiet>
+    <PlantTask
+      title={tx("title")}
+      name={card.name}
+      quiet={tx("quiet", {
+        zone: zoneText(card),
+        rule: tx(card.status === CUTTING_STATUS ? "quietCutting" : "quietPlant"),
+      })}
+      onClose={() => setOpen(null)}
+      asking={props.asking}
+      editsStored
+    >
       {zones.failed && (
         <ErrorNotice>
-          <p>Die Lichtzonen konnten nicht geladen werden. Versuche es später noch einmal.</p>
+          <p>{tx("zonesFailed")}</p>
         </ErrorNotice>
       )}
       <Form {...form}>
         <FormRoot
+          id={FORM_ID}
           onSubmit={submit}
-          aria-label="Lichtzone ändern"
+          aria-label={tx("form")}
           className="flex max-w-xl flex-col gap-4"
         >
           <ZoneSelect control={form.control} zones={zones.items} />
@@ -161,14 +166,11 @@ export function LightZoneForm(props: {
               <p>{refusalText(error)}</p>
             </ErrorNotice>
           )}
-          <FormButtons
-            submit="Lichtzone sichern"
-            cancel="Abbrechen"
-            pending={form.formState.isSubmitting}
-            onCancel={() => setOpen(null)}
-          />
+          <FormBar formId={FORM_ID} pending={form.formState.isSubmitting} needsNetwork>
+            {tx("submit")}
+          </FormBar>
         </FormRoot>
       </Form>
-    </section>
+    </PlantTask>
   );
 }

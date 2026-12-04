@@ -86,7 +86,6 @@ export function CollectionPage(props: Props) {
             create={create}
             actions={{ ...hooks, archived, say, open: form.open }}
             form={form}
-            formPlant={formPlant}
             props={props}
           />
         )}

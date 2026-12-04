@@ -127,7 +127,7 @@ describe("US-WAC-01 collection wired with measuring", () => {
     await screen.findByRole("button", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
     await userEvent.click(await findCardButton("Messen: Bogenhanf"));
     expect(await screen.findByRole("heading", { name: "Messen" })).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Zurück zu Bogenhanf" }));
+    await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
     expect(await screen.findByRole("dialog", { name: "Bogenhanf" })).toBeTruthy();
   });
 
@@ -143,7 +143,7 @@ describe("US-WAC-01 collection wired with measuring", () => {
       true,
     );
     expect(click.mock.contexts.filter((input) => input === choose)).toHaveLength(1);
-    await userEvent.click(screen.getByRole("button", { name: "Zurück zu Bogenhanf" }));
+    await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
     expect(await screen.findByRole("dialog", { name: "Bogenhanf" })).toBeTruthy();
     // Messen asks for no picker: the form opens with its optional fields closed.
     click.mockClear();
@@ -276,7 +276,7 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
     await waitFor(() => expect(route.guarded).toBe(true));
     back();
     const dialog = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
-    expect(document.getElementById("measure-title")).not.toBeNull();
+    expect(screen.getByRole("heading", { name: "Messen", hidden: true })).toBeTruthy();
     await userEvent.click(within(dialog).getByRole("button", { name: "Weiter bearbeiten" }));
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Eingabe verwerfen?" })).toBeNull(),
@@ -299,9 +299,12 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
     // commit, as the next tap of a person would.
     await waitFor(() => expect(route.guarded).toBe(true));
     await userEvent.click(within(dialog).getByRole("button", { name: "Eingabe verwerfen" }));
-    await waitFor(() => expect(document.getElementById("measure-title")).toBeNull(), {
-      timeout: 5_000,
-    });
+    await waitFor(
+      () => expect(screen.queryByRole("heading", { name: "Messen", hidden: true })).toBeNull(),
+      {
+        timeout: 5_000,
+      },
+    );
     expect(route.search).not.toContain("form=measure");
   });
 
@@ -370,13 +373,16 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
     const dialog = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
     // The guard entry commits after the question shows, as in the Verwerfen test above.
     await waitFor(() => expect(route.guarded).toBe(true));
-    expect(document.getElementById("measure-title")).not.toBeNull();
+    expect(screen.getByRole("heading", { name: "Messen", hidden: true })).toBeTruthy();
     expect(route.search).toContain("form=measure");
     expect((screen.getByLabelText(/^Messwert/) as HTMLInputElement).value).toBe("44");
     await userEvent.click(within(dialog).getByRole("button", { name: "Eingabe verwerfen" }));
-    await waitFor(() => expect(document.getElementById("measure-title")).toBeNull(), {
-      timeout: 5_000,
-    });
+    await waitFor(
+      () => expect(screen.queryByRole("heading", { name: "Messen", hidden: true })).toBeNull(),
+      {
+        timeout: 5_000,
+      },
+    );
     expect(route.search).not.toContain("form=measure");
   });
 
@@ -398,7 +404,7 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Eingabe verwerfen?" })).toBeNull(),
     );
-    expect(document.getElementById("measure-title")).not.toBeNull();
+    expect(screen.getByRole("heading", { name: "Messen", hidden: true })).toBeTruthy();
     expect(route.search).toContain("form=measure");
     expect((screen.getByLabelText(/^Messwert/) as HTMLInputElement).value).toBe("44");
   });
@@ -416,9 +422,12 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
     expect(route.guarded).toBe(false);
     await userEvent.click(within(dialog).getByRole("button", { name: "Eingabe verwerfen" }));
     await releaseHold();
-    await waitFor(() => expect(document.getElementById("measure-title")).toBeNull(), {
-      timeout: 5_000,
-    });
+    await waitFor(
+      () => expect(screen.queryByRole("heading", { name: "Messen", hidden: true })).toBeNull(),
+      {
+        timeout: 5_000,
+      },
+    );
     expect(route.search).not.toContain("form=measure");
   }, 15_000);
 
@@ -431,14 +440,14 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
     await userEvent.type(await screen.findByLabelText(/^Messwert/), "44");
     back();
     const dialog = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
-    expect(document.getElementById("measure-title")).not.toBeNull();
+    expect(screen.getByRole("heading", { name: "Messen", hidden: true })).toBeTruthy();
     expect((screen.getByLabelText(/^Messwert/) as HTMLInputElement).value).toBe("44");
     await releaseHold();
     await userEvent.click(within(dialog).getByRole("button", { name: "Weiter bearbeiten" }));
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Eingabe verwerfen?" })).toBeNull(),
     );
-    expect(document.getElementById("measure-title")).not.toBeNull();
+    expect(screen.getByRole("heading", { name: "Messen", hidden: true })).toBeTruthy();
     expect((screen.getByLabelText(/^Messwert/) as HTMLInputElement).value).toBe("44");
   }, 15_000);
 
@@ -458,9 +467,12 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
     expect(route.guarded).toBe(false);
     await userEvent.click(within(dialog).getByRole("button", { name: "Eingabe verwerfen" }));
     await releaseHold();
-    await waitFor(() => expect(document.getElementById("measure-title")).toBeNull(), {
-      timeout: 5_000,
-    });
+    await waitFor(
+      () => expect(screen.queryByRole("heading", { name: "Messen", hidden: true })).toBeNull(),
+      {
+        timeout: 5_000,
+      },
+    );
     expect(route.search).not.toContain("form=measure");
   }, 15_000);
 
@@ -472,13 +484,16 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
     forward();
     await waitFor(() => expect(route.search).toContain("form=measure"));
     expect(route.guarded).toBe(false);
-    await waitFor(() => expect(document.getElementById("measure-title")).not.toBeNull(), {
-      timeout: 5_000,
-    });
+    await waitFor(
+      () => expect(screen.queryByRole("heading", { name: "Messen", hidden: true })).not.toBeNull(),
+      {
+        timeout: 5_000,
+      },
+    );
     forward();
     await waitFor(() => expect(route.search).not.toContain("form=measure"));
     expect(route.guarded).toBe(false);
-    expect(document.getElementById("measure-title")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Messen", hidden: true })).toBeNull();
   }
 
   it("US-QS-15 Verwerfen after a Back with typed measurement leaves no guard entry ahead of a form opened by the app (issue 2158)", async () => {
@@ -493,9 +508,12 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
     const dialog = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
     await waitFor(() => expect(route.guarded).toBe(true));
     await userEvent.click(within(dialog).getByRole("button", { name: "Eingabe verwerfen" }));
-    await waitFor(() => expect(document.getElementById("measure-title")).toBeNull(), {
-      timeout: 5_000,
-    });
+    await waitFor(
+      () => expect(screen.queryByRole("heading", { name: "Messen", hidden: true })).toBeNull(),
+      {
+        timeout: 5_000,
+      },
+    );
     await forwardOpensThenLeaves();
   }, 15_000);
 
@@ -509,9 +527,12 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
     const dialog = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
     await waitFor(() => expect(route.guarded).toBe(true));
     await userEvent.click(within(dialog).getByRole("button", { name: "Eingabe verwerfen" }));
-    await waitFor(() => expect(document.getElementById("measure-title")).toBeNull(), {
-      timeout: 5_000,
-    });
+    await waitFor(
+      () => expect(screen.queryByRole("heading", { name: "Messen", hidden: true })).toBeNull(),
+      {
+        timeout: 5_000,
+      },
+    );
     expect(route.search).not.toContain("form=measure");
     await forwardOpensThenLeaves();
   }, 15_000);
@@ -524,13 +545,16 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
     await screen.findByRole("heading", { name: "Messen" });
     await userEvent.type(await screen.findByLabelText(/^Messwert/), "44");
     await waitFor(() => expect(route.guarded).toBe(true));
-    await userEvent.click(screen.getByRole("button", { name: "Zurück zu Bogenhanf" }));
+    await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
     const dialog = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
     await waitFor(() => expect(route.guarded).toBe(true));
     await userEvent.click(within(dialog).getByRole("button", { name: "Eingabe verwerfen" }));
-    await waitFor(() => expect(document.getElementById("measure-title")).toBeNull(), {
-      timeout: 5_000,
-    });
+    await waitFor(
+      () => expect(screen.queryByRole("heading", { name: "Messen", hidden: true })).toBeNull(),
+      {
+        timeout: 5_000,
+      },
+    );
     await forwardOpensThenLeaves();
   }, 15_000);
 }, 15_000);
@@ -592,7 +616,7 @@ describe("US-QS-15 a save that keeps the form open leaves no guard entry ahead (
     back();
     await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
     // The question is modal, so the form is hidden from the accessibility tree: the form is found by its title element.
-    expect(document.getElementById("measure-title")).not.toBeNull();
+    expect(screen.getByRole("heading", { name: "Messen", hidden: true })).toBeTruthy();
   }, 20_000);
 });
 
@@ -691,7 +715,10 @@ describe("US-QS-15 a settle keeps the focus and announces no view (issue 2165)",
     await waitFor(() => expect(layer.contains(document.activeElement)).toBe(true));
     const watch = watchFocusAndSpeech();
     forward();
-    await waitFor(() => expect(document.activeElement?.id).toBe("measure-title"));
+    // The form is a sheet: its title takes the focus when it opens again, as the title of any sheet does (SG-SHEET-07).
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Messen" })),
+    );
     watch.stop();
     expect(watch.said.some((text) => text.includes("Sammlung"))).toBe(true);
   }, 20_000);

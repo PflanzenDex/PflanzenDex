@@ -10,8 +10,7 @@ import { LightZoneForm } from "../../../../markers/locate/light-zone-form/light-
 import { PlantsScreen } from "../../../plants-screen";
 import { useListActions, type ListActions } from "../../../../specimens/hooks/use-list-actions";
 import type { CardPages } from "../../../../specimens/cards/use-card-pages";
-import { formText, type FormAddress, type FormPlant } from "../address/form-address";
-import { DelayedSkeleton, useHeldLoader } from "@/shared/ui/skeleton.delayed";
+import type { FormAddress } from "../address/form-address";
 
 /**
  * A close of a form by its own control goes through the address: with unsaved input it asks first (US-QS-15). The state
@@ -38,6 +37,7 @@ function OpenForm(p: { actions: ListActions; form: FormAddress }): ReactNode {
           ...potted,
           open: potted.open,
           setOpen: closeThrough(potted.setOpen, form.requestLeave),
+          asking: form.asking,
         }}
       />
     );
@@ -49,6 +49,7 @@ function OpenForm(p: { actions: ListActions; form: FormAddress }): ReactNode {
         marker={marked.open.marker}
         onSend={marked.send}
         onCancel={form.requestLeave}
+        asking={form.asking}
       />
     );
   }
@@ -60,7 +61,7 @@ function OpenForm(p: { actions: ListActions; form: FormAddress }): ReactNode {
           open: caught.open,
           setOpen: closeThrough(caught.setOpen, form.requestLeave),
         }}
-        fromArchive={form.fromArchive}
+        asking={form.asking}
       />
     );
   if (zoned.open)
@@ -71,26 +72,25 @@ function OpenForm(p: { actions: ListActions; form: FormAddress }): ReactNode {
           open: zoned.open,
           setOpen: closeThrough(zoned.setOpen, form.requestLeave),
         }}
+        asking={form.asking}
       />
     );
   return null;
 }
 
-/** One view at a time: the create form, a form of a plant or the list. */
+/**
+ * The create form or the list, and above the list the form of a plant as a modal sheet at full height (US-QS-32, SG-SHEET-02,
+ * SG-SHEET-09): the list stays behind it, so a form that is still being read (a reload at its address) shows no loader.
+ */
 export function Views(p: {
   data: Loaded;
   plants: CardPages;
   create: ReturnType<typeof useCreate>;
   actions: ListActions;
   form: FormAddress;
-  formPlant: FormPlant;
   props: Props;
 }) {
-  const { data, create, props, form, formPlant } = p;
-  // An addressed form whose plant is still read: the list waits for it (a reload), and then holds the loader (D5).
-  const reading = useHeldLoader(
-    form.kind !== null && formPlant.card === undefined && !formPlant.failed,
-  );
+  const { data, create, props, form } = p;
   if (props.newSpecies) {
     return (
       <CreateWithSiblings
@@ -103,24 +103,30 @@ export function Views(p: {
       />
     );
   }
-  if (hasOpenForm(p.actions)) return <OpenForm actions={p.actions} form={form} />;
-  // An addressed form whose plant is still read: the list waits for it (a reload); once read, the form or the list shows.
-  if (reading) {
-    return (
-      <DelayedSkeleton>
-        <p role="status" className="text-sm text-muted-foreground">
-          {formText("loading")}
-        </p>
-      </DelayedSkeleton>
-    );
-  }
-  return <List data={data} plants={p.plants} actions={p.actions} props={props} />;
+  return (
+    <>
+      <List
+        data={data}
+        plants={p.plants}
+        actions={p.actions}
+        props={props}
+        formOpen={form.kind !== null || hasOpenForm(p.actions)}
+      />
+      {hasOpenForm(p.actions) ? <OpenForm actions={p.actions} form={form} /> : null}
+    </>
+  );
 }
 
 const hasOpenForm = (a: ListActions): boolean =>
   Boolean(a.potted.open || a.marked.open || a.caught.open || a.zoned.open);
 
-function List(p: { data: Loaded; plants: CardPages; actions: ListActions; props: Props }) {
+function List(p: {
+  data: Loaded;
+  plants: CardPages;
+  actions: ListActions;
+  props: Props;
+  formOpen: boolean;
+}) {
   const { data, plants } = p;
   const { api, token } = p.props;
   const { handlers } = useListActions(api, token, p.actions);
@@ -138,6 +144,7 @@ function List(p: { data: Loaded; plants: CardPages; actions: ListActions; props:
         {...(p.props.host?.onActions ? { onBarActions: p.props.host.onActions } : {})}
         photoAccess={{ api, token }}
         {...(p.props.groupBy ? { groupBy: p.props.groupBy } : {})}
+        formOpen={p.formOpen}
         slots={p.props.plantSlots}
         locations={data.locations}
         {...handlers}

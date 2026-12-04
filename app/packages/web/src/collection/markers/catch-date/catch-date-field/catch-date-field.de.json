@@ -1,6 +1,10 @@
 {
   "title": "Fangdatum korrigieren",
-  "back": "Zurück zu {name}",
-  "backArchive": "Zurück zum Archiv",
-  "corrected": "Das Fangdatum von „{name}“ ist jetzt der {date}. Die Ansicht „Arten“ rechnet damit."
+  "corrected": "Das Fangdatum von „{name}“ ist jetzt der {date}. Die Ansicht „Arten“ rechnet damit.",
+  "label": "Fangdatum",
+  "newHint": "Ist sie schon länger bei dir, trage ein früheres Datum ein; die Zukunft geht nicht.",
+  "correctHint": "Heute oder ein früheres Datum; die Zukunft geht nicht.",
+  "quiet": "Bisher: {date}. Nur das Fangdatum ändert sich; die Ansicht „Arten“ rechnet mit dem neuen Datum.",
+  "form": "Fangdatum korrigieren",
+  "submit": "Fangdatum sichern"
 }

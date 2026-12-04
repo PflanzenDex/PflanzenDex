@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { NetworkSlot } from "@/shared/ui/button.network-gate";
-import { Button } from "@/shared/ui/button";
+import { FormSheet } from "@/shared/patterns/responsive/form-sheet/form-sheet";
 import { Banner, type BannerAction } from "@/shared/patterns/states/banner/banner";
 import { cn } from "@/shared/lib/utils";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
@@ -108,25 +107,32 @@ export function Actions({ children, className }: { children: ReactNode; classNam
 }
 
 /**
- * The buttons of a form: stacked full-width on a phone, side by side from `sm`; the submit shows its pending state (DS-50).
- * The submit needs the network (US-QS-30): the forms of this footer send their write at once, not through the buffer.
+ * The frame of a task on a plant in its sheet (US-QS-32, SG-SHEET-02, SG-HEAD-01): the sheet with the task as its title, the
+ * plant's name as the first line, and what the write does in one quiet line (P-09). The actions of the form are its `FormBar`
+ * in the top bar of the sheet; "Abbrechen" is the close of the sheet, so the question "Eingabe verwerfen?" is asked by the
+ * address of the form. A form that edits stored values opens on its title on a touch device (SG-SHEET-07).
  */
-export function FormButtons(props: {
-  submit: string;
-  cancel: string;
-  pending: boolean;
-  onCancel: () => void;
+export function PlantTask(props: {
+  title: string;
+  name: string;
+  quiet: ReactNode;
+  onClose: () => void;
+  asking?: boolean | undefined;
+  editsStored?: boolean;
+  children: ReactNode;
 }) {
   return (
-    <NetworkSlot>
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <Button type="submit" size="touch" pending={props.pending} needsNetwork>
-          {props.submit}
-        </Button>
-        <Button type="button" size="touch" variant="plain" onClick={props.onCancel}>
-          {props.cancel}
-        </Button>
+    <FormSheet
+      title={props.title}
+      onClose={props.onClose}
+      asking={props.asking}
+      editsStored={props.editsStored}
+    >
+      <div className="flex min-w-0 flex-col gap-2">
+        <p className="m-0 break-words font-semibold">{props.name}</p>
+        <Quiet className="mb-5">{props.quiet}</Quiet>
+        {props.children}
       </div>
-    </NetworkSlot>
+    </FormSheet>
   );
 }

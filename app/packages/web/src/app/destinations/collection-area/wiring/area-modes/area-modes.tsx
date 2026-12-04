@@ -2,7 +2,6 @@ import type { Species, Specimen } from "@pflanzendex/core";
 import {
   CollectionPage,
   DifficultyPage,
-  formText,
   type FormAddress,
   type FormPlant,
   type MeasureStart,
@@ -15,7 +14,6 @@ import { EquipmentPage } from "@/equipment";
 import type { SpeciesLookup } from "@/app/flows/onboarding/onboarding-wizard/species-step/species-step";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import type { PageActions } from "@/shared/patterns/navigation/page-header/page-header";
-import { DelayedSkeleton, useHeldLoader } from "@/shared/ui/skeleton.delayed";
 import { useQueryClient } from "@/shared/data";
 import { plantSlots } from "../plant-slots/plant-slots";
 import type { PlantGroup } from "../../../../sammlung-view";
@@ -80,8 +78,6 @@ export type ModeProps = AreaProps & {
 /** The shown mode of the area: its view, or the list of the plants with its forms (US-QS-14, US-QS-15). */
 export function ModeBody(p: ModeProps) {
   const { api, token, host } = p;
-  // The measure view waits for its plant (US-QS-14, D5): a shown loader holds until the plant has been there for the hold.
-  const measuring = useHeldLoader(p.measureOpen && p.measure === null);
   if (p.view === MODE.equipment) return <EquipmentPage api={api} token={token} host={host} />;
   if (p.view === MODE.wishlist)
     return (
@@ -113,29 +109,31 @@ export function ModeBody(p: ModeProps) {
         <LightPage api={api} token={token} hosted />
       </FullView>
     );
-  if (measuring)
-    return (
-      <DelayedSkeleton>
-        <p role="status" className="text-sm text-muted-foreground">
-          {formText("loading")}
-        </p>
-      </DelayedSkeleton>
+  const plants =
+    p.group === GROUP.phase && !p.newSpecies ? (
+      <CarePhasesPage api={api} token={token} host={host} />
+    ) : (
+      <PlantsMode {...p} />
     );
-  if (p.measure)
-    return (
-      <MeasurePage
-        api={api}
-        token={token}
-        specimen={p.measure}
-        onBack={p.leaveMeasure}
-        onSaved={p.measureSaved}
-        startWithPhoto={p.measureStart.photo}
-        onPhotoStarted={p.measureStart.started}
-      />
-    );
-  if (p.group === GROUP.phase && !p.newSpecies)
-    return <CarePhasesPage api={api} token={token} host={host} />;
-  return <PlantsMode {...p} />;
+  // "Messen" is a modal sheet at full height above the plants (US-QS-32, SG-SHEET-02): the list stays behind it, and the sheet
+  // comes as soon as its plant is read (a reload at its address), so the page never waits behind a loader.
+  return (
+    <>
+      {plants}
+      {p.measure ? (
+        <MeasurePage
+          api={api}
+          token={token}
+          specimen={p.measure}
+          onBack={p.leaveMeasure}
+          asking={p.form.asking}
+          onSaved={p.measureSaved}
+          startWithPhoto={p.measureStart.photo}
+          onPhotoStarted={p.measureStart.started}
+        />
+      ) : null}
+    </>
+  );
 }
 
 /** The plants themselves, with the parts of other modules wired into the plant layer (US-QS-23). */

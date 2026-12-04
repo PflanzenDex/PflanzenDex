@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Species, SpecimenCard } from "@pflanzendex/core";
 import { MemoryRouter } from "react-router";
@@ -264,21 +264,30 @@ describe("US-BES-03 rename: change the marker on the card", () => {
     render(page());
     await open();
     const heading = await screen.findByRole("heading", { name: "Kennzeichen ändern" });
-    // The heading is the page header (PageHeader, US-QS-32): it breaks a long word inside its column.
-    expect(heading.className).toContain("[overflow-wrap:break-word]");
-    expect(heading.className).toContain("max-w-full");
+    // The title of the sheet stands in one line between the controls and moves to a row of its own that breaks a long word (US-QS-32).
+    expect(heading.className).toContain("group-data-[title=below]/top-bar:break-words");
+    expect(heading.className).toContain("group-data-[title=below]/top-bar:hyphens-auto");
   });
 });
 
-describe("US-QS-32 the marker form is a full view: the task in the header, the plant's name as the subject", () => {
-  it("US-QS-32 one h1 with the task, the plant's name on the line under it, and a back control named after the plant", async () => {
+describe("US-QS-32 · SG-SHEET-09 the marker form is a modal sheet: the task is its title, the plant's name its first line", () => {
+  it("US-QS-32 a dialog named after the task with Abbrechen in its top bar and the plant's name as its first line", async () => {
     fakeServer([card("e1", null)]);
     render(page());
     await userEvent.click(await findCardButton("Kennzeichen ändern: Bogenhanf"));
-    const heading = await screen.findByRole("heading", { level: 1, name: "Kennzeichen ändern" });
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(heading.closest("[data-page-header]")).not.toBeNull();
-    expect(screen.getByRole("button", { name: "Zurück zu Bogenhanf" })).toBeTruthy();
-    expect(screen.getByText("Bogenhanf", { selector: "p" })).toBeTruthy();
+    const sheet = await screen.findByRole("dialog", { name: "Kennzeichen ändern" });
+    // A modal sheet with the task as its title (US-QS-32, SG-SHEET-09): no page header, no h1, no back chevron.
+    expect(screen.queryAllByRole("heading", { level: 1 })).toHaveLength(0);
+    expect(sheet.querySelector("[data-page-header]")).toBeNull();
+    expect(within(sheet).queryByRole("button", { name: /^Zurück zu / })).toBeNull();
+    // The plant's name is the first line of the task.
+    expect(within(sheet).getByText("Bogenhanf", { selector: "p" })).toBeTruthy();
+    // Abbrechen is in the top bar, before the title's content, and closes the sheet (SG-SHEET-04).
+    const cancel = within(sheet).getByRole("button", { name: "Abbrechen" });
+    expect(cancel.closest("[data-top-bar-leading]")).not.toBeNull();
+    await userEvent.click(cancel);
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Kennzeichen ändern" })).toBeNull(),
+    );
   });
 });
