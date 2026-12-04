@@ -38,7 +38,7 @@ async function stopsWithoutFocusIndicator(page: Page, needRing: boolean): Promis
 test.describe("US-QS-12 adaptable display: reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
-  test("US-QS-12 with reduced motion the bar, the menu sheet and the controls do not animate (2.3.3, DS-19)", async ({
+  test("US-QS-12 with reduced motion the tab bar and the controls do not animate (2.3.3, DS-19)", async ({
     page,
     account,
   }, info) => {
