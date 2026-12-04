@@ -137,42 +137,43 @@ test.describe("US-QS-15 the list of a page scrolls in its own box", () => {
     await makePlants(page, MANY);
     await expect(entries(page)).toHaveCount(MANY);
 
-    // The list is bounded by the frame: it scrolls in its own box, the frame around it and the page do not.
+    // The list flows in the page: the page is the one scroll view (US-QS-32, SG-LIST-02), and the list is no box of its own.
     const box = plantList(page);
     const heights = () =>
-      box.evaluate((list) => {
-        const fill = document.querySelector<HTMLElement>("main > div > [data-fit-fill]");
-        return {
-          list: list.scrollHeight - list.clientHeight,
-          fill: fill ? fill.scrollHeight - fill.clientHeight : 0,
-          page: document.documentElement.scrollHeight - window.innerHeight,
-        };
-      });
+      box.evaluate((list) => ({
+        list: list.scrollHeight - list.clientHeight,
+        page: document.documentElement.scrollHeight - window.innerHeight,
+      }));
     await expect
-      .poll(async () => (await heights()).list, { message: "the list does not scroll" })
+      .poll(async () => (await heights()).page, { message: "the page does not scroll" })
       .toBeGreaterThan(0);
-    expect((await heights()).fill, "the frame around the list scrolls").toBeLessThanOrEqual(1);
-    expect((await heights()).page, "the page scrolls").toBeLessThanOrEqual(1);
+    expect((await heights()).list, "the list scrolls in a box of its own").toBeLessThanOrEqual(1);
 
     // At its end the list says how many plants there were, and the last row ends above the bottom bar. The marker comes after
-    // a settle and adds its row, so the list is scrolled to its end again until the marker stands above the bar.
+    // a settle and adds its row, so the page is scrolled to its end again until the marker stands above the bar.
     const marker = page.getByText(`Das waren alle ${MANY}`);
     const bar = page.getByRole("navigation", { name: "Navigation unten" });
     const barTop = (await bar.boundingBox())?.y ?? Number.POSITIVE_INFINITY;
     await expect
       .poll(
         async () => {
-          await box.evaluate((list) => void (list.scrollTop = list.scrollHeight));
+          await page.evaluate(() =>
+            window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }),
+          );
           return (await marker.isVisible()) ? await bottomOf(marker) : Number.POSITIVE_INFINITY;
         },
         { message: "the end marker is missing or behind the bottom bar" },
       )
       .toBeLessThanOrEqual(barTop + 0.5);
 
-    // Another destination and Back: the list stands where it was, and the address holds no position. The Sammlung stays
+    // Another destination and Back: the page stands where it was, and the address holds no position. The Sammlung stays
     // mounted behind the other destination, so this does not tell the restore of `ScrollMemory` from the kept list; the
-    // restore of a list that mounts again is pinned by the unit test of `ScrollMemory` (US-QS-15, SG-NAV-02).
-    const place = await box.evaluate((list) => (list.scrollTop = Math.floor(list.scrollTop / 2)));
+    // restore of a list that mounts again is pinned by the unit test of `ScrollMemory` (US-QS-32, SG-NAV-02).
+    const place = await page.evaluate(() => {
+      const at = Math.floor(window.scrollY / 2);
+      window.scrollTo({ top: at, behavior: "instant" });
+      return at;
+    });
     expect(place).toBeGreaterThan(0);
     await page.waitForTimeout(300);
     await page.getByRole("link", { name: "Heute", exact: true }).click();
@@ -182,8 +183,8 @@ test.describe("US-QS-15 the list of a page scrolls in its own box", () => {
     await page.goBack();
     await expect(plantList(page)).toBeVisible();
     await expect
-      .poll(() => plantList(page).evaluate((list) => list.scrollTop), {
-        message: "Back does not bring the list back to its place",
+      .poll(() => page.evaluate(() => window.scrollY), {
+        message: "Back does not bring the page back to its place",
       })
       .toBeGreaterThan(place - 2);
     expect(new URL(page.url()).search, "the address holds a position").not.toMatch(/from|page/);
