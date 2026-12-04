@@ -36,13 +36,15 @@ function clearance(bar: Element | null | undefined): string {
 }
 
 /**
- * The bottom padding of `main` for the bar, as the variable `--bar-reserve`: its real height, because the class reserves
- * 4 rem and a bar whose labels wrap is taller (93 px at 412 px wide): the last line of the content sat under it. Empty
- * while the bar is hidden (from `md`), so the classes of `main` apply again.
+ * The bottom padding of `main` for the bar, as the variable `--bar-reserve`: its real height plus the focus ring room, because
+ * the class reserves 4 rem and a bar whose labels wrap is taller (93 px at 412 px wide): the last line of the content sat under
+ * it. With the ring room a control in the last row keeps its focus ring above the bar at the end of the page (SG-LIST-02,
+ * WCAG 2.4.11); measured at 360 x 640 the last row ended exactly on the bar's top edge before. Empty while the bar is hidden
+ * (from `md`), so the classes of `main` apply again.
  */
 function barReserve(bar: Element | null | undefined): string {
   const height = bar?.getBoundingClientRect().height ?? 0;
-  return height > 0 ? `${height}px` : "";
+  return height > 0 ? `${height + FOCUS_RING_ROOM}px` : "";
 }
 
 /**
