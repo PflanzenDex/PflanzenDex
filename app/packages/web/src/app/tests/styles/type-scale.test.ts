@@ -9,19 +9,31 @@ const css = readFileSync(new URL("../../../styles/tokens.css", import.meta.url),
 const decl = (name: string): string | undefined =>
   [...css.matchAll(/--([\w-]+):\s*([^;]+);/g)].find((m) => m[1] === name)?.[2]?.trim();
 
-/** Every source file below `dir` without its tests and stories. */
+/** Folders that hold no source of ours. */
+const SKIPPED = new Set([
+  "node_modules",
+  "dist",
+  "coverage",
+  "test-results",
+  "playwright-report",
+  ".cache",
+]);
+/** Every source file below `dir`: stories included, tests, specs and their helpers left out (they name classes to check them). */
 function appSources(dir: URL): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    if (entry.isDirectory() && SKIPPED.has(entry.name)) return [];
     const at = new URL(entry.isDirectory() ? `${entry.name}/` : entry.name, dir);
     if (entry.isDirectory()) return appSources(at);
-    return /\.tsx?$/.test(entry.name) && !/\.(test|stories|test-helpers)\.tsx?$/.test(entry.name)
+    return /\.[cm]?[tj]sx?$/.test(entry.name) &&
+      !/\.(test|spec|selftest|test-helpers)\.[cm]?[tj]sx?$/.test(entry.name)
       ? [at.pathname]
       : [];
   });
 }
-const SRC = new URL("../../../", import.meta.url);
-const sources = appSources(SRC).map((file) => ({
-  name: file.slice(file.indexOf("/src/") + 5),
+/** Every package of the app (web, e2e, api, core, db), so a class in a story, a fixture or a check is found too. */
+const PACKAGES = new URL("../../../../", import.meta.url);
+const sources = appSources(PACKAGES).map((file) => ({
+  name: file.slice(file.indexOf("/packages/") + 10),
   text: readFileSync(file, "utf8"),
 }));
 /** The files whose text matches `pattern`, as `name` (without the comment lines, so a rule's own explanation is no offender). */
@@ -76,7 +88,7 @@ describe("US-QS-32 · SG-TYPE-01 the weights are 400 and 600, and 700 is for the
   it("US-QS-32 · SG-TYPE-01 no source uses a weight other than normal and semibold, except bold in the one large-title class", () => {
     expect(offenders(/\bfont-(thin|extralight|light|medium|extrabold|black)\b/)).toEqual([]);
     const bold = sources.filter(({ text }) => /\bfont-bold\b/.test(text)).map(({ name }) => name);
-    expect(bold).toEqual(["shared/patterns/navigation/nav-item.ts"]);
+    expect(bold).toEqual(["web/src/shared/patterns/navigation/nav-item.ts"]);
     const nav = sources.find(({ name }) => name === bold[0])?.text ?? "";
     expect(nav.match(/font-bold/g)).toHaveLength(1);
     expect(nav).toContain('export const largeTitleText = "text-large-title font-bold";');
@@ -100,10 +112,10 @@ describe("US-QS-32 · SG-HEAD-03 a screen has three heading levels: the page tit
       .map(({ name }) => name)
       .sort();
     expect(users).toEqual([
-      "app/destinations/account-area/account-area.tsx",
-      "shared/patterns/navigation/nav-item.ts",
-      "shared/patterns/navigation/page-header/large-title/large-title.tsx",
-      "shared/patterns/navigation/page-header/page-title/page-title.tsx",
+      "web/src/app/destinations/account-area/account-area.tsx",
+      "web/src/shared/patterns/navigation/nav-item.ts",
+      "web/src/shared/patterns/navigation/page-header/large-title/large-title.tsx",
+      "web/src/shared/patterns/navigation/page-header/page-title/page-title.tsx",
     ]);
   });
 });

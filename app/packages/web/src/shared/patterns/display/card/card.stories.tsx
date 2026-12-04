@@ -21,7 +21,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const picture = (
-  <span aria-hidden="true" className="flex h-28 items-center justify-center bg-accent text-4xl">
+  <span aria-hidden="true" className="flex h-28 items-center justify-center bg-accent text-xl">
     🌱
   </span>
 );

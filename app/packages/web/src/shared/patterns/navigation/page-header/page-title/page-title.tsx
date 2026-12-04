@@ -1,3 +1,4 @@
+import { useRef, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/shared/lib/utils";
 import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
@@ -11,6 +12,7 @@ import {
   largeTitleStyle,
 } from "../../nav-item";
 import { useAppBarSlot, useBarClaim, useBarYielded } from "../app-bar-slot/app-bar-slot";
+import { barCopyFade, useTitleGone } from "../large-title/title-gone";
 
 /**
  * The row of a page's title as its header draws it (SG-HEAD-01, issue 2230): the bar's row and title below `md`, the
@@ -22,15 +24,23 @@ import { useAppBarSlot, useBarClaim, useBarYielded } from "../app-bar-slot/app-b
  * only the hidden place of the title's copy, which the page's header shows after the content has scrolled. The bar keeps the
  * height it has with the page, and a skeleton has no scroll to follow.
  */
-export function TitleRow(props: { title: string; inBar: boolean; large?: boolean }) {
+export function TitleRow(props: {
+  title: string;
+  inBar: boolean;
+  large?: boolean;
+  /** The large title has gone behind the bar: the bar's copy shows (`useTitleGone`). */
+  gone?: boolean;
+  /** The ref of the large title, which `useTitleGone` watches. */
+  headingRef?: Ref<HTMLHeadingElement>;
+}) {
   if (props.large === true && props.inBar)
     return (
       <div data-page-header="" className={barRow}>
         <span
           data-bar-title=""
-          data-large="true"
+          data-large={props.gone === true ? "false" : "true"}
           aria-hidden="true"
-          className={cn(barTitle, "invisible")}
+          className={cn(barTitle, barCopyFade(props.gone === true))}
         >
           {props.title}
         </span>
@@ -43,6 +53,7 @@ export function TitleRow(props: { title: string; inBar: boolean; large?: boolean
       className={cn(props.inBar ? barRow : contentRow, props.large === true && largeTitleRow)}
     >
       <h1
+        ref={props.headingRef}
         data-route-fallback=""
         {...(props.large === true ? { style: largeTitleStyle(props.title) } : {})}
         className={
@@ -74,13 +85,16 @@ export function PageTitle(props: { title: string; large?: boolean }) {
   const inBar = narrow && element !== null && !yielded;
   const owned = useBarClaim(inBar);
   const large = props.large === true;
+  // A loading page can be taller than the window: the bar's copy and its hairline follow the scroll as the page's header does.
+  const heading = useRef<HTMLHeadingElement>(null);
+  const gone = useTitleGone(heading, element, large && inBar && owned);
   if (!inBar) return <TitleRow title={props.title} inBar={false} large={large} />;
   if (!owned) return null;
   if (!large) return createPortal(<TitleRow title={props.title} inBar />, element);
   return (
     <>
-      <TitleRow title={props.title} inBar={false} large />
-      {createPortal(<TitleRow title={props.title} inBar large />, element)}
+      <TitleRow title={props.title} inBar={false} large headingRef={heading} />
+      {createPortal(<TitleRow title={props.title} inBar large gone={gone} />, element)}
     </>
   );
 }

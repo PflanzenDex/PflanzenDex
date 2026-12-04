@@ -1,50 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/shared/lib/utils";
 import { barRow, contentRow, largeTitle, largeTitleRow, largeTitleStyle } from "../../nav-item";
 import { HeaderActions, barTitleClass } from "../header-row/header-row";
-
-/**
- * Whether the large title has left the window under the top bar (SG-HEAD-01): then the bar shows the title, and when the
- * content is back at the top the bar shows none and the large title stands again. The observer's root starts at the bar's
- * lower edge, so the title counts as gone when it has gone behind the bar, not when it has left the window. Without an
- * observer (an old browser, a test) the title stays large: the page is complete, the bar only shows no copy of the title.
- */
-export function useTitleGone(
-  title: RefObject<HTMLElement | null>,
-  bar: HTMLElement | null,
-  active: boolean,
-): boolean {
-  const [gone, setGone] = useState(false);
-  useEffect(() => {
-    const target = title.current;
-    if (!active || !target || typeof IntersectionObserver === "undefined") return;
-    let observer: IntersectionObserver | null = null;
-    const watch = () => {
-      observer?.disconnect();
-      const edge = Math.max(
-        0,
-        Math.round(bar?.closest("header")?.getBoundingClientRect().bottom ?? 0),
-      );
-      observer = new IntersectionObserver(
-        ([entry]) => {
-          if (entry) setGone(!entry.isIntersecting && entry.boundingClientRect.bottom <= edge + 1);
-        },
-        { rootMargin: `-${edge}px 0px 0px 0px` },
-      );
-      observer.observe(target);
-    };
-    watch();
-    // The bar grows with the text size and the window: the edge is read again.
-    window.addEventListener("resize", watch);
-    return () => {
-      window.removeEventListener("resize", watch);
-      observer?.disconnect();
-      setGone(false);
-    };
-  }, [title, bar, active]);
-  return gone;
-}
+import { barCopyFade, useTitleGone } from "./title-gone";
 
 /**
  * The row of the bar while a large title stands in the content (SG-HEAD-01): the bar's own title, which shows only after the
@@ -59,11 +18,7 @@ function LargeBarRow(props: { title: ReactNode; gone: boolean; actions: readonly
         data-bar-title=""
         data-large={props.gone ? "false" : "true"}
         aria-hidden="true"
-        className={cn(
-          barTitleClass(props.actions.length > 0),
-          "transition-opacity duration-(--motion-base) motion-reduce:transition-none",
-          props.gone ? "opacity-100" : "invisible opacity-0",
-        )}
+        className={cn(barTitleClass(props.actions.length > 0), barCopyFade(props.gone))}
       >
         {props.title}
       </span>

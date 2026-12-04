@@ -6,11 +6,16 @@ import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import { AreaSection } from "@/app/destinations/area-parts/area-section/area-section";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
-import { largeTitleText } from "@/shared/patterns/navigation/nav-item";
+import {
+  largeTitleRow,
+  largeTitleStyle,
+  largeTitleText,
+} from "@/shared/patterns/navigation/nav-item";
 import { ShortcutHelpButton } from "@/shared/platform/device/keyboard/shortcut-overview/shortcut-overview";
 import { headingId } from "@/app/destinations/area-parts/area-section/use-section-anchor";
 import { SETTINGS_LAYER_IDS, type Account } from "@/account";
 import { PATHS, type AccountSection } from "@/shared/patterns/navigation/navigation/navigation";
+import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { AccountIndex } from "./account-index/account-index";
 import table from "./account-area.de.json";
@@ -117,16 +122,13 @@ function indexClass(
 function KontoTitle(props: { open: AccountSection | undefined; byDefault: boolean }) {
   // The start page of the tab: its title is the large title, in the bar once the content scrolls (US-QS-32, SG-HEAD-01).
   if (props.open === undefined) return <PageHeader large title={t("title")} />;
+  // The row is a size container, so the title shrinks like the large title of the header does, never below Title 2 at 200 % text (SG-TYPE-04).
   return (
-    <p
-      className={
-        props.byDefault
-          ? `m-0 hidden ${largeTitleText} lg:block`
-          : `m-0 hidden ${largeTitleText} xl:block`
-      }
-    >
-      {t("title")}
-    </p>
+    <div className={cn("hidden", largeTitleRow, props.byDefault ? "lg:block" : "xl:block")}>
+      <p className={cn("m-0", largeTitleText)} style={largeTitleStyle(t("title"))}>
+        {t("title")}
+      </p>
+    </div>
   );
 }
 

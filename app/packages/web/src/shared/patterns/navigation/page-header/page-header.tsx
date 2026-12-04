@@ -10,35 +10,44 @@ import { stickyHead } from "../nav-item";
 
 export type { PageActions };
 
-export type PageHeaderProps = {
+type HeaderBase = {
   /** The page name: the one h1 of the page, unless `heading` is "h2" (a section below another page's h1). */
   title: ReactNode;
-  /**
-   * The start page of a tab (US-QS-32, SG-HEAD-01): the title is the large title in the content and moves into the top bar
-   * when the content scrolls (below `md`); the actions go into the bar. A pushed page and a sheet keep their title in the bar.
-   */
-  large?: boolean;
   heading?: "h1" | "h2";
   /** The id of the heading; a `FullView` names its region by it. */
   headingId?: string;
   /** From `md` the head stays at the top (SG-LIST-02); `false` inside a card. */
   sticky?: boolean;
-  /** The way back, first in the row. Without it the header shows no back control. */
-  back?: PageBack;
   /** One action beside the title (DS-62: at most one per layer); `actions` takes up to two and replaces it. */
   action?: ReactNode;
   actions?: PageActions;
-  /**
-   * The object's name as the first line of a form (SG-HEAD-01): it stays in the content, never in the bar, Body semibold (17 px),
-   * two lines at most.
-   */
-  subject?: ReactNode;
   /** Kept in the content below `md` too, although a bar is there (the sections of Konto, which keep their title beside the way back). */
   inContent?: boolean;
   /** A route fallback: its heading is not the page's own, so the focus waits for the page's heading (issue 1097). */
   fallback?: boolean;
   className?: string;
 };
+
+/** The header of a pushed page, a full view or a section: the way back, and for a form the object's name. */
+type PlainHeader = HeaderBase & {
+  large?: false;
+  /** The way back, first in the row. Without it the header shows no back control. */
+  back?: PageBack;
+  /**
+   * The object's name as the first line of a form (SG-HEAD-01): it stays in the content, never in the bar, Body semibold (17 px),
+   * two lines at most.
+   */
+  subject?: ReactNode;
+};
+
+/**
+ * The header of the start page of a tab (US-QS-32, SG-HEAD-01): the title is the large title in the content and moves into the top
+ * bar when the content scrolls (below `md`); the actions go into the bar. A start page has no way back and no subject, so the type
+ * does not take them (the header would drop them silently). A pushed page and a sheet keep their title in the bar.
+ */
+type LargeHeader = HeaderBase & { large: true; back?: never; subject?: never };
+
+export type PageHeaderProps = PlainHeader | LargeHeader;
 
 /** The object's name as the first line of a form (SG-HEAD-01): inline, 17 px semibold, two lines, then cut. */
 export const PAGE_SUBJECT_CLASS = "m-0 line-clamp-2 break-words text-base font-semibold";

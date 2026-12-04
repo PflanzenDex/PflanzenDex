@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { likelySignedIn } from "@/account";
 import { navItems, PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import {
@@ -10,6 +10,8 @@ import {
   bottomBar,
   DEFAULT_BAR_SLOTS,
   DISCOVER_VIEW_KEY,
+  isTabStart,
+  startTitleOf,
   topBar,
 } from "@/shared/patterns/navigation/nav-item";
 import { routeFallbackOf } from "@/app/destinations/area-parts/simple-routes/route-fallback/route-fallback";
@@ -174,6 +176,68 @@ describe("US-QS-32 the start frame carries the title of the page where it is sho
     const { container } = frameAt(PATHS.review);
     expect(container.querySelector("[data-app-bar-slot]")).toBeNull();
     expect(container.textContent).toContain("PflanzenDéx");
+  });
+});
+
+describe("US-QS-32 · SG-HEAD-01 the start page of a tab: one condition for its title and its large look", () => {
+  const ADDRESSES = [
+    "/",
+    "/today",
+    "/collection",
+    "/discover",
+    "/friends",
+    "/account",
+    "/operator",
+    "/review",
+    "/collection/species/x",
+  ];
+
+  it.each([true, false])(
+    "US-QS-32 the start frame and the skeleton draw a large title exactly where an address has the title of a start page (narrow %s)",
+    (narrow) => {
+      for (const path of ADDRESSES) {
+        // "Betreiber" has a title in the bar and is a pushed page, so it is the one address with a title that is not large.
+        const large = path !== "/operator" && startTitleOf(path, narrow) !== null;
+        expect(isTabStart(path, narrow), `${path}, narrow ${narrow}`).toBe(large);
+      }
+      // "Konto" is a start page only while its index is the page (below 1024 px).
+      expect(isTabStart("/account", true)).toBe(true);
+      expect(isTabStart("/account", false)).toBe(false);
+      expect(startTitleOf("/", false)).toBe("Heute");
+    },
+  );
+
+  it("US-QS-32 · SG-HEAD-01 the start frame follows the scroll: the bar's copy of the title shows once the large title has gone behind the bar, as it does in the shell", () => {
+    let report: IntersectionObserverCallback = () => undefined;
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          report = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    try {
+      const { container } = frameAt(PATHS.today);
+      const copy = () => container.querySelector("[data-bar-title]");
+      expect(copy()?.getAttribute("data-large")).toBe("true");
+      act(() =>
+        report(
+          [
+            {
+              isIntersecting: false,
+              boundingClientRect: { bottom: 0 },
+            } as IntersectionObserverEntry,
+          ],
+          {} as IntersectionObserver,
+        ),
+      );
+      expect(copy()?.getAttribute("data-large")).toBe("false");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

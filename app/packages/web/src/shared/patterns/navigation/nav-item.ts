@@ -150,26 +150,27 @@ export const FRIENDS_ADDRESS = "/friends";
  */
 export const DISCOVER_VIEW_KEY = "pflanzendex.discover-view";
 
-/** The address of "Konto" (equals `PATHS.account`) and its title: below 1024 px its index is the page, a start page of a tab (SG-HEAD-01). */
+/** The address of "Konto" (equals `PATHS.account`) and its title: below 1024 px its index is a start page (SG-HEAD-01). */
 export const ACCOUNT_ADDRESS = "/account";
 const ACCOUNT_HEADING = "Konto";
 
 /**
- * The title the start frame and the page's skeleton show for an address, where its page has one (issue 2230): "Heute" for
- * the root too, which redirects there; "Konto" for its index while the window is `narrow` (below 1024 px, where the index is
- * the page and no section opens by itself); `null` for every other address.
+ * The title of the start page of a tab at an address, else `null` (US-QS-32): the four destinations ("Heute" for the root too) and
+ * "Konto" while the window is `narrow` (below 1024 px; from 1024 px "Konto" opens a section beside its index). `startTitleOf` and
+ * `isTabStart` both read it, so a title and its large look never disagree.
  */
+const tabStartTitle = (pathname: string, narrow: boolean): string | null =>
+  narrow && pathname === ACCOUNT_ADDRESS
+    ? ACCOUNT_HEADING
+    : destinationHeading(pathname === "/" ? BRAND_HREF : pathname);
+
+/** The title the start frame and the skeleton show for an address (issue 2230): a start page's title and "Betreiber", else `null`. */
 export const startTitleOf = (pathname: string, narrow = false): string | null =>
-  pathname === OPERATOR_ADDRESS
-    ? OPERATOR_HEADING
-    : narrow && pathname === ACCOUNT_ADDRESS
-      ? ACCOUNT_HEADING
-      : destinationHeading(pathname === "/" ? BRAND_HREF : pathname);
+  pathname === OPERATOR_ADDRESS ? OPERATOR_HEADING : tabStartTitle(pathname, narrow);
 
 /** Whether an address is the start page of a tab, whose title is the large title (US-QS-32, SG-HEAD-01). */
-export const isTabStart = (pathname: string): boolean =>
-  pathname === ACCOUNT_ADDRESS ||
-  destinationHeading(pathname === "/" ? BRAND_HREF : pathname) !== null;
+export const isTabStart = (pathname: string, narrow = false): boolean =>
+  tabStartTitle(pathname, narrow) !== null;
 
 /** The title of a page's row in the content (SG-HEAD-01): the minimum width of the title, without a way back or an action. */
 export const contentTitle = "min-w-20 flex-1 [overflow-wrap:anywhere]";

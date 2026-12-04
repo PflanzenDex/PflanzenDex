@@ -20,12 +20,12 @@ describe("Label (US-QS-07, DS-36)", () => {
   it("US-QS-07 · DS-36 forwards the ref and merges caller classes last", () => {
     const ref = createRef<HTMLLabelElement>();
     render(
-      <Label ref={ref} htmlFor="x" className="text-lg">
+      <Label ref={ref} htmlFor="x" className="text-xl">
         Größe
       </Label>,
     );
     expect(ref.current).toBe(screen.getByText("Größe"));
-    expect(ref.current?.className).toContain("text-lg");
+    expect(ref.current?.className).toContain("text-xl");
     expect(ref.current?.className).not.toContain("text-sm");
   });
 

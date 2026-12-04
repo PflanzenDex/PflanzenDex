@@ -156,11 +156,30 @@ describe("US-QS-32 · SG-HEAD-01 the large title of the start page of a tab", ()
     expect(cls).toContain("motion-reduce:transition-none");
   });
 
-  it("US-QS-32 · SG-HEAD-01 without an observer the title stays large and the page is complete", () => {
+  it("US-QS-32 · SG-HEAD-01 without an observer the bar's copy of the title shows for good, so the bar is never blank, and the page keeps its one h1", () => {
     vi.unstubAllGlobals();
     const { container } = render(shell(<PageHeader large title="Heute" />));
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(barTitle(container).getAttribute("data-large")).toBe("true");
+    expect(barTitle(container).getAttribute("data-large")).toBe("false");
+    expect(barTitle(container).className).toContain("opacity-100");
+    expect(barTitle(container).className).not.toContain("invisible");
+  });
+
+  it("US-QS-32 · SG-HEAD-01 a start page has no way back and no subject: the type refuses both, so the header never drops them silently", () => {
+    const refused = [
+      // @ts-expect-error a large header takes no way back
+      <PageHeader key="a" large title="Heute" back={{ label: "Zurück", to: "/" }} />,
+      // @ts-expect-error a large header takes no subject
+      <PageHeader key="b" large title="Heute" subject="Aloe" />,
+    ];
+    expect(refused).toHaveLength(2);
+    // The same props are fine for the header of a pushed page.
+    const { container } = render(
+      <MemoryRouter>
+        <PageHeader title="Messen" back={{ label: "Zurück", to: "/" }} subject="Aloe" />
+      </MemoryRouter>,
+    );
+    expect(container.querySelector("a")?.getAttribute("href")).toBe("/");
   });
 
   it("US-QS-32 · SG-HEAD-01 · SG-LIST-02 from md there is no bar: the large title and the actions stand in the content row, which stays at the top like the head of any page", () => {
@@ -299,6 +318,16 @@ describe("US-QS-32 · SG-HEAD-01 the large title of a loading page (PageTitle)",
     expect(barTitle(skeleton.container).className).toContain("invisible");
     expect(barTitle(skeleton.container).getAttribute("data-large")).toBe("true");
     expect(bar(skeleton.container).querySelector("h1")).toBeNull();
+  });
+
+  it("US-QS-32 · SG-HEAD-01 the loading title follows the scroll like the page's header: its copy in the bar shows when the large title has gone behind the bar, and the bar styling flips with it", () => {
+    const { container } = render(shell(<PageTitle large title="Heute" />));
+    expect(barTitle(container).getAttribute("data-large")).toBe("true");
+    observer().emit(false, 40);
+    expect(barTitle(container).getAttribute("data-large")).toBe("false");
+    expect(barTitle(container).className).toContain("opacity-100");
+    observer().emit(true, 100);
+    expect(barTitle(container).getAttribute("data-large")).toBe("true");
   });
 
   it("US-QS-32 a loading page that is no start page of a tab keeps its title in the bar", () => {

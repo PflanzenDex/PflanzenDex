@@ -496,6 +496,20 @@ describe("US-QS-14 · US-QS-17 Konto has exactly one h1 on every width", () => {
     expect(headings1()).toEqual(["Profil"]);
   });
 
+  it("US-QS-32 · SG-HEAD-03 · SG-TYPE-04 beside an open section the title Konto is a label, not a second h1: Large Title, sized by its row so that no word breaks at 200 % text", async () => {
+    setViewportWidth(1440);
+    fakeServer();
+    const { container } = show("/account/profile");
+    await screen.findByRole("region", { name: "Profil" });
+    const label = screen.getByText("Konto", { selector: "p" });
+    expect(label.className).toContain("text-large-title");
+    expect(label.style.fontSize).toBe(
+      "min(var(--text-large-title), max(var(--text-xl), calc(100cqi / 5 / 0.7)))",
+    );
+    expect(label.parentElement?.className).toContain("[container-type:inline-size]");
+    expect(container.querySelectorAll("h1")).toHaveLength(1);
+  });
+
   it("US-QS-14 · US-QS-17 on a phone the section Profil has one h1 and the page header's way back", async () => {
     setViewportWidth(390);
     fakeServer();

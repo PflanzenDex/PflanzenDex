@@ -40,7 +40,7 @@ export const InARow: Story = {
     <div className="flex items-center gap-2 rounded-lg border border-border p-3">
       <RoundCheck {...args} />
       <div className="min-w-0 grow">
-        <span className="font-medium">Ficus</span>
+        <span className="font-semibold">Ficus</span>
         <span className="block text-sm text-muted-foreground">zuletzt vor 7 Tagen gegossen</span>
       </div>
     </div>
