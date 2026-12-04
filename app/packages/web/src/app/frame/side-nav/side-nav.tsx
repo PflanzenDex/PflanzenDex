@@ -12,7 +12,7 @@ import {
   stackedPill,
   type NavItem,
 } from "../../../shared/patterns/navigation/nav-item";
-import { BRAND_LINK_LABEL } from "../../../shared/patterns/navigation/navigation/navigation";
+import { BRAND_LINK_LABEL, PATHS } from "../../../shared/patterns/navigation/navigation/navigation";
 import { NavNote, ShortcutKeyNote } from "../../../shared/patterns/navigation/nav-note/nav-note";
 import { ReselectLink } from "../../../shared/patterns/navigation/navigation/reselect-link/reselect-link";
 import { useShortcuts } from "@/shared/platform/device/keyboard/shortcut-provider/shortcut-provider";
@@ -20,9 +20,6 @@ import { navigationHint } from "../app-shell/shortcut-targets";
 import table from "./side-nav.de.json";
 
 const t = texts(table);
-
-/** The first four destinations stand together; a hairline separates "Konto", the fifth, in the sidebar. */
-const PRIMARY = 4;
 
 /**
  * Navigation rail from `md` to below `xl` (US-QS-14, ADR 0011 decision 6, DS-25): about 80 px wide (assumption),
@@ -74,13 +71,13 @@ function NavRail({ items, className }: { items: NavItem[]; className?: string })
   );
 }
 
-/** One entry of the sidebar; a hairline stands before the entry after the first four. */
-function SidebarLink({ item, index, total }: { item: NavItem; index: number; total: number }) {
+/** One entry of the sidebar; a hairline stands before "Konto" (found by its address), whichever destinations come before it. */
+function SidebarLink({ item }: { item: NavItem }) {
   const { hint } = useShortcuts();
   const key = navigationHint(hint, item.href);
   return (
     <Fragment>
-      {index === PRIMARY && total > PRIMARY ? <hr className="my-2 shrink-0 border-border" /> : null}
+      {item.href === PATHS.account ? <hr className="my-2 shrink-0 border-border" /> : null}
       <ReselectLink
         item={item}
         aria-keyshortcuts={key?.aria}
@@ -128,8 +125,8 @@ function NavSidebar({ items, className }: { items: NavItem[]; className?: string
         <span className="text-xl font-bold">{DISPLAY_NAME}</span>
       </Link>
       <PaneRegion className="flex min-h-0 flex-1 scroll-py-3 flex-col gap-1 pb-3">
-        {items.map((item, index) => (
-          <SidebarLink key={item.href} item={item} index={index} total={items.length} />
+        {items.map((item) => (
+          <SidebarLink key={item.href} item={item} />
         ))}
       </PaneRegion>
     </nav>

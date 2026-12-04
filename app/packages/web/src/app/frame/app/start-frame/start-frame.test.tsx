@@ -207,6 +207,8 @@ describe("US-QS-32 the start frame and the shell draw the bars alike (issue 2230
 
   it("US-QS-32 DEFAULT_BAR_SLOTS are the five tabs of the real bar, so the start draws what the shell draws (SG-NAV-01)", () => {
     expect(DEFAULT_BAR_SLOTS).toEqual(navItems({}).map((i) => i.label));
+    // Also with the function group social off: the bar keeps all five, so the start does not jump (SG-NAV-01).
+    expect(DEFAULT_BAR_SLOTS).toEqual(navItems({ social: false }).map((i) => i.label));
     expect(DEFAULT_BAR_SLOTS).toEqual(["Heute", "Sammlung", "Entdecken", "Freunde", "Konto"]);
   });
 

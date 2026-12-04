@@ -55,7 +55,7 @@ const isCurrent = (pathname: string, item: NavItem): boolean =>
  * does not follow the link: away from its start page it goes there, and the mode it remembers on this device is set (the
  * plants of "Sammlung", the suggestions of "Entdecken"); on the start page the page scrolls to the top. The focus stays on
  * the link (the state `keepFocus`, RouteFocus moves nothing). Other destinations and modified clicks follow the link. The
- * address is the destination's `href`; `onClick` runs first, as on a link. The destination is current on its own pages and on
+ * address is the destination's `href` (`leadsTo` while it is switched off); `onClick` runs first, as on a link. The destination is current on its own pages and on
  * the addresses it also holds (`isCurrent`): "Konto" on "Prüfliste" and "Betreiber" (SG-NAV-01); the link then says so with
  * `aria-current` and to its class and children. Shared by the bottom bar and the side navigation.
  */
@@ -73,10 +73,12 @@ export function ReselectLink({
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const state: ReselectState = { isActive: isCurrent(pathname, item) };
+  // A destination that is switched off leads where it can be switched on; `href` still decides which tab is current.
+  const target = item.leadsTo ?? item.href;
   return (
     <Link
       {...props}
-      to={item.href}
+      to={target}
       aria-current={state.isActive ? "page" : undefined}
       className={className(state)}
       onClick={(event) => {
@@ -84,7 +86,7 @@ export function ReselectLink({
         if (!plainClick(event) || !state.isActive) return;
         event.preventDefault();
         if (item.remember) writeStored(item.remember.key, item.remember.value);
-        const start = item.start ?? item.href;
+        const start = item.start ?? target;
         if (pathname + search === start) scrollToTop();
         else navigate(start, { state: { keepFocus: true } });
       }}

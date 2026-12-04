@@ -13,7 +13,11 @@ const TABS = ["Heute", "Sammlung", "Entdecken", "Freunde", "Konto"];
 /** The visible words of the bar's slots; a locked destination's screen-reader span is not among them. */
 const VISIBLE = "nav[data-bottom-bar] span.block:visible";
 
-/** The font size, the lines and the fit of a visible label in its slot (SG-NAV-07). */
+/**
+ * The font size, the lines and the fit of a visible label in its slot (SG-NAV-07). `cut` is how far the natural width of the text
+ * (a Range over its contents, in fractions of a pixel) is beyond the box that shows it: above 0 the browser draws the ellipsis.
+ * `scrollWidth` alone does not tell: it is a whole number, and a text 0.4 px too wide has the same one as its box.
+ */
 async function metricsOf(label: Locator) {
   return label.evaluate((el) => {
     const slot = el.closest("nav[data-bottom-bar] > *") ?? el;
@@ -26,6 +30,7 @@ async function metricsOf(label: Locator) {
       lines: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size,
       overflow: el.scrollWidth - el.clientWidth,
       outside: word.left < box.left - 1 || word.right > box.right + 1,
+      cut: range.getBoundingClientRect().width - word.width,
     };
   });
 }
@@ -38,6 +43,10 @@ async function expectWholeLabel(label: Locator, where: string, maxLines: number)
   expect(m.outside, `${where}: box outside its slot`).toBe(false);
   expect(m.lines, `${where}: lines`).toBeLessThanOrEqual(maxLines);
   expect(m.font, `${where}: font size (12 px floor)`).toBeGreaterThanOrEqual(11.99);
+  // The ellipsis is the last resort: none of the five labels shows it where the width allows (a layout unit is 1/64 px).
+  expect(m.cut, `${where}: text wider than its box, so an ellipsis is drawn`).toBeLessThanOrEqual(
+    0.02,
+  );
 }
 
 /** Every visible label of the bar at each phone width, at one text size (SG-NAV-07, issue 2245). */
@@ -96,6 +105,40 @@ test("US-QS-32 at 200 % text the bar still has the five tabs, Entdecken among th
     for (let i = 0; i < 5; i++)
       await expectWholeLabel(labels.nth(i), `slot ${i} at ${width} px`, 2);
   }
+});
+
+/** Selects each tab in turn, so its label has the semibold look, and checks the five labels of the bar for a cut (SG-NAV-07). */
+async function expectNoCutOnEveryTab(page: Page, where: string): Promise<void> {
+  const bar = page.getByRole("navigation", { name: "Navigation unten" });
+  for (const tab of TABS) {
+    const link = bar.getByRole("link", { name: tab });
+    await link.click();
+    await expect(link).toHaveAttribute("aria-current", "page");
+    await page.evaluate(() => document.fonts.ready);
+    const labels = page.locator(VISIBLE);
+    expect(await labels.allTextContents()).toEqual(TABS);
+    for (let i = 0; i < TABS.length; i++)
+      await expectWholeLabel(labels.nth(i), `${TABS[i] ?? "?"} with ${tab} selected, ${where}`, 2);
+  }
+}
+
+test("US-QS-32 no label of the five shows an ellipsis, whichever tab is selected: 360 px at 100 % and 200 % text, 320 px at 100 % text (SG-NAV-07, issue 2778)", async ({
+  page,
+  account,
+}, info) => {
+  test.skip(info.project.name !== "mobil", "the bottom bar shows below md, a phone width");
+  test.setTimeout(180_000);
+  await signInToApp(page, account);
+  await page.evaluate(() => document.fonts.ready);
+  // The widest labels are "Sammlung" and "Entdecken", selected (semibold) and not. A window below 360 px at 200 % text may clip a
+  // label (owner, 2026-12-04); at 320 px and the text size of the device the 12 px floor and the slot still fit "Entdecken".
+  await page.setViewportSize({ width: 360, height: 800 });
+  await expectNoCutOnEveryTab(page, "360 px, 100 % text");
+  await page.setViewportSize({ width: 320, height: 800 });
+  await expectNoCutOnEveryTab(page, "320 px, 100 % text");
+  await setText(page, 200);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await expectNoCutOnEveryTab(page, "360 px, 200 % text");
 });
 
 test("US-QS-32 the start bar has the height of the shell's bar at 100 % and 200 % text (issue 2230, SG-NAV-01)", async ({

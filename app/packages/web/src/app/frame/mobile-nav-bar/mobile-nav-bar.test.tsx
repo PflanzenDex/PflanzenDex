@@ -210,9 +210,10 @@ describe("US-QS-32 the tab bar has five fixed tabs at every text size (SG-NAV-01
     expect(list.some((i) => "group" in i)).toBe(false);
   });
 
-  it("US-QS-32 Konto is the current tab on Prüfliste and on Betreiber, and no other tab is (aria-current, SG-NAV-01)", () => {
+  it("US-QS-32 Konto is the current tab on the role pages the account can open, and no other tab is (aria-current, SG-NAV-01)", () => {
+    const roles = navItems({ reviewer: true, operator: true });
     for (const path of ["/review", "/operator", "/account", "/account/settings"]) {
-      renderBar(path, navItems({}));
+      renderBar(path, roles);
       expect(
         bar()
           .getAllByRole("link")
@@ -222,12 +223,30 @@ describe("US-QS-32 the tab bar has five fixed tabs at every text size (SG-NAV-01
       ).toEqual(["Konto"]);
       cleanup();
     }
-    renderBar("/today", navItems({}));
+    renderBar("/today", roles);
     expect(bar().getByRole("link", { name: "Konto" }).getAttribute("aria-current")).toBeNull();
   });
 
+  it("US-QS-32 Konto is current only on the role pages the account can open: a plain keeper on /review has no current tab, a reviewer none on /operator", () => {
+    const current = (path: string, list: NavItem[]) => {
+      renderBar(path, list);
+      const names = bar()
+        .getAllByRole("link")
+        .filter((l) => l.getAttribute("aria-current") === "page")
+        .map((l) => l.textContent);
+      cleanup();
+      return names;
+    };
+    expect(current("/review", navItems({}))).toEqual([]);
+    expect(current("/operator", navItems({}))).toEqual([]);
+    expect(current("/review", navItems({ reviewer: true }))).toEqual(["Konto"]);
+    expect(current("/operator", navItems({ reviewer: true }))).toEqual([]);
+    expect(current("/operator", navItems({ operator: true }))).toEqual(["Konto"]);
+    expect(current("/review", navItems({ operator: true }))).toEqual([]);
+  });
+
   it("US-QS-32 the selected look of Konto on Prüfliste is the one of any current tab: a semibold label on an accent pill", () => {
-    renderBar("/review", navItems({}));
+    renderBar("/review", navItems({ reviewer: true }));
     const konto = bar().getByRole("link", { name: "Konto" });
     expect(classesOf(konto)).toContain("font-semibold");
     expect(classesOf(konto.querySelector(":scope > span.rounded-full"))).toEqual(
@@ -236,7 +255,7 @@ describe("US-QS-32 the tab bar has five fixed tabs at every text size (SG-NAV-01
   });
 
   it("US-QS-32 a tap on Konto while a page of its stack is open goes to its start, the Konto index (SG-NAV-03)", () => {
-    renderBar("/operator", navItems({}));
+    renderBar("/operator", navItems({ operator: true }));
     fireEvent.click(bar().getByRole("link", { name: "Konto" }));
     expect(location()).toBe("/account");
     expect(screen.getByTestId("location").getAttribute("data-keep-focus")).toBe("true");
@@ -254,6 +273,60 @@ describe("US-QS-32 the tab bar has five fixed tabs at every text size (SG-NAV-01
       "/friends",
       "/account",
     ]);
+  });
+});
+
+describe("US-QS-32 the function group social is off: Freunde stays in the bar and says so (SG-NAV-01, SG-NAV-06)", () => {
+  const off = () => navItems({ social: false });
+
+  it("US-QS-32 the bar still has the five tabs in their order, no tab hidden and no Mehr", () => {
+    renderBar("/today", off());
+    const links = bar().getAllByRole("link");
+    expect(links).toHaveLength(5);
+    expect(links.map((l) => l.getAttribute("href"))).toEqual([
+      "/today",
+      "/collection",
+      "/discover",
+      "/account/functions",
+      "/account",
+    ]);
+    expect(links[3]).toBe(bar().getByRole("link", { name: "Freunde, Aus" }));
+    for (const name of ["Heute", "Sammlung", "Entdecken", "Konto"])
+      expect(bar().getByRole("link", { name })).toBeTruthy();
+    expect(bar().queryAllByRole("button")).toEqual([]);
+    for (const link of links) expect(classesOf(link)).not.toContain("hidden");
+  });
+
+  it("US-QS-32 Freunde reads Freunde, Aus, carries the mark of a switched-off tab and leads to Konto › Was die App kann", () => {
+    renderBar("/today", off());
+    const friends = bar().getByRole("link", { name: "Freunde, Aus" });
+    expect(friends.getAttribute("href")).toBe("/account/functions");
+    const mark = friends.querySelector("[data-lock-mark]");
+    expect(mark?.getAttribute("data-lock-mark")).toBe("off");
+    expect(mark?.getAttribute("aria-hidden")).toBe("true");
+    expect(mark?.parentElement).toBe(friends.firstElementChild);
+    // The other four have no mark and keep their own addresses.
+    expect(bar().getByRole("link", { name: "Heute" }).querySelector("[data-lock-mark]")).toBeNull();
+    expect(bar().getByRole("link", { name: "Konto" }).getAttribute("href")).toBe("/account");
+  });
+
+  it("US-QS-32 a tap on Freunde goes to the section Was die App kann, where Konto, not Freunde, is the current tab", () => {
+    renderBar("/today", off());
+    fireEvent.click(bar().getByRole("link", { name: "Freunde, Aus" }));
+    expect(location()).toBe("/account/functions");
+    const current = bar()
+      .getAllByRole("link")
+      .filter((l) => l.getAttribute("aria-current") === "page")
+      .map((l) => l.textContent);
+    expect(current).toEqual(["Konto"]);
+  });
+
+  it("US-QS-32 the off note takes the place of a lock note: the other destinations keep theirs (SG-NAV-06)", () => {
+    const list = navItems({
+      social: false,
+      locks: { friends: "Noch gesperrt", collection: "Bald" },
+    });
+    expect(list.map((i) => i.note)).toEqual([undefined, "Bald", undefined, "Aus", undefined]);
   });
 });
 

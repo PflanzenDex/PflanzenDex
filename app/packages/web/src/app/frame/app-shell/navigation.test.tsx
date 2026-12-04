@@ -27,10 +27,11 @@ import {
 
 afterEach(cleanup);
 
-const labels = (who: { social?: boolean } = {}) => navItems(who).map((i) => i.label);
+type Who = Parameters<typeof navItems>[0];
+const labels = (who: Who = {}) => navItems(who).map((i) => i.label);
 
 /** The shell renders the destinations twice (header row and bottom bar); the header row is the full list. */
-const headerLinks = (path: string, who: { social?: boolean } = {}) => {
+const headerLinks = (path: string, who: Who = {}) => {
   render(
     <MemoryRouter initialEntries={[path]}>
       <AppShell items={navItems(who)}>
@@ -78,9 +79,13 @@ describe("US-QS-07 · the offline bar", () => {
 describe("US-BES-10 navigation", () => {
   it("US-QS-32 · US-BES-10 Prüfliste is no destination: no list entry, and Konto is the current tab on its page (SG-NAV-01)", () => {
     expect(labels()).not.toContain("Prüfliste");
-    const nav = headerLinks("/review");
+    const nav = headerLinks("/review", { reviewer: true });
     expect(nav.queryByRole("link", { name: "Prüfliste" })).toBeNull();
     expect(nav.getByRole("link", { name: "Konto" }).getAttribute("aria-current")).toBe("page");
+    cleanup();
+    // A plain keeper cannot open the page: no tab is current there.
+    const plain = headerLinks("/review");
+    expect(plain.getByRole("link", { name: "Konto" }).getAttribute("aria-current")).toBeNull();
   });
 });
 
@@ -144,18 +149,25 @@ describe("US-DEV-06 navigation", () => {
     expect(navItems({}).some((i) => i.note)).toBe(false);
   });
 
-  it("US-DEV-06 Freunde is hidden only while the function group social is off", () => {
-    expect(labels({})).toContain("Freunde");
-    expect(labels({ social: true } as never)).toContain("Freunde");
-    expect(labels({ social: false } as never)).not.toContain("Freunde");
-    expect(labels({ social: false } as never)).toContain("Konto");
+  it("US-QS-32 · US-DEV-06 with the function group social off Freunde stays in its place and says Aus, and leads to Was die App kann (SG-NAV-01)", () => {
+    expect(labels({ social: true })).toEqual(labels({ social: false }));
+    expect(labels({ social: false })).toContain("Freunde");
+    const off = navItems({ social: false });
+    expect(off.map((i) => i.label)).toEqual(["Heute", "Sammlung", "Entdecken", "Freunde", "Konto"]);
+    const friends = off.find((i) => i.label === "Freunde");
+    expect(friends?.note).toBe("Aus");
+    expect(friends?.href).toBe(PATHS.friends);
+    expect(friends?.leadsTo).toBe("/account/functions");
+    expect(off.filter((i) => i.note || i.leadsTo)).toHaveLength(1);
+    // With the function on, Freunde has neither.
+    expect(navItems({ social: true }).find((i) => i.label === "Freunde")?.leadsTo).toBeUndefined();
   });
 });
 
 describe("US-ACC-05 navigation", () => {
   it("US-QS-32 · US-ACC-05 Betreiber is no destination either: no list entry, and Konto is the current tab on its page (SG-NAV-01)", () => {
     expect(labels()).not.toContain("Betreiber");
-    const nav = headerLinks("/operator");
+    const nav = headerLinks("/operator", { operator: true });
     expect(nav.queryByRole("link", { name: "Betreiber" })).toBeNull();
     expect(nav.getByRole("link", { name: "Konto" }).getAttribute("aria-current")).toBe("page");
   });

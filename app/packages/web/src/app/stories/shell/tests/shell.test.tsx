@@ -174,19 +174,26 @@ describe("SideNav, sidebar (US-QS-14, DS-25, DS-44)", () => {
     expect(within(sidebar()).getAllByRole("link", { name: /^Ziel/ })).toHaveLength(7);
   });
 
-  it("US-QS-14 · the destination list scrolls on its own and a hairline separates the first four from the rest", () => {
-    at("/", <SideNav items={make(9)} />);
+  it("US-QS-14 · the destination list scrolls on its own and a hairline separates Konto, found by its address, from the rest", () => {
+    const list = make(9).map((item, i) => (i === 8 ? { ...item, href: "/account" } : item));
+    at("/", <SideNav items={list} />);
     for (const nav of [rail(), sidebar()]) {
       expect(nav.className).toContain("h-dvh");
       expect(nav.className).toContain("overflow-hidden");
-      const list = nav.querySelector("div");
-      expect(list?.className).toContain("overflow-y-auto");
-      expect(list?.className).toContain("scroll-py-3");
+      const region = nav.querySelector("div");
+      expect(region?.className).toContain("overflow-y-auto");
+      expect(region?.className).toContain("scroll-py-3");
     }
     const divider = within(sidebar()).getByRole("separator");
     expect(divider.className).toContain("border-border");
-    expect(divider.previousElementSibling?.textContent).toBe("Ziel 3");
+    expect(divider.previousElementSibling?.textContent).toBe("Ziel 7");
+    expect(divider.nextElementSibling?.textContent).toBe("Ziel 8");
     expect(within(rail()).queryByRole("separator")).toBeNull();
+  });
+
+  it("US-QS-32 · SG-NAV-01 without a Konto item there is no hairline: it is keyed on the address, not on a count", () => {
+    at("/", <SideNav items={make(9)} />);
+    expect(within(sidebar()).queryByRole("separator")).toBeNull();
   });
 
   it("US-QS-14 · show forces one form visible for stories and tests", () => {

@@ -1,4 +1,4 @@
-import { Clock, Lock } from "lucide-react";
+import { Ban, Clock, Lock } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import {
@@ -11,6 +11,7 @@ import {
   stackedPill,
   type NavItem,
 } from "../../../shared/patterns/navigation/nav-item";
+import { OFF_NOTE } from "../../../shared/patterns/navigation/navigation/nav-list/nav-list";
 import { ReselectLink } from "../../../shared/patterns/navigation/navigation/reselect-link/reselect-link";
 import table from "./mobile-nav-bar.de.json";
 
@@ -41,19 +42,28 @@ function BarWords({ label, note }: { label: string; note: string | undefined }) 
   );
 }
 
+/** The glyph and the name of the mark by its note: "Bald" is a clock, "Aus" a crossed circle, any other note a lock. */
+const MARKS = {
+  soon: { Icon: Clock, note: "Bald" },
+  off: { Icon: Ban, note: OFF_NOTE },
+  locked: { Icon: Lock, note: undefined },
+} as const;
+
 /**
- * The mark of a destination that is not open yet, in the bar (US-ONB-05, issue 1830, F-0055): a lock ("Noch gesperrt") or a
- * clock ("Bald") in the upper right corner of the icon. It is 12 px with an 8 px glyph, set in px, so it stays the icon's
- * size at a larger text size and inside its slot. It sits in the pill (which is `relative`), so the pill stays the link's
- * first child. Plain, no colour alarm and no motion (FR-ONB-08); the words are for assistive technology (`BarWords`).
+ * The mark of a destination that is not open yet or switched off, in the bar (US-ONB-05, SG-NAV-06, issue 1830, F-0055): a lock
+ * ("Noch gesperrt"), a clock ("Bald") or a crossed circle ("Aus") in the upper right corner of the icon. It is 12 px
+ * with an 8 px glyph, set in px, so it stays the icon's size at a larger text size and inside its slot. It sits in the pill
+ * (which is `relative`), so the pill stays the link's first child. Plain, no colour alarm and no motion (FR-ONB-08); the words
+ * are for assistive technology (`BarWords`).
  */
 function LockMark({ note }: { note: string | undefined }) {
   if (!note) return null;
-  const Icon = note === "Bald" ? Clock : Lock;
+  const kind = note === MARKS.soon.note ? "soon" : note === MARKS.off.note ? "off" : "locked";
+  const { Icon } = MARKS[kind];
   return (
     <span
       aria-hidden="true"
-      data-lock-mark={note === "Bald" ? "soon" : "locked"}
+      data-lock-mark={kind}
       className="absolute left-1/2 top-[-4px] ml-[6px] flex size-[12px] items-center justify-center rounded-full border border-border bg-card text-muted-foreground"
     >
       <Icon className="size-[8px]" strokeWidth={2.5} />

@@ -21,6 +21,7 @@ import { GlobalHeader } from "../global-header/global-header";
 import { SideNav } from "../side-nav/side-nav";
 import { MobileNavBar } from "../mobile-nav-bar/mobile-nav-bar";
 import type { NavItem } from "../../../shared/patterns/navigation/nav-item";
+import { useForgetOldBarLabels } from "./old-bar-labels";
 
 const MAIN_ID = "inhalt";
 const t = texts(table);
@@ -155,6 +156,7 @@ export function AppShell({
 }) {
   const shell = useRef<HTMLDivElement>(null);
   useStickyScrollPadding(shell);
+  useForgetOldBarLabels();
   return (
     <ShortcutProvider mode={shortcutMode} targets={SHORTCUT_TARGETS}>
       <AnnouncerProvider>

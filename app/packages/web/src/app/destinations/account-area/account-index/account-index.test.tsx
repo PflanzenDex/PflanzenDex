@@ -434,6 +434,20 @@ describe("US-QS-32 the rows of the roles: Prüfliste and Betreiber are rows of K
     expect(names()).toContain("Prüfliste");
   });
 
+  it("US-QS-32 · SG-SHAPE-07 the role group stands 24 px after the sections and 24 px before Abmelden …: one group gap, 24 px between sections", async () => {
+    fakeServer();
+    show({ roles: { reviewer: true, operator: true } });
+    const group = await screen.findByRole("group", { name: "Verwaltung" });
+    const item = group.closest("li");
+    expect(item?.className.split(/\s+/)).toEqual(expect.arrayContaining(["my-6"]));
+    // The group is a list item of the index between the last section row and the sign-out row, which stand without a gap of their own.
+    const sections = within(list()).getByRole("link", { name: "Meine Daten" }).closest("li");
+    expect(item?.previousElementSibling).toBe(sections);
+    expect(item?.nextElementSibling?.querySelector("button")?.textContent).toBe("Abmelden …");
+    expect(sections?.className ?? "").not.toMatch(/\bm[tb]-/);
+    expect(item?.nextElementSibling?.className ?? "").not.toMatch(/\bm[tb]-/);
+  });
+
   it("US-QS-32 a role row looks like a section row: the same row class, a chevron, no current mark on the index", async () => {
     fakeServer();
     show({ roles: { reviewer: true, operator: true } });

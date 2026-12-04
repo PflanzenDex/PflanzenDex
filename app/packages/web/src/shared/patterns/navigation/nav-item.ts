@@ -10,6 +10,11 @@ export type NavItem = {
   /** Text mark of a destination that is not open yet ("Bald", "Noch gesperrt"); the label itself never changes (US-ONB-05, NFR-13). */
   note?: string;
   /**
+   * Where a tap goes instead of `href` while the destination itself is switched off: it keeps its place and says so in its note,
+   * and leads to the place where the keeper can switch it on (SG-NAV-01, SG-NAV-06). `href` still names the destination.
+   */
+  leadsTo?: string;
+  /**
    * Addresses outside the destination's own path whose pages still belong to it: the item is the current one there too, and a
    * tap on it goes to its start (SG-NAV-01). "Konto" holds the pages "Prüfliste" and "Betreiber" in its stack.
    */
@@ -95,18 +100,20 @@ export const stickyHead = "md:sticky md:top-0 md:z-10 md:bg-background";
  * The words under an icon (SG-NAV-07, issue 2245): whole words that wrap at spaces to at most two lines and never break
  * inside a word (`hyphens-manual` and the default break, no syllables). A word wider than its slot shrinks: the font size is
  * at most the text-xs size and at most the slot's width (`barSlot`, 100cqi) over the characters of the label's longest word
- * (`--bar-word`, `barWordsStyle`) times 0.61 em, the widest measured average glyph of the bar's labels in Figtree semibold
- * ("Sammlung", 0.601 em). A label that fits keeps its size. `overflow-hidden text-ellipsis` is the last safety net. The size
- * never goes below 12 px, the size at 100 % text (issue 2249): the five slots of a 360 px bar leave room for it, "Entdecken"
- * included, at every text size.
+ * (`--bar-word`, `barWordsStyle`) times 0.66 em. That is the widest average glyph that was measured (2026-12-04, issue 2778): 0.603
+ * em for "Sammlung" in Figtree semibold, which is the selected look, and 0.643 em in the system font (`system-ui`, macOS) a browser shows
+ * until the web font is there; at 0.61 em "Sammlung" was cut to "Sammlu…" at 360 px and 200 % text in that font. A label that fits
+ * keeps its size. `overflow-hidden text-ellipsis` is the last safety net. The size never goes below 12 px, the size at 100 % text:
+ * at 360 px and at 320 px, 100 % text, "Entdecken" (58.1 px at 12 px, semibold) fits its slot without a cut.
  */
 export const barWords =
-  "block max-w-full overflow-hidden text-center text-ellipsis hyphens-manual [font-size:max(12px,min(var(--text-xs),calc(100cqi/(var(--bar-word)*0.61))))]";
+  "block max-w-full overflow-hidden text-center text-ellipsis hyphens-manual [font-size:max(12px,min(var(--text-xs),calc(100cqi/(var(--bar-word)*0.66))))]";
 /**
  * The slots of the bottom bar and of the start frame's bar are size containers, so their words size by the slot (not the side
- * rail), and they keep 2 px of side room in px (issue 2249, `bottomBar`).
+ * rail), and they keep 1 px of side room in px (issue 2249, `bottomBar`): the 2 px of before left a slot of a 320 px bar 56.8 px
+ * for a word, 1.3 px less than "Entdecken" needs at the 12 px floor (issue 2778).
  */
-export const barSlot = "[container-type:inline-size] px-[2px]";
+export const barSlot = "[container-type:inline-size] px-px";
 /** The custom property `barWords` sizes a label by: the characters of the label's longest word. */
 export const barWordsStyle = (label: string): CSSProperties =>
   ({

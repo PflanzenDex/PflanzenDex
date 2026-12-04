@@ -26,7 +26,7 @@ export const SidebarActiveItem: Story = {
 };
 // "Prüfliste" and "Betreiber" are rows in "Konto", no entries: "Konto" is the current one on their pages (SG-NAV-01).
 export const SidebarKontoOnRolePage: Story = {
-  args: { show: "sidebar" },
+  args: { show: "sidebar", items: navItems({ reviewer: true, operator: true }) },
   parameters: { path: "/review" },
 };
 export const Tablet: Story = { globals: { viewport: { value: "tablet", isRotated: false } } };
@@ -36,3 +36,8 @@ export const Tablet: Story = { globals: { viewport: { value: "tablet", isRotated
 const locked = navItems({ locks: { friends: "Noch gesperrt" } });
 export const RailLockedMark: Story = { args: { show: "rail", items: locked } };
 export const SidebarLockedMark: Story = { args: { show: "sidebar", items: locked } };
+
+// The function group "social" is off: "Freunde" keeps its place and says "Aus" (SG-NAV-01); the hairline stays before "Konto".
+const socialOff = navItems({ social: false });
+export const RailSocialOff: Story = { args: { show: "rail", items: socialOff } };
+export const SidebarSocialOff: Story = { args: { show: "sidebar", items: socialOff } };
