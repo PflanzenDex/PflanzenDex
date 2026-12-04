@@ -6,7 +6,7 @@ import table from "../../discover.de.json";
 const t = texts(table);
 
 // What the play of the result line of the Entdecken deck judges (US-ENT-04, US-QS-15, SG-TOUCH-01, F-0231): after a "Wünschen" the
-// line stands under the card, the decision row does not move, and its "Rückgängig" is a 44 px target that is the topmost element at
+// line stands under the card, the result keeps the line's reserved room (so nothing below it moves), and its "Rückgängig" is a 44 px target that is the topmost element at
 // its centre. The page is one scroll view (US-QS-32): at 200 % text the row is pinned above the tab bar and may cover the lower card
 // (owner decision 2026-12-04), so the play checks that the row keeps its place in the window instead of its flow position.
 // It reads the real layout; jsdom has none, so the play returns before its first measure there.
@@ -21,6 +21,8 @@ const TOLERANCE = 1;
 const RING = 4;
 /** The font size of the card at 200 % text: the root size is twice the normal 16 px (the card has no size container, issue 2777). */
 const LARGE_FONT_PX = 24;
+
+const heightOf = (box: Box) => box.bottom - box.top;
 
 /** The card in front: the one that is not hidden from assistive technology (the card underneath is `aria-hidden`). */
 const frontCard = (canvas: HTMLElement) =>
@@ -84,24 +86,33 @@ export async function judgeResultLine(canvas: HTMLElement, size: TextSize): Prom
     "the button Wünschen",
   );
   const row = must(wish.parentElement?.parentElement, "the row of decision buttons");
-  const cardBefore = boxOf(frontCard(canvas));
-  // The row's place in the window before the result: pinned above the tab bar at 200 % text, in the flow at the normal size.
+  // The result line keeps its reserved room (SG-FEED-05): its box is no higher with the result than without it, so nothing below
+  // it moves. The card in front changes with the decision (the next card may be taller), so the row is not compared across cards:
+  // at normal text the row moves with that card in the flow, at 200 % text it is pinned above the tab bar.
+  const lineBefore = boxOf(must(canvas.querySelector("[data-decision-line]"), "the result line"));
   const rowTopBefore = boxOf(row).top;
   wish.click();
   const undo = await waitForUndo(canvas);
   await settle();
   const line = must(canvas.querySelector("[data-decision-line]"), "the result line");
   const [lineBox, rowBox] = [boxOf(line), boxOf(row)];
-  check(
-    Math.abs(rowBox.top - rowTopBefore) <= TOLERANCE,
-    `the decision row does not move: it starts at ${rowTopBefore} px before the result and at ${rowBox.top} px with it (text ${size})`,
-  );
-  // At 200 % text the card is taller than the window and leaves the flow with the decision, so the line moves up with it, and the
-  // pinned row may cover the lower part of the line (owner decision 2026-12-04): the line's place is judged at the normal size only.
+  // At 200 % text the row is pinned above the tab bar and may cover the lower part of the line (owner decision 2026-12-04): there the
+  // play keeps the row's place in the window; the line's room is judged at the normal size only.
+  if (size === "large")
+    check(
+      Math.abs(rowBox.top - rowTopBefore) <= TOLERANCE,
+      `the pinned decision row does not move: it starts at ${rowTopBefore} px before the result and at ${rowBox.top} px with it (text ${size})`,
+    );
   if (size === "normal") {
     check(
-      lineBox.top >= cardBefore.bottom - TOLERANCE,
-      `the line is under the card: it starts at ${lineBox.top} px, the card ends at ${cardBefore.bottom} px (text ${size})`,
+      heightOf(lineBox) <= heightOf(lineBefore) + TOLERANCE,
+      `the result line moves nothing: it is ${heightOf(lineBefore)} px high without the result and ${heightOf(lineBox)} px with it (text ${size})`,
+    );
+    // The line lies under the stack above it and above the row.
+    const above = line.previousElementSibling;
+    check(
+      above === null || lineBox.top >= boxOf(above).bottom - TOLERANCE,
+      `the line is under the card: it starts at ${lineBox.top} px, the stack above it ends at ${above ? boxOf(above).bottom : 0} px (text ${size})`,
     );
     check(
       lineBox.bottom <= rowBox.top + TOLERANCE,

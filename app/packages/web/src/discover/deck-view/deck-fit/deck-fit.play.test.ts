@@ -178,13 +178,24 @@ describe("US-ENT-04 · US-QS-15 · the result line of the Entdecken deck: the pl
     expect(scrolled).toHaveBeenCalledWith({ block: "center" });
   });
 
-  it("US-ENT-04 SG-FEED-05 a decision row that moves 20 px once the line is there fails: the row must not move", async () => {
-    const { canvas, row, wish } = deck();
-    // The line wraps to a second line that was not reserved, and the row gives way by 20 px.
-    wish.addEventListener("click", () => boxes.set(row, at(500, 548)));
+  it("US-ENT-04 SG-FEED-05 a result line that grows by 20 px once the result is there fails: the line keeps its reserved room", async () => {
+    const { canvas, line, wish } = deck();
+    // The result wraps to a second line that was not reserved: the line is 40 px high instead of 20 px.
+    wish.addEventListener("click", () => boxes.set(line, at(408, 448)));
     await expect(judgeResultLine(canvas, "normal")).rejects.toThrow(
-      "play: the decision row does not move: it starts at 520 px before the result and at 500 px with it (text normal)",
+      "play: the result line moves nothing: it is 20 px high without the result and 40 px with it (text normal)",
     );
+  });
+
+  it("US-ENT-04 SG-FEED-05 the row may move with the next card in the flow at normal text: the result moves nothing, the line keeps its room", async () => {
+    const { canvas, card, line, row, wish } = deck();
+    // The next card is 30 px shorter, so the row in the flow moves up with it; the line itself keeps its 20 px.
+    wish.addEventListener("click", () => {
+      boxes.set(card, at(68, 370));
+      boxes.set(line, at(378, 398));
+      boxes.set(row, at(490, 538));
+    });
+    await expect(judgeResultLine(canvas, "normal")).resolves.toBeUndefined();
   });
 
   it("US-QS-32 SG-FEED-05 a decision row that moves down by 40 px once a long result wraps (200 % text) fails and names both positions", async () => {
@@ -193,7 +204,7 @@ describe("US-ENT-04 · US-QS-15 · the result line of the Entdecken deck: the pl
     // At 200 % text the result wraps to three lines, which the room of two lines does not hold: the row gives way.
     wish.addEventListener("click", () => boxes.set(row, at(560, 608)));
     await expect(judgeResultLine(canvas, "large")).rejects.toThrow(
-      "play: the decision row does not move: it starts at 520 px before the result and at 560 px with it (text large)",
+      "play: the pinned decision row does not move: it starts at 520 px before the result and at 560 px with it (text large)",
     );
   });
 
@@ -201,10 +212,10 @@ describe("US-ENT-04 · US-QS-15 · the result line of the Entdecken deck: the pl
     const { canvas, card, line, frame, wish } = deck();
     fonts.set(card, "32px");
     sizeOf(frame, 1177, 496);
-    // The next card is 30 px shorter; the pinned row stays where it is in the window.
+    // The next card is 30 px shorter; the line keeps its 20 px and the pinned row stays where it is in the window.
     wish.addEventListener("click", () => {
-      boxes.set(card, at(68, 430));
-      boxes.set(line, at(438, 478));
+      boxes.set(card, at(68, 370));
+      boxes.set(line, at(378, 398));
     });
     await expect(judgeResultLine(canvas, "large")).resolves.toBeUndefined();
   });
@@ -213,7 +224,7 @@ describe("US-ENT-04 · US-QS-15 · the result line of the Entdecken deck: the pl
     const { canvas, line } = deck();
     boxes.set(line, at(380, 400));
     await expect(judgeResultLine(canvas, "normal")).rejects.toThrow(
-      "play: the line is under the card: it starts at 380 px, the card ends at 400 px (text normal)",
+      "play: the line is under the card: it starts at 380 px, the stack above it ends at 400 px (text normal)",
     );
   });
 
