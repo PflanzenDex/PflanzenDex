@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router";
 import { cn } from "@/shared/lib/utils";
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { PARAM } from "../../use-layer.history";
+import { PaneRegion } from "../layer-pane/pane-region/pane-region";
 
 /**
  * The pane of a pushed page (US-QS-32, DS-59, SG-NAV-04): the box in the pane column of a `LayerHost` that holds the page from
@@ -10,7 +11,7 @@ import { PARAM } from "../../use-layer.history";
  * page takes the same place. The pane is a marked scroll region (DS-61): the page's own content scrolls inside it, while the
  * page beside it scrolls as one view.
  */
-const PAGE_BOX = "flex min-h-0 w-96 flex-1 shrink flex-col overflow-y-auto overscroll-contain";
+const PAGE_BOX = "flex min-h-0 w-96 flex-1 shrink flex-col";
 
 /**
  * The pushed page of a frame (US-QS-32): drawn from 1024 px, in the pane column of the frame, while the frame's content keeps
@@ -25,8 +26,8 @@ export function PageSlot(props: { known: ReadonlySet<string>; children: ReactNod
   if (!isLg) return null;
   const covered = sheet !== null && props.known.has(sheet);
   return (
-    <div data-page-pane="" data-scroll-region="" className={cn(PAGE_BOX, covered && "hidden")}>
+    <PaneRegion data-page-pane="" className={cn(PAGE_BOX, covered && "hidden")}>
       {props.children}
-    </div>
+    </PaneRegion>
   );
 }

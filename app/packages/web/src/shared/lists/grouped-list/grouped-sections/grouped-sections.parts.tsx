@@ -1,6 +1,7 @@
 import type { Decorator } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
 import { must } from "@/shared/testing/story-frame/story-play";
+import { PaneRegion } from "@/shared/patterns/responsive/layer-sheet/layer-host/layer-pane/pane-region/pane-region";
 import { OBJECT_GROUP } from "../group-classes";
 import { GroupedRow } from "../grouped-list";
 import type { SectionGroup } from "./group-section/group-section";
@@ -26,12 +27,9 @@ export const GROUPS = [
 /** The frame of the story: a box of fixed height, marked as the scroll region a sheet body is (DS-61), so the sections scroll in it. */
 export const inFrame: Decorator = (Story) => (
   <MemoryRouter>
-    <div
-      data-scroll-region=""
-      className="flex h-[360px] w-full flex-col overflow-y-auto bg-background p-4"
-    >
+    <PaneRegion className="flex h-[360px] w-full flex-col bg-background p-4">
       <Story />
-    </div>
+    </PaneRegion>
   </MemoryRouter>
 );
 
