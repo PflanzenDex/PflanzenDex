@@ -35,7 +35,7 @@ export const SIZES: readonly Size[] = [
 const TOLERANCE_PX = 1; // owner decision: at most 1.00 with 1 px, not 1.02
 const CAP_WIDTH = 1921; // 1920 px plus one pixel of rounding, centered within CENTER_PX
 const CENTER_PX = 2;
-const FIXED_FRAME_REM = 30; // DS-25: a window lower than this may scroll its frame
+const FIXED_FRAME_REM = 30; // DS-25: in a window lower than this the bars scroll with the page
 const SIDEWAYS_KINDS: readonly string[] = ["table", "cards", "chips", "tabs"]; // DS-63, issue 2417: every size
 const ROW_KIND = "row"; // a segmented control: at 200 % text only (issue 1183)
 const KINDS: readonly string[] = [...SIDEWAYS_KINDS, ROW_KIND];
@@ -61,19 +61,19 @@ function capOver(raw: Raw): { over: number; text: string } {
   return { over, text };
 }
 
-/** The frame is fixed unless the text is 200 % (WCAG 1.4.10, DS-61) or the window is lower than 30 rem (DS-25). */
-const isFixedFrame = (size: Size, raw: Raw): boolean =>
+/** The bars are fixed unless the text is 200 % (WCAG 1.4.10, DS-61) or the window is lower than 30 rem (DS-25). */
+const hasFixedBars = (size: Size, raw: Raw): boolean =>
   size.kind !== "text200" && raw.innerHeight >= FIXED_FRAME_REM * raw.rem;
 
-// The page never scrolls, and only a marked `data-scroll-region` scrolls (US-QS-15, DS-58). An open layer is judged by its box.
-function frameFound(raw: Raw): Found[] {
+// The page scrolls as one view, so its height is free (SG-LIST-02, DS-58, US-QS-32). A box inside it scrolls only when it is
+// marked `data-scroll-region` (DS-61), at every size. An open layer is judged by its box: with fixed bars it fits the window.
+function frameFound(raw: Raw, bars: boolean): Found[] {
   const found: Found[] = [];
   const layer = raw.first?.layer;
-  const high = layer ? layer.reach : raw.scrollHeight;
-  if (high > raw.innerHeight + TOLERANCE_PX)
+  if (bars && layer && layer.reach > raw.innerHeight + TOLERANCE_PX)
     found.push([
       "frame",
-      `frame: ${layer ? "layer" : "page"} ${fmt(high / raw.innerHeight)} (${high} px of ${raw.innerHeight} px), lowest: ${layer ? layer.el : raw.pageEl}`,
+      `frame: layer ${fmt(layer.reach / raw.innerHeight)} (${layer.reach} px of ${raw.innerHeight} px), lowest: ${layer.el}`,
     ]);
   for (const s of raw.scrollers)
     if (!s.marked && s.scroll > s.client + TOLERANCE_PX)
@@ -140,22 +140,22 @@ const cut = (s: Spot) => s.top < -TOLERANCE_PX || s.bottom > s.limit + TOLERANCE
 const where = (s: Spot) =>
   `${s.el} spans ${Math.round(s.top)}..${Math.round(s.bottom)} px, the first screen ends at ${Math.round(s.limit)} px${s.bar ? ` under ${s.bar}` : ""}`;
 
-// The title and the primary action stay in the window at load and while the largest region scrolls (US-QS-15, DS-58). In a frame
-// that may scroll (200 % text, a window under 30 rem) only the title is judged.
-function firstFound(first: First | null | undefined, fixed: boolean): Found[] {
+// Title and action in the window at load (QG-U8); a layer keeps both in its bar while it scrolls (DS-59); scrolling bars: title.
+function firstFound(first: First | null | undefined, bars: boolean): Found[] {
   if (!first) return [["measured", "first screen not measured"]]; // never baselined (issue 2427)
   const found: Found[] = [];
-  const { title, action, scrolled } = first;
+  const { title, action, layer } = first;
+  const scrolled = layer ? first.scrolled : undefined;
   if (!title) found.push(["title", "no page title (heading of the layer, or h1)"]);
   else if (cut(title)) found.push(["title", `title is cut: ${where(title)}`]);
-  if (fixed && action && cut(action))
+  if (bars && action && cut(action))
     found.push(["action", `primary action is cut: ${where(action)}`]);
   if (scrolled?.title && cut(scrolled.title))
     found.push([
       "title",
       `title moves out of the window while ${scrolled.el} scrolls: ${where(scrolled.title)}`,
     ]);
-  if (fixed && scrolled?.action && cut(scrolled.action))
+  if (bars && scrolled?.action && cut(scrolled.action))
     found.push([
       "action",
       `action scrolls away while ${scrolled.el} scrolls: ${where(scrolled.action)}`,
@@ -175,14 +175,14 @@ export function evaluate(screen: string, size: Size, raw: Raw, sidewaysExempt = 
       rules: over > 0 ? ["cap"] : [],
     };
   }
-  const fixed = isFixedFrame(size, raw);
+  const bars = hasFixedBars(size, raw);
   const sideways = sidewaysOf(raw, size, sidewaysExempt);
   const found: Found[] = [
-    ...(fixed ? frameFound(raw) : []),
+    ...frameFound(raw, bars),
     ...sideways.found,
     ...markerFound(raw),
     ...pagerFound(raw, size),
-    ...firstFound(raw.first, fixed),
+    ...firstFound(raw.first, bars),
     ...sizeFound(raw.sized, size),
     ...layoutFound(raw.layout), // content boxes over one another, a box shorter than its content (issue 2645)
   ];
@@ -190,7 +190,7 @@ export function evaluate(screen: string, size: Size, raw: Raw, sidewaysExempt = 
   return {
     ...base,
     page: round(raw.scrollHeight / raw.innerHeight),
-    inner: fixed ? round(Math.max(1, ...unmarked)) : 1, // a frame that may scroll has no inner limit (issue 2427)
+    inner: round(Math.max(1, ...unmarked)), // an unmarked box that scrolls, at every size (DS-61)
     pageX: round(sideways.pageX),
     innerX: round(sideways.innerX),
     cap: 0,
