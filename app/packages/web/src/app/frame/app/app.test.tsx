@@ -579,7 +579,7 @@ describe("US-ACC-01 App", () => {
       await screen.findByRole("button", { name: "Lichtbedarf und Einstufung" }),
     );
     const add = await screen.findByRole("link", { name: "Pflanze anlegen" });
-    expect(add.getAttribute("href")).toBe("/collection/new");
+    expect(add.getAttribute("href")).toBe("/collection?view=plants&sheet=new-plant");
   });
 
   it('choosing a species in the catalog leads to the form "Pflanze anlegen"; Abbrechen leads back to the catalog (US-BES-02, US-QS-32)', async () => {

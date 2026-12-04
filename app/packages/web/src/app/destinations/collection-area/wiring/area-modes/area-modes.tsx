@@ -12,6 +12,7 @@ import { CarePhasesPage, MeasurePage } from "@/care";
 import { PokedexPage } from "@/pokedex";
 import { WishlistPage, type WishToPlant } from "@/wishlist";
 import { EquipmentPage } from "@/equipment";
+import type { SpeciesLookup } from "@/app/flows/onboarding/onboarding-wizard/species-step/species-step";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import type { PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 import { DelayedSkeleton, useHeldLoader } from "@/shared/ui/skeleton.delayed";
@@ -41,6 +42,8 @@ export type AreaProps = {
   newSpecies: Species | null;
   onSpeciesChoose: () => void;
   onAdd?: () => void;
+  /** What the sheet "Pflanze anlegen" needs from the app (US-QS-32, SG-SHEET-09); without it the area has no such sheet. */
+  addPlant?: { lookup: SpeciesLookup; onMore: (species: Species) => void };
   onCompleted: (specimen: Specimen) => void;
   onOpenSpecies?: (id: string) => void;
   /** Starts the way from a bought wish to its specimen (US-WUN-05); the app wires it. */

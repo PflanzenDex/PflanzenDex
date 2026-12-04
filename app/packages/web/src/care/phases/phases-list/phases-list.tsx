@@ -5,7 +5,7 @@ import {
   type PhasesRow,
 } from "@pflanzendex/core";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
-import { ADD_PLANT_PATH } from "@/shared/patterns/navigation/navigation/navigation";
+import { ADD_PLANT_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
 import { Button } from "@/shared/ui/button";
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -133,7 +133,7 @@ export function PhasesList(props: {
   const busy = props.busy ?? false;
   if (props.rows.length === 0)
     return (
-      <EmptySection text={ui("none")} action={{ label: ui("addPlant"), href: ADD_PLANT_PATH }} />
+      <EmptySection text={ui("none")} action={{ label: ui("addPlant"), href: ADD_PLANT_ADDRESS }} />
     );
   return (
     <section aria-labelledby="care-phases-title" className="flex flex-col gap-4">

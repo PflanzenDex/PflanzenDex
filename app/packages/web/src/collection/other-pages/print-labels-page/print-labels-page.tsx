@@ -4,7 +4,7 @@ import { Navigate } from "react-router";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
-import { ADD_PLANT_PATH, PATHS } from "@/shared/patterns/navigation/navigation/navigation";
+import { ADD_PLANT_ADDRESS, PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import type { EntriesPaging } from "@/shared/patterns/responsive/entry-list/paging/paging";
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
@@ -93,7 +93,7 @@ function LabelsView(props: { api: string; token: Token } & LabelFormatProps) {
             <EmptyState
               title={ui("emptyTitle")}
               description={ui("emptyText")}
-              action={{ label: ui("addPlant"), href: ADD_PLANT_PATH }}
+              action={{ label: ui("addPlant"), href: ADD_PLANT_ADDRESS }}
             />
           }
         >

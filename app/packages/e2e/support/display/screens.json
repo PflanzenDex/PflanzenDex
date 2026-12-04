@@ -614,13 +614,14 @@
     "unstable": "The empty-address finding of the archive sheet comes and goes between CI runs (PR #2793: run 47309610543 passed it, run 47317665520 found it); issue 2794 finds why."
   },
   {
-    "id": "collection-new",
+    "id": "collection-view-plants-sheet-new-plant",
     "account": "test2",
-    "path": "/collection/new",
-    "kind": "overview",
+    "path": "/collection?view=plants&sheet=new-plant",
+    "kind": "sheet",
     "state": "many",
     "tab": "collection",
-    "parent": "/collection",
+    "parent": "/collection?view=plants",
+    "layerFile": "app/flows/add-plant/add-plant.tsx",
     "title": "Pflanze anlegen"
   },
   {

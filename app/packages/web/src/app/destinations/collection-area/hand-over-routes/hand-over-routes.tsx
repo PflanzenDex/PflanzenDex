@@ -3,11 +3,10 @@ import { Route, useParams } from "react-router";
 import type { Species, Specimen } from "@pflanzendex/core";
 import { loadSpecies, searchSpecies, SpeciesPage } from "@/catalog";
 import type { WishToPlant } from "@/wishlist";
-import { AddPlant } from "@/app/flows";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { CollectionArea, DiscoverArea } from "../../area-parts/lazy-areas";
-import { ADD_PLANT_PATH, PATHS } from "@/shared/patterns/navigation/navigation/navigation";
+import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import {
   PAGE_ID,
   PAGE_TABS,
@@ -98,6 +97,7 @@ function CollectionRoute(props: Wiring & { page: boolean }) {
       newSpecies={h.newSpecies}
       onSpeciesChoose={h.toTheCatalog}
       onAdd={h.toAddPlant}
+      addPlant={{ lookup: SPECIES_LOOKUP, onMore: h.choose }}
       onCompleted={h.onCreated}
       onOpenSpecies={open}
       onCreateSpecimen={h.startFromWish}
@@ -137,19 +137,6 @@ const TAB_ROUTE: Record<PageTab, (props: Wiring & { page: boolean }) => ReactEle
 export function handOverRoutes(api: string, token: Token, h: HandOver, open: (id: string) => void) {
   const wiring = { api, token, h, open };
   return [
-    <Route
-      key="add-plant"
-      path={ADD_PLANT_PATH}
-      element={
-        <AddPlant
-          lookup={SPECIES_LOOKUP}
-          api={api}
-          token={token}
-          onCatalog={h.toTheCatalog}
-          onMore={h.choose}
-        />
-      }
-    />,
     <Route
       key="collection"
       path={PATHS.collection}

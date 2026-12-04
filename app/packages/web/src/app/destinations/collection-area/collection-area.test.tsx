@@ -73,6 +73,7 @@ beforeAll(async () => {
     import("../../../collection/plants-screen/plants-parts/plants-parts"),
     import("../../../care/plant-detail/plant-growth/plant-growth"),
     import("../../../monitoring/watering/water-action/water-action"),
+    import("../../flows/add-plant/add-plant"),
   ]);
 }, 30_000);
 
@@ -850,5 +851,48 @@ describe("US-WUN-03 · SG-HEAD-05 the wishlist mode puts '+' and 'Mehr' into the
     await screen.findByRole("button", { name: "Ansicht" }, { timeout: 5_000 });
     expect(screen.queryByRole("button", { name: "Wunsch erfassen" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Mehr" })).toBeNull();
+  });
+});
+
+describe("US-QS-32 · SG-SHEET-09 the plants of the Sammlung carry the sheet 'Pflanze anlegen'", () => {
+  const lookup = {
+    search: async () => ({ ok: true as const, value: [] }),
+    load: async () => ({ ok: false as const, error: { code: "server.error" } }),
+  };
+  const at = (address: string, addPlant = true) =>
+    render(
+      <MemoryRouter initialEntries={[address]}>
+        <CollectionArea
+          api="http://api"
+          token={async () => "tok"}
+          newSpecies={null}
+          onSpeciesChoose={() => {}}
+          onCompleted={() => {}}
+          {...(addPlant ? { addPlant: { lookup, onMore: () => {} } } : {})}
+        />
+      </MemoryRouter>,
+    );
+
+  it("US-QS-32 · SG-SHEET-09 the address ?sheet=new-plant opens the sheet above the plants, with Abbrechen and Weiter in its bar", async () => {
+    stubCollection();
+    at("/collection?view=plants&sheet=new-plant");
+    const sheet = await screen.findByRole(
+      "dialog",
+      { name: "Pflanze anlegen" },
+      { timeout: 5_000 },
+    );
+    expect(within(sheet).getByRole("button", { name: "Abbrechen" })).toBeTruthy();
+    expect(within(sheet).getByRole("button", { name: "Weiter" })).toBeTruthy();
+    // The page behind the modal sheet is hidden from assistive technology, and still there.
+    expect(
+      await screen.findByRole("heading", { name: "Sammlung", hidden: true }, { timeout: 5_000 }),
+    ).toBeTruthy();
+  }, 15_000);
+
+  it("US-QS-32 without a species step wired the area has no such sheet, and another mode has none", async () => {
+    stubCollection();
+    at("/collection?view=plants&sheet=new-plant", false);
+    await screen.findByRole("heading", { name: "Sammlung" }, { timeout: 5_000 });
+    expect(screen.queryByRole("dialog", { name: "Pflanze anlegen" })).toBeNull();
   });
 });

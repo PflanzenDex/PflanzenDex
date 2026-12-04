@@ -866,7 +866,7 @@ describe("US-QS-18 every category keeps its next action (P-09, P-10)", () => {
       within(empty.parentElement as HTMLElement)
         .getByRole("link", { name: "Pflanze anlegen" })
         .getAttribute("href"),
-    ).toBe("/collection/new");
+    ).toBe("/collection?view=plants&sheet=new-plant");
   });
 
   it("US-QS-18 · P-10 a failing category says so on its tile and in its layer; the other tiles stay usable", async () => {

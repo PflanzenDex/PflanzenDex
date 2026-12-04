@@ -1,5 +1,7 @@
 import { Navigate, Route, useParams } from "react-router";
 import {
+  ADD_PLANT_ADDRESS,
+  ADD_PLANT_PATH,
   CATALOG_ADDRESS,
   DIFFICULTY_ADDRESS,
   LEGACY_CARE_PHASES_PATH,
@@ -28,7 +30,8 @@ function ProfileRedirect() {
 }
 
 /**
- * The addresses of destinations that no longer exist: old links and bookmarks keep working (US-QS-14). The Pokédex is
+ * The addresses of destinations that no longer exist: old links and bookmarks keep working (US-QS-14). "Pflanze anlegen" at
+ * `/collection/new` is a sheet of the plants now (US-QS-32, SG-SHEET-09). The Pokédex is
  * the species mode of the Sammlung; Behandlung and Hinweise are sections of Heute, Einstellungen is a section of Konto; Arten is the catalog mode of Entdecken (`/species` only; the profile addresses below it stay). Wunschliste and Artenvergleich are the wishlist mode and an arrangement of the species. Pflegephasen is a grouping of the plants,
  Pflegeprofil a section of the species profile (its address opens the species mode, where a species is chosen) and Standorte und Licht the management view of the plants. The state keeps the focus where the
  * target view puts it (the section heading), instead of RouteFocus moving it to the main heading.
@@ -36,6 +39,7 @@ function ProfileRedirect() {
 export function legacyRoutes() {
   const keep = { keepFocus: true };
   const redirects: [string, string][] = [
+    [ADD_PLANT_PATH, ADD_PLANT_ADDRESS],
     [LEGACY_TREATMENTS_PATH, todayAddress("treatments")],
     [LEGACY_HINTS_PATH, todayAddress("hints")],
     [LEGACY_SETTINGS_PATH, accountAddress("settings")],

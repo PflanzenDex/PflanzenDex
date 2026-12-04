@@ -2,6 +2,7 @@ import { Suspense, useMemo, useState, type ReactNode } from "react";
 import { PlantsViewLayer, UnsavedInputDialog, ViewLayer, usePlantForm } from "@/collection";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { AddPlant } from "@/app/flows";
 import type { PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 import { AreaHeader } from "./area-header/area-header";
 import {
@@ -97,6 +98,9 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
       {plantsOnScreen ? (
         <GroupLayer group={group} onGroup={chooseGroup} onManage={() => manage.setOpen(true)} />
       ) : null}
+      {view === "plants" && area.addPlant ? (
+        <AddPlantLayer {...area} addPlant={area.addPlant} />
+      ) : null}
       {view === "species" ? (
         <ViewLayer
           group={sort}
@@ -132,6 +136,21 @@ function FormFrame(p: { form: FormAddress; children: ReactNode }) {
         {p.children}
       </div>
     </>
+  );
+}
+
+/** The sheet "Pflanze anlegen" of the plants (US-QS-32, SG-SHEET-09): a lazy part, as the other layers of the area. */
+function AddPlantLayer(props: AreaProps & { addPlant: NonNullable<AreaProps["addPlant"]> }) {
+  return (
+    <Suspense fallback={null}>
+      <AddPlant
+        lookup={props.addPlant.lookup}
+        api={props.api}
+        token={props.token}
+        onCatalog={props.onSpeciesChoose}
+        onMore={props.addPlant.onMore}
+      />
+    </Suspense>
   );
 }
 

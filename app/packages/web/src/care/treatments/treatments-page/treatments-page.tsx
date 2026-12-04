@@ -9,7 +9,7 @@ import { loadTreatableSpecimens } from "../../shared/api/treatments-api";
 import { Button } from "@/shared/ui/button";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
 import type { EmptyStateAction } from "@/shared/patterns/elements/empty-state/empty-state";
-import { ADD_PLANT_PATH } from "@/shared/patterns/navigation/navigation/navigation";
+import { ADD_PLANT_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 
 type Token = () => Promise<string | undefined>;
@@ -57,7 +57,7 @@ function emptyStep(
   canPlan: boolean,
   plan: () => void,
 ): EmptyStateAction | undefined {
-  if (host) return canPlan ? undefined : { label: "Pflanze anlegen", href: ADD_PLANT_PATH };
+  if (host) return canPlan ? undefined : { label: "Pflanze anlegen", href: ADD_PLANT_ADDRESS };
   return canPlan ? { label: "Behandlung planen", onClick: plan } : undefined;
 }
 
