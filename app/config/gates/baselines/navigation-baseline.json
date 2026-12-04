@@ -1,5 +1,5 @@
 {
-  "maxEntries": 45,
+  "maxEntries": 46,
   "entries": [
     {
       "screen": "friends-sheet-add",
@@ -17,6 +17,12 @@
       "rule": "back-parity",
       "issue": 2755,
       "reason": "SG-NAV-06, SG-HEAD-04: the page has no back chevron"
+    },
+    {
+      "screen": "collection-view-plants-sheet-archive",
+      "rule": "empty-address",
+      "issue": 2755,
+      "reason": "F-0103, F-0168, SG-STATE-01: the address falls back silently (a redirect, a missing heading, or no sheet and no word about it)"
     },
     {
       "screen": "collection-view-wishlist-sheet-hints",
