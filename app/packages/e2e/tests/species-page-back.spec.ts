@@ -7,7 +7,7 @@ import {
   test,
   uniqueLatin,
 } from "../support/fixtures";
-import { createPlant } from "../support/new-plant";
+import { cancelNewPlant, createPlant } from "../support/new-plant";
 import {
   addressOf,
   expectAddress,
@@ -31,6 +31,7 @@ test.describe("US-QS-32 the chevron of the species page equals system Back, from
     const latin = uniqueLatin("Backia");
     await signIn(page, account);
     await proposeSpecies(page, latin);
+    await cancelNewPlant(page);
 
     // The catalog with its search is the parent; the search text stays in its address (replace), so Back finds it again.
     await openFromEntdecken(page, latin);
@@ -70,6 +71,7 @@ test.describe("US-QS-32 the chevron of the species page equals system Back, from
     const latin = uniqueLatin("Directia");
     await signIn(page, account);
     await proposeSpecies(page, latin);
+    await cancelNewPlant(page);
     await openFromEntdecken(page, latin);
     const pageAddress = addressOf(page);
     // In the split the address keeps the parts of the list (its mode and its search text, DS-59).

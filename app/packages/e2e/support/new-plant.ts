@@ -22,6 +22,9 @@ export async function closeNewPlantPage(page: Page): Promise<void> {
   await expect(page.getByRole("tab", { name: "Überblick", selected: true })).toBeVisible();
   await expectAnnounced(page, "ist angelegt");
   await page.keyboard.press("Escape");
+  // The layer is gone with its address: the next step does not meet a layer that is still leaving.
+  await expect(page).not.toHaveURL(/sheet=/);
+  await expect(page.getByRole("tab", { name: "Überblick" })).toBeHidden();
   await expect(page.getByRole("heading", { level: 1, name: "Sammlung" })).toBeVisible();
 }
 
@@ -41,4 +44,12 @@ export async function createPlant(
   if (options.marker) await form.getByLabel(/^Kennzeichen/).fill(options.marker);
   if (options.cutting) await form.getByLabel("Das ist ein Steckling").check();
   await saveNewPlant(page);
+}
+
+/** Leaves the create sheet without a plant ("Abbrechen"): the sheet is a modal layer, so the page behind is reachable only after it. */
+export async function cancelNewPlant(page: Page): Promise<void> {
+  await layerOf(page, "Pflanze anlegen")
+    .getByRole("button", { name: "Abbrechen", exact: true })
+    .click();
+  await expect(page).not.toHaveURL(/sheet=new-plant/);
 }

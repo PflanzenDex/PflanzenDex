@@ -100,7 +100,7 @@ export async function createLocation(page: Page, name: string): Promise<void> {
   await addLocation(page);
   const form = page.getByRole("form", { name: "Standort anlegen" });
   await form.getByLabel("Name").fill(name);
-  await page.getByRole("button", { name: "Standort anlegen" }).click();
+  await page.locator("button[data-form-bar]", { hasText: "Standort anlegen" }).click();
   await expect(listRow(page, name)).toBeVisible();
 }
 
@@ -155,8 +155,14 @@ export async function chooseSpecies(page: Page, latinName: string): Promise<void
   await page.getByRole("link", { name: "Entdecken", exact: true }).click();
   await page.getByRole("button", { name: "Katalog" }).click();
   await page.getByLabel("Lateinischer oder deutscher Name").fill(latinName);
-  await page.getByRole("button", { name: latinName }).click();
-  await page.getByRole("button", { name: "Diese Art wählen" }).click();
+  // The list of hits is replaced when the search comes back: a click on the old row is lost, so it is repeated.
+  const choose = page.getByRole("button", { name: "Diese Art wählen" });
+  await expect(async () => {
+    if (!(await choose.isVisible()))
+      await page.getByRole("button", { name: latinName }).click({ timeout: 5000 });
+    await expect(choose).toBeVisible({ timeout: 5000 });
+  }).toPass({ timeout: 40_000 });
+  await choose.click();
 }
 
 /** The local calendar date `YYYY-MM-DD` of a zone now, as a UTC midnight date: the day the server computes as "today" (NFR-08). */

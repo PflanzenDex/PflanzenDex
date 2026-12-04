@@ -16,6 +16,7 @@ import {
   type SammlungView,
 } from "../../sammlung-view";
 import { ModeBody, type AreaProps } from "./wiring/area-modes/area-modes";
+import { useCollectionFollowsCare } from "./wiring/collection-follows-care/collection-follows-care";
 import { CollectionModeSkeleton } from "./collection-area.skeleton";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./collection-area.de.json";
@@ -54,11 +55,11 @@ function useHostState(view: SammlungView) {
  */
 export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
   const { page, ...area } = props;
-  const { view: chosen, choose } = useSammlungView();
+  const { view, choose } = useSammlungView();
   const { sort, choose: chooseSort } = useSpeciesSort();
   const { group, choose: chooseGroup } = usePlantGroup();
   const manage = useManage();
-  const view = chosen;
+  useCollectionFollowsCare();
   const plantForm = usePlantForm(area.api, area.token, view === "plants");
   const { form, measureOpen } = plantForm;
   const { caption, fullView, actions, host } = useHostState(view);

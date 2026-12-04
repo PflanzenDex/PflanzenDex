@@ -1,6 +1,6 @@
 import * as React from "react";
 import { ResponsiveModal } from "@/shared/patterns/responsive/responsive-modal/responsive-modal";
-import { focusModalTitle } from "@/shared/patterns/responsive/responsive-modal/responsive-modal.focus";
+import { focusLayerStart } from "@/shared/patterns/responsive/layer-sheet/layer-sheet.leave";
 
 export type FormSheetProps = {
   /** The task, e.g. "Messen": the title of the sheet and its accessible name; the object's name is the first line of the content (SG-HEAD-01). */
@@ -14,7 +14,10 @@ export type FormSheetProps = {
   asking?: boolean | undefined;
   /** The form edits stored values: on a touch device it opens on its title, with no keyboard (SG-SHEET-07). */
   editsStored?: boolean | undefined;
-  /** The sheet is hidden while another layer is open above the form; the form keeps its state (SG-SHEET-03). */
+  /**
+   * The sheet leaves while another layer is open above the form, and the form keeps its state (SG-SHEET-03): one dialog is open
+   * at a time (SG-SHEET-01). When it shows again the focus goes back to the control that opened that layer.
+   */
   hidden?: boolean | undefined;
   children: React.ReactNode;
 };
@@ -39,6 +42,11 @@ function useRefusals(asking: boolean): number {
  */
 export function FormSheet(props: FormSheetProps) {
   const refusals = useRefusals(props.asking === true);
+  // A sheet that shows again after the layer above it closed gives the focus back to the control that opened that layer.
+  const wasHidden = React.useRef(false);
+  React.useEffect(() => {
+    if (props.hidden === true) wasHidden.current = true;
+  }, [props.hidden]);
   return (
     <ResponsiveModal
       title={props.title}
@@ -46,7 +54,11 @@ export function FormSheet(props: FormSheetProps) {
       onOpenChange={(next) => {
         if (!next) props.onClose();
       }}
-      onOpenAutoFocus={(event) => focusModalTitle(event, props.editsStored === true)}
+      onOpenAutoFocus={(event) => {
+        const returning = wasHidden.current;
+        wasHidden.current = false;
+        focusLayerStart(event, returning, props.editsStored === true);
+      }}
       closeRefusals={refusals}
       fullHeight
     >

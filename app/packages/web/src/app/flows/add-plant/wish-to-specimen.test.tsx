@@ -1,5 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, configure, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  configure,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -232,19 +240,21 @@ describe("US-WUN-05 the species is preselected from the catalog", { timeout: 200
     await save();
     await waitFor(() => expect(sent(f, "/wishes/w1/specimen")).toHaveLength(1));
     await waitFor(() => expect(said()).toContain("schon mit einer anderen Pflanze verknüpft"));
-    // The page of the new plant covers the line; with it closed, the alert and its retry are in reach.
-    await userEvent.keyboard("{Escape}");
+    // The page of the new plant covers the line; with it closed, the alert and its retry are in reach. Escape closes a layer
+    // only while the focus is inside it, which it takes a moment to be, so the key is pressed until the layer is gone.
     // Other alerts may stand beside it (the layer of the new plant has no data in this fake server): the one of the link.
     const alert = await waitFor(() => {
       const found = screen
-        .getAllByRole("alert")
+        .queryAllByRole("alert")
         .find((el) => el.textContent?.includes("Pflanze ist angelegt"));
+      if (!found) fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
       expect(found).toBeTruthy();
       return found as HTMLElement;
     });
     expect(alert.textContent).toContain("schon mit einer anderen Pflanze verknüpft");
     expect(alert.textContent).not.toContain("roh vom Server");
-    await userEvent.click(within(alert).getByRole("button", { name: "Erneut verknüpfen" }));
+    // The layer that closed still holds the pointer for a moment while it slides out, so the retry is pressed as a click.
+    fireEvent.click(await within(alert).findByRole("button", { name: "Erneut verknüpfen" }));
     await waitFor(() => expect(sent(f, "/wishes/w1/specimen")).toHaveLength(2));
     expect(sent(f, "/specimens")).toHaveLength(1);
   });

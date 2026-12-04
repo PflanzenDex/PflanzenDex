@@ -25,7 +25,7 @@ async function withSomeData(page: Page): Promise<void> {
   const form = page.getByRole("form", { name: "Standort anlegen" });
   await form.getByLabel("Name").fill("Fensterbank im Schlafzimmer nach Südsüdwest");
   await form.getByLabel("Lichtzone").selectOption({ label: "Zone 3" });
-  await page.getByRole("button", { name: "Standort anlegen" }).click();
+  await page.locator("button[data-form-bar]", { hasText: "Standort anlegen" }).click();
   await expect(listRow(page, "Fensterbank im Schlafzimmer")).toBeVisible();
 }
 
@@ -112,10 +112,7 @@ test.describe("US-QS-12 adaptable display: reflow, zoom and orientation", () => 
   });
 });
 
-/**
- * The first plant of the Sammlung gets a last measurement with the quality "Vergeilt/dünn", so its tile shows the state that
- * needs attention (US-QS-32). The Sammlung is shown again afterwards.
- */
+/** The first plant gets a last measurement "Vergeilt/dünn", so its tile shows the state that needs attention (US-QS-32). */
 async function etiolatedMeasurement(page: Page): Promise<void> {
   await page.getByRole("list", { name: "Pflanzen" }).getByRole("button").first().click();
   await page.getByRole("button", { name: /^Messen: / }).click();
@@ -127,8 +124,11 @@ async function etiolatedMeasurement(page: Page): Promise<void> {
   // The form clears once the measurement is stored; the saved result is not waited for here (a growth note takes the
   // one polite region after a save, see the measure spec).
   await expect(form.getByLabel(/^Messwert/)).toHaveValue("");
-  await page.getByRole("link", { name: "Sammlung", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Sammlung" })).toBeVisible();
+  // "Messen" stays open after the save (FX-38) and the plant's layer lies below it: both are modal, leave them.
+  await page.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(page.getByRole("tab", { name: "Überblick", selected: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { name: "Sammlung" })).toBeVisible();
 }
 
 // FR-BES-23 (issue 1414): the tile of a plant in the Sammlung at 360 px and 200 % text. At that width the picture and the

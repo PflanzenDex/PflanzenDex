@@ -110,6 +110,11 @@ async function measureWithPhoto(page: Page): Promise<void> {
   await expect(save).toBeVisible();
   await save.click();
   await settleMeasurementSave(page);
+  // "Messen" stays open after the save (FX-38) and the plant's layer lies below it: both are modal, leave them.
+  await page.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(page.getByRole("tab", { name: "Überblick", selected: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page).not.toHaveURL(/sheet=plant-/);
 }
 
 /** 2. Water the plant: the button "Gießen" of its layer "Überblick" writes today's entry (US-MON-05, US-QS-23). */

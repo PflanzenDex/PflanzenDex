@@ -34,13 +34,6 @@ async function withSpecimen(page: Page, species: string): Promise<void> {
   await saveNewPlant(page);
 }
 
-/** From any view: the Sammlung, then the measuring view of the first plant. */
-async function measureFromCollection(page: Page): Promise<void> {
-  await page.getByRole("link", { name: "Sammlung", exact: true }).click();
-  await openFirstPlant(page);
-  await page.getByRole("button", { name: /^Messen: / }).click();
-}
-
 /**
  * The facts and the course of a specimen live in the layer "Messverlauf" of the measure page (US-QS-15); the page keeps the
  * last measurement, the form and "Messung sichern". Escape closes the layer again (`closeCourse`).
@@ -129,7 +122,8 @@ test.describe("US-WAC-01 Messung erfassen", () => {
 
     // Nothing is lost silently (P-10): after reloading the measurements from the database are there again.
     await page.reload();
-    await measureFromCollection(page);
+    // The address of the form opens its sheet again after a reload (US-QS-32).
+    await expect(page.getByRole("dialog", { name: "Messen" })).toBeVisible();
     await openMeasurements(page);
     await expect(page.getByRole("heading", { level: 3, name: "10 cm · 02.01.2026" })).toBeVisible();
   });
