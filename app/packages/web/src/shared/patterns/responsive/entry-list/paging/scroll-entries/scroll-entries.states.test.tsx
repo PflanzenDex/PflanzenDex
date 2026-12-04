@@ -15,10 +15,10 @@ const inLayer = (ui: ReactElement) =>
 
 const items = Array.from({ length: 7 }, (_, i) => `Pflanze ${i + 1}`);
 
-function Example({ fit = false }: { fit?: boolean }) {
+function Example() {
   return (
     <MemoryRouter>
-      <ScrollEntries items={items} pageSize={3} fit={fit} label="Pflanzen" renderItem={(t) => t} />
+      <ScrollEntries items={items} pageSize={3} label="Pflanzen" renderItem={(t) => t} />
     </MemoryRouter>
   );
 }
@@ -90,8 +90,8 @@ describe("US-QS-32 a part on its way shows its entries' skeletons, not an empty 
 });
 
 describe("US-QS-32 a row keeps its content height: the rows of a list never shrink (issue 2315)", () => {
-  it("US-QS-32 every row of a fit list on a page is a shrink-0 item, so a squeezed list cannot collapse it to its borders (issue 2315)", () => {
-    plainRender(<Example fit />);
+  it("US-QS-32 every row of a list on a page is a shrink-0 item, so a squeezed list cannot collapse it to its borders (issue 2315)", () => {
+    plainRender(<Example />);
     const rows = screen.getAllByRole("listitem");
     expect(rows).toHaveLength(items.length);
     for (const row of rows) expect(row.classList.contains("shrink-0")).toBe(true);

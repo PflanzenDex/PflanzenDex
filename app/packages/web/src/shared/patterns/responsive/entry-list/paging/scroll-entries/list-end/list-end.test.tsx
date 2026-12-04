@@ -37,7 +37,6 @@ function list(items: readonly string[], more?: EntriesPaging, resetKey = "alle")
         pageSize={10}
         label="Pflanzen"
         renderItem={(t) => t}
-        fit
         resetKey={resetKey}
         {...(more ? { paging: more } : {})}
       />
@@ -172,10 +171,10 @@ describe("US-QS-15 · SG-LIST-01 the end marker 'Das waren alle n'", () => {
     expect(marker()).toBeNull();
   });
 
-  it("US-QS-15 · SG-LIST-01 a list without paging in its own box ends with the marker when it is longer than the box: the count is the entries", async () => {
+  it("US-QS-15 · SG-LIST-01 a list without paging in its own marked region ends with the marker when it is longer than the region: the count is the entries", async () => {
     setViewportWidth(1024);
     stubLayout();
-    render(list(plants.slice(0, 12)));
+    render(<div data-scroll-region="">{list(plants.slice(0, 12))}</div>);
     const text = await screen.findByText("Das waren alle 12");
     const row = text.closest("li") as HTMLElement;
     expect(row.parentElement?.lastElementChild).toBe(row);
@@ -192,7 +191,7 @@ describe("US-QS-15 · SG-LIST-01 the end marker 'Das waren alle n'", () => {
     expect(marker()).toBeNull();
   });
 
-  it("US-QS-15 · SG-LIST-01 a list without paging in a region of a page ends with the marker too, and a list in the page itself measures nothing", async () => {
+  it("US-QS-32 · SG-LIST-01 a list without paging on a page is measured against the window, and a list in a marked region against the region", async () => {
     stubLayout();
     const measured = vi.fn();
     const Observer = globalThis.ResizeObserver;
@@ -210,11 +209,10 @@ describe("US-QS-15 · SG-LIST-01 the end marker 'Das waren alle n'", () => {
         <ScrollEntries items={items} pageSize={10} label="Pflanzen" renderItem={(t) => t} />
       </MemoryRouter>
     );
-    // In the page (`main`) a page that scrolls must not grow by a row: nothing is measured, nothing is added.
+    // On a page the window is the box: the list is measured once, against the window height (jsdom: 768 px).
     const page = render(<main>{plain(plants.slice(0, 12))}</main>);
     await settle();
-    expect(document.querySelector("[data-list-end]")).toBeNull();
-    expect(measured).not.toHaveBeenCalled();
+    expect(measured).toHaveBeenCalled();
     page.unmount();
     // In a marked scroll region the end of the list is the end of what scrolls.
     render(<div data-scroll-region="">{plain(plants.slice(0, 12))}</div>);

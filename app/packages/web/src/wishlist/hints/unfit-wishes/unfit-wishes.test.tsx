@@ -36,7 +36,7 @@ describe("FR-WUN-03 hints for wishes without a fitting zone", () => {
     expect(within(section).getAllByText(/Zone prüfen/)).toHaveLength(1);
     for (const item of within(section).getAllByRole("listitem"))
       expect(item.textContent).not.toContain("Zone prüfen");
-    expect(within(section).getByRole("list").hasAttribute("data-page-fit")).toBe(true);
+    expect(within(section).getByRole("list").hasAttribute("data-page-fit")).toBe(false);
   });
 
   it("FR-WUN-03 · issue 1154 different next steps stay on their rows", () => {

@@ -342,7 +342,7 @@ describe("US-QS-14 · US-QS-15 a friend's collection is a sub-page with one page
 
   it("US-QS-15 the frame is one screen, so at a large text size only the content region scrolls (DS-61)", () => {
     show({ friend: { name: "Anna" }, cards: CARDS });
-    expect(document.querySelector("[data-fit-screen]")).not.toBeNull();
+    expect(document.querySelector("[data-scroll-region]")).toBeNull();
   });
 });
 

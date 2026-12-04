@@ -177,7 +177,7 @@ describe("US-QS-17 Konto with its sections as views", () => {
     fakeServer();
     show("/account");
     await screen.findByRole("navigation", { name: "Abschnitte von Konto" });
-    expect(document.querySelector("[data-fit-screen]")).not.toBeNull();
+    expect(document.querySelector("[data-scroll-region]")).toBeNull();
   });
 
   it("US-QS-17 · US-ACC-01 a section has one h1 with its name and a way back Konto", async () => {

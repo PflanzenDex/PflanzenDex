@@ -38,22 +38,10 @@ describe("US-QS-14 tall window: one threshold for the bars and their room", () =
     );
   });
 
-  it("US-QS-14 by default nothing is pinned to the window height; the tall window restores the one-screen frame", () => {
-    expect(flat).toContain("main > div:has(> [data-fit-fill]) { height: auto; }");
-    expect(flat).toContain("main > div > [data-fit-fill] { margin: -0.5rem -1rem;");
-    expect(flat).toContain("main:has([data-fit-screen]) { overflow-y: visible;");
-    expect(flat).toContain("@variant tall-window { ");
-    expect(flat).toContain("div:has(> div > main [data-fit-screen]) { height: 100dvh; }");
-    expect(flat).toContain(
-      "main > div > [data-fit-fill] { height: calc(100% + 1rem); overflow-y: auto;",
-    );
-    // The scroll box of a one-screen view takes the bar's height as scroll padding (SG-LIST-02).
-    expect(flat).toContain(
-      "main:has([data-fit-screen]) { overflow-y: auto; overscroll-behavior: contain; scroll-padding-bottom: var(--bar-clearance, 0px); }",
-    );
-    // Issue 1835: with the bottom bar the view ends at the room for the bar, so its last 0.5 rem is never under it.
-    expect(flat).toContain(
-      "@media (width < 48rem) { main > div > [data-fit-fill] { height: calc(100% + 0.5rem); margin-bottom: 0; } }",
-    );
+  it("US-QS-32 nothing is pinned to the window height: the page is the one scroll view, no frame rule holds it (DS-58)", () => {
+    expect(flat).not.toContain("data-fit-fill");
+    expect(flat).not.toContain("data-fit-screen");
+    expect(flat).not.toContain("height: 100dvh");
+    expect(flat).toContain("@variant tall-window { html {");
   });
 });

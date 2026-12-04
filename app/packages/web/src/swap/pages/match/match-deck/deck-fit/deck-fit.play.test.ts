@@ -73,7 +73,6 @@ function deck(scrolls = false): Deck {
     HTMLButtonElement,
   ];
   const buttons = [no, later, yes];
-  frame.setAttribute("data-fit-fill", "");
   card.setAttribute("aria-labelledby", "match-title");
   name.id = "match-title";
   byline.textContent = t("card.byline", { name: OWNER });
@@ -281,19 +280,18 @@ describe("US-QS-15 · US-TAU-01 · the card of the match deck: the play measures
     );
   });
 
-  it("US-QS-15 200 % text: a frame that does not scroll fails (the content would not need it)", async () => {
+  it("US-QS-32 200 % text passes: the page scrolls, the deck is no scroll region of its own", async () => {
     const { canvas, frame } = deck(true);
     sizeOf(frame, 496, 496);
-    await expect(judgeDeckFit(canvas, "large")).rejects.toThrow(
-      "at 200 % text the frame scrolls: 496 px of content in 496 px",
-    );
+    await expect(judgeDeckFit(canvas, "large")).resolves.toBeUndefined();
   });
 
-  it("US-QS-15 normal text: a frame that scrolls fails (one screen)", async () => {
+  it("US-QS-32 normal text: a deck in a scroll region fails (the page is the one scroll view)", async () => {
     const { canvas, frame } = deck();
+    frame.setAttribute("data-scroll-region", "");
     sizeOf(frame, 700, 568);
     await expect(judgeDeckFit(canvas, "normal")).rejects.toThrow(
-      "the frame does not scroll at the normal size: 700 px of content in 568 px",
+      "the deck is no scroll region: the page scrolls as one view (text normal)",
     );
   });
 
@@ -310,7 +308,6 @@ describe("US-QS-15 · US-TAU-01 · the card of the match deck: the play measures
     ["the button Ablehnen", (d: Deck) => d.no.remove()],
     ["the name of the card", (d: Deck) => d.name.remove()],
     ["the byline of the card", (d: Deck) => d.byline.remove()],
-    ["the frame of the page", (d: Deck) => d.frame.removeAttribute("data-fit-fill")],
   ])("US-QS-15 missing %s: the play names it and fails", async (what, remove) => {
     const d = deck();
     remove(d);

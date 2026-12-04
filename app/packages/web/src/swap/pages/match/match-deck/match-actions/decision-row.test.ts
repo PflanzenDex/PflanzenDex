@@ -6,7 +6,7 @@ describe("US-QS-14 the decision row sticks in a tall window at the normal text s
     const row = decisionRowClass(false);
     expect(row).toContain("tall-window:sticky");
     // The frame of the deck ends above the phone bar already: the row sticks at its bottom edge (issue 2421).
-    expect(row).toContain("tall-window:bottom-0");
+    expect(row).toContain("tall-window:bottom-[var(--bar-clearance,0px)]");
     expect(row).not.toContain("3.5rem");
   });
 });

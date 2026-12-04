@@ -288,15 +288,15 @@ describe("US-QS-15 · SG-LIST-01 a notice at the top of the further tasks (issue
   const FURTHER = [OVERDUE, PHASE, INCOMPLETE];
   const notice = <p role="status">Neu in PflanzenDéx</p>;
 
-  it("US-QS-15 · SG-LIST-01 the notice, the heading and the list stand in one scroll region: the list is no region of its own", async () => {
+  it("US-QS-32 · SG-LIST-02 the notice, the heading and the list stand in one section of the page: no scroll region of their own", async () => {
     fakeServer(() => response(200, { date: "2026-10-03", upcoming: 2, items: FURTHER }));
     render(<TodayPage api="http://api" token={token} onOpen={vi.fn()} lead={notice} />);
     const region = await screen.findByRole("region", { name: "Aufgaben und Neuigkeiten" });
     // Exactly one box scrolls, and it is marked, a tab stop and does not chain its scroll to the page.
-    expect(document.querySelectorAll("[data-scroll-region]")).toHaveLength(1);
-    expect(region.hasAttribute("data-scroll-region")).toBe(true);
-    expect(region.getAttribute("tabindex")).toBe("0");
-    expect(region.className).toContain("overflow-y-auto");
+    expect(document.querySelectorAll("[data-scroll-region]")).toHaveLength(0);
+    expect(region.hasAttribute("data-scroll-region")).toBe(false);
+    expect(region.getAttribute("tabindex")).toBeNull();
+    expect(region.className).not.toContain("overflow-y-auto");
     // The notice comes first, then the heading and the rows; its room is taken from the region, not from the frame.
     const [first] = Array.from(region.children);
     expect(first?.textContent).toBe("Neu in PflanzenDéx");
@@ -309,7 +309,7 @@ describe("US-QS-15 · SG-LIST-01 a notice at the top of the further tasks (issue
     expect(list.hasAttribute("data-scroll-region")).toBe(false);
     expect(list.className).not.toContain("overflow-y-auto");
     // The rows do not count towards the height of the region, as they did not for the list (issue 1113).
-    expect(region.className).toContain("[contain:size]");
+    expect(region.className).not.toContain("[contain:size]");
     // The later treatments stay below the region, in the frame.
     const later = screen.getByText("2 Termine später");
     expect(region.contains(later)).toBe(false);
@@ -328,17 +328,17 @@ describe("US-QS-15 · SG-LIST-01 a notice at the top of the further tasks (issue
     fakeServer(() => response(200, { date: "2026-10-03", upcoming: 0, items: [PHASE] }));
     render(<TodayPage api="http://api" token={token} onOpen={vi.fn()} lead={null} />);
     await screen.findByText("Stand: 03.10.2026");
-    const region = document.querySelector("[data-scroll-region]");
-    expect(region?.childElementCount).toBe(0);
-    expect(region?.className).toContain("empty:hidden");
+    const region = screen.queryByRole("region", { name: "Aufgaben und Neuigkeiten" });
+    expect(region?.childElementCount ?? 0).toBe(0);
+    expect(region?.className ?? "").toContain("empty:hidden");
   });
 
-  it("US-QS-15 · SG-LIST-01 without a notice the further tasks are the one region themselves, as before", async () => {
+  it("US-QS-32 · SG-LIST-02 without a notice the further tasks flow in the page: no scroll region of their own", async () => {
     fakeServer(() => response(200, { date: "2026-10-03", upcoming: 0, items: FURTHER }));
     render(<TodayPage api="http://api" token={token} onOpen={vi.fn()} />);
     const list = await screen.findByRole("list", { name: "Weitere Aufgaben" });
-    expect(document.querySelectorAll("[data-scroll-region]")).toHaveLength(1);
-    expect(list.hasAttribute("data-scroll-region")).toBe(true);
+    expect(document.querySelectorAll("[data-scroll-region]")).toHaveLength(0);
+    expect(list.hasAttribute("data-scroll-region")).toBe(false);
     expect(screen.queryByRole("region", { name: "Aufgaben und Neuigkeiten" })).toBeNull();
   });
 });
@@ -404,7 +404,7 @@ describe("US-QS-14 Heute mixes no two secondary styles", () => {
     const action = await screen.findByRole("button", { name: "Behandlungen" });
     expect(action.className).toContain("px-[12px]");
     const tasks = screen.getByRole("region", { name: "Weitere Aufgaben" });
-    expect(tasks.querySelector("ul")?.className).toContain("[contain:size]");
+    expect(tasks.querySelector("ul")?.className).not.toContain("[contain:size]");
   });
 });
 

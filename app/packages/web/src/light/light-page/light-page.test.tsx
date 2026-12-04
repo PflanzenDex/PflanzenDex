@@ -638,7 +638,7 @@ describe("US-QS-19 management on one screen", () => {
     render(<LightPage api="http://api" token={async () => "tok"} />);
     for (const name of ["Lichtzonen", "Standorte"]) {
       const list = await screen.findByRole("list", { name });
-      expect(list.hasAttribute("data-page-fit")).toBe(true);
+      expect(list.hasAttribute("data-page-fit")).toBe(false);
     }
   });
 

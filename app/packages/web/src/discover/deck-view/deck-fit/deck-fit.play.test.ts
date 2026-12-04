@@ -53,7 +53,6 @@ function deck() {
   const inner = document.createElement("div");
   const wish = document.createElement("button");
   const undo = document.createElement("button");
-  frame.setAttribute("data-fit-fill", "");
   line.setAttribute("data-decision-line", "");
   hidden.setAttribute("aria-hidden", "true");
   wish.textContent = "Wünschen";
@@ -247,12 +246,19 @@ describe("US-ENT-04 · US-QS-15 · the result line of the Entdecken deck: the pl
     );
   });
 
-  it("US-ENT-04 a frame that scrolls at the normal size fails: the line took room the card needs", async () => {
+  it("US-ENT-04 a deck inside a scroll region fails at the normal size: the page is the one scroll view (US-QS-32)", async () => {
     const { canvas, frame } = deck();
+    frame.setAttribute("data-scroll-region", "");
     sizeOf(frame, 700, 568);
     await expect(judgeResultLine(canvas, "normal")).rejects.toThrow(
-      "play: the frame does not scroll with the line: 700 px of content in 568 px",
+      "play: the deck is no scroll region: the page scrolls as one view (DS-61)",
     );
+  });
+
+  it("US-ENT-04 a deck in the flow of the page passes at the normal size, though it is taller than the window (US-QS-32)", async () => {
+    const { canvas, frame } = deck();
+    sizeOf(frame, 700, 568);
+    await expect(judgeResultLine(canvas, "normal")).resolves.toBeUndefined();
   });
 
   it("US-ENT-04 the play waits until the deck follows the text size (issue 2617)", async () => {

@@ -245,13 +245,12 @@ describe("US-BES-17 printing QR pot labels", () => {
     await waitFor(() => expect(printButton().disabled).toBe(false));
   });
 
-  it("US-BES-17 the page fills one screen and its list pages by the free height (US-QS-15, DS-61)", async () => {
+  it("US-BES-17 the page flows in the page (US-QS-32, SG-LIST-02): its list is no box of its own and lists every entry", async () => {
     server([card()]);
     show();
     const list = await screen.findByRole("list", { name: "Pflanzen" });
-    const frame = list.closest("[data-fit-screen]");
-    expect(frame?.hasAttribute("data-fit-fill")).toBe(true);
-    expect(list.hasAttribute("data-page-fit")).toBe(true);
+    expect(list.closest("[data-scroll-region]")).toBeNull();
+    expect(list.hasAttribute("data-page-fit")).toBe(false);
   });
 
   it("US-QS-32 · SG-LIST-01 the text of a plant row breaks inside the row, so at 200 % text a long name or place never widens the list sideways", async () => {

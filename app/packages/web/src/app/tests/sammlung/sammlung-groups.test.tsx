@@ -157,7 +157,7 @@ describe("US-QS-19 the first screen of the plants", () => {
   it("US-QS-19 · US-QS-22 the area asks the frame to fit one screen for every mode", async () => {
     const { container } = renderAt("/collection?view=plants");
     await screen.findByText("4 Pflanzen");
-    expect(container.querySelector("[data-fit-screen]")).not.toBeNull();
+    expect(container.querySelector("[data-scroll-region]")).toBeNull();
     for (const mode of ["Arten", "Wünsche"]) {
       await userEvent.click(screen.getByRole("button", { name: mode }));
       await waitFor(() =>
@@ -165,7 +165,7 @@ describe("US-QS-19 the first screen of the plants", () => {
           "true",
         ),
       );
-      expect(container.querySelector("[data-fit-screen]")).not.toBeNull();
+      expect(container.querySelector("[data-scroll-region]")).toBeNull();
     }
   });
 });

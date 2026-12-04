@@ -57,7 +57,7 @@ describe("US-QS-15 · SG-LIST-01 every container of a layer gives its scope to a
 });
 
 describe("US-QS-15 · DS-61 the pane takes the height that is left in its frame, not the window height minus a constant", () => {
-  it("US-QS-15 the pane column stretches with the frame and may shrink below its content, so a frame of any height holds the pane", async () => {
+  it("US-QS-32 the pane column sticks beside the content and is capped at the window, so a pane of any height scrolls inside itself", async () => {
     setViewportWidth(1280);
     layer();
     const pane = await open("complementary");
@@ -65,9 +65,9 @@ describe("US-QS-15 · DS-61 the pane takes the height that is left in its frame,
     const slotClasses = slot.className.split(/\s+/);
     // The column of the pane has the height of the frame (`self-stretch`), and a stretched column of a frame whose height is
     // given may be lower than its content (`min-h-0`): a pane that starts below a title no longer pushes the frame past the window.
-    expect(slotClasses).toContain("lg:self-stretch");
+    expect(slotClasses).toContain("lg:self-start");
     expect(slotClasses).toContain("lg:min-h-0");
-    expect(slotClasses).not.toContain("lg:self-start");
+    expect(slotClasses).toContain("lg:sticky");
     // The pane itself shrinks into that column and scrolls inside (its body is the scroll region); the cap of the window
     // height only bounds a pane in a frame whose height is not given.
     const paneClasses = pane.className.split(/\s+/);

@@ -15,7 +15,7 @@ afterEach(() => {
 
 const plants = Array.from({ length: 20 }, (_, i) => `Pflanze ${i + 1}`);
 
-type ListOptions = { resetKey?: string; fit?: boolean };
+type ListOptions = { resetKey?: string };
 
 function list(items: readonly string[], paging?: EntriesPaging, more: ListOptions = {}) {
   return (
@@ -27,7 +27,6 @@ function list(items: readonly string[], paging?: EntriesPaging, more: ListOption
         renderItem={(t) => t}
         {...(paging ? { paging } : {})}
         {...(more.resetKey !== undefined ? { resetKey: more.resetKey } : {})}
-        {...(more.fit ? { fit: true } : {})}
       />
     </MemoryRouter>
   );
@@ -89,19 +88,15 @@ describe("US-QS-32 · SG-LIST-01 a list on a phone scrolls instead of paging", (
     expect(screen.queryByRole("button", { name: "Zurück" })).toBeNull();
   });
 
-  it("US-QS-32 · SG-LIST-01 on a phone a fit list is marked like a paged one, so the frame around it passes the height down", () => {
+  it("US-QS-32 · SG-LIST-02 a list on a page flows in the page: it is no box of its own, no tab stop and no fit mark", () => {
     setViewportWidth(360);
-    render(
-      <MemoryRouter>
-        <ScrollEntries items={plants} pageSize={4} label="Pflanzen" renderItem={(t) => t} fit />
-      </MemoryRouter>,
-    );
-    const list = screen.getByRole("list", { name: "Pflanzen" });
-    expect(list.hasAttribute("data-page-fit")).toBe(true);
-    expect(list.className).toContain("flex-1");
-    // The room the frame leaves can be none (200 % text): the list keeps one row and a bit, then the frame scrolls.
-    expect(list.className).toContain("min-h-24");
-    expect(list.className).not.toContain("min-h-0");
+    render(list(plants));
+    const box = screen.getByRole("list", { name: "Pflanzen" });
+    expect(box.hasAttribute("data-scroll-region")).toBe(false);
+    expect(box.hasAttribute("data-page-fit")).toBe(false);
+    expect(box.hasAttribute("tabindex")).toBe(false);
+    expect(box.className).not.toContain("overflow-y-auto");
+    expect(box.className).not.toContain("flex-1");
   });
 
   it("US-QS-15 · SG-LIST-01 inside a sheet, a dialog or a pane a list never pages, at any width: it is the content of the layer", () => {
@@ -118,12 +113,9 @@ describe("US-QS-32 · SG-LIST-01 a list on a phone scrolls instead of paging", (
     }
   });
 
-  it("US-QS-15 · SG-LIST-01 a fit list in a sheet, a dialog or a pane takes no fit and no scroll box of its own: the layer scrolls", () => {
-    render(
-      <LayerScope.Provider value>{list(plants, undefined, { fit: true })}</LayerScope.Provider>,
-    );
+  it("US-QS-32 · SG-LIST-02 a list in a layer takes no box of its own: the layer scrolls", () => {
+    render(<LayerScope.Provider value>{list(plants)}</LayerScope.Provider>);
     const box = screen.getByRole("list", { name: "Pflanzen" });
-    expect(box.hasAttribute("data-page-fit")).toBe(false);
     expect(box.hasAttribute("data-scroll-region")).toBe(false);
     expect(box.hasAttribute("tabindex")).toBe(false);
     expect(box.className).not.toContain("overflow-y-auto");
@@ -133,7 +125,7 @@ describe("US-QS-32 · SG-LIST-01 a list on a phone scrolls instead of paging", (
   it("US-QS-15 · SG-LIST-01 the list of a page carries no data-pager marker at any width: no list is cut into pages", () => {
     for (const width of [360, 768, 1024, 1920]) {
       setViewportWidth(width);
-      const view = render(list(plants, undefined, { fit: true }));
+      const view = render(list(plants));
       expect(document.querySelector("[data-pager]")).toBeNull();
       view.unmount();
     }
@@ -223,24 +215,25 @@ describe("US-QS-32 · SG-LIST-01 a list on a phone scrolls instead of paging", (
     expect(onMore).toHaveBeenCalledTimes(2);
   });
 
-  it("US-QS-32 · SG-LIST-01 · SG-LIST-02 a fit list scrolls in its own box, so it is a tab stop and its rows keep their height", () => {
+  it("US-QS-32 · SG-LIST-02 the rows of a list keep their height: a row never shrinks in its flow", () => {
     setViewportWidth(360);
-    render(list(plants, undefined, { fit: true }));
-    expect(screen.getByRole("list", { name: "Pflanzen" }).getAttribute("tabindex")).toBe("0");
+    render(list(plants));
     for (const row of screen.getAllByRole("listitem")) expect(row.className).toContain("shrink-0");
   });
 
-  it("US-QS-32 · SG-LIST-01 a list that does not scroll in its own box is no tab stop", () => {
+  it("US-QS-32 · SG-LIST-01 a list that fits its page has no tab stop of its own", () => {
     setViewportWidth(360);
     render(list(plants));
     expect(screen.getByRole("list", { name: "Pflanzen" }).hasAttribute("tabindex")).toBe(false);
   });
 
-  it("US-QS-32 · SG-LIST-01 the end of a fit list is watched inside the list, the end of any other against the window", () => {
+  it("US-QS-32 · SG-LIST-01 the end of a list in a marked region is watched inside the region, the end of a list on a page against the window", () => {
     setViewportWidth(360);
-    const fit = stubIntersection();
-    const view = render(list(plants.slice(0, 8), serverPaging(20, vi.fn()), { fit: true }));
-    expect(fit.roots.at(-1)).toBe(screen.getByRole("list", { name: "Pflanzen" }));
+    const inRegion = stubIntersection();
+    const view = render(
+      <div data-scroll-region="">{list(plants.slice(0, 8), serverPaging(20, vi.fn()))}</div>,
+    );
+    expect(inRegion.roots.at(-1)).toBe(document.querySelector("[data-scroll-region]"));
     view.unmount();
     const page = stubIntersection();
     render(list(plants.slice(0, 8), serverPaging(20, vi.fn())));

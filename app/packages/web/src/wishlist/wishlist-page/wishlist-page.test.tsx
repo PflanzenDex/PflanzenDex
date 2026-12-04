@@ -170,18 +170,12 @@ describe("US-WUN-01 page of the candidate list", () => {
     ).toBeTruthy();
   });
 
-  it("US-WUN-01 · US-QS-22 · issue 1154 the candidates page by the free height below the controls", async () => {
+  it("US-WUN-01 · US-QS-22 · SG-LIST-02 the candidates page flows in the page: the list is no box of its own", async () => {
     fakeServer(list([candidate()]));
     view(<WishlistPage api="http://api" token={token} host={{ onCaption: () => undefined }} />);
     const rows = await screen.findByRole("list", { name: "Offene Kandidaten" });
-    expect(rows.hasAttribute("data-page-fit")).toBe(true);
-    // Every region between the destination and the list passes the free height on.
-    let region = rows.parentElement;
-    while (region && region.getAttribute("aria-labelledby") !== "wishlist-title") {
-      expect(region.className).toContain("flex-1");
-      region = region.parentElement;
-    }
-    expect(region?.className).toContain("flex-1");
+    expect(rows.hasAttribute("data-page-fit")).toBe(false);
+    expect(rows.closest("[data-scroll-region]")).toBeNull();
   });
 
   it("US-WUN-01 · US-QS-22 a row opens the full card in a layer: reasoning, picture with source and the why", async () => {

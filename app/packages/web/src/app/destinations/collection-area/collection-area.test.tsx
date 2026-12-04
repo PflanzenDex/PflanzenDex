@@ -703,7 +703,7 @@ describe("US-QS-15 every mode of the area is one screen (DS-61)", () => {
     await screen.findByRole("button", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
     await userEvent.click(await findCardButton("Messen: Bogenhanf"));
     const heading = await screen.findByRole("heading", { name: "Messen" });
-    expect(heading.closest("[data-fit-screen]")).not.toBeNull();
+    expect(heading.closest("[data-scroll-region]")).toBeNull();
   });
 
   it("US-QS-15 a form of a plant (the marker) sits in the frame of the area too", async () => {
@@ -712,7 +712,7 @@ describe("US-QS-15 every mode of the area is one screen (DS-61)", () => {
     await screen.findByRole("button", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
     await userEvent.click(await findCardButton("Kennzeichen ändern: Bogenhanf"));
     const heading = await screen.findByRole("heading", { name: "Kennzeichen ändern" });
-    expect(heading.closest("[data-fit-screen]")).not.toBeNull();
+    expect(heading.closest("[data-scroll-region]")).toBeNull();
   });
 });
 
