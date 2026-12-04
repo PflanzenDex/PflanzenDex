@@ -3,9 +3,7 @@ import type { ReactNode } from "react";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { SwipeCard } from "@/shared/patterns/elements/swipe-card/swipe-card";
 import type { SwipeDirection } from "@/shared/patterns/elements/swipe-card/swipe-gesture";
-import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { useLargeText } from "@/shared/patterns/display/card/card-picture/use-large-text";
 import table from "../../../swap.de.json";
 import { MatchCard } from "../match-card/match-card";
 import { AnswerLists } from "./answer-lists/answer-lists";
@@ -44,12 +42,10 @@ interface CurrentProps {
   undo: () => void;
   lists: ReactNode;
   dispatch: (a: DeckAction) => void;
-  /** Large text (US-QS-32): the row of decision buttons does not stick, because it would cover the card. */
-  large: boolean;
 }
 
 function Current(props: CurrentProps) {
-  const { s, c, dispatch, large } = props;
+  const { s, c, dispatch } = props;
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
       {props.note}
@@ -76,14 +72,11 @@ function Current(props: CurrentProps) {
         disabled={props.busy}
         onSwipe={props.swipe}
         onExited={props.finish}
-        className={cn(
-          "mx-auto flex w-full min-w-0 max-w-md",
-          // At large text the card keeps the height of its content (its own, not the free height of the frame): a card that
-          // shrinks collapses to its stack reserve, and the buttons below it would lie over the card (issue 2637).
-          large ? "flex-none" : "min-h-[18.25rem] flex-1 basis-0",
-        )}
+        // The card keeps the height of its content at every size (issue 2777): a card that takes the free height squeezes its
+        // chips under the frame, and the page scrolls as one view (US-QS-32), as the card of the suggestion deck does.
+        className="mx-auto flex w-full min-w-0 max-w-md flex-none"
       >
-        <MatchCard card={c} fill={!large} />
+        <MatchCard card={c} />
       </SwipeCard>
       {s.confirming && (
         <Confirm
@@ -124,8 +117,6 @@ export function MatchDeck(props: {
 }) {
   const { s, dispatch, busy, current, heading, answer, swipe, finish, exit, ask, undo, takeBack } =
     useDeck(props);
-  // Follows a text size set after mount (issue 2617, US-QS-32).
-  const large = useLargeText();
   const lists = (
     <AnswerLists
       entries={s.entries}
@@ -162,7 +153,6 @@ export function MatchDeck(props: {
       undo={undo}
       lists={lists}
       dispatch={dispatch}
-      large={large}
     />
   );
 }

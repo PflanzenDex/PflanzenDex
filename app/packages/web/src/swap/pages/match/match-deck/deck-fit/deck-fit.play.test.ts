@@ -15,8 +15,8 @@ const t = texts(table);
 const ZERO: Box = { top: 0, left: 0, right: 0, bottom: 0 };
 
 const boxes = new Map<Element, Box>();
-/** The `container-type` of an element: "size" for the card of the normal text size (it takes the free height), else "normal". */
-const containers = new Map<Element, string>();
+/** The font size of an element as the style reports it: "32px" for the card of 200 % text, else the normal "16px". */
+const fonts = new Map<Element, string>();
 /** False: the elements report no client rects, as in jsdom (no layout). */
 let laidOut = true;
 
@@ -88,17 +88,17 @@ function deck(scrolls = false): Deck {
   sizeOf(card, 276, 276);
   if (scrolls) sizeOf(frame, 1177, 496);
   else sizeOf(frame, 568, 568);
-  containers.set(card, scrolls ? "normal" : "size");
+  fonts.set(card, scrolls ? "32px" : "16px");
   return { canvas, frame, card, name, byline, buttons, no, later, yes };
 }
 
 /**
  * The boxes of the deck at 200 % text on a 360 x 640 px phone, as the browser measured them: the card is as high as its content
- * (92 to 647.5 px, no size container), the buttons stand one under the other below it, out of the frame until the frame
- * scrolls to them (the stub of `scrollIntoView` moves a button into the frame).
+ * (92 to 647.5 px), the buttons stand one under the other below it, out of the frame until the frame scrolls to them (the stub
+ * of `scrollIntoView` moves a button into the frame).
  */
 function atLargeText({ card, name, byline, buttons }: Deck): void {
-  containers.set(card, "normal");
+  fonts.set(card, "32px");
   boxes.set(card, at(92, 647.5));
   boxes.set(name, at(180, 220));
   boxes.set(byline, at(250, 290));
@@ -119,10 +119,12 @@ beforeEach(() => {
   });
   vi.spyOn(window, "getComputedStyle").mockImplementation(
     (element: Element) =>
-      ({ containerType: containers.get(element) ?? "normal" }) as unknown as CSSStyleDeclaration,
+      ({ fontSize: fonts.get(element) ?? "16px" }) as unknown as CSSStyleDeclaration,
   );
   // jsdom has no `scrollIntoView`: the stub leaves every box where it is.
   Element.prototype.scrollIntoView = vi.fn();
+  // The window the play shows a button in: 640 px, the height of the phone of these boxes.
+  vi.stubGlobal("innerHeight", 640);
   // jsdom loads no fonts: `settle` waits for `document.fonts.ready` and two animation frames, which run at once here.
   Object.defineProperty(document, "fonts", {
     value: { ready: Promise.resolve() },
@@ -138,7 +140,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-  containers.clear();
+  fonts.clear();
   Reflect.deleteProperty(document, "fonts");
   Reflect.deleteProperty(Element.prototype, "scrollIntoView");
   boxes.clear();
@@ -154,7 +156,7 @@ describe("US-QS-15 · US-TAU-01 · the card of the match deck: the play measures
     expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
   });
 
-  it("US-QS-15 normal text passes: the card fills the frame, the buttons stand below it, nothing scrolls", async () => {
+  it("US-QS-15 normal text passes: the card is as high as its content, the buttons stand right below it (issue 2777)", async () => {
     const { canvas } = deck();
     await expect(judgeDeckFit(canvas, "normal")).resolves.toBeUndefined();
   });
@@ -177,21 +179,18 @@ describe("US-QS-15 · US-TAU-01 · the card of the match deck: the play measures
   it("US-QS-15 US-TAU-01 200 % text: the play waits until the deck follows the text size (issue 2637)", async () => {
     const d = deck(true);
     // The deck still shows the card of the normal size at the root size of 200 %: 568 px high, its content 577 px high.
-    containers.set(d.card, "size");
+    fonts.set(d.card, "16px");
     boxes.set(d.card, at(92, 660));
     sizeOf(d.card, 577, 566);
     // The deck follows 80 ms later; a measure before it would fail on the card of the other size.
-    setTimeout(() => {
-      containers.delete(d.card);
-      atLargeText(d);
-    }, 80);
+    setTimeout(() => atLargeText(d), 80);
     await expect(judgeDeckFit(d.canvas, "large")).resolves.toBeUndefined();
   });
 
   it("US-QS-15 200 % text: a deck that never follows the text size fails and names it", async () => {
     vi.useFakeTimers();
     const { canvas, card } = deck(true);
-    containers.set(card, "size");
+    fonts.set(card, "16px");
     const run = expect(judgeDeckFit(canvas, "large")).rejects.toThrow(
       "play: the deck follows the large text size did not happen within 2000 ms",
     );
@@ -199,10 +198,10 @@ describe("US-QS-15 · US-TAU-01 · the card of the match deck: the play measures
     await run;
   });
 
-  it("US-QS-15 normal text: a card that is no size container does not take the free height and fails", async () => {
+  it("US-QS-15 normal text: a deck that still shows the 200 % text size fails and names it", async () => {
     vi.useFakeTimers();
     const { canvas, card } = deck();
-    containers.set(card, "normal");
+    fonts.set(card, "32px");
     const run = expect(judgeDeckFit(canvas, "normal")).rejects.toThrow(
       "play: the deck follows the normal text size did not happen within 2000 ms",
     );
@@ -248,12 +247,10 @@ describe("US-QS-15 · US-TAU-01 · the card of the match deck: the play measures
     );
   });
 
-  it("US-QS-15 US-TAU-01 a button over the card fails: the row lies on the card of a collapsed wrapper", async () => {
+  it("US-QS-15 US-TAU-01 at 200 % text the pinned row may cover the lower card: the play checks only that the row can be reached", async () => {
     const { canvas, no } = deck(true);
     boxes.set(no, at(141, 189));
-    await expect(judgeDeckFit(canvas, "large")).rejects.toThrow(
-      "the button Ablehnen is below the card: it starts at 141 px, the card spans 68 to 344 px",
-    );
+    await expect(judgeDeckFit(canvas, "large")).resolves.toBeUndefined();
   });
 
   it("US-QS-15 a button 1 px over the card edge counts as below it (sub-pixel rounding)", async () => {
@@ -266,7 +263,7 @@ describe("US-QS-15 · US-TAU-01 · the card of the match deck: the play measures
     const { canvas, later } = deck(true);
     boxes.set(later, at(700, 748));
     await expect(judgeDeckFit(canvas, "large")).rejects.toThrow(
-      "the button Später is reachable: scrolled into view it spans 700 to 748 px, the frame 0 to 640 px (text large)",
+      "the button Später is reachable: scrolled into view it spans 700 to 748 px, the window 0 to 640 px (text large)",
     );
   });
 
@@ -276,7 +273,7 @@ describe("US-QS-15 · US-TAU-01 · the card of the match deck: the play measures
       if (this === yes) boxes.set(this, at(-60, -12));
     });
     await expect(judgeDeckFit(canvas, "normal")).rejects.toThrow(
-      "the button Anfragen is reachable: scrolled into view it spans -60 to -12 px, the frame 0 to 640 px (text normal)",
+      "the button Anfragen is reachable: scrolled into view it spans -60 to -12 px, the window 0 to 640 px (text normal)",
     );
   });
 
@@ -295,11 +292,11 @@ describe("US-QS-15 · US-TAU-01 · the card of the match deck: the play measures
     );
   });
 
-  it("US-QS-15 normal text: a card that leaves 60 px above the buttons does not take the free height", async () => {
+  it("US-QS-15 normal text: buttons that stand 60 px below the card are not right below it", async () => {
     const { canvas, card } = deck();
     boxes.set(card, at(68, 317));
     await expect(judgeDeckFit(canvas, "normal")).rejects.toThrow(
-      "the card takes the free height: 60 px lie between the card and the buttons (at most 40)",
+      "the buttons stand right below the card: 60 px lie between the card and the buttons (at most 40)",
     );
   });
 
@@ -392,8 +389,8 @@ describe("US-QS-15 · US-QS-32 · F-0283 · a name of one long word stays in the
 
   it("US-QS-32 the play waits until the deck follows the large text size", async () => {
     const d = large();
-    containers.set(d.card, "size");
-    setTimeout(() => containers.set(d.card, "normal"), 80);
+    fonts.set(d.card, "16px");
+    setTimeout(() => fonts.set(d.card, "32px"), 80);
     await expect(judgeNoSidewaysOverflow(d.canvas)).resolves.toBeUndefined();
   });
 

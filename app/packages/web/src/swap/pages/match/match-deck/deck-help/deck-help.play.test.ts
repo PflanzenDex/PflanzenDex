@@ -8,7 +8,7 @@ import { judgeInfoButton } from "./deck-help.play";
 
 // US-QS-15 (issue 2626, issue 2643): the measures of the info button play, run against the boxes and styles this test sets. jsdom
 // has no layout, so the story test returns before the first measure (deck-help.stories.test.tsx). Here `getClientRects` reports a
-// box for each element, `getComputedStyle` reports the overflow, the shadow and the `container-type` of the card (the sign that the
+// box for each element, `getComputedStyle` reports the overflow, the shadow and the font size of the card (the sign that the
 // deck follows the text size), and the browser run of the conformance judges the real boxes.
 
 const LABEL = texts(table)("deck.helpButton");
@@ -16,12 +16,12 @@ const LABEL = texts(table)("deck.helpButton");
 const RING = "rgb(255, 255, 255) 0px 0px 0px 2px, rgb(17, 94, 89) 0px 0px 0px 4px";
 const ZERO: Box = { top: 0, left: 0, right: 0, bottom: 0 };
 
-type Style = { overflowX: string; overflowY: string; boxShadow: string; containerType: string };
+type Style = { overflowX: string; overflowY: string; boxShadow: string; fontSize: string };
 const PLAIN: Style = {
   overflowX: "visible",
   overflowY: "visible",
   boxShadow: "none",
-  containerType: "normal",
+  fontSize: "16px",
 };
 
 const boxes = new Map<Element, Box>();
@@ -45,7 +45,7 @@ type Deck = {
   counter: HTMLElement;
   button: HTMLButtonElement;
   strip: HTMLElement;
-  /** The card of the deck: a size container at the normal text size, none at 200 % text. */
+  /** The card of the deck: 16 px of font size at the normal text size, 32 px at 200 % text. */
   card: HTMLElement;
 };
 
@@ -53,7 +53,7 @@ type Deck = {
  * The deck as the play reads it, on a 360 x 640 px page: a wrap that clips nothing, the row of the counter and the info button
  * (the parent of the button), the card with its drag strip. The default boxes pass every check: the ring reaches 4 px past the
  * 44 px target, 16 px lie between the ring and the counter, and 12 px between the ring and the card. The card follows the text
- * size `size` (issue 2643): a size container at "normal", none at "large".
+ * size `size` (issue 2643): 16 px of font size at "normal", 32 px at "large".
  */
 function deck(size: TextSize = "normal"): Deck {
   const canvas = document.createElement("div");
@@ -79,7 +79,7 @@ function deck(size: TextSize = "normal"): Deck {
   boxes.set(button, { top: 100, left: 300, right: 344, bottom: 144 });
   boxes.set(strip, { top: 160, left: 0, right: 360, bottom: 166 });
   styles.set(button, { boxShadow: RING });
-  styles.set(card, { containerType: size === "normal" ? "size" : "normal" });
+  styles.set(card, { fontSize: size === "normal" ? "16px" : "32px" });
   // jsdom may not know `:focus-visible`: the play waits for the ring, which this spy shows at once.
   vi.spyOn(button, "matches").mockImplementation(
     (selector: string) => selector === ":focus-visible",
@@ -160,30 +160,30 @@ describe("US-QS-15 · the info button of the match deck: the play measures", () 
   it("US-QS-15 200 % text: the play measures nothing until the deck follows the text size (issue 2643)", async () => {
     useFakeClock();
     const { canvas, card, button } = deck("large");
-    // The deck still shows the card of the normal size at the root size of 200 %: a size container.
-    styles.set(card, { containerType: "size" });
+    // The deck still shows the card of the normal size at the root size of 200 %: 16 px of font size.
+    styles.set(card, { fontSize: "16px" });
     const run = judgeInfoButton(canvas, "large");
     await vi.advanceTimersByTimeAsync(200);
     expect(document.activeElement).not.toBe(button);
     expect(Element.prototype.getBoundingClientRect).not.toHaveBeenCalled();
     expect(window.getComputedStyle).toHaveBeenCalledWith(card);
-    // The deck follows: the card keeps its content and is no size container any more.
-    styles.set(card, { containerType: "normal" });
+    // The deck follows: the card is set at 200 % text, 32 px of font size.
+    styles.set(card, { fontSize: "32px" });
     await vi.advanceTimersByTimeAsync(50);
     await expect(run).resolves.toBeUndefined();
     expect(document.activeElement).toBe(button);
     expect(Element.prototype.getBoundingClientRect).toHaveBeenCalled();
   });
 
-  it("US-QS-15 normal text: the play measures nothing until the card takes the free height (issue 2643)", async () => {
+  it("US-QS-15 normal text: the play measures nothing until the deck follows the normal text size (issue 2643)", async () => {
     useFakeClock();
     const { canvas, card, button } = deck("normal");
-    styles.set(card, { containerType: "normal" });
+    styles.set(card, { fontSize: "32px" });
     const run = judgeInfoButton(canvas, "normal");
     await vi.advanceTimersByTimeAsync(200);
     expect(document.activeElement).not.toBe(button);
     expect(Element.prototype.getBoundingClientRect).not.toHaveBeenCalled();
-    styles.set(card, { containerType: "size" });
+    styles.set(card, { fontSize: "16px" });
     await vi.advanceTimersByTimeAsync(50);
     await expect(run).resolves.toBeUndefined();
     expect(document.activeElement).toBe(button);
@@ -192,7 +192,7 @@ describe("US-QS-15 · the info button of the match deck: the play measures", () 
   it("US-QS-15 200 % text: a deck that never follows the text size fails and names it, before any measure", async () => {
     useFakeClock();
     const { canvas, card, button } = deck("large");
-    styles.set(card, { containerType: "size" });
+    styles.set(card, { fontSize: "16px" });
     const run = expect(judgeInfoButton(canvas, "large")).rejects.toThrow(
       "play: the deck follows the large text size did not happen within 2000 ms",
     );

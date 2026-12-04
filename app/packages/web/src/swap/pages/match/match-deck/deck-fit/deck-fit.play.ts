@@ -17,8 +17,7 @@ export type TextSize = "normal" | "large";
 const MIN_CARD = 150;
 /**
  * At the normal size the card ends this close above the buttons, in px: the stack reserve of the card (16), the gap of the column
- * (8), the border and the padding of the row (9) and some room for rounding. A card that does not take the free height leaves
- * more.
+ * (8), the border and the padding of the row (9) and some room for rounding. A row that stands further away leaves more.
  */
 const MAX_GAP = 40;
 /** Sub-pixel rounding of a box is no overlap. */
@@ -28,24 +27,25 @@ const height = (box: Box) => box.bottom - box.top;
 
 const CARD = "article[aria-labelledby='match-title']";
 
-/**
- * Whether the card takes the free height of the frame, as a size container (`fill`): the card of the normal text size does, the
- * card of 200 % text keeps its content and does not. The deck follows a text size a few frames after it is set (`useLargeText`,
- * issue 2617), and on a loaded machine later (issue 2637: in 4 of 50 loads on 8 pages at once the play measured a card of 568 px
- * with the content of 577 px, the card of the normal size at the root size of 200 %). A measure before the follow judges a state
- * that no keeper sees for long, so the play waits for the card of the size it judges.
- */
-const fills = (card: Element) => getComputedStyle(card).containerType === "size";
+/** The root font size of 200 % text is twice the normal one (16 px): the card's text takes it. */
+const LARGE_FONT_PX = 24;
 
 /**
- * Waits until the deck follows the text size a play judges: the card of the normal size is a size container, the card of 200 %
- * text is none (`fills`). Every play that measures the deck at a text size calls it before its first measure (issue 2643: the
- * play of the info button measured at 200 % text before the deck followed it).
+ * Whether the card is set at 200 % text. The card has no size container any more (issue 2777: its height is its content), so
+ * its font size is the mark of the text size the play judges. The deck follows a text size a few frames after it is set
+ * (`useLargeText`, issue 2617), and on a loaded machine later (issue 2637): a measure before the follow judges a state that no
+ * keeper sees for long.
+ */
+const isLarge = (card: Element) => parseFloat(getComputedStyle(card).fontSize) >= LARGE_FONT_PX;
+
+/**
+ * Waits until the deck follows the text size a play judges. Every play that measures the deck at a text size calls it before its
+ * first measure (issue 2643: the play of the info button measured at 200 % text before the deck followed it).
  */
 export async function waitForTextSize(canvas: HTMLElement, size: TextSize): Promise<void> {
   const card = must(canvas.querySelector(CARD), "the card of the deck");
   await waitUntil(
-    () => fills(card) === (size === "normal"),
+    () => isLarge(card) === (size === "large"),
     `the deck follows the ${size} text size`,
   );
 }
@@ -80,8 +80,8 @@ function partsOf(canvas: HTMLElement) {
 
 /**
  * The card of the deck in the frame of the page. At every size the card is whole (as high as its content, the name and the
- * byline inside it) and the decision buttons stand below it, never over it. At 200 % text the card is no lower than its content
- * and the frame scrolls; at the normal size the card takes the free height and the frame does not scroll.
+ * byline inside it) and the decision buttons stand below it at the normal size, and never cover its name or byline at 200 % text.
+ * The page is one scroll view (US-QS-32, issue 2777).
  */
 export async function judgeDeckFit(canvas: HTMLElement, size: TextSize): Promise<void> {
   const first = must(canvas.querySelector(CARD), "the card of the deck");
@@ -107,18 +107,22 @@ export async function judgeDeckFit(canvas: HTMLElement, size: TextSize): Promise
       `${label} is inside the card: it spans ${line.top} to ${line.bottom} px, the card ${box.top} to ${box.bottom} px (text ${size})`,
     );
   }
-  for (const { label, box: button } of buttons)
-    check(
-      button.top >= box.bottom - TOLERANCE,
-      `the button ${label} is below the card: it starts at ${button.top} px, the card spans ${box.top} to ${box.bottom} px (text ${size})`,
-    );
-  // A button scrolls into the window of the frame, as it does for a keeper who reaches it by keyboard or by scrolling: none is cut off.
+  // At the normal size the row stands below the card. At 200 % text the row is pinned above the tab bar (owner decision
+  // 2026-12-04, issue 2777): it may cover the lower part of the card, so the play checks only that it can be reached below.
+  if (size === "normal")
+    for (const { label, box: button } of buttons)
+      check(
+        button.top >= box.bottom - TOLERANCE,
+        `the button ${label} is below the card: it starts at ${button.top} px, the card spans ${box.top} to ${box.bottom} px (text ${size})`,
+      );
+  // A button scrolls into the window, as it does for a keeper who reaches it by keyboard or by scrolling: none is cut off.
   for (const { label, element } of rest.buttons) {
     element.scrollIntoView({ block: "nearest" });
-    const [button, shown] = [boxOf(element), boxOf(frame)];
+    // The page is one scroll view (issue 2777), so the window is what shows a button, not the box of the frame.
+    const [button, shown] = [boxOf(element), { top: 0, bottom: window.innerHeight }];
     check(
       button.top >= shown.top - TOLERANCE && button.bottom <= shown.bottom + TOLERANCE,
-      `the button ${label} is reachable: scrolled into view it spans ${button.top} to ${button.bottom} px, the frame ${shown.top} to ${shown.bottom} px (text ${size})`,
+      `the button ${label} is reachable: scrolled into view it spans ${button.top} to ${button.bottom} px, the window ${shown.top} to ${shown.bottom} px (text ${size})`,
     );
   }
   // The page is the one scroll view (US-QS-32, DS-58): the deck is no scroll region at any size, and at 200 % text the page scrolls.
@@ -130,7 +134,7 @@ export async function judgeDeckFit(canvas: HTMLElement, size: TextSize): Promise
   const gap = Math.min(...buttons.map((button) => button.box.top)) - box.bottom;
   check(
     gap <= MAX_GAP,
-    `the card takes the free height: ${gap} px lie between the card and the buttons (at most ${MAX_GAP})`,
+    `the buttons stand right below the card: ${gap} px lie between the card and the buttons (at most ${MAX_GAP})`,
   );
 }
 
