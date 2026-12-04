@@ -33,7 +33,7 @@ const refusalOf = (raw: RawFilters, flows: string[] = []): string => {
 };
 
 test.describe("US-DEV-01 self-test: the filters refuse unknown values and default to the matrix", () => {
-  test("US-DEV-01 the defaults are the three emulated devices, both themes and 100 % text (d-190)", () => {
+  test("US-DEV-01 the defaults are the three emulated devices, both themes and 100 % text", () => {
     const f = filtersOf({ DEVICE_CHECK_SCREEN: "today" });
     expect(f.devices).toEqual(DEFAULT_DEVICES);
     expect(DEFAULT_DEVICES).toEqual(["iphone16", "oneplus15r", "large"]);
@@ -42,7 +42,7 @@ test.describe("US-DEV-01 self-test: the filters refuse unknown values and defaul
     expect(f.forced).toBe(false);
   });
 
-  test("US-DEV-01 one screen on the matrix is 3 devices x 2 themes x 1 text size = 6 cells (d-190)", () => {
+  test("US-DEV-01 one screen on the matrix is 3 devices x 2 themes x 1 text size = 6 cells", () => {
     const f = filtersOf({ DEVICE_CHECK_SCREEN: "today" });
     expect(cellCount(f)).toBe(6);
     expect(cellsOf(f, () => "").length).toBe(6);

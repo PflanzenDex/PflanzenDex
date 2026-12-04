@@ -31,7 +31,7 @@ import {
 // covers a control (issues 1941, 1895). On the phones of the design review (393, 424 and 430 px), at 100 % and 200 % text, in
 // light and dark, the forms "Messen", "Neues Gerät", "Pflegeprofil" and the sheet "Profil" show the bar's action, nothing lies
 // on a control, and with the keyboard open the action and the focused field stay apart. From 768 px the pair is pinned under
-// the scroll region of a dialog and a pane (d-115), and a plain row after the last field of "Messen" (d-060).
+// the scroll region of a dialog and a pane, and a plain row after the last field of "Messen".
 
 type Form = { name: string; open: (page: Page) => Promise<void> };
 
@@ -122,7 +122,7 @@ function skipUnlessPhone(project: string): void {
   );
 }
 
-/** A rule from md (owner decisions d-060 and d-115): the pair of a dialog and a pane is pinned, that of a page form a plain row. */
+/** A rule from md: the pair of a dialog and a pane is pinned, that of a page form a plain row. */
 function skipUnlessDesktop(project: string): void {
   test.skip(project !== "desktop", "a rule from md: the phone project has the bar of the sheet");
 }
@@ -172,8 +172,8 @@ test.describe("US-QS-32 the bar of a form on a phone (SG-SHEET-04, SG-FORM-02)",
   });
 });
 
-test.describe("US-QS-32 from 768 px the form actions sit in the bar pinned under a dialog or a pane, and at the end of a page form (owner decisions d-115 and d-060, SG-SHEET-04)", () => {
-  test("US-QS-32 · d-115 the dialog or pane 'Neues Gerät' and 'Profil' pin the pair under their scroll region, and it holds its place", async ({
+test.describe("US-QS-32 from 768 px the form actions sit in the bar pinned under a dialog or a pane, and at the end of a page form (SG-SHEET-04)", () => {
+  test("US-QS-32 the dialog or pane 'Neues Gerät' and 'Profil' pin the pair under their scroll region, and it holds its place", async ({
     page,
     account,
   }, info) => {
@@ -184,7 +184,7 @@ test.describe("US-QS-32 from 768 px the form actions sit in the bar pinned under
     for (const form of layerForms()) await checkBarFromMd(page, form, "layer");
   });
 
-  test("US-QS-32 · d-060 the page 'Messen' ends with the pair as a plain row, one pair at a time, nothing sticky", async ({
+  test("US-QS-32 the page 'Messen' ends with the pair as a plain row, one pair at a time, nothing sticky", async ({
     page,
     account,
   }, info) => {

@@ -5,7 +5,7 @@ import { cardName } from "../collector-card/card-name";
 import { CollectorCards } from "../collector-cards/collector-cards";
 
 /**
- * The layer of the collector cards (US-POK-01, US-QS-15, owner decision d-163): the sheet "Sammlerkarten" with the card row.
+ * The layer of the collector cards (US-POK-01, US-QS-15): the sheet "Sammlerkarten" with the card row.
  * "Mehr" on a card does not open a second sheet (SG-SHEET-03); the same sheet shows the details of that card, titled with its
  * name, until "Zurück zu den Karten". The sheet opens at half height at least, so it keeps its height from the cards to the
  * details. Closing the layer, by Escape, "Schließen" or Back, closes it whole: the next opening shows the cards again.

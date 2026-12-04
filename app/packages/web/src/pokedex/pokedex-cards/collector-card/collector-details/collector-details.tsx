@@ -69,7 +69,7 @@ function Lines({ all }: { all: readonly CardLine[] }) {
 }
 
 /**
- * What "Mehr" opens on a collector card (US-POK-01, US-QS-15, owner decision d-160): the scientific name where the German name
+ * What "Mehr" opens on a collector card (US-POK-01, US-QS-15): the scientific name where the German name
  * titles the sheet, the short text, the genus count with the rarity in nature and in PflanzenDéx, the badge of a
  * species-poor genus, the number of plants, and the section "Quellen" (the sources of the text and the rarity; the credit of
  * the picture stays under the picture, SG-PHOTO-03). The sheet scrolls under its title.

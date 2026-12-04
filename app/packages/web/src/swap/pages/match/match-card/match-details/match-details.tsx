@@ -41,7 +41,7 @@ function Reasons({ card: c }: { card: Card }) {
 }
 
 /**
- * What "Mehr" opens on a match card (US-QS-15, US-TAU-01, owner decision d-160): the health of the plant, the note and the wish
+ * What "Mehr" opens on a match card (US-QS-15, US-TAU-01): the health of the plant, the note and the wish
  * of the giver, and every reason the card appears. A section shows only when it has content; "Gesundheit" always does (it says
  * "Keine Behandlung bekannt" when nothing is known, P-08). The sheet scrolls; the front keeps what decides the swipe.
  */

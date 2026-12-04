@@ -5,8 +5,8 @@ import { CardFacts } from "./card-facts";
 
 afterEach(cleanup);
 
-describe("US-QS-32 · d-159 the facts of a card front: the light zone, then the difficulty", () => {
-  it("US-QS-32 · d-159 shows exactly two facts, 'Lichtzone N' first and the stars with the word second", () => {
+describe("US-QS-32 the facts of a card front: the light zone, then the difficulty", () => {
+  it("US-QS-32 shows exactly two facts, 'Lichtzone N' first and the stars with the word second", () => {
     render(<CardFacts lightZone={2} difficulty={2} />);
     const items = within(screen.getByRole("list")).getAllByRole("listitem");
     expect(items).toHaveLength(2);
@@ -15,7 +15,7 @@ describe("US-QS-32 · d-159 the facts of a card front: the light zone, then the 
     expect(items[1]?.textContent).toContain("Mittel");
   });
 
-  it("US-QS-32 · d-159 names the three levels Leicht, Mittel and Schwierig (owner decision d-163), with one to three filled stars", () => {
+  it("US-QS-32 names the three levels Leicht, Mittel and Schwierig, with one to three filled stars", () => {
     const { rerender } = render(<CardFacts lightZone={3} difficulty={1} />);
     expect(screen.getByText("★☆☆")).toBeTruthy();
     expect(screen.getByText("Leicht")).toBeTruthy();

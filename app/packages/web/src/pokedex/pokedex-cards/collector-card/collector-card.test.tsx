@@ -48,7 +48,7 @@ const card = (extra: Partial<Card> = {}): Card => ({
 });
 const show = (c: Card) => render(<CollectorCard card={c} />);
 
-/** Opens the sheet of "Mehr" and returns it (US-QS-15, d-066); the name of the card is the German name, else the scientific one. */
+/** Opens the sheet of "Mehr" and returns it (US-QS-15); the name of the card is the German name, else the scientific one. */
 async function showMore(c: Card = card()) {
   const view = show(c);
   const name = c.germanName ?? c.species;
@@ -57,7 +57,7 @@ async function showMore(c: Card = card()) {
 }
 
 describe("US-POK-01 collector card", () => {
-  it("US-POK-01 · d-160 the front shows the number with the catch, the names, the light zone and the difficulty", () => {
+  it("US-POK-01 the front shows the number with the catch, the names, the light zone and the difficulty", () => {
     show(card());
     expect(badgeLine("#007 · noch nicht gefangen")).toBeTruthy();
     expect(screen.getByText("Ficus benjamina")).toBeTruthy();
@@ -73,7 +73,7 @@ describe("US-POK-01 collector card", () => {
     expect(document.querySelector("span[aria-label]")).toBeNull();
   });
 
-  it("US-POK-01 · d-160 the front shows at most two facts, and no text, genus count, rarity line or source", () => {
+  it("US-POK-01 the front shows at most two facts, and no text, genus count, rarity line or source", () => {
     show(card({ natureRarity: { iucn: null, occurrences: null, threatened: true } }));
     expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(2);
     expect(screen.queryByText("Ein Baum.")).toBeNull();
@@ -82,7 +82,7 @@ describe("US-POK-01 collector card", () => {
     expect(screen.queryByRole("group", { name: "Quellen" })).toBeNull();
   });
 
-  it("US-POK-01 · d-160 the front has no action but 'Mehr': the card is the one button of its front", () => {
+  it("US-POK-01 the front has no action but 'Mehr': the card is the one button of its front", () => {
     show(card());
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Mehr"]);
   });
@@ -112,7 +112,7 @@ describe("US-POK-01 collector card", () => {
     expect(screen.queryByText(/^\d+ Pflanzen$/)).toBeNull();
   });
 
-  it("US-POK-01 · d-160 a caught card shows the number with the date as TT.MM.JJJJ (SG-FMT-01), the number of specimens only above 1 and in the sheet", async () => {
+  it("US-POK-01 a caught card shows the number with the date as TT.MM.JJJJ (SG-FMT-01), the number of specimens only above 1 and in the sheet", async () => {
     const caught = {
       state: "caught",
       caughtDate: { date: "2026-03-12", source: "caught_at" },
@@ -173,7 +173,7 @@ describe("US-POK-01 collector card", () => {
   });
 });
 
-describe("US-QS-15 · US-QS-32 · d-066 the collector card opens its details behind Mehr", () => {
+describe("US-QS-15 · US-QS-32 the collector card opens its details behind Mehr", () => {
   it("US-QS-15 · US-QS-32 'Mehr' is named 'Mehr: {name}' and opens a sheet titled with the card name", async () => {
     show(card());
     const button = screen.getByRole("button", { name: "Mehr: Birkenfeige" });
@@ -216,7 +216,7 @@ describe("US-QS-15 · US-QS-32 · d-066 the collector card opens its details beh
   });
 });
 
-describe("US-QS-15 · SG-SHEET-03 · d-163 a card inside a sheet hands Mehr to the sheet", () => {
+describe("US-QS-15 · SG-SHEET-03 a card inside a sheet hands Mehr to the sheet", () => {
   it("US-QS-15 · SG-SHEET-03 with onMore the button opens no sheet of its own and tells the card", async () => {
     const asked: string[] = [];
     render(<CollectorCard card={card()} onMore={(c) => asked.push(c.species)} />);

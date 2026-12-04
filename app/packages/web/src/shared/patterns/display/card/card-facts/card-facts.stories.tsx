@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { check, must } from "@/shared/testing/story-frame/story-play";
 import { CardFacts } from "./card-facts";
 
-// Catalog of the two facts of a card front (US-QS-32, owner decisions d-159 and d-160). Light and dark come from the theme
+// Catalog of the two facts of a card front (US-QS-32). Light and dark come from the theme
 // toolbar. The stars are drawn by a system font (outside the subset of the app font): look at them on the device.
 const meta = {
   title: "data-display/CardFacts",

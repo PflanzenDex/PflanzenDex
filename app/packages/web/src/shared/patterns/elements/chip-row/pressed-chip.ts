@@ -1,6 +1,5 @@
 /**
- * The class part that every pressed toggle chip shares (US-QS-15, SG-COLOR-03, SG-COLOR-05, SG-TYPE-01, issue 2612, owner
- * decision d-178): an outlined chip, not a tinted button. It has the card fill (the fill of the search field and of an unpressed
+ * The class part that every pressed toggle chip shares (US-QS-15, SG-COLOR-03, SG-COLOR-05, SG-TYPE-01, issue 2612): an outlined chip, not a tinted button. It has the card fill (the fill of the search field and of an unpressed
  * chip), a 2 px border in the primary colour and primary text, so the check mark, which is the chip's own icon in the text
  * colour, is primary too. The label keeps the weight 600 of every control label, never 700 (700 is for the page title only).
  * The chip takes the neutral `ghost` variant from the caller (a hover that tints it for a moment), so no tinted fill stands at

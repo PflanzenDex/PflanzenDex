@@ -22,7 +22,7 @@ import { Button } from "@/shared/ui/button";
 import { PlantLayer } from "../../plant-layer";
 import { ResultHost } from "../../plant-layer.slot";
 
-// The result of "Gießen" at half height (US-QS-15, owner decision d-130, issue 2536): the line under the quick actions says
+// The result of "Gießen" at half height (US-QS-15, issue 2536): the line under the quick actions says
 // "Gegossen heute · Rückgängig", the focus stays on "Gießen", the content does not scroll. The slot is `monitoring`'s `WaterAction`
 // without its write (`collection` does not know that module): the same `useUndo`, `UndoRow` with `keepFocus`, `useReturnFocus`.
 const meta = {

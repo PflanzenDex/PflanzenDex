@@ -1,6 +1,6 @@
 // The minimum sizes of the one-screen gate (P-S, issue 2431, US-QS-15, QG-U8): a picture, a text box, a list row or a name
 // that shrinks below its floor fails, even when nothing overflows (#2383: a 53x40 card picture; #2315: rows of 1 to 2 px).
-// Starting values, assumptions (owner decision 2026-11-23, d-105): a change here is a gate change (US-QG-07).
+// Starting values, assumptions (owner decision 2026-11-23): a change here is a gate change (US-QG-07).
 import type { Found, Size, Sized } from "./judge.types";
 
 /** Card picture: 4:3 within 2 % and at least 120 px wide (SG-PHOTO-01, US-QS-32). */

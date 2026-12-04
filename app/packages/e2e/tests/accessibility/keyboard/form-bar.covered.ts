@@ -3,8 +3,8 @@ import { expect } from "../../../support/fixtures";
 import { barOf, expectBarUsable } from "./form-bar.checks";
 
 // "No fixed or sticky part lies on a control of the form" (US-QS-32, SG-SHEET-04, issue 1941), for form-bar.spec.ts: below 768 px
-// the sticky bar of a page form, from 768 px the bar pinned under the scroll region of a dialog and a pane (owner decision d-115)
-// and the plain row after the last field of a page form (owner decision d-060), none of which floats over a control.
+// the sticky bar of a page form, from 768 px the bar pinned under the scroll region of a dialog and a pane
+// and the plain row after the last field of a page form, none of which floats over a control.
 
 /**
  * Every control of the form, one after the other: scrolled into the middle of its scroll area, the browser must hit the
@@ -73,7 +73,7 @@ export async function expectNoControlCovered(page: Page, what: string): Promise<
 }
 
 /**
- * From md the pair of a page form is the form's one plain row after its last field (owner decision d-060, US-QS-32): there is one pair in the
+ * From md the pair of a page form is the form's one plain row after its last field (US-QS-32): there is one pair in the
  * page, it is reached by scrolling to it and then usable (`expectBarUsable`), it follows the last visible field in the DOM and
  * lies below it in the picture, and nothing from the bar up to the form is sticky or fixed.
  */
@@ -107,8 +107,7 @@ export async function expectBarAfterFields(page: Page, what: string): Promise<vo
 }
 
 /**
- * From md the pair of a dialog and of a pane is the bar of the layer, pinned under its scroll region (owner decision d-115,
- * US-QS-32): one pair is in the page, in `[data-layer-bar]` and outside the scroll region, below it in the picture, inside the
+ * From md the pair of a dialog and of a pane is the bar of the layer, pinned under its scroll region (US-QS-32): one pair is in the page, in `[data-layer-bar]` and outside the scroll region, below it in the picture, inside the
  * window (in a window of 30 rem of height and more, without scrolling) and usable; and it holds its place when the region
  * scrolls to its end, so the confirming action is always in view.
  */

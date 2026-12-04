@@ -24,8 +24,7 @@ import type { Pool } from "pg";
  * this function (US-SOZ-04: species, name, caught date, cutting yes/no; never location, markers, measurements,
  * treatments, prices, wishlist). A marker is part of the stored specimen name (DM-BES-03), so the name shown to a
  * friend is the species name alone when the specimen has a marker (assumption, decided by the PO). While the species is
- * a private proposal the name is the fixed text `UNKNOWN_SPECIES_NAME`, never the stored name (FR-BES-11, owner decision
- * d-198); `sharedSpecimenName` is the one rule, shared with the exchange of offers.
+ * a private proposal the name is the fixed text `UNKNOWN_SPECIES_NAME`, never the stored name (FR-BES-11, issue 2714); `sharedSpecimenName` is the one rule, shared with the exchange of offers.
  *
  * The photo of a shared specimen is the latest measurement photo, the one the keeper's own plant card shows (US-WAC-05;
  * assumption, to confirm). It is read as the owner too, and only for the specimens whose row shares photos: core asks for

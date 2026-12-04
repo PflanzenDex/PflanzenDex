@@ -105,7 +105,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("US-QS-15 · US-QS-21 the quick filters Leicht and Noch nicht gefangen on Entdecken (issue 2587, owner decision d-166)", () => {
+describe("US-QS-15 · US-QS-21 the quick filters Leicht and Noch nicht gefangen on Entdecken (issue 2587)", () => {
   it("US-QS-15 · US-QS-21 two toggle chips stand in one chip row, the marked sideways region of the one-screen gate, directly under the search field row", () => {
     search({ caught: new Set() });
     const group = screen.getByRole("group", { name: "Schnellfilter" });
@@ -166,7 +166,7 @@ describe("US-QS-15 · US-QS-21 the quick filters Leicht and Noch nicht gefangen 
     }
   });
 
-  it("US-QS-15 d-178 a pressed chip is an outlined chip, not a tinted button: card fill, a 2 px primary border, primary label and check, a neutral hover (SG-BTN-02, SG-COLOR-01)", async () => {
+  it("US-QS-15 a pressed chip is an outlined chip, not a tinted button: card fill, a 2 px primary border, primary label and check, a neutral hover (SG-BTN-02, SG-COLOR-01)", async () => {
     search({ caught: new Set() });
     await userEvent.click(chip("Leicht"));
     const pressedChip = chip("Leicht");
@@ -184,7 +184,7 @@ describe("US-QS-15 · US-QS-21 the quick filters Leicht and Noch nicht gefangen 
     expect(pressedChip.getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("US-QS-15 d-171 an unpressed chip is outlined on the neutral surface: the card fill of the search field and the --input border, in light and dark (issue 2612)", () => {
+  it("US-QS-15 an unpressed chip is outlined on the neutral surface: the card fill of the search field and the --input border, in light and dark (issue 2612)", () => {
     search({ caught: new Set() });
     const field = screen.getByRole("searchbox").className.split(/\s+/);
     expect(field).toContain("bg-card");

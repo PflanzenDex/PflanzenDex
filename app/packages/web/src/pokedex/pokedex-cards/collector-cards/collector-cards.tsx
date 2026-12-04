@@ -58,7 +58,7 @@ function Shelf(props: { cards: Card[]; onMore: (card: Card) => void }) {
  * sideways shelf with the next card peeking in, never pages. Caught species are colored, the others show as "missing" cards.
  * Caught is derived live by the server from the specimens, never stored (P-01). "Mehr" on a card puts its details in the place
  * of the shelf (`detail`, `CollectorDetailView`), because the cards stand in a sheet and a sheet never opens a second sheet
- * (SG-SHEET-03, owner decision d-163); the way back puts the focus on the "Mehr" button of that card again.
+ * (SG-SHEET-03); the way back puts the focus on the "Mehr" button of that card again.
  */
 export function CollectorCards(props: {
   api: string;

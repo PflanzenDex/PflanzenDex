@@ -18,7 +18,7 @@ type SpecimenName = { id: string; name: string };
 
 /**
  * Restores one plant through the restore operation (P-03); the refusal of a failure is a toast with the text of its code
- * (P-10; the row has left the list, so no row can show it, d-194) and the list reloads either way. Returns whether the
+ * (P-10; the row has left the list, so no row can show it) and the list reloads either way. Returns whether the
  * restore worked.
  */
 function useRestoreOf(api: string, token: Token, after: () => void, toast: ToastApi) {
@@ -46,7 +46,7 @@ function useRestoreOf(api: string, token: Token, after: () => void, toast: Toast
  * row leaves the list and has no place to show the result (DS-69), so a toast says "<Name> archiviert" with the action
  * "Rückgängig" for `UNDO_MS`, which runs the restore operation (P-03). A refused archive or restore is a toast with the
  * German text of its code (P-10). These toasts are the last ones of the app besides the failed mark of the news layer:
- * a plant that leaves its list has no row that could show the result (owner decision d-194, US-QS-32). `after` reloads the
+ * a plant that leaves its list has no row that could show the result (US-QS-32). `after` reloads the
  * list after every write. Restoring from the section "Archiv" stays a row action of its own, with its result as a toast.
  * The result of an undo is said to the live region (`say`) and shows in place, as the plant is back in its list.
  */

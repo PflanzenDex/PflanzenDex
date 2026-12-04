@@ -6,4 +6,4 @@ expect: 11
 
 # kernel (api)
 
-The `kernel` module of the `api` package. It holds at most 10 units plus this README; the limit is in this manifest (d-139).
+The `kernel` module of the `api` package. It holds at most 10 units plus this README; the limit is in this manifest (FR-QG-21).

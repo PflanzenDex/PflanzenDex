@@ -9,8 +9,7 @@ import {
 import { check, hasLayout, must, waitUntil } from "@/shared/testing/story-frame/story-play";
 import { CardMore, CardSection } from "./card-more";
 
-// Catalog of the Mehr button of a two-level card and the half-height sheet it opens (US-QS-15, US-QS-32, owner decision
-// d-066). Light and dark come from the theme toolbar. Press "Mehr" with Enter or Space: the sheet is titled with the card name,
+// Catalog of the Mehr button of a two-level card and the half-height sheet it opens (US-QS-15, US-QS-32). Light and dark come from the theme toolbar. Press "Mehr" with Enter or Space: the sheet is titled with the card name,
 // "Schließen" and Escape close it, and the focus returns to "Mehr".
 const meta = {
   title: "data-display/CardMore",

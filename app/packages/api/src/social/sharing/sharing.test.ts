@@ -121,7 +121,7 @@ const proposalSpecimen = async (marker?: string) => {
 type Proposal = Awaited<ReturnType<typeof proposalSpecimen>>;
 const newMarker = () => `Marke${randomUUID().slice(0, 8)}`;
 
-// Owner decision d-198 (2026-11-30, issue 2714): friends see this text as the name of a specimen of a private proposal.
+// Issue 2714 (2026-11-30): friends see this text as the name of a specimen of a private proposal.
 const UNKNOWN_SPECIES = "unbekannte Art";
 
 /** No friend output carries a name or the marker of a private proposal (P-05, FR-BES-11). */
@@ -414,7 +414,7 @@ describe("US-SOZ-04 what a friend sees", () => {
     expect(byId(mine.specimens)).toEqual(byId(theirs.specimens));
   });
 
-  // FR-BES-11 and owner decision d-198 (issue 2714): a specimen of a private proposal can be shared; the species stays
+  // FR-BES-11 and issue 2714: a specimen of a private proposal can be shared; the species stays
   // unknown to friends and the name of the specimen is the fixed text, never the stored name or the marker.
   describe.each([
     ["without a marker", false],
@@ -586,7 +586,7 @@ describe("US-SOZ-04 the preview of what friends see of me", () => {
     const shown = (await preview(subA)).body.specimens.find(
       (s: { id: string }) => s.id === unknown.id,
     );
-    // The name is the fixed text, not the stored name (FR-BES-11, owner decision d-198).
+    // The name is the fixed text, not the stored name (FR-BES-11).
     expect(shown).toMatchObject({ speciesLatin: null, speciesGerman: null, name: UNKNOWN_SPECIES });
     expectNoProposalText((await preview(subA)).body, unknown);
   });

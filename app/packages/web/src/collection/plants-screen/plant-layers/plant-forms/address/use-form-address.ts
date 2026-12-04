@@ -104,7 +104,7 @@ function useFormInput(
       const c = latest.current;
       setNotice(null);
       // The entry below the form is the one it is opened from: the plant's layer on its tab, the Archiv layer, or the list
-      // (US-QS-32). The form is pushed above it, so Back, the chevron and "Abbrechen" return there (SG-NAV-05, Q-46, d-054).
+      // (US-QS-32). The form is pushed above it, so Back, the chevron and "Abbrechen" return there (SG-NAV-05, Q-46).
       const below = { pathname: c.location.pathname, search: c.location.search };
       void c.navigate(
         {
@@ -161,7 +161,7 @@ export function useFormAddress(enabled: boolean): FormAddress {
   const held = isHeldForm({ enabled, current, type, state: location.state, landed, refs });
   // The form the render shows: the one the address names, or the one a held render keeps.
   const shown = current ?? (held ? refs.named.current : null);
-  // A held form keeps the way back it had (d-054): the address no longer names it, its last entry does.
+  // A held form keeps the way back it had: the address no longer names it, its last entry does.
   const heldSearch = held ? (refs.named.current?.at.search ?? "") : "";
   const shownSearch = current ? location.search : heldSearch;
   const latest = useLatest({ location, current, held, navigate, type });

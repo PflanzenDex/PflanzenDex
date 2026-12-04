@@ -89,7 +89,7 @@ describe("US-QS-32 · SG-FORM-06 Abbrechen of the bar leaves the layer the way i
     expect(search).toBe("");
   });
 
-  it("US-QS-32 · d-115 from 1024 px the pane pins the pair at its bottom, under the scroll region, and Abbrechen asks as well", async () => {
+  it("US-QS-32 from 1024 px the pane pins the pair at its bottom, under the scroll region, and Abbrechen asks as well", async () => {
     setViewportWidth(1280);
     renderLayer();
     await userEvent.click(screen.getByRole("button", { name: "Notiz" }));
@@ -97,7 +97,7 @@ describe("US-QS-32 · SG-FORM-06 Abbrechen of the bar leaves the layer the way i
     const cancel = within(pane).getByRole("button", { name: "Abbrechen" });
     const save = within(pane).getByRole("button", { name: "Sichern" });
     expect(cancel.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-    // The pair is the pane's own bar, a sibling of the layer body: it never scrolls away with the fields (owner decision d-115).
+    // The pair is the pane's own bar, a sibling of the layer body: it never scrolls away with the fields.
     const bar = (cancel.parentElement as HTMLElement).parentElement as HTMLElement;
     expect(bar.hasAttribute("data-layer-bar")).toBe(true);
     expect(bar.parentElement).toBe(pane);
@@ -111,7 +111,7 @@ describe("US-QS-32 · SG-FORM-06 Abbrechen of the bar leaves the layer the way i
     expect(await screen.findByRole("dialog", QUESTION)).toBeTruthy();
   });
 
-  it("US-QS-32 · d-115 a pane without a form draws no bar and the empty slot takes no room", async () => {
+  it("US-QS-32 a pane without a form draws no bar and the empty slot takes no room", async () => {
     setViewportWidth(1280);
     render(
       <MemoryRouter initialEntries={["/start"]}>

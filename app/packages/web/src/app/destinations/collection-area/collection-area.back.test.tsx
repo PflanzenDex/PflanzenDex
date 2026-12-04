@@ -55,7 +55,7 @@ const repotPlan = {
 };
 /** The marker field, by its label (the form and the field share the word). */
 const MARKER_FIELD = /^Kennzeichen(?: \(optional\))?$/;
-/** The archived plant of the Archiv layer (d-054): its catch date is the one form that opens from there. */
+/** The archived plant of the Archiv layer: its catch date is the one form that opens from there. */
 const ARCHIVED: ArchivedEntry = {
   id: "e9",
   name: "Alter Ficus",
@@ -362,7 +362,7 @@ describe("US-QS-32 a form of a plant leads back to the plant, on the tab it was 
 /** The archive list that answers after the read of the plant (not found, as it is archived): a reload must wait for it. */
 const LATE_ARCHIVE_MS = 150;
 
-/** Opens the layer Archiv and from it the catch-date form of the archived plant (the one form that opens there, d-054). */
+/** Opens the layer Archiv and from it the catch-date form of the archived plant (the one form that opens there). */
 async function openCatchDateFromArchive() {
   await screen.findByRole("button", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
   await openArchive();
@@ -384,8 +384,8 @@ async function expectArchiveLayer() {
   expect(await screen.findByRole("region", { name: "Archiv" }, { timeout: 5_000 })).toBeTruthy();
 }
 
-describe("US-QS-32 · d-054 the catch-date form opened from the Archiv names the Archiv as its way back", () => {
-  it("US-QS-32 · d-054 the chevron reads Zurück zum Archiv, not Zurück zu <Pflanze>, and the plant's name stays the subject", async () => {
+describe("US-QS-32 the catch-date form opened from the Archiv names the Archiv as its way back", () => {
+  it("US-QS-32 the chevron reads Zurück zum Archiv, not Zurück zu <Pflanze>, and the plant's name stays the subject", async () => {
     stubPlantApi([], [ARCHIVED]);
     renderAt("/collection?view=plants");
     await openCatchDateFromArchive();
@@ -394,7 +394,7 @@ describe("US-QS-32 · d-054 the catch-date form opened from the Archiv names the
     expect(screen.getByText("Alter Ficus", { selector: "p" })).toBeTruthy();
   }, 15_000);
 
-  it("US-QS-32 · d-054 the chevron returns to the Archiv layer", async () => {
+  it("US-QS-32 the chevron returns to the Archiv layer", async () => {
     stubPlantApi([], [ARCHIVED]);
     renderAt("/collection?view=plants");
     await openCatchDateFromArchive();
@@ -402,7 +402,7 @@ describe("US-QS-32 · d-054 the catch-date form opened from the Archiv names the
     await expectArchiveLayer();
   }, 15_000);
 
-  it("US-QS-32 · d-054 the system Back returns to the Archiv layer, and Back from there leaves to the list", async () => {
+  it("US-QS-32 the system Back returns to the Archiv layer, and Back from there leaves to the list", async () => {
     stubPlantApi([], [ARCHIVED]);
     renderAt("/collection?view=plants");
     await openCatchDateFromArchive();
@@ -413,7 +413,7 @@ describe("US-QS-32 · d-054 the catch-date form opened from the Archiv names the
     expect(route.search).not.toContain("form=");
   }, 15_000);
 
-  it("US-QS-32 · d-054 Abbrechen returns to the Archiv layer without a write", async () => {
+  it("US-QS-32 Abbrechen returns to the Archiv layer without a write", async () => {
     const saves: string[] = [];
     stubPlantApi(saves, [ARCHIVED]);
     renderAt("/collection?view=plants");
@@ -423,7 +423,7 @@ describe("US-QS-32 · d-054 the catch-date form opened from the Archiv names the
     expect(saves).toHaveLength(0);
   }, 15_000);
 
-  it("US-QS-32 · Q-32 · d-054 a save returns to the Archiv layer", async () => {
+  it("US-QS-32 · Q-32 a save returns to the Archiv layer", async () => {
     const saves: string[] = [];
     stubPlantApi(saves, [ARCHIVED]);
     renderAt("/collection?view=plants");
@@ -433,7 +433,7 @@ describe("US-QS-32 · d-054 the catch-date form opened from the Archiv names the
     await expectArchiveLayer();
   }, 15_000);
 
-  it("US-QS-32 · d-054 a reload at the form's address opens the Archiv layer under it: the chevron reads Zurück zum Archiv and returns there", async () => {
+  it("US-QS-32 a reload at the form's address opens the Archiv layer under it: the chevron reads Zurück zum Archiv and returns there", async () => {
     stubPlantApi([], [ARCHIVED], LATE_ARCHIVE_MS);
     renderAt("/collection?view=plants");
     await openCatchDateFromArchive();
@@ -452,7 +452,7 @@ describe("US-QS-32 · d-054 the catch-date form opened from the Archiv names the
     expect(route.search).not.toContain("form=");
   }, 20_000);
 
-  it("US-QS-32 · d-054 the system Back from a form opened by its address (a reload) returns to the Archiv layer", async () => {
+  it("US-QS-32 the system Back from a form opened by its address (a reload) returns to the Archiv layer", async () => {
     stubPlantApi([], [ARCHIVED], LATE_ARCHIVE_MS);
     renderAt("/collection?view=plants");
     await openCatchDateFromArchive();
@@ -464,7 +464,7 @@ describe("US-QS-32 · d-054 the catch-date form opened from the Archiv names the
     await expectArchiveLayer();
   }, 20_000);
 
-  it("US-QS-32 · d-054 the question about unsaved input still guards it: Verwerfen returns to the Archiv layer", async () => {
+  it("US-QS-32 the question about unsaved input still guards it: Verwerfen returns to the Archiv layer", async () => {
     stubPlantApi([], [ARCHIVED]);
     renderAt("/collection?view=plants");
     await openCatchDateFromArchive();
@@ -478,7 +478,7 @@ describe("US-QS-32 · d-054 the catch-date form opened from the Archiv names the
     expect(route.guarded).toBe(false);
   }, 20_000);
 
-  it("US-QS-32 · d-054 a catch-date address of a plant that is neither active nor archived still closes with a notice to the list, once the archive has answered", async () => {
+  it("US-QS-32 a catch-date address of a plant that is neither active nor archived still closes with a notice to the list, once the archive has answered", async () => {
     stubPlantApi([], [ARCHIVED], LATE_ARCHIVE_MS);
     renderAt("/collection?view=plants&form=catch-date&plant=zz&origin=archive");
     expect(
@@ -492,7 +492,7 @@ describe("US-QS-32 · d-054 the catch-date form opened from the Archiv names the
     expect(route.search).not.toContain("sheet=plant");
   }, 15_000);
 
-  it("US-QS-32 · d-054 the same form opened from the plant layer keeps Zurück zu <Pflanze>, also by its address", async () => {
+  it("US-QS-32 the same form opened from the plant layer keeps Zurück zu <Pflanze>, also by its address", async () => {
     stubPlantApi([], [ARCHIVED]);
     renderAt("/collection?view=plants&form=catch-date&plant=e1&tab=pflege");
     await screen.findByRole(

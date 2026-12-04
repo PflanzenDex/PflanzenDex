@@ -21,7 +21,7 @@ export type DialogContentProps = Omit<
   /** Accessible name of the close button. The caller supplies the German wording. */
   closeLabel?: string;
   /**
-   * Receives the dialog's bar (US-QS-32, owner decision d-115): the element under the scroll region that the form bar of a
+   * Receives the dialog's bar (US-QS-32): the element under the scroll region that the form bar of a
    * layer draws its pair into, so the confirming action is always in view. Without it the dialog has no bar.
    */
   onBarSlot?: (element: HTMLElement | null) => void;

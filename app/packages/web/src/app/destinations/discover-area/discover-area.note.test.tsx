@@ -98,7 +98,7 @@ describe("US-ENT-01 · US-ONB-07 the first deck of Entdecken names its gestures"
     const calls = stubServer("deck_gestures");
     open();
     const hint = await note();
-    // Entdecken names the words of its own buttons: Wünschen, Kein Interesse, Später (d-202, issue 2720).
+    // Entdecken names the words of its own buttons: Wünschen, Kein Interesse, Später (issue 2720).
     expect(hint.querySelector("p")?.textContent).toBe(
       "Wischen: rechts Wünschen, links Kein Interesse, hoch Später. Hoch ist kein stärkeres Ja.",
     );

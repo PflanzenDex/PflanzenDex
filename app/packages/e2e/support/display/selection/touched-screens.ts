@@ -5,7 +5,7 @@ import { posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Screen } from "../one-screen/register.types";
 
-// The touched-screens mapper of the UI gates (US-QG-02, d-190, issue 2666): the screens that a diff touches, so that a pull request
+// The touched-screens mapper of the UI gates (US-QG-02, issue 2666): the screens that a diff touches, so that a pull request
 // runs one-screen and the keyboard walk for those only. Plain Node (`node touched-screens.ts <base-sha>`): node:* modules and type
 // imports only. `make touched-screens` runs it for the job `changes` of ci.yml.
 

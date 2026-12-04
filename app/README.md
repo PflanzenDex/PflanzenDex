@@ -6,4 +6,4 @@ expect: 7
 
 # app
 
-The TypeScript monorepo: the workspace packages in `packages/`, the tools in `tools/` and the configuration in `config/`. It holds at most 6 units plus this README; the limit is in this manifest (d-139).
+The TypeScript monorepo: the workspace packages in `packages/`, the tools in `tools/` and the configuration in `config/`. It holds at most 6 units plus this README; the limit is in this manifest (FR-QG-21).

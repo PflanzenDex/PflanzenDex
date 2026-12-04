@@ -52,8 +52,7 @@ export function Chips({ card }: { card: SpecimenCard }) {
  * "Überblick" (US-QS-23): fits the layer without scroll on a phone. The latest photo as a thumbnail beside the last
  * measurement, the growth trend of the own history (a slot of `care`, P-08), the state and the open treatment; "Behandeln" and
  * "Notizen" are plain buttons. The quick actions "Messen", "Gießen" and "Foto" stand under the title of the layer, not here
- * (`QuickActions`, owner decision 2026-11-22, issue 2424), and so does the result of "Gießen", in a line under the row (owner
- * decision d-130, issue 2536): the "Art · Status" line below is a plain line again.
+ * (`QuickActions`, owner decision 2026-11-22, issue 2424), and so does the result of "Gießen", in a line under the row (issue 2536): the "Art · Status" line below is a plain line again.
  */
 export function PlantOverview(props: {
   card: SpecimenCard;
