@@ -100,7 +100,7 @@ async function settleMeasurementSave(page: Page): Promise<void> {
 async function measureWithPhoto(page: Page): Promise<void> {
   await openFirstPlant(page);
   await page.getByRole("button", { name: /^Messen: / }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Messen", exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Messen" })).toBeVisible();
   await expectFitsWidth(page, "Messen");
   const form = page.getByRole("form", { name: "Messung erfassen" });
   await form.getByLabel(/^Messwert/).fill("12,5");

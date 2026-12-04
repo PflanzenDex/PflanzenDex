@@ -1,8 +1,15 @@
 import * as React from "react";
 import { Drawer } from "vaul";
 import { X } from "lucide-react";
+import { cva } from "class-variance-authority";
 import type { BarState } from "./form-bar.host";
 import { EXIT_LOOK, TITLE_LOOK, TopBar } from "./top-bar";
+
+/** The row around the bar: the handle brings the space above it, without a handle the row has its own (DS-34: a variant). */
+const row = cva("px-4", {
+  variants: { handle: { true: "", false: "pt-3" } },
+  defaultVariants: { handle: false },
+});
 
 /**
  * The top bar of a bottom sheet (US-QS-32, SG-SHEET-04): the close control at the leading edge, the title, and the trailing
@@ -23,7 +30,7 @@ export function TitleRow(props: {
   handle?: boolean | undefined;
 }) {
   return (
-    <div className={props.handle ? "px-4" : "px-4 pt-3"}>
+    <div className={row({ handle: props.handle === true })}>
       <TopBar
         bar={props.bar}
         readOnlyTitle={props.bar.active && props.compact === true}

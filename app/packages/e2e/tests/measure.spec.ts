@@ -95,9 +95,7 @@ test.describe("US-WAC-01 Messung erfassen", () => {
     await openFirstPlant(page);
     await page.getByRole("button", { name: /^Messen: / }).click();
 
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Messen", exact: true }),
-    ).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Messen" })).toBeVisible();
     await expect(page.getByText("noch keine Messung").first()).toBeVisible();
     await openCourse(page);
     await expect(page.getByText("Was messen?")).toBeVisible();

@@ -4,7 +4,7 @@ import { expect } from "../../../support/fixtures";
 // The checks of the form bar on a phone (US-QS-32, SG-SHEET-04, SG-FORM-02, SG-TOUCH-01, SG-COLOR-06), shared by form-bar.spec.ts.
 // They measure what the browser lays out: the bar's confirming action is visible, nothing fixed or sticky covers a control, and
 // with the keyboard's height taken from the window the action and the focused field are inside it and do not overlap. From 768 px
-// the pinned pair and the plain row after the last field are checked in form-bar.covered.ts.
+// the top bar of the dialog and the pane is checked in form-bar.covered.ts.
 
 /** The window sizes of the phones of the design review: iPhone 16, OnePlus 15R (assumed) and the large phone (emulated). */
 export const PHONES = [
@@ -80,14 +80,12 @@ export async function holdsPlace(locator: Locator): Promise<void> {
 const overlap = (a: Box, b: Box): boolean =>
   a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
 
-/** The bar of the form and its confirming action (the last button of the bar). */
+/** The top bar of the form's sheet, dialog or pane, and its two actions: "Abbrechen" leading, the confirming action trailing. */
 export function barOf(page: Page): { bar: Locator; confirm: Locator; cancel: Locator } {
-  const bar = page.locator("[data-form-bar]").first();
-  return {
-    bar,
-    cancel: bar.getByRole("button").first(),
-    confirm: bar.getByRole("button").last(),
-  };
+  const bar = page.locator("[data-top-bar]:has([data-form-bar])").first();
+  const cell = (name: "leading" | "trailing") =>
+    bar.locator(`[data-top-bar-${name}]`).getByRole("button");
+  return { bar, cancel: cell("leading").first(), confirm: cell("trailing").last() };
 }
 
 /**

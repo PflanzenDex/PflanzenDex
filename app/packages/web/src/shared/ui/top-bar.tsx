@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
+import { cva } from "class-variance-authority";
 import { cn } from "@/shared/lib/utils";
 import type { BarState } from "./form-bar.host";
 import { useTitleFit } from "./top-bar.fit";
@@ -45,11 +46,17 @@ export const EXIT_LOOK =
  */
 const BAR =
   "group/top-bar grid min-w-0 grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-x-2 data-[title=below]:grid-cols-2";
-const LEADING = "col-start-1 row-start-1 flex min-w-0 items-center justify-start gap-2";
+const LEADING = "col-start-1 row-start-1 flex items-center justify-start gap-2";
 const TRAILING =
-  "col-start-3 row-start-1 flex min-w-0 items-center justify-end gap-2 group-data-[title=below]/top-bar:col-start-2";
-const TITLE =
+  "col-start-3 row-start-1 flex items-center justify-end gap-2 group-data-[title=below]/top-bar:col-start-2";
+const TITLE_CELL =
   "col-start-2 row-start-1 min-w-0 text-center group-data-[title=between]/top-bar:overflow-hidden group-data-[title=between]/top-bar:whitespace-nowrap group-data-[title=below]/top-bar:col-span-2 group-data-[title=below]/top-bar:col-start-1 group-data-[title=below]/top-bar:row-start-2 group-data-[title=below]/top-bar:break-words group-data-[title=below]/top-bar:hyphens-auto";
+
+/** The title cell: drawn, or read to assistive technology only in a window too short for the whole bar (DS-34: a variant). */
+const titleCell = cva(TITLE_CELL, {
+  variants: { readOnly: { true: "sr-only", false: "" } },
+  defaultVariants: { readOnly: false },
+});
 
 /**
  * The top bar of a sheet, a dialog and a pane (US-QS-32, SG-SHEET-04, DS-62, DS-66): "Abbrechen" or the close control at the
@@ -68,7 +75,7 @@ export function TopBar(props: TopBarProps) {
           {props.bar.active ? null : props.exit}
           <div ref={props.bar.refs.leading} className="contents" />
         </div>
-        <Slot ref={titleRef} className={cn(TITLE, props.readOnlyTitle ? "sr-only" : undefined)}>
+        <Slot ref={titleRef} className={titleCell({ readOnly: props.readOnlyTitle === true })}>
           {props.title}
         </Slot>
         <div data-top-bar-trailing="" className={TRAILING}>

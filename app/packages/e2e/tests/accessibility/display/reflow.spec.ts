@@ -25,7 +25,7 @@ async function withSomeData(page: Page): Promise<void> {
   const form = page.getByRole("form", { name: "Standort anlegen" });
   await form.getByLabel("Name").fill("Fensterbank im Schlafzimmer nach Südsüdwest");
   await form.getByLabel("Lichtzone").selectOption({ label: "Zone 3" });
-  await page.locator("[data-form-bar]").getByText("Standort anlegen").click();
+  await page.getByRole("button", { name: "Standort anlegen" }).click();
   await expect(listRow(page, "Fensterbank im Schlafzimmer")).toBeVisible();
 }
 
@@ -119,7 +119,7 @@ test.describe("US-QS-12 adaptable display: reflow, zoom and orientation", () => 
 async function etiolatedMeasurement(page: Page): Promise<void> {
   await page.getByRole("list", { name: "Pflanzen" }).getByRole("button").first().click();
   await page.getByRole("button", { name: /^Messen: / }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Messen", exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Messen" })).toBeVisible();
   const form = page.getByRole("form", { name: "Messung erfassen" });
   await form.getByLabel(/^Messwert/).fill("12,5");
   await form.getByLabel("Qualität").selectOption("etiolated");
