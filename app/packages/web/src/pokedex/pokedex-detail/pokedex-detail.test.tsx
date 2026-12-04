@@ -202,7 +202,7 @@ describe("US-POK-09 · US-QS-22 the layer of a species is in the address", () =>
     // The chevron of the object row (GroupedRow, SG-LIST-03): an icon after the placeholder, never text.
     const marker = card("Ficus lyrata").closest("li")?.querySelector("svg.lucide-chevron-right");
     expect(marker?.tagName.toLowerCase()).toBe("svg");
-    expect(marker?.getAttribute("class")).toContain("size-4");
+    expect(marker?.getAttribute("class")).toContain("size-[16px]");
     expect(marker?.getAttribute("class")).not.toContain("after:content");
     expect(marker?.textContent).toBe("");
     expect(marker?.getAttribute("aria-hidden")).toBe("true");

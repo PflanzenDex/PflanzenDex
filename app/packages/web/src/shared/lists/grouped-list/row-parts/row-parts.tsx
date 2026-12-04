@@ -39,14 +39,16 @@ export type RowContentProps = {
 
 /**
  * The chevron of a row that opens a view or a layer (SG-TOUCH-02, SG-ICON-01): 16 px, neutral, decorative, at the trailing
- * edge. One part for every row, so a row of another look (`LayerRow` of Freunde) draws the same mark (issue 2355).
+ * edge. One part for every row, so a row of another look (`LayerRow` of Freunde) draws the same mark (issue 2355). The size is
+ * px, not rem: a mark does not double with the text size, so at 200 % text the room is the text's (the text column of a row on a
+ * 360 px phone gains 16 px, and a meta part such as "Pflanzen ·" keeps its dot on its line, SG-TYPE-05).
  */
 export function RowChevron(props: { warning?: boolean | undefined }) {
   return (
     <ChevronRight
       aria-hidden="true"
       className={cn(
-        "size-4 shrink-0",
+        "size-[16px] shrink-0",
         props.warning ? "text-warning-foreground" : "text-muted-foreground",
       )}
     />
