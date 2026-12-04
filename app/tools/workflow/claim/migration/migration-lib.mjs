@@ -33,7 +33,7 @@ export function nextNumber({ taken, own }) {
 export const BASELINE = "0001_baseline.sql";
 
 /**
- * True for a squash of the whole chain (issue 2519, owner decisions d-122 and d-149): the branch deletes every migration of
+ * True for a squash of the whole chain (issue 2519): the branch deletes every migration of
  * origin/dev and holds exactly one migration, the baseline. Only then may a new file be numbered below the dev maximum.
  */
 export function isSquash({ files, devFiles }) {

@@ -373,7 +373,7 @@ jobs:
   # and layer (a11y-routes). Both are blocking; known failures sit in the baselines (FR-QG-17). Read-only runs. They run
   # for PRs into `dev` and `main` when the UI, the e2e package or the gate files change (the `one-screen` output of `changes`),
   # and by hand.
-  # US-QG-02 (owner decision d-190, issue 2666): a pull request runs the gates for the screens that its diff touches only
+  # US-QG-02 (issue 2666): a pull request runs the gates for the screens that its diff touches only
   # (`ui-screens` of `changes`, the touched-screens mapper; empty: every screen, as a dispatch runs), at the six fit and cap sizes:
   # no 200 % text size (ONE_SCREEN_SIZES=gate). The blocking nightly run `nightly-a11y` (nightly.yml) measures every screen at the
   # same sizes and `make conformance`; the warning run `nightly-a11y-report` measures 200 % text, forced colors and reduced motion

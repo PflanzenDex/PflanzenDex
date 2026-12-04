@@ -16,7 +16,7 @@ import { asksBeforeEdit } from "./rules.mjs";
 const git = (args) =>
   execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 
-// The allow of the owner. Private to this file (round 3, d-146): an import gets nothing, only the command line runs it. A file
+// The allow of the owner. Private to this file (round 3): an import gets nothing, only the command line runs it. A file
 // that asks no question (a gate test, or any other path) is refused, and nothing is written then.
 function allowGate({ common, dir, branch, files }) {
   if (files.length === 0) throw new Error('no gate file is named (FILES="<gate file> ...")');

@@ -1,4 +1,4 @@
-// Rules LY-1 to LY-5 and LY-7 over a path list (FR-QG-21, d-136, d-138). Pure: the README.md texts of the manifests are read
+// Rules LY-1 to LY-5 and LY-7 over a path list (FR-QG-21). Pure: the README.md texts of the manifests are read
 // through readText. judgeLayout returns the findings { rule, dir, value, items } (they fail the gate) and the hints (they
 // are printed and never fail); findLayout returns the findings only.
 import { isManifestPath, parseManifest } from "./layout-manifest.mjs";
@@ -40,16 +40,16 @@ function rootFindings(children, config) {
 }
 
 // The entries that count as units (FR-QG-21): the root's whitelisted files do not, and a rule's `uncounted` pattern names
-// the tool files of a package root (d-133). LY-3 still checks all of them.
+// the tool files of a package root. LY-3 still checks all of them.
 const isCounted =
   (dir, rule, config) =>
   ([name, kind]) =>
     !(dir === "" && config.rootFiles.includes(name)) &&
     !(kind === "file" && rule?.uncounted?.test(name));
 
-// Automatic collection (FR-QG-21, d-133, d-135): a directory without a per-path rule that holds `autoCollectionMin` files of
+// Automatic collection (FR-QG-21): a directory without a per-path rule that holds `autoCollectionMin` files of
 // one extension family. Its files have no unit limit and LY-3 still applies to them; its subfolders still count as units
-// against the size hint and the failing limit (d-135), so 8 files with 9 subfolders print the hint.
+// against the size hint and the failing limit, so 8 files with 9 subfolders print the hint.
 function isAutoCollection(rule, children, config) {
   if (rule) return false;
   const perFamily = new Map();
@@ -60,16 +60,16 @@ function isAutoCollection(rule, children, config) {
   return Math.max(0, ...perFamily.values()) >= (config.autoCollectionMin ?? Infinity);
 }
 
-// The entries that count as units in an automatic collection (d-135): its subfolders; its files do not count.
+// The entries that count as units in an automatic collection: its subfolders; its files do not count.
 const subfoldersOnly = (children) => new Map([...children].filter(([, kind]) => kind === "dir"));
 
-// The units of a directory that LY-1 counts (FR-QG-21, d-133, d-135).
+// The units of a directory that LY-1 counts (FR-QG-21).
 function unitsOf(dir, children, rule, config) {
   const counted = isAutoCollection(rule, children, config) ? subfoldersOnly(children) : children;
   return unitCount(new Map([...counted].filter(isCounted(dir, rule, config))));
 }
 
-// A hard LY-1 limit: a per-path rule (d-133) or the expect of a valid manifest (d-136). It wins over the size hint.
+// A hard LY-1 limit: a per-path rule or the expect of a valid manifest. It wins over the size hint.
 function hardLimit(rule, manifest) {
   if (rule?.maxUnits !== undefined) return { limit: rule.maxUnits, source: "per-path rule" };
   if (manifest?.state === "ok") return { limit: manifest.expect, source: "manifest" };
@@ -78,7 +78,7 @@ function hardLimit(rule, manifest) {
 
 const failingLimit = (config) => config.failUnits ?? 2 * config.maxUnits;
 
-// LY-1 (FR-QG-21, d-136, d-138): a folder fails above its hard limit; without one, only above the failing limit (twice the
+// LY-1 (FR-QG-21): a folder fails above its hard limit; without one, only above the failing limit (twice the
 // size hint). Between the size hint and that limit the folder only gets a hint (see hintFor).
 function fanoutFindings(dir, units, hard, config) {
   const limit = hard?.limit ?? failingLimit(config);
@@ -89,7 +89,7 @@ function fanoutFindings(dir, units, hard, config) {
   return [{ rule: "LY-1", dir: dir || ".", value: units, items: [`${units} units, ${why}`] }];
 }
 
-// The size hint (FR-QG-21, d-136): a folder with no hard limit that holds more units than maxUnits, and no more than the
+// The size hint (FR-QG-21): a folder with no hard limit that holds more units than maxUnits, and no more than the
 // failing limit, gets a hint. It names the longest shared file prefix as a subfolder proposal (LY-1b).
 function hintFor(dir, files, units, config) {
   return { dir: dir || ".", units, size: config.maxUnits, prefix: prefixProposal(files) };
@@ -119,7 +119,7 @@ function judgeDir(dir, children, manifest, config) {
 }
 
 // LY-4: a component x.tsx lives in a directory x/. A collection directory (a per-path rule with `collection`, LY-2) is
-// exempt: its name pattern is its rule, and the flat primitives of src/shared/ui (the shadcn layout, R3, d-133, issue 2509)
+// exempt: its name pattern is its rule, and the flat primitives of src/shared/ui (the shadcn layout, R3, issue 2509)
 // are component files there.
 function componentFindings(paths, config) {
   const byDir = new Map();
@@ -151,7 +151,7 @@ function manifestsOf(paths, readText) {
   return out;
 }
 
-// LY-7: a malformed manifest fails and names the path and the missing or invalid key (d-136).
+// LY-7: a malformed manifest fails and names the path and the missing or invalid key.
 function manifestFindings(manifests) {
   return [...manifests].flatMap(([dir, m]) =>
     m.state === "bad"

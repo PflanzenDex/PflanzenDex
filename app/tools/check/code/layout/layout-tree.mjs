@@ -9,7 +9,7 @@ export const stemOf = (name) => name.split(".")[0];
 // Entries starting with "." (tooling folders, dotfiles) are not part of the layout.
 export const isIgnored = (p) => p.split("/").some((s) => s.startsWith("."));
 
-// The extension family of a file (FR-QG-21, d-133): its last extension, where .ts and .tsx are one family and .js, .jsx
+// The extension family of a file (FR-QG-21): its last extension, where .ts and .tsx are one family and .js, .jsx
 // and .mjs are one family. undefined for a file without an extension.
 const FAMILY_OF = new Map([
   ["ts", "ts"],
@@ -47,7 +47,7 @@ export function unitCount(children) {
   return new Set([...children].map(([name, kind]) => (kind === "dir" ? name : stemOf(name)))).size;
 }
 
-// The subfolder hint (LY-1b, d-136): a name prefix that this many files share is proposed as a subfolder.
+// The subfolder hint (LY-1b): a name prefix that this many files share is proposed as a subfolder.
 export const SUBFOLDER_MIN_FILES = 3;
 
 // The prefixes of one file name: its leading kebab-case segments, each with a dash, shorter than the stem.

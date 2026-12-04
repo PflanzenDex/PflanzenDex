@@ -1,4 +1,4 @@
-// Layout manifests (US-QG-09, FR-QG-21, owner decision d-136): the frontmatter of the README.md of a directory holds
+// Layout manifests (US-QG-09, FR-QG-21): the frontmatter of the README.md of a directory holds
 // `topic` (what the folder holds), `why` (why its files belong together) and `expect` (the units it may hold). Pure: the
 // text is given by the caller. A README.md without frontmatter is no manifest.
 import { isIgnored } from "./layout-tree.mjs";

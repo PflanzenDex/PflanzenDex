@@ -6,4 +6,4 @@ expect: 10
 
 # check/code
 
-The code gates, one folder per gate. It holds at most 8 units plus this README; the limit is in this manifest (d-139).
+The code gates, one folder per gate. It holds at most 8 units plus this README; the limit is in this manifest (FR-QG-21).

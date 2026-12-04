@@ -1,4 +1,4 @@
-# Gate paths only (US-QG-07, issue 2556, owner decisions d-146, d-155). Every path that isGateFile of .claude/hooks/rules.mjs
+# Gate paths only (US-QG-07, issue 2556). Every path that isGateFile of .claude/hooks/rules.mjs
 # marks gets the three owners below; an approval from any one of them is enough. Non-gate paths have no code owner, so app
 # pull requests merge through make merge without a human. There is no default * line. The check
 # app/tools/check/docs/agents/check-codeowners.mjs (npm run codeowners, part of make gates) fails for a gate file without an

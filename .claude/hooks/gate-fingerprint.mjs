@@ -1,10 +1,10 @@
 // The fingerprint of the gate files of a worktree (US-QG-07, issue 2554, second layer). The denylist of the Bash guard cannot name
 // every way a shell writes a file, so the hook also takes the fingerprint of the gate files before each Bash command (guard-bash)
 // and after it (after-bash). A change of the content in between blocks the next step, and a state that cannot be read blocks too.
-// Round 3 (d-146): the content is hashed every time, streamed in chunks; no entry is reused by mtime or size. A file above the
+// Round 3: the content is hashed every time, streamed in chunks; no entry is reused by mtime or size. A file above the
 // cap is not hashed: the fingerprint then throws, and the caller blocks (fail closed). Any other read error throws as well.
 // The fingerprint is { "<path>": [mtimeMs, size, sha256] }; a change counts only when the content hash differs.
-// Issue 2557 (d-148): a gate file whose content equals its blob in origin/dev is reviewed work that a fast-forward, a merge of
+// Issue 2557: a gate file whose content equals its blob in origin/dev is reviewed work that a fast-forward, a merge of
 // origin/dev or a fresh worktree brought in; it does not block and is logged as `applied (origin/dev)`.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";

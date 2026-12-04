@@ -349,7 +349,7 @@ export DEVICE_CHECK_FORCED := $(value FORCED)
 device-check-filters: ## Refuses an unknown SCREEN, FLOW, DEVICE, THEME, TEXT or FORCED value before anything starts (US-DEV-01, issue 2504)
 	cd $(APP) && npm run --silent device-check:check -w @pflanzendex/e2e
 
-device-check: device-check-filters heavy-lock $(if $(CI),,db-up) auth-up e2e-origin migrate $(if $(UI_GATES_HOST),browsers,gate-browser-image) ## Parametrized device check (US-DEV-01, issue 2504): SCREEN=<id>[,…] and/or FLOW=<name>[,…]; DEVICE=iphone16,oneplus15r,large,phone (default the three emulated), THEME=light,dark (default both) and TEXT=100,200 (default 100 only since d-190; TEXT=200 stays selectable), FORCED=1 for forced colors; writes packages/e2e/device-check-report/<timestamp>/ (summary.md, summary.json, screenshots); exit 1 when a check fails; needs Docker
+device-check: device-check-filters heavy-lock $(if $(CI),,db-up) auth-up e2e-origin migrate $(if $(UI_GATES_HOST),browsers,gate-browser-image) ## Parametrized device check (US-DEV-01, issue 2504): SCREEN=<id>[,…] and/or FLOW=<name>[,…]; DEVICE=iphone16,oneplus15r,large,phone (default the three emulated), THEME=light,dark (default both) and TEXT=100,200 (default 100 only, US-QG-02; TEXT=200 stays selectable), FORCED=1 for forced colors; writes packages/e2e/device-check-report/<timestamp>/ (summary.md, summary.json, screenshots); exit 1 when a check fails; needs Docker
 	cd $(APP) && PFLANZENDEX_ENV=local DEMO_SEED_PROFILE=states DEMO_TAXON_FIXTURE=$(if $(CI),,reset) npm run seed:demo -w @pflanzendex/api
 	cd $(APP) && TAXONOMY_BUILD=off npm run device-check -w @pflanzendex/e2e
 
@@ -391,7 +391,7 @@ storybook: ## Component catalog (Storybook) on http://localhost:6006, light/dark
 build-storybook: ## Build the component catalog to app/packages/web/node_modules/.cache/storybook (TE-18)
 	cd $(APP) && npm run build-storybook
 
-# Component docs and one story test for agents (US-DEV-05, issue 2523, owner decision d-123): Storybook's command form, with
+# Component docs and one story test for agents (US-DEV-05, issue 2523): Storybook's command form, with
 # no MCP server and no dev server. sb-docs only reads the catalog; sb-test runs one story in a browser under the heavy lock.
 # A quick check, not a gate: `make gates` and `make ci` stay the definition of done.
 sb-docs: ## Component docs of the catalog without a dev server (US-DEV-05, issue 2523): the list of components, or NAME=<component id> for one component with its props and stories (storybook tools docs)
@@ -471,7 +471,7 @@ layout-baseline: ## Create or lower app/config/gates/baselines/layout-baseline.j
 db-indexes: ## Every foreign key and tenant column (account_id) of the migrations has an index, baseline ratchet (US-QG-07)
 	cd $(APP) && npm run db-indexes
 
-squawk: ## Lints the migrations with squawk (rule set of d-121, app/config/lint/squawk.toml; also a step of `make gates`, issue 2512)
+squawk: ## Lints the migrations with squawk (rule set in app/config/lint/squawk.toml; also a step of `make gates`, issue 2512)
 	cd $(APP) && npm run squawk
 
 gates: secrets workflows ## Fast gates: secrets, workflows, lint, types, boundaries, unused code, format; a green result of this exact content is skipped (FRESH=1 runs all, issue 1608)

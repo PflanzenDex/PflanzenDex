@@ -10,7 +10,7 @@
 # Setup: docs/guides/operations/staging-deploy-and-backup.md, section "Deploying with GitHub Actions (TE-19)".
 # Task `keycloak-mcp` deploys nothing: it runs only the one-shot `keycloak-mcp` (MCP readiness of the realm, US-KI-07)
 # on the version the host runs now. Every deploy runs it anyway (deploy.sh); this is for a realm changed by hand.
-# Task `reset-db` (test only, issue 2519, owner decisions d-130, d-153, d-157): stops the api, drops and creates only the
+# Task `reset-db` (test only, issue 2519): stops the api, drops and creates only the
 # app database (POSTGRES_DB) as the cluster user inside the db container, then deploys the ref as always. The volume, the
 # sign-in database and all roles stay. The app data of the test host is lost; prod is refused before any connection.
 name: Deploy

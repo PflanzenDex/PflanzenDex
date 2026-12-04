@@ -1,4 +1,4 @@
-# Dependabot version updates for container images (owner decisions d-128 and d-129, 2026-11-26, issue 2529).
+# Dependabot version updates for container images (2026-11-26, issue 2529).
 # Docker only: the Dockerfiles (base images and the BuildKit syntax pin) and the compose files. npm and GitHub Actions
 # stay out of scope. Dependabot replaces Renovate (FR-QG-15, US-DEV-03).
 # One multi-ecosystem group: one pull request per week for both ecosystems.

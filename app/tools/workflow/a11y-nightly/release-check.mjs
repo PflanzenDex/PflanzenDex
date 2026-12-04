@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The release check of the blocking accessibility tier (US-QG-02, owner decision d-190, issue 2666): a release refuses unless the
+// The release check of the blocking accessibility tier (US-QG-02, issue 2666): a release refuses unless the
 // last run of `nightly-a11y` on the dev head that the release merges is green. The nightly job sets the commit status
 // `nightly-a11y` on the sha it tested (scheduled runs use `dev`, so the status on that sha is the record). Pure `judge` below;
 // the CLI reads the combined status of the sha through `gh api`:

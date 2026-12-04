@@ -1,4 +1,4 @@
-// Tests of issue 2578 (US-QG-07, d-162): a fresh worktree whose gate files equal origin/dev is verified although the repository holds
+// Tests of issue 2578 (US-QG-07): a fresh worktree whose gate files equal origin/dev is verified although the repository holds
 // symlinks to folders (the skill links under the .claude folder, which made `git hash-object` fail), a retargeted link still
 // blocks, and a worktree that is removed while the hook runs drops out silently while a wiped gate file of a live one blocks.
 // Real git, temporary repositories, each removed when its test ends.

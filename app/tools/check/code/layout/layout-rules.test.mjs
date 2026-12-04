@@ -18,7 +18,7 @@ const config = {
 const run = (paths, extra = {}) => findLayout(paths, { ...config, ...extra });
 const rules = (fs) => fs.map((f) => `${f.rule} ${f.dir}`);
 const files = (dir, n) => Array.from({ length: n }, (_, i) => `${dir}/f${i}.md`);
-// n files with three extensions in turn: no family reaches 8 files below n = 24, so no automatic collection applies (d-133).
+// n files with three extensions in turn: no family reaches 8 files below n = 24, so no automatic collection applies.
 const EXTS = ["md", "json", "css"];
 const mixed = (dir, n) => Array.from({ length: n }, (_, i) => `${dir}/f${i}.${EXTS[i % 3]}`);
 const ts = (dir, names) => names.map((n) => `${dir}/${n}`);
@@ -30,7 +30,7 @@ const readme = (texts) => (p) => texts[p];
 const manifest = (expect) =>
   `---\ntopic: Test folder\nwhy: the files belong together\nexpect: ${expect}\n---\n# Test folder\n`;
 
-describe("US-QG-09 LY-1 fan-out (size hint 8, hard limit 16 without a manifest, d-136, d-138)", () => {
+describe("US-QG-09 LY-1 fan-out (size hint 8, hard limit 16 without a manifest)", () => {
   it("fails a directory above 16 units without a manifest, and names path and count", () => {
     const f = run(mixed("app/x", 17));
     assert.deepEqual(rules(f), ["LY-1 app/x"]);
@@ -88,7 +88,7 @@ describe("US-QG-09 LY-1 fan-out (size hint 8, hard limit 16 without a manifest, 
   });
 });
 
-describe("US-QG-09 LY-1 automatic collection (d-133)", () => {
+describe("US-QG-09 LY-1 automatic collection", () => {
   it("lets a directory without a rule hold 12 files of one family, no unit limit", () => {
     assert.deepEqual(run(files("app/x", 12)), []);
   });
@@ -97,7 +97,7 @@ describe("US-QG-09 LY-1 automatic collection (d-133)", () => {
   });
   const ts8 = Array.from({ length: 8 }, (_, i) => `app/x/f${i}.ts`);
   const subfolders = (n) => Array.from({ length: n }, (_, i) => `app/x/s${i + 1}/a.md`);
-  it("US-QG-09 (d-135): 8 files of one family and 9 subfolders print the hint, the subfolders count", () => {
+  it("US-QG-09: 8 files of one family and 9 subfolders print the hint, the subfolders count", () => {
     const r = judgeLayout([...ts8, ...subfolders(9)], config);
     assert.deepEqual(r.findings, []);
     assert.deepEqual(
@@ -105,17 +105,17 @@ describe("US-QG-09 LY-1 automatic collection (d-133)", () => {
       [9],
     );
   });
-  it("US-QG-09 (d-135): 8 files of one family and 17 subfolders fail LY-1, the subfolders count", () => {
+  it("US-QG-09: 8 files of one family and 17 subfolders fail LY-1, the subfolders count", () => {
     const f = run([...ts8, ...subfolders(17)]);
     assert.deepEqual(rules(f), ["LY-1 app/x"]);
     assert.equal(f[0].value, 17);
   });
-  it("US-QG-09 (d-135): 8 files of one family and 3 subfolders pass without a hint", () => {
+  it("US-QG-09: 8 files of one family and 3 subfolders pass without a hint", () => {
     const r = judgeLayout([...ts8, ...subfolders(3)], config);
     assert.deepEqual(r.findings, []);
     assert.deepEqual(r.hints, []);
   });
-  it("US-QG-09 (d-133): 7 files of one family and 2 other units print the hint at 9 units", () => {
+  it("US-QG-09: 7 files of one family and 2 other units print the hint at 9 units", () => {
     const r = judgeLayout([...files("app/x", 7), "app/x/notes.json", "app/x/sub/a.ts"], config);
     assert.deepEqual(r.findings, []);
     assert.deepEqual(
@@ -174,7 +174,7 @@ describe("US-QG-09 LY-1 automatic collection (d-133)", () => {
   });
 });
 
-describe("US-QG-09 LY-1 package roots (d-133)", () => {
+describe("US-QG-09 LY-1 package roots", () => {
   const web = "app/packages/web";
   const toolFiles = [
     "package.json",
@@ -228,7 +228,7 @@ describe("US-QG-09 LY-2 collections", () => {
   });
 });
 
-describe("US-QG-09 LY-2 dated spike folders (d-133)", () => {
+describe("US-QG-09 LY-2 dated spike folders", () => {
   const spikes = "docs/records/spikes";
   it("accepts dated topics and te-15-oauth with no unit limit", () => {
     const dated = Array.from(
@@ -318,7 +318,7 @@ describe("US-QG-09 LY-4 component folders", () => {
   });
 });
 
-describe("US-QG-09 LY-2 flat UI primitives (R3, owner decisions d-132 and d-133, issue 2509)", () => {
+describe("US-QG-09 LY-2 flat UI primitives (R3, issue 2509)", () => {
   const ui = "app/packages/web/src/shared/ui";
   const flat = [
     "button.tsx",
@@ -404,7 +404,7 @@ describe("US-QG-09 LY-3 exemption pattern", () => {
   });
 });
 
-describe("US-QG-09 LY-1a manifest raises or lowers the unit limit (d-136)", () => {
+describe("US-QG-09 LY-1a manifest raises or lowers the unit limit", () => {
   const dir = "app/x";
   const readmePath = `${dir}/README.md`;
   it("a directory with 25 units and a manifest of expect 25 passes and prints no hint", () => {
@@ -473,7 +473,7 @@ describe("US-QG-09 LY-1a manifest raises or lowers the unit limit (d-136)", () =
   });
 });
 
-describe("US-QG-09 LY-7 malformed manifest fails with the path and the key (d-136)", () => {
+describe("US-QG-09 LY-7 malformed manifest fails with the path and the key", () => {
   const dir = "app/x";
   const readmePath = `${dir}/README.md`;
   const cases = [
@@ -500,7 +500,7 @@ describe("US-QG-09 LY-7 malformed manifest fails with the path and the key (d-13
   }
 });
 
-describe("US-QG-09 LY-1b subfolder hint (d-136)", () => {
+describe("US-QG-09 LY-1b subfolder hint", () => {
   const dir = "app/x";
   const plant = [
     "plant-layer-sheet.tsx",

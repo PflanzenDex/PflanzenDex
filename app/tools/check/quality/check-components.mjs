@@ -4,7 +4,7 @@
 //   component   <name>.tsx in shared/ui, shared/patterns, shared/lists or shared/feedback, at any depth. A name with a further
 //               dot (<name>.stories.tsx, <name>.test.tsx, <name>.slot.tsx, <name>.test-helpers.tsx ...) is no component.
 //   story       <name>.stories.tsx in the same folder as <name>.tsx, or any *.stories.tsx in a parent folder up to its shared root
-//               (inclusive): a parent folder's story covers the components below it (owner decision d-143, US-DEV-05).
+//               (inclusive): a parent folder's story covers the components below it (US-DEV-05).
 //   inventory   a table row of the doc (a line that starts with |) that names the component in backticks: its folder
 //               (`shared/ui/button`, folder-per-component layout only), its file (`shared/ui/button/button.tsx`, or the flat
 //               `shared/ui/button.tsx`) or its PascalCase name (`Button`).

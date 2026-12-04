@@ -79,8 +79,8 @@ describe("US-QG-09 CLI protections of the ratchet", () => {
       stdio: "ignore",
     });
 
-  // Units with three extensions in turn, so no automatic collection applies (d-133) and each unit counts (FR-QG-21).
-  // FAILING units are above the failing limit of a folder without a manifest (16, twice the size hint, d-138).
+  // Units with three extensions in turn, so no automatic collection applies and each unit counts (FR-QG-21).
+  // FAILING units are above the failing limit of a folder without a manifest (16, twice the size hint).
   const FAILING = 17;
   const EXTS = ["md", "json", "css"];
   const writeUnits = (root, dir, n) => {
@@ -88,7 +88,7 @@ describe("US-QG-09 CLI protections of the ratchet", () => {
     for (let i = 0; i < n; i++) fs.writeFileSync(path.join(root, dir, `f${i}.${EXTS[i % 3]}`), "");
   };
 
-  // A repo whose directory app/x has `units` units, so it violates LY-1 when units > 16 (no manifest, d-138).
+  // A repo whose directory app/x has `units` units, so it violates LY-1 when units > 16 (no manifest).
   function repo(units) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "layout-cli-"));
     for (const [from, to] of copies) {
@@ -118,7 +118,7 @@ describe("US-QG-09 CLI protections of the ratchet", () => {
     };
   }
 
-  it("a folder of 9 units passes with a hint on stdout, and no failure (US-QG-09, d-136)", () => {
+  it("a folder of 9 units passes with a hint on stdout, and no failure (US-QG-09)", () => {
     const r = repo(9);
     try {
       const out = r.run();

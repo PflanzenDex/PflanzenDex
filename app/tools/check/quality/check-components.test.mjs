@@ -91,7 +91,7 @@ describe("US-DEV-05 · components-check lists shared components without a story"
   });
 });
 
-describe("US-DEV-05 · a story in a parent folder counts for the components below it (d-143)", () => {
+describe("US-DEV-05 · a story in a parent folder counts for the components below it", () => {
   it("US-DEV-05 · a parent folder's stories file covers a component one folder below it", () => {
     const r = run(
       {

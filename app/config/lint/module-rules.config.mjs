@@ -22,7 +22,7 @@ export const KERNEL_GLOSSARY_WORDS = [
 // since every declared port has a contract test.
 export const PORTS_WITHOUT_CONTRACT_TEST = {};
 
-// The chain 0001 to 0120 was squashed into the baseline `0001_baseline.sql` (issue 2519, owner decision d-122); the old
+// The chain 0001 to 0120 was squashed into the baseline `0001_baseline.sql` (issue 2519); the old
 // files are in git history only. The baseline spans every module, so it may touch the tables of all of them (AB-14).
 // From the baseline on, new migrations carry the module in the name (`NNNN_<module>_<name>.sql`).
 export const LEGACY_MIGRATIONS = {

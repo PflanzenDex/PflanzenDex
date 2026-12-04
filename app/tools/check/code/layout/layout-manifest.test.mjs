@@ -1,9 +1,9 @@
-// Tests of the layout manifest (US-QG-09, FR-QG-21, LY-1a and LY-7, owner decision d-136): the frontmatter of a README.md.
+// Tests of the layout manifest (US-QG-09, FR-QG-21, LY-1a and LY-7): the frontmatter of a README.md.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { isManifestPath, parseManifest } from "./layout-manifest.mjs";
 
-describe("US-QG-09 LY-1a manifest frontmatter (d-136)", () => {
+describe("US-QG-09 LY-1a manifest frontmatter", () => {
   it("a README.md without frontmatter is no manifest", () => {
     assert.deepEqual(parseManifest("# Plants\n\nText\n"), { state: "none" });
   });
@@ -37,7 +37,7 @@ describe("US-QG-09 LY-1a manifest frontmatter (d-136)", () => {
   });
 });
 
-describe("US-QG-09 LY-7 malformed manifest is named with its problems (d-136)", () => {
+describe("US-QG-09 LY-7 malformed manifest is named with its problems", () => {
   const cases = [
     ["has no topic", "---\nwhy: a\nexpect: 25\n---\n", ["topic missing"]],
     ["has an empty topic", "---\ntopic:\nwhy: a\nexpect: 25\n---\n", ["topic empty"]],
@@ -81,7 +81,7 @@ describe("US-QG-09 LY-7 malformed manifest is named with its problems (d-136)", 
   }
 });
 
-describe("US-QG-09 manifest paths (d-136)", () => {
+describe("US-QG-09 manifest paths", () => {
   it("only a README.md counts, and a README.md in a folder with a dot is no manifest", () => {
     assert.equal(isManifestPath("app/x/README.md"), true);
     assert.equal(isManifestPath("README.md"), true);

@@ -1,4 +1,4 @@
-// Tests for who may edit a gate file and how the hook answers (US-QG-07, owner decision d-144, issue 2554): pure functions.
+// Tests for who may edit a gate file and how the hook answers (US-QG-07, issue 2554): pure functions.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { gateEditVerdict, isSubagent, questionReason } from "./gate-guard.mjs";
@@ -35,12 +35,12 @@ test("US-QG-07, issue 2554: a subagent is denied an edit of a gate file, whateve
       assert.equal(result.source, "subagent");
       assert.equal(
         result.reason,
-        "Subagents do not edit gate files. Report the change to the ticket lead; the main session makes it after the owner answers (owner decision d-144, issue 2554).",
+        "Subagents do not edit gate files. Report the change to the ticket lead; the main session makes it after the owner answers (issue 2554).",
       );
     }
 });
 
-test("US-QG-07, issue 2554: the automatic modes ask at every gate file edit, also for an allowed file (d-145)", () => {
+test("US-QG-07, issue 2554: the automatic modes ask at every gate file edit, also for an allowed file", () => {
   for (const mode of ["auto", "bypassPermissions", "dontAsk"])
     for (const needsAsk of [true, false]) {
       const result = gateEditVerdict({ subagent: false, mode, needsAsk, file: FILE });

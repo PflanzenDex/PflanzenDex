@@ -1,5 +1,5 @@
 // QG-C4 file layout gate (US-QG-09, FR-QG-21, FR-QG-22). Rules LY-1 to LY-7; config: app/config/lint/layout.config.mjs.
-// A folder above the size hint prints a hint and passes (d-136); the failing rules are LY-1 (hard limits), LY-7 (manifests).
+// A folder above the size hint prints a hint and passes; the failing rules are LY-1 (hard limits), LY-7 (manifests).
 //   node tools/check/code/layout/check-layout.mjs                  check against app/config/gates/baselines/layout-baseline.json
 //   node tools/check/code/layout/check-layout.mjs --write-baseline create the baseline (an empty {} counts as none), or lower it; never enlarge it
 import { execFileSync } from "node:child_process";
@@ -104,7 +104,7 @@ function main() {
     );
     process.exit(1);
   }
-  // The size hints print and never fail (d-136): the subfolder proposal first, then the manifest hint.
+  // The size hints print and never fail: the subfolder proposal first, then the manifest hint.
   for (const hint of hints)
     for (const line of hintLines(hint)) console.log(`check-layout: ${line}`);
   console.log(`check-layout: OK (${findings.length} baselined directories)`);

@@ -1,4 +1,4 @@
-# squawk rule set of d-121 (issue 2519), for the migrations in app/packages/db/migrations/. Run by `make squawk` (a step of `make gates`, issue 2512);
+# squawk rule set (issue 2519), for the migrations in app/packages/db/migrations/. Run by `make squawk` (a step of `make gates`, issue 2512);
 # squawk-cli is a pinned devDependency of app/ (`npm run squawk`). The runner runs every file in a transaction, hence assume_in_transaction;
 # the timeout rules (require-lock-timeout, require-statement-timeout) and require-concurrent-index-creation are on by default.
 excluded_rules = ["prefer-robust-stmts"]

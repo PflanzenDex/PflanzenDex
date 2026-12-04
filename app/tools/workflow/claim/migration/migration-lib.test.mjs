@@ -38,13 +38,13 @@ test("US-DEV-07: a new migration must be above the highest number on origin/dev"
   assert.deepEqual(findProblems({ files: ["0002_a_n.sql"] }), []);
 });
 
-test("US-DEV-07: a squash that deletes every dev migration and adds only 0001_baseline.sql passes (issue 2519, d-149)", () => {
+test("US-DEV-07: a squash that deletes every dev migration and adds only 0001_baseline.sql passes (issue 2519)", () => {
   const devFiles = ["0001_a_x.sql", "0002_b_y.sql", "0120_c_z.sql"];
   assert.equal(isSquash({ files: ["0001_baseline.sql"], devFiles }), true);
   assert.deepEqual(findProblems({ files: ["0001_baseline.sql"], devFiles }), []);
 });
 
-test("US-DEV-07: anything short of a full squash keeps the number rule (issue 2519, d-149)", () => {
+test("US-DEV-07: anything short of a full squash keeps the number rule (issue 2519)", () => {
   const devFiles = ["0001_a_x.sql", "0002_b_y.sql", "0120_c_z.sql"];
   // A dev file is left next to the baseline.
   assert.equal(findProblems({ files: ["0120_c_z.sql", "0001_baseline.sql"], devFiles }).length, 1);
