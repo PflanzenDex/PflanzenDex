@@ -14,18 +14,23 @@ export function useStickyFit(box: RefObject<HTMLElement | null>, groups: number)
   useLayoutEffect(() => {
     const root = box.current;
     if (!root) return;
-    const region = root.closest<HTMLElement>("[data-scroll-region]") ?? root;
+    // In a layer the region is the marked box around the sections; on a page the window is (SG-LIST-02).
+    const region = root.closest<HTMLElement>("[data-scroll-region]");
     const headings = Array.from(root.querySelectorAll<HTMLElement>("[data-group-heading]"));
     const check = () => {
       const tallest = Math.max(0, ...headings.map((h) => h.offsetHeight));
-      const room = region.clientHeight;
+      const room = region ? region.clientHeight : window.innerHeight;
       root.setAttribute("data-sticky", room > 0 && tallest * MAX_SHARE > room ? "off" : "on");
     };
     check();
     if (typeof ResizeObserver !== "function") return;
     const observer = new ResizeObserver(check);
-    observer.observe(region);
+    if (region) observer.observe(region);
     for (const heading of headings) observer.observe(heading);
-    return () => observer.disconnect();
+    window.addEventListener("resize", check);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", check);
+    };
   }, [box, groups]);
 }

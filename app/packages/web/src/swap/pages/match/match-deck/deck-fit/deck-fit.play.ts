@@ -74,7 +74,7 @@ function partsOf(canvas: HTMLElement) {
         ),
       },
     ],
-    frame: must(canvas.querySelector("[data-fit-fill]"), "the frame of the page"),
+    frame: must(card.parentElement, "the frame of the deck"),
   };
 }
 
@@ -121,17 +121,12 @@ export async function judgeDeckFit(canvas: HTMLElement, size: TextSize): Promise
       `the button ${label} is reachable: scrolled into view it spans ${button.top} to ${button.bottom} px, the frame ${shown.top} to ${shown.bottom} px (text ${size})`,
     );
   }
-  if (size === "large") {
-    check(
-      frame.scrollHeight > frame.clientHeight + TOLERANCE,
-      `at 200 % text the frame scrolls: ${frame.scrollHeight} px of content in ${frame.clientHeight} px`,
-    );
-    return;
-  }
+  // The page is the one scroll view (US-QS-32, DS-58): the deck is no scroll region at any size, and at 200 % text the page scrolls.
   check(
-    frame.scrollHeight <= frame.clientHeight + TOLERANCE,
-    `the frame does not scroll at the normal size: ${frame.scrollHeight} px of content in ${frame.clientHeight} px`,
+    frame.closest("[data-scroll-region]") === null,
+    `the deck is no scroll region: the page scrolls as one view (text ${size})`,
   );
+  if (size === "large") return;
   const gap = Math.min(...buttons.map((button) => button.box.top)) - box.bottom;
   check(
     gap <= MAX_GAP,

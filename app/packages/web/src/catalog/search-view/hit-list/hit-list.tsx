@@ -82,7 +82,6 @@ export function HitList(props: {
     <ScrollEntries
       items={props.hit}
       pageSize={HITS_PER_PAGE}
-      fit
       label={ui("hits.label")}
       resetKey={props.resetKey}
       getKey={(t) => t.id}

@@ -7,5 +7,5 @@
 export function decisionRowClass(large: boolean): string {
   return large
     ? "z-10 border-t border-border bg-background py-2 tall-window:mb-20 tall-window:md:mb-0"
-    : "z-10 border-t border-border bg-background py-2 tall-window:sticky tall-window:bottom-0";
+    : "z-10 border-t border-border bg-background py-2 tall-window:sticky tall-window:bottom-[var(--bar-clearance,0px)]";
 }

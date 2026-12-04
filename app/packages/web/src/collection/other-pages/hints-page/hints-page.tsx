@@ -180,7 +180,6 @@ function HintPages(props: {
     <ScrollEntries
       items={props.hints}
       pageSize={PAGE_SIZE}
-      fit
       label={ui("pager")}
       getKey={(h) => `${h.specimenId}-${h.kind}`}
       renderItem={(h) => props.card(h)}

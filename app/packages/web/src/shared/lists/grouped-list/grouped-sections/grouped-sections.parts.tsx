@@ -23,10 +23,13 @@ export const GROUPS = [
   group("d", "Standort unbekannt", plants("Ficus", 3)),
 ];
 
-/** The frame of a screen: a box of fixed height that the region fills and scrolls in (DS-58). */
+/** The frame of the story: a box of fixed height, marked as the scroll region a sheet body is (DS-61), so the sections scroll in it. */
 export const inFrame: Decorator = (Story) => (
   <MemoryRouter>
-    <div className="flex h-[360px] w-full flex-col bg-background p-4">
+    <div
+      data-scroll-region=""
+      className="flex h-[360px] w-full flex-col overflow-y-auto bg-background p-4"
+    >
       <Story />
     </div>
   </MemoryRouter>

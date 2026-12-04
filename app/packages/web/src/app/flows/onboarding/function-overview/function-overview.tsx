@@ -105,10 +105,6 @@ function Overview(props: { api: string; token: Token }) {
           <ScrollEntries
             items={entries}
             pageSize={size}
-            fit
-            // The rows do not count towards the height of the overview (size containment, as on Heute): it keeps one row and a
-            // bit (`min-h-24`) without growing with the entries it lists, the list scrolls in its own box (issue 1113).
-            listClassName="[contain:size]"
             label={t("list.label")}
             getKey={(e) => e.id}
             renderItem={(e) => (

@@ -127,7 +127,6 @@ function ReviewBody(props: {
         <ScrollEntries
           items={shown}
           pageSize={size}
-          fit
           label={show === "open" ? "Offene Vorschläge" : "Freigegebene Chargen"}
           resetKey={show}
           getKey={(e) => e.reviewCase.id}
@@ -150,7 +149,7 @@ export function ReviewPage(props: { api: string; token: Token; now?: () => numbe
   const load = useCallback((t: string) => loadReviewList(api, t), [api]);
   const now = (props.now ?? Date.now)();
   return (
-    <div data-fit-screen="" data-fit-fill="" className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <FullView headingId="review-title" title="Prüfliste">
         {review.message && (
           <p role="status" className="rounded-lg border border-border p-3">

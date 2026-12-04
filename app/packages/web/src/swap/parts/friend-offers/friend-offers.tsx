@@ -129,7 +129,6 @@ function Offers(props: {
       <ScrollEntries
         items={data.offers}
         pageSize={size}
-        fit
         label={t("friends.title")}
         getKey={(o) => o.offerId}
         renderItem={(o) => (

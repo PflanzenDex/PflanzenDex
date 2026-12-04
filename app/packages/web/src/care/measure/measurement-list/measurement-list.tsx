@@ -34,7 +34,6 @@ export function MeasurementList(props: {
         items={measurements}
         // The starting value until the layout measures the free height of the layer (US-QS-15).
         pageSize={1}
-        fit
         label={t("list")}
         getKey={(m) => m.id}
         renderItem={(m, i) => (

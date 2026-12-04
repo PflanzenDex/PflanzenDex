@@ -34,7 +34,6 @@ export function CostsView(props: { items: readonly EquipmentRow[] }) {
       <ScrollEntries
         items={view.byType}
         pageSize={COSTS_PER_PAGE}
-        fit
         label={t("costs.list")}
         getKey={(l) => l.type}
         listClassName="gap-0"

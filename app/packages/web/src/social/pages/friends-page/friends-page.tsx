@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader, type PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 import { LayerHost, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { ScrollRegion } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-region/scroll-region";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { useInvalidate } from "../../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
@@ -90,8 +89,8 @@ function Body(props: {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
       {/* The action "Freund hinzufügen" is the "+" of the bar; without a friend the empty state below carries it, so it shows once (SG-HEAD-05, SG-STATE-01). */}
-      {/* The page under the title scrolls as one region: the list of friends is its main part, and the rows before and after it scroll with it (US-QS-15, SG-LIST-01). */}
-      <ScrollRegion label={tx("friendsPage.region")} className="gap-4">
+      {/* The page scrolls as one view: the list of friends is its main part, and the rows before and after it scroll with it (US-QS-32, SG-LIST-01, SG-LIST-02). */}
+      <div className="flex min-w-0 flex-col gap-4">
         <CountedRows requests={requests} news={news} />
         <FriendList friends={data.friends} />
         <ExchangeTiles counts={{ offers, matching }} swapMark={options.swapMark} />
@@ -103,7 +102,7 @@ function Body(props: {
         <p className="text-sm text-muted-foreground">
           {tx("friendsPage.help")} <HelpOpener />
         </p>
-      </ScrollRegion>
+      </div>
       <AddFriendLayer api={api} token={token} onWritten={props.onWritten} />
       <ListLayers api={api} token={token} data={data} onWritten={props.onWritten} />
       <HelpLayer />
@@ -147,7 +146,7 @@ export function FriendsPage(props: {
     [api],
   );
   return (
-    <LayerHost className="min-h-0" data-fit-screen="" data-fit-fill="">
+    <LayerHost className="min-h-0">
       <section
         aria-labelledby="friends-title"
         className="flex min-h-0 min-w-0 flex-1 flex-col gap-3"

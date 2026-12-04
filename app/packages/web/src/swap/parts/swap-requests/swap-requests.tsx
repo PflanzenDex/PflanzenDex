@@ -61,7 +61,6 @@ function Section(props: {
     <ScrollEntries
       items={props.rows}
       pageSize={props.size}
-      fit
       label={t("requests.title")}
       getKey={(r) => r.s.swapId}
       renderItem={({ s, caption }) => (

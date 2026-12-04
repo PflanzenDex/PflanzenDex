@@ -78,7 +78,7 @@ function LabelsView(props: { api: string; token: Token } & LabelFormatProps) {
 
   return (
     // One screen (US-QS-15, DS-61): the frame fills the free height, and the list pages by what is left of it (issue 1413).
-    <div data-fit-screen="" data-fit-fill="" className="flex min-h-0 min-w-0 flex-col">
+    <div className="flex min-h-0 min-w-0 flex-col">
       <FullView
         headingId="print-labels-title"
         title={ui("heading")}
@@ -147,7 +147,6 @@ function ChoicePanel(props: {
       <ScrollEntries
         items={list.cards}
         pageSize={rows}
-        fit
         label={ui("list")}
         getKey={(card) => card.id}
         paging={pagingOf(list)}

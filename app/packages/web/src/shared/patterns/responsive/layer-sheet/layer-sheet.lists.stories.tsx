@@ -34,7 +34,6 @@ export const ListScrollsInLayer: Story = {
   render: () => (
     <Layer>
       <ScrollEntries
-        fit
         items={PLANTS}
         pageSize={4}
         label="Pflanzen"

@@ -2,7 +2,6 @@ import type { MouseEvent } from "react";
 import { NavLink, useLocation, useNavigate, type NavLinkProps } from "react-router";
 import { writeStored } from "@/shared/platform/browser/storage";
 import { motionReduced } from "@/shared/platform/device/motion/motion-setting";
-import { mainRegion } from "@/shared/platform/routing/route-focus/view-start";
 import { DISCOVER_VIEW_KEY, type NavItem } from "../../nav-item";
 
 /**
@@ -36,14 +35,11 @@ const plainClick = (event: MouseEvent) =>
   event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
 /**
- * Scrolls the page to its top: the window, the main region and the filling view of a one-screen destination (DS-61), which
- * scrolls inside itself. Smooth, unless the person asked for reduced motion (US-QS-33).
+ * Scrolls the page to its top: the page is the one scroll view (SG-LIST-02), so the window moves. Smooth, unless the person
+ * asked for reduced motion (US-QS-33).
  */
 function scrollToTop(): void {
-  const behavior = motionReduced() ? "auto" : "smooth";
-  window.scrollTo({ top: 0, behavior });
-  const fill = document.querySelector<HTMLElement>("main > div > [data-fit-fill]");
-  for (const el of [mainRegion(), fill]) el?.scrollTo({ top: 0, behavior });
+  window.scrollTo({ top: 0, behavior: motionReduced() ? "auto" : "smooth" });
 }
 
 /**

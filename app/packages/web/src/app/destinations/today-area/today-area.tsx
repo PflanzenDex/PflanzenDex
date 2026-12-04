@@ -76,7 +76,7 @@ export function TodayArea(props: {
     if ("view" in to) props.onOpen(to.view);
   };
   return (
-    <LayerHost className="min-h-0" contentClassName="gap-4" data-fit-screen="" data-fit-fill="">
+    <LayerHost className="min-h-0" contentClassName="gap-4">
       <Suspense fallback={<TodaySkeleton />}>
         {props.intro ? (
           props.intro(<Tasks {...props} open={open} plan={plan.openLayer} />, <TodaySkeleton />)

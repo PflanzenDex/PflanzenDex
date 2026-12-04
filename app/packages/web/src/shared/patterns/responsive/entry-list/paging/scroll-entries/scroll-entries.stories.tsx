@@ -21,10 +21,10 @@ function paging(over: Partial<EntriesPaging> = {}): EntriesPaging {
   };
 }
 
-/** The frame of a screen: a box of fixed height that the list fills and scrolls in (DS-58). */
+/** The frame of the story: a box of fixed height, marked as the scroll region a sheet body is (DS-61), so the list scrolls in it. */
 const inFrame: Decorator = (Story) => (
   <MemoryRouter>
-    <div className="flex h-[360px] w-full flex-col p-4">
+    <div data-scroll-region="" className="flex h-[360px] w-full flex-col overflow-y-auto p-4">
       <Story />
     </div>
   </MemoryRouter>
@@ -38,7 +38,6 @@ const meta = {
     items: plants(8),
     pageSize: 10,
     label: "Pflanzen",
-    fit: true,
     renderItem: (name: string) => (
       <p className="rounded-lg border border-border p-3 font-semibold">{name}</p>
     ),

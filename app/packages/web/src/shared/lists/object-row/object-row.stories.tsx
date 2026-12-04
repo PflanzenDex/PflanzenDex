@@ -164,7 +164,6 @@ export const FocusRingInScrollingList: Story = {
     <ScrollEntries
       items={ROWS}
       pageSize={10}
-      fit
       label="Pflanzen"
       listClassName={OBJECT_GROUP}
       getKey={(row: RowData) => row.name}

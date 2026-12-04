@@ -77,7 +77,6 @@ export async function judgeResultLine(canvas: HTMLElement, size: TextSize): Prom
   if (!hasLayout(first)) return;
   await waitForTextSize(canvas, size);
   await settle();
-  const frame = must(canvas.querySelector("[data-fit-fill]"), "the frame of the page");
   const wish = must(
     Array.from(canvas.querySelectorAll("button")).find((b) => b.textContent === t("deck.yes")),
     "the button Wünschen",
@@ -121,10 +120,11 @@ export async function judgeResultLine(canvas: HTMLElement, size: TextSize): Prom
     `the line is above the decision row: it ends at ${lineBox.bottom} px, the row starts at ${rowBox.top} px (text ${size})`,
   );
   judgeUndoButton(undo, button, size);
+  // The page is the one scroll view (US-QS-32, DS-58): the deck is no box of its own that scrolls at the normal size.
   if (size === "normal")
     check(
-      frame.scrollHeight <= frame.clientHeight + TOLERANCE,
-      `the frame does not scroll with the line: ${frame.scrollHeight} px of content in ${frame.clientHeight} px`,
+      frontCard(canvas).closest("[data-scroll-region]") === null,
+      "the deck is no scroll region: the page scrolls as one view (DS-61)",
     );
 }
 

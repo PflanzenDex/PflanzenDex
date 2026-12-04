@@ -1,6 +1,5 @@
 import type { MatchCard as Card } from "@pflanzendex/core";
 import type { ReactNode } from "react";
-import { ScrollRegion } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-region/scroll-region";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../../swap.de.json";
 import { Actions, type Answer } from "../match-actions/match-actions";
@@ -25,12 +24,9 @@ export function BelowCard(props: {
   return (
     <>
       <Actions card={c} busy={props.busy} onAnswer={props.answer} large={large} />
-      <ScrollRegion
-        label={t("deck.listsLabel")}
-        className="max-h-36 min-h-16 flex-[0_1_auto] [@media(max-height:700px)]:min-h-10"
-      >
+      <section aria-label={t("deck.listsLabel")} className="flex min-w-0 flex-col">
         {props.lists}
-      </ScrollRegion>
+      </section>
     </>
   );
 }

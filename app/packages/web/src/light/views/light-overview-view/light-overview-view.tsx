@@ -64,7 +64,6 @@ export function LightOverviewView(props: { data: LightOverview }) {
           <ScrollEntries
             items={data.rows}
             pageSize={PAGE_SIZE}
-            fit
             label={t("overview.list")}
             getKey={(r) => r.speciesId}
             renderItem={(r) => <Row r={r} />}

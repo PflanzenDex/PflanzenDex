@@ -29,7 +29,7 @@ function ImportView(props: { api: string; token: Token }) {
   const moved = arrivals > 0;
   return (
     // One screen (US-QS-15, DS-61): the frame fills the free height, and a long list pages inside it (issue 1413).
-    <div data-fit-screen="" data-fit-fill="" className="flex min-h-0 min-w-0 flex-col">
+    <div className="flex min-h-0 min-w-0 flex-col">
       <FullView
         headingId="import-title"
         title={ui("heading")}

@@ -90,7 +90,6 @@ export function SpeciesList(props: {
     <ScrollEntries
       items={props.species}
       pageSize={size}
-      fit
       label={props.label}
       resetKey={props.resetKey}
       getKey={(c) => c.species}

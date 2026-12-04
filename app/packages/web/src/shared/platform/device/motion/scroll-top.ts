@@ -13,3 +13,14 @@ export function scrollToTop(scroller: HTMLElement, target: HTMLElement, instant 
     scroller.scrollTo({ top, behavior: instant || motionReduced() ? "auto" : "smooth" });
   else scroller.scrollTop = top;
 }
+
+/**
+ * Scrolls the page, the one scroll view of a page (SG-LIST-02), so that `target` stands below the top bar: the browser keeps
+ * the scroll padding of `html` (the bar's height, `tokens.css`). Smooth unless motion is reduced; `instant` for a drag.
+ */
+export function scrollPageTo(target: HTMLElement, instant = false): void {
+  target.scrollIntoView?.({
+    block: "start",
+    behavior: instant || motionReduced() ? "auto" : "smooth",
+  });
+}

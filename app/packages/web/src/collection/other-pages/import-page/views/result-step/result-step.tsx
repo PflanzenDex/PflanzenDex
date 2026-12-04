@@ -103,7 +103,6 @@ export function ResultStep(props: { view: ImportFlow; moved: boolean }) {
         <ScrollEntries
           items={outcomes}
           pageSize={rows}
-          fit
           label={ui("resultList")}
           getKey={(o) => `${o.kind}-${o.line}`}
           renderItem={(o) => <p className="m-0 text-sm">{textOf(o)}</p>}

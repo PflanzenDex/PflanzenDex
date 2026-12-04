@@ -177,7 +177,6 @@ function DifficultyTable(props: {
           <ScrollEntries
             items={rows}
             pageSize={size}
-            fit
             label={t("title")}
             getKey={(r) => r.speciesId}
             listClassName={`${ROW_GROUP} [&>li]:shrink-0`}

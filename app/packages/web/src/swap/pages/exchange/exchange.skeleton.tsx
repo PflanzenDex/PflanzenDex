@@ -41,7 +41,7 @@ function ActionBlock({ className }: { className: string }) {
  */
 export function ExchangeRouteSkeleton() {
   return (
-    <LayerHost placeholder className="min-h-0" data-fit-screen="" data-fit-fill="">
+    <LayerHost placeholder className="min-h-0">
       <FullView
         fallback
         title={t("exchange.title")}

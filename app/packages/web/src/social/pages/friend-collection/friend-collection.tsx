@@ -46,7 +46,7 @@ export function FriendCollectionPage(props: {
   const name = nameOf(loaded.value?.friend.name ?? null);
   const { ending, onYes } = useEndFriendship({ api, token: props.token, friendId, name });
   return (
-    <LayerHost data-fit-screen="">
+    <LayerHost>
       <FullView
         headingId="friend-collection-title"
         title={collectionTitle(loaded.value?.friend.name ?? null)}

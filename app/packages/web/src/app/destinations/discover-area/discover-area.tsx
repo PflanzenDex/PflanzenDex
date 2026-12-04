@@ -89,8 +89,7 @@ export function DiscoverArea(props: {
   return (
     <LayerHost
       className="min-h-0"
-      data-fit-screen=""
-      data-fit-fill=""
+
       page={props.page}
       reservePane
     >
