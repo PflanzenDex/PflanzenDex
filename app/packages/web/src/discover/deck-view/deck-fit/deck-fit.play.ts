@@ -6,8 +6,9 @@ import table from "../../discover.de.json";
 const t = texts(table);
 
 // What the play of the result line of the Entdecken deck judges (US-ENT-04, US-QS-15, SG-TOUCH-01, F-0231): after a "Wünschen" the
-// line stands under the card and above the row of decision buttons, its "Rückgängig" is a 44 px target that is the topmost
-// element at its centre (neither the card nor the sticky row lies over it), and at the normal text size the frame does not scroll.
+// line stands under the card, the decision row does not move, and its "Rückgängig" is a 44 px target that is the topmost element at
+// its centre. The page is one scroll view (US-QS-32): at 200 % text the row is pinned above the tab bar and may cover the lower card
+// (owner decision 2026-12-04), so the play checks that the row keeps its place in the window instead of its flow position.
 // It reads the real layout; jsdom has none, so the play returns before its first measure there.
 
 export type TextSize = "normal" | "large";
@@ -18,8 +19,8 @@ const TARGET = 44;
 const TOLERANCE = 1;
 /** How far the focus ring of a button reaches past its box, in px: the ring of 2 px and its offset of 2 px (`Button`, DS-37). */
 const RING = 4;
-
-const heightOf = (box: Box) => box.bottom - box.top;
+/** The font size of the card at 200 % text: the root size is twice the normal 16 px (the card has no size container, issue 2777). */
+const LARGE_FONT_PX = 24;
 
 /** The card in front: the one that is not hidden from assistive technology (the card underneath is `aria-hidden`). */
 const frontCard = (canvas: HTMLElement) =>
@@ -29,13 +30,13 @@ const frontCard = (canvas: HTMLElement) =>
   );
 
 /**
- * Waits until the deck follows the text size a play judges: the card of the normal size is a size container, the card of 200 %
- * text is none (the deck follows a text size a few frames after it is set, issue 2617).
+ * Waits until the deck follows the text size a play judges: the card's text takes the root font size, which is 32 px at 200 %
+ * text and 16 px at the normal size (a few frames after it is set, issue 2617).
  */
 async function waitForTextSize(canvas: HTMLElement, size: TextSize): Promise<void> {
   const card = frontCard(canvas);
   await waitUntil(
-    () => (getComputedStyle(card).containerType === "size") === (size === "normal"),
+    () => parseFloat(getComputedStyle(card).fontSize) >= LARGE_FONT_PX === (size === "large"),
     `the deck follows the ${size} text size`,
   );
 }
@@ -69,8 +70,9 @@ function onTop(button: Element, box: Box): boolean {
 }
 
 /**
- * Decides the first card with "Wünschen" and judges the result line that stays in its place: it is under the card in front and
- * above the decision row, its button is whole, 44 px and on top, and the frame does not scroll at the normal size.
+ * Decides the first card with "Wünschen" and judges the result line: the decision row keeps its place in the window (it does not
+ * jump when the result comes), the line stands under the card, and its button is whole, 44 px and on top. At the normal size the
+ * line also lies above the row and the frame does not scroll.
  */
 export async function judgeResultLine(canvas: HTMLElement, size: TextSize): Promise<void> {
   const first = frontCard(canvas);
@@ -83,43 +85,32 @@ export async function judgeResultLine(canvas: HTMLElement, size: TextSize): Prom
   );
   const row = must(wish.parentElement?.parentElement, "the row of decision buttons");
   const cardBefore = boxOf(frontCard(canvas));
-  const heightBefore = heightOf(cardBefore);
-  // What lies between the card and the row (the reserved room of the line and the gap): it must be the same with the result.
-  const betweenBefore = boxOf(row).top - cardBefore.bottom;
+  // The row's place in the window before the result: pinned above the tab bar at 200 % text, in the flow at the normal size.
+  const rowTopBefore = boxOf(row).top;
   wish.click();
   const undo = await waitForUndo(canvas);
   await settle();
   const line = must(canvas.querySelector("[data-decision-line]"), "the result line");
+  const [lineBox, rowBox] = [boxOf(line), boxOf(row)];
+  check(
+    Math.abs(rowBox.top - rowTopBefore) <= TOLERANCE,
+    `the decision row does not move: it starts at ${rowTopBefore} px before the result and at ${rowBox.top} px with it (text ${size})`,
+  );
+  // At 200 % text the card is taller than the window and leaves the flow with the decision, so the line moves up with it, and the
+  // pinned row may cover the lower part of the line (owner decision 2026-12-04): the line's place is judged at the normal size only.
+  if (size === "normal") {
+    check(
+      lineBox.top >= cardBefore.bottom - TOLERANCE,
+      `the line is under the card: it starts at ${lineBox.top} px, the card ends at ${cardBefore.bottom} px (text ${size})`,
+    );
+    check(
+      lineBox.bottom <= rowBox.top + TOLERANCE,
+      `the line is above the decision row: it ends at ${lineBox.bottom} px, the row starts at ${rowBox.top} px (text ${size})`,
+    );
+  }
   // Scrolled to the middle of the frame, not to its edge: the ring of a button that sits flush with the edge is cut by the edge of every scroll box.
   undo.scrollIntoView({ block: "center" });
-  const [card, lineBox, rowBox, button] = [frontCard(canvas), line, row, undo].map(boxOf) as [
-    Box,
-    Box,
-    Box,
-    Box,
-  ];
-  // The buttons do not jump when the result comes, at every text size: the same room lies between the card and the row. At 200 %
-  // text the result wraps to three or four lines, so a room of two lines would move the row (measured by the lead: 40 to 80 px).
-  check(
-    Math.abs(rowBox.top - card.bottom - betweenBefore) <= TOLERANCE,
-    `the decision row does not move: ${betweenBefore} px lay between the card and the row, ${rowBox.top - card.bottom} px lie there with the result (text ${size})`,
-  );
-  // The card fills the free height at the normal size, so it is as high as before; at 200 % text it has the height of its own
-  // content, which differs from card to card.
-  if (size === "normal")
-    check(
-      Math.abs(heightOf(card) - heightBefore) <= TOLERANCE,
-      `the result moves nothing: the card was ${heightBefore} px high and is ${heightOf(card)} px high with the line (text ${size})`,
-    );
-  check(
-    lineBox.top >= card.bottom - TOLERANCE,
-    `the line is under the card: it starts at ${lineBox.top} px, the card ends at ${card.bottom} px (text ${size})`,
-  );
-  check(
-    lineBox.bottom <= rowBox.top + TOLERANCE,
-    `the line is above the decision row: it ends at ${lineBox.bottom} px, the row starts at ${rowBox.top} px (text ${size})`,
-  );
-  judgeUndoButton(undo, button, size);
+  judgeUndoButton(undo, boxOf(undo), size);
   // The page is the one scroll view (US-QS-32, DS-58): the deck is no box of its own that scrolls at the normal size.
   if (size === "normal")
     check(

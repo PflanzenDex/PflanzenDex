@@ -9,8 +9,8 @@ import { judgeResultLine } from "./deck-fit.play";
 
 const ZERO: Box = { top: 0, left: 0, right: 0, bottom: 0 };
 const boxes = new Map<Element, Box>();
-/** The `container-type` of an element: "size" for the card of the normal text size (it takes the free height), else "normal". */
-const containers = new Map<Element, string>();
+/** The font size of an element as the style reports it: "32px" for the card of 200 % text, else the normal "16px". */
+const fonts = new Map<Element, string>();
 /** The `overflow` of an element that clips (`hidden`); every other element shows what leaves its box. */
 const clips = new Map<Element, string>();
 /** False: the elements report no client rects, as in jsdom (no layout). */
@@ -71,7 +71,6 @@ function deck() {
   boxes.set(undo, at(396, 440, 140, 220));
   boxes.set(row, at(520, 568));
   sizeOf(frame, 568, 568);
-  containers.set(card, "size");
   onTop = undo;
   return { canvas, frame, card, line, row, undo, wish };
 }
@@ -87,7 +86,7 @@ beforeEach(() => {
   vi.spyOn(window, "getComputedStyle").mockImplementation(
     (element: Element) =>
       ({
-        containerType: containers.get(element) ?? "normal",
+        fontSize: fonts.get(element) ?? "16px",
         overflowX: clips.get(element) ?? "visible",
         overflowY: clips.get(element) ?? "visible",
       }) as unknown as CSSStyleDeclaration,
@@ -116,7 +115,7 @@ afterEach(() => {
   Reflect.deleteProperty(document, "elementFromPoint");
   Reflect.deleteProperty(Element.prototype, "scrollIntoView");
   boxes.clear();
-  containers.clear();
+  fonts.clear();
   clips.clear();
   laidOut = true;
   onTop = null;
@@ -148,7 +147,7 @@ describe("US-ENT-04 · US-QS-15 · the result line of the Entdecken deck: the pl
 
   it("US-ENT-04 200 % text passes without the check that the frame does not scroll: the frame scrolls then", async () => {
     const { canvas, card, frame } = deck();
-    containers.set(card, "normal");
+    fonts.set(card, "32px");
     sizeOf(frame, 1177, 496);
     await expect(judgeResultLine(canvas, "large")).resolves.toBeUndefined();
   });
@@ -179,37 +178,33 @@ describe("US-ENT-04 · US-QS-15 · the result line of the Entdecken deck: the pl
     expect(scrolled).toHaveBeenCalledWith({ block: "center" });
   });
 
-  it("US-ENT-04 SG-FEED-05 a card that is 20 px lower once the line is there fails: the result must move nothing", async () => {
-    const { canvas, card, row, wish } = deck();
-    // The line wraps to a second line that was not reserved: the card gives up the room (the row stays 120 px below the card).
-    wish.addEventListener("click", () => {
-      boxes.set(card, at(68, 380));
-      boxes.set(row, at(500, 548));
-    });
+  it("US-ENT-04 SG-FEED-05 a decision row that moves 20 px once the line is there fails: the row must not move", async () => {
+    const { canvas, row, wish } = deck();
+    // The line wraps to a second line that was not reserved, and the row gives way by 20 px.
+    wish.addEventListener("click", () => boxes.set(row, at(500, 548)));
     await expect(judgeResultLine(canvas, "normal")).rejects.toThrow(
-      "play: the result moves nothing: the card was 332 px high and is 312 px high with the line (text normal)",
+      "play: the decision row does not move: it starts at 520 px before the result and at 500 px with it (text normal)",
     );
   });
 
-  it("US-QS-32 SG-FEED-05 a decision row that moves down by 40 px once a long result wraps (200 % text) fails and names both distances", async () => {
+  it("US-QS-32 SG-FEED-05 a decision row that moves down by 40 px once a long result wraps (200 % text) fails and names both positions", async () => {
     const { canvas, card, row, wish } = deck();
-    containers.set(card, "normal");
+    fonts.set(card, "32px");
     // At 200 % text the result wraps to three lines, which the room of two lines does not hold: the row gives way.
     wish.addEventListener("click", () => boxes.set(row, at(560, 608)));
     await expect(judgeResultLine(canvas, "large")).rejects.toThrow(
-      "play: the decision row does not move: 120 px lay between the card and the row, 160 px lie there with the result (text large)",
+      "play: the decision row does not move: it starts at 520 px before the result and at 560 px with it (text large)",
     );
   });
 
-  it("US-QS-32 a row that keeps its distance to the card passes at 200 % text, whatever the height of the card", async () => {
-    const { canvas, card, row, wish, frame, line } = deck();
-    containers.set(card, "normal");
+  it("US-QS-32 a pinned row keeps its place in the window at 200 % text, whatever the height of the card above it", async () => {
+    const { canvas, card, line, frame, wish } = deck();
+    fonts.set(card, "32px");
     sizeOf(frame, 1177, 496);
-    // The next card is 30 px higher than the one before; the room between card and row is the same.
+    // The next card is 30 px shorter; the pinned row stays where it is in the window.
     wish.addEventListener("click", () => {
       boxes.set(card, at(68, 430));
       boxes.set(line, at(438, 478));
-      boxes.set(row, at(550, 598));
     });
     await expect(judgeResultLine(canvas, "large")).resolves.toBeUndefined();
   });
@@ -264,8 +259,8 @@ describe("US-ENT-04 · US-QS-15 · the result line of the Entdecken deck: the pl
   it("US-ENT-04 the play waits until the deck follows the text size (issue 2617)", async () => {
     const { canvas, card, frame } = deck();
     sizeOf(frame, 1177, 496);
-    // The deck still shows the card of the normal size at 200 % text; it follows 80 ms later.
-    setTimeout(() => containers.set(card, "normal"), 80);
+    // The deck still shows the text of the normal size at 200 % text; it follows 80 ms later.
+    setTimeout(() => fonts.set(card, "32px"), 80);
     await expect(judgeResultLine(canvas, "large")).resolves.toBeUndefined();
   });
 
