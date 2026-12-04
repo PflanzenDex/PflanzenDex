@@ -17,7 +17,7 @@ const t = texts(table);
 /**
  * "Gießen" for one plant (US-MON-05, US-QS-32): writes today's entry through the same operation as the list on "Heute".
  * The button stays where it is and unchanged, so nothing under the finger moves (SG-FEED-05, issues 2462, 2536). The result
- * is drawn into `resultHost`, the line directly below the quick actions of the layer (owner decision d-130, issue 2536):
+ * is drawn into `resultHost`, the line directly below the quick actions of the layer (issue 2536):
  * when the write made the entry, "Gegossen heute · Rückgängig" for 8 s (SG-FEED-03), otherwise "Zuletzt gegossen: heute"
  * until the next write; it reads against the keeper's today when it renders, so the word follows the day. Without a host
  * the result stands next to the button. Focus: while the write runs the button is `aria-disabled`, not `disabled` (F-0094);

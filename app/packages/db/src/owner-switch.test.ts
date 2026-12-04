@@ -14,7 +14,7 @@ import { SharingPostgres } from "./social/index.ts";
 import { dbRoleFindings } from "./kernel/connection/role-check.ts";
 import { migrate, openPool, testDatabaseUrl, withAccount } from "./kernel/index.ts";
 
-// #907, US-DEV-07, P-04, d-130: an existing database that was created and migrated by the cluster superuser is handed to a
+// #907, US-DEV-07, P-04: an existing database that was created and migrated by the cluster superuser is handed to a
 // plain owner role (deploy: app/config/deploy/docker/db-roles/). Since the squash (issue 2519) the superuser era is the
 // baseline applied as superuser: the test builds that state, moves the ownership, and lets the owner open the database.
 // transfer-ownership.sql re-targets the row rules bound to the superuser (the step migration 0094 held before the squash),

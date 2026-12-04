@@ -27,8 +27,7 @@ import type { Pool } from "pg";
  * answer them; the modules do not know each other, only the app root does. The facts of a friend's specimen are read as
  * the owner, but only after `friend_offers()` released the offer (confirmed friendship, `Share = friends`, nothing while
  * the owner is "Everything private"); only the species and the name leave this function, and only approved species
- * names (a private proposal stays unknown, P-05, and its specimen carries the fixed name `UNKNOWN_SPECIES_NAME`, FR-BES-11,
- * owner decision d-198). The wishlist answers a yes or no per species, never its list
+ * names (a private proposal stays unknown, P-05, and its specimen carries the fixed name `UNKNOWN_SPECIES_NAME`, FR-BES-11). The wishlist answers a yes or no per species, never its list
  * (FR-WUN-07): a wish counts for a species when its folded name equals the folded Latin name.
  */
 export function exchangeDependencies(pool: Pool, offer: OfferDependencies): ExchangeDependencies {

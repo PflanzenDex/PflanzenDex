@@ -43,7 +43,7 @@ function Picture({ s }: { s: Suggestion }) {
 }
 
 /**
- * One suggestion as a two-level card (US-ENT-01, US-QS-32, owner decisions d-066 and d-159): the front shows the picture
+ * One suggestion as a two-level card (US-ENT-01, US-QS-32): the front shows the picture
  * with its credit, the name, the two facts that decide the swipe (light zone, difficulty) and "Mehr"; the description, the
  * attributes of DM-ENT-01, the sources and the reasons are in the sheet that "Mehr" opens. The gesture and its stamps are the
  * shared `SwipeCard` around it; the buttons stay the way without a gesture (NFR-13). No percentage and no "match"

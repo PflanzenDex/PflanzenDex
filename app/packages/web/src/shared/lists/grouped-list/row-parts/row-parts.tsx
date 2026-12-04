@@ -9,7 +9,7 @@ import { metaParts } from "./row-parts.meta";
  * An object's name wraps to two lines before it is cut (SG-TYPE-05) and breaks at German syllables, not at any letter, when
  * one word is wider than the column at 200 % text ("Schmetterlings-orchidee", `lang="de"` on the document, issue 2366). A
  * scientific name in the title is italic and carries `hyphens-manual` itself. Its meta line wraps to further lines when it is
- * long (owner decision d-168, issue 2599): nothing is hidden and the row grows only when needed. It breaks between its " · "
+ * long (issue 2599): nothing is hidden and the row grows only when needed. It breaks between its " · "
  * parts and not inside one, and never before a dot (`metaParts`, issue 2606); a part wider than the column wraps at its own
  * spaces, and `break-word` lets one word wider than the column break as the last resort only. `text-pretty` keeps a single
  * word from standing alone on the last line of such a part. The meta line of a settings row (the `list` variant) keeps the

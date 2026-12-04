@@ -1,7 +1,7 @@
 import { check, hasLayout, must, waitUntil } from "@/shared/testing/story-frame/story-play";
 
 /**
- * The measures of the meta line of an object row in the browser (US-QS-32, issue 2606, d-168). A play that calls them runs in
+ * The measures of the meta line of an object row in the browser (US-QS-32, issue 2606). A play that calls them runs in
  * jsdom too, where the structure is checked and every measure passes: the conformance run and `make sb-test` judge the boxes.
  */
 

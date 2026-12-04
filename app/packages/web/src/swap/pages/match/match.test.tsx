@@ -640,7 +640,7 @@ describe("US-TAU-02 the summary counts the open requests the server holds", () =
   });
 });
 
-describe("US-QS-32 · US-QS-15 the match deck: no intro under the title, the help of requests in a sheet behind an info button (F-0279, d-170)", () => {
+describe("US-QS-32 · US-QS-15 the match deck: no intro under the title, the help of requests in a sheet behind an info button (F-0279)", () => {
   /** The info button in the row of the counter "Karte n von m". */
   const helpButton = () => screen.getByRole("button", { name: "Hilfe zu Anfragen" });
 
@@ -651,7 +651,7 @@ describe("US-QS-32 · US-QS-15 the match deck: no intro under the title, the hel
     expect(screen.queryByText(/Angebote deiner Freunde, deren Art/)).toBeNull();
   });
 
-  it("US-QS-15 d-170 no help block under the card: the line and 'Mehr erfahren' appear only in the sheet", async () => {
+  it("US-QS-15 no help block under the card: the line and 'Mehr erfahren' appear only in the sheet", async () => {
     server([card(1)]);
     open();
     await current();
@@ -661,7 +661,7 @@ describe("US-QS-32 · US-QS-15 the match deck: no intro under the title, the hel
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("US-QS-15 d-170 the info button stands in the row of the counter, which keeps its live text", async () => {
+  it("US-QS-15 the info button stands in the row of the counter, which keeps its live text", async () => {
     server([card(1), card(2)]);
     open();
     await current();
@@ -683,7 +683,7 @@ describe("US-QS-32 · US-QS-15 the match deck: no intro under the title, the hel
     expect(button.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("US-QS-15 d-170 the button opens a sheet titled 'So funktionieren Anfragen' with the friend's name line and the rest of the help", async () => {
+  it("US-QS-15 the button opens a sheet titled 'So funktionieren Anfragen' with the friend's name line and the rest of the help", async () => {
     server([card(1)]);
     open();
     await current();
@@ -715,7 +715,7 @@ describe("US-QS-32 · US-QS-15 the match deck: no intro under the title, the hel
     ).toBeTruthy();
   });
 
-  it("US-QS-32 F-0279 d-170 a card without its giver's name says 'Ein Freund' in the sheet", async () => {
+  it("US-QS-32 F-0279 a card without its giver's name says 'Ein Freund' in the sheet", async () => {
     server([card(1, { ownerName: null })]);
     open();
     await current();
@@ -748,7 +748,7 @@ describe("US-QS-32 · US-QS-15 the match deck: no intro under the title, the hel
     expect(document.activeElement).toBe(button);
   });
 
-  it("US-QS-15 d-170 the keyboard opens the sheet: Enter on the info button", async () => {
+  it("US-QS-15 the keyboard opens the sheet: Enter on the info button", async () => {
     server([card(1)]);
     open();
     await current();
@@ -757,7 +757,7 @@ describe("US-QS-32 · US-QS-15 the match deck: no intro under the title, the hel
     expect(await screen.findByRole("dialog", { name: "So funktionieren Anfragen" })).toBeTruthy();
   });
 
-  it("US-QS-15 d-170 at 200 % text the button stays in the row of the counter", async () => {
+  it("US-QS-15 at 200 % text the button stays in the row of the counter", async () => {
     server([card(1)]);
     const size = vi
       .spyOn(window, "getComputedStyle")

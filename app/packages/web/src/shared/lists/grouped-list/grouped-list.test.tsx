@@ -192,7 +192,7 @@ describe("US-QS-32 GroupedRow (SG-LIST-04, SG-TYPE-02, SG-COLOR-02)", () => {
     expect(screen.getByRole("link").className).toContain("min-h-11");
   });
 
-  it("US-QS-32 the meta of an object row wraps and is never cut, a settings row keeps its own break rule (d-168, issue 2599)", () => {
+  it("US-QS-32 the meta of an object row wraps and is never cut, a settings row keeps its own break rule (issue 2599)", () => {
     const long = "Zone 3 · 39 Pflanzen · Schwierigkeit: unbekannt";
     render(
       wrap(

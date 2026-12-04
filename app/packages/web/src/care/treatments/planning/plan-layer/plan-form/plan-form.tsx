@@ -137,7 +137,7 @@ export function PlanForm(props: {
           <TermFields control={form.control} />
           <CourseFields control={form.control} />
         </div>
-        {/* "Abbrechen" and the save stand in the bar of the layer at every width (SG-SHEET-04, d-115): the list of plants is long, and the bar of a dialog and a pane stays under it, so the save is always in view. */}
+        {/* "Abbrechen" and the save stand in the bar of the layer at every width (SG-SHEET-04): the list of plants is long, and the bar of a dialog and a pane stays under it, so the save is always in view. */}
         <FormBar formId={PLAN_FORM_ID} pending={props.running} needsNetwork>
           {ui("save")}
         </FormBar>

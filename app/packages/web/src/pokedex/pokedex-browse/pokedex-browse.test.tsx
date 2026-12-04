@@ -390,8 +390,8 @@ describe("US-QS-32 each caught species is one object row in one group (FX-35, SG
   });
 });
 
-describe("US-QS-32 · SG-BTN-01 the filter chips: plain until chosen, the chosen one outlined (FX-39 sweep 4, owner decision d-178)", () => {
-  it("US-QS-32 · SG-BTN-01 · SG-COLOR-03 · d-178 a filter chip is plain until it is chosen, the chosen one is an outlined chip with its check and 2 px primary border, not a tinted button", async () => {
+describe("US-QS-32 · SG-BTN-01 the filter chips: plain until chosen, the chosen one outlined (FX-39 sweep 4)", () => {
+  it("US-QS-32 · SG-BTN-01 · SG-COLOR-03 a filter chip is plain until it is chosen, the chosen one is an outlined chip with its check and 2 px primary border, not a tinted button", async () => {
     await open();
     const layer = await openFilters();
     const all = within(layer).getByRole("button", { name: "Alle" });

@@ -398,7 +398,7 @@ describe("US-QS-03 · P-10 a key conflict of a new zone or location can be dismi
     const form = screen.getByRole("form", { name: "Lichtzone anlegen" });
     await userEvent.type(within(form).getByLabelText("Name"), "Fensterbank");
     await userEvent.type(within(form).getByLabelText("Lux-Obergrenze"), "8000");
-    // The confirming action stands in the bar of the layer, outside the form, and submits it by its id (US-QS-32, d-115).
+    // The confirming action stands in the bar of the layer, outside the form, and submits it by its id (US-QS-32).
     const submit = screen.getByRole("button", { name: "Lichtzone anlegen" });
     await userEvent.click(submit);
     const note = await screen.findByRole("alert");

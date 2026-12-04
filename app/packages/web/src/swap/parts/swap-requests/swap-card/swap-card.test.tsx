@@ -74,7 +74,7 @@ describe("US-QS-32 · SG-LIST-01 a swap card on a phone is dense enough for two 
   });
 });
 
-describe("US-SOZ-04 SN-1 SN-2 a swap card names the species it is given (owner decisions d-200, d-201)", () => {
+describe("US-SOZ-04 SN-1 SN-2 a swap card names the species it is given", () => {
   it("US-SOZ-04 SN-1 the giver's own card of a private proposal still shows its species, and the counter-offer reads 'unbekannte Art'", () => {
     show({
       speciesLatin: "Privatus annae",

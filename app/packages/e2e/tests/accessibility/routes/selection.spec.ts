@@ -9,7 +9,7 @@ import {
 import { measurementsOf, sizesOf } from "../../../support/display/one-screen/register.check";
 import { sizeSetOf, sizesIn, type SizeSet } from "../../../support/display/selection/size-set";
 
-// US-QG-02 (owner decision d-190, issue 2666): which sizes of the one-screen gate a run measures (ONE_SCREEN_SIZES) and which screens
+// US-QG-02 (issue 2666): which sizes of the one-screen gate a run measures (ONE_SCREEN_SIZES) and which screens
 // it selects (UI_SCREENS). Pure self-tests, no browser: the sets are passed in, so the tests do not read the environment of the run.
 // The one case that reads the environment (the default of `idsFromEnv`) sets UI_SCREENS itself, because CI runs this spec with the
 // screens of the pull request in it (issue 2643).

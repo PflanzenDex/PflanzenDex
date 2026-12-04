@@ -31,12 +31,12 @@ export function Fact(props: { children: ReactNode }) {
   );
 }
 
-/** The facts of a card front as a row of chips that wraps; a card shows at most two (US-QS-32, d-159). */
+/** The facts of a card front as a row of chips that wraps; a card shows at most two (US-QS-32). */
 export function FactList(props: { children: ReactNode }) {
   return <ul className="m-0 flex min-w-0 list-none flex-wrap gap-2 p-0">{props.children}</ul>;
 }
 
-/** The word of each level of 1 to 3, the words of owner decision d-163 (Leicht, Mittel, Schwierig). */
+/** The word of each level of 1 to 3, the words Leicht, Mittel, Schwierig. */
 const WORD = { 1: "difficultyEasy", 2: "difficultyMedium", 3: "difficultyHard" } as const;
 
 /** "★★☆ Mittel" for a level of 1 to 3: the stars, their text alternative and the word every keeper sees. */
@@ -51,7 +51,7 @@ function Difficulty(props: { level: number }) {
 }
 
 /**
- * The two facts of a card front, the ones that decide the swipe (US-QS-32, owner decisions d-159 and d-160): the light zone
+ * The two facts of a card front, the ones that decide the swipe (US-QS-32): the light zone
  * as "Lichtzone N", then the difficulty as "★★☆ Mittel". "Lichtzone N" is the form of a card, where no label stands beside
  * the value; elsewhere a zone reads "Zone <n>" (SG-FMT-04). An unknown value says "unbekannt" and never shows a star or a
  * number (P-08).

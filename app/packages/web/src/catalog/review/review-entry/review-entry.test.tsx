@@ -100,7 +100,7 @@ describe("US-QS-15 SG-TYPE-05 the lines of a review row break only between their
   });
 });
 
-// A row that opens a layer shows the chevron at its trailing edge (SG-TOUCH-02, owner decision d-026, issue 2389); the row has no
+// A row that opens a layer shows the chevron at its trailing edge (SG-TOUCH-02, issue 2389); the row has no
 // trailing action, so nothing takes the place of the mark.
 describe("US-QS-32 · issue 2389 a review row that opens its case shows the chevron (SG-TOUCH-02)", () => {
   const row = () => {

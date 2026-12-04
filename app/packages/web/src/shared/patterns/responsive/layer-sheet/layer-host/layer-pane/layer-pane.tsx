@@ -80,7 +80,7 @@ export function LayerPane({
 }: LayerPaneProps) {
   const heading = React.useRef<HTMLHeadingElement>(null);
   const pane = React.useRef<HTMLElement>(null);
-  // The actions of a form in the pane stand in its bar, pinned under the body; "Abbrechen" closes through the guard (US-QS-32, d-115).
+  // The actions of a form in the pane stand in its bar, pinned under the body; "Abbrechen" closes through the guard (US-QS-32).
   const { host: barHost, setSlot } = usePinnedBarHost(onClose);
   const onBack = React.useRef(returning);
   const onEdit = React.useRef(editsStored);
@@ -123,7 +123,7 @@ export function LayerPane({
             {children}
           </LayerBody>
         </FormBarHostContext.Provider>
-        {/* The bar of a form: pinned under the body, outside its scroll region (US-QS-32, owner decision d-115). */}
+        {/* The bar of a form: pinned under the body, outside its scroll region (US-QS-32). */}
         <PinnedBar slotRef={setSlot} />
       </LayerScope.Provider>
     </aside>

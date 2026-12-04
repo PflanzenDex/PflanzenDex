@@ -9,7 +9,7 @@ import {
   openPool,
 } from "./kernel/index.ts";
 
-// NFR-15, #1809 (owner decision 2026-11-10), US-DEV-07, d-130: migrations run as the plain owner role, the deploy's
+// NFR-15, #1809 (owner decision 2026-11-10), US-DEV-07: migrations run as the plain owner role, the deploy's
 // `migrate` service connects as that role (app/config/deploy/docker-compose.yml). Since the squash (issue 2519) the
 // baseline is the whole schema, so it must build as the owner: every object belongs to the owner, the start-up role
 // check finds nothing, and the row rules that name the owner (`to current_user`) name the owner and nobody else.

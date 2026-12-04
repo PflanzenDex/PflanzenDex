@@ -17,7 +17,7 @@ const FIELD = "input, select, textarea";
 
 /**
  * The bar of the form, when it stands above the fields (below md, SG-SHEET-04): the card starts just below it. From md the
- * bar stands after the last field (owner decision d-060), and the card starts at the top of the form, as before.
+ * bar stands after the last field, and the card starts at the top of the form, as before.
  */
 function barAboveFields(wrapEl: HTMLElement): Element | null {
   const bar = wrapEl.querySelector("[data-form-bar]");

@@ -8,8 +8,7 @@ import table from "../../../../swap.de.json";
 const t = texts(table);
 
 /**
- * The help of the match deck behind an info button in the row of the counter (US-QS-15, US-QS-32, F-0279, owner decision
- * d-170): what a request tells the friend, and what "Ablehnen" and "Später" do and where the cards are found again (F-0280: the
+ * The help of the match deck behind an info button in the row of the counter (US-QS-15, US-QS-32, F-0279): what a request tells the friend, and what "Ablehnen" and "Später" do and where the cards are found again (F-0280: the
  * explanations left the empty lists). It stood as a block under the card; at 360 x 640
  * px that block made the frame scroll, so the card has the room again and the help opens in a sheet (a dialog from 768 px,
  * `ResponsiveModal`). The button is a 44 px target (SG-TOUCH-01) and makes the row of the counter 44 px high: a negative margin

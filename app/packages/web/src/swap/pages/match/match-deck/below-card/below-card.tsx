@@ -11,7 +11,7 @@ const t = texts(table);
  * of their own so they never take the room of the card (US-QS-15, issue 2421). The region may shrink to 4 rem and grows to
  * 9 rem; in a window below 700 px of height it may shrink to 2.5 rem (the heading of the first list stays in view), so the gesture
  * note of the first deck (46 px and its gap) fits at 360 x 640 without the frame scrolling inside itself (issue 2720). The help of
- * requests is not here: it opens from the info button in the row of the counter (`DeckHelp`, F-0279, d-170).
+ * requests is not here: it opens from the info button in the row of the counter (`DeckHelp`, F-0279).
  */
 export function BelowCard(props: {
   c: Card;

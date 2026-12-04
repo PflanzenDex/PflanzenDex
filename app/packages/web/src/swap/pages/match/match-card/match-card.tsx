@@ -15,7 +15,7 @@ import { MatchDetails } from "./match-details/match-details";
 const t = texts(table);
 
 /**
- * The one reason on the front (US-TAU-04, US-TAU-05, owner decisions d-160 and F-0282): the most specific one, as one meta line
+ * The one reason on the front (US-TAU-04, US-TAU-05, F-0282): the most specific one, as one meta line
  * under the giver. "Passt in beide Richtungen" wins over "Auf deiner Wunschliste"; the other one is in the sheet of "Mehr". The
  * wish names no species: it is the species of the card. A card with no reason has no line and no empty box.
  */
@@ -50,7 +50,7 @@ function Picture({ c }: { c: Card }) {
 }
 
 /**
- * One offer of a friend as a two-level card (US-TAU-01, US-QS-32, owner decisions d-066 and d-160): the front shows the
+ * One offer of a friend as a two-level card (US-TAU-01, US-QS-32): the front shows the
  * catalog picture with its credit, the name, the giver, the one reason, the offer as one fact ("Steckling · Tauschen") and,
  * while a treatment is open, "Behandlung offen" as the second fact. The health, the note, the wish and the other reason are in
  * the sheet of "Mehr". No score; the gesture and its stamps are the shared `SwipeCard` around it (US-TAU-02). The card never

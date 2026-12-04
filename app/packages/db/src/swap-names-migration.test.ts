@@ -11,15 +11,15 @@ import {
   withAccount,
 } from "./kernel/index.ts";
 
-// US-SOZ-04, US-SOZ-09, owner decisions d-200 and d-201, issue 2717, PF-023: `request_swap()` copied the stored name of a
+// US-SOZ-04, US-SOZ-09, issue 2717, PF-023: `request_swap()` copied the stored name of a
 // counter specimen (species name and marker) and the names of a private proposal into both rows of a swap. Migration 0002
-// fixes the function and corrects the rows that exist; migration 0003 (d-201) gives the keepers' own rows their own species
+// fixes the function and corrects the rows that exist; migration 0003 gives the keepers' own rows their own species
 // back. A data step that the owner role cannot see matches no row under forced row security and succeeds silently (PF-023),
 // so this file seeds a scratch database with legacy rows as they stood before 0002 (as superuser: the seed writes data, it
 // does not test the row rules), migrates it first to 0002 and then to the end AS THE OWNER (the plain role of deploy), and
 // reads both states as superuser.
 const FIRST_FIX = "0002_"; // the first migration under test; everything before it is the state the legacy rows are written for
-const OWN_NAMES = "0003_"; // the migration of d-201: it gives the keepers' own rows their own species back
+const OWN_NAMES = "0003_"; // the migration 0003: it gives the keepers' own rows their own species back
 const UNKNOWN = "unbekannte Art"; // `unknown_species_name()`; core holds the same text as `UNKNOWN_SPECIES_NAME`
 
 const uid = (n: number) => `a2717000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -271,7 +271,7 @@ afterAll(async () => {
   await file?.drop();
 });
 
-describe("US-SOZ-04 US-SOZ-09 migrations 0002 and 0003 correct the swap rows that leaked names (d-200, d-201, issue 2717)", () => {
+describe("US-SOZ-04 US-SOZ-09 migrations 0002 and 0003 correct the swap rows that leaked names (issue 2717)", () => {
   it("US-SOZ-04 SN-4 the seed holds the leaks the migration must correct, and the owner role sees none of the rows (PF-023)", async () => {
     const rows = swapRows(before, "privateOfferApprovedCounter");
     expect(rows.giver?.species_latin).toBe(NAMES.annaPrivate.latin);
@@ -285,7 +285,7 @@ describe("US-SOZ-04 US-SOZ-09 migrations 0002 and 0003 correct the swap rows tha
     expect(applied.map((f) => f.slice(0, 5))).toEqual([FIRST_FIX, OWN_NAMES]);
   });
 
-  it("US-SOZ-04 SN-4 migration 0002 alone took the names from the giver's own row of a private proposal; 0003 gives them back (d-201)", () => {
+  it("US-SOZ-04 SN-4 migration 0002 alone took the names from the giver's own row of a private proposal; 0003 gives them back", () => {
     const first = swapRows(afterFirst, "privateOfferApprovedCounter");
     expect(first.giver).toMatchObject({ species_latin: null, species_german: null });
     expect(first.recipient).toMatchObject({ species_latin: null, species_german: null });
@@ -295,7 +295,7 @@ describe("US-SOZ-04 US-SOZ-09 migrations 0002 and 0003 correct the swap rows tha
     );
   });
 
-  it("US-SOZ-04 SN-4 the recipient's row loses the names of a private proposal; the giver's own row keeps them (d-201); an approved species keeps them on both", async () => {
+  it("US-SOZ-04 SN-4 the recipient's row loses the names of a private proposal; the giver's own row keeps them; an approved species keeps them on both", async () => {
     const after = await readRows(fixture);
     const privateOffer = swapRows(after, "privateOfferApprovedCounter");
     expect(privateOffer.recipient).toMatchObject({ species_latin: null, species_german: null });

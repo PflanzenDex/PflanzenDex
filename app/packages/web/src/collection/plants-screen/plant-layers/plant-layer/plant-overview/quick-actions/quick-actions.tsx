@@ -25,7 +25,7 @@ export function MeasureButton(props: { card: SpecimenCard; onMeasure: () => void
  * The quick actions of a plant under the title of its layer, on the overview only (US-QS-23, US-QS-15, owner decision 2026-11-22, issue 2424):
  * "Messen" filled, "Gießen" and "Foto" tinted (SG-BTN-01, SG-BTN-02). "Messen" and "Foto" open the measure form, "Foto" with the
  * photo picker started (`onPhoto`); a layer that cannot measure shows neither. "Gießen" is the slot of `monitoring`; its result
- * is drawn into the line directly below the row (owner decision d-130, issue 2536): "Gegossen heute · Rückgängig" or "Zuletzt
+ * is drawn into the line directly below the row (issue 2536): "Gegossen heute · Rückgängig" or "Zuletzt
  * gegossen: heute". The line is in the part of the layer that stays in place, so it is in view wherever the content is scrolled,
  * and "Gießen" keeps the focus (SG-FEED-03, SG-FEED-05). With a "Gießen" slot the line keeps the height of one text line at rest
  * (`min-h-[1lh]` with `text-sm`, as `ChangeLine`, issue 2734), so a result does not make the layer higher: a sheet grows from its

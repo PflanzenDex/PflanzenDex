@@ -6,4 +6,4 @@ expect: 11
 
 # collection (web)
 
-The `collection` module of the `web` package. It holds at most 10 units plus this README; the limit is in this manifest (d-139).
+The `collection` module of the `web` package. It holds at most 10 units plus this README; the limit is in this manifest (FR-QG-21).

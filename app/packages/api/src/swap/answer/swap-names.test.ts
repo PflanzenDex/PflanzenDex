@@ -7,7 +7,7 @@ import { createApp, type AppOptions } from "../../app";
 
 type TokenVerifier = NonNullable<AppOptions["reviewer"]>;
 
-// US-SOZ-04, US-SOZ-09, owner decision d-200, issue 2717 (P-05, FR-BES-11): an offer or a counter-offer shows the OTHER keeper
+// US-SOZ-04, US-SOZ-09, issue 2717 (P-05, FR-BES-11): an offer or a counter-offer shows the OTHER keeper
 // only the species name. Every output that carries a swap (the list, the history, the card with its provenance, the feed)
 // is read for both keepers after a request, an acceptance and a handover; none of them holds a stored specimen name, a
 // marker or the name of a private proposal of the other keeper. Real PostgreSQL, through the API.
@@ -186,7 +186,7 @@ afterAll(async () => {
   await admin.end();
 });
 
-describe("US-SOZ-04 US-SOZ-09 the outputs of a swap show the other keeper only the species name (d-200)", () => {
+describe("US-SOZ-04 US-SOZ-09 the outputs of a swap show the other keeper only the species name", () => {
   it("US-SOZ-04 SN-3 an approved offer and an approved counter-offer, handed over: the list, the history, the card and the feed carry the species name and no stored name or marker of the other keeper", async () => {
     const species = await propose(subA, "pub");
     await approve(species);
@@ -229,7 +229,7 @@ describe("US-SOZ-04 US-SOZ-09 the outputs of a swap show the other keeper only t
     const counter = await specimen(subB, mineB, `Blau${tag}x`);
     const swapId = await swap(offered, counter, "plant", false);
     const [a, b] = [await outputs(subA), await outputs(subB)];
-    // d-201: the giver's own card still shows its species ("Art" is not "unbekannt"); the recipient's row has none.
+    // The giver's own card still shows its species ("Art" is not "unbekannt"); the recipient's row has none.
     expect(sideOf(a.list, swapId)).toMatchObject({
       status: "accepted",
       speciesLatin: mineA.latin,

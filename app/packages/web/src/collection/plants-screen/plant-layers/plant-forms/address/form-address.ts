@@ -22,7 +22,7 @@ export const PLANT_PARAM = "plant";
 export const SHEET_PARAM = "sheet";
 /**
  * Where a form was opened from, when that is not the plant's layer: `origin=archive` for a form opened from the Archiv layer
- * (US-QS-32, owner decision d-054). The address carries it, so a reload puts the same layer below the form.
+ * (US-QS-32). The address carries it, so a reload puts the same layer below the form.
  */
 export const ORIGIN_PARAM = "origin";
 /**
@@ -58,7 +58,7 @@ function dropFormParts(params: URLSearchParams): void {
 
 /**
  * The address of a form of a plant, opened from the entry with `search`: the layer is dropped (a layer and a form are never
- * open at once), and the Archiv layer stays as the form's `origin` (US-QS-32, d-054).
+ * open at once), and the Archiv layer stays as the form's `origin` (US-QS-32).
  */
 export function formSearch(search: string, kind: FormKind, plantId: string): string {
   const params = new URLSearchParams(search);
@@ -92,7 +92,7 @@ export function layerSearch(search: string, plantId: string): string {
   return `?${params}`;
 }
 
-/** The search of the Archiv layer, the entry below a form opened from it (US-QS-32, d-054): no form, no tab of a plant. */
+/** The search of the Archiv layer, the entry below a form opened from it (US-QS-32): no form, no tab of a plant. */
 export function archiveSearch(search: string): string {
   const params = new URLSearchParams(search);
   dropFormParts(params);
@@ -103,7 +103,7 @@ export function archiveSearch(search: string): string {
 
 /**
  * The entry below a form that the history does not name yet (a reload): the Archiv layer when the address says the form came
- * from there (d-054), else the plant's layer, else the list.
+ * from there, else the plant's layer, else the list.
  */
 export function fallbackBelow(location: { pathname: string; search: string }, plantId?: string) {
   const { pathname, search } = location;
@@ -125,7 +125,7 @@ export type FormAddress = {
   /** The open form of the plant, `null` when no form is addressed (or the view is not the plants). */
   kind: FormKind | null;
   plantId: string | null;
-  /** The open form came from the Archiv layer, so its back control names the Archiv and leads there (US-QS-32, d-054). */
+  /** The open form came from the Archiv layer, so its back control names the Archiv and leads there (US-QS-32). */
   fromArchive: boolean;
   /**
    * Opens a form of a plant: pushes an address above the entry it is opened from (the plant's layer, or the Archiv layer),

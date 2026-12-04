@@ -89,7 +89,7 @@ export const OpensLayer: Story = {
 };
 
 // The meta line breaks between its " · " parts: each part stays on one line, the dot ends the line before the break and never
-// starts one (issue 2606, d-168).
+// starts one (issue 2606).
 export const MetaBreaksBetweenParts: Story = {
   args: {
     to: "#pflanze",

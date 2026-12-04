@@ -24,7 +24,7 @@ const example = (name = "Monstera deliciosa") => (
   </CardMore>
 );
 
-describe("US-QS-32 · US-QS-15 · d-066 the Mehr button of a two-level card", () => {
+describe("US-QS-32 · US-QS-15 the Mehr button of a two-level card", () => {
   it("US-QS-32 the button shows 'Mehr' and names the card for assistive technology: 'Mehr: {name}' (WCAG 2.5.3)", () => {
     setViewportWidth(360);
     render(example());
@@ -99,7 +99,7 @@ describe("US-QS-32 · US-QS-15 · d-066 the Mehr button of a two-level card", ()
   });
 });
 
-describe("US-QS-15 · SG-SHEET-03 · d-163 the Mehr button alone, for a card inside a sheet", () => {
+describe("US-QS-15 · SG-SHEET-03 the Mehr button alone, for a card inside a sheet", () => {
   it("US-QS-15 · SG-SHEET-03 MoreButton reads 'Mehr', is named 'Mehr: {name}', is 44 px and opens no sheet of its own", async () => {
     setViewportWidth(360);
     const clicks: string[] = [];

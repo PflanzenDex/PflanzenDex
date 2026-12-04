@@ -57,7 +57,7 @@ const wishlist = { kind: "wishlist", species: "Aloe vera", reasoning: null };
 const boxOf = (container: HTMLElement) =>
   container.querySelector("figure[data-card-picture]")?.firstElementChild as HTMLElement;
 
-/** Opens the sheet of "Mehr" and returns it (US-QS-15, d-066). */
+/** Opens the sheet of "Mehr" and returns it (US-QS-15). */
 async function openMore(name = "Echte Aloe") {
   await userEvent.click(screen.getByRole("button", { name: `Mehr: ${name}` }));
   return within(await screen.findByRole("dialog", { name }));
@@ -130,15 +130,15 @@ describe("US-QS-32 · SG-SHAPE-01 the match card has the card radius of the stac
   });
 });
 
-describe("US-QS-32 · d-160 the front of the match card: one reason, the giver, the offer as one fact", () => {
-  it("US-QS-32 · d-160 shows the byline 'Von Ben', and 'Von einem Freund' without a name", () => {
+describe("US-QS-32 the front of the match card: one reason, the giver, the offer as one fact", () => {
+  it("US-QS-32 shows the byline 'Von Ben', and 'Von einem Freund' without a name", () => {
     const { rerender } = render(<MatchCard card={card()} />);
     expect(screen.getByText("Von Ben")).toBeTruthy();
     rerender(<MatchCard card={card({ ownerName: null })} />);
     expect(screen.getByText("Von einem Freund")).toBeTruthy();
   });
 
-  it("US-QS-32 · d-160 shows the offer as the one fact 'Steckling · Tauschen' and no second fact while no treatment is open", () => {
+  it("US-QS-32 shows the offer as the one fact 'Steckling · Tauschen' and no second fact while no treatment is open", () => {
     render(<MatchCard card={card()} />);
     const facts = within(screen.getByRole("list")).getAllByRole("listitem");
     expect(facts.map((f) => plain(f.textContent))).toEqual(["Steckling · Tauschen"]);
@@ -157,7 +157,7 @@ describe("US-QS-32 · d-160 the front of the match card: one reason, the giver, 
     expect(first?.parentElement?.className).not.toMatch(/flex|grid/);
   });
 
-  it("US-QS-32 · d-160 an open treatment is the second fact, 'Behandlung offen', without a pest name (the offer has none)", () => {
+  it("US-QS-32 an open treatment is the second fact, 'Behandlung offen', without a pest name (the offer has none)", () => {
     render(<MatchCard card={card({ health: { treatmentOpen: true, lastTreated: null } })} />);
     const facts = within(screen.getByRole("list")).getAllByRole("listitem");
     expect(facts.map((f) => plain(f.textContent))).toEqual([
@@ -167,7 +167,7 @@ describe("US-QS-32 · d-160 the front of the match card: one reason, the giver, 
     expect(facts.length).toBeLessThanOrEqual(2);
   });
 
-  it("US-QS-32 · d-160 the health text, the wish, the note and the dormancy are not on the front", () => {
+  it("US-QS-32 the health text, the wish, the note and the dormancy are not on the front", () => {
     render(
       <MatchCard
         card={card({
@@ -187,7 +187,7 @@ describe("US-QS-32 · d-160 the front of the match card: one reason, the giver, 
     expect(screen.queryByText("Zurzeit in der Ruhephase.")).toBeNull();
   });
 
-  it("US-QS-32 · d-160 F-0282 a wish reason is one meta line 'Auf deiner Wunschliste' under 'Von Ben', without the species appended", () => {
+  it("US-QS-32 F-0282 a wish reason is one meta line 'Auf deiner Wunschliste' under 'Von Ben', without the species appended", () => {
     const { container } = render(<MatchCard card={card()} />);
     const reason = screen.getByText("Auf deiner Wunschliste");
     expect(reason.tagName).toBe("P");
@@ -200,7 +200,7 @@ describe("US-QS-32 · d-160 the front of the match card: one reason, the giver, 
     expect(reason.className).toContain("text-sm");
   });
 
-  it("US-QS-32 · d-160 F-0282 'Passt in beide Richtungen' wins over the wish: it is the one reason line, the wish goes into the sheet", async () => {
+  it("US-QS-32 F-0282 'Passt in beide Richtungen' wins over the wish: it is the one reason line, the wish goes into the sheet", async () => {
     render(<MatchCard card={card({ reasons: [wishlist, bothWays] })} />);
     const front = screen.getByRole("article");
     const reason = within(front).getByText("Passt in beide Richtungen");
@@ -212,7 +212,7 @@ describe("US-QS-32 · d-160 the front of the match card: one reason, the giver, 
     expect(sheet.getByText(/Ben möchte Geigenfeige von dir\./)).toBeTruthy();
   });
 
-  it("US-QS-32 · d-160 a card with no reason shows no reason line, and no empty box on the picture", () => {
+  it("US-QS-32 a card with no reason shows no reason line, and no empty box on the picture", () => {
     const { container } = render(<MatchCard card={card({ reasons: [] })} />);
     expect(screen.queryByText("Auf deiner Wunschliste")).toBeNull();
     expect(screen.queryByText("Passt in beide Richtungen")).toBeNull();
@@ -228,7 +228,7 @@ describe("US-QS-32 · d-160 the front of the match card: one reason, the giver, 
   });
 });
 
-describe("US-QS-15 · US-QS-32 · d-066 the sheet of Mehr holds what is not on the front", () => {
+describe("US-QS-15 · US-QS-32 the sheet of Mehr holds what is not on the front", () => {
   it("US-QS-15 · US-QS-32 'Mehr' is named 'Mehr: {title}' and opens a sheet titled with the card name", async () => {
     render(<MatchCard card={card()} />);
     expect(screen.getByRole("button", { name: "Mehr: Echte Aloe" }).textContent).toBe("Mehr");

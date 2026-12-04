@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sharedSpecimenName, UNKNOWN_SPECIES_NAME } from "../index";
 
-// US-SOZ-04, FR-BES-11, owner decision d-198: the name of a specimen as it leaves the account.
+// US-SOZ-04, FR-BES-11: the name of a specimen as it leaves the account.
 describe("US-SOZ-04 FR-BES-11 the name of a shared specimen", () => {
   it("US-SOZ-04 FR-BES-11 the fixed text is 'unbekannte Art'", () => {
     expect(UNKNOWN_SPECIES_NAME).toBe("unbekannte Art");

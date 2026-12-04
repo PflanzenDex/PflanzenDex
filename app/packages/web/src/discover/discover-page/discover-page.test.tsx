@@ -97,7 +97,7 @@ describe("US-ENT-01 suggestions as a card", () => {
     expect(c.queryByText("Eine robuste Zimmerpflanze.")).toBeNull();
     expect(screen.getByText("Karte 1 von 2")).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/%|Match/);
-    // The sheet holds the text, the attributes as "unbekannt" and the reasons (US-QS-15, d-066).
+    // The sheet holds the text, the attributes as "unbekannt" and the reasons (US-QS-15).
     await userEvent.click(c.getByRole("button", { name: "Mehr: Aspidistra elatior" }));
     const sheet = within(await screen.findByRole("dialog", { name: "Aspidistra elatior" }));
     expect(sheet.getByText("Eine robuste Zimmerpflanze.")).toBeTruthy();

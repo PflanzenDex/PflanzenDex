@@ -1,6 +1,6 @@
 import { SIZES, type Size } from "../one-screen/judge";
 
-// The size sets of the one-screen gate (US-QG-02, owner decision d-190, issue 2666): ONE_SCREEN_SIZES decides which sizes of
+// The size sets of the one-screen gate (US-QG-02, issue 2666): ONE_SCREEN_SIZES decides which sizes of
 // SIZES a run measures. `all` (unset) is every size, as `make one-screen` and the baseline write have always had it; `gate` is the
 // six fit and cap sizes that a pull request and the blocking nightly run measure; `text200` is the 200 % text size alone, which
 // the warning run of the nightly measures. The sizes of one screen (its own `sizes`) apply first, then the set.

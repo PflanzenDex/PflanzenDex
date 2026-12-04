@@ -132,7 +132,7 @@ export function ResponsiveModal({
   const { open, setOpen, opened } = useOpenState(openProp, onOpenChange);
   usePreloadDialog(isMd);
   const { host, body } = useHost(open, onExited);
-  // What the forms inside learn about the bar: the sheet's slot below `md`, the bar pinned at the bottom of the dialog from `md` (US-QS-32, d-115).
+  // What the forms inside learn about the bar: the sheet's slot below `md`, the bar pinned at the bottom of the dialog from `md` (US-QS-32).
   const { barHost, sheetBar } = useModalBarHost(isMd, () => setOpen(false));
   // A sheet returns the focus to the element given, as the dialog does (US-QS-08); Vaul would use what had the focus at open.
   const sheetCloseFocus = returnFocusOnClose(returnFocusTo);

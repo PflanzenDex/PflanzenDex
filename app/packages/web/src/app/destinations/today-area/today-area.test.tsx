@@ -741,7 +741,7 @@ describe("US-QS-18 the layers keep the actions of their items", () => {
     expect(await screen.findByText(/Termin.* geplant/)).toBeTruthy();
   });
 
-  it("US-QS-15 · SG-SHEET-04 · d-115 the save of the plan stands in the bar of a layer at every width: the sheet's bar, then the bar pinned under the list of a dialog and a pane", async () => {
+  it("US-QS-15 · SG-SHEET-04 the save of the plan stands in the bar of a layer at every width: the sheet's bar, then the bar pinned under the list of a dialog and a pane", async () => {
     fakeServer({ cards: FIVE });
     const user = userEvent.setup();
     setViewportWidth(360);

@@ -31,7 +31,7 @@ type Chip = {
 };
 
 /**
- * One toggle chip, an outlined chip in both states (owner decisions d-171 and d-178, issue 2612). Unpressed it is outlined on
+ * One toggle chip, an outlined chip in both states (issue 2612). Unpressed it is outlined on
  * the neutral surface: the fill of the search field next to it (`bg-card`, so the two cannot differ in dark mode), the
  * `--input` border and the text colour. Pressed it keeps the card fill and takes a 2 px primary border, primary text and a
  * check mark (`PRESSED_CHIP`, SG-TYPE-01: weight 600), so it is no tinted button and the state is not told by colour alone
@@ -52,7 +52,7 @@ function ToggleChip(props: { chip: Chip; describedBy?: string | undefined; measu
       className={cn(
         "shrink-0 whitespace-nowrap rounded-full px-4",
         // Unpressed: outlined on the neutral surface, the card fill of the search field; the border is `--input`, the 1.4.11
-        // boundary token (owner decision d-171, issue 2612).
+        // boundary token (issue 2612).
         pressed ? PRESSED_CHIP : "border border-input bg-card text-foreground",
       )}
       onClick={chip.toggle}
@@ -84,7 +84,7 @@ function MeasureRow(props: { chips: readonly Chip[]; measure: RefObject<HTMLDivE
 }
 
 /**
- * The quick filters of "Entdecken", mode Katalog (US-QS-15, US-QS-21, owner decision d-166, issue 2587): "Leicht" and "Noch
+ * The quick filters of "Entdecken", mode Katalog (US-QS-15, US-QS-21, issue 2587): "Leicht" and "Noch
  * nicht gefangen" as toggle chips in one chip row under the search field. They are the same filters as the layer "Filter"
  * holds (difficulty 1 and uncaught), so chips and layer are one state. The row wraps while the chips fit and scrolls sideways
  * inside itself when they do not (`ChipRow`, `useChipsFit`, the same logic as the group jump, SG-LIST-06), with one change: on

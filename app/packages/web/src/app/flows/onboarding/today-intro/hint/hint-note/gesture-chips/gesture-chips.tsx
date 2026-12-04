@@ -6,7 +6,7 @@ import table from "../../hint.de.json";
 
 const t = texts(table);
 
-/** The words of the buttons of each deck (d-202, issue 2720): "Entdecken" has Kein Interesse and Wünschen, the match deck Ablehnen and Anfragen. */
+/** The words of the buttons of each deck (issue 2720): "Entdecken" has Kein Interesse and Wünschen, the match deck Ablehnen and Anfragen. */
 const WORDS = {
   deck_gestures: { no: "gesture.deck.no", yes: "gesture.deck.yes" },
   match_gestures: { no: "gesture.match.no", yes: "gesture.match.yes" },

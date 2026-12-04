@@ -13,7 +13,7 @@ import { useHintSave } from "./use-hint-save";
 const t = texts(table);
 type Token = () => Promise<string | undefined>;
 
-/** The table key of each plain sentence (the keys of a table are camel case, FR-QG-26); each deck names the words of its own buttons (d-202). */
+/** The table key of each plain sentence (the keys of a table are camel case, FR-QG-26); each deck names the words of its own buttons. */
 const SENTENCE = {
   first_plant_saved: "firstPlantSaved",
   first_measurement: "firstMeasurement",
@@ -28,8 +28,7 @@ const SHORT_SENTENCE = {
 } as const;
 
 /**
- * Below 780 px of window height a gesture note shrinks to its short text without the chips (US-QS-15, issue 2720, owner decision
- * d-202): the long note takes 141 px at 360 px width (three lines and the chips), and the match deck, whose card is at its least
+ * Below 780 px of window height a gesture note shrinks to its short text without the chips (US-QS-15, issue 2720): the long note takes 141 px at 360 px width (three lines and the chips), and the match deck, whose card is at its least
  * height, scrolls inside itself below 758 px of height (measured at 360 px width, 100 % text; 780 leaves 22 px of room, starting
  * value, assumption). The media query switches the parts, no script measures; the part that is not shown is `display: none`, so a
  * screen reader reads the text that is shown and never both.

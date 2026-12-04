@@ -47,7 +47,7 @@ function itemsOf(meta: ReactNode): ReactNode[] | null {
 }
 
 /**
- * The meta line of a row or a card (issues 2606, 2640, d-168): the text is split at " · " and each part stays together, so the
+ * The meta line of a row or a card (issues 2606, 2640): the text is split at " · " and each part stays together, so the
  * line breaks between the parts and not inside one ("Zone 3 — 1" / "Pflanzen"). Every row of `GroupedRow` and `ObjectRow` runs
  * it, and so does a card that builds its own meta line (a hit of the catalog, a swap card, a measurement). It needs a container
  * in inline flow (a `p` or a `span` with text): a flex or grid container would turn each part into an item of its own. The separator stays at the end of the line before the

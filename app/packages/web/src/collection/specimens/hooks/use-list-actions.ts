@@ -30,7 +30,7 @@ type Named = { id: string; name: string };
  * What the plants screen calls when a plant's layer asks for an action (US-BES-03, US-BES-04, US-BES-07, US-BES-11,
  * US-LIC-02, US-PHA-03): each opens its flow or writes through its operation (P-03); the archive writes at once. The
  * result of a write is said to the live region and shows in place, so the list keeps its place (DS-54, US-QS-32). The
- * archive keeps its toast with the undo: the plant leaves the list (d-194). A location that is refused is handed back to
+ * archive keeps its toast with the undo: the plant leaves the list. A location that is refused is handed back to
  * the control that asked (`onLocate` resolves with the refusal, which the layer shows under the button, P-10).
  */
 export function useListActions(api: string, token: Token, a: ListActions) {
@@ -43,7 +43,7 @@ export function useListActions(api: string, token: Token, a: ListActions) {
   return {
     handlers: {
       onLocate: locate,
-      // Archives at once: no form, no question (US-BES-07, issue 2436); the result is a toast with its undo (d-194).
+      // Archives at once: no form, no question (US-BES-07, issue 2436); the result is a toast with its undo.
       onArchive: (e: Named, onArchived?: () => void) => {
         void archived.archive(e, onArchived);
       },
