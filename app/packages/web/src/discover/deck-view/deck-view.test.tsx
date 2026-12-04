@@ -42,10 +42,10 @@ const deck: SuggestionDeck = {
 };
 
 describe("US-QS-21 the card takes the remaining height", () => {
-  it("US-QS-21 · US-QS-15 the card fills the space and never scrolls inside itself (the deck fits one screen, issue 2421); the buttons stay in view", () => {
+  it("US-QS-21 · US-QS-15 the card keeps the height its content needs and never scrolls inside itself (the page scrolls, F2); the buttons stay in view", () => {
     render(<DeckView deck={deck} onDecide={saveOk} onUndo={undoOk} onNewDeck={() => undefined} />);
     const card = screen.getByRole("article");
-    expect(card.className).toContain("flex-1");
+    expect(card.className).toContain("flex-none");
     expect(card.className).not.toMatch(/overflow-(y-)?(auto|scroll)/);
     const row = screen.getByRole("button", { name: "Kein Interesse" }).parentElement?.parentElement;
     expect(row?.className).toContain("shrink-0");
@@ -78,7 +78,7 @@ describe("US-QS-21 large text scrolls instead of clipping (WCAG 1.4.4, 1.4.10)",
     const row = rowOf()?.parentElement;
     // The row is in the flow (no sticky class), and keeps the room of the phone bar while that bar is fixed (tall window).
     expect(row?.classList).not.toContain("tall-window:sticky");
-    expect(row?.classList).toContain("tall-window:mb-20");
+    expect(row?.classList).not.toContain("tall-window:mb-20");
   });
 });
 
@@ -304,7 +304,7 @@ describe("US-QS-32 · SG-TYPE-04 at 200 % text the deck scrolls as a whole", () 
     const row = () => screen.getByRole("button", { name: "Wünschen" }).parentElement?.parentElement;
     const front = () => screen.getByRole("article");
     expect(row()?.className).toContain("tall-window:sticky");
-    expect(front().className).toContain("flex-1");
+    expect(front().className).toContain("flex-none");
     const size = vi
       .spyOn(window, "getComputedStyle")
       .mockReturnValue({ fontSize: "32px" } as CSSStyleDeclaration);
@@ -314,7 +314,7 @@ describe("US-QS-32 · SG-TYPE-04 at 200 % text the deck scrolls as a whole", () 
     size.mockRestore();
     // The row no longer sticks and the cards take their own height, as if the deck had mounted at 200 % text.
     expect(row()?.className).not.toContain("sticky");
-    expect(row()?.className).toContain("tall-window:mb-20");
+    expect(row()?.className).not.toContain("tall-window:mb-20");
     expect(front().className).toContain("flex-none");
     expect(front().className).not.toContain("flex-1");
     expect(container.querySelector(".min-h-\\[21rem\\]")).toBeNull();
@@ -323,7 +323,7 @@ describe("US-QS-32 · SG-TYPE-04 at 200 % text the deck scrolls as a whole", () 
       window.dispatchEvent(new Event("resize"));
     });
     expect(row()?.className).toContain("tall-window:sticky");
-    expect(front().className).toContain("flex-1");
+    expect(front().className).toContain("flex-none");
   });
 
   it("US-QS-32 · SG-TYPE-04 no element between the card and the deck holds a scroll region of its own", () => {
@@ -370,7 +370,7 @@ describe("US-QS-32 · SG-TYPE-04 at 200 % text the deck scrolls as a whole", () 
       />,
     );
     const under = container.querySelector<HTMLElement>('[data-level="1"] article');
-    expect(under?.className).toContain("flex-1");
+    expect(under?.className).toContain("flex-none");
     expect(under?.className).not.toMatch(/overflow-(y-)?(auto|scroll)/);
   });
 

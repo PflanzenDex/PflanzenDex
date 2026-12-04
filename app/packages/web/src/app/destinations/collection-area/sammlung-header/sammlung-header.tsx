@@ -32,7 +32,8 @@ export function SammlungHeader<V extends string>(props: {
   actions?: PageActions;
 }) {
   return (
-    <div className="mb-1.5 flex flex-col gap-1.5">
+    // From `md` the head (title, count, switch) stays at the top while the list under it scrolls (SG-LIST-02).
+    <div className="mb-1.5 flex flex-col gap-1.5 md:sticky md:top-0 md:z-10 md:bg-background">
       <PageHeader
         title={props.title ?? "Sammlung"}
         {...(props.actions ? { actions: props.actions } : {})}

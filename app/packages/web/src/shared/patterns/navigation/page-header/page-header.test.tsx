@@ -9,6 +9,7 @@ import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { AppBarSlotProvider, useAppBarSlot } from "./app-bar-slot/app-bar-slot";
 import { PageHeader, type PageActions } from "./page-header";
 import * as stories from "./page-header.stories";
+import { LayerScope } from "@/shared/ui/layer-scope";
 
 /** Renders inside a router, because the back control of a page is a link to its address. */
 const inRouter = (ui: ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
@@ -424,3 +425,29 @@ describe("US-QS-32 the catalog stories of PageHeader render (TE-18, DS-64)", () 
     expect(within(bar).getByRole("heading", { level: 1, name: "Tauschbörse" })).toBeTruthy();
   });
 });
+
+describe("US-QS-32 · SG-LIST-02 from md the head of a page stays at the top of the window", () => {
+  it("US-QS-32 · SG-LIST-02 the head of a page is sticky from md, and a head inside a layer or a card is not", () => {
+    const { rerender } = render(<PageHeader title="Heute" />);
+    expect(
+      screen.getByRole("heading", { level: 1 }).closest("[data-page-header]")?.className,
+    ).toContain("md:sticky");
+    rerender(<PageHeader title="Heute" sticky={false} />);
+    expect(
+      screen.getByRole("heading", { level: 1 }).closest("[data-page-header]")?.className,
+    ).not.toContain("md:sticky");
+    rerender(<LayerHeader />);
+    expect(
+      screen.getByRole("heading", { level: 1 }).closest("[data-page-header]")?.className,
+    ).not.toContain("md:sticky");
+  });
+});
+
+/** A header inside a layer (a sheet, a dialog or a pane): the layer scrolls, so the head does not stick. */
+function LayerHeader() {
+  return (
+    <LayerScope.Provider value>
+      <PageHeader title="Heute" />
+    </LayerScope.Provider>
+  );
+}

@@ -25,9 +25,8 @@ export function Actions(props: { onDecide: (d: Decision) => void }) {
         // a window too low for a sticky row (400 % zoom).
         "shrink-0 z-10 border-t border-border bg-background py-2",
         !large && "tall-window:sticky tall-window:bottom-[var(--bar-clearance,0px)]",
-        // Large text: the row never sticks, because a sticky row would cover the card. Static content ends under the
-        // phone bar otherwise, so the reserve stays while that bar is fixed (the tall window), and goes from `md`.
-        large && "tall-window:mb-20 tall-window:md:mb-0",
+        // Large text: the row never sticks, because a sticky row would cover the card. It is in the flow with no margin of its
+        // own: the room of the bar is the bottom padding of `main` (the reserve of the shell), so the bar never doubles it (F4).
       )}
     >
       <div className="mx-auto flex w-full max-w-md flex-wrap gap-2">

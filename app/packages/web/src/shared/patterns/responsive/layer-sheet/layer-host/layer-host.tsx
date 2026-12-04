@@ -16,7 +16,7 @@ const t = texts(table);
  * window: then its own region (the layer's body, the pushed page) scrolls inside (DS-61, side pane).
  */
 const PANE_SLOT =
-  "hidden lg:sticky lg:top-[var(--header-clearance,0px)] lg:flex lg:max-h-[calc(100dvh-var(--header-clearance,0px)-1.5rem)] lg:min-h-0 lg:shrink-0 lg:flex-col lg:self-start lg:empty:hidden";
+  "hidden lg:sticky lg:top-[calc(var(--header-clearance,0px)+0.75rem)] lg:flex lg:max-h-[calc(100dvh-var(--header-clearance,0px)-1.5rem)] lg:min-h-0 lg:shrink-0 lg:flex-col lg:self-start lg:empty:hidden";
 
 /**
  * The content column: at most 720 px and centred, so the pane beside it takes the rest (US-QS-18, issue 1027). It takes

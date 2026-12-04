@@ -408,14 +408,14 @@ describe("US-QS-32 · US-QS-15 · SG-PHOTO-01 the deck never scrolls: no scroll 
     expect(boxOf(container).contains(screen.getByText("Mal etwas anderes"))).toBe(true);
   });
 
-  it("US-QS-32 · US-QS-15 in the deck the card is the size container its picture reads: the picture takes the width the free height leaves", () => {
+  it("US-QS-32 · US-QS-15 the card is no size container: its height is its content's (F2), the picture keeps its 4:3 box", () => {
     const { container } = render(
       <SuggestionCard
         suggestion={suggestion({ imageUrl: "https://upload.wikimedia.org/a.jpg" })}
       />,
     );
-    expect(screen.getByRole("article").className).toContain("[container-type:size]");
-    expect(boxOf(container).className).toContain("100cqh");
+    expect(screen.getByRole("article").className).not.toContain("[container-type:size]");
+    expect(boxOf(container).className).not.toContain("100cqh");
   });
 
   it("US-QS-32 at large text the card has its own height: no size container, the picture is the full width", () => {

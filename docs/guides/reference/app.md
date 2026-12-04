@@ -519,7 +519,7 @@ make ci      # all gates: lint, types, boundaries, format, tests, build; every p
 ## Scroll regions and their markers (FR-QG-17, DS-61, issue 2430)
 
 - **Gate:** `npm run scroll-markers` (`app/tools/check/code/ui-text/check-scroll-markers.mjs`, in `make gates`) reads the non-test, non-story `.ts` and `.tsx` files of `app/packages/web/src`. A scroll region is a line with `overflow-auto`, `overflow-scroll` or their `x` and `y` forms, also behind a variant. The shared scroll components (table, tabs, scroll entries, layer pane, sheet panel, dialog) carry `data-scroll-region` or `data-scroll-x` and `overscroll-contain` in their statement. Other files count per file in `app/config/gates/baselines/scroll-markers-baseline.json`; the baseline only shrinks. `data-scroll-x` takes `table`, `cards`, `chips`, `tabs` or `row`.
-- **Runtime twin:** the one-screen check (QG-U8, #2423) measures the rendered screens; this gate reads the source in under two seconds. Not read: the CSS scroll regions of `styles/tokens.css` (`[data-fit-fill]`, `main:has([data-fit-screen])`).
+- **Runtime twin:** the one-screen check (QG-U8, #2423) measures the rendered screens; this gate reads the source in under two seconds. Not read: the CSS scroll boxes of `styles/tokens.css` (the page has none; the tall-window variant only sets the bar clearance).
 
 ## Layers and the sheet register (US-QS-32, FX-41, issue 2748)
 

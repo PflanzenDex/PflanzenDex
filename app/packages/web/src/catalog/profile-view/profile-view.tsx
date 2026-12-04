@@ -141,6 +141,7 @@ export function SpeciesProfile(props: {
       <div className={HEADER}>
         {/* The way back is the page header's chevron (issue 1031): it names the parent tab; embedded, the name is a level-2 heading. */}
         <PageHeader
+          sticky={false}
           headingId="species-title"
           heading={headingOf(props.embedded)}
           title={<i>{species.latinName}</i>}

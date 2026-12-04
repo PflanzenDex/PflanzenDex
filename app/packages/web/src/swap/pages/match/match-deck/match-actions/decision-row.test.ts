@@ -15,6 +15,6 @@ describe("US-QS-32 · SG-TYPE-04 at large text the decision row follows the card
   it("US-QS-32 · SG-TYPE-04 large text drops the sticky classes and keeps the room of the phone bar", () => {
     const row = decisionRowClass(true);
     expect(row).not.toContain("sticky");
-    expect(row).toContain("tall-window:mb-20");
+    expect(row).not.toContain("tall-window:mb-20");
   });
 });
