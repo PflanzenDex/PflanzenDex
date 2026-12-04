@@ -46,8 +46,8 @@ describe("US-QS-32 the count line keeps its place while it loads (SG-STATE-02, F
     const { container } = header(null);
     const reserve = container.querySelector("[data-caption-reserve]");
     expect(reserve?.className).toContain("h-5");
-    // The heading row of PageHeader stands right above it (in the content here; in the top bar below md on a phone).
-    const row = reserve?.previousElementSibling;
+    // The heading row of PageHeader stands right above the controls that hold it (in the content here; in the top bar below md on a phone).
+    const row = reserve?.parentElement?.previousElementSibling?.querySelector("[data-page-header]");
     expect(row?.hasAttribute("data-page-header")).toBe(true);
     expect(row?.querySelector("h1")?.textContent).toBe("Sammlung");
   });
@@ -61,5 +61,34 @@ describe("US-QS-32 the count line keeps its place while it loads (SG-STATE-02, F
   it("US-QS-32 a header without a count line (Entdecken) reserves nothing", () => {
     const { container } = header(null, false);
     expect(container.querySelector("[data-caption-reserve]")).toBeNull();
+  });
+});
+
+describe("US-QS-32 from md only the title row sticks: the count, the switch and the sort scroll away with the list (owner decision, round 8)", () => {
+  it("US-QS-32 the title row of the head is sticky from md, and the controls below it are not, so they scroll away with the list", () => {
+    render(
+      <SammlungHeader
+        view="plants"
+        options={[
+          { value: "plants", label: "Pflanzen" },
+          { value: "species", label: "Arten" },
+        ]}
+        onChoose={vi.fn()}
+        caption="3 Pflanzen"
+      >
+        <button type="button">Sortieren</button>
+      </SammlungHeader>,
+    );
+    const row = screen
+      .getByRole("heading", { level: 1, name: "Sammlung" })
+      .closest("[data-page-header]");
+    // The sticky part is the wrapper of the title row (the row itself is not sticky inside it).
+    expect(row?.parentElement?.className).toContain("md:sticky");
+    expect(row?.className).not.toContain("sticky");
+    const controls = screen.getByText("3 Pflanzen").parentElement;
+    expect(controls?.className).not.toContain("sticky");
+    expect(
+      screen.getByRole("button", { name: "Sortieren" }).closest("[class*='sticky']"),
+    ).toBeNull();
   });
 });
