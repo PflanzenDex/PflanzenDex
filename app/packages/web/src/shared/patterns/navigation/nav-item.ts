@@ -11,7 +11,8 @@ export type NavItem = {
   note?: string;
   /**
    * Where a tap goes instead of `href` while the destination itself is switched off: it keeps its place and says so in its note,
-   * and leads to the place where the keeper can switch it on (SG-NAV-01, SG-NAV-06). `href` still names the destination.
+   * and leads to the answer: who switched it off and, for the keeper's switch, where to turn it on (SG-NAV-01, SG-NAV-06,
+   * P-09). `href` still names the destination and decides which tab is current.
    */
   leadsTo?: string;
   /**

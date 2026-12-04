@@ -28,3 +28,8 @@ export type AccountSection =
 /** The path segment of a section is its key in kebab-case (`aiClients` is `ai-clients`). */
 export const accountAddress = (section: AccountSection) =>
   `${PATHS.account}/${section.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase())}`;
+
+/** The layer of one function in "Was die App kann" is `?sheet=fn-<id>` (US-ONB-06); the overview and the tab "Freunde" use it. */
+export const functionLayerId = (id: string) => `fn-${id}`;
+export const functionLayerAddress = (id: string) =>
+  `${accountAddress("functions")}?sheet=${functionLayerId(id)}`;

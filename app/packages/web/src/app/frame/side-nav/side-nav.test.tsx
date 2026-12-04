@@ -109,12 +109,12 @@ describe("US-QS-32 the sidebar and the rail list the five tabs and nothing else 
     }
   });
 
-  it("US-QS-32 with social off the sidebar and the rail still list Freunde, with the note Aus, leading to Was die App kann", () => {
+  it("US-QS-32 with social off the sidebar and the rail still list Freunde, with the note Aus, leading to the layer of Freunde in Was die App kann", () => {
     renderAt("/today", { social: false });
     for (const nav of bars()) {
       const link = nav.getByRole("link", { name: /^Freunde/ });
       expect(link.textContent).toContain("Aus");
-      expect(link.getAttribute("href")).toBe("/account/functions");
+      expect(link.getAttribute("href")).toBe("/account/functions?sheet=fn-friends");
       expect(nav.getAllByRole("link")).toHaveLength(6);
     }
   });

@@ -4,7 +4,7 @@ import { PATHS, type View } from "./paths";
 
 // The destinations and the addresses of their views live in `nav-list/nav-list.tsx` and `paths.ts`; they are re-exported here, the one door.
 export { navItems, rolePages } from "./nav-list/nav-list";
-export { PATHS, accountAddress, type AccountSection, type View } from "./paths";
+export { PATHS, accountAddress, functionLayerId, type AccountSection, type View } from "./paths";
 
 /** Accessible name of every brand link; the brand leads to "Heute", the home screen (US-QS-16). */
 export const BRAND_LINK_LABEL = `${DISPLAY_NAME}, zu Heute`;

@@ -1,7 +1,7 @@
 import { CalendarCheck, Compass, Users, Package, User, type LucideIcon } from "lucide-react";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { OPERATOR_HEADING, type NavItem } from "../../nav-item";
-import { PATHS, accountAddress, type View } from "../paths";
+import { PATHS, functionLayerAddress, type View } from "../paths";
 import { START_MODES } from "../reselect-link/reselect-link";
 import table from "./nav-list.de.json";
 
@@ -27,6 +27,8 @@ const ROLE_PAGES: { id: "review" | "operator"; text: string; role: "reviewer" | 
 
 /** Typed as `View`, so the ids are not enum literals of the registry (FR-QG-12): they are the keys of `PATHS`. */
 const FRIENDS_VIEW: View = "friends";
+/** The function "Freunde" of the unlock registry; its layer in "Was die App kann" is the answer of the tab while the function is off. */
+const FRIENDS_ID = "friends";
 const ACCOUNT_VIEW: View = "account";
 
 type Roles = { reviewer?: boolean | undefined; operator?: boolean | undefined };
@@ -49,7 +51,8 @@ export function rolePages(roles: Roles): { href: string; label: string }[] {
 /**
  * The five destinations of the shell (US-QS-07, DS-25, SG-NAV-01), the same for every account. "Konto" is also the current
  * tab on the role pages the account can open. "Freunde" while its function is off keeps its place and says "Aus", as
- * a locked destination says its mark (SG-NAV-06); a tap leads to "Konto" › "Was die App kann", where the keeper's switch is.
+ * a locked destination says its mark (SG-NAV-06); a tap opens the layer of "Freunde" in "Konto" › "Was die App kann", which says
+ * who switched it off and, for the keeper's own switch, has the switch to turn it on again.
  */
 export function navItems(who: Who): NavItem[] {
   const held = rolePages(who).map((page) => page.href);
@@ -61,7 +64,7 @@ export function navItems(who: Who): NavItem[] {
       label: e.text,
       icon: <e.icon aria-hidden="true" className="size-5 shrink-0" />,
       ...(note ? { note } : {}),
-      ...(off ? { leadsTo: accountAddress("functions") } : {}),
+      ...(off ? { leadsTo: functionLayerAddress(FRIENDS_ID) } : {}),
       ...(e.id === ACCOUNT_VIEW && held.length > 0 ? { alsoOn: held } : {}),
       ...(START_MODES[e.id] ?? {}),
     };

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { composeStories } from "@storybook/react-vite";
-import { screen } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { prepareStories } from "../../harness/story-test-helpers";
 import { unmountStoryRuns } from "../../../../shared/testing/story-teardown/story-teardown";
@@ -22,6 +22,15 @@ describe("US-QS-17 · page story Konto", () => {
   it("US-QS-32 · the story of an account with both roles shows the rows Prüfliste and Betreiber, the plain story neither (SG-NAV-01)", async () => {
     await PhoneRoles.run();
     const group = await screen.findByRole("group", { name: "Verwaltung" });
+    // Every row shows its real value, none the failed-load state (P-10): 4 achievements, one connected AI client.
+    expect(await screen.findByText("Mara · Europe/Berlin")).toBeTruthy();
+    const index = screen.getByRole("navigation", { name: "Abschnitte von Konto" });
+    await waitFor(() => {
+      expect(within(index).getByRole("link", { name: /^Erfolge/ }).textContent).toContain("4");
+      expect(within(index).getByRole("link", { name: /^KI-Clients/ }).textContent).toContain("1");
+    });
+    expect(index.textContent).not.toContain("Nicht geladen");
+    expect(within(index).queryByRole("button", { name: /Erneut versuchen/ })).toBeNull();
     expect(Array.from(group.querySelectorAll("a"), (a) => a.textContent)).toEqual([
       "Prüfliste",
       "Betreiber",

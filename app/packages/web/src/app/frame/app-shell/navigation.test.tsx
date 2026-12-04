@@ -149,7 +149,7 @@ describe("US-DEV-06 navigation", () => {
     expect(navItems({}).some((i) => i.note)).toBe(false);
   });
 
-  it("US-QS-32 · US-DEV-06 with the function group social off Freunde stays in its place and says Aus, and leads to Was die App kann (SG-NAV-01)", () => {
+  it("US-QS-32 · US-DEV-06 with the function group social off Freunde stays in its place and says Aus, and opens its layer in Was die App kann (SG-NAV-01)", () => {
     expect(labels({ social: true })).toEqual(labels({ social: false }));
     expect(labels({ social: false })).toContain("Freunde");
     const off = navItems({ social: false });
@@ -157,7 +157,7 @@ describe("US-DEV-06 navigation", () => {
     const friends = off.find((i) => i.label === "Freunde");
     expect(friends?.note).toBe("Aus");
     expect(friends?.href).toBe(PATHS.friends);
-    expect(friends?.leadsTo).toBe("/account/functions");
+    expect(friends?.leadsTo).toBe("/account/functions?sheet=fn-friends");
     expect(off.filter((i) => i.note || i.leadsTo)).toHaveLength(1);
     // With the function on, Freunde has neither.
     expect(navItems({ social: true }).find((i) => i.label === "Freunde")?.leadsTo).toBeUndefined();
