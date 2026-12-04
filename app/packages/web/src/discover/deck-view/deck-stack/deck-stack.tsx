@@ -3,7 +3,6 @@ import type { RefObject } from "react";
 import { SwipeCard } from "@/shared/patterns/elements/swipe-card/swipe-card";
 import type { SwipeDirection } from "@/shared/patterns/elements/swipe-card/swipe-gesture";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { cn } from "@/shared/lib/utils";
 import table from "../../discover.de.json";
 import { SuggestionCard } from "../../suggestion-card/suggestion-card";
 
@@ -50,10 +49,7 @@ export function Stack(props: {
         under={next && <SuggestionCard suggestion={next} fill={!props.large} preview />}
         onSwipe={props.onSwipe}
         onExited={props.onExited}
-        className={cn(
-          "mx-auto flex w-full max-w-md",
-          props.large ? "flex-none" : "min-h-[16.5rem] flex-1 basis-0",
-        )}
+        className="mx-auto flex w-full max-w-md flex-none"
       >
         <SuggestionCard suggestion={current} titleRef={props.frontTitle} fill={!props.large} />
       </SwipeCard>
