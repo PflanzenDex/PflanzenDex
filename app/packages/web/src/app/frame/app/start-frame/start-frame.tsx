@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { useLocation } from "react-router";
 import {
-  BAR_SHOW_CLASS,
   BRAND_HREF,
+  DEFAULT_BAR_SLOTS,
   DISCOVER_ADDRESS,
   DISCOVER_VIEW_KEY,
   DISPLAY_NAME,
@@ -33,7 +33,6 @@ import { FriendsPageBody } from "@/social";
 import { DiscoverBody } from "@/app/destinations/discover-area/discover-body/discover-body";
 import { discoverViewOf, useSuggestionsOn } from "@/app/destinations/discover-area/discover-mode";
 import { readStored } from "@/shared/platform/browser/storage";
-import { startBarSlots } from "./bar-labels";
 
 /**
  * The skeleton body of the address, the body its route shows while it loads (issue 2230): "Heute" for the root and for
@@ -59,25 +58,15 @@ function StartBody(props: { pathname: string; search: string }) {
 }
 
 /**
- * The bottom bar of the start: the same box as the shell's bar, with the slots the shell stored (`startBarSlots`), each with the
- * show class of the real bar's slot, so both layouts take the same height (issue 2249). The pill has the classes of the
- * selected-or-not pill, the label words are the words of the bar in transparent ink on the skeleton, so a label that wraps at
- * 200 % text takes the same height (issue 2230).
+ * The bottom bar of the start: the same box as the shell's bar, with its five tabs (`DEFAULT_BAR_SLOTS`, SG-NAV-01). The pill
+ * has the classes of the not-selected pill, the label words are the words of the bar in transparent ink on the skeleton, so a
+ * label that wraps at 200 % text takes the same height (issue 2230).
  */
 function StartBar() {
   return (
     <div aria-hidden="true" data-start-bar="" className={bottomBar}>
-      {startBarSlots().map((slot, index) => (
-        <span
-          key={index}
-          className={cn(
-            stackedItem,
-            barSlot,
-            BAR_SHOW_CLASS[slot.show],
-            stackedLabel(false),
-            "flex-1",
-          )}
-        >
+      {DEFAULT_BAR_SLOTS.map((label) => (
+        <span key={label} className={cn(stackedItem, barSlot, stackedLabel(false), "flex-1")}>
           <span
             className={cn(stackedPill(false), "animate-pulse bg-muted motion-reduce:animate-none")}
           />
@@ -86,9 +75,9 @@ function StartBar() {
               barWords,
               "rounded-control bg-muted text-transparent animate-pulse motion-reduce:animate-none",
             )}
-            style={barWordsStyle(slot.label)}
+            style={barWordsStyle(label)}
           >
-            {slot.label}
+            {label}
           </span>
         </span>
       ))}

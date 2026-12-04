@@ -14,6 +14,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
-export const ActiveInDrawer: Story = { parameters: { path: "/settings" } };
-export const FewDestinations: Story = { args: { items: items.slice(0, 4) } };
+export const KontoOnRolePage: Story = { parameters: { path: "/operator" } };
+export const FewDestinations: Story = {
+  args: { items: items.filter((item) => item.label !== "Freunde") },
+};
 export const Tablet: Story = { globals: { viewport: { value: "tablet", isRotated: false } } };

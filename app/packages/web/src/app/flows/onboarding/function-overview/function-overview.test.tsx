@@ -258,7 +258,7 @@ describe("US-ONB-06 registry test (FR-ONB-02, P-06)", () => {
   it("US-ONB-06 every navigation function has an entry in the overview", () => {
     const ids = new Set(UNLOCK_FUNCTIONS.map((f) => f.id as string));
     const own = new Set<string>([PATHS.account, PATHS.review, PATHS.operator]);
-    const hrefs = navItems({ reviewer: true, operator: true, social: true }).map((n) => n.href);
+    const hrefs = navItems({ social: true }).map((n) => n.href);
     const functions = hrefs.filter((h) => !own.has(h));
     expect(functions.length).toBeGreaterThan(0);
     for (const href of functions) {

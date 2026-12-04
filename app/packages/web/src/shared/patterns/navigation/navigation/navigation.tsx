@@ -1,14 +1,5 @@
-import {
-  Building2,
-  CalendarCheck,
-  Compass,
-  Users,
-  Package,
-  User,
-  ClipboardCheck,
-  type LucideIcon,
-} from "lucide-react";
-import { DISPLAY_NAME, pageTitle, type NavItem } from "../nav-item";
+import { CalendarCheck, Compass, Users, Package, User, type LucideIcon } from "lucide-react";
+import { DISPLAY_NAME, OPERATOR_HEADING, pageTitle, type NavItem } from "../nav-item";
 import { START_MODES } from "./reselect-link/reselect-link";
 
 /** Accessible name of every brand link; the brand leads to "Heute", the home screen (US-QS-16). */
@@ -20,17 +11,22 @@ export type View =
 /** What a link inside the app can open: a destination, or one of the three views that moved into the Sammlung (US-QS-14). */
 export type LinkTarget = View | "species" | "light" | "carePhases" | "careProfile" | "addPlant";
 
-/** Pflegephasen, Pflegeprofil and Standorte und Licht are no destinations any more: they live in the Sammlung (US-QS-14). */
-// The role entries share the group "Verwaltung" (owner decision 2026-11-01, issue 1093): a heading in the sidebar only.
-const ADMIN = "Verwaltung";
-const ENTRIES: { id: View; text: string; icon: LucideIcon; group?: string }[] = [
+/**
+ * The five tabs of the bar and of the sidebar (SG-NAV-01, DS-25). Pflegephasen, Pflegeprofil and Standorte und Licht live in
+ * the Sammlung (US-QS-14); "Prüfliste" and "Betreiber" are rows in "Konto" (`rolePages`), where "Konto" is the current tab.
+ */
+const ENTRIES: { id: View; text: string; icon: LucideIcon }[] = [
   { id: "today", text: "Heute", icon: CalendarCheck },
   { id: "collection", text: "Sammlung", icon: Package },
   { id: "discover", text: "Entdecken", icon: Compass },
   { id: "friends", text: "Freunde", icon: Users },
   { id: "account", text: "Konto", icon: User },
-  { id: "review", text: "Prüfliste", icon: ClipboardCheck, group: ADMIN },
-  { id: "operator", text: "Betreiber", icon: Building2, group: ADMIN },
+];
+
+/** The pages only a role opens, in the order of their rows in "Konto" (US-BES-10, US-ACC-05). */
+const ROLE_PAGES: { id: "review" | "operator"; text: string; role: "reviewer" | "operator" }[] = [
+  { id: "review", text: "Prüfliste", role: "reviewer" },
+  { id: "operator", text: OPERATOR_HEADING, role: "operator" },
 ];
 
 /** The exchange (ADR 0012) lives below "Freunde", no destination of its own (US-SOZ-08). */
@@ -144,35 +140,38 @@ export const viewAddress = (v: LinkTarget): string =>
             : PATHS[v];
 
 type Who = {
-  reviewer?: boolean | undefined;
-  operator?: boolean | undefined;
   /** `false` hides "Freunde" (the function group "social" is off for the account, US-DEV-06). */
   social?: boolean | undefined;
   /** Destinations that are not open yet, with their text mark; they keep place, order and name (US-ONB-05, US-QS-09). */
   locks?: Partial<Record<View, string>> | undefined;
 };
 
-/** The destinations that depend on a switch or on the account's role (the ids are the keys of `PATHS`). */
 const FRIENDS_VIEW: View = "friends";
 const ACCOUNT_VIEW: View = "account";
 
-const visible = (id: View, who: Who) =>
-  id === "review"
-    ? who.reviewer === true
-    : id === "operator"
-      ? who.operator === true
-      : id === FRIENDS_VIEW
-        ? who.social !== false
-        : true;
+const visible = (id: View, who: Who) => (id === FRIENDS_VIEW ? who.social !== false : true);
 
-/** The shell's destinations (US-QS-07, DS-25); the role entries need their role (US-BES-10, US-ACC-05). */
+const ROLE_ADDRESSES = ROLE_PAGES.map((page) => PATHS[page.id]);
+
+/** The rows "Prüfliste" and "Betreiber" of "Konto" for the roles of an account (SG-NAV-01): a row only with its role. */
+export function rolePages(roles: {
+  reviewer?: boolean | undefined;
+  operator?: boolean | undefined;
+}): { href: string; label: string }[] {
+  return ROLE_PAGES.filter((page) => roles[page.role] === true).map((page) => ({
+    href: PATHS[page.id],
+    label: page.text,
+  }));
+}
+
+/** The five destinations of the shell (US-QS-07, DS-25, SG-NAV-01); "Freunde" is gone while its function is off. */
 export function navItems(who: Who): NavItem[] {
   return ENTRIES.filter((e) => visible(e.id, who)).map((e) => ({
     href: PATHS[e.id],
     label: e.text,
     icon: <e.icon aria-hidden="true" className="size-5 shrink-0" />,
     ...(who.locks?.[e.id] ? { note: who.locks[e.id] } : {}),
-    ...(e.group ? { group: e.group } : {}),
+    ...(e.id === ACCOUNT_VIEW ? { alsoOn: ROLE_ADDRESSES } : {}),
     ...(START_MODES[e.id] ?? {}),
   }));
 }
@@ -188,6 +187,8 @@ export function viewTitle(pathname: string): string {
       (e.id === ACCOUNT_VIEW && pathname.startsWith(`${PATHS.account}/`)),
   );
   if (entry) return pageTitle(entry.text);
+  const rolePage = ROLE_PAGES.find((page) => PATHS[page.id] === pathname);
+  if (rolePage) return pageTitle(rolePage.text);
   if (pathname === ADD_PLANT_PATH) return pageTitle("Pflanze anlegen");
   if (pathname === EXCHANGE_PATH) return pageTitle("Tauschbörse");
   if (pathname === MATCH_PATH) return pageTitle("Passende Angebote");

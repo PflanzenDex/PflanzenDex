@@ -90,8 +90,6 @@ function SignedInShell({ account, children }: { account: SignedInAccount; childr
       titleOf={viewTitle}
       shortcutMode={account.keyboardShortcuts}
       items={navItems({
-        reviewer: account.reviewer === true,
-        operator: account.operator === true,
         social,
         locks: friends && isShownLocked(friends) ? { friends: lockMark(friends) } : {},
       })}

@@ -7,7 +7,7 @@ import { unmountStoryRuns } from "../../../../shared/testing/story-teardown/stor
 import * as stories from "./konto.stories";
 
 prepareStories();
-const { Phone, DesktopDark } = composeStories(stories);
+const { Phone, PhoneRoles, DesktopDark } = composeStories(stories);
 
 describe("US-QS-17 · page story Konto", () => {
   afterEach(unmountStoryRuns);
@@ -17,6 +17,19 @@ describe("US-QS-17 · page story Konto", () => {
     expect((await screen.findAllByText("mara.beispiel@example.org")).length).toBeGreaterThan(0);
     expect(await screen.findByText("Mara · Europe/Berlin")).toBeTruthy();
     expect(screen.queryByText(/wird geladen/)).toBeNull();
+  });
+
+  it("US-QS-32 · the story of an account with both roles shows the rows Prüfliste and Betreiber, the plain story neither (SG-NAV-01)", async () => {
+    await PhoneRoles.run();
+    const group = await screen.findByRole("group", { name: "Verwaltung" });
+    expect(Array.from(group.querySelectorAll("a"), (a) => a.textContent)).toEqual([
+      "Prüfliste",
+      "Betreiber",
+    ]);
+    unmountStoryRuns();
+    await Phone.run();
+    await screen.findByText("Mara · Europe/Berlin");
+    expect(screen.queryByRole("link", { name: "Prüfliste" })).toBeNull();
   });
 
   it("US-QS-17 · the desktop dark story renders the same screen", async () => {

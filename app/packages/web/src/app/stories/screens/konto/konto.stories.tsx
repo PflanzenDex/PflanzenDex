@@ -28,7 +28,25 @@ const konto = variants(
   }),
 );
 
+// An account with both roles (SG-NAV-01): the group "Verwaltung" with "Prüfliste" and "Betreiber" after the sections, no tab for them.
+const roles = variants(
+  screenStory({
+    path: "/account",
+    routes: accountRoutes,
+    screen: (
+      <AccountArea
+        api={API}
+        token={token}
+        account={{ ...account, reviewer: true, operator: true }}
+        onSignOut={() => undefined}
+        onEverywhereSignOut={() => undefined}
+      />
+    ),
+  }),
+);
+
 export const Phone = konto.phone;
 export const PhoneDark = konto.phoneDark;
 export const Desktop = konto.desktop;
 export const DesktopDark = konto.desktopDark;
+export const PhoneRoles = roles.phone;

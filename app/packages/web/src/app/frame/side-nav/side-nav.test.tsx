@@ -45,3 +45,45 @@ describe("US-QS-15 side navigation with a text mark", () => {
     expect(classesOf(railLabel)).toContain("whitespace-nowrap");
   });
 });
+
+describe("US-QS-32 the sidebar and the rail list the five tabs and nothing else (SG-NAV-01, DS-25)", () => {
+  const TABS = ["Heute", "Sammlung", "Entdecken", "Freunde", "Konto"];
+  const renderAt = (path: string) =>
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <SideNav items={navItems({})} />
+      </MemoryRouter>,
+    );
+  const bars = () => [
+    within(screen.getByRole("navigation", { name: "Hauptnavigation" })),
+    within(screen.getByRole("navigation", { name: "Navigation seitlich" })),
+  ];
+
+  it("US-QS-32 both list the same five destinations as the tab bar, in the same order, without Prüfliste, Betreiber or a group heading", () => {
+    renderAt("/today");
+    for (const nav of bars()) {
+      // The brand link leads the list; the five destinations follow it.
+      const links = nav.getAllByRole("link");
+      expect(links).toHaveLength(6);
+      expect(links.slice(1).map((l) => l.textContent)).toEqual(TABS);
+      expect(nav.queryByRole("link", { name: /Prüfliste|Betreiber/ })).toBeNull();
+    }
+    expect(screen.queryByText("Verwaltung")).toBeNull();
+    expect(screen.queryByRole("group")).toBeNull();
+  });
+
+  it("US-QS-32 Konto is the current destination on Prüfliste and on Betreiber in the sidebar and in the rail", () => {
+    for (const path of ["/review", "/operator"]) {
+      renderAt(path);
+      for (const nav of bars())
+        expect(
+          nav
+            .getAllByRole("link")
+            .filter((l) => l.getAttribute("aria-current") === "page")
+            .map((l) => l.textContent),
+          path,
+        ).toEqual(["Konto"]);
+      cleanup();
+    }
+  });
+});

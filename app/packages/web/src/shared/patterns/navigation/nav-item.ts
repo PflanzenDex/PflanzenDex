@@ -9,8 +9,11 @@ export type NavItem = {
   icon: ReactNode;
   /** Text mark of a destination that is not open yet ("Bald", "Noch gesperrt"); the label itself never changes (US-ONB-05, NFR-13). */
   note?: string;
-  /** German name of the group the item belongs to; the labelled sidebar shows it as a heading above the group (issue 1093). */
-  group?: string;
+  /**
+   * Addresses outside the destination's own path whose pages still belong to it: the item is the current one there too, and a
+   * tap on it goes to its start (SG-NAV-01). "Konto" holds the pages "Prüfliste" and "Betreiber" in its stack.
+   */
+  alsoOn?: readonly string[];
   /** The address a tap on this destination goes to while it is the current one (SG-NAV-03); `href` when not set. */
   start?: string;
   /** The mode a tap on the current destination remembers on this device, e.g. "plants" for "Sammlung" (SG-NAV-03). */
@@ -68,36 +71,6 @@ export const destinationHeading = (pathname: string): string | null =>
 /** Where every brand link leads: "Heute", the home screen (US-QS-16); equals `PATHS.today`. */
 export const BRAND_HREF = "/today";
 
-/** The slots of the bottom bar (DS-25): at most five, or four destinations and "Mehr"; the start frame draws the same count. */
-export const BAR_SLOTS = 5;
-
-/** The button of the drawer at the end of the bottom bar, when destinations do not fit (DS-25). */
-export const MORE_LABEL = "Mehr";
-
-/** When a slot of the bottom bar shows (SG-NAV-07, owner 2026-11-16, issue 2249): at both text sizes, the normal one or the large. */
-export type BarShow = "always" | "normal" | "large";
-
-/**
- * The classes that hide a slot at one text size. The bar is a size container (`bottomBar`, `@container/bar`) and measures its
- * text size by its content width in rem, which shrinks as the text grows. 20.5 rem (328 px of content at 100 % text, a bar
- * of 336 px) is where the five slots hold the longest label of the normal layout, the selected "Entdecken" (60 px at 12 px,
- * measured 2026-11-16), at 12 px; below it, at a larger text, "Entdecken" moves into "Mehr" (SG-NAV-07). Both layouts are one
- * slot list (`barSlotsOf` in `app/frame/mobile-nav-bar/bar-slots.ts`), and CSS shows the one that fits.
- */
-export const BAR_SHOW_CLASS: Record<BarShow, string> = {
-  always: "",
-  normal: "@max-[20.5rem]/bar:hidden",
-  large: "@min-[20.5rem]/bar:hidden",
-};
-
-/** One slot of the bottom bar: a destination, or "Mehr" with the destinations of its drawer (DS-25). */
-export type BarSlot =
-  | { label: string; show: BarShow; item: NavItem }
-  | { label: string; show: BarShow; drawer: NavItem[] };
-
-/** What the start frame keeps of a slot on this device: its words and when it shows (`start-frame/bar-labels.ts`). */
-export type BarSlotLabel = { label: string; show: BarShow };
-
 /**
  * The classes of the shell's bars and of their rows (issue 2230): the top bar, the bottom bar, the row of a page's title in
  * the bar (`barRow`, `barTitle`) and in the content (`contentRow`), the brand and the words under the icons (`barWords`).
@@ -107,10 +80,10 @@ export const topBar =
   "top-0 z-40 flex items-center gap-4 border-b border-border bg-card px-4 pt-[env(safe-area-inset-top)] tall-window:sticky md:hidden";
 /**
  * The spacings of the bottom bar are px, not rem: at 100 % text they are the same, and at a larger text they stay, so the five
- * slots keep their room for the labels (issue 2249). `@container/bar` names the container of the slot visibility (`BAR_SHOW_CLASS`).
+ * slots keep their room for the labels (issue 2249, SG-NAV-07).
  */
 export const bottomBar =
-  "inset-x-0 bottom-0 z-40 flex items-stretch gap-[2px] border-t border-border bg-card px-[4px] pb-[env(safe-area-inset-bottom)] @container/bar tall-window:fixed md:hidden";
+  "inset-x-0 bottom-0 z-40 flex items-stretch gap-[2px] border-t border-border bg-card px-[4px] pb-[env(safe-area-inset-bottom)] tall-window:fixed md:hidden";
 export const brandLink =
   "flex min-h-[44px] items-center text-lg font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 export const barRow = "flex min-h-[44px] w-full min-w-0 flex-wrap items-center gap-2";
@@ -124,7 +97,8 @@ export const stickyHead = "md:sticky md:top-0 md:z-10 md:bg-background";
  * at most the text-xs size and at most the slot's width (`barSlot`, 100cqi) over the characters of the label's longest word
  * (`--bar-word`, `barWordsStyle`) times 0.61 em, the widest measured average glyph of the bar's labels in Figtree semibold
  * ("Sammlung", 0.601 em). A label that fits keeps its size. `overflow-hidden text-ellipsis` is the last safety net. The size
- * never goes below 12 px, the size at 100 % text (issue 2249): the bar's layouts leave room for it (`BAR_SHOW_CLASS`).
+ * never goes below 12 px, the size at 100 % text (issue 2249): the five slots of a 360 px bar leave room for it, "Entdecken"
+ * included, at every text size.
  */
 export const barWords =
   "block max-w-full overflow-hidden text-center text-ellipsis hyphens-manual [font-size:max(12px,min(var(--text-xs),calc(100cqi/(var(--bar-word)*0.61))))]";
@@ -140,16 +114,16 @@ export const barWordsStyle = (label: string): CSSProperties =>
   }) as CSSProperties;
 
 /**
- * The slots of the bottom bar of a keeper without a stored copy (`start-frame/bar-labels.ts`): the plain keeper's, at both text
- * sizes. A test keeps them equal to `barSlotsOf` (`app/frame/mobile-nav-bar/bar-slots.ts`) of the plain destinations.
+ * The five tabs of the bottom bar, in their order (SG-NAV-01): the labels the start frame draws before the shell loads. No tab
+ * moves or hides, so every keeper's bar is this list; a test keeps it equal to the labels of `navItems`
+ * (`navigation/navigation.tsx`).
  */
-export const DEFAULT_BAR_SLOTS: BarSlotLabel[] = [
-  { label: "Heute", show: "always" },
-  { label: "Sammlung", show: "always" },
-  { label: "Entdecken", show: "normal" },
-  { label: "Freunde", show: "always" },
-  { label: "Konto", show: "always" },
-  { label: "Mehr", show: "large" },
+export const DEFAULT_BAR_SLOTS: readonly string[] = [
+  "Heute",
+  "Sammlung",
+  "Entdecken",
+  "Freunde",
+  "Konto",
 ];
 
 /** The Betreiber page: its name in the top bar and its address (equals `PATHS.operator`, as `BRAND_HREF` equals `PATHS.today`). */

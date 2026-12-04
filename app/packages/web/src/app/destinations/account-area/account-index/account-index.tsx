@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { ChevronRight } from "lucide-react";
-import { Link } from "react-router";
 import { useFeature } from "@/shared/data";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { BUSY_LOOK, cn } from "@/shared/lib/utils";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
@@ -13,31 +12,17 @@ import {
 } from "@/shared/patterns/navigation/navigation/navigation";
 import type { Account } from "@/account";
 import { rowId } from "../account-model/account-model";
-import { CURRENT, LIST, ROW } from "./account-index.row";
+import { LIST, ROW } from "./account-index.row";
 import { rowsOf, useAccountValues } from "./account-values";
 import { InstallRow } from "./install-row/install-row";
+import { Row } from "./row/row";
+import { RoleRows } from "./role-rows/role-rows";
 import { EverywhereError } from "./everywhere-error/everywhere-error";
+import table from "./account-index.de.json";
+
+const t = texts(table);
 
 type Token = () => Promise<string | undefined>;
-
-function Row(props: {
-  to: AccountSection;
-  id: string;
-  current: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <Link
-      id={props.id}
-      to={accountAddress(props.to)}
-      aria-current={props.current ? "page" : undefined}
-      className={cn(ROW, props.current && CURRENT)}
-    >
-      {props.children}
-      <ChevronRight aria-hidden="true" className="ml-auto size-4 shrink-0 text-muted-foreground" />
-    </Link>
-  );
-}
 
 /** The confirmation of signing out (US-QS-17): a sheet on a phone, a dialog on a large screen. */
 function SignOutRow(props: {
@@ -60,9 +45,14 @@ function SignOutRow(props: {
         className={cn(ROW, "h-auto justify-start font-normal")}
         onClick={() => setOpen(true)}
       >
-        Abmelden …
+        {t("signOut.open")}
       </Button>
-      <ResponsiveModal title="Abmelden?" closeLabel="Schließen" open={open} onOpenChange={setOpen}>
+      <ResponsiveModal
+        title={t("signOut.title")}
+        closeLabel={t("signOut.close")}
+        open={open}
+        onOpenChange={setOpen}
+      >
         <div className="flex flex-col gap-3">
           {props.error && <Banner variant="error">{props.error}</Banner>}
           {props.everywhereError && (
@@ -73,7 +63,7 @@ function SignOutRow(props: {
             />
           )}
           <Button type="button" size="touch" onClick={props.onSignOut}>
-            Abmelden
+            {t("signOut.confirm")}
           </Button>
           <Button
             type="button"
@@ -86,10 +76,10 @@ function SignOutRow(props: {
               if (!props.busy) props.onEverywhereSignOut();
             }}
           >
-            Auf allen Geräten abmelden
+            {t("signOut.everywhere")}
           </Button>
           <Button type="button" variant="ghost" size="touch" onClick={() => setOpen(false)}>
-            Abbrechen
+            {t("signOut.cancel")}
           </Button>
         </div>
       </ResponsiveModal>
@@ -103,6 +93,27 @@ function SignOutItem(props: React.ComponentProps<typeof SignOutRow>) {
     <li>
       <SignOutRow {...props} />
     </li>
+  );
+}
+
+/** The row of the profile at the top of the index (US-QS-17): the initial of the name, the name and the e-mail. */
+function ProfileRow(props: { account: Account; current: boolean }) {
+  const name = props.account.displayName || props.account.email;
+  return (
+    <Row to={accountAddress("profile")} id={rowId("profile")} current={props.current}>
+      <span
+        aria-hidden="true"
+        className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-base font-semibold text-accent-foreground"
+      >
+        {name.slice(0, 1).toUpperCase()}
+      </span>
+      <span className="flex min-w-0 flex-col">
+        <span className="font-semibold [overflow-wrap:anywhere]">{name}</span>
+        <span className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+          {props.account.email}
+        </span>
+      </span>
+    </Row>
   );
 }
 
@@ -123,8 +134,9 @@ type IndexProps = {
 };
 
 /**
- * The index of "Konto" (US-QS-17): the profile row, one row per section with its name and current value, and
- * "Abmelden …". Each row opens its section as a view of its own. The current section is marked by `aria-current`, a
+ * The index of "Konto" (US-QS-17): the profile row, one row per section with its name and current value, for an account
+ * with a role the group "Verwaltung" with its rows "Prüfliste" and "Betreiber" (SG-NAV-01), and "Abmelden …". Each row opens
+ * its section or page as a view of its own. The current section is marked by `aria-current`, a
  * bar and bold text, not by colour alone. Sections that are off (calm mode, the keeper's switch of the achievements,
  * function "ai", no overview) have no row.
  */
@@ -132,32 +144,18 @@ export function AccountIndex(props: IndexProps) {
   const ai = useFeature("ai");
   const values = useAccountValues(props.api, props.token);
   const rows = rowsOf(values, ai, props.hasOverview);
-  const name = props.account.displayName || props.account.email;
   return (
-    <nav aria-label="Abschnitte von Konto">
+    <nav aria-label={t("nav")}>
       <ul className={LIST}>
         <li>
-          <Row to="profile" id={rowId("profile")} current={props.current === "profile"}>
-            <span
-              aria-hidden="true"
-              className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-base font-semibold text-accent-foreground"
-            >
-              {name.slice(0, 1).toUpperCase()}
-            </span>
-            <span className="flex min-w-0 flex-col">
-              <span className="font-semibold [overflow-wrap:anywhere]">{name}</span>
-              <span className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-                {props.account.email}
-              </span>
-            </span>
-          </Row>
+          <ProfileRow account={props.account} current={props.current === "profile"} />
         </li>
         {rows.map((s) => {
           const value = values[s.key];
           const retry = values.retries[s.key];
           return (
             <li key={s.key}>
-              <Row to={s.key} id={rowId(s.key)} current={props.current === s.key}>
+              <Row to={accountAddress(s.key)} id={rowId(s.key)} current={props.current === s.key}>
                 <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
                   <span>{s.title}</span>
                   {typeof value === "string" && (
@@ -174,6 +172,7 @@ export function AccountIndex(props: IndexProps) {
             </li>
           );
         })}
+        <RoleRows account={props.account} />
         <InstallRow />
         <SignOutItem
           onSignOut={props.onSignOut}

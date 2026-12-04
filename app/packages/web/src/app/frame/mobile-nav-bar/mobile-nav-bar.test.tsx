@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  BAR_SHOW_CLASS,
   barSlot,
   barWords,
   barWordsStyle,
@@ -18,12 +16,12 @@ import {
   isActivePath,
   SAMMLUNG_VIEW_KEY,
 } from "../../../shared/patterns/navigation/navigation/reselect-link/reselect-link";
-import { navItems } from "../../../shared/patterns/navigation/navigation/navigation";
+import { navItems, PATHS } from "../../../shared/patterns/navigation/navigation/navigation";
 import { MobileNavBar } from "./mobile-nav-bar";
 
 afterEach(cleanup);
 
-const items: NavItem[] = Array.from({ length: 6 }, (_, i) => ({
+const items: NavItem[] = Array.from({ length: 5 }, (_, i) => ({
   href: `/p${i}`,
   label: `Ziel ${i}`,
   icon: <svg aria-hidden="true" />,
@@ -60,15 +58,13 @@ const bar = () => within(screen.getByRole("navigation", { name: "Navigation unte
 const location = () => screen.getByTestId("location").textContent;
 
 describe("MobileNavBar in forced colors (US-QS-14)", () => {
-  it("US-QS-14 Mehr carries no box border of its own, like the links next to it", () => {
+  it("US-QS-14 no slot of the bar carries a box border of its own in forced colors; the icon pill shows the state", () => {
     render(
       <MemoryRouter initialEntries={["/p0"]}>
         <MobileNavBar items={items} />
       </MemoryRouter>,
     );
-    const more = bar().getByRole("button", { name: "Mehr" });
     for (const link of bar().getAllByRole("link")) expect(forcedBorder(link)).toEqual([]);
-    expect(forcedBorder(more)).toEqual(["forced-colors:border-0"]);
   });
 
   it("US-QS-15 the icon pill of a destination stays inside its slot at a larger text size: its 3.5 rem width is capped by max-w-full (issue 1019)", () => {
@@ -114,11 +110,9 @@ describe("US-QS-32 the bottom bar: selection cue, icons, labels, lock mark (FX-1
     expect(stackedPill(true) + stackedPill(false)).not.toMatch(/22px|size-\[22/);
   });
 
-  it("US-QS-32 no label leaves the view at a larger text size: no sr-only, no nowrap; a label wraps at spaces and never inside a word (SG-NAV-07, issue 2245, issue 2249)", () => {
+  it("US-QS-32 no label leaves the view at a larger text size: no sr-only, no nowrap; a label wraps at spaces and never inside a word (SG-NAV-07, issue 2245)", () => {
     renderBar("/p0", items);
-    const nav = screen.getByRole("navigation", { name: "Navigation unten" });
-    expect(classesOf(nav)).toContain("@container/bar");
-    const slots = [...bar().getAllByRole("link"), bar().getByRole("button", { name: "Mehr" })];
+    const slots = bar().getAllByRole("link");
     expect(slots).toHaveLength(5);
     for (const slot of slots) {
       const word = [...slot.querySelectorAll("span")].find(
@@ -133,11 +127,7 @@ describe("US-QS-32 the bottom bar: selection cue, icons, labels, lock mark (FX-1
       expect(classesOf(slot)).toEqual(expect.arrayContaining(barSlot.split(" ")));
       expect(word?.style.getPropertyValue("--bar-word")).toBe("4");
     }
-    expect(
-      bar()
-        .getAllByRole("link")
-        .map((l) => l.textContent),
-    ).toEqual(items.slice(0, 4).map((i) => i.label));
+    expect(slots.map((l) => l.textContent)).toEqual(items.map((i) => i.label));
   });
 
   it("US-QS-32 the custom property of a label is the character count of its longest word, so a long word sizes the label (SG-NAV-07, issue 2245)", () => {
@@ -182,56 +172,87 @@ describe("US-QS-32 the bottom bar: selection cue, icons, labels, lock mark (FX-1
   });
 });
 
-describe("US-QS-32 the bottom bar at a large text size: Entdecken moves into Mehr (SG-NAV-07, issue 2249)", () => {
-  it("US-QS-32 (issue 2249) the bar keeps its text size measure on its content: the normal slot hides at a large size, the large Mehr at the normal one", () => {
-    renderBar("/today", navItems({}));
-    const nav = screen.getByRole("navigation", { name: "Navigation unten" });
-    expect(classesOf(nav)).toContain("@container/bar");
-    expect(classesOf(bar().getByRole("link", { name: "Entdecken" }))).toContain(
-      BAR_SHOW_CLASS.normal,
-    );
-    expect(classesOf(bar().getByRole("button", { name: "Mehr" }))).toContain(BAR_SHOW_CLASS.large);
-    expect(classesOf(bar().getByRole("link", { name: "Heute" }))).not.toContain(
-      BAR_SHOW_CLASS.large,
-    );
-  });
+const TABS = ["Heute", "Sammlung", "Entdecken", "Freunde", "Konto"];
 
-  it("US-QS-32 (issue 2249) at a large text size the drawer of Mehr holds Entdecken with its full name, and Mehr is selected on /discover", async () => {
-    renderBar("/discover?view=catalog", navItems({}));
-    const more = bar().getByRole("button", { name: "Mehr" });
-    expect(classesOf(more.querySelector(":scope > span.rounded-full"))).toContain("bg-accent");
-    expect(classesOf(more)).toContain("font-semibold");
-    await userEvent.click(more);
-    const dialog = await screen.findByRole("dialog", { name: "Mehr" });
+describe("US-QS-32 the tab bar has five fixed tabs at every text size (SG-NAV-01, SG-NAV-07)", () => {
+  it("US-QS-32 the bar renders exactly the five links Heute, Sammlung, Entdecken, Freunde and Konto in this order, and no Mehr", () => {
+    renderBar("/today", navItems({}));
     expect(
-      within(dialog)
+      bar()
         .getAllByRole("link")
         .map((l) => l.textContent),
-    ).toEqual(["Entdecken"]);
+    ).toEqual(TABS);
+    expect(bar().queryAllByRole("button")).toEqual([]);
+    expect(screen.queryByText("Mehr")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("US-QS-32 (issue 2249) the overflow keeper: the normal Mehr keeps Konto and the rest, the large one Entdecken and the rest", async () => {
-    renderBar("/today", navItems({ operator: true, reviewer: true }));
-    const [normal, large] = bar().getAllByRole("button", { name: "Mehr" });
-    expect(classesOf(normal)).toContain(BAR_SHOW_CLASS.normal);
-    expect(classesOf(large)).toContain(BAR_SHOW_CLASS.large);
-    await userEvent.click(normal as HTMLElement);
-    const drawer = within(await screen.findByRole("dialog", { name: "Mehr" }));
-    expect(drawer.getAllByRole("link").map((l) => l.textContent)).toEqual([
-      "Konto",
-      "Prüfliste",
-      "Betreiber",
-    ]);
+  it("US-QS-32 no tab moves or hides with the width of the bar: no container query, no hidden class, no second slot list (SG-NAV-01)", () => {
+    renderBar("/today", navItems({}));
+    const nav = screen.getByRole("navigation", { name: "Navigation unten" });
+    expect(classesOf(nav).some((c) => c.startsWith("@container"))).toBe(false);
+    const slots = bar().getAllByRole("link");
+    expect(slots).toHaveLength(5);
+    for (const slot of slots)
+      expect(
+        classesOf(slot).filter((c) => /^@|(^|:)hidden$/.test(c)),
+        slot.textContent ?? "",
+      ).toEqual([]);
+    // Entdecken, the tab that used to move into Mehr at a large text size, is a link like the others.
+    expect(bar().getByRole("link", { name: "Entdecken" }).getAttribute("href")).toBe("/discover");
   });
 
-  it("US-QS-32 (issue 2249) at normal text the drawer of the overflow keeper is unchanged: Entdecken stays in the bar", async () => {
-    renderBar("/today", navItems({ operator: true, reviewer: true }));
-    await userEvent.click(bar().getAllByRole("button", { name: "Mehr" })[1] as HTMLElement);
-    const drawer = within(await screen.findByRole("dialog", { name: "Mehr" }));
-    expect(drawer.getAllByRole("link").map((l) => l.textContent)).toEqual([
-      "Entdecken",
-      "Prüfliste",
-      "Betreiber",
+  it("US-QS-32 the roles add no destination: Prüfliste and Betreiber are no entry of the list that bar and sidebar render (SG-NAV-01)", () => {
+    const list = navItems({});
+    expect(list.map((i) => i.label)).toEqual(TABS);
+    expect(list.map((i) => i.href)).not.toContain(PATHS.review);
+    expect(list.map((i) => i.href)).not.toContain(PATHS.operator);
+    expect(list.some((i) => "group" in i)).toBe(false);
+  });
+
+  it("US-QS-32 Konto is the current tab on Prüfliste and on Betreiber, and no other tab is (aria-current, SG-NAV-01)", () => {
+    for (const path of ["/review", "/operator", "/account", "/account/settings"]) {
+      renderBar(path, navItems({}));
+      expect(
+        bar()
+          .getAllByRole("link")
+          .filter((l) => l.getAttribute("aria-current") === "page")
+          .map((l) => l.textContent),
+        path,
+      ).toEqual(["Konto"]);
+      cleanup();
+    }
+    renderBar("/today", navItems({}));
+    expect(bar().getByRole("link", { name: "Konto" }).getAttribute("aria-current")).toBeNull();
+  });
+
+  it("US-QS-32 the selected look of Konto on Prüfliste is the one of any current tab: a semibold label on an accent pill", () => {
+    renderBar("/review", navItems({}));
+    const konto = bar().getByRole("link", { name: "Konto" });
+    expect(classesOf(konto)).toContain("font-semibold");
+    expect(classesOf(konto.querySelector(":scope > span.rounded-full"))).toEqual(
+      expect.arrayContaining(["bg-accent", "border-primary"]),
+    );
+  });
+
+  it("US-QS-32 a tap on Konto while a page of its stack is open goes to its start, the Konto index (SG-NAV-03)", () => {
+    renderBar("/operator", navItems({}));
+    fireEvent.click(bar().getByRole("link", { name: "Konto" }));
+    expect(location()).toBe("/account");
+    expect(screen.getByTestId("location").getAttribute("data-keep-focus")).toBe("true");
+  });
+
+  it("US-QS-32 a destination that is still locked stays in the bar, in its place, with its note (SG-NAV-06)", () => {
+    renderBar("/today", navItems({ locks: { friends: "Noch gesperrt" } }));
+    const links = bar().getAllByRole("link");
+    expect(links).toHaveLength(5);
+    expect(links[3]).toBe(bar().getByRole("link", { name: "Freunde, Noch gesperrt" }));
+    expect(links.map((l) => l.getAttribute("href"))).toEqual([
+      "/today",
+      "/collection",
+      "/discover",
+      "/friends",
+      "/account",
     ]);
   });
 });

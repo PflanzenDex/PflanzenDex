@@ -2,11 +2,15 @@ import type { Locator, Page } from "@playwright/test";
 import { brokenWords, signInToApp } from "../../../support/display/display";
 import { expect, test } from "../../../support/fixtures";
 
-// US-QS-32 (issue 2245, issue 2249): the labels of the bottom bar keep every word whole. A label wraps at spaces to at most two
-// lines, and a word too wide for its slot shrinks (SG-NAV-07), never below 12 px. At a large text size "Entdecken" moves into
-// "Mehr" (issue 2249). The tests sit here, not in reflow.spec.ts (the display folder is full and that file is capped at 200 lines).
+// US-QS-32 (issue 2245, SG-NAV-01, SG-NAV-07): the tab bar has five fixed tabs at every text size, and its labels keep every word
+// whole. A label wraps at spaces to at most two lines, and a word too wide for its slot shrinks, never below 12 px. No tab moves
+// into "Mehr" at a large text size: there is no "Mehr". The tests sit here, not in reflow.spec.ts (the display folder is full and
+// that file is capped at 200 lines).
 
-/** The visible words of the bar's slots; a locked destination's screen-reader span and the hidden layout's slots are not among them. */
+/** The five tabs of the bar, in their order (SG-NAV-01). */
+const TABS = ["Heute", "Sammlung", "Entdecken", "Freunde", "Konto"];
+
+/** The visible words of the bar's slots; a locked destination's screen-reader span is not among them. */
 const VISIBLE = "nav[data-bottom-bar] span.block:visible";
 
 /** The font size, the lines and the fit of a visible label in its slot (SG-NAV-07). */
@@ -26,7 +30,7 @@ async function metricsOf(label: Locator) {
   });
 }
 
-/** One visible label: whole words, inside its slot, at most `maxLines` lines and never below 12 px (SG-NAV-07, issue 2249). */
+/** One visible label: whole words, inside its slot, at most `maxLines` lines and never below 12 px (SG-NAV-07). */
 async function expectWholeLabel(label: Locator, where: string, maxLines: number): Promise<void> {
   expect(await brokenWords(label), where).toEqual([]);
   const m = await metricsOf(label);
@@ -66,14 +70,14 @@ test("US-QS-32 the bottom bar labels keep every word whole and inside their slot
   await signInToApp(page, account);
   const labels = page.locator(VISIBLE);
   await expect(labels.first()).toBeVisible();
-  // The default bar holds the longest labels, so the words checked here are the widest ones.
-  expect(await labels.allTextContents()).toEqual(expect.arrayContaining(["Entdecken", "Sammlung"]));
+  // The bar holds the longest labels, "Entdecken" and "Sammlung", so the words checked here are the widest ones.
+  expect(await labels.allTextContents()).toEqual(TABS);
   await expectWidths(page, labels, 100);
   await setText(page, 200);
   await expectWidths(page, labels, 200);
 });
 
-test("US-QS-32 at a large text size Entdecken moves into Mehr: Mehr is the last slot, its drawer names Entdecken in full, every label is one line (issue 2249)", async ({
+test("US-QS-32 at 200 % text the bar still has the five tabs, Entdecken among them, and no Mehr: one line or two, never a moved tab (SG-NAV-01, SG-NAV-07)", async ({
   page,
   account,
 }, info) => {
@@ -84,32 +88,22 @@ test("US-QS-32 at a large text size Entdecken moves into Mehr: Mehr is the last 
   const bar = page.getByRole("navigation", { name: "Navigation unten" });
   for (const width of [360, 430]) {
     await page.setViewportSize({ width, height: 800 });
-    await expect(bar.getByRole("link", { name: "Entdecken" })).toHaveCount(0);
+    await expect(bar.getByRole("link", { name: "Entdecken" })).toBeVisible();
+    await expect(bar.getByRole("button")).toHaveCount(0);
+    await expect(bar.getByRole("link")).toHaveCount(5);
     const labels = page.locator(VISIBLE);
-    expect(await labels.allTextContents(), `${width} px`).toEqual([
-      "Heute",
-      "Sammlung",
-      "Freunde",
-      "Konto",
-      "Mehr",
-    ]);
+    expect(await labels.allTextContents(), `${width} px`).toEqual(TABS);
     for (let i = 0; i < 5; i++)
-      await expectWholeLabel(labels.nth(i), `slot ${i} at ${width} px`, 1);
-    await bar.getByRole("button", { name: "Mehr" }).click();
-    const dialog = page.getByRole("dialog", { name: "Mehr" });
-    await expect(dialog.getByRole("link", { name: "Entdecken", exact: true })).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(dialog).toHaveCount(0);
+      await expectWholeLabel(labels.nth(i), `slot ${i} at ${width} px`, 2);
   }
 });
 
-test("US-QS-32 the start bar has the height of the shell's bar at 100 % and 200 % text, from the labels the shell stored (issue 2230, issue 2249)", async ({
+test("US-QS-32 the start bar has the height of the shell's bar at 100 % and 200 % text (issue 2230, SG-NAV-01)", async ({
   page,
   account,
 }, info) => {
   test.skip(info.project.name !== "mobil", "the bottom bar shows below md, a phone width");
   test.setTimeout(120_000);
-  // Signing in makes the shell store its bar's slots on this device; the start frame draws them.
   await signInToApp(page, account);
   await page.setViewportSize({ width: 360, height: 800 });
   // The shell's module waits for `hold` while the start frame stands (SG-STATE-02); one route serves every load.
