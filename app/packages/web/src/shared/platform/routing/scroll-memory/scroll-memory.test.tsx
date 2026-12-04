@@ -76,6 +76,29 @@ describe("US-QS-14 Back restores the scroll position of a view (issue 1655)", ()
     await waitFor(() => expect(window.scrollY).toBe(320));
   });
 
+  it("US-QS-32 · SG-NAV-02 a scroll while the address already names the next entry is no place of the view: Back still restores 320 px", async () => {
+    render(
+      <MemoryRouter initialEntries={["/today"]}>
+        <Shell />
+      </MemoryRouter>,
+    );
+    const scrollTo = scrollable();
+    scrollTo(320);
+    // A navigation in flight: the address names the next entry before the view shows it; the scroll it causes (a focus, a clamp)
+    // must not overwrite the place of the view that is left.
+    window.history.replaceState({ key: "next-entry" }, "");
+    try {
+      scrollTo(0);
+      act(() => screen.getByRole("link", { name: "Konto" }).click());
+      scrollTo(0);
+      act(() => screen.getByRole("button", { name: "Zurück" }).click());
+      await screen.findByRole("link", { name: "Konto" });
+      await waitFor(() => expect(window.scrollY).toBe(320));
+    } finally {
+      window.history.replaceState(null, "");
+    }
+  });
+
   it("US-QS-14 a new visit of a view (not Back) starts at the top", async () => {
     render(
       <MemoryRouter initialEntries={["/today"]}>

@@ -103,7 +103,13 @@ export function ScrollMemory() {
   const current = useRef(key);
 
   useEffect(() => {
-    const record = () => void saved.set(current.current, read(saved.get(current.current)));
+    const record = () => {
+      // A navigation in flight: the address already names the new entry, the view still shows the old one. A scroll then (a
+      // focus that moves the page to the title of a sheet, a clamp) is not the place of the old entry: it is not kept (US-QS-32).
+      const address = (window.history.state as { key?: string } | null)?.key;
+      if (address !== undefined && address !== current.current) return;
+      saved.set(current.current, read(saved.get(current.current)));
+    };
     document.addEventListener("scroll", record, { capture: true, passive: true });
     return () => document.removeEventListener("scroll", record, { capture: true });
   }, []);
