@@ -501,7 +501,8 @@ describe("US-ACC-01 App", () => {
     mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/discover/species/a1");
     expect(await screen.findByRole("button", { name: "Diese Art wählen" })).toBeTruthy();
-    expect(document.querySelector("[data-fit-screen]")).not.toBeNull();
+    // The page (main) has no region of its own; the side navigation of the shell is not the page (see the drafts INDEX).
+    expect(document.querySelector("main [data-scroll-region]")).toBeNull();
   });
 
   it("US-QS-14 · US-PHA-01 the old address /care-phases opens the plants grouped by care phase", async () => {

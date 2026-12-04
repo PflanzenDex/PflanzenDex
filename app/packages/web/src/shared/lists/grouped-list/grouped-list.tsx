@@ -25,9 +25,8 @@ const INTERACTIVE = `hover:bg-muted hover:text-foreground ${FOCUS}`;
 
 /**
  * The heading of a group that stays at the top of its scroll region while the group passes (SG-LIST-06): an opaque surface, so
- * the rows do not show through, and a rest position under the next group's heading (a sticky element stays inside its own
- * section, so the next heading pushes it out). `group-data-[sticky=off]/sections` is the region's own switch: a heading that
- * would cover more than a third of the region (a long name at 200 % text) stays in the flow (`useStickyFit`).
+ * the rows do not show through, and a rest position under the next group's heading. `group-data-[sticky=off]/sections` is the
+ * region's switch (`useStickyFit`). On a page the heading sticks below the top bar (SG-LIST-02).
  */
 const STICKY = "sticky top-0 z-10 py-1 group-data-[sticky=off]/sections:static";
 const SURFACE = { page: "bg-background", layer: "bg-card" } as const;
@@ -77,6 +76,7 @@ export function GroupedList(props: GroupedListProps) {
         className={cn(
           "flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1",
           props.sticky && STICKY,
+          props.sticky === "page" && "tall-window:top-[var(--header-clearance,0px)]",
           props.sticky && SURFACE[props.sticky],
         )}
       >

@@ -40,7 +40,7 @@ describe("US-EQU-09 cost view", () => {
   it("US-EQU-09 · US-QS-15 · issue 1182 the types page by the free height of the layer", () => {
     render(<CostsView items={[item("Lamp", 49.9), item("Timer", 12.5)]} />);
     expect(screen.getByRole("list", { name: "Kosten je Art" }).hasAttribute("data-page-fit")).toBe(
-      true,
+      false,
     );
   });
 

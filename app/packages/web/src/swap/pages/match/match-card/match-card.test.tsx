@@ -82,21 +82,15 @@ describe("US-QS-32 · SG-PHOTO-01 the match card shows its catalog picture in a 
     expect(container.textContent).not.toContain("🌱");
   });
 
-  it("US-QS-32 · SG-PHOTO-01 at large text the card has its own height: the picture is the full width of the card, with no cap at all", () => {
-    const { container } = render(<MatchCard card={card()} fill={false} />);
-    const box = boxOf(container);
-    expect(box.className).toContain("w-full");
-    expect(box.className).not.toMatch(/cqh|dvh|mx-auto/);
-  });
-
-  it("US-QS-32 · US-QS-15 · SG-PHOTO-01 in the deck the box is the full width wherever the free height allows it: its cap is the height the deck leaves, not a constant of the window", () => {
+  it("US-QS-32 · SG-PHOTO-01 the card has its own height: the picture is the full width of the card in its 4:3 box, with no cap and no size container", () => {
     const { container } = render(<MatchCard card={card()} />);
     const box = boxOf(container);
-    expect(box.className).toContain("100cqh");
-    expect(box.className).toContain("*4/3");
-    expect(box.className).not.toContain("dvh");
-    // The card is the size container the cap reads, and never a scroll region (the deck never scrolls).
-    expect(screen.getByRole("article").className).toContain("[container-type:size]");
+    expect(box.className).toContain("w-full");
+    expect(box.className).toContain("aspect-[4/3]");
+    expect(box.className).not.toMatch(/cqh|dvh|mx-auto/);
+    // The card is as high as its content: a size container would hide the chips under the frame (issue 2777).
+    expect(screen.getByRole("article").className).not.toContain("[container-type:size]");
+    expect(screen.getByRole("article").className).not.toContain("flex-1");
   });
 });
 

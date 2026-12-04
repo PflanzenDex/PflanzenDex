@@ -170,7 +170,6 @@ export function FeedBlock(props: {
               <ScrollEntries
                 items={feed.events}
                 pageSize={PAGE_SIZE}
-                fit
                 label={t("feed.list")}
                 resetKey={`${filter.friendId}-${filter.days}-${filter.onlyNewSpecies}`}
                 getKey={(e, i) => `${e.friendId}-${i}`}

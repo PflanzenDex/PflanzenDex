@@ -9,25 +9,18 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { cn } from "@/shared/lib/utils";
 import type { Decision } from "../use-decisions";
 import table from "../../discover.de.json";
-import { useLargeText } from "@/shared/patterns/display/card/card-picture/use-large-text";
 
 const t = texts(table);
 
 /** "Kein Interesse · Später · Wünschen" as buttons; they are the way without a swipe gesture (NFR-13). */
 export function Actions(props: { onDecide: (d: Decision) => void }) {
-  const large = useLargeText();
   return (
     <div
       className={cn(
-        // Stays in view with the card (US-QS-14, NFR-13): from 30 rem of window height at the bottom of the frame of the deck,
-        // which is the fit-screen frame and already ends above the phone bar, so its offset is 0 (issue 2421: the offset of
-        // the bar, 3.5 rem, pushed the row up over the lower edge of the card). Below 30 rem the row scrolls like the content,
-        // a window too low for a sticky row (400 % zoom).
-        "shrink-0 z-10 border-t border-border bg-background py-2",
-        !large && "tall-window:sticky tall-window:bottom-0",
-        // Large text: the row never sticks, because a sticky row would cover the card. Static content ends under the
-        // phone bar otherwise, so the reserve stays while that bar is fixed (the tall window), and goes from `md`.
-        large && "tall-window:mb-20 tall-window:md:mb-0",
+        // A toolbar pinned above the tab bar while the card scrolls under it, in a tall window at every text size (owner
+        // decision 2026-12-04, 17-discover, SG-LIST-02): it sticks on the bar's real height, and its own bottom padding carries
+        // the focus ring room, so no card shows in the gap between the row and the bar (issue 2777).
+        "shrink-0 z-10 border-t border-border bg-background py-2 tall-window:sticky tall-window:bottom-[var(--bar-height,0px)]",
       )}
     >
       <div className="mx-auto flex w-full max-w-md flex-wrap gap-2">

@@ -143,7 +143,6 @@ export function PreviewStep(props: { view: ImportFlow; moved: boolean }) {
       <ScrollEntries
         items={ordered}
         pageSize={rows}
-        fit
         label={ui("rowsLabel")}
         getKey={(row) => row.line}
         renderItem={(row) => <PreviewRow row={row} onFix={fixRow} />}

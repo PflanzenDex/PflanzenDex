@@ -141,7 +141,7 @@ export function ExchangePage(props: { api: string; token: Token }) {
   const load = useCallback((t: string) => loadExchange(api, t), [api]);
   return (
     // One screen (US-QS-15, issue 1157): the frame fills the window and the lists page by the free height.
-    <LayerHost className="min-h-0" data-fit-screen="" data-fit-fill="">
+    <LayerHost className="min-h-0">
       <FullView
         headingId="exchange-title"
         title={t("exchange.title")}

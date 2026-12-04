@@ -26,7 +26,7 @@ export function DeckSkeleton({ label }: { label: string }) {
  */
 export function MatchRouteSkeleton() {
   return (
-    <div data-fit-screen="" className="flex min-w-0 flex-col">
+    <div className="flex min-w-0 flex-col">
       <FullView
         fallback
         title={t("match.title")}

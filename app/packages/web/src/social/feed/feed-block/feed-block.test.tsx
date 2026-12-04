@@ -120,7 +120,7 @@ describe("US-SOZ-05 block 'Neu bei Freunden'", () => {
       "false",
     );
     expect(screen.getByRole("list", { name: "Neuigkeiten" }).hasAttribute("data-page-fit")).toBe(
-      true,
+      false,
     );
   });
 

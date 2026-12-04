@@ -72,19 +72,13 @@ describe("NFR-13 the action bar of the profile at a larger text size (issue 1217
     expect(bar.closest("article")?.querySelectorAll("[class*='sticky']")).toHaveLength(0);
   });
 
-  it("NFR-13 the header keeps its natural height up to 40 % of the profile and scrolls inside itself beyond it, so the bar stays in view", () => {
+  it("US-QS-32 · SG-LIST-02 the header has its natural height and no box of its own: the page scrolls, the bar follows the header in the flow", () => {
     render(<SpeciesProfile species={species} onChoose={vi.fn()} />);
     const { header, facts } = parts();
-    expect(header.className).toContain("max-h-[40%]");
-    expect(header.className).toContain("overflow-y-auto");
+    expect(header.className).not.toContain("max-h-[40%]");
+    expect(header.className).not.toContain("overflow-y-auto");
+    expect(header.closest("[data-scroll-region]")).toBeNull();
     expect(facts.className).not.toContain("overflow-y-auto");
-  });
-
-  it("NFR-13 the focus ring of the way back stays inside the header region: the region has 4 px of padding and the same negative margin", () => {
-    render(<SpeciesProfile species={species} onChoose={vi.fn()} />);
-    const { header } = parts();
-    expect(header.className).toMatch(/(^| )p-1( |$)/);
-    expect(header.className).toMatch(/(^| )-m-1( |$)/);
   });
 
   it("NFR-13 each action takes at least the width of its longest word, so a label stacks instead of overflowing its button, and both actions keep their German labels", () => {

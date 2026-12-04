@@ -211,7 +211,7 @@ describe("US-QS-14 · US-ONB-01 Pflanze anlegen is a full-view page with one pag
     server();
     view();
     const title = screen.getByRole("heading", { level: 1, name: "Pflanze anlegen" });
-    expect(title.closest("[data-fit-screen]")).not.toBeNull();
+    expect(title.closest("[data-scroll-region]")).toBeNull();
   });
 
   it("US-QS-32 · SG-BTN-01 the step's back is a plain button, and 'Mehr Angaben' a ghost button, no filled grey one (ADR 0017)", async () => {

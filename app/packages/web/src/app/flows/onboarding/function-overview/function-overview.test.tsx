@@ -112,11 +112,11 @@ describe("US-QS-17 the version in Was die App kann", () => {
 });
 
 describe("US-QS-15 issue 2691 · the overview keeps its boxes whole at 200 % text", () => {
-  it("US-QS-15 the list is size-contained and no box above the version line may shrink below its content", async () => {
+  it("US-QS-32 the list flows in the overview: no size containment, and the version line stays below the list", async () => {
     show(many);
     const list = await screen.findByRole("list", { name: "Funktionen" });
-    // The rows do not count towards the height of the overview: its box is as high as its sentence and one row and a bit.
-    expect(list.className).toContain("[contain:size]");
+    // The page scrolls as one view (SG-LIST-02): the rows count towards the height of the overview, and the version line follows them.
+    expect(list.className).not.toContain("[contain:size]");
     const version = screen.getByText("Version unbekannt");
     const overview = version.previousElementSibling;
     expect(overview?.contains(list)).toBe(true);

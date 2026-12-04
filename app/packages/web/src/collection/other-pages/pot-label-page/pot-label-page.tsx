@@ -47,7 +47,7 @@ export function PotLabelPage(props: { api: string; token: Token }) {
   // One screen (DS-61, US-QS-15): the page fits the window and its content scrolls inside it at a larger text size; a
   // page taller than the window (200 % text, the taller bar) would scroll the whole document instead.
   return (
-    <LayerHost className="min-h-0" data-fit-screen="" data-fit-fill="">
+    <LayerHost className="min-h-0">
       <LabelPlant api={props.api} token={props.token} id={id} />
     </LayerHost>
   );

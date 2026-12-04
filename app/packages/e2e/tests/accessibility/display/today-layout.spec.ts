@@ -1,13 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { signInToApp } from "../../../support/display/display";
 import { expect, test } from "../../../support/fixtures";
-import {
-  anniversariesTile,
-  boxOf,
-  settleOverview,
-  tasksRegion,
-  type Box,
-} from "./today-layout.parts";
+import { anniversariesTile, boxOf, settleOverview, type Box } from "./today-layout.parts";
 import { answerOverview } from "./today-overview";
 
 // US-QS-18 (issue 1662): on a phone the settled "Heute" never lets one element cover another. The anniversaries are a tile
@@ -83,9 +77,9 @@ test.describe("US-QS-18 Heute at 360 px", () => {
     await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
     await settleOverview(page);
     await expectNoCover(page, "360x640 at 200 %");
-    // The content is taller than the window and scrolls inside the frame; it does not collapse under the tile.
+    // The content is taller than the window and the page scrolls as one view (US-QS-32, SG-LIST-02); it does not collapse under the tile.
     expect(
-      await page.locator("[data-fit-fill]").evaluate((el) => el.scrollHeight > el.clientHeight),
+      await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight),
     ).toBe(true);
   });
 });
@@ -104,20 +98,17 @@ test.describe("US-QS-14 Heute taller than the window", () => {
     await page.setViewportSize({ width: 360, height: 640 });
     await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
     await settleOverview(page);
-    const frame = page.locator("[data-fit-fill]");
-    expect(await frame.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
-    await frame.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
-    // The scrolling frame itself ends at the top of the bar, so its last line (its own bottom padding included) is
-    // never under the bar, whatever the content; before the fix it reached 8 px (0.5 rem) under it.
-    const box = await boxOf(frame);
-    const bar = await boxOf(page.locator("nav[data-bottom-bar]"));
     expect(
-      box.y + box.height,
-      "the bottom of the scrolling frame against the top of the bar",
-    ).toBeLessThanOrEqual(bar.y + 0.5);
-    // The further tasks scroll in the one region of the page (issue 2702): its box holds the heading and the list.
+      await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight),
+    ).toBe(true);
+    // The page is the one scroll view (US-QS-32, SG-LIST-02): scrolled to its end, the bar stays and the last line of the
+    // content (the padding of main included) ends above it, whatever the content.
+    await page.evaluate(() =>
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }),
+    );
+    const bar = await boxOf(page.locator("nav[data-bottom-bar]"));
+    // The further tasks flow in the page (issue 2777): the last one is the last row above the bar.
     const list = page.getByRole("list", { name: "Weitere Aufgaben" });
-    await tasksRegion(page).evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
     const last = await boxOf(list.getByRole("listitem").last());
     expect(
       last.y + last.height,

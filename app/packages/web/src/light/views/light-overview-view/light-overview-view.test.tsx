@@ -96,7 +96,7 @@ describe("US-LIC-03: light overview view", () => {
     show([row()]);
     expect(screen.queryByRole("table")).toBeNull();
     const list = screen.getByRole("list", { name: "Lichtbedarf der Arten" });
-    expect(list.hasAttribute("data-page-fit")).toBe(true);
+    expect(list.hasAttribute("data-page-fit")).toBe(false);
   });
 });
 

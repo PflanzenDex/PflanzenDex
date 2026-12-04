@@ -44,7 +44,6 @@ export function OfferList(props: {
         <ScrollEntries
           items={props.offers}
           pageSize={size}
-          fit
           label={t("offers.title")}
           getKey={(o) => o.id}
           renderItem={(o) => (

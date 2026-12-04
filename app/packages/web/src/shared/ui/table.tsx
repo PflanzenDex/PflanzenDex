@@ -15,8 +15,8 @@ export type TableProps = React.TableHTMLAttributes<HTMLTableElement> & {
  * Semantic table (US-QS-07, DS-24, DS-37) that keeps its header row and its first column while it scrolls (US-QS-15, DS-58,
  * SG-LIST-01). The scroll container is the marked scroll region of its frame (`data-scroll-region`, with
  * `data-scroll-x="table"` for the sideways scroll, DS-61, DS-63): it takes the height that is left in the frame
- * (`min-h-24 flex-1`, so the frame must be a column of a given height, as for `ScrollRegion`), scrolls down and sideways
- * inside itself (`overflow-auto`, `overscroll-contain`), and is a named tab stop, so the keyboard scrolls it. The page never
+ * (`min-h-24 flex-1`, so the frame must be a column of a given height, as the regions of a sheet are), scrolls down and sideways
+ * inside itself (`overflow-auto`, `overscroll-contain`), and is a named tab stop, so the keyboard scrolls it. The page around it
  * scrolls. A focused control stays clear of everything that stays (WCAG 2.4.11), because the region keeps the room of the
  * sticky parts as scroll padding on each side: the width of the first column on the left (`scroll-pl-(--table-first-col)`,
  * measured, see `useFirstColumn`), the height of the header row at the top (`scroll-pt-11`, the same length as its `h-11`),

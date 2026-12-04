@@ -4,7 +4,6 @@ import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { dropLayerParts } from "../use-layer.history";
-import { PaneRegion } from "./layer-pane/pane-region/pane-region";
 import { PageSlot } from "./page-slot/page-slot";
 import { useSheetHold } from "./layer-host.requests";
 import table from "./layer-host.de.json";
@@ -12,13 +11,12 @@ import table from "./layer-host.de.json";
 const t = texts(table);
 
 /**
- * The pane column of a `LayerHost`: hidden while empty, so it adds no gap (US-QS-15, US-QS-18). It stretches with the frame
- * and may be lower than its pane (`min-h-0`): in a frame of a given height the pane takes the height that is left and scrolls
- * inside, wherever the frame starts (a title above it, the top bar), and in a frame that grows with its content the pane is as
- * tall as itself, up to its cap.
+ * The pane column of a `LayerHost`: hidden while empty, so it adds no gap (US-QS-15, US-QS-18). The page is the one scroll view
+ * (SG-LIST-02), so the pane sticks beside the content under the top bar and is as tall as its content up to the height of the
+ * window: then its own region (the layer's body, the pushed page) scrolls inside (DS-61, side pane).
  */
 const PANE_SLOT =
-  "hidden lg:flex lg:min-h-0 lg:shrink-0 lg:flex-col lg:self-stretch lg:empty:hidden";
+  "hidden lg:sticky lg:top-[calc(var(--header-clearance,0px)+0.75rem)] lg:flex lg:max-h-[calc(100dvh-var(--header-clearance,0px)-1.5rem)] lg:min-h-0 lg:shrink-0 lg:flex-col lg:self-start lg:empty:hidden";
 
 /**
  * The content column: at most 720 px and centred, so the pane beside it takes the rest (US-QS-18, issue 1027). It takes
@@ -97,10 +95,9 @@ function UnknownSheet({ sheet }: { sheet: string }) {
   };
   // A locked function says so in its own words, with the way to its lock page; any other address gets the plain notice.
   const own = noticeOf?.(sheet) ?? null;
-  // Compact, and its own scroll region of at most 40 % of the window: the frame of a destination never scrolls for it (QG-U8),
-  // also at 200 % text, where its lines grow and the region scrolls instead. A control inside it gives the keyboard its access.
+  // Compact: the page scrolls as one view (SG-LIST-02), so the notice flows in it and its lines grow with the text size.
   return (
-    <PaneRegion role="status" data-sheet-notice="" className="max-h-[40dvh] min-h-0 shrink-0">
+    <div role="status" data-sheet-notice="" className="shrink-0">
       <EmptyState
         compact
         title={own?.title ?? t("title")}
@@ -108,7 +105,7 @@ function UnknownSheet({ sheet }: { sheet: string }) {
         action={own ? own.action : { label: t("close"), onClick: close }}
         {...(own ? { secondary: { label: t("close"), onClick: close } } : {})}
       />
-    </PaneRegion>
+    </div>
   );
 }
 

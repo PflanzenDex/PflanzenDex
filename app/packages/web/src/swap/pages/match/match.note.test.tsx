@@ -85,13 +85,12 @@ afterEach(() => {
 });
 
 describe("US-TAU-02 · US-QS-15 the match deck keeps its room while the gesture note shows", () => {
-  it("US-TAU-02 · US-QS-15 the region of the answers may shrink to 2.5 rem in a window below 700 px, so the note and the deck fit 360 x 640 without scrolling inside", async () => {
+  it("US-TAU-02 · US-QS-32 the answers flow in the page: their list is no scroll region of its own, so the note and the deck scroll as one view", async () => {
     open(hostWith(vi.fn()));
     await current();
     const region = screen.getByRole("region", { name: "Deine Antworten auf Angebote" });
-    // Normal windows keep the 4 rem floor of the region; a short one lowers it, and the media query is the only switch (no script).
-    expect(region.className).toContain("min-h-16");
-    expect(region.className).toContain("[@media(max-height:700px)]:min-h-10");
+    expect(region.closest("[data-scroll-region]")).toBeNull();
+    expect(region.className).not.toContain("min-h-16");
   });
 });
 

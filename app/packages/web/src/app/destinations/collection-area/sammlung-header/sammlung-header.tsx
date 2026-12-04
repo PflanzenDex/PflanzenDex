@@ -32,25 +32,33 @@ export function SammlungHeader<V extends string>(props: {
   actions?: PageActions;
 }) {
   return (
-    <div className="mb-1.5 flex flex-col gap-1.5">
-      <PageHeader
-        title={props.title ?? "Sammlung"}
-        {...(props.actions ? { actions: props.actions } : {})}
-        {...(props.action ? { action: props.action } : {})}
-      />
-      {props.caption ? (
-        <p className="text-sm text-muted-foreground">{props.caption}</p>
-      ) : props.reserveCaption ? (
-        <CaptionReserve />
-      ) : null}
-      <SegmentedControl
-        label={props.switchLabel ?? "Ansicht der Sammlung"}
-        options={props.options}
-        value={props.view}
-        onChange={props.onChoose}
-      />
-      {props.children}
-    </div>
+    <>
+      {/* From `md` only the title row sticks (owner decision, round 8: the title stays, the controls scroll). The row is a direct child
+          of the column that holds the list, so it sticks for the whole list (SG-LIST-02). Below `md` the row is in the top bar and
+          this wrapper is empty, so it adds no space there. */}
+      <div className="md:sticky md:top-0 md:z-10 md:mb-1.5 md:bg-background">
+        <PageHeader
+          title={props.title ?? "Sammlung"}
+          sticky={false}
+          {...(props.actions ? { actions: props.actions } : {})}
+          {...(props.action ? { action: props.action } : {})}
+        />
+      </div>
+      <div className="mb-1.5 flex flex-col gap-1.5">
+        {props.caption ? (
+          <p className="text-sm text-muted-foreground">{props.caption}</p>
+        ) : props.reserveCaption ? (
+          <CaptionReserve />
+        ) : null}
+        <SegmentedControl
+          label={props.switchLabel ?? "Ansicht der Sammlung"}
+          options={props.options}
+          value={props.view}
+          onChange={props.onChoose}
+        />
+        {props.children}
+      </div>
+    </>
   );
 }
 

@@ -86,13 +86,7 @@ export function DiscoverArea(props: {
     ? DISCOVER_VIEWS
     : DISCOVER_VIEWS.filter((o) => o.value === "catalog");
   return (
-    <LayerHost
-      className="min-h-0"
-      data-fit-screen=""
-      data-fit-fill=""
-      page={props.page}
-      reservePane
-    >
+    <LayerHost className="min-h-0" page={props.page} reservePane>
       <SammlungHeader
         title={t("page.title")}
         switchLabel={t("switch.label")}

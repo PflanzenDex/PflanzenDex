@@ -13,23 +13,16 @@ import { texts } from "@/shared/lib/text-rules/texts";
 const t = texts(table);
 
 /**
- * The height the rest of the card needs inside its padding, in rem (see `CardPicture`): the credit, the gaps, the name row of
- * two lines and the row of facts, which takes two rows when both values are unknown. The picture takes what the deck leaves.
- */
-const REST = "8rem";
-
-/**
  * The picture with its credit directly under it (US-QS-32, SG-PHOTO-03): the image is a link to its source, not a copy
  * (P-05); without a picture the drawn placeholder of the family stands in (SG-PHOTO-02), never an emoji, and nothing is
  * credited. The credit of the text is in the sheet of "Mehr".
  */
-function Picture({ s, fit }: { s: Suggestion; fit: boolean }) {
+function Picture({ s }: { s: Suggestion }) {
   const shown = s.imageUrl !== null;
   return (
     <CardPicture
       src={s.imageUrl}
       alt={t("card.imageAlt", { species: s.species })}
-      {...(fit ? { reserve: REST } : {})}
       overlay={
         s.exploration ? (
           <Badge className="max-w-full whitespace-normal">{t("card.exploration")}</Badge>
@@ -55,15 +48,15 @@ function Picture({ s, fit }: { s: Suggestion; fit: boolean }) {
  * attributes of DM-ENT-01, the sources and the reasons are in the sheet that "Mehr" opens. The gesture and its stamps are the
  * shared `SwipeCard` around it; the buttons stay the way without a gesture (NFR-13). No percentage and no "match"
  * (FR-ENT-06). Its heading id is made per card (`useId`), so the next card can be rendered underneath without a duplicate id
- * on the page. The card never scrolls (US-QS-15): the deck fits one screen, and at large text the deck scrolls as a whole.
+ * on the page. The card never scrolls (US-QS-15) and takes the height its content needs: the page scrolls as one view.
  */
 export function SuggestionCard(props: {
   suggestion: Suggestion;
   /** The name heading, so the view can move the focus to this card (SC 2.4.3). */
   titleRef?: Ref<HTMLHeadingElement>;
   /**
-   * The card takes the free height of its deck (one screen, the default). At large text it takes its own height instead,
-   * so the deck scrolls as a whole and the decision buttons follow the card (US-QS-32, SG-TYPE-04).
+   * The card keeps the least height of its picture and text (`min-h-[15.5rem]`, the default); the page scrolls as one view,
+   * so the card never takes a share of a frame: its chips and its text always lie inside it (US-QS-32, SG-TYPE-04).
    */
   fill?: boolean;
   /**
@@ -82,11 +75,11 @@ export function SuggestionCard(props: {
       className={cn(
         "mx-auto flex w-full min-w-0 max-w-md touch-pan-y flex-col gap-2 break-words",
         "rounded-card border border-border bg-card p-3 text-card-foreground",
-        // The least height the content needs with the picture at its floor: a frame that is lower scrolls, the card never cuts.
-        fill ? "min-h-[15.5rem] flex-1 basis-0 [container-type:size]" : "flex-none",
+        // The content sets the height: no size container, so the chips and the text lie inside the card (issue F2, 360 x 640).
+        fill ? "min-h-[15.5rem] flex-none" : "flex-none",
       )}
     >
-      <Picture s={s} fit={fill} />
+      <Picture s={s} />
       {/* "Mehr" stands beside the name and costs no line of its own; at large text it drops below the name. */}
       <div className="flex flex-wrap items-start justify-between gap-x-2">
         <div className="min-w-0 flex-[1_1_12rem]">

@@ -197,13 +197,11 @@ describe("US-BES-17 a scanned pot label opens the plant with quick actions", () 
     expect((await screen.findByTestId("address")).textContent).toBe("/collection");
   });
 
-  it("US-QS-32 the scanned label is one screen (DS-61): its frame fits the window and scrolls inside, also for the not-found view", async () => {
+  it("US-QS-32 the scanned label flows in the page (SG-LIST-02): no box of its own scrolls, also for the not-found view", async () => {
     server({});
     const { container } = show("unbekannt");
     await screen.findByRole("heading", { level: 2, name: "Etikett ohne Pflanze" });
-    const frame = container.querySelector("[data-fit-screen][data-fit-fill]");
-    expect(frame).not.toBeNull();
-    expect(frame?.className).toContain("min-h-0");
+    expect(container.querySelector("[data-scroll-region]")).toBeNull();
   });
 
   it("US-QS-32 an archived plant opens read-only: Archiviert am on top, its reason and catch date, and Pflanze wiederherstellen as its one tinted action", async () => {

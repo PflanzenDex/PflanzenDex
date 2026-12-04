@@ -193,33 +193,20 @@ describe("US-QS-15 the one-screen frame rule is valid CSS", () => {
     const selectors = [...css.matchAll(/^\s*([^{}\n/*]*:has\([^{\n]*)\{/gm)].map((m) => m[1] ?? "");
     expect(selectors.length).toBeGreaterThan(0);
     for (const sel of selectors) expect(sel).not.toMatch(/:has\([^)]*:has\(/);
-    expect(css).toContain("div:has(> div > main [data-fit-screen])");
+    expect(css).not.toContain("data-fit-screen");
   });
 });
 
-describe("US-QS-15 the filling view at a larger text size (issue 1113)", () => {
-  const rule = (media: string) => {
-    const at = media ? css.indexOf(media) : 0;
-    const from = css.indexOf("main > div > [data-fit-fill] {", at);
-    return css.slice(from, css.indexOf("}", from));
-  };
+describe("US-QS-32 the page has no filling view (DS-58): the frame rules of the fixed page are gone", () => {
   const shell = readFileSync(
     new URL("../../frame/app-shell/app-shell.tsx", import.meta.url),
     "utf8",
   );
 
-  it("US-QS-15 the filling view scrolls inside itself, so its last line ends above the bottom bar, and reaches into the padding of main by as much as it pads itself", () => {
-    const base = rule("");
-    // Base style: the bleed and the padding hold in every window; the height and the inner scroll come with the tall window
-    // (from 30 rem of height, the variant), below it the page scrolls.
-    expect(base).toContain("margin: -0.5rem -1rem;");
-    expect(base).toContain("padding: 0.5rem 1rem;");
-    expect(base).toContain("overflow-y: visible;");
-    expect(rule("@variant tall-window")).toContain("height: calc(100% + 1rem);");
-    expect(rule("@variant tall-window")).toContain("overflow-y: auto;");
-    expect(rule("@media (width >= 48rem)")).toContain("margin-inline: -1.5rem;");
-    expect(rule("@media (width >= 80rem)")).toContain("margin-inline: -2.5rem;");
-    // The bleed matches the side padding of main: 1 rem, 1.5 rem from md, 2.5 rem from xl.
+  it("US-QS-32 no rule of the frame holds the page to the window: the filling view and the one-screen markers are gone", () => {
+    expect(css).not.toContain("data-fit-fill");
+    expect(css).not.toContain("data-fit-screen");
+    // The side padding of main keeps its gutters: 1 rem, 1.5 rem from md, 2.5 rem from xl.
     expect(shell).toMatch(/className="flex-1 px-4 [^"]*md:px-6[^"]*xl:px-10"/);
   });
 });
@@ -231,10 +218,15 @@ describe("US-QS-32 · SG-LIST-02 a list that scrolls on a phone stays clear of t
     return tall.slice(from, tall.indexOf("}", from));
   };
 
-  it("US-QS-32 · SG-LIST-02 the scroll box of a one-screen view, `main`, has the room of the bar as scroll padding at its bottom", () => {
-    const main = box("main:has([data-fit-screen])");
-    expect(main).toContain("overflow-y: auto;");
-    expect(main).toContain("scroll-padding-bottom: var(--bar-clearance, 0px);");
+  it("US-QS-32 · SG-LIST-02 main is no scroll box: the document scrolls, and the bottom padding of main keeps the last row above the bar", () => {
+    expect(css).not.toContain("main:has(");
+    const shell = readFileSync(
+      new URL("../../frame/app-shell/app-shell.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(shell).toContain(
+      "tall-window:pb-[var(--bar-reserve,calc(4rem+env(safe-area-inset-bottom)))]",
+    );
   });
 
   it("US-QS-32 · SG-LIST-02 the page keeps its scroll padding for both bars, and the padding follows the measured height", () => {

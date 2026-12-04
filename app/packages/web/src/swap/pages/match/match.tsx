@@ -83,7 +83,7 @@ export function MatchPage(props: {
   return (
     // One screen (US-QS-15, DS-61): the deck fills the frame, so the card takes the free height and the page does not scroll;
     // at a large text size the frame scrolls inside itself (issue 2421).
-    <div data-fit-screen="" data-fit-fill="" className="flex min-h-0 min-w-0 flex-col">
+    <div className="flex min-h-0 min-w-0 flex-col">
       <FullView
         headingId="match-page-title"
         title="Passende Angebote"

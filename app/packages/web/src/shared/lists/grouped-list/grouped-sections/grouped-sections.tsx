@@ -1,6 +1,5 @@
 import { useRef, type ReactNode } from "react";
-import { ScrollRegion } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-region/scroll-region";
-import { scrollToTop } from "@/shared/platform/device/motion/scroll-top";
+import { scrollPageTo, scrollToTop } from "@/shared/platform/device/motion/scroll-top";
 import {
   countOf,
   GroupSection,
@@ -22,14 +21,18 @@ const choiceOf = (g: SectionGroup<unknown>): GroupChoice => ({
   ...(g.countText === undefined ? {} : { countText: g.countText }),
 });
 
-/** Scrolls the section of `key` to the top of its scroll region and moves the focus to its heading (SG-LIST-06). */
+/**
+ * Scrolls the section of `key` to the top of its scroll region, or of the page when the list flows in a page, and moves the
+ * focus to its heading (SG-LIST-06).
+ */
 function jump(box: HTMLElement | null, key: string): void {
   const section = Array.from(box?.querySelectorAll<HTMLElement>("[data-group-key]") ?? []).find(
     (el) => el.dataset["groupKey"] === key,
   );
-  const region = section?.closest<HTMLElement>("[data-scroll-region]");
-  if (!section || !region) return;
-  scrollToTop(region, section);
+  if (!section) return;
+  const region = section.closest<HTMLElement>("[data-scroll-region]");
+  if (region) scrollToTop(region, section);
+  else scrollPageTo(section);
   // The heading takes the focus, so the next Tab is the first entry of the group and a screen reader names the group.
   const heading = section.querySelector<HTMLElement>("h2, h3, h4");
   heading?.setAttribute("tabindex", "-1");
@@ -41,14 +44,14 @@ function jump(box: HTMLElement | null, key: string): void {
  * owner decision 2026-11-22, issue 2419). The chips above jump to a section (tap: that section stands at the top of the
  * region); they are no filter and hide nothing. The headings are sticky while their group passes, one at a time, each pushed
  * out by the next (`useStickyFit`: not when a heading would cover more than a third of the region). On a page
- * (`in="page"`) the sections scroll in a region of their own under the chips; in a layer (`in="layer"`) the layer's body is
- * the region. A fixed set of groups lists every group, an empty one as its quiet line (`SectionGroup.empty`); an open set
+ * (`in="page"`) the sections flow in the page under the chips, and the page is the one scroll view (SG-LIST-02); in a layer
+ * (`in="layer"`) the layer's body is the region. A fixed set of groups lists every group, an empty one as its quiet line (`SectionGroup.empty`); an open set
  * lists only groups with entries; the group of an unknown value stands last (the callers order the groups). The last
  * section ends the whole list with "Das waren alle n" when every entry is there. `children` replace the sections of
  * `groups` where a group loads itself (the plants of a location); `groups` still name the chips.
  */
 export function GroupSections<T>(props: {
-  /** Accessible name of the scroll region of a page (German). */
+  /** Accessible name of the list of a page (German). */
   label: string;
   /**
    * Accessible name of the row that jumps (German), e.g. "Zum Standort springen". Without it there is no row: a short list of
@@ -97,12 +100,10 @@ export function GroupSections<T>(props: {
       />
     ) : null;
   return surface === "page" ? (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+    <section aria-label={props.label} className="flex min-w-0 flex-col gap-2">
       {chips}
-      <ScrollRegion label={props.label} className="scroll-pt-12">
-        {sections}
-      </ScrollRegion>
-    </div>
+      {sections}
+    </section>
   ) : (
     <div className="flex min-w-0 flex-col gap-3">
       {chips}

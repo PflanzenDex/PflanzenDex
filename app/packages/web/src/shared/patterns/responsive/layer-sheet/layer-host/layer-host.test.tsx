@@ -252,13 +252,13 @@ describe("US-QS-32 · SG-NAV-09 an address that names no layer of the page says 
     expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
   });
 
-  it("US-QS-32 · QG-U8 the notice is compact and its own scroll region of at most 40 % of the window, so the frame never scrolls for it (360 x 640, 200 % text)", async () => {
+  it("US-QS-32 · SG-LIST-02 the notice is compact and flows in the page: no region of its own, the page scrolls for it (360 x 640, 200 % text)", async () => {
     const { container } = render(page("/heute?sheet=gibt-es-nicht"));
     await wait(UNKNOWN_SHEET_HOLD_MS + 50);
     const notice = screen.getByRole("status");
-    expect(notice.hasAttribute("data-scroll-region")).toBe(true);
-    expect(notice.className).toContain("max-h-[40dvh]");
-    expect(notice.className).toContain("overflow-y-auto");
+    expect(notice.hasAttribute("data-scroll-region")).toBe(false);
+    expect(notice.className).not.toContain("max-h-[40dvh]");
+    expect(notice.className).not.toContain("overflow-y-auto");
     // No icon tile: a notice inside a page is one line and one action (SG-STATE-01).
     expect(container.querySelector(".rounded-tile")).toBeNull();
     expect(screen.getByRole("button", { name: "Schließen" })).toBeTruthy();

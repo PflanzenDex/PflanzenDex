@@ -1,5 +1,5 @@
 import { useMemo, useRef, type ReactNode } from "react";
-import { scrollToTop } from "@/shared/platform/device/motion/scroll-top";
+import { scrollPageTo, scrollToTop } from "@/shared/platform/device/motion/scroll-top";
 import { LetterStrip } from "@/shared/ui/letter-strip";
 import { firstIndexes, MIN_ROWS } from "@/shared/ui/letter-strip.letters";
 
@@ -27,10 +27,15 @@ export function IndexedList<T>(props: {
   if (!props.byName || items.length <= MIN_ROWS) return <>{props.children}</>;
   const jump = (letter: string) => {
     const index = first.get(letter);
+    // A list in a page flows in it: the page scrolls (SG-LIST-02). In a sheet or a pane the marked region scrolls.
     const scroller = box.current?.querySelector<HTMLElement>("[data-scroll-region]");
-    const list = scroller?.matches("ul") ? scroller : scroller?.querySelector("ul");
+    const list = scroller?.matches("ul")
+      ? scroller
+      : (scroller?.querySelector("ul") ?? box.current?.querySelector("ul"));
     const entry = index === undefined ? undefined : list?.children.item(index);
-    if (scroller && entry instanceof HTMLElement) scrollToTop(scroller, entry, true);
+    if (!(entry instanceof HTMLElement)) return;
+    if (scroller) scrollToTop(scroller, entry, true);
+    else scrollPageTo(entry, true);
   };
   return (
     <div ref={box} className="relative flex min-h-0 min-w-0 flex-1 gap-1">

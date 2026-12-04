@@ -39,9 +39,8 @@ const DECK: SuggestionDeck = {
 };
 
 /**
- * The page frame of the phone, as `AppShell` builds it (US-QS-15, DS-61): the shell, `main` with its padding and the one-screen
- * frame (`data-fit-screen`, `data-fit-fill`). The rules that give the frame its box are in `tokens.css` and match on this
- * structure.
+ * The page frame of the phone, as `AppShell` builds it (US-QS-32, DS-58): the shell and `main` with its padding. The page
+ * flows in it and scrolls as one view under the bars.
  */
 function PageFrame(props: { children: ReactNode }) {
   return (
@@ -49,8 +48,8 @@ function PageFrame(props: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <main className="flex-1 px-4 pb-4 pt-4 md:px-6 md:pb-6 md:pt-6 xl:px-10 tall-window:pb-[var(--bar-reserve,calc(4rem+env(safe-area-inset-bottom)))]">
           <div className="mx-auto w-full max-w-180">
-            <div data-fit-screen="" data-fit-fill="" className="flex min-h-0 min-w-0 flex-col">
-              <section className="flex min-h-0 min-w-0 flex-1 flex-col">{props.children}</section>
+            <div className="flex min-w-0 flex-col">
+              <section className="flex min-w-0 flex-col">{props.children}</section>
             </div>
           </div>
         </main>

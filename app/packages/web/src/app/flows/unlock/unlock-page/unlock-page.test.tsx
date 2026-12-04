@@ -357,21 +357,21 @@ describe("US-QS-15 the unlock pages are one screen (DS-61, NFR-13)", () => {
     server(() => [swapping()]);
     page("/unlock/swapping");
     const heading = await screen.findByRole("heading", { level: 1, name: "Tauschbörse" });
-    expect(heading.closest("section")?.hasAttribute("data-fit-screen")).toBe(true);
+    expect(heading.closest("section")?.hasAttribute("data-scroll-region")).toBe(false);
   });
 
   it("US-QS-15 an open function's card is the one-screen frame too", async () => {
     server(() => [open("friends")]);
     page("/unlock/friends");
     const heading = await screen.findByRole("heading", { level: 1, name: "Freunde" });
-    expect(heading.closest("section")?.hasAttribute("data-fit-screen")).toBe(true);
+    expect(heading.closest("section")?.hasAttribute("data-scroll-region")).toBe(false);
   });
 
   it("US-QS-15 an unknown function and a failed load are one-screen frames too", async () => {
     server(() => [open("friends")]);
     page("/unlock/nonsense");
     const unknown = await screen.findByRole("heading", { level: 1 });
-    expect(unknown.closest("section")?.hasAttribute("data-fit-screen")).toBe(true);
+    expect(unknown.closest("section")?.hasAttribute("data-scroll-region")).toBe(false);
     cleanup();
     vi.stubGlobal(
       "fetch",
@@ -382,7 +382,7 @@ describe("US-QS-15 the unlock pages are one screen (DS-61, NFR-13)", () => {
     page("/unlock/swapping");
     await screen.findByRole("alert");
     const failed = screen.getByRole("heading", { level: 1 });
-    expect(failed.closest("section")?.hasAttribute("data-fit-screen")).toBe(true);
+    expect(failed.closest("section")?.hasAttribute("data-scroll-region")).toBe(false);
   });
 });
 

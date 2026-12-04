@@ -1,20 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { decisionRowClass } from "./decision-row";
 
-describe("US-QS-14 the decision row sticks in a tall window at the normal text size", () => {
-  it("US-QS-14 the normal size keeps the sticky classes of the row", () => {
-    const row = decisionRowClass(false);
+describe("US-QS-14 · US-QS-32 the decision row is a toolbar pinned above the tab bar at every text size", () => {
+  it("US-QS-14 the row keeps the sticky classes in a tall window, on the bar's real height", () => {
+    const row = decisionRowClass();
     expect(row).toContain("tall-window:sticky");
-    // The frame of the deck ends above the phone bar already: the row sticks at its bottom edge (issue 2421).
-    expect(row).toContain("tall-window:bottom-0");
+    expect(row).toContain("tall-window:bottom-[var(--bar-height,0px)]");
     expect(row).not.toContain("3.5rem");
   });
-});
 
-describe("US-QS-32 · SG-TYPE-04 at large text the decision row follows the card in the flow", () => {
-  it("US-QS-32 · SG-TYPE-04 large text drops the sticky classes and keeps the room of the phone bar", () => {
-    const row = decisionRowClass(true);
-    expect(row).not.toContain("sticky");
-    expect(row).toContain("tall-window:mb-20");
+  it("US-QS-14 issue 2777 the row carries the focus ring room as its own bottom padding, so no card shows between the row and the bar", () => {
+    const row = decisionRowClass();
+    expect(row).not.toContain("--bar-clearance");
+    expect(row.split(" ")).toContain("py-2");
+    expect(row).toContain("bg-background");
+  });
+
+  it("US-QS-32 · SG-TYPE-04 the row holds no margin of its own at large text: the bar's room is the bottom padding of main", () => {
+    expect(decisionRowClass()).not.toContain("mb-20");
   });
 });

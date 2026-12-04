@@ -71,7 +71,6 @@ function ZoneColumn(props: {
         <ScrollEntries
           items={props.zones}
           pageSize={props.size}
-          fit
           label={t("lists.zones")}
           listClassName={LIGHT_ROW_LIST}
           getKey={(z) => z.id}
@@ -100,7 +99,6 @@ function LocationColumn(props: { data: LightData; active: boolean; size: number 
         <ScrollEntries
           items={data.locations}
           pageSize={props.size}
-          fit
           label={t("lists.locations")}
           listClassName={LIGHT_ROW_LIST}
           getKey={(s) => s.id}

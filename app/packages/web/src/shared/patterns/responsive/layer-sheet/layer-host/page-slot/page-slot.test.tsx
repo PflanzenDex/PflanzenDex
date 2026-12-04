@@ -71,14 +71,14 @@ describe("US-QS-32 · DS-59 · SG-NAV-04 a pushed page shows in the side pane of
     expect(screen.queryByRole("heading", { name: "Bogenhanf" })).toBeNull();
   });
 
-  it("US-QS-32 the pane takes the room that is left in the frame and scrolls inside itself, like the pane of a layer (QG-U8)", () => {
+  it("US-QS-32 the pushed page is the scroll region of the side pane: it scrolls inside itself, like the pane of a layer (DS-61)", () => {
     setViewportWidth(1280);
     render(app());
     const classes = (slot()?.className ?? "").split(" ");
     expect(classes).toEqual(
       expect.arrayContaining(["flex", "min-h-0", "w-96", "shrink", "flex-1", "flex-col"]),
     );
-    expect(classes).toContain("max-h-[calc(100dvh-3rem)]");
+    expect(slot()?.hasAttribute("data-scroll-region")).toBe(true);
   });
 
   it("US-QS-32 a layer of the page opens in the same pane and takes its place while it is open; the page is back, with its input, when it closes", async () => {

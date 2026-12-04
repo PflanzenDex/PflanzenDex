@@ -38,7 +38,6 @@ function Tiles(props: Props & { items: readonly SpecimenCard[]; resetKey: string
     <ScrollEntries
       items={props.items}
       pageSize={size}
-      fit
       label="Pflanzen"
       resetKey={props.resetKey}
       getKey={(card) => card.id}

@@ -160,7 +160,7 @@ export function OperatorPage(props: { api: string; token: Token }) {
   const actions = useOperatorActions(api, token);
   const load = useCallback((t: string) => loadOverview(api, t), [api]);
   return (
-    <div data-fit-screen="" className="flex min-w-0 flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4">
       {/* The page's header like every destination's: in the top bar below md, where the start frame already put it (issue 2230). */}
       <PageHeader title="Betreiber" />
       <LoadFrame

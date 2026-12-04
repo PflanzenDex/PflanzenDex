@@ -21,10 +21,14 @@ function paging(over: Partial<EntriesPaging> = {}): EntriesPaging {
   };
 }
 
-/** The frame of a screen: a box of fixed height that the list fills and scrolls in (DS-58). */
+/** The frame: a fixed-height scroll region (DS-61) that takes the focus, as axe asks of a region of text rows. */
 const inFrame: Decorator = (Story) => (
   <MemoryRouter>
-    <div className="flex h-[360px] w-full flex-col p-4">
+    <div
+      data-scroll-region=""
+      tabIndex={0}
+      className="flex h-[360px] w-full flex-col overflow-y-auto p-4"
+    >
       <Story />
     </div>
   </MemoryRouter>
@@ -38,7 +42,6 @@ const meta = {
     items: plants(8),
     pageSize: 10,
     label: "Pflanzen",
-    fit: true,
     renderItem: (name: string) => (
       <p className="rounded-lg border border-border p-3 font-semibold">{name}</p>
     ),
@@ -53,6 +56,14 @@ function listOf(canvas: HTMLElement): HTMLElement {
   const list = canvas.querySelector<HTMLElement>("ul[aria-label]");
   if (!list) throw new Error("play: the list is missing");
   return list;
+}
+
+/**
+ * The box that scrolls: the marked region around the list (DS-61). The list itself is no scroll box any more, the page or the
+ * region scrolls it (US-QS-32), so the overflow and the end are measured on the region.
+ */
+function scrollerOf(list: HTMLElement): HTMLElement {
+  return list.closest<HTMLElement>("[data-scroll-region]") ?? list;
 }
 
 const marker = (list: HTMLElement) => /Das waren alle/.test(list.textContent ?? "");
@@ -90,7 +101,8 @@ export const EndMarker: Story = {
   play: async ({ canvasElement }) => {
     const list = listOf(canvasElement);
     if (!hasLayout(list)) return;
-    if (list.scrollHeight <= list.clientHeight)
+    const scroller = scrollerOf(list);
+    if (scroller.scrollHeight <= scroller.clientHeight)
       throw new Error("play: the list does not overflow, so the story proves nothing");
     await waitUntil(() => marker(list), "the end marker shows after the settle", 3000);
     const last = list.lastElementChild as HTMLElement;
@@ -98,8 +110,8 @@ export const EndMarker: Story = {
       throw new Error(`play: the end marker says "${last.textContent}"`);
     if (last.querySelector("a, button, input, [tabindex]"))
       throw new Error("play: the end marker is a control");
-    list.scrollTop = list.scrollHeight;
-    const box = list.getBoundingClientRect();
+    scroller.scrollTop = scroller.scrollHeight;
+    const box = scroller.getBoundingClientRect();
     const at = last.getBoundingClientRect();
     if (at.bottom > box.bottom + 1 || at.top < box.top)
       throw new Error("play: the end marker is not fully in view at the end of the list");
@@ -109,7 +121,8 @@ export const EndMarker: Story = {
 /** Waits longer than the settle of the marker (120 ms) and fails when the list ends with a marker; `long`: the list must overflow, else it proves nothing. */
 async function expectNoMarker(canvas: HTMLElement, long: boolean): Promise<void> {
   const list = listOf(canvas);
-  if (long && hasLayout(list) && list.scrollHeight <= list.clientHeight)
+  const scroller = scrollerOf(list);
+  if (long && hasLayout(list) && scroller.scrollHeight <= scroller.clientHeight)
     throw new Error("play: the list does not overflow, so the story proves nothing");
   await new Promise((resolve) => setTimeout(resolve, 400));
   if (marker(list)) throw new Error("play: the list ends with a marker it must not have");

@@ -116,7 +116,6 @@ export function WishesView(props: { wishes: EquipmentWishList; actions: WishActi
         <ScrollEntries
           items={items}
           pageSize={PAGE_SIZE}
-          fit
           label={t(`wishes.list.${group}`)}
           resetKey={group}
           getKey={(w) => w.id}

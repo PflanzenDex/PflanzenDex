@@ -52,10 +52,9 @@ export function atLargeText() {
 }
 
 /**
- * The page frame of the phone, as `AppShell` and `MatchPage` build it (US-QS-15, DS-61): the shell, `main` with its padding, the
- * one-screen frame (`data-fit-screen`, `data-fit-fill`), the section and its content region. The bar with the title is not
- * here: below 768 px the header of the page is in the bar, so the counter row is the first line of the frame, as in the app.
- * The rules that give the frame its box are in `tokens.css` and match on this structure.
+ * The page frame of the phone, as `AppShell` and `MatchPage` build it (US-QS-32, DS-58): the shell, `main` with its padding and
+ * the section of the deck. The page flows in it and scrolls as one view. The bar with the title is not here: below 768 px the
+ * header of the page is in the bar, so the counter row is the first line of the frame, as in the app.
  */
 function PageFrame(props: { children: ReactNode }) {
   return (
@@ -63,7 +62,7 @@ function PageFrame(props: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <main className="flex-1 px-4 pb-4 pt-4 md:px-6 md:pb-6 md:pt-6 xl:px-10 tall-window:pb-[var(--bar-reserve,calc(4rem+env(safe-area-inset-bottom)))]">
           <div className="mx-auto w-full max-w-180">
-            <div data-fit-screen="" data-fit-fill="" className="flex min-h-0 min-w-0 flex-col">
+            <div className="flex min-w-0 flex-col">
               <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
                 <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">{props.children}</div>
               </section>

@@ -85,7 +85,7 @@ export function TodayPage(props: {
           offline={today.offline}
           skeleton={<NowSkeleton label={loading} />}
         >
-          {today.value ? <FurtherTasks list={today.value} fit /> : null}
+          {today.value ? <FurtherTasks list={today.value} /> : null}
         </RequestState>
       </LayerSheet>
     </div>

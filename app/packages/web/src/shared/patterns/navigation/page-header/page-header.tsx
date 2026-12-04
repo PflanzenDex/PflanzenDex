@@ -4,9 +4,10 @@ import { Link } from "react-router";
 import { ChevronLeft } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
+import { useInLayer } from "@/shared/ui/layer-scope";
 import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
 import { useAppBarSlot, useBarClaim } from "./app-bar-slot/app-bar-slot";
-import { barRow, barTitle, contentRow, contentTitle } from "../nav-item";
+import { barRow, barTitle, contentRow, contentTitle, stickyHead } from "../nav-item";
 
 /**
  * The way back of a page (US-QS-14): an icon-only chevron of 44 px (DS-15, DS-17), a ghost button because going back is a
@@ -26,6 +27,8 @@ export type PageHeaderProps = {
   heading?: "h1" | "h2";
   /** The id of the heading; a `FullView` names its region by it. */
   headingId?: string;
+  /** From `md` the head stays at the top (SG-LIST-02); `false` inside a card. */
+  sticky?: boolean;
   /** The way back, first in the row. Without it the header shows no back control. */
   back?: PageBack;
   /** One action beside the title (DS-62: at most one per layer); `actions` takes up to two and replaces it. */
@@ -166,6 +169,8 @@ export function PageHeader(props: PageHeaderProps) {
   const element = bar?.element ?? null;
   const inBar = useInBar(heading, element, props.inContent === true);
   const owned = useBarClaim(inBar);
+  const inLayer = useInLayer();
+  const sticky = props.sticky !== false && !inBar && !inLayer;
   const actions: readonly ReactNode[] = props.actions ?? (props.action ? [props.action] : []);
   const row = (
     <HeaderRow
@@ -176,7 +181,7 @@ export function PageHeader(props: PageHeaderProps) {
       fallback={props.fallback === true}
       back={back}
       actions={actions}
-      className={className}
+      className={cn(className, sticky && stickyHead)}
     />
   );
   // A header in the bar renders only while it holds the bar's claim: one title in the bar, the first one mounted (issue 2230).

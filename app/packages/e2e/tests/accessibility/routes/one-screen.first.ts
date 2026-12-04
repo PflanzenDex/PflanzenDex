@@ -9,10 +9,10 @@ import {
   type Spot,
 } from "../../../support/display/one-screen/judge";
 
-// Self-test of the frame rule of the one-screen gate (US-QS-15, DS-58, DS-61, QG-U8; issue 2417): pure, no browser. The frame
-// (top bar, navigation, primary action) does not scroll, the page never does, and only elements marked `data-scroll-region`
-// scroll. The page title and the primary action are whole at load and while a region is scrolled. At 200 % text and in a
-// window lower than 30 rem the frame may scroll (WCAG 1.4.10, DS-25). Registered from one-screen.spec.ts.
+// Self-test of the frame rule of the one-screen gate (US-QS-32, DS-58, DS-61, QG-U8): pure, no browser. The page scrolls as one
+// view; only marked `data-scroll-region` boxes scroll inside it; a layer with fixed bars fits the window; title and primary
+// action are whole at load (the action while the bars are fixed); scrolled title or action are judged for a layer only.
+// Registered from one-screen.spec.ts.
 
 /** A box in the window of 360x640; with a `bar` the first screen ends at 584 px there, else at the window's 640 px. */
 export const spot = (top: number, bottom: number, el: string, bar = ""): Spot => ({
@@ -61,16 +61,17 @@ const sized = (raw: Raws, size: Size, over: Partial<Raw> = {}): Raw =>
 function frameTests(raw: Raws, sizeOf: Sizes): void {
   const phone = sizeOf("360x640");
 
-  test("QG-U8 US-QS-15 the frame does not scroll: a page one pixel too tall fits, a page 1.5 windows tall fails and names its lowest element", () => {
-    expect(evaluate("s", phone, raw({ scrollHeight: 641 })).failures).toEqual([]);
+  test("QG-U8 US-QS-32 the page scrolls as one view: a page 1.5 windows tall passes, and a layer taller than the window fails while the bars are fixed", () => {
     const tall = evaluate("s", phone, raw({ scrollHeight: 960, pageEl: "ul.list" }));
     expect(tall.page).toBe(1.5);
-    expect(tall.rules).toEqual(["frame"]);
-    expect(tall.failures[0]).toContain("page 1.50");
-    expect(tall.failures[0]).toContain("ul.list");
+    expect(tall.failures).toEqual([]);
+    const sheet = raw({ first: { ...goodFirst(), layer: { el: "div.sheet", reach: 1000 } } });
+    const over = evaluate("s", phone, sheet);
+    expect(over.rules).toEqual(["frame"]);
+    expect(over.failures[0]).toContain("lowest: div.sheet");
   });
 
-  test("QG-U8 US-QS-15 a fixture page that scrolls its frame fails at every fixed size and names the element", () => {
+  test("QG-U8 US-QS-32 an unmarked box that scrolls fails at every fixed size and names the element", () => {
     for (const name of FIXED_SIZES) {
       const size = sizeOf(name);
       const r = evaluate("s", size, sized(raw, size, { scrollers: [unmarked("main.flex-1")] }));
@@ -89,13 +90,9 @@ function frameTests(raw: Raws, sizeOf: Sizes): void {
     }
   });
 
-  test("QG-U8 US-QS-15 at 200 % text the page and its frame may scroll (WCAG 1.4.10), and the title stays whole", () => {
+  test("QG-U8 US-QS-32 at 200 % text the page scrolls (WCAG 1.4.10), and the title stays whole", () => {
     const zoomed = sizeOf("360x640@200%");
-    const r = evaluate(
-      "s",
-      zoomed,
-      raw({ rem: 32, scrollHeight: 1600, scrollers: [unmarked("main")] }),
-    );
+    const r = evaluate("s", zoomed, raw({ rem: 32, scrollHeight: 1600 }));
     expect(r.failures).toEqual([]);
     const cut = raw({
       rem: 32,
@@ -104,9 +101,9 @@ function frameTests(raw: Raws, sizeOf: Sizes): void {
     expect(evaluate("s", zoomed, cut).rules).toEqual(["title"]);
   });
 
-  test("QG-U8 US-QS-15 a window lower than 30 rem (DS-25) may scroll its frame; a taller one keeps the frame fixed", () => {
+  test("QG-U8 US-QS-32 a window lower than 30 rem (DS-25) scrolls its bars with the page; the page is one view at every height", () => {
     expect(evaluate("s", phone, raw({ rem: 32, scrollHeight: 1200 })).failures).toEqual([]);
-    expect(evaluate("s", phone, raw({ rem: 16, scrollHeight: 1200 })).rules).toEqual(["frame"]);
+    expect(evaluate("s", phone, raw({ rem: 16, scrollHeight: 1200 })).failures).toEqual([]);
   });
 }
 
@@ -114,7 +111,7 @@ function titleTests(raw: Raws, sizeOf: Sizes): void {
   const phone = sizeOf("360x640");
   const withFirst = (first: Partial<First>) => raw({ first: { ...goodFirst(), ...first } });
 
-  test("QG-U8 US-QS-15 the title is whole at load and stays in the window while a region scrolls", () => {
+  test("QG-U8 US-QS-32 the title is whole at load and stays in the window while an open layer scrolls", () => {
     expect(evaluate("s", phone, withFirst({ title: null })).failures[0]).toContain("no page title");
     const under = evaluate(
       "s",
@@ -128,6 +125,7 @@ function titleTests(raw: Raws, sizeOf: Sizes): void {
       "s",
       phone,
       withFirst({
+        layer: { el: "div.sheet", reach: 500 },
         scrolled: {
           el: "main",
           title: spot(-120, -88, "h1 Heute"),
@@ -145,7 +143,7 @@ function actionTests(raw: Raws, sizeOf: Sizes): void {
   const phone = sizeOf("360x640");
   const withFirst = (first: Partial<First>) => raw({ first: { ...goodFirst(), ...first } });
 
-  test("QG-U8 US-QS-15 the primary action is whole at load and stays in the window while a region scrolls", () => {
+  test("QG-U8 US-QS-32 the primary action is whole at load while the bars are fixed, and stays in the window while an open layer scrolls", () => {
     const below = evaluate(
       "s",
       phone,
@@ -158,6 +156,7 @@ function actionTests(raw: Raws, sizeOf: Sizes): void {
       "s",
       phone,
       withFirst({
+        layer: { el: "div.sheet", reach: 500 },
         scrolled: {
           el: "ul.list",
           title: spot(16, 48, "h1 Heute"),
@@ -190,7 +189,7 @@ function actionTests(raw: Raws, sizeOf: Sizes): void {
 }
 
 export function firstSelfTests(raw: Raws, sizeOf: Sizes): void {
-  test.describe("QG-U8 US-QS-15 self-test: the frame does not scroll, only marked regions do", () => {
+  test.describe("QG-U8 US-QS-32 self-test: the page scrolls as one view, only marked regions scroll inside it", () => {
     frameTests(raw, sizeOf);
   });
   test.describe("QG-U8 US-QS-15 self-test: the title and the primary action stay in the window", () => {

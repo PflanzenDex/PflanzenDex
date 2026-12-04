@@ -579,7 +579,7 @@ describe("US-QS-14 · US-QS-15 the matching offers are a sub-page with one page 
   it("US-QS-15 the frame is one screen, so at a large text size only the content region scrolls (DS-61)", () => {
     server([card(1)]);
     open();
-    expect(document.querySelector("[data-fit-screen]")).not.toBeNull();
+    expect(document.querySelector("[data-scroll-region]")).toBeNull();
   });
 });
 
@@ -798,14 +798,14 @@ describe("US-QS-32 · SG-TYPE-04 at 200 % text the match deck scrolls as a whole
       window.dispatchEvent(new Event("resize"));
     });
     size.mockRestore();
-    expect(sticky()?.className).not.toContain("sticky");
+    expect(sticky()?.className).toContain("sticky");
   });
 
-  it("US-QS-32 · SG-TYPE-04 the decision row is not sticky at large text, so it cannot cover the card", async () => {
+  it("US-QS-32 · SG-TYPE-04 the decision row is pinned above the tab bar at large text too (owner decision 2026-12-04)", async () => {
     await openAt200();
     const row = screen.getByRole("button", { name: /^Ablehnen:/ }).closest("div.border-t");
     expect(row).not.toBeNull();
-    expect(row?.className).not.toContain("sticky");
+    expect(row?.className).toContain("tall-window:sticky");
   });
 
   it("US-QS-32 · SG-TYPE-04 the decision buttons come after the card in the flow, not over it", async () => {

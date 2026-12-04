@@ -29,6 +29,14 @@ type Story = StoryObj<typeof meta>;
 const offsetOf = (section: Element, region: Element) =>
   section.getBoundingClientRect().top - region.getBoundingClientRect().top;
 
+/**
+ * A sticky heading sticks at the top of the region's content box, inside its padding (the frame pads 1 rem): its offset is
+ * measured from there, not from the border edge (measured in the storybook run, issue 2777).
+ */
+const stuckOffset = (heading: Element, region: Element) =>
+  heading.getBoundingClientRect().top -
+  (region.getBoundingClientRect().top + (parseFloat(getComputedStyle(region).paddingTop) || 0));
+
 // The heading of the group that passes sticks under the top of the region, on an opaque surface, and the next heading
 // pushes it out; at 200 % text a heading that covers too much of the region stays in the flow (the last story).
 export const StickyHeading: Story = {
@@ -40,7 +48,7 @@ export const StickyHeading: Story = {
     // The middle of the second section: its heading must stand at the top of the region while its rows pass.
     region.scrollTop += offsetOf(second, region) + 60;
     await waitUntil(
-      () => !measured || Math.abs(offsetOf(heading, region)) < 2,
+      () => !measured || Math.abs(stuckOffset(heading, region)) < 2,
       "the heading sticks to the top of the region",
     );
     const style = getComputedStyle(heading);

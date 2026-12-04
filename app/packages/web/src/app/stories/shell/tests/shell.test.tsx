@@ -365,7 +365,7 @@ describe("US-QS-08 Operable by keyboard alone (app shell)", () => {
         return { height: this.hasAttribute("data-bottom-bar") ? 93 : 0 } as DOMRect;
       });
     const { unmount } = at("/", <AppShell items={make(9)}>x</AppShell>);
-    expect(document.querySelector("main")?.style.getPropertyValue("--bar-reserve")).toBe("93px");
+    expect(document.querySelector("main")?.style.getPropertyValue("--bar-reserve")).toBe("101px");
     unmount();
     expect(document.querySelector("main")).toBeNull();
     height.mockRestore();

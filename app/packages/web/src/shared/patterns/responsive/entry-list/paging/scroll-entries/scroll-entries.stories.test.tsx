@@ -28,7 +28,9 @@ type Model = { scrollable?: boolean; buttonTop?: number };
  */
 function layout({ scrollable = true, buttonTop = 48 }: Model = {}) {
   let scrolled = 0;
-  const list = (el: Element) => el.tagName === "UL";
+  // The list is a box of 300 px in its marked region (the story frame, DS-61): the region is the box that scrolls (issue 2777).
+  const list = (el: Element) => el.tagName === "UL" || el.hasAttribute("data-scroll-region");
+  const rowCount = (el: Element) => el.querySelectorAll("li").length;
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -45,14 +47,14 @@ function layout({ scrollable = true, buttonTop = 48 }: Model = {}) {
     return list(this) ? 300 : 0;
   });
   vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(function (this: Element) {
-    return list(this) ? this.children.length * 60 : 0;
+    return list(this) ? rowCount(this) * 60 : 0;
   });
   vi.spyOn(Element.prototype, "scrollTop", "get").mockImplementation(() => scrolled);
   vi.spyOn(Element.prototype, "scrollTop", "set").mockImplementation(function (
     this: Element,
     to: number,
   ) {
-    if (scrollable) scrolled = Math.min(to, this.children.length * 60 - 300);
+    if (scrollable) scrolled = Math.min(to, rowCount(this) * 60 - 300);
   });
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
     const rows = Array.from(this.parentElement?.children ?? []);

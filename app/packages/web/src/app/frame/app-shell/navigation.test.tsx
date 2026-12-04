@@ -504,10 +504,13 @@ describe("US-QS-14 the bars below and from 30 rem of window height", () => {
     // The ring room of 8 px is added to each bar; tokens.css applies these only in the tall window (from 30 rem).
     expect(html.getPropertyValue("--header-clearance")).toBe("53px");
     expect(html.getPropertyValue("--bar-clearance")).toBe("83px");
-    expect(main.style.getPropertyValue("--bar-reserve")).toBe("75px");
+    // The real bar height without the ring room: the pinned decision row sticks on it (issue 2777).
+    expect(html.getPropertyValue("--bar-height")).toBe("75px");
+    expect(main.style.getPropertyValue("--bar-reserve")).toBe("83px");
     unmount();
     expect(html.getPropertyValue("--header-clearance")).toBe("");
     expect(html.getPropertyValue("--bar-clearance")).toBe("");
+    expect(html.getPropertyValue("--bar-height")).toBe("");
     expect(main.style.getPropertyValue("--bar-reserve")).toBe("");
   });
 });
@@ -568,14 +571,15 @@ describe("US-BES-17 print of the shell", () => {
       </MemoryRouter>,
     );
     const main = screen.getByRole("main");
-    expect(main.style.getPropertyValue("--bar-reserve")).toBe("59px");
+    expect(main.style.getPropertyValue("--bar-reserve")).toBe("67px");
     expect(observed.length).toBeGreaterThan(0);
     expect(observed.some((o) => o.target.matches("nav[data-bottom-bar]"))).toBe(true);
     expect(observed.every((o) => o.box === "border-box")).toBe(true);
 
     barHeight = 75;
     notify();
-    expect(main.style.getPropertyValue("--bar-reserve")).toBe("75px");
+    expect(main.style.getPropertyValue("--bar-reserve")).toBe("83px");
     expect(document.documentElement.style.getPropertyValue("--bar-clearance")).toBe("83px");
+    expect(document.documentElement.style.getPropertyValue("--bar-height")).toBe("75px");
   });
 });

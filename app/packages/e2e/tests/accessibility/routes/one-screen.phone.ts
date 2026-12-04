@@ -31,7 +31,10 @@ function layerTests(raw: Raws, sizeOf: Sizes): void {
     expect(r.failures[0]).toContain("data-scroll-region");
     const marked = { ...inside, marked: true };
     expect(evaluate("s", phone, raw({ ...sheet({}), scrollers: [marked] })).failures).toEqual([]);
-    expect(evaluate("s", zoomed, raw({ ...sheet({}), scrollers: [inside] })).failures).toEqual([]);
+    // An unmarked box that scrolls fails at every size, 200 % text included (QG-U8 US-QS-32).
+    expect(evaluate("s", zoomed, raw({ ...sheet({}), scrollers: [inside] })).rules).toEqual([
+      "frame",
+    ]);
   });
 
   test("QG-U8 US-QS-15 a layer whose box reaches beyond the window fails and names itself", () => {

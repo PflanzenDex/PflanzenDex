@@ -143,7 +143,7 @@ export function AddPlant(props: Props) {
   const [round, setRound] = useState(0);
   // One screen (US-QS-15, DS-61): the frame takes the viewport and the step scrolls inside it at a large text size.
   return (
-    <div data-fit-screen="" className="flex min-w-0 flex-col">
+    <div className="flex min-w-0 flex-col">
       <FullView
         headingId="add-plant-title"
         title={ui("title")}

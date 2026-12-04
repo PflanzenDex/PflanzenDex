@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-// Issue 1655 (US-QS-14, NFR-13): Back returns to the place the person had scrolled to. The scroller is `main` or the
-// filling view inside it, not the document, so the browser's own restoration does not apply. jsdom has no layout: the
-// scroll offset of `main` is a plain value here, and the test moves it like a scroll would.
+// Issue 1655 (US-QS-14, NFR-13): Back returns to the place the person had scrolled to. The page is the window (SG-LIST-02),
+// and a marked region in it (a side pane, a table) keeps its own place. jsdom has no layout: the offsets are plain values
+// here, and the test moves them like a scroll would.
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Link, MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
@@ -30,17 +30,66 @@ function Shell() {
   );
 }
 
-/** Gives `main` a scroll offset that keeps what is set, as a browser does for a tall enough view. */
-function scrollable(main: HTMLElement) {
+/** A view that replaces its own entry (a navigation with `replace`), then goes on to the account and Back. */
+function ReplaceShell() {
+  const navigate = useNavigate();
+  return (
+    <main id="inhalt">
+      <ScrollMemory />
+      <Routes>
+        <Route
+          path="/today"
+          element={
+            <>
+              <button type="button" onClick={() => void navigate("/replaced", { replace: true })}>
+                Ersetzen
+              </button>
+              <Link to="/account">Konto</Link>
+            </>
+          }
+        />
+        <Route
+          path="/replaced"
+          element={
+            <>
+              <p>Ersetzt</p>
+              <Link to="/account">Konto</Link>
+            </>
+          }
+        />
+        <Route path="/account" element={<Back />} />
+      </Routes>
+    </main>
+  );
+}
+
+/**
+ * Gives the window (the page, the one scroll view of a page, SG-LIST-02) a scroll offset that keeps what is set, as a browser
+ * does for a tall enough page. The scroll event of a page is fired at the document.
+ */
+function scrollable() {
   let top = 0;
-  Object.defineProperty(main, "scrollTop", {
+  Object.defineProperty(window, "scrollY", { configurable: true, get: () => top });
+  window.scrollTo = ((options?: ScrollToOptions | number) => {
+    top = typeof options === "object" ? (options.top ?? 0) : (options ?? 0);
+  }) as typeof window.scrollTo;
+  return (value: number) => {
+    top = value;
+    fireEvent.scroll(document);
+  };
+}
+
+/** Gives a box that scrolls in a page (a marked region, DS-61) a scroll offset that keeps what is set, as a browser does. */
+function scrollBox(box: HTMLElement) {
+  let top = 0;
+  Object.defineProperty(box, "scrollTop", {
     configurable: true,
     get: () => top,
     set: (value: number) => void (top = value),
   });
   return (value: number) => {
     top = value;
-    fireEvent.scroll(main);
+    fireEvent.scroll(box);
   };
 }
 
@@ -51,15 +100,77 @@ describe("US-QS-14 Back restores the scroll position of a view (issue 1655)", ()
         <Shell />
       </MemoryRouter>,
     );
-    const main = document.getElementById("inhalt");
-    if (!main) throw new Error("no main");
-    const scrollTo = scrollable(main);
+    const scrollTo = scrollable();
     scrollTo(320);
     act(() => screen.getByRole("link", { name: "Konto" }).click());
     scrollTo(0);
     act(() => screen.getByRole("button", { name: "Zurück" }).click());
     await screen.findByRole("link", { name: "Konto" });
-    await waitFor(() => expect(main.scrollTop).toBe(320));
+    await waitFor(() => expect(window.scrollY).toBe(320));
+  });
+
+  it("US-QS-32 · SG-NAV-02 a scroll while the address already names the next entry is no place of the view: Back still restores 320 px", async () => {
+    render(
+      <MemoryRouter initialEntries={["/today"]}>
+        <Shell />
+      </MemoryRouter>,
+    );
+    const scrollTo = scrollable();
+    scrollTo(320);
+    // A navigation in flight: the address names the next entry before the view shows it; the scroll it causes (a focus, a clamp)
+    // must not overwrite the place of the view that is left.
+    window.history.replaceState({ key: "next-entry" }, "");
+    try {
+      scrollTo(0);
+      act(() => screen.getByRole("link", { name: "Konto" }).click());
+      scrollTo(0);
+      act(() => screen.getByRole("button", { name: "Zurück" }).click());
+      await screen.findByRole("link", { name: "Konto" });
+      await waitFor(() => expect(window.scrollY).toBe(320));
+    } finally {
+      window.history.replaceState(null, "");
+    }
+  });
+
+  it("US-QS-32 · SG-NAV-02 a navigation that never completes does not stop the record: after the hold the place is kept again", async () => {
+    render(
+      <MemoryRouter initialEntries={["/today"]}>
+        <Shell />
+      </MemoryRouter>,
+    );
+    const scrollTo = scrollable();
+    window.history.replaceState({ key: "blocked-entry" }, "");
+    try {
+      scrollTo(0);
+      await new Promise((resolve) => setTimeout(resolve, 450));
+      scrollTo(150);
+      act(() => screen.getByRole("link", { name: "Konto" }).click());
+      scrollTo(0);
+      act(() => screen.getByRole("button", { name: "Zurück" }).click());
+      await screen.findByRole("link", { name: "Konto" });
+      await waitFor(() => expect(window.scrollY).toBe(150));
+    } finally {
+      window.history.replaceState(null, "");
+    }
+  });
+
+  it("US-QS-32 · SG-NAV-02 a replace keeps the place of the replaced entry, and Back returns to it", async () => {
+    render(
+      <MemoryRouter initialEntries={["/today"]}>
+        <ReplaceShell />
+      </MemoryRouter>,
+    );
+    const scrollTo = scrollable();
+    scrollTo(320);
+    act(() => screen.getByRole("button", { name: "Ersetzen" }).click());
+    await screen.findByText("Ersetzt");
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    scrollTo(180);
+    act(() => screen.getByRole("link", { name: "Konto" }).click());
+    scrollTo(0);
+    act(() => screen.getByRole("button", { name: "Zurück" }).click());
+    await screen.findByText("Ersetzt");
+    await waitFor(() => expect(window.scrollY).toBe(180));
   });
 
   it("US-QS-14 a new visit of a view (not Back) starts at the top", async () => {
@@ -68,15 +179,13 @@ describe("US-QS-14 Back restores the scroll position of a view (issue 1655)", ()
         <Shell />
       </MemoryRouter>,
     );
-    const main = document.getElementById("inhalt");
-    if (!main) throw new Error("no main");
-    const scrollTo = scrollable(main);
+    const scrollTo = scrollable();
     scrollTo(320);
     act(() => screen.getByRole("link", { name: "Konto" }).click());
     scrollTo(0);
     await screen.findByRole("button", { name: "Zurück" });
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(main.scrollTop).toBe(0);
+    expect(window.scrollY).toBe(0);
   });
 
   it("US-QS-15 · SG-NAV-02 a list scrolled in its own box is at its place again after Back, and the address holds no position", async () => {
@@ -106,14 +215,14 @@ describe("US-QS-14 Back restores the scroll position of a view (issue 1655)", ()
       </MemoryRouter>,
     );
     const box = screen.getByRole("list", { name: "Pflanzen" });
-    const scrollTo = scrollable(box);
+    const scrollTo = scrollBox(box);
     scrollTo(180);
     act(() => screen.getByRole("link", { name: "Konto" }).click());
     await screen.findByRole("button", { name: "Zurück" });
     act(() => screen.getByRole("button", { name: "Zurück" }).click());
     const again = await screen.findByRole("list", { name: "Pflanzen" });
     // The list mounts again as a new element: its box starts at the top and is put back (no `?from=` for it).
-    scrollable(again);
+    scrollBox(again);
     await waitFor(() => expect(again.scrollTop).toBe(180));
     expect(screen.getByTestId("address").textContent).toBe("");
   });
@@ -140,11 +249,11 @@ describe("US-QS-14 Back restores the scroll position of a view (issue 1655)", ()
         </main>
       </MemoryRouter>,
     );
-    scrollable(screen.getByRole("list", { name: "Pflanzen" }))(180);
+    scrollBox(screen.getByRole("list", { name: "Pflanzen" }))(180);
     act(() => screen.getByRole("link", { name: "Konto" }).click());
     act(() => screen.getByRole("link", { name: "Sammlung" }).click());
     const fresh = await screen.findByRole("list", { name: "Pflanzen" });
-    scrollable(fresh);
+    scrollBox(fresh);
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(fresh.scrollTop).toBe(0);
   });

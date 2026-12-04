@@ -164,7 +164,6 @@ describe("US-QS-19 tiles of the plants", () => {
     expect(group?.className).toContain("flex-col");
     // The list is transparent and stretches (flex-1 of the fitting list, issue 1413); the card is on each row.
     expect(group?.className.split(" ")).not.toContain("bg-card");
-    expect(group?.className).toContain("flex-1");
     expect(group?.className).toContain("[&>li]:bg-card");
     expect(group?.className).toContain("[&>li:first-child]:rounded-t-card");
     expect(group?.className).toContain("gap-0");
@@ -205,15 +204,15 @@ describe("US-QS-19 tiles of the plants", () => {
   });
 });
 
-describe("US-QS-15 the plants fill the free height of the region and scroll in it (tiles)", () => {
-  it("US-QS-15 · SG-LIST-01 the list is a marked scroll region that takes the free height, at 1024 px as on a phone", () => {
+describe("US-QS-32 the plants flow in the page (tiles, SG-LIST-02)", () => {
+  it("US-QS-32 · SG-LIST-02 the list flows in the page, at 1024 px as on a phone: no region of its own, every plant listed", () => {
     setViewportWidth(1024);
     screenWith(many(8));
     const list = screen.getByRole("list", { name: "Pflanzen" });
-    expect(list.hasAttribute("data-scroll-region")).toBe(true);
-    expect(list.className).toContain("overflow-y-auto");
-    expect(list.className).toContain("flex-1");
-    expect(list.className).toContain("min-h-24");
+    expect(list.closest("[data-scroll-region]")).toBeNull();
+    expect(list.className).not.toContain("overflow-y-auto");
+    expect(list.className).not.toContain("flex-1");
+    expect(list.className).not.toContain("min-h-24");
     expect(plantItems()).toHaveLength(8);
   });
 });

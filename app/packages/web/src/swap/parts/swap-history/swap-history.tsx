@@ -99,7 +99,6 @@ export function SwapHistory(props: { api: string; token: Token }) {
             <ScrollEntries
               items={data.entries}
               pageSize={size}
-              fit
               label={t("history.title")}
               getKey={(e) => e.swapId}
               renderItem={(e) => <Entry e={e} />}

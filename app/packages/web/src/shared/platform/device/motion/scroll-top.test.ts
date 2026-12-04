@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { scrollToTop } from "./scroll-top";
+import { scrollPageTo, scrollToTop } from "./scroll-top";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -61,5 +61,26 @@ describe("US-QS-15 · US-QS-33 scrollToTop puts a section or an entry at the top
     scroller.scrollTo = undefined as unknown as typeof scroller.scrollTo;
     scrollToTop(scroller, target);
     expect(scroller.scrollTop).toBe(240);
+  });
+});
+
+describe("US-QS-32 · SG-LIST-06 scrollPageTo puts a row of the page below the top bar and below the sticky heading of its group", () => {
+  it("US-QS-32 · SG-LIST-06 the jump on a page leaves the room of the group heading above the row", () => {
+    const scrollTo = vi.fn();
+    window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
+    Object.defineProperty(window, "scrollY", { configurable: true, value: 100 });
+    const section = document.createElement("section");
+    section.dataset["groupKey"] = "k";
+    const heading = document.createElement("h3");
+    heading.dataset["groupHeading"] = "";
+    vi.spyOn(heading, "getBoundingClientRect").mockReturnValue({ height: 40 } as DOMRect);
+    const row = document.createElement("li");
+    section.append(heading, row);
+    document.body.append(section);
+    vi.spyOn(row, "getBoundingClientRect").mockReturnValue({ top: 500 } as DOMRect);
+    scrollPageTo(row, true);
+    // 500 + 100 (scrolled) - 0 (no bar in the test) - 40 (the heading): the row stands under the heading.
+    expect(scrollTo).toHaveBeenCalledWith({ top: 560, behavior: "auto" });
+    section.remove();
   });
 });

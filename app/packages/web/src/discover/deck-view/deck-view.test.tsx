@@ -42,10 +42,10 @@ const deck: SuggestionDeck = {
 };
 
 describe("US-QS-21 the card takes the remaining height", () => {
-  it("US-QS-21 · US-QS-15 the card fills the space and never scrolls inside itself (the deck fits one screen, issue 2421); the buttons stay in view", () => {
+  it("US-QS-21 · US-QS-15 the card keeps the height its content needs and never scrolls inside itself (the page scrolls, F2); the buttons stay in view", () => {
     render(<DeckView deck={deck} onDecide={saveOk} onUndo={undoOk} onNewDeck={() => undefined} />);
     const card = screen.getByRole("article");
-    expect(card.className).toContain("flex-1");
+    expect(card.className).toContain("flex-none");
     expect(card.className).not.toMatch(/overflow-(y-)?(auto|scroll)/);
     const row = screen.getByRole("button", { name: "Kein Interesse" }).parentElement?.parentElement;
     expect(row?.className).toContain("shrink-0");
@@ -76,9 +76,9 @@ describe("US-QS-21 large text scrolls instead of clipping (WCAG 1.4.4, 1.4.10)",
     render(<DeckView deck={deck} onDecide={saveOk} onUndo={undoOk} onNewDeck={() => undefined} />);
     size.mockRestore();
     const row = rowOf()?.parentElement;
-    // The row is in the flow (no sticky class), and keeps the room of the phone bar while that bar is fixed (tall window).
-    expect(row?.classList).not.toContain("tall-window:sticky");
-    expect(row?.classList).toContain("tall-window:mb-20");
+    // The row is pinned above the tab bar in a tall window at every text size (owner decision 2026-12-04).
+    expect(row?.classList).toContain("tall-window:sticky");
+    expect(row?.classList).not.toContain("tall-window:mb-20");
   });
 });
 
@@ -89,8 +89,8 @@ describe("US-QS-14 decision buttons stay with the card", () => {
     for (const name of ["Kein Interesse", "Später", "Wünschen"])
       expect(screen.getByRole("button", { name }).parentElement?.parentElement).toBe(row);
     expect(row?.className).toContain("sticky");
-    // The frame of the deck ends above the phone bar already, so the row sticks at its bottom edge (issue 2421).
-    expect(row?.className).toContain("bottom-0");
+    // The row sticks on the bar's real height; its own bottom padding carries the focus ring room (issues 2421, 2777).
+    expect(row?.className).toContain("bottom-[var(--bar-height,0px)]");
     expect(row?.className).not.toContain("3.5rem");
     expect(row?.className).toContain("bg-background");
   });
@@ -111,7 +111,7 @@ describe("US-QS-14 decision buttons stay with the card", () => {
     // Base style: no sticky class; the tall-window variant (from 30 rem of height) makes it sticky at the bottom of the frame.
     expect(row?.classList).toContain("tall-window:sticky");
     expect(row?.classList).not.toContain("sticky");
-    expect(row?.className).toContain("tall-window:bottom-0");
+    expect(row?.className).toContain("tall-window:bottom-[var(--bar-height,0px)]");
   });
 });
 
@@ -304,7 +304,7 @@ describe("US-QS-32 · SG-TYPE-04 at 200 % text the deck scrolls as a whole", () 
     const row = () => screen.getByRole("button", { name: "Wünschen" }).parentElement?.parentElement;
     const front = () => screen.getByRole("article");
     expect(row()?.className).toContain("tall-window:sticky");
-    expect(front().className).toContain("flex-1");
+    expect(front().className).toContain("flex-none");
     const size = vi
       .spyOn(window, "getComputedStyle")
       .mockReturnValue({ fontSize: "32px" } as CSSStyleDeclaration);
@@ -313,8 +313,8 @@ describe("US-QS-32 · SG-TYPE-04 at 200 % text the deck scrolls as a whole", () 
     });
     size.mockRestore();
     // The row no longer sticks and the cards take their own height, as if the deck had mounted at 200 % text.
-    expect(row()?.className).not.toContain("sticky");
-    expect(row()?.className).toContain("tall-window:mb-20");
+    expect(row()?.className).toContain("tall-window:sticky");
+    expect(row()?.className).not.toContain("tall-window:mb-20");
     expect(front().className).toContain("flex-none");
     expect(front().className).not.toContain("flex-1");
     expect(container.querySelector(".min-h-\\[21rem\\]")).toBeNull();
@@ -323,7 +323,7 @@ describe("US-QS-32 · SG-TYPE-04 at 200 % text the deck scrolls as a whole", () 
       window.dispatchEvent(new Event("resize"));
     });
     expect(row()?.className).toContain("tall-window:sticky");
-    expect(front().className).toContain("flex-1");
+    expect(front().className).toContain("flex-none");
   });
 
   it("US-QS-32 · SG-TYPE-04 no element between the card and the deck holds a scroll region of its own", () => {
@@ -370,7 +370,7 @@ describe("US-QS-32 · SG-TYPE-04 at 200 % text the deck scrolls as a whole", () 
       />,
     );
     const under = container.querySelector<HTMLElement>('[data-level="1"] article');
-    expect(under?.className).toContain("flex-1");
+    expect(under?.className).toContain("flex-none");
     expect(under?.className).not.toMatch(/overflow-(y-)?(auto|scroll)/);
   });
 

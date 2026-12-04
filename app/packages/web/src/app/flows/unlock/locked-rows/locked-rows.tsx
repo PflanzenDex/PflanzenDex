@@ -51,7 +51,6 @@ export function LockedRows(props: {
         <ScrollEntries
           items={locked}
           pageSize={PAGE_SIZE}
-          fit
           label={t("locked.title")}
           getKey={(e) => e.id}
           renderItem={(e) => <LockedRow entry={e} />}

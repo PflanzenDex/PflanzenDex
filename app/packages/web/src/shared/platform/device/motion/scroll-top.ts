@@ -13,3 +13,18 @@ export function scrollToTop(scroller: HTMLElement, target: HTMLElement, instant 
     scroller.scrollTo({ top, behavior: instant || motionReduced() ? "auto" : "smooth" });
   else scroller.scrollTop = top;
 }
+
+/**
+ * Scrolls the page, the one scroll view of a page (SG-LIST-02), so that `target` stands below the top bar and below the sticky
+ * heading of its group, when it has one (SG-LIST-06): the room is the top bar's clearance (the scroll padding of `html`, written
+ * by the shell) plus the heading's height. Smooth unless motion is reduced; `instant` for a drag.
+ */
+export function scrollPageTo(target: HTMLElement, instant = false): void {
+  const heading = target
+    .closest("[data-group-key]")
+    ?.querySelector<HTMLElement>("[data-group-heading]");
+  const headingRoom = heading?.getBoundingClientRect().height ?? 0;
+  const barRoom = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+  const top = target.getBoundingClientRect().top + window.scrollY - barRoom - headingRoom;
+  window.scrollTo({ top, behavior: instant || motionReduced() ? "auto" : "smooth" });
+}

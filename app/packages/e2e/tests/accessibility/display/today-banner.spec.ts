@@ -6,8 +6,8 @@ import { boxOf, settleOverview, tasksRegion, type Box } from "./today-layout.par
 import { answerOverview } from "./today-overview";
 
 // US-QS-15, SG-LIST-01, SG-LIST-02 (issue 2702): with unseen news Heute shows the banner "Neu in PflanzenDéx" (the state after
-// every update). The banner stands at the top of the one marked scroll region, with the further tasks, and takes its room from
-// it: the frame does not scroll next to the region, and the tasks stay reachable inside it.
+// every update). The banner stands at the top of the tasks section, with the further tasks: the page scrolls as one view
+// (US-QS-32), no box scrolls next to it, and the tasks stay reachable by scrolling the page.
 
 /** The key of the lines this device has seen (US-QS-27): an empty list makes every line unseen, so the banner shows. */
 const NEWS_SEEN = "pflanzendex.news-seen-lines";
@@ -48,28 +48,24 @@ const inside = (box: Box, outer: Box): boolean =>
 async function expectBannerInRegion(page: Page, size: string, rowAtLoad: boolean): Promise<void> {
   const banner = page.getByRole("status").filter({ hasText: "Neu in PflanzenDéx" });
   await expect(banner, `${size}: the banner shows`).toBeVisible();
+  // The page is the one scroll view (US-QS-32, SG-LIST-02): the notice and the tasks are one section of it, and no box scrolls.
   const { regions, unmarked } = await scrollersOf(page);
-  expect(regions, `${size}: the marked scroll regions`).toBe(1);
+  expect(regions, `${size}: the marked scroll regions`).toBe(0);
   expect(unmarked, `${size}: boxes that scroll without a marker`).toEqual([]);
-  const region = tasksRegion(page);
-  // The check before may have scrolled the region: the load shows its top.
-  await region.evaluate((el) => el.scrollTo({ top: 0 }));
-  const area = await boxOf(region);
+  const area = await boxOf(tasksRegion(page));
   const bar = await boxOf(page.locator("nav[data-bottom-bar]"));
-  expect(area.y + area.height, `${size}: the region ends above the bottom bar`).toBeLessThanOrEqual(
-    bar.y + 0.5,
-  );
-  expect(inside(await boxOf(banner), area), `${size}: the banner is inside the region`).toBe(true);
+  expect(inside(await boxOf(banner), area), `${size}: the banner is in the section`).toBe(true);
   const row = page.getByRole("list", { name: "Weitere Aufgaben" }).getByRole("listitem").first();
   if (rowAtLoad)
     expect(
-      inside(await boxOf(row), area),
-      `${size}: the first task row is whole in view at load`,
+      (await boxOf(row)).y + (await boxOf(row)).height <= bar.y + 0.5,
+      `${size}: the first task row is above the bottom bar at load`,
     ).toBe(true);
   await row.scrollIntoViewIfNeeded();
+  const shown = await boxOf(row);
   expect(
-    inside(await boxOf(row), await boxOf(region)),
-    `${size}: the first task row is whole in view once the region scrolls to it`,
+    shown.y >= 0 && shown.y + shown.height <= bar.y + 0.5,
+    `${size}: the first task row is whole above the bottom bar once the page scrolls to it`,
   ).toBe(true);
 }
 

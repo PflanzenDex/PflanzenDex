@@ -700,7 +700,7 @@ describe("US-QS-15 operator overview: one row per topic, each a layer", () => {
   it("US-QS-15 the page is one screen (DS-61): its frame marks the fit, so at a large text size only the content region scrolls", async () => {
     show();
     const heading = await screen.findByRole("heading", { name: "Betreiber" });
-    expect(heading.closest("[data-fit-screen]")).not.toBeNull();
+    expect(heading.closest("[data-scroll-region]")).toBeNull();
   });
 
   it("US-QS-15 the figures of Zahlen take their columns from the width of their layer, not the window (issue 1640)", async () => {

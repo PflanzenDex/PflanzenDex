@@ -394,11 +394,11 @@ describe("US-QS-15 review list on one screen", () => {
     server(list([entry()]));
     show();
     await screen.findByRole("button", { name: /Echeveria elegans/ });
-    expect(document.querySelector("[data-fit-screen]")).not.toBeNull();
+    expect(document.querySelector("[data-scroll-region]")).toBeNull();
   });
 
-  it("US-QS-15 each case is a compact row; the list scrolls in its own box at every width, with no pages and no position in the address", async () => {
-    // The list of a page scrolls at every width (SG-LIST-01): every case is on it, the box is the list itself.
+  it("US-QS-32 · SG-LIST-02 each case is a compact row; the list flows in the page at every width, with no pages and no position in the address", async () => {
+    // The list of a page flows in the page (SG-LIST-01, SG-LIST-02): every case is on it, and it is no box of its own.
     setViewportWidth(1024);
     const many = Array.from({ length: 10 }, (_, i) =>
       entry({}, "proposal", `c${i + 1}`, { latinName: `Species ${i + 1}` }),
@@ -407,7 +407,7 @@ describe("US-QS-15 review list on one screen", () => {
     show();
     const rows = await screen.findByRole("list", { name: "Offene Vorschläge" });
     expect(within(rows).getAllByRole("button")).toHaveLength(10);
-    expect(rows.hasAttribute("data-scroll-region")).toBe(true);
+    expect(rows.closest("[data-scroll-region]")).toBeNull();
     expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
     expect(screen.queryByRole("button", { name: /^(Zurück|Weiter)$/ })).toBeNull();
     expect(address()).not.toContain("from=");

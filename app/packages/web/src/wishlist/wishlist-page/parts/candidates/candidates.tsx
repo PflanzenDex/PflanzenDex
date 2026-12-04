@@ -41,7 +41,6 @@ export function Candidates(props: {
       <ScrollEntries
         items={list.candidates}
         pageSize={size}
-        fit
         label={t("candidates.label")}
         listClassName={OBJECT_GROUP}
         getKey={(c) => c.id}

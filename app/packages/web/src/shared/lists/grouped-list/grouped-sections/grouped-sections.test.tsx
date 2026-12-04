@@ -10,6 +10,14 @@ import { GroupSection, GroupSections, type SectionGroup } from "./grouped-sectio
 
 /** The layout of the test: what the observers and the box measures report (px). */
 let layout = { region: 400, heading: 32 };
+// A page without a region is as tall as the window: its room for the headings is the layout of the test (SG-LIST-06).
+Object.defineProperty(window, "innerHeight", { configurable: true, get: () => layout.region });
+/** jsdom has no scrolling: a test stubs the window's scrollTo and reads the calls (the page scrolls to a section, SG-LIST-02). */
+function stubPageScroll() {
+  const scrollTo = vi.fn();
+  window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
+  return scrollTo;
+}
 const observers: (() => void)[] = [];
 
 /** The device does not ask for reduced motion (the viewport mock answers every other query by the width only). */
@@ -213,29 +221,24 @@ describe("US-QS-15 · SG-LIST-06 · SG-LIST-08 every group is a section of one s
 });
 
 describe("US-QS-15 · SG-LIST-06 the chips jump, they do not filter", () => {
-  it("US-QS-15 a page puts its sections in a named, focusable scroll region under the chips", () => {
+  it("US-QS-32 · SG-LIST-02 a page puts its sections in a named section under the chips: the page scrolls, no region of its own", () => {
     show(THREE);
     const region = screen.getByRole("region", { name: "Pflanzen" });
-    expect(region.hasAttribute("data-scroll-region")).toBe(true);
-    expect(region.getAttribute("tabindex")).toBe("0");
-    // Focus scrolling keeps a focused row out from under the sticky heading (WCAG 2.4.11).
-    expect(region.className).toContain("scroll-pt-12");
+    expect(region.closest("[data-scroll-region]")).toBeNull();
+    expect(region.getAttribute("tabindex")).toBeNull();
     const chips = screen.getByRole("group", { name: "Zum Standort springen" });
-    expect(chips.compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      chips.compareDocumentPosition(nth(sections(), 0)) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
-  it("US-QS-15 a tap scrolls that section to the top of the region, moves the focus to its heading and writes nothing into the address", async () => {
+  it("US-QS-32 · SG-LIST-06 a tap on a page scrolls that section to the top, moves the focus to its heading and writes nothing into the address", async () => {
     show(THREE);
-    const region = screen.getByRole("region", { name: "Pflanzen" });
-    const scrollTo = vi.fn();
-    region.scrollTo = scrollTo as unknown as typeof region.scrollTo;
-    Object.defineProperty(region, "scrollTop", { value: 50 });
-    vi.spyOn(region, "getBoundingClientRect").mockReturnValue({ top: 100 } as DOMRect);
+    const scrollTo = stubPageScroll();
     const target = nth(sections(), 1);
-    vi.spyOn(target, "getBoundingClientRect").mockReturnValue({ top: 340 } as DOMRect);
     await userEvent.click(screen.getByRole("button", { name: "Küche · 2 Pflanzen" }));
-    // 340 - 100 + 50: the section's place in the region's content.
-    expect(scrollTo).toHaveBeenCalledWith({ top: 290, behavior: "smooth" });
+    // The page scrolls: the section is brought to the top below the bar (scroll padding of html).
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: "smooth" }));
     expect(document.activeElement).toBe(target.querySelector("h2"));
     expect(screen.getByTestId("address").textContent).toBe("/sammlung");
     // The other sections are still there: the jump hid nothing.
@@ -245,9 +248,7 @@ describe("US-QS-15 · SG-LIST-06 the chips jump, they do not filter", () => {
   it("US-QS-12 · US-QS-33 with reduced motion the jump is at once, not smooth", async () => {
     document.documentElement.dataset["motion"] = "reduced";
     show(THREE);
-    const region = screen.getByRole("region", { name: "Pflanzen" });
-    const scrollTo = vi.fn();
-    region.scrollTo = scrollTo as unknown as typeof region.scrollTo;
+    const scrollTo = stubPageScroll();
     await userEvent.click(screen.getByRole("button", { name: "Flur · 1 Pflanzen" }));
     expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: "auto" }));
   });

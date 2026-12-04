@@ -91,7 +91,6 @@ export function WhatsNewList(props: {
         <ScrollEntries
           items={props.entries}
           pageSize={pageSize}
-          fit
           label={t("list.label")}
           getKey={(_entry, index) => index}
           renderItem={(entry) => (

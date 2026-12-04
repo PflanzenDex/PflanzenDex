@@ -32,7 +32,6 @@ export function UnfitWishes({ wishes }: { wishes: readonly UnfitWish[] }) {
       <ScrollEntries
         items={wishes}
         pageSize={PAGE_SIZE}
-        fit
         label={t("unfit.title")}
         listClassName="gap-3"
         getKey={(w) => w.id}

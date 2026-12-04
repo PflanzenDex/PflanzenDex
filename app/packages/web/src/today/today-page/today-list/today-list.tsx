@@ -5,7 +5,6 @@ import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
-import { ScrollRegion } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-region/scroll-region";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import { localToday, type TodayList } from "@pflanzendex/core";
 import type { ReactNode } from "react";
@@ -63,22 +62,15 @@ function Content(props: {
 }
 
 /** The further tasks of the day, treatments excluded: one list, in the page below the tiles or in the layer. */
-export function FurtherTasks(props: {
-  list: TodayList;
-  /** The page takes the free height below the tiles (the page, not the layer). */
-  fit?: boolean;
-}) {
+export function FurtherTasks(props: { list: TodayList }) {
   const pageSize = useIsMd() ? PAGE_SIZE.md : PAGE_SIZE.phone;
   const rest = props.list.items.slice(1).filter((item) => !isTreatment(item));
   return (
     <ScrollEntries
       items={rest}
       pageSize={pageSize}
-      {...(props.fit ? { fit: true } : {})}
       label={t("tasks.title")}
-      // The rows do not count towards the height of the section (size containment): the section keeps one row at a larger
-      // text size without growing with the entries it shows, so the page size follows the free height only (issue 1113).
-      listClassName={props.fit ? `${ROW_GROUP} [contain:size]` : ROW_GROUP}
+      listClassName={ROW_GROUP}
       getKey={(item) => item.id}
       renderItem={(item) => <TodayRow item={item} bare />}
     />
@@ -93,8 +85,7 @@ export function FurtherTasks(props: {
  */
 function TasksRegion(props: { list: TodayList; rows: boolean; lead: ReactNode }) {
   return (
-    // The rows do not count towards the height of the region (size containment, issue 1113): the page size follows the free height only.
-    <ScrollRegion label={t("tasks.region")} className="gap-2 [contain:size] empty:hidden">
+    <section aria-label={t("tasks.region")} className="flex min-w-0 flex-col gap-2 empty:hidden">
       {props.lead}
       {props.rows && (
         <section aria-labelledby="tasks-title" className="flex min-w-0 flex-col gap-2">
@@ -104,7 +95,7 @@ function TasksRegion(props: { list: TodayList; rows: boolean; lead: ReactNode })
           <FurtherTasks list={props.list} />
         </section>
       )}
-    </ScrollRegion>
+    </section>
   );
 }
 
@@ -128,7 +119,7 @@ export function Below(props: { list: TodayList; lead?: ReactNode }) {
             <h2 id="tasks-title" className="text-sm font-semibold">
               {t("tasks.title")}
             </h2>
-            <FurtherTasks list={list} fit />
+            <FurtherTasks list={list} />
           </section>
         )
       )}

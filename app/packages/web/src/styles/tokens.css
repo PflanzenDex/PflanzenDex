@@ -317,47 +317,6 @@
     outline: none;
   }
   /*
-   * One screen (US-QS-15, DS-61, US-QS-19): a view that holds an element with `data-fit-screen` makes the frame exactly
-   * the viewport; the main content scrolls inside itself only when it cannot fit (zoom, large text). Done in CSS with
-   * `:has` (never nested: a `:has` inside `:has` is invalid and drops the whole rule), so the app shell needs no code and no route list for it and the initial JavaScript stays within its budget (QG-U6).
-   */
-  /* In a window shorter than the tall window the frame grows with its content: the page scrolls (see the variant below). */
-  div:has(> main [data-fit-screen]) {
-    min-height: 0;
-  }
-  main > div:has(> [data-fit-fill]) {
-    height: auto;
-  }
-  /*
-   * The filling view itself (issue 1113): its height is the free height, and at a larger text size whatever no longer
-   * fits scrolls inside it. An overflow past a fixed height never gets the bottom padding of `main`, so the last line
-   * ended under the bottom bar; scrolling inside the view keeps it above. The view reaches into the padding of `main`
-   * on every side by as much as it pads itself, so its content stays where it was and no shadow or focus ring at its
-   * edge is cut off (main pads 1 rem, 1.5 rem from `md`, 2.5 rem from `xl`).
-   */
-  main > div > [data-fit-fill] {
-    margin: -0.5rem -1rem;
-    padding: 0.5rem 1rem;
-    overflow-y: visible;
-    overscroll-behavior: auto;
-  }
-  @media (width >= 48rem) {
-    main > div > [data-fit-fill] {
-      margin-inline: -1.5rem;
-      padding-inline: 1.5rem;
-    }
-  }
-  @media (width >= 80rem) {
-    main > div > [data-fit-fill] {
-      margin-inline: -2.5rem;
-      padding-inline: 2.5rem;
-    }
-  }
-  main:has([data-fit-screen]) {
-    overflow-y: visible;
-    overscroll-behavior: auto;
-  }
-  /*
    * A page form's bar sticks at the top of its form below md (`FormBar`, US-QS-32, SG-SHEET-04) and publishes its height as
    * `--form-bar-height` while it is on the page. A field that takes the focus scrolls clear of it, 0.5 rem below its
    * lower edge, so the keyboard's scroll never leaves a field under the bar (SG-FORM-02, WCAG 2.4.11). Without a bar the
@@ -376,47 +335,14 @@
     scroll-padding-bottom: 0;
   }
   /*
-   * The tall window (US-QS-14, from 30 rem of height): the bars are sticky and fixed as before, the scroll padding follows
-   * their real heights, and a one-screen view keeps the frame exactly the viewport, with `main` and the filling view
-   * scrolling inside themselves when their content cannot fit (400 % zoom and large text, DS-61). Below it nothing is
-   * pinned to the window height: the page scrolls and the bars follow the content in the flow.
+   * The tall window (US-QS-14, from 30 rem of height): the bars are sticky and fixed, and the scroll padding follows their
+   * real heights. The page is the one scroll view (US-QS-32, DS-58): nothing is pinned to the window height, and below 30 rem
+   * the bars follow the content in the flow (WCAG 1.4.10).
    */
   @variant tall-window {
     html {
       scroll-padding-top: var(--header-clearance, 0px);
       scroll-padding-bottom: var(--bar-clearance, 0px);
-    }
-    div:has(> div > main [data-fit-screen]) {
-      height: 100dvh;
-    }
-    main > div:has(> [data-fit-fill]) {
-      height: 100%;
-    }
-    main > div > [data-fit-fill] {
-      height: calc(100% + 1rem);
-      overflow-y: auto;
-      overscroll-behavior: contain;
-    }
-    /*
-     * `main` is the scroll box of a one-screen view, and a scroll box takes its own scroll padding, not that of `html`: with
-     * the bar's height as padding at its bottom, a focused control and the last row of a list that scrolls in it come to rest
-     * above the fixed bottom bar and never under it (SG-LIST-02, WCAG 2.4.11). From `md` there is no bar: the variable is 0.
-     */
-    main:has([data-fit-screen]) {
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      scroll-padding-bottom: var(--bar-clearance, 0px);
-    }
-    /*
-     * With the bottom bar (below 48 rem of width) the view ends where the room for the bar begins (issue 1835): only its
-     * top and sides reach into the padding of `main`, so its own bottom padding, the last 0.5 rem of a scrolled view,
-     * stays above the bar. From `md` there is no bar and the view keeps its bleed at the bottom too.
-     */
-    @media (width < 48rem) {
-      main > div > [data-fit-fill] {
-        height: calc(100% + 0.5rem);
-        margin-bottom: 0;
-      }
     }
   }
 }

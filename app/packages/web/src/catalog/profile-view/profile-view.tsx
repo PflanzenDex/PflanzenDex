@@ -10,7 +10,6 @@ import {
   type Fact,
 } from "@/shared/patterns/responsive/responsive-table/fact-grid/fact-grid";
 import { Tabs } from "@/shared/patterns/display/panels/tabs/tabs";
-import { PaneRegion } from "@/shared/patterns/responsive/layer-sheet/layer-host/layer-pane/pane-region/pane-region";
 import {
   STATUS,
   UNKNOWN,
@@ -85,9 +84,8 @@ function PhotoSlot() {
 function ProfileTabs({ species }: { species: Species }) {
   return (
     <Tabs
-      className="flex min-h-0 flex-1 flex-col"
-      panelClassName="mt-1 min-h-[40dvh] flex-1"
-      scroll
+      className="flex min-w-0 flex-col"
+      panelClassName="mt-1"
       wrap
       label={t("tabs.label")}
       tabs={[
@@ -112,12 +110,10 @@ function ProfileTabs({ species }: { species: Species }) {
 }
 
 /**
- * The header of the profile: it keeps its natural height up to 40 % of the profile and scrolls inside itself beyond that,
- * so at a larger text size the action bar below it is in view when the profile opens (issue 1217). The bar does not
- * follow a scroll of the facts. The negative margin and the padding cancel out, so the position does not change; the
- * padding keeps the focus ring of the way back inside the region (DS-37).
+ * The header of the profile flows in the page (US-QS-32, SG-LIST-02): the page is the one scroll view, so the header has its
+ * natural height and the action bar follows it in the flow.
  */
-const HEADER = "-m-1 flex max-h-[40%] min-h-0 min-w-0 flex-col gap-2 p-1";
+const HEADER = "flex min-w-0 flex-col gap-2";
 
 /**
  * Profile with the fields from DM-BES-01 (US-QS-21): a header with name, photo slot and the primary action, then the
@@ -142,9 +138,10 @@ export function SpeciesProfile(props: {
        * between the header and the facts and is not sticky, so no part of the profile can lie under it at any scroll
        * position (a sticky bar lay over the title at 200 % text). At normal text the three keep their places.
        */}
-      <PaneRegion className={HEADER}>
+      <div className={HEADER}>
         {/* The way back is the page header's chevron (issue 1031): it names the parent tab; embedded, the name is a level-2 heading. */}
         <PageHeader
+          sticky={false}
           headingId="species-title"
           heading={headingOf(props.embedded)}
           title={<i>{species.latinName}</i>}
@@ -156,7 +153,7 @@ export function SpeciesProfile(props: {
             {STATUS[species.reviewStatus]}
           </Badge>
         </div>
-      </PaneRegion>
+      </div>
       {/* Each action takes at least the width of its longest word, so the row stacks when the words no longer fit side by side (issue 1217). */}
       {(props.onChoose || props.extra) && (
         <div className="flex shrink-0 flex-wrap gap-2 bg-background [&>*]:min-w-min [&>*]:flex-1">
