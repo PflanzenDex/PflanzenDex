@@ -74,6 +74,7 @@ export const LongTitle: Story = {
 
 /** The variants of the title: drawn (`false`), or read to assistive technology only (`true`) in a window too short for it. */
 export const AllVariants: Story = {
+  args: { title: "Messen" },
   render: () => (
     <div className="flex flex-col gap-4">
       <Bar title="Messen" actions readOnlyTitle={false} label="Messung mit sichtbarem Titel" />
