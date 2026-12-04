@@ -893,7 +893,7 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     show("news");
     const news = await screen.findByRole("dialog", { name: "Neu bei Freunden" });
     expect(news.getAttribute("data-sheet-height")).toBe("two");
-    expect(await within(news).findByRole("button", { name: "Vollbild" })).toBeTruthy();
+    expect(await within(news).findByRole("separator", { name: "Höhe ändern" })).toBeTruthy();
     cleanup();
     show("help");
     const help = await screen.findByRole("dialog", { name: "Freunde und Freigaben" });

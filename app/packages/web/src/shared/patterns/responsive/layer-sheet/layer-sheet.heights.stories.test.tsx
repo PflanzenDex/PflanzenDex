@@ -26,8 +26,9 @@ const catalog = {
 };
 
 beforeEach(() => {
+  // The primary action is in the top bar, so it is part of the header; nothing is pinned below the content (US-QS-32).
   layout.header = 90;
-  layout.pinned = 60;
+  layout.pinned = 0;
   stubSheetLayout();
   stubBoxes();
   setViewportWidth(360);
@@ -43,6 +44,8 @@ describe("US-QS-15 · the plays of the sheet heights run with the layout of a ph
   for (const [name, Story] of Object.entries(catalog))
     it(`US-QS-15 · play ${name} passes`, async () => {
       layout.content = name === "FitsContent" ? 60 : 1200;
+      // At 200 % text the header fills more than half of the window.
+      layout.header = name === "LargeText" ? 150 : 90;
       await Story.run();
     });
 });

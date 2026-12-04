@@ -116,7 +116,6 @@ export function FunctionLayer(props: {
         state === "freischaltbar" ? (
           <Button
             type="button"
-            className="w-full"
             aria-label={t("unlock.buttonAria", { name })}
             disabled={write.running}
             onClick={() => props.onUnlock(entry.id)}

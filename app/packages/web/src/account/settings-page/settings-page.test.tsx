@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { setCoarsePointer, setViewportWidth } from "@/shared/testing/viewport-mock";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { currentTimeZone, setProfileTimeZone } from "../../shared/data";
 import {
@@ -82,12 +82,17 @@ beforeAll(() => setViewportWidth(1024));
 
 afterEach(() => {
   cleanup();
+  setCoarsePointer(false);
+  setViewportWidth(1024);
   vi.unstubAllGlobals();
   setProfileTimeZone(null);
 });
 
 describe("US-ACC-02 settings page: display name", () => {
-  it("US-QS-32 · SG-SHEET-07 the Profil sheet opens with the focus on its title and no text selected", async () => {
+  it("US-QS-32 · SG-SHEET-07 on a touch device the Profil sheet opens with the focus on its title and no text selected", async () => {
+    // The Profil sheet edits stored values: a focused field would open the keyboard and select the name.
+    setCoarsePointer(true);
+    setViewportWidth(1024);
     fakeServer();
     show("profile");
     const name = await screen.findByLabelText<HTMLInputElement>("Anzeigename");

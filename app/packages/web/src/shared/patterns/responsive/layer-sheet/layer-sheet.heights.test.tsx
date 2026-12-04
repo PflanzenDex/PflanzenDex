@@ -75,12 +75,12 @@ async function open() {
 }
 
 describe("US-QS-15 · a layer as a sheet has half height and full height", () => {
-  it("US-QS-15 a layer with a long content opens at half height, with the toggle, and its address names it", async () => {
+  it("US-QS-15 a layer with a long content opens at half height, with the handle and no button for the height, and its address names it", async () => {
     render(<Example />);
     const sheet = await open();
     await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
     expect(search).toBe("?sheet=notiz");
-    expect(within(sheet).getByRole("button", { name: "Vollbild" })).toBeTruthy();
+    expect(within(sheet).queryByRole("button", { name: "Vollbild" })).toBeNull();
     expect(within(sheet).getByRole("separator", { name: "Höhe ändern" })).toBeTruthy();
   });
 
@@ -97,7 +97,7 @@ describe("US-QS-15 · a layer as a sheet has half height and full height", () =>
     expect(region?.contains(within(sheet).getByRole("button", { name: "Schließen" }))).toBe(false);
   });
 
-  it("US-QS-15 · issue 1104 a layer that starts with a text field keeps the focus there, not on the handle or the toggle before it", async () => {
+  it("US-QS-15 · issue 1104 a layer that starts with a text field keeps the focus there, not on the handle or the primary action of the top bar before it", async () => {
     render(<Example />);
     const sheet = await open();
     await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
@@ -120,14 +120,15 @@ describe("US-QS-15 · a layer as a sheet has half height and full height", () =>
   });
 
   it("US-QS-15 at 200 % text, when title and the primary action do not fit within half height, the layer opens at full height", async () => {
+    // The primary action is in the top bar, so it is part of the header.
     document.documentElement.style.fontSize = "32px";
-    layout.header = 150;
-    layout.pinned = 70;
+    layout.header = 300;
+    layout.pinned = 0;
     render(<Example />);
     const sheet = await open();
     await waitFor(() => expect(sheet.getAttribute("data-sheet-height")).toBe("full"));
     expect(heightOf(sheet)).toBe("800px");
-    expect(within(sheet).queryByRole("button", { name: "Halbe Höhe" })).toBeNull();
+    expect(within(sheet).queryByRole("separator")).toBeNull();
   });
 });
 
@@ -145,13 +146,13 @@ describe("US-QS-15 · issue 2424 a layer that asks for half height opens at half
     );
   }
 
-  it("US-QS-15 · issue 2424 a short content opens at half height with the toggle", async () => {
+  it("US-QS-15 · issue 2424 a short content opens at half height with two heights", async () => {
     layout.content = 60;
     render(<Half halfHeight />);
     const sheet = await open();
     await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
     expect(sheet.getAttribute("data-sheet-height")).toBe("two");
-    expect(within(sheet).getByRole("button", { name: "Vollbild" })).toBeTruthy();
+    expect(within(sheet).getByRole("separator", { name: "Höhe ändern" })).toBeTruthy();
   });
 
   it("US-QS-15 a short content of a layer without the request keeps the height of its content", async () => {
@@ -196,7 +197,7 @@ describe("US-QS-15 · issue 2424 the actions of a layer under its title stay in 
     ["a dialog", 800, "dialog"],
     ["a pane", 1280, "complementary"],
   ] as const)(
-    "US-QS-15 · issue 2424 in %s the top action stands before the scroll region and outside it, the primary action after it",
+    "US-QS-32 · DS-62 in %s the top action stands before the scroll region and outside it, the primary action is the trailing item of the top bar above both",
     async (_name, width, role) => {
       setViewportWidth(width);
       render(<Top />);
@@ -208,7 +209,10 @@ describe("US-QS-15 · issue 2424 the actions of a layer under its title stay in 
       expect(region.contains(top)).toBe(false);
       expect(region.contains(primary)).toBe(false);
       expect(top.compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-      expect(region.compareDocumentPosition(primary) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(
+      // The primary action is in the top bar: before the top action and the scroll region, never below the content.
+      expect(primary.closest("[data-top-bar-trailing]")).not.toBeNull();
+      expect(primary.compareDocumentPosition(top) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+      expect(primary.compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(
         0,
       );
     },
@@ -344,7 +348,7 @@ describe("US-QS-15 · the content of a layer is the scroll region of sheet, dial
     ["a dialog", 800],
     ["a pane", 1280],
   ])(
-    "US-QS-15 as %s the content scrolls inside the layer, and the title and the primary action stay",
+    "US-QS-15 as %s the content scrolls inside the layer, and the top bar with the title and the primary action stays",
     async (_, width) => {
       setViewportWidth(width);
       render(<Example />);

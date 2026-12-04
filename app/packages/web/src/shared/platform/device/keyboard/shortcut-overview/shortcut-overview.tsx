@@ -2,10 +2,8 @@ import type { RefObject } from "react";
 import { Keyboard } from "lucide-react";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Button } from "@/shared/ui/button";
-import {
-  focusModalTitle,
-  ResponsiveModal,
-} from "@/shared/patterns/responsive/responsive-modal/responsive-modal";
+import { ResponsiveModal } from "@/shared/patterns/responsive/responsive-modal/responsive-modal";
+import { focusModalTitle } from "@/shared/patterns/responsive/responsive-modal/responsive-modal.focus";
 import { useShortcuts } from "../shortcut-provider/shortcut-provider";
 import { useViewKeyRows, type ViewKeyRow } from "../view-keys";
 import table from "./shortcut-overview.de.json";

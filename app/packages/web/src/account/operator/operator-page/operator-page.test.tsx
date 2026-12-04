@@ -207,7 +207,9 @@ describe("US-ACC-05 monthly cost and cost per user", () => {
     expect(form?.querySelector("h1, h2, h3")).toBeNull();
     const cancel = screen.getByRole("button", { name: "Abbrechen" });
     expect(cancel.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-    expect(cancel.parentElement).toBe(save.parentElement);
+    // One top bar holds both (SG-SHEET-04): Abbrechen in its leading cell, the confirming action in its trailing cell.
+    expect(cancel.closest("[data-top-bar]")).not.toBeNull();
+    expect(cancel.closest("[data-top-bar]")).toBe(save.closest("[data-top-bar]"));
     expect(document.querySelector("[class*='sticky'][class*='bottom-0']")).toBeNull();
   });
 
@@ -936,11 +938,12 @@ describe("US-ACC-05 US-QS-32 the cost and codes layers ask before they discard t
     expect(screen.queryByRole("dialog", question)).toBeNull();
   });
 
-  it("US-ACC-05 US-QS-32 the close control of the cost layer from md asks while the amount is changed", async () => {
+  it("US-ACC-05 US-QS-32 Abbrechen, the one close control of the cost layer from md, asks while the amount is changed", async () => {
     setViewportWidth(800);
     await open();
     const layer = await typeAmount("12,50");
-    await userEvent.click(within(layer).getByRole("button", { name: "Schließen" }));
+    expect(within(layer).queryByRole("button", { name: "Schließen" })).toBeNull();
+    await userEvent.click(within(layer).getByRole("button", { name: "Abbrechen" }));
     expect(await askedQuestion()).toBeTruthy();
     expect(screen.getByLabelText("Betrag")).toBeTruthy();
   });

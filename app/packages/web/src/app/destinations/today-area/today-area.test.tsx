@@ -756,7 +756,7 @@ describe("US-QS-18 the layers keep the actions of their items", () => {
     expect(inBar.closest("[data-sheet-pinned]")).toBeNull();
     expect(within(sheet).getByRole("button", { name: "Abbrechen" })).toBeTruthy();
     cleanup();
-    // From 768 px the plan keeps no primary action of its own: the same pair stands in the bar under the scroll region.
+    // From 768 px the plan keeps no primary action of its own: the same pair stands in the top bar above the scroll region.
     for (const [width, container] of [
       [768, "dialog"],
       [1280, "complementary"],
@@ -768,10 +768,11 @@ describe("US-QS-18 the layers keep the actions of their items", () => {
       const pinned = await within(layer).findByRole("button", { name: "Behandlung sichern" });
       expect(pinned.closest("[data-sheet-pinned]")).toBeNull();
       expect(pinned.closest("[data-form-bar]")).not.toBeNull();
-      expect(pinned.closest("[data-layer-bar]")).not.toBeNull();
+      expect(pinned.closest("[data-top-bar]")).not.toBeNull();
       expect(
-        within(layer).getByRole("list", { name: "Pflanzen" }).closest("[data-layer-bar]"),
+        within(layer).getByRole("list", { name: "Pflanzen" }).closest("[data-top-bar]"),
       ).toBeNull();
+      expect(layer.querySelector("[data-layer-bar]")).toBeNull();
       expect(within(layer).getAllByRole("button", { name: "Abbrechen" })).toHaveLength(1);
       cleanup();
     }

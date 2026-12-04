@@ -125,7 +125,6 @@ export function ReviewLayer(props: { entry: ReviewEntry; actions: ReviewActions;
         batch ? undefined : (
           <Button
             type="button"
-            size="touch"
             disabled={actions.running || blocked}
             {...(blocked && onFacts ? { "aria-describedby": `issues-${id}` } : {})}
             onClick={done(() => actions.onApprove(id))}

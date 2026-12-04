@@ -70,6 +70,15 @@ function drag(from: number, ...to: number[]) {
   fireEvent.pointerUp(handle, { ...base, clientY: to[to.length - 1] ?? from });
 }
 
+/** A tap on the handle: the finger goes down and up at the same place, and the browser sends the click. */
+function tap() {
+  const handle = handleOf();
+  const base = { pointerId: 1, pointerType: "touch", button: 0, isPrimary: true };
+  fireEvent.pointerDown(handle, { ...base, clientY: 500 });
+  fireEvent.pointerUp(handle, { ...base, clientY: 500 });
+  fireEvent.click(handle);
+}
+
 describe("US-QS-15 · a sheet opens at its fitting height or at half height", () => {
   it("US-QS-15 a sheet whose content fits within half the visible window opens at the height of its content", async () => {
     render(<Example />);
@@ -77,8 +86,7 @@ describe("US-QS-15 · a sheet opens at its fitting height or at half height", ()
     await waitFor(() => expect(sheet.getAttribute("data-sheet-height")).toBe("fit"));
     expect(heightOf(sheet)).toBe("auto");
     expect(maxOf(sheet)).toBe("400px");
-    // One height: no toggle, and the handle is no control to focus.
-    expect(screen.queryByRole("button", { name: "Vollbild" })).toBeNull();
+    // One height: the handle is no control to focus.
     expect(screen.queryByRole("separator")).toBeNull();
   });
 
@@ -108,8 +116,7 @@ describe("US-QS-15 · a sheet opens at its fitting height or at half height", ()
     const sheet = await sheetOf();
     await waitFor(() => expect(sheet.getAttribute("data-sheet-height")).toBe("full"));
     expect(heightOf(sheet)).toBe("800px");
-    // Only one height is left: nothing to toggle.
-    expect(screen.queryByRole("button", { name: "Halbe Höhe" })).toBeNull();
+    // Only one height is left: nothing to switch.
     expect(screen.queryByRole("separator")).toBeNull();
   });
 
@@ -124,26 +131,63 @@ describe("US-QS-15 · a sheet opens at its fitting height or at half height", ()
     const title = within(sheet).getByRole("heading", { name: "Filter" });
     expect(region?.contains(title)).toBe(false);
     expect(region?.contains(within(sheet).getByRole("button", { name: "Schließen" }))).toBe(false);
-    expect(region?.contains(within(sheet).getByRole("button", { name: "Vollbild" }))).toBe(false);
     expect(region?.contains(within(sheet).getByRole("button", { name: "Anwenden" }))).toBe(true);
   });
 });
 
-describe("US-QS-15 · the toggle and the arrow keys change the height and say so", () => {
-  it("US-QS-15 the toggle 'Vollbild' is a button of 44 px that grows the sheet to full height and names the way back", async () => {
+describe("US-QS-15 · the handle changes the height by a tap, Enter and the arrow keys, and says so", () => {
+  it("US-QS-32 · SG-SHEET-02 there is no 'Vollbild' or 'Halbe Höhe' button: the handle is the one control of the height", async () => {
     layout.content = 1200;
     render(<Example />);
     const sheet = await sheetOf();
-    const toggle = await screen.findByRole("button", { name: "Vollbild" });
-    expect(toggle.className).toContain("min-h-[44px]");
-    expect(toggle.className).toContain("min-w-[44px]");
-    await userEvent.click(toggle);
+    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    expect(screen.queryByRole("button", { name: "Vollbild" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Halbe Höhe" })).toBeNull();
+    expect(
+      within(sheet)
+        .getAllByRole("button")
+        .map((b) => b.getAttribute("aria-label") ?? b.textContent),
+    ).toEqual(["Schließen", "Anwenden"]);
+  });
+
+  it("US-QS-32 · SG-SHEET-02 a tap on the handle switches the height, says so once, and a second tap switches back", async () => {
+    layout.content = 1200;
+    render(<Example />);
+    const sheet = await sheetOf();
+    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    tap();
     expect(heightOf(sheet)).toBe("800px");
     expect(live()).toBe("Filter, Vollbild");
-    expect(handleOf().getAttribute("aria-valuetext")).toBe("Filter, Vollbild");
-    await userEvent.click(screen.getByRole("button", { name: "Halbe Höhe" }));
+    tap();
     expect(heightOf(sheet)).toBe("400px");
     expect(live()).toBe("Filter, Halbe Höhe");
+  });
+
+  it("US-QS-32 · SG-SHEET-02 a press on the handle that was a drag is no tap and does not switch the height a second time", async () => {
+    layout.content = 1200;
+    render(<Example />);
+    const sheet = await sheetOf();
+    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    // The drag snaps to half height again (150 px up is nearer to half); the click that follows it must not switch.
+    drag(500, 350);
+    expect(heightOf(sheet)).toBe("400px");
+    fireEvent.click(handleOf());
+    expect(heightOf(sheet)).toBe("400px");
+    expect(live()).toBe("");
+  });
+
+  it("US-QS-32 · SG-SHEET-02 Enter and Space on the focused handle switch the height", async () => {
+    layout.content = 1200;
+    render(<Example />);
+    const sheet = await sheetOf();
+    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    handleOf().focus();
+    await userEvent.keyboard("{Enter}");
+    expect(heightOf(sheet)).toBe("800px");
+    await userEvent.keyboard(" ");
+    expect(heightOf(sheet)).toBe("400px");
+    await userEvent.keyboard("{Enter}");
+    expect(heightOf(sheet)).toBe("800px");
   });
 
   it("US-QS-15 the focused handle grows the sheet with arrow up and returns it to half with arrow down", async () => {
@@ -230,7 +274,8 @@ describe("US-QS-15 · a drag on the handle changes the height, and only the hand
     layout.content = 1200;
     render(<Example />);
     const sheet = await sheetOf();
-    await userEvent.click(await screen.findByRole("button", { name: "Vollbild" }));
+    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    tap();
     expect(heightOf(sheet)).toBe("800px");
     drag(100, 300, 500);
     expect(heightOf(sheet)).toBe("400px");
@@ -327,7 +372,8 @@ describe("US-QS-15 · a swipe down on the content at its top drags the sheet, as
     layout.content = 1200;
     render(<Example />);
     const sheet = await sheetOf();
-    await userEvent.click(await screen.findByRole("button", { name: "Vollbild" }));
+    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    tap();
     expect(heightOf(sheet)).toBe("800px");
     swipeOn(content(sheet), 100, 300, 500);
     await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
@@ -358,14 +404,12 @@ describe("US-QS-15 · a swipe down on the content at its top drags the sheet, as
     expect(moves.some((event) => event.defaultPrevented)).toBe(false);
   });
 
-  it("US-QS-15 a swipe up, a sideways swipe and a touch of two fingers at the top of the content scroll as they did", async () => {
+  it("US-QS-15 a sideways swipe and a touch of two fingers at the top of the content scroll as they did, and a swipe up at full height scrolls", async () => {
     layout.content = 1200;
     const onOpenChange = vi.fn();
     render(<Example onOpenChange={onOpenChange} />);
     const sheet = await sheetOf();
     await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
-    const up = swipeOn(content(sheet), 500, 400, 200);
-    expect(up.some((event) => event.defaultPrevented)).toBe(false);
     touch(content(sheet), "touchstart", 300, 100);
     const side = touch(content(sheet), "touchmove", 340, 300);
     touch(content(sheet), "touchend", 340, 300);
@@ -377,6 +421,77 @@ describe("US-QS-15 · a swipe down on the content at its top drags the sheet, as
     content(sheet).dispatchEvent(two);
     const after = touch(content(sheet), "touchmove", 900);
     expect(after.defaultPrevented).toBe(false);
+    tap();
+    expect(heightOf(sheet)).toBe("800px");
+    const up = swipeOn(content(sheet), 500, 400, 200);
+    expect(up.some((event) => event.defaultPrevented)).toBe(false);
+    expect(heightOf(sheet)).toBe("800px");
+  });
+});
+
+describe("US-QS-32 · SG-SHEET-02 scrolling the content up at half height first grows the sheet to full height", () => {
+  const content = (sheet: HTMLElement) => within(sheet).getByRole("button", { name: "Anwenden" });
+
+  it("US-QS-32 a swipe up on the content at half height grows the sheet to full height, says so, and the content does not scroll under that swipe", async () => {
+    layout.content = 1200;
+    render(<Example />);
+    const sheet = await sheetOf();
+    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    const moves = swipeOn(content(sheet), 500, 400, 300, 200);
+    await waitFor(() => expect(heightOf(sheet)).toBe("800px"));
+    expect(live()).toBe("Filter, Vollbild");
+    expect(moves.every((event) => event.defaultPrevented)).toBe(true);
+    expect(handleOf().getAttribute("aria-valuetext")).toBe("Filter, Vollbild");
+  });
+
+  it("US-QS-32 once the sheet is at full height the next swipe up scrolls the content and the height stays", async () => {
+    layout.content = 1200;
+    render(<Example />);
+    const sheet = await sheetOf();
+    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    swipeOn(content(sheet), 500, 300);
+    await waitFor(() => expect(heightOf(sheet)).toBe("800px"));
+    const again = swipeOn(content(sheet), 500, 400, 200);
+    expect(again.some((event) => event.defaultPrevented)).toBe(false);
+    expect(heightOf(sheet)).toBe("800px");
+  });
+
+  it("US-QS-32 a swipe up that stays within the slop of a tap grows nothing", async () => {
+    layout.content = 1200;
+    render(<Example />);
+    const sheet = await sheetOf();
+    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    swipeOn(content(sheet), 500, 496);
+    expect(heightOf(sheet)).toBe("400px");
+  });
+
+  it("US-QS-32 the first turn of the wheel down at half height grows the sheet; the next turns scroll", async () => {
+    layout.content = 1200;
+    render(<Example />);
+    const sheet = await sheetOf();
+    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    const first = new WheelEvent("wheel", { deltaY: 60, bubbles: true, cancelable: true });
+    content(sheet).dispatchEvent(first);
+    await waitFor(() => expect(heightOf(sheet)).toBe("800px"));
+    expect(first.defaultPrevented).toBe(true);
+    const second = new WheelEvent("wheel", { deltaY: 60, bubbles: true, cancelable: true });
+    content(sheet).dispatchEvent(second);
+    expect(second.defaultPrevented).toBe(false);
+    const up = new WheelEvent("wheel", { deltaY: -60, bubbles: true, cancelable: true });
+    content(sheet).dispatchEvent(up);
+    expect(up.defaultPrevented).toBe(false);
+    expect(heightOf(sheet)).toBe("800px");
+  });
+
+  it("US-QS-32 a sheet with one height has nothing to grow: its content scrolls at once", async () => {
+    render(<Example />);
+    const sheet = await sheetOf();
+    await waitFor(() => expect(sheet.getAttribute("data-sheet-height")).toBe("fit"));
+    const moves = swipeOn(content(sheet), 500, 400, 200);
+    expect(moves.some((event) => event.defaultPrevented)).toBe(false);
+    const wheel = new WheelEvent("wheel", { deltaY: 60, bubbles: true, cancelable: true });
+    content(sheet).dispatchEvent(wheel);
+    expect(wheel.defaultPrevented).toBe(false);
   });
 });
 
@@ -439,7 +554,8 @@ describe("US-QS-15 · a sheet that opens again starts at its own height", () => 
     }
     render(<Again />);
     const first = await sheetOf();
-    await userEvent.click(await screen.findByRole("button", { name: "Vollbild" }));
+    await waitFor(() => expect(heightOf(first)).toBe("400px"));
+    tap();
     expect(heightOf(first)).toBe("800px");
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

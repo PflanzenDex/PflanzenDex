@@ -185,7 +185,9 @@ describe("US-SOZ-08 US-QS-20 exchange page: my offers and the dialog", () => {
     const offer = screen.getByRole("button", { name: "Angebot erstellen" });
     const cancel = screen.getByRole("button", { name: "Abbrechen" });
     expect(cancel.compareDocumentPosition(offer) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-    expect(cancel.parentElement).toBe(offer.parentElement);
+    // One top bar holds both (SG-SHEET-04): Abbrechen in its leading cell, the confirming action in its trailing cell.
+    expect(cancel.closest("[data-top-bar]")).not.toBeNull();
+    expect(cancel.closest("[data-top-bar]")).toBe(offer.closest("[data-top-bar]"));
     expect(document.querySelector("[class*='sticky'][class*='bottom-0']")).toBeNull();
   });
 

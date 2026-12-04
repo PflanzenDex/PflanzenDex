@@ -6,6 +6,7 @@ import { lazyPage } from "@/shared/platform/routing/lazy-page/lazy-page";
 import { useLoadingWindow } from "@/shared/platform/routing/lazy-page/loading-window";
 import { returnFocusOnClose } from "@/shared/platform/routing/route-focus/view-start";
 import { texts } from "@/shared/lib/text-rules/texts";
+import type { BarState } from "@/shared/ui/form-bar.host";
 import type { DialogModalProps } from "./dialog-modal/dialog-modal";
 import table from "./dialog-part.de.json";
 
@@ -82,8 +83,8 @@ export type DialogPartProps = {
   onOpenAutoFocus?: ((event: Event) => void) | undefined;
   /** The element the focus returns to when there is no trigger (US-QS-08); the view's start when it has left the page. */
   returnFocusTo?: React.RefObject<HTMLElement | null> | undefined;
-  /** Receives the bar of the dialog, where the form bar of a layer draws its pair (US-QS-32). */
-  onBarSlot?: ((element: HTMLElement | null) => void) | undefined;
+  /** The places of the dialog's top bar, where the form bar of a layer draws its pair (US-QS-32). */
+  bar?: BarState | undefined;
   body: React.ReactNode;
 };
 
@@ -122,7 +123,7 @@ export function DialogPart(props: DialogPartProps) {
     onOpenChange,
     onOpenAutoFocus,
     returnFocusTo,
-    onBarSlot,
+    bar,
     body,
   } = props;
   const opener = React.useRef<HTMLElement>(null);
@@ -157,7 +158,7 @@ export function DialogPart(props: DialogPartProps) {
             {...(closeLabel ? { closeLabel } : {})}
             {...(onOpenAutoFocus ? { onOpenAutoFocus } : {})}
             {...(closeFocus ? { onCloseAutoFocus: closeFocus } : {})}
-            {...(onBarSlot ? { onBarSlot } : {})}
+            {...(bar ? { bar } : {})}
           >
             {body}
           </DialogWindow>

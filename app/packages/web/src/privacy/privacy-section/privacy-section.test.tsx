@@ -239,15 +239,17 @@ describe("US-ACC-04 deleting the account", () => {
     const next = await screen.findByRole("button", { name: "Weiter" });
     const cancel = screen.getByRole("button", { name: "Abbrechen" });
     expect(cancel.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-    expect(cancel.parentElement).toBe(next.parentElement);
+    // One top bar holds both: Abbrechen in its leading cell, the confirming action in its trailing cell (SG-SHEET-04).
+    expect(cancel.closest("[data-top-bar]")).not.toBeNull();
+    expect(cancel.closest("[data-top-bar]")).toBe(next.closest("[data-top-bar]"));
     expect(document.querySelector("[class*='sticky'][class*='bottom-0']")).toBeNull();
     await userEvent.click(next);
     // "7 Tagen" is joined by a no-break space (SG-TYPE-07).
     const confirm = await screen.findByRole("button", { name: /^Konto in 7\sTagen löschen$/ });
     expect(confirm.className.split(/\s+/)).toContain("bg-destructive");
-    expect(cancel.parentElement).toBe(confirm.parentElement);
+    expect(cancel.closest("[data-top-bar]")).toBe(confirm.closest("[data-top-bar]"));
     const back = screen.getByRole("button", { name: "Zurück" });
-    expect(back.parentElement).not.toBe(confirm.parentElement);
+    expect(back.closest("[data-top-bar]")).toBeNull();
     await userEvent.click(back);
     expect(await screen.findByRole("button", { name: "Weiter" })).toBeTruthy();
   });

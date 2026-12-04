@@ -470,7 +470,7 @@ describe("US-QS-15 the index yields while a settings layer is open, from 1280 px
     fakeServer();
     show("/account/settings?sheet=profile");
     const pane = await screen.findByRole("complementary", { name: "Profil" });
-    await userEvent.click(within(pane).getByRole("button", { name: "Schließen" }));
+    await userEvent.click(within(pane).getByRole("button", { name: "Abbrechen" }));
     await waitFor(() => expect(shownBesideSection()).toBe(true));
   });
 });

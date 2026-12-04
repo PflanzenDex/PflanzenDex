@@ -1,5 +1,4 @@
 import * as React from "react";
-import { texts } from "@/shared/lib/text-rules/texts";
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import { useScrollAccess } from "@/shared/ui/dialog.scroll-access";
 import { useReducedMotion } from "@/shared/platform/device/motion/use-reduced-motion";
@@ -15,9 +14,6 @@ import { useContentSwipe } from "./sheet.content-swipe";
 import { useHandleDrag } from "./sheet.handle-drag";
 import { windowHeight } from "./sheet.cramped";
 import { useSheetKind } from "./sheet.measure";
-import table from "./sheet.de.json";
-
-const t = texts(table);
 
 /** The part of the window that the status bar or a notch covers at the top, in px (`env(safe-area-inset-top)`, 0 where there is none). */
 function safeTop(): number {
@@ -66,57 +62,56 @@ function sheetVars(
   return vars(`${kind === "two" ? (dragged ?? at) : at}px`, heights.full);
 }
 
-/** The toggle button between the heights: its name is the height it switches to ("Vollbild", "Halbe Höhe"). */
-function toggleOf(mode: Detent, select: (detent: Detent) => void) {
-  const other = mode === "full" ? "half" : "full";
-  return {
-    full: mode === "full",
-    label: t(other === "full" ? "sheet.full" : "sheet.half"),
-    onToggle: () => select(other),
-  };
-}
-
 type Options = {
   title: string;
   open: boolean;
   /** The sheet's element, once it is on the page. */
   sheet: HTMLElement | null;
-  /** The window has no room for the full header (an open keyboard at a large text size): the sheet has no handle and no toggle. */
+  /** The window has no room for the full header (an open keyboard at a large text size): the sheet has no handle. */
   cramped: boolean;
   closeRefusals: number;
   /** The sheet asks to close: a drag on the handle that ends far below half height. */
   onOpenChange: (open: boolean) => void;
   /** The sheet opens at half height at least, also with a short content (`SheetKind`, owner decision 2026-11-22, issue 2424). */
   halfHeight?: boolean | undefined;
+  /** The sheet opens at full height, and keeps both heights ("Messen", the forms of a plant, SG-SHEET-02). */
+  fullHeight?: boolean | undefined;
 };
 
 /**
- * The heights of a bottom sheet (US-QS-15, owner decision 4 of 2026-11-21, issue 2412). The sheet opens at the height of its
- * content when that fits within half the visible window, else at half height; a longer content scrolls inside it. A sheet
- * with two heights changes between them by a drag on its handle, by the toggle and by the arrow keys of the handle, and each
- * change reaches the screen reader as a polite announcement with the sheet's title. Without motion the sheet snaps.
- * Gives the refs of the header and the body to measure, the attributes and the style of the sheet, the drag of the
- * handle, and what the keyboard has to work with: `keys` for the handle and `toggle` for its button, both only while there
- * are two heights.
+ * The heights of a bottom sheet (US-QS-15, owner decision 4 of 2026-11-21, issue 2412; US-QS-32, SG-SHEET-02). The sheet opens
+ * at the height of its content when that fits within half the visible window, else at half height (`fullHeight`: at full
+ * height); a longer content scrolls inside it. A sheet with two heights changes between them by a drag on its handle, by a tap
+ * on it, by the arrow keys of the handle and, at half height, by the first scroll of the content upward (it grows first), and
+ * each change reaches the screen reader as a polite announcement with the sheet's title. There is no button for the height.
+ * Without motion the sheet snaps. Gives the refs of the header and the body to measure, the attributes and the style of the
+ * sheet, the drag and the tap of the handle, `grow` for the content, and `keys` for the handle, both only while there are
+ * two heights.
  */
 export function useSheetHeight(o: Options) {
   const visible = useWindowHeight();
   const heights = React.useMemo(() => sheetHeights(visible, safeTop()), [visible]);
   const [header, headerRef] = React.useState<HTMLElement | null>(null);
   const [body, bodyRef] = React.useState<HTMLElement | null>(null);
-  const kind = useSheetKind({ sheet: o.sheet, header, body }, heights, o.open, o.halfHeight);
+  const kind = useSheetKind(
+    { sheet: o.sheet, header, body },
+    heights,
+    o.open,
+    o.halfHeight === true || o.fullHeight === true,
+  );
   useScrollAccess(body);
-  const [mode, setMode] = React.useState<Detent>("half");
+  const [mode, setMode] = React.useState<Detent>(o.fullHeight === true ? "full" : "half");
   const [dragged, setDragged] = React.useState<number | null>(null);
   const announce = useAnnounce();
   const reduced = useReducedMotion();
   // A sheet that opens again starts at its own height, and one whose close the parent refused takes its height back.
+  const opensFull = o.fullHeight === true;
   React.useLayoutEffect(() => {
     if (o.open) {
-      setMode("half");
+      setMode(opensFull ? "full" : "half");
       setDragged(null);
     }
-  }, [o.open]);
+  }, [o.open, opensFull]);
   React.useLayoutEffect(() => setDragged(null), [o.closeRefusals]);
   const select = (next: Detent) => {
     if (next === mode) return;
@@ -135,20 +130,24 @@ export function useSheetHeight(o: Options) {
       else if (release.detent) select(release.detent);
     },
   };
-  const drag = useHandleDrag(options);
-  // A swipe down on the content at its top drags the sheet as the handle does (US-QS-15).
-  useContentSwipe(options, body);
+  const handle = useHandleDrag(options);
   const adjustable = kind === "two" && !o.cramped;
+  // A swipe down on the content at its top drags the sheet as the handle does (US-QS-15); a swipe up at half height first grows it.
+  const grow = adjustable && mode === "half" ? () => select("full") : undefined;
+  useContentSwipe(options, body, grow);
+  // A tap on the handle switches the height; a press that was a drag does not (US-QS-32, SG-SHEET-02).
+  const tap = () => {
+    if (adjustable && !handle.wasDrag()) select(mode === "full" ? "half" : "full");
+  };
   return {
     headerRef,
     bodyRef,
-    drag,
+    drag: { onPointerDown: handle.onPointerDown, onClick: tap },
     attributes: {
       "data-sheet-height": kind,
       "data-sheet-motion": reduced ? "snap" : "slide",
       style: sheetVars(kind, mode, heights, dragged),
     },
     keys: adjustable ? { mode, valueText: announcement(o.title, mode), select } : undefined,
-    toggle: adjustable ? toggleOf(mode, select) : undefined,
   };
 }
