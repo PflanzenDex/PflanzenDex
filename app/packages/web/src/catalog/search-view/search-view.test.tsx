@@ -91,7 +91,7 @@ describe("US-BES-01 search", () => {
     ).toBeTruthy();
   });
 
-  it("US-QS-21 SG-SEARCH-01 d-179 the placeholder of the search field is the short example 'Name', which stays whole at 200 % text on a 360 px phone (issue 2612)", () => {
+  it("US-QS-21 SG-SEARCH-01 the placeholder of the search field is the short example 'Name', which stays whole at 200 % text on a 360 px phone (issue 2612)", () => {
     search([]);
     const field = screen.getByRole("searchbox", { name: "Lateinischer oder deutscher Name" });
     expect(field.getAttribute("placeholder")).toBe("Name");

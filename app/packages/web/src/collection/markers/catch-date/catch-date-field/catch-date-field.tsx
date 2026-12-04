@@ -124,7 +124,7 @@ function CorrectedDateField(props: { control: Control<CatchDateFields>; today: s
  */
 export function CatchDateForm(props: {
   state: Pick<ReturnType<typeof useCatchDate>, "send" | "setOpen"> & { open: CatchDateTarget };
-  /** Opened from the Archiv layer: the back control names it instead of the plant (US-QS-32, owner decision d-054). */
+  /** Opened from the Archiv layer: the back control names it instead of the plant (US-QS-32). */
   fromArchive?: boolean;
 }) {
   const { open, send, setOpen } = props.state;

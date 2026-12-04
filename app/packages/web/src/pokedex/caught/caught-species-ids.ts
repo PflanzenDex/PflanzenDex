@@ -12,7 +12,7 @@ type CaughtSpeciesIds = { caught: ReadonlySet<string> | null; loading: boolean }
 
 /**
  * The ids of the catalog species the account has caught (US-POK-06), for the quick filter "Noch nicht gefangen" of the
- * catalog (US-QS-15, US-QS-21, owner decision d-166, issues 2587 and 2615): the app reads them here and hands them to `catalog`,
+ * catalog (US-QS-15, US-QS-21, issues 2587 and 2615): the app reads them here and hands them to `catalog`,
  * which does not know `pokedex`. `caught` is `null` while the ownership loads (`loading` true) and when it failed (`loading`
  * false): what is not known is never guessed (P-08, P-10). The value keeps its identity while nothing changes, so a list
  * does not filter again for nothing. It reads the key of the species page, so both share one copy.

@@ -107,7 +107,7 @@ function axisOf<T extends string>(
 /**
  * Parses and checks the filters (US-DEV-01): SCREEN and FLOW select what runs (at least one of them is needed: a run over the
  * whole register is refused), DEVICE, THEME and TEXT select the matrix (default: the emulated devices, both themes, 100 % text;
- * TEXT=200 stays selectable, d-190). Throws an Error that names every unknown value and the valid ones; nothing starts before this has passed.
+ * TEXT=200 stays selectable). Throws an Error that names every unknown value and the valid ones; nothing starts before this has passed.
  */
 export function parseFilters(raw: RawFilters, known: Known): Filters {
   const screens = listOf(raw.DEVICE_CHECK_SCREEN);

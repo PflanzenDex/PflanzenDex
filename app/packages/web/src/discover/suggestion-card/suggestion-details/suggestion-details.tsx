@@ -52,7 +52,7 @@ function Attributes({ s }: { s: Suggestion }) {
 }
 
 /**
- * What "Mehr" opens on a suggestion card (US-QS-15, US-ENT-01, owner decision d-159): the description with the credit of its
+ * What "Mehr" opens on a suggestion card (US-QS-15, US-ENT-01): the description with the credit of its
  * text, the attributes of DM-ENT-01, the reasons the card appears and, where a known attribute has a source, its sources
  * (US-ENT-09). The sheet scrolls; the front of the card keeps only the facts that decide the swipe.
  */

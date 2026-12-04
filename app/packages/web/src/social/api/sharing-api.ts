@@ -8,7 +8,7 @@ export type SpecimenSharing = { share: "private" | "friends"; photos: boolean };
 
 /**
  * Shares or withdraws one specimen (US-SOZ-04); private is the default. With `photos` the write also sets `Share_Photos`
- * (US-SOZ-14 SP-2, owner decision d-208): the body then names the choice, and without it the core operation starts the
+ * (US-SOZ-14 SP-2): the body then names the choice, and without it the core operation starts the
  * photo off (SP-1). The photo switch sends `share: true` with the new `photos`, so it keeps the share and changes the photo.
  */
 export async function setSpecimenSharing(
@@ -50,7 +50,7 @@ export async function setSpecimenPhotos(
 /**
  * Shares or withdraws every active specimen of a species (US-SOZ-04); the answer says how many were touched. The photo
  * choice is not part of it: a plant that is shared already keeps its choice and a new share starts with the photo off
- * (US-SOZ-14 SP-9, owner decision d-209).
+ * (US-SOZ-14 SP-9).
  */
 export async function setSpeciesSharing(
   api: string,

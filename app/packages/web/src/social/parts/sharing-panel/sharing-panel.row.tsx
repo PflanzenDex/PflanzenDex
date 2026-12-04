@@ -26,7 +26,7 @@ const Indent = () => <span aria-hidden="true" className="block w-14" />;
  * (NFR-12). A plant without a photo, and a photo that is not there yet or failed, keep the drawn placeholder (SG-PHOTO-02).
  *
  * The photo switch is there for every plant. On a plant that is not shared it is inactive (`aria-disabled`, so it keeps the
- * focus and the line is read with it) and one short line names why (SP-3, owner decision d-210, P-09). Its change is
+ * focus and the line is read with it) and one short line names why (SP-3, P-09). Its change is
  * `onSetPhotos`; the share stays as it is.
  */
 export function PlantRows(props: {

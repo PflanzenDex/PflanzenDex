@@ -190,8 +190,8 @@ describe("US-QS-32 · SG-SHEET-04 a phone sheet puts the actions of its form in 
   });
 });
 
-describe("US-QS-32 · SG-SHEET-04 · d-115 from md the same pair is pinned at the bottom of the dialog, under its scroll region", () => {
-  it("US-QS-32 · d-115 in a dialog Abbrechen precedes the confirming action in a pinned bar that is no part of the scroll region", async () => {
+describe("US-QS-32 · SG-SHEET-04 from md the same pair is pinned at the bottom of the dialog, under its scroll region", () => {
+  it("US-QS-32 in a dialog Abbrechen precedes the confirming action in a pinned bar that is no part of the scroll region", async () => {
     setViewportWidth(800);
     render(<Example />);
     const dialog = await screen.findByRole("dialog", { name: "Notiz" });
@@ -212,7 +212,7 @@ describe("US-QS-32 · SG-SHEET-04 · d-115 from md the same pair is pinned at th
     expect(bar.parentElement).toBe(scroll.parentElement);
   });
 
-  it("US-QS-32 · d-115 in a dialog from 768 px the pair stands after the title and the fields in the DOM, so the focus order follows the picture", async () => {
+  it("US-QS-32 in a dialog from 768 px the pair stands after the title and the fields in the DOM, so the focus order follows the picture", async () => {
     setViewportWidth(768);
     render(<Example />);
     const dialog = await screen.findByRole("dialog", { name: "Notiz" });
@@ -225,7 +225,7 @@ describe("US-QS-32 · SG-SHEET-04 · d-115 from md the same pair is pinned at th
     expect(position(title, cancel) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
   });
 
-  it("US-QS-32 · d-115 the status line of the action stands right under the pair in the pinned bar of the dialog", async () => {
+  it("US-QS-32 the status line of the action stands right under the pair in the pinned bar of the dialog", async () => {
     setViewportWidth(800);
     render(
       <ResponsiveModal title="Notiz" open onOpenChange={() => undefined}>
@@ -241,7 +241,7 @@ describe("US-QS-32 · SG-SHEET-04 · d-115 from md the same pair is pinned at th
     expect(within(dialog).getAllByRole("status")).toHaveLength(1);
   });
 
-  it("US-QS-32 · d-115 a dialog without a form draws no bar and takes no room for one", async () => {
+  it("US-QS-32 a dialog without a form draws no bar and takes no room for one", async () => {
     setViewportWidth(800);
     render(<Example bar={false} />);
     const dialog = await screen.findByRole("dialog", { name: "Notiz" });

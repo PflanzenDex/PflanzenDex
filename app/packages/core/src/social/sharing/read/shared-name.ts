@@ -1,6 +1,5 @@
 /**
- * The name a friend sees for a specimen whose species is still a private catalog proposal (FR-BES-11, US-SOZ-04, owner
- * decision d-198, issue 2714). The stored name holds the proposal's species name and a marker, so it never leaves the
+ * The name a friend sees for a specimen whose species is still a private catalog proposal (FR-BES-11, US-SOZ-04, issue 2714). The stored name holds the proposal's species name and a marker, so it never leaves the
  * account (P-05); the species is unknown to friends, and so is the name of the specimen.
  */
 export const UNKNOWN_SPECIES_NAME = "unbekannte Art";

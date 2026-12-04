@@ -54,7 +54,7 @@ function PlanBody(props: {
 
 /**
  * "Behandlung planen" as a layer above the treatments (US-QS-18, A-04): plants with search, location filter and one scroll list,
- * the term in a second view, and "Abbrechen" and the save in the bar of the layer at every width (SG-SHEET-04: the sheet's bar above its title, the bar pinned under the list in a dialog and a pane, owner decision d-115). A successful save closes the layer
+ * the term in a second view, and "Abbrechen" and the save in the bar of the layer at every width (SG-SHEET-04: the sheet's bar above its title, the bar pinned under the list in a dialog and a pane). A successful save closes the layer
  * (back to the layer Behandlungen), where the planned treatment shows, and says the result (US-QS-32); a refusal stays
  * in the layer with its German text (P-10).
  */

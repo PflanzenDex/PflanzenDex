@@ -4,7 +4,7 @@ import { fieldClasses, type FieldInvalidProps } from "./input";
 
 export type TextareaProps = React.TextareaHTMLAttributes<HTMLTextAreaElement> & FieldInvalidProps;
 
-/** Multi-line field (US-QS-07, DS-15, DS-18, DS-19); same look and states as `Input`. Grows from 3 to about 8 lines, then scrolls inside (`field-sizing-content`, owner decision d-156); Safari ignores it and keeps the fixed height. */
+/** Multi-line field (US-QS-07, DS-15, DS-18, DS-19); same look and states as `Input`. Grows from 3 to about 8 lines, then scrolls inside (`field-sizing-content`); Safari ignores it and keeps the fixed height. */
 const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
   ({ className, invalid, ...props }, ref) => (
     <textarea

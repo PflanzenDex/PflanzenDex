@@ -8,7 +8,7 @@ import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { HitList } from "./hit-list";
 
 // The meta line of a catalog hit is "German name · fact" ("Frauenhaarfarn · Schwierigkeit: unbekannt"). At 360 px it is wider than
-// the column, so it wraps; it breaks only between its parts, like the meta line of an object row (issue 2606, d-168, issue 2632).
+// the column, so it wraps; it breaks only between its parts, like the meta line of an object row (issues 2606 and 2632).
 const hit = (extra: Partial<SpeciesHit> = {}): SpeciesHit =>
   ({
     id: "s1",

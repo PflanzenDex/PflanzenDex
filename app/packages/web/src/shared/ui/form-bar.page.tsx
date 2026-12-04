@@ -64,7 +64,7 @@ export function useFormBarRegion(): { slot: HTMLElement | null } | null {
 }
 
 /**
- * The content of a page form (US-QS-32, SG-SHEET-04, owner decision d-060): the one place that knows both positions of the
+ * The content of a page form (US-QS-32, SG-SHEET-04): the one place that knows both positions of the
  * bar. Below `md` the bar of the form sticks at the top of the form; from `md` it is a plain row after the last field. The
  * `FormBar` stands last in the region, as the DOM order of the md position; below `md` it draws itself into the slot this
  * region keeps at the top, so there is one pair at a time, and the order of the DOM is the order of the picture in both.

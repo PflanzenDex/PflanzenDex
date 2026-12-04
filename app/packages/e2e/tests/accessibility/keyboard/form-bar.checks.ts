@@ -4,7 +4,7 @@ import { expect } from "../../../support/fixtures";
 // The checks of the form bar on a phone (US-QS-32, SG-SHEET-04, SG-FORM-02, SG-TOUCH-01, SG-COLOR-06), shared by form-bar.spec.ts.
 // They measure what the browser lays out: the bar's confirming action is visible, nothing fixed or sticky covers a control, and
 // with the keyboard's height taken from the window the action and the focused field are inside it and do not overlap. From 768 px
-// the pinned pair (d-115) and the plain row after the last field (d-060) are checked in form-bar.covered.ts.
+// the pinned pair and the plain row after the last field are checked in form-bar.covered.ts.
 
 /** The window sizes of the phones of the design review: iPhone 16, OnePlus 15R (assumed) and the large phone (emulated). */
 export const PHONES = [
@@ -13,7 +13,7 @@ export const PHONES = [
   { width: 430, height: 932 },
 ] as const;
 
-/** The windows from md (owner decisions d-060 and d-115): the dialog from 768 px, the pane from 1024 px, and a wide desktop. */
+/** The windows from md: the dialog from 768 px, the pane from 1024 px, and a wide desktop. */
 export const WIDE_WINDOWS = [
   { width: 768, height: 1024 },
   { width: 1024, height: 768 },

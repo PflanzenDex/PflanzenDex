@@ -124,7 +124,7 @@ describe("US-TAU-02 · US-ONB-07 the first match deck names its gestures", () =>
     const calls = stubServer("match_gestures");
     renderAt("/friends/match");
     const note = await screen.findByRole("status", { name: "Hinweis" });
-    // The match deck names the words of its own buttons: Anfragen, Ablehnen, Später (d-202, issue 2720).
+    // The match deck names the words of its own buttons: Anfragen, Ablehnen, Später (issue 2720).
     expect(note.querySelector("p")?.textContent).toBe(
       "Wischen: rechts Anfragen, links Ablehnen, hoch Später. Hoch ist kein stärkeres Ja.",
     );

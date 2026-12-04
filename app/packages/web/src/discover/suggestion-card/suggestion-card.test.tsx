@@ -39,7 +39,7 @@ const suggestion = (extra: Partial<Suggestion> = {}): Suggestion => ({
 });
 const show = (s: Suggestion) => render(<SuggestionCard suggestion={s} />);
 
-/** Opens the sheet of "Mehr" of the one card on the page and returns it (US-QS-15, d-066). */
+/** Opens the sheet of "Mehr" of the one card on the page and returns it (US-QS-15). */
 async function openMore(name = "Aglaonema commutatum") {
   await userEvent.click(screen.getByRole("button", { name: `Mehr: ${name}` }));
   return screen.findByRole("dialog", { name });
@@ -52,8 +52,8 @@ describe("US-QS-21 the German name scales with the text size (issue 1019)", () =
   });
 });
 
-describe("US-QS-32 · d-159 the front of the card shows at most two facts: the light zone, then the difficulty", () => {
-  it("US-QS-32 · d-159 the facts are 'Lichtzone N' and the stars with the word, and no more than two", () => {
+describe("US-QS-32 the front of the card shows at most two facts: the light zone, then the difficulty", () => {
+  it("US-QS-32 the facts are 'Lichtzone N' and the stars with the word, and no more than two", () => {
     show(suggestion({ lightZone: 3, difficulty: 2 }));
     const facts = within(screen.getByRole("list")).getAllByRole("listitem");
     expect(facts.length).toBeLessThanOrEqual(2);
@@ -69,7 +69,7 @@ describe("US-QS-32 · d-159 the front of the card shows at most two facts: the l
     expect(screen.getByText("Schwierigkeit unbekannt")).toBeTruthy();
   });
 
-  it("US-QS-32 · d-159 the summary, the attributes, the sources and the reasons are not on the front", () => {
+  it("US-QS-32 the summary, the attributes, the sources and the reasons are not on the front", () => {
     show(suggestion());
     expect(screen.queryByText(/is a species of flowering plant/)).toBeNull();
     expect(screen.queryByText("Diese Art hast du noch nicht gefangen.")).toBeNull();
@@ -127,7 +127,7 @@ describe("US-QS-14 source link target", () => {
 });
 
 describe("US-QS-06 sources and licenses on the suggestion card (FR-POK-07)", () => {
-  it("US-QS-06 · d-159 the credit under the picture reads 'Bild: Wikipedia (CC BY-SA)' and links the source", () => {
+  it("US-QS-06 the credit under the picture reads 'Bild: Wikipedia (CC BY-SA)' and links the source", () => {
     show(suggestion({ imageUrl: "https://upload.wikimedia.org/a.jpg" }));
     const link = screen.getByRole("link", { name: "Bild: Wikipedia (CC BY-SA)" });
     expect(link.getAttribute("href")).toBe("https://en.wikipedia.org/wiki/Aglaonema_commutatum");
@@ -251,7 +251,7 @@ describe("US-ENT-09 attributes show their source", () => {
   });
 });
 
-describe("US-QS-15 · US-QS-32 · d-066 the card opens its details in a sheet behind Mehr", () => {
+describe("US-QS-15 · US-QS-32 the card opens its details in a sheet behind Mehr", () => {
   it("US-QS-15 · US-QS-32 'Mehr' is named 'Mehr: {name}' and opens a sheet titled with the card name", async () => {
     show(suggestion());
     const button = screen.getByRole("button", { name: "Mehr: Aglaonema commutatum" });

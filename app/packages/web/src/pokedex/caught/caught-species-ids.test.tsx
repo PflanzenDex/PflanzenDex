@@ -26,7 +26,7 @@ const owned = (...ids: string[]) =>
     ownership: { caught: ids.map((speciesId) => ({ species: `Art ${speciesId}`, speciesId })) },
   });
 
-describe("US-QS-15 · US-QS-21 the ids of the caught species for the quick filter of the catalog (issue 2587, d-166)", () => {
+describe("US-QS-15 · US-QS-21 the ids of the caught species for the quick filter of the catalog (issue 2587)", () => {
   it("US-QS-15 · US-QS-21 is loading with no caught set while the ownership loads: nothing is known yet, so nothing is guessed (P-08)", async () => {
     let release: () => void = () => undefined;
     const gate = new Promise<void>((done) => {

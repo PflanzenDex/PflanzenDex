@@ -68,7 +68,7 @@ const open = async (name: string) => {
   await userEvent.click(await screen.findByRole("button", { name: `Mehr: ${name}` }));
 };
 
-describe("US-QS-15 · SG-SHEET-03 · d-163 Mehr in the layer Sammlerkarten replaces its content, it opens no second sheet", () => {
+describe("US-QS-15 · SG-SHEET-03 Mehr in the layer Sammlerkarten replaces its content, it opens no second sheet", () => {
   it("US-QS-15 · SG-SHEET-03 the layer shows the cards on a card row, titled Sammlerkarten", async () => {
     show();
     const layer = await screen.findByRole("dialog", { name: "Sammlerkarten" });

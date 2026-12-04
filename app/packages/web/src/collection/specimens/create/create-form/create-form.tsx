@@ -32,9 +32,9 @@ const ui = texts(table);
 const FORM_ID = "create-form";
 
 /**
- * The bar of the form "Pflanze anlegen" (US-QS-32, SG-SHEET-04, owner decision d-056): "Abbrechen" leaves to the species
+ * The bar of the form "Pflanze anlegen" (US-QS-32, SG-SHEET-04): "Abbrechen" leaves to the species
  * choice, "Pflanze anlegen" sends the form. It is the last part of the form: at the top of the page below md, after the last
- * field from md (owner decision d-060).
+ * field from md.
  */
 function CreateBar(props: { pending: boolean; onCancel: () => void }) {
   return (

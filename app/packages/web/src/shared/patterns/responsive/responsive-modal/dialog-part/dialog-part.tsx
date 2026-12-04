@@ -82,7 +82,7 @@ export type DialogPartProps = {
   onOpenAutoFocus?: ((event: Event) => void) | undefined;
   /** The element the focus returns to when there is no trigger (US-QS-08); the view's start when it has left the page. */
   returnFocusTo?: React.RefObject<HTMLElement | null> | undefined;
-  /** Receives the bar of the dialog, where the form bar of a layer draws its pair (US-QS-32, owner decision d-115). */
+  /** Receives the bar of the dialog, where the form bar of a layer draws its pair (US-QS-32). */
   onBarSlot?: ((element: HTMLElement | null) => void) | undefined;
   body: React.ReactNode;
 };

@@ -372,7 +372,7 @@ const listed = () =>
     .map((b) => /Species (s\d)/.exec(b.textContent ?? "")?.[1]);
 const uncaughtChip = () => screen.getByRole("button", { name: "Noch nicht gefangen" });
 
-describe("US-QS-15 · US-QS-21 Entdecken: the chips Leicht and Noch nicht gefangen in the mode Katalog (issue 2587, owner decision d-166)", () => {
+describe("US-QS-15 · US-QS-21 Entdecken: the chips Leicht and Noch nicht gefangen in the mode Katalog (issue 2587)", () => {
   it("US-QS-15 · US-QS-21 the mode Katalog shows both chips as one row under the search field, and Vorschläge shows none and asks for no ownership", async () => {
     stubCatalog(ownsS1);
     renderAt("/discover?view=catalog");

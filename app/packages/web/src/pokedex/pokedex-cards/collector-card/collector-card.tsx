@@ -44,8 +44,7 @@ function Picture({ card: c }: { card: Card }) {
 }
 
 /**
- * The number and the catch in one badge: the number, a dot and "gefangen 12.03.2026" or "noch nicht gefangen" (US-POK-01, owner
- * decision d-160). The date is "TT.MM.JJJJ" by the shared formatter (SG-FMT-01), "gefangen ≈ …" where it is the creation date, and an
+ * The number and the catch in one badge: the number, a dot and "gefangen 12.03.2026" or "noch nicht gefangen" (US-POK-01). The date is "TT.MM.JJJJ" by the shared formatter (SG-FMT-01), "gefangen ≈ …" where it is the creation date, and an
  * unknown date says so (US-POK-07, P-08). A caught card says "gefangen" even without a date.
  */
 function catchBadge(c: Card): string {
@@ -62,7 +61,7 @@ function stateText(c: Card): string {
 }
 
 /**
- * Collector card of one species as a two-level card (US-POK-01, US-QS-32, owner decisions d-066 and d-160): the front shows the
+ * Collector card of one species as a two-level card (US-POK-01, US-QS-32): the front shows the
  * picture with its credit, the number and the catch in one badge, the name, the two facts (light zone, difficulty) and "Mehr";
  * the text, the genus count, the rarity lines, the number of plants and "Quellen" are in the sheet that "Mehr" opens. Caught is
  * colored, missing keeps name and facts visible and shows the picture in grey. A caught species of a species-poor genus gets
@@ -72,7 +71,7 @@ export function CollectorCard(props: {
   card: Card;
   /**
    * The card stands in a sheet (the layer "Sammlerkarten"): "Mehr" tells the sheet to show the details of this card in its own
-   * place, because a sheet never opens a second sheet (SG-SHEET-03, owner decision d-163). Without it "Mehr" opens a sheet of
+   * place, because a sheet never opens a second sheet (SG-SHEET-03). Without it "Mehr" opens a sheet of
    * its own.
    */
   onMore?: (card: Card) => void;

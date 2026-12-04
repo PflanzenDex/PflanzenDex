@@ -1,7 +1,7 @@
 import * as React from "react";
 
 /**
- * What the container of a form tells its `FormBar` (US-QS-32, SG-SHEET-04, owner decisions d-060 and d-115): where the bar
+ * What the container of a form tells its `FormBar` (US-QS-32, SG-SHEET-04): where the bar
  * goes and how the form is left. Every container of a layer has a bar of its own outside its scroll region, so the confirming
  * action is always in view: a phone sheet draws the pair into its bar above the title (and its close X gives way to
  * "Abbrechen"), a dialog from `md` and a pane from `lg` into a bar pinned at their bottom, under the scroll region
@@ -27,7 +27,7 @@ export function useFormBarHost(): FormBarHost | null {
 const noRegister = () => () => undefined;
 
 /**
- * The host of a pane (US-QS-32, owner decision d-115): the pair goes into the bar pinned at the bottom of the pane, and
+ * The host of a pane (US-QS-32): the pair goes into the bar pinned at the bottom of the pane, and
  * "Abbrechen" closes through the guard of the layer. Gives the host and the callback that hands the pane's bar element to it.
  */
 export function usePinnedBarHost(close: () => void) {
@@ -54,7 +54,7 @@ export function useSheetBar() {
 }
 
 /**
- * What the forms inside a `ResponsiveModal` learn about its bar (US-QS-32, SG-SHEET-04, owner decision d-115): below `md` the
+ * What the forms inside a `ResponsiveModal` learn about its bar (US-QS-32, SG-SHEET-04): below `md` the
  * bar of the sheet above its title, from `md` the bar pinned at the bottom of the dialog. Both containers hand their element
  * to `setSlot` (only one is mounted at a time), so the pair moves with the window and the form keeps its input. `close` is
  * the modal's own close, so "Abbrechen" goes the way of the X and the scrim, and a guarded layer asks for typed input first.

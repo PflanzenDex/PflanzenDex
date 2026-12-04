@@ -629,7 +629,7 @@ describe("US-ONB-07 calm hints on Heute", () => {
   });
 
   it("US-ONB-07 · US-ENT-01 · US-TAU-02 the hint texts have at most 12 words and name no level, rank or pressure", () => {
-    // The name of a button is one word ("Kein Interesse"), as it is one thing the keeper looks for (US-ENT-01, US-TAU-02, d-202).
+    // The name of a button is one word ("Kein Interesse"), as it is one thing the keeper looks for (US-ENT-01, US-TAU-02).
     const buttons = ["Kein Interesse", "Wünschen", "Ablehnen", "Anfragen"];
     const words = (text: string) =>
       buttons.reduce((rest, name) => rest.replace(name, "Knopf"), text).split(/\s+/).length;

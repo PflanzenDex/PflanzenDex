@@ -133,7 +133,7 @@ describe("US-ONB-07 · SG-ONB-02 the note closes with its X, named Hinweis schli
 });
 
 /**
- * What the note of each deck says (owner decision d-202, issue 2720): the words of that deck's own buttons, so the keeper finds
+ * What the note of each deck says (issue 2720): the words of that deck's own buttons, so the keeper finds
  * the word in the note on the button below. `chips` stand in the order of the swipe: left, up, right. `short` is the short text
  * of a short window (below 780 px of height), which has no chips.
  */

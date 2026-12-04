@@ -11,7 +11,7 @@ import {
 } from "@/shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot.test-helpers";
 import { CreateForm } from "./create-form";
 
-// US-QS-32 (owner decisions d-056 and d-060, SG-SHEET-04): the form "Pflanze anlegen" has its actions in the bar like every
+// US-QS-32 (SG-SHEET-04): the form "Pflanze anlegen" has its actions in the bar like every
 // other form: "Abbrechen" at the leading edge, "Pflanze anlegen" at the trailing edge. Below md the bar sticks at the top
 // of the form; from md the pair is a plain row after the last field.
 const species = { id: "a1", latinName: "Dracaena trifasciata", germanName: "Bogenhanf" } as Species;
@@ -86,7 +86,7 @@ describe("US-QS-32 · SG-SHEET-04 the create form shows Abbrechen in its bar", (
     expect(follows(bar, fields().first)).toBe(true);
   });
 
-  it("US-QS-32 · d-060 from md the pair is a plain row after the last field, not sticky, and only one pair is in the page", async () => {
+  it("US-QS-32 from md the pair is a plain row after the last field, not sticky, and only one pair is in the page", async () => {
     setViewportWidth(1024);
     const { onCancel } = show();
     const save = screen.getByRole("button", { name: "Pflanze anlegen" });
@@ -121,7 +121,7 @@ describe("US-QS-32 · SG-HEAD-01 Pflanze anlegen puts its title into the top bar
     expect(subject.className).toContain("text-base");
     expect(subject.textContent).toBe("Art: Dracaena trifasciata (Bogenhanf)");
     expect(document.querySelector("[data-app-bar-slot]")?.contains(subject)).toBe(false);
-    // The chevron of the top bar keeps "Zurück zur Art" (d-056); the form bar says "Abbrechen" (FX-36).
+    // The chevron of the top bar keeps "Zurück zur Art"; the form bar says "Abbrechen" (FX-36).
     const bar = document.querySelector<HTMLElement>("[data-app-bar-slot]") as HTMLElement;
     await userEvent.click(within(bar).getByRole("button", { name: "Zurück zur Art" }));
     expect(onCancel).toHaveBeenCalledOnce();

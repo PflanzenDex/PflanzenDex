@@ -42,7 +42,7 @@ describe("US-QS-32 ObjectRow: the name wraps to two lines, the meta wraps too (S
     expect(screen.getByText("Phalaenopsis").className.split(" ")).not.toContain("hyphens-auto");
   });
 
-  it("US-QS-32 the meta line wraps to further lines when it is long and is never cut with an ellipsis (d-168, issue 2599)", () => {
+  it("US-QS-32 the meta line wraps to further lines when it is long and is never cut with an ellipsis (issue 2599)", () => {
     const long = "Zone 3 · 39 Pflanzen · Schwierigkeit: unbekannt";
     render(wrap(<ObjectRow to="/plant/s1" title="Clip" meta={long} />));
     // The whole text is in the DOM, not cut by script (the no-break space before each dot is a space to the eye).
@@ -304,7 +304,7 @@ describe("US-QS-32 ObjectRow: the row wraps its action, and the name keeps its t
   });
 });
 
-describe("US-QS-32 ObjectRow: the meta line breaks only between its parts and never starts with a dot (issue 2606, d-168)", () => {
+describe("US-QS-32 ObjectRow: the meta line breaks only between its parts and never starts with a dot (issue 2606)", () => {
   const META = "Efeutute · Zone 3 — 1 Pflanzen · Mittel";
   const row = () => screen.getByRole("link", { name: /^Clip/ });
 

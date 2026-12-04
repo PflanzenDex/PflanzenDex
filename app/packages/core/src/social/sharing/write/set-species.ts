@@ -8,7 +8,7 @@ import { photosField, shareField, type SetDependencies } from "./set";
  * missing from every evaluation (US-BES-07). The answer says how many specimens the species has, so a species the keeper
  * has no specimen of is visible as 0 instead of a silent success (P-10). Withdrawing (`private`) works the same way.
  *
- * The photo choice stays per specimen (US-SOZ-14 SP-9, owner decision d-209): a specimen that is already shared keeps its
+ * The photo choice stays per specimen (US-SOZ-14 SP-9): a specimen that is already shared keeps its
  * `Share_Photos` value, because the action does not write it again, and a specimen that becomes shared by the action starts
  * with the photo off. A bulk action never switches a photo on, so `photos` of the call is checked but changes nothing; only
  * `sharing.set` for one specimen does (P-05). Withdrawing drops the choice of every specimen it touches, as for one specimen.

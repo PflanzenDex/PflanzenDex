@@ -63,7 +63,7 @@ type SpeciesPageProps = {
   /**
    * The chips "Leicht" and "Noch nicht gefangen" under the search field, with the ids of the caught species that the app
    * reads from `pokedex` (`null` while unknown); only "Entdecken" sets it, so the collection's hand-over has no chips
-   * (US-QS-15, US-QS-21, owner decision d-166, issue 2587).
+   * (US-QS-15, US-QS-21, issue 2587).
    */
   quickFilters?: QuickFilters;
 };

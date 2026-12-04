@@ -18,7 +18,7 @@ export type FormHooks = {
  * Keeps each form of a plant in step with the address: the plant of the address is the target of the form (a reload
  * reads it first), and an archived plant gives its catch date from the archive (the card is not read for it). The read of
  * an archived plant's card fails at once, so the catch-date form waits for the archive (`archiveRead`) before it takes
- * that failure for a plant that is not there (US-QS-32, d-054).
+ * that failure for a plant that is not there (US-QS-32).
  */
 export function useFormMirrors(p: {
   form: FormAddress;

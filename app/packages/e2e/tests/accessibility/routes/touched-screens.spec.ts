@@ -12,7 +12,7 @@ import {
 } from "../../../support/display/selection/touched-screens";
 import { touchedRegisterSelfTests } from "./touched-screens.register";
 
-// US-QG-02 (owner decision d-190, issue 2666): the touched-screens mapper decides which screens a pull request runs. These are pure
+// US-QG-02 (issue 2666): the touched-screens mapper decides which screens a pull request runs. These are pure
 // self-tests: the importers are given (no disk) except where a test names the checked-in register or the CLI. The project
 // "one-screen" runs this file (playwright.config.ts); the register, output and CLI tests are in touched-screens.register.ts.
 

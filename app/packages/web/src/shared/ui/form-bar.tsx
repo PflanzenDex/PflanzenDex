@@ -104,7 +104,7 @@ function Status(props: { text: string | null | undefined }) {
 /**
  * The bar of a container: the pair goes through a portal into the container's `slot`, which is outside its scroll region. A
  * phone sheet has it above the title and drops its X while a form has one (one close control); a dialog and a pane have it
- * pinned at their bottom and keep their X (owner decisions d-060 and d-115). Nothing is drawn until the container has its slot.
+ * pinned at their bottom and keep their X. Nothing is drawn until the container has its slot.
  */
 function HostBar(props: FormBarProps & { slot: HTMLElement | null; close: () => void }) {
   const host = useFormBarHost();
@@ -125,7 +125,7 @@ function HostBar(props: FormBarProps & { slot: HTMLElement | null; close: () => 
 }
 
 /**
- * A plain row in the content, after the last field, nothing sticky (owner decision d-060): the bar of a page form from `md`,
+ * A plain row in the content, after the last field, nothing sticky: the bar of a page form from `md`,
  * and of a form that no container and no region draws. The status line follows the row.
  */
 function RowBar(props: FormBarProps & { cancel: (() => void) | undefined }) {
@@ -169,7 +169,7 @@ function PageBar(props: FormBarProps & { slot: HTMLElement }) {
 }
 
 /**
- * The actions of a form (US-QS-32, SG-SHEET-04, owner decisions d-060 and d-115): "Abbrechen" at the leading edge, the
+ * The actions of a form (US-QS-32, SG-SHEET-04): "Abbrechen" at the leading edge, the
  * confirming action at the trailing edge, the one filled button of the view (SG-BTN-02). There is no sticky footer inside the
  * content. Render it last in the form region, after the last field: in a sheet, a dialog and a pane the container draws the pair
  * into its own bar outside the scroll region (the sheet above its title, the dialog and the pane pinned at their bottom), so

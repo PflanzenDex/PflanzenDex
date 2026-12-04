@@ -59,7 +59,7 @@ describe("US-QS-32 a plant row: the name wraps to two lines, the meta line wraps
     expect(name.className).not.toContain("truncate");
   });
 
-  it("US-QS-32 the meta line of a plant wraps and is never cut (d-168, issue 2599)", () => {
+  it("US-QS-32 the meta line of a plant wraps and is never cut (issue 2599)", () => {
     render(
       <MemoryRouter>
         <PlantTile card={card} access={noPhoto} />

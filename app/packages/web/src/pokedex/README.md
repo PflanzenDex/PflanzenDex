@@ -6,4 +6,4 @@ expect: 11
 
 # pokedex (web)
 
-The `pokedex` module of the `web` package. It holds at most 10 units plus this README; the limit is in this manifest (d-139).
+The `pokedex` module of the `web` package. It holds at most 10 units plus this README; the limit is in this manifest (FR-QG-21).

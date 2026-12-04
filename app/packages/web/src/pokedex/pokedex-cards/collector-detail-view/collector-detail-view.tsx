@@ -9,8 +9,7 @@ import table from "../collector-cards/collector-cards.de.json";
 const t = texts(table);
 
 /**
- * The details of one collector card in the place of the cards, inside the open sheet "Sammlerkarten" (US-POK-01, US-QS-15,
- * owner decision d-163): a sheet never opens a second sheet (SG-SHEET-03), so "Mehr" replaces the content of the sheet, the
+ * The details of one collector card in the place of the cards, inside the open sheet "Sammlerkarten" (US-POK-01, US-QS-15): a sheet never opens a second sheet (SG-SHEET-03), so "Mehr" replaces the content of the sheet, the
  * title of the sheet is the name of the card, and "Zurück zu den Karten" leads back. The focus moves to the back button
  * when the details appear (WCAG 2.4.3) and the sheet scrolls back to the top; Escape and "Schließen" still close the whole
  * sheet. The sections are those of `CollectorDetails`, "Quellen" among them.

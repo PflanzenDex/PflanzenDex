@@ -174,7 +174,7 @@ describe("US-SOZ-09 the exchange list through the API", () => {
     ["without a marker", false],
     ["with a marker", true],
   ])(
-    "US-SOZ-09 US-SOZ-04 FR-BES-11 the offered specimen of a private proposal %s is named 'unbekannte Art', never by its stored name or marker (owner decision d-198)",
+    "US-SOZ-09 US-SOZ-04 FR-BES-11 the offered specimen of a private proposal %s is named 'unbekannte Art', never by its stored name or marker",
     async (_label, withMarker) => {
       const unique = randomUUID().slice(0, 8);
       const latinName = `Exchangus${unique.replace(/[0-9-]/g, "x")} privatus`;
