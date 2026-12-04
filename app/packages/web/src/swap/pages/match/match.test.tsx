@@ -790,7 +790,7 @@ describe("US-QS-32 · SG-TYPE-04 at 200 % text the match deck scrolls as a whole
     open();
     await current();
     const sticky = () => screen.getByRole("button", { name: /^Ablehnen:/ }).closest("div.border-t");
-    expect(sticky()?.className).toContain("sticky");
+    expect(sticky()?.className).not.toContain("sticky");
     const size = vi
       .spyOn(window, "getComputedStyle")
       .mockReturnValue({ fontSize: "32px" } as CSSStyleDeclaration);
@@ -837,12 +837,12 @@ describe("US-QS-32 · SG-TYPE-04 at 200 % text the match deck scrolls as a whole
     expect(box.className).not.toContain("dvh");
   });
 
-  it("US-QS-14 at the normal text size the decision row stays sticky in a tall window, as before", async () => {
+  it("US-QS-14 at the normal text size the decision row is in the flow (no sticky row above the tab bar, SG-LIST-02)", async () => {
     server([card(1)]);
     open();
     await current();
     const row = screen.getByRole("button", { name: /^Ablehnen:/ }).closest("div.border-t");
-    expect(row?.className).toContain("tall-window:sticky");
+    expect(row?.className).not.toContain("tall-window:sticky");
   });
 });
 

@@ -9,24 +9,18 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { cn } from "@/shared/lib/utils";
 import type { Decision } from "../use-decisions";
 import table from "../../discover.de.json";
-import { useLargeText } from "@/shared/patterns/display/card/card-picture/use-large-text";
 
 const t = texts(table);
 
 /** "Kein Interesse · Später · Wünschen" as buttons; they are the way without a swipe gesture (NFR-13). */
 export function Actions(props: { onDecide: (d: Decision) => void }) {
-  const large = useLargeText();
   return (
     <div
       className={cn(
-        // Stays in view with the card (US-QS-14, NFR-13): from 30 rem of window height at the bottom of the frame of the deck,
-        // which is the fit-screen frame and already ends above the phone bar, so its offset is 0 (issue 2421: the offset of
-        // the bar, 3.5 rem, pushed the row up over the lower edge of the card). Below 30 rem the row scrolls like the content,
-        // a window too low for a sticky row (400 % zoom).
+        // The row is in the flow under the card: the page scrolls as one view, and a sticky row above the tab bar would be an
+        // action bar there (SG-LIST-02) and would cover the lower part of the card (F2, F4). The room of the bar is the bottom
+        // padding of `main`.
         "shrink-0 z-10 border-t border-border bg-background py-2",
-        !large && "tall-window:sticky tall-window:bottom-[var(--bar-clearance,0px)]",
-        // Large text: the row never sticks, because a sticky row would cover the card. It is in the flow with no margin of its
-        // own: the room of the bar is the bottom padding of `main` (the reserve of the shell), so the bar never doubles it (F4).
       )}
     >
       <div className="mx-auto flex w-full max-w-md flex-wrap gap-2">

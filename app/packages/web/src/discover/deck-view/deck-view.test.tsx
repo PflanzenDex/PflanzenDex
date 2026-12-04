@@ -83,14 +83,13 @@ describe("US-QS-21 large text scrolls instead of clipping (WCAG 1.4.4, 1.4.10)",
 });
 
 describe("US-QS-14 decision buttons stay with the card", () => {
-  it("US-QS-14 keeps Kein Interesse, Später and Wünschen in a sticky row at the bottom of the deck frame", () => {
+  it("US-QS-14 keeps Kein Interesse, Später and Wünschen in the flow under the card, no sticky row above the tab bar (SG-LIST-02)", () => {
     render(<DeckView deck={deck} onDecide={saveOk} onUndo={undoOk} onNewDeck={() => undefined} />);
     const row = screen.getByRole("button", { name: "Kein Interesse" }).parentElement?.parentElement;
     for (const name of ["Kein Interesse", "Später", "Wünschen"])
       expect(screen.getByRole("button", { name }).parentElement?.parentElement).toBe(row);
-    expect(row?.className).toContain("sticky");
-    // The frame of the deck ends above the phone bar already, so the row sticks at its bottom edge (issue 2421).
-    expect(row?.className).toContain("bottom-[var(--bar-clearance,0px)]");
+    expect(row?.className).not.toContain("sticky");
+    expect(row?.className).not.toContain("bottom-[var(--bar-clearance,0px)]");
     expect(row?.className).not.toContain("3.5rem");
     expect(row?.className).toContain("bg-background");
   });
@@ -105,13 +104,13 @@ describe("US-QS-14 decision buttons stay with the card", () => {
     );
   });
 
-  it("US-QS-14 keeps the row in the flow in a window lower than 30 rem (400 % zoom) and sticky from 30 rem of height", () => {
+  it("US-QS-14 keeps the row in the flow at every window height (the page scrolls, SG-LIST-02)", () => {
     render(<DeckView deck={deck} onDecide={saveOk} onUndo={undoOk} onNewDeck={() => undefined} />);
     const row = screen.getByRole("button", { name: "Wünschen" }).parentElement?.parentElement;
-    // Base style: no sticky class; the tall-window variant (from 30 rem of height) makes it sticky at the bottom of the frame.
-    expect(row?.classList).toContain("tall-window:sticky");
+    // The row is in the flow at every window height: no sticky class in the base style or in the tall window.
+    expect(row?.classList).not.toContain("tall-window:sticky");
     expect(row?.classList).not.toContain("sticky");
-    expect(row?.className).toContain("tall-window:bottom-[var(--bar-clearance,0px)]");
+    expect(row?.className).not.toContain("tall-window:bottom-[var(--bar-clearance,0px)]");
   });
 });
 
@@ -303,7 +302,7 @@ describe("US-QS-32 · SG-TYPE-04 at 200 % text the deck scrolls as a whole", () 
     );
     const row = () => screen.getByRole("button", { name: "Wünschen" }).parentElement?.parentElement;
     const front = () => screen.getByRole("article");
-    expect(row()?.className).toContain("tall-window:sticky");
+    expect(row()?.className).not.toContain("tall-window:sticky");
     expect(front().className).toContain("flex-none");
     const size = vi
       .spyOn(window, "getComputedStyle")
@@ -322,7 +321,7 @@ describe("US-QS-32 · SG-TYPE-04 at 200 % text the deck scrolls as a whole", () 
     act(() => {
       window.dispatchEvent(new Event("resize"));
     });
-    expect(row()?.className).toContain("tall-window:sticky");
+    expect(row()?.className).not.toContain("tall-window:sticky");
     expect(front().className).toContain("flex-none");
   });
 
