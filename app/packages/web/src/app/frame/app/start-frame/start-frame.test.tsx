@@ -8,18 +8,17 @@ import {
   barSlot,
   barWords,
   bottomBar,
+  DEFAULT_BAR_SLOTS,
   DISCOVER_VIEW_KEY,
   topBar,
 } from "@/shared/patterns/navigation/nav-item";
 import { routeFallbackOf } from "@/app/destinations/area-parts/simple-routes/route-fallback/route-fallback";
 import { DiscoverRouteSkeleton } from "@/app/destinations/discover-area/discover-area.skeleton";
 import { FriendsRouteSkeleton } from "@/app/destinations/area-parts/simple-routes/route-fallback/route-skeletons/route-skeletons";
-import { barSlotsOf } from "../../mobile-nav-bar/bar-slots";
 import { GlobalHeader } from "../../global-header/global-header";
 import { MobileNavBar } from "../../mobile-nav-bar/mobile-nav-bar";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { beginAppStart } from "@/shared/ui/skeleton.delayed";
-import { BAR_LABELS_KEY } from "./bar-labels";
 import {
   AppBarSlotProvider,
   useAppBarSlot,
@@ -70,8 +69,8 @@ describe("US-QS-32 one loading picture from the app start to the page (SG-STATE-
       const bar = container.querySelector("[data-start-bar]");
       expect(bar?.className).toContain("tall-window:fixed");
       expect(bar?.getAttribute("aria-hidden")).toBe("true");
-      // The slots of both text sizes: five at each, Entdecken and the large "Mehr" in one of them (issue 2249).
-      expect(bar?.children).toHaveLength(6);
+      // The five tabs of the real bar, at every text size, and no "Mehr" (SG-NAV-01).
+      expect(bar?.children).toHaveLength(5);
     } finally {
       end();
     }
@@ -190,66 +189,45 @@ describe("US-QS-32 the start frame and the shell draw the bars alike (issue 2230
   });
 
   it("US-QS-32 the start bar's slots are size containers and its words size by their longest word, as the shell's do (SG-NAV-07, issue 2245)", () => {
-    const stored = ["Heute", "Sammlung", "Entdecken"].map((label) => ({ label, show: "always" }));
-    window.localStorage.setItem(BAR_LABELS_KEY, JSON.stringify(stored));
     const { container } = frameAt(PATHS.today);
     const slots = Array.from(container.querySelectorAll<HTMLElement>("[data-start-bar] > span"));
     const tokens = barSlot.split(" ");
-    expect(slots.map((s) => tokens.every((t) => s.className.split(" ").includes(t)))).toEqual([
-      true,
-      true,
-      true,
-    ]);
-    const words = slots.map((s) => s.querySelector<HTMLElement>("span:last-child"));
-    expect(words.map((w) => w?.style.getPropertyValue("--bar-word"))).toEqual(["5", "8", "9"]);
-  });
-
-  it("US-QS-32 the start frame draws the slots the shell stored on this device, hidden ones included (issue 2249)", () => {
-    const stored = [
-      { label: "Heute", show: "always" },
-      { label: "Sammlung", show: "always" },
-      { label: "Entdecken", show: "normal" },
-      { label: "Freunde", show: "always" },
-      { label: "Konto", show: "always" },
-      { label: "Mehr", show: "large" },
-    ];
-    window.localStorage.setItem(BAR_LABELS_KEY, JSON.stringify(stored));
-    const { container } = frameAt(PATHS.today);
-    const labels = Array.from(
-      container.querySelectorAll("[data-start-bar] > span > span:last-child"),
-      (s) => s.textContent,
+    expect(slots.map((s) => tokens.every((t) => s.className.split(" ").includes(t)))).toEqual(
+      slots.map(() => true),
     );
-    expect(labels).toEqual(stored.map((s) => s.label));
+    const words = slots.map((s) => s.querySelector<HTMLElement>("span:last-child"));
+    expect(words.map((w) => w?.style.getPropertyValue("--bar-word"))).toEqual([
+      "5",
+      "8",
+      "9",
+      "7",
+      "5",
+    ]);
   });
 
-  it("US-QS-32 (issue 2249) the start bar's slots carry the show classes and labels of the real bar, for stored and default slots", () => {
+  it("US-QS-32 DEFAULT_BAR_SLOTS are the five tabs of the real bar, so the start draws what the shell draws (SG-NAV-01)", () => {
+    expect(DEFAULT_BAR_SLOTS).toEqual(navItems({}).map((i) => i.label));
+    // Also with the function group social off: the bar keeps all five, so the start does not jump (SG-NAV-01).
+    expect(DEFAULT_BAR_SLOTS).toEqual(navItems({ social: false }).map((i) => i.label));
+    expect(DEFAULT_BAR_SLOTS).toEqual(["Heute", "Sammlung", "Entdecken", "Freunde", "Konto"]);
+  });
+
+  it("US-QS-32 the start bar draws the five slots of the real bar in the same order, with the same classes and no Mehr (SG-NAV-01)", () => {
     const shown = (root: Element, selector: string) =>
       Array.from(root.querySelectorAll<HTMLElement>(selector), (slot) => [
         slot.textContent,
-        classesOf(slot).filter((c) => c.startsWith("@")),
+        classesOf(slot).filter((c) => c.startsWith("@") || c === "hidden"),
       ]);
-    const realBar = (items: ReturnType<typeof navItems>) =>
-      shown(
-        render(
-          <MemoryRouter>
-            <MobileNavBar items={items} />
-          </MemoryRouter>,
-        ).container,
-        "nav[data-bottom-bar] > *",
-      );
-    const overflow = navItems({ operator: true, reviewer: true });
-    const forStored = (items: ReturnType<typeof navItems>) =>
-      barSlotsOf(items).map(({ label, show }) => ({ label, show }));
-
-    // Defaults: no stored copy; the plain keeper's bar.
-    const plain = frameAt(PATHS.today);
-    expect(shown(plain.container, "[data-start-bar] > span")).toEqual(realBar(navItems({})));
-    cleanup();
-
-    // Stored: the overflow keeper's slots, as the shell stores them.
-    window.localStorage.setItem(BAR_LABELS_KEY, JSON.stringify(forStored(overflow)));
-    const stored = frameAt(PATHS.today);
-    expect(shown(stored.container, "[data-start-bar] > span")).toEqual(realBar(overflow));
+    const start = frameAt(PATHS.today);
+    const real = render(
+      <MemoryRouter>
+        <MobileNavBar items={navItems({})} />
+      </MemoryRouter>,
+    );
+    const drawn = shown(start.container, "[data-start-bar] > span");
+    expect(drawn).toHaveLength(5);
+    expect(drawn).toEqual(shown(real.container, "nav[data-bottom-bar] > *"));
+    expect(drawn.map(([label]) => label)).not.toContain("Mehr");
   });
 });
 

@@ -1095,7 +1095,7 @@
     "path": "/review",
     "kind": "overview",
     "state": "many",
-    "tab": "review",
+    "tab": "account",
     "parent": null,
     "title": "Prüfliste"
   },
@@ -1105,7 +1105,7 @@
     "path": "/review?show=approved",
     "kind": "overview",
     "state": "many",
-    "tab": "review",
+    "tab": "account",
     "parent": null,
     "title": "Prüfliste"
   },
@@ -1115,7 +1115,7 @@
     "path": "/operator",
     "kind": "overview",
     "state": "many",
-    "tab": "operator",
+    "tab": "account",
     "parent": null,
     "title": "Betreiber"
   },
@@ -1577,7 +1577,7 @@
     "path": "/operator?sheet=zahlen",
     "kind": "sheet",
     "state": "many",
-    "tab": "operator",
+    "tab": "account",
     "parent": "/operator",
     "layerFile": "account/operator/operator-page/operator-page.tsx",
     "title": "Betreiber: Zahlen"
@@ -1588,7 +1588,7 @@
     "path": "/operator?sheet=einstieg",
     "kind": "sheet",
     "state": "many",
-    "tab": "operator",
+    "tab": "account",
     "parent": "/operator",
     "layerFile": "account/operator/operator-page/operator-page.tsx",
     "title": "Betreiber: Einstieg"
@@ -1599,7 +1599,7 @@
     "path": "/operator?sheet=kosten",
     "kind": "sheet",
     "state": "many",
-    "tab": "operator",
+    "tab": "account",
     "parent": "/operator",
     "layerFile": "account/operator/operator-page/operator-page.tsx",
     "title": "Betreiber: Monatliche Kosten"
@@ -1610,7 +1610,7 @@
     "path": "/operator?sheet=fristen",
     "kind": "sheet",
     "state": "many",
-    "tab": "operator",
+    "tab": "account",
     "parent": "/operator",
     "layerFile": "account/operator/operator-page/operator-page.tsx",
     "title": "Betreiber: Löschfristen"
@@ -1621,7 +1621,7 @@
     "path": "/operator?sheet=einladungscodes",
     "kind": "sheet",
     "state": "many",
-    "tab": "operator",
+    "tab": "account",
     "parent": "/operator",
     "layerFile": "account/operator/operator-page/operator-page.tsx",
     "title": "Betreiber: Einladungscodes"
@@ -2116,7 +2116,7 @@
     "path": "/review",
     "kind": "sheet",
     "state": "many",
-    "tab": "review",
+    "tab": "account",
     "parent": "/review",
     "steps": [
       {
@@ -2132,7 +2132,7 @@
     "path": "/review",
     "kind": "sheet",
     "state": "many",
-    "tab": "review",
+    "tab": "account",
     "parent": "/review",
     "steps": [
       {
@@ -2152,7 +2152,7 @@
     "path": "/review",
     "kind": "sheet",
     "state": "many",
-    "tab": "review",
+    "tab": "account",
     "parent": "/review",
     "steps": [
       {

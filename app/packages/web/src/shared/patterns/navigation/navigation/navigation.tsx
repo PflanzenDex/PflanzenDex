@@ -1,53 +1,21 @@
-import {
-  Building2,
-  CalendarCheck,
-  Compass,
-  Users,
-  Package,
-  User,
-  ClipboardCheck,
-  type LucideIcon,
-} from "lucide-react";
-import { DISPLAY_NAME, pageTitle, type NavItem } from "../nav-item";
-import { START_MODES } from "./reselect-link/reselect-link";
+import { DISPLAY_NAME, pageTitle } from "../nav-item";
+import { entryTitle } from "./nav-list/nav-list";
+import { PATHS, type View } from "./paths";
+
+// The destinations and the addresses of their views live in `nav-list/nav-list.tsx` and `paths.ts`; they are re-exported here, the one door.
+export { navItems, rolePages } from "./nav-list/nav-list";
+export { PATHS, accountAddress, functionLayerId, type AccountSection, type View } from "./paths";
 
 /** Accessible name of every brand link; the brand leads to "Heute", the home screen (US-QS-16). */
 export const BRAND_LINK_LABEL = `${DISPLAY_NAME}, zu Heute`;
 
-export type View =
-  "today" | "collection" | "discover" | "friends" | "review" | "operator" | "account";
-
 /** What a link inside the app can open: a destination, or one of the three views that moved into the Sammlung (US-QS-14). */
 export type LinkTarget = View | "species" | "light" | "carePhases" | "careProfile" | "addPlant";
-
-/** Pflegephasen, Pflegeprofil and Standorte und Licht are no destinations any more: they live in the Sammlung (US-QS-14). */
-// The role entries share the group "Verwaltung" (owner decision 2026-11-01, issue 1093): a heading in the sidebar only.
-const ADMIN = "Verwaltung";
-const ENTRIES: { id: View; text: string; icon: LucideIcon; group?: string }[] = [
-  { id: "today", text: "Heute", icon: CalendarCheck },
-  { id: "collection", text: "Sammlung", icon: Package },
-  { id: "discover", text: "Entdecken", icon: Compass },
-  { id: "friends", text: "Freunde", icon: Users },
-  { id: "account", text: "Konto", icon: User },
-  { id: "review", text: "Prüfliste", icon: ClipboardCheck, group: ADMIN },
-  { id: "operator", text: "Betreiber", icon: Building2, group: ADMIN },
-];
 
 /** The exchange (ADR 0012) lives below "Freunde", no destination of its own (US-SOZ-08). */
 export const EXCHANGE_PATH = "/friends/exchange";
 /** The match deck (epic TAU) is a mode of "Freunde" next to the exchange, no destination of its own (US-QS-14). */
 export const MATCH_PATH = "/friends/match";
-
-/** One URL path per view (English); the link texts above stay German. */
-export const PATHS: Record<View, string> = {
-  today: "/today",
-  collection: "/collection",
-  discover: "/discover",
-  friends: "/friends",
-  review: "/review",
-  operator: "/operator",
-  account: "/account",
-};
 
 /**
  * The catalog of the species is the mode "Katalog" of "Entdecken" (US-QS-14); the former destination "Arten" at
@@ -103,21 +71,6 @@ export const todayAddress = (section: TodaySection) => `${PATHS.today}?sheet=${s
 
 /** The former address of the destination "Einstellungen": it opens the section "Einstellungen" of "Konto" (US-QS-14). */
 export const LEGACY_SETTINGS_PATH = "/settings";
-/** The sections of "Konto", each with its own address `/account/<segment>`, e.g. `/account/settings` (US-QS-17). */
-export type AccountSection =
-  | "profile"
-  | "settings"
-  | "achievements"
-  | "reminders"
-  | "aiClients"
-  | "measured"
-  | "functions"
-  | "news"
-  | "data";
-/** The path segment of a section is its key in kebab-case (`aiClients` is `ai-clients`). */
-export const accountAddress = (section: AccountSection) =>
-  `${PATHS.account}/${section.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase())}`;
-
 /** The former addresses of "Pflegephasen", "Pflegeprofil" and "Standorte und Licht" (US-QS-14). */
 export const LEGACY_CARE_PHASES_PATH = "/care-phases";
 export const LEGACY_CARE_PROFILE_PATH = "/care-profile";
@@ -143,51 +96,13 @@ export const viewAddress = (v: LinkTarget): string =>
             ? ADD_PLANT_PATH
             : PATHS[v];
 
-type Who = {
-  reviewer?: boolean | undefined;
-  operator?: boolean | undefined;
-  /** `false` hides "Freunde" (the function group "social" is off for the account, US-DEV-06). */
-  social?: boolean | undefined;
-  /** Destinations that are not open yet, with their text mark; they keep place, order and name (US-ONB-05, US-QS-09). */
-  locks?: Partial<Record<View, string>> | undefined;
-};
-
-/** The destinations that depend on a switch or on the account's role (the ids are the keys of `PATHS`). */
-const FRIENDS_VIEW: View = "friends";
-const ACCOUNT_VIEW: View = "account";
-
-const visible = (id: View, who: Who) =>
-  id === "review"
-    ? who.reviewer === true
-    : id === "operator"
-      ? who.operator === true
-      : id === FRIENDS_VIEW
-        ? who.social !== false
-        : true;
-
-/** The shell's destinations (US-QS-07, DS-25); the role entries need their role (US-BES-10, US-ACC-05). */
-export function navItems(who: Who): NavItem[] {
-  return ENTRIES.filter((e) => visible(e.id, who)).map((e) => ({
-    href: PATHS[e.id],
-    label: e.text,
-    icon: <e.icon aria-hidden="true" className="size-5 shrink-0" />,
-    ...(who.locks?.[e.id] ? { note: who.locks[e.id] } : {}),
-    ...(e.group ? { group: e.group } : {}),
-    ...(START_MODES[e.id] ?? {}),
-  }));
-}
-
 /**
  * The page title of the address (US-QS-09, WCAG 2.4.2): the name of the navigation entry, so title, entry and heading
  * agree; a species profile has its own address below its tab (`/discover/species`, `/collection/species`). Unknown addresses redirect, so they only get the product.
  */
 export function viewTitle(pathname: string): string {
-  const entry = ENTRIES.find(
-    (e) =>
-      PATHS[e.id] === pathname ||
-      (e.id === ACCOUNT_VIEW && pathname.startsWith(`${PATHS.account}/`)),
-  );
-  if (entry) return pageTitle(entry.text);
+  const entry = entryTitle(pathname);
+  if (entry) return pageTitle(entry);
   if (pathname === ADD_PLANT_PATH) return pageTitle("Pflanze anlegen");
   if (pathname === EXCHANGE_PATH) return pageTitle("Tauschbörse");
   if (pathname === MATCH_PATH) return pageTitle("Passende Angebote");

@@ -1,5 +1,5 @@
 {
-  "maxTotal": 648,
+  "maxTotal": 637,
   "entries": [
     {
       "file": "packages/web/src/account/invitation-page/invitation-page.tsx",
@@ -66,10 +66,6 @@
       "count": 2
     },
     {
-      "file": "packages/web/src/app/destinations/account-area/account-index/account-index.tsx",
-      "count": 7
-    },
-    {
       "file": "packages/web/src/app/destinations/account-area/account-sections/account-sections.tsx",
       "count": 1
     },
@@ -88,10 +84,6 @@
     {
       "file": "packages/web/src/app/flows/unlock/unlock-page/unlock-page.tsx",
       "count": 10
-    },
-    {
-      "file": "packages/web/src/app/frame/mobile-nav-bar/mobile-nav-bar.tsx",
-      "count": 4
     },
     {
       "file": "packages/web/src/care/measure/measure-form/measure-form.tsx",

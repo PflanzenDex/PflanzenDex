@@ -12,21 +12,14 @@ import {
   stackedPill,
   type NavItem,
 } from "../../../shared/patterns/navigation/nav-item";
-import { BRAND_LINK_LABEL } from "../../../shared/patterns/navigation/navigation/navigation";
+import { BRAND_LINK_LABEL, PATHS } from "../../../shared/patterns/navigation/navigation/navigation";
 import { NavNote, ShortcutKeyNote } from "../../../shared/patterns/navigation/nav-note/nav-note";
 import { ReselectLink } from "../../../shared/patterns/navigation/navigation/reselect-link/reselect-link";
 import { useShortcuts } from "@/shared/platform/device/keyboard/shortcut-provider/shortcut-provider";
 import { navigationHint } from "../app-shell/shortcut-targets";
-import { groupId, runs } from "./side-nav.runs";
 import table from "./side-nav.de.json";
 
 const t = texts(table);
-
-/**
- * The first four destinations are the primary ones (the bottom bar); a hairline separates the rest in the sidebar, and
- * the role entries stand under the heading "Verwaltung" there (issue 1093).
- */
-const PRIMARY = 4;
 
 /**
  * Navigation rail from `md` to below `xl` (US-QS-14, ADR 0011 decision 6, DS-25): about 80 px wide (assumption),
@@ -59,7 +52,6 @@ function NavRail({ items, className }: { items: NavItem[]; className?: string })
             <ReselectLink
               key={item.href}
               item={item}
-              end={item.href === "/"}
               aria-keyshortcuts={key?.aria}
               className={({ isActive }) => cn(stackedItem, "w-full", stackedLabel(isActive))}
             >
@@ -79,16 +71,15 @@ function NavRail({ items, className }: { items: NavItem[]; className?: string })
   );
 }
 
-/** One entry of the sidebar; a hairline stands before the first entry after the primary ones. */
-function SidebarLink({ item, index, total }: { item: NavItem; index: number; total: number }) {
+/** One entry of the sidebar; a hairline stands before "Konto" (found by its address), whichever destinations come before it. */
+function SidebarLink({ item }: { item: NavItem }) {
   const { hint } = useShortcuts();
   const key = navigationHint(hint, item.href);
   return (
     <Fragment>
-      {index === PRIMARY && total > PRIMARY ? <hr className="my-2 shrink-0 border-border" /> : null}
+      {item.href === PATHS.account ? <hr className="my-2 shrink-0 border-border" /> : null}
       <ReselectLink
         item={item}
-        end={item.href === "/"}
         aria-keyshortcuts={key?.aria}
         className={({ isActive }) =>
           cn(
@@ -110,7 +101,7 @@ function SidebarLink({ item, index, total }: { item: NavItem; index: number; tot
 
 /**
  * Labelled sidebar from `xl` (1280 px, US-QS-14, ADR 0011 decision 6, DS-25): 248 px wide, product name on top,
- * all destinations from the one `items` list (DS-44). The active item has the accent fill, a semibold label and
+ * the five destinations of the tab bar from the one `items` list (DS-44, SG-NAV-01). The active item has the accent fill, a semibold label and
  * `aria-current`; in forced colours it also gets a border (DS-19, DS-37).
  */
 function NavSidebar({ items, className }: { items: NavItem[]; className?: string }) {
@@ -134,32 +125,9 @@ function NavSidebar({ items, className }: { items: NavItem[]; className?: string
         <span className="text-xl font-bold">{DISPLAY_NAME}</span>
       </Link>
       <PaneRegion className="flex min-h-0 flex-1 scroll-py-3 flex-col gap-1 pb-3">
-        {runs(items).map((run) =>
-          run.group ? (
-            <div
-              key={run.group}
-              role="group"
-              aria-labelledby={groupId(run.group)}
-              className="flex shrink-0 flex-col gap-1"
-            >
-              <p
-                id={groupId(run.group)}
-                className="mt-2 px-3 text-xs font-semibold text-muted-foreground"
-              >
-                {run.group}
-              </p>
-              {run.items.map(({ item, index }) => (
-                <SidebarLink key={item.href} item={item} index={index} total={items.length} />
-              ))}
-            </div>
-          ) : (
-            <Fragment key={run.items[0]?.item.href}>
-              {run.items.map(({ item, index }) => (
-                <SidebarLink key={item.href} item={item} index={index} total={items.length} />
-              ))}
-            </Fragment>
-          ),
-        )}
+        {items.map((item) => (
+          <SidebarLink key={item.href} item={item} />
+        ))}
       </PaneRegion>
     </nav>
   );

@@ -1,5 +1,5 @@
-import type { MouseEvent } from "react";
-import { NavLink, useLocation, useNavigate, type NavLinkProps } from "react-router";
+import type { MouseEvent, ReactNode } from "react";
+import { Link, useLocation, useNavigate, type LinkProps } from "react-router";
 import { writeStored } from "@/shared/platform/browser/storage";
 import { motionReduced } from "@/shared/platform/device/motion/motion-setting";
 import { DISCOVER_VIEW_KEY, type NavItem } from "../../nav-item";
@@ -42,34 +42,56 @@ function scrollToTop(): void {
   window.scrollTo({ top: 0, behavior: motionReduced() ? "auto" : "smooth" });
 }
 
+/** What a link says about itself to its class and its children: whether it is the current destination (SG-NAV-01). */
+type ReselectState = { isActive: boolean };
+
+/** Whether a destination is the current one: its own path, the pages below it and the addresses it also holds (`NavItem.alsoOn`). */
+const isCurrent = (pathname: string, item: NavItem): boolean =>
+  isActivePath(pathname, item.href) ||
+  (item.alsoOn ?? []).some((address) => isActivePath(pathname, address));
+
 /**
  * A link to a destination of the navigation (SG-NAV-03, owner answer Q07, US-QS-32). A tap on the destination that is current
  * does not follow the link: away from its start page it goes there, and the mode it remembers on this device is set (the
  * plants of "Sammlung", the suggestions of "Entdecken"); on the start page the page scrolls to the top. The focus stays on
  * the link (the state `keepFocus`, RouteFocus moves nothing). Other destinations and modified clicks follow the link. The
- * address is the destination's `href`; `onClick` runs first, as on a NavLink. Shared by the bottom bar, the "Mehr" drawer
- * and the side navigation.
+ * address is the destination's `href` (`leadsTo` while it is switched off); `onClick` runs first, as on a link. The destination is current on its own pages and on
+ * the addresses it also holds (`isCurrent`): "Konto" on "Prüfliste" and "Betreiber" (SG-NAV-01); the link then says so with
+ * `aria-current` and to its class and children. Shared by the bottom bar and the side navigation.
  */
 export function ReselectLink({
   item,
   onClick,
+  className,
+  children,
   ...props
-}: Omit<NavLinkProps, "to"> & { item: NavItem }) {
+}: Omit<LinkProps, "to" | "className" | "children"> & {
+  item: NavItem;
+  className: (state: ReselectState) => string;
+  children: ReactNode | ((state: ReselectState) => ReactNode);
+}) {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
+  const state: ReselectState = { isActive: isCurrent(pathname, item) };
+  // A destination that is switched off leads where it can be switched on; `href` still decides which tab is current.
+  const target = item.leadsTo ?? item.href;
   return (
-    <NavLink
+    <Link
       {...props}
-      to={item.href}
+      to={target}
+      aria-current={state.isActive ? "page" : undefined}
+      className={className(state)}
       onClick={(event) => {
         onClick?.(event);
-        if (!plainClick(event) || !isActivePath(pathname, item.href)) return;
+        if (!plainClick(event) || !state.isActive) return;
         event.preventDefault();
         if (item.remember) writeStored(item.remember.key, item.remember.value);
-        const start = item.start ?? item.href;
+        const start = item.start ?? target;
         if (pathname + search === start) scrollToTop();
         else navigate(start, { state: { keepFocus: true } });
       }}
-    />
+    >
+      {typeof children === "function" ? children(state) : children}
+    </Link>
   );
 }

@@ -20,8 +20,7 @@ export interface Step {
  * The destination that the bottom bar selects on a screen (US-QS-32, SG-NAV-01, F-0219): one of the destinations of the shell. A
  * destination that the bar holds in its drawer ("Prüfliste", "Betreiber", or "Konto" with a long bar) is selected as "Mehr".
  */
-export type Tab =
-  "today" | "collection" | "discover" | "friends" | "account" | "review" | "operator";
+export type Tab = "today" | "collection" | "discover" | "friends" | "account";
 
 /** What a view is (issue 2431): its rules are the required states of REQUIRED_STATES in register.check.ts. */
 export type Kind = "overview" | "list" | "table" | "sheet" | "card-row" | "deck";

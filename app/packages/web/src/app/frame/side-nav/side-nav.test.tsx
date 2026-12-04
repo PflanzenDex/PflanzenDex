@@ -45,3 +45,77 @@ describe("US-QS-15 side navigation with a text mark", () => {
     expect(classesOf(railLabel)).toContain("whitespace-nowrap");
   });
 });
+
+describe("US-QS-32 the sidebar and the rail list the five tabs and nothing else (SG-NAV-01, DS-25)", () => {
+  const TABS = ["Heute", "Sammlung", "Entdecken", "Freunde", "Konto"];
+  const renderAt = (path: string, who: Parameters<typeof navItems>[0] = {}) =>
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <SideNav items={navItems(who)} />
+      </MemoryRouter>,
+    );
+  const bars = () => [
+    within(screen.getByRole("navigation", { name: "Hauptnavigation" })),
+    within(screen.getByRole("navigation", { name: "Navigation seitlich" })),
+  ];
+
+  it("US-QS-32 both list the same five destinations as the tab bar, in the same order, without Prüfliste, Betreiber or a group heading", () => {
+    renderAt("/today");
+    for (const nav of bars()) {
+      // The brand link leads the list; the five destinations follow it.
+      const links = nav.getAllByRole("link");
+      expect(links).toHaveLength(6);
+      expect(links.slice(1).map((l) => l.textContent)).toEqual(TABS);
+      expect(nav.queryByRole("link", { name: /Prüfliste|Betreiber/ })).toBeNull();
+    }
+    expect(screen.queryByText("Verwaltung")).toBeNull();
+    expect(screen.queryByRole("group")).toBeNull();
+  });
+
+  it("US-QS-32 Konto is the current destination on Prüfliste and on Betreiber in the sidebar and in the rail, for an account with the roles", () => {
+    for (const path of ["/review", "/operator"]) {
+      renderAt(path, { reviewer: true, operator: true });
+      for (const nav of bars())
+        expect(
+          nav
+            .getAllByRole("link")
+            .filter((l) => l.getAttribute("aria-current") === "page")
+            .map((l) => l.textContent),
+          path,
+        ).toEqual(["Konto"]);
+      cleanup();
+    }
+  });
+
+  it("US-QS-32 a plain keeper on /review has no current destination: Konto is current only where the account can open the page", () => {
+    renderAt("/review");
+    for (const nav of bars())
+      expect(
+        nav.getAllByRole("link").filter((l) => l.getAttribute("aria-current") === "page"),
+      ).toEqual([]);
+  });
+
+  it("US-QS-32 the hairline stands before Konto whether Freunde is in the list or not, so it does not follow the switch social", () => {
+    for (const who of [{}, { social: false }]) {
+      renderAt("/today", who);
+      const divider = within(screen.getByRole("navigation", { name: "Hauptnavigation" })).getByRole(
+        "separator",
+      );
+      expect(divider.nextElementSibling?.textContent).toBe("Konto");
+      expect(divider.previousElementSibling?.textContent).toBe(
+        who.social === false ? "Freunde, Aus" : "Freunde",
+      );
+      cleanup();
+    }
+  });
+
+  it("US-QS-32 with social off the sidebar and the rail still list Freunde, with the note Aus, leading to the layer of Freunde in Was die App kann", () => {
+    renderAt("/today", { social: false });
+    for (const nav of bars()) {
+      const link = nav.getByRole("link", { name: /^Freunde/ });
+      expect(link.textContent).toContain("Aus");
+      expect(link.getAttribute("href")).toBe("/account/functions?sheet=fn-friends");
+      expect(nav.getAllByRole("link")).toHaveLength(6);
+    }
+  });
+});

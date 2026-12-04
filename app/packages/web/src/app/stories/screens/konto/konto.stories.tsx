@@ -1,6 +1,6 @@
 import type { Meta } from "@storybook/react-vite";
 import { AccountArea } from "@/app/destinations/area-parts/lazy-areas";
-import { account, accountRoutes } from "../../data/account-data";
+import { account, accountIndexRoutes, accountRoutes } from "../../data/account-data";
 import { API, token } from "../../harness/fake-api.fixtures";
 import { pageParameters, screenStory, variants } from "../../harness/screen-story/screen-story";
 
@@ -28,7 +28,26 @@ const konto = variants(
   }),
 );
 
+// An account with both roles (SG-NAV-01): the group "Verwaltung" with "Prüfliste" and "Betreiber" after the sections, no tab for them.
+// Its mocks are complete: every row shows its value (the earned achievements, the connected AI clients), none "Nicht geladen".
+const roles = variants(
+  screenStory({
+    path: "/account",
+    routes: accountIndexRoutes,
+    screen: (
+      <AccountArea
+        api={API}
+        token={token}
+        account={{ ...account, reviewer: true, operator: true }}
+        onSignOut={() => undefined}
+        onEverywhereSignOut={() => undefined}
+      />
+    ),
+  }),
+);
+
 export const Phone = konto.phone;
 export const PhoneDark = konto.phoneDark;
 export const Desktop = konto.desktop;
 export const DesktopDark = konto.desktopDark;
+export const PhoneRoles = roles.phone;

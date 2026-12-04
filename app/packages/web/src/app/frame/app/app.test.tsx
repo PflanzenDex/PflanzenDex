@@ -399,7 +399,7 @@ describe("US-ACC-01 App", () => {
     expect(queryTab("Betreiber")).toBeNull();
   });
 
-  it("US-ACC-05 the operator sees the tab Betreiber and its numbers", async () => {
+  it("US-QS-32 · US-ACC-05 the operator reaches Betreiber and its numbers from a row of Konto, not from a tab", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(async (url) => {
@@ -422,13 +422,80 @@ describe("US-ACC-01 App", () => {
     );
     mgr.getUser.mockResolvedValue(KEEPER);
     renderApp();
-    await userEvent.click(await findTab("Betreiber"));
+    await userEvent.click(await findTab("Konto"));
+    expect(queryTab("Betreiber")).toBeNull();
+    const rows = within(await screen.findByRole("navigation", { name: "Abschnitte von Konto" }));
+    expect(rows.queryByRole("link", { name: "Prüfliste" })).toBeNull();
+    await userEvent.click(await rows.findByRole("link", { name: "Betreiber" }));
     expect(await screen.findByRole("heading", { name: "Betreiber" })).toBeTruthy();
+    // The tab of the page is Konto, still: Prüfliste and Betreiber are rows in its stack (SG-NAV-01).
+    expect(tab("Konto").getAttribute("aria-current")).toBe("page");
     // The numbers are the layer of their row on the overview (US-QS-15).
     await userEvent.click(await screen.findByRole("button", { name: /^Zahlen/ }));
     expect(
       (await screen.findByText("Kosten pro aktivem Konto")).nextElementSibling?.textContent,
     ).toMatch(/^unbekannt/);
+  });
+
+  it("US-QS-32 · US-BES-10 a reviewer gets the row Prüfliste in Konto and no tab, no Betreiber row", async () => {
+    fakeServer(200, 0, { ...account, reviewer: true });
+    mgr.getUser.mockResolvedValue(KEEPER);
+    renderApp("/account");
+    const rows = within(await screen.findByRole("navigation", { name: "Abschnitte von Konto" }));
+    expect(await rows.findByRole("link", { name: "Prüfliste" })).toBeTruthy();
+    expect(rows.queryByRole("link", { name: "Betreiber" })).toBeNull();
+    expect(queryTab("Prüfliste")).toBeNull();
+    expect(
+      within(screen.getByRole("navigation", { name: "Navigation unten" }))
+        .getAllByRole("link")
+        .map((l) => l.textContent),
+    ).toEqual(["Heute", "Sammlung", "Entdecken", "Freunde", "Konto"]);
+  });
+
+  it("US-QS-32 · US-DEV-06 with the function group social off the bar keeps its five tabs: Freunde says Aus and opens its layer in Was die App kann (SG-NAV-01)", async () => {
+    fakeServer(200, 0, { ...account, features: { social: false } });
+    mgr.getUser.mockResolvedValue(KEEPER);
+    renderApp("/today");
+    const bar = within(await screen.findByRole("navigation", { name: "Navigation unten" }));
+    expect(bar.getAllByRole("link")).toHaveLength(5);
+    const friends = bar.getByRole("link", { name: "Freunde, Aus" });
+    expect(friends.getAttribute("href")).toBe("/account/functions?sheet=fn-friends");
+    expect(bar.queryByRole("button", { name: "Mehr" })).toBeNull();
+    await userEvent.click(friends);
+    // The tap opens the layer of Freunde in "Was die App kann" (P-09): who switched it off, and no switch for the keeper.
+    expect(
+      await screen.findByText(
+        "Der Betreiber hat die Funktion für alle ausgeschaltet, darum kannst du sie nicht einschalten.",
+      ),
+    ).toBeTruthy();
+    const dialog = screen.getByRole("dialog", { name: "Freunde" });
+    expect(within(dialog).queryByRole("checkbox")).toBeNull();
+    // Behind the layer: the overview lists Freunde as Ausgeschaltet, and "Konto" is the one current tab, not "Freunde".
+    const list = screen.getByRole("list", { name: "Funktionen", hidden: true });
+    expect(
+      within(list)
+        .getAllByRole("button", { hidden: true })
+        .find((b) => /Freunde/.test(b.textContent ?? ""))?.textContent,
+    ).toContain("Ausgeschaltet");
+    const behind = within(
+      screen.getByRole("navigation", { name: "Navigation unten", hidden: true }),
+    );
+    expect(
+      behind
+        .getAllByRole("link", { hidden: true })
+        .filter((l) => l.getAttribute("aria-current") === "page")
+        .map((l) => l.textContent),
+    ).toEqual(["Konto"]);
+  });
+
+  it("US-QS-32 a plain keeper has neither row in Konto: the list is the sections and Abmelden …", async () => {
+    fakeServer();
+    mgr.getUser.mockResolvedValue(KEEPER);
+    renderApp("/account");
+    const rows = within(await screen.findByRole("navigation", { name: "Abschnitte von Konto" }));
+    await rows.findByRole("button", { name: "Abmelden …" });
+    expect(rows.queryByRole("link", { name: "Prüfliste" })).toBeNull();
+    expect(rows.queryByRole("link", { name: "Betreiber" })).toBeNull();
   });
 
   it("US-QS-16 · US-ONB-01 signed in: starts on Heute with the first plant for a new account", async () => {

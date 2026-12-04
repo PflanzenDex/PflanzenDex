@@ -76,6 +76,8 @@ const show = (
     current?: "settings";
     error?: string;
     everywhereError?: string;
+    /** The role of the account: it decides whether the rows Prüfliste and Betreiber stand in the list (US-QS-32). */
+    roles?: { reviewer?: boolean; operator?: boolean };
   } = {},
 ) =>
   render(
@@ -91,7 +93,7 @@ const show = (
         <AccountIndex
           api="http://api"
           token={async () => "tok"}
-          account={account}
+          account={{ ...account, ...props.roles }}
           current={props.current}
           hasOverview
           onSignOut={props.signOut ?? (() => undefined)}
@@ -378,6 +380,84 @@ describe("US-QS-17 the index of Konto", () => {
     show();
     const link = await screen.findByRole("link", { name: "Neu in PflanzenDéx" });
     expect(link.getAttribute("href")).toBe("/account/news");
+  });
+});
+
+describe("US-QS-32 the rows of the roles: Prüfliste and Betreiber are rows of Konto, no tabs (SG-NAV-01)", () => {
+  const list = () => screen.getByRole("navigation", { name: "Abschnitte von Konto" });
+  const names = () =>
+    within(list())
+      .getAllByRole("link")
+      .map((l) => l.textContent?.trim() ?? "");
+
+  it("US-QS-32 a plain keeper gets neither row", async () => {
+    fakeServer();
+    show();
+    await screen.findByRole("button", { name: "Abmelden …" });
+    expect(within(list()).queryByRole("link", { name: "Prüfliste" })).toBeNull();
+    expect(within(list()).queryByRole("link", { name: "Betreiber" })).toBeNull();
+    expect(within(list()).queryByRole("group")).toBeNull();
+  });
+
+  it("US-QS-32 a reviewer gets the row Prüfliste to /review, an operator the row Betreiber to /operator; each only with its role", async () => {
+    fakeServer();
+    show({ roles: { reviewer: true } });
+    expect(
+      (await within(list()).findByRole("link", { name: "Prüfliste" })).getAttribute("href"),
+    ).toBe("/review");
+    expect(within(list()).queryByRole("link", { name: "Betreiber" })).toBeNull();
+    cleanup();
+    show({ roles: { operator: true } });
+    expect(
+      (await within(list()).findByRole("link", { name: "Betreiber" })).getAttribute("href"),
+    ).toBe("/operator");
+    expect(within(list()).queryByRole("link", { name: "Prüfliste" })).toBeNull();
+  });
+
+  it("US-QS-32 the role rows stand as their own group after the section rows and before Abmelden …, in the order Prüfliste, Betreiber", async () => {
+    fakeServer();
+    show({ roles: { reviewer: true, operator: true } });
+    const group = await screen.findByRole("group", { name: "Verwaltung" });
+    expect(
+      within(group)
+        .getAllByRole("link")
+        .map((l) => l.textContent),
+    ).toEqual(["Prüfliste", "Betreiber"]);
+    const order = [
+      ...within(list()).getAllByRole("link"),
+      within(list()).getByRole("button", { name: "Abmelden …" }),
+    ];
+    const at = (name: string) => order.findIndex((el) => el.textContent?.trim() === name);
+    expect(at("Meine Daten")).toBeLessThan(at("Prüfliste"));
+    expect(at("Prüfliste")).toBeLessThan(at("Betreiber"));
+    expect(at("Betreiber")).toBeLessThan(at("Abmelden …"));
+    expect(names()).toContain("Prüfliste");
+  });
+
+  it("US-QS-32 · SG-SHAPE-07 the role group stands 24 px after the sections and 24 px before Abmelden …: one group gap, 24 px between sections", async () => {
+    fakeServer();
+    show({ roles: { reviewer: true, operator: true } });
+    const group = await screen.findByRole("group", { name: "Verwaltung" });
+    const item = group.closest("li");
+    expect(item?.className.split(/\s+/)).toEqual(expect.arrayContaining(["my-6"]));
+    // The group is a list item of the index between the last section row and the sign-out row, which stand without a gap of their own.
+    const sections = within(list()).getByRole("link", { name: "Meine Daten" }).closest("li");
+    expect(item?.previousElementSibling).toBe(sections);
+    expect(item?.nextElementSibling?.querySelector("button")?.textContent).toBe("Abmelden …");
+    expect(sections?.className ?? "").not.toMatch(/\bm[tb]-/);
+    expect(item?.nextElementSibling?.className ?? "").not.toMatch(/\bm[tb]-/);
+  });
+
+  it("US-QS-32 a role row looks like a section row: the same row class, a chevron, no current mark on the index", async () => {
+    fakeServer();
+    show({ roles: { reviewer: true, operator: true } });
+    const section = await screen.findByRole("link", { name: "Meine Daten" });
+    for (const name of ["Prüfliste", "Betreiber"]) {
+      const row = screen.getByRole("link", { name });
+      expect(row.className).toBe(section.className);
+      expect(row.querySelector("svg[aria-hidden='true']")).not.toBeNull();
+      expect(row.getAttribute("aria-current")).toBeNull();
+    }
   });
 });
 

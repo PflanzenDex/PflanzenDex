@@ -50,7 +50,7 @@ function renderAt(path: string, answer: (url: string) => unknown = () => undefin
   );
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <AppShell items={navItems(everyone)} titleOf={viewTitle}>
+      <AppShell items={navItems({})} titleOf={viewTitle}>
         <AppRoutes
           api="http://api.test"
           session={{ token: async () => "tok" } as never}
@@ -128,7 +128,8 @@ describe("US-QS-09 · the navigation is the same in every view (3.2.3, 3.2.4)", 
       cleanup();
     }
     for (const links of seen) expect(links).toEqual(seen[0]);
-    expect(seen[0]?.length).toBe(Object.keys(PATHS).length);
+    // Every destination but the two role pages, which are rows in "Konto" (SG-NAV-01).
+    expect(seen[0]?.length).toBe(Object.keys(PATHS).length - 2);
   }, 20_000); // renders every view in one test: ~1 s alone, over the 5 s default under machine load (#200)
 
   it("US-QS-09 keyboard only: choosing an entry moves the focus to the heading of the new view", async () => {

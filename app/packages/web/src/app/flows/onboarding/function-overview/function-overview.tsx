@@ -6,14 +6,18 @@ import { LayerOpenRow } from "@/shared/patterns/responsive/layer-sheet/layer-par
 import { useOverviewPageSize } from "./overview-page-size/overview-page-size";
 import { errorText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { accountKey, useInvalidate, useWriteAction } from "../../../../shared/data";
-import { PATHS } from "../../../../shared/patterns/navigation/navigation/navigation";
+import { accountKey, useFeature, useInvalidate, useWriteAction } from "../../../../shared/data";
+import {
+  PATHS,
+  functionLayerId,
+} from "../../../../shared/patterns/navigation/navigation/navigation";
 import { setKeeperSwitch, unlockFunction, type UnlockEntry } from "../../unlock/model/unlock-api";
 import { functionEmpty, functionName } from "../../unlock/model/unlock-texts";
 import { UNLOCKS_KEY, useUnlocks } from "../../unlock/model/unlocks/unlocks";
 import table from "./function-overview.de.json";
 import { FunctionLayer, overviewState, STATE_WORD } from "./function-layer/function-layer";
 import { FunctionOverviewSkeleton } from "./function-overview.skeleton";
+import { withOperatorOff } from "./operator-off";
 
 const t = texts(table);
 type Token = () => Promise<string | undefined>;
@@ -25,6 +29,7 @@ const LINK =
  * The entries the overview lists, in registry (navigation) order: everything the operator has not switched off and,
  * in calm mode, without the achievement functions (US-ONB-05). A function the keeper switched off is listed as
  * "Ausgeschaltet" with its switch, although it is never announced (US-ONB-09). The same for every style (US-ONB-06).
+ * "Freunde" is added after this, where the operator switched it off (`withOperatorOff`).
  */
 export const overviewEntries = (entries: readonly UnlockEntry[]): readonly UnlockEntry[] =>
   entries.filter((e) => e.state !== "switched_off" && (e.announced || e.state === "keeper_off"));
@@ -75,18 +80,19 @@ function useOverviewWrites(api: string, token: Token) {
  * The fixed overview "Was die App kann" (US-ONB-06, section "Funktionen" of "Konto"): every function with its state, one
  * sentence about its use and a link; the same list for style `few` and `many` and in the order of the navigation. Each row
  * names the function and its state and opens its layer; the list is in pages (US-QS-15). What the operator switched off is
- * not listed (FR-ONB-03). The keeper's switches sit in the layers (US-ONB-09): switching on or off is a write, and the lock
+ * not listed, but "Freunde", whose tab stays in the bar (`withOperatorOff`). The keeper's switches sit in the layers (US-ONB-09): switching on or off is a write, and the lock
  * states are refreshed at once, so navigation and "Heute" follow. A failure stays visible with a retry (P-10); without
  * locked functions it says "Alles ist offen." and names the next step (P-09).
  */
 function Overview(props: { api: string; token: Token }) {
   const size = useOverviewPageSize();
   const unlocks = useUnlocks();
+  const social = useFeature("social");
   const { write, unlock, keeper } = useOverviewWrites(props.api, props.token);
   if (unlocks.status === "pending") return <FunctionOverviewSkeleton label={t("loading")} />;
   if (unlocks.status === "error")
     return <FailedOverview code={unlocks.errorCode} retry={unlocks.retry} />;
-  const entries = overviewEntries(unlocks.entries);
+  const entries = withOperatorOff(overviewEntries(unlocks.entries), social);
   const allOpen = entries.every((e) => e.state === "open");
   return (
     // No `min-h-0` here (US-QS-15, issue 2691): the box is as high as its sentence and the list's minimum, because the list is
@@ -109,7 +115,7 @@ function Overview(props: { api: string; token: Token }) {
             getKey={(e) => e.id}
             renderItem={(e) => (
               <LayerOpenRow
-                id={`fn-${e.id}`}
+                id={functionLayerId(e.id)}
                 title={functionName(e.id)}
                 value={STATE_WORD[overviewState(e)]}
               />
