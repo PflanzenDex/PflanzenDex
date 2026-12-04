@@ -26,15 +26,7 @@ const STATES: readonly State[] = [
 ];
 
 /** The destinations that a screen may name as its `tab` (US-QS-32). */
-export const TABS: readonly Tab[] = [
-  "today",
-  "collection",
-  "discover",
-  "friends",
-  "account",
-  "review",
-  "operator",
-];
+export const TABS: readonly Tab[] = ["today", "collection", "discover", "friends", "account"];
 
 /** The tab and the parent that the navigation check expects of a screen (US-QS-32, issue 2748). */
 export interface Navigation {

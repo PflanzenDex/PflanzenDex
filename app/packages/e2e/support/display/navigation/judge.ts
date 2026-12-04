@@ -16,11 +16,8 @@ export const TAB_LABEL: Record<Tab, string> = {
   discover: "Entdecken",
   friends: "Freunde",
   account: "Konto",
-  review: "Prüfliste",
-  operator: "Betreiber",
 };
 
-const MORE = "Mehr";
 const BASE = "http://app.test";
 
 /**
@@ -45,10 +42,9 @@ export function sameAddress(landed: string, parent: string): boolean {
   });
 }
 
-/** The slot that a tab expects: its own link, else "Mehr" when the bar holds the destination in its drawer. */
+/** The slot that a tab expects: its own link (the bar has five tabs and no overflow tab, SG-NAV-01). */
 function expectedSlot(tab: Tab, slots: readonly Slot[]): Slot | undefined {
-  const own = slots.find((s) => s.tag === "A" && s.name.startsWith(TAB_LABEL[tab]));
-  return own ?? slots.find((s) => s.tag === "BUTTON" && s.name === MORE);
+  return slots.find((s) => s.tag === "A" && s.name.startsWith(TAB_LABEL[tab]));
 }
 
 const quoted = (names: readonly string[]): string =>
