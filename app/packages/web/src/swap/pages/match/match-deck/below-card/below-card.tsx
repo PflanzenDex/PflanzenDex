@@ -17,13 +17,12 @@ export function BelowCard(props: {
   c: Card;
   busy: boolean;
   answer: (a: Answer) => void;
-  large: boolean;
   lists: ReactNode;
 }) {
-  const { c, large } = props;
+  const { c } = props;
   return (
     <>
-      <Actions card={c} busy={props.busy} onAnswer={props.answer} large={large} />
+      <Actions card={c} busy={props.busy} onAnswer={props.answer} />
       <section aria-label={t("deck.listsLabel")} className="flex min-w-0 flex-col">
         {props.lists}
       </section>

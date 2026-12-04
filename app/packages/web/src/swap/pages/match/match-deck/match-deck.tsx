@@ -95,7 +95,7 @@ function Current(props: CurrentProps) {
       )}
       {s.error !== null && <Banner variant="error">{s.error}</Banner>}
       {s.last !== null && <UndoButton onClick={props.undo} />}
-      <BelowCard c={c} busy={props.busy} answer={props.answer} large={large} lists={props.lists} />
+      <BelowCard c={c} busy={props.busy} answer={props.answer} lists={props.lists} />
     </div>
   );
 }

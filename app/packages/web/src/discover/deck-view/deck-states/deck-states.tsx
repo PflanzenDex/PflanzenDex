@@ -17,10 +17,9 @@ export function Actions(props: { onDecide: (d: Decision) => void }) {
   return (
     <div
       className={cn(
-        // The row is in the flow under the card: the page scrolls as one view, and a sticky row above the tab bar would be an
-        // action bar there (SG-LIST-02) and would cover the lower part of the card (F2, F4). The room of the bar is the bottom
-        // padding of `main`.
-        "shrink-0 z-10 border-t border-border bg-background py-2",
+        // A toolbar pinned above the tab bar while the card scrolls under it, in a tall window at every text size (owner
+        // decision 2026-12-04, 17-discover, SG-LIST-02): the offset is the bar's clearance, so the row never lies under the bar.
+        "shrink-0 z-10 border-t border-border bg-background py-2 tall-window:sticky tall-window:bottom-[var(--bar-clearance,0px)]",
       )}
     >
       <div className="mx-auto flex w-full max-w-md flex-wrap gap-2">

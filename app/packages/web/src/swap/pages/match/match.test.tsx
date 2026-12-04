@@ -790,7 +790,7 @@ describe("US-QS-32 · SG-TYPE-04 at 200 % text the match deck scrolls as a whole
     open();
     await current();
     const sticky = () => screen.getByRole("button", { name: /^Ablehnen:/ }).closest("div.border-t");
-    expect(sticky()?.className).not.toContain("sticky");
+    expect(sticky()?.className).toContain("sticky");
     const size = vi
       .spyOn(window, "getComputedStyle")
       .mockReturnValue({ fontSize: "32px" } as CSSStyleDeclaration);
@@ -798,14 +798,14 @@ describe("US-QS-32 · SG-TYPE-04 at 200 % text the match deck scrolls as a whole
       window.dispatchEvent(new Event("resize"));
     });
     size.mockRestore();
-    expect(sticky()?.className).not.toContain("sticky");
+    expect(sticky()?.className).toContain("sticky");
   });
 
-  it("US-QS-32 · SG-TYPE-04 the decision row is not sticky at large text, so it cannot cover the card", async () => {
+  it("US-QS-32 · SG-TYPE-04 the decision row is pinned above the tab bar at large text too (owner decision 2026-12-04)", async () => {
     await openAt200();
     const row = screen.getByRole("button", { name: /^Ablehnen:/ }).closest("div.border-t");
     expect(row).not.toBeNull();
-    expect(row?.className).not.toContain("sticky");
+    expect(row?.className).toContain("tall-window:sticky");
   });
 
   it("US-QS-32 · SG-TYPE-04 the decision buttons come after the card in the flow, not over it", async () => {
@@ -837,12 +837,12 @@ describe("US-QS-32 · SG-TYPE-04 at 200 % text the match deck scrolls as a whole
     expect(box.className).not.toContain("dvh");
   });
 
-  it("US-QS-14 at the normal text size the decision row is in the flow (no sticky row above the tab bar, SG-LIST-02)", async () => {
+  it("US-QS-14 at the normal text size the decision row stays sticky in a tall window, as before", async () => {
     server([card(1)]);
     open();
     await current();
     const row = screen.getByRole("button", { name: /^Ablehnen:/ }).closest("div.border-t");
-    expect(row?.className).not.toContain("tall-window:sticky");
+    expect(row?.className).toContain("tall-window:sticky");
   });
 });
 

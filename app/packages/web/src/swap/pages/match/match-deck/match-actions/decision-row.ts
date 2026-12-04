@@ -1,11 +1,9 @@
 /**
- * The class of the decision row, from the text size the deck follows (US-QS-14, US-QS-32). At the normal size it sticks in a
- * tall window, at the bottom of the frame of the deck (`bottom-0`: the fit-screen frame already ends above the phone bar, so
- * the offset of the bar pushed the row up over the card, issue 2421); at large text it is not sticky and follows the card in
- * the flow, so it never covers the card (SG-TYPE-04).
+ * The class of the decision row (US-QS-14, US-QS-32, 17-discover): a toolbar pinned above the tab bar while the card scrolls
+ * under it, in a tall window at every text size (owner decision 2026-12-04, SG-LIST-02). Below 30 rem of window height the
+ * bars scroll with the page and the row scrolls with it. The room of the bar is the offset (`--bar-clearance`), so the row
+ * never lies under the bar.
  */
-export function decisionRowClass(large: boolean): string {
-  return large
-    ? "z-10 border-t border-border bg-background py-2"
-    : "z-10 border-t border-border bg-background py-2";
+export function decisionRowClass(): string {
+  return "z-10 border-t border-border bg-background py-2 tall-window:sticky tall-window:bottom-[var(--bar-clearance,0px)]";
 }

@@ -19,16 +19,11 @@ export type Answer = "no" | "later" | "yes";
 const LATER = MATCH_ANSWERS[1];
 export const SIGN = (c: Card) => `${title(c)} von ${c.ownerName ?? "einem Freund"}`;
 /** "Ablehnen · Später · Anfragen" as buttons with text; the buttons are the way without a swipe (NFR-13, FR-TAU-08). */
-export function Actions(props: {
-  card: Card;
-  onAnswer: (a: Answer) => void;
-  busy: boolean;
-  large: boolean;
-}) {
-  const { card: c, busy, large } = props;
+export function Actions(props: { card: Card; onAnswer: (a: Answer) => void; busy: boolean }) {
+  const { card: c, busy } = props;
   const who = SIGN(c);
   return (
-    <div className={decisionRowClass(large)}>
+    <div className={decisionRowClass()}>
       <div className="mx-auto flex w-full max-w-md flex-wrap gap-2">
         <NetworkSlot visible={false}>
           <Button
