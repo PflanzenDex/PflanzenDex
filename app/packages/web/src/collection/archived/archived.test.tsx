@@ -369,6 +369,18 @@ describe("US-BES-07 · US-QS-32 · P-10 · #1977 the undo of an archive is reach
     expect(address()).toBe("/start");
   });
 
+  it("US-BES-07 · SG-SHAPE-07 the undo row has the inset and the 44 px of a list row, so its text stays clear of the corners (first, middle or alone)", async () => {
+    fakeServer();
+    render(pageIn(["/start", LIST]));
+    await archiveBogenhanf();
+    const row = (await undoButton()).closest("li")?.firstElementChild as HTMLElement;
+    expect(row.className.split(" ")).toEqual(
+      expect.arrayContaining(["flex", "min-h-11", "items-center", "px-4", "py-3"]),
+    );
+    // The row of the undo is the only content of its item, as the row of a plant is.
+    expect(row.parentElement?.children).toHaveLength(1);
+  });
+
   it("US-BES-07 · P-10 the archive of the last plant leaves the undo row, not the empty state, for the 8 s", async () => {
     fakeServer({ only: ["e1"] });
     render(pageIn([LIST]));

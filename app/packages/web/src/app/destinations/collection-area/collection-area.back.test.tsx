@@ -321,7 +321,7 @@ describe("US-QS-32 a form of a plant leads back to the plant, on the tab it was 
     stubPlantApi();
     renderAt("/collection/plant/%E0%A4%A");
     expect(
-      await screen.findByText("Diese Pflanze gibt es in deiner Sammlung nicht (mehr).", undefined, {
+      await screen.findByText("Diese Pflanze gibt es nicht in deiner Sammlung", undefined, {
         timeout: 5_000,
       }),
     ).toBeTruthy();

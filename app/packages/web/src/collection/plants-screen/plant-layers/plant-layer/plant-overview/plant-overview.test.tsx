@@ -37,17 +37,16 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
       </MemoryRouter>,
     );
 
-  it("NFR-13 the row of Behandeln and Notizen may wrap, so at 200 % text the buttons stay inside their column", () => {
+  it("US-QS-32 · SG-BTN-01 · SG-TOUCH-02 Behandeln and Notizen are the two rows of one group, each with its chevron: a row that opens something is no button", () => {
     overview();
-    const treat = screen.getByRole("button", { name: "Behandeln: Birkenfeige" });
-    const classes = (treat.parentElement as HTMLElement).className.split(" ");
-    expect(classes).toEqual(
-      expect.arrayContaining(["flex", "flex-wrap", "[&>button]:grow", "[&>button]:basis-1/4"]),
-    );
-    expect(classes).not.toContain("grid-cols-2");
-    expect(screen.getByRole("button", { name: "Notizen: Birkenfeige" }).parentElement).toBe(
-      treat.parentElement,
-    );
+    const treat = screen.getByRole("button", { name: "Behandeln" });
+    const notes = screen.getByRole("link", { name: "Notizen" });
+    expect(treat.closest("ul")).toBe(notes.closest("ul"));
+    expect(notes.getAttribute("href")).toBe("/?page=notes");
+    for (const row of [treat, notes]) {
+      expect(row.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+      expect(row.className).not.toContain("bg-primary");
+    }
   });
 
   it("US-QS-23 · issue 2424 the overview holds no quick action: Messen, Gießen and Foto stand under the title of the layer", () => {
@@ -58,8 +57,8 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
 
   it("NFR-13 the column does not grow with its widest row, and the measurement may move below the photo", () => {
     overview();
-    const treat = screen.getByRole("button", { name: "Behandeln: Birkenfeige" });
-    const column = treat.parentElement?.parentElement as HTMLElement;
+    const treat = screen.getByRole("button", { name: "Behandeln" });
+    const column = treat.closest("ul")?.parentElement?.parentElement as HTMLElement;
     expect(column.className.split(" ")).toContain("grid-cols-[minmax(0,1fr)]");
     const measurement = screen.getByText("noch keine Messung").parentElement as HTMLElement;
     expect(measurement.className.split(" ")).toEqual(
@@ -90,9 +89,7 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
 
   it("US-QS-23 shows the texts of the table, with unknown values as unbekannt", () => {
     overview();
-    expect(screen.getByRole("button", { name: "Behandeln: Birkenfeige" }).textContent).toBe(
-      "Behandeln",
-    );
+    expect(screen.getByRole("button", { name: "Behandeln" }).textContent).toBe("Behandeln");
     expect(screen.getByText("Trend: unbekannt")).toBeTruthy();
     expect(screen.getByText(metaLine("Art: Ficus benjamina · Status: Pflanze"))).toBeTruthy();
     expect(screen.getByText("Qualität:", { exact: false })).toBeTruthy();

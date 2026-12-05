@@ -16,7 +16,8 @@ const FIELD = "text-base text-foreground";
 /**
  * "Standort" (US-QS-23): the location and the light zone with where the zone comes from (unknown reads "unbekannt",
  * P-08), and the actions that change them: the own light zone (US-LIC-02) and the location, chosen from the own
- * locations (US-PHA-03). Without any location the control sends to the management (P-09).
+ * locations (US-PHA-03). Without any location the control sends to the management (P-09). The quick actions of the page keep the
+ * one filled button of the view ("Messen"), so the actions here are tinted (SG-BTN-02).
  */
 export function PlantLocation(props: {
   card: SpecimenCard;
@@ -56,6 +57,7 @@ export function PlantLocation(props: {
         <LocateControl
           specimenName={card.name}
           locations={props.locations}
+          variant="tinted"
           busy={props.busy ?? false}
           onLocate={props.onLocate}
           onCreateLocation={props.onManage ?? (() => undefined)}

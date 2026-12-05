@@ -25,7 +25,7 @@ export default defineFlow({
     const others = {
       messen: page.getByRole("button", { name: /^Messen: / }),
       foto: page.getByRole("button", { name: /^Foto: / }),
-      behandeln: page.getByRole("button", { name: /^Behandeln: / }),
+      behandeln: page.getByRole("button", { name: "Behandeln", exact: true }),
       verlauf: page.getByRole("tab", { name: "Verlauf", exact: true }),
       pflege: page.getByRole("tab", { name: "Pflege", exact: true }),
     };

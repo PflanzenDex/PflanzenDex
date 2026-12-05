@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { useSay } from "@/shared/platform/announcer/use-say";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { entityKey, useReload, type ApiError, useRepeatKey } from "../../../shared/data";
 import { setSpecimenNotes } from "../model/specimens-api";
@@ -12,11 +13,12 @@ const translate = texts(table);
 export const notesKey = (specimenId: string) => ["specimen-notes", specimenId];
 
 /**
- * State and action for the private notes of one plant (US-BES-18). A save reads the notes again and says what changed
- * (P-09); a refusal comes back to the form, which keeps the text (P-10).
+ * State and action for the private notes of one plant (US-BES-18). A save reads the notes again; the page shows the saved text
+ * in place and the shared live region says what changed (P-09, SG-FEED-02, SG-FEED-04); a refusal comes back to the form, which
+ * keeps the text (P-10).
  */
 export function useNotes(access: PhotoAccess, plant: { id: string; name: string }) {
-  const [message, setMessage] = useState<string | null>(null);
+  const say = useSay();
   const [saving, setSaving] = useState(false);
   const { api, token } = access;
   const { id, name } = plant;
@@ -38,16 +40,14 @@ export function useNotes(access: PhotoAccess, plant: { id: string; name: string 
         );
         if (!r.ok) return r.error;
         await reload();
-        setMessage(
-          translate(r.value.notes === null ? "message.cleared" : "message.saved", { name }),
-        );
+        say(translate(r.value.notes === null ? "message.cleared" : "message.saved", { name }));
         return null;
       } finally {
         setSaving(false);
       }
     },
-    [api, token, id, name, reload, keys],
+    [api, token, id, name, reload, keys, say],
   );
 
-  return { message, saving, send, setMessage };
+  return { saving, send };
 }

@@ -1,24 +1,24 @@
-import { useLocation, useNavigate } from "react-router";
+import { useLocation } from "react-router";
+import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { PLANT_SUBPAGE_PARAM } from "@/shared/patterns/navigation/navigation/navigation";
 import { pushedFrom } from "@/shared/patterns/navigation/pushed-page/pushed-page";
-import { Button } from "@/shared/ui/button";
 
-/** The button that opens the page "Beobachtungen" of the plant (`?page=signs`, US-BES-19, US-QS-32): a pushed page, Back returns. */
+/**
+ * The row that opens the page "Beobachtungen" of the plant (`?page=signs`, US-BES-19, US-QS-32): a pushed page, Back returns.
+ * A row that opens a page is a neutral row with the chevron, not a button (SG-BTN-01, SG-COLOR-02, SG-TOUCH-02). The page
+ * names the plant's page it was opened from, so its chevron goes back to it with one step (SG-NAV-05).
+ */
 export function SignsOpener(props: { children: string }) {
-  const navigate = useNavigate();
   const { pathname, search } = useLocation();
+  const next = new URLSearchParams(search);
+  next.set(PLANT_SUBPAGE_PARAM, "signs");
   return (
-    <Button
-      type="button"
-      variant="tinted"
-      onClick={() => {
-        const next = new URLSearchParams(search);
-        next.set(PLANT_SUBPAGE_PARAM, "signs");
-        // The page names the plant's page it was opened from, so its chevron goes back to it with one step (SG-NAV-05).
-        void navigate({ pathname, search: `?${next}` }, { state: pushedFrom(pathname) });
-      }}
-    >
-      {props.children}
-    </Button>
+    <GroupedList>
+      <GroupedRow
+        to={`${pathname}?${next}`}
+        linkState={pushedFrom(pathname)}
+        title={props.children}
+      />
+    </GroupedList>
   );
 }

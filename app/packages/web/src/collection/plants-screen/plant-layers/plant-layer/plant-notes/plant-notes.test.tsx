@@ -14,6 +14,7 @@ import { CollectionPage } from "../../../../collection-page/collection-page";
 import { EMPTY_DISTRIBUTION } from "../../../../insights/distribution-test-helpers";
 import { openPlant, plantPage } from "../../../../specimens/tests/plants-test-helpers";
 import { answerCardRead } from "../../../../specimens/tests/cards-fake";
+import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 
 // US-BES-18: the private notes of a specimen, through the page of the plant, the page of the notes and the sheet with
 // their form (US-QS-32, FX-41.2; what the keeper sees). The fake server keeps the notes between the reads and the writes, as the API does.
@@ -97,11 +98,16 @@ function fakeServer(
 }
 
 const page = () => (
-  <MemoryRouter>
-    <Route />
-    <CollectionPage api="http://api" token={async () => "tok"} onSpeciesChoose={vi.fn()} />
-  </MemoryRouter>
+  <AnnouncerProvider>
+    <MemoryRouter>
+      <Route />
+      <CollectionPage api="http://api" token={async () => "tok"} onSpeciesChoose={vi.fn()} />
+    </MemoryRouter>
+  </AnnouncerProvider>
 );
+
+/** What the shared live region says: the one place a result of a write is said (SG-FEED-04). */
+const said = () => document.querySelector('[aria-live="polite"]')?.textContent ?? "";
 
 /** The page of the plant, open on its overview. */
 async function overview() {
@@ -112,7 +118,7 @@ async function overview() {
 /** The notes of the plant: the page "Notizen", pushed from the overview. */
 async function notesPage() {
   const plant = await overview();
-  await userEvent.click(within(plant).getByRole("button", { name: "Notizen: Bogenhanf" }));
+  await userEvent.click(within(plant).getByRole("link", { name: "Notizen" }));
   const heading = await screen.findByRole("heading", { level: 1, name: "Notizen" });
   return heading.closest("section") as HTMLElement;
 }
@@ -138,7 +144,7 @@ describe("US-BES-18 · US-QS-32 the plant page opens the private notes as a page
     fakeServer({ notes: NOTE });
     render(page());
     const plant = await overview();
-    expect(within(plant).getByRole("button", { name: "Notizen: Bogenhanf" })).toBeTruthy();
+    expect(within(plant).getByRole("link", { name: "Notizen" })).toBeTruthy();
     expect(within(plant).queryByText(NOTE)).toBeNull();
     expect(detailReads()).toEqual([]);
   });
@@ -186,6 +192,20 @@ describe("US-BES-18 · US-QS-32 the plant page opens the private notes as a page
     expect(within(notes).queryByRole("button", { name: "Notiz schreiben" })).toBeNull();
   });
 
+  it("US-BES-18 · SG-TYPE-02 the note and the sentence of the empty page are Body (16 px, text-base), not Subheadline", async () => {
+    fakeServer({ notes: NOTE });
+    render(page());
+    const notes = await notesPage();
+    const text = await within(notes).findByText(NOTE);
+    expect(text.closest(".text-sm")).toBeNull();
+    cleanup();
+    fakeServer();
+    render(page());
+    const empty = await notesPage();
+    const sentence = await within(empty).findByText(/Noch keine Notiz/);
+    expect(sentence.closest(".text-sm")).toBeNull();
+  });
+
   it("US-BES-18 · SG-NAV-05 the chevron and system Back go back to the plant, which shows again", async () => {
     fakeServer({ notes: NOTE });
     render(page());
@@ -193,7 +213,7 @@ describe("US-BES-18 · US-QS-32 the plant page opens the private notes as a page
     await within(notes).findByText(NOTE);
     await userEvent.click(within(notes).getByRole("button", { name: "Zurück zu Bogenhanf" }));
     const plant = await plantPage("Bogenhanf");
-    expect(within(plant).getByRole("button", { name: "Notizen: Bogenhanf" })).toBeTruthy();
+    expect(within(plant).getByRole("link", { name: "Notizen" })).toBeTruthy();
     expect(route.search).not.toContain("page=notes");
     // The page was pushed from the plant's page and says so, so the chevron is one step back, not a new entry (SG-NAV-05).
     expect(route.type).toBe("POP");
@@ -210,9 +230,12 @@ describe("US-BES-18 change the notes in their sheet over the notes page", () => 
     await userEvent.type(field, NOTE);
     await userEvent.click(save);
     expect(posts).toEqual([{ path: "/specimens/e1/notes", body: { notes: NOTE } }]);
-    expect(await within(notes).findByText("Die Notiz zu „Bogenhanf“ ist gesichert.")).toBeTruthy();
+    await waitFor(() => expect(said()).toContain("Die Notiz zu „Bogenhanf“ ist gesichert."));
     await waitFor(() => expect(sheet.isConnected).toBe(false));
     expect(within(notes).getByText(NOTE)).toBeTruthy();
+    // The saved text shows in place and the shared live region says it: the page has no status line of its own (SG-FEED-02).
+    expect(within(notes).queryByRole("status")).toBeNull();
+    expect(within(notes).queryByText("Die Notiz zu „Bogenhanf“ ist gesichert.")).toBeNull();
     await waitFor(() =>
       expect(document.activeElement).toBe(
         within(notes).getByRole("button", { name: "Notiz bearbeiten" }),
@@ -226,10 +249,10 @@ describe("US-BES-18 change the notes in their sheet over the notes page", () => 
     const { notes, field, save } = await notesForm("Notiz schreiben");
     await userEvent.type(field, NOTE);
     await userEvent.click(save);
-    await within(notes).findByText("Die Notiz zu „Bogenhanf“ ist gesichert.");
+    await waitFor(() => expect(said()).toContain("Die Notiz zu „Bogenhanf“ ist gesichert."));
     await userEvent.click(within(notes).getByRole("button", { name: "Zurück zu Bogenhanf" }));
     const plant = await plantPage("Bogenhanf");
-    await userEvent.click(within(plant).getByRole("button", { name: "Notizen: Bogenhanf" }));
+    await userEvent.click(within(plant).getByRole("link", { name: "Notizen" }));
     const again = (await screen.findByRole("heading", { level: 1, name: "Notizen" })).closest(
       "section",
     ) as HTMLElement;
@@ -244,8 +267,8 @@ describe("US-BES-18 change the notes in their sheet over the notes page", () => 
     await userEvent.clear(field);
     await userEvent.click(save);
     expect(posts).toEqual([{ path: "/specimens/e1/notes", body: { notes: "" } }]);
-    expect(await within(notes).findByText("Die Notiz zu „Bogenhanf“ ist entfernt.")).toBeTruthy();
-    expect(within(notes).getByText(/Noch keine Notiz/)).toBeTruthy();
+    await waitFor(() => expect(said()).toContain("Die Notiz zu „Bogenhanf“ ist entfernt."));
+    expect(await within(notes).findByText(/Noch keine Notiz/)).toBeTruthy();
   });
 
   it("US-BES-18 cancelling writes nothing and shows the notes as they were; typed text asks first (US-QS-32)", async () => {

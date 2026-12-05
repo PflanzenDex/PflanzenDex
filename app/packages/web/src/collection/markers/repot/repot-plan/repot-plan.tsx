@@ -92,8 +92,8 @@ export function RepotPlanSection(props: {
         <Button type="button" variant="tinted" onClick={props.onRepot}>
           {t("plan.repot")}
         </Button>
-        <SignsOpener>{t("plan.signsOpen")}</SignsOpener>
       </div>
+      <SignsOpener>{t("plan.signsOpen")}</SignsOpener>
     </section>
   );
 }

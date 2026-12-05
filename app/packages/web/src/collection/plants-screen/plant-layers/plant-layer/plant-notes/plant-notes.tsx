@@ -1,8 +1,9 @@
-import { useLocation, useNavigate } from "react-router";
+import { useLocation } from "react-router";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { useRequest, type ApiError, type Request } from "@/shared/data";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { PLANT_SUBPAGE_PARAM } from "@/shared/patterns/navigation/navigation/navigation";
 import { pushedFrom } from "@/shared/patterns/navigation/pushed-page/pushed-page";
@@ -23,26 +24,20 @@ const t = texts(table);
 export const notesLayerId = (specimenId: string): string => `notes-${specimenId}`;
 
 /**
- * The button "Notizen" of the overview. It pushes the notes as a page of their own (`?page=notes`, US-QS-32, SG-NAV-04): the
- * chevron of that page and system Back return to the plant.
+ * The row "Notizen" of the overview. It pushes the notes as a page of their own (`?page=notes`, US-QS-32, SG-NAV-04): a row that
+ * opens a page is a neutral row with the chevron, not a button (SG-BTN-01, SG-COLOR-02, SG-TOUCH-02). The page names the plant's
+ * page it was opened from, so its chevron and system Back return to the plant (SG-NAV-05). Stands in a `GroupedList`.
  */
-export function NotesButton(props: { card: SpecimenCard }) {
-  const navigate = useNavigate();
+export function NotesRow() {
   const { pathname, search } = useLocation();
+  const next = new URLSearchParams(search);
+  next.set(PLANT_SUBPAGE_PARAM, "notes");
   return (
-    <Button
-      type="button"
-      variant="plain"
-      aria-label={t("open.label", { name: props.card.name })}
-      onClick={() => {
-        const next = new URLSearchParams(search);
-        next.set(PLANT_SUBPAGE_PARAM, "notes");
-        // The page names the plant's page it was opened from, so its chevron goes back to it with one step (SG-NAV-05).
-        void navigate({ pathname, search: `?${next}` }, { state: pushedFrom(pathname) });
-      }}
-    >
-      {t("open.text")}
-    </Button>
+    <GroupedRow
+      to={`${pathname}?${next}`}
+      linkState={pushedFrom(pathname)}
+      title={t("open.text")}
+    />
   );
 }
 
@@ -93,7 +88,7 @@ export function NotesPage(props: {
   back: { label: string; onBack: () => void };
 }) {
   const { card, access } = props;
-  const { message, saving, send, setMessage } = useNotes(access, card);
+  const { saving, send } = useNotes(access, card);
   const form = useLayer(notesLayerId(card.id));
   const request = useRequest<SpecimenNotes>({
     queryKey: notesKey(card.id),
@@ -111,10 +106,7 @@ export function NotesPage(props: {
       type="button"
       aria-haspopup="dialog"
       aria-expanded={form.open}
-      onClick={(event) => {
-        setMessage(null);
-        form.openLayer(event.currentTarget);
-      }}
+      onClick={(event) => form.openLayer(event.currentTarget)}
     >
       {notes !== null ? t("layer.edit") : t("layer.write")}
     </Button>
@@ -125,11 +117,11 @@ export function NotesPage(props: {
       back={props.back}
       {...(action ? { actions: [action] as const } : {})}
     >
-      <div className="grid gap-3 text-sm">
+      {/* Body size (SG-TYPE-02): the note is the keeper's own text and the page is rebuilt here, so no Subheadline. */}
+      <div className="grid gap-3 text-base">
         <Quiet>{t("layer.hint", { name: card.name })}</Quiet>
         <NotesRead loading={loading} request={request} />
         {ready ? <NotesText notes={notes} /> : null}
-        {message !== null ? <p role="status">{message}</p> : null}
       </div>
       <LayerSheet id={notesLayerId(card.id)} title={t("form.title")} editsStored>
         {ready ? (

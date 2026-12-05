@@ -15,6 +15,7 @@ import {
 } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { filledIn, isTinted } from "@/shared/ui/button.roles";
 import { pushedFrom, pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
@@ -236,7 +237,7 @@ describe("US-QS-32 · SG-NAV-05 the tab is in the address, replaced, so one Back
   it("US-QS-23 Behandeln leads to the tab Pflege", async () => {
     setViewportWidth(360);
     show([card()]);
-    await userEvent.click(await screen.findByRole("button", { name: "Behandeln: Aloe" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Behandeln" }));
     expect(address()).toBe(`${PLANT}?tab=pflege`);
   });
 });
@@ -412,6 +413,38 @@ describe("US-QS-23 the other tabs", () => {
   });
 });
 
+describe("US-QS-32 · SG-BTN-02 one filled button on a page: the quick actions keep it on every tab", () => {
+  const onTab = async (tab: string) => {
+    setViewportWidth(360);
+    show(
+      [card()],
+      {
+        locations: [{ id: "s1", name: "Regal Süd" } as never],
+        onLocate: vi.fn(),
+        onLightZone: vi.fn(),
+        onMeasure: vi.fn(),
+        onRepot: vi.fn(),
+      },
+      `${PLANT}?tab=${tab}`,
+    );
+    await screen.findByRole("heading", { level: 1, name: "Aloe" });
+    return page() as HTMLElement;
+  };
+
+  for (const tab of ["ueberblick", "verlauf", "pflege", "standort"]) {
+    it(`US-QS-32 · SG-BTN-02 on the tab ${tab} 'Messen' is the only filled button`, async () => {
+      const section = await onTab(tab);
+      expect(filledIn(section).map((b) => b.getAttribute("aria-label"))).toEqual(["Messen: Aloe"]);
+    });
+  }
+
+  it("US-QS-32 · SG-BTN-02 on 'Standort' 'Lichtzone ändern' and 'Standort setzen' are tinted", async () => {
+    const section = await onTab("standort");
+    for (const name of ["Lichtzone ändern: Aloe", "Standort setzen: Aloe"])
+      expect(isTinted(within(section).getByRole("button", { name }))).toBe(true);
+  });
+});
+
 describe("US-QS-32 · P-10 a location is sent from the page; a refusal shows at its control, never as a toast", () => {
   const refusal = { code: "location.not_found", text: "raw server text" };
   const choose = async () => {
@@ -476,9 +509,7 @@ describe("US-QS-32 · SG-HEAD-04 · SG-NAV-09 a plant that is read or cannot be 
     const fetcher = vi.fn();
     vi.stubGlobal("fetch", fetcher);
     show([card()], { plantId: "" }, "/collection/plant/%E0%A4%A");
-    expect(
-      await screen.findByText("Diese Pflanze gibt es in deiner Sammlung nicht (mehr)."),
-    ).toBeTruthy();
+    expect(await screen.findByText("Diese Pflanze gibt es nicht in deiner Sammlung")).toBeTruthy();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(address()).toBe("/collection/plant/%E0%A4%A");
     expect(fetcher).not.toHaveBeenCalled();

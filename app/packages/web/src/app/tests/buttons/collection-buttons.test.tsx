@@ -162,7 +162,7 @@ describe("US-QS-32 · SG-BTN-01 the hint card: the way to the fix is a tinted ac
 });
 
 describe("US-QS-32 · SG-BTN-01 the plant layer: one tinted action, plain openers, one filled action", () => {
-  it("US-QS-32 on the overview 'Behandeln' and 'Notizen' are plain and no button of the overview is filled", () => {
+  it("US-QS-32 · SG-BTN-01 · SG-COLOR-02 on the overview 'Behandeln' and 'Notizen' are neutral rows with a chevron, and no control of the overview is filled", () => {
     inRouter(
       <LayerHost>
         <PlantOverview
@@ -172,8 +172,12 @@ describe("US-QS-32 · SG-BTN-01 the plant layer: one tinted action, plain opener
         />
       </LayerHost>,
     );
-    expect(isPlain(button("Behandeln: Aloe"))).toBe(true);
-    expect(isPlain(button(/Notizen/))).toBe(true);
+    const treat = button("Behandeln");
+    const notes = screen.getByRole("link", { name: "Notizen" });
+    for (const row of [treat, notes]) {
+      expect(isNeutral(row)).toBe(true);
+      expect(row.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    }
     expect(filledIn(document.body)).toHaveLength(0);
   });
 
@@ -197,7 +201,7 @@ describe("US-QS-32 · SG-BTN-01 the plant layer: one tinted action, plain opener
     ]);
   });
 
-  it("US-QS-32 on 'Standort' 'Lichtzone ändern' is tinted and the write 'Standort setzen' is the one filled button", () => {
+  it("US-QS-32 · SG-BTN-02 on 'Standort' both actions are tinted: the one filled button of the page stays 'Messen' of the quick actions", () => {
     inRouter(
       <PlantLocation
         card={card}
@@ -209,9 +213,8 @@ describe("US-QS-32 · SG-BTN-01 the plant layer: one tinted action, plain opener
       />,
     );
     expect(isTinted(button("Lichtzone ändern: Aloe"))).toBe(true);
-    expect(filledIn(document.body).map((b) => b.getAttribute("aria-label"))).toEqual([
-      "Standort setzen: Aloe",
-    ]);
+    expect(isTinted(button("Standort setzen: Aloe"))).toBe(true);
+    expect(filledIn(document.body)).toHaveLength(0);
   });
 
   it("US-QS-32 on 'Umtopfen' the action is tinted, and the part has no filled button", () => {

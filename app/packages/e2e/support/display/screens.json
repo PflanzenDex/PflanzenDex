@@ -985,7 +985,7 @@
         "name": "Umtopfen"
       },
       {
-        "role": "button",
+        "role": "link",
         "name": "Beobachtungen notieren"
       }
     ],
@@ -1827,7 +1827,7 @@
         "name": "Überblick"
       },
       {
-        "role": "button",
+        "role": "link",
         "re": "^Notizen"
       }
     ],
@@ -1851,7 +1851,7 @@
         "name": "Überblick"
       },
       {
-        "role": "button",
+        "role": "link",
         "re": "^Notizen"
       },
       {

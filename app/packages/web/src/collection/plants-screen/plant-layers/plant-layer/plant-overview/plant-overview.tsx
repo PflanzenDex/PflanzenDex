@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { zoneLabel, type SpecimenCard } from "@pflanzendex/core";
 import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { Quiet } from "../../../../specimens/cards/parts/parts";
 import { Photo } from "../../../../specimens/cards/photo/photo";
@@ -16,7 +16,7 @@ import {
 import { UNKNOWN } from "../../../../specimens/model/text";
 import { tileState } from "../../../rows/plant-tile/plant-tile";
 import table from "../../plant-layers.de.json";
-import { NotesButton } from "../plant-notes/plant-notes";
+import { NotesRow } from "../plant-notes/plant-notes";
 
 const t = texts(table);
 
@@ -51,7 +51,7 @@ export function Chips({ card }: { card: SpecimenCard }) {
 /**
  * "Überblick" (US-QS-23): fits the layer without scroll on a phone. The latest photo as a thumbnail beside the last
  * measurement, the growth trend of the own history (a slot of `care`, P-08), the state and the open treatment; "Behandeln" and
- * "Notizen" are plain buttons. The quick actions "Messen", "Gießen" and "Foto" stand under the title of the layer, not here
+ * "Notizen" are neutral rows with the chevron. The quick actions "Messen", "Gießen" and "Foto" stand under the title of the layer, not here
  * (`QuickActions`, owner decision 2026-11-22, issue 2424), and so does the result of "Gießen", in a line under the row (issue 2536): the "Art · Status" line below is a plain line again.
  */
 export function PlantOverview(props: {
@@ -90,19 +90,12 @@ export function PlantOverview(props: {
         </Quiet>
       </div>
       <Provenance value={card.provenance} />
-      {/* Two plain buttons side by side; when the labels do not fit (200 % text, NFR-13) a button moves to the next row.
-          The private notes open as their own layer (US-BES-18). */}
-      <div className="flex flex-wrap gap-2 [&>button]:grow [&>button]:basis-1/4">
-        <Button
-          type="button"
-          variant="plain"
-          aria-label={t("overview.treatLabel", { name: card.name })}
-          onClick={props.onTreat}
-        >
-          {t("overview.treat")}
-        </Button>
-        <NotesButton card={card} />
-      </div>
+      {/* The two ways on are neutral rows with the chevron: "Behandeln" selects the tab "Pflege", "Notizen" pushes the page of the
+          notes (US-BES-18). A row that opens something is not a button (SG-BTN-01, SG-COLOR-02, SG-TOUCH-02). */}
+      <GroupedList>
+        <GroupedRow onClick={props.onTreat} title={t("overview.treat")} />
+        <NotesRow />
+      </GroupedList>
     </div>
   );
 }

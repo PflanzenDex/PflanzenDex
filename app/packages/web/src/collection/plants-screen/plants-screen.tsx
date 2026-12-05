@@ -46,15 +46,19 @@ const TILES = OBJECT_GROUP;
 
 /**
  * The row of an archived plant stays in its place for the undo window as "„Name“ archiviert · Rückgängig" (SG-FEED-01,
- * SG-FEED-03, issue 1977): the plant is gone from the server's list, the row says so and offers the way back.
+ * SG-FEED-03, issue 1977): the plant is gone from the server's list, the row says so and offers the way back. The item of the list
+ * has no padding of its own, so the row brings the inset of a list row (16 px sideways, 12 px above and below) and keeps the
+ * 44 px of a row: first, in the middle or alone, its text stays clear of the rounded corners and the hairline (SG-SHAPE-07).
  */
 function ArchivedRow(props: { card: SpecimenCard; result: string; onUndo: () => void }) {
   return (
-    <UndoRow
-      result={props.result}
-      subject={t("undo.subject", { name: props.card.name })}
-      onUndo={props.onUndo}
-    />
+    <div className="flex min-h-11 items-center px-4 py-3">
+      <UndoRow
+        result={props.result}
+        subject={t("undo.subject", { name: props.card.name })}
+        onUndo={props.onUndo}
+      />
+    </div>
   );
 }
 
