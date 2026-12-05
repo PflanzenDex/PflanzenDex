@@ -1,15 +1,45 @@
-import type { LeafRow as Leaf } from "@pflanzendex/core";
+import type {
+  LeafComparison,
+  LeafDirection,
+  LeafMeasure,
+  LeafRow as Leaf,
+} from "@pflanzendex/core";
 import type { ApiError } from "@/shared/data";
 import { Button } from "@/shared/ui/button";
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { dateText } from "@/shared/lib/format";
+import { dateText, withUnit } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { CARD_CLASSES, RefusalAlert } from "../../shared/notices/notices";
 import table from "../plant-leaves.de.json";
 
 const t = texts(table);
+
+/** The sentence of a comparison, by measure and direction; the keys live in the message table (US-WAC-07). */
+const COMPARISON: Record<LeafMeasure, Record<LeafDirection, keyof typeof table>> = {
+  length: {
+    larger: "comparison.length.larger",
+    smaller: "comparison.length.smaller",
+    same: "comparison.length.same",
+  },
+  width: {
+    larger: "comparison.width.larger",
+    smaller: "comparison.width.smaller",
+    same: "comparison.width.same",
+  },
+};
+
+/**
+ * The comparison of the newest leaf as one full sentence with the difference and its unit and the date of the leaf it is
+ * compared with: "10 mm länger als das Blatt vom 27.10.2026." (issue 1973, F-0203, SG-COPY-01, SG-FMT-02). It is the meta line of
+ * that leaf's row, where both leaves are named, not a fragment above the list.
+ */
+export const comparisonText = (comparison: LeafComparison): string =>
+  t(COMPARISON[comparison.measure][comparison.direction], {
+    difference: withUnit(comparison.differenceMm, "mm"),
+    date: dateText(comparison.againstDate),
+  });
 
 const mm = (value: number | null): string => (value === null ? t("unknown") : t("size", { value }));
 
@@ -50,6 +80,8 @@ export function LeafRow(props: {
   busy: boolean;
   onRemove: (row: Leaf) => void;
   held?: HeldLeaf | undefined;
+  /** Set on the newest leaf only: what it was compared with (US-WAC-07, P-08); left out where no pair of sizes exists. */
+  comparison?: LeafComparison | null | undefined;
 }) {
   const { row } = props;
   const date = dateText(row.date);
@@ -78,6 +110,9 @@ export function LeafRow(props: {
           {t("remove")}
         </Button>
       </div>
+      {props.comparison ? (
+        <p className="text-muted-foreground">{comparisonText(props.comparison)}</p>
+      ) : null}
       {row.note ? <p className="text-muted-foreground">{row.note}</p> : null}
     </div>
   );

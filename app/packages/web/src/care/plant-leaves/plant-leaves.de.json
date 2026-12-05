@@ -9,12 +9,6 @@
   "sizes.length": "Länge {length}",
   "sizes.width": "Breite {width}",
   "size": "{value} mm",
-  "comparison.length.larger": "Größer als das letzte Blatt mit Länge",
-  "comparison.length.smaller": "Kleiner als das letzte Blatt mit Länge",
-  "comparison.length.same": "Gleich groß wie das letzte Blatt mit Länge",
-  "comparison.width.larger": "Größer als das letzte Blatt mit Breite",
-  "comparison.width.smaller": "Kleiner als das letzte Blatt mit Breite",
-  "comparison.width.same": "Gleich groß wie das letzte Blatt mit Breite",
   "empty.line": "Noch kein Blatt erfasst.",
   "loading": "Neue Blätter werden geladen …",
   "remove": "Blatt entfernen",
@@ -31,5 +25,11 @@
   "form.close": "Schließen",
   "form.hint": "Ganze Zahlen von 1 bis 5.000 mm. Lass Felder leer, die du nicht messen willst.",
   "error.size": "Gib eine ganze Zahl von 1 bis 5.000 mm an oder lass das Feld leer.",
-  "error.note": "Die Notiz darf höchstens 500 Zeichen lang sein."
+  "error.note": "Die Notiz darf höchstens 500 Zeichen lang sein.",
+  "comparison.length.larger": "{difference} länger als das Blatt vom {date}.",
+  "comparison.length.smaller": "{difference} kürzer als das Blatt vom {date}.",
+  "comparison.length.same": "Gleich lang wie das Blatt vom {date}.",
+  "comparison.width.larger": "{difference} breiter als das Blatt vom {date}.",
+  "comparison.width.smaller": "{difference} schmaler als das Blatt vom {date}.",
+  "comparison.width.same": "Gleich breit wie das Blatt vom {date}."
 }
