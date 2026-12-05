@@ -3,5 +3,6 @@
   "signs.text": "Vergeilungsanzeichen dieser Art: {signs}",
   "photo.label": "Foto (optional)",
   "photo.hint": "Das Foto bleibt privat. Ort und Kameradaten werden entfernt.",
-  "save": "Messung sichern"
+  "save": "Sichern",
+  "saveName": "Messung sichern"
 }

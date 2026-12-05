@@ -1,6 +1,7 @@
 import * as React from "react";
 import { focusModalTitle } from "@/shared/patterns/responsive/responsive-modal/responsive-modal.focus";
-import { keptOpener, restoreFocus } from "./use-layer";
+import { holdOpener, keptOpener, restoreFocus } from "./use-layer";
+import { layerTakenOver } from "./use-layer.history";
 import { LayerHostContext } from "./layer-host/layer-host";
 
 /**
@@ -30,15 +31,33 @@ export function useLeavingBody(open: boolean, replaced: boolean, isLg: boolean) 
 }
 
 /**
+ * Leaves a layer: a form that took it over (the address names the form, or `away` says so) keeps the opener for the close
+ * after the form; else the focus goes back to the control that opened the layer. The layer unmounts in the render of the
+ * address that names the form, so its last render has not seen it: the address does. A layer that opened above a form (the
+ * course layer of "Messen") has the form in its address all along: leaving it is a close, not a takeover.
+ */
+function leaveLayer(away: boolean, aboveForm: boolean): void {
+  if (!aboveForm && (away || layerTakenOver(window.location.search))) holdOpener();
+  else restoreFocus();
+}
+
+/**
  * The focus leaves a layer with its address (US-QS-15, issue 1363, issue 1661): a close restores it, and so does an unmount
  * while the layer is open, because a layer mounted only while its address names it has no close of its own. StrictMode
  * unmounts and mounts each effect back to back, so the unmount restore waits a microtask and only a real unmount restores.
+ * A layer that a form took over is not closed: it keeps its opener, so the close after the form returns the focus to the
+ * control that opened the layer, not to nothing (WCAG 2.4.3).
  */
-export function useFocusOnLeave(open: boolean): void {
+export function useFocusOnLeave(open: boolean, away = false): void {
   const wasOpen = React.useRef(false);
   const mounted = React.useRef(false);
+  const takenOver = React.useRef(away);
+  takenOver.current = away;
+  // Whether the address named a form when the layer opened: then the layer is above it.
+  const aboveForm = React.useRef(false);
   React.useEffect(() => {
-    if (wasOpen.current && !open) restoreFocus();
+    if (open && !wasOpen.current) aboveForm.current = takenOver.current;
+    if (wasOpen.current && !open) leaveLayer(takenOver.current, aboveForm.current);
     wasOpen.current = open;
   }, [open]);
   React.useEffect(() => {
@@ -47,7 +66,7 @@ export function useFocusOnLeave(open: boolean): void {
       mounted.current = false;
       if (wasOpen.current) {
         queueMicrotask(() => {
-          if (!mounted.current) restoreFocus();
+          if (!mounted.current) leaveLayer(takenOver.current, aboveForm.current);
         });
       }
     };

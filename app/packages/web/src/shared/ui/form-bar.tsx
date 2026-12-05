@@ -1,7 +1,9 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/shared/lib/utils";
+import { useOnline } from "@/shared/platform/browser/network";
 import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
+import { offlineReason } from "./button.network-gate";
 import { useFormBarHost, type BarSlots } from "./form-bar.host";
 import { useFormBarRegion, usePageBar } from "./form-bar.page";
 import {
@@ -16,6 +18,16 @@ import {
 export type { FormBarProps };
 
 /**
+ * The line under the bar (P-10): the status of the action, or, while the device is offline and the action writes at once
+ * (`needsNetwork`), the reason that it waits. The confirming button names the same reason for assistive technology (its own
+ * `aria-describedby`); this line is the one that everybody sees, because the note of the page lies behind a sheet.
+ */
+function useStatusText(props: FormBarProps): string | null | undefined {
+  const online = useOnline();
+  return props.needsNetwork && !online ? offlineReason : props.status;
+}
+
+/**
  * The bar of a container: the buttons go through portals into the places of the container's top bar (`TopBar`), which is
  * outside its scroll region: "Abbrechen" at the leading edge, the confirming action at the trailing edge, the status line right
  * under them. The container drops its own close control while a form has bar actions (one close control). Nothing is drawn
@@ -25,6 +37,7 @@ function HostBar(props: FormBarProps & { slots: BarSlots | null; close: () => vo
   const host = useFormBarHost();
   const register = host?.register;
   const { slots } = props;
+  const status = useStatusText(props);
   const attached = slots !== null;
   React.useLayoutEffect(() => (attached ? register?.() : undefined), [attached, register]);
   if (!slots) return null;
@@ -33,9 +46,7 @@ function HostBar(props: FormBarProps & { slots: BarSlots | null; close: () => vo
     <>
       {createPortal(<CancelButton onPress={cancel} />, slots.leading)}
       {createPortal(<ConfirmButton {...props} />, slots.trailing)}
-      {props.status === undefined
-        ? null
-        : createPortal(<Status text={props.status} />, slots.status)}
+      {status === undefined ? null : createPortal(<Status text={status} />, slots.status)}
     </>
   );
 }
@@ -45,12 +56,13 @@ function HostBar(props: FormBarProps & { slots: BarSlots | null; close: () => vo
  * and of a form that no container and no region draws. The status line follows the row.
  */
 function RowBar(props: FormBarProps & { cancel: (() => void) | undefined }) {
+  const status = useStatusText(props);
   return (
     <>
       <div data-form-bar="" className={cn(ROW, "min-w-0", props.className)}>
         <Pair {...props} />
       </div>
-      <Status text={props.status} />
+      <Status text={status} />
     </>
   );
 }
@@ -64,6 +76,7 @@ function RowBar(props: FormBarProps & { cancel: (() => void) | undefined }) {
  */
 function PageBar(props: FormBarProps & { slot: HTMLElement }) {
   const ref = React.useRef<HTMLDivElement>(null);
+  const status = useStatusText(props);
   usePageBar(ref);
   return createPortal(
     <>
@@ -78,7 +91,7 @@ function PageBar(props: FormBarProps & { slot: HTMLElement }) {
       >
         <Pair {...props} cancel={props.onCancel} />
       </div>
-      <Status text={props.status} />
+      <Status text={status} />
     </>,
     props.slot,
   );

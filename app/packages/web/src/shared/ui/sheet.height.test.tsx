@@ -176,6 +176,19 @@ describe("US-QS-15 · the handle changes the height by a tap, Enter and the arro
     expect(live()).toBe("");
   });
 
+  it("US-QS-32 · SG-SHEET-02 a drag that no click follows does not make a later click without a press (a screen reader, a script) count as a drag", async () => {
+    layout.content = 1200;
+    render(<Example />);
+    const sheet = await sheetOf();
+    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    // The finger ends off the handle: the browser sends no click. The next click has no press before it, so it is a tap.
+    drag(500, 350);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    fireEvent.click(handleOf());
+    expect(heightOf(sheet)).toBe("800px");
+    expect(live()).toBe("Filter, Vollbild");
+  });
+
   it("US-QS-32 · SG-SHEET-02 Enter and Space on the focused handle switch the height", async () => {
     layout.content = 1200;
     render(<Example />);
@@ -481,6 +494,50 @@ describe("US-QS-32 · SG-SHEET-02 scrolling the content up at half height first 
     content(sheet).dispatchEvent(up);
     expect(up.defaultPrevented).toBe(false);
     expect(heightOf(sheet)).toBe("800px");
+  });
+
+  it("US-QS-32 the turns of one flick before the sheet has grown take the wheel from the content, and grow nothing a second time", async () => {
+    layout.content = 1200;
+    render(<Example />);
+    const sheet = await sheetOf();
+    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    const turns = [60, 60, 60].map(
+      () => new WheelEvent("wheel", { deltaY: 60, bubbles: true, cancelable: true }),
+    );
+    for (const turn of turns) content(sheet).dispatchEvent(turn);
+    expect(turns.map((turn) => turn.defaultPrevented)).toEqual([true, true, true]);
+    await waitFor(() => expect(heightOf(sheet)).toBe("800px"));
+    expect(live()).toBe("Filter, Vollbild");
+  });
+
+  it("US-QS-32 a scroll region inside the content that can still scroll down takes the wheel: the sheet does not grow and the turn is not blocked", async () => {
+    layout.content = 1200;
+    render(
+      <AnnouncerProvider>
+        <Sheet open onOpenChange={() => undefined}>
+          <SheetContent title="Filter">
+            <div data-testid="nested" style={{ overflowY: "auto" }}>
+              <p>Lange Liste</p>
+            </div>
+          </SheetContent>
+        </Sheet>
+      </AnnouncerProvider>,
+    );
+    const sheet = await sheetOf();
+    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    const nested = screen.getByTestId("nested");
+    Object.defineProperty(nested, "scrollHeight", { configurable: true, value: 500 });
+    Object.defineProperty(nested, "clientHeight", { configurable: true, value: 100 });
+    const turn = new WheelEvent("wheel", { deltaY: 60, bubbles: true, cancelable: true });
+    nested.dispatchEvent(turn);
+    expect(turn.defaultPrevented).toBe(false);
+    expect(heightOf(sheet)).toBe("400px");
+    // At the end of the nested region the next turn is the sheet's again.
+    nested.scrollTop = 400;
+    const last = new WheelEvent("wheel", { deltaY: 60, bubbles: true, cancelable: true });
+    nested.dispatchEvent(last);
+    expect(last.defaultPrevented).toBe(true);
+    await waitFor(() => expect(heightOf(sheet)).toBe("800px"));
   });
 
   it("US-QS-32 a sheet with one height has nothing to grow: its content scrolls at once", async () => {

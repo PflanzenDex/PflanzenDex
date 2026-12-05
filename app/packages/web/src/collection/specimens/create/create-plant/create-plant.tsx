@@ -6,6 +6,7 @@ import { CreateWithSiblings } from "../../../collection-page/create-with-sibling
 import { CreateFormSkeleton } from "../../../collection-page/create-with-siblings/create-with-siblings.skeleton";
 import { COLLECTION_KEY, useCollection, type Token } from "../../hooks/use-collection";
 import { useCreate } from "../use-create";
+import type { CreateFields } from "../../model/schemas";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../collection-page/create-with-siblings/create-with-siblings.de.json";
 
@@ -23,6 +24,8 @@ export function CreatePlant(props: {
   api: string;
   token: Token;
   onCreated: (specimen: Specimen) => void;
+  /** What the quick flow already holds, from "Mehr Angaben": the form starts with it (see `CreateForm`). */
+  start?: CreateFields | undefined;
 }) {
   const { api, token } = props;
   const request = useCollection(api, token);
@@ -45,6 +48,7 @@ export function CreatePlant(props: {
           token={token}
           locations={request.value.locations}
           create={create}
+          start={props.start}
         />
       )}
     </RequestState>

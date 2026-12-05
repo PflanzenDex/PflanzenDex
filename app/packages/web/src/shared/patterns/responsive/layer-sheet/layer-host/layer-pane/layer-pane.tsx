@@ -14,10 +14,13 @@ import { keptOpener } from "../../use-layer";
 /**
  * The primary action of a layer is the trailing item of its top bar (US-QS-32, DS-62, SG-SHEET-04): the container's bar has
  * a place for it at the trailing edge, outside the scroll region, so it never scrolls away and nothing sits below the content.
- * Without a container the action stays in place at the end of the layer.
+ * Without a container the action stays in place at the end of the layer. It does not register as a form's bar does (the close
+ * control stays with it, as for "Fertig" of a filter). A form inside the layer that draws its own bar has the one confirming
+ * action of the bar: the primary action then gives way, so the trailing place never holds two filled buttons (DS-62).
  */
 function PrimaryAction(props: { children: React.ReactNode }) {
   const host = useFormBarHost();
+  if (host?.active) return null;
   if (host?.slots) return createPortal(props.children, host.slots.trailing);
   return host ? null : <div className="flex flex-col gap-2">{props.children}</div>;
 }

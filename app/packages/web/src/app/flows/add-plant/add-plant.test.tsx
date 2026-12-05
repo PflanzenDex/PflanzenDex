@@ -521,6 +521,73 @@ describe("US-BES-02 · US-QS-32 · SG-SHEET-09 a species handed over turns the s
     expect(screen.queryByRole("button", { name: "Weiter" })).toBeNull();
     expect(address).toBe(ADD_PLANT_ADDRESS);
   });
+
+  /** The quick flow with the app's hand-over: "Mehr Angaben" gives the species back as `species`. */
+  function Handover() {
+    const [species, setSpecies] = React.useState<typeof LONG_SPECIES | null>(null);
+    return (
+      <AddPlant
+        {...props}
+        onMore={(s) => setSpecies({ ...s, hit: null } as never)}
+        species={species}
+        onDismiss={() => setSpecies(null)}
+      />
+    );
+  }
+
+  it("US-QS-32 · SG-FORM-06 what step 2 holds (the marker, the place) goes with the species into the long form, and its Abbrechen asks as step 2 did", async () => {
+    // The keeper owns a plant of the species, so step 2 asks for a marker (US-BES-03).
+    server([
+      {
+        id: "e0",
+        name: "Fensterblatt",
+        speciesId: "sp1",
+        location: "Zuhause",
+        caughtAt: "2026-01-01",
+      },
+    ]);
+    hosted(<Handover />);
+    await toSave();
+    const marker = await screen.findByLabelText(/^Kennzeichen/);
+    await userEvent.clear(marker);
+    await userEvent.type(marker, "Fenster");
+    await userEvent.selectOptions(await screen.findByLabelText("Standort"), "l1");
+    await userEvent.click(await screen.findByRole("button", { name: "Mehr Angaben" }));
+    const form = await screen.findByRole("form", { name: "Pflanze anlegen" });
+    expect((within(form).getByLabelText(/^Kennzeichen/) as HTMLInputElement).value).toBe("Fenster");
+    expect((within(form).getByLabelText("Standort") as HTMLSelectElement).value).toBe("l1");
+    // The form was not touched, but it holds what the keeper entered: the close asks, as it did in step 2.
+    await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+    const question = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
+    await userEvent.click(within(question).getByRole("button", { name: "Weiter bearbeiten" }));
+    // The focus is back in the form, not on the page (WCAG 2.4.3).
+    await waitFor(() =>
+      expect(
+        screen.getByRole("dialog", { name: "Pflanze anlegen" }).contains(document.activeElement),
+      ).toBe(true),
+    );
+  });
+
+  it("US-QS-32 · SG-SHEET-07 the long form is for new input: its first field takes the focus when it comes in", async () => {
+    server();
+    long();
+    const form = await screen.findByRole("form", { name: "Pflanze anlegen" });
+    await waitFor(() =>
+      expect(document.activeElement).toBe(within(form).getByLabelText(/^Kennzeichen/)),
+    );
+  });
+
+  it("US-QS-32 the save drops the species at the app while the sheet leaves: the long form stays until the page of the new plant opens, with no flash of the quick flow", async () => {
+    server();
+    const Dropping = () => {
+      const [species, setSpecies] = React.useState<typeof LONG_SPECIES | null>(LONG_SPECIES);
+      return <AddPlant {...props} species={species} onCreated={() => setSpecies(null)} />;
+    };
+    hosted(<Dropping />);
+    await userEvent.click(await screen.findByRole("button", { name: "Anlegen" }));
+    await waitFor(() => expect(address).toContain("sheet=plant-e1"));
+    expect(screen.queryByText("Schritt 1 von 2: Art wählen")).toBeNull();
+  });
 });
 
 const LEGACY_ZONES = [

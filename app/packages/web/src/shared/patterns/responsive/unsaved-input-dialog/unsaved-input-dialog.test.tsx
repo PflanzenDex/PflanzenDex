@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useLayoutEffect, useState } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -54,5 +55,61 @@ describe("US-QS-32 · SG-SHEET-05 the question for unsaved input", () => {
       .getAllByRole("button")
       .filter((b) => b.className.split(/\s+/).includes("bg-primary"));
     expect(filled.map((b) => b.textContent)).toEqual(["Weiter bearbeiten"]);
+  });
+});
+
+describe("US-QS-32 · SG-FORM-06 the focus goes back into the form after the question", () => {
+  /** A form sheet that loses the focus the moment the question comes up, as a sheet under a second modal does. */
+  function Sheet() {
+    const [asking, setAsking] = useState(false);
+    return (
+      <div role="dialog" data-state="open" aria-label="Messen">
+        <h2 tabIndex={-1}>Messen</h2>
+        <input aria-label="Wert" onKeyDown={(event) => event.key === "Escape" && setAsking(true)} />
+        <Drop asking={asking} />
+        <UnsavedInputDialog
+          open={asking}
+          onKeep={() => setAsking(false)}
+          onDiscard={() => setAsking(false)}
+        />
+      </div>
+    );
+  }
+  function Drop(props: { asking: boolean }) {
+    useLayoutEffect(() => {
+      if (props.asking) (document.activeElement as HTMLElement | null)?.blur();
+    });
+    return null;
+  }
+
+  it("US-QS-32 · WCAG 2.4.3 Weiter bearbeiten returns the focus to the field that had it, although the focus was lost when the question opened", async () => {
+    render(<Sheet />);
+    const field = screen.getByLabelText("Wert");
+    field.focus();
+    fireEvent.keyDown(field, { key: "Escape" });
+    await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
+    await userEvent.click(screen.getByRole("button", { name: "Weiter bearbeiten" }));
+    await waitFor(() => expect(document.activeElement).toBe(field));
+  });
+
+  it("US-QS-32 · WCAG 2.4.3 Escape on the question does the same; when the control is gone the title of the sheet takes the focus", async () => {
+    render(<Sheet />);
+    const field = screen.getByLabelText("Wert");
+    field.focus();
+    fireEvent.keyDown(field, { key: "Escape" });
+    await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    cleanup();
+    render(<Sheet />);
+    const gone = screen.getByLabelText("Wert");
+    gone.focus();
+    fireEvent.keyDown(gone, { key: "Escape" });
+    await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
+    gone.remove();
+    await userEvent.click(screen.getByRole("button", { name: "Weiter bearbeiten" }));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Messen" })),
+    );
   });
 });

@@ -915,6 +915,16 @@ describe("US-WAC-05 add or replace the photo of an existing measurement", () => 
   });
 });
 
+describe("US-QS-32 · SG-SHEET-04 · SG-SHAPE-02 the confirming action of Messen is one short word", () => {
+  it("US-QS-32 the button in the bar reads Sichern, so it is one line in the pill at 360 px, and its name still says what it saves", async () => {
+    fakeServer();
+    show();
+    const save = await screen.findByRole("button", { name: "Messung sichern" });
+    expect(save.textContent).toBe("Sichern");
+    expect(save.closest("[data-top-bar-trailing]")).not.toBeNull();
+  });
+});
+
 describe("US-QS-32 the photo field is a group named by its label, and its input by its face (issue 1981)", () => {
   it("US-QS-32 a new measurement's photo is the group 'Foto (optional)' with the input 'Foto wählen'", async () => {
     fakeServer();

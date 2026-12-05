@@ -344,3 +344,36 @@ describe("US-QS-32 · SG-FORM-02 a form bar on a page follows the visual viewpor
     expect(document.documentElement.style.getPropertyValue("--form-bar-height")).toBe("");
   });
 });
+
+describe("US-QS-32 · P-10 · US-QS-30 the offline reason of a form that writes at once is visible", () => {
+  const offline = () => vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+  afterEach(() => vi.restoreAllMocks());
+
+  it("US-QS-30 · P-10 offline, a bar of a page form says why its action waits, in the line under the bar that everybody sees", () => {
+    offline();
+    render(
+      <FormBar formId="f" needsNetwork>
+        Sichern
+      </FormBar>,
+    );
+    const status = screen.getByRole("status");
+    expect(status.textContent).toBe("Du bist offline. Das geht erst wieder mit Verbindung.");
+    // And the button still names the same reason for assistive technology.
+    expect(
+      screen.getByRole("button", { name: "Sichern" }).getAttribute("aria-describedby"),
+    ).toBeTruthy();
+  });
+
+  it("US-QS-30 online, or for an action that does not need the network, no such line", () => {
+    render(
+      <FormBar formId="f" needsNetwork>
+        Sichern
+      </FormBar>,
+    );
+    expect(screen.queryByRole("status")).toBeNull();
+    cleanup();
+    offline();
+    render(<FormBar formId="f">Sichern</FormBar>);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+});

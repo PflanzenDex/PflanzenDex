@@ -1,11 +1,12 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { useNavigationType } from "react-router";
+import { useLocation, useNavigationType } from "react-router";
 import { Button } from "@/shared/ui/button";
 import { ResponsiveModal } from "@/shared/patterns/responsive/responsive-modal/responsive-modal";
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { UnsavedQuestion } from "@/shared/patterns/responsive/unsaved-input-dialog/unsaved-question/unsaved-question";
 import { LayerGuardContext, layerOpenerId, useLayer } from "./use-layer";
+import { layerTakenOver } from "./use-layer.history";
 import { useLayerGuard, type LayerGuard } from "./layer-sheet.guard";
 import {
   focusLayerStart,
@@ -127,7 +128,7 @@ export function LayerSheet({
   // A layer that mounts on Back (a POP) is one that was left for a layer above it: its opener may be back (issue 1363).
   const returning = useNavigationType() === "POP";
   const { showBody, onExited } = useLeavingBody(shown, replaced, isLg);
-  useFocusOnLeave(shown);
+  useFocusOnLeave(shown, layerTakenOver(useLocation().search));
   const actions = { primaryAction, topAction };
 
   if (isLg) {

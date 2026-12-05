@@ -50,13 +50,21 @@ export function useCreateFormState(props: {
   onSend: (input: CreateInput) => Promise<ApiError | null>;
   errorStart?: ApiError;
   onDismissRefusal?: () => void;
+  /**
+   * What the keeper already entered in the quick flow of "Pflanze anlegen" (step 2) before "Mehr Angaben": the form starts with
+   * it, and counts as input a close asks about, as step 2 did (SG-FORM-06).
+   */
+  start?: CreateFields;
 }) {
   const rule = markerRule(props.siblings);
   const today = useToday();
   const { error, setError, dismiss } = useCreateRefusal(props.errorStart, props.onDismissRefusal);
+  const base = createStart(rule, today);
   const form = useFieldForm<CreateFields>({
     resolver: zodResolver(createSchema(rule)),
-    defaultValues: createStart(rule, today),
+    defaultValues: props.start
+      ? { ...base, ...props.start, answers: { ...base.answers, ...props.start.answers } }
+      : base,
   });
   const alertText = useRefusal(error, form.setError, fieldsOfRefusal);
   // Editing takes a refusal away, but a key conflict stays until its banner is dismissed: its text says that the change
@@ -65,7 +73,7 @@ export function useCreateFormState(props: {
     form,
     useCallback(() => setError((e) => (e && isKeyConflict(e) ? e : null)), [setError]),
   );
-  useUnsavedInput(form.formState.isDirty);
+  useUnsavedInput(form.formState.isDirty || props.start !== undefined);
   const submit = form.handleSubmit(async (values) =>
     setError(await props.onSend(inputOf(form, values, rule.missing))),
   );

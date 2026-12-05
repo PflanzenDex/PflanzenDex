@@ -31,6 +31,8 @@ export type FormBarHost = {
   close: () => void;
   /** Tells the container that its form has bar actions (its close control gives way to "Abbrechen"); returns the way to take that back. */
   register: () => () => void;
+  /** A form has bar actions in the container now: its confirming action is the one of the bar, and the primary action of a layer gives way to it. */
+  active: boolean;
 };
 
 export const FormBarHostContext = React.createContext<FormBarHost | null>(null);
@@ -41,28 +43,36 @@ export function useFormBarHost(): FormBarHost | null {
 }
 
 /**
- * The places of a container's top bar and how many forms have bar actions in it. `slots` is what a `FormBar` and the
- * primary action of a layer draw into; `refs` are what the container's `TopBar` hands its three elements to; `active` is
- * what it reads to swap its close control for "Abbrechen"; `register` is what each `FormBar` calls.
+ * The places of a container's top bar and which forms have bar actions in it. `slots` is what a `FormBar` and the primary
+ * action of a layer draw into; `refs` are what the container's `TopBar` hands its three elements to; `active` is what it reads
+ * to swap its close control for "Abbrechen"; `register` is what each `FormBar` calls. Each registration is a token of its own,
+ * so a way back that runs twice (an effect cleaned up twice) takes one registration back, not two.
  */
 export function useBarSlots() {
   const [leading, setLeading] = React.useState<HTMLElement | null>(null);
   const [trailing, setTrailing] = React.useState<HTMLElement | null>(null);
   const [status, setStatus] = React.useState<HTMLElement | null>(null);
-  const [count, setCount] = React.useState(0);
+  const [forms, setForms] = React.useState<ReadonlySet<symbol>>(() => new Set());
   const slots = React.useMemo<BarSlots | null>(
     () => (leading && trailing && status ? { leading, trailing, status } : null),
     [leading, trailing, status],
   );
   const register = React.useCallback(() => {
-    setCount((n) => n + 1);
-    return () => setCount((n) => n - 1);
+    const token = Symbol("form-bar");
+    setForms((now) => new Set(now).add(token));
+    return () =>
+      setForms((now) => {
+        if (!now.has(token)) return now;
+        const next = new Set(now);
+        next.delete(token);
+        return next;
+      });
   }, []);
   const refs = React.useMemo<BarSlotRefs>(
     () => ({ leading: setLeading, trailing: setTrailing, status: setStatus }),
     [],
   );
-  return { slots, refs, active: count > 0, register };
+  return { slots, refs, active: forms.size > 0, register };
 }
 
 /**
@@ -79,10 +89,10 @@ export function useBarHost(close: () => void) {
     latest.current = close;
   });
   const stable = React.useCallback(() => latest.current(), []);
-  const { slots, register } = bar;
+  const { slots, register, active } = bar;
   const host = React.useMemo<FormBarHost>(
-    () => ({ slots, close: stable, register }),
-    [slots, stable, register],
+    () => ({ slots, close: stable, register, active }),
+    [slots, stable, register, active],
   );
   return { host, bar: { refs: bar.refs, active: bar.active } satisfies BarState };
 }

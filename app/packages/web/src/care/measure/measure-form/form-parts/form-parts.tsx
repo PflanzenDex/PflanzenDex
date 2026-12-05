@@ -88,14 +88,21 @@ export function PhotoInput(props: {
 }
 
 /**
- * The bar of the measure form (US-QS-32, SG-SHEET-04): "Abbrechen" and "Messung sichern" in the top bar of its sheet, above the
+ * The bar of the measure form (US-QS-32, SG-SHEET-04): "Abbrechen" and "Sichern" in the top bar of its sheet (the word of
+ * SG-SHEET-01 and SG-SHEET-04: one line in the pill at 360 px; the button's name stays "Messung sichern"), above the
  * keyboard (SG-FORM-02); "Abbrechen" is the close of the sheet, so unsaved input is asked about. The status while the photo is
  * stored is the bar's status line: it stands right under the bar, always in the DOM so a status that appears is announced, and
  * empty it takes no room (US-WAC-06).
  */
 export function MeasureBar(props: { formId: string; saving: boolean; photoStatus: string | null }) {
   return (
-    <FormBar formId={props.formId} disabled={props.saving} needsNetwork status={props.photoStatus}>
+    <FormBar
+      formId={props.formId}
+      disabled={props.saving}
+      needsNetwork
+      status={props.photoStatus}
+      confirmName={t("saveName")}
+    >
       {t("save")}
     </FormBar>
   );

@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import type { Species, LightLocation, LightZone } from "@pflanzendex/core";
+import type { CreateFields } from "../../model/schemas";
 import { FormBar } from "@/shared/ui/form-bar";
 import { Form, FormRoot } from "@/shared/ui/form";
 import { isKeyConflict, type ApiError } from "../../../../shared/data";
@@ -43,6 +45,24 @@ function ErrorBox({
   );
 }
 
+const FIELD =
+  "input:not([type='hidden']):not([disabled]), select:not([disabled]), textarea:not([disabled])";
+/** The focus rests on the layer itself or its title: nothing the keeper chose. */
+const AT_REST = "[role='dialog'], [data-layer-pane], h1, h2";
+
+/**
+ * The form is for new input, so its first field takes the focus when it comes in (SG-SHEET-07). It comes in after its data (the
+ * other plants of the species): the sheet opened on its title before that, and the focus would stay there. A focus that the
+ * keeper put on a control of the form stays.
+ */
+function useFocusFirstField(id: string) {
+  useEffect(() => {
+    const active = document.activeElement as HTMLElement | null;
+    if (active && active !== document.body && !active.matches(AT_REST)) return;
+    document.getElementById(id)?.querySelector<HTMLElement>(FIELD)?.focus({ preventScroll: true });
+  }, [id]);
+}
+
 /**
  * Create specimen (US-BES-02, US-BES-03): only the species is required for the first specimen. The name is fixed
  * before saving and is already shown here (DM-BES-03). From the second specimen on the marker is required (preset
@@ -62,9 +82,12 @@ export function CreateForm(props: {
   errorStart?: ApiError;
   /** Frees the key of the create when the keeper dismisses a key conflict (US-QS-03). */
   onDismissRefusal?: () => void;
+  /** The input of the quick flow that "Mehr Angaben" carried over (see `useCreateFormState`). */
+  start?: CreateFields;
 }) {
   const { form, rule, error, alertText, dismiss, speciesName, submit, today } =
     useCreateFormState(props);
+  useFocusFirstField(FORM_ID);
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <p className="m-0 break-words font-semibold">

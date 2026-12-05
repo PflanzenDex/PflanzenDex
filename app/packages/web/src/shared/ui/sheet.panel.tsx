@@ -5,7 +5,7 @@ import { StatusBarDim } from "@/shared/platform/device/status-bar/status-bar";
 import { LayerScope } from "./layer-scope";
 import type { BarState } from "./form-bar.host";
 import { SheetHandle } from "./sheet.handle";
-import { useOpenings, useSnapBack } from "./sheet.snap-back";
+import { useSnapBack } from "./sheet.snap-back";
 import { useCrampedWindow } from "./sheet.cramped";
 import { useSheetHeight } from "./sheet.height";
 import { useSheetFocus } from "./sheet.open-focus";
@@ -145,7 +145,6 @@ const SheetPanel = React.forwardRef<HTMLDivElement, SheetPanelProps>(
     ref,
   ) => {
     const focus = useSheetFocus(onOpenAutoFocus, onCloseAutoFocus);
-    const opening = useOpenings(open);
     const [sheet, setSheet] = React.useState<HTMLDivElement | null>(null);
     const { content, overlay } = useSnapBack(closeRefusals, ref, setSheet);
     const cramped = useCrampedWindow(bar.active);
@@ -164,7 +163,6 @@ const SheetPanel = React.forwardRef<HTMLDivElement, SheetPanelProps>(
         <Drawer.Portal>
           <Scrim overlay={overlay} />
           <Drawer.Content
-            key={opening}
             ref={content}
             className={cn(SHEET, className)}
             {...props}

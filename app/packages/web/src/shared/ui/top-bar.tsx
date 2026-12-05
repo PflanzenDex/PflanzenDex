@@ -67,7 +67,7 @@ const titleCell = cva(TITLE_CELL, {
 export function TopBar(props: TopBarProps) {
   const barRef = React.useRef<HTMLDivElement>(null);
   const titleRef = React.useRef<HTMLElement>(null);
-  useTitleFit(barRef, titleRef);
+  useTitleFit(barRef, titleRef, props.readOnlyTitle === true);
   return (
     <div className={cn("flex min-w-0 flex-col", props.className)}>
       <div ref={barRef} data-top-bar="" data-title="between" className={BAR}>

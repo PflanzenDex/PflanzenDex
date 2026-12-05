@@ -91,6 +91,33 @@ describe("US-QS-32 · SG-SHEET-04 the title stands between the controls while it
     expect(bar().dataset.title).toBe("between");
   });
 
+  it("US-QS-32 a change of the title text measures again, although the cell keeps its size (the title overflows it by a word)", async () => {
+    const widths = { scroll: 100, client: 120 };
+    layoutOf(widths);
+    function Titled(props: { text: string }) {
+      const slots = useBarSlots();
+      return (
+        <TopBar
+          bar={{ refs: slots.refs, active: false }}
+          title={<h2 tabIndex={-1}>{props.text}</h2>}
+          exit={<button type="button">Schließen</button>}
+        />
+      );
+    }
+    const { rerender } = render(<Titled text="Messen" />);
+    expect(bar().dataset.title).toBe("between");
+    widths.scroll = 200;
+    rerender(<Titled text="Kennzeichen ändern und danach sichern" />);
+    await act(async () => undefined);
+    expect(bar().dataset.title).toBe("below");
+  });
+
+  it("US-QS-32 a title that only assistive technology reads takes no room: its clipped box is no overflow and the bar stays between", () => {
+    layoutOf({ scroll: 200, client: 1 });
+    render(<Example readOnlyTitle />);
+    expect(bar().dataset.title).toBe("between");
+  });
+
   it("US-QS-32 a pixel of rounding is no overflow", () => {
     layoutOf({ scroll: 121, client: 120 });
     render(<Example />);

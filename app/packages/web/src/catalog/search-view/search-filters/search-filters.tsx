@@ -163,7 +163,7 @@ export function FiltersLayer(props: {
   // The controls stay in the layer after a change, so the focus stays on the one that was used (issue 2628).
   const change = (patch: Partial<Filters>) => props.onChange(patch, { keepFocus: true });
   return (
-    <LayerSheet id={FILTERS_LAYER} title={t("filter")} primaryAction={<Done />}>
+    <LayerSheet id={FILTERS_LAYER} title={t("filter")} primaryAction={<Done />} editsStored>
       <div className="flex flex-col gap-3">
         <label className="flex flex-col gap-1 text-sm font-semibold">
           {t("filters.difficulty")}

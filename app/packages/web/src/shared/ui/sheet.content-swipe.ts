@@ -22,8 +22,30 @@ function scrolledToTop(target: Element, sheet: HTMLElement | null): boolean {
   return true;
 }
 
-/** What the listeners read at each event: the current drag options and, at half height, the way to grow the sheet. */
-type Latest = { drag: React.RefObject<Drag>; grow: React.RefObject<(() => void) | undefined> };
+/**
+ * What the listeners read at each event: the current drag options and, at half height, the way to grow the sheet. `growing`: the
+ * wheel has grown the sheet and the render that takes `grow` away has not come yet, so the turns in between grow nothing again.
+ */
+type Latest = {
+  drag: React.RefObject<Drag>;
+  grow: React.RefObject<(() => void) | undefined>;
+  growing: React.RefObject<boolean>;
+};
+
+/** Whether a scroll region inside the body, around the target, still has room to scroll down: it takes the wheel before the sheet grows. */
+function nestedRoomBelow(target: Element, body: HTMLElement): boolean {
+  for (let el: Element | null = target; el && el !== body; el = el.parentElement) {
+    const { overflowY } = getComputedStyle(el);
+    const scrolls = overflowY === "auto" || overflowY === "scroll";
+    if (
+      scrolls &&
+      el.scrollHeight > el.clientHeight &&
+      el.scrollTop + el.clientHeight < el.scrollHeight - 1
+    )
+      return true;
+  }
+  return false;
+}
 
 /** One `touchmove` of a gesture: it grows the sheet, starts a drag of it, or leaves the content to scroll. */
 function steer(gesture: Gesture, event: TouchEvent, latest: Latest): void {
@@ -85,7 +107,11 @@ function listen(body: HTMLElement, latest: Latest): () => void {
   const wheel = (event: WheelEvent) => {
     const grow = latest.grow.current;
     if (event.deltaY <= 0 || !grow) return;
+    // A scroll region inside the content that can still scroll takes the turn; the sheet grows when none is left.
+    if (event.target instanceof Element && nestedRoomBelow(event.target, body)) return;
     event.preventDefault();
+    if (latest.growing.current) return;
+    latest.growing.current = true;
     grow();
   };
   const finish = end(false);
@@ -119,10 +145,15 @@ export function useContentSwipe(
   body: HTMLElement | null,
   grow: (() => void) | undefined,
 ): void {
-  const latest = React.useRef<Latest>({ drag: { current: drag }, grow: { current: grow } });
+  const latest = React.useRef<Latest>({
+    drag: { current: drag },
+    grow: { current: grow },
+    growing: { current: false },
+  });
   React.useEffect(() => {
     latest.current.drag.current = drag;
     latest.current.grow.current = grow;
+    if (!grow) latest.current.growing.current = false;
   });
   React.useEffect(() => (body ? listen(body, latest.current) : undefined), [body]);
 }
