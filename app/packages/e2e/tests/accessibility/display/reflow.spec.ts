@@ -114,7 +114,7 @@ test.describe("US-QS-12 adaptable display: reflow, zoom and orientation", () => 
 
 /** The first plant gets a last measurement "Vergeilt/dünn", so its tile shows the state that needs attention (US-QS-32). */
 async function etiolatedMeasurement(page: Page): Promise<void> {
-  await page.getByRole("list", { name: "Pflanzen" }).getByRole("button").first().click();
+  await page.getByRole("list", { name: "Pflanzen" }).getByRole("link").first().click();
   await page.getByRole("button", { name: /^Messen: / }).click();
   await expect(page.getByRole("dialog", { name: "Messen" })).toBeVisible();
   const form = page.getByRole("form", { name: "Messung erfassen" });
@@ -124,10 +124,10 @@ async function etiolatedMeasurement(page: Page): Promise<void> {
   // The form clears once the measurement is stored; the saved result is not waited for here (a growth note takes the
   // one polite region after a save, see the measure spec).
   await expect(form.getByLabel(/^Messwert/)).toHaveValue("");
-  // "Messen" stays open after the save (FX-38) and the plant's layer lies below it: both are modal, leave them.
+  // "Messen" stays open after the save (FX-38) and the plant's page lies below it: leave the sheet, then the page (FX-41.2).
   await page.getByRole("button", { name: "Abbrechen" }).click();
   await expect(page.getByRole("tab", { name: "Überblick", selected: true })).toBeVisible();
-  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Zurück zur Sammlung" }).click();
   await expect(page.getByRole("heading", { name: "Sammlung" })).toBeVisible();
 }
 
@@ -153,7 +153,7 @@ test.describe("FR-BES-23 Sammlung tiles at 200 % text", () => {
     await page.setViewportSize({ width: 360, height: 640 });
     await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
 
-    const tile = page.getByRole("list", { name: "Pflanzen" }).getByRole("button").first();
+    const tile = page.getByRole("list", { name: "Pflanzen" }).getByRole("link").first();
     await expect(tile).toBeVisible();
     // The state leads the meta line of the row (US-QS-32, #2266); a plant without an attention state shows none.
     const state = tile.getByText("Vergeilt/dünn", { exact: true });

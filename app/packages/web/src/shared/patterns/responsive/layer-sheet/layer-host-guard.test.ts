@@ -37,7 +37,6 @@ const PANE_FRAMES: Record<string, readonly string[]> = {
     COLLECTION,
   ],
   "collection/plants-screen/plant-layers/plant-layer/plant-notes/plant-notes.tsx": [COLLECTION],
-  "collection/plants-screen/plant-layers/plant-layer/plant-layer.tsx": [COLLECTION],
   "collection/plants-screen/plant-layers/plant-layers.tsx": [COLLECTION],
   "app/destinations/today-area/today-area.tsx": [TODAY],
   "collection/plants-screen/plant-layers/view-layer/view-layer.tsx": [COLLECTION],

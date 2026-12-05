@@ -2,7 +2,7 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { openPlant } from "../../../specimens/tests/plants-test-helpers";
+import { openPlant, plantPage } from "../../../specimens/tests/plants-test-helpers";
 import {
   fakeRepotServer,
   planReads,
@@ -24,7 +24,7 @@ afterEach(() => {
 /** Opens the menu "Mehr" of the open plant and chooses the repot ("Umtopfen eintragen" for a plant, "Eintopfen eintragen" for a cutting). */
 async function chooseRepot(item: "Umtopfen eintragen" | "Eintopfen eintragen") {
   await openPlant("Bogenhanf");
-  const layer = await screen.findByRole("dialog", { name: "Bogenhanf" });
+  const layer = await plantPage("Bogenhanf");
   await userEvent.click(within(layer).getByRole("button", { name: "Mehr" }));
   await userEvent.click(await screen.findByRole("menuitem", { name: item }));
 }

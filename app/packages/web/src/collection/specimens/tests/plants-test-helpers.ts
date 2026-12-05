@@ -40,12 +40,18 @@ export function summaryOf(cards: readonly SpecimenCard[]): SpecimenSummary {
 export async function openPlant(name: string): Promise<void> {
   const title = name.includes(" – ") ? name.slice(name.indexOf(" – ") + " – ".length) : name;
   await userEvent.click(
-    await screen.findByRole("button", {
+    await screen.findByRole("link", {
       name: (accessible) =>
         accessible === title ||
         (accessible.startsWith(`${title} `) && !accessible.startsWith(`${title} – `)),
     }),
   );
+}
+
+/** The page of the plant `name` (US-QS-32, FX-41.2): its section, found by its one h1; the page replaces the old dialog of the plant layer. */
+export async function plantPage(name: string): Promise<HTMLElement> {
+  const heading = await screen.findByRole("heading", { level: 1, name });
+  return heading.closest("section") as HTMLElement;
 }
 
 /** The rarer actions sit in the menu "Mehr" of the plant layer (US-QS-23); the others are buttons of a tab. */

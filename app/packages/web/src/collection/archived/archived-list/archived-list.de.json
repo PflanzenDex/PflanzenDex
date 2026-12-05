@@ -1,0 +1,13 @@
+{
+  "title": "Archiv",
+  "intro": "Archivierte Pflanzen fehlen in Liste und Auswertungen. Ihre Historie bleibt erhalten.",
+  "species": "Art: {value}",
+  "caught": "Fangdatum: {value}",
+  "archivedOn": "Archiviert am {date}",
+  "reason": "Grund: {reason}",
+  "reasonUnknown": "Grund unbekannt",
+  "catchDate": "Fangdatum ändern",
+  "catchDateLabel": "Fangdatum ändern: {name}",
+  "restore": "Wiederherstellen",
+  "restoreLabel": "Wiederherstellen: {name}"
+}

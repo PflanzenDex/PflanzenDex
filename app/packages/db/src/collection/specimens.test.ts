@@ -199,6 +199,22 @@ describe("US-BES-07 archive in the database", () => {
     });
   });
 
+  it("US-BES-07 · #1977: an archive without a reason stores date and no reason (migration 0004)", async () => {
+    const z = await create(anna, "Archiv Ohne Grund");
+    expect(await specimens.archive(anna, z.id, null, "2026-10-01")).toMatchObject({
+      status: "archived",
+      archivedAt: "2026-10-01",
+      archivedReason: null,
+    });
+    // A plant that is not archived still holds neither a date nor a reason.
+    const active = await create(anna, "Archiv Aktiv");
+    await expect(
+      withAccount(pool, anna, (c) =>
+        c.query("update specimen set archived_reason = 'x' where id = $1", [active.id]),
+      ),
+    ).rejects.toThrow(/specimen_archive_together/);
+  });
+
   it("US-BES-07: restoring sets the previous status and deletes date and reason", async () => {
     const z = await create(anna, "Archiv Zurück");
     await withAccount(pool, anna, (c) =>

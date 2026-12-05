@@ -78,6 +78,7 @@ const show = (id = "e1", on = true) =>
         <Routes>
           <Route path="/label/:id" element={<PotLabelPage api={API} token={TOKEN} />} />
           <Route path="/collection" element={<Address />} />
+          <Route path="/collection/plant/:id" element={<Address />} />
         </Routes>
       </FeaturesProvider>
     </MemoryRouter>,
@@ -99,7 +100,7 @@ describe("US-BES-17 a scanned pot label opens the plant with quick actions", () 
     expect(water.className).toContain("min-h-[48px]");
     expect(measure.className).toContain("min-h-[48px]");
     const link = screen.getByRole("link", { name: "Zur Pflanze" });
-    expect(link.getAttribute("href")).toBe("/collection?view=plants&sheet=plant-e1");
+    expect(link.getAttribute("href")).toBe("/collection/plant/e1");
   });
 
   it("US-BES-17 Gegossen writes the watering once for today and confirms it", async () => {
@@ -283,9 +284,7 @@ describe("US-BES-17 a scanned pot label opens the plant with quick actions", () 
   it("US-BES-17 with the keeper switch for pot labels off the scan opens the plant's normal view without quick actions (P-12)", async () => {
     const calls = server({ "GET /specimens/e1": () => json(200, specimen()) });
     show("e1", false);
-    expect((await screen.findByTestId("address")).textContent).toBe(
-      "/collection?view=plants&sheet=plant-e1",
-    );
+    expect((await screen.findByTestId("address")).textContent).toBe("/collection/plant/e1");
     expect(calls.filter((c) => c.path === "/specimens/e1")).toHaveLength(0);
   });
 });

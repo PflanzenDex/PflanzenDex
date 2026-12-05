@@ -4,6 +4,7 @@ import {
   failed,
   localToday,
   idField,
+  orNull,
   shape,
   ok,
   textField,
@@ -22,7 +23,8 @@ export interface ArchiveDependencies {
 const schema = shape({
   specimenId: idField("specimenId"),
   timeZone: timeZoneField("timeZone"),
-  reason: textField("reason", SPECIMEN_LIMITS.archivedReason),
+  // The reason is optional: the app archives at once and asks for none, so the archive says "Grund unbekannt" (P-08, issue 1977).
+  reason: orNull(textField("reason", SPECIMEN_LIMITS.archivedReason)),
 });
 
 const schemaRestore = shape({ specimenId: idField("specimenId") });
@@ -35,7 +37,7 @@ const ERROR = {
 
 /**
  * Archives a specimen (US-BES-07): status `archived`, date (local calendar date in the user's time zone, NFR-08) and
- * reason, in one statement. The history stays, the specimen is only missing from lists and evaluations. An already
+ * reason (none when the keeper gave none, issue 1977), in one statement. The history stays, the specimen is only missing from lists and evaluations. An already
  * archived specimen keeps the date and reason of the first archiving (P-10); a foreign or unknown one looks the same:
  * `specimen.not_found` (P-04).
  */

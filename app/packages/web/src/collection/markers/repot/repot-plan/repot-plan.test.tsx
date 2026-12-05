@@ -2,6 +2,7 @@
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { isNeutral, isTinted } from "@/shared/ui/button.roles";
 import { openPlant, openTab } from "../../../specimens/tests/plants-test-helpers";
 import {
   fakeRepotServer,
@@ -52,12 +53,13 @@ async function openPlan(): Promise<HTMLElement | null> {
 }
 
 /**
- * Opens the layer "Beobachtungen" from the part with its action "Beobachtungen notieren" (US-BES-19). The layer holds the
- * three observations; the part is not shown while the layer is open, so the layer is queried from the screen.
+ * Opens the page "Beobachtungen" from the part with its action "Beobachtungen notieren" (US-BES-19, US-QS-32). The page holds
+ * the three observations; the part is not shown while the page is open, so the page is queried from the screen.
  */
 async function openSigns(section: HTMLElement): Promise<HTMLElement> {
-  await userEvent.click(within(section).getByRole("button", { name: "Beobachtungen notieren" }));
-  return screen.findByRole("dialog", { name: "Beobachtungen" });
+  await userEvent.click(within(section).getByRole("link", { name: "Beobachtungen notieren" }));
+  const heading = await screen.findByRole("heading", { level: 1, name: "Beobachtungen" });
+  return heading.closest("section") as HTMLElement;
 }
 
 const posts = (all: Post[]) => all.filter((p) => p.path === "/specimens/e1/repot-signs");
@@ -237,11 +239,11 @@ describe("US-BES-19 the plant layer shows the repot plan as the part Umtopfen of
 
   it("US-BES-19 an address on Umtopfen opens the part when it is offered", async () => {
     fakeRepotServer();
-    renderCollection("/collection?view=plants&teil=umtopfen");
-    await openPflege();
-    expect(screen.getByRole("button", { name: "Umtopfen" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
+    renderCollection("/collection/plant/e1?tab=pflege&teil=umtopfen");
+    await screen.findByRole("tab", { name: "Pflege", selected: true });
+    expect(
+      (await screen.findByRole("button", { name: "Umtopfen" })).getAttribute("aria-pressed"),
+    ).toBe("true");
     expect(await screen.findByRole("region", { name: "Umtopfen" })).toBeTruthy();
   });
 
@@ -257,15 +259,16 @@ describe("US-BES-19 the plant layer shows the repot plan as the part Umtopfen of
 });
 
 describe("US-BES-19 the part stays short: the observations are one line and their own layer", () => {
-  it("US-BES-19 the observations show on one line and the two actions share one row", async () => {
+  it("US-BES-19 · SG-BTN-01 the observations show on one line; 'Umtopfen eintragen' is the one tinted action, 'Beobachtungen notieren' a neutral row with a chevron", async () => {
     fakeRepotServer();
     renderCollection();
     const section = within((await openPlan()) as HTMLElement);
     expect(section.getByText("Beobachtungen: keine")).toBeTruthy();
     const umgetopft = section.getByRole("button", { name: "Umtopfen eintragen" });
-    const notieren = section.getByRole("button", { name: "Beobachtungen notieren" });
-    expect(umgetopft.parentElement).toBe(notieren.parentElement);
-    expect(umgetopft.parentElement?.className).toContain("flex-wrap");
+    const notieren = section.getByRole("link", { name: "Beobachtungen notieren" });
+    expect(isTinted(umgetopft)).toBe(true);
+    expect(isNeutral(notieren)).toBe(true);
+    expect(notieren.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("US-BES-19 the ticked observations are named on the line of the part, in the order of the plan", async () => {
@@ -294,6 +297,19 @@ describe("US-BES-19 the part stays short: the observations are one line and thei
     ).toBeTruthy();
     for (const label of ["Wurzeln aus dem Topf", "Erde trocknet zu schnell", "Pflanze kippt"])
       expect(within(dialog).getByRole("checkbox", { name: label })).toBeTruthy();
+  });
+});
+
+describe("US-BES-19 the page Beobachtungen returns to the plant where it was opened (SG-NAV-05)", () => {
+  it("US-BES-19 · SG-NAV-05 the chevron goes one step back to the plant's tab Pflege and its part Umtopfen, not to the overview", async () => {
+    fakeRepotServer();
+    renderCollection();
+    const page = await openSigns((await openPlan()) as HTMLElement);
+    await userEvent.click(within(page).getByRole("button", { name: "Zurück zu Bogenhanf" }));
+    expect((await screen.findByRole("tab", { name: "Pflege" })).getAttribute("aria-selected")).toBe(
+      "true",
+    );
+    expect(await screen.findByRole("region", { name: "Umtopfen" })).toBeTruthy();
   });
 });
 
@@ -397,7 +413,7 @@ describe("US-QS-32 the layer Beobachtungen names its plant on the first line und
     fakeRepotServer();
     renderCollection();
     const dialog = await openSigns((await openPlan()) as HTMLElement);
-    expect(within(dialog).getByRole("heading", { name: "Beobachtungen" })).toBeTruthy();
+    expect(within(dialog).getByRole("heading", { level: 1, name: "Beobachtungen" })).toBeTruthy();
     const subject = within(dialog).getByText("Bogenhanf", { selector: "p" });
     expect(subject.className).toContain("text-base");
     expect(subject.className).toContain("line-clamp-2");

@@ -154,6 +154,20 @@ describe("US-BES-07 sign-in and input", () => {
 });
 
 describe("US-BES-07 archive, list and restore", () => {
+  it("US-BES-07 · #1977 without a reason the archive works and stores none; the archive lists it with an empty reason", async () => {
+    const species = await newSpecies(subA, "Ohne");
+    const id = await createOne(subA, species);
+    const r = await archive(subA, id, { reason: undefined });
+    expect(r).toMatchObject({
+      status: 200,
+      body: { id, status: "archived", archivedReason: null },
+    });
+    const archived = await call(subA, "GET", "/specimens/archived");
+    expect(archived.body["archived"]).toContainEqual(
+      expect.objectContaining({ id, archivedReason: "" }),
+    );
+  });
+
   it("sets status, local date and reason; lists and cards hide the specimen", async () => {
     const species = await newSpecies(subA, "Liste");
     const away = await createOne(subA, species, "away");

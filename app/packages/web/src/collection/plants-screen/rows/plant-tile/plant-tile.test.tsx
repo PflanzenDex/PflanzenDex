@@ -21,10 +21,10 @@ const card = {
   lastMeasurement: null,
 } as unknown as SpecimenCard;
 
-/** Shows the address the row leads to, so a test can see that the plant's layer opened. */
+/** Shows the address the row leads to, so a test can see that the plant's page opened. */
 function Where() {
   const at = useLocation();
-  return <output data-testid="where">{at.search}</output>;
+  return <output data-testid="where">{at.pathname}</output>;
 }
 
 const noPhoto = { api: "http://api", token: async () => "tok" };
@@ -38,7 +38,7 @@ describe("US-QS-32 a plant row without a photo shows the drawn placeholder (SG-P
     );
     expect(container.querySelector("[data-initial]")).toBeNull();
     expect(container.querySelector('[class~="size-[56px]"] svg')).not.toBeNull();
-    expect(screen.getByRole("button", { name: /^Aloe(\s|$)/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^Aloe(\s|$)/ })).toBeTruthy();
   });
 });
 
@@ -85,7 +85,7 @@ describe("US-QS-32 the title of a plant is its own name, the species is its meta
         <PlantTile card={marked} access={noPhoto} />
       </MemoryRouter>,
     );
-    expect(screen.getByRole("button", { name: /^Ableger(\s|$)/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^Ableger(\s|$)/ })).toBeTruthy();
     expect(screen.getByText("Ableger")).toBeTruthy();
   });
 
@@ -125,7 +125,7 @@ describe("US-QS-32 the title of a plant is its own name, the species is its meta
         <PlantTile card={marked} access={noPhoto} />
       </MemoryRouter>,
     );
-    const row = screen.getByRole("button", {
+    const row = screen.getByRole("link", {
       name: (name) => plain(name) === "Ableger Efeutute · Lichtzone unbekannt",
     });
     expect(row.getAttribute("aria-labelledby")).toBeNull();
@@ -144,7 +144,7 @@ describe("US-QS-32 a plant row with an attention state: the meta line breaks bet
         <PlantTile card={etiolated} access={noPhoto} />
       </MemoryRouter>,
     );
-    const row = screen.getByRole("button", { name: /^Aloe(\s|$)/ });
+    const row = screen.getByRole("link", { name: /^Aloe(\s|$)/ });
     const parts = Array.from(row.querySelectorAll("[data-meta-part]"));
     // The state and the zone are one part each; no part starts with the dot.
     expect(parts).toHaveLength(2);
@@ -183,12 +183,12 @@ describe("US-QS-32 a plant row shows at most one trailing element: the attention
       </MemoryRouter>,
     );
     expect(screen.queryByText("Gesund")).toBeNull();
-    expect(screen.getByRole("button", { name: /^Aloe(\s|$)/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^Aloe(\s|$)/ })).toBeTruthy();
   });
 });
 
-describe("US-QS-32 choosing a plant row opens the plant in its layer (US-QS-19)", () => {
-  it("US-QS-32 the row says it opens a dialog, and a tap sets the plant's layer in the address", async () => {
+describe("US-QS-32 · FX-41.2 choosing a plant row opens the page of the plant (US-QS-19)", () => {
+  it("US-QS-32 the row is a link to /collection/plant/<id>, and a tap pushes that page", async () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={["/collection?view=plants"]}>
@@ -196,15 +196,15 @@ describe("US-QS-32 choosing a plant row opens the plant in its layer (US-QS-19)"
         <Where />
       </MemoryRouter>,
     );
-    const row = screen.getByRole("button", { name: /^Aloe(\s|$)/ });
-    expect(row.getAttribute("aria-haspopup")).toBe("dialog");
-    expect(row.getAttribute("aria-expanded")).toBe("false");
+    const row = screen.getByRole("link", { name: /^Aloe(\s|$)/ });
+    expect(row.getAttribute("href")).toBe("/collection/plant/s1");
+    expect(row.getAttribute("aria-haspopup")).toBeNull();
     await user.click(row);
-    expect(screen.getByTestId("where").textContent).toContain("sheet=plant-s1");
+    expect(screen.getByTestId("where").textContent).toBe("/collection/plant/s1");
   });
 });
 
-describe("US-QS-32 · issue 2355 a plant row that opens the plant's layer shows the chevron (SG-TOUCH-02)", () => {
+describe("US-QS-32 · issue 2355 a plant row that opens the plant's page shows the chevron (SG-TOUCH-02)", () => {
   const chevronOf = (row: HTMLElement) => row.querySelector("svg.lucide-chevron-right");
 
   it("US-QS-32 · issue 2355 the row shows the decorative chevron at its trailing edge", () => {
@@ -213,7 +213,7 @@ describe("US-QS-32 · issue 2355 a plant row that opens the plant's layer shows 
         <PlantTile card={card} access={noPhoto} />
       </MemoryRouter>,
     );
-    const row = screen.getByRole("button", { name: /^Aloe(\s|$)/ });
+    const row = screen.getByRole("link", { name: /^Aloe(\s|$)/ });
     const icon = chevronOf(row);
     expect(icon).not.toBeNull();
     expect(icon?.getAttribute("aria-hidden")).toBe("true");
@@ -230,7 +230,7 @@ describe("US-QS-32 · issue 2355 a plant row that opens the plant's layer shows 
         <PlantTile card={due} access={noPhoto} />
       </MemoryRouter>,
     );
-    expect(chevronOf(screen.getByRole("button", { name: /^Aloe(\s|$)/ }))).not.toBeNull();
+    expect(chevronOf(screen.getByRole("link", { name: /^Aloe(\s|$)/ }))).not.toBeNull();
   });
 });
 

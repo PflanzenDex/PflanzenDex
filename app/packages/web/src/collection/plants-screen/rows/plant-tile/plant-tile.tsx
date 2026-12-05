@@ -3,10 +3,10 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { ObjectRow } from "@/shared/lists/object-row/object-row";
 import { useObjectPhoto } from "@/shared/lists/object-row/use-object-photo";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
-import { plantLayerId } from "@/shared/patterns/navigation/navigation/navigation";
-import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { plantAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { UNKNOWN } from "../../../specimens/model/text";
+import { fromListState } from "../../plant-page/use-leave-archived";
 import table from "./plant-tile.de.json";
 
 const ui = texts(table);
@@ -54,11 +54,20 @@ const ATTENTION =
 /**
  * A plant in the list "Alle" (US-PHA-01, US-QS-19, US-QS-32): one `ObjectRow` with the photo's thumbnail (the drawn
  * placeholder while there is none), the title of `tileLines`, and the meta line led by the state that needs attention
- * (an open treatment, etiolated growth). Choosing the row opens the plant in its layer (`?sheet=plant-<id>`), which the
- * trailing chevron says like on every opener (SG-TOUCH-02, issue 2355); the photo is asked once the row is near the viewport (NFR-12).
+ * (an open treatment, etiolated growth). The row is a link to the page of the plant (`/collection/plant/<id>`, SG-NAV-04,
+ * FX-41.2), which the trailing chevron says like on every opener (SG-TOUCH-02, issue 2355); the photo is asked once the row is
+ * near the viewport (NFR-12).
  */
-export function PlantTile({ card, access }: { card: SpecimenCard; access: PhotoAccess }) {
-  const { openLayer, open } = useLayer(plantLayerId(card.id));
+export function PlantTile({
+  card,
+  access,
+  holdsUndo = false,
+}: {
+  card: SpecimenCard;
+  access: PhotoAccess;
+  /** The list of this row shows the undo of an archive in place: the page it opens returns to the list with one step back. */
+  holdsUndo?: boolean;
+}) {
   const [ref, src] = useObjectPhoto(access, card.photo?.url);
   const { title, meta } = tileLines(card);
   const state = tileState(card);
@@ -78,9 +87,8 @@ export function PlantTile({ card, access }: { card: SpecimenCard; access: PhotoA
           meta
         )
       }
-      haspopup="dialog"
-      expanded={open}
-      onClick={(event) => openLayer(event.currentTarget)}
+      to={plantAddress(card.id)}
+      {...(holdsUndo ? { linkState: fromListState() } : {})}
     />
   );
 }

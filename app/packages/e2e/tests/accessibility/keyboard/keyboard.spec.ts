@@ -101,7 +101,7 @@ test.describe("US-QS-08 keyboard-only everyday flows: light and measuring", () =
     test.setTimeout(120_000);
     await signInByKeyboard(page, account);
     await specimenByKeyboard(page, "Echeveria elegans");
-    await press(page, page.getByRole("list", { name: "Pflanzen" }).getByRole("button").first());
+    await press(page, page.getByRole("list", { name: "Pflanzen" }).getByRole("link").first());
     await press(page, page.getByRole("button", { name: /^Messen: / }));
     await expect(page.getByRole("dialog", { name: "Messen" })).toBeVisible();
     const form = page.getByRole("form", { name: "Messung erfassen" });

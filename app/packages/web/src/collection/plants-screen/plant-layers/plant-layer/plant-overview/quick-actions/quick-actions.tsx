@@ -22,18 +22,16 @@ export function MeasureButton(props: { card: SpecimenCard; onMeasure: () => void
 }
 
 /**
- * The quick actions of a plant under the title of its layer, on the overview only (US-QS-23, US-QS-15, owner decision 2026-11-22, issue 2424):
- * "Messen" filled, "Gießen" and "Foto" tinted (SG-BTN-01, SG-BTN-02). "Messen" and "Foto" open the measure form, "Foto" with the
- * photo picker started (`onPhoto`); a layer that cannot measure shows neither. "Gießen" is the slot of `monitoring`; its result
- * is drawn into the line directly below the row (issue 2536): "Gegossen heute · Rückgängig" or "Zuletzt
- * gegossen: heute". The line is in the part of the layer that stays in place, so it is in view wherever the content is scrolled,
- * and "Gießen" keeps the focus (SG-FEED-03, SG-FEED-05). With a "Gießen" slot the line keeps the height of one text line at rest
- * (`min-h-[1lh]` with `text-sm`, as `ChangeLine`, issue 2734), so a result does not make the layer higher: a sheet grows from its
- * bottom edge, and a line that appeared would push the row up (SG-FEED-05). The line marks itself as feedback
- * (`data-sheet-feedback`): the sheet leaves it out of the room that title and actions fill, so the line does not turn a layer at
- * half height into one at full height. Without a slot the line is empty and hidden (`empty:hidden`) and takes no place. It is no
- * live region: the shared live region says the result (SG-FEED-04, DS-69). The row wraps (the buttons share it and move to the
- * next row at 200 % text, NFR-13) and every button keeps its 44 px. The calm note of the first plant (US-ONB-07) stands under the line.
+ * The quick actions of a plant at the top of its page (US-QS-23, US-QS-15, US-QS-32, SG-SHEET-08, owner decision 2026-11-22,
+ * issue 2424): "Messen" filled, "Gießen" and "Foto" tinted (SG-BTN-01, SG-BTN-02), above the tabs on every tab, so nothing moves
+ * when the tab changes. "Messen" and "Foto" open the measure sheet, "Foto" with the photo picker started (`onPhoto`); a page that
+ * cannot measure shows neither. "Gießen" is the slot of `monitoring`; its result is drawn into the line directly below the row
+ * (issue 2536): "Gegossen heute · Rückgängig" or "Zuletzt gegossen: heute". "Gießen" keeps the focus (SG-FEED-03, SG-FEED-05, issue
+ * 2535). With a "Gießen" slot the line keeps the height of one text line at rest (`min-h-[1lh]` with `text-sm`, as `ChangeLine`,
+ * issue 2734), so a result does not move what stands below (SG-FEED-05). Without a slot the line is empty and hidden
+ * (`empty:hidden`) and takes no place. It is no live region: the shared live region says the result (SG-FEED-04, DS-69). The row
+ * wraps (the buttons share it and move to the next row at 200 % text, NFR-13) and every button keeps its 44 px. The calm note of
+ * the first plant (US-ONB-07) stands under the line.
  */
 export function QuickActions(props: {
   card: SpecimenCard;
@@ -68,7 +66,6 @@ export function QuickActions(props: {
       </div>
       <div
         ref={setResultHost}
-        data-sheet-feedback=""
         className={cn("text-sm", props.water ? "min-h-[1lh]" : "empty:hidden")}
       />
       {props.note}

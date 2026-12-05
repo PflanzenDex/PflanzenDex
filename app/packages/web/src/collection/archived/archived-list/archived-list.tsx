@@ -3,7 +3,11 @@ import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { Card } from "@/shared/patterns/display/card/card";
 import { Button } from "@/shared/ui/button";
 import { Actions, GRID, Quiet, SUBTITLE } from "../../specimens/cards/parts/parts";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { UNKNOWN, dateText } from "../../specimens/model/text";
+import table from "./archived-list.de.json";
+
+const t = texts(table);
 
 /**
  * The archive (US-BES-07): archived specimens with species, date and reason, each with "Restore". Without archived
@@ -19,30 +23,33 @@ export function ArchivedList(props: {
   return (
     <section aria-labelledby="archived-title" className="mt-6">
       <h2 id="archived-title" className={SUBTITLE}>
-        Archiv
+        {t("title")}
       </h2>
-      <Quiet className="mb-3">
-        Archivierte Pflanzen fehlen in Liste und Auswertungen. Ihre Historie bleibt erhalten.
-      </Quiet>
+      <Quiet className="mb-3">{t("intro")}</Quiet>
       <ul className={GRID}>
         {props.entries.map((e) => (
           <li key={e.id}>
             <Card nested className="grid gap-1 break-words">
               <h3 className="text-base font-semibold">{e.name}</h3>
-              <Quiet>Art: {e.speciesName ?? UNKNOWN}</Quiet>
-              <Quiet>Fangdatum: {e.caughtAt ? dateText(e.caughtAt) : UNKNOWN}</Quiet>
-              <Quiet>Archiviert am {dateText(e.archivedAt)}</Quiet>
-              <Quiet>Grund: {e.archivedReason}</Quiet>
+              <Quiet>{t("species", { value: e.speciesName ?? UNKNOWN })}</Quiet>
+              <Quiet>{t("caught", { value: e.caughtAt ? dateText(e.caughtAt) : UNKNOWN })}</Quiet>
+              <Quiet>{t("archivedOn", { date: dateText(e.archivedAt) })}</Quiet>
+              {/* An archive without a reason (one tap, issue 1977) says so, also a reason of blanks only: the app invents none (P-08). */}
+              <Quiet>
+                {e.archivedReason.trim() === ""
+                  ? t("reasonUnknown")
+                  : t("reason", { reason: e.archivedReason })}
+              </Quiet>
               <Actions>
                 {props.onCatchDate && (
                   <Button
                     type="button"
                     variant="plain"
                     size="sm"
-                    aria-label={`Fangdatum ändern: ${e.name}`}
+                    aria-label={t("catchDateLabel", { name: e.name })}
                     onClick={() => props.onCatchDate?.(e)}
                   >
-                    Fangdatum ändern
+                    {t("catchDate")}
                   </Button>
                 )}
                 <NetworkSlot visible={false}>
@@ -51,10 +58,10 @@ export function ArchivedList(props: {
                     variant="tinted"
                     size="sm"
                     needsNetwork
-                    aria-label={`Wiederherstellen: ${e.name}`}
+                    aria-label={t("restoreLabel", { name: e.name })}
                     onClick={() => props.onRestore(e)}
                   >
-                    Wiederherstellen
+                    {t("restore")}
                   </Button>
                 </NetworkSlot>
               </Actions>

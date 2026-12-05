@@ -110,6 +110,8 @@ export function RowContent(props: RowContentProps) {
 export function RowElement(props: {
   id: string | undefined;
   to: string | undefined;
+  /** The history state of the link (`to`): what the page it opens may read about where it was opened from. */
+  linkState?: Record<string, unknown> | undefined;
   onClick: MouseEventHandler<HTMLButtonElement> | undefined;
   haspopup: "dialog" | undefined;
   expanded: boolean | undefined;
@@ -123,6 +125,7 @@ export function RowElement(props: {
       <Link
         id={props.id}
         to={props.to}
+        state={props.linkState}
         aria-current={props.current ? "page" : undefined}
         className={props.look}
       >

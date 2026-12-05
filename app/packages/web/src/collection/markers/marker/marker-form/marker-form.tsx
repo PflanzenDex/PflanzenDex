@@ -46,7 +46,6 @@ export function MarkerForm(props: {
     <PlantTask
       title={tx("title")}
       name={props.name}
-      quiet={tx("quiet")}
       onClose={props.onCancel}
       asking={props.asking}
       editsStored
@@ -59,14 +58,18 @@ export function MarkerForm(props: {
           className="flex max-w-xl flex-col gap-4"
         >
           {props.speciesName && (
-            <p
-              className="m-0 break-words rounded-lg border border-border px-3.5 py-3 font-semibold"
-              aria-live="polite"
-            >
+            // One line that says what the plant will be called: no frame, no lead above it (#1978, SG-HEAD-01).
+            <p className="m-0 break-words font-semibold" aria-live="polite">
               {tx("preview", { name: specimenName(props.speciesName, typed || null) })}
             </p>
           )}
-          <MarkerInput control={form.control} name="marker" label={tx("label")} />
+          <MarkerInput
+            control={form.control}
+            name="marker"
+            label={tx("label")}
+            description={tx("hint")}
+            placeholder={tx("placeholder")}
+          />
           {error && (
             <ErrorNotice>
               <p>{refusalText(error)}</p>

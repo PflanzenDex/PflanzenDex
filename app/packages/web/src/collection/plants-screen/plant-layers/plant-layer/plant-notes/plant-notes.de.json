@@ -1,6 +1,5 @@
 {
   "open.text": "Notizen",
-  "open.label": "Notizen: {name}",
   "layer.title": "Notizen",
   "layer.hint": "Zu „{name}“. Nur du siehst sie.",
   "layer.empty": "Noch keine Notiz. Halte fest, was du zu dieser Pflanze wissen willst.",
@@ -15,5 +14,6 @@
   "form.submit": "Notiz sichern",
   "form.cancel": "Abbrechen",
   "message.saved": "Die Notiz zu „{name}“ ist gesichert.",
-  "message.cleared": "Die Notiz zu „{name}“ ist entfernt."
+  "message.cleared": "Die Notiz zu „{name}“ ist entfernt.",
+  "form.title": "Notiz"
 }

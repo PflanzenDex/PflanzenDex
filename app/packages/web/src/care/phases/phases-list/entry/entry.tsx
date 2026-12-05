@@ -8,10 +8,9 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { ObjectRow } from "@/shared/lists/object-row/object-row";
 import { useObjectPhoto } from "@/shared/lists/object-row/use-object-photo";
-import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { plantLayerId } from "@/shared/patterns/navigation/navigation/navigation";
+import { plantAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { PHASE_TEXT, locationText, nextChangeText } from "../../../shared/text";
 import { needsSwitch, switchedText } from "../../phase-groups";
 import table from "../phases-list.de.json";
@@ -86,7 +85,7 @@ function rowHints(z: PhasesRow, status: PhaseStatus, canSwitch: boolean): string
 
 /**
  * The row of the paged grouping "Nach Pflegephase" (US-QS-19, US-QS-32): the plant row of the list "Alle", so the row opens
- * the plant in its layer the same way, with its thumbnail, its own name as the title (owner answer Q-68), the meta line of
+ * the page of the plant the same way, with its thumbnail, its own name as the title (owner answer Q-68), the meta line of
  * `metaOf`, and one trailing element or the action where the plant has to move. The hints stay under the row (P-09, P-10).
  */
 function CompactEntry(props: {
@@ -99,7 +98,6 @@ function CompactEntry(props: {
   opens: boolean;
 }) {
   const { row: z, locations } = props;
-  const { openLayer, open } = useLayer(plantLayerId(z.specimenId));
   const [ref, src] = useObjectPhoto(props.access, z.photo?.url);
   const status = phaseStatus(z);
   const moves = needsSwitch(z);
@@ -128,9 +126,7 @@ function CompactEntry(props: {
         meta={metaOf(z, locations, moves)}
         trailing={canSwitch ? undefined : placeBadge(status)}
         action={action}
-        haspopup={props.opens ? "dialog" : undefined}
-        expanded={props.opens ? open : undefined}
-        onClick={props.opens ? (event) => openLayer(event.currentTarget) : undefined}
+        to={props.opens ? plantAddress(z.specimenId) : undefined}
       />
       {locate ? (
         // The chip and the action share one line; the line wraps at large text, so the row keeps its full width (issue 2150).

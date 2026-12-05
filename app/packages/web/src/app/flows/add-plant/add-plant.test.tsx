@@ -126,7 +126,7 @@ const hosted = (content: ReactNode) =>
   );
 const view = () => hosted(<AddPlant {...props} />);
 /** The sheet is gone and the page of the new plant is the address (US-QS-32, SG-SHEET-09). */
-const landed = () => waitFor(() => expect(address).toContain("sheet=plant-e1"));
+const landed = () => waitFor(() => expect(address).toContain("/collection/plant/e1"));
 async function toSave() {
   await userEvent.type(await screen.findByLabelText("Art"), "Monstera");
   await userEvent.click(await screen.findByRole("button", { name: /Monstera deliciosa/ }));
@@ -306,7 +306,7 @@ describe("US-QS-32 · SG-SHEET-09 Pflanze anlegen is a modal sheet at full heigh
     await untilSaveEnabled();
     await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     await landed();
-    expect(address).toBe("/collection?view=plants&sheet=plant-e1");
+    expect(address).toBe("/collection/plant/e1");
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Pflanze anlegen" })).toBeNull(),
     );
@@ -428,7 +428,7 @@ describe("US-BES-02 · US-QS-32 · SG-SHEET-09 a species handed over turns the s
     await userEvent.type(await screen.findByLabelText("Kennzeichen (optional)"), "rot");
     await userEvent.click(await screen.findByRole("button", { name: "Anlegen" }));
     await landed();
-    expect(address).toBe("/collection?view=plants&sheet=plant-e1");
+    expect(address).toBe("/collection/plant/e1");
     expect(writes.find((w) => w.path === "/specimens")?.body).toMatchObject({
       speciesId: "sp1",
       marker: "rot",
@@ -585,7 +585,7 @@ describe("US-BES-02 · US-QS-32 · SG-SHEET-09 a species handed over turns the s
     };
     hosted(<Dropping />);
     await userEvent.click(await screen.findByRole("button", { name: "Anlegen" }));
-    await waitFor(() => expect(address).toContain("sheet=plant-e1"));
+    await waitFor(() => expect(address).toContain("/collection/plant/e1"));
     expect(screen.queryByText("Schritt 1 von 2: Art wählen")).toBeNull();
   });
 });

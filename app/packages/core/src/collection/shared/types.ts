@@ -126,7 +126,7 @@ export interface SpecimenStore {
   archive(
     userId: string,
     id: string,
-    reason: string,
+    reason: string | null,
     date: string,
   ): Promise<SpecimenRow | "not_found" | "already_archived">;
   /**

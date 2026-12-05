@@ -1,5 +1,5 @@
 {
-  "maxTotal": 592,
+  "maxTotal": 573,
   "entries": [
     {
       "file": "packages/web/src/account/invitation-page/invitation-page.tsx",
@@ -154,10 +154,6 @@
       "count": 10
     },
     {
-      "file": "packages/web/src/collection/archived/archived-list/archived-list.tsx",
-      "count": 10
-    },
-    {
       "file": "packages/web/src/collection/care-profile/care-profile-list/care-profile-list.tsx",
       "count": 3
     },
@@ -188,14 +184,6 @@
     {
       "file": "packages/web/src/collection/markers/marker/marker-fields/marker-fields.tsx",
       "count": 8
-    },
-    {
-      "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layers.tsx",
-      "count": 3
-    },
-    {
-      "file": "packages/web/src/collection/plants-screen/plants-screen.tsx",
-      "count": 6
     },
     {
       "file": "packages/web/src/collection/specimens/cards/specimen-card/specimen-card.tsx",

@@ -1,6 +1,4 @@
 {
-  "reason": "ohne Angabe",
-  "archived": "{name} archiviert",
-  "undo": "Rückgängig",
+  "archived": "„{name}“ archiviert",
   "restored": "„{name}“ ist wiederhergestellt und steht wieder in der Sammlung."
 }

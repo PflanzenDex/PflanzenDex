@@ -628,18 +628,18 @@
     "id": "collection-plant-layer",
     "account": "test2",
     "path": "/collection?view=plants",
-    "kind": "sheet",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=plants",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       }
     ],
-    "layerFile": "collection/plants-screen/plant-layers/plant-layer/plant-layer.tsx",
-    "title": "Birkenfeige"
+    "title": "Birkenfeige",
+    "route": "/collection/plant/:id"
   },
   {
     "id": "collection-view-wishlist-sheet-new-wish",
@@ -859,13 +859,13 @@
     "id": "collection-plant-overview",
     "account": "test2",
     "path": "/collection?view=plants",
-    "kind": "sheet",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=plants",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -873,20 +873,19 @@
         "name": "Überblick"
       }
     ],
-    "layerFile": "collection/plants-screen/plant-layers/plant-layer/plant-layer.tsx",
     "title": "Birkenfeige"
   },
   {
     "id": "collection-plant-course",
     "account": "test2",
     "path": "/collection?view=plants",
-    "kind": "sheet",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=plants",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -894,20 +893,19 @@
         "name": "Verlauf"
       }
     ],
-    "layerFile": "collection/plants-screen/plant-layers/plant-layer/plant-layer.tsx",
     "title": "Birkenfeige"
   },
   {
     "id": "collection-plant-leaves",
     "account": "test2",
     "path": "/collection?view=plants",
-    "kind": "sheet",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=plants",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -919,20 +917,19 @@
         "name": "Blätter"
       }
     ],
-    "layerFile": "collection/plants-screen/plant-layers/plant-layer/plant-layer.tsx",
     "title": "Birkenfeige"
   },
   {
     "id": "collection-plant-care",
     "account": "test2",
     "path": "/collection?view=plants",
-    "kind": "sheet",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=plants",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -940,20 +937,19 @@
         "name": "Pflege"
       }
     ],
-    "layerFile": "collection/plants-screen/plant-layers/plant-layer/plant-layer.tsx",
     "title": "Birkenfeige"
   },
   {
     "id": "collection-plant-repot",
     "account": "test2",
     "path": "/collection?view=plants",
-    "kind": "sheet",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=plants",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -965,20 +961,19 @@
         "name": "Umtopfen"
       }
     ],
-    "layerFile": "collection/plants-screen/plant-layers/plant-layer/plant-care-tab/plant-care-tab.tsx",
     "title": "Birkenfeige"
   },
   {
     "id": "collection-plant-repot-signs",
     "account": "test2",
     "path": "/collection?view=plants",
-    "kind": "sheet",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
-    "parent": "/collection?view=plants",
+    "parent": "/collection/plant/*?tab=pflege&teil=umtopfen",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -990,24 +985,23 @@
         "name": "Umtopfen"
       },
       {
-        "role": "button",
+        "role": "link",
         "name": "Beobachtungen notieren"
       }
     ],
-    "layerFile": "collection/plants-screen/plant-layers/plant-layer/plant-care-tab/plant-care-tab.tsx",
     "title": "Beobachtungen"
   },
   {
     "id": "collection-plant-location",
     "account": "test2",
     "path": "/collection?view=plants",
-    "kind": "sheet",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=plants",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -1015,7 +1009,6 @@
         "name": "Standort"
       }
     ],
-    "layerFile": "collection/plants-screen/plant-layers/plant-layer/plant-layer.tsx",
     "title": "Birkenfeige"
   },
   {
@@ -1471,7 +1464,7 @@
     "parent": "/collection?view=plants",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -1488,10 +1481,10 @@
     "kind": "sheet",
     "state": "many",
     "tab": "collection",
-    "parent": "/collection?view=plants&sheet=plant-*",
+    "parent": "/collection/plant/*",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -1512,10 +1505,10 @@
     "kind": "sheet",
     "state": "many",
     "tab": "collection",
-    "parent": "/collection?view=plants&sheet=plant-*",
+    "parent": "/collection/plant/*",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -1536,10 +1529,10 @@
     "kind": "sheet",
     "state": "many",
     "tab": "collection",
-    "parent": "/collection?view=plants&sheet=plant-*",
+    "parent": "/collection/plant/*",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -1547,7 +1540,6 @@
         "re": "^messen"
       }
     ],
-    "layerFile": "collection/plants-screen/plant-layers/plant-layer/plant-layer.tsx",
     "title": "Messen"
   },
   {
@@ -1795,10 +1787,10 @@
     "kind": "sheet",
     "state": "many",
     "tab": "collection",
-    "parent": "/collection?view=plants",
+    "parent": "/collection/plant/*?tab=pflege&teil=profil",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -1821,13 +1813,13 @@
     "id": "collection-plant-notes",
     "account": "test2",
     "path": "/collection?view=plants",
-    "kind": "sheet",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
-    "parent": "/collection?view=plants",
+    "parent": "/collection/plant/*?tab=ueberblick",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -1835,11 +1827,10 @@
         "name": "Überblick"
       },
       {
-        "role": "button",
+        "role": "link",
         "re": "^Notizen"
       }
     ],
-    "layerFile": "collection/plants-screen/plant-layers/plant-layer/plant-notes/plant-notes.tsx",
     "title": "Notizen"
   },
   {
@@ -1849,10 +1840,10 @@
     "kind": "sheet",
     "state": "many",
     "tab": "collection",
-    "parent": "/collection?view=plants",
+    "parent": "/collection/plant/*?page=notes&tab=ueberblick",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -1860,7 +1851,7 @@
         "name": "Überblick"
       },
       {
-        "role": "button",
+        "role": "link",
         "re": "^Notizen"
       },
       {
@@ -1878,10 +1869,10 @@
     "kind": "sheet",
     "state": "many",
     "tab": "collection",
-    "parent": "/collection?view=plants&form=measure&plant=*",
+    "parent": "/collection/plant/*?form=measure&plant=*",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -1903,10 +1894,10 @@
     "kind": "sheet",
     "state": "many",
     "tab": "collection",
-    "parent": "/collection?view=plants&form=measure&plant=*",
+    "parent": "/collection/plant/*?form=measure&plant=*",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -2247,17 +2238,16 @@
     "id": "collection-plant-layer-hint",
     "account": "test5",
     "path": "/collection?view=plants",
-    "kind": "sheet",
+    "kind": "overview",
     "state": "due-hints",
     "tab": "collection",
     "parent": "/collection?view=plants",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       }
     ],
-    "layerFile": "collection/plants-screen/plant-layers/plant-layer/plant-layer.tsx",
     "title": "Fensterblatt",
     "expect": {
       "text": "Miss sie, um ihr Wachstum zu sehen."
@@ -2267,13 +2257,13 @@
     "id": "collection-plant-course-hint",
     "account": "test6",
     "path": "/collection?view=plants",
-    "kind": "sheet",
+    "kind": "overview",
     "state": "due-hints",
     "tab": "collection",
     "parent": "/collection?view=plants",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -2281,7 +2271,6 @@
         "name": "Verlauf"
       }
     ],
-    "layerFile": "collection/plants-screen/plant-layers/plant-layer/plant-layer.tsx",
     "title": "Fensterblatt",
     "expect": {
       "text": "Foto und Größe zeigen ihr Wachstum."

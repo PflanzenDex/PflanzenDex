@@ -1,9 +1,10 @@
 {
   "title": "Kennzeichen ändern",
   "renamed": "„{name}“ heißt jetzt „{marker}“. Die Historie bleibt bei der Pflanze.",
-  "quiet": "Nur der Name ändert sich: Messungen und Behandlungen bleiben bei der Pflanze.",
   "form": "Kennzeichen ändern",
   "label": "Kennzeichen",
-  "preview": "Name: {name}",
-  "submit": "Kennzeichen sichern"
+  "preview": "Wird zu: {name}",
+  "submit": "Kennzeichen sichern",
+  "hint": "Unterscheidet deine Töpfe dieser Art.",
+  "placeholder": "z. B. Klammer oder rot"
 }

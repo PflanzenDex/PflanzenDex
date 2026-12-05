@@ -34,6 +34,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     MATCH_PATH,
     `${PATHS.friends}/:friendId`,
     ...PAGE_TABS.map((tab) => pushedPagePattern(tab, "species")),
+    pushedPagePattern("collection", "plant"),
     ...Object.values(ACCOUNT_SECTIONS).map((section) => `${PATHS.account}/${section}`),
   ].map(norm);
 
@@ -61,6 +62,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     "PATHS[v]",
     "`${PATHS.account}/*`",
     'pushedPagePattern(tab, "species")',
+    'pushedPagePattern("collection", "plant")',
   ];
 
   /** The expression after each `path=`: a quoted string, or the text between the braces (template strings may hold braces). */

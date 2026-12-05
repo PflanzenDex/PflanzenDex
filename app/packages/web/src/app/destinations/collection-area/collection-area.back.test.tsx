@@ -12,6 +12,7 @@ import {
   openArchive,
   openPlant,
   openTab,
+  plantPage,
 } from "../../../collection/specimens/tests/plants-test-helpers";
 import {
   GUARD,
@@ -113,8 +114,14 @@ function stubPlantApi(saves: string[] = [], archived: ArchivedEntry[] = [], arch
 }
 
 /** The address of the render and the navigator of its router, so a test can press Back. */
-const route: { navigate: NavigateFunction | null; search: string; guarded: boolean } = {
+const route: {
+  navigate: NavigateFunction | null;
+  pathname: string;
+  search: string;
+  guarded: boolean;
+} = {
   navigate: null,
+  pathname: "",
   search: "",
   guarded: false,
 };
@@ -122,6 +129,7 @@ function Address() {
   const navigate = useNavigate();
   const location = useLocation();
   route.navigate = navigate;
+  route.pathname = location.pathname;
   route.search = location.search;
   useLayoutEffect(() => {
     route.guarded = stateFlag(location.state, GUARD);
@@ -202,10 +210,10 @@ const SAVING = FORMS.filter((f) => f.save !== null).map((f) => [f.kind, f] as co
 
 /** Opens the layer of Bogenhanf on the tab of the form and then the form (US-QS-32). */
 async function openFormFromLayer(form: FormCase) {
-  await screen.findByRole("button", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
+  await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
   await openPlant("Bogenhanf");
   if (form.tab.value !== OVERVIEW.value) await openTab(form.tab.label);
-  const layer = await screen.findByRole("dialog", { name: "Bogenhanf" });
+  const layer = await plantPage("Bogenhanf");
   if ("menu" in form.open) {
     await userEvent.click(within(layer).getByRole("button", { name: "Mehr" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: form.open.menu }));
@@ -218,7 +226,7 @@ async function openFormFromLayer(form: FormCase) {
 
 /** The plant layer is open again on the tab the form came from, and no form is in the address. */
 async function expectPlantLayer(tab: FormCase["tab"]) {
-  await waitFor(() => expect(route.search).toContain("sheet=plant-e1"), { timeout: 5_000 });
+  await waitFor(() => expect(route.pathname).toBe("/collection/plant/e1"), { timeout: 5_000 });
   expect(route.search).not.toContain("form=");
   if (tab.value !== OVERVIEW.value) expect(route.search).toContain(`tab=${tab.value}`);
   expect(
@@ -270,7 +278,7 @@ describe("US-QS-32 a form of a plant leads back to the plant, on the tab it was 
     back();
     await expectPlantLayer(HISTORY);
     back();
-    await waitFor(() => expect(route.search).not.toContain("sheet="));
+    await waitFor(() => expect(route.pathname).toBe("/collection"));
     expect(route.search).not.toContain("form=");
   }, 15_000);
 
@@ -289,22 +297,38 @@ describe("US-QS-32 a form of a plant leads back to the plant, on the tab it was 
     15_000,
   );
 
-  it("US-BES-07 · US-QS-32 the archive of a plant is one tap in the menu Mehr: no form, the layer closes to the list, a toast offers the undo", async () => {
+  it("US-BES-07 · US-QS-32 · #1977 the archive of a plant is one tap in the menu Mehr: no form, back to the list, the undo in the plant's place", async () => {
     const saves: string[] = [];
     stubPlantApi(saves);
     renderAt("/collection?view=plants");
     await openPlant("Bogenhanf");
-    const layer = await screen.findByRole("dialog", { name: "Bogenhanf" });
+    const layer = await plantPage("Bogenhanf");
     await userEvent.click(within(layer).getByRole("button", { name: "Mehr" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Pflanze archivieren" }));
     await waitFor(() => expect(saves).toEqual(["/specimens/e1/archive"]), { timeout: 5_000 });
-    await waitFor(() => expect(route.search).not.toContain("sheet="), { timeout: 5_000 });
+    await waitFor(() => expect(route.pathname).toBe("/collection"), { timeout: 5_000 });
     expect(route.search).not.toContain("form=");
-    // The address changes before the layer is gone: the router closes it as a transition, which a loaded machine runs later.
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), { timeout: 5_000 });
     expect(screen.queryByRole("heading", { level: 1, name: "Pflanze archivieren" })).toBeNull();
-    expect((await screen.findByRole("status")).textContent).toContain("Bogenhanf archiviert");
+    // The row of the plant stays in its place as „Name“ archiviert · Rückgängig (SG-FEED-03), said once to the live region.
+    expect(
+      await screen.findByText("„Bogenhanf“ archiviert", undefined, { timeout: 5_000 }),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Rückgängig: Bogenhanf" })).toBeTruthy();
     expect(await screen.findByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
+  }, 15_000);
+
+  it("US-QS-32 · SG-NAV-09 · P-10 a plant address whose id does not decode keeps its address and says the plant is not there, not the list", async () => {
+    stubPlantApi();
+    renderAt("/collection/plant/%E0%A4%A");
+    expect(
+      await screen.findByText("Diese Pflanze gibt es nicht in deiner Sammlung", undefined, {
+        timeout: 5_000,
+      }),
+    ).toBeTruthy();
+    expect(route.pathname).toBe("/collection/plant/%E0%A4%A");
+    expect(screen.queryByRole("heading", { level: 1, name: "Sammlung" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Zur Sammlung" }));
+    await waitFor(() => expect(route.pathname).toBe("/collection"));
   }, 15_000);
 
   it("US-BES-07 · US-QS-32 an old address ?form=archive-plant opens the list with no form and no notice", async () => {
@@ -354,7 +378,7 @@ const LATE_ARCHIVE_MS = 150;
 
 /** Opens the layer Archiv and from it the catch-date form of the archived plant (the one form that opens there). */
 async function openCatchDateFromArchive() {
-  await screen.findByRole("button", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
+  await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
   await openArchive();
   await userEvent.click(
     await screen.findByRole("button", { name: "Fangdatum ändern: Alter Ficus" }),
@@ -387,7 +411,7 @@ describe("US-QS-32 the catch-date form opened from the Archiv names the Archiv a
     back();
     await expectArchiveLayer();
     back();
-    await waitFor(() => expect(route.search).not.toContain("sheet="));
+    await waitFor(() => expect(route.pathname).toBe("/collection"));
     expect(route.search).not.toContain("form=");
   }, 15_000);
 

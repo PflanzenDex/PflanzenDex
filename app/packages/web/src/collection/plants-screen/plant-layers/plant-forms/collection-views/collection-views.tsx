@@ -9,6 +9,7 @@ import { PlantsScreen } from "../../../plants-screen";
 import { useListActions, type ListActions } from "../../../../specimens/hooks/use-list-actions";
 import type { CardPages } from "../../../../specimens/cards/use-card-pages";
 import type { FormAddress } from "../address/form-address";
+import { usePlantPageId } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 
 /**
  * A close of a form by its own control goes through the address: with unsaved input it asks first (US-QS-15). The state
@@ -115,7 +116,9 @@ function List(p: {
 }) {
   const { data, plants } = p;
   const { api, token } = p.props;
-  const { handlers } = useListActions(api, token, p.actions);
+  const { handlers } = useListActions(api, token, p.actions, plants.cards);
+  // The address names the plant whose page shows in place of the list (FX-41.2).
+  const plantId = usePlantPageId();
   return (
     <>
       <PlantsScreen
@@ -131,8 +134,11 @@ function List(p: {
         photoAccess={{ api, token }}
         {...(p.props.groupBy ? { groupBy: p.props.groupBy } : {})}
         formOpen={p.formOpen}
+        {...(plantId !== null ? { plantId } : {})}
         slots={p.props.plantSlots}
         locations={data.locations}
+        held={p.actions.archived.held}
+        onUndoArchive={(card) => void p.actions.archived.undo(card)}
         {...handlers}
         {...(p.props.onMeasure ? { onMeasure: p.props.onMeasure } : {})}
       />

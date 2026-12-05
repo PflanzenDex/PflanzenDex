@@ -88,9 +88,9 @@ export async function openLocations(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Standorte und Lichtzonen verwalten" }).click();
 }
 
-/** The first plant of the Sammlung as a layer with tabs; the overview holds "Messen" (US-QS-19, US-QS-23). */
+/** The first plant of the Sammlung as its page with tabs; the overview holds "Messen" (US-QS-19, US-QS-23, FX-41.2). */
 export async function openFirstPlant(page: Page): Promise<void> {
-  await page.getByRole("list", { name: "Pflanzen" }).getByRole("button").first().click();
+  await page.getByRole("list", { name: "Pflanzen" }).getByRole("link").first().click();
   await expect(page.getByRole("tab", { name: "Überblick", selected: true })).toBeVisible();
 }
 
@@ -104,10 +104,10 @@ export async function createLocation(page: Page, name: string): Promise<void> {
   await expect(listRow(page, name)).toBeVisible();
 }
 
-/** The plant whose name contains `name` (a species, or a species with its marker) as its layer with tabs (US-QS-23). */
+/** The plant whose name contains `name` (a species, or a species with its marker) as its page with tabs (US-QS-23, FX-41.2). */
 export async function openPlant(page: Page, name: string): Promise<void> {
   await page.getByRole("link", { name: "Sammlung", exact: true }).click();
-  await page.getByRole("list", { name: "Pflanzen" }).getByRole("button", { name }).click();
+  await page.getByRole("list", { name: "Pflanzen" }).getByRole("link", { name }).click();
   await expect(page.getByRole("tab", { name: "Überblick", selected: true })).toBeVisible();
 }
 

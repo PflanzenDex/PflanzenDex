@@ -198,11 +198,6 @@ afterEach(() => {
 
 /** The create sheet with the long form for the species of the wish (US-QS-32, SG-SHEET-09). */
 const createSheet = () => screen.findByRole("dialog", { name: "Pflanze anlegen" });
-/** The text of the shared live regions: a result that the page behind a modal layer cannot show is said here (SG-FEED-04). */
-const said = () =>
-  Array.from(document.querySelectorAll('[aria-live="polite"]'))
-    .map((el) => el.textContent)
-    .join(" ");
 const save = async () => {
   const sheet = await createSheet();
   await userEvent.click(await within(sheet).findByRole("button", { name: "Anlegen" }));
@@ -219,7 +214,7 @@ describe("US-WUN-05 the species is preselected from the catalog", { timeout: 200
     expect(within(sheet).getByRole("button", { name: "Verknüpfung abbrechen" })).toBeTruthy();
   });
 
-  it("US-WUN-05 after creating, the wish is linked to the new specimen and the page says so (P-10)", async () => {
+  it("US-WUN-05 after creating, the wish is linked to the new specimen and the page of the new plant says so (P-10)", async () => {
     const f = server();
     await open();
     await save();
@@ -227,33 +222,28 @@ describe("US-WUN-05 the species is preselected from the catalog", { timeout: 200
     expect(JSON.parse(String(sent(f, "/wishes/w1/specimen")[0]?.[1]?.body))).toEqual({
       specimenId: "s1",
     });
-    // The line of the page and, because the page of the new plant opens above it and hides it, the live region (SG-FEED-04).
-    await waitFor(() => expect(said()).toContain(LINK_HINT));
+    // The line stands on the page of the new plant, as a status the keeper sees where they land (P-10).
     const lines = await screen.findAllByText(LINK_HINT);
-    expect(lines.some((line) => line.closest("[aria-live]") === null)).toBe(true);
+    expect(lines.some((line) => line.closest("[role='status']") !== null)).toBe(true);
     expect(screen.queryByText(/legst gerade/)).toBeNull();
   });
 
-  it("US-WUN-05 a failing link says so in German and offers a retry; the specimen stays (P-10)", async () => {
+  it("US-WUN-05 a failing link says so in German and offers a retry on the page of the new plant; the specimen stays (P-10)", async () => {
     const f = server({ linkFails: true });
     await open();
     await save();
     await waitFor(() => expect(sent(f, "/wishes/w1/specimen")).toHaveLength(1));
-    await waitFor(() => expect(said()).toContain("schon mit einer anderen Pflanze verknüpft"));
-    // The page of the new plant covers the line; with it closed, the alert and its retry are in reach. Escape closes a layer
-    // only while the focus is inside it, which it takes a moment to be, so the key is pressed until the layer is gone.
-    // Other alerts may stand beside it (the layer of the new plant has no data in this fake server): the one of the link.
+    // The alert of the link stands on the page of the plant; other alerts may stand beside it (the page of the new plant has
+    // no data in this fake server): the one of the link.
     const alert = await waitFor(() => {
       const found = screen
         .queryAllByRole("alert")
         .find((el) => el.textContent?.includes("Pflanze ist angelegt"));
-      if (!found) fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
       expect(found).toBeTruthy();
       return found as HTMLElement;
     });
     expect(alert.textContent).toContain("schon mit einer anderen Pflanze verknüpft");
     expect(alert.textContent).not.toContain("roh vom Server");
-    // The layer that closed still holds the pointer for a moment while it slides out, so the retry is pressed as a click.
     fireEvent.click(await within(alert).findByRole("button", { name: "Erneut verknüpfen" }));
     await waitFor(() => expect(sent(f, "/wishes/w1/specimen")).toHaveLength(2));
     expect(sent(f, "/specimens")).toHaveLength(1);
@@ -268,7 +258,7 @@ describe("US-WUN-05 the species is preselected from the catalog", { timeout: 200
     );
     expect(screen.queryByText(/legst gerade/)).toBeNull();
     await userEvent.click(await within(sheet).findByRole("button", { name: "Anlegen" }));
-    await screen.findByText(/ist angelegt/);
+    await waitFor(() => expect(sent(f, "/specimens")).toHaveLength(1));
     expect(sent(f, "/wishes/w1/specimen")).toHaveLength(0);
   });
 
@@ -288,7 +278,7 @@ describe("US-WUN-05 the species is preselected from the catalog", { timeout: 200
     await userEvent.click(await screen.findByRole("button", { name: /Dracaena trifasciata/ }));
     await userEvent.click(await screen.findByRole("button", { name: "Diese Art wählen" }));
     await save();
-    await screen.findByText(/ist angelegt/);
+    await waitFor(() => expect(sent(f, "/specimens")).toHaveLength(1));
     expect(sent(f, "/wishes/w1/specimen")).toHaveLength(0);
   });
 });

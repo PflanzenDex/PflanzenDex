@@ -1,0 +1,104 @@
+import type { ReactNode } from "react";
+import type { SpecimenCard } from "@pflanzendex/core";
+import type { MenuItem } from "@/shared/patterns/display/panels/menu/menu";
+import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { Measurement } from "../../../specimens/cards/specimen-card/specimen-card";
+import type {
+  Handlers,
+  LayerProps,
+  PlantNote,
+  SlotFallback,
+  SlotRender,
+} from "../../plant-layers/layer-ids";
+import table from "../../plant-layers/plant-layers.de.json";
+import { PlantCareTab } from "../../plant-layers/plant-layer/plant-care-tab/plant-care-tab";
+import { PlantLocation } from "../../plant-layers/plant-layer/plant-location/plant-location";
+import { PlantOverview } from "../../plant-layers/plant-layer/plant-overview/plant-overview";
+import type { SlotPart } from "../../plant-layers/plant-layer/plant-layer.skeleton";
+import { HistoryTab, Slot } from "../../plant-layers/plant-layer/plant-layer.slot";
+import { TABS, type usePlantTab } from "../use-plant-tab";
+
+const t = texts(table);
+/** The status names of a plant and a cutting, compared as values (FR-QG-12); a cutting gets no repot plan (US-BES-04). */
+const PLANT_STATUS = "plant" as const;
+const CUTTING_STATUS = "cutting" as const;
+
+/** What the page of a plant needs from the screen: the card, the access, the slots and the handlers of its actions. */
+export type PlantPageProps = Handlers &
+  Pick<LayerProps, "slots" | "hintOccasions" | "locations" | "onLocate" | "onManage"> & {
+    card: SpecimenCard;
+    photoAccess: PhotoAccess;
+  };
+
+/**
+ * The rarer actions behind "Mehr": each opens its existing flow. A form is a sheet over the page (US-QS-32, SG-SHEET-03).
+ * Archiving opens nothing and asks nothing: it archives at once, returns to the list and leaves its undo in the place of
+ * the plant there (US-BES-07, SG-FEED-03, issue 1977).
+ */
+export function moreItems(
+  card: SpecimenCard,
+  h: Handlers,
+  archive: (() => void) | undefined,
+): MenuItem[] {
+  const run = (act: ((e: SpecimenCard) => void) | undefined, label: string): MenuItem[] =>
+    act ? [{ label, onSelect: () => act(card) }] : [];
+  return [
+    ...run(h.onRepot, card.status === CUTTING_STATUS ? t("menu.repot") : t("menu.repotPlant")),
+    ...run(h.onMark, t("menu.mark")),
+    ...run(h.onCatchDate, t("menu.catchDate")),
+    ...(archive ? [{ label: t("menu.archive"), onSelect: archive }] : []),
+  ];
+}
+
+/** The tabs with their content (US-QS-23): the overview, the history, the care and the location of the plant. */
+export function plantTabs(p: PlantPageProps, tab: ReturnType<typeof usePlantTab>, note: PlantNote) {
+  const { card } = p;
+  const measure = () => p.onMeasure?.(card);
+  const slot = (
+    render: SlotRender | undefined,
+    part: SlotPart,
+    fallback?: SlotFallback | undefined,
+  ) => <Slot render={render} part={part} fallback={fallback} card={card} measure={measure} />;
+  const history = p.slots?.history ? slot(p.slots.history, "history") : <Measurement card={card} />;
+  const lightZone = p.onLightZone;
+  const content: Record<(typeof TABS)[number]["value"], ReactNode> = {
+    ueberblick: (
+      <PlantOverview
+        card={card}
+        access={p.photoAccess}
+        growth={
+          p.slots?.growth ? slot(p.slots.growth, "growth", p.slots.growthFallback) : undefined
+        }
+        onTreat={() => tab.choose("pflege")}
+      />
+    ),
+    verlauf: <HistoryTab note={note("first_measurement")}>{history}</HistoryTab>,
+    pflege: (
+      <PlantCareTab
+        card={card}
+        care={slot(p.slots?.care, "care")}
+        repot={
+          card.status === PLANT_STATUS && p.onRepot
+            ? { access: p.photoAccess, onRepot: () => p.onRepot?.(card) }
+            : undefined
+        }
+      />
+    ),
+    standort: (
+      <PlantLocation
+        card={card}
+        locations={p.locations}
+        onLocate={
+          p.onLocate
+            ? async (locationId, success) =>
+                (await p.onLocate?.(card.id, locationId, success)) ?? null
+            : undefined
+        }
+        onLightZone={lightZone ? () => lightZone(card) : undefined}
+        onManage={p.onManage}
+      />
+    ),
+  };
+  return TABS.map((entry) => ({ ...entry, content: content[entry.value] }));
+}

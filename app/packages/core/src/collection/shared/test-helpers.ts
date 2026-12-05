@@ -145,7 +145,7 @@ export class InMemorySpecimens implements SpecimenStore, NotesStore {
     return without;
   }
 
-  async archive(userId: string, id: string, reason: string, date: string) {
+  async archive(userId: string, id: string, reason: string | null, date: string) {
     const z = await this.find(userId, id);
     if (!z) return "not_found" as const;
     if (z.status === "archived") return "already_archived" as const;

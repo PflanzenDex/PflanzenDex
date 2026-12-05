@@ -114,7 +114,7 @@ describe("US-LIC-02 US-BES-04 set the own light zone of an existing specimen", (
     });
     render(page());
     await open();
-    expect(screen.getByRole("heading", { name: "Lichtzone ändern" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Lichtzone ändern" })).toBeTruthy();
     const field = await select();
     await vi.waitFor(() => expect(within(field).getAllByRole("option")).toHaveLength(3));
     expect(field.value).toBe("");
@@ -209,7 +209,7 @@ describe("US-LIC-02 US-BES-04 set the own light zone of an existing specimen", (
     await userEvent.selectOptions(field, "z3");
     await save();
     expect((await screen.findByRole("alert")).textContent).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Lichtzone ändern" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Lichtzone ändern" })).toBeTruthy();
     expect(screen.queryByRole("status")).toBeNull();
   });
 

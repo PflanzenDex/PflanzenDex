@@ -197,6 +197,21 @@ describe("US-BES-03 form: the marker of the 2nd and 3rd specimen", () => {
   });
 });
 
+describe("US-QS-32 · #1978 the sheet Kennzeichen ändern: one result line, one word, a short hint", () => {
+  it("US-QS-32 · #1978 the sheet has one result line 'Wird zu: <Name – Kennzeichen>' with no frame and no lead, the example 'z. B. Klammer oder rot' and the hint", async () => {
+    fakeServer([card("e1", null), card("e2", "Klammer")], () => response(200, { id: "e1" }));
+    render(page());
+    await userEvent.click(await findCardButton("Kennzeichen ändern: Bogenhanf"));
+    const field = (await screen.findByLabelText("Kennzeichen")) as HTMLInputElement;
+    expect(field.placeholder).toBe("z. B. Klammer oder rot");
+    expect(screen.getByText("Unterscheidet deine Töpfe dieser Art.")).toBeTruthy();
+    const line = screen.getByText(/^Wird zu: /);
+    expect(line.className).not.toContain("border");
+    expect(screen.queryByText(/Nur der Name ändert sich/)).toBeNull();
+    expect(screen.queryByText(/^Name: /)).toBeNull();
+  });
+});
+
 describe("US-BES-03 rename: change the marker on the card", () => {
   const open = async () => {
     await userEvent.click(await findCardButton("Kennzeichen ändern: Bogenhanf"));
@@ -209,7 +224,7 @@ describe("US-BES-03 rename: change the marker on the card", () => {
     await open();
     expect(await screen.findByRole("heading", { name: "Kennzeichen ändern" })).toBeTruthy();
     await userEvent.type(screen.getByLabelText("Kennzeichen"), "rot");
-    expect(screen.getByText("Name: Bogenhanf – rot")).toBeTruthy();
+    expect(screen.getByText("Wird zu: Bogenhanf – rot")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Kennzeichen sichern" }));
     await vi.waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]).toMatchObject({ path: "/specimens/e1/marker", body: { marker: "rot" } });

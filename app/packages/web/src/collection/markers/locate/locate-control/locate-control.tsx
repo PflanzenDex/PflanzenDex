@@ -61,6 +61,11 @@ export function LocateControl(props: {
   busy: boolean;
   onLocate: (locationId: string, success: string) => Promise<ApiError | null> | undefined;
   onCreateLocation: () => void;
+  /**
+   * The role of "Standort setzen": filled (the default) where it is the one action of its view, `tinted` where the view has
+   * a filled action of its own already, as the page of a plant has ("Messen"; SG-BTN-02).
+   */
+  variant?: "default" | "tinted";
 }) {
   const { specimenName: name, locations } = props;
   const [choice, setChoice] = useState("");
@@ -84,6 +89,7 @@ export function LocateControl(props: {
       <Actions>
         <Button
           type="button"
+          {...(props.variant === "tinted" ? { variant: "tinted" as const } : {})}
           disabled={!chosen || props.busy}
           aria-label={`Standort setzen: ${name}`}
           onClick={() => {

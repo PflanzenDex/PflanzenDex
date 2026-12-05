@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type { Species, SpecimenCard } from "@pflanzendex/core";
 import { MemoryRouter } from "react-router";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
-import { findCardButton } from "../../specimens/tests/plants-test-helpers";
+import { findCardButton, plantPage } from "../../specimens/tests/plants-test-helpers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setProfileTimeZone, type ApiError } from "../../../shared/data";
 import { CollectionPage } from "../../collection-page/collection-page";
@@ -208,7 +208,7 @@ const page = () => (
 );
 const openForm = async () => {
   await userEvent.click(await findCardButton("Fangdatum ändern: Bogenhanf"));
-  return screen.getByLabelText("Fangdatum") as HTMLInputElement;
+  return (await screen.findByLabelText("Fangdatum")) as HTMLInputElement;
 };
 
 describe("US-BES-11 correct the catch date on the card", () => {
@@ -295,7 +295,7 @@ describe("US-BES-11 correct the catch date on the card", () => {
     render(page());
     await openForm();
     await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
-    expect(await screen.findByRole("dialog", { name: "Bogenhanf" })).toBeTruthy();
+    expect(await plantPage("Bogenhanf")).toBeTruthy();
     expect(posts).toHaveLength(0);
   });
 });

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { type Control } from "react-hook-form";
 import { SPECIMEN_LIMITS } from "@pflanzendex/core";
@@ -55,8 +55,9 @@ function NotesField(props: { control: Control<NotesFields> }) {
 }
 
 /**
- * Writes or clears the private notes of a plant inside their layer (US-BES-18): it opens with the notes the layer showed
- * and takes the focus. An empty text clears them. A refusal marks the field and keeps the text (P-10).
+ * Writes or clears the private notes of a plant in their sheet over the notes page (US-BES-18): it opens with the notes the
+ * page showed; the sheet decides where the focus starts (SG-SHEET-07). An empty text clears them. A refusal marks the field and
+ * keeps the text (P-10).
  */
 export function NotesForm(props: {
   notes: string | null;
@@ -77,8 +78,6 @@ export function NotesForm(props: {
     form,
     useCallback(() => setError(null), []),
   );
-  const { setFocus } = form;
-  useEffect(() => setFocus("notes"), [setFocus]);
   // Typed text that is not saved asks before the layer leaves it, a cancel included (US-QS-32, SG-FORM-06).
   const { leave } = useUnsavedInput(form.formState.isDirty);
   const submit = form.handleSubmit(async (values) => {
@@ -100,7 +99,7 @@ export function NotesForm(props: {
             <p>{alertText}</p>
           </ErrorNotice>
         )}
-        {/* "Abbrechen" goes back to the notes through the guard; both stand in the bar of the layer (SG-SHEET-04). */}
+        {/* "Abbrechen" goes back to the notes through the guard; both stand in the bar of the sheet (SG-SHEET-04). */}
         <FormBar
           formId={NOTES_FORM}
           pending={props.pending}

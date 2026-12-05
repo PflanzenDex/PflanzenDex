@@ -4,7 +4,10 @@ import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { PARAM, withoutLayer } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
 import {
   CATALOG_ADDRESS,
+  COLLECTION_PLANT_BASE,
   COLLECTION_PROFILE_BASE,
+  PLANTS_MODE_ADDRESS,
+  plantIdOfPath,
   PATHS,
   PROFILE_BASE,
   SPECIES_MODE_ADDRESS,
@@ -18,10 +21,11 @@ const t = texts(table);
  * the tab it was opened from, so a species opened from "Sammlung" lives at `/collection/species/<id>` and the same species
  * opened from "Entdecken" at `/discover/species/<id>`. The bottom bar keeps the tab selected, because both addresses lie
  * below the path of their tab (`isActivePath`). A later step adds its kind of page here (a plant, a wish, a device) and
- * its parent below; the helpers do not change.
+ * its parent below; the helpers do not change. The plant is a page of the Sammlung only (`/collection/plant/<id>`, FX-41.2):
+ * its kind has the same base in both tabs, because a plant belongs to no other stack.
  */
 export type PageTab = "collection" | "discover";
-export type PageKind = "species";
+export type PageKind = "species" | "plant";
 
 /** The tabs that hold pushed pages; a link from a place that belongs to no tab keeps "Entdecken" (`DEFAULT_TAB`). */
 export const PAGE_TABS: readonly PageTab[] = ["collection", "discover"];
@@ -30,17 +34,23 @@ export const DEFAULT_TAB: PageTab = "discover";
 /** The route parameter that carries the id of a pushed page. */
 export const PAGE_ID = "pageId";
 
-/** The address a kind of page has below each tab, without its id. */
+/**
+ * The address a kind of page has below each tab, without its id. The `plant` kind has one address for both tabs and ignores
+ * `PageTab`: only the Sammlung has a page of a plant (FX-41.2), so there is no plant page of "Entdecken" to tell apart.
+ */
 const BASE: Record<PageKind, Record<PageTab, string>> = {
   species: { collection: COLLECTION_PROFILE_BASE, discover: PROFILE_BASE },
+  plant: { collection: COLLECTION_PLANT_BASE, discover: COLLECTION_PLANT_BASE },
 };
 
 /**
  * The address the chevron leads to when no entry of the app lies below the page (a direct link, a reload of the first
- * entry): the place of the tab the page belongs to, as its list shows it.
+ * entry): the place of the tab the page belongs to, as its list shows it. The `plant` kind leads to the plants of the
+ * Sammlung for either tab, for the reason given at `BASE`.
  */
 const PARENT: Record<PageKind, Record<PageTab, string>> = {
   species: { collection: SPECIES_MODE_ADDRESS, discover: CATALOG_ADDRESS },
+  plant: { collection: PLANTS_MODE_ADDRESS, discover: PLANTS_MODE_ADDRESS },
 };
 
 /** The route pattern of a kind of page in a tab, e.g. `/collection/species/:pageId`. */
@@ -50,6 +60,17 @@ export const pushedPagePattern = (tab: PageTab, kind: PageKind): string =>
 /** The address of one page: `/collection/species/<id>`, the id URI-encoded. */
 export const pushedPageAddress = (tab: PageTab, kind: PageKind, id: string): string =>
   `${BASE[kind][tab]}/${encodeURIComponent(id)}`;
+
+/**
+ * The plant whose page the address names (`/collection/plant/<id>`, FX-41.2), or `null`. The address decides, not a route
+ * parameter, so the area, the list and the page agree wherever they are rendered (a test router has no routes). An address of
+ * a plant page whose id does not decode names no plant: it gives `""`, so the page says the plant is not there and keeps its
+ * address, and the list does not stand in for it (SG-NAV-09, P-10).
+ */
+export function usePlantPageId(): string | null {
+  const { pathname } = useLocation();
+  return plantIdOfPath(pathname) ?? (pathname.startsWith(`${COLLECTION_PLANT_BASE}/`) ? "" : null);
+}
 
 /** The kind of page an address names, in whichever tab; `null` for every other address. */
 export function pushedPageKindOf(pathname: string): PageKind | null {
@@ -68,6 +89,15 @@ export const pushedState = (extra: Record<string, unknown> = {}): Record<string,
   ...extra,
 });
 
+/** What the history state of a page pushed from another page names about it: the pathname of the page that lies below. */
+const BELOW = "below";
+/**
+ * History state of a page that a page of its own pushes (a sub-page of a plant): it names the page it was opened from, so its
+ * chevron goes one entry back only when that entry is the page it leads to (`belowIs`, SG-NAV-05).
+ */
+export const pushedFrom = (pathname: string): Record<string, unknown> =>
+  pushedState({ [BELOW]: pathname });
+
 /** The props of a `Link` that pushes a page of a tab (`search` is the part after the address, e.g. `?sheet=care`). */
 export const pushedPageLink = (tab: PageTab, kind: PageKind, id: string, search = "") => ({
   to: `${pushedPageAddress(tab, kind, id)}${search}`,
@@ -84,6 +114,17 @@ export function inAppBelow(state: unknown): boolean {
   const idx = (window.history.state as { idx?: unknown } | null)?.idx;
   if (typeof idx === "number") return idx > 0;
   return (state as Record<string, unknown> | null)?.[PAGE_PUSHED] === true;
+}
+
+/**
+ * Whether the entry below the current one is the page that `isPage` accepts (it gets the pathname the state names), and the
+ * app pushed the current entry from it (`pushedFrom`): that is known, not guessed, so a chevron that says "back to <page>"
+ * goes there with one step back. For any other history (a link opened in a new tab, a page below that is another one) it is
+ * `false`.
+ */
+export function belowIs(state: unknown, isPage: (pathname: string) => boolean): boolean {
+  const below = (state as Record<string, unknown> | null)?.[BELOW];
+  return typeof below === "string" && inAppBelow(state) && isPage(below);
 }
 
 /**

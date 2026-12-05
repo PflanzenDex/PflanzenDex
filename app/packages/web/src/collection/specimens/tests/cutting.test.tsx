@@ -188,7 +188,7 @@ describe("US-BES-04 repotted on the card", () => {
     render(page());
     expect(await findCardButton("Eintopfen eintragen: Ableger")).toBeTruthy();
     await userEvent.keyboard("{Escape}");
-    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: "Zurück zur Sammlung" }));
     await openPlant("Alte Pflanze");
     expect(await findCardButton("Pflanze archivieren: Alte Pflanze")).toBeTruthy();
     expect(screen.queryByRole("menuitem", { name: "Eintopfen eintragen" })).toBeNull();

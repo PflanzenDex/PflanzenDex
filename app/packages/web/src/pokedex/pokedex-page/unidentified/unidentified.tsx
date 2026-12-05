@@ -1,15 +1,12 @@
 import type { UnidentifiedSpecimen } from "@pflanzendex/core";
 import { ObjectRow } from "@/shared/lists/object-row/object-row";
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
-import { PATHS, plantLayerId } from "@/shared/patterns/navigation/navigation/navigation";
+import { plantAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../pokedex-page.de.json";
 
 const ui = texts(table);
-
-/** The plant of a specimen in its plant layer (US-QS-22, US-QS-32). */
-const plantAddress = (id: string) => `${PATHS.collection}?view=plants&sheet=${plantLayerId(id)}`;
 
 /** The Latin name as stored (or "unbekannt"), plus its own next action when the rows do not share one (P-08, P-09). */
 const metaOf = (s: UnidentifiedSpecimen, common: string | null) => {

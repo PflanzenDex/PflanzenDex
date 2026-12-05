@@ -14,6 +14,8 @@ export function MarkerInput<T extends FieldValues>(props: {
   required?: boolean;
   description?: string;
   example?: string;
+  /** The whole placeholder; without it the example stands after "zum Beispiel" (the create flow). */
+  placeholder?: string;
 }) {
   return (
     <Field
@@ -29,7 +31,7 @@ export function MarkerInput<T extends FieldValues>(props: {
           required={props.required ?? false}
           maxLength={40}
           autoComplete="off"
-          placeholder={`zum Beispiel ${props.example ?? "rot"}`}
+          placeholder={props.placeholder ?? `zum Beispiel ${props.example ?? "rot"}`}
         />
       )}
     </Field>
