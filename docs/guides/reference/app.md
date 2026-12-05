@@ -17,7 +17,7 @@ Inside each layer package the code is cut into module folders with the same name
 
 | Module       | Contents                                                                                                                                                                                |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `kernel`     | Operation engine, `Result`, error codes, validation, ports (`core/src/kernel`, with `meta`); tenant access, migrations, idempotency (`db/src/kernel`); error mapping (`api/src/kernel`) |
+| `kernel`     | Operation engine, `Result`, error codes, validation, ports, shared vocabularies (`vocabulary.ts`, FR-QG-12) (`core/src/kernel`, with `meta`); tenant access, migrations, idempotency (`db/src/kernel`); error mapping (`api/src/kernel`) |
 | `account`    | Sign-in and account (`core/src/account`, `db/src/account`, `api/src/account` incl. `auth/`, `web/src/account`); tables `account_data`, `account_role`                                   |
 | `catalog`    | Review status (`core/src/catalog`, `db/src/catalog`); table `review_case`                                                                                                               |
 | `light`      | Light zones and locations (`core/src/light`, `db/src/light`, `api/src/light`, `web/src/light`); tables `lightZone`, `location`                                                          |

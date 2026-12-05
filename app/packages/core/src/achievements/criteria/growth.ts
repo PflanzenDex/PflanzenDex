@@ -1,7 +1,7 @@
 // Criteria of the group "growth" (US-ACH-01). Etiolated growth never counts as success (US-WAC-04, FR-ACH-05).
 import { ACHIEVEMENT_LIMITS } from "../types";
 import type { Criterion, Earned, AchievementMeasurementFact } from "../types";
-import { MONTH_DAY_START, YEAR_DIGITS } from "../../kernel";
+import { MONTH_DAY_START, QUALITY_HEALTHY, YEAR_DIGITS } from "../../kernel";
 
 /** Chronological order; equal dates keep the order of the input (the one recorded last comes last). */
 const byDate = (list: readonly AchievementMeasurementFact[]): AchievementMeasurementFact[] =>
@@ -46,7 +46,10 @@ export const healthyForAYear: Criterion = (facts) => {
       const window = list.slice(i - need + 1, i + 1);
       const last = window[need - 1] as AchievementMeasurementFact;
       const first = window[0] as AchievementMeasurementFact;
-      if (window.every((m) => m.quality === "healthy") && oneYearLater(first.date) <= last.date) {
+      if (
+        window.every((m) => m.quality === QUALITY_HEALTHY) &&
+        oneYearLater(first.date) <= last.date
+      ) {
         found.push({ earnedOn: last.date, specimenId: s.id });
         break;
       }

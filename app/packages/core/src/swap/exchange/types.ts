@@ -1,5 +1,6 @@
 import type { OfferDependencies, OfferHealth, OfferMode, OfferType } from "../offer";
 import type { OwnSpeciesNames } from "../../social";
+import { ANSWER_ACCEPT, ANSWER_DECLINE } from "../../kernel";
 
 /** An open offer of a friend as the database releases it (US-SOZ-09): only what the exchange list needs. */
 export interface FriendOffer {
@@ -73,10 +74,16 @@ export interface SwapSide {
 export type SwapCause = "already_given" | "friendship_ended" | "offer_withdrawn";
 
 /** Actions on a swap: the giver accepts, declines, proposes something else or cancels an accepted swap; the requester withdraws. */
-export const SWAP_ACTIONS = ["accept", "decline", "propose", "cancel", "withdraw"] as const;
+export const SWAP_ACTIONS = [
+  ANSWER_ACCEPT,
+  ANSWER_DECLINE,
+  "propose",
+  "cancel",
+  "withdraw",
+] as const;
 export type SwapAction = (typeof SWAP_ACTIONS)[number];
 export const SWAP_ACTION_PROPOSE = "propose";
-export const SWAP_ACTION_DECLINE = "decline";
+export const SWAP_ACTION_DECLINE = ANSWER_DECLINE;
 export const SWAP_ACTION_CANCEL = "cancel";
 
 export type SwapAnswerOutcome =

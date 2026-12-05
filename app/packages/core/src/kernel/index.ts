@@ -49,6 +49,18 @@ export {
   DATE_PART_WIDTH,
 } from "./input/date";
 export { CENTS_PER_EUR, PERCENT } from "./input/units";
+export {
+  ANSWER_ACCEPT,
+  ANSWER_DECISIONS,
+  ANSWER_DECLINE,
+  DUE_TODAY,
+  MATCH_ANSWERS,
+  MATCH_ANSWER_LATER,
+  QUALITIES,
+  QUALITY_ETIOLATED,
+  QUALITY_HEALTHY,
+} from "./vocabulary";
+export type { AnswerDecision } from "./vocabulary";
 export * from "./sources";
 export {
   ALL_FEATURES,

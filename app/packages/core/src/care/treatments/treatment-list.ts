@@ -1,9 +1,9 @@
-import { appError, failed, isTimeZone, localToday, ok, type Result } from "../../kernel";
+import { appError, DUE_TODAY, failed, isTimeZone, localToday, ok, type Result } from "../../kernel";
 import { isActive, type SpecimenStore } from "../../collection";
 import { daysBetween } from "../treatment-data/treatment-dates";
 import type { TreatmentRow, TreatmentStore } from "../treatment-data/treatment-types";
 
-export type TreatmentStatusKind = "overdue" | "today" | "soon" | "later";
+export type TreatmentStatusKind = "overdue" | typeof DUE_TODAY | "soon" | "later";
 
 /** How urgent a due date is (US-BEH-02); derived on every request, never stored (P-01). */
 export interface TreatmentStatus {
@@ -51,7 +51,7 @@ export function treatmentStatus(dueAt: string, today: string): TreatmentStatus {
       days: -diff,
       text: `überfällig seit ${plural(-diff, "Tag", "Tagen")}`,
     };
-  if (diff === 0) return { kind: "today", days: 0, text: "heute fällig" };
+  if (diff === 0) return { kind: DUE_TODAY, days: 0, text: "heute fällig" };
   if (diff <= SOON_DAYS)
     return { kind: "soon", days: diff, text: `in ${plural(diff, "Tag", "Tagen")}` };
   return { kind: "later", days: diff, text: germanDate(dueAt) };

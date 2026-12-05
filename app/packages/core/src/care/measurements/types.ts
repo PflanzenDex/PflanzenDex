@@ -1,10 +1,11 @@
 // Measurements (US-WAC-01, DM-WAC-01). Ports for persistence; adapters live in `db` (AB-1).
 import type { GrowthMeasure } from "../../catalog";
 import type { SpecimenStatus } from "../../collection";
+import { QUALITIES, QUALITY_ETIOLATED } from "../../kernel";
 import type { GrowthTrend } from "./growth";
 
-export const QUALITIES = ["healthy", "etiolated"] as const;
-export const QUALITY_ETIOLATED = "etiolated";
+// The qualities are shared vocabulary of the kernel (FR-QG-12); care exports them under its own names as before.
+export { QUALITIES, QUALITY_ETIOLATED };
 /** `etiolated` is "etiolated/thin" (US-WAC-02); etiolation never counts as success (US-WAC-04). */
 export type Quality = (typeof QUALITIES)[number];
 
