@@ -94,9 +94,10 @@ export interface ChannelDependencies {
   readonly channels: ChannelStore;
 }
 
-/** A push endpoint is an https address (RFC 8030); anything else is refused. */
 /** An endpoint must be longer than this: `https://` and a host. */
 const SHORTEST_PUSH_ENDPOINT = 12;
+
+/** A push endpoint is an https address (RFC 8030); anything else is refused. */
 const isHttps = (endpoint: string) =>
   endpoint.startsWith("https://") &&
   endpoint.length > SHORTEST_PUSH_ENDPOINT &&

@@ -44,7 +44,8 @@ export interface SpecimenRow {
 }
 
 /** Archived specimens are missing from all lists and evaluations (US-BES-07); every evaluation filters with this. */
-export const isActive = (row: Pick<SpecimenRow, "status">): boolean => row.status !== "archived";
+export const isActive = (row: Pick<SpecimenRow, "status">): boolean =>
+  row.status !== SPECIMEN_STATUS_ARCHIVED;
 
 export { ARCHIVED_REASONS } from "./archived-reasons";
 

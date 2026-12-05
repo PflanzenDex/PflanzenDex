@@ -44,7 +44,7 @@ export type CommonsReading =
   | { readonly ok: true; readonly file: CommonsFile }
   | { readonly ok: false; readonly reason: "not_found" | "license_unsupported" };
 
-/** Licenses that allow storing a copy: public domain, CC0, CC BY and CC BY-SA (no NC, no ND). */
+/** Longest source line of a wish image; the database keeps 300 characters. */
 const SOURCE_MAX = 300;
 /** Longest artist name kept in the source line of a wish image. */
 const AUTHOR_MAX_LENGTH = 100;
@@ -63,6 +63,7 @@ function isCcBy(license: string): boolean {
   );
 }
 
+/** Licenses that allow storing a copy: public domain, CC0, CC BY and CC BY-SA (no NC, no ND). */
 function isFree(license: string): boolean {
   const l = license.toLowerCase();
   return l === "public domain" || l.startsWith("cc0") || /^pd\b/.test(l) || isCcBy(l);

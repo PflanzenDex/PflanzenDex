@@ -18,7 +18,7 @@ import {
   type SpeciesSource,
   type TargetLocationSource,
 } from "../../../../collection";
-import { OFFER_MODE_GIVE_AWAY, OFFER_TYPE_PLANT } from "../../../offer";
+import { OFFER_MODE_GIVE_AWAY, OFFER_TYPE_PLANT } from "../../../offer/types";
 import type { Species } from "../../../../catalog";
 import type { HandoverContext, HandoverSteps, HandoverStore } from "./ports";
 import { plan } from "./plan";

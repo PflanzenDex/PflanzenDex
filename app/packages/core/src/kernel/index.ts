@@ -48,7 +48,7 @@ export {
   MONTH_DAY_END,
   DATE_PART_WIDTH,
 } from "./input/date";
-export { PERCENT } from "./input/units";
+export { CENTS_PER_EUR, PERCENT } from "./input/units";
 export * from "./sources";
 export {
   ALL_FEATURES,

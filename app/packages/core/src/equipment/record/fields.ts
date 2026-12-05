@@ -1,4 +1,5 @@
 import {
+  CENTS_PER_EUR,
   calendarDateField,
   choiceField,
   described,
@@ -24,7 +25,6 @@ export function productIdField(field: string) {
 }
 
 /** Steps of a decimal value: a price in cents and a length in tenths of a centimeter, as the database keeps them. */
-export const CENTS = 100;
 const TENTHS_OF_CM = 10;
 /** Tolerance of the floating-point check that a value sits on a step. */
 const STEP_TOLERANCE = 1e-6;
@@ -35,8 +35,8 @@ export function priceField(field: string) {
   return (value: unknown): number | ErrorDetail => {
     const checked = number(value);
     if (typeof checked !== "number") return checked;
-    return Math.abs(checked * CENTS - Math.round(checked * CENTS)) < STEP_TOLERANCE
-      ? Math.round(checked * CENTS) / CENTS
+    return Math.abs(checked * CENTS_PER_EUR - Math.round(checked * CENTS_PER_EUR)) < STEP_TOLERANCE
+      ? Math.round(checked * CENTS_PER_EUR) / CENTS_PER_EUR
       : { field, code: "input.invalid" };
   };
 }

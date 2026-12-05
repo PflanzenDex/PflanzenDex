@@ -16,7 +16,6 @@ import type { MatchAnswers } from "./types";
 /** The answers that are stored (DM-TAU-01); a Yes is the swap request and has no row here. */
 export const MATCH_ANSWERS = ["no", "later"] as const;
 export type MatchAnswer = (typeof MATCH_ANSWERS)[number];
-export const MATCH_ANSWER_LATER = "later";
 
 /**
  * "No" or "Later" on a match card (US-TAU-02, DM-TAU-01, P-03). The answer is stored privately for the caller only; the

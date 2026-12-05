@@ -9,8 +9,7 @@ import {
 } from "../../kernel";
 import { exchangeList, type ExchangeQuery } from "../exchange";
 import type { ExchangeDependencies, ExchangeOffer } from "../exchange";
-import { MATCH_ANSWER_LATER } from "./answer/answer";
-import type { MatchAnswers, StoredMatchAnswer } from "./answer/types";
+import { MATCH_ANSWER_LATER, type MatchAnswers, type StoredMatchAnswer } from "./answer/types";
 import { entryOf, type MatchEntry } from "./answer/entries";
 import { emptyReason, type EmptyReason, type Held, type MatchCounts } from "./empty";
 import {
