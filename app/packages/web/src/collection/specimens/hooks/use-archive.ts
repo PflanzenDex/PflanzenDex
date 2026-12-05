@@ -18,6 +18,13 @@ const t = texts(table);
 type SpecimenName = { id: string; name: string };
 
 /**
+ * What `archive` resolves with: `null` when the write worked (the hold is set), the refusal of a failed write, or `"already_running"`
+ * when the same plant is being archived already: that call sends nothing and the caller does nothing either, so a double tap
+ * leaves a page once (US-QS-03).
+ */
+export type ArchiveResult = ApiError | "already_running" | null;
+
+/**
  * Restores one plant through the restore operation (P-03); the refusal of a failure is a toast with the text of its code
  * (P-10; the row has left the list, so no row can show it) and the list reloads either way. Returns whether the
  * restore worked.
@@ -72,11 +79,12 @@ export function useArchive(api: string, token: Token, after: () => void, say: Sa
 
   /**
    * Archives the plant at once. `index` is the place of the plant in the list the keeper left: the row with its undo takes it.
-   * Resolves with the refusal, or `null` when the write worked (the hold is set before the list reloads).
+   * Resolves with the refusal, `"already_running"` for a second call while the first runs, or `null` when the write worked (the hold
+   * is set before the list reloads).
    */
   const archive = useCallback(
-    async (card: SpecimenCard, index: number): Promise<ApiError | null> => {
-      if (running.current.has(card.id)) return null;
+    async (card: SpecimenCard, index: number): Promise<ArchiveResult> => {
+      if (running.current.has(card.id)) return "already_running";
       running.current.add(card.id);
       try {
         const tok = await token();

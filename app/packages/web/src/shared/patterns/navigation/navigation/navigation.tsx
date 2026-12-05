@@ -45,7 +45,10 @@ export const COLLECTION_PLANT_BASE = `${PATHS.collection}/plant`;
  */
 export const plantAddress = (id: string, search = ""): string =>
   `${COLLECTION_PLANT_BASE}/${encodeURIComponent(id)}${search}`;
-/** The ID of the plant whose page the path names (`/collection/plant/<id>`), decoded; `null` for any other path. */
+/**
+ * The ID of the plant whose page the path names (`/collection/plant/<id>`), decoded; `null` for any other path and for an id that
+ * does not decode (a broken `%` escape): the page then shows its state for no plant, never a raw segment as an id (SG-NAV-09).
+ */
 export function plantIdOfPath(pathname: string): string | null {
   const prefix = `${COLLECTION_PLANT_BASE}/`;
   if (!pathname.startsWith(prefix)) return null;
@@ -53,7 +56,7 @@ export function plantIdOfPath(pathname: string): string | null {
   try {
     return id === "" ? null : decodeURIComponent(id);
   } catch {
-    return id;
+    return null;
   }
 }
 /** The plants of the Sammlung as their list shows them: the place the chevron of a plant's page leads to. */
@@ -72,6 +75,13 @@ export const PLANT_LOCATION_TAB = { [PLANT_TAB_PARAM]: "standort" } as const;
 /** The old address parts of a plant's layers and forms that are `?sheet=<kind>-<id>`: the redirect keeps `tab` and the like. */
 const LEGACY_SHEET = /^(plant|profil|notes|signs)-(.+)$/;
 
+/** A form of another plant than the layer names is dropped: the page of one plant never opens the form of a second (FX-41.2). */
+function dropForeignForm(params: URLSearchParams, id: string): void {
+  if (!params.has("plant") || params.get("plant") === id) return;
+  params.delete("form");
+  params.delete("plant");
+}
+
 /**
  * Where an old address of the plants leads (issue 1889, FX-41.2): `/collection?view=plants&sheet=plant-<id>` (the layer of a
  * plant, also with `tab=` and `teil=`), `profil-<id>` (the care profile), `notes-<id>` and `signs-<id>`, and
@@ -86,6 +96,7 @@ export function legacyPlantAddress(pathname: string, search: string): string | n
   const id = sheet?.[2] ?? (params.get("origin") === null ? formPlant : null);
   if (!id) return null;
   const kind = sheet?.[1];
+  if (sheet) dropForeignForm(params, id);
   params.delete("sheet");
   params.delete("view");
   if (kind === "notes" || kind === "signs") params.set(PLANT_SUBPAGE_PARAM, kind);

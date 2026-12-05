@@ -2,6 +2,7 @@
   "title": "Pflanze",
   "loading": "Pflanze wird geladen …",
   "notFound": "Diese Pflanze gibt es in deiner Sammlung nicht (mehr).",
+  "notFound.action": "Zur Sammlung",
   "archiveFailed": "Die Pflanze konnte nicht archiviert werden.",
   "back.plant": "Zurück zu {name}",
   "notes.title": "Notizen",

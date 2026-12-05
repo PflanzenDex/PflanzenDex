@@ -317,6 +317,20 @@ describe("US-QS-32 a form of a plant leads back to the plant, on the tab it was 
     expect(await screen.findByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
   }, 15_000);
 
+  it("US-QS-32 · SG-NAV-09 · P-10 a plant address whose id does not decode keeps its address and says the plant is not there, not the list", async () => {
+    stubPlantApi();
+    renderAt("/collection/plant/%E0%A4%A");
+    expect(
+      await screen.findByText("Diese Pflanze gibt es in deiner Sammlung nicht (mehr).", undefined, {
+        timeout: 5_000,
+      }),
+    ).toBeTruthy();
+    expect(route.pathname).toBe("/collection/plant/%E0%A4%A");
+    expect(screen.queryByRole("heading", { level: 1, name: "Sammlung" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Zur Sammlung" }));
+    await waitFor(() => expect(route.pathname).toBe("/collection"));
+  }, 15_000);
+
   it("US-BES-07 · US-QS-32 an old address ?form=archive-plant opens the list with no form and no notice", async () => {
     stubPlantApi();
     renderAt("/collection?view=plants&form=archive-plant&plant=e1");

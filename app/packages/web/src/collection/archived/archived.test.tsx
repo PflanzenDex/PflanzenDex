@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ArchivedEntry, SpecimenCard } from "@pflanzendex/core";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation, useNavigate, type InitialEntry } from "react-router";
 import { findCardButton, openArchive, plantPage } from "../specimens/tests/plants-test-helpers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FORM_KINDS, formOf } from "../plants-screen/plant-layers/plant-forms/address/form-address";
@@ -11,6 +11,7 @@ import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { CollectionPage } from "../collection-page/collection-page";
 import { EMPTY_DISTRIBUTION } from "../insights/distribution-test-helpers";
 import { answerCardRead } from "../specimens/tests/cards-fake";
+import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 
 // US-BES-07: archive and restore in the UI (jsdom, server simulated).
 const response = (status: number, body: unknown) =>
@@ -50,9 +51,15 @@ function fakeServer(
     /** Refuses the restore only: the archive itself works (the undo of the archive toast). */
     restoreError?: Response;
     startArchived?: ArchivedEntry[];
+    /** Only these plants exist (the archive of the last plant leaves an empty list). */
+    only?: string[];
+    /** The archive answers when this promise resolves: a second tap meets a write that still runs. */
+    archiveAfter?: Promise<void>;
   } = {},
 ) {
-  const cards = [card("e1", "Bogenhanf"), card("e2", "Bogenhanf – rot")];
+  const cards = [card("e1", "Bogenhanf"), card("e2", "Bogenhanf – rot")].filter(
+    (c) => opts.only === undefined || opts.only.includes(c.id),
+  );
   const away = new Map<string, SpecimenCard>();
   const archived = [...(opts.startArchived ?? [])];
   const posts: Post[] = [];
@@ -87,6 +94,7 @@ function fakeServer(
         ? (opts.restoreError ?? opts.archivedError)
         : opts.archivedError;
       if (failure) return failure.clone();
+      if (path.endsWith("/archive")) await opts.archiveAfter;
       if (path.endsWith("/catch-date")) return response(200, { caughtAt: body["catchDate"] });
       change(path, body);
       return response(200, {});
@@ -107,6 +115,30 @@ const page = (entry = "/") => (
     </MemoryRouter>
   </AnnouncerProvider>
 );
+
+/** The address of the render and a button for system Back, so a test reads where the page of a plant returned to and how deep. */
+function Where() {
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  return (
+    <>
+      <span data-testid="address">{`${pathname}${search}`}</span>
+      <button type="button" onClick={() => void navigate(-1)}>
+        Browser zurück
+      </button>
+    </>
+  );
+}
+/** The page with a history the test names: the entries below the current one are what the page of a plant was opened from. */
+const pageIn = (entries: InitialEntry[]) => (
+  <AnnouncerProvider>
+    <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
+      <Where />
+      <CollectionPage api="http://api" token={async () => "tok"} onSpeciesChoose={vi.fn()} />
+    </MemoryRouter>
+  </AnnouncerProvider>
+);
+const address = () => screen.getByTestId("address").textContent;
 
 afterEach(() => {
   cleanup();
@@ -302,6 +334,64 @@ describe("US-BES-07 · #1977 one tap archives from the Mehr menu of the plant's 
   });
 });
 
+const LIST = "/collection?view=plants";
+const PLANT = { pathname: "/collection/plant/e1", state: pushedState() };
+
+describe("US-BES-07 · US-QS-32 · P-10 · #1977 the undo of an archive is reachable wherever the page of the plant was opened from", () => {
+  it("US-BES-07 · P-10 a page opened from a place that holds no list (the phases, a link) returns to the list, which holds the undo row", async () => {
+    fakeServer();
+    // The entry below is another page of the app: one step back would land where no row can show the undo.
+    render(pageIn(["/collection?view=plants&group=phase", PLANT]));
+    await plantPage("Bogenhanf");
+    await tapArchive();
+    expect(await undoButton()).toBeTruthy();
+    expect(address()).toBe(LIST);
+  });
+
+  it("US-BES-07 · P-10 a direct link (nothing of the app below) returns to the list with the undo row, the plant first because the loaded rows hold no place for it", async () => {
+    fakeServer({ only: ["e1", "e2"] });
+    render(pageIn([{ pathname: "/collection/plant/e1" }]));
+    await plantPage("Bogenhanf");
+    await tapArchive();
+    expect(await undoButton()).toBeTruthy();
+    expect(address()).toBe(LIST);
+    expect(screen.getByText("„Bogenhanf“ archiviert", { selector: "span" })).toBeTruthy();
+  });
+
+  it("US-BES-07 a page opened from a row of the list goes back one entry: the list as it was, no second entry of it", async () => {
+    fakeServer();
+    render(pageIn(["/start", LIST]));
+    await archiveBogenhanf();
+    expect(await undoButton()).toBeTruthy();
+    expect(address()).toBe(LIST);
+    // The tile pushed the page, so the archive popped it: system Back now leaves the list, not a copy of it.
+    await userEvent.click(screen.getByRole("button", { name: "Browser zurück" }));
+    expect(address()).toBe("/start");
+  });
+
+  it("US-BES-07 · P-10 the archive of the last plant leaves the undo row, not the empty state, for the 8 s", async () => {
+    fakeServer({ only: ["e1"] });
+    render(pageIn([LIST]));
+    await archiveBogenhanf();
+    expect(await undoButton()).toBeTruthy();
+    expect(screen.queryByText(/keine Pflanze/)).toBeNull();
+  });
+
+  it("US-BES-07 a second tap while the write runs sends no second write and leaves the page once", async () => {
+    let finish: () => void = () => undefined;
+    const { posts } = fakeServer({ archiveAfter: new Promise<void>((done) => (finish = done)) });
+    render(pageIn(["/start", LIST]));
+    await tapArchive();
+    // The page is still there while the write runs; the keeper taps again.
+    await tapArchive();
+    expect(posts.filter((p) => p.path.endsWith("/archive"))).toHaveLength(1);
+    finish();
+    expect(await undoButton()).toBeTruthy();
+    // One step back from the page, not two: the list, not the entry below it.
+    expect(address()).toBe(LIST);
+  });
+});
+
 describe("US-BES-07 archive and restore", () => {
   it("shows archived specimens with species, date and reason; without archive the section does not exist", async () => {
     fakeServer();
@@ -321,6 +411,15 @@ describe("US-BES-07 archive and restore", () => {
 
   it('US-BES-07 · #1977 an entry archived in one tap has no reason and says "Grund unbekannt" (P-08)', async () => {
     fakeServer({ startArchived: [entry({ archivedReason: "" })] });
+    render(page());
+    await openArchive();
+    const archived = await screen.findByRole("region", { name: "Archiv" });
+    expect(archived.textContent).toContain("Grund unbekannt");
+    expect(archived.textContent).not.toContain("Grund: ");
+  });
+
+  it('US-BES-07 · #1977 an entry whose reason is only blanks says "Grund unbekannt" too (P-08)', async () => {
+    fakeServer({ startArchived: [entry({ archivedReason: "   " })] });
     render(page());
     await openArchive();
     const archived = await screen.findByRole("region", { name: "Archiv" });

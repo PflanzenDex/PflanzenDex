@@ -2,7 +2,13 @@
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { SpecimenCard } from "@pflanzendex/core";
-import { MemoryRouter, useLocation, useNavigate, type NavigateFunction } from "react-router";
+import {
+  MemoryRouter,
+  useLocation,
+  useNavigate,
+  useNavigationType,
+  type NavigateFunction,
+} from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { CollectionPage } from "../../../../collection-page/collection-page";
 import { EMPTY_DISTRIBUTION } from "../../../../insights/distribution-test-helpers";
@@ -92,6 +98,7 @@ function fakeServer(
 
 const page = () => (
   <MemoryRouter>
+    <Route />
     <CollectionPage api="http://api" token={async () => "tok"} onSpeciesChoose={vi.fn()} />
   </MemoryRouter>
 );
@@ -188,6 +195,8 @@ describe("US-BES-18 · US-QS-32 the plant page opens the private notes as a page
     const plant = await plantPage("Bogenhanf");
     expect(within(plant).getByRole("button", { name: "Notizen: Bogenhanf" })).toBeTruthy();
     expect(route.search).not.toContain("page=notes");
+    // The page was pushed from the plant's page and says so, so the chevron is one step back, not a new entry (SG-NAV-05).
+    expect(route.type).toBe("POP");
   });
 });
 
@@ -309,12 +318,17 @@ describe("US-BES-18 change the notes in their sheet over the notes page", () => 
 });
 
 /** The navigator and the address of the render, so a test presses Back the way the browser does (US-BES-18, issue 2145). */
-const route: { navigate: NavigateFunction | null; search: string } = { navigate: null, search: "" };
+const route: { navigate: NavigateFunction | null; search: string; type: string } = {
+  navigate: null,
+  search: "",
+  type: "",
+};
 function Route() {
   const navigate = useNavigate();
   const location = useLocation();
   route.navigate = navigate;
   route.search = location.search;
+  route.type = useNavigationType();
   return null;
 }
 

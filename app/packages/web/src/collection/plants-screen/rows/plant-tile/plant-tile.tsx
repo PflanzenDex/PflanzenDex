@@ -6,6 +6,7 @@ import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { plantAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { UNKNOWN } from "../../../specimens/model/text";
+import { fromListState } from "../../plant-page/use-leave-archived";
 import table from "./plant-tile.de.json";
 
 const ui = texts(table);
@@ -57,7 +58,16 @@ const ATTENTION =
  * FX-41.2), which the trailing chevron says like on every opener (SG-TOUCH-02, issue 2355); the photo is asked once the row is
  * near the viewport (NFR-12).
  */
-export function PlantTile({ card, access }: { card: SpecimenCard; access: PhotoAccess }) {
+export function PlantTile({
+  card,
+  access,
+  holdsUndo = false,
+}: {
+  card: SpecimenCard;
+  access: PhotoAccess;
+  /** The list of this row shows the undo of an archive in place: the page it opens returns to the list with one step back. */
+  holdsUndo?: boolean;
+}) {
   const [ref, src] = useObjectPhoto(access, card.photo?.url);
   const { title, meta } = tileLines(card);
   const state = tileState(card);
@@ -78,6 +88,7 @@ export function PlantTile({ card, access }: { card: SpecimenCard; access: PhotoA
         )
       }
       to={plantAddress(card.id)}
+      {...(holdsUndo ? { linkState: fromListState() } : {})}
     />
   );
 }

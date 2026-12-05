@@ -10,6 +10,7 @@ export interface ArchivedEntry {
   readonly caughtAt: string | null;
   /** Lokales Kalenderdatum `JJJJ-MM-TT` (NFR-08). */
   readonly archivedAt: string;
+  /** The reason the keeper gave; the empty string when none was given (the archive in one tap, issue 1977): "unknown" (P-08), never invented. */
   readonly archivedReason: string;
 }
 

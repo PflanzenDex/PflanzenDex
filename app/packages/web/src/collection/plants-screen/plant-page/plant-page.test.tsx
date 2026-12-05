@@ -3,9 +3,19 @@ import { act, cleanup, render, screen, waitFor, within } from "@testing-library/
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { ERROR_TEXTS, type SpecimenCard } from "@pflanzendex/core";
-import { MemoryRouter, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
+import {
+  MemoryRouter,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+  useNavigationType,
+  useParams,
+  type InitialEntry,
+} from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { pushedFrom, pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { EMPTY_DISTRIBUTION } from "../../insights/distribution-test-helpers";
@@ -46,9 +56,11 @@ const card = (extra: Partial<SpecimenCard> = {}): SpecimenCard => ({
 function Where() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
+  const type = useNavigationType();
   return (
     <>
       <span data-testid="address">{`${pathname}${search}`}</span>
+      <span data-testid="step">{type}</span>
       <button type="button" onClick={() => void navigate(-1)}>
         Browser zurück
       </button>
@@ -72,7 +84,7 @@ const LIST = "/collection?view=plants";
 const PLANT = "/collection/plant/e1";
 
 /** The screen as the area renders it: the list at `/collection`, the page of a plant at `/collection/plant/:pageId`. */
-function show(cards: SpecimenCard[], extra: Extra = {}, at = PLANT) {
+function show(cards: SpecimenCard[], extra: Extra = {}, at: string | InitialEntry[] = PLANT) {
   const screenOf = (plantId?: string) => (
     <LayerHost>
       <PlantsScreen
@@ -97,7 +109,10 @@ function show(cards: SpecimenCard[], extra: Extra = {}, at = PLANT) {
     return screenOf(useParams()["pageId"]);
   }
   return render(
-    <MemoryRouter initialEntries={[LIST, at]} initialIndex={1}>
+    <MemoryRouter
+      initialEntries={typeof at === "string" ? [LIST, at] : at}
+      initialIndex={typeof at === "string" ? 1 : at.length - 1}
+    >
       <Routes>
         <Route path="/collection" element={screenOf()} />
         <Route path="/collection/plant/:pageId" element={<PlantRoute />} />
@@ -107,6 +122,8 @@ function show(cards: SpecimenCard[], extra: Extra = {}, at = PLANT) {
   );
 }
 const address = () => screen.getByTestId("address").textContent;
+/** How the router came to the address: `POP` after a step back, `REPLACE` after a replaced entry. */
+const step = () => screen.getByTestId("step").textContent;
 const page = () => screen.getByRole("heading", { level: 1, name: "Aloe" }).closest("section");
 
 describe("US-QS-32 · FX-41.2 a plant is a pushed page of the Sammlung on every width, never a sheet", () => {
@@ -453,6 +470,22 @@ describe("US-QS-32 · SG-HEAD-04 · SG-NAV-09 a plant that is read or cannot be 
     expect(screen.getByRole("button", { name: "Zurück zur Sammlung" })).toBeTruthy();
     vi.unstubAllGlobals();
   });
+
+  it("US-QS-32 · SG-NAV-09 · P-10 an address whose id does not decode names no plant: the page keeps its address, asks nothing of the server and says why", async () => {
+    setViewportWidth(360);
+    const fetcher = vi.fn();
+    vi.stubGlobal("fetch", fetcher);
+    show([card()], { plantId: "" }, "/collection/plant/%E0%A4%A");
+    expect(
+      await screen.findByText("Diese Pflanze gibt es in deiner Sammlung nicht (mehr)."),
+    ).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(address()).toBe("/collection/plant/%E0%A4%A");
+    expect(fetcher).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Zur Sammlung" }));
+    expect(address()).toBe(LIST);
+    vi.unstubAllGlobals();
+  });
 });
 
 describe("US-QS-23 Mehr", () => {
@@ -484,6 +517,18 @@ describe("US-QS-23 Mehr", () => {
     expect(onArchive).toHaveBeenCalledWith(expect.objectContaining({ id: "e1" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     await waitFor(() => expect(address()).toBe(LIST));
+  });
+
+  it("US-BES-07 · US-QS-03 a second archive of the plant that is being archived leaves the page where it is: no step, no alert", async () => {
+    setViewportWidth(360);
+    const onArchive = vi.fn(async () => "already_running" as const);
+    show([card()], { onArchive });
+    await userEvent.click(await screen.findByRole("button", { name: "Mehr" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Pflanze archivieren" }));
+    expect(onArchive).toHaveBeenCalledTimes(1);
+    expect(address()).toBe(PLANT);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(page()).toBeTruthy();
   });
 
   it("US-BES-07 · US-QS-32 · P-10 a refused archive keeps the page and shows its German text as an alert", async () => {
@@ -578,5 +623,74 @@ describe("US-QS-15 issue 2147 · the page of a plant leaves no part of its tab b
     await userEvent.click(await screen.findByRole("link", { name: /^Basilikum(\s|$)/ }));
     expect(address()).toBe("/collection/plant/e2");
     expect(await screen.findByRole("tab", { name: "Überblick", selected: true })).toBeTruthy();
+  });
+});
+
+describe("US-BES-18 · US-BES-19 · SG-NAV-05 the chevron of a sub-page goes to the plant its label names", () => {
+  const NOTES = { pathname: "/collection/plant/e1", search: "?page=notes" };
+  const quiet = () =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ id: "e1", notes: null })),
+    );
+  const chevron = () => screen.findByRole("button", { name: "Zurück zu Aloe" });
+
+  for (const sub of ["notes", "signs"]) {
+    it(`US-QS-32 the sub-page ?page=${sub} is one page with the plant's name in its chevron`, async () => {
+      setViewportWidth(360);
+      quiet();
+      show([card()], {}, [LIST, { pathname: "/collection/plant/e1", search: `?page=${sub}` }]);
+      expect(await chevron()).toBeTruthy();
+      expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+      vi.unstubAllGlobals();
+    });
+  }
+
+  it("US-BES-18 a sub-page its opener pushed from the plant's page goes one entry back: the plant on the tab it was left on", async () => {
+    setViewportWidth(360);
+    quiet();
+    show([card()], {}, [
+      LIST,
+      { pathname: "/collection/plant/e1", search: "?tab=pflege" },
+      { ...NOTES, state: pushedFrom("/collection/plant/e1") },
+    ]);
+    await userEvent.click(await chevron());
+    expect(address()).toBe("/collection/plant/e1?tab=pflege");
+    expect(step()).toBe("POP");
+    vi.unstubAllGlobals();
+  });
+
+  it("US-BES-18 a sub-page with another page of the app below replaces itself by the plant, not by that page", async () => {
+    setViewportWidth(360);
+    quiet();
+    show([card()], {}, [
+      LIST,
+      { pathname: "/collection/plant/e2" },
+      { ...NOTES, state: pushedFrom("/collection/plant/e2") },
+    ]);
+    await userEvent.click(await chevron());
+    expect(address()).toBe(PLANT);
+    expect(step()).toBe("REPLACE");
+    vi.unstubAllGlobals();
+  });
+
+  it("US-BES-18 a sub-page that only knows some entry of the app below (no name of it) replaces itself by the plant too", async () => {
+    setViewportWidth(360);
+    quiet();
+    show([card()], {}, [LIST, { ...NOTES, state: pushedState() }]);
+    await userEvent.click(await chevron());
+    expect(address()).toBe(PLANT);
+    expect(step()).toBe("REPLACE");
+    vi.unstubAllGlobals();
+  });
+
+  it("US-BES-18 a direct link to a sub-page replaces itself by the plant", async () => {
+    setViewportWidth(360);
+    quiet();
+    show([card()], {}, [NOTES]);
+    await userEvent.click(await chevron());
+    expect(address()).toBe(PLANT);
+    expect(step()).toBe("REPLACE");
+    vi.unstubAllGlobals();
   });
 });

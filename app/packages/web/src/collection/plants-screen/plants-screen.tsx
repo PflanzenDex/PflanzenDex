@@ -80,7 +80,7 @@ function Tiles(props: Props & { items: readonly SpecimenCard[]; resetKey: string
             onUndo={() => props.onUndoArchive?.(card)}
           />
         ) : (
-          <PlantTile card={card} access={props.photoAccess} />
+          <PlantTile card={card} access={props.photoAccess} holdsUndo />
         );
       }}
     />
@@ -121,8 +121,9 @@ function PlantsList(props: Props) {
     onAdd: props.onSpeciesChoose,
     report: props.onBarActions,
   });
+  // The row of an archived plant keeps the list on screen for the undo window, also when it was the last plant (P-10).
   const body =
-    props.summary.total === 0 ? (
+    props.summary.total === 0 && (props.held ?? []).length === 0 ? (
       <EmptyState
         title={t("empty.title")}
         description={t("empty.description")}

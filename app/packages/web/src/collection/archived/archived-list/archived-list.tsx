@@ -34,9 +34,9 @@ export function ArchivedList(props: {
               <Quiet>{t("species", { value: e.speciesName ?? UNKNOWN })}</Quiet>
               <Quiet>{t("caught", { value: e.caughtAt ? dateText(e.caughtAt) : UNKNOWN })}</Quiet>
               <Quiet>{t("archivedOn", { date: dateText(e.archivedAt) })}</Quiet>
-              {/* An archive without a reason (one tap, issue 1977) says so: the app invents none (P-08). */}
+              {/* An archive without a reason (one tap, issue 1977) says so, also a reason of blanks only: the app invents none (P-08). */}
               <Quiet>
-                {e.archivedReason === ""
+                {e.archivedReason.trim() === ""
                   ? t("reasonUnknown")
                   : t("reason", { reason: e.archivedReason })}
               </Quiet>

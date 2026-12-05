@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import type { SpecimenCard } from "@pflanzendex/core";
+import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { Menu } from "@/shared/patterns/display/panels/menu/menu";
 import { Tabs } from "@/shared/patterns/display/panels/tabs/tabs";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
@@ -27,6 +28,7 @@ import { moreItems, plantTabs, type PlantPageProps } from "./plant-tabs/plant-ta
 import table from "./plant-page.de.json";
 import { usePlantRead } from "./use-plant-read";
 import { usePlantTab } from "./use-plant-tab";
+import { useLeaveArchived } from "./use-leave-archived";
 import { useSubpageBack } from "./use-subpage-back";
 
 const t = texts(table);
@@ -39,16 +41,19 @@ type Back = { label: string; onBack: () => void };
 
 /**
  * "Archivieren" of the menu: it archives at once and returns to the list, where the plant's place holds the undo (US-BES-07,
- * SG-FEED-03, issue 1977). A refused archive stays on the page and says so as an alert (P-10, SG-FEED-02).
+ * SG-FEED-03, issue 1977; `useLeaveArchived`). A refused archive stays on the page and says so as an alert (P-10, SG-FEED-02). A
+ * second call while the write runs does nothing, so the page is left once.
  */
-function useArchiveAction(props: PlantPageProps, back: Back) {
+function useArchiveAction(props: PlantPageProps) {
   const { card, onArchive } = props;
   const [refusal, setRefusal] = useState<ApiError | null>(null);
+  const leave = useLeaveArchived();
   const run = onArchive
     ? async () => {
-        const refused = await onArchive(card);
-        setRefusal(refused);
-        if (refused === null) back.onBack();
+        const result = await onArchive(card);
+        if (result === "already_running") return;
+        setRefusal(result);
+        if (result === null) leave();
       }
     : undefined;
   return { refusal, run: run ? () => void run() : undefined };
@@ -63,7 +68,7 @@ function useArchiveAction(props: PlantPageProps, back: Back) {
 function PlantView(props: PlantPageProps & { note: PlantNote; back: Back }) {
   const { card, note, back } = props;
   const tab = usePlantTab();
-  const archive = useArchiveAction(props, back);
+  const archive = useArchiveAction(props);
   const [params] = useSearchParams();
   const items = moreItems(card, props, archive.run);
   const measure = props.onMeasure;
@@ -126,28 +131,64 @@ function UnreadPlant(props: { back: Back; direct: ReturnType<typeof usePlantRead
   );
 }
 
-/** The page of the plant `id` (`/collection/plant/<id>`), or one of its sub-pages: the notes and the observations (`?page=`). */
-export function PlantPage(
-  props: Omit<PlantPageProps, "card"> & Pick<LayerProps, "cards"> & { id: string },
+/** The sub-pages of a plant by their value in `?page=`: each is a page of its own with the chevron back to the plant (SG-NAV-04). */
+const SUB_PAGES = { notes: NotesPage, signs: RepotSignsPage } as const;
+type SubPageName = keyof typeof SUB_PAGES;
+const isSubPage = (value: string | null): value is SubPageName =>
+  value !== null && Object.hasOwn(SUB_PAGES, value);
+
+/** One sub-page of a plant, the notes or the observations: the page and its chevron, named after the plant (SG-HEAD-04). */
+function SubPage(props: {
+  page: SubPageName;
+  card: SpecimenCard;
+  access: PlantPageProps["photoAccess"];
+}) {
+  const back = useSubpageBack(props.card);
+  const Page = SUB_PAGES[props.page];
+  return <Page card={props.card} access={props.access} back={back} />;
+}
+
+/**
+ * The page of an address that names no plant (an id that does not decode): it keeps its address, says why and leads back, and
+ * asks nothing of the server (SG-NAV-09, P-09, P-10).
+ */
+function MissingPlant(props: { back: Back }) {
+  return (
+    <FullView title={t("title")} back={props.back}>
+      <EmptyState
+        variant="error"
+        level={2}
+        title={t("notFound")}
+        action={{ label: t("notFound.action"), onClick: props.back.onBack }}
+      />
+    </FullView>
+  );
+}
+
+/** The page of a plant that is read by its id: the plant, or its sub-page, or the state of a read that is pending or failed. */
+function ReadPlant(
+  props: Omit<PlantPageProps, "card"> & Pick<LayerProps, "cards"> & { id: string; back: Back },
 ) {
-  const { id, cards, ...rest } = props;
+  const { id, cards, back, ...rest } = props;
   const { card, direct } = usePlantRead({ cards, photoAccess: props.photoAccess }, id);
-  const parent = useParentBack("collection", "plant");
   const [params] = useSearchParams();
-  if (!card) return <UnreadPlant back={parent} direct={direct} />;
+  if (!card) return <UnreadPlant back={back} direct={direct} />;
   const sub = params.get(PLANT_SUBPAGE_PARAM);
-  if (sub === "notes") return <NotesSubpage card={card} access={props.photoAccess} />;
-  if (sub === "signs") return <SignsSubpage card={card} access={props.photoAccess} />;
+  if (isSubPage(sub)) return <SubPage page={sub} card={card} access={props.photoAccess} />;
   const page = { ...rest, card };
   const hint = props.slots?.hint;
-  const body = (note: PlantNote) => <PlantView {...page} note={note} back={parent} />;
+  const body = (note: PlantNote) => <PlantView {...page} note={note} back={back} />;
   return hint ? hint({ applicable: props.hintOccasions ?? [], children: body }) : body(NO_NOTE);
 }
 
-function NotesSubpage(props: { card: SpecimenCard; access: PlantPageProps["photoAccess"] }) {
-  return <NotesPage {...props} back={useSubpageBack(props.card)} />;
-}
-
-function SignsSubpage(props: { card: SpecimenCard; access: PlantPageProps["photoAccess"] }) {
-  return <RepotSignsPage {...props} back={useSubpageBack(props.card)} />;
+/**
+ * The page of the plant `id` (`/collection/plant/<id>`), or one of its sub-pages: the notes and the observations (`?page=`).
+ * An empty `id` is an address whose id does not decode (`usePlantPageId`): the page says the plant is not there.
+ */
+export function PlantPage(
+  props: Omit<PlantPageProps, "card"> & Pick<LayerProps, "cards"> & { id: string },
+) {
+  const parent = useParentBack("collection", "plant");
+  if (props.id === "") return <MissingPlant back={parent} />;
+  return <ReadPlant {...props} back={parent} />;
 }

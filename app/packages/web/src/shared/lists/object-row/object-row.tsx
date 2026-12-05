@@ -17,6 +17,8 @@ export type ObjectRowProps = {
   id?: string | undefined;
   /** The row navigates: it is a link to this address. Wins over `onClick` when both are given. */
   to?: string | undefined;
+  /** The history state of the link (`to`): what the opened page may read about where it was opened from. */
+  linkState?: Record<string, unknown> | undefined;
   /** The row acts or opens a layer: it is a button. */
   onClick?: MouseEventHandler<HTMLButtonElement> | undefined;
   /** The row opens a layer: announced as a dialog trigger, with whether the layer is open. */
@@ -84,6 +86,7 @@ export function ObjectRow(props: ObjectRowProps) {
           variant="object"
           id={props.id}
           to={props.to}
+          linkState={props.linkState}
           onClick={props.onClick}
           haspopup={props.haspopup}
           expanded={props.expanded}

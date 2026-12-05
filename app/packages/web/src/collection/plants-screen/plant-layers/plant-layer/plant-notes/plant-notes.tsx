@@ -5,6 +5,7 @@ import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { PLANT_SUBPAGE_PARAM } from "@/shared/patterns/navigation/navigation/navigation";
+import { pushedFrom } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { layerOpenerId } from "@/shared/patterns/responsive/layer-sheet/use-layer";
 import { Button } from "@/shared/ui/button";
@@ -36,7 +37,8 @@ export function NotesButton(props: { card: SpecimenCard }) {
       onClick={() => {
         const next = new URLSearchParams(search);
         next.set(PLANT_SUBPAGE_PARAM, "notes");
-        void navigate({ pathname, search: `?${next}` });
+        // The page names the plant's page it was opened from, so its chevron goes back to it with one step (SG-NAV-05).
+        void navigate({ pathname, search: `?${next}` }, { state: pushedFrom(pathname) });
       }}
     >
       {t("open.text")}

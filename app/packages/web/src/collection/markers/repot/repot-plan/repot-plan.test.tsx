@@ -298,6 +298,19 @@ describe("US-BES-19 the part stays short: the observations are one line and thei
   });
 });
 
+describe("US-BES-19 the page Beobachtungen returns to the plant where it was opened (SG-NAV-05)", () => {
+  it("US-BES-19 · SG-NAV-05 the chevron goes one step back to the plant's tab Pflege and its part Umtopfen, not to the overview", async () => {
+    fakeRepotServer();
+    renderCollection();
+    const page = await openSigns((await openPlan()) as HTMLElement);
+    await userEvent.click(within(page).getByRole("button", { name: "Zurück zu Bogenhanf" }));
+    expect((await screen.findByRole("tab", { name: "Pflege" })).getAttribute("aria-selected")).toBe(
+      "true",
+    );
+    expect(await screen.findByRole("region", { name: "Umtopfen" })).toBeTruthy();
+  });
+});
+
 describe("US-BES-19 the keeper ticks what they see in the layer and the hint follows", () => {
   it("US-BES-19 ticking an observation in its layer sends its sign and the switch, and the layer keeps it ticked", async () => {
     const sent = fakeRepotServer();

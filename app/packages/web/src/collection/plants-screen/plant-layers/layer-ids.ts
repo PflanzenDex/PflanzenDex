@@ -9,6 +9,7 @@ import type {
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import type { ApiError } from "@/shared/data";
 import type { Held } from "@/shared/feedback/undo-row/use-undo";
+import type { ArchiveResult } from "../../specimens/hooks/use-archive";
 
 export const ARCHIVE_LAYER = "archive";
 
@@ -49,10 +50,11 @@ export type MeasureStart = { photo?: boolean };
 export type Handlers = {
   onMeasure?: ((e: SpecimenCard, start?: MeasureStart) => void) | undefined;
   /**
-   * Archives the plant at once (issue 2436, issue 1977); resolves with the refusal of the write, or `null` when it worked: the
-   * page of the plant then returns to the list, which holds the undo in the plant's place (SG-FEED-03).
+   * Archives the plant at once (issue 2436, issue 1977); resolves with the refusal of the write, `"already_running"` when the plant is
+   * being archived already (the page does nothing), or `null` when it worked: the page of the plant then returns to the list,
+   * which holds the undo in the plant's place (SG-FEED-03).
    */
-  onArchive?: ((e: SpecimenCard) => Promise<ApiError | null>) | undefined;
+  onArchive?: ((e: SpecimenCard) => Promise<ArchiveResult>) | undefined;
   onRepot?: ((e: SpecimenCard) => void) | undefined;
   onMark?: ((e: SpecimenCard) => void) | undefined;
   onCatchDate?: ((e: SpecimenCard) => void) | undefined;

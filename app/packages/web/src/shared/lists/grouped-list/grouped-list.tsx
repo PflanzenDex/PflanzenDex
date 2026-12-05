@@ -107,6 +107,8 @@ export type GroupedRowProps = {
   id?: string | undefined;
   /** Navigates: the row is a link to this address. Wins over `onClick` when both are given. */
   to?: string | undefined;
+  /** The history state of the link: what the opened page may read about where it was opened from (`pushedState`). */
+  linkState?: Record<string, unknown> | undefined;
   /** Acts: the row is a button. */
   onClick?: MouseEventHandler<HTMLButtonElement> | undefined;
   /** Opens a layer: the button says so (`aria-haspopup`) and whether the layer is open (`aria-expanded`). */
@@ -125,10 +127,7 @@ export type GroupedRowProps = {
    * order (the title, then the meta and the trailing element). `list` (the default) is a settings row; its meta keeps its parts.
    */
   variant?: "list" | "object" | undefined;
-  /**
-   * The row is no list item of its own: the host already wraps it in one (the list of `ScrollEntries` does). Without it the row
-   * is an `li` of its `GroupedList`.
-   */
+  /** The row is no list item of its own: the host already wraps it in one (the list of `ScrollEntries` does); else it is an `li`. */
   bare?: boolean | undefined;
   /**
    * 8 px above and below instead of 12 px, for the rows of a list that has to show two whole rows on the first screen of a
@@ -177,6 +176,7 @@ export function GroupedRow(props: GroupedRowProps) {
     <RowElement
       id={props.id}
       to={props.to}
+      linkState={props.linkState}
       onClick={props.onClick}
       haspopup={props.haspopup}
       expanded={props.expanded}

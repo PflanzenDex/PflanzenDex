@@ -134,7 +134,7 @@ function List(p: {
         photoAccess={{ api, token }}
         {...(p.props.groupBy ? { groupBy: p.props.groupBy } : {})}
         formOpen={p.formOpen}
-        {...(plantId ? { plantId } : {})}
+        {...(plantId !== null ? { plantId } : {})}
         slots={p.props.plantSlots}
         locations={data.locations}
         held={p.actions.archived.held}
