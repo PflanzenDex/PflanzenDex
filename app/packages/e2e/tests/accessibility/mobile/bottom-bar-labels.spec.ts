@@ -141,6 +141,31 @@ test("US-QS-32 no label of the five shows an ellipsis, whichever tab is selected
   await expectNoCutOnEveryTab(page, "360 px, 200 % text");
 });
 
+test("US-QS-32 the five labels of the bar share one font size at 360, 393 and 430 px, 100 % and 200 % text (SG-NAV-07, issue 2806)", async ({
+  page,
+  account,
+}, info) => {
+  test.skip(info.project.name !== "mobil", "the bottom bar shows below md, a phone width");
+  test.setTimeout(120_000);
+  await signInToApp(page, account);
+  await page.evaluate(() => document.fonts.ready);
+  const sizes = () =>
+    page
+      .locator(VISIBLE)
+      .evaluateAll((els) => els.map((el) => parseFloat(getComputedStyle(el).fontSize)));
+  for (const percent of [100, 200]) {
+    if (percent === 200) await setText(page, 200);
+    for (const width of [360, 393, 430]) {
+      await page.setViewportSize({ width, height: 800 });
+      const fonts = await sizes();
+      const where = `${width} px, ${percent} % text: ${fonts.join(", ")}`;
+      expect(fonts, where).toHaveLength(TABS.length);
+      // A layout unit is 1/64 px: equal slots may differ by that much, not by the 8 px the word-by-word sizes gave.
+      expect(Math.max(...fonts) - Math.min(...fonts), where).toBeLessThan(0.1);
+    }
+  }
+});
+
 test("US-QS-32 the start bar has the height of the shell's bar at 100 % and 200 % text (issue 2230, SG-NAV-01)", async ({
   page,
   account,

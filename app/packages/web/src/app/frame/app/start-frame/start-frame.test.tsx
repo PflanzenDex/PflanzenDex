@@ -268,21 +268,21 @@ describe("US-QS-32 the start frame and the shell draw the bars alike (issue 2230
     expect(startBar?.querySelector("span > span:last-child")?.className).toContain(barWords);
   });
 
-  it("US-QS-32 the start bar's slots are size containers and its words size by their longest word, as the shell's do (SG-NAV-07, issue 2245)", () => {
+  it("US-QS-32 the start bar's slots are size containers and its words share one size, set by the longest word of the five, as the shell's do (SG-NAV-07, issue 2245, issue 2806)", () => {
     const { container } = frameAt(PATHS.today);
     const slots = Array.from(container.querySelectorAll<HTMLElement>("[data-start-bar] > span"));
     const tokens = barSlot.split(" ");
     expect(slots.map((s) => tokens.every((t) => s.className.split(" ").includes(t)))).toEqual(
       slots.map(() => true),
     );
+    // One size for all five (issue 2806): the bar holds the longest word of the five ("Entdecken", 9), the words hold none.
     const words = slots.map((s) => s.querySelector<HTMLElement>("span:last-child"));
-    expect(words.map((w) => w?.style.getPropertyValue("--bar-word"))).toEqual([
-      "5",
-      "8",
-      "9",
-      "7",
-      "5",
-    ]);
+    expect(words.map((w) => w?.style.getPropertyValue("--bar-word"))).toEqual(["", "", "", "", ""]);
+    expect(
+      container
+        .querySelector<HTMLElement>("[data-start-bar]")
+        ?.style.getPropertyValue("--bar-word"),
+    ).toBe("9");
   });
 
   it("US-QS-32 DEFAULT_BAR_SLOTS are the five tabs of the real bar, so the start draws what the shell draws (SG-NAV-01)", () => {
