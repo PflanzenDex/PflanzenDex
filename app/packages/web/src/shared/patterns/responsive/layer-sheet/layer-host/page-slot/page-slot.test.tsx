@@ -76,7 +76,15 @@ describe("US-QS-32 · DS-59 · SG-NAV-04 a pushed page shows in the side pane of
     render(app());
     const classes = (slot()?.className ?? "").split(" ");
     expect(classes).toEqual(
-      expect.arrayContaining(["flex", "min-h-0", "w-96", "shrink", "flex-1", "flex-col"]),
+      expect.arrayContaining([
+        "flex",
+        "min-h-0",
+        "w-96",
+        "max-w-full",
+        "shrink",
+        "flex-1",
+        "flex-col",
+      ]),
     );
     expect(slot()?.hasAttribute("data-scroll-region")).toBe(true);
   });

@@ -43,10 +43,23 @@ export function PhotoInput(props: {
   const { start, onStarted } = props;
   useEffect(() => {
     if (!start || started.current) return;
-    started.current = true;
-    input.current?.focus();
-    input.current?.click();
-    onStarted?.();
+    // The form may mount before its sheet is on the page (the sheet's code loads on demand): the field is started once it is
+    // connected, as the keeper's tap would have started it (US-QS-15, issue 2424).
+    const run = () => {
+      const field = input.current;
+      if (!field?.isConnected) return false;
+      started.current = true;
+      field.focus();
+      field.click();
+      onStarted?.();
+      return true;
+    };
+    if (run()) return;
+    const observer = new MutationObserver(() => {
+      if (run()) observer.disconnect();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
   }, [start, onStarted]);
   return (
     <div className="flex flex-col gap-1.5">
@@ -75,24 +88,20 @@ export function PhotoInput(props: {
 }
 
 /**
- * The bar of the measure form (US-QS-32, SG-SHEET-04), last in the form: "Abbrechen" and "Messung sichern", at the top of
- * the form below md, sticky and above the keyboard (SG-FORM-02), after the last field from md. The status while the photo is
- * stored is the bar's status line: it stands right under the bar in both places, always in the DOM so a status that appears
- * is announced, and empty it takes no room (US-WAC-06).
+ * The bar of the measure form (US-QS-32, SG-SHEET-04): "Abbrechen" and "Sichern" in the top bar of its sheet (the word of
+ * SG-SHEET-01 and SG-SHEET-04: one line in the pill at 360 px; the button's name stays "Messung sichern"), above the
+ * keyboard (SG-FORM-02); "Abbrechen" is the close of the sheet, so unsaved input is asked about. The status while the photo is
+ * stored is the bar's status line: it stands right under the bar, always in the DOM so a status that appears is announced, and
+ * empty it takes no room (US-WAC-06).
  */
-export function MeasureBar(props: {
-  formId: string;
-  saving: boolean;
-  photoStatus: string | null;
-  onCancel: () => void;
-}) {
+export function MeasureBar(props: { formId: string; saving: boolean; photoStatus: string | null }) {
   return (
     <FormBar
       formId={props.formId}
       disabled={props.saving}
       needsNetwork
-      onCancel={props.onCancel}
       status={props.photoStatus}
+      confirmName={t("saveName")}
     >
       {t("save")}
     </FormBar>

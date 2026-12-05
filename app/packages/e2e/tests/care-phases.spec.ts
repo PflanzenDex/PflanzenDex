@@ -2,7 +2,6 @@ import { axeReport } from "../support/axe";
 import {
   chooseSpecies,
   createLocation,
-  createPlant,
   expect,
   localToday,
   monthDay,
@@ -12,6 +11,7 @@ import {
   test,
   uniqueLatin,
 } from "../support/fixtures";
+import { createPlant } from "../support/new-plant";
 import type { Page, TestInfo } from "@playwright/test";
 
 // Care phases (US-PHA-01), signed in, against the real API and database. The browser flow creates the locations, the

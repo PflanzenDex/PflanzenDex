@@ -1,4 +1,5 @@
 import { expect, proposeSpecies, signIn, test, uniqueLatin } from "../support/fixtures";
+import { cancelNewPlant } from "../support/new-plant";
 import { expectTabSelected, isSplit, openFromEntdecken } from "../support/species-page";
 
 // US-QS-32 (DS-59, SG-NAV-04): from 1024 px (the project "desktop") the species page stands in the side pane of its frame beside
@@ -13,6 +14,7 @@ test.describe("US-QS-32 · DS-59 · SG-NAV-04 the species page beside its list f
     const latin = uniqueLatin("Splitia");
     await signIn(page, account);
     await proposeSpecies(page, latin);
+    await cancelNewPlant(page);
     await openFromEntdecken(page, latin);
     const pane = page.locator("[data-page-pane]");
     const search = page.getByLabel("Lateinischer oder deutscher Name");

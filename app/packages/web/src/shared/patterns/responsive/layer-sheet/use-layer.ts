@@ -26,6 +26,8 @@ export const BELOW = "layerBelow";
 
 /** The element that opened the layer; focus returns to it when the layer closes (US-QS-15). */
 let opener: HTMLElement | null = null;
+/** The opener of a layer that a form took over (`holdOpener`): the close after the form gives the focus back to it. */
+let held: HTMLElement | null = null;
 /**
  * The id of an opener that the layer which opened it has replaced (an item opened from a row of the list layer): when
  * that list mounts again on Back, `keptOpener` gives the focus back to the row (US-QS-15, issue 1363).
@@ -38,8 +40,7 @@ type LayerControl = {
   replaced: boolean;
   /**
    * Opens the layer: pushes a history entry, so Back closes it. Pass the event target to return focus to it. `extra` adds
-   * search parameters to the same entry, so a layer opens on one of its tabs in one step (US-QS-32, `PLANT_LOCATION_TAB`);
-   * the layer's own `sheet` always wins over `extra`.
+   * search parameters to the same entry, so a layer opens on a tab in one step (`PLANT_LOCATION_TAB`); its `sheet` wins.
    */
   openLayer: (from?: HTMLElement | null, extra?: Record<string, string>) => void;
   /**
@@ -113,6 +114,8 @@ export function useLayer(id: string): LayerControl {
     openLayer: (from, extra) => {
       opener = from ?? (document.activeElement as HTMLElement | null);
       returnTo = null;
+      // A layer that opens from the page starts afresh: what a form held belongs to a layer that is gone.
+      if (!opener?.closest("[role='dialog'], [data-layer-pane]")) held = null;
       const next = new URLSearchParams(params);
       for (const [key, value] of Object.entries(extra ?? {})) next.set(key, value);
       next.set(PARAM, id);
@@ -143,9 +146,17 @@ export function useLayer(id: string): LayerControl {
  * Gives the focus back to the element that opened the layer, once the layer is closed (US-QS-15). When that element is
  * already gone because the layer holding it was replaced by the layer it opened, its id is kept for `keptOpener`.
  */
-export function restoreFocus(): void {
-  const target = opener;
+/** A form took the layer over: its opener waits for the layer to return and close. */
+export function holdOpener(): void {
+  if (!opener) return;
+  held = opener;
   opener = null;
+}
+
+export function restoreFocus(): void {
+  const target = opener ?? held;
+  if (opener) opener = null;
+  else held = null;
   if (!target) return;
   if (target.isConnected) target.focus();
   else if (target.id) returnTo = target.id;

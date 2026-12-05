@@ -24,7 +24,7 @@ describe("US-QS-32 sharing panel copy", () => {
     );
     expect(screen.getByText("Noch keine Pflanze zum Teilen.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Pflanze anlegen" }).getAttribute("href")).toBe(
-      "/collection/new",
+      "/collection?view=plants&sheet=new-plant",
     );
   });
 });

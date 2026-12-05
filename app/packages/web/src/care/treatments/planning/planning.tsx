@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
-import { ADD_PLANT_PATH } from "@/shared/patterns/navigation/navigation/navigation";
+import { ADD_PLANT_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import {
@@ -85,7 +85,7 @@ export function Planning(props: {
       empty={
         <EmptySection
           text={ui("empty.line")}
-          action={{ label: ui("empty.action"), href: ADD_PLANT_PATH }}
+          action={{ label: ui("empty.action"), href: ADD_PLANT_ADDRESS }}
         />
       }
       offline={request.offline}

@@ -13,15 +13,7 @@ const meta = {
 } satisfies Meta;
 export default meta;
 
-const screen = (
-  <CollectionArea
-    api={API}
-    token={token}
-    newSpecies={null}
-    onSpeciesChoose={() => undefined}
-    onCompleted={() => undefined}
-  />
-);
+const screen = <CollectionArea api={API} token={token} onSpeciesChoose={() => undefined} />;
 const mode = (view: string) =>
   variants(screenStory({ path: `/collection?view=${view}`, routes: collectionRoutes, screen }));
 /** The measurements of "Aloe" (US-WAC-01): its plant layer reads them when a tile of the plants opens it (US-QS-26). */

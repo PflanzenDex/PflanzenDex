@@ -95,7 +95,6 @@ describe('US-BES-02 form "Create specimen"', () => {
         locations={locations}
         zones={{ items: [], failed: false }}
         onSend={async () => null}
-        onCancel={vi.fn()}
         {...extra}
       />,
     );

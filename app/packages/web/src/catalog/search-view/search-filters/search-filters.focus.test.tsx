@@ -6,7 +6,7 @@ import type { SpeciesHit } from "@pflanzendex/core";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { RouteFocus } from "@/shared/platform/routing/route-focus/route-focus";
-import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { setCoarsePointer, setViewportWidth } from "@/shared/testing/viewport-mock";
 import { SpeciesSearch } from "../search-view";
 
 // The focus of a changed filter (US-QS-15, issue 2628): the address of the list changes with every filter, which is a view
@@ -88,6 +88,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  setCoarsePointer(false);
   vi.unstubAllGlobals();
   document.title = "";
 });
@@ -206,5 +207,24 @@ describe("US-QS-15 · issue 2628 a control that goes away with its filter still 
     await waitFor(() => expect(address()).toBe("/discover?view=catalog"));
     expect(keepsFocus()).toBe(false);
     await waitFor(() => expect(document.activeElement).toBe(heading()));
+  });
+});
+
+describe("US-QS-32 · SG-SHEET-07 the layer Filter holds stored choices: on a touch device it opens on its title, with no ring", () => {
+  it("US-QS-32 · SG-SHEET-07 a tap on Filter puts the focus on the title of the layer, not on its first select", async () => {
+    setCoarsePointer(true);
+    page("/discover?view=catalog");
+    await userEvent.click(screen.getByRole("button", { name: /^Filter/ }));
+    const layer = await screen.findByRole("dialog", { name: "Filter" });
+    const title = within(layer).getByRole("heading", { name: "Filter" });
+    await waitFor(() => expect(document.activeElement).toBe(title));
+  });
+
+  it("US-QS-32 · SG-SHEET-07 with a fine pointer the first control of the layer takes the focus", async () => {
+    page("/discover?view=catalog");
+    await userEvent.click(screen.getByRole("button", { name: /^Filter/ }));
+    const layer = await screen.findByRole("dialog", { name: "Filter" });
+    await waitFor(() => expect(layer.contains(document.activeElement)).toBe(true));
+    expect(document.activeElement?.tagName).toBe("SELECT");
   });
 });

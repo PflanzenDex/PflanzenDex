@@ -183,21 +183,25 @@ describe("US-BES-04 the cutting keeps its form", () => {
   });
 });
 
-describe("US-QS-32 the repot form is a full view: the task in the header, one h1, a back control named after the plant", () => {
-  it("US-QS-32 one h1 with the task and a back control named after the plant; the plant's name is the subject line", async () => {
+describe("US-QS-32 · SG-SHEET-09 the repot form is a modal sheet: the task is its title, the plant's name its first line", () => {
+  it("US-QS-32 a dialog named after the task with Abbrechen in its top bar and the plant's name as its first line", async () => {
     fakeRepotServer({ plan: { freePots: [{ id: "p1", name: "Topf A", diameterCm: 14 }] } });
     renderCollection();
     await chooseRepot("Umtopfen eintragen");
     await screen.findByRole("form", { name: "Pflanze umtopfen" });
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole("heading", { level: 1, name: "Pflanze umtopfen" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Zurück zu Bogenhanf" })).toBeTruthy();
-    // The subject line sits in the section, beside the form (PageHeader), not inside it.
-    expect(screen.getByText("Bogenhanf", { selector: "p" })).toBeTruthy();
-    // The chevron closes the form (US-QS-32, SG-HEAD-04).
-    await userEvent.click(screen.getByRole("button", { name: "Zurück zu Bogenhanf" }));
+    const sheet = await screen.findByRole("dialog", { name: "Pflanze umtopfen" });
+    // A modal sheet with the task as its title (US-QS-32, SG-SHEET-09): no page header, no h1, no back chevron.
+    expect(screen.queryAllByRole("heading", { level: 1 })).toHaveLength(0);
+    expect(sheet.querySelector("[data-page-header]")).toBeNull();
+    expect(within(sheet).queryByRole("button", { name: /^Zurück zu / })).toBeNull();
+    // The plant's name is the first line of the task.
+    expect(within(sheet).getByText("Bogenhanf", { selector: "p" })).toBeTruthy();
+    // Abbrechen is in the top bar, before the title's content, and closes the sheet (SG-SHEET-04).
+    const cancel = within(sheet).getByRole("button", { name: "Abbrechen" });
+    expect(cancel.closest("[data-top-bar-leading]")).not.toBeNull();
+    await userEvent.click(cancel);
     await waitFor(() =>
-      expect(screen.queryByRole("heading", { level: 1, name: "Pflanze umtopfen" })).toBeNull(),
+      expect(screen.queryByRole("dialog", { name: "Pflanze umtopfen" })).toBeNull(),
     );
   });
 });

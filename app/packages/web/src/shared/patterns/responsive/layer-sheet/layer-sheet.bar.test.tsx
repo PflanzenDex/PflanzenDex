@@ -89,29 +89,33 @@ describe("US-QS-32 · SG-FORM-06 Abbrechen of the bar leaves the layer the way i
     expect(search).toBe("");
   });
 
-  it("US-QS-32 from 1024 px the pane pins the pair at its bottom, under the scroll region, and Abbrechen asks as well", async () => {
+  it("US-QS-32 · SG-SHEET-04 from 1024 px the pane has the same top bar: Abbrechen, the title and the confirming action above the content, and Abbrechen asks as well", async () => {
     setViewportWidth(1280);
     renderLayer();
     await userEvent.click(screen.getByRole("button", { name: "Notiz" }));
     const pane = await screen.findByRole("complementary", { name: "Notiz" });
     const cancel = within(pane).getByRole("button", { name: "Abbrechen" });
     const save = within(pane).getByRole("button", { name: "Sichern" });
-    expect(cancel.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-    // The pair is the pane's own bar, a sibling of the layer body: it never scrolls away with the fields.
-    const bar = (cancel.parentElement as HTMLElement).parentElement as HTMLElement;
-    expect(bar.hasAttribute("data-layer-bar")).toBe(true);
-    expect(bar.parentElement).toBe(pane);
+    const title = within(pane).getByRole("heading", { name: "Notiz" });
+    const bar = pane.querySelector("[data-top-bar]") as HTMLElement;
+    expect(bar.contains(cancel) && bar.contains(title) && bar.contains(save)).toBe(true);
+    expect(cancel.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(title.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    // The bar is the pane's own, a sibling of the layer body above it: it never scrolls away with the fields, and nothing is pinned under them.
     const field = within(pane).getByLabelText("Text");
     const region = field.closest("[data-scroll-region]") as HTMLElement;
     expect(region.contains(bar)).toBe(false);
-    expect(field.compareDocumentPosition(cancel) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(bar.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(pane.querySelector("[data-layer-bar]")).toBeNull();
     expect(within(pane).getAllByRole("button", { name: "Abbrechen" })).toHaveLength(1);
+    // Abbrechen is the one close control of the pane while its form has the bar.
+    expect(within(pane).queryByRole("button", { name: "Schließen" })).toBeNull();
     await userEvent.type(field, "Basilikum");
     await userEvent.click(cancel);
     expect(await screen.findByRole("dialog", QUESTION)).toBeTruthy();
   });
 
-  it("US-QS-32 a pane without a form draws no bar and the empty slot takes no room", async () => {
+  it("US-QS-32 a pane without a form has its close control at the leading edge of the top bar and no actions", async () => {
     setViewportWidth(1280);
     render(
       <MemoryRouter initialEntries={["/start"]}>
@@ -126,8 +130,9 @@ describe("US-QS-32 · SG-FORM-06 Abbrechen of the bar leaves the layer the way i
     await userEvent.click(screen.getByRole("button", { name: "Text" }));
     const pane = await screen.findByRole("complementary", { name: "Text" });
     expect(pane.querySelector("[data-form-bar]")).toBeNull();
-    const slot = pane.querySelector("[data-layer-bar]");
-    expect(slot?.childElementCount).toBe(0);
-    expect(slot?.className.split(/\s+/)).toContain("empty:hidden");
+    const close = within(pane).getByRole("button", { name: "Schließen" });
+    expect(close.closest("[data-top-bar-leading]")).not.toBeNull();
+    expect(pane.querySelector("[data-top-bar-trailing]")?.textContent).toBe("");
+    expect(pane.querySelector("[data-layer-bar]")).toBeNull();
   });
 });

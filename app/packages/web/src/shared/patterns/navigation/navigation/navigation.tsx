@@ -23,7 +23,10 @@ export const MATCH_PATH = "/friends/match";
  * opened from (US-QS-32, SG-NAV-08): below "Entdecken" (`/discover/species/:id`, also the place of a link that belongs to no
  * tab) or below "Sammlung" (`/collection/species/:id`). The bar keeps that tab selected; the old `/species/:id` redirects.
  */
-/** The quick flow for a further plant, below the Sammlung (US-ONB-01). */
+/** The quick flow for a further plant (US-ONB-01) is the sheet `new-plant` of the plants (US-QS-32, SG-SHEET-09). */
+export const NEW_PLANT_LAYER = "new-plant";
+export const ADD_PLANT_ADDRESS = `${PATHS.collection}?view=plants&sheet=${NEW_PLANT_LAYER}`;
+/** The former page of the flow: `legacyRoutes` redirects it to `ADD_PLANT_ADDRESS`, so old links keep working. */
 export const ADD_PLANT_PATH = `${PATHS.collection}/new`;
 /** The print of the QR pot labels of the plants (US-BES-17); a sub-page of the Sammlung, shown only while "pot_labels" is on. */
 export const LABELS_PATH = `${PATHS.collection}/labels`;
@@ -93,7 +96,7 @@ export const viewAddress = (v: LinkTarget): string =>
         : v === "careProfile"
           ? SPECIES_MODE_ADDRESS
           : v === "addPlant"
-            ? ADD_PLANT_PATH
+            ? ADD_PLANT_ADDRESS
             : PATHS[v];
 
 /**
@@ -103,7 +106,6 @@ export const viewAddress = (v: LinkTarget): string =>
 export function viewTitle(pathname: string): string {
   const entry = entryTitle(pathname);
   if (entry) return pageTitle(entry);
-  if (pathname === ADD_PLANT_PATH) return pageTitle("Pflanze anlegen");
   if (pathname === EXCHANGE_PATH) return pageTitle("Tauschbörse");
   if (pathname === MATCH_PATH) return pageTitle("Passende Angebote");
   if (pathname.startsWith(`${PATHS.friends}/`)) return pageTitle("Sammlung eines Freundes");

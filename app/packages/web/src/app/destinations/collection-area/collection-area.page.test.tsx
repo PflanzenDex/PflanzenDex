@@ -30,9 +30,7 @@ const renderAt = (path: string, page: boolean) =>
         <CollectionArea
           api="http://api"
           token={async () => "tok"}
-          newSpecies={null}
           onSpeciesChoose={() => {}}
-          onCompleted={() => {}}
           {...(page ? { page: <h2>Seite der Art</h2> } : {})}
         />
         <Probe />

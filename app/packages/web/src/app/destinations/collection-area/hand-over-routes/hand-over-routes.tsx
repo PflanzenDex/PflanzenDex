@@ -3,11 +3,10 @@ import { Route, useParams } from "react-router";
 import type { Species, Specimen } from "@pflanzendex/core";
 import { loadSpecies, searchSpecies, SpeciesPage } from "@/catalog";
 import type { WishToPlant } from "@/wishlist";
-import { AddPlant } from "@/app/flows";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { CollectionArea, DiscoverArea } from "../../area-parts/lazy-areas";
-import { ADD_PLANT_PATH, PATHS } from "@/shared/patterns/navigation/navigation/navigation";
+import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import {
   PAGE_ID,
   PAGE_TABS,
@@ -72,6 +71,9 @@ export type HandOver = {
   onCreated: (specimen: Specimen) => void;
   /** Starts the way from a bought wish to its specimen (US-WUN-05). */
   startFromWish: (wish: WishToPlant) => void;
+  /** The bought wish whose plant is on its way, and the way to drop its link (US-WUN-05); the create sheet names it. */
+  wish?: WishToPlant | null;
+  dropWish?: () => void;
   /** The catalog search starts with this text while a bought wish is on its way to the specimen (US-WUN-05). */
   searchStart?: string;
 };
@@ -95,10 +97,16 @@ function CollectionRoute(props: Wiring & { page: boolean }) {
     <CollectionArea
       api={api}
       token={token}
-      newSpecies={h.newSpecies}
       onSpeciesChoose={h.toTheCatalog}
       onAdd={h.toAddPlant}
-      onCompleted={h.onCreated}
+      addPlant={{
+        lookup: SPECIES_LOOKUP,
+        onMore: h.choose,
+        species: h.newSpecies,
+        onCreated: h.onCreated,
+        onDismiss: () => h.setNewSpecies(null),
+        ...(h.wish && h.dropWish ? { wish: { title: h.wish.title, onDrop: h.dropWish } } : {}),
+      }}
       onOpenSpecies={open}
       onCreateSpecimen={h.startFromWish}
       {...(page ? { page } : {})}
@@ -137,19 +145,6 @@ const TAB_ROUTE: Record<PageTab, (props: Wiring & { page: boolean }) => ReactEle
 export function handOverRoutes(api: string, token: Token, h: HandOver, open: (id: string) => void) {
   const wiring = { api, token, h, open };
   return [
-    <Route
-      key="add-plant"
-      path={ADD_PLANT_PATH}
-      element={
-        <AddPlant
-          lookup={SPECIES_LOOKUP}
-          api={api}
-          token={token}
-          onCatalog={h.toTheCatalog}
-          onMore={h.choose}
-        />
-      }
-    />,
     <Route
       key="collection"
       path={PATHS.collection}

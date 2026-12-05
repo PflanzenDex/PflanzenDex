@@ -103,6 +103,17 @@ export const LAYER_PARTS = [
   "rpage", // its old page number
 ] as const;
 
+/**
+ * The address parameter of a view that takes the layer over and gives it back: the form of a plant (`?form=<kind>&plant=<id>`)
+ * replaces the plant's layer in the address and the layer returns when the form is left. While it is in the address, the layer
+ * has not been closed: it keeps the control that opened it, so its own close can return the focus there.
+ */
+export const TAKEOVER_PARAM = "form";
+
+/** The address names a view that has taken the layer over (`TAKEOVER_PARAM`). */
+export const layerTakenOver = (search: string): boolean =>
+  new URLSearchParams(search).has(TAKEOVER_PARAM);
+
 /** Drops `sheet` and the layer's own parts (`LAYER_PARTS`) from the params: the list a layer closes to (issue 2147). */
 export function dropLayerParts(params: URLSearchParams): void {
   for (const part of [PARAM, ...LAYER_PARTS]) params.delete(part);

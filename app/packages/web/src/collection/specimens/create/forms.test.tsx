@@ -11,6 +11,7 @@ import { DifficultyPage } from "../../other-pages/difficulty-page/difficulty-pag
 import { HintsPage } from "../../other-pages/hints-page/hints-page";
 import { EMPTY_DISTRIBUTION } from "../../insights/distribution-test-helpers";
 import { answerCardRead } from "../tests/cards-fake";
+import { createPage } from "./create-plant/create-plant.test-helpers";
 
 // DS-48 migration of the module (issue 318): invalid submissions focus the first invalid field and link the German
 // message by aria-describedby, every page has a skeleton while loading, every empty view offers a next action.
@@ -54,15 +55,9 @@ function fakeServer(cards: SpecimenCard[]) {
   );
   return posts;
 }
-const page = (newSpecies: Species | null = null) => (
+const page = () => (
   <MemoryRouter>
-    <CollectionPage
-      api="http://api"
-      token={async () => "tok"}
-      newSpecies={newSpecies}
-      onSpeciesChoose={vi.fn()}
-      onCompleted={vi.fn()}
-    />
+    <CollectionPage api="http://api" token={async () => "tok"} onSpeciesChoose={vi.fn()} />
   </MemoryRouter>
 );
 const describedText = (field: HTMLElement) =>
@@ -79,10 +74,10 @@ afterEach(() => {
 describe("US-BES-03 DS-48 invalid submission of the marker", () => {
   it("US-BES-03 the create form focuses the empty marker and links the German message", async () => {
     const posts = fakeServer([card("e1", null)]);
-    render(page(species));
+    render(createPage(species));
     const marker = await screen.findByLabelText("Kennzeichen");
     await userEvent.clear(marker);
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze anlegen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     await waitFor(() => expect(document.activeElement).toBe(marker));
     expect(marker.getAttribute("aria-invalid")).toBe("true");
     expect(describedText(marker)).toContain("Gib ein Kennzeichen an");
@@ -91,10 +86,10 @@ describe("US-BES-03 DS-48 invalid submission of the marker", () => {
 
   it("US-BES-03 the create form focuses the first missing marker of an existing specimen", async () => {
     const posts = fakeServer([card("e1", null), card("e2", "Klammer")]);
-    render(page(species));
+    render(createPage(species));
     const missing = await screen.findByLabelText("Kennzeichen für „Bogenhanf“");
     await userEvent.type(screen.getByLabelText("Kennzeichen"), "rot");
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze anlegen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     await waitFor(() => expect(document.activeElement).toBe(missing));
     expect(describedText(missing)).toContain("fehlenden Kennzeichen");
     expect(posts).toHaveLength(0);
@@ -164,13 +159,7 @@ describe("US-BES-08 DS-26 an empty view offers the next action", () => {
     const choose = vi.fn();
     render(
       <MemoryRouter>
-        <CollectionPage
-          api="http://api"
-          token={async () => "tok"}
-          newSpecies={null}
-          onSpeciesChoose={choose}
-          onCompleted={vi.fn()}
-        />
+        <CollectionPage api="http://api" token={async () => "tok"} onSpeciesChoose={choose} />
       </MemoryRouter>,
     );
     await screen.findByText(/Du hast noch keine Pflanze/);

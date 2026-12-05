@@ -42,7 +42,7 @@ describe("US-LIC-03: light overview view", () => {
     );
     expect(screen.getByText("Noch keine Art: lege zuerst eine Pflanze an.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Pflanze anlegen" }).getAttribute("href")).toBe(
-      "/collection/new",
+      "/collection?view=plants&sheet=new-plant",
     );
   });
 

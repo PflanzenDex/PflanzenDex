@@ -78,7 +78,6 @@ const show = (id = "e1", on = true) =>
         <Routes>
           <Route path="/label/:id" element={<PotLabelPage api={API} token={TOKEN} />} />
           <Route path="/collection" element={<Address />} />
-          <Route path="/collection/new" element={<Address />} />
         </Routes>
       </FeaturesProvider>
     </MemoryRouter>,
@@ -186,7 +185,9 @@ describe("US-BES-17 a scanned pot label opens the plant with quick actions", () 
     const plain = screen.getByRole("button", { name: "Zur Sammlung" });
     expect(plain.className.split(/\s+/)).toContain("text-primary");
     await user.click(create);
-    expect((await screen.findByTestId("address")).textContent).toBe("/collection/new");
+    expect((await screen.findByTestId("address")).textContent).toBe(
+      "/collection?view=plants&sheet=new-plant",
+    );
   });
 
   it("US-QS-32 Zur Sammlung on the not-found label leads to the collection", async () => {

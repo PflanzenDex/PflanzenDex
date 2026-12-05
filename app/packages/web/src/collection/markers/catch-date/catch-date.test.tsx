@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Species, SpecimenCard } from "@pflanzendex/core";
 import { MemoryRouter } from "react-router";
@@ -37,7 +37,6 @@ const show = (onSend = vi.fn(async (): Promise<ApiError | null> => null)) => {
       locations={[]}
       zones={{ items: [], failed: false }}
       onSend={onSend}
-      onCancel={vi.fn()}
     />,
   );
   return onSend;
@@ -72,21 +71,21 @@ describe("US-BES-02 FR-BES-04 catch date field", () => {
 
   it("untouched, nothing is sent: the server uses today's local date", async () => {
     const onSend = show();
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze anlegen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     expect(onSend).toHaveBeenCalledWith({});
   });
 
   it("a back-dated value is sent as catchDate", async () => {
     const onSend = show();
     fireEvent.change(field(), { target: { value: "2022-02-03" } });
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze anlegen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     expect(onSend).toHaveBeenCalledWith({ catchDate: "2022-02-03" });
   });
 
   it("a cleared field sends nothing (default applies)", async () => {
     const onSend = show();
     fireEvent.change(field(), { target: { value: "" } });
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze anlegen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     expect(onSend).toHaveBeenCalledWith({});
   });
 
@@ -98,7 +97,7 @@ describe("US-BES-02 FR-BES-04 catch date field", () => {
     };
     const onSend = show(vi.fn(async () => error));
     fireEvent.change(field(), { target: { value: "2026-10-04" } });
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze anlegen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     await waitFor(() => expect(document.activeElement).toBe(field()));
     expect(onSend).toHaveBeenCalledWith({ catchDate: "2026-10-04" });
     expect(field().getAttribute("aria-invalid")).toBe("true");
@@ -111,7 +110,7 @@ describe("US-BES-02 FR-BES-04 catch date field", () => {
   it("an error about something else does not mark the date field", async () => {
     const error: ApiError = { code: "species.not_found", text: "Diese Art gibt es nicht." };
     show(vi.fn(async () => error));
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze anlegen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     expect(field().getAttribute("aria-invalid")).not.toBe("true");
   });
 });
@@ -203,13 +202,7 @@ function fakeServer(cards: SpecimenCard[], answer: () => Promise<Response>) {
 const page = () => (
   <AnnouncerProvider>
     <MemoryRouter>
-      <CollectionPage
-        api="http://api"
-        token={async () => "tok"}
-        newSpecies={null}
-        onSpeciesChoose={vi.fn()}
-        onCompleted={vi.fn()}
-      />
+      <CollectionPage api="http://api" token={async () => "tok"} onSpeciesChoose={vi.fn()} />
     </MemoryRouter>
   </AnnouncerProvider>
 );
@@ -281,7 +274,8 @@ describe("US-BES-11 correct the catch date on the card", () => {
     await waitFor(() => expect(input.getAttribute("aria-invalid")).toBe("true"));
     expect(document.body.textContent).toContain("Das Fangdatum liegt in der Zukunft.");
     expect(document.body.textContent).not.toContain("server text");
-    expect(input.value).toBe("2026-10-04");
+    // The field had the focus when the sheet opened (a fine pointer), so leaving it for the save shows the typed form of the day.
+    expect(input.value).toBe("04.10.2026");
   });
 
   it("US-BES-11 a refusal without a field (unknown specimen) is shown as a form alert", async () => {
@@ -306,19 +300,24 @@ describe("US-BES-11 correct the catch date on the card", () => {
   });
 });
 
-describe("US-QS-32 the catch-date form is a full view: the task in the header, the plant's name as the subject", () => {
-  it("US-QS-32 one h1 with the task, the plant's name on the line under it, and a back control named after the plant", async () => {
+describe("US-QS-32 · SG-SHEET-09 the catch-date form is a modal sheet: the task is its title, the plant's name its first line", () => {
+  it("US-QS-32 a dialog named after the task with Abbrechen in its top bar and the plant's name as its first line", async () => {
     fakeServer([card()], () => json(200, {}));
     render(page());
     await openForm();
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole("heading", { level: 1, name: "Fangdatum korrigieren" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Zurück zu Bogenhanf" })).toBeTruthy();
-    expect(screen.getByText("Bogenhanf", { selector: "p" })).toBeTruthy();
-    // The chevron closes the form (US-QS-32, SG-HEAD-04).
-    await userEvent.click(screen.getByRole("button", { name: "Zurück zu Bogenhanf" }));
+    const sheet = await screen.findByRole("dialog", { name: "Fangdatum korrigieren" });
+    // A modal sheet with the task as its title (US-QS-32, SG-SHEET-09): no page header, no h1, no back chevron.
+    expect(screen.queryAllByRole("heading", { level: 1 })).toHaveLength(0);
+    expect(sheet.querySelector("[data-page-header]")).toBeNull();
+    expect(within(sheet).queryByRole("button", { name: /^Zurück zu / })).toBeNull();
+    // The plant's name is the first line of the task.
+    expect(within(sheet).getByText("Bogenhanf", { selector: "p" })).toBeTruthy();
+    // Abbrechen is in the top bar, before the title's content, and closes the sheet (SG-SHEET-04).
+    const cancel = within(sheet).getByRole("button", { name: "Abbrechen" });
+    expect(cancel.closest("[data-top-bar-leading]")).not.toBeNull();
+    await userEvent.click(cancel);
     await waitFor(() =>
-      expect(screen.queryByRole("heading", { level: 1, name: "Fangdatum korrigieren" })).toBeNull(),
+      expect(screen.queryByRole("dialog", { name: "Fangdatum korrigieren" })).toBeNull(),
     );
   });
 });

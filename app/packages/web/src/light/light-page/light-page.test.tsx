@@ -738,8 +738,8 @@ describe("US-QS-32 the light layers ask before they discard typed input", () => 
     await userEvent.click(await screen.findByRole("button", { name: /^Zone 2\b/ }));
     const sheet = await screen.findByRole("dialog", { name: "Lichtzone ändern" });
     const bar = await waitFor(() => {
-      const found = sheet.querySelector<HTMLElement>("[data-form-bar]");
-      expect(found).not.toBeNull();
+      const found = sheet.querySelector<HTMLElement>("[data-top-bar]");
+      expect(found?.querySelector("[data-form-bar]")).not.toBeNull();
       return found as HTMLElement;
     });
     expect(within(bar).getByRole("button", { name: "Sichern" })).toBeTruthy();

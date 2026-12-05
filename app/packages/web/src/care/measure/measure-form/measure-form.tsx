@@ -1,7 +1,6 @@
 import { type Control } from "react-hook-form";
 import { MEASUREMENT_LIMITS } from "@pflanzendex/core";
 import { Form, FormRoot } from "@/shared/ui/form";
-import { FormBarRegion } from "@/shared/ui/form-bar.page";
 import { Input } from "@/shared/ui/input";
 import { DateField } from "@/shared/ui/input.date-field";
 import { Select } from "@/shared/ui/select";
@@ -14,6 +13,10 @@ import { EtiolationSigns, MeasureBar } from "./form-parts/form-parts";
 import { useMeasureForm, type FormProps } from "./measure-form.state";
 import { type MeasurementFields } from "../../shared/schemas";
 import { QUALITY_NAME } from "../../shared/text";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./measure-form.de.json";
+
+const t = texts(table);
 
 /** The id of the measure form; its bar submits it through the `form` attribute (US-WAC-01, SG-SHEET-04). */
 const FORM_ID = "measure-form";
@@ -32,11 +35,7 @@ function Fields(props: {
 }) {
   return (
     <>
-      <Field
-        control={props.control}
-        name="value"
-        label={`Messwert (${props.unit}, in Schritten von 0,5)`}
-      >
+      <Field control={props.control} name="value" label={t("value", { unit: props.unit })}>
         {(field) => (
           <Input
             {...field}
@@ -46,14 +45,14 @@ function Fields(props: {
             }}
             inputMode="decimal"
             autoComplete="off"
-            placeholder="zum Beispiel 12,5"
+            placeholder={t("placeholder")}
           />
         )}
       </Field>
-      <Field control={props.control} name="date" label="Datum">
+      <Field control={props.control} name="date" label={t("date")}>
         {(field) => <DateField {...field} max={props.today} />}
       </Field>
-      <Field control={props.control} name="quality" label="Qualität">
+      <Field control={props.control} name="quality" label={t("quality")}>
         {(field) => (
           <Select {...field}>
             {Object.entries(QUALITY_NAME).map(([id, text]) => (
@@ -71,7 +70,7 @@ function Fields(props: {
         forced={props.photoOpen}
         defaultOpen={props.startWithPhoto}
       >
-        <Field control={props.control} name="note" label="Notiz (optional)">
+        <Field control={props.control} name="note" label={t("note")}>
           {(field) => <Textarea {...field} rows={2} maxLength={MEASUREMENT_LIMITS.note.max} />}
         </Field>
         {props.photo}
@@ -98,12 +97,12 @@ export function MeasureForm(props: FormProps) {
     <Form {...form}>
       <FormRoot
         id={FORM_ID}
-        aria-label="Messung erfassen"
+        aria-label={t("form")}
         onSubmit={submit}
         className="flex max-w-xl flex-col gap-3"
       >
-        {/* A page form: its bar sticks at the top below md and stands after the last field from md (US-QS-32, SG-SHEET-04). */}
-        <FormBarRegion>
+        {/* The bar is the top bar of the sheet that holds the form (US-QS-32, SG-SHEET-04). */}
+        <>
           <Fields
             control={form.control}
             unit={props.unit}
@@ -124,9 +123,8 @@ export function MeasureForm(props: FormProps) {
             formId={FORM_ID}
             saving={form.formState.isSubmitting}
             photoStatus={props.photoStatus ?? null}
-            onCancel={props.onCancel}
           />
-        </FormBarRegion>
+        </>
       </FormRoot>
     </Form>
   );

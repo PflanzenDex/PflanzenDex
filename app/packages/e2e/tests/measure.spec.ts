@@ -1,13 +1,14 @@
 import { axeReport } from "../support/axe";
 import {
+  expect,
   expectAnnounced,
   layerOf,
   openFirstPlant,
   signIn,
-  expect,
   test,
   uniqueLatin,
 } from "../support/fixtures";
+import { saveNewPlant } from "../support/new-plant";
 import type { Page } from "@playwright/test";
 
 // Core flow R1: record a measurement (US-WAC-01), signed in, against the real API and database.
@@ -30,19 +31,7 @@ async function withSpecimen(page: Page, species: string): Promise<void> {
   await proposal.getByLabel(/Lichtbedarf/).fill("40000");
   await proposal.getByRole("button", { name: "Vorschlag sichern" }).click();
   await page.getByRole("button", { name: "Diese Art wählen" }).click();
-  await page
-    .getByRole("form", { name: "Pflanze anlegen" })
-    .getByRole("button", { name: "Pflanze anlegen" })
-    .click();
-  await expect(page.getByRole("heading", { level: 1, name: "Sammlung" })).toBeVisible();
-  await expectAnnounced(page, "ist angelegt");
-}
-
-/** From any view: the Sammlung, then the measuring view of the first plant. */
-async function measureFromCollection(page: Page): Promise<void> {
-  await page.getByRole("link", { name: "Sammlung", exact: true }).click();
-  await openFirstPlant(page);
-  await page.getByRole("button", { name: /^Messen: / }).click();
+  await saveNewPlant(page);
 }
 
 /**
@@ -95,9 +84,7 @@ test.describe("US-WAC-01 Messung erfassen", () => {
     await openFirstPlant(page);
     await page.getByRole("button", { name: /^Messen: / }).click();
 
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Messen", exact: true }),
-    ).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Messen" })).toBeVisible();
     await expect(page.getByText("noch keine Messung").first()).toBeVisible();
     await openCourse(page);
     await expect(page.getByText("Was messen?")).toBeVisible();
@@ -135,7 +122,8 @@ test.describe("US-WAC-01 Messung erfassen", () => {
 
     // Nothing is lost silently (P-10): after reloading the measurements from the database are there again.
     await page.reload();
-    await measureFromCollection(page);
+    // The address of the form opens its sheet again after a reload (US-QS-32).
+    await expect(page.getByRole("dialog", { name: "Messen" })).toBeVisible();
     await openMeasurements(page);
     await expect(page.getByRole("heading", { level: 3, name: "10 cm · 02.01.2026" })).toBeVisible();
   });

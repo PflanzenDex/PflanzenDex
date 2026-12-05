@@ -1,14 +1,28 @@
 // @vitest-environment jsdom
-import { cleanup, render, renderHook, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router";
+import * as React from "react";
+import type { ReactNode } from "react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { AddPlant } from "./add-plant";
 import { useFirstPlant } from "../onboarding/onboarding-wizard/use-first-plant";
-import { PATHS } from "../../../shared/patterns/navigation/navigation/navigation";
+import { ADD_PLANT_ADDRESS } from "../../../shared/patterns/navigation/navigation/navigation";
+import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
+import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { FeaturesProvider } from "@/shared/data";
 import { answerCardRead } from "../../../collection/specimens/tests/cards-fake";
+import { EMPTY_DISTRIBUTION } from "../../../collection/insights/distribution-test-helpers";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -48,12 +62,20 @@ function server(
         writes.push({ path, body, key: new Headers(init.headers).get("Idempotency-Key") });
         const refused = refuse(body);
         if (refused) return response(409, { error: { code: refused.code, text: refused.code } });
-        return response(201, { id: "e1", speciesId: "sp1" });
+        return response(201, {
+          id: "e1",
+          speciesId: "sp1",
+          name: "Fensterblatt",
+          status: "plant",
+          locationId: null,
+        });
       }
       if (path === "/light-zones") return response(200, { zones });
       if (path === "/locations") return response(200, { locations });
       if (path.startsWith("/specimens/cards"))
         return answerCardRead(new URL(String(url)), cards as SpecimenCard[]) ?? response(404, {});
+      if (path === "/specimens/archived") return response(200, { archived: [] });
+      if (path === "/specimens/distribution") return response(200, EMPTY_DISTRIBUTION);
       if (path === "/species") return response(200, { species: [HIT] });
       if (path === "/species/sp1") return response(200, SPECIES);
       return response(404, {});
@@ -74,23 +96,44 @@ const LOOKUP = {
   load: (api: string, _t: string, id: string) => get(`${api}/species/${id}`),
 };
 const onMore = vi.fn();
-const view = () =>
+let address = "";
+/** The address the app shows: the sheet "Pflanze anlegen" is `?sheet=new-plant` of the plants (US-QS-32, SG-SHEET-09). */
+function Probe() {
+  const location = useLocation();
+  address = location.pathname + location.search;
+  return null;
+}
+/** The step back of the browser (the sheet hides the page behind it, so a test presses this button with `fireEvent`). */
+function Back() {
+  const navigate = useNavigate();
+  return <button onClick={() => void navigate(-1)}>Browser zurück</button>;
+}
+const props = {
+  lookup: LOOKUP,
+  api: "http://api",
+  token,
+  onCatalog: () => {},
+  onMore,
+};
+/** The sheet at its address, above the list of the plants, around `content` (the default is the sheet itself). */
+const hosted = (content: ReactNode) =>
   render(
-    <MemoryRouter>
-      <AddPlant
-        lookup={LOOKUP}
-        api="http://api"
-        token={token}
-        onCatalog={() => {}}
-        onMore={onMore}
-      />
+    <MemoryRouter initialEntries={["/collection?view=plants", ADD_PLANT_ADDRESS]} initialIndex={1}>
+      <Probe />
+      <LayerHost>{content}</LayerHost>
+      <Back />
     </MemoryRouter>,
   );
+const view = () => hosted(<AddPlant {...props} />);
+/** The sheet is gone and the page of the new plant is the address (US-QS-32, SG-SHEET-09). */
+const landed = () => waitFor(() => expect(address).toContain("sheet=plant-e1"));
 async function toSave() {
   await userEvent.type(await screen.findByLabelText("Art"), "Monstera");
   await userEvent.click(await screen.findByRole("button", { name: /Monstera deliciosa/ }));
   await userEvent.click(screen.getByRole("button", { name: "Weiter" }));
 }
+
+beforeEach(() => setViewportWidth(360));
 
 afterEach(() => {
   cleanup();
@@ -102,7 +145,7 @@ describe("US-ONB-01 a further plant uses the two steps of the first plant (#896)
   it("US-ONB-01 the page is titled Pflanze anlegen and starts with the species search", async () => {
     server();
     view();
-    expect(await screen.findByRole("heading", { level: 1, name: "Pflanze anlegen" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Pflanze anlegen" })).toBeTruthy();
     expect(screen.getByText("Schritt 1 von 2: Art wählen")).toBeTruthy();
   });
 
@@ -115,8 +158,8 @@ describe("US-ONB-01 a further plant uses the two steps of the first plant (#896)
     expect(place.value).toBe("l2");
     // The save waits for the rule of the species, which its section reports after its chunk loads (issue 1638).
     await untilSaveEnabled();
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze sichern" }));
-    expect(await screen.findByRole("heading", { name: /ist angelegt/ })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
+    await landed();
     const body = writes.find((w) => w.path === "/specimens")?.body;
     expect(body?.["locationId"]).toBe("l2");
     expect(body).not.toHaveProperty("lightZoneId");
@@ -127,8 +170,8 @@ describe("US-ONB-01 a further plant uses the two steps of the first plant (#896)
     view();
     await toSave();
     await userEvent.selectOptions(await screen.findByLabelText("Standort"), "");
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze sichern" }));
-    await screen.findByRole("heading", { name: /ist angelegt/ });
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
+    await landed();
     expect(writes.find((w) => w.path === "/specimens")?.body).not.toHaveProperty("locationId");
   });
 
@@ -146,15 +189,6 @@ describe("US-ONB-01 a further plant uses the two steps of the first plant (#896)
     await toSave();
     await userEvent.click(await screen.findByRole("button", { name: "Mehr Angaben" }));
     expect(onMore).toHaveBeenCalledWith(expect.objectContaining({ id: "sp1" }));
-  });
-
-  it("US-ONB-01 after saving, one more plant restarts at the search", async () => {
-    server();
-    view();
-    await toSave();
-    await userEvent.click(await screen.findByRole("button", { name: "Pflanze sichern" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Noch eine Pflanze" }));
-    expect(await screen.findByLabelText("Art")).toBeTruthy();
   });
 });
 
@@ -192,26 +226,142 @@ describe("US-ONB-01 · US-BES-04 the first-plant steps (issue 1045)", () => {
   });
 });
 
-describe("US-QS-14 · US-ONB-01 Pflanze anlegen is a full-view page with one page header", () => {
-  it("US-QS-14 has one h1 whose page header leads back to the Sammlung", () => {
+describe("US-QS-32 · SG-SHEET-09 Pflanze anlegen is a modal sheet at full height with its actions in the top bar", () => {
+  it("US-QS-32 · SG-SHEET-09 it opens as a sheet at full height, not as a page: a dialog named Pflanze anlegen with one title", async () => {
     server();
     view();
-    const title = screen.getByRole("heading", { level: 1, name: "Pflanze anlegen" });
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    const header = title.closest("[data-page-header]") as HTMLElement | null;
-    expect(header).not.toBeNull();
-    expect(
-      within(header as HTMLElement)
-        .getByRole("link", { name: "Zurück zur Sammlung" })
-        .getAttribute("href"),
-    ).toBe("/collection");
+    const sheet = await screen.findByRole("dialog", { name: "Pflanze anlegen" });
+    expect(screen.queryAllByRole("heading", { level: 1 })).toHaveLength(0);
+    expect(within(sheet).getAllByRole("heading", { name: "Pflanze anlegen" })).toHaveLength(1);
+    // The sheet has both heights and opens at the full one (SG-SHEET-02): it is as high as the window.
+    await waitFor(() => expect(sheet.getAttribute("data-sheet-height")).not.toBeNull());
+    expect(sheet.style.getPropertyValue("--sheet-height")).not.toBe("auto");
   });
 
-  it("US-QS-15 the page is one screen (DS-61): its frame marks the fit, so at a large text size only the content region scrolls", () => {
+  it("US-QS-32 · SG-SHEET-04 Abbrechen stands at the leading edge, the title between, Weiter at the trailing edge, in one bar", async () => {
     server();
     view();
-    const title = screen.getByRole("heading", { level: 1, name: "Pflanze anlegen" });
-    expect(title.closest("[data-scroll-region]")).toBeNull();
+    const sheet = await screen.findByRole("dialog", { name: "Pflanze anlegen" });
+    const cancel = await within(sheet).findByRole("button", { name: "Abbrechen" });
+    const next = within(sheet).getByRole("button", { name: "Weiter" });
+    const title = within(sheet).getByRole("heading", { name: "Pflanze anlegen" });
+    const bar = sheet.querySelector("[data-top-bar]") as HTMLElement;
+    expect(bar.contains(cancel) && bar.contains(title) && bar.contains(next)).toBe(true);
+    expect(cancel.closest("[data-top-bar-leading]")).not.toBeNull();
+    expect(next.closest("[data-top-bar-trailing]")).not.toBeNull();
+    expect(cancel.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(title.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    // No footer: nothing of the sheet's actions is below the content.
+    expect(sheet.querySelector("[data-layer-bar]")).toBeNull();
+    expect(within(sheet).queryByRole("button", { name: "Schließen" })).toBeNull();
+  });
+
+  it("US-QS-32 · SG-SHEET-04 Weiter is inactive until a species is chosen, then 'Anlegen' takes its place at the trailing edge", async () => {
+    server();
+    view();
+    const next = await screen.findByRole("button", { name: "Weiter" });
+    expect(next.getAttribute("aria-disabled")).toBe("true");
+    await userEvent.click(next);
+    expect(screen.getByText("Schritt 1 von 2: Art wählen")).toBeTruthy();
+    await toSave();
+    const create = await screen.findByRole("button", { name: "Anlegen" });
+    expect(create.closest("[data-top-bar-trailing]")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Weiter" })).toBeNull();
+  });
+
+  it("US-QS-32 · SG-FORM-06 Abbrechen without input closes the sheet at once; with a chosen species it asks 'Eingabe verwerfen?' first", async () => {
+    server();
+    view();
+    await userEvent.click(await screen.findByRole("button", { name: "Abbrechen" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Pflanze anlegen" })).toBeNull(),
+    );
+    expect(address).not.toContain("sheet=new-plant");
+    cleanup();
+    server();
+    view();
+    await toSave();
+    await userEvent.click(await screen.findByRole("button", { name: "Abbrechen" }));
+    const question = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
+    expect(address).toContain("sheet=new-plant");
+    await userEvent.click(within(question).getByRole("button", { name: "Eingabe verwerfen" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Pflanze anlegen" })).toBeNull(),
+    );
+    expect(writes).toEqual([]);
+  });
+
+  it("US-QS-32 · SG-FORM-06 typed text of the search is input too: Abbrechen asks before it is discarded", async () => {
+    server();
+    view();
+    await userEvent.type(await screen.findByLabelText("Art"), "Mon");
+    await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+    expect(await screen.findByRole("dialog", { name: "Eingabe verwerfen?" })).toBeTruthy();
+  });
+
+  it("US-QS-32 · SG-SHEET-09 after the save the sheet closes and the page of the new plant opens, with no done screen", async () => {
+    server();
+    view();
+    await toSave();
+    await untilSaveEnabled();
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
+    await landed();
+    expect(address).toBe("/collection?view=plants&sheet=plant-e1");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Pflanze anlegen" })).toBeNull(),
+    );
+    expect(screen.queryByRole("button", { name: "Noch eine Pflanze" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Zur Sammlung" })).toBeNull();
+    // Closing after the save asks nothing, although a species was chosen.
+    expect(screen.queryByRole("dialog", { name: "Eingabe verwerfen?" })).toBeNull();
+  });
+
+  it("US-QS-32 · SG-SHEET-09 the live region says what was saved, once", async () => {
+    server();
+    render(
+      <AnnouncerProvider>
+        <MemoryRouter
+          initialEntries={["/collection?view=plants", ADD_PLANT_ADDRESS]}
+          initialIndex={1}
+        >
+          <Probe />
+          <LayerHost>
+            <AddPlant {...props} />
+          </LayerHost>
+        </MemoryRouter>
+      </AnnouncerProvider>,
+    );
+    await toSave();
+    await untilSaveEnabled();
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
+    await landed();
+    expect(liveRegionsSaying("ist angelegt").map((el) => el.textContent)).toEqual([
+      "Fensterblatt ist angelegt",
+    ]);
+  });
+
+  it("US-QS-32 · SG-SHEET-09 Back from the page of the new plant lands on the list, not on the sheet again", async () => {
+    server();
+    view();
+    await toSave();
+    await untilSaveEnabled();
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
+    await landed();
+    fireEvent.click(screen.getByText("Browser zurück"));
+    await waitFor(() => expect(address).toBe("/collection?view=plants"));
+  });
+
+  it("US-QS-32 the old address /collection/new redirects to the sheet, so old links keep working", async () => {
+    const { legacyRoutes } = await import("../../legacy-routes/legacy-routes");
+    const { Routes } = await import("react-router");
+    server();
+    render(
+      <MemoryRouter initialEntries={["/collection/new"]}>
+        <Probe />
+        <Routes>{legacyRoutes()}</Routes>
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(address).toBe(ADD_PLANT_ADDRESS));
   });
 
   it("US-QS-32 · SG-BTN-01 the step's back is a plain button, and 'Mehr Angaben' a ghost button, no filled grey one (ADR 0017)", async () => {
@@ -227,7 +377,7 @@ describe("US-QS-14 · US-ONB-01 Pflanze anlegen is a full-view page with one pag
     expect(more).not.toContain("bg-secondary");
   });
 
-  it("US-QS-32 · F-0068 the step headings and the result line are 16 px section labels under the one h1, not page titles", async () => {
+  it("US-QS-32 · F-0068 the step headings are 16 px section labels under the title of the sheet", async () => {
     server();
     view();
     const section = (heading: HTMLElement) => heading.className.split(/\s+/);
@@ -236,10 +386,207 @@ describe("US-QS-14 · US-ONB-01 Pflanze anlegen is a full-view page with one pag
     await toSave();
     const save = await screen.findByRole("heading", { level: 2, name: /Schritt 2 von 2/ });
     expect(section(save)).toEqual(expect.arrayContaining(["text-base", "font-semibold"]));
-    await userEvent.click(await screen.findByRole("button", { name: "Pflanze sichern" }));
-    const done = await screen.findByRole("heading", { level: 2, name: /ist angelegt/ });
-    expect(section(done)).toEqual(expect.arrayContaining(["text-base", "font-semibold"]));
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
+});
+
+const LONG_SPECIES = { ...SPECIES, hit: null } as never;
+const longProps = () => ({
+  ...props,
+  species: LONG_SPECIES,
+  onCreated: vi.fn(),
+  onDismiss: vi.fn(),
+});
+
+describe("US-BES-02 · US-QS-32 · SG-SHEET-09 a species handed over turns the sheet into the long form for it", () => {
+  const long = (extra: Record<string, unknown> = {}) => {
+    const given = { ...longProps(), ...extra };
+    hosted(<AddPlant {...given} />);
+    return given;
+  };
+
+  it("US-QS-32 · SG-SHEET-09 it is the same sheet: one dialog named Pflanze anlegen, Abbrechen leading, Anlegen trailing, no Weiter", async () => {
+    server();
+    long();
+    const sheet = await screen.findByRole("dialog", { name: "Pflanze anlegen" });
+    const form = await within(sheet).findByRole("form", { name: "Pflanze anlegen" });
+    expect(within(form).getByLabelText("Fangdatum")).toBeTruthy();
+    expect(within(sheet).getAllByRole("heading", { name: "Pflanze anlegen" })).toHaveLength(1);
+    const bar = sheet.querySelector("[data-top-bar]") as HTMLElement;
+    expect(
+      within(bar).getByRole("button", { name: "Abbrechen" }).closest("[data-top-bar-leading]"),
+    ).not.toBeNull();
+    expect(
+      within(bar).getByRole("button", { name: "Anlegen" }).closest("[data-top-bar-trailing]"),
+    ).not.toBeNull();
+    expect(within(sheet).queryByRole("button", { name: "Weiter" })).toBeNull();
+    expect(within(sheet).queryByRole("button", { name: "Mehr Angaben" })).toBeNull();
+  });
+
+  it("US-BES-02 · US-QS-32 saving sends the form, hands the specimen to the app and lands on the page of the new plant, with no done screen", async () => {
+    server();
+    const given = long();
+    await userEvent.type(await screen.findByLabelText("Kennzeichen (optional)"), "rot");
+    await userEvent.click(await screen.findByRole("button", { name: "Anlegen" }));
+    await landed();
+    expect(address).toBe("/collection?view=plants&sheet=plant-e1");
+    expect(writes.find((w) => w.path === "/specimens")?.body).toMatchObject({
+      speciesId: "sp1",
+      marker: "rot",
+    });
+    expect(given.onCreated).toHaveBeenCalledWith(expect.objectContaining({ id: "e1" }));
+    // Closing after the save asks nothing, although input was typed.
+    expect(screen.queryByRole("dialog", { name: "Eingabe verwerfen?" })).toBeNull();
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Pflanze anlegen" })).toBeNull(),
+    );
+  });
+
+  it("US-BES-02 · US-QS-32 the live region says what was saved once, by the text of the form (SG-FEED-04)", async () => {
+    server();
+    render(
+      <AnnouncerProvider>
+        <MemoryRouter
+          initialEntries={["/collection?view=plants", ADD_PLANT_ADDRESS]}
+          initialIndex={1}
+        >
+          <Probe />
+          <LayerHost>
+            <AddPlant {...longProps()} />
+          </LayerHost>
+        </MemoryRouter>
+      </AnnouncerProvider>,
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Anlegen" }));
+    await landed();
+    expect(liveRegionsSaying("ist angelegt").map((el) => el.textContent)).toEqual([
+      expect.stringContaining("Fensterblatt"),
+    ]);
+  });
+
+  it("US-QS-32 · SG-FORM-06 Abbrechen without input closes the sheet at once and drops the species; with input it asks first", async () => {
+    server();
+    const given = long();
+    await userEvent.click(await screen.findByRole("button", { name: "Abbrechen" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Pflanze anlegen" })).toBeNull(),
+    );
+    expect(address).not.toContain("sheet=new-plant");
+    expect(given.onDismiss).toHaveBeenCalledOnce();
+    expect(writes).toEqual([]);
+    cleanup();
+    server();
+    const typed = long();
+    await userEvent.type(await screen.findByLabelText("Kennzeichen (optional)"), "rot");
+    await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+    const question = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
+    expect(typed.onDismiss).not.toHaveBeenCalled();
+    await userEvent.click(within(question).getByRole("button", { name: "Eingabe verwerfen" }));
+    await waitFor(() => expect(typed.onDismiss).toHaveBeenCalledOnce());
+    expect(writes).toEqual([]);
+  });
+
+  it("US-WUN-05 · P-10 a bought wish on its way is named in the sheet, with the control that drops the link", async () => {
+    server();
+    const onDrop = vi.fn();
+    long({ wish: { title: "Monstera deliciosa", onDrop } });
+    const sheet = await screen.findByRole("dialog", { name: "Pflanze anlegen" });
+    expect(await within(sheet).findByText(/zum Wunsch „Monstera deliciosa“/)).toBeTruthy();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Verknüpfung abbrechen" }));
+    expect(onDrop).toHaveBeenCalledOnce();
+  });
+
+  it("US-ONB-01 · US-QS-32 Mehr Angaben of the quick flow hands the species over, and the app gives it back as the long form", async () => {
+    server();
+    const onMoreCalls: unknown[] = [];
+    const Wrapper = () => {
+      const [species, setSpecies] = React.useState<typeof LONG_SPECIES | null>(null);
+      return (
+        <AddPlant
+          {...props}
+          onMore={(s) => {
+            onMoreCalls.push(s);
+            setSpecies({ ...s, hit: null } as never);
+          }}
+          species={species}
+          onDismiss={() => setSpecies(null)}
+        />
+      );
+    };
+    hosted(<Wrapper />);
+    await toSave();
+    await userEvent.click(await screen.findByRole("button", { name: "Mehr Angaben" }));
+    const form = await screen.findByRole("form", { name: "Pflanze anlegen" });
+    expect(onMoreCalls).toHaveLength(1);
+    expect(within(form).getByLabelText("Fangdatum")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Weiter" })).toBeNull();
+    expect(address).toBe(ADD_PLANT_ADDRESS);
+  });
+
+  /** The quick flow with the app's hand-over: "Mehr Angaben" gives the species back as `species`. */
+  function Handover() {
+    const [species, setSpecies] = React.useState<typeof LONG_SPECIES | null>(null);
+    return (
+      <AddPlant
+        {...props}
+        onMore={(s) => setSpecies({ ...s, hit: null } as never)}
+        species={species}
+        onDismiss={() => setSpecies(null)}
+      />
+    );
+  }
+
+  it("US-QS-32 · SG-FORM-06 what step 2 holds (the marker, the place) goes with the species into the long form, and its Abbrechen asks as step 2 did", async () => {
+    // The keeper owns a plant of the species, so step 2 asks for a marker (US-BES-03).
+    server([
+      {
+        id: "e0",
+        name: "Fensterblatt",
+        speciesId: "sp1",
+        location: "Zuhause",
+        caughtAt: "2026-01-01",
+      },
+    ]);
+    hosted(<Handover />);
+    await toSave();
+    const marker = await screen.findByLabelText(/^Kennzeichen/);
+    await userEvent.clear(marker);
+    await userEvent.type(marker, "Fenster");
+    await userEvent.selectOptions(await screen.findByLabelText("Standort"), "l1");
+    await userEvent.click(await screen.findByRole("button", { name: "Mehr Angaben" }));
+    const form = await screen.findByRole("form", { name: "Pflanze anlegen" });
+    expect((within(form).getByLabelText(/^Kennzeichen/) as HTMLInputElement).value).toBe("Fenster");
+    expect((within(form).getByLabelText("Standort") as HTMLSelectElement).value).toBe("l1");
+    // The form was not touched, but it holds what the keeper entered: the close asks, as it did in step 2.
+    await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+    const question = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
+    await userEvent.click(within(question).getByRole("button", { name: "Weiter bearbeiten" }));
+    // The focus is back in the form, not on the page (WCAG 2.4.3).
+    await waitFor(() =>
+      expect(
+        screen.getByRole("dialog", { name: "Pflanze anlegen" }).contains(document.activeElement),
+      ).toBe(true),
+    );
+  });
+
+  it("US-QS-32 · SG-SHEET-07 the long form is for new input: its first field takes the focus when it comes in", async () => {
+    server();
+    long();
+    const form = await screen.findByRole("form", { name: "Pflanze anlegen" });
+    await waitFor(() =>
+      expect(document.activeElement).toBe(within(form).getByLabelText(/^Kennzeichen/)),
+    );
+  });
+
+  it("US-QS-32 the save drops the species at the app while the sheet leaves: the long form stays until the page of the new plant opens, with no flash of the quick flow", async () => {
+    server();
+    const Dropping = () => {
+      const [species, setSpecies] = React.useState<typeof LONG_SPECIES | null>(LONG_SPECIES);
+      return <AddPlant {...props} species={species} onCreated={() => setSpecies(null)} />;
+    };
+    hosted(<Dropping />);
+    await userEvent.click(await screen.findByRole("button", { name: "Anlegen" }));
+    await waitFor(() => expect(address).toContain("sheet=plant-e1"));
+    expect(screen.queryByText("Schritt 1 von 2: Art wählen")).toBeNull();
   });
 });
 
@@ -269,20 +616,12 @@ describe("US-BES-18 the entry Aus Datei importieren sits where plants are added"
 
   it("US-BES-18 with the keeper switch csv_import off the entry is hidden", async () => {
     server();
-    render(
-      <MemoryRouter>
-        <FeaturesProvider features={{ csv_import: false }}>
-          <AddPlant
-            lookup={LOOKUP}
-            api="http://api"
-            token={token}
-            onCatalog={() => {}}
-            onMore={onMore}
-          />
-        </FeaturesProvider>
-      </MemoryRouter>,
+    hosted(
+      <FeaturesProvider features={{ csv_import: false }}>
+        <AddPlant {...props} />
+      </FeaturesProvider>,
     );
-    await screen.findByRole("heading", { level: 1, name: "Pflanze anlegen" });
+    await screen.findByRole("heading", { name: "Pflanze anlegen" });
     expect(screen.queryByRole("link", { name: "Aus Datei importieren" })).toBeNull();
   });
 
@@ -299,7 +638,7 @@ describe("US-BES-18 the entry Aus Datei importieren sits where plants are added"
 async function untilSaveEnabled() {
   await waitFor(() =>
     expect(
-      screen.getByRole("button", { name: "Pflanze sichern" }).getAttribute("aria-disabled"),
+      screen.getByRole("button", { name: "Anlegen" }).getAttribute("aria-disabled"),
     ).toBeNull(),
   );
 }
@@ -333,8 +672,8 @@ describe("US-BES-03 · US-QS-15 the marker of a further plant in the short form 
     const marker = (await screen.findByLabelText("Kennzeichen")) as HTMLInputElement;
     expect(marker.value).toBe("Klammer");
     await untilSaveEnabled();
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze sichern" }));
-    expect(await screen.findByRole("heading", { name: /ist angelegt/ })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
+    await landed();
     expect(writes.find((w) => w.path === "/specimens")?.body).toMatchObject({ marker: "Klammer" });
   });
 
@@ -354,15 +693,15 @@ describe("US-BES-03 · US-QS-15 the marker of a further plant in the short form 
     const marker = await screen.findByLabelText("Kennzeichen");
     await userEvent.clear(marker);
     await untilSaveEnabled();
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze sichern" }));
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     expect(await screen.findByText(CLIENT_MARKER_TEXT)).toBeTruthy();
     expect(marker.getAttribute("aria-invalid")).toBe("true");
     expect(document.activeElement).toBe(marker);
     expect(writes).toEqual([]);
-    expect(screen.queryByRole("heading", { name: /ist angelegt/ })).toBeNull();
+    expect(address).not.toContain("sheet=plant-");
   });
 
-  it("US-QS-32 · US-BES-03 a tap on save while the cleared marker is focused keeps it until the press ends, then the marker takes the message and the focus (issue 2216)", async () => {
+  it("US-QS-32 · US-BES-03 a tap on save while the cleared marker is focused: the marker takes the message and the focus, nothing is sent (issue 2216)", async () => {
     server(OWNED, ZONES, LOCATIONS, noMarkerWhenOwned);
     view();
     await toSave();
@@ -370,14 +709,12 @@ describe("US-BES-03 · US-QS-15 the marker of a further plant in the short form 
     const marker = await screen.findByLabelText("Kennzeichen");
     await user.clear(marker);
     await untilSaveEnabled();
-    const save = screen.getByRole("button", { name: "Pflanze sichern" });
-    // The press starts: the marker keeps the focus, so its message does not appear and move the button under the finger.
+    const save = screen.getByRole("button", { name: "Anlegen" });
+    // The button stands in the top bar, above the fields: the message of the marker moves nothing under the finger (SG-SHEET-04).
     await user.pointer({ keys: "[MouseLeft>]", target: save });
-    expect(document.activeElement).toBe(marker);
-    expect(screen.queryByText(CLIENT_MARKER_TEXT)).toBeNull();
     await user.pointer({ keys: "[/MouseLeft]", target: save });
     expect(await screen.findByText(CLIENT_MARKER_TEXT)).toBeTruthy();
-    expect(document.activeElement).toBe(marker);
+    await waitFor(() => expect(document.activeElement).toBe(marker));
     expect(writes).toEqual([]);
   });
 
@@ -404,7 +741,7 @@ describe("US-BES-03 · US-QS-15 the marker of a further plant in the short form 
     await toSave();
     const answer = await screen.findByLabelText("Kennzeichen für „Alt“");
     await untilSaveEnabled();
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze sichern" }));
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     expect(await screen.findByText(MISSING_ANSWERS_TEXT)).toBeTruthy();
     expect(document.activeElement).toBe(answer);
     expect(writes).toEqual([]);
@@ -417,13 +754,13 @@ describe("US-BES-03 · US-QS-15 the marker of a further plant in the short form 
     await toSave();
     await untilSaveEnabled();
     expect(screen.queryByLabelText("Kennzeichen")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze sichern" }));
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     const marker = await screen.findByLabelText("Kennzeichen");
     expect(await screen.findByText(REFUSED_MARKER_TEXT)).toBeTruthy();
     expect(document.activeElement).toBe(marker);
     await userEvent.type(marker, "Blau");
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze sichern" }));
-    expect(await screen.findByRole("heading", { name: /ist angelegt/ })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
+    await landed();
     expect(writes.at(-1)?.body).toMatchObject({ marker: "Blau" });
   });
 
@@ -475,8 +812,8 @@ describe("US-BES-03 · US-QS-15 the marker of a further plant in the short form 
     await toSave();
     await userEvent.type(await screen.findByLabelText("Kennzeichen für „Alt“"), "Gelb");
     await untilSaveEnabled();
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze sichern" }));
-    expect(await screen.findByRole("heading", { name: /ist angelegt/ })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
+    await landed();
     expect(writes.find((w) => w.path === "/specimens")?.body).toMatchObject({
       marker: "Klammer",
       markers: [{ specimenId: "e5", marker: "Gelb" }],
@@ -487,21 +824,11 @@ describe("US-BES-03 · US-QS-15 the marker of a further plant in the short form 
     server(OWNED);
     let signedIn = true;
     const endingToken = async () => (signedIn ? "tok" : undefined);
-    render(
-      <MemoryRouter>
-        <AddPlant
-          lookup={LOOKUP}
-          api="http://api"
-          token={endingToken}
-          onCatalog={() => {}}
-          onMore={onMore}
-        />
-      </MemoryRouter>,
-    );
+    hosted(<AddPlant {...props} token={endingToken} />);
     await toSave();
     await untilSaveEnabled();
     signedIn = false;
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze sichern" }));
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     expect((await screen.findByRole("alert")).textContent?.length).toBeGreaterThan(0);
     expect(writes.find((w) => w.path === "/specimens")).toBeUndefined();
   });
@@ -511,9 +838,9 @@ describe("US-BES-03 · US-QS-15 the marker of a further plant in the short form 
     view();
     await toSave();
     await untilSaveEnabled();
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze sichern" }));
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     expect((await screen.findByRole("alert")).textContent?.length).toBeGreaterThan(0);
-    expect(screen.queryByRole("heading", { name: /ist angelegt/ })).toBeNull();
+    expect(address).not.toContain("sheet=plant-");
     expect(screen.queryByLabelText("Kennzeichen")).toBeNull();
   });
 
@@ -525,7 +852,7 @@ describe("US-BES-03 · US-QS-15 the marker of a further plant in the short form 
     view();
     await toSave();
     await untilSaveEnabled();
-    const save = () => screen.getByRole("button", { name: "Pflanze sichern" });
+    const save = () => screen.getByRole("button", { name: "Anlegen" });
     // By keyboard: a press with the pointer keeps the focus where it was (mousedown is held, issue 2216).
     save().focus();
     await userEvent.keyboard("{Enter}");
@@ -534,7 +861,7 @@ describe("US-BES-03 · US-QS-15 the marker of a further plant in the short form 
     expect(screen.queryByRole("alert")).toBeNull();
     expect(document.activeElement).toBe(save());
     await userEvent.click(save());
-    expect(await screen.findByRole("heading", { name: /ist angelegt/ })).toBeTruthy();
+    await landed();
     const keys = writes.filter((w) => w.path === "/specimens").map((w) => w.key);
     expect(keys).toHaveLength(2);
     expect(keys[0]).toBeTruthy();
@@ -552,58 +879,6 @@ describe("US-BES-03 · US-QS-15 the marker of a further plant in the short form 
     await userEvent.click(screen.getByRole("button", { name: "Zurück" }));
     await userEvent.click(screen.getByRole("button", { name: "Weiter" }));
     expect(((await screen.findByLabelText("Kennzeichen")) as HTMLInputElement).value).toBe("Blau");
-  });
-
-  it("US-ONB-01 after a saved plant the flow offers another plant at the first step (issue 1638)", async () => {
-    server();
-    view();
-    await toSave();
-    await untilSaveEnabled();
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze sichern" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Noch eine Pflanze" }));
-    expect(await screen.findByText("Schritt 1 von 2: Art wählen")).toBeTruthy();
-  });
-
-  it("US-QS-32 · SG-BTN-02 after the first plant is saved, the next step is the one filled button and another plant is tinted", async () => {
-    server();
-    view();
-    await toSave();
-    await untilSaveEnabled();
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze sichern" }));
-    const another = await screen.findByRole("button", { name: "Noch eine Pflanze" });
-    expect(another.className.split(/\s+/)).toContain("bg-accent");
-    const filled = screen
-      .getAllByRole("button")
-      .filter((b) => b.className.split(/\s+/).includes("bg-primary"));
-    expect(filled.map((b) => b.textContent)).toEqual(["Zur Sammlung"]);
-  });
-
-  it("US-ONB-01 the done screen leads to the collection (issue 1638)", async () => {
-    server();
-    render(
-      <MemoryRouter initialEntries={["/pflanze"]}>
-        <Routes>
-          <Route
-            path="/pflanze"
-            element={
-              <AddPlant
-                lookup={LOOKUP}
-                api="http://api"
-                token={token}
-                onCatalog={() => {}}
-                onMore={onMore}
-              />
-            }
-          />
-          <Route path={PATHS.collection} element={<p>Sammlung offen</p>} />
-        </Routes>
-      </MemoryRouter>,
-    );
-    await toSave();
-    await untilSaveEnabled();
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze sichern" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Zur Sammlung" }));
-    expect(await screen.findByText("Sammlung offen")).toBeTruthy();
   });
 
   it("US-ONB-01 · US-BES-03 a save without a chosen species writes nothing (issue 1638)", async () => {
@@ -664,7 +939,7 @@ describe("US-ONB-01 · issue 2098 the zones of a further plant when the device i
     expect(await screen.findByText(REASON)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Erneut versuchen" })).toBeTruthy();
     // Inert while the zones are missing, and not busy: the reason and its retry stand in the block (US-QS-03).
-    const save = screen.getByRole("button", { name: "Pflanze sichern" });
+    const save = screen.getByRole("button", { name: "Anlegen" });
     expect(save.getAttribute("aria-disabled")).toBe("true");
     expect(save.getAttribute("aria-busy")).toBeNull();
     expect(screen.queryByRole("combobox", { name: "Lichtbedarf" })).toBeNull();
@@ -702,8 +977,8 @@ describe("US-ONB-01 · issue 2098 the zones of a further plant when the device i
     expect(((await screen.findByLabelText("Kennzeichen")) as HTMLInputElement).value).toBe("Blau");
     expect(screen.getByText("Monstera deliciosa", { selector: "i" })).toBeTruthy();
     await untilSaveEnabled();
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze sichern" }));
-    expect(await screen.findByRole("heading", { name: /ist angelegt/ })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
+    await landed();
     expect(writes.find((w) => w.path === "/specimens")?.body).toMatchObject({ marker: "Blau" });
   });
 });

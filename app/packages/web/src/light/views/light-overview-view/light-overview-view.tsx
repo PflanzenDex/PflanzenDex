@@ -1,5 +1,5 @@
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
-import { ADD_PLANT_PATH } from "@/shared/patterns/navigation/navigation/navigation";
+import { ADD_PLANT_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
 import type { LightOverview, LightOverviewRow } from "../../shared/light-api/light-api";
 import { zoneLabel } from "@pflanzendex/core";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
@@ -56,7 +56,7 @@ export function LightOverviewView(props: { data: LightOverview }) {
         // One line and the step that fills it: the add-plant form, not the collection (F-0189, SG-COPY-02)
         <EmptySection
           text={t("overview.none.line")}
-          action={{ label: t("overview.none.action"), href: ADD_PLANT_PATH }}
+          action={{ label: t("overview.none.action"), href: ADD_PLANT_ADDRESS }}
         />
       ) : (
         <>

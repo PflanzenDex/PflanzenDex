@@ -10,6 +10,7 @@ import { findCardButton, openPlant } from "./plants-test-helpers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CollectionPage } from "../../collection-page/collection-page";
 import { answerCardRead } from "./cards-fake";
+import { createPage } from "../create/create-plant/create-plant.test-helpers";
 import { EMPTY_DISTRIBUTION } from "../../insights/distribution-test-helpers";
 import { createSpecimen, repotSpecimen } from "../model/specimens-api";
 
@@ -76,16 +77,10 @@ function fakeServer(opts: { repotError?: Response } = {}) {
   return { posts };
 }
 // A result is said to the shared live region of the app shell (US-QS-32), so the page sits in its announcer.
-const page = (newSpecies: Species | null = null) => (
+const page = () => (
   <AnnouncerProvider>
     <MemoryRouter>
-      <CollectionPage
-        api="http://api"
-        token={async () => "tok"}
-        newSpecies={newSpecies}
-        onSpeciesChoose={vi.fn()}
-        onCompleted={vi.fn()}
-      />
+      <CollectionPage api="http://api" token={async () => "tok"} onSpeciesChoose={vi.fn()} />
     </MemoryRouter>
   </AnnouncerProvider>
 );
@@ -155,21 +150,21 @@ describe("US-BES-04 client of the specimen API", () => {
 describe("US-BES-04 create a cutting in the form", () => {
   it("US-BES-04: without the tick it is a plant, the tick sends status cutting", async () => {
     const { posts } = fakeServer();
-    render(page(species));
+    render(createPage(species));
     const tick = await screen.findByRole("checkbox", { name: /Das ist ein Steckling/ });
     expect((tick as HTMLInputElement).checked).toBe(false);
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze anlegen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     await vi.waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]?.body).not.toHaveProperty("status");
     await userEvent.click(tick);
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze anlegen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     await vi.waitFor(() => expect(posts).toHaveLength(2));
     expect(posts[1]?.body["status"]).toBe("cutting");
   });
 
   it("US-BES-04: the tick sits inside its label, and the label row is the 44 px tap target (issue 292)", async () => {
     fakeServer();
-    render(page(species));
+    render(createPage(species));
     const tick = await screen.findByRole("checkbox", { name: /Das ist ein Steckling/ });
     const row = tick.closest("label");
     expect(row?.className).toContain("min-h-[44px]");
@@ -180,7 +175,7 @@ describe("US-BES-04 create a cutting in the form", () => {
 
   it("US-BES-04: the form explains what a cutting means (P-09)", async () => {
     fakeServer();
-    render(page(species));
+    render(createPage(species));
     const hint = (await screen.findByText(/Stecklingslicht/)).textContent;
     expect(hint).toContain("Phasen");
     expect(hint).toContain("Lichtverteilung");

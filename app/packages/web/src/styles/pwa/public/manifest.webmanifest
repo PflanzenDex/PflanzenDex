@@ -73,7 +73,7 @@
     {
       "name": "Neue Pflanze",
       "short_name": "Neue Pflanze",
-      "url": "/collection/new",
+      "url": "/collection?view=plants&sheet=new-plant",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]

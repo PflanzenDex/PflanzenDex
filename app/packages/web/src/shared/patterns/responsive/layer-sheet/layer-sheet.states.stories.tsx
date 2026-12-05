@@ -60,8 +60,8 @@ export const LargeText: Story = {
     if (sheet && hasLayout(sheet)) {
       await waitForKind(sheet, "full");
       await waitForHeight(sheet, visibleHeight(), "the sheet opens at full height");
-      if (document.querySelector('button[aria-label="Halbe Höhe"]'))
-        throw new Error("play: a sheet with one height has no toggle");
+      if (sheet.querySelector('[data-sheet-handle][role="separator"]'))
+        throw new Error("play: a sheet with one height has no control for the height");
     }
     await closeLayer();
   },
@@ -78,7 +78,7 @@ export const ReducedMotion: Story = {
       throw new Error("play: a sheet with reduced motion marks its height changes as snapping");
     if (getComputedStyle(sheet).transitionProperty.includes("height"))
       throw new Error("play: the sheet must not transition its height with reduced motion");
-    clickButton(sheet, "Vollbild");
+    (sheet.querySelector("[data-sheet-handle]") as HTMLElement).click();
     await waitForHeight(sheet, visibleHeight(), "the height snaps to full height", 1);
     await closeLayer();
   },

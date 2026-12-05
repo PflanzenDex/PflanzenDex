@@ -162,7 +162,7 @@ describe("US-QS-18 · US-SOZ-06 the new plants of friends are a tile on Heute (i
     await userEvent.click(await screen.findByRole("button", { name: "1 Neu bei Freunden" }));
     const layer = await screen.findByRole("dialog", { name: "Neu bei Freunden" });
     expect(layer.getAttribute("data-sheet-height")).toBe("two");
-    expect(await within(layer).findByRole("button", { name: "Vollbild" })).toBeTruthy();
+    expect(await within(layer).findByRole("separator", { name: "Höhe ändern" })).toBeTruthy();
   });
 
   it("US-SOZ-06 closing the layer marks what it showed as read, with the asOf of that copy", async () => {

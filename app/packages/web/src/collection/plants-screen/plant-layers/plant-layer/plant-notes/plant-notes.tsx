@@ -51,7 +51,7 @@ function WriteAction(props: { written: boolean; returned: boolean; onEdit: () =>
     if (returned) button.current?.focus();
   }, [returned]);
   return (
-    <Button ref={button} type="button" size="touch" className="w-full" onClick={props.onEdit}>
+    <Button ref={button} type="button" onClick={props.onEdit}>
       {props.written ? t("layer.edit") : t("layer.write")}
     </Button>
   );

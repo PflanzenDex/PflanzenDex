@@ -7,6 +7,7 @@ import {
   test,
   uniqueLatin,
 } from "../../../support/fixtures";
+import { plantForm, saveNewPlant } from "../../../support/new-plant";
 import { tabTo } from "./keyboard";
 
 // US-QS-15 (SG-LIST-01, SG-LIST-02, SG-NAV-02, issue 2419): the end of a long list on a phone, against the real API. The
@@ -31,10 +32,10 @@ async function makePlants(page: Page, count = PLANTS): Promise<void> {
   for (let n = 1; n <= count; n++) {
     if (n === 1) await proposeSpecies(page, latin);
     else await chooseSpecies(page, latin);
-    const form = page.getByRole("form", { name: "Pflanze anlegen" });
-    await form.getByLabel(/^Kennzeichen/).fill(`Nr. ${n}`);
-    await form.getByRole("button", { name: "Pflanze anlegen" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Sammlung" })).toBeVisible();
+    await plantForm(page)
+      .getByLabel(/^Kennzeichen/)
+      .fill(`Nr. ${n}`);
+    await saveNewPlant(page);
   }
 }
 

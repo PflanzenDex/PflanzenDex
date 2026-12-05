@@ -1,0 +1,8 @@
+{
+  "value": "Messwert ({unit}, in Schritten von 0,5)",
+  "placeholder": "zum Beispiel 12,5",
+  "date": "Datum",
+  "quality": "Qualität",
+  "note": "Notiz (optional)",
+  "form": "Messung erfassen"
+}

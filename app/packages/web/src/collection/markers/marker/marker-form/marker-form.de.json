@@ -1,5 +1,9 @@
 {
   "title": "Kennzeichen ändern",
-  "back": "Zurück zu {name}",
-  "renamed": "„{name}“ heißt jetzt „{marker}“. Die Historie bleibt bei der Pflanze."
+  "renamed": "„{name}“ heißt jetzt „{marker}“. Die Historie bleibt bei der Pflanze.",
+  "quiet": "Nur der Name ändert sich: Messungen und Behandlungen bleiben bei der Pflanze.",
+  "form": "Kennzeichen ändern",
+  "label": "Kennzeichen",
+  "preview": "Name: {name}",
+  "submit": "Kennzeichen sichern"
 }

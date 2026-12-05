@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Species, SpecimenCard } from "@pflanzendex/core";
 import { MemoryRouter } from "react-router";
@@ -10,6 +10,7 @@ import { CollectionPage } from "../collection-page/collection-page";
 import { EMPTY_DISTRIBUTION } from "../insights/distribution-test-helpers";
 import { markSpecimen, createSpecimen } from "../specimens/model/specimens-api";
 import { answerCardRead } from "../specimens/tests/cards-fake";
+import { createPage } from "../specimens/create/create-plant/create-plant.test-helpers";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -74,9 +75,7 @@ const page = (extra: Partial<Parameters<typeof CollectionPage>[0]> = {}) => (
       <CollectionPage
         api="http://api"
         token={async () => "tok"}
-        newSpecies={null}
         onSpeciesChoose={vi.fn()}
-        onCompleted={vi.fn()}
         {...extra}
       />
     </MemoryRouter>
@@ -125,14 +124,14 @@ describe("US-BES-03 client of the API", () => {
 describe("US-BES-03 form: the marker of the 2nd and 3rd specimen", () => {
   it("1st specimen: the marker stays optional and empty", async () => {
     fakeServer([]);
-    render(page({ newSpecies: species }));
+    render(createPage(species));
     const field = await screen.findByLabelText("Kennzeichen (optional)");
     expect((field as HTMLInputElement).value).toBe("");
   });
 
   it('2nd specimen: the marker is required and preset to "Klammer", freely changeable', async () => {
     const posts = fakeServer([card("e1", null)]);
-    render(page({ newSpecies: species }));
+    render(createPage(species));
     const field = (await screen.findByLabelText("Kennzeichen")) as HTMLInputElement;
     expect(field.value).toBe("Klammer");
     expect(field.required).toBe(true);
@@ -140,7 +139,7 @@ describe("US-BES-03 form: the marker of the 2nd and 3rd specimen", () => {
     await userEvent.clear(field);
     await userEvent.type(field, "rot");
     expect(screen.getByText("Name: Bogenhanf – rot")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze anlegen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     await vi.waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]?.body).toMatchObject({ speciesId: "a1", marker: "rot" });
     expect(posts[0]?.body["markers"]).toBeUndefined();
@@ -148,36 +147,36 @@ describe("US-BES-03 form: the marker of the 2nd and 3rd specimen", () => {
 
   it("2nd specimen with an empty marker: not sent, the form says why (P-10)", async () => {
     const posts = fakeServer([card("e1", null)]);
-    render(page({ newSpecies: species }));
+    render(createPage(species));
     await userEvent.clear(await screen.findByLabelText("Kennzeichen"));
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze anlegen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Kennzeichen");
     expect(posts).toHaveLength(0);
   });
 
   it("the preset is not offered when a specimen already carries it", async () => {
     fakeServer([card("e1", null), card("e2", "Klammer")]);
-    render(page({ newSpecies: species }));
+    render(createPage(species));
     const field = (await screen.findByLabelText("Kennzeichen")) as HTMLInputElement;
     expect(field.value).toBe("");
   });
 
   it("from the 3rd on: asks for the missing marker of the plain specimen before saving", async () => {
     const posts = fakeServer([card("e1", null), card("e2", "Klammer")]);
-    render(page({ newSpecies: species }));
+    render(createPage(species));
     const missing = (await screen.findByLabelText(
       "Kennzeichen für „Bogenhanf“",
     )) as HTMLInputElement;
     expect(missing.required).toBe(true);
     await userEvent.type(screen.getByLabelText("Kennzeichen"), "rot");
 
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze anlegen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     expect(posts).toHaveLength(0);
     expect((await screen.findByRole("alert")).textContent).toContain("fehlenden Kennzeichen");
 
     await userEvent.type(missing, "blau");
     expect(screen.getByText(/„Bogenhanf“ heißt dann „Bogenhanf – blau“/)).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze anlegen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     await vi.waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]?.body).toMatchObject({
       marker: "rot",
@@ -189,8 +188,8 @@ describe("US-BES-03 form: the marker of the 2nd and 3rd specimen", () => {
     const posts = fakeServer([card("e1", null)], () =>
       apiError("specimen.marker_taken", "Dieses Kennzeichen gibt es bei dieser Art schon."),
     );
-    render(page({ newSpecies: species }));
-    await userEvent.click(await screen.findByRole("button", { name: "Pflanze anlegen" }));
+    render(createPage(species));
+    await userEvent.click(await screen.findByRole("button", { name: "Anlegen" }));
     expect((await screen.findByRole("alert")).textContent).toContain(
       "gibt es bei dieser Art schon",
     );
@@ -264,21 +263,30 @@ describe("US-BES-03 rename: change the marker on the card", () => {
     render(page());
     await open();
     const heading = await screen.findByRole("heading", { name: "Kennzeichen ändern" });
-    // The heading is the page header (PageHeader, US-QS-32): it breaks a long word inside its column.
-    expect(heading.className).toContain("[overflow-wrap:break-word]");
-    expect(heading.className).toContain("max-w-full");
+    // The title of the sheet stands in one line between the controls and moves to a row of its own that breaks a long word (US-QS-32).
+    expect(heading.className).toContain("group-data-[title=below]/top-bar:break-words");
+    expect(heading.className).toContain("group-data-[title=below]/top-bar:hyphens-auto");
   });
 });
 
-describe("US-QS-32 the marker form is a full view: the task in the header, the plant's name as the subject", () => {
-  it("US-QS-32 one h1 with the task, the plant's name on the line under it, and a back control named after the plant", async () => {
+describe("US-QS-32 · SG-SHEET-09 the marker form is a modal sheet: the task is its title, the plant's name its first line", () => {
+  it("US-QS-32 a dialog named after the task with Abbrechen in its top bar and the plant's name as its first line", async () => {
     fakeServer([card("e1", null)]);
     render(page());
     await userEvent.click(await findCardButton("Kennzeichen ändern: Bogenhanf"));
-    const heading = await screen.findByRole("heading", { level: 1, name: "Kennzeichen ändern" });
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(heading.closest("[data-page-header]")).not.toBeNull();
-    expect(screen.getByRole("button", { name: "Zurück zu Bogenhanf" })).toBeTruthy();
-    expect(screen.getByText("Bogenhanf", { selector: "p" })).toBeTruthy();
+    const sheet = await screen.findByRole("dialog", { name: "Kennzeichen ändern" });
+    // A modal sheet with the task as its title (US-QS-32, SG-SHEET-09): no page header, no h1, no back chevron.
+    expect(screen.queryAllByRole("heading", { level: 1 })).toHaveLength(0);
+    expect(sheet.querySelector("[data-page-header]")).toBeNull();
+    expect(within(sheet).queryByRole("button", { name: /^Zurück zu / })).toBeNull();
+    // The plant's name is the first line of the task.
+    expect(within(sheet).getByText("Bogenhanf", { selector: "p" })).toBeTruthy();
+    // Abbrechen is in the top bar, before the title's content, and closes the sheet (SG-SHEET-04).
+    const cancel = within(sheet).getByRole("button", { name: "Abbrechen" });
+    expect(cancel.closest("[data-top-bar-leading]")).not.toBeNull();
+    await userEvent.click(cancel);
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Kennzeichen ändern" })).toBeNull(),
+    );
   });
 });

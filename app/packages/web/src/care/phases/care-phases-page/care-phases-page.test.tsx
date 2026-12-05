@@ -69,7 +69,7 @@ describe("US-PHA-01 page of the care phases", () => {
     });
     render(<CarePhasesPage api="http://api" token={token} />);
     const link = await screen.findByRole("link", { name: "Pflanze anlegen" });
-    expect(link.getAttribute("href")).toBe("/collection/new");
+    expect(link.getAttribute("href")).toBe("/collection?view=plants&sheet=new-plant");
   });
 
   it("US-PHA-01 without sign-in the request to sign in comes and nothing is queried", async () => {

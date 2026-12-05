@@ -7,6 +7,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { useInLayer } from "@/shared/ui/layer-scope";
+import { FormBar } from "@/shared/ui/form-bar";
 import { LayerHost, LayerOpener, LayerSheet } from "../../layer-sheet";
 
 beforeAll(() => {
@@ -86,5 +87,43 @@ describe("US-QS-15 · DS-61 the pane takes the height that is left in its frame,
     );
     expect(source).not.toContain("data-layer-pane");
     expect(source).not.toContain("100dvh");
+  });
+});
+
+describe("US-QS-32 · DS-62 the trailing place of the bar holds one confirming action", () => {
+  it.each([
+    ["a phone sheet", 360, "dialog"],
+    ["a pane from 1024 px", 1280, "complementary"],
+  ] as const)(
+    "US-QS-32 in %s a form with its own bar takes the trailing place from the primary action of the layer",
+    async (_name, width, role) => {
+      setViewportWidth(width);
+      render(
+        <MemoryRouter initialEntries={["/"]}>
+          <LayerHost>
+            <LayerOpener id="details">Details</LayerOpener>
+            <LayerSheet id="details" title="Details" primaryAction={<button>Fertig</button>}>
+              <form id="inner" onSubmit={(event) => event.preventDefault()}>
+                <input aria-label="Name" />
+              </form>
+              <FormBar formId="inner">Sichern</FormBar>
+            </LayerSheet>
+          </LayerHost>
+        </MemoryRouter>,
+      );
+      const layer = await open(role);
+      const trailing = layer.querySelector("[data-top-bar-trailing]") as HTMLElement;
+      await within(trailing).findByRole("button", { name: "Sichern" });
+      expect(within(trailing).queryByRole("button", { name: "Fertig" })).toBeNull();
+    },
+  );
+
+  it("US-QS-32 without such a form the primary action stands at the trailing edge, next to the close control", async () => {
+    setViewportWidth(360);
+    layer();
+    const sheet = await open("dialog");
+    const trailing = sheet.querySelector("[data-top-bar-trailing]") as HTMLElement;
+    expect(within(trailing).getByText("Aktion: in a layer")).toBeTruthy();
+    expect(within(sheet).getByRole("button", { name: "Schließen" })).toBeTruthy();
   });
 });

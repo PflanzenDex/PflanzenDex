@@ -227,13 +227,7 @@ describe("US-QS-07 · DS-32 distribution bars", () => {
 describe("US-LIC-02 collection page shows the distribution", () => {
   const page = () => (
     <MemoryRouter>
-      <CollectionPage
-        api="http://api"
-        token={async () => "tok"}
-        newSpecies={null}
-        onSpeciesChoose={vi.fn()}
-        onCompleted={vi.fn()}
-      />
+      <CollectionPage api="http://api" token={async () => "tok"} onSpeciesChoose={vi.fn()} />
     </MemoryRouter>
   );
 

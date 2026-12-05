@@ -2,15 +2,15 @@ import * as React from "react";
 
 /**
  * The controls Radix's focus on open tries, in document order (its FocusScope): tabbable, not disabled or hidden, and no
- * link. The close button, the handle and the toggle of the height (`data-sheet-chrome`, US-QS-15) and the actions of a
- * form bar (`data-form-bar`, SG-SHEET-04) are left out, so they never take the focus on open: they sit above the form's
- * fields in the DOM (US-QS-32, SG-SHEET-07).
+ * link. The close button and the handle (`data-sheet-chrome`, US-QS-15) and everything in the top bar (`data-top-bar`: the
+ * actions of a form bar, `data-form-bar`, and the primary action of a layer, SG-SHEET-04) are left out, so they never take
+ * the focus on open: they sit above the form's fields in the DOM (US-QS-32, SG-SHEET-07).
  */
 function openCandidates(root: HTMLElement, close: HTMLElement | null): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>("*")).filter(
     (el) =>
       el !== close &&
-      !el.closest("[data-form-bar], [data-sheet-chrome]") &&
+      !el.closest("[data-form-bar], [data-sheet-chrome], [data-top-bar]") &&
       el.tabIndex >= 0 &&
       el.tagName !== "A" &&
       !el.matches(":disabled") &&
@@ -29,6 +29,8 @@ export function focusOnOpen(event: Event, close: HTMLElement | null): void {
   event.preventDefault();
   const root = event.currentTarget as HTMLElement;
   const before = document.activeElement;
+  // A part of the content that took the focus itself keeps it.
+  if (before && before !== root && root.contains(before)) return;
   for (const el of openCandidates(root, close)) {
     el.focus({ preventScroll: true });
     if (el !== before && el instanceof HTMLInputElement) el.select();

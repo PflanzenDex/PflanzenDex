@@ -93,7 +93,7 @@ test.describe("US-QS-08 keyboard-only everyday flows: light and measuring", () =
     const form = page.getByRole("form", { name: "Standort anlegen" });
     await typeInto(page, form.getByLabel("Name"), "Fensterbank");
     await chooseOption(page, form.getByLabel("Lichtzone"), 2);
-    await press(page, page.locator("[data-form-bar]").getByText("Standort anlegen"));
+    await press(page, page.locator("button[data-form-bar]", { hasText: "Standort anlegen" }));
     await expect(listRow(page, "Fensterbank")).toBeVisible();
   });
 
@@ -103,9 +103,7 @@ test.describe("US-QS-08 keyboard-only everyday flows: light and measuring", () =
     await specimenByKeyboard(page, "Echeveria elegans");
     await press(page, page.getByRole("list", { name: "Pflanzen" }).getByRole("button").first());
     await press(page, page.getByRole("button", { name: /^Messen: / }));
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Messen", exact: true }),
-    ).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Messen" })).toBeVisible();
     const form = page.getByRole("form", { name: "Messung erfassen" });
     await typeInto(page, form.getByLabel(/^Messwert/), "12,5");
     // "Messung sichern" sits in the bar of the form: at the top below 768 px, after the last field from 768 px (SG-SHEET-04, US-QS-32).
@@ -173,7 +171,7 @@ test.describe("US-QS-08 keyboard-only everyday flows: treatment and location", (
     await press(page, page.getByRole("button", { name: "Neuer Standort" }));
     const form = page.getByRole("form", { name: "Standort anlegen" });
     await typeInto(page, form.getByLabel("Name"), "Regal");
-    await press(page, page.locator("[data-form-bar]").getByText("Standort anlegen"));
+    await press(page, page.locator("button[data-form-bar]", { hasText: "Standort anlegen" }));
     await expect(listRow(page, "Regal")).toBeVisible();
     await specimenByKeyboard(page, "Haworthia cooperi");
     // The hint "Standort fehlt" carries the action that sets the location (US-PHA-03).

@@ -1,5 +1,5 @@
 {
-  "maxTotal": 286,
+  "maxTotal": 283,
   "entries": [
     {
       "file": "packages/api/src/achievements/history/year.ts",
@@ -456,10 +456,6 @@
       "enums": 1
     },
     {
-      "file": "packages/web/src/care/measure/measurement-header/measurement-header.tsx",
-      "enums": 1
-    },
-    {
       "file": "packages/web/src/care/treatments/open-treatments/open-treatments.tsx",
       "enums": 1
     },
@@ -469,10 +465,6 @@
     },
     {
       "file": "packages/web/src/catalog/shared/text.ts",
-      "enums": 2
-    },
-    {
-      "file": "packages/web/src/collection/markers/locate/light-zone-form/light-zone-form.tsx",
       "enums": 2
     },
     {

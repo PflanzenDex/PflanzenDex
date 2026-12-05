@@ -56,7 +56,7 @@ export function ExportCard(props: { api: string; token: Token }) {
       title={t("title")}
       value={t("value")}
       primaryAction={
-        <Button type="button" className="w-full" disabled={running} onClick={() => void download()}>
+        <Button type="button" disabled={running} onClick={() => void download()}>
           {running ? t("running") : t("action")}
         </Button>
       }

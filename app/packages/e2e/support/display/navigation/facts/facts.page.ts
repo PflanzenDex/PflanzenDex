@@ -87,7 +87,13 @@ function dialogsOf(page: Page): Promise<DialogFacts[]> {
           title,
           buttons: names,
           back,
-          bar: buttons.filter((b) => b.closest("[data-form-bar], [data-sheet-pinned]")).map(nameOf),
+          // The confirming action of a layer is the trailing cell of its top bar (DS-62), a form's "Abbrechen" is a form bar;
+          // the close control of a layer without a form sits in the leading cell and is no confirming verb.
+          bar: buttons
+            .filter((b) =>
+              b.closest("[data-form-bar], [data-sheet-pinned], [data-top-bar-trailing]"),
+            )
+            .map(nameOf),
           body: clean(rest).length,
         };
       });
