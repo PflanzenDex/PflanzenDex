@@ -13,6 +13,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { CollectionPage } from "../../../../collection-page/collection-page";
 import { EMPTY_DISTRIBUTION } from "../../../../insights/distribution-test-helpers";
 import { openPlant, plantPage } from "../../../../specimens/tests/plants-test-helpers";
+import { filledIn, isTinted } from "@/shared/ui/button.roles";
 import { answerCardRead } from "../../../../specimens/tests/cards-fake";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 
@@ -127,11 +128,11 @@ async function notesPage() {
 async function notesForm(action: string) {
   const notes = await notesPage();
   await userEvent.click(await within(notes).findByRole("button", { name: action }));
-  const sheet = await screen.findByRole("dialog", { name: "Notiz" });
+  const sheet = await screen.findByRole("dialog", { name: "Notizen" });
   return {
     notes,
     sheet,
-    field: within(sheet).getByLabelText("Notiz") as HTMLTextAreaElement,
+    field: within(sheet).getByLabelText("Notizen") as HTMLTextAreaElement,
     save: within(sheet).getByRole("button", { name: "Notiz sichern" }),
   };
 }
@@ -176,6 +177,38 @@ describe("US-BES-18 · US-QS-32 the plant page opens the private notes as a page
     expect(within(notes).getByRole("button", { name: "Notiz schreiben" })).toBeTruthy();
   });
 
+  it("US-QS-32 · SG-STATE-01 · #1889 the empty page is one line 'Noch keine Notiz.' and one tinted action; the filled action of the bar is not shown a second time", async () => {
+    fakeServer();
+    render(page());
+    const notes = await notesPage();
+    const line = await within(notes).findByText("Noch keine Notiz.");
+    const action = within(notes).getByRole("button", { name: "Notiz schreiben" });
+    expect(isTinted(action)).toBe(true);
+    expect(line.parentElement?.contains(action)).toBe(true);
+    expect(within(notes).getAllByRole("button", { name: "Notiz schreiben" })).toHaveLength(1);
+    expect(filledIn(notes)).toEqual([]);
+    // The line is the whole of the empty section: no second sentence about what to write.
+    expect(line.textContent).toBe("Noch keine Notiz.");
+  });
+
+  it("US-QS-32 · SG-STATE-01 with a note the bar holds the one filled action 'Notiz bearbeiten' and no empty section shows", async () => {
+    fakeServer({ notes: NOTE });
+    render(page());
+    const notes = await notesPage();
+    await within(notes).findByText(NOTE);
+    expect(filledIn(notes).map((b) => b.textContent)).toEqual(["Notiz bearbeiten"]);
+    expect(within(notes).queryByText("Noch keine Notiz.")).toBeNull();
+  });
+
+  it("US-QS-32 · SG-COPY-03 · #1889 the sheet and its field read 'Notizen' like the page and its row: one thing, one name", async () => {
+    fakeServer({ notes: NOTE });
+    render(page());
+    const { sheet, field } = await notesForm("Notiz bearbeiten");
+    expect(screen.queryByRole("heading", { level: 1, name: "Notiz" })).toBeNull();
+    expect(within(sheet).getByLabelText("Notizen")).toBe(field);
+    expect(within(sheet).getByRole("button", { name: "Notiz sichern" })).toBeTruthy();
+  });
+
   it("US-BES-18 a long note shows in whole", async () => {
     fakeServer({ notes: LONG });
     render(page());
@@ -192,18 +225,12 @@ describe("US-BES-18 · US-QS-32 the plant page opens the private notes as a page
     expect(within(notes).queryByRole("button", { name: "Notiz schreiben" })).toBeNull();
   });
 
-  it("US-BES-18 · SG-TYPE-02 the note and the sentence of the empty page are Body (16 px, text-base), not Subheadline", async () => {
+  it("US-BES-18 · SG-TYPE-02 the note the keeper wrote is Body (16 px, text-base), not Subheadline; the empty line is the one of the shared empty section", async () => {
     fakeServer({ notes: NOTE });
     render(page());
     const notes = await notesPage();
     const text = await within(notes).findByText(NOTE);
     expect(text.closest(".text-sm")).toBeNull();
-    cleanup();
-    fakeServer();
-    render(page());
-    const empty = await notesPage();
-    const sentence = await within(empty).findByText(/Noch keine Notiz/);
-    expect(sentence.closest(".text-sm")).toBeNull();
   });
 
   it("US-BES-18 · SG-NAV-05 the chevron and system Back go back to the plant, which shows again", async () => {
@@ -299,7 +326,7 @@ describe("US-BES-18 change the notes in their sheet over the notes page", () => 
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Eingabe verwerfen?" })).toBeNull(),
     );
-    expect((within(sheet).getByLabelText("Notiz") as HTMLTextAreaElement).value).toBe(
+    expect((within(sheet).getByLabelText("Notizen") as HTMLTextAreaElement).value).toBe(
       `${NOTE} Anders.`,
     );
   });

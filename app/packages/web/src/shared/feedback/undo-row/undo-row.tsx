@@ -46,17 +46,23 @@ export function UndoRow(props: {
     if (mountedWithUndo && (lost || caused) && !keepFocus) undo.current?.focus();
   }, [mountedWithUndo, from, keepFocus]);
   return (
-    <p className="text-sm">
-      <span className="font-semibold">{props.result}</span>
+    // A flex row, so at large text "Rückgängig" moves to the next line as a whole, not word by word (p7); the gap is a rem step.
+    <p className="flex flex-wrap items-center gap-x-3 text-sm">
+      <span>
+        <span className="font-semibold">{props.result}</span>
+        {/* The dot stays with the result, so a line never starts with it (SG-TYPE-05). */}
+        {props.onUndo && <span className="whitespace-nowrap">{" ·"}</span>}
+      </span>
       {props.onUndo && (
         <>
-          {" · "}
+          {" "}
           <Button
             ref={undo}
             type="button"
             variant="plain"
             size="sm"
-            className={cn("px-2 font-semibold", props.compact && LINE_HIT)}
+            // `-ml-2` takes back the 8 px of padding on its leading side, so the word stands flush with the line above when wrapped.
+            className={cn("-ml-2 px-2 font-semibold", props.compact && LINE_HIT)}
             aria-disabled={props.busy || undefined}
             aria-label={ui("undoLabel", { subject: props.subject })}
             onClick={() => {

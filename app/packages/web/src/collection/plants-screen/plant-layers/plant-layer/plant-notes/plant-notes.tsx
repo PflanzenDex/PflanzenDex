@@ -1,9 +1,11 @@
+import { useEffect, useRef } from "react";
 import { useLocation } from "react-router";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { useRequest, type ApiError, type Request } from "@/shared/data";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { PLANT_SUBPAGE_PARAM } from "@/shared/patterns/navigation/navigation/navigation";
 import { pushedFrom } from "@/shared/patterns/navigation/pushed-page/pushed-page";
@@ -41,9 +43,19 @@ export function NotesRow() {
   );
 }
 
-/** What the layer shows while reading: the whole note, which may scroll inside the layer (US-QS-15), or what to do (P-09). */
-function NotesText(props: { notes: string | null }) {
-  if (props.notes === null) return <p className="text-muted-foreground">{t("layer.empty")}</p>;
+/**
+ * What the page shows while reading: the whole note, which may scroll inside the layer (US-QS-15), or, without a note, the
+ * empty section: one line and the one tinted action that writes the first note (SG-STATE-01, P-09). The filled action of the
+ * bar is left out then (`NotesPage`), so the action is not shown twice.
+ */
+function NotesText(props: { notes: string | null; onWrite: () => void }) {
+  if (props.notes === null)
+    return (
+      <EmptySection
+        text={t("layer.empty")}
+        action={{ label: t("layer.write"), onClick: props.onWrite }}
+      />
+    );
   return <p className="max-w-full whitespace-pre-line break-words">{props.notes}</p>;
 }
 
@@ -77,9 +89,24 @@ function NotesRead(props: { loading: boolean; request: Request<SpecimenNotes> })
 }
 
 /**
+ * The first note is written from the empty section, whose button leaves with the empty section once the note is saved. The focus
+ * then goes to the bar's "Notiz bearbeiten", the control that now holds the place of the writer (WCAG 2.4.3): after the sheet
+ * has closed and the note shows; a cancelled write leaves the flag until a note is there, which only this path writes.
+ */
+function useFocusEditAfterFirstNote(notes: string | null, formOpen: boolean, layerId: string) {
+  const pending = useRef(false);
+  useEffect(() => {
+    if (formOpen || !pending.current || notes === null) return;
+    pending.current = false;
+    document.getElementById(layerOpenerId(layerId))?.focus();
+  }, [notes, formOpen, layerId]);
+  return pending;
+}
+
+/**
  * The private notes of a plant as a page of their own (US-BES-18, US-QS-32, SG-NAV-04): the overview stays short and the notes
- * are read only while this page is open. The one filled action "Notiz schreiben" or "Notiz bearbeiten" stands in the bar and
- * opens the form as a sheet over the page (SG-SHEET-01, SG-SHEET-03); a save closes the sheet where the saved text shows
+ * are read only while this page is open. The one filled action "Notiz bearbeiten" stands in the bar (without a note the empty section
+ * has "Notiz schreiben" instead) and opens the form as a sheet over the page (SG-SHEET-01, SG-SHEET-03); a save closes the sheet where the saved text shows
  * (SG-FEED-01), and the chevron goes back to the plant.
  */
 export function NotesPage(props: {
@@ -100,17 +127,24 @@ export function NotesPage(props: {
   const loading = useHeldLoader(request.status === "pending");
   const ready = request.status === "ready" && !loading;
   const notes = ready ? (request.value?.notes ?? null) : null;
-  const action = ready ? (
-    <Button
-      id={layerOpenerId(notesLayerId(card.id))}
-      type="button"
-      aria-haspopup="dialog"
-      aria-expanded={form.open}
-      onClick={(event) => form.openLayer(event.currentTarget)}
-    >
-      {notes !== null ? t("layer.edit") : t("layer.write")}
-    </Button>
-  ) : undefined;
+  const focusEdit = useFocusEditAfterFirstNote(notes, form.open, notesLayerId(card.id));
+  const writeFirst = () => {
+    focusEdit.current = true;
+    form.openLayer();
+  };
+  // Without a note the empty section holds the one action; with one the bar holds the filled "Notiz bearbeiten" (SG-STATE-01).
+  const action =
+    ready && notes !== null ? (
+      <Button
+        id={layerOpenerId(notesLayerId(card.id))}
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={form.open}
+        onClick={(event) => form.openLayer(event.currentTarget)}
+      >
+        {t("layer.edit")}
+      </Button>
+    ) : undefined;
   return (
     <FullView
       title={t("layer.title")}
@@ -121,7 +155,7 @@ export function NotesPage(props: {
       <div className="grid gap-3 text-base">
         <Quiet>{t("layer.hint", { name: card.name })}</Quiet>
         <NotesRead loading={loading} request={request} />
-        {ready ? <NotesText notes={notes} /> : null}
+        {ready ? <NotesText notes={notes} onWrite={writeFirst} /> : null}
       </div>
       <LayerSheet id={notesLayerId(card.id)} title={t("form.title")} editsStored>
         {ready ? (

@@ -76,6 +76,42 @@ describe("US-QS-32 UndoRow shows the result in place with its undo", () => {
   });
 });
 
+describe("US-QS-32 · SG-FEED-03 · SG-TYPE-05 · p7 the undo row stays together at large text", () => {
+  it("US-QS-32 · p7 the row wraps as a flex row: the result and the undo are two items of it, so 'Rückgängig' moves to the next line as a whole", () => {
+    render(<UndoRow result="„Aloe“ archiviert" subject="Aloe" onUndo={() => undefined} />);
+    const row = document.querySelector("p") as HTMLElement;
+    expect(row.className.split(" ")).toEqual(expect.arrayContaining(["flex", "flex-wrap"]));
+    expect(row.children).toHaveLength(2);
+  });
+
+  it("US-QS-32 · SG-TYPE-05 · p7 the dot stays with the result and never starts a line: it is no-wrap and ends the first item", () => {
+    render(<UndoRow result="„Aloe“ archiviert" subject="Aloe" onUndo={() => undefined} />);
+    const first = (document.querySelector("p") as HTMLElement).children[0] as HTMLElement;
+    const dot = first.querySelector("span.whitespace-nowrap") as HTMLElement;
+    expect(dot.textContent).toBe(" ·");
+    expect(first.lastElementChild).toBe(dot);
+    expect(screen.getByText("„Aloe“ archiviert").className).toContain("font-semibold");
+    // The text of the row still reads "<result> · Rückgängig" (a space between the items, which a flex row does not draw).
+    expect((document.querySelector("p") as HTMLElement).textContent).toBe(
+      "„Aloe“ archiviert · Rückgängig",
+    );
+  });
+
+  it("US-QS-32 · p7 the button's own 8 px of padding do not indent 'Rückgängig' when it wraps: its margin takes them back, so the word stands flush with the line above", () => {
+    render(<UndoRow result="Erledigt" subject="Aloe" onUndo={() => undefined} />);
+    const undo = screen.getByRole("button", { name: /^Rückgängig/ });
+    expect(undo.className.split(" ")).toContain("-ml-2");
+    // The 44 px hit area stays (WCAG 2.5.8).
+    expect(undo.className).toContain("min-h-[44px]");
+  });
+
+  it("US-QS-32 a row without an undo is the result alone, with no dot", () => {
+    render(<UndoRow result="Gegossen" subject="Ficus" />);
+    const result = screen.getByText("Gegossen");
+    expect(result.textContent).toBe("Gegossen");
+  });
+});
+
 describe("US-QS-15 · US-QS-32 · SG-FEED-05 the undo row of a control that stays (issues 2462, 2536)", () => {
   it("US-QS-32 the undo takes the focus from the control that caused the change (`from`), which stays on the page", () => {
     const from = createRef<HTMLButtonElement>();
