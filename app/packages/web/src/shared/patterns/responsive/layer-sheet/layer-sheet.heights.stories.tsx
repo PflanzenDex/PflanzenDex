@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
-  clickButton,
   closeLayer,
   drag,
   heightOf,
@@ -23,7 +22,8 @@ import { Button } from "@/shared/ui/button";
 import { LayerHost, LayerOpener, LayerSheet } from "./layer-sheet";
 
 // Plays of the sheet and layer heights (US-QS-15, owner decision 4 of 2026-11-21, issue 2412; owner answers 2026-11-21,
-// issue 2415): fitting and half height, drag and snap, the toggle and the arrow keys with their announcement. The plays
+// issue 2415; US-QS-32, SG-SHEET-02): fitting and half height, drag and snap, the tap on the handle, the first scroll upward
+// at half height and the arrow keys with their announcement. There is no button for the height. The plays
 // of 200 % text, reduced motion, Escape and Back, the unsaved-input question and the scroll region are in
 // `layer-sheet.states.stories`. A play measures only where there is layout (the browser run of the conformance, 360 x 640
 // px); the jsdom run checks the rest.
@@ -40,7 +40,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The layer of the stories of the heights (US-QS-15): its opener, a title, a primary action and a list of 30 lines. */
+/** The layer of the stories of the heights (US-QS-15): its opener, a title, a primary action in its top bar and a list of 30 lines. */
 const LINES = Array.from(
   { length: 30 },
   (_, index) => `Hinweis ${index + 1} zur Pflege dieser Pflanze.`,
@@ -76,14 +76,14 @@ export const FitsContent: Story = {
       await waitForKind(sheet, "fit");
       if (heightOf(sheet) >= visibleHeight() / 2)
         throw new Error("play: a short content must open below half height");
-      if (document.querySelector('button[aria-label="Vollbild"]'))
-        throw new Error("play: a sheet with one height has no toggle");
+      if (sheet.querySelector('[data-sheet-handle][role="separator"]'))
+        throw new Error("play: a sheet with one height has no control for the height");
     }
     await closeLayer();
   },
 };
 
-// A longer content opens at half the window, and a swipe on it scrolls it without changing the height.
+// A longer content opens at half the window; there is no button for the height, and a pointer drag on the content does not change it.
 export const HalfHeight: Story = {
   render: () => <Layer long />,
   play: async ({ canvasElement }) => {
@@ -92,18 +92,17 @@ export const HalfHeight: Story = {
     if (sheet && hasLayout(sheet)) {
       await waitForKind(sheet, "two");
       await waitForHeight(sheet, visibleHeight() / 2, "the sheet opens at half height");
+      if (document.querySelector('button[aria-label="Vollbild"], button[aria-label="Halbe Höhe"]'))
+        throw new Error("play: there is no button for the height");
       const region = sheet.querySelector<HTMLElement>("[data-layer-body] > [data-scroll-region]");
       if (!region || region.scrollHeight <= region.clientHeight)
-        throw new Error("play: the content must scroll inside the sheet at half height");
-      const top = region.scrollTop;
+        throw new Error("play: the content must scroll inside the sheet at full height");
       const first = region.firstElementChild ?? region;
       drag(first, 500, 400, 300);
-      region.scrollTop = top + 60;
-      await waitUntil(() => region.scrollTop > top, "the content scrolls at half height");
       await waitForHeight(
         sheet,
         visibleHeight() / 2,
-        "a swipe on the content does not grow the sheet",
+        "a pointer drag on the content does not change the height",
       );
     }
     await closeLayer();
@@ -128,8 +127,9 @@ export const DragSnaps: Story = {
   },
 };
 
-// A swipe down on the content drags the sheet only when the content is at its top; otherwise the content scrolls (US-QS-15).
-export const SwipeDownAtTop: Story = {
+// Scrolling the content up at half height first grows the sheet to full height; the next swipe scrolls the content (US-QS-32,
+// SG-SHEET-02). A swipe down drags the sheet only when the content is at its top; otherwise the content scrolls (US-QS-15).
+export const GrowOnScroll: Story = {
   render: () => <Layer long />,
   play: async ({ canvasElement }) => {
     const sheet = await openTwoHeights(canvasElement);
@@ -138,15 +138,20 @@ export const SwipeDownAtTop: Story = {
     const first = region?.firstElementChild;
     if (!region || !first) throw new Error("play: the content of the layer is missing");
     const half = visibleHeight() / 2;
-    // Not at the top: the swipe scrolls the content and the sheet keeps its height.
+    // Not at the top: a swipe down scrolls the content and the sheet keeps its height.
     region.scrollTop = 80;
     swipeFinger(first, half + 100, half + 200, half + 300);
     await waitForHeight(sheet, half, "the sheet keeps half height while the content scrolls");
-    // At the top: a swipe up scrolls, a swipe down drags the sheet, and far enough past half it closes.
+    // At half height a swipe up first grows the sheet to full height, and says so.
     region.scrollTop = 0;
     swipeFinger(first, half + 200, half + 100);
-    await waitForHeight(sheet, half, "a swipe up does not change the height");
-    swipeFinger(first, half + 100, half + 200, half + 320);
+    await waitForHeight(sheet, visibleHeight(), "a swipe up at half height grows the sheet");
+    await waitUntil(() => liveText() === "Details, Vollbild", "the growth is announced");
+    // At full height the next swipe up scrolls and the height stays.
+    swipeFinger(first, half + 200, half + 100);
+    await waitForHeight(sheet, visibleHeight(), "a swipe up at full height keeps the height");
+    // At the top, a swipe down drags the sheet: a long one past half closes it.
+    swipeFinger(first, half - 100, half + 100, half + 400);
     await waitUntil(
       () => layerOf() === null,
       "a long swipe down at the top closes the sheet",
@@ -155,19 +160,23 @@ export const SwipeDownAtTop: Story = {
   },
 };
 
-// The toggle and the arrow keys change the height and announce it; arrow down at half height never closes the sheet.
-export const ToggleAndKeys: Story = {
+// A tap on the handle and the arrow keys change the height and announce it; arrow down at half height never closes the sheet.
+export const TapAndKeys: Story = {
   render: () => <Layer long />,
   play: async ({ canvasElement }) => {
     const sheet = await openTwoHeights(canvasElement);
     if (!sheet) return;
-    clickButton(sheet, "Vollbild");
-    await waitForHeight(sheet, visibleHeight(), "the toggle grows the sheet to full height");
-    await waitUntil(() => liveText() === "Details, Vollbild", "the change is announced");
-    clickButton(sheet, "Halbe Höhe");
-    await waitForHeight(sheet, visibleHeight() / 2, "the toggle returns to half height");
-    await waitUntil(() => liveText() === "Details, Halbe Höhe", "the way back is announced");
     const handle = sheet.querySelector<HTMLElement>("[data-sheet-handle]") as HTMLElement;
+    handle.click();
+    await waitForHeight(
+      sheet,
+      visibleHeight(),
+      "a tap on the handle grows the sheet to full height",
+    );
+    await waitUntil(() => liveText() === "Details, Vollbild", "the change is announced");
+    handle.click();
+    await waitForHeight(sheet, visibleHeight() / 2, "a second tap returns to half height");
+    await waitUntil(() => liveText() === "Details, Halbe Höhe", "the way back is announced");
     handle.focus();
     press(handle, "ArrowUp");
     await waitForHeight(sheet, visibleHeight(), "arrow up grows the sheet to full height");

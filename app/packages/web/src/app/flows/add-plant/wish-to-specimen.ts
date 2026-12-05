@@ -143,6 +143,9 @@ export function useWishHandOver(api: string, token: Token, base: Base) {
         way.created(specimen);
       },
       startFromWish: (w: WishToPlant) => void way.start(w),
+      /** The bought wish on its way to the specimen, and the way to drop its link; the create sheet shows them (US-WUN-05). */
+      wish: way.wish,
+      dropWish: way.drop,
       ...(way.wish ? { searchStart: way.wish.name } : {}),
     },
     notes: { wish: way.wish, notice: way.notice, pathname, onDrop: way.drop },

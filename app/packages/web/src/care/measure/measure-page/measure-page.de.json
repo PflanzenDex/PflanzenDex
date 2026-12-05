@@ -1,4 +1,4 @@
 {
   "title": "Messen",
-  "back": "Zurück zu {name}"
+  "course": "Messverlauf ({count})"
 }

@@ -4,41 +4,9 @@ import { LayerScope } from "@/shared/ui/layer-scope";
 import { Sheet, SheetContent, SheetTrigger } from "@/shared/ui/sheet";
 import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
 import { returnFocusOnClose } from "@/shared/platform/routing/route-focus/view-start";
-import { FormBarHostContext, useModalBarHost } from "@/shared/ui/form-bar.host";
+import { FormBarHostContext, useBarHost } from "@/shared/ui/form-bar.host";
 import { DialogPart } from "./dialog-part/dialog-part";
 import { useOpenState, usePreloadDialog } from "./responsive-modal.state";
-
-const TEXT_FIELD =
-  "input:not([type='hidden']):not([disabled]), select:not([disabled]), textarea:not([disabled])";
-// A close button marked `data-close`, and the handle and the toggle of the height of a sheet (`data-sheet-chrome`, US-QS-15),
-// are chrome, not the content of the layer: they never count as the first control (US-QS-32).
-const CONTROL = `${TEXT_FIELD}, button:not([disabled]):not([data-close]):not([data-sheet-chrome]), a[href], [tabindex]:not([tabindex='-1']):not([data-sheet-chrome])`;
-
-/**
- * The text field a layer starts with, when its first control is one; otherwise `null` (US-QS-15, issue 1104). The actions of
- * a form bar (`data-form-bar`, SG-SHEET-04) are chrome like the close button: they never count, wherever the bar stands (the sheet's bar, or after the last field).
- */
-export function leadingTextField(layer: HTMLElement | null): HTMLElement | null {
-  const first =
-    Array.from(layer?.querySelectorAll<HTMLElement>(CONTROL) ?? []).find(
-      (el) => !el.closest("[data-form-bar]"),
-    ) ?? null;
-  return first?.matches(TEXT_FIELD) ? first : null;
-}
-
-/**
- * Focus on open for a layer (US-QS-15, issue 1028): the title takes the focus, so no button inside a layer gets it first
- * (a stray Enter on "Freundschaft beenden" would end a friendship). A text field that comes first keeps the focus, as the
- * wish form starts in its species search (issue 902). Radix would focus the first focusable element otherwise.
- */
-export function focusModalTitle(event: Event, editsStored = false): void {
-  const modal = event.currentTarget as HTMLElement | null;
-  // A form that edits stored values keeps no field focus: the keyboard must not open and no text is selected (SG-SHEET-07).
-  if (!editsStored && leadingTextField(modal)) return;
-  event.preventDefault();
-  const titleId = modal?.getAttribute("aria-labelledby");
-  if (titleId) document.getElementById(titleId)?.focus();
-}
 
 export type ResponsiveModalProps = {
   /** Required: the accessible name of the modal (DS-40). */
@@ -58,6 +26,8 @@ export type ResponsiveModalProps = {
   closeRefusals?: number;
   /** A sheet opens at half height at least, also with a short content (US-QS-15, owner decision 2026-11-22, issue 2424); a dialog is not affected. */
   halfHeight?: boolean;
+  /** A sheet opens at full height and keeps both heights ("Messen", the forms of a plant, SG-SHEET-02); a dialog is not affected. */
+  fullHeight?: boolean;
   /**
    * The element the focus returns to when the modal closes, for a controlled modal without a trigger (US-QS-08). When it
    * has left the page, the focus goes to the start of the view (`returnFocus`). Omit it to keep the default of each container.
@@ -112,7 +82,8 @@ function HostedChildren(props: Hosted & { children: React.ReactNode }) {
 /**
  * Modal for content a phone user fills in (US-QS-07, DS-23): bottom sheet below `md`, centered dialog from `md`.
  * The children are rendered once into a stable host node that moves between the two containers,
- * so their state survives a viewport change across `md`.
+ * so their state survives a viewport change across `md`. What the forms inside learn about the bar is the top bar of the
+ * sheet below `md` and of the dialog from `md` (US-QS-32).
  */
 export function ResponsiveModal({
   title,
@@ -124,16 +95,15 @@ export function ResponsiveModal({
   onOpenAutoFocus,
   onExited,
   closeRefusals,
-  halfHeight,
   returnFocusTo,
   children,
+  ...heights
 }: ResponsiveModalProps) {
   const isMd = useIsMd();
   const { open, setOpen, opened } = useOpenState(openProp, onOpenChange);
   usePreloadDialog(isMd);
   const { host, body } = useHost(open, onExited);
-  // What the forms inside learn about the bar: the sheet's slot below `md`, the bar pinned at the bottom of the dialog from `md` (US-QS-32).
-  const { barHost, sheetBar } = useModalBarHost(isMd, () => setOpen(false));
+  const { host: barHost, bar } = useBarHost(() => setOpen(false));
   // A sheet returns the focus to the element given, as the dialog does (US-QS-08); Vaul would use what had the focus at open.
   const sheetCloseFocus = returnFocusOnClose(returnFocusTo);
   return (
@@ -149,7 +119,7 @@ export function ResponsiveModal({
           onOpenChange={setOpen}
           onOpenAutoFocus={onOpenAutoFocus}
           returnFocusTo={returnFocusTo}
-          onBarSlot={sheetBar.setSlot}
+          bar={bar}
           body={body}
         />
       ) : (
@@ -162,9 +132,8 @@ export function ResponsiveModal({
             {...(onOpenAutoFocus ? { onOpenAutoFocus } : {})}
             {...(sheetCloseFocus ? { onCloseAutoFocus: sheetCloseFocus } : {})}
             {...(closeRefusals !== undefined ? { closeRefusals } : {})}
-            {...(halfHeight ? { halfHeight } : {})}
-            onBarSlot={sheetBar.setSlot}
-            barActive={sheetBar.active}
+            {...heights}
+            bar={bar}
           >
             {body}
           </SheetContent>

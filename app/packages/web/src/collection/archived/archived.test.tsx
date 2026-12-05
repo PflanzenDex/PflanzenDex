@@ -101,13 +101,7 @@ function fakeServer(
 const page = (entry = "/") => (
   <AnnouncerProvider>
     <MemoryRouter initialEntries={[entry]}>
-      <CollectionPage
-        api="http://api"
-        token={async () => "tok"}
-        newSpecies={null}
-        onSpeciesChoose={vi.fn()}
-        onCompleted={vi.fn()}
-      />
+      <CollectionPage api="http://api" token={async () => "tok"} onSpeciesChoose={vi.fn()} />
     </MemoryRouter>
   </AnnouncerProvider>
 );

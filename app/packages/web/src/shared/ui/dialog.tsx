@@ -3,8 +3,10 @@ import * as React from "react";
 import { X } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { StatusBarDim } from "@/shared/platform/device/status-bar/status-bar";
-import { PinnedBar } from "@/shared/ui/form-bar.slot";
+import type { BarState } from "./form-bar.host";
 import { LayerScope } from "./layer-scope";
+import { focusOnOpen } from "./sheet.open-focus";
+import { EXIT_LOOK, TITLE_LOOK, TopBar } from "./top-bar";
 import { useScrollAccess } from "./dialog.scroll-access";
 
 const Dialog = DialogPrimitive.Root;
@@ -21,22 +23,78 @@ export type DialogContentProps = Omit<
   /** Accessible name of the close button. The caller supplies the German wording. */
   closeLabel?: string;
   /**
-   * Receives the dialog's bar (US-QS-32): the element under the scroll region that the form bar of a
-   * layer draws its pair into, so the confirming action is always in view. Without it the dialog has no bar.
+   * The places of the dialog's top bar (US-QS-32, SG-SHEET-04): "Abbrechen" at the leading edge, the title, the confirming
+   * action at the trailing edge, outside the scroll region, so the confirming action is always in view. A form draws into them
+   * (`FormBar`), and then "Abbrechen" is the close control. Without it the dialog is a plain one: its title, its content and a
+   * close control in the corner.
    */
-  onBarSlot?: (element: HTMLElement | null) => void;
+  bar?: BarState;
 };
 
 /**
+ * The top of a dialog: with the places of a top bar (`bar`, US-QS-32, SG-SHEET-04) the title between the close control or
+ * "Abbrechen" and the confirming action; without them the title alone, and the close control stands in the corner (`DialogCorner`).
+ */
+function DialogTop(props: { title: string; closeLabel: string; bar: BarState | undefined }) {
+  if (!props.bar)
+    return (
+      <DialogPrimitive.Title tabIndex={-1} className="text-base font-semibold leading-none">
+        {props.title}
+      </DialogPrimitive.Title>
+    );
+  return (
+    <TopBar
+      bar={props.bar}
+      title={
+        <DialogPrimitive.Title tabIndex={-1} className={TITLE_LOOK}>
+          {props.title}
+        </DialogPrimitive.Title>
+      }
+      exit={
+        <DialogPrimitive.Close
+          aria-label={props.closeLabel}
+          data-close
+          data-sheet-chrome=""
+          className={EXIT_LOOK}
+        >
+          <X aria-hidden="true" className="size-5" />
+        </DialogPrimitive.Close>
+      }
+    />
+  );
+}
+
+/** The close control of a plain dialog, in its corner. A dialog with a top bar has it in the bar instead. */
+function DialogCorner(props: { closeLabel: string }) {
+  return (
+    <DialogPrimitive.Close
+      aria-label={props.closeLabel}
+      className="absolute right-2 top-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-control forced-colors:border forced-colors:border-[color:ButtonText] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+    >
+      <X aria-hidden="true" className="size-5" />
+    </DialogPrimitive.Close>
+  );
+}
+
+/**
  * Modal dialog (US-QS-07, DS-23, DS-40): focus trap, Esc closes, focus returns to the trigger (Radix). The title stays, and
- * what the dialog holds is its scroll region when it is longer than the dialog (US-QS-15, DS-61); the bar of a form (`onBarSlot`,
- * US-QS-32) stays below it. The margin and the padding
+ * what the dialog holds is its scroll region when it is longer than the dialog (US-QS-15, DS-61); the top bar of a form (`bar`,
+ * US-QS-32) stays above it. The margin and the padding
  * of the region are 1 rem and cancel each other: the region reaches into the padding of the dialog, so the focus ring of a
  * control at its edge is not clipped, and the layer inside it (`LayerBody`, the same 1 rem) adds no sideways scroll.
  */
 const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(
   (
-    { className, title, description, closeLabel = "Schließen", onBarSlot, children, ...props },
+    {
+      className,
+      title,
+      description,
+      closeLabel = "Schließen",
+      bar,
+      onOpenAutoFocus,
+      children,
+      ...props
+    },
     ref,
   ) => {
     const [region, setRegion] = React.useState<HTMLElement | null>(null);
@@ -53,10 +111,13 @@ const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(
             className,
           )}
           {...props}
+          // The top bar stands before the content in the DOM: the focus on open skips its controls, as a sheet's does (SG-SHEET-07).
+          onOpenAutoFocus={(event) => {
+            onOpenAutoFocus?.(event);
+            if (bar && !event.defaultPrevented) focusOnOpen(event, null);
+          }}
         >
-          <DialogPrimitive.Title tabIndex={-1} className="text-base font-semibold leading-none">
-            {title}
-          </DialogPrimitive.Title>
+          <DialogTop title={title} closeLabel={closeLabel} bar={bar} />
           {description ? (
             <DialogPrimitive.Description className="text-sm text-muted-foreground">
               {description}
@@ -69,13 +130,7 @@ const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(
           >
             <LayerScope.Provider value>{children}</LayerScope.Provider>
           </div>
-          {onBarSlot ? <PinnedBar slotRef={onBarSlot} /> : null}
-          <DialogPrimitive.Close
-            aria-label={closeLabel}
-            className="absolute right-2 top-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-control forced-colors:border forced-colors:border-[color:ButtonText] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
-          >
-            <X aria-hidden="true" className="size-5" />
-          </DialogPrimitive.Close>
+          {bar ? null : <DialogCorner closeLabel={closeLabel} />}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     );

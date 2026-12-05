@@ -267,7 +267,7 @@ describe("US-BES-17 printing QR pot labels", () => {
     show();
     expect(await screen.findByText("Du hast noch keine Pflanze")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Pflanze anlegen" }).getAttribute("href")).toBe(
-      "/collection/new",
+      "/collection?view=plants&sheet=new-plant",
     );
   });
 

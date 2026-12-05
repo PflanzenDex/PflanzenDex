@@ -1,9 +1,7 @@
 import { useState, type RefObject } from "react";
 import type { SensorView } from "@pflanzendex/core";
-import {
-  ResponsiveModal,
-  focusModalTitle,
-} from "@/shared/patterns/responsive/responsive-modal/responsive-modal";
+import { ResponsiveModal } from "@/shared/patterns/responsive/responsive-modal/responsive-modal";
+import { focusModalTitle } from "@/shared/patterns/responsive/responsive-modal/responsive-modal.focus";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../equipment.de.json";
 import type { Choice } from "../sensor-target";

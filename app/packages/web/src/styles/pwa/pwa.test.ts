@@ -4,7 +4,7 @@
 // US-QS-26 · the install sheet (description, screenshots) and the shortcuts of the manifest.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ADD_PLANT_PATH, PATHS } from "../../shared/patterns/navigation/navigation/navigation";
+import { ADD_PLANT_ADDRESS, PATHS } from "../../shared/patterns/navigation/navigation/navigation";
 import {
   taskFilterOf,
   WATERING_TASKS_ADDRESS,
@@ -257,16 +257,20 @@ describe("US-QS-26 · install sheet and shortcuts of the installed app", () => {
     }
   });
 
-  it("US-QS-26 every shortcut opens a route the app knows: Heute, Heute with the watering filter and the new-plant flow", () => {
+  it("US-QS-26 · US-QS-32 every shortcut opens an address the app knows: Heute, Heute with the watering filter and the sheet Pflanze anlegen, with no redirect on the way", () => {
     expect(manifest.shortcuts.map((shortcut) => shortcut.url)).toEqual([
       PATHS.today,
       WATERING_TASKS_ADDRESS,
-      ADD_PLANT_PATH,
+      ADD_PLANT_ADDRESS,
     ]);
-    const known = [PATHS.today, ADD_PLANT_PATH];
+    const known = [PATHS.today, PATHS.collection];
     for (const shortcut of manifest.shortcuts) {
       expect(known).toContain(new URL(shortcut.url, "https://app.invalid").pathname);
     }
+    // The sheet is a layer of the plants: the shortcut names it, so the installed app opens it at once.
+    const sheet = new URL(manifest.shortcuts[2]?.url ?? "", "https://app.invalid");
+    expect(sheet.searchParams.get("view")).toBe("plants");
+    expect(sheet.searchParams.get("sheet")).toBe("new-plant");
   });
 
   it("US-QS-26 the Gießen shortcut names the watering filter that Heute reads", () => {

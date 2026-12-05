@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { ACCOUNT_SECTIONS } from "@/app/destinations/account-area/account-model/account-model";
 import {
-  ADD_PLANT_PATH,
   EXCHANGE_PATH,
   IMPORT_PATH,
   LABELS_PATH,
@@ -29,7 +28,6 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     "/unlock/:id",
     "/label/:id",
     ...Object.values(PATHS),
-    ADD_PLANT_PATH,
     LABELS_PATH,
     IMPORT_PATH,
     EXCHANGE_PATH,
@@ -52,7 +50,6 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     '"/unlock/:id"',
     '"/label/:id"',
     '":friendId"',
-    "ADD_PLANT_PATH",
     "LABELS_PATH",
     "IMPORT_PATH",
     "EXCHANGE_PATH",

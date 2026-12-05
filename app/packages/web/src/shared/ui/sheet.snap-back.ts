@@ -46,3 +46,18 @@ export function useSnapBack(
   }, [closeRefusals]);
   return { content, overlay };
 }
+
+/**
+ * Counts how often the sheet opens again. A sheet that shows again while its old content is still leaving (a form that a layer
+ * above it hid) gets its new overlay after that content in the page: the overlay then takes every tap. The content is made again
+ * with each opening, so it follows its overlay; the children live in a node that moves with it (`ResponsiveModal`).
+ */
+export function useOpenings(open: boolean): number {
+  const [count, setCount] = React.useState(0);
+  const was = React.useRef(open);
+  React.useEffect(() => {
+    if (open && !was.current) setCount((n) => n + 1);
+    was.current = open;
+  }, [open]);
+  return count;
+}

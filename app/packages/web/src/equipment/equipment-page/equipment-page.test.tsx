@@ -580,7 +580,9 @@ describe("US-QS-22 the equipment fits one screen", () => {
     const save = within(layer).getByRole("button", { name: "Gerät sichern" });
     const cancel = within(layer).getByRole("button", { name: "Abbrechen" });
     expect(cancel.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-    expect(cancel.parentElement).toBe(save.parentElement);
+    // One top bar holds both (SG-SHEET-04): Abbrechen in its leading cell, the confirming action in its trailing cell.
+    expect(cancel.closest("[data-top-bar]")).not.toBeNull();
+    expect(cancel.closest("[data-top-bar]")).toBe(save.closest("[data-top-bar]"));
     expect(layer.querySelector("[class*='bottom-0']")).toBeNull();
   });
 

@@ -1,6 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
 import {
-  expectAnnounced,
   expect,
   expectUndoInPlace,
   openFirstPlant,
@@ -9,10 +8,12 @@ import {
   test,
   uniqueLatin,
 } from "../../../support/fixtures";
-import { placesOf, settledPlaces } from "./quick-action-places";
+import { saveNewPlant } from "../../../support/new-plant";
+import { expectQuickActionsAtTop, placesOf, settledPlaces } from "./quick-action-places";
 
 // US-QS-07 (issue 144): the four everyday flows on a phone of 360 x 640 px (starting value, assumption): measure with a photo,
-// water, tick off a treatment and open "Heute". Every view fits the width; a main action lies in the lower half of the window.
+// water, tick off a treatment and open "Heute". Every view fits the width; the quick actions of a plant stand at the top of its
+// layer (SG-SHEET-08), the other main actions lie in the lower half of the window.
 
 const PHONE = { width: 360, height: 640 } as const;
 
@@ -74,12 +75,7 @@ const bottomBar = (page: Page) => page.getByRole("navigation", { name: "Navigati
 /** The start: a species of the catalog and its plant, as the other e2e flows make them. */
 async function startWithPlant(page: Page): Promise<void> {
   await proposeSpecies(page, uniqueLatin("Echeveria"));
-  await page
-    .getByRole("form", { name: "Pflanze anlegen" })
-    .getByRole("button", { name: "Pflanze anlegen" })
-    .click();
-  await expect(page.getByRole("heading", { level: 1, name: "Sammlung" })).toBeVisible();
-  await expectAnnounced(page, "ist angelegt");
+  await saveNewPlant(page);
 }
 
 /** The partial result of a save whose photo could not be stored: the measurement is kept, the photo is not (issue 144). */
@@ -100,7 +96,7 @@ async function settleMeasurementSave(page: Page): Promise<void> {
 async function measureWithPhoto(page: Page): Promise<void> {
   await openFirstPlant(page);
   await page.getByRole("button", { name: /^Messen: / }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Messen", exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Messen" })).toBeVisible();
   await expectFitsWidth(page, "Messen");
   const form = page.getByRole("form", { name: "Messung erfassen" });
   await form.getByLabel(/^Messwert/).fill("12,5");
@@ -111,10 +107,14 @@ async function measureWithPhoto(page: Page): Promise<void> {
     buffer: PHOTO,
   });
   const save = page.getByRole("button", { name: "Messung sichern" });
-  // The confirming action of a form sits in the bar at the top, so it is outside the lower-half rule (US-QS-32).
-  await expect(save).toBeVisible();
+  await expect(save).toBeVisible(); // in the bar at the top (US-QS-32), outside the lower-half rule
   await save.click();
   await settleMeasurementSave(page);
+  // "Messen" stays open after the save (FX-38) and the plant's layer lies below it: both are modal, leave them.
+  await page.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(page.getByRole("tab", { name: "Überblick", selected: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page).not.toHaveURL(/sheet=plant-/);
 }
 
 /** 2. Water the plant: the button "Gießen" of its layer "Überblick" writes today's entry (US-MON-05, US-QS-23). */
@@ -123,7 +123,7 @@ async function waterPlant(page: Page): Promise<void> {
   await openFirstPlant(page);
   await expectFitsWidth(page, "Pflanze, Überblick");
   const water = page.getByRole("button", { name: /^Gießen: / });
-  await expectLowerHalf(page, water, "water: Gießen");
+  await expectQuickActionsAtTop(page, water, "water: Gießen");
   const places = await settledPlaces(page);
   await water.click();
   // The result stands in a line under the row (issue 2536); it stays 8 s, no toast opens (SG-FEED-03). The focus stays on "Gießen".

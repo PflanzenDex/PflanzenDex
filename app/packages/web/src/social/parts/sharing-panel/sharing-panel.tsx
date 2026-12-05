@@ -6,7 +6,7 @@ import { Button } from "@/shared/ui/button";
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
-import { ADD_PLANT_PATH } from "@/shared/patterns/navigation/navigation/navigation";
+import { ADD_PLANT_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
 import table from "../../social.de.json";
 import { PlantRows, type Photos, type Specimen } from "./sharing-panel.row";
 
@@ -130,7 +130,7 @@ export function SharingPanel(props: {
       {rows.length === 0 ? (
         <EmptySection
           text={tx("sharing.none")}
-          action={{ label: tx("sharing.addPlant"), href: ADD_PLANT_PATH }}
+          action={{ label: tx("sharing.addPlant"), href: ADD_PLANT_ADDRESS }}
         />
       ) : (
         <>

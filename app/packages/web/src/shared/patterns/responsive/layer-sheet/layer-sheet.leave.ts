@@ -1,5 +1,5 @@
 import * as React from "react";
-import { focusModalTitle } from "@/shared/patterns/responsive/responsive-modal/responsive-modal";
+import { focusModalTitle } from "@/shared/patterns/responsive/responsive-modal/responsive-modal.focus";
 import { keptOpener, restoreFocus } from "./use-layer";
 import { LayerHostContext } from "./layer-host/layer-host";
 

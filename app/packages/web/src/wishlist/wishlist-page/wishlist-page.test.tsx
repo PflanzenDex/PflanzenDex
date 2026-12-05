@@ -679,7 +679,9 @@ describe("US-WUN-01 · DS-48 states and primitives", () => {
     const save = screen.getByRole("button", { name: "Wunsch sichern" });
     const cancel = screen.getByRole("button", { name: "Abbrechen" });
     expect(cancel.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-    expect(cancel.parentElement).toBe(save.parentElement);
+    // One top bar holds both (SG-SHEET-04): Abbrechen in its leading cell, the confirming action in its trailing cell.
+    expect(cancel.closest("[data-top-bar]")).not.toBeNull();
+    expect(cancel.closest("[data-top-bar]")).toBe(save.closest("[data-top-bar]"));
     expect(document.querySelector("[class*='sticky'][class*='bottom-0']")).toBeNull();
   });
 

@@ -117,7 +117,7 @@ describe("US-BEH-01 Seite Behandlung planen", () => {
     const links = screen.getAllByRole("link", { name: "Pflanze anlegen" });
     // Issue 2233: one step, once on the screen; the empty open list does not repeat the planning's.
     expect(links).toHaveLength(1);
-    expect(links[0]?.getAttribute("href")).toBe("/collection/new");
+    expect(links[0]?.getAttribute("href")).toBe("/collection?view=plants&sheet=new-plant");
   });
 
   it("US-BEH-01 saves one treatment with several specimens, reason, agent and date, with an Idempotency-Key", async () => {

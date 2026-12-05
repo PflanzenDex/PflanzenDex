@@ -356,15 +356,7 @@ describe("US-WAC-01 Seite Messen", () => {
     expect(vi.mocked(fetch)).not.toHaveBeenCalled();
   });
 
-  it("US-WAC-01 back to the collection calls the way back", async () => {
-    fakeServer();
-    const back = vi.fn();
-    show(async () => "tok", back);
-    await userEvent.click(screen.getByRole("button", { name: "Zurück zu Bogenhanf" }));
-    expect(back).toHaveBeenCalledOnce();
-  });
-
-  it("US-QS-32 · SG-SHEET-04 Abbrechen of the bar leaves the page the way Back does", async () => {
+  it("US-QS-32 · SG-SHEET-04 Abbrechen of the top bar is the close of the sheet: it calls the way Back goes", async () => {
     fakeServer();
     const back = vi.fn();
     show(async () => "tok", back);
@@ -372,14 +364,17 @@ describe("US-WAC-01 Seite Messen", () => {
     expect(back).toHaveBeenCalledOnce();
   });
 
-  it("US-QS-32 · SG-SHEET-04 the photo status stays a status line next to the form once the footer is gone", async () => {
+  it("US-QS-32 · SG-SHEET-04 the photo status is the status line of the top bar, and there is no footer", async () => {
     fakeServer();
     show();
     await screen.findAllByText("noch keine Messung");
+    await vi.waitFor(() =>
+      expect(document.querySelector("[data-top-bar-status] p[role='status']")).not.toBeNull(),
+    );
+    // The sheet itself sits at the bottom of the window; nothing inside its content is a footer.
     const form = screen.getByRole("form", { name: "Messung erfassen" });
-    const status = form.querySelector("p[role='status']");
-    expect(status).not.toBeNull();
-    expect(document.querySelector("[class*='bottom-0']")).toBeNull();
+    expect(form.querySelector("[class*='bottom-0'], [class*='sticky']")).toBeNull();
+    expect(document.querySelector("[data-layer-bar]")).toBeNull();
   });
 
   it("US-QS-15 · the growth note is an overlay that takes no place: the form keeps its node and place with and without it, and the save button is never under it (issue 1644, F8)", async () => {
@@ -476,44 +471,33 @@ describe("US-WAC-01 Seite Messen", () => {
     expect(card?.style.top).toBe("80px");
   });
 
-  it.each([
-    {
-      width: 360,
-      where: "below md the note without a focused field starts just below the bar at the top",
-      top: "56px",
+  it.each([360, 1024])(
+    "US-QS-32 · SG-SHEET-04 at %i px the note without a focused field starts at the top of the form: the bar is the top bar of the sheet, outside the form",
+    async (width) => {
+      setViewportWidth(width);
+      try {
+        fakeServer();
+        growth.moments = UNKNOWN_GROWTH;
+        show();
+        const field = await screen.findByLabelText(/Messwert/);
+        const save = screen.getByRole("button", { name: "Messung sichern" });
+        const wrapper = screen.getByRole("form", { name: "Messung erfassen" })
+          .parentElement as HTMLElement;
+        vi.spyOn(wrapper, "getBoundingClientRect").mockReturnValue(rectAt(100, 700));
+        expect(wrapper.contains(save)).toBe(false);
+        await userEvent.type(field, "12,5");
+        field.blur();
+        fireEvent.click(save);
+        await screen.findByText(UNKNOWN_NOTE);
+        const card = document.querySelector<HTMLElement>('[data-slot="growth-note"]');
+        expect(card?.style.top).toBe("0px");
+      } finally {
+        setViewportWidth(360);
+      }
     },
-    {
-      width: 1024,
-      where: "from md the bar stands after the fields, so the note starts at the top of the form",
-      top: "0px",
-    },
-  ])("US-QS-32 · SG-SHEET-04 $where", async ({ width, top }) => {
-    setViewportWidth(width);
-    try {
-      fakeServer();
-      growth.moments = UNKNOWN_GROWTH;
-      show();
-      const field = await screen.findByLabelText(/Messwert/);
-      const save = screen.getByRole("button", { name: "Messung sichern" });
-      const wrapper = screen.getByRole("form", { name: "Messung erfassen" })
-        .parentElement as HTMLElement;
-      // The form starts at 100 px; the bar is the first 56 px of it below md and the last 56 px of it from md.
-      vi.spyOn(wrapper, "getBoundingClientRect").mockReturnValue(rectAt(100, 700));
-      vi.spyOn(save.parentElement as HTMLElement, "getBoundingClientRect").mockReturnValue(
-        width < 768 ? rectAt(100, 156) : rectAt(644, 700),
-      );
-      await userEvent.type(field, "12,5");
-      field.blur();
-      fireEvent.click(save);
-      await screen.findByText(UNKNOWN_NOTE);
-      const card = document.querySelector<HTMLElement>('[data-slot="growth-note"]');
-      expect(card?.style.top).toBe(top);
-    } finally {
-      setViewportWidth(360);
-    }
-  });
+  );
 
-  it("US-QS-15 · US-QS-32 the note paints under the sticky bar with the save and scrolls within 40 % of the window, also at 200 % text (issue 1644)", async () => {
+  it("US-QS-15 · US-QS-32 the note is an overlay of the form that scrolls within 40 % of the window, also at 200 % text; the top bar of the sheet is outside it (issue 1644)", async () => {
     fakeServer();
     growth.moments = UNKNOWN_GROWTH;
     show();
@@ -523,10 +507,10 @@ describe("US-WAC-01 Seite Messen", () => {
     fireEvent.click(save);
     await screen.findByText(UNKNOWN_NOTE);
     const card = document.querySelector<HTMLElement>('[data-slot="growth-note"]');
-    // The bar sticks at the top of the form and paints over the note (SG-SHEET-04).
-    expect(save.parentElement?.className.split(/\s+/)).toEqual(
-      expect.arrayContaining(["sticky", "z-30"]),
-    );
+    // The bar is the sheet's own, above the scroll region: nothing sticks and nothing paints over the note (SG-SHEET-04).
+    expect(save.closest("[data-top-bar-trailing]")).not.toBeNull();
+    expect(save.className.split(/\s+/)).not.toContain("sticky");
+    expect(card?.contains(save)).toBe(false);
     expect(card?.className).toContain("z-[5]");
     expect(card?.className).toContain("max-h-[40vh]");
     expect(card?.className).toContain("overflow-y-auto");
@@ -561,11 +545,10 @@ describe("US-WAC-01 Seite Messen", () => {
   it("US-WAC-01 · DS-52 while loading, a skeleton with the one loading status mirrors the page", async () => {
     fakeServer();
     delayLoads();
-    const { container } = show();
-    expect(await screen.findAllByRole("status")).toHaveLength(1);
-    expect(container.querySelectorAll('[aria-hidden="true"].animate-pulse').length).toBeGreaterThan(
-      0,
-    );
+    show();
+    const sheet = await screen.findByRole("dialog", { name: "Messen" });
+    expect(await within(sheet).findAllByRole("status")).toHaveLength(1);
+    expect(sheet.querySelectorAll('[aria-hidden="true"].animate-pulse').length).toBeGreaterThan(0);
   });
 
   it("US-WAC-01 · DS-48 an invalid input focuses the first invalid field and links its message", async () => {
@@ -586,8 +569,7 @@ describe("US-WAC-01 Seite Messen", () => {
     await openCourse();
     await userEvent.click(await screen.findByRole("button", { name: "Messung erfassen" }));
     // The course layer closes; the focus returns to its opener, the value field is right above the course (P-09).
-    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(screen.getByLabelText(/Messwert \(/)).toBeTruthy();
+    expect(await screen.findByLabelText(/Messwert \(/)).toBeTruthy();
   });
 });
 
@@ -640,7 +622,7 @@ describe("US-WAC-05 photo in the form and in the course", () => {
     expect(photoPosts).toHaveLength(0);
   });
 
-  it("US-QS-24 · US-QS-32 the optional note and photo sit behind Mehr Angaben, closed; the save sits in the bar at the top of the form, not in a footer", async () => {
+  it("US-QS-24 · US-QS-32 the optional note and photo sit behind Mehr Angaben, closed; the save sits in the top bar of the sheet, not in a footer", async () => {
     fakeServer();
     show();
     await screen.findAllByText("noch keine Messung");
@@ -648,40 +630,38 @@ describe("US-WAC-05 photo in the form and in the course", () => {
     expect(more.open).toBe(false);
     expect(more.contains(screen.getByRole("group", { name: "Foto (optional)" }))).toBe(true);
     expect(more.contains(screen.getByLabelText("Notiz (optional)"))).toBe(true);
-    const bar = screen.getByRole("button", { name: "Messung sichern" })
-      .parentElement as HTMLElement;
-    expect(bar.className.split(/\s+/)).toContain("sticky");
-    expect(bar.className).not.toContain("bottom-0");
-    // Abbrechen leads, the save trails, and both come before the first field (SG-SHEET-04).
-    const buttons = Array.from(bar.querySelectorAll("button")).map((b) => b.textContent);
-    expect(buttons).toEqual(["Abbrechen", "Messung sichern"]);
+    const save = screen.getByRole("button", { name: "Messung sichern" });
+    const bar = save.closest("[data-top-bar]") as HTMLElement;
+    expect(bar).not.toBeNull();
+    expect(save.className).not.toContain("bottom-0");
+    // Abbrechen leads, the title stands between, the save trails, and all come before the first field (SG-SHEET-04).
+    const cancel = screen.getByRole("button", { name: "Abbrechen" });
+    const title = within(bar).getByRole("heading", { name: "Messen" });
+    expect(cancel.closest("[data-top-bar-leading]")).not.toBeNull();
+    expect(cancel.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(title.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
     expect(
       bar.compareDocumentPosition(screen.getByLabelText(/Messwert/)) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).not.toBe(0);
     // The status line of the photo stands right under the bar, where the keeper pressed the save (US-WAC-06).
     const status = bar.parentElement?.querySelector("p[role='status']");
-    expect(bar.nextElementSibling).toBe(status);
+    expect(bar.nextElementSibling).toBe(status?.parentElement);
   });
 
-  it("US-QS-32 · SG-SHEET-04 from md the bar of the form is a plain row after the last field, not sticky, and the status line follows it", async () => {
+  it("US-QS-32 · SG-SHEET-04 the top bar is outside the form and its scroll region, and nothing sticks: one pair at a time", async () => {
     setViewportWidth(1024);
     try {
       fakeServer();
       show();
       await screen.findAllByText("noch keine Messung");
       const save = screen.getByRole("button", { name: "Messung sichern" });
-      const bar = save.parentElement as HTMLElement;
+      const bar = save.closest("[data-top-bar]") as HTMLElement;
       expect(bar.className).not.toMatch(/\b(sticky|fixed)\b/);
-      const buttons = Array.from(bar.querySelectorAll("button")).map((b) => b.textContent);
-      expect(buttons).toEqual(["Abbrechen", "Messung sichern"]);
       expect(screen.getAllByRole("button", { name: "Messung sichern" })).toHaveLength(1);
       const form = screen.getByRole("form", { name: "Messung erfassen" });
-      const fields = Array.from(form.querySelectorAll("input, select, textarea"));
-      const last = fields[fields.length - 1] as Element;
-      expect(last.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-      const status = form.querySelector("p[role='status']") as Element;
-      expect(bar.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+      expect(form.contains(save)).toBe(false);
+      expect(form.closest("[data-scroll-region]")?.contains(bar)).toBe(false);
     } finally {
       setViewportWidth(360);
     }
@@ -953,18 +933,38 @@ describe("US-QS-32 the photo field is a group named by its label, and its input 
   });
 });
 
-describe("US-QS-14 · US-QS-15 the measure page is a sub-page with one page header", () => {
-  it("US-QS-14 has one h1, and its back control sits in that page header", async () => {
+describe("US-QS-32 · SG-SHEET-02 · SG-SHEET-09 Messen is a modal sheet at full height", () => {
+  it("US-QS-32 it is a dialog named Messen, with the plant's name as its first line and no page header", async () => {
     fakeServer();
     show();
-    const title = await screen.findByRole("heading", { level: 1, name: "Messen" });
-    // The plant name is the subject under the title, in the content (US-QS-32).
-    expect(screen.getByText("Bogenhanf")).toBeTruthy();
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    const header = title.closest("[data-page-header]") as HTMLElement | null;
-    expect(header).not.toBeNull();
-    expect(
-      within(header as HTMLElement).getByRole("button", { name: "Zurück zu Bogenhanf" }),
-    ).toBeTruthy();
+    const sheet = await screen.findByRole("dialog", { name: "Messen" });
+    expect(screen.queryAllByRole("heading", { level: 1 })).toHaveLength(0);
+    expect(sheet.querySelector("[data-page-header]")).toBeNull();
+    const name = within(sheet).getByText("Bogenhanf");
+    const form = await within(sheet).findByRole("form", { name: "Messung erfassen" });
+    expect(name.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(within(sheet).queryByRole("button", { name: /^Zurück zu / })).toBeNull();
+  });
+
+  it("US-QS-32 · SG-SHEET-02 below md it opens at full height, the sheet has both heights", async () => {
+    setViewportWidth(360);
+    fakeServer();
+    show();
+    const sheet = await screen.findByRole("dialog", { name: "Messen" });
+    await vi.waitFor(() => expect(sheet.getAttribute("data-sheet-height")).not.toBeNull());
+    expect(sheet.style.getPropertyValue("--sheet-height")).not.toBe("auto");
+    expect(await within(sheet).findByRole("button", { name: "Abbrechen" })).toBeTruthy();
+  });
+
+  it("US-QS-32 · SG-SHEET-03 the course layer takes the place of the sheet while it is open, and the typed value is still there when it closes", async () => {
+    fakeServer();
+    show();
+    await userEvent.type(await screen.findByLabelText(/Messwert/), "12,5");
+    await openCourse();
+    await screen.findByRole("dialog", { name: /Messverlauf/ });
+    expect(screen.queryByRole("dialog", { name: "Messen" })).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    const field = (await screen.findByLabelText(/Messwert/)) as HTMLInputElement;
+    expect(field.value).toBe("12,5");
   });
 });

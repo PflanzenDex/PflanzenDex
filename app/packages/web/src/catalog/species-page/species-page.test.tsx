@@ -513,7 +513,9 @@ describe("US-QS-21 the proposal opens as a layer", () => {
     const save = within(layer).getByRole("button", { name: "Vorschlag sichern" });
     const cancel = within(layer).getByRole("button", { name: "Abbrechen" });
     expect(cancel.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-    expect(cancel.parentElement).toBe(save.parentElement);
+    // One top bar holds both (SG-SHEET-04): Abbrechen in its leading cell, the confirming action in its trailing cell.
+    expect(cancel.closest("[data-top-bar]")).not.toBeNull();
+    expect(cancel.closest("[data-top-bar]")).toBe(save.closest("[data-top-bar]"));
     expect(layer.querySelector("[class*='sticky'][class*='bottom-0']")).toBeNull();
     // "Zurück" to step 1 is not part of the bar (SG-SHEET-04) and not sticky.
     const back = within(layer).getByRole("button", { name: "Zurück" });

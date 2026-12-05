@@ -2,6 +2,7 @@ import { Suspense, useMemo, useState, type ReactNode } from "react";
 import { PlantsViewLayer, UnsavedInputDialog, ViewLayer, usePlantForm } from "@/collection";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { AddPlant } from "@/app/flows";
 import type { PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 import { AreaHeader } from "./area-header/area-header";
 import {
@@ -15,6 +16,7 @@ import {
   type SammlungView,
 } from "../../sammlung-view";
 import { ModeBody, type AreaProps } from "./wiring/area-modes/area-modes";
+import { useCollectionFollowsCare } from "./wiring/collection-follows-care/collection-follows-care";
 import { CollectionModeSkeleton } from "./collection-area.skeleton";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./collection-area.de.json";
@@ -53,18 +55,18 @@ function useHostState(view: SammlungView) {
  */
 export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
   const { page, ...area } = props;
-  const { view: chosen, choose } = useSammlungView();
+  const { view, choose } = useSammlungView();
   const { sort, choose: chooseSort } = useSpeciesSort();
   const { group, choose: chooseGroup } = usePlantGroup();
   const manage = useManage();
-  // A species handed over from the catalog is created in the plants, whatever mode was remembered (US-BES-02).
-  const view = area.newSpecies ? "plants" : chosen;
+  useCollectionFollowsCare();
   const plantForm = usePlantForm(area.api, area.token, view === "plants");
   const { form, measureOpen } = plantForm;
   const { caption, fullView, actions, host } = useHostState(view);
-  const managing = view === "plants" && manage.open && !area.newSpecies;
-  const own = view === "plants" && (form.kind !== null || fullView || managing);
-  const plantsOnScreen = view === "plants" && !own;
+  const managing = view === "plants" && manage.open;
+  // The forms of a plant are sheets above the plants (SG-SHEET-02): they replace nothing, so the title area stays.
+  const own = view === "plants" && (fullView || managing);
+  const plantsOnScreen = view === "plants" && !own && form.kind === null;
   return (
     <LayerHost className="min-h-0" page={page} reservePane>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -96,6 +98,9 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
       </div>
       {plantsOnScreen ? (
         <GroupLayer group={group} onGroup={chooseGroup} onManage={() => manage.setOpen(true)} />
+      ) : null}
+      {view === "plants" && area.addPlant ? (
+        <AddPlantLayer {...area} addPlant={area.addPlant} />
       ) : null}
       {view === "species" ? (
         <ViewLayer
@@ -132,6 +137,25 @@ function FormFrame(p: { form: FormAddress; children: ReactNode }) {
         {p.children}
       </div>
     </>
+  );
+}
+
+/** The sheet "Pflanze anlegen" of the plants (US-QS-32, SG-SHEET-09): a lazy part, as the other layers of the area. */
+function AddPlantLayer(props: AreaProps & { addPlant: NonNullable<AreaProps["addPlant"]> }) {
+  return (
+    <Suspense fallback={null}>
+      <AddPlant
+        lookup={props.addPlant.lookup}
+        api={props.api}
+        token={props.token}
+        onCatalog={props.onSpeciesChoose}
+        onMore={props.addPlant.onMore}
+        species={props.addPlant.species}
+        onCreated={props.addPlant.onCreated}
+        onDismiss={props.addPlant.onDismiss}
+        {...(props.addPlant.wish ? { wish: props.addPlant.wish } : {})}
+      />
+    </Suspense>
   );
 }
 

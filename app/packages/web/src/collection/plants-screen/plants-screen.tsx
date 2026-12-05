@@ -27,6 +27,8 @@ type Props = LayerProps & {
   plants: CardPages;
   /** The counts over all plants (US-BES-06): the empty state, the total and the groups come from them. */
   summary: SpecimenSummary;
+  /** A form of a plant is open above the list (US-QS-32): no layer of the plants is, so one sheet shows at a time (SG-SHEET-03). */
+  formOpen?: boolean;
 };
 
 // The plants are one flat group in one column at every width (US-QS-32, FX-35): no group inside a group.
@@ -116,7 +118,9 @@ export function PlantsScreen(props: Props) {
         <Row {...props} />
         {body}
       </div>
-      <PlantLayers {...props} hintOccasions={plantHintOccasionsOf(props.summary)} />
+      {props.formOpen ? null : (
+        <PlantLayers {...props} hintOccasions={plantHintOccasionsOf(props.summary)} />
+      )}
     </section>
   );
 }

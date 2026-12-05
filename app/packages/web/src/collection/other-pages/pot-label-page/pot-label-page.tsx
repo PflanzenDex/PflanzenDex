@@ -19,7 +19,7 @@ import {
 import { errorText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import {
-  ADD_PLANT_PATH,
+  ADD_PLANT_ADDRESS,
   PATHS,
   plantAddress,
 } from "@/shared/patterns/navigation/navigation/navigation";
@@ -157,7 +157,7 @@ function NotFound() {
         icon={Tag}
         title={ui("notFound")}
         description={ui("notFoundCause")}
-        action={{ label: ui("addPlant"), onClick: () => void navigate(ADD_PLANT_PATH) }}
+        action={{ label: ui("addPlant"), onClick: () => void navigate(ADD_PLANT_ADDRESS) }}
         secondary={{ label: ui("toCollection"), onClick: () => void navigate(PATHS.collection) }}
       />
     </>

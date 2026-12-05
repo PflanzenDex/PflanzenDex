@@ -2,9 +2,8 @@ import type { Page } from "@playwright/test";
 import { expect } from "../../../support/fixtures";
 import { barOf, expectBarUsable } from "./form-bar.checks";
 
-// "No fixed or sticky part lies on a control of the form" (US-QS-32, SG-SHEET-04, issue 1941), for form-bar.spec.ts: below 768 px
-// the sticky bar of a page form, from 768 px the bar pinned under the scroll region of a dialog and a pane
-// and the plain row after the last field of a page form, none of which floats over a control.
+// "No fixed or sticky part lies on a control of the form" (US-QS-32, SG-SHEET-04, issue 1941), for form-bar.spec.ts: the top bar
+// of a sheet, a dialog and a pane, which stands above the scroll region and never floats over a control.
 
 /**
  * Every control of the form, one after the other: scrolled into the middle of its scroll area, the browser must hit the
@@ -25,7 +24,7 @@ export async function expectNoControlCovered(page: Page, what: string): Promise<
       return null;
     };
     const shown = (control: Element): boolean => {
-      if (control.closest("[data-form-bar], [aria-hidden='true']")) return false;
+      if (control.closest("[data-top-bar], [aria-hidden='true']")) return false;
       const closed = control.closest("details:not([open])");
       if (closed && !(control.tagName === "SUMMARY" && control.parentElement === closed))
         return false;
@@ -73,52 +72,12 @@ export async function expectNoControlCovered(page: Page, what: string): Promise<
 }
 
 /**
- * From md the pair of a page form is the form's one plain row after its last field (US-QS-32): there is one pair in the
- * page, it is reached by scrolling to it and then usable (`expectBarUsable`), it follows the last visible field in the DOM and
- * lies below it in the picture, and nothing from the bar up to the form is sticky or fixed.
+ * The pair of a sheet, a dialog and a pane is the top bar of the layer (US-QS-32, SG-SHEET-04, DS-66): one pair is in the page, in
+ * `[data-top-bar]`, outside the scroll region and above it in the picture, inside the window and usable; and it holds its place
+ * when the region scrolls to its end, so the confirming action is always in view. There is no bar under the region.
  */
-export async function expectBarAfterFields(page: Page, what: string): Promise<void> {
-  await expect(page.locator("[data-form-bar]"), `${what}: one pair is in the page`).toHaveCount(1);
-  await barOf(page).bar.scrollIntoViewIfNeeded();
-  await expectBarUsable(page, what);
-  const placed = await barOf(page).bar.evaluate((el) => {
-    const root = el.closest("[role='dialog'], [data-layer-pane], main") ?? document.body;
-    // A field in a closed "Mehr Angaben" is not drawn, although the browser still reports a box for it.
-    const drawn = (field: Element) =>
-      field.closest("details:not([open])") === null && field.getClientRects().length > 0;
-    const fields = Array.from(
-      root.querySelectorAll("input:not([type='hidden']), select, textarea"),
-    );
-    const last = fields.filter(drawn).pop();
-    const floats = (node: Element | null): boolean =>
-      node !== null &&
-      node !== root &&
-      (["sticky", "fixed"].includes(getComputedStyle(node).position) || floats(node.parentElement));
-    return {
-      afterInDom:
-        !!last && (last.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) > 0,
-      below: !!last && el.getBoundingClientRect().top >= last.getBoundingClientRect().bottom - 1,
-      floating: floats(el),
-    };
-  });
-  expect(placed.afterInDom, `${what}: the pair follows the last field in the DOM`).toBe(true);
-  expect(placed.below, `${what}: the pair lies below the last field`).toBe(true);
-  expect(placed.floating, `${what}: the pair is neither sticky nor fixed`).toBe(false);
-}
-
-/**
- * From md the pair of a dialog and of a pane is the bar of the layer, pinned under its scroll region (US-QS-32): one pair is in the page, in `[data-layer-bar]` and outside the scroll region, below it in the picture, inside the
- * window (in a window of 30 rem of height and more, without scrolling) and usable; and it holds its place when the region
- * scrolls to its end, so the confirming action is always in view.
- */
-export async function expectBarPinned(page: Page, what: string): Promise<void> {
-  await expect(page.locator("[data-form-bar]"), `${what}: one pair is in the page`).toHaveCount(1);
-  // The frame holds the layer in a window of 30 rem of height and more; below that (200 % text at 768 px) the page scrolls as
-  // WCAG 1.4.10 allows, and the pair is reached by scrolling the page, not the layer.
-  const tall = await page.evaluate(
-    () => innerHeight >= 30 * parseFloat(getComputedStyle(document.documentElement).fontSize),
-  );
-  if (!tall) await barOf(page).bar.scrollIntoViewIfNeeded();
+export async function expectBarOnTop(page: Page, what: string): Promise<void> {
+  await expect(page.locator("[data-form-bar]"), `${what}: one pair is in the page`).toHaveCount(2);
   await expectBarUsable(page, what);
   const box = () =>
     barOf(page).bar.evaluate((el) => {
@@ -130,16 +89,16 @@ export async function expectBarPinned(page: Page, what: string): Promise<void> {
     const layer = el.closest("[role='dialog'], [data-layer-pane]");
     const region = layer?.querySelector("[data-scroll-region]") ?? null;
     return {
-      inSlot: el.closest("[data-layer-bar]") !== null,
       outsideRegion: region !== null && !region.contains(el),
-      belowRegion:
+      aboveRegion:
         region !== null &&
-        el.getBoundingClientRect().top >= region.getBoundingClientRect().bottom - 1,
+        el.getBoundingClientRect().bottom <= region.getBoundingClientRect().top + 1,
+      noFooter: layer?.querySelector("[data-layer-bar]") === null,
     };
   });
-  expect(placed.inSlot, `${what}: the pair is in the bar of the layer`).toBe(true);
   expect(placed.outsideRegion, `${what}: the pair is no part of the scroll region`).toBe(true);
-  expect(placed.belowRegion, `${what}: the pair lies below the scroll region`).toBe(true);
+  expect(placed.aboveRegion, `${what}: the pair lies above the scroll region`).toBe(true);
+  expect(placed.noFooter, `${what}: no bar is pinned under the content`).toBe(true);
   // The region scrolls to its end: the bar stays where it is and stays usable.
   await page
     .locator("[role='dialog'] [data-scroll-region], [data-layer-pane] [data-scroll-region]")

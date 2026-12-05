@@ -3,8 +3,9 @@ import { Drawer } from "vaul";
 import { cn } from "@/shared/lib/utils";
 import { StatusBarDim } from "@/shared/platform/device/status-bar/status-bar";
 import { LayerScope } from "./layer-scope";
+import type { BarState } from "./form-bar.host";
 import { SheetHandle } from "./sheet.handle";
-import { useSnapBack } from "./sheet.snap-back";
+import { useOpenings, useSnapBack } from "./sheet.snap-back";
 import { useCrampedWindow } from "./sheet.cramped";
 import { useSheetHeight } from "./sheet.height";
 import { useSheetFocus } from "./sheet.open-focus";
@@ -24,12 +25,22 @@ export type SheetPanelProps = Omit<
   onOpenChange: (open: boolean) => void;
   /** How often the parent refused a close (US-QS-32): each one snaps the sheet back to its place. */
   closeRefusals?: number;
-  /** Receives the sheet's bar slot (US-QS-32, SG-SHEET-04): the element a form draws its actions into; `null` when it leaves. */
-  onBarSlot?: (element: HTMLElement | null) => void;
-  /** A form has drawn actions into the bar: "Abbrechen" is the close control and the X is gone. */
-  barActive?: boolean;
+  /**
+   * The places of the sheet's top bar (US-QS-32, SG-SHEET-04): the elements a form draws "Abbrechen", its confirming action
+   * and its status line into, and whether it has (`bar.active`: "Abbrechen" is the close control and the X is gone). Without
+   * them the sheet has a close control and no form actions.
+   */
+  bar?: BarState;
   /** Opens at half height at least, also with a short content (US-QS-15, owner decision 2026-11-22, issue 2424). */
   halfHeight?: boolean;
+  /** Opens at full height and keeps both heights ("Messen", the forms of a plant, SG-SHEET-02). */
+  fullHeight?: boolean;
+};
+
+/** A sheet that is given no bar still has the places of one, so its top bar has the same shape (US-QS-32). */
+const NO_BAR: BarState = {
+  refs: { leading: () => undefined, trailing: () => undefined, status: () => undefined },
+  active: false,
 };
 
 /**
@@ -62,15 +73,14 @@ type SheetHeaderProps = {
   title: string;
   description: string | undefined;
   closeLabel: string;
-  onBarSlot: ((element: HTMLElement | null) => void) | undefined;
-  barActive: boolean | undefined;
+  bar: BarState;
   height: ReturnType<typeof useSheetHeight>;
   cramped: boolean;
   close: React.RefObject<HTMLButtonElement | null>;
   onClose: () => void;
 };
 
-/** What stays in place above the body: the handle, the title row with the toggle of the height and the close button, the description. */
+/** What stays in place above the body: the handle, the top bar with the title and its actions, the description. */
 function SheetHeader({ height, cramped, ...props }: SheetHeaderProps) {
   return (
     <div ref={height.headerRef} data-sheet-header="" className="shrink-0">
@@ -80,10 +90,8 @@ function SheetHeader({ height, cramped, ...props }: SheetHeaderProps) {
         closeLabel={props.closeLabel}
         close={props.close}
         onClose={props.onClose}
-        barSlot={props.onBarSlot}
-        barActive={props.barActive}
+        bar={props.bar}
         compact={cramped}
-        toggle={height.toggle}
         handle={!cramped}
       />
       <SheetDescription text={props.description} />
@@ -129,17 +137,18 @@ const SheetPanel = React.forwardRef<HTMLDivElement, SheetPanelProps>(
       onOpenAutoFocus,
       onCloseAutoFocus,
       closeRefusals = 0,
-      onBarSlot,
-      barActive,
+      bar = NO_BAR,
       halfHeight,
+      fullHeight,
       ...props
     },
     ref,
   ) => {
     const focus = useSheetFocus(onOpenAutoFocus, onCloseAutoFocus);
+    const opening = useOpenings(open);
     const [sheet, setSheet] = React.useState<HTMLDivElement | null>(null);
     const { content, overlay } = useSnapBack(closeRefusals, ref, setSheet);
-    const cramped = useCrampedWindow(barActive === true);
+    const cramped = useCrampedWindow(bar.active);
     const height = useSheetHeight({
       title,
       open,
@@ -148,12 +157,14 @@ const SheetPanel = React.forwardRef<HTMLDivElement, SheetPanelProps>(
       closeRefusals,
       onOpenChange,
       halfHeight,
+      fullHeight,
     });
     return (
       <Drawer.Root open={open} onOpenChange={onOpenChange} autoFocus handleOnly>
         <Drawer.Portal>
           <Scrim overlay={overlay} />
           <Drawer.Content
+            key={opening}
             ref={content}
             className={cn(SHEET, className)}
             {...props}
@@ -162,7 +173,7 @@ const SheetPanel = React.forwardRef<HTMLDivElement, SheetPanelProps>(
             onCloseAutoFocus={focus.onCloseAutoFocus}
           >
             <SheetHeader
-              {...{ title, description, closeLabel, onBarSlot, barActive }}
+              {...{ title, description, closeLabel, bar }}
               height={height}
               cramped={cramped}
               close={focus.close}

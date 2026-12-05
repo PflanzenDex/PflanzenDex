@@ -64,10 +64,14 @@ export function startDrag(latest: () => Drag, startY: number): Session | null {
   };
 }
 
+/** How far a pointer may go on the handle and still be a tap (starting value, assumption: the slop of a touch). */
+const TAP_SLOP_PX = 6;
+
 /**
  * The drag on the handle of a sheet (US-QS-15): the handle changes the height; Vaul's own drag is off, and a swipe on the
  * content is `useContentSwipe`. The move and the end are read on the window, so a finger or a mouse that leaves the handle
- * still drags it. Returns the pointer handler of the handle.
+ * still drags it. Returns the pointer handler of the handle, and `wasDrag`: whether the press that the browser now ends with a
+ * click went further than a tap, so a drag is never also a tap that switches the height (US-QS-32, SG-SHEET-02).
  */
 export function useHandleDrag(drag: Drag) {
   const latest = React.useRef(drag);
@@ -77,13 +81,17 @@ export function useHandleDrag(drag: Drag) {
   // Ends the drag that runs: its listeners go; a drag that the page leaves (the sheet unmounts) ends the same way.
   const stop = React.useRef<(() => void) | null>(null);
   React.useEffect(() => () => stop.current?.(), []);
+  const dragged = React.useRef(false);
   const onPointerDown = (event: React.PointerEvent<HTMLElement>) => {
     if (stop.current || (event.pointerType === "mouse" && event.button !== 0)) return;
     const { pointerId } = event;
+    dragged.current = false;
     const session = startDrag(() => latest.current, event.clientY);
     if (!session) return;
     const move = (e: PointerEvent) => {
-      if (e.pointerId === pointerId) session.move(e.clientY);
+      if (e.pointerId !== pointerId) return;
+      if (Math.abs(e.clientY - event.clientY) > TAP_SLOP_PX) dragged.current = true;
+      session.move(e.clientY);
     };
     const end = (cancelled: boolean) => (e: PointerEvent) => {
       if (e.pointerId !== pointerId) return;
@@ -102,5 +110,5 @@ export function useHandleDrag(drag: Drag) {
       stop.current = null;
     };
   };
-  return { onPointerDown };
+  return { onPointerDown, wasDrag: () => dragged.current };
 }

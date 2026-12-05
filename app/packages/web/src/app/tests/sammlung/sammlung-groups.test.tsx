@@ -98,13 +98,7 @@ const renderAt = (path: string) =>
     <MemoryRouter initialEntries={[path]}>
       <ToastProvider>
         <AnnouncerProvider>
-          <CollectionArea
-            api="http://api"
-            token={async () => "tok"}
-            newSpecies={null}
-            onSpeciesChoose={() => {}}
-            onCompleted={() => {}}
-          />
+          <CollectionArea api="http://api" token={async () => "tok"} onSpeciesChoose={() => {}} />
           <Probe />
         </AnnouncerProvider>
       </ToastProvider>
@@ -384,9 +378,7 @@ describe("US-QS-32 · SG-HEAD-05 the bar of the plants carries '+' before 'Ansic
           <CollectionArea
             api="http://api"
             token={async () => "tok"}
-            newSpecies={null}
             onSpeciesChoose={onSpeciesChoose}
-            onCompleted={() => {}}
           />
         </AnnouncerProvider>
       </ToastProvider>,

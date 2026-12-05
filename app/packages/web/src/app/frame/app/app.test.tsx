@@ -646,10 +646,10 @@ describe("US-ACC-01 App", () => {
       await screen.findByRole("button", { name: "Lichtbedarf und Einstufung" }),
     );
     const add = await screen.findByRole("link", { name: "Pflanze anlegen" });
-    expect(add.getAttribute("href")).toBe("/collection/new");
+    expect(add.getAttribute("href")).toBe("/collection?view=plants&sheet=new-plant");
   });
 
-  it('choosing a species in the catalog leads to the form "Pflanze anlegen"; Abbrechen leads back to the catalog (US-BES-02, US-QS-32)', async () => {
+  it('choosing a species in the catalog opens the sheet "Pflanze anlegen" with the long form; Abbrechen closes it (US-BES-02, US-QS-32)', async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(async (url) => {
@@ -689,9 +689,12 @@ describe("US-ACC-01 App", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Katalog" }));
     await userEvent.click(await screen.findByRole("button", { name: /Dracaena trifasciata/ }));
     await userEvent.click(await screen.findByRole("button", { name: "Diese Art wählen" }));
-    expect(await screen.findByRole("heading", { name: "Pflanze anlegen" })).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
-    expect(await screen.findByRole("heading", { name: "Art wählen" })).toBeTruthy();
+    // The long form is the content of the create sheet; "Abbrechen" in its bar closes the sheet (SG-SHEET-09, SG-FORM-06).
+    const sheet = await screen.findByRole("dialog", { name: "Pflanze anlegen" });
+    expect(await within(sheet).findByRole("form", { name: "Pflanze anlegen" })).toBeTruthy();
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Abbrechen" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "Pflanze anlegen" })).toBeNull();
   });
 
   /** The species mode of the Sammlung: its row opens the layer of the species, and "Zum Artprofil" opens the page (US-POK-09). */
@@ -752,11 +755,14 @@ describe("US-ACC-01 App", () => {
     await userEvent.click(screen.getByRole("button", { name: "Zum Artprofil" }));
   }
 
-  it("US-POK-09 · US-QS-32 after the way Sammlung species mode, species profile, collection, Abbrechen the catalog search opens, not the old profile", async () => {
+  it("US-POK-09 · US-QS-32 after the way Sammlung species mode, species profile, Diese Art wählen, Abbrechen closes the sheet and the list of the plants shows, not the old profile", async () => {
     await openSpeciesFromSammlung();
     await userEvent.click(await screen.findByRole("button", { name: "Diese Art wählen" }));
+    expect(await screen.findByRole("dialog", { name: "Pflanze anlegen" })).toBeTruthy();
     await userEvent.click(await screen.findByRole("button", { name: "Abbrechen" }));
-    expect(await screen.findByRole("heading", { name: "Art wählen" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "Pflanze anlegen" })).toBeNull();
+    expect(screen.queryByRole("heading", { level: 1, name: "Dracaena trifasciata" })).toBeNull();
   });
 
   it("US-QS-32 · SG-NAV-08 a species opened from the Sammlung stays in that tab: the bar keeps Sammlung selected and the chevron names it and returns to the list, the layer it left stays closed", async () => {

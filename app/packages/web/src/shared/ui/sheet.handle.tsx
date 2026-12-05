@@ -14,13 +14,13 @@ export type HandleKeys = {
 };
 
 type SheetHandleProps = {
-  /** The pointer handlers of the drag (`useHandleDrag`). */
+  /** The pointer handlers of the drag (`useHandleDrag`) and the tap that switches the height (`onClick`). */
   drag: React.HTMLAttributes<HTMLElement>;
   /** Present for a sheet with two heights: the handle is then a control for the keyboard and for a screen reader. */
   keys?: HandleKeys | undefined;
 };
 
-/** Arrow up grows the sheet to full height, arrow down returns it to half height; at half height it stays (never closes). Enter switches. */
+/** Arrow up grows the sheet to full height, arrow down returns it to half height; at half height it stays (never closes). Enter and Space switch. */
 function onKeyDown(keys: HandleKeys) {
   return (event: React.KeyboardEvent<HTMLElement>) => {
     const next =
@@ -28,7 +28,7 @@ function onKeyDown(keys: HandleKeys) {
         ? "full"
         : event.key === "ArrowDown"
           ? "half"
-          : event.key === "Enter"
+          : event.key === "Enter" || event.key === " "
             ? keys.mode === "full"
               ? "half"
               : "full"
@@ -47,10 +47,11 @@ const HANDLE =
 
 /**
  * The handle of a bottom sheet (US-QS-15, SG-SHEET-02): a bar in a target of 44 px. A drag on it changes the height of the
- * sheet (`useHandleDrag`). A sheet with two heights makes it a separator that takes the focus: arrow up and arrow down
- * change the height, and its value text is the announcement ("Details, Vollbild"): a screen reader reads it as the value changes,
- * so the sheet does not announce a second time while the handle has the focus (WCAG 2.5.1, 2.5.7, 4.1.3). A sheet
- * with one height leaves it to the pointer; it has no role and no tab stop. Neither takes the focus on open (`data-sheet-chrome`).
+ * sheet (`useHandleDrag`). A sheet with two heights makes it a separator that takes the focus: a tap or Enter switches the
+ * height, arrow up and arrow down step between the heights, and its value text is the announcement ("Details, Vollbild"): a
+ * screen reader reads it as the value changes, so the sheet does not announce a second time while the handle has the focus
+ * (WCAG 2.5.1, 2.5.7, 4.1.3). There is no button for the height: the handle is the single-pointer alternative of the drag. A
+ * sheet with one height leaves it to the pointer; it has no role and no tab stop. It never takes the focus on open (`data-sheet-chrome`).
  */
 export function SheetHandle({ drag, keys }: SheetHandleProps) {
   const control = keys

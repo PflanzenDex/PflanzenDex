@@ -1,19 +1,35 @@
 import * as React from "react";
 
 /**
- * What the container of a form tells its `FormBar` (US-QS-32, SG-SHEET-04): where the bar
- * goes and how the form is left. Every container of a layer has a bar of its own outside its scroll region, so the confirming
- * action is always in view: a phone sheet draws the pair into its bar above the title (and its close X gives way to
- * "Abbrechen"), a dialog from `md` and a pane from `lg` into a bar pinned at their bottom, under the scroll region
- * (`PinnedBar`). Without a host (a page) the form's `FormBarRegion` decides: the bar sticks at the top of the form below `md`
- * and is a plain row after the last field from `md`.
+ * The three places of a container's top bar that a `FormBar` draws into (US-QS-32, SG-SHEET-04): "Abbrechen" at the leading
+ * edge, the confirming action at the trailing edge, and the status line right under the bar. All three are outside the scroll
+ * region of the container, so the confirming action is always in view.
+ */
+export type BarSlots = { leading: HTMLElement; trailing: HTMLElement; status: HTMLElement };
+
+/** The ref callbacks that a container's top bar (`TopBar`) hands its three places to. */
+export type BarSlotRefs = {
+  leading: (element: HTMLElement | null) => void;
+  trailing: (element: HTMLElement | null) => void;
+  status: (element: HTMLElement | null) => void;
+};
+
+/** What a container gives its top bar: where the places are, and whether a form has actions in it (`active`). */
+export type BarState = { refs: BarSlotRefs; active: boolean };
+
+/**
+ * What the container of a form tells its `FormBar` (US-QS-32, SG-SHEET-04): where the bar goes and how the form is left.
+ * Every container of a layer has a top bar of its own outside its scroll region (the sheet below `md`, the dialog from `md`
+ * and the pane from 1024 px), so the confirming action is always in view and there is no footer button. Without a host (a
+ * page) the form's `FormBarRegion` decides: the bar sticks at the top of the form below `md` and is a plain row after the
+ * last field from `md`.
  */
 export type FormBarHost = {
-  /** The element of the container's bar; `null` until the container has mounted it (nothing is drawn before). */
-  slot: HTMLElement | null;
+  /** The places of the container's top bar; `null` until the container has mounted them (nothing is drawn before). */
+  slots: BarSlots | null;
   /** The close of the container; "Abbrechen" calls it, so the guard of a layer still asks for unsaved input. */
   close: () => void;
-  /** Tells a phone sheet that its form has bar actions (its X leaves); returns the way to take that back. A dialog and a pane keep their close control and ignore it. */
+  /** Tells the container that its form has bar actions (its close control gives way to "Abbrechen"); returns the way to take that back. */
   register: () => () => void;
 };
 
@@ -24,53 +40,49 @@ export function useFormBarHost(): FormBarHost | null {
   return React.useContext(FormBarHostContext);
 }
 
-const noRegister = () => () => undefined;
-
 /**
- * The host of a pane (US-QS-32): the pair goes into the bar pinned at the bottom of the pane, and
- * "Abbrechen" closes through the guard of the layer. Gives the host and the callback that hands the pane's bar element to it.
+ * The places of a container's top bar and how many forms have bar actions in it. `slots` is what a `FormBar` and the
+ * primary action of a layer draw into; `refs` are what the container's `TopBar` hands its three elements to; `active` is
+ * what it reads to swap its close control for "Abbrechen"; `register` is what each `FormBar` calls.
  */
-export function usePinnedBarHost(close: () => void) {
-  const [slot, setSlot] = React.useState<HTMLElement | null>(null);
-  const host = React.useMemo<FormBarHost>(
-    () => ({ slot, close, register: noRegister }),
-    [slot, close],
-  );
-  return { host, setSlot };
-}
-
-/**
- * The bar of a phone sheet: its `slot` (set by the sheet panel once it has mounted it) and how many forms have bar actions.
- * `active` is what the sheet reads to swap its X for "Abbrechen"; `register` is what each `FormBar` calls.
- */
-export function useSheetBar() {
-  const [slot, setSlot] = React.useState<HTMLElement | null>(null);
+export function useBarSlots() {
+  const [leading, setLeading] = React.useState<HTMLElement | null>(null);
+  const [trailing, setTrailing] = React.useState<HTMLElement | null>(null);
+  const [status, setStatus] = React.useState<HTMLElement | null>(null);
   const [count, setCount] = React.useState(0);
+  const slots = React.useMemo<BarSlots | null>(
+    () => (leading && trailing && status ? { leading, trailing, status } : null),
+    [leading, trailing, status],
+  );
   const register = React.useCallback(() => {
     setCount((n) => n + 1);
     return () => setCount((n) => n - 1);
   }, []);
-  return { slot, setSlot, active: count > 0, register };
+  const refs = React.useMemo<BarSlotRefs>(
+    () => ({ leading: setLeading, trailing: setTrailing, status: setStatus }),
+    [],
+  );
+  return { slots, refs, active: count > 0, register };
 }
 
 /**
- * What the forms inside a `ResponsiveModal` learn about its bar (US-QS-32, SG-SHEET-04): below `md` the
- * bar of the sheet above its title, from `md` the bar pinned at the bottom of the dialog. Both containers hand their element
- * to `setSlot` (only one is mounted at a time), so the pair moves with the window and the form keeps its input. `close` is
- * the modal's own close, so "Abbrechen" goes the way of the X and the scrim, and a guarded layer asks for typed input first.
- * `sheetBar` is what the containers are given: the sheet also reads whether a form has bar actions (`active`, its X leaves).
+ * The host a container gives its forms (US-QS-32, SG-SHEET-04): the top bar of the sheet below `md`, of the dialog from
+ * `md` and of the pane from 1024 px. A sheet and a dialog are never mounted at once, and both hand their elements to the
+ * same places, so the pair moves with the window and the form keeps its input. `close` is the container's own close, so
+ * "Abbrechen" goes the way of the close control and the scrim, and a guarded layer asks for typed input first. `bar` is what
+ * the container's `TopBar` is given.
  */
-export function useModalBarHost(isMd: boolean, close: () => void) {
-  const sheetBar = useSheetBar();
+export function useBarHost(close: () => void) {
+  const bar = useBarSlots();
   const latest = React.useRef(close);
   React.useLayoutEffect(() => {
     latest.current = close;
   });
   const stable = React.useCallback(() => latest.current(), []);
-  const { slot, register } = sheetBar;
-  const barHost = React.useMemo<FormBarHost>(
-    () => ({ slot, close: stable, register: isMd ? noRegister : register }),
-    [isMd, slot, stable, register],
+  const { slots, register } = bar;
+  const host = React.useMemo<FormBarHost>(
+    () => ({ slots, close: stable, register }),
+    [slots, stable, register],
   );
-  return { barHost, sheetBar };
+  return { host, bar: { refs: bar.refs, active: bar.active } satisfies BarState };
 }

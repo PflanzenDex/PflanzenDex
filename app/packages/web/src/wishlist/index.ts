@@ -8,6 +8,9 @@ export const WishlistPage = lazyPage(() =>
 export const PathNotes = lazyPage(() =>
   import("./actions/actions").then((m) => ({ default: m.PathNotes })),
 );
+export const WishNote = lazyPage(() =>
+  import("./actions/actions").then((m) => ({ default: m.WishNote })),
+);
 export const linkWishSpecimen = async (
   ...args: Parameters<typeof import("./wishlist-api").linkWishSpecimen>
 ) => (await import("./wishlist-api")).linkWishSpecimen(...args);

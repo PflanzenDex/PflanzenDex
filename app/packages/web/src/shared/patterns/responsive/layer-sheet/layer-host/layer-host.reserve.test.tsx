@@ -114,3 +114,22 @@ describe("US-QS-32 · DS-52 · QG-U8 the frame keeps the room of the pane for a 
     expect(reserve()).toBeNull();
   });
 });
+
+describe("US-QS-32 · US-QS-15 the pane column takes at most half of its frame", () => {
+  it("US-QS-32 at 200 % text the pane would be 768 px wide in a frame of 1024 px: the column and the pane stop at half, so the list beside it keeps its controls clear of the pane", async () => {
+    render(
+      <MemoryRouter initialEntries={["/?sheet=licht"]}>
+        <LayerHost>
+          <h1>Seite</h1>
+          <LayerSheet id="licht" title="Lichtzonen">
+            <p>Inhalt</p>
+          </LayerSheet>
+        </LayerHost>
+      </MemoryRouter>,
+    );
+    const pane = await screen.findByRole("complementary", { name: "Lichtzonen" });
+    const column = pane.parentElement as HTMLElement;
+    expect(column.className.split(/\s+/)).toContain("lg:max-w-1/2");
+    expect(pane.className.split(/\s+/)).toContain("max-w-full");
+  });
+});

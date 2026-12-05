@@ -59,28 +59,37 @@ function Example(props: { bar?: boolean; onOpenChange?: (open: boolean) => void 
 const position = (a: Element, b: Element) => a.compareDocumentPosition(b);
 
 describe("US-QS-32 · SG-SHEET-04 a phone sheet puts the actions of its form in the bar", () => {
-  it("US-QS-32 · SG-SHEET-04 with bar actions Abbrechen precedes the confirming action inside the sheet's bar, and both sit above the scroll region and the title", async () => {
+  it("US-QS-32 · SG-SHEET-04 the sheet has one top bar: Abbrechen leading, the title, the confirming action trailing, above the scroll region, and no footer", async () => {
     setViewportWidth(360);
     render(<Example />);
     const sheet = await screen.findByRole("dialog", { name: "Notiz" });
     const cancel = await within(sheet).findByRole("button", { name: "Abbrechen" });
     const save = within(sheet).getByRole("button", { name: "Sichern" });
-    expect(position(cancel, save) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-    const bar = cancel.parentElement as HTMLElement;
-    expect(bar.contains(save)).toBe(true);
-    expect(bar.hasAttribute("data-form-bar")).toBe(true);
-    // The scroll region holds the form's fields; the bar is not inside it.
+    const title = within(sheet).getByRole("heading", { name: "Notiz" });
+    const bar = sheet.querySelector("[data-top-bar]") as HTMLElement;
+    expect(bar).not.toBeNull();
+    // One bar holds the three, in the order of the picture and so of the focus.
+    expect(bar.contains(cancel) && bar.contains(title) && bar.contains(save)).toBe(true);
+    expect(position(cancel, title) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(position(title, save) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(cancel.closest("[data-top-bar-leading]")).not.toBeNull();
+    expect(save.closest("[data-top-bar-trailing]")).not.toBeNull();
+    expect(cancel.hasAttribute("data-form-bar")).toBe(true);
+    // The scroll region holds the form's fields; the bar is above it and not inside it.
     const field = within(sheet).getByLabelText("Text");
     const scroll = field.closest(".overflow-y-auto") as HTMLElement;
     expect(scroll).not.toBeNull();
     expect(scroll.contains(bar)).toBe(false);
     expect(position(bar, scroll) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-    // Row 1 is the bar, row 2 the title (it still names the sheet).
-    const title = within(sheet).getByRole("heading", { name: "Notiz" });
-    expect(position(bar, title) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    // There is no footer: no bar and no button follows the scroll region.
+    expect(sheet.querySelector("[data-layer-bar]")).toBeNull();
+    const after = Array.from(sheet.querySelectorAll("button")).filter(
+      (button) => position(scroll, button) & Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(after).toEqual([]);
   });
 
-  it("US-QS-32 · SG-SHEET-04 the status line of the action stands inside the sheet's bar, right under the pair, and is the only status in the sheet", async () => {
+  it("US-QS-32 · SG-SHEET-04 the status line of the action stands in the top bar, right under it, and is the only status in the sheet", async () => {
     setViewportWidth(360);
     render(
       <ResponsiveModal title="Notiz" open onOpenChange={() => undefined}>
@@ -88,16 +97,14 @@ describe("US-QS-32 · SG-SHEET-04 a phone sheet puts the actions of its form in 
       </ResponsiveModal>,
     );
     const sheet = await screen.findByRole("dialog", { name: "Notiz" });
-    const save = await within(sheet).findByRole("button", { name: "Sichern" });
-    const row = save.parentElement as HTMLElement;
+    await within(sheet).findByRole("button", { name: "Sichern" });
     const status = within(sheet).getByRole("status");
     expect(status.textContent).toBe("Foto wird gespeichert …");
     expect(within(sheet).getAllByRole("status")).toHaveLength(1);
-    // The row of the pair and the status share the bar slot of the sheet (above the title), the status right after the row.
-    expect(row.hasAttribute("data-form-bar")).toBe(true);
-    expect(row.parentElement?.hasAttribute("data-sheet-bar")).toBe(true);
-    expect(row.nextElementSibling).toBe(status);
-    // It is not in the scroll region with the fields.
+    // The status place follows the row of the bar at once, and it is not in the scroll region with the fields.
+    const place = status.parentElement as HTMLElement;
+    expect(place.hasAttribute("data-top-bar-status")).toBe(true);
+    expect((sheet.querySelector("[data-top-bar]") as HTMLElement).nextElementSibling).toBe(place);
     const field = within(sheet).getByLabelText("Text");
     expect((field.closest(".overflow-y-auto") as HTMLElement).contains(status)).toBe(false);
   });
@@ -114,7 +121,7 @@ describe("US-QS-32 · SG-SHEET-04 a phone sheet puts the actions of its form in 
     const status = within(sheet).getByRole("status");
     expect(status.textContent).toBe("");
     expect(status.className.split(/\s+/)).toContain("empty:hidden");
-    expect(status.parentElement?.hasAttribute("data-sheet-bar")).toBe(true);
+    expect(status.parentElement?.hasAttribute("data-top-bar-status")).toBe(true);
   });
 
   it("US-QS-32 · SG-SHEET-04 with bar actions the close X is gone: Abbrechen is the one close control", async () => {
@@ -133,6 +140,9 @@ describe("US-QS-32 · SG-SHEET-04 a phone sheet puts the actions of its form in 
     expect(close.hasAttribute("data-close")).toBe(true);
     expect(within(sheet).queryByRole("button", { name: "Abbrechen" })).toBeNull();
     expect(sheet.querySelector("[data-form-bar]")).toBeNull();
+    // A sheet without a form has a close control instead of "Abbrechen", at the leading edge of the same bar (SG-SHEET-04).
+    expect(close.closest("[data-top-bar-leading]")).not.toBeNull();
+    expect((sheet.querySelector("[data-top-bar-trailing]") as HTMLElement).textContent).toBe("");
   });
 
   it("US-QS-32 · SG-SHEET-04 Abbrechen closes the sheet through the container, as the X and a tap on the scrim do", async () => {
@@ -190,42 +200,45 @@ describe("US-QS-32 · SG-SHEET-04 a phone sheet puts the actions of its form in 
   });
 });
 
-describe("US-QS-32 · SG-SHEET-04 from md the same pair is pinned at the bottom of the dialog, under its scroll region", () => {
-  it("US-QS-32 in a dialog Abbrechen precedes the confirming action in a pinned bar that is no part of the scroll region", async () => {
+describe("US-QS-32 · SG-SHEET-04 from md the same top bar is the top of the dialog, above its scroll region", () => {
+  it("US-QS-32 in a dialog Abbrechen, the title and the confirming action are one top bar above the scroll region, and no bar is pinned under it", async () => {
     setViewportWidth(800);
     render(<Example />);
     const dialog = await screen.findByRole("dialog", { name: "Notiz" });
     const cancel = await within(dialog).findByRole("button", { name: "Abbrechen" });
     const save = within(dialog).getByRole("button", { name: "Sichern" });
-    expect(position(cancel, save) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-    const row = cancel.parentElement as HTMLElement;
-    expect(row.hasAttribute("data-form-bar")).toBe(true);
-    // The bar is the dialog's own, below the scroll region that holds the fields: it never scrolls away with them.
-    const bar = row.parentElement as HTMLElement;
-    expect(bar.hasAttribute("data-layer-bar")).toBe(true);
+    const title = within(dialog).getByRole("heading", { name: "Notiz" });
+    const bar = dialog.querySelector("[data-top-bar]") as HTMLElement;
+    expect(bar.contains(cancel) && bar.contains(title) && bar.contains(save)).toBe(true);
+    expect(position(cancel, title) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(position(title, save) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
     const scroll = within(dialog)
       .getByLabelText("Text")
       .closest("[data-scroll-region]") as HTMLElement;
     expect(scroll).not.toBeNull();
     expect(scroll.contains(bar)).toBe(false);
-    expect(position(scroll, bar) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-    expect(bar.parentElement).toBe(scroll.parentElement);
+    expect(position(bar, scroll) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(dialog.querySelector("[data-layer-bar]")).toBeNull();
+    const after = Array.from(dialog.querySelectorAll("button")).filter(
+      (button) => position(scroll, button) & Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(after).toEqual([]);
   });
 
-  it("US-QS-32 in a dialog from 768 px the pair stands after the title and the fields in the DOM, so the focus order follows the picture", async () => {
+  it("US-QS-32 in a dialog from 768 px the pair stands before the fields in the DOM, so the focus order follows the picture", async () => {
     setViewportWidth(768);
     render(<Example />);
     const dialog = await screen.findByRole("dialog", { name: "Notiz" });
     const cancel = await within(dialog).findByRole("button", { name: "Abbrechen" });
     const field = within(dialog).getByLabelText("Text");
-    expect(position(field, cancel) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(position(cancel, field) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
     expect(within(dialog).getAllByRole("button", { name: "Abbrechen" })).toHaveLength(1);
     expect(within(dialog).getAllByRole("button", { name: "Sichern" })).toHaveLength(1);
-    const title = within(dialog).getByRole("heading", { name: "Notiz" });
-    expect(position(title, cancel) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    // Abbrechen is the one close control: the X of the corner is gone.
+    expect(within(dialog).queryByRole("button", { name: "Schließen" })).toBeNull();
   });
 
-  it("US-QS-32 the status line of the action stands right under the pair in the pinned bar of the dialog", async () => {
+  it("US-QS-32 the status line of the action stands right under the top bar of the dialog", async () => {
     setViewportWidth(800);
     render(
       <ResponsiveModal title="Notiz" open onOpenChange={() => undefined}>
@@ -233,22 +246,24 @@ describe("US-QS-32 · SG-SHEET-04 from md the same pair is pinned at the bottom 
       </ResponsiveModal>,
     );
     const dialog = await screen.findByRole("dialog", { name: "Notiz" });
-    const save = await within(dialog).findByRole("button", { name: "Sichern" });
-    const row = save.parentElement as HTMLElement;
+    await within(dialog).findByRole("button", { name: "Sichern" });
     const status = within(dialog).getByRole("status");
-    expect(row.nextElementSibling).toBe(status);
-    expect(row.parentElement?.hasAttribute("data-layer-bar")).toBe(true);
+    expect((dialog.querySelector("[data-top-bar]") as HTMLElement).nextElementSibling).toBe(
+      status.parentElement,
+    );
+    expect(status.parentElement?.hasAttribute("data-top-bar-status")).toBe(true);
     expect(within(dialog).getAllByRole("status")).toHaveLength(1);
   });
 
-  it("US-QS-32 a dialog without a form draws no bar and takes no room for one", async () => {
+  it("US-QS-32 a dialog without a form has a close control in its top bar and no actions", async () => {
     setViewportWidth(800);
     render(<Example bar={false} />);
     const dialog = await screen.findByRole("dialog", { name: "Notiz" });
     expect(dialog.querySelector("[data-form-bar]")).toBeNull();
-    const slot = dialog.querySelector("[data-layer-bar]");
-    expect(slot === null || slot.childElementCount === 0).toBe(true);
-    if (slot) expect(slot.className.split(/\s+/)).toContain("empty:hidden");
+    const close = within(dialog).getByRole("button", { name: "Schließen" });
+    expect(close.closest("[data-top-bar-leading]")).not.toBeNull();
+    expect((dialog.querySelector("[data-top-bar-trailing]") as HTMLElement).textContent).toBe("");
+    expect(dialog.querySelector("[data-layer-bar]")).toBeNull();
   });
 
   it("US-QS-32 · SG-SHEET-04 Abbrechen of the dialog closes it", async () => {
@@ -273,7 +288,7 @@ describe("US-QS-32 · SG-SHEET-04 from md the same pair is pinned at the bottom 
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
-  it("US-QS-32 · SG-SHEET-04 the pair keeps working when the window crosses md: one pair at a time, the form keeps its input", async () => {
+  it("US-QS-32 · SG-SHEET-04 the top bar keeps working when the window crosses md: one pair at a time, the form keeps its input", async () => {
     setViewportWidth(360);
     render(<Example />);
     const sheet = await screen.findByRole("dialog", { name: "Notiz" });
@@ -289,7 +304,7 @@ describe("US-QS-32 · SG-SHEET-04 from md the same pair is pinned at the bottom 
     expect(
       (screen
         .getByRole("button", { name: "Sichern" })
-        .closest("[data-layer-bar]") as Element | null) !== null,
+        .closest("[data-top-bar]") as Element | null) !== null,
     ).toBe(true);
   });
 });
