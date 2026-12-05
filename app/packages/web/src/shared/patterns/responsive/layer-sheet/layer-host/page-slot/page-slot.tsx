@@ -11,7 +11,7 @@ import { PaneRegion } from "../layer-pane/pane-region/pane-region";
  * page takes the same place. The pane is a marked scroll region (DS-61): the page's own content scrolls inside it, while the
  * page beside it scrolls as one view.
  */
-const PAGE_BOX = "flex min-h-0 w-96 flex-1 shrink flex-col";
+const PAGE_BOX = "flex min-h-0 w-96 max-w-full flex-1 shrink flex-col";
 
 /**
  * The pushed page of a frame (US-QS-32): drawn from 1024 px, in the pane column of the frame, while the frame's content keeps

@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect } from "../../../support/fixtures";
 
 // Where the quick actions of the plant layer stand (US-QS-15, SG-FEED-05, issues 2536 and 2535), for everyday-flows.spec.ts: the
@@ -37,4 +37,38 @@ export async function settledPlaces(page: Page): Promise<unknown[]> {
     )
     .toBe(true);
   return placesOf(page);
+}
+
+/**
+ * The quick actions stand at the top of the plant (SG-SHEET-08, owner decision): they are the pinned part of the layer, right
+ * under its top bar and above the scroll region of its content, at half height and at full height. This replaces the rule "a main
+ * action lies in the lower half of the window" for them: the layer's own top is where a keeper looks for them.
+ */
+export async function expectQuickActionsAtTop(
+  page: Page,
+  action: Locator,
+  what: string,
+): Promise<void> {
+  await settledPlaces(page);
+  const at = await action.evaluate((el) => {
+    const layer = el.closest("[role=dialog], aside");
+    const bar = layer?.querySelector("[data-top-bar]")?.getBoundingClientRect();
+    const scroll = layer
+      ?.querySelector("[data-layer-body] > [data-scroll-region]")
+      ?.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    return {
+      pinned: el.closest("[data-sheet-pinned]") !== null,
+      belowBar: bar ? box.top - bar.bottom : null,
+      aboveContent: scroll ? scroll.top - box.bottom : null,
+    };
+  });
+  expect(at.pinned, `${what}: the quick actions are the pinned part of the layer`).toBe(true);
+  expect(at.belowBar, `${what}: the quick actions stand right under the top bar`).not.toBeNull();
+  expect(at.belowBar ?? Number.NaN).toBeGreaterThanOrEqual(0);
+  expect(at.belowBar ?? Number.NaN).toBeLessThan(48);
+  expect(
+    at.aboveContent ?? Number.NaN,
+    `${what}: the content scrolls below them`,
+  ).toBeGreaterThanOrEqual(-1);
 }

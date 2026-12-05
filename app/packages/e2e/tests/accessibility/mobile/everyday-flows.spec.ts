@@ -9,10 +9,11 @@ import {
   uniqueLatin,
 } from "../../../support/fixtures";
 import { saveNewPlant } from "../../../support/new-plant";
-import { placesOf, settledPlaces } from "./quick-action-places";
+import { expectQuickActionsAtTop, placesOf, settledPlaces } from "./quick-action-places";
 
 // US-QS-07 (issue 144): the four everyday flows on a phone of 360 x 640 px (starting value, assumption): measure with a photo,
-// water, tick off a treatment and open "Heute". Every view fits the width; a main action lies in the lower half of the window.
+// water, tick off a treatment and open "Heute". Every view fits the width; the quick actions of a plant stand at the top of its
+// layer (SG-SHEET-08), the other main actions lie in the lower half of the window.
 
 const PHONE = { width: 360, height: 640 } as const;
 
@@ -106,8 +107,7 @@ async function measureWithPhoto(page: Page): Promise<void> {
     buffer: PHOTO,
   });
   const save = page.getByRole("button", { name: "Messung sichern" });
-  // The confirming action of a form sits in the bar at the top, so it is outside the lower-half rule (US-QS-32).
-  await expect(save).toBeVisible();
+  await expect(save).toBeVisible(); // in the bar at the top (US-QS-32), outside the lower-half rule
   await save.click();
   await settleMeasurementSave(page);
   // "Messen" stays open after the save (FX-38) and the plant's layer lies below it: both are modal, leave them.
@@ -123,7 +123,7 @@ async function waterPlant(page: Page): Promise<void> {
   await openFirstPlant(page);
   await expectFitsWidth(page, "Pflanze, Überblick");
   const water = page.getByRole("button", { name: /^Gießen: / });
-  await expectLowerHalf(page, water, "water: Gießen");
+  await expectQuickActionsAtTop(page, water, "water: Gießen");
   const places = await settledPlaces(page);
   await water.click();
   // The result stands in a line under the row (issue 2536); it stays 8 s, no toast opens (SG-FEED-03). The focus stays on "Gießen".

@@ -115,7 +115,7 @@ export function LayerPane({
       // The pane takes the height that is left in its column (`min-h-0` and `shrink`: a column that a frame of a given height
       // stretches holds it), so a pane that starts below a title never pushes the frame past the window; the cap of the window
       // height only bounds a pane in a frame whose height is not given (US-QS-15, DS-61).
-      className="flex max-h-[calc(100dvh-3rem)] min-h-0 w-96 shrink flex-col gap-4 rounded-lg border border-border bg-card p-4 text-card-foreground"
+      className="flex max-h-[calc(100dvh-3rem)] min-h-0 w-96 max-w-full shrink flex-col gap-4 rounded-lg border border-border bg-card p-4 text-card-foreground"
     >
       {/* One scope for the whole pane, as the sheet and the dialog give it: the title row and the primary action are in it too (SG-LIST-01). */}
       <LayerScope.Provider value>
