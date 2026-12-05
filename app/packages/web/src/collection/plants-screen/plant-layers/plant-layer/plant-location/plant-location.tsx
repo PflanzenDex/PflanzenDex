@@ -28,9 +28,13 @@ export function PlantLocation(props: {
   onManage?: (() => void) | undefined;
 }) {
   const { card } = props;
+  // The select holds the location once, so the line stands only where there is no select (issue 1889, F-0042, Q14).
+  const select = props.locations !== undefined && props.locations.length > 0 && props.onLocate;
   return (
     <div className="grid gap-2">
-      <Quiet className={FIELD}>{t("location", { value: card.location ?? UNKNOWN })}</Quiet>
+      {select ? null : (
+        <Quiet className={FIELD}>{t("location", { value: card.location ?? UNKNOWN })}</Quiet>
+      )}
       <Quiet className={FIELD}>{t("zone", { value: zoneText(card) })}</Quiet>
       {card.lightNeedUnknown ? (
         <Actions>
@@ -57,6 +61,8 @@ export function PlantLocation(props: {
         <LocateControl
           specimenName={card.name}
           locations={props.locations}
+          current={card.location}
+          plainLabel
           variant="tinted"
           busy={props.busy ?? false}
           onLocate={props.onLocate}

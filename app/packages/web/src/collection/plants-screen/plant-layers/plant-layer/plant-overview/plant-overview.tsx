@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import { zoneLabel, type SpecimenCard } from "@pflanzendex/core";
 import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { Quiet } from "../../../../specimens/cards/parts/parts";
 import { Photo } from "../../../../specimens/cards/photo/photo";
@@ -20,23 +21,34 @@ import { NotesRow } from "../plant-notes/plant-notes";
 
 const t = texts(table);
 
+/** The facts of the chips that a tab can leave out because it states them itself (Q14: each fact once per view). */
+const FACTS = ["zone", "location"] as const;
+type Fact = (typeof FACTS)[number];
+
 /**
  * Light zone, location and the open treatment as text chips (P-08: unknown reads as such). A long chip wraps inside its
  * pill, so the row keeps the "Mehr" button inside the window at 200 % text (NFR-13, issue 1228).
  */
-export function Chips({ card }: { card: SpecimenCard }) {
+export function Chips({ card, omit = [] }: { card: SpecimenCard; omit?: readonly Fact[] }) {
+  const shown = (fact: Fact) => !omit.includes(fact);
+  // Without a chip left (the tab names zone and location itself, and no treatment is open) no empty list stands there.
+  if (omit.length >= FACTS.length && !card.treatment) return null;
   return (
     <ul aria-label={t("chips.label")} className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-      <li>
-        <Badge variant="outline" className="whitespace-normal">
-          {card.lightZone ? zoneLabel(card.lightZone) : t("chips.zoneUnknown")}
-        </Badge>
-      </li>
-      <li>
-        <Badge variant="outline" className="whitespace-normal">
-          {card.location ?? t("chips.locationUnknown")}
-        </Badge>
-      </li>
+      {shown("zone") ? (
+        <li>
+          <Badge variant="outline" className="whitespace-normal">
+            {card.lightZone ? zoneLabel(card.lightZone) : t("chips.zoneUnknown")}
+          </Badge>
+        </li>
+      ) : null}
+      {shown("location") ? (
+        <li>
+          <Badge variant="outline" className="whitespace-normal">
+            {card.location ?? t("chips.locationUnknown")}
+          </Badge>
+        </li>
+      ) : null}
       {card.treatment ? (
         <li>
           <Badge variant="warning" className="whitespace-normal">
@@ -46,6 +58,14 @@ export function Chips({ card }: { card: SpecimenCard }) {
       ) : null}
     </ul>
   );
+}
+
+/** "Art: … · Status: …", with "Art" left out where the plant's name is its species' name (issue 1967, F-0196, Q14). */
+function factsLine(card: SpecimenCard): string {
+  const status = t("overview.status", { status: STATUS_TEXT[card.status] });
+  const named = card.speciesName === null || card.speciesName.trim() !== card.name.trim();
+  if (!named) return status;
+  return `${t("overview.species", { species: card.speciesName ?? UNKNOWN })} · ${status}`;
 }
 
 /**
@@ -74,26 +94,32 @@ export function PlantOverview(props: {
           <Measurement card={card} />
         </div>
       </div>
-      {props.growth ?? <Quiet>{t("overview.trend", { value: UNKNOWN })}</Quiet>}
+      {/* Without a measurement "noch keine Messung" beside the photo says it all: no growth and no trend line repeats it (Q14). */}
+      {card.lastMeasurement
+        ? (props.growth ?? <Quiet>{t("overview.trend", { value: UNKNOWN })}</Quiet>)
+        : null}
       <div className="grid gap-1.5 text-sm">
         <Treatment card={card} />
+      </div>
+      {/* "Behandeln" acts in place (it selects the tab Pflege): a tinted button, no row with a chevron that would promise a view
+          (SG-TOUCH-02, SG-BTN-01, m8). */}
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="tinted" onClick={props.onTreat}>
+          {t("overview.treat")}
+        </Button>
       </div>
       <div className="flex flex-wrap items-baseline gap-x-3 text-sm">
         <p>
           {t("overview.state")} <strong data-attention={state.attention}>{state.text}</strong>
         </p>
-        {/* The species and the status break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */}
-        <Quiet>
-          {metaParts(
-            `${t("overview.species", { species: card.speciesName ?? UNKNOWN })} · ${t("overview.status", { status: STATUS_TEXT[card.status] })}`,
-          )}
-        </Quiet>
+        {/* The species and the status break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675). The species
+            stands only where the plant has a name of its own: under its species' name it would tell the title again (Q14). */}
+        <Quiet>{metaParts(factsLine(card))}</Quiet>
       </div>
       <Provenance value={card.provenance} />
-      {/* The two ways on are neutral rows with the chevron: "Behandeln" selects the tab "Pflege", "Notizen" pushes the page of the
-          notes (US-BES-18). A row that opens something is not a button (SG-BTN-01, SG-COLOR-02, SG-TOUCH-02). */}
+      {/* "Notizen" pushes the page of the notes (US-BES-18): a neutral row with the chevron, the one row that opens a view
+          (SG-BTN-01, SG-COLOR-02, SG-TOUCH-02). */}
       <GroupedList>
-        <GroupedRow onClick={props.onTreat} title={t("overview.treat")} />
         <NotesRow />
       </GroupedList>
     </div>

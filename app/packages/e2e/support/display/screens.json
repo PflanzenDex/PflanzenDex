@@ -955,10 +955,6 @@
       {
         "role": "tab",
         "name": "Pflege"
-      },
-      {
-        "role": "button",
-        "name": "Umtopfen"
       }
     ],
     "title": "Birkenfeige"
@@ -970,7 +966,7 @@
     "kind": "overview",
     "state": "many",
     "tab": "collection",
-    "parent": "/collection/plant/*?tab=pflege&teil=umtopfen",
+    "parent": "/collection/plant/*?tab=pflege",
     "steps": [
       {
         "css": "ul[aria-label=\"Pflanzen\"] a",
@@ -979,10 +975,6 @@
       {
         "role": "tab",
         "name": "Pflege"
-      },
-      {
-        "role": "button",
-        "name": "Umtopfen"
       },
       {
         "role": "link",
@@ -1787,7 +1779,7 @@
     "kind": "sheet",
     "state": "many",
     "tab": "collection",
-    "parent": "/collection/plant/*?tab=pflege&teil=profil",
+    "parent": "/collection/plant/*?tab=pflege",
     "steps": [
       {
         "css": "ul[aria-label=\"Pflanzen\"] a",
@@ -1796,10 +1788,6 @@
       {
         "role": "tab",
         "name": "Pflege"
-      },
-      {
-        "role": "button",
-        "re": "^Pflegeprofil"
       },
       {
         "role": "button",

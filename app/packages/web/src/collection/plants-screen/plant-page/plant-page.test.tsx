@@ -172,6 +172,37 @@ describe("US-QS-32 · FX-41.2 a plant is a pushed page of the Sammlung on every 
     ]);
   });
 
+  it("US-QS-32 · #1967 F-0196 · Q14 on the tab Standort the location and the zone stand once, as its own rows: the head chips of both are left out there", async () => {
+    setViewportWidth(360);
+    show(
+      [
+        card({
+          treatment: { reason: "Neem", dueDate: { kind: "soon", days: 2, text: "in 2 Tg." } },
+        }),
+      ],
+      { locations: [{ id: "s1", name: "Regal Süd" } as never], onLocate: vi.fn() },
+      `${PLANT}?tab=standort`,
+    );
+    const chips = await screen.findByRole("list", { name: "Auf einen Blick" });
+    expect(within(chips).queryByText("Zone 3")).toBeNull();
+    expect(within(chips).queryByText("Regal Süd")).toBeNull();
+    // The open treatment is no fact of this tab: its chip stays.
+    expect(within(chips).getByText("Behandeln")).toBeTruthy();
+    expect(screen.getByText("Lichtzone: Zone 3 (vom Standort)")).toBeTruthy();
+    expect((screen.getByLabelText("Standort für „Aloe“") as HTMLSelectElement).value).toBe("s1");
+  });
+
+  it("US-QS-32 · #1967 F-0196 without an open treatment the tab Standort has no chip row at all", async () => {
+    setViewportWidth(360);
+    show(
+      [card()],
+      { locations: [{ id: "s1", name: "Regal Süd" } as never], onLocate: vi.fn() },
+      `${PLANT}?tab=standort`,
+    );
+    await screen.findByLabelText("Standort für „Aloe“");
+    expect(screen.queryByRole("list", { name: "Auf einen Blick" })).toBeNull();
+  });
+
   it("US-QS-23 · P-08 an unknown zone and location read unbekannt in the chips", async () => {
     setViewportWidth(360);
     show([card({ lightZone: null, lightZoneSource: null, location: null })]);
@@ -268,11 +299,18 @@ describe("US-QS-23 Überblick", () => {
     expect(panel.textContent).not.toMatch(/Tg\./);
   });
 
-  it("US-QS-23 · P-08 without a measurement and a trend the overview says unbekannt, nothing is invented", async () => {
+  it("US-QS-23 · P-08 · #1967 F-0196 without a measurement the overview says 'noch keine Messung' once and invents no trend", async () => {
     setViewportWidth(360);
     show([card({ lastMeasurement: null })], { slots: {} });
     const panel = await screen.findByRole("tabpanel");
-    expect(within(panel).getByText("noch keine Messung")).toBeTruthy();
+    expect(within(panel).getAllByText(/noch keine Messung/)).toHaveLength(1);
+    expect(within(panel).queryByText(/Trend:|Wachstum:/)).toBeNull();
+  });
+
+  it("US-QS-23 · P-08 with a measurement but no trend slot the overview says 'Trend: unbekannt', nothing is invented", async () => {
+    setViewportWidth(360);
+    show([card()], { slots: {} });
+    const panel = await screen.findByRole("tabpanel");
     expect(within(panel).getByText("Trend: unbekannt")).toBeTruthy();
   });
 
@@ -399,8 +437,7 @@ describe("US-QS-23 the other tabs", () => {
       { onLightZone, locations: [{ id: "s1", name: "Regal Süd" } as never], onLocate: vi.fn() },
       `${PLANT}?tab=standort`,
     );
-    expect(await screen.findByText("Standort: Regal Süd")).toBeTruthy();
-    expect(screen.getByText("Lichtzone: Zone 3 (vom Standort)")).toBeTruthy();
+    expect(await screen.findByText("Lichtzone: Zone 3 (vom Standort)")).toBeTruthy();
     expect(screen.getByLabelText("Standort für „Aloe“")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Lichtzone ändern: Aloe" }));
     expect(onLightZone).toHaveBeenCalledOnce();

@@ -71,10 +71,6 @@ function plantForms(plant: string): Form[] {
       open: async (p) => {
         await p.goto(plant);
         await p.getByRole("tab", { name: "Pflege" }).click();
-        await p
-          .getByRole("group", { name: "Teile der Pflege" })
-          .getByRole("button", { name: "Pflegeprofil" })
-          .click();
         await p.getByRole("button", { name: "Pflegeprofil bearbeiten" }).click();
         await expect(p.getByRole("dialog", { name: "Pflegeprofil" })).toBeVisible();
       },

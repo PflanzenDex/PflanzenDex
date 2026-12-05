@@ -22,14 +22,10 @@ import type { Page, TestInfo } from "@playwright/test";
 /** The time zone of the browser (the device's; the account has none chosen): "today" is computed in it, the server too. */
 const ZONE = "Europe/Berlin";
 
-/** The own care profile of a species, opened from one of its plants: the tab "Pflege", the part "Pflegeprofil" (US-BES-09). */
+/** The own care profile of a species, opened from one of its plants: the tab "Pflege", its section "Pflegeprofil" (US-BES-09). */
 async function openCareProfile(page: Page, plant: string): Promise<void> {
   await openPlant(page, plant);
   await page.getByRole("tab", { name: "Pflege" }).click();
-  await page
-    .getByRole("group", { name: "Teile der Pflege" })
-    .getByRole("button", { name: "Pflegeprofil" })
-    .click();
   await page.getByRole("button", { name: "Pflegeprofil bearbeiten" }).click();
 }
 

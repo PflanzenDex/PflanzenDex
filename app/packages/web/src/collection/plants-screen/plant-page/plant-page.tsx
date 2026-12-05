@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useSearchParams } from "react-router";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
@@ -6,9 +5,12 @@ import { Menu } from "@/shared/patterns/display/panels/menu/menu";
 import { Tabs } from "@/shared/patterns/display/panels/tabs/tabs";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { useParentBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
-import { PLANT_SUBPAGE_PARAM } from "@/shared/patterns/navigation/navigation/navigation";
+import {
+  PLANT_LOCATION_TAB,
+  PLANT_SUBPAGE_PARAM,
+  PLANT_TAB_PARAM,
+} from "@/shared/patterns/navigation/navigation/navigation";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
-import type { ApiError } from "@/shared/data";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ErrorNotice } from "../../specimens/cards/parts/parts";
@@ -28,7 +30,7 @@ import { moreItems, plantTabs, type PlantPageProps } from "./plant-tabs/plant-ta
 import table from "./plant-page.de.json";
 import { usePlantRead } from "./use-plant-read";
 import { usePlantTab } from "./use-plant-tab";
-import { useLeaveArchived } from "./use-leave-archived";
+import { useArchiveAction } from "./use-archive-action";
 import { useSubpageBack } from "./use-subpage-back";
 
 const t = texts(table);
@@ -38,26 +40,6 @@ const layers = texts(plantLayers);
 const NO_NOTE: PlantNote = () => null;
 
 type Back = { label: string; onBack: () => void };
-
-/**
- * "Archivieren" of the menu: it archives at once and returns to the list, where the plant's place holds the undo (US-BES-07,
- * SG-FEED-03, issue 1977; `useLeaveArchived`). A refused archive stays on the page and says so as an alert (P-10, SG-FEED-02). A
- * second call while the write runs does nothing, so the page is left once.
- */
-function useArchiveAction(props: PlantPageProps) {
-  const { card, onArchive } = props;
-  const [refusal, setRefusal] = useState<ApiError | null>(null);
-  const leave = useLeaveArchived();
-  const run = onArchive
-    ? async () => {
-        const result = await onArchive(card);
-        if (result === "already_running") return;
-        setRefusal(result);
-        if (result === null) leave();
-      }
-    : undefined;
-  return { refusal, run: run ? () => void run() : undefined };
-}
 
 /**
  * One plant as a page of the Sammlung (US-QS-23, US-QS-32, SG-NAV-04, FX-41.2): the name as its one heading with the chevron
@@ -99,7 +81,11 @@ function PlantView(props: PlantPageProps & { note: PlantNote; back: Back }) {
           <p>{refusalText(archive.refusal)}</p>
         </ErrorNotice>
       ) : null}
-      <Chips card={card} />
+      {/* The tab Standort states zone and location itself, so its chips leave them out (Q14, issue 1967, F-0196). */}
+      <Chips
+        card={card}
+        omit={tab.tab === PLANT_LOCATION_TAB[PLANT_TAB_PARAM] ? ["zone", "location"] : []}
+      />
       <Tabs
         label={layers("tabs.label")}
         wrap
