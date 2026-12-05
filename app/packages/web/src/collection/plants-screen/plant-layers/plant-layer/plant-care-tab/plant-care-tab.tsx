@@ -132,7 +132,9 @@ export function PlantCareTab(props: {
   // An address that names it scrolls to it once the plan has answered: while it loads or fails the place is not known.
   useScrollToPart({ umtopfen: repotOffered && plan.status === "ready" });
   return (
-    <div className="grid gap-6">
+    // The room under the last section: the end of a scrolled page leaves no control of the tab at the top-left corner of the
+    // window, under the back control of the bar, where it would be half hidden (WCAG 2.5.8, axe `target-size`).
+    <div className="grid gap-6 pb-12">
       {props.care}
       <div id={ANCHOR.profil} className="scroll-mt-4">
         <ProfileSection card={props.card} access={props.access} />

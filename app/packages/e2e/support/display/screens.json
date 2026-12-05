@@ -1791,7 +1791,7 @@
       },
       {
         "role": "button",
-        "name": "Pflegeprofil bearbeiten"
+        "name": "Ruhephase eintragen"
       }
     ],
     "layerFile": "collection/plants-screen/plant-layers/plant-layer/plant-care-tab/plant-care-tab.tsx",
