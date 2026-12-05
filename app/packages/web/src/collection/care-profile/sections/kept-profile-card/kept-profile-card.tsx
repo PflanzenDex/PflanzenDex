@@ -34,7 +34,7 @@ export function KeptProfileCard(props: { entry: CareProfileEntry; lists: Lists }
   ];
   return (
     <section className={CARD} aria-labelledby={`profile-${entry.speciesId}`}>
-      <h3 id={`profile-${entry.speciesId}`} className="text-xl font-semibold">
+      <h3 id={`profile-${entry.speciesId}`} className="text-base font-semibold">
         {ui("heading")}
       </h3>
       {notice?.code === "proposal_merged" && (

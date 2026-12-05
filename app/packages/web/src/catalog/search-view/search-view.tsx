@@ -99,7 +99,10 @@ function SearchTitle(props: { Heading: "h1" | "h2"; hasHits: boolean }) {
   const { Heading } = props;
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <Heading id="search-title" className="text-2xl font-semibold">
+      <Heading
+        id="search-title"
+        className={Heading === "h1" ? "text-xl font-semibold" : "text-base font-semibold"}
+      >
         {t("title")}
       </Heading>
       {props.hasHits && (

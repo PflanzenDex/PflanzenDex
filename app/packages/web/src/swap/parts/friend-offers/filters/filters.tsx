@@ -12,7 +12,7 @@ export function Filters(props: { value: ExchangeFilters; onChange: (v: ExchangeF
   const { value } = props;
   return (
     <div className="flex flex-wrap items-center gap-x-3">
-      <label className="grid gap-1 text-sm font-medium">
+      <label className="grid gap-1 text-sm font-semibold">
         <span className="sr-only">{t("friends.typeLabel")}</span>
         <Select
           value={value.type}

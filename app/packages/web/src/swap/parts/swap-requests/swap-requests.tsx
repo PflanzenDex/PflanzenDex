@@ -65,7 +65,7 @@ function Section(props: {
       getKey={(r) => r.s.swapId}
       renderItem={({ s, caption }) => (
         <div className="grid gap-1">
-          <span className="text-sm font-medium text-muted-foreground">{caption}</span>
+          <span className="text-sm font-semibold text-muted-foreground">{caption}</span>
           <SwapCard
             s={s}
             busy={props.busy}

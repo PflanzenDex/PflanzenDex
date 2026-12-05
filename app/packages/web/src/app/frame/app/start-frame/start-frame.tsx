@@ -1,8 +1,8 @@
-import type { ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import {
-  BAR_SHOW_CLASS,
   BRAND_HREF,
+  DEFAULT_BAR_SLOTS,
   DISCOVER_ADDRESS,
   DISCOVER_VIEW_KEY,
   DISPLAY_NAME,
@@ -13,6 +13,7 @@ import {
   barWordsStyle,
   bottomBar,
   brandLink,
+  isTabStart,
   stackedItem,
   stackedLabel,
   stackedPill,
@@ -20,6 +21,7 @@ import {
   topBar,
 } from "@/shared/patterns/navigation/nav-item";
 import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
+import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { PageSkeleton } from "@/shared/patterns/states/page-skeleton/page-skeleton";
 import { Skeleton } from "@/shared/ui/skeleton";
 import {
@@ -27,13 +29,13 @@ import {
   TitleRow,
 } from "@/shared/patterns/navigation/page-header/page-title/page-title";
 import { cn } from "@/shared/lib/utils";
+import { useTitleGone } from "@/shared/patterns/navigation/page-header/large-title/title-gone";
 import { TodaySkeletonBody } from "@/today";
 import { OperatorRouteBody } from "@/account";
 import { FriendsPageBody } from "@/social";
 import { DiscoverBody } from "@/app/destinations/discover-area/discover-body/discover-body";
 import { discoverViewOf, useSuggestionsOn } from "@/app/destinations/discover-area/discover-mode";
 import { readStored } from "@/shared/platform/browser/storage";
-import { startBarSlots } from "./bar-labels";
 
 /**
  * The skeleton body of the address, the body its route shows while it loads (issue 2230): "Heute" for the root and for
@@ -59,25 +61,15 @@ function StartBody(props: { pathname: string; search: string }) {
 }
 
 /**
- * The bottom bar of the start: the same box as the shell's bar, with the slots the shell stored (`startBarSlots`), each with the
- * show class of the real bar's slot, so both layouts take the same height (issue 2249). The pill has the classes of the
- * selected-or-not pill, the label words are the words of the bar in transparent ink on the skeleton, so a label that wraps at
- * 200 % text takes the same height (issue 2230).
+ * The bottom bar of the start: the same box as the shell's bar, with its five tabs (`DEFAULT_BAR_SLOTS`, SG-NAV-01). The pill
+ * has the classes of the not-selected pill, the label words are the words of the bar in transparent ink on the skeleton, so a
+ * label that wraps at 200 % text takes the same height (issue 2230).
  */
 function StartBar() {
   return (
     <div aria-hidden="true" data-start-bar="" className={bottomBar}>
-      {startBarSlots().map((slot, index) => (
-        <span
-          key={index}
-          className={cn(
-            stackedItem,
-            barSlot,
-            BAR_SHOW_CLASS[slot.show],
-            stackedLabel(false),
-            "flex-1",
-          )}
-        >
+      {DEFAULT_BAR_SLOTS.map((label) => (
+        <span key={label} className={cn(stackedItem, barSlot, stackedLabel(false), "flex-1")}>
           <span
             className={cn(stackedPill(false), "animate-pulse bg-muted motion-reduce:animate-none")}
           />
@@ -86,9 +78,9 @@ function StartBar() {
               barWords,
               "rounded-control bg-muted text-transparent animate-pulse motion-reduce:animate-none",
             )}
-            style={barWordsStyle(slot.label)}
+            style={barWordsStyle(label)}
           >
-            {slot.label}
+            {label}
           </span>
         </span>
       ))}
@@ -103,10 +95,11 @@ function StartBar() {
  */
 export function StartPageSkeleton() {
   const { pathname, search } = useLocation();
-  const title = startTitleOf(pathname);
+  const narrow = !useIsLg();
+  const title = startTitleOf(pathname, narrow);
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-180 flex-col gap-2">
-      {title !== null ? <PageTitle title={title} /> : null}
+      {title !== null ? <PageTitle title={title} large={isTabStart(pathname, narrow)} /> : null}
       <StartBody pathname={pathname} search={search} />
     </div>
   );
@@ -123,9 +116,16 @@ export function StartPageSkeleton() {
  */
 export function StartFrame({ body }: { body?: ReactNode }) {
   const { pathname, search } = useLocation();
-  const title = startTitleOf(pathname);
+  const narrow = !useIsLg();
+  const title = startTitleOf(pathname, narrow);
   const md = useIsMd();
   const inBar = title !== null && !md;
+  // The start page of a tab shows its large title in the content, and the bar holds its hidden place (US-QS-32, SG-HEAD-01);
+  // the start can be taller than the window, so the bar's copy and its hairline follow the scroll here too.
+  const large = isTabStart(pathname, narrow);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const gone = useTitleGone(heading, slot, large && inBar);
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-480 flex-col overflow-x-clip bg-background text-foreground md:flex-row">
       <div
@@ -143,8 +143,8 @@ export function StartFrame({ body }: { body?: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <div className={topBar}>
           {inBar && title !== null ? (
-            <div data-app-bar-slot="" className="flex min-w-0 flex-1 items-center">
-              <TitleRow title={title} inBar />
+            <div data-app-bar-slot="" ref={setSlot} className="flex min-w-0 flex-1 items-center">
+              <TitleRow title={title} inBar large={large} gone={gone} />
             </div>
           ) : (
             <span className={brandLink}>{DISPLAY_NAME}</span>
@@ -152,7 +152,9 @@ export function StartFrame({ body }: { body?: ReactNode }) {
         </div>
         <main className="flex-1 px-4 pb-4 md:pb-6 tall-window:pb-[calc(4rem+env(safe-area-inset-bottom))] tall-window:md:pb-6 pt-4 md:px-6 md:pt-6 xl:px-10">
           <div className="mx-auto flex w-full min-w-0 max-w-180 flex-col gap-2">
-            {title !== null && !inBar ? <TitleRow title={title} inBar={false} /> : null}
+            {title !== null && (!inBar || large) ? (
+              <TitleRow title={title} inBar={false} large={large} headingRef={heading} />
+            ) : null}
             {body ?? <StartBody pathname={pathname} search={search} />}
           </div>
         </main>

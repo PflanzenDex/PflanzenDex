@@ -41,7 +41,7 @@ export function WhatsNewDialog(props: {
           {props.lines.map((entry, index) => (
             <li key={index} className="flex min-w-0 flex-col gap-1">
               {entry.heading ? (
-                <h3 className="m-0 text-sm font-semibold">{headingText(entry.heading)}</h3>
+                <h3 className="m-0 text-base font-semibold">{headingText(entry.heading)}</h3>
               ) : null}
               <p className="m-0 break-words text-sm">{entry.text}</p>
             </li>

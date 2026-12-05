@@ -137,7 +137,7 @@ export function DuplicateWishes({ list, repair }: { list: CandidateList; repair:
       aria-labelledby="duplicates-title"
       className="flex min-w-0 flex-col gap-2 rounded-lg border border-primary p-3"
     >
-      <h2 id="duplicates-title" className="text-xl font-semibold">
+      <h2 id="duplicates-title" className="text-base font-semibold">
         Doppelte Namen
       </h2>
       <p>{list.duplicateHint.text}</p>

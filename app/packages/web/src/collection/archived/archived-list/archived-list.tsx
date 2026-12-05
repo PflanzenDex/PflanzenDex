@@ -28,7 +28,7 @@ export function ArchivedList(props: {
         {props.entries.map((e) => (
           <li key={e.id}>
             <Card nested className="grid gap-1 break-words">
-              <h3 className="text-lg font-semibold">{e.name}</h3>
+              <h3 className="text-base font-semibold">{e.name}</h3>
               <Quiet>Art: {e.speciesName ?? UNKNOWN}</Quiet>
               <Quiet>Fangdatum: {e.caughtAt ? dateText(e.caughtAt) : UNKNOWN}</Quiet>
               <Quiet>Archiviert am {dateText(e.archivedAt)}</Quiet>

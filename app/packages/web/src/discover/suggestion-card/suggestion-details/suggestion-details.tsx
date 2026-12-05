@@ -17,7 +17,7 @@ function Description({ s }: { s: Suggestion }) {
   return (
     <>
       {s.summaryLanguage === "en" && (
-        <p className="m-0 text-xs text-muted-foreground">{t("card.foreignLanguage")}</p>
+        <p className="m-0 text-sm text-muted-foreground">{t("card.foreignLanguage")}</p>
       )}
       <p
         {...(s.summaryLanguage === null ? {} : { lang: s.summaryLanguage })}

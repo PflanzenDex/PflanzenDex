@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router";
 import { UNLOCK_FUNCTIONS } from "@pflanzendex/core";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { navItems, PATHS } from "../../../../shared/patterns/navigation/navigation/navigation";
-import { createWrite } from "../../../../shared/data";
+import { FeaturesProvider, createWrite } from "../../../../shared/data";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { UnlocksProvider } from "../../unlock/model/unlocks/unlocks";
 import { FUNCTION_EMPTY, FUNCTION_NAMES, functionAddress } from "../../unlock/model/unlock-texts";
@@ -258,7 +258,7 @@ describe("US-ONB-06 registry test (FR-ONB-02, P-06)", () => {
   it("US-ONB-06 every navigation function has an entry in the overview", () => {
     const ids = new Set(UNLOCK_FUNCTIONS.map((f) => f.id as string));
     const own = new Set<string>([PATHS.account, PATHS.review, PATHS.operator]);
-    const hrefs = navItems({ reviewer: true, operator: true, social: true }).map((n) => n.href);
+    const hrefs = navItems({ social: true }).map((n) => n.href);
     const functions = hrefs.filter((h) => !own.has(h));
     expect(functions.length).toBeGreaterThan(0);
     for (const href of functions) {
@@ -366,6 +366,88 @@ describe("US-ONB-09 keeper switches in Was die App kann", () => {
       within(dialog).getByText("Sammlung gehört zum Kern der App und bleibt immer an."),
     ).toBeTruthy();
     expect(within(dialog).queryByRole("checkbox")).toBeNull();
+  });
+});
+
+/** The lock states as the API sends them while the operator switched `social` off: "Freunde" and "Tauschbörse" are left out. */
+const withoutSocial = many.filter((e) => e.id !== "friends" && e.id !== "swapping");
+
+/** The overview of an account whose feature switches are `features` (the interface reads them from the account). */
+function showFeatures(functions: unknown[], features: Record<string, boolean>) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<typeof fetch>(async () => json(200, { functions })),
+  );
+  render(
+    <MemoryRouter>
+      <FeaturesProvider features={features}>
+        <UnlocksProvider api="http://api.test" token={async () => "tok"}>
+          <FunctionOverview api="http://api.test" token={async () => "tok"} />
+        </UnlocksProvider>
+      </FeaturesProvider>
+    </MemoryRouter>,
+  );
+}
+
+describe("US-QS-32 · SG-NAV-01 the operator switched social off: Freunde is listed and says why (owner decision 2026-12-04)", () => {
+  it("US-QS-32 Freunde is a row Ausgeschaltet at its place, between Geräte and KI-Zugang, and the Tauschbörse is not listed", async () => {
+    showFeatures(withoutSocial, { social: false });
+    const list = await rows();
+    expect(list.find((r) => r.name === "Freunde")?.state).toBe("Ausgeschaltet");
+    const names = list.map((r) => r.name);
+    expect(names.indexOf("Freunde")).toBe(names.indexOf("Geräte") + 1);
+    expect(names.indexOf("KI-Zugang")).toBe(names.indexOf("Freunde") + 1);
+    expect(names).not.toContain("Tauschbörse");
+    // The other rows keep their state; "Alles ist offen." is not claimed while a function is off.
+    expect(list.filter((r) => r.name !== "Freunde").every((r) => r.state === "Aktiv")).toBe(true);
+    expect(screen.queryByText(/Alles ist offen/)).toBeNull();
+  });
+
+  it("US-QS-32 · P-09 its layer says in one sentence that the operator switched it off for everyone and that the keeper cannot switch it on; no switch, no link, no unlock button", async () => {
+    showFeatures(withoutSocial, { social: false });
+    await openFunction("Freunde");
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText(
+        "Der Betreiber hat die Funktion für alle ausgeschaltet, darum kannst du sie nicht einschalten.",
+      ),
+    ).toBeTruthy();
+    expect(FUNCTION_PURPOSES.friends).toBeTruthy();
+    expect(within(dialog).getByText(String(FUNCTION_PURPOSES.friends))).toBeTruthy();
+    expect(within(dialog).queryByRole("checkbox")).toBeNull();
+    expect(within(dialog).queryByRole("link")).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: /freischalten/ })).toBeNull();
+    // It is not the sentence of a core function: Freunde does not "belong to the core".
+    expect(within(dialog).queryByText(/Kern der App/)).toBeNull();
+  });
+
+  it("US-QS-32 a keeper's switch is unchanged: Freunde keeper_off has its switch and not the sentence of the operator", async () => {
+    showFeatures(
+      many.map((e) => (e.id === "friends" ? keeperOff("friends", "friends") : e)),
+      { social: false },
+    );
+    await openFunction("Freunde");
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("checkbox", { name: "Eingeschaltet" })).toBeTruthy();
+    expect(within(dialog).queryByText(/Der Betreiber hat/)).toBeNull();
+  });
+
+  it("US-QS-32 while social is on, or where the account says nothing, Freunde is not added: the API's list is the list (FR-ONB-03)", async () => {
+    showFeatures(withoutSocial, { social: true });
+    expect((await rows()).map((r) => r.name)).not.toContain("Freunde");
+    cleanup();
+    show(withoutSocial);
+    expect((await rows()).map((r) => r.name)).not.toContain("Freunde");
+  });
+
+  it("US-QS-32 the other functions the operator switched off stay unlisted: only Freunde has a row, whose tab stays in the bar", async () => {
+    showFeatures(
+      withoutSocial.filter((e) => e.id !== "ai_access"),
+      { social: false, ai: false },
+    );
+    const names = (await rows()).map((r) => r.name);
+    expect(names).toContain("Freunde");
+    expect(names).not.toContain("KI-Zugang");
   });
 });
 

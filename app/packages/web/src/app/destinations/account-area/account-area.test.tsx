@@ -496,6 +496,20 @@ describe("US-QS-14 · US-QS-17 Konto has exactly one h1 on every width", () => {
     expect(headings1()).toEqual(["Profil"]);
   });
 
+  it("US-QS-32 · SG-HEAD-03 · SG-TYPE-04 beside an open section the title Konto is a label, not a second h1: Large Title, sized by its row so that no word breaks at 200 % text", async () => {
+    setViewportWidth(1440);
+    fakeServer();
+    const { container } = show("/account/profile");
+    await screen.findByRole("region", { name: "Profil" });
+    const label = screen.getByText("Konto", { selector: "p" });
+    expect(label.className).toContain("text-large-title");
+    expect(label.style.fontSize).toBe(
+      "min(var(--text-large-title), max(var(--text-xl), calc(100cqi / 5 / 0.7)))",
+    );
+    expect(label.parentElement?.className).toContain("[container-type:inline-size]");
+    expect(container.querySelectorAll("h1")).toHaveLength(1);
+  });
+
   it("US-QS-14 · US-QS-17 on a phone the section Profil has one h1 and the page header's way back", async () => {
     setViewportWidth(390);
     fakeServer();
@@ -532,6 +546,37 @@ describe("US-QS-14 · US-QS-17 Konto has exactly one h1 on every width", () => {
     expect(screen.queryByText("Marke")).toBeNull();
     expect(container.querySelector("main h1")).toBeNull();
     expect(headings1()).toEqual(["Einstellungen"]);
+  });
+
+  it("US-QS-32 · SG-HEAD-01 the index on a phone shows the large title Konto: the one h1 in the content, its copy hidden in the bar, no brand in the bar", async () => {
+    setViewportWidth(390);
+    fakeServer();
+    const { container } = render(
+      <MemoryRouter initialEntries={["/account"]}>
+        <AppBarSlotProvider>
+          <TestBar />
+          <main>
+            <AccountArea
+              api="http://api"
+              token={async () => "tok"}
+              account={account}
+              onSignOut={() => undefined}
+              onEverywhereSignOut={() => undefined}
+            />
+          </main>
+        </AppBarSlotProvider>
+      </MemoryRouter>,
+    );
+    await screen.findByRole("navigation", { name: "Abschnitte von Konto" });
+    const h1 = container.querySelector("main h1") as HTMLElement;
+    expect(h1.textContent).toBe("Konto");
+    expect(h1.className).toContain("text-large-title");
+    expect(h1.className).toContain("font-bold");
+    const bar = container.querySelector("[data-app-bar-slot]") as HTMLElement;
+    expect(bar.querySelector("h1")).toBeNull();
+    expect(bar.querySelector("[data-bar-title]")?.textContent).toBe("Konto");
+    expect(screen.queryByText("Marke")).toBeNull();
+    expect(headings1()).toEqual(["Konto"]);
   });
 
   it("US-QS-14 the index on a phone keeps the one h1 Konto", async () => {

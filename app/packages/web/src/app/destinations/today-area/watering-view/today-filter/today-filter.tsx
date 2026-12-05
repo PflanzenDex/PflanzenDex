@@ -14,10 +14,10 @@ const t = texts(table);
 export function TodayFilter(props: { onClear: () => void; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-2">
-      <PageHeader headingId="today-title" title={t("page.title")} />
+      <PageHeader large headingId="today-title" title={t("page.title")} />
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3">
         <p className="min-w-0 text-sm">
-          <span className="font-medium">{t("filter.shown")}</span> {t("filter.hidden")}
+          <span className="font-semibold">{t("filter.shown")}</span> {t("filter.hidden")}
         </p>
         <Button variant="tinted" size="sm" onClick={props.onClear}>
           {t("filter.clear")}

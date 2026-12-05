@@ -173,10 +173,10 @@ async function brokenTitleWords(page: Page): Promise<string[]> {
   return brokenWords(page.locator("[data-app-bar-slot] h1"));
 }
 
-// US-QS-32 (issue 2231): at 200 % text a bar title never breaks inside a word, an action wraps under it instead. The h1
-// hyphenation (issue 1315) once lowered the title's minimum to a syllable: "Samm-lung" with "Ansicht" beside it.
+// US-QS-32 (issue 2231): at 200 % text a bar title never breaks inside a word, an action wraps under it instead (issue 1315: "Samm-lung").
 test.describe("US-QS-32 bar titles at 200 % text", () => {
-  for (const view of ["/collection", "/friends/exchange", "/friends/match"]) {
+  // The start pages of the tabs show their large title in the content: `large-title.spec.ts` checks them at 200 % text.
+  for (const view of ["/friends/exchange", "/friends/match"]) {
     test(`US-QS-32 the bar title of ${view} keeps every word whole at 360 to 412 px and 200 % text (issue 2231)`, async ({
       page,
       account,

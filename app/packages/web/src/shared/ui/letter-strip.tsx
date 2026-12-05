@@ -83,7 +83,7 @@ export function LetterStrip(props: {
         <p
           aria-hidden="true"
           data-letter-bubble=""
-          className="pointer-events-none absolute right-12 top-1/2 z-20 m-0 flex size-16 -translate-y-1/2 items-center justify-center rounded-card bg-primary text-3xl font-semibold text-primary-foreground shadow-elevation-2 forced-colors:border forced-colors:border-[CanvasText]"
+          className="pointer-events-none absolute right-12 top-1/2 z-20 m-0 flex size-16 -translate-y-1/2 items-center justify-center rounded-card bg-primary text-xl font-semibold text-primary-foreground shadow-elevation-2 forced-colors:border forced-colors:border-[CanvasText]"
         >
           {shown}
         </p>

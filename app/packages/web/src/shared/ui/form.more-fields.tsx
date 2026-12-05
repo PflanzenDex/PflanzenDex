@@ -47,7 +47,7 @@ export function MoreFields({
         onClick={(event) => {
           if (forced) event.preventDefault();
         }}
-        className="rounded-lg px-3 font-medium"
+        className="rounded-lg px-3 font-semibold"
       >
         {label}
       </DisclosureSummary>

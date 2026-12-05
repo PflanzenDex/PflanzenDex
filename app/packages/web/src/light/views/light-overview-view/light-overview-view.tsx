@@ -49,7 +49,7 @@ export function LightOverviewView(props: { data: LightOverview }) {
   const { data } = props;
   return (
     <section aria-labelledby="overview" className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-      <h2 id="overview" className="text-xl font-semibold">
+      <h2 id="overview" className="text-base font-semibold">
         {t("overview.title")}
       </h2>
       {data.rows.length === 0 ? (

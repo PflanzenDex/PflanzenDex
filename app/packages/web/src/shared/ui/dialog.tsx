@@ -38,7 +38,7 @@ export type DialogContentProps = Omit<
 function DialogTop(props: { title: string; closeLabel: string; bar: BarState | undefined }) {
   if (!props.bar)
     return (
-      <DialogPrimitive.Title tabIndex={-1} className="text-lg font-semibold leading-none">
+      <DialogPrimitive.Title tabIndex={-1} className="text-base font-semibold leading-none">
         {props.title}
       </DialogPrimitive.Title>
     );

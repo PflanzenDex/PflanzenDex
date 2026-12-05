@@ -19,7 +19,7 @@ export function Plain({ children, className }: { children: ReactNode; className?
   return <div className={cn("min-w-0", className)}>{children}</div>;
 }
 
-export const SUBTITLE = "mb-1 text-xl font-semibold";
+export const SUBTITLE = "mb-1 text-base font-semibold";
 
 /** Layout of the card grids (upward only, DS-12): one column on a phone, more as there is room. */
 export const GRID = "m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3";

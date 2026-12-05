@@ -45,7 +45,7 @@ export function PreviewRow(props: { row: Row; onFix: (line: number, change: RowF
       className="flex min-w-0 flex-col gap-2 border-b border-border py-3"
     >
       <p className="m-0 text-sm text-muted-foreground">{ui("lineLabel", { line: row.line })}</p>
-      <p className="m-0 font-medium break-words">{row.specimenName ?? row.species.name}</p>
+      <p className="m-0 font-semibold break-words">{row.specimenName ?? row.species.name}</p>
       <State state={row.state} />
       {reasons.map((reason, i) => (
         <p key={`${reason.code}-${i}`} className="m-0 text-sm">

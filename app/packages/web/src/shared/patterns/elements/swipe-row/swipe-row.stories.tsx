@@ -16,7 +16,7 @@ const meta = {
       <>
         <RoundCheck aria-label="Ficus als gegossen eintragen" />
         <span className="min-w-0 flex-1">
-          <span className="font-medium">Ficus</span>
+          <span className="font-semibold">Ficus</span>
           <span className="block text-sm text-muted-foreground">zuletzt vor 7 Tagen gegossen</span>
         </span>
       </>

@@ -23,16 +23,13 @@ function tabTests(): void {
     expect(found[0]?.message).toContain("F-0219");
   });
 
-  test("US-QS-32 SG-NAV-01 no destination selected, no bar, or a bar that selects two are findings; a destination in the drawer is selected as Mehr", () => {
+  test("US-QS-32 SG-NAV-01 no destination selected, no bar, or a bar that selects two are findings", () => {
     const none = judgeNavigation(subject(), { page: page({ slots: bar(null) }), moves: moves() });
     expect(none[0]?.message).toContain("no destination");
     const hidden = judgeNavigation(subject(), { page: page({ slots: [] }), moves: moves() });
     expect(hidden[0]?.message).toContain("not shown");
-    const drawer = [...bar(null).slice(0, 4), slot("Mehr", true, "BUTTON")];
-    const review = subject({ tab: "review", parent: null });
-    expect(judgeNavigation(review, { page: page({ slots: drawer }), moves: moves() })).toEqual([]);
     const own = subject({ tab: "friends", parent: null });
-    const two = [slot("Freunde", true), slot("Mehr", true, "BUTTON")];
+    const two = [slot("Freunde", true), slot("Konto", true)];
     expect(rulesOf(judgeNavigation(own, { page: page({ slots: two }), moves: moves() }))).toEqual([
       "tab-stack",
     ]);

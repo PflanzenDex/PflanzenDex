@@ -6,6 +6,7 @@ import { VIEW_KEY } from "@/app/sammlung-view";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
 import {
+  expectLargeTitle,
   expectTitleInBar,
   renderInTopBar,
 } from "@/shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot.test-helpers";
@@ -62,7 +63,9 @@ describe("routeFallbackOf: the routes of 'Freunde' and the species profile (US-Q
     "US-QS-32 · SG-HEAD-01 %s: the skeleton's title is in the top bar below md, as the page's will be, so it does not move when the page arrives",
     (path, heading) => {
       renderInTopBar(<>{routeFallbackOf(path, "", state)}</>, path);
-      expectTitleInBar(heading);
+      // "Freunde" is the start page of a tab: its title is the large title in the content (SG-HEAD-01); the sub-pages keep theirs in the bar.
+      if (path === "/friends") expectLargeTitle(heading);
+      else expectTitleInBar(heading);
     },
   );
 

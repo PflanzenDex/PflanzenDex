@@ -64,7 +64,7 @@ export function InvitationPage(props: {
       aria-labelledby="invitation-title"
       className="flex w-full max-w-md min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-5"
     >
-      <h1 id="invitation-title" className="text-2xl font-semibold">
+      <h1 id="invitation-title" className="text-xl font-semibold">
         Einladungscode
       </h1>
       <p className="text-muted-foreground">

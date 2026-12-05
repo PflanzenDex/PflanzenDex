@@ -54,7 +54,7 @@ export function CollectorRank(props: { caught: number; tree?: TreeTotals | null 
         : ui("countWithPercent", { caught: species.caught, total, percent: species.percent });
   return (
     <section aria-label={ui("sectionLabel")} className="mb-3 grid gap-1 rounded-lg border p-3">
-      <p className="text-lg font-semibold">{rankText(p.rank)}</p>
+      <p className="text-base font-semibold">{rankText(p.rank)}</p>
       <p>{count}</p>
       {p.notInTree !== null && p.notInTree > 0 ? <p>{notInTree(p.notInTree)}</p> : null}
       {p.next ? (

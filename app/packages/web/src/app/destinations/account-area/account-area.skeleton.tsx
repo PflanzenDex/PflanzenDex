@@ -1,5 +1,6 @@
 import { SettingsPageSkeleton } from "@/account";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import type { AccountSection } from "@/shared/patterns/navigation/navigation/navigation";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
@@ -96,9 +97,7 @@ export function AccountRouteSkeleton({
   const info = known === undefined ? undefined : SECTIONS.find((s) => s.key === known);
   return (
     <div className="flex min-w-0 flex-col gap-3 lg:gap-6">
-      <h1 data-route-fallback="" className="text-2xl font-semibold">
-        {t("title")}
-      </h1>
+      <PageHeader large fallback title={t("title")} />
       {known === undefined || info === undefined ? (
         <DelayedSkeleton>
           <SkeletonGroup label={t("index.loading")} className="flex min-w-0 flex-col gap-2">

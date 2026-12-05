@@ -13,6 +13,7 @@ import {
   waysText,
 } from "../../../unlock/model/unlock-texts";
 import { useWriteAction } from "../../../../../shared/data";
+import { functionLayerId } from "../../../../../shared/patterns/navigation/navigation/navigation";
 import table from "../function-overview.de.json";
 import { FUNCTION_PURPOSES } from "./function-purposes";
 
@@ -23,24 +24,29 @@ type Write = Pick<ReturnType<typeof useWriteAction>, "message" | "error" | "runn
 
 /**
  * The state as a word, never by colour alone (NFR-13): open, locked, locked but openable by one tap (US-ONB-06), or switched
- * off by the keeper (US-ONB-09): "Ausgeschaltet" is neither locked nor "bald".
+ * off by the keeper (US-ONB-09): "Ausgeschaltet" is neither locked nor "bald". `betreiberAus` is a function the operator
+ * switched off for everyone: the same word, and its layer says who and that the keeper cannot switch it on.
  */
-export type OverviewState = "aktiv" | "freischaltbar" | "gesperrt" | "ausgeschaltet";
+export type OverviewState =
+  "aktiv" | "freischaltbar" | "gesperrt" | "ausgeschaltet" | "betreiberAus";
 
 export const overviewState = (e: UnlockEntry): OverviewState =>
-  e.state === "keeper_off"
-    ? "ausgeschaltet"
-    : e.state === "open"
-      ? "aktiv"
-      : e.mayUnlockNow
-        ? "freischaltbar"
-        : "gesperrt";
+  e.state === "switched_off"
+    ? "betreiberAus"
+    : e.state === "keeper_off"
+      ? "ausgeschaltet"
+      : e.state === "open"
+        ? "aktiv"
+        : e.mayUnlockNow
+          ? "freischaltbar"
+          : "gesperrt";
 
 export const STATE_WORD: Record<OverviewState, string> = {
   aktiv: t("state.open"),
   freischaltbar: t("state.unlockable"),
   gesperrt: t("state.locked"),
   ausgeschaltet: t("state.off"),
+  betreiberAus: t("state.operatorOff"),
 };
 
 /**
@@ -92,6 +98,35 @@ function WriteNotes(props: Write) {
 }
 
 /**
+ * What the layer says about the switch of a function: the keeper's switch for a feature outside the core, the sentence of a
+ * core function that it has none, or, where the operator switched the function off for everyone, one sentence who did it and
+ * that there is no switch for the keeper (P-09, SG-STATE-04).
+ */
+function SwitchPart(props: {
+  entry: UnlockEntry;
+  state: OverviewState;
+  name: string;
+  disabled: boolean;
+  onKeeper: (feature: string, enabled: boolean, name: string) => void;
+}) {
+  const feature = props.entry.keeperSwitch;
+  if (props.state === "betreiberAus")
+    return <p className="m-0 text-sm text-muted-foreground">{t("operatorOff.why")}</p>;
+  if (feature === undefined)
+    return (
+      <p className="m-0 text-sm text-muted-foreground">{t("keeper.core", { name: props.name })}</p>
+    );
+  return (
+    <KeeperSwitch
+      feature={feature}
+      off={props.state === "ausgeschaltet"}
+      disabled={props.disabled}
+      onChange={(enabled) => props.onKeeper(feature, enabled, props.name)}
+    />
+  );
+}
+
+/**
  * One function as its layer (US-QS-15): the sentence about its use, how it opens, its link and, when one tap may open
  * it, the one filled action "Jetzt freischalten". A feature outside the core has the keeper's switch (US-ONB-09); a core
  * feature says in one sentence why it has none. Its answer shows in the layer (P-10).
@@ -105,12 +140,11 @@ export function FunctionLayer(props: {
   const { entry, write } = props;
   const name = functionName(entry.id);
   const state = overviewState(entry);
-  const off = state === "ausgeschaltet";
+  const off = state === "ausgeschaltet" || state === "betreiberAus";
   const locked = state === "gesperrt" || state === "freischaltbar";
-  const feature = entry.keeperSwitch;
   return (
     <LayerSheet
-      id={`fn-${entry.id}`}
+      id={functionLayerId(entry.id)}
       title={name}
       primaryAction={
         state === "freischaltbar" ? (
@@ -127,16 +161,13 @@ export function FunctionLayer(props: {
     >
       <div className="flex min-w-0 flex-col gap-3">
         <p className="m-0">{FUNCTION_PURPOSES[entry.id]}</p>
-        {feature === undefined ? (
-          <p className="m-0 text-sm text-muted-foreground">{t("keeper.core", { name })}</p>
-        ) : (
-          <KeeperSwitch
-            feature={feature}
-            off={off}
-            disabled={write.running}
-            onChange={(enabled) => props.onKeeper(feature, enabled, name)}
-          />
-        )}
+        <SwitchPart
+          entry={entry}
+          state={state}
+          name={name}
+          disabled={write.running}
+          onKeeper={props.onKeeper}
+        />
         {locked && entry.ways.length > 0 && (
           <p className="m-0 text-sm text-muted-foreground">{t("way", { ways: waysText(entry) })}</p>
         )}

@@ -87,7 +87,7 @@ export function SuggestionCard(props: {
             id={titleId}
             ref={props.titleRef}
             tabIndex={-1}
-            className="m-0 scroll-mb-24 text-xl font-semibold"
+            className="m-0 scroll-mb-24 text-base font-semibold"
           >
             {s.species}
           </h2>

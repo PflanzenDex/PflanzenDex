@@ -1,25 +1,26 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { likelySignedIn } from "@/account";
 import { navItems, PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import {
   barSlot,
   barWords,
   bottomBar,
+  DEFAULT_BAR_SLOTS,
   DISCOVER_VIEW_KEY,
+  isTabStart,
+  startTitleOf,
   topBar,
 } from "@/shared/patterns/navigation/nav-item";
 import { routeFallbackOf } from "@/app/destinations/area-parts/simple-routes/route-fallback/route-fallback";
 import { DiscoverRouteSkeleton } from "@/app/destinations/discover-area/discover-area.skeleton";
 import { FriendsRouteSkeleton } from "@/app/destinations/area-parts/simple-routes/route-fallback/route-skeletons/route-skeletons";
-import { barSlotsOf } from "../../mobile-nav-bar/bar-slots";
 import { GlobalHeader } from "../../global-header/global-header";
 import { MobileNavBar } from "../../mobile-nav-bar/mobile-nav-bar";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { beginAppStart } from "@/shared/ui/skeleton.delayed";
-import { BAR_LABELS_KEY } from "./bar-labels";
 import {
   AppBarSlotProvider,
   useAppBarSlot,
@@ -58,6 +59,18 @@ function frameAt(path: string, body?: ReactNode) {
   );
 }
 
+/**
+ * The title of a tab start page as the start draws it below md (US-QS-32, SG-HEAD-01): the large title is the one h1, in the
+ * content; the bar holds the hidden place of the title's copy and no h1, so nothing moves when the page puts its header there.
+ */
+const largeTitleOf = (container: HTMLElement) => ({
+  h1: container.querySelector("main h1")?.textContent,
+  bar: container.querySelector("[data-app-bar-slot] [data-bar-title]")?.textContent,
+  barH1: container.querySelector("[data-app-bar-slot] h1"),
+  large: container.querySelector("main h1")?.className.includes("text-large-title"),
+});
+const LARGE = (title: string) => ({ h1: title, bar: title, barH1: null, large: true });
+
 describe("US-QS-32 one loading picture from the app start to the page (SG-STATE-02, F-0060, issue 1876)", () => {
   it("US-QS-32 · SG-STATE-02 the start frame draws both bars with the boxes of the shell and the page skeleton in main", () => {
     const end = beginAppStart();
@@ -70,8 +83,8 @@ describe("US-QS-32 one loading picture from the app start to the page (SG-STATE-
       const bar = container.querySelector("[data-start-bar]");
       expect(bar?.className).toContain("tall-window:fixed");
       expect(bar?.getAttribute("aria-hidden")).toBe("true");
-      // The slots of both text sizes: five at each, Entdecken and the large "Mehr" in one of them (issue 2249).
-      expect(bar?.children).toHaveLength(6);
+      // The five tabs of the real bar, at every text size, and no "Mehr" (SG-NAV-01).
+      expect(bar?.children).toHaveLength(5);
     } finally {
       end();
     }
@@ -120,12 +133,16 @@ describe("US-QS-32 the start frame carries a failed account load inside the fram
 });
 
 describe("US-QS-32 the start frame carries the title of the page where it is shown (issue 2230)", () => {
-  it("US-QS-32 below md the title of Heute is the top bar's title, and the brand is gone", () => {
+  it("US-QS-32 below md the title of Heute is the large title in the content, the bar holds its hidden place, and the brand is gone", () => {
     const { container } = frameAt(PATHS.today);
-    const bar = container.querySelector("[data-app-bar-slot]");
-    expect(bar?.querySelector("h1")?.textContent).toBe("Heute");
+    expect(largeTitleOf(container)).toEqual(LARGE("Heute"));
     expect(container.textContent).not.toContain("PflanzenDéx");
-    expect(container.querySelector("main h1")).toBeNull();
+  });
+
+  it("US-QS-32 below 1024 px the index of Konto is a start page: its title is the large title, and the brand is gone", () => {
+    const { container } = frameAt(PATHS.account);
+    expect(largeTitleOf(container)).toEqual(LARGE("Konto"));
+    expect(container.textContent).not.toContain("PflanzenDéx");
   });
 
   it("US-QS-32 from md the title is the h1 of the content, and the top bar holds no title", () => {
@@ -138,7 +155,7 @@ describe("US-QS-32 the start frame carries the title of the page where it is sho
   it("US-QS-32 the root shows the title and the body of Heute, the page it redirects to", () => {
     const { container, end } = startingAt("/");
     try {
-      expect(container.querySelector("[data-app-bar-slot] h1")?.textContent).toBe("Heute");
+      expect(largeTitleOf(container)).toEqual(LARGE("Heute"));
       expect(screen.getByRole("status").textContent).toContain("Heute wird geladen …");
     } finally {
       end();
@@ -156,9 +173,71 @@ describe("US-QS-32 the start frame carries the title of the page where it is sho
   });
 
   it("US-QS-32 an address without a page title of its own keeps the brand in the top bar", () => {
-    const { container } = frameAt(PATHS.account);
+    const { container } = frameAt(PATHS.review);
     expect(container.querySelector("[data-app-bar-slot]")).toBeNull();
     expect(container.textContent).toContain("PflanzenDéx");
+  });
+});
+
+describe("US-QS-32 · SG-HEAD-01 the start page of a tab: one condition for its title and its large look", () => {
+  const ADDRESSES = [
+    "/",
+    "/today",
+    "/collection",
+    "/discover",
+    "/friends",
+    "/account",
+    "/operator",
+    "/review",
+    "/collection/species/x",
+  ];
+
+  it.each([true, false])(
+    "US-QS-32 the start frame and the skeleton draw a large title exactly where an address has the title of a start page (narrow %s)",
+    (narrow) => {
+      for (const path of ADDRESSES) {
+        // "Betreiber" has a title in the bar and is a pushed page, so it is the one address with a title that is not large.
+        const large = path !== "/operator" && startTitleOf(path, narrow) !== null;
+        expect(isTabStart(path, narrow), `${path}, narrow ${narrow}`).toBe(large);
+      }
+      // "Konto" is a start page only while its index is the page (below 1024 px).
+      expect(isTabStart("/account", true)).toBe(true);
+      expect(isTabStart("/account", false)).toBe(false);
+      expect(startTitleOf("/", false)).toBe("Heute");
+    },
+  );
+
+  it("US-QS-32 · SG-HEAD-01 the start frame follows the scroll: the bar's copy of the title shows once the large title has gone behind the bar, as it does in the shell", () => {
+    let report: IntersectionObserverCallback = () => undefined;
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          report = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    try {
+      const { container } = frameAt(PATHS.today);
+      const copy = () => container.querySelector("[data-bar-title]");
+      expect(copy()?.getAttribute("data-large")).toBe("true");
+      act(() =>
+        report(
+          [
+            {
+              isIntersecting: false,
+              boundingClientRect: { bottom: 0 },
+            } as IntersectionObserverEntry,
+          ],
+          {} as IntersectionObserver,
+        ),
+      );
+      expect(copy()?.getAttribute("data-large")).toBe("false");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 
@@ -190,66 +269,45 @@ describe("US-QS-32 the start frame and the shell draw the bars alike (issue 2230
   });
 
   it("US-QS-32 the start bar's slots are size containers and its words size by their longest word, as the shell's do (SG-NAV-07, issue 2245)", () => {
-    const stored = ["Heute", "Sammlung", "Entdecken"].map((label) => ({ label, show: "always" }));
-    window.localStorage.setItem(BAR_LABELS_KEY, JSON.stringify(stored));
     const { container } = frameAt(PATHS.today);
     const slots = Array.from(container.querySelectorAll<HTMLElement>("[data-start-bar] > span"));
     const tokens = barSlot.split(" ");
-    expect(slots.map((s) => tokens.every((t) => s.className.split(" ").includes(t)))).toEqual([
-      true,
-      true,
-      true,
-    ]);
-    const words = slots.map((s) => s.querySelector<HTMLElement>("span:last-child"));
-    expect(words.map((w) => w?.style.getPropertyValue("--bar-word"))).toEqual(["5", "8", "9"]);
-  });
-
-  it("US-QS-32 the start frame draws the slots the shell stored on this device, hidden ones included (issue 2249)", () => {
-    const stored = [
-      { label: "Heute", show: "always" },
-      { label: "Sammlung", show: "always" },
-      { label: "Entdecken", show: "normal" },
-      { label: "Freunde", show: "always" },
-      { label: "Konto", show: "always" },
-      { label: "Mehr", show: "large" },
-    ];
-    window.localStorage.setItem(BAR_LABELS_KEY, JSON.stringify(stored));
-    const { container } = frameAt(PATHS.today);
-    const labels = Array.from(
-      container.querySelectorAll("[data-start-bar] > span > span:last-child"),
-      (s) => s.textContent,
+    expect(slots.map((s) => tokens.every((t) => s.className.split(" ").includes(t)))).toEqual(
+      slots.map(() => true),
     );
-    expect(labels).toEqual(stored.map((s) => s.label));
+    const words = slots.map((s) => s.querySelector<HTMLElement>("span:last-child"));
+    expect(words.map((w) => w?.style.getPropertyValue("--bar-word"))).toEqual([
+      "5",
+      "8",
+      "9",
+      "7",
+      "5",
+    ]);
   });
 
-  it("US-QS-32 (issue 2249) the start bar's slots carry the show classes and labels of the real bar, for stored and default slots", () => {
+  it("US-QS-32 DEFAULT_BAR_SLOTS are the five tabs of the real bar, so the start draws what the shell draws (SG-NAV-01)", () => {
+    expect(DEFAULT_BAR_SLOTS).toEqual(navItems({}).map((i) => i.label));
+    // Also with the function group social off: the bar keeps all five, so the start does not jump (SG-NAV-01).
+    expect(DEFAULT_BAR_SLOTS).toEqual(navItems({ social: false }).map((i) => i.label));
+    expect(DEFAULT_BAR_SLOTS).toEqual(["Heute", "Sammlung", "Entdecken", "Freunde", "Konto"]);
+  });
+
+  it("US-QS-32 the start bar draws the five slots of the real bar in the same order, with the same classes and no Mehr (SG-NAV-01)", () => {
     const shown = (root: Element, selector: string) =>
       Array.from(root.querySelectorAll<HTMLElement>(selector), (slot) => [
         slot.textContent,
-        classesOf(slot).filter((c) => c.startsWith("@")),
+        classesOf(slot).filter((c) => c.startsWith("@") || c === "hidden"),
       ]);
-    const realBar = (items: ReturnType<typeof navItems>) =>
-      shown(
-        render(
-          <MemoryRouter>
-            <MobileNavBar items={items} />
-          </MemoryRouter>,
-        ).container,
-        "nav[data-bottom-bar] > *",
-      );
-    const overflow = navItems({ operator: true, reviewer: true });
-    const forStored = (items: ReturnType<typeof navItems>) =>
-      barSlotsOf(items).map(({ label, show }) => ({ label, show }));
-
-    // Defaults: no stored copy; the plain keeper's bar.
-    const plain = frameAt(PATHS.today);
-    expect(shown(plain.container, "[data-start-bar] > span")).toEqual(realBar(navItems({})));
-    cleanup();
-
-    // Stored: the overflow keeper's slots, as the shell stores them.
-    window.localStorage.setItem(BAR_LABELS_KEY, JSON.stringify(forStored(overflow)));
-    const stored = frameAt(PATHS.today);
-    expect(shown(stored.container, "[data-start-bar] > span")).toEqual(realBar(overflow));
+    const start = frameAt(PATHS.today);
+    const real = render(
+      <MemoryRouter>
+        <MobileNavBar items={navItems({})} />
+      </MemoryRouter>,
+    );
+    const drawn = shown(start.container, "[data-start-bar] > span");
+    expect(drawn).toHaveLength(5);
+    expect(drawn).toEqual(shown(real.container, "nav[data-bottom-bar] > *"));
+    expect(drawn.map(([label]) => label)).not.toContain("Mehr");
   });
 });
 
@@ -274,10 +332,9 @@ describe("US-QS-32 the shell's start skeleton hands the title over to the route'
   );
   const shell = (content: ReactNode) => shellAt(PATHS.today, content);
 
-  it("US-QS-32 below md the start's title is in the bar, not the content, and no brand shows in its place", () => {
+  it("US-QS-32 below md the start's title is the large title in the content, the bar holds its place, and no brand shows", () => {
     const { container } = render(shell(<StartPageSkeleton />));
-    expect(container.querySelector("[data-app-bar-slot] h1")?.textContent).toBe("Heute");
-    expect(container.querySelector("main h1")).toBeNull();
+    expect(largeTitleOf(container)).toEqual(LARGE("Heute"));
     expect(container.textContent).not.toContain("PflanzenDéx");
   });
 
@@ -286,11 +343,10 @@ describe("US-QS-32 the shell's start skeleton hands the title over to the route'
     const rowBefore = container.querySelector("[data-app-bar-slot] [data-page-header]")?.className;
     rerender(shell(<TodaySkeleton />));
     expect(container.querySelectorAll("h1")).toHaveLength(1);
-    expect(container.querySelector("[data-app-bar-slot] h1")?.textContent).toBe("Heute");
+    expect(largeTitleOf(container)).toEqual(LARGE("Heute"));
     expect(container.querySelector("[data-app-bar-slot] [data-page-header]")?.className).toBe(
       rowBefore,
     );
-    expect(container.querySelector("main h1")).toBeNull();
   });
 });
 
@@ -307,12 +363,11 @@ const shapeOf = (root: Element) =>
 const fallbackState = { suggestionsOn: true, offered: () => true };
 
 describe("US-QS-32 the start frame draws the body of Freunde and Entdecken as their routes do (issue 2243)", () => {
-  it("US-QS-32 · issue 2243 /friends: the start frame draws the body of the route's skeleton of Freunde, its title in the bar below md", () => {
+  it("US-QS-32 · issue 2243 /friends: the start frame draws the body of the route's skeleton of Freunde, its large title in the content below md", () => {
     const { container, end } = startingAt(PATHS.friends);
     try {
       const main = container.querySelector("main") as HTMLElement;
-      expect(container.querySelector("[data-app-bar-slot] h1")?.textContent).toBe("Freunde");
-      expect(container.querySelector("main h1")).toBeNull();
+      expect(largeTitleOf(container)).toEqual(LARGE("Freunde"));
       expect(within(main).getByRole("status").textContent).toContain("Freunde werden geladen …");
       const route = render(
         <MemoryRouter>{routeFallbackOf(PATHS.friends, "", fallbackState)}</MemoryRouter>,
@@ -327,7 +382,7 @@ describe("US-QS-32 the start frame draws the body of Freunde and Entdecken as th
     const { container, end } = startingAt(`${PATHS.discover}?view=catalog`);
     try {
       const main = container.querySelector("main") as HTMLElement;
-      expect(container.querySelector("[data-app-bar-slot] h1")?.textContent).toBe("Entdecken");
+      expect(largeTitleOf(container)).toEqual(LARGE("Entdecken"));
       expect(within(main).getByRole("status").textContent).toContain("Katalog wird geladen …");
       const route = render(
         <MemoryRouter>
@@ -389,28 +444,28 @@ describe("US-QS-32 the start hands the body of Freunde and Entdecken over to the
     </MemoryRouter>
   );
 
-  it("US-QS-32 · issue 2243 from the start of /friends to its route's skeleton: the same body, one h1, the title stays in the bar", () => {
+  it("US-QS-32 · issue 2243 from the start of /friends to its route's skeleton: the same body, one h1, the large title stays", () => {
     const end = beginAppStart();
     try {
       const { container, rerender } = render(shellAt(PATHS.friends, <StartPageSkeleton />));
       const before = shapeOf(container.querySelector("main") as HTMLElement);
       rerender(shellAt(PATHS.friends, <FriendsRouteSkeleton />));
       expect(container.querySelectorAll("h1")).toHaveLength(1);
-      expect(container.querySelector("[data-app-bar-slot] h1")?.textContent).toBe("Freunde");
+      expect(largeTitleOf(container)).toEqual(LARGE("Freunde"));
       expect(shapeOf(container.querySelector("main") as HTMLElement)).toEqual(before);
     } finally {
       end();
     }
   });
 
-  it("US-QS-32 · issue 2243 from the start of /discover to its route's skeleton: the same body, one h1, the title stays in the bar", () => {
+  it("US-QS-32 · issue 2243 from the start of /discover to its route's skeleton: the same body, one h1, the large title stays", () => {
     const end = beginAppStart();
     try {
       const { container, rerender } = render(shellAt(PATHS.discover, <StartPageSkeleton />));
       const before = shapeOf(container.querySelector("main") as HTMLElement);
       rerender(shellAt(PATHS.discover, <DiscoverRouteSkeleton view="suggestions" />));
       expect(container.querySelectorAll("h1")).toHaveLength(1);
-      expect(container.querySelector("[data-app-bar-slot] h1")?.textContent).toBe("Entdecken");
+      expect(largeTitleOf(container)).toEqual(LARGE("Entdecken"));
       expect(shapeOf(container.querySelector("main") as HTMLElement)).toEqual(before);
     } finally {
       end();

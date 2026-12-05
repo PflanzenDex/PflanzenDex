@@ -27,7 +27,7 @@ export type TopBarProps = {
  * gets no frame, a keyboard user the ring, inside the box of the title because the bar spans the width of its container.
  */
 export const TITLE_LOOK =
-  "text-lg font-semibold focus-visible:outline-none keyboard-input:focus-visible:ring-2 keyboard-input:focus-visible:ring-inset keyboard-input:focus-visible:ring-ring";
+  "text-base font-semibold focus-visible:outline-none keyboard-input:focus-visible:ring-2 keyboard-input:focus-visible:ring-inset keyboard-input:focus-visible:ring-ring";
 
 /**
  * The close control of a container whose form has no bar actions (SG-SHEET-04, SG-TOUCH-03): at the leading edge of the bar,

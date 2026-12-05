@@ -115,7 +115,7 @@ describe("US-QS-32 · issue 2355 a full-width row that opens a layer shows the c
     const icon = row.querySelector("svg.lucide-chevron-right");
     expect(icon).not.toBeNull();
     expect(icon?.getAttribute("aria-hidden")).toBe("true");
-    expect(icon?.getAttribute("class")).toContain("size-4");
+    expect(icon?.getAttribute("class")).toContain("size-[16px]");
     expect(icon?.getAttribute("class")).toContain("text-muted-foreground");
     expect(row.lastElementChild).toBe(icon);
     // The name and the state stay the row's accessible name: the icon adds no text.

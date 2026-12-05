@@ -61,7 +61,7 @@ export function Stepper(props: StepperProps) {
         </Button>
         <output
           aria-live="polite"
-          className="min-w-10 text-center text-lg font-semibold tabular-nums"
+          className="min-w-10 text-center text-base font-semibold tabular-nums"
         >
           {value}
         </output>

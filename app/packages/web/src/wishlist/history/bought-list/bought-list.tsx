@@ -23,7 +23,7 @@ export function BoughtList(props: {
     return <EmptySection text={`${bought.hint.text} ${bought.hint.nextAction}`} />;
   return (
     <section aria-labelledby="bought-title" className="flex min-w-0 flex-col gap-2">
-      <h2 id="bought-title" className="text-xl font-semibold">
+      <h2 id="bought-title" className="text-base font-semibold">
         Gekauft
       </h2>
       <p className="text-muted-foreground">

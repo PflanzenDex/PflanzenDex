@@ -70,7 +70,7 @@ const formTone = cva("", {
   defaultVariants: { invalid: false },
 });
 
-const formMessageTone = cva("text-sm font-medium", {
+const formMessageTone = cva("text-sm font-semibold", {
   variants: { invalid: { true: "text-destructive", false: "text-muted-foreground" } },
   defaultVariants: { invalid: false },
 });
