@@ -151,8 +151,8 @@ describe("US-BES-19 the plant's repot names its pot", () => {
   });
 });
 
-describe("US-QS-32 the pot field has no hint of its own (F-0200)", () => {
-  it("US-QS-32 with a pot to choose the select preselects the recorded pot and no line explains the pots", async () => {
+describe("US-QS-32 · #1970 F-0200 the pot hint stands at the pot select only, as one line", () => {
+  it("US-QS-32 with a pot to choose the select preselects the recorded pot and one line at the field says what no choice does", async () => {
     fakeRepotServer({
       plan: { currentPot: { id: "p0", name: "Terrakotta", diameterCm: 12 }, freePots: [] },
     });
@@ -164,7 +164,43 @@ describe("US-QS-32 the pot field has no hint of its own (F-0200)", () => {
     });
     expect(select.value).toBe("p0");
     expect(form.textContent).not.toContain("Ohne Topfauswahl");
-    expect(form.textContent).not.toContain("bleibt der alte Topf frei");
+    expect(form.textContent?.match(/bleibt der alte Topf frei/g)).toHaveLength(1);
+    expect(select.getAttribute("aria-describedby")).toContain(
+      screen.getByText("Ohne Auswahl bleibt der alte Topf frei.").id,
+    );
+  });
+
+  it("US-QS-32 · #1970 F-0200 · RC-19 with no recorded pot and exactly one free pot the select preselects that pot", async () => {
+    const sent = fakeRepotServer({
+      plan: { currentPot: null, freePots: [{ id: "p1", name: "Topf A", diameterCm: 14 }] },
+    });
+    renderCollection();
+    await chooseRepot("Umtopfen eintragen");
+    const form = await screen.findByRole("form", { name: "Pflanze umtopfen" });
+    expect(
+      within(form).getByRole<HTMLSelectElement>("combobox", { name: "In welchen Topf?" }).value,
+    ).toBe("p1");
+    await save();
+    await waitFor(() => expect(repots(sent)).toHaveLength(1));
+    expect(repots(sent)[0]?.body).toMatchObject({ potId: "p1" });
+  });
+
+  it("US-QS-32 · #1970 F-0200 · RC-19 with two free pots and no recorded one nothing is preselected: the keeper chooses", async () => {
+    fakeRepotServer({
+      plan: {
+        currentPot: null,
+        freePots: [
+          { id: "p1", name: "Topf A", diameterCm: 14 },
+          { id: "p2", name: "Topf B", diameterCm: 16 },
+        ],
+      },
+    });
+    renderCollection();
+    await chooseRepot("Umtopfen eintragen");
+    const form = await screen.findByRole("form", { name: "Pflanze umtopfen" });
+    expect(
+      within(form).getByRole<HTMLSelectElement>("combobox", { name: "In welchen Topf?" }).value,
+    ).toBe("");
   });
 });
 

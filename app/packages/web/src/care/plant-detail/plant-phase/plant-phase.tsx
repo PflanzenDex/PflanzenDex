@@ -1,17 +1,18 @@
 import { useCallback } from "react";
 import type { LightLocation, PhasesRow } from "@pflanzendex/core";
-import { LayerOpener } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
+import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { careProfileLayerId } from "../../../collection";
 import { useInvalidate, useQueryClient } from "../../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { sharedLocations } from "../../../light";
 import { loadCarePhases } from "../../shared/api/care-phases-api";
-import { PHASE_TEXT } from "../../shared/text";
-import { Entry } from "../../phases/phases-list/entry/entry";
 import { switchedText } from "../../phases/phase-groups";
 import { usePhaseSwitch } from "../../phases/use-phase-switch";
 import { RefusalAlert, StatusNote } from "../../shared/notices/notices";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { PhaseRow } from "./phase-row/phase-row";
 import table from "./plant-phase.de.json";
 
 const ui = texts(table);
@@ -25,7 +26,25 @@ const Loading = ({ text }: { text: string }) => (
 
 type Phase = { row: PhasesRow | null; locations: readonly LightLocation[] };
 
-/** The care phase of this plant with "Umstellen" (US-PHA-01, US-PHA-03); an unknown phase says so (P-08). */
+/**
+ * A plant without a care phase says so in one line and offers the step that gives it one (P-08, P-09, SG-STATE-01): its own
+ * care profile in its sheet, the one the section "Pflegeprofil" opens. The sheet opens from the focused button, so the page
+ * holds one opener element of that sheet only (a second one would repeat its id).
+ */
+function UnknownPhase({ specimenId }: { specimenId: string }) {
+  const profile = useLayer(careProfileLayerId(specimenId));
+  return (
+    <EmptySection
+      text={ui("unknown")}
+      action={{ label: ui("enterDormancy"), onClick: () => profile.openLayer() }}
+    />
+  );
+}
+
+/**
+ * The care phase of this plant under its label "Pflegephase" (US-PHA-01, US-PHA-03, issue 1968): one flat row (`PhaseRow`)
+ * with "Umstellen" where the plant has to move; an unknown phase says so (P-08).
+ */
 export function PhaseOfPlant(props: { api: string; token: Token; specimenId: string }) {
   const { api, token, specimenId } = props;
   const again = useInvalidate(["care", "phases"]);
@@ -42,28 +61,22 @@ export function PhaseOfPlant(props: { api: string; token: Token; specimenId: str
     [api, specimenId, client],
   );
   return (
-    <>
-      {move.message ? <StatusNote>{move.message}</StatusNote> : null}
-      {move.error ? <RefusalAlert error={move.error} /> : null}
-      {/* Its own key below the prefix of the grouping's key: the grouping reads the list of rows under ["care", "phases"],
-          this part one row; a shared key handed the grouping the wrong shape (US-PHA-01). The prefix still refreshes both. */}
-      <LoadFrame
-        queryKey={["care", "phases", "plant", specimenId]}
-        token={token}
-        load={load}
-        loadingText={ui("loading")}
-        loadingStatus={<Loading text={ui("loading")} />}
-      >
-        {(data: Phase) =>
-          data.row ? (
-            <div className="flex flex-col gap-2">
-              {/* The phase of today is named here: the plant's own row has no section label that would say it. */}
-              <p className="m-0 text-sm font-semibold">
-                {ui("today", { phase: PHASE_TEXT[data.row.phase] })}
-              </p>
-              <Entry
-                bare
-                opens={false}
+    <GroupedList free label={ui("title")} level={2}>
+      <div className="grid gap-2">
+        {move.message ? <StatusNote>{move.message}</StatusNote> : null}
+        {move.error ? <RefusalAlert error={move.error} /> : null}
+        {/* Its own key below the prefix of the grouping's key: the grouping reads the list of rows under ["care", "phases"],
+            this part one row; a shared key handed the grouping the wrong shape (US-PHA-01). The prefix still refreshes both. */}
+        <LoadFrame
+          queryKey={["care", "phases", "plant", specimenId]}
+          token={token}
+          load={load}
+          loadingText={ui("loading")}
+          loadingStatus={<Loading text={ui("loading")} />}
+        >
+          {(data: Phase) =>
+            data.row ? (
+              <PhaseRow
                 row={data.row}
                 locations={data.locations}
                 busy={move.running}
@@ -71,16 +84,12 @@ export function PhaseOfPlant(props: { api: string; token: Token; specimenId: str
                   void move.confirm(ids, switchedText([data.row as PhasesRow], data.locations))
                 }
               />
-            </div>
-          ) : (
-            <div className="flex flex-col items-start gap-1">
-              <p className="m-0 text-sm text-muted-foreground">{ui("unknown")}</p>
-              {/* The layer of the own care profile, as the Pflegeprofil part opens it (US-QS-32). */}
-              <LayerOpener id={careProfileLayerId(specimenId)}>{ui("enterDormancy")}</LayerOpener>
-            </div>
-          )
-        }
-      </LoadFrame>
-    </>
+            ) : (
+              <UnknownPhase specimenId={specimenId} />
+            )
+          }
+        </LoadFrame>
+      </div>
+    </GroupedList>
   );
 }

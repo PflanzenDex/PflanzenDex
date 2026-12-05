@@ -63,6 +63,23 @@ function withSign(plan: RepotPlanView, sign: RepotSign, ticked: boolean): RepotP
   };
 }
 
+/** The reads of the page: the plan, the lists around it and the cards of the collection. */
+async function answerRead(
+  u: URL,
+  state: { plan: RepotPlanView; card: SpecimenCard; planFails: boolean },
+): Promise<Response> {
+  const path = u.pathname;
+  if (path === "/specimens/e1/repot-plan")
+    return state.planFails
+      ? json(500, { error: { code: "system.unexpected", text: "Unerwartet." } })
+      : json(200, state.plan);
+  if (path === "/locations") return json(200, { locations: [] });
+  if (path === "/care-profiles") return json(200, { entries: [] });
+  if (path === "/specimens/archived") return json(200, { archived: [] });
+  if (path === "/specimens/distribution") return json(200, EMPTY_DISTRIBUTION);
+  return (await answerCardRead(u, [state.card])) ?? json(404, {});
+}
+
 /**
  * The API of the plant: the plan (`GET /specimens/e1/repot-plan`), the observations (`POST .../repot-signs`) and the repot
  * (`POST .../repot`), plus the card reads of the collection page. The refusal options answer the writes with an error.
@@ -77,6 +94,8 @@ export function fakeRepotServer(
     /** Only the first observation write is refused; the next one (a retry) is written (US-QS-32). */
     signRefusalOnce?: boolean;
     repotRefusal?: Refusal;
+    /** The write of a new pot (`POST /equipment`) is refused (US-QS-32, F-0199). */
+    potRefusal?: Refusal;
   } = {},
 ): Post[] {
   let plan: RepotPlanView = { ...PLAN, ...opt.plan };
@@ -99,20 +118,26 @@ export function fakeRepotServer(
           plan = withSign(plan, body["sign"] as RepotSign, body["ticked"] === true);
           return json(200, { specimenId: "e1", signs: [] });
         }
+        if (path === "/equipment") {
+          if (opt.potRefusal) return json(opt.potRefusal.status, opt.potRefusal.body);
+          const pot = {
+            id: "p-new",
+            name: String(body["name"]),
+            diameterCm: body["diameterCm"] ?? null,
+          };
+          plan = {
+            ...plan,
+            freePots: [...plan.freePots, pot as RepotPlanView["freePots"][number]],
+          };
+          return json(201, { equipment: { id: "p-new", type: "Pot", name: body["name"] } });
+        }
         if (path === "/specimens/e1/repot") {
           if (opt.repotRefusal) return json(opt.repotRefusal.status, opt.repotRefusal.body);
           return json(200, { id: "e1", status: "plant", repottedAt: TICKED_ON, pot: null });
         }
         return json(404, {});
       }
-      if (path === "/specimens/e1/repot-plan")
-        return opt.planFails
-          ? json(500, { error: { code: "system.unexpected", text: "Unerwartet." } })
-          : json(200, plan);
-      if (path === "/locations") return json(200, { locations: [] });
-      if (path === "/specimens/archived") return json(200, { archived: [] });
-      if (path === "/specimens/distribution") return json(200, EMPTY_DISTRIBUTION);
-      return answerCardRead(u, [card]) ?? json(404, {});
+      return answerRead(u, { plan, card, planFails: opt.planFails === true });
     }),
   );
   return posts;

@@ -231,6 +231,7 @@ describe("US-QS-32 · SG-BTN-01 the plant layer: one tinted action, plain opener
             refreshing: false,
             retry: vi.fn(),
           }}
+          access={{ api: "http://api", token: async () => "tok" }}
           onRepot={vi.fn()}
         />
       </LayerHost>,

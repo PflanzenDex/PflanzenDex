@@ -222,16 +222,15 @@ describe("US-QS-32 · SG-NAV-05 the tab is in the address, replaced, so one Back
     expect(await screen.findByRole("tab", { name: "Überblick", selected: true })).toBeTruthy();
   });
 
-  it("US-QS-32 · #1967 F-0195 a tab change leaves the part of the tab behind: Pflege opens on its first part again", async () => {
+  it("US-QS-32 · #1967 F-0195 a tab change leaves the part of the address behind: Pflege opens without &teil= again", async () => {
     setViewportWidth(360);
     show([card()], {}, `${PLANT}?tab=pflege&teil=profil`);
-    expect(await screen.findByRole("heading", { name: "Eigenes Pflegeprofil" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Pflegeprofil" })).toBeTruthy();
     await userEvent.click(screen.getByRole("tab", { name: "Überblick" }));
     expect(address()).toBe(`${PLANT}?tab=ueberblick`);
     await userEvent.click(screen.getByRole("tab", { name: "Pflege" }));
     expect(address()).toBe(`${PLANT}?tab=pflege`);
     expect(screen.getByText("Behandlungen der Pflanze")).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Eigenes Pflegeprofil" })).toBeNull();
   });
 
   it("US-QS-23 Behandeln leads to the tab Pflege", async () => {
@@ -360,16 +359,21 @@ describe("US-QS-23 the other tabs", () => {
     expect(await screen.findByText("Verlauf der Messungen")).toBeTruthy();
   });
 
-  it("US-QS-23 Pflege shows the treatments first, the own profile is a second part with a button to its sheet", async () => {
+  it("US-QS-32 · #1968 · Q11 Pflege is one scrolling tab: the treatments first, then the section Pflegeprofil with the button to its sheet, and no second segmented control", async () => {
     setViewportWidth(360);
     show([card()], {}, `${PLANT}?tab=pflege`);
-    expect(await screen.findByText("Behandlungen der Pflanze")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Pflegeprofil" }));
-    expect(address()).toBe(`${PLANT}?tab=pflege&teil=profil`);
-    expect(screen.getByRole("heading", { name: "Eigenes Pflegeprofil" })).toBeTruthy();
+    const panel = await screen.findByRole("tabpanel");
+    expect(await within(panel).findByText("Behandlungen der Pflanze")).toBeTruthy();
+    expect(within(panel).getByRole("heading", { level: 2, name: "Pflegeprofil" })).toBeTruthy();
+    expect(within(panel).queryByRole("group", { name: "Teile der Pflege" })).toBeNull();
+    for (const name of ["Behandlungen", "Pflegeprofil", "Umtopfen"])
+      expect(within(panel).queryByRole("button", { name, pressed: true })).toBeNull();
+    // The profile's button opens its sheet; the tab and its address stay as they are.
+    await userEvent.click(within(panel).getByRole("button", { name: "Pflegeprofil bearbeiten" }));
+    expect(address()).toBe(`${PLANT}?tab=pflege&sheet=profil-e1`);
   });
 
-  it("US-BES-09 · US-QS-32 the care profile is a sheet over the page: Back returns to the page in the same part", async () => {
+  it("US-BES-09 · US-QS-32 the care profile is a sheet over the page: Back returns to the page on the same tab", async () => {
     setViewportWidth(360);
     vi.stubGlobal(
       "fetch",
@@ -382,7 +386,8 @@ describe("US-QS-23 the other tabs", () => {
     expect(await within(sheet).findByText("Du hast noch keine Pflanze dieser Art")).toBeTruthy();
     act(() => screen.getByText("Browser zurück").click());
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(screen.getByRole("button", { name: "Pflegeprofil", pressed: true })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Pflege", selected: true })).toBeTruthy();
+    expect(address()).toBe(`${PLANT}?tab=pflege&teil=profil`);
     vi.unstubAllGlobals();
   });
 

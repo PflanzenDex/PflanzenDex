@@ -1,21 +1,19 @@
-import { lazy, Suspense, type ReactNode } from "react";
-import { useLocation, useSearchParams } from "react-router";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
+import { useSearchParams } from "react-router";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
-import {
-  SegmentedControl,
-  type SegmentedOption,
-} from "@/shared/patterns/elements/segmented-control/segmented-control";
-import { LayerOpener, LayerSheet } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { LayerSheet } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { refusalText } from "@/shared/lib/error-text";
 import { Button } from "@/shared/ui/button";
 import { DelayedSkeleton, useHeldLoader } from "@/shared/ui/skeleton.delayed";
-import { Quiet, ErrorNotice } from "../../../../specimens/cards/parts/parts";
+import { ErrorNotice } from "../../../../specimens/cards/parts/parts";
 import { Observations } from "../../../../markers/repot/repot-plan/observations/observations";
 import { RepotPlanSection, useRepotPlan } from "../../../../markers/repot/repot-plan/repot-plan";
 import { CareProfileSectionSkeleton } from "../../../../care-profile-page/care-profile-page.skeleton";
+import { careProfileLayerId } from "./care-profile-layer-id";
+import { ProfileSection } from "./profile-section/profile-section";
 import table from "./plant-care-tab.de.json";
 
 const t = texts(table);
@@ -26,58 +24,25 @@ const CareProfile = lazy(() =>
   })),
 );
 
+/** The anchors of the sections of "Pflege" that the address can name (`&teil=profil|umtopfen`, an address of the former parts). */
+const ANCHOR = { profil: "pflege-profil", umtopfen: "pflege-umtopfen" } as const;
 const PART_PARAM = "teil";
-const PARTS = [
-  { value: "behandlungen", label: t("parts.treatments") },
-  { value: "profil", label: t("parts.profile") },
-] as const;
-/** The repot part: offered for a plant while the repot planner is on (US-BES-19), never for a cutting. */
-const REPOT_PART = { value: "umtopfen", label: t("parts.repot") } as const;
-type Part = "behandlungen" | "profil" | "umtopfen";
 
-/** What the repot part needs: the access to the plan and the action of "Umtopfen eintragen" (US-BES-19). */
+/** What the repot section needs: the access to the plan and the action of "Umtopfen eintragen" (US-BES-19). */
 export type RepotPart = { access: PhotoAccess; onRepot: () => void };
 
-/** The sheet of the own care profile of one plant's species (US-QS-23, US-BES-09). */
-export const careProfileLayerId = (specimenId: string): string => `profil-${specimenId}`;
-
 /**
- * The part of "Pflege" in the address (`&teil=behandlungen|profil|umtopfen`, absent means treatments). The repot part is
- * chosen only while it is offered; otherwise the address falls back to the treatments. A change replaces the entry and
- * keeps its state, so Back from the profile sheet returns to the same part. A change of the tab drops the part (`usePlantTab`).
+ * An address from the time of the second segmented control (`&teil=profil|umtopfen`, issue 1968, Q11) still works: the tab opens
+ * with that section at its top. Nothing replaces or pushes an entry, and no other value moves the page. A section that the page
+ * does not offer (the repot planner is off) is not scrolled to.
  */
-function usePart(repotOffered: boolean): [Part, (value: Part) => void] {
-  const [params, setParams] = useSearchParams();
-  const location = useLocation();
-  const raw = params.get(PART_PARAM);
-  const part: Part =
-    raw === "profil"
-      ? "profil"
-      : raw === REPOT_PART.value && repotOffered
-        ? "umtopfen"
-        : "behandlungen";
-  const choose = (value: Part) => {
-    const next = new URLSearchParams(params);
-    next.set(PART_PARAM, value);
-    setParams(next, { replace: true, state: location.state });
-  };
-  return [part, choose];
-}
-
-/**
- * The own care profile of the plant's species (US-BES-09): a short line and the button that opens its own layer, where
- * the editor loads (a layer loads its data only while it is open, US-QS-22).
- */
-function ProfilePart({ card }: { card: SpecimenCard }) {
-  return (
-    <section aria-labelledby="own-profile" className="grid gap-2">
-      <h3 id="own-profile" className="font-semibold">
-        {t("profile.title")}
-      </h3>
-      <Quiet>{t("profile.hint")}</Quiet>
-      <LayerOpener id={careProfileLayerId(card.id)}>{t("profile.open")}</LayerOpener>
-    </section>
-  );
+function useScrollToPart(offered: { umtopfen: boolean }) {
+  const [params] = useSearchParams();
+  const part = params.get(PART_PARAM);
+  useEffect(() => {
+    if (part !== "profil" && !(part === "umtopfen" && offered.umtopfen)) return;
+    document.getElementById(ANCHOR[part])?.scrollIntoView?.({ block: "start" });
+  }, [part, offered.umtopfen]);
 }
 
 /**
@@ -150,28 +115,37 @@ export function RepotSignsPage(props: {
 }
 
 /**
- * "Pflege" of the plant page (US-QS-23): the segment "Behandlungen | Pflegeprofil", and "Umtopfen" (US-BES-19) for a
- * plant while the repot planner is on. The treatments and the care phase (`care`, a slot) are the first part; the own
- * care profile opens its own layer; the repot plan is its own part, so the tab fits a phone (issue 1328).
+ * "Pflege" of the plant page (US-QS-23, issue 1968, owner answer Q11): one scrolling tab with the sections "Behandlungen" and
+ * "Pflegephase" (`care`, a slot of the care module), "Pflegeprofil" with the values that apply and its sheet, and "Umtopfen"
+ * (US-BES-19) for a plant while the repot planner is on. There is no second segmented control: a second level is a section label.
+ * Each section loads and fails on its own (P-10).
  */
 export function PlantCareTab(props: {
   card: SpecimenCard;
+  access: PhotoAccess;
   care: ReactNode;
   repot?: RepotPart | undefined;
 }) {
   const plan = useRepotPlan(props.card, props.repot?.access);
-  // The part is offered once the plan is read: not while it loads, not while the keeper switched the planner off.
-  const repotOffered =
-    props.repot !== undefined && plan.status !== "pending" && plan.value?.hidden !== true;
-  const [part, choose] = usePart(repotOffered);
-  const options: readonly SegmentedOption<Part>[] = repotOffered ? [...PARTS, REPOT_PART] : PARTS;
+  // The section is offered for a plant unless the keeper switched the planner off; it shows its own loading and error state.
+  const repotOffered = props.repot !== undefined && plan.value?.hidden !== true;
+  // An address that names it scrolls to it once the plan has answered: while it loads or fails the place is not known.
+  useScrollToPart({ umtopfen: repotOffered && plan.status === "ready" });
   return (
-    <div className="grid gap-4">
-      <SegmentedControl label={t("parts.label")} options={options} value={part} onChange={choose} />
-      {part === "profil" ? <ProfilePart card={props.card} /> : null}
-      {part === "behandlungen" ? props.care : null}
-      {part === "umtopfen" && props.repot ? (
-        <RepotPlanSection card={props.card} plan={plan} onRepot={props.repot.onRepot} />
+    <div className="grid gap-6">
+      {props.care}
+      <div id={ANCHOR.profil} className="scroll-mt-4">
+        <ProfileSection card={props.card} access={props.access} />
+      </div>
+      {repotOffered && props.repot ? (
+        <div id={ANCHOR.umtopfen} className="scroll-mt-4">
+          <RepotPlanSection
+            card={props.card}
+            plan={plan}
+            access={props.repot.access}
+            onRepot={props.repot.onRepot}
+          />
+        </div>
       ) : null}
     </div>
   );

@@ -16,9 +16,9 @@ import type { LayerProps, PlantNote } from "../plant-layers/layer-ids";
 import plantLayers from "../plant-layers/plant-layers.de.json";
 import {
   CareProfileLayer,
-  careProfileLayerId,
   RepotSignsPage,
 } from "../plant-layers/plant-layer/plant-care-tab/plant-care-tab";
+import { careProfileLayerId } from "../plant-layers/plant-layer/plant-care-tab/care-profile-layer-id";
 import { NotesPage } from "../plant-layers/plant-layer/plant-notes/plant-notes";
 import { Chips } from "../plant-layers/plant-layer/plant-overview/plant-overview";
 import { QuickActions } from "../plant-layers/plant-layer/plant-overview/quick-actions/quick-actions";

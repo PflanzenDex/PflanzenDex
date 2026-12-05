@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { isTinted } from "@/shared/ui/button.roles";
 import { createQueryClient } from "../../../shared/data";
 import { CarePhasesPage } from "../../phases/care-phases-page/care-phases-page";
 import { PhaseOfPlant } from "./plant-phase";
@@ -53,7 +54,7 @@ describe("US-PHA-01 the phase of a plant and the grouping share the query cache"
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    expect(await screen.findByText("Pflegephase heute: Ruhephase")).toBeTruthy();
+    expect(await screen.findByText("Ruhephase")).toBeTruthy();
     plant.unmount();
 
     render(
@@ -67,7 +68,7 @@ describe("US-PHA-01 the phase of a plant and the grouping share the query cache"
 });
 
 describe("US-QS-32 a plant without a dormancy period (SG-COPY-05, DS-65)", () => {
-  it("US-QS-32 says 'Pflegephase: unbekannt' in one line and offers 'Ruhephase eintragen' as a plain button", async () => {
+  it("US-QS-32 says 'Pflegephase: unbekannt' in one line and offers 'Ruhephase eintragen' as one tinted button (SG-STATE-01)", async () => {
     fakeServer({
       "/care-phases": () => response(200, { phases: [] }),
       "/locations": () => response(200, { locations: [location] }),
@@ -82,7 +83,7 @@ describe("US-QS-32 a plant without a dormancy period (SG-COPY-05, DS-65)", () =>
     expect((await screen.findByText("Pflegephase: unbekannt")).textContent).toBe(
       "Pflegephase: unbekannt",
     );
-    expect(screen.getByRole("button", { name: "Ruhephase eintragen" })).toBeTruthy();
+    expect(isTinted(screen.getByRole("button", { name: "Ruhephase eintragen" }))).toBe(true);
     expect(screen.queryByText(/Ruhephasen-Zeitraum/)).toBeNull();
   });
 

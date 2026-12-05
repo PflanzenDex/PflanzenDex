@@ -77,6 +77,7 @@ export function plantTabs(p: PlantPageProps, tab: ReturnType<typeof usePlantTab>
     pflege: (
       <PlantCareTab
         card={card}
+        access={p.photoAccess}
         care={slot(p.slots?.care, "care")}
         repot={
           card.status === PLANT_STATUS && p.onRepot

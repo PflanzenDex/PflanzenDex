@@ -26,7 +26,7 @@ import type { RepotTarget, useRepot } from "../../../specimens/hooks/use-repot";
 import { useToday } from "../../catch-date/use-today";
 import { loadRepotPlan, REPOT_PLAN_KEY, type RepotPlanView } from "../repot-api";
 import table from "../repot.de.json";
-import { PotField } from "./pot-field/pot-field";
+import { defaultPot, PotField } from "./pot-field/pot-field";
 
 const t = texts(table);
 const FORM_ID = "repot-form"; // the bar of the sheet submits the form through the `form` attribute (SG-SHEET-04)
@@ -114,7 +114,7 @@ function RepotFormBody(props: FormState & { plan: RepotPlanView | null; reload: 
   const potChoice = potChoiceOf(planted, plan);
   const form = useFieldForm<RepotFields>({
     resolver: zodResolver(repotSchema),
-    defaultValues: { date: today, potId: plan?.currentPot?.id ?? "" },
+    defaultValues: { date: today, potId: defaultPot(plan) },
   });
   const alertText = useRefusal(error, form.setError, repotFields);
   useEdited(
