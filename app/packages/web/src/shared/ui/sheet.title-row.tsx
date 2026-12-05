@@ -12,7 +12,7 @@ import { cva } from "class-variance-authority";
  * card sheet is a name, and a long one-word name must not leave the sheet.
  */
 const TITLE =
-  "min-w-0 flex-1 text-lg font-semibold break-words hyphens-auto focus-visible:outline-none keyboard-input:focus-visible:ring-2 keyboard-input:focus-visible:ring-inset keyboard-input:focus-visible:ring-ring";
+  "min-w-0 flex-1 text-base font-semibold break-words hyphens-auto focus-visible:outline-none keyboard-input:focus-visible:ring-2 keyboard-input:focus-visible:ring-inset keyboard-input:focus-visible:ring-ring";
 
 /** The title: drawn, or read to assistive technology only in a window too short for the whole header (DS-34: a variant). */
 const titleLook = cva(TITLE, {

@@ -76,11 +76,11 @@ describe("US-QS-32 SpeciesName: the German name leads, the scientific name is it
         scientific="Ficus lyrata"
         german="Geigenfeige"
         as="h2"
-        titleClassName="text-lg"
+        titleClassName="text-xl"
       />,
     );
     const heading = screen.getByRole("heading", { level: 2, name: "Geigenfeige" });
-    expect(heading.className).toContain("text-lg");
+    expect(heading.className).toContain("text-xl");
     expect(heading.className).toContain("font-semibold");
   });
 
@@ -111,12 +111,12 @@ describe("US-QS-32 SpeciesName: the German name hyphenates at syllables, the sci
         scientific="Phalaenopsis amabilis"
         german="Schmetterlingsorchidee"
         as="h2"
-        titleClassName="text-lg"
+        titleClassName="text-xl"
       />,
     );
     const heading = screen.getByRole("heading", { level: 2, name: "Schmetterlingsorchidee" });
     expect(classesOf(heading)).toContain("hyphens-auto");
-    expect(classesOf(heading)).toContain("text-lg");
+    expect(classesOf(heading)).toContain("text-xl");
   });
 
   it("US-QS-32 the scientific name on the meta line is hyphens-manual, so it breaks only at a soft hyphen", () => {

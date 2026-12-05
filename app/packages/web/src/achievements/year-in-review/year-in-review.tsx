@@ -51,7 +51,7 @@ function Facts({ v }: { v: Year }) {
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {FACTS.map(([key, label, basis]) => (
           <li key={key}>
-            <span className="font-bold tabular-nums">{v.counts[key]}</span> {t(label)}{" "}
+            <span className="font-semibold tabular-nums">{v.counts[key]}</span> {t(label)}{" "}
             <span className="text-sm text-muted-foreground">({t(basis)})</span>
           </li>
         ))}

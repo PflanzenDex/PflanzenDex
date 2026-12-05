@@ -90,6 +90,7 @@ export function CollectionRouteSkeleton({ shape }: { shape: SammlungShape }) {
         <div className="mb-1.5 flex flex-col gap-1.5">
           {/* The title is the page's header (US-QS-32): in the top bar below md, where the page's own header goes. */}
           <PageHeader
+            large
             fallback
             title={t("title")}
             {...(arranged ? { action: <HeaderBlock className="h-11 w-24 shrink-0" /> } : {})}

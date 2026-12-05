@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import {
   BRAND_HREF,
@@ -13,6 +13,7 @@ import {
   barWordsStyle,
   bottomBar,
   brandLink,
+  isTabStart,
   stackedItem,
   stackedLabel,
   stackedPill,
@@ -20,6 +21,7 @@ import {
   topBar,
 } from "@/shared/patterns/navigation/nav-item";
 import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
+import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { PageSkeleton } from "@/shared/patterns/states/page-skeleton/page-skeleton";
 import { Skeleton } from "@/shared/ui/skeleton";
 import {
@@ -27,6 +29,7 @@ import {
   TitleRow,
 } from "@/shared/patterns/navigation/page-header/page-title/page-title";
 import { cn } from "@/shared/lib/utils";
+import { useTitleGone } from "@/shared/patterns/navigation/page-header/large-title/title-gone";
 import { TodaySkeletonBody } from "@/today";
 import { OperatorRouteBody } from "@/account";
 import { FriendsPageBody } from "@/social";
@@ -92,10 +95,11 @@ function StartBar() {
  */
 export function StartPageSkeleton() {
   const { pathname, search } = useLocation();
-  const title = startTitleOf(pathname);
+  const narrow = !useIsLg();
+  const title = startTitleOf(pathname, narrow);
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-180 flex-col gap-2">
-      {title !== null ? <PageTitle title={title} /> : null}
+      {title !== null ? <PageTitle title={title} large={isTabStart(pathname, narrow)} /> : null}
       <StartBody pathname={pathname} search={search} />
     </div>
   );
@@ -112,9 +116,16 @@ export function StartPageSkeleton() {
  */
 export function StartFrame({ body }: { body?: ReactNode }) {
   const { pathname, search } = useLocation();
-  const title = startTitleOf(pathname);
+  const narrow = !useIsLg();
+  const title = startTitleOf(pathname, narrow);
   const md = useIsMd();
   const inBar = title !== null && !md;
+  // The start page of a tab shows its large title in the content, and the bar holds its hidden place (US-QS-32, SG-HEAD-01);
+  // the start can be taller than the window, so the bar's copy and its hairline follow the scroll here too.
+  const large = isTabStart(pathname, narrow);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const gone = useTitleGone(heading, slot, large && inBar);
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-480 flex-col overflow-x-clip bg-background text-foreground md:flex-row">
       <div
@@ -132,8 +143,8 @@ export function StartFrame({ body }: { body?: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <div className={topBar}>
           {inBar && title !== null ? (
-            <div data-app-bar-slot="" className="flex min-w-0 flex-1 items-center">
-              <TitleRow title={title} inBar />
+            <div data-app-bar-slot="" ref={setSlot} className="flex min-w-0 flex-1 items-center">
+              <TitleRow title={title} inBar large={large} gone={gone} />
             </div>
           ) : (
             <span className={brandLink}>{DISPLAY_NAME}</span>
@@ -141,7 +152,9 @@ export function StartFrame({ body }: { body?: ReactNode }) {
         </div>
         <main className="flex-1 px-4 pb-4 md:pb-6 tall-window:pb-[calc(4rem+env(safe-area-inset-bottom))] tall-window:md:pb-6 pt-4 md:px-6 md:pt-6 xl:px-10">
           <div className="mx-auto flex w-full min-w-0 max-w-180 flex-col gap-2">
-            {title !== null && !inBar ? <TitleRow title={title} inBar={false} /> : null}
+            {title !== null && (!inBar || large) ? (
+              <TitleRow title={title} inBar={false} large={large} headingRef={heading} />
+            ) : null}
             {body ?? <StartBody pathname={pathname} search={search} />}
           </div>
         </main>

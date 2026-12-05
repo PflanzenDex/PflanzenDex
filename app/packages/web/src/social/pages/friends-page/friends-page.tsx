@@ -153,6 +153,7 @@ export function FriendsPage(props: {
       >
         {/* The title is the page's header: in the top bar below md (US-QS-32, SG-HEAD-01). */}
         <PageHeader
+          large
           headingId="friends-title"
           title={tx("friendsPage.title")}
           {...(actions ? { actions } : {})}

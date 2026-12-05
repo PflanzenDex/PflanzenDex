@@ -56,7 +56,7 @@ export function ChooseStep(props: { view: ImportFlow; moved: boolean }) {
   return (
     // No min-h-0: at a larger text size the step grows with its content and scrolls in the frame (issue 1113).
     <section className="flex min-w-0 flex-1 flex-col gap-4">
-      <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold">
+      <h2 ref={heading} tabIndex={-1} className="text-base font-semibold">
         {ui("chooseHeading")}
       </h2>
       <div className="flex flex-col gap-1">

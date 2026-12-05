@@ -6,11 +6,19 @@ import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import { AreaSection } from "@/app/destinations/area-parts/area-section/area-section";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
+import {
+  largeTitleRow,
+  largeTitleStyle,
+  largeTitleText,
+} from "@/shared/patterns/navigation/nav-item";
 import { ShortcutHelpButton } from "@/shared/platform/device/keyboard/shortcut-overview/shortcut-overview";
 import { headingId } from "@/app/destinations/area-parts/area-section/use-section-anchor";
 import { SETTINGS_LAYER_IDS, type Account } from "@/account";
 import { PATHS, type AccountSection } from "@/shared/patterns/navigation/navigation/navigation";
+import { cn } from "@/shared/lib/utils";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { AccountIndex } from "./account-index/account-index";
+import table from "./account-area.de.json";
 import { AccountSectionSkeleton } from "./account-area.skeleton";
 import {
   ACCOUNT_SECTIONS,
@@ -21,6 +29,8 @@ import {
 } from "./account-model/account-model";
 import { SectionContent, type Locks } from "./account-sections/account-sections";
 import { useReturnFocus } from "./account-model/use-return-focus";
+
+const t = texts(table);
 
 type Token = () => Promise<string | undefined>;
 
@@ -77,7 +87,7 @@ function SectionView(props: Props & { section: AccountSection; byDefault?: boole
               ? {}
               : {
                   back: {
-                    label: "Zurück zu Konto",
+                    label: t("back"),
                     to: PATHS.account,
                     state: { keepFocus: true },
                     className: "xl:hidden",
@@ -110,17 +120,15 @@ function indexClass(
 
 /** The page title: "Konto" is the h1 of the index; beside a section it is a paragraph, shown from 1280 px or 1024 px. */
 function KontoTitle(props: { open: AccountSection | undefined; byDefault: boolean }) {
-  if (props.open === undefined) return <h1 className="text-2xl font-semibold">Konto</h1>;
+  // The start page of the tab: its title is the large title, in the bar once the content scrolls (US-QS-32, SG-HEAD-01).
+  if (props.open === undefined) return <PageHeader large title={t("title")} />;
+  // The row is a size container, so the title shrinks like the large title of the header does, never below Title 2 at 200 % text (SG-TYPE-04).
   return (
-    <p
-      className={
-        props.byDefault
-          ? "m-0 hidden text-2xl font-semibold lg:block"
-          : "m-0 hidden text-2xl font-semibold xl:block"
-      }
-    >
-      Konto
-    </p>
+    <div className={cn("hidden", largeTitleRow, props.byDefault ? "lg:block" : "xl:block")}>
+      <p className={cn("m-0", largeTitleText)} style={largeTitleStyle(t("title"))}>
+        {t("title")}
+      </p>
+    </div>
   );
 }
 

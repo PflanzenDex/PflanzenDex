@@ -122,7 +122,7 @@ function NavSidebar({ items, className }: { items: NavItem[]; className?: string
         <span className="flex size-8 shrink-0 items-center justify-center rounded-control bg-primary text-primary-foreground">
           <Leaf aria-hidden="true" className="size-5" />
         </span>
-        <span className="text-xl font-bold">{DISPLAY_NAME}</span>
+        <span className="text-xl font-semibold">{DISPLAY_NAME}</span>
       </Link>
       <PaneRegion className="flex min-h-0 flex-1 scroll-py-3 flex-col gap-1 pb-3">
         {items.map((item) => (

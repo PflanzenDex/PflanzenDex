@@ -83,7 +83,7 @@ function OverviewSection(props: { overview: Response<LightOverview>; onRetry: ()
   if (o.ok) return <LightOverviewView data={o.value} />;
   return (
     <section aria-labelledby="overview-error" className="flex min-w-0 flex-col gap-3">
-      <h2 id="overview-error" className="text-xl font-semibold">
+      <h2 id="overview-error" className="text-base font-semibold">
         {t("overview.title")}
       </h2>
       <EmptyState
@@ -127,7 +127,7 @@ export function ReferenceLayer(props: {
         {topic === "rules" && <RulesView zones={props.data.zones} />}
         {topic === "derive" && (
           <section aria-labelledby="assignment" className="flex min-w-0 flex-col gap-3">
-            <h2 id="assignment" className="text-xl font-semibold">
+            <h2 id="assignment" className="text-base font-semibold">
               {t("derive.title")}
             </h2>
             <MoreHelp className="text-sm text-muted-foreground" more={t("derive.more")}>

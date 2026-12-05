@@ -81,7 +81,7 @@ export function End(props: {
         <h2
           ref={props.heading}
           tabIndex={-1}
-          className="m-0 break-words text-lg font-semibold focus:outline-none"
+          className="m-0 break-words text-base font-semibold focus:outline-none"
         >
           {t("deck.end.title")}
         </h2>

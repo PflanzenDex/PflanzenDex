@@ -121,9 +121,16 @@ function answerApi() {
   );
 }
 
-/** The bar of the shell (below md): the elements that hold a title in the top bar. */
+/**
+ * The bar of the shell (below md): the titles it holds. A tab start page shows its large title in the content (the one h1) and
+ * the bar holds the hidden place of the title's copy (US-QS-32, SG-HEAD-01), so the bar's titles are those copies, and the
+ * page keeps one h1 beside them.
+ */
 const barTitles = () =>
-  Array.from(document.querySelectorAll("[data-app-bar-slot] h1"), (h) => h.textContent);
+  Array.from(
+    document.querySelectorAll("[data-app-bar-slot] [data-bar-title]"),
+    (h) => h.textContent,
+  );
 
 /** The page's own body holds the main column: its status carries the page's loading text (issue 2243, not the generic skeleton). */
 function expectPageBody(stage: string, label: string) {

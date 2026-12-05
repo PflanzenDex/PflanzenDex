@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { texts } from "@/shared/lib/text-rules/texts";
 import {
   PageHeader,
   type PageActions,
@@ -7,6 +8,9 @@ import {
   SegmentedControl,
   type SegmentedOption,
 } from "../../../../shared/patterns/elements/segmented-control/segmented-control";
+import table from "./sammlung-header.de.json";
+
+const t = texts(table);
 
 /**
  * The title area of the destination "Sammlung" (US-QS-14, US-QS-32): the one main heading, in the top bar below `md`, and a
@@ -38,7 +42,8 @@ export function SammlungHeader<V extends string>(props: {
           this wrapper is empty, so it adds no space there. */}
       <div className="md:sticky md:top-0 md:z-10 md:mb-1.5 md:bg-background">
         <PageHeader
-          title={props.title ?? "Sammlung"}
+          large
+          title={props.title ?? t("title")}
           sticky={false}
           {...(props.actions ? { actions: props.actions } : {})}
           {...(props.action ? { action: props.action } : {})}
@@ -51,7 +56,7 @@ export function SammlungHeader<V extends string>(props: {
           <CaptionReserve />
         ) : null}
         <SegmentedControl
-          label={props.switchLabel ?? "Ansicht der Sammlung"}
+          label={props.switchLabel ?? t("switchLabel")}
           options={props.options}
           value={props.view}
           onChange={props.onChoose}

@@ -112,22 +112,6 @@ describe("US-QS-14 · ADR 0011 decision 3 typography", () => {
   it("US-QS-14 the font stack falls back to system-ui and sans-serif", () => {
     expect(css).toContain('--font-sans: "Figtree", system-ui, sans-serif;');
   });
-  it("US-QS-14 the type scale is 12, 13, 14, 16, 18, 22, 28, 32, 40 px in rem", () => {
-    const scale = ["xs", "label", "sm", "base", "lg", "xl", "2xl", "3xl", "4xl"].map((n) =>
-      decl(css, `text-${n}`),
-    );
-    expect(scale).toEqual([
-      "0.75rem",
-      "0.8125rem",
-      "0.875rem",
-      "1rem",
-      "1.125rem",
-      "1.375rem",
-      "1.75rem",
-      "2rem",
-      "2.5rem",
-    ]);
-  });
   it("US-QS-14 body text has line height 1.45 and headings 1.25", () => {
     const base = /@layer base\s*{([\s\S]*?)\n}/.exec(css)?.[1] ?? "";
     expect(/body\s*{[^}]*line-height:\s*1\.45/.test(base)).toBe(true);

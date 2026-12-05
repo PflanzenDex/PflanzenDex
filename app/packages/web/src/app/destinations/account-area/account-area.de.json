@@ -1,5 +1,6 @@
 {
   "title": "Konto",
   "index.loading": "Konto wird geladen …",
-  "index.retry": "Erneut versuchen"
+  "index.retry": "Erneut versuchen",
+  "back": "Zurück zu Konto"
 }

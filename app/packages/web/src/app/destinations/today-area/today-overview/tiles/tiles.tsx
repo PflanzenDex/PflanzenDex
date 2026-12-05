@@ -42,8 +42,8 @@ export function CategoryTile(props: { id: string; label: string; category: Categ
           <span
             className={
               category.count === 0
-                ? "text-lg tabular-nums text-muted-foreground"
-                : "text-lg font-semibold tabular-nums"
+                ? "text-base tabular-nums text-muted-foreground"
+                : "text-base font-semibold tabular-nums"
             }
           >
             {category.count}

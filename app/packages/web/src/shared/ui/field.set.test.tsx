@@ -83,7 +83,7 @@ describe("US-QS-09 · FieldSet and FieldLegend name a group of controls", () => 
   it("US-QS-09 a fieldset can shrink inside a flex row (min-w-0) and caller classes win over the defaults", () => {
     render(
       <FieldSet className="gap-0 rounded-lg border-2" data-testid="set">
-        <FieldLegend className="mb-0 px-1 text-lg font-semibold">Pflanzen</FieldLegend>
+        <FieldLegend className="mb-0 px-1 text-xl font-semibold">Pflanzen</FieldLegend>
       </FieldSet>,
     );
     const set = screen.getByTestId("set");
@@ -96,7 +96,7 @@ describe("US-QS-09 · FieldSet and FieldLegend name a group of controls", () => 
     expect(legend.className).not.toContain("mb-1.5");
     expect(legend.className).toContain("font-semibold");
     expect(legend.className).not.toContain("font-medium");
-    expect(legend.className).toContain("text-lg");
+    expect(legend.className).toContain("text-xl");
     expect(legend.className).not.toContain("text-base");
   });
 

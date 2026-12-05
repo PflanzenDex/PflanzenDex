@@ -49,8 +49,8 @@ export function FriendCard(props: { card: Card; busy: boolean; onWish: (card: Ca
     >
       <span className="font-semibold">{card.speciesLatin ?? tx("friendCard.unknownSpecies")}</span>
       {card.speciesGerman !== null && <span>{card.speciesGerman}</span>}
-      <span className="text-xs">{countText(card)}</span>
-      <span className="text-xs text-muted-foreground">
+      <span className="text-sm">{countText(card)}</span>
+      <span className="text-sm text-muted-foreground">
         {card.firstCaught === null
           ? tx("friendCard.dateUnknown")
           : tx("friendCard.since", { date: dateText(`${card.firstCaught}T12:00:00`) })}

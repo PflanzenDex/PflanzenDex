@@ -88,7 +88,7 @@ export function Stamp(props: { direction: SwipeDirection; opacity: number; text:
     <div
       aria-hidden="true"
       className={cn(
-        "pointer-events-none absolute z-10 rounded-lg border-4 bg-card px-3 py-1 text-2xl font-bold opacity-(--stamp-opacity)",
+        "pointer-events-none absolute z-10 rounded-lg border-4 bg-card px-3 py-1 text-xl font-semibold opacity-(--stamp-opacity)",
         STAMP_PLACE[props.direction],
         STAMP_TONE[props.direction],
       )}

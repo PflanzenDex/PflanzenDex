@@ -236,14 +236,14 @@ describe("US-QS-32 PageHeader in the top bar below md (SG-HEAD-01, SG-HEAD-04, S
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 
-  it("US-QS-32 below md the bar title is 18 px semibold and wraps instead of being cut, the row is at least 44 px high", () => {
+  it("US-QS-32 below md the bar title is Headline (17 px semibold) and wraps instead of being cut, the row is at least 44 px high", () => {
     render(
       <InShell>
         <PageHeader title="Tauschbörse" back={back} />
       </InShell>,
     );
     const title = screen.getByRole("heading", { level: 1 });
-    expect(title.className).toContain("text-lg");
+    expect(title.className).toContain("text-base");
     expect(title.className).toContain("font-semibold");
     expect(title.className).toContain("break-words");
     expect(title.className).not.toContain("truncate");
@@ -265,7 +265,7 @@ describe("US-QS-32 PageHeader in the top bar below md (SG-HEAD-01, SG-HEAD-04, S
     const title = within(row).getByRole("heading", { level: 1 });
     expect(title.className.split(" ")).toContain("min-w-min");
     expect(title.className.split(" ")).not.toContain("min-w-0");
-    expect(title.className).toContain("text-lg");
+    expect(title.className).toContain("text-base");
   });
 
   it("US-QS-32 a bar title beside an action is never hyphenated, so its longest word stays whole and the action wraps under it at 200 % text (issue 2231)", () => {
@@ -321,7 +321,7 @@ describe("US-QS-32 PageHeader in the top bar below md (SG-HEAD-01, SG-HEAD-04, S
       0,
     );
     expect(container.querySelector("main h1")?.textContent).toBe("Tauschbörse");
-    expect(screen.getByRole("heading", { level: 1 }).className).toContain("text-2xl");
+    expect(screen.getByRole("heading", { level: 1 }).className).toContain("text-xl");
   });
 
   it("US-QS-32 without a bar (no shell) the header stays in the content on a phone", () => {

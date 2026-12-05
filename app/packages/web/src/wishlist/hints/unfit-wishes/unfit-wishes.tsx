@@ -25,7 +25,7 @@ export function UnfitWishes({ wishes }: { wishes: readonly UnfitWish[] }) {
       aria-labelledby="unfit-wishes-title"
       className="flex min-h-0 flex-1 flex-col gap-2 rounded-lg border border-dashed border-border p-3"
     >
-      <h2 id="unfit-wishes-title" className="text-lg font-semibold">
+      <h2 id="unfit-wishes-title" className="text-base font-semibold">
         {t("unfit.title")}
       </h2>
       {shared ? <p className="font-semibold">{shared}</p> : null}

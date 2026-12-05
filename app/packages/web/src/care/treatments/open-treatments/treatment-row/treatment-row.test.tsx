@@ -214,9 +214,7 @@ describe("US-QS-15 SG-TYPE-05 the line 'reason · agent' of a treatment row brea
     const line = metaOf(row);
     expect(partsOf(line).map((p) => plain(p.textContent))).toEqual(["Wollläuse ·", "Neemöl"]);
     expect(plain(line.textContent)).toBe("Wollläuse · Neemöl");
-    expect(classesOf(line)).toEqual(
-      expect.arrayContaining(["text-label", "text-muted-foreground"]),
-    );
+    expect(classesOf(line)).toEqual(expect.arrayContaining(["text-sm", "text-muted-foreground"]));
   });
 
   it("US-QS-15 a treatment without an agent reads 'kein Mittel' as its own part", () => {

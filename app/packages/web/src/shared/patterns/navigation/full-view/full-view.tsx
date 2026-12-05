@@ -2,7 +2,10 @@ import { useId, type ReactNode } from "react";
 import { cn } from "@/shared/lib/utils";
 import { PageHeader, type PageHeaderProps } from "../page-header/page-header";
 
-type FullViewProps = Omit<PageHeaderProps, "headingId" | "className"> & {
+/** `Omit` for each member of a union, so the two kinds of header stay apart. */
+type OmitEach<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+
+type FullViewProps = OmitEach<PageHeaderProps, "headingId" | "className"> & {
   /** The id of the heading; generated when left out, so the region is always named by the h1. */
   headingId?: string;
   className?: string;

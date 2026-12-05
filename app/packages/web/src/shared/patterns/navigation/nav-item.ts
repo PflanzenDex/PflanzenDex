@@ -83,7 +83,10 @@ export const BRAND_HREF = "/today";
  * The shell and the start frame use these strings, so the start draws the bars at the height the page's bars have.
  */
 export const topBar =
-  "top-0 z-40 flex items-center gap-4 border-b border-border bg-card px-4 pt-[env(safe-area-inset-top)] tall-window:sticky md:hidden";
+  "top-0 z-40 flex items-center gap-4 border-b border-border bg-card px-4 pt-[env(safe-area-inset-top)] tall-window:sticky md:hidden " +
+  // While a large title shows under the bar (`data-large="true"` on the bar title), the bar is the page itself: no hairline, no
+  // card fill; the hairline and the fill come when the title moves into the bar (SG-HEAD-01).
+  "has-[[data-bar-title][data-large=true]]:border-transparent has-[[data-bar-title][data-large=true]]:bg-background";
 /**
  * The spacings of the bottom bar are px, not rem: at 100 % text they are the same, and at a larger text they stay, so the five
  * slots keep their room for the labels (issue 2249, SG-NAV-07).
@@ -91,9 +94,10 @@ export const topBar =
 export const bottomBar =
   "inset-x-0 bottom-0 z-40 flex items-stretch gap-[2px] border-t border-border bg-card px-[4px] pb-[env(safe-area-inset-bottom)] tall-window:fixed md:hidden";
 export const brandLink =
-  "flex min-h-[44px] items-center text-lg font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "flex min-h-[44px] items-center text-base font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 export const barRow = "flex min-h-[44px] w-full min-w-0 flex-wrap items-center gap-2";
-export const barTitle = "min-w-0 flex-1 break-words text-lg font-semibold";
+/** The title in the bar: Headline, 17 px semibold (SG-TYPE-02). */
+export const barTitle = "min-w-0 flex-1 break-words text-base font-semibold";
 export const contentRow = "flex min-w-0 flex-wrap items-center gap-2";
 /** From `md` (no top bar there) the head of a page stays at the top of the window (SG-LIST-02). */
 export const stickyHead = "md:sticky md:top-0 md:z-10 md:bg-background";
@@ -146,14 +150,51 @@ export const FRIENDS_ADDRESS = "/friends";
  */
 export const DISCOVER_VIEW_KEY = "pflanzendex.discover-view";
 
+/** The address of "Konto" (equals `PATHS.account`) and its title: below 1024 px its index is a start page (SG-HEAD-01). */
+export const ACCOUNT_ADDRESS = "/account";
+const ACCOUNT_HEADING = "Konto";
+
 /**
- * The title the start frame and the page's skeleton show in the top bar for an address, where its page has one (issue 2230):
- * "Heute" for the root too, which redirects there; `null` for every other address, which keeps the brand.
+ * The title of the start page of a tab at an address, else `null` (US-QS-32): the four destinations ("Heute" for the root too) and
+ * "Konto" while the window is `narrow` (below 1024 px; from 1024 px "Konto" opens a section beside its index). `startTitleOf` and
+ * `isTabStart` both read it, so a title and its large look never disagree.
  */
-export const startTitleOf = (pathname: string): string | null =>
-  pathname === OPERATOR_ADDRESS
-    ? OPERATOR_HEADING
+const tabStartTitle = (pathname: string, narrow: boolean): string | null =>
+  narrow && pathname === ACCOUNT_ADDRESS
+    ? ACCOUNT_HEADING
     : destinationHeading(pathname === "/" ? BRAND_HREF : pathname);
+
+/** The title the start frame and the skeleton show for an address (issue 2230): a start page's title and "Betreiber", else `null`. */
+export const startTitleOf = (pathname: string, narrow = false): string | null =>
+  pathname === OPERATOR_ADDRESS ? OPERATOR_HEADING : tabStartTitle(pathname, narrow);
+
+/** Whether an address is the start page of a tab, whose title is the large title (US-QS-32, SG-HEAD-01). */
+export const isTabStart = (pathname: string, narrow = false): boolean =>
+  tabStartTitle(pathname, narrow) !== null;
 
 /** The title of a page's row in the content (SG-HEAD-01): the minimum width of the title, without a way back or an action. */
 export const contentTitle = "min-w-20 flex-1 [overflow-wrap:anywhere]";
+/**
+ * The large title of the start page of a tab (SG-HEAD-01, SG-TYPE-01, SG-TYPE-02): Large Title, 34 px bold, the one place of
+ * the weight 700. It stands in the content under the top bar and moves into the bar when the content scrolls.
+ */
+export const largeTitleText = "text-large-title font-bold";
+/** The large title as the row of a header lays it out: the minimum width of any title, and room to wrap beside an action. */
+export const largeTitle = `${largeTitleText} min-w-20 flex-1 [overflow-wrap:anywhere]`;
+/** The row of a large title is a size container, so the title can size itself by the column it stands in (`largeTitleStyle`). */
+export const largeTitleRow = "[container-type:inline-size]";
+/**
+ * The size of a large title at a large text size (SG-TYPE-04, WCAG 1.4.4, SG-NAV-07 for the labels of the tab bar): Large Title
+ * (2.125 rem, which doubles with the text size), but a word wider than its row would break inside itself ("Sammlun-g"; the
+ * hyphenation of a title is manual, SG-TYPE-09), so the size is at most the row's width over the characters of the title's
+ * longest word times 0.7 em, and never below Title 2 (1.375 rem). 0.7 em is the widest average glyph of the bold weight with a
+ * margin (the labels of the bar measure 0.603 em in Figtree semibold and 0.643 em in the system font, `barWords`); a title that
+ * fits keeps Large Title: at 360 px "Entdecken" needs 52 px, a text size of 150 % is the first that shrinks it. A title that is
+ * no string takes no size of its own.
+ */
+export const largeTitleStyle = (title: unknown): CSSProperties | undefined =>
+  typeof title === "string"
+    ? {
+        fontSize: `min(var(--text-large-title), max(var(--text-xl), calc(100cqi / ${Math.max(1, ...title.split(/\s+/).map((word) => [...word].length))} / 0.7)))`,
+      }
+    : undefined;

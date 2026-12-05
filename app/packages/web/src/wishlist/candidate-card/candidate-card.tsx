@@ -32,11 +32,11 @@ function CandidateText(props: { c: Candidate; rank: number; className?: string }
   const { c, rank, className } = props;
   return (
     <div className={cn("grid min-w-0 content-start gap-1", className)}>
-      <SpeciesName as="h2" titleClassName="text-lg" scientific={c.name} german={c.german} />
+      <SpeciesName as="h2" titleClassName="text-base" scientific={c.name} german={c.german} />
       <p className="w-fit rounded-full bg-muted px-3 py-0.5 text-sm font-semibold text-muted-foreground">
         {t("card.rank", { rank })}
       </p>
-      <p className="font-bold">{c.zoneText}</p>
+      <p className="font-semibold">{c.zoneText}</p>
       <p>
         {t("card.difficulty", {
           level: c.difficulty ? (LEVELS[c.difficulty] ?? UNKNOWN) : UNKNOWN,

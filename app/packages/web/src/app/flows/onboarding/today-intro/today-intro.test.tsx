@@ -7,6 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HINT_MAX_WORDS } from "@pflanzendex/core";
 import { useInvalidate } from "../../../../shared/data";
 import hintTable from "./hint/hint.de.json";
+import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
+import {
+  expectLargeTitle,
+  renderInTopBar,
+} from "@/shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot.test-helpers";
 import { TodayIntro } from "./today-intro";
 
 /** The one note of Heute (US-ONB-07): its text as the keeper reads it, the link phrase included. */
@@ -195,6 +200,25 @@ describe("US-ONB-01 start with the first plant on Heute", () => {
     expect(screen.queryByText(/Standort|Lichtzone/)).toBeNull();
     expect(paths()).not.toContain("/locations");
     expect(paths()).not.toContain("/light-zones");
+  });
+
+  it("US-QS-32 · SG-HEAD-01 while the guide shows, the hidden tasks do not claim the top bar: the guide's title is the one large title of Heute, in the content", async () => {
+    fakeServer(world());
+    renderInTopBar(
+      <TodayIntro
+        lookup={LOOKUP}
+        api="http://api"
+        token={token}
+        onOpen={open}
+        fallback={<p role="status">Heute wird geladen …</p>}
+      >
+        <PageHeader large title="Heute" />
+      </TodayIntro>,
+    );
+    await screen.findByRole("heading", { name: "Schritt 1 von 2: Deine erste Pflanze" });
+    expectLargeTitle("Heute");
+    // The tasks' header is mounted in a hidden part, so it has no h1 of its own that a reader could reach.
+    expect(document.querySelectorAll("[hidden] h1")).toHaveLength(1);
   });
 
   it("US-ONB-01 · NFR-13 the hits are announced politely and the disabled Weiter says why", async () => {

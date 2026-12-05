@@ -63,7 +63,7 @@ export function attributeRows(a: SuggestionAttributes): [string, string][] {
 export function AttributeSources({ sources }: { sources: readonly AttributeSource[] }) {
   if (sources.length === 0) return null;
   return (
-    <ul aria-label={t("attributes.sourcesLabel")} className="m-0 grid list-none gap-1 p-0 text-xs">
+    <ul aria-label={t("attributes.sourcesLabel")} className="m-0 grid list-none gap-1 p-0 text-sm">
       {sources.map((a) => (
         <li key={a.field} className="text-muted-foreground">
           {t("attributes.sourceField", { field: FIELD_NAME[a.field] })}{" "}
