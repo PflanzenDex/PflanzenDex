@@ -95,8 +95,12 @@ export interface ChannelDependencies {
 }
 
 /** A push endpoint is an https address (RFC 8030); anything else is refused. */
+/** An endpoint must be longer than this: `https://` and a host. */
+const SHORTEST_PUSH_ENDPOINT = 12;
 const isHttps = (endpoint: string) =>
-  endpoint.startsWith("https://") && endpoint.length > 12 && !/\s/.test(endpoint);
+  endpoint.startsWith("https://") &&
+  endpoint.length > SHORTEST_PUSH_ENDPOINT &&
+  !/\s/.test(endpoint);
 
 /**
  * Registers the push subscription of a browser for the own account (DM-MON-01 `delivery_channel`). The same endpoint

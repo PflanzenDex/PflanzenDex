@@ -34,7 +34,9 @@ const WORD = /^[\p{L}-]{2,40}$/u;
 
 const upperStart = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
 
-const wordsValid = (w: string[]) => w.length <= 2 && w.every((x) => WORD.test(x));
+/** A species name has at most two words: genus and epithet. */
+const MAX_NAME_WORDS = 2;
+const wordsValid = (w: string[]) => w.length <= MAX_NAME_WORDS && w.every((x) => WORD.test(x));
 
 const ADDITION = /^(?:var|subvar|subsp|ssp|f|fo|forma|cv)\.?$/iu;
 const HYBRID_SIGNS: readonly string[] = R.hybridSigns;

@@ -46,6 +46,8 @@ export type CommonsReading =
 
 /** Licenses that allow storing a copy: public domain, CC0, CC BY and CC BY-SA (no NC, no ND). */
 const SOURCE_MAX = 300;
+/** Longest artist name kept in the source line of a wish image. */
+const AUTHOR_MAX_LENGTH = 100;
 const VERSION = /^\d(\.\d)?$/;
 const LOCALE = /^[a-z]{2,3}$/;
 
@@ -115,7 +117,7 @@ export function readCommons(data: unknown): CommonsReading {
   const license = text(meta, "LicenseShortName");
   if (!isFree(license) || text(meta, "NonFree").toLowerCase() === "true")
     return { ok: false, reason: "license_unsupported" };
-  const author = stripTags(text(meta, "Artist")).slice(0, 100);
+  const author = stripTags(text(meta, "Artist")).slice(0, AUTHOR_MAX_LENGTH);
   const source = author ? `${author}, ${info.descriptionurl}` : info.descriptionurl;
   // The database keeps at most 300 characters (WISH_LIMITS.imageSource); a longer credit falls back to the file page.
   if (source.length > SOURCE_MAX) {

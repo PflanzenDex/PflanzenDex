@@ -1,6 +1,7 @@
 // Criteria of the group "growth" (US-ACH-01). Etiolated growth never counts as success (US-WAC-04, FR-ACH-05).
 import { ACHIEVEMENT_LIMITS } from "../types";
 import type { Criterion, Earned, AchievementMeasurementFact } from "../types";
+import { MONTH_DAY_START, YEAR_DIGITS } from "../../kernel";
 
 /** Chronological order; equal dates keep the order of the input (the one recorded last comes last). */
 const byDate = (list: readonly AchievementMeasurementFact[]): AchievementMeasurementFact[] =>
@@ -11,8 +12,8 @@ const byDate = (list: readonly AchievementMeasurementFact[]): AchievementMeasure
 
 /** The same calendar day one year later; 29 February maps to 28 February (NFR-08). */
 const oneYearLater = (date: string): string => {
-  const md = date.slice(5);
-  return `${Number(date.slice(0, 4)) + 1}-${md === "02-29" ? "02-28" : md}`;
+  const md = date.slice(MONTH_DAY_START);
+  return `${Number(date.slice(0, YEAR_DIGITS)) + 1}-${md === "02-29" ? "02-28" : md}`;
 };
 
 /** First measurement with photo: the earliest measurement that has a photo (US-WAC-01, US-WAC-05). */

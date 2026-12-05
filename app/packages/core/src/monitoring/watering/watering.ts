@@ -13,7 +13,7 @@ import {
   shape,
   timeZoneField,
 } from "../../kernel";
-import type { SpecimenStore } from "../../collection";
+import { SPECIMEN_STATUS_ARCHIVED, type SpecimenStore } from "../../collection";
 import type { Occasion, WateringStore } from "../types";
 
 /** Most specimens one "watered" takes (assumption, starting value; the same as for the phase switch). */
@@ -114,7 +114,7 @@ export const monitoringWater = (deps: WateredDependencies) =>
       for (const id of ids) {
         const s = known.get(id);
         if (!s) return failed(appError("specimen.not_found", { data: { specimenId: id } }));
-        if (s.status === "archived")
+        if (s.status === SPECIMEN_STATUS_ARCHIVED)
           return failed(appError("specimen.archived", { data: { specimenId: id } }));
       }
       const date = localToday(deps.clock(), input.timeZone);

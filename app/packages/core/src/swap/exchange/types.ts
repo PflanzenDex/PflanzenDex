@@ -75,6 +75,9 @@ export type SwapCause = "already_given" | "friendship_ended" | "offer_withdrawn"
 /** Actions on a swap: the giver accepts, declines, proposes something else or cancels an accepted swap; the requester withdraws. */
 export const SWAP_ACTIONS = ["accept", "decline", "propose", "cancel", "withdraw"] as const;
 export type SwapAction = (typeof SWAP_ACTIONS)[number];
+export const SWAP_ACTION_PROPOSE = "propose";
+export const SWAP_ACTION_DECLINE = "decline";
+export const SWAP_ACTION_CANCEL = "cancel";
 
 export type SwapAnswerOutcome =
   "ok" | "not_found" | "not_allowed" | "wrong_state" | "offer_not_open" | "friendship_ended";

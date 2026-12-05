@@ -1,5 +1,5 @@
-import { MS_PER_DAY } from "../../kernel";
-const two = (n: number): string => String(n).padStart(2, "0");
+import { DATE_PART_WIDTH, MS_PER_DAY } from "../../kernel";
+const two = (n: number): string => String(n).padStart(DATE_PART_WIDTH, "0");
 
 const dayNumber = (date: string): number => {
   const [y, m, d] = date.split("-").map(Number);

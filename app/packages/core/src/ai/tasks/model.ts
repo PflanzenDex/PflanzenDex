@@ -2,6 +2,9 @@
 
 export const TASK_TYPES = ["species_profile", "wish_candidates", "photo_assessment"] as const;
 export type TaskType = (typeof TASK_TYPES)[number];
+export const TASK_SPECIES_PROFILE = "species_profile";
+export const TASK_WISH_CANDIDATES = "wish_candidates";
+export const TASK_PHOTO_ASSESSMENT = "photo_assessment";
 
 /** `expired` is derived on read: an open task older than 14 days (assumption, US-KI-08); nothing is deleted. */
 export type TaskStatus = "open" | "in_progress" | "done" | "declined" | "expired";

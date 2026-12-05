@@ -1,6 +1,6 @@
 // Archive (US-BES-07): the archived specimens of an account, viewable and restorable.
 import { speciesDisplayName } from "../shared/name";
-import type { SpeciesSource, SpecimenStore } from "../shared/types";
+import { SPECIMEN_STATUS_ARCHIVED, type SpeciesSource, type SpecimenStore } from "../shared/types";
 
 export interface ArchivedEntry {
   readonly id: string;
@@ -28,7 +28,9 @@ export async function specimenArchived(
   deps: ArchivedDependencies,
   userId: string,
 ): Promise<readonly ArchivedEntry[]> {
-  const rows = (await deps.specimens.list(userId)).filter((z) => z.status === "archived");
+  const rows = (await deps.specimens.list(userId)).filter(
+    (z) => z.status === SPECIMEN_STATUS_ARCHIVED,
+  );
   const speciesIds = [...new Set(rows.map((z) => z.speciesId))];
   const species = await deps.species.findMany(userId, speciesIds);
   const names = new Map(

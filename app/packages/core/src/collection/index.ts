@@ -153,20 +153,20 @@ export {
   CREATE_STATUS,
   SPECIMEN_LIMITS,
   SPECIMEN_STATUS,
+  SPECIMEN_STATUS_ARCHIVED,
+  SPECIMEN_STATUS_PLANT,
   isActive,
-} from "./shared/types";
-export type {
-  CatchDateStore,
-  CreateStatus,
-  SpeciesSource,
-  Specimen,
-  MarkerAssignment,
-  LocationAssignment,
-  SpecimenStore,
-  SpecimenStatus,
-  SpecimenValues,
-  SpecimenRow,
-  TargetLocationSource,
+  type CatchDateStore,
+  type CreateStatus,
+  type SpeciesSource,
+  type Specimen,
+  type MarkerAssignment,
+  type LocationAssignment,
+  type SpecimenStore,
+  type SpecimenStatus,
+  type SpecimenValues,
+  type SpecimenRow,
+  type TargetLocationSource,
 } from "./shared/types";
 export type { NotesStore, SpecimenNotes } from "./notes/types";
 // The CSV import of plants (US-BES-18, FR-BES-26): the preview reads, the confirmation writes once.

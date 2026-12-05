@@ -9,6 +9,7 @@ import {
 } from "../../kernel";
 import { exchangeList, type ExchangeQuery } from "../exchange";
 import type { ExchangeDependencies, ExchangeOffer } from "../exchange";
+import { MATCH_ANSWER_LATER } from "./answer/answer";
 import type { MatchAnswers, StoredMatchAnswer } from "./answer/types";
 import { entryOf, type MatchEntry } from "./answer/entries";
 import { emptyReason, type EmptyReason, type Held, type MatchCounts } from "./empty";
@@ -52,7 +53,8 @@ type Hold = "requested" | "answered" | null;
 function holdOf(requested: boolean, answer: StoredMatchAnswer | undefined, today: string): Hold {
   if (requested) return "requested";
   if (!answer) return null;
-  const back = answer.answer === "later" && daysBetween(answer.answeredOn, today) >= LATER_DAYS;
+  const back =
+    answer.answer === MATCH_ANSWER_LATER && daysBetween(answer.answeredOn, today) >= LATER_DAYS;
   return back ? null : "answered";
 }
 

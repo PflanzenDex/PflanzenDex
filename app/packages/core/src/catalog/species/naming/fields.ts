@@ -8,6 +8,7 @@ import {
   choiceField,
   described,
   jsonSchemaOf,
+  MONTHS_PER_YEAR,
   type Result,
   type ErrorDetail,
 } from "../../../kernel";
@@ -58,7 +59,7 @@ const synonymField = described((value: unknown): string[] | ErrorDetail => {
 const DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 /** `MM-DD` (month-day, no year); February 29 is allowed. */
 const validTag = (month: number, tag: number) =>
-  month >= 1 && month <= 12 && tag >= 1 && tag <= (DAYS[month - 1] ?? 0);
+  month >= 1 && month <= MONTHS_PER_YEAR && tag >= 1 && tag <= (DAYS[month - 1] ?? 0);
 
 export const monthTag = (field: string) =>
   described(

@@ -2,7 +2,7 @@
 // zones 2 to 4, never stored (P-01). Wishes without a zone 2 to 4 count towards no zone (FR-WUN-03).
 import type { Replenishment } from "../types";
 import type { WishRow, ZoneStock } from "../../types";
-import { zoneLabel } from "../../../light";
+import { FIRST_ADULT_ZONE, zoneLabel } from "../../../light";
 
 /**
  * Default of open candidates every zone 2 to 4 should have at least. Assumption, decided by the PO: 2. The account can
@@ -26,7 +26,7 @@ export function replenishment(
     .filter(({ n }) => n < buffer)
     .map(({ z, i, n }) => ({
       zoneId: z.zoneId,
-      zoneNumber: i + 2,
+      zoneNumber: i + FIRST_ADULT_ZONE,
       name: z.name,
       open: n,
       text: `${zoneLabel(z.name)} braucht Nachschub (${candidates(n)}).`,

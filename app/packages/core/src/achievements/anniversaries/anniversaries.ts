@@ -1,4 +1,4 @@
-import { MS_PER_DAY } from "../../kernel";
+import { DATE_PART_WIDTH, DAYS_PER_WEEK, MONTHS_PER_YEAR, MS_PER_DAY } from "../../kernel";
 // Anniversaries with the plant (US-ACH-06): derived from the catch date, never stored (FR-ACH-02). An anniversary is
 // every half year after the catch date; it stays visible until the end of that week (Sunday, assumption), then it is
 // gone, while the specimen's history still shows its age (P-10). Pure; dates are local calendar dates (NFR-08).
@@ -27,15 +27,15 @@ export interface Anniversary {
 const parts = (d: string): [number, number, number] =>
   d.split("-").map(Number) as [number, number, number];
 
-const two = (n: number): string => String(n).padStart(2, "0");
+const two = (n: number): string => String(n).padStart(DATE_PART_WIDTH, "0");
 const format = (y: number, m: number, d: number): string => `${y}-${two(m)}-${two(d)}`;
 
 /** The date `months` after `from`; a day that does not exist in the target month falls on its last day. */
 function addMonths(from: string, months: number): string {
   const [y, m, d] = parts(from);
-  const index = y * 12 + (m - 1) + months;
-  const year = Math.floor(index / 12);
-  const month = index % 12;
+  const index = y * MONTHS_PER_YEAR + (m - 1) + months;
+  const year = Math.floor(index / MONTHS_PER_YEAR);
+  const month = index % MONTHS_PER_YEAR;
   const last = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
   return format(year, month + 1, Math.min(d, last));
 }
@@ -45,7 +45,7 @@ function endOfWeek(date: string): string {
   const [y, m, d] = parts(date);
   const t = Date.UTC(y, m - 1, d);
   const weekday = new Date(t).getUTCDay(); // 0 = Sunday
-  const end = new Date(t + ((7 - weekday) % 7) * MS_PER_DAY);
+  const end = new Date(t + ((DAYS_PER_WEEK - weekday) % DAYS_PER_WEEK) * MS_PER_DAY);
   return format(end.getUTCFullYear(), end.getUTCMonth() + 1, end.getUTCDate());
 }
 

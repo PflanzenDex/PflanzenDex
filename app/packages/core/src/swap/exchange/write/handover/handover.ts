@@ -13,15 +13,15 @@ import {
   type Result,
 } from "../../../../kernel";
 import {
-  planMarkers,
-  speciesDisplayName,
+  SPECIMEN_STATUS_ARCHIVED,
   specimenName,
   type SpeciesSource,
-  type SpecimenRow,
   type TargetLocationSource,
 } from "../../../../collection";
+import { OFFER_MODE_GIVE_AWAY, OFFER_TYPE_PLANT } from "../../../offer";
 import type { Species } from "../../../../catalog";
-import type { HandoverContext, HandoverSpecimen, HandoverSteps, HandoverStore } from "./ports";
+import type { HandoverContext, HandoverSteps, HandoverStore } from "./ports";
+import { plan } from "./plan";
 
 const MARKER_LIMITS = { min: 1, max: 40 } as const;
 
@@ -50,18 +50,6 @@ const REFUSAL = {
 type Verdict = { readonly commit: boolean; readonly value: Result<HandoverResult> };
 const refuse = (error: AppError, commit = false): Verdict => ({ commit, value: failed(error) });
 
-/** The naming rule and the markers for the received specimen (DM-BES-03, US-BES-03); a refusal names the fix. */
-function plan(
-  species: { germanName: string | null; latinName: string },
-  marker: string | null,
-  siblings: readonly HandoverSpecimen[],
-  speciesId: string,
-) {
-  const name = speciesDisplayName(species);
-  const same = siblings.filter((z) => z.speciesId === speciesId) as readonly SpecimenRow[];
-  return { name, plan: planMarkers({ speciesName: name, marker, answers: [], siblings: same }) };
-}
-
 interface Completion {
   readonly steps: HandoverSteps;
   readonly swapId: string;
@@ -87,19 +75,20 @@ async function complete(c: Completion): Promise<Verdict> {
   const { steps, swapId, ctx, userId, prepared, today, deps } = c;
   const { giver, recipient } = sides(ctx, userId);
   // Only a plant leaves the giver's collection (Q-149); a cutting or offshoot keeps its mother plant (see `finish`).
-  const plant = ctx.type === "plant";
+  const plant = ctx.type === OFFER_TYPE_PLANT;
   if (plant) {
     // US-BES-07: the reason names the recipient whoever confirms last; `ctx.otherName` would name the giver then.
     const who = ctx.recipientName ?? "einem Freund";
-    const reason = ctx.mode === "give_away" ? `Verschenkt an ${who}` : `Getauscht mit ${who}`;
+    const reason =
+      ctx.mode === OFFER_MODE_GIVE_AWAY ? `Verschenkt an ${who}` : `Getauscht mit ${who}`;
     await steps.archiveGiven(giver, ctx.specimenId as string, reason, today);
   }
   const status = plant ? "plant" : "cutting";
   // Same rule as a new specimen (US-BES-02/04): a cutting stands in cutting light, a plant at the target of its phase.
-  const locationId =
-    status === "cutting"
-      ? await deps.targetLocation.growthLocation(recipient, prepared.species)
-      : await deps.targetLocation.targetLocation(recipient, prepared.species, today);
+  // The status is `cutting` exactly when the offer is not a plant, so the plant branch is the only one to test.
+  const locationId = plant
+    ? await deps.targetLocation.targetLocation(recipient, prepared.species, today)
+    : await deps.targetLocation.growthLocation(recipient, prepared.species);
   const made = await steps.createReceived(
     recipient,
     {
@@ -144,7 +133,8 @@ async function prepare(
 ) {
   const { giver, recipient } = sides(ctx, userId);
   const offered = await steps.giverSpecimen(giver, ctx.specimenId as string);
-  if (!offered || offered.status === "archived") return refuse(appError("specimen.not_found"));
+  if (!offered || offered.status === SPECIMEN_STATUS_ARCHIVED)
+    return refuse(appError("specimen.not_found"));
   const species = await deps.species.find(recipient, offered.speciesId);
   if (!species) return refuse(appError("species.not_found"));
   const p = plan(species, ctx.marker, await steps.recipientSpecimens(recipient), offered.speciesId);

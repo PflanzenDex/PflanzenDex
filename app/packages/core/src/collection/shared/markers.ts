@@ -11,6 +11,8 @@ export interface MarkerAnswer {
   readonly marker: string;
 }
 const MAX_ANSWERS = 100;
+/** From this many active specimens of one species on (the new one included), each needs a marker (DM-BES-03). */
+const MARKERS_FROM_COUNT = 3;
 
 const invalid: ErrorDetail = { field: "markers", code: "input.invalid" };
 
@@ -87,7 +89,8 @@ export function planMarkers(args: {
     return fail(appError("specimen.marker_required", { data }));
   }
   if (markerTaken(siblings, marker)) return fail(appError("specimen.marker_taken"));
-  const missing = active.length + 1 >= 3 ? active.filter((z) => z.marker === null) : [];
+  const missing =
+    active.length + 1 >= MARKERS_FROM_COUNT ? active.filter((z) => z.marker === null) : [];
   if (answers.some((a) => !missing.some((z) => z.id === a.specimenId)))
     return fail(appError("specimen.not_found"));
   const open = missing.filter((z) => !answers.some((a) => a.specimenId === z.id));

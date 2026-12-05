@@ -50,7 +50,8 @@ function ownWatering(p: CareProfile | undefined): DifficultyRow["ownWatering"] {
 }
 
 /** Unknown difficulty sorts after every known one: it is not "easy" (P-08). */
-const rank = (d: number | null) => d ?? 4;
+const UNKNOWN_DIFFICULTY_RANK = 4;
+const rank = (d: number | null) => d ?? UNKNOWN_DIFFICULTY_RANK;
 
 /**
  * One row per readable species with an active specimen, sorted by difficulty ascending (unknown last) and then by name. Archived

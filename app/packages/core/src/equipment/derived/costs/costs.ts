@@ -1,3 +1,4 @@
+import { CENTS } from "../../record/fields";
 import { EQUIPMENT_TYPES, type EquipmentRow, type EquipmentType } from "../../store/types";
 
 /** The acquisition costs of one type, or of all equipment: only records with a set price count (P-08). */
@@ -27,11 +28,11 @@ const NOTE = "Ohne Strom- und Ersatzkosten.";
 function line(items: readonly EquipmentRow[]): CostLine {
   const prices = items.flatMap((e) => (e.priceEur === null ? [] : [e.priceEur]));
   // Sum in whole cents, so that decimals never drift (assumption: prices have at most two decimals).
-  const cents = prices.reduce((sum, p) => sum + Math.round(p * 100), 0);
+  const cents = prices.reduce((sum, p) => sum + Math.round(p * CENTS), 0);
   return {
     count: items.length,
     priced: prices.length,
-    sumEur: prices.length === 0 ? null : cents / 100,
+    sumEur: prices.length === 0 ? null : cents / CENTS,
   };
 }
 

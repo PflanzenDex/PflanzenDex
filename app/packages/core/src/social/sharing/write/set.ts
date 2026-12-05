@@ -8,8 +8,10 @@ import {
   type ErrorDetail,
   type Result,
 } from "../../../kernel";
+import { SPECIMEN_STATUS_ARCHIVED } from "../../../collection";
 import {
   SHARE,
+  SHARE_FRIENDS,
   type Share,
   type SharingStore,
   type SpecimenFact,
@@ -17,7 +19,7 @@ import {
 } from "../types";
 
 /** An archived plant cannot be shared, and its photo cannot be switched on; withdrawing it works (US-SOZ-04, US-SOZ-14). */
-export const isArchived = (specimen: SpecimenFact) => specimen.status === "archived";
+export const isArchived = (specimen: SpecimenFact) => specimen.status === SPECIMEN_STATUS_ARCHIVED;
 
 /**
  * The keeper's own specimen for a sharing write (P-04): a foreign and an unknown one get the same `specimen.not_found`,
@@ -72,9 +74,9 @@ export const sharingSet = (deps: SetDependencies) =>
       const found = await ownSpecimen(deps.specimens, userId, input.specimenId);
       if (!found.ok) return found;
       const specimen = found.value;
-      if (input.share === "friends" && isArchived(specimen))
+      if (input.share === SHARE_FRIENDS && isArchived(specimen))
         return failed(appError("specimen.archived"));
-      const shared = input.share === "friends";
+      const shared = input.share === SHARE_FRIENDS;
       await deps.sharing.set(userId, specimen.id, shared, shared && input.photos);
       return ok({ share: input.share, photos: shared && input.photos });
     },

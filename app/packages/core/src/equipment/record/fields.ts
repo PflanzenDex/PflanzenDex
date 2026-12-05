@@ -24,7 +24,7 @@ export function productIdField(field: string) {
 }
 
 /** Steps of a decimal value: a price in cents and a length in tenths of a centimeter, as the database keeps them. */
-const CENTS = 100;
+export const CENTS = 100;
 const TENTHS_OF_CM = 10;
 /** Tolerance of the floating-point check that a value sits on a step. */
 const STEP_TOLERANCE = 1e-6;

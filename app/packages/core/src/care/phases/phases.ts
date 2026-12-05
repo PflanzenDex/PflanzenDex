@@ -2,6 +2,7 @@ import { appError, failed, localToday, isTimeZone, ok, type Result } from "../..
 import {
   effectiveDormancy,
   speciesDisplayName,
+  SPECIMEN_STATUS_PLANT,
   type CareProfileReader,
   type MeasurementSource,
   type SpeciesSource,
@@ -66,7 +67,9 @@ export async function phaseRows(
   today: string,
 ): Promise<readonly PhasesRow[]> {
   const [active, own] = await Promise.all([
-    deps.specimens.list(userId).then((all) => all.filter((z) => z.status === "plant")),
+    deps.specimens
+      .list(userId)
+      .then((all) => all.filter((z) => z.status === SPECIMEN_STATUS_PLANT)),
     deps.profiles.list(userId).then((list) => new Map(list.map((p) => [p.speciesId, p] as const))),
   ]);
   const speciesIds = [...new Set(active.map((z) => z.speciesId))];

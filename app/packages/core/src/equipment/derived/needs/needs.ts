@@ -1,7 +1,16 @@
 import type { ZoneStore } from "../../../light";
 import type { WishStore, ZoneStockSource } from "../../../wishlist";
 import { zoneEquipment } from "../../lamps/zones";
-import type { EquipmentRow, EquipmentStore } from "../../store/types";
+import {
+  EQUIPMENT_STATUS_ACTIVE,
+  EQUIPMENT_STATUS_DEFECTIVE,
+  EQUIPMENT_STATUS_RETIRED,
+  EQUIPMENT_TYPE_LAMP,
+  SUPPLY_LEVEL_EMPTY,
+  SUPPLY_LEVEL_LOW,
+  type EquipmentRow,
+  type EquipmentStore,
+} from "../../store/types";
 import { zoneLabel } from "../../../light";
 
 export type NeedKind = "supply_low" | "zone_without_lamp" | "wish_without_lamp" | "no_replacement";
@@ -39,7 +48,7 @@ const SUPPLY_WORD = { low: "wird knapp", empty: "ist leer" } as const;
 
 function supplyNeeds(items: readonly EquipmentRow[]): Need[] {
   return items.flatMap((e): Need[] =>
-    e.supply === "low" || e.supply === "empty"
+    e.supply === SUPPLY_LEVEL_LOW || e.supply === SUPPLY_LEVEL_EMPTY
       ? [
           {
             id: `supply:${e.id}`,
@@ -61,15 +70,19 @@ function replacementNeeds(items: readonly EquipmentRow[]): Need[] {
       (o) =>
         o.id !== e.id &&
         o.type === e.type &&
-        o.status === "active" &&
-        (e.type !== "Lamp" || o.lightZoneId === e.lightZoneId),
+        o.status === EQUIPMENT_STATUS_ACTIVE &&
+        (e.type !== EQUIPMENT_TYPE_LAMP || o.lightZoneId === e.lightZoneId),
     );
   return items
-    .filter((e) => (e.status === "defective" || e.status === "retired") && !covered(e))
+    .filter(
+      (e) =>
+        (e.status === EQUIPMENT_STATUS_DEFECTIVE || e.status === EQUIPMENT_STATUS_RETIRED) &&
+        !covered(e),
+    )
     .map((e) => ({
       id: `replace:${e.id}`,
       kind: "no_replacement" as const,
-      reason: `„${e.name}“ ist ${e.status === "defective" ? "defekt" : "ausgemustert"} und kein anderes aktives Gerät übernimmt.`,
+      reason: `„${e.name}“ ist ${e.status === EQUIPMENT_STATUS_DEFECTIVE ? "defekt" : "ausgemustert"} und kein anderes aktives Gerät übernimmt.`,
       source: "Zustand unter Geräte",
       nextAction: "Repariere das Gerät, erfasse ein Ersatzgerät oder wünsche dir eines.",
       target: { kind: "device", id: e.id },
@@ -105,7 +118,12 @@ export async function equipmentNeeds(deps: NeedsDependencies, userId: string): P
   );
   const lit = new Set(
     items
-      .filter((e) => e.type === "Lamp" && e.status === "active" && e.lightZoneId !== null)
+      .filter(
+        (e) =>
+          e.type === EQUIPMENT_TYPE_LAMP &&
+          e.status === EQUIPMENT_STATUS_ACTIVE &&
+          e.lightZoneId !== null,
+      )
       .map((e) => e.lightZoneId),
   );
   const wished = new Map<string, number>();

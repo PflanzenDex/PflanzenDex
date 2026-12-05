@@ -4,6 +4,7 @@ import { normalize, withExactBeyondCap, type Species, type SpeciesStore } from "
 import {
   isApprovedSpecies,
   OPEN,
+  PROPOSAL_STATUS_AI_UNREVIEWED,
   type ApprovedDuplicate,
   type ReviewCase,
   type ReviewStore,
@@ -86,7 +87,7 @@ export async function catalogList(
       return {
         reviewCase,
         species: content,
-        aiCreated: reviewCase.status === "ai_unreviewed",
+        aiCreated: reviewCase.status === PROPOSAL_STATUS_AI_UNREVIEWED,
         issues:
           content && open
             ? [...checkApprovalReadiness(content), ...nameIssues(content, similar)]

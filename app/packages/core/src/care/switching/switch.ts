@@ -8,7 +8,12 @@ import {
   timeZoneField,
   idListField,
 } from "../../kernel";
-import { LOCATE_ERROR, type LocationAssignment, type SpecimenStore } from "../../collection";
+import {
+  LOCATE_ERROR,
+  SPECIMEN_STATUS_ARCHIVED,
+  type LocationAssignment,
+  type SpecimenStore,
+} from "../../collection";
 import { phaseRows, type PhasesDependencies } from "../phases/phases";
 
 export interface SwitchDependencies extends PhasesDependencies {
@@ -38,7 +43,11 @@ const schema = shape({
 async function notListed(deps: SwitchDependencies, userId: string, specimenId: string) {
   const z = await deps.specimens.find(userId, specimenId);
   const code =
-    z === null ? "specimen.not_found" : z.status === "archived" ? "specimen.archived" : null;
+    z === null
+      ? "specimen.not_found"
+      : z.status === SPECIMEN_STATUS_ARCHIVED
+        ? "specimen.archived"
+        : null;
   return appError(code ?? "care.no_phase", { data: { specimenId } });
 }
 

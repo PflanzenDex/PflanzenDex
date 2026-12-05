@@ -3,7 +3,7 @@
 // P-08); two years are two plain sets of numbers. Etiolated growth never counts (US-WAC-04). Pure; dates are local
 // calendar dates (NFR-08).
 import { RECORD_LIMITS } from "./records";
-import { MS_PER_DAY } from "../../kernel";
+import { DAYS_PER_YEAR, MS_PER_DAY } from "../../kernel";
 
 export interface YearSpecimen {
   readonly id: string;
@@ -99,6 +99,9 @@ function completedIn(course: { doneOn: readonly (string | null)[] }, year: numbe
   );
 }
 
+/** A first and a last photo need at least two photos of the year. */
+const MIN_PHOTOS_FOR_PAIR = 2;
+
 /** Own yearly rate from the first to the last healthy measurement of the year; the best specimen wins. */
 function bestGrowth(input: YearInput): YearGrowth | null {
   let best: YearGrowth | null = null;
@@ -114,7 +117,7 @@ function bestGrowth(input: YearInput): YearGrowth | null {
     const days = day(last.date) - day(first.date);
     const growth = last.value - first.value;
     if (days < RECORD_LIMITS.minSpanDays || growth <= 0) continue;
-    const ratePerYear = (growth / days) * 365;
+    const ratePerYear = (growth / days) * DAYS_PER_YEAR;
     if (best === null || ratePerYear > best.ratePerYear) {
       best = {
         specimenId: s.id,
@@ -153,7 +156,10 @@ function photoPair(input: YearInput): YearPhotoPair | null {
   let best: { s: YearSpecimen; photos: PhotoOfYear[] } | null = null;
   for (const s of input.specimens) {
     const photos = photosOfYear(input, s.id);
-    if (photos.length >= 2 && (best === null || photos.length > best.photos.length)) {
+    if (
+      photos.length >= MIN_PHOTOS_FOR_PAIR &&
+      (best === null || photos.length > best.photos.length)
+    ) {
       best = { s, photos };
     }
   }

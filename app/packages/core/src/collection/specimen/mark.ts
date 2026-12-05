@@ -2,7 +2,7 @@ import { defineOperation, appError, failed, idField, ok, shape, textField } from
 import { markerTaken } from "../shared/markers";
 import { speciesDisplayName, specimenName } from "../shared/name";
 import { withDerivations } from "../shared/read";
-import { SPECIMEN_LIMITS } from "../shared/types";
+import { SPECIMEN_LIMITS, SPECIMEN_STATUS_ARCHIVED } from "../shared/types";
 import type { SpeciesSource, SpecimenStore } from "../shared/types";
 
 export interface MarkDependencies {
@@ -35,7 +35,7 @@ export const specimenMark = (deps: MarkDependencies) =>
     run: async ({ userId }, input) => {
       const row = await deps.specimens.find(userId, input.specimenId);
       if (!row) return failed(appError(ERROR.not_found));
-      if (row.status === "archived") return failed(appError(ERROR.archived));
+      if (row.status === SPECIMEN_STATUS_ARCHIVED) return failed(appError(ERROR.archived));
       const species = await deps.species.find(userId, row.speciesId);
       if (!species) return failed(appError("species.not_found"));
       const others = (await deps.specimens.list(userId)).filter(

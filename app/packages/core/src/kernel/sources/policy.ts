@@ -2,6 +2,12 @@
 // the retry limits that the issue fixes: at most 5 attempts, backoff of at most 60 s on 429/5xx.
 import type { ErrorCode } from "../error";
 import type { SourceName } from "./types";
+import { MS_PER_SECOND } from "../input/date";
+
+const HTTP_SUCCESS_END = 300; // the first status code after the 2xx range
+const HTTP_TOO_MANY_REQUESTS = 429;
+const HTTP_SERVER_ERROR_FROM = 500;
+const BACKOFF_GROWTH = 2; // every failed attempt doubles the wait
 
 export const SOURCE_POLICY = {
   maxAttempts: 5,
@@ -23,15 +29,15 @@ export const SOURCE_POLICY = {
 export type StatusClass = "ok" | "not_found" | "retry" | "rejected";
 
 export function classifyStatus(status: number): StatusClass {
-  if (status >= 200 && status < 300) return "ok";
+  if (status >= 200 && status < HTTP_SUCCESS_END) return "ok";
   if (status === 404) return "not_found";
-  if (status === 429 || status >= 500) return "retry";
+  if (status === HTTP_TOO_MANY_REQUESTS || status >= HTTP_SERVER_ERROR_FROM) return "retry";
   return "rejected";
 }
 
 /** Wait before the next attempt; `failedAttempt` counts from 1. A server hint (Retry-After) wins but is capped. */
 export function backoffDelayMs(failedAttempt: number, retryAfterMs?: number): number {
-  const exponential = SOURCE_POLICY.baseBackoffMs * 2 ** (failedAttempt - 1);
+  const exponential = SOURCE_POLICY.baseBackoffMs * BACKOFF_GROWTH ** (failedAttempt - 1);
   const wanted = retryAfterMs !== undefined && retryAfterMs >= 0 ? retryAfterMs : exponential;
   return Math.min(SOURCE_POLICY.maxBackoffMs, wanted);
 }
@@ -40,7 +46,7 @@ export function backoffDelayMs(failedAttempt: number, retryAfterMs?: number): nu
 export function parseRetryAfter(value: string | null, nowMs: number): number | undefined {
   if (value === null || value.trim() === "") return undefined;
   const seconds = Number(value);
-  if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
+  if (Number.isFinite(seconds)) return Math.max(0, seconds * MS_PER_SECOND);
   const date = Date.parse(value);
   return Number.isNaN(date) ? undefined : Math.max(0, date - nowMs);
 }
@@ -48,5 +54,5 @@ export function parseRetryAfter(value: string | null, nowMs: number): number | u
 /** Error code once the attempts are used up. */
 export function exhaustedCode(lastStatus: number | "timeout" | "network"): ErrorCode {
   if (lastStatus === "timeout") return "source.timeout";
-  return lastStatus === 429 ? "source.rate_limited" : "source.unavailable";
+  return lastStatus === HTTP_TOO_MANY_REQUESTS ? "source.rate_limited" : "source.unavailable";
 }

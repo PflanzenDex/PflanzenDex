@@ -3,7 +3,7 @@
 import { zoneDerive, type LightLocation, type LightZone } from "../../light";
 import type { Species } from "../../catalog";
 import { cuttingLight } from "./cutting-light";
-import type { SpecimenRow } from "../shared/types";
+import { SPECIMEN_STATUS_CUTTING, type SpecimenRow } from "../shared/types";
 
 /** Where the zone comes from: cutting light, the specimen's own field, the location, my care profile (US-BES-09) or the species' lux need. */
 export type ZoneSource = "cutting" | "specimen" | "location" | "profile" | "species";
@@ -43,7 +43,7 @@ function speciesZone(z: SpecimenRow, k: ZoneContext): EffectiveZone | null {
  * (US-LIC-02: the specimen field overrides the species), then the zone of its location, then the zone of its species. Archiving is the caller's concern.
  */
 export function effectiveZone(z: SpecimenRow, k: ZoneContext): EffectiveZone | null {
-  if (z.status === "cutting") {
+  if (z.status === SPECIMEN_STATUS_CUTTING) {
     const lowest = cuttingLight(k.zones);
     return lowest ? { zone: lowest, source: "cutting" } : null;
   }

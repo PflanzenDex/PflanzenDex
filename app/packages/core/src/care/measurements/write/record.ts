@@ -11,7 +11,7 @@ import {
   choiceField,
   timeZoneField,
 } from "../../../kernel";
-import type { SpecimenStore } from "../../../collection";
+import { SPECIMEN_STATUS_ARCHIVED, type SpecimenStore } from "../../../collection";
 import { dateField, gridField } from "../../shared/fields";
 import { MEASUREMENT_LIMITS, QUALITIES } from "../types";
 import type { MeasurementStore } from "../types";
@@ -50,7 +50,8 @@ export const measurementRecord = (deps: RecordDependencies) =>
     run: async ({ userId }, input) => {
       const specimen = await deps.specimens.find(userId, input.specimenId);
       if (!specimen) return failed(appError("specimen.not_found"));
-      if (specimen.status === "archived") return failed(appError("specimen.archived"));
+      if (specimen.status === SPECIMEN_STATUS_ARCHIVED)
+        return failed(appError("specimen.archived"));
       const today = localToday(deps.clock(), input.timeZone);
       const date = input.date ?? today;
       if (date > today) return future;

@@ -10,7 +10,7 @@ import {
   timeZoneField,
 } from "../../../kernel";
 import type { ErrorDetail, Result } from "../../../kernel";
-import type { SpecimenStore } from "../../../collection";
+import { SPECIMEN_STATUS_ARCHIVED, type SpecimenStore } from "../../../collection";
 import { dateField } from "../../shared/fields";
 import type { MeasurementRow, MeasurementStore } from "../types";
 
@@ -76,7 +76,7 @@ async function findTarget(
 ): Promise<Result<MeasurementRow>> {
   const specimen = await deps.specimens.find(userId, input.specimenId);
   if (!specimen) return failed(appError("specimen.not_found"));
-  if (specimen.status === "archived") return failed(appError("specimen.archived"));
+  if (specimen.status === SPECIMEN_STATUS_ARCHIVED) return failed(appError("specimen.archived"));
   const today = localToday(deps.clock(), input.timeZone);
   const date = input.date ?? today;
   if (date > today)

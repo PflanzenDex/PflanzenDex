@@ -43,6 +43,11 @@ export interface Milestone {
 
 const MAX_MISSING = 3;
 const MAX_OPEN = 4;
+/** The connoisseur level starts at this many species of a family; its target is half of them, rounded up. */
+const CONNOISSEUR_MIN_SPECIES = 3;
+const CONNOISSEUR_DIVISOR = 2;
+/** A complete level needs at least this many species. */
+const COMPLETE_MIN_SPECIES = 2;
 
 function nthDate(dates: readonly (string | null)[], n: number): string | null {
   if (dates.some((d) => d === null)) return null; // one unknown date could be the earlier one (P-08)
@@ -120,16 +125,24 @@ export function milestones(tree: MilestoneTree, caught: CaughtDates): Milestone[
   for (const group of tree.families) {
     const size = group.species.length;
     list.push(build({ kind: "family", group, level: "discovered", target: 1 }, caught));
-    if (size >= 3)
+    if (size >= CONNOISSEUR_MIN_SPECIES)
       list.push(
-        build({ kind: "family", group, level: "connoisseur", target: Math.ceil(size / 2) }, caught),
+        build(
+          {
+            kind: "family",
+            group,
+            level: "connoisseur",
+            target: Math.ceil(size / CONNOISSEUR_DIVISOR),
+          },
+          caught,
+        ),
       );
-    if (size >= 2)
+    if (size >= COMPLETE_MIN_SPECIES)
       list.push(build({ kind: "family", group, level: "complete", target: size }, caught));
   }
   for (const group of tree.genera) {
     list.push(build({ kind: "genus", group, level: "discovered", target: 1 }, caught));
-    if (group.species.length >= 2)
+    if (group.species.length >= COMPLETE_MIN_SPECIES)
       list.push(
         build({ kind: "genus", group, level: "complete", target: group.species.length }, caught),
       );

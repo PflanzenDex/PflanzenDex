@@ -13,6 +13,7 @@ import {
 import { localToday } from "../../kernel";
 import { NO_ATTRIBUTES, withAttributes } from "../attributes";
 import { explorationPlan } from "../exploration";
+import { FIRST_ADULT_ZONE } from "../../light";
 import {
   EXPLORATION_PER_DECK,
   type Suggestion,
@@ -32,7 +33,7 @@ const MAX_REASONS = 3;
  * unknown zone, a tie of all zones and an account without a counted plant give no reason (P-08, FR-ENT-04).
  */
 function spaceReason(zone: number | null, stock: readonly ZoneStock[]): string | null {
-  const own = zone === null ? undefined : stock[zone - 2];
+  const own = zone === null ? undefined : stock[zone - FIRST_ADULT_ZONE];
   if (!own || stock.every((z) => z.count === stock[0]?.count)) return null;
   if (own.count !== Math.min(...stock.map((z) => z.count))) return null;
   return own.count === 0
@@ -147,7 +148,7 @@ function zoneFilterOf(
   buffer: number,
   stock: readonly ZoneStock[],
 ): ZoneFilter {
-  const name = stock[zone - 2]?.name ?? null;
+  const name = stock[zone - FIRST_ADULT_ZONE]?.name ?? null;
   const label = name ?? `Zone ${zone}`;
   const short = available < buffer;
   return {

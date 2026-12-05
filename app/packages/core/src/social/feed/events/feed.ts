@@ -2,7 +2,13 @@ import type { FriendStore } from "../../friendship";
 import { friendView, type FriendViewDependencies } from "../../sharing";
 import { localToday } from "../../../kernel";
 import { daysBetween, deriveEvents, swappedEvents, type SwappedFact } from "./derive";
-import { FEED_DAYS, type Feed, type FeedEvent, type FeedQuery } from "../types";
+import {
+  FEED_DAYS,
+  FEED_TYPE_NEW_SPECIES,
+  type Feed,
+  type FeedEvent,
+  type FeedQuery,
+} from "../types";
 
 /**
  * Port: the handed-over swaps the viewer took part in (US-SOZ-11); the app root fills it from `swap` (ADR 0012: `social`
@@ -94,7 +100,7 @@ export async function friendFeed(
   ]);
   const events = all
     .filter((e) => inPeriod(e, query))
-    .filter((e) => !query.onlyNewSpecies || e.type === "new_species")
+    .filter((e) => !query.onlyNewSpecies || e.type === FEED_TYPE_NEW_SPECIES)
     .sort(order);
   const shared = views.reduce((n, v) => n + v.view.specimens.length, 0);
   return {

@@ -1,10 +1,13 @@
-import { MS_PER_DAY } from "../../kernel";
+import { DAYS_PER_YEAR, MS_PER_DAY } from "../../kernel";
 // Personal records and growth moments (US-ACH-05): a specimen is compared with its own history only, never with other
 // specimens, species averages or other keepers (P-08, FR-ACH-04). Etiolated growth never counts as success (US-WAC-04,
 // FR-ACH-05). Pure; the trend of the care module is passed in because this module imports nothing but the kernel.
 
 /** Starting value (assumption): below 90 days a short interval could produce an extreme yearly rate. */
 export const RECORD_LIMITS = { minSpanDays: 90 } as const;
+
+/** A rate needs a first and a last measurement. */
+const MIN_MEASUREMENTS_FOR_RATE = 2;
 
 export interface RecordPoint {
   readonly id: string;
@@ -48,7 +51,9 @@ function rateAt(list: readonly RecordPoint[], k: number): number | null {
   const first = list[0] as RecordPoint;
   const at = list[k] as RecordPoint;
   const days = day(at.date) - day(first.date);
-  return days >= RECORD_LIMITS.minSpanDays ? ((at.value - first.value) / days) * 365 : null;
+  return days >= RECORD_LIMITS.minSpanDays
+    ? ((at.value - first.value) / days) * DAYS_PER_YEAR
+    : null;
 }
 
 const sortByDate = (points: readonly RecordPoint[]): RecordPoint[] =>
@@ -99,6 +104,6 @@ export function growthMoments(
     if ((list[k] as RecordPoint).quality === "healthy" && (best === null || rate > best))
       best = rate;
   }
-  if (list.length < 2) latest = { kind: "unknown" };
+  if (list.length < MIN_MEASUREMENTS_FOR_RATE) latest = { kind: "unknown" };
   return { latest, records };
 }

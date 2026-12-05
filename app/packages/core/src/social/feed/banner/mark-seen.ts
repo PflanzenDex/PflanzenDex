@@ -5,8 +5,12 @@ export interface FeedMarkSeenDependencies {
   readonly seen: FeedSeenStore;
 }
 
+/** Longest accepted instant text (ISO 8601 with milliseconds and offset fits well within it). */
+const MAX_INSTANT_LENGTH = 40;
 const instant = (field: string) => (value: unknown) =>
-  typeof value === "string" && value.length <= 40 && !Number.isNaN(Date.parse(value))
+  typeof value === "string" &&
+  value.length <= MAX_INSTANT_LENGTH &&
+  !Number.isNaN(Date.parse(value))
     ? new Date(value).toISOString()
     : ({ field, code: "input.invalid" } as ErrorDetail);
 

@@ -1,5 +1,6 @@
 import type { LightZone, ZoneStore } from "../../../light";
-import type { EquipmentStatus, EquipmentStore } from "../../store/types";
+import { EQUIPMENT_TYPE_LAMP, type EquipmentStatus, type EquipmentStore } from "../../store/types";
+import { PERCENT } from "../../../kernel";
 import type { DeviationLimitStore, LampMeasurement, LampMeasurementStore } from "./types";
 import { zoneLabel } from "../../../light";
 
@@ -48,7 +49,7 @@ function checkOf(
   limit: number | null,
 ): ZoneCheck | null {
   if (!last || !zone || limit === null) return null;
-  const deviation = Math.round((Math.abs(last.lux - zone.luxCeiling) / zone.luxCeiling) * 100);
+  const deviation = Math.round((Math.abs(last.lux - zone.luxCeiling) / zone.luxCeiling) * PERCENT);
   if (deviation <= limit) return null;
   return {
     deviationPercent: deviation,
@@ -74,7 +75,7 @@ export async function lampLight(
     deps.limits.limit(userId),
   ]);
   const lamps = items
-    .filter((e) => e.type === "Lamp")
+    .filter((e) => e.type === EQUIPMENT_TYPE_LAMP)
     .map((e) => {
       const zone = zones.find((z) => z.id === e.lightZoneId);
       const own = measured.filter((m) => m.equipmentId === e.id);
