@@ -280,7 +280,9 @@ describe("US-QS-23 Überblick", () => {
     expect(within(panel).getByText(/Letzte Messung: 12,5 cm/)).toBeTruthy();
     expect(within(panel).getByText(/am 01\.10\.2026/)).toBeTruthy();
     expect(within(panel).getByText("Trend: stabil")).toBeTruthy();
-    expect(within(panel).getByText("Qualität:").textContent).toContain("Gesund");
+    // The quality is told once, with the measurement; no "Qualität:" line repeats it (issue 1889, F-0083, Q14).
+    expect(within(panel).getAllByText("Gesund")).toHaveLength(1);
+    expect(within(panel).queryByText("Qualität:", { exact: false })).toBeNull();
     expect(panel.innerHTML).not.toMatch(/overflow-(y-)?(auto|scroll)/);
   });
 

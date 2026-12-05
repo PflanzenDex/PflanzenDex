@@ -87,9 +87,9 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
     expect(facts.className.split(" ")).not.toContain("invisible");
     expect(facts.className).not.toContain("group-has");
     expect(facts.parentElement?.className.split(" ")).not.toContain("group");
-    // Nothing is in the line next to its state and its facts: no empty box that a result is drawn into.
-    expect(facts.nextElementSibling).toBeNull();
-    expect(facts.parentElement?.querySelector("div")).toBeNull();
+    // Nothing is in the line and nothing stands beside it in a row: no empty box that a result is drawn into.
+    expect(facts.querySelector("div")).toBeNull();
+    expect(facts.parentElement?.className).not.toContain("flex-wrap items-baseline");
   });
 
   it("US-QS-15 SG-TYPE-05 at 360 px the 'Art · Status' line breaks only between its parts: the species and the status are one part each (issue 2675)", () => {
@@ -106,7 +106,8 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
     expect(screen.getByRole("button", { name: "Behandeln" }).textContent).toBe("Behandeln");
     expect(screen.getByText("noch keine Messung")).toBeTruthy();
     expect(screen.getByText(metaLine("Art: Ficus benjamina · Status: Pflanze"))).toBeTruthy();
-    expect(screen.getByText("Qualität:", { exact: false })).toBeTruthy();
+    // The state has no line of its own: its quality is told by the measurement, its treatment by the treatment line (Q14).
+    expect(screen.queryByText("Qualität:", { exact: false })).toBeNull();
   });
 
   it("US-QS-32 · #1967 F-0196 · Q14 'Art' shows only where the plant has a name of its own: under the name of its species the line has the status alone", () => {

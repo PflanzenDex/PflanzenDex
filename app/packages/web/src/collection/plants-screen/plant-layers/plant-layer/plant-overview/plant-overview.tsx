@@ -15,7 +15,6 @@ import {
   Treatment,
 } from "../../../../specimens/cards/specimen-card/specimen-card";
 import { UNKNOWN } from "../../../../specimens/model/text";
-import { tileState } from "../../../rows/plant-tile/plant-tile";
 import table from "../../plant-layers.de.json";
 import { NotesRow } from "../plant-notes/plant-notes";
 
@@ -83,7 +82,6 @@ export function PlantOverview(props: {
   onTreat: () => void;
 }) {
   const { card } = props;
-  const state = tileState(card);
   return (
     // The column is exactly as wide as the layer (NFR-13): an `auto` track would grow to the widest row at 200 % text.
     <div className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
@@ -108,14 +106,11 @@ export function PlantOverview(props: {
           {t("overview.treat")}
         </Button>
       </div>
-      <div className="flex flex-wrap items-baseline gap-x-3 text-sm">
-        <p>
-          {t("overview.state")} <strong data-attention={state.attention}>{state.text}</strong>
-        </p>
-        {/* The species and the status break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675). The species
-            stands only where the plant has a name of its own: under its species' name it would tell the title again (Q14). */}
-        <Quiet>{metaParts(factsLine(card))}</Quiet>
-      </div>
+      {/* The species and the status break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675). The species
+          stands only where the plant has a name of its own: under its species' name it would tell the title again (Q14). The
+          state of the plant has no line of its own here: its quality is in the last measurement, its open treatment in the
+          treatment line, and "Qualität: Behandeln" told the one as the other (issue 1889, F-0083, Q14). */}
+      <Quiet>{metaParts(factsLine(card))}</Quiet>
       <Provenance value={card.provenance} />
       {/* "Notizen" pushes the page of the notes (US-BES-18): a neutral row with the chevron, the one row that opens a view
           (SG-BTN-01, SG-COLOR-02, SG-TOUCH-02). */}
