@@ -1,12 +1,15 @@
-import { dig, text } from "./types";
+import { dig, FILLABLE_FIELD_FAMILY_LATIN, FILLABLE_FIELD_GERMAN_NAME, text } from "./types";
 import type { FieldValue, FillableField, FillSource, SourceSnapshot } from "./types";
+
+/** A short story has at most this many sentences. */
+const MAX_SENTENCES = 2;
 
 const STORY_MAX = 240;
 const SENTENCE_END = /(?<=[.!?])\s+(?=[A-ZÄÖÜ"„])/;
 
 /** At most 2 sentences and 240 characters; if even the first is longer there is no text rather than a cut one (P-08). */
 function shortStory(extract: string): string | null {
-  let taken = extract.replace(/\s+/g, " ").trim().split(SENTENCE_END).slice(0, 2);
+  let taken = extract.replace(/\s+/g, " ").trim().split(SENTENCE_END).slice(0, MAX_SENTENCES);
   while (taken.length > 0 && taken.join(" ").length > STORY_MAX) taken = taken.slice(0, -1);
   return taken.length > 0 ? taken.join(" ") : null;
 }
@@ -47,8 +50,8 @@ function story(by: By): Candidate[] {
 
 /** Candidate values of one field per source, in the rank order of FR-BES-17 (first = preferred). */
 function candidates(field: FillableField, by: By, latinName: string): Candidate[] {
-  if (field === "familyLatin") return family(by);
-  if (field === "germanName") return germanName(by, latinName);
+  if (field === FILLABLE_FIELD_FAMILY_LATIN) return family(by);
+  if (field === FILLABLE_FIELD_GERMAN_NAME) return germanName(by, latinName);
   return story(by);
 }
 

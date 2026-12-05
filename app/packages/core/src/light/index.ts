@@ -30,7 +30,14 @@ export type {
   ZoneStore,
   ZoneValues,
 } from "./types";
-export { GAP_MAX, PROMOTE_FROM, lightNeedUnknown, zoneDerive, zoneDeriveReviewed } from "./derive";
+export {
+  FIRST_ADULT_ZONE,
+  GAP_MAX,
+  PROMOTE_FROM,
+  lightNeedUnknown,
+  zoneDerive,
+  zoneDeriveReviewed,
+} from "./derive";
 export type { Derivation, DerivationInput, DerivationReason } from "./derive";
 export {
   recommendPosition,

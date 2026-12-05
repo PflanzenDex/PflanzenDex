@@ -10,6 +10,7 @@ export const FEED_TYPES = [
   "swapped",
 ] as const;
 export type FeedType = (typeof FEED_TYPES)[number];
+export const FEED_TYPE_NEW_SPECIES = "new_species";
 
 /** Default period in days (US-SOZ-05; the spec's starting value). */
 export const FEED_DAYS = 30;

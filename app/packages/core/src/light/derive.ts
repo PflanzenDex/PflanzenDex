@@ -4,6 +4,8 @@ import type { LightZone } from "./types";
 /** Promote from 80 % of the lux ceiling of the current level, stay at more than 30 % distance to the ceiling of the next (US-LIC-01). */
 export const PROMOTE_FROM = { counter: 8, denominator: 10 } as const;
 export const GAP_MAX = { counter: 7, denominator: 10 } as const;
+/** The first zone an adult plant can stand in: zone 1 is the cutting light, the first adult level is 2. */
+export const FIRST_ADULT_ZONE = 2;
 
 export interface DerivationInput {
   /** Lux need for maximum growth (saturation point); `null` = unknown (P-08). */
@@ -53,7 +55,7 @@ export function zoneDerive(input: DerivationInput, zones: readonly LightZone[]):
   if (need === null || input.standardLevel === null) return { kind: "unknown", reason: "no_need" };
   if (adult.length === 0) return { kind: "unknown", reason: "no_adult_zone" };
 
-  const start = Math.min(Math.max(input.standardLevel - 2, 0), adult.length - 1);
+  const start = Math.min(Math.max(input.standardLevel - FIRST_ADULT_ZONE, 0), adult.length - 1);
   let i = start;
   let reason: DerivationReason = "standard";
   for (let n = adult[i + 1]; n; n = adult[i + 1]) {
@@ -67,7 +69,7 @@ export function zoneDerive(input: DerivationInput, zones: readonly LightZone[]):
   }
   if (i === start && reason === "need_to_low_for_higher_zone") reason = "standard";
   if (!adult[i + 1] && i === start) reason = "top_zone";
-  return { kind: "zone", zone: adult[i] as LightZone, level: i + 2, reason };
+  return { kind: "zone", zone: adult[i] as LightZone, level: i + FIRST_ADULT_ZONE, reason };
 }
 
 function nextStep(

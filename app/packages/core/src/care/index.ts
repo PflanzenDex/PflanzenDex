@@ -17,7 +17,7 @@ export type { PhotoDependencies, PhotoResult, PhotoStorage } from "./measurement
 export { measurementPhotoFile } from "./measurements/capture/file";
 export { measurementPhotoPath, photoVersion } from "./measurements/capture/file";
 export type { PhotoFileDependencies, PhotoTarget } from "./measurements/capture/file";
-export { RATED_BY, MEASUREMENT_LIMITS, QUALITIES } from "./measurements/types";
+export { RATED_BY, MEASUREMENT_LIMITS, QUALITIES, QUALITY_ETIOLATED } from "./measurements/types";
 export * from "./leaves";
 export type {
   RatedBy,

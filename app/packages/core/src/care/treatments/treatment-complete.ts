@@ -8,7 +8,7 @@ import {
   shape,
   timeZoneField,
 } from "../../kernel";
-import type { SpecimenStore } from "../../collection";
+import { SPECIMEN_STATUS_ARCHIVED, type SpecimenStore } from "../../collection";
 import type { TreatmentRow, TreatmentStore } from "../treatment-data/treatment-types";
 
 export interface CompleteDependencies {
@@ -44,7 +44,7 @@ export const treatmentComplete = (deps: CompleteDependencies) =>
       if (!found) return failed(appError("treatment.not_found"));
       const specimen = await deps.specimens.find(userId, found.specimenId);
       if (!specimen) return failed(appError("treatment.not_found"));
-      if (specimen.status === "archived")
+      if (specimen.status === SPECIMEN_STATUS_ARCHIVED)
         return failed(appError("specimen.archived", { data: { specimenId: specimen.id } }));
       const done = await deps.treatments.complete(
         userId,

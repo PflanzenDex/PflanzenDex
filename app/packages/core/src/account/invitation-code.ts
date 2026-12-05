@@ -3,8 +3,11 @@ export const INVITATION_VALIDITY_DAYS = { min: 1, default: 7, max: 30 } as const
 
 // Crockford base32: no I, L, O, U, so a code read aloud or typed from a screen has no look-alikes.
 const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+const BYTE_BITS = 8;
+const CHAR_BITS = 5; // one base32 character carries 5 bits
+const CHAR_MASK = (1 << CHAR_BITS) - 1;
 const CODE_BYTES = 15; // 120 bits = 24 characters of 5 bits each
-const CODE_LENGTH = (CODE_BYTES * 8) / 5;
+const CODE_LENGTH = (CODE_BYTES * BYTE_BITS) / CHAR_BITS;
 const GROUP = 4;
 
 /**
@@ -18,11 +21,11 @@ export function newInvitationCode(random: (bytes: number) => Uint8Array): string
   let buffer = 0;
   let out = "";
   for (const byte of bytes) {
-    buffer = (buffer << 8) | byte;
-    bits += 8;
-    while (bits >= 5) {
-      bits -= 5;
-      out += ALPHABET[(buffer >> bits) & 31];
+    buffer = (buffer << BYTE_BITS) | byte;
+    bits += BYTE_BITS;
+    while (bits >= CHAR_BITS) {
+      bits -= CHAR_BITS;
+      out += ALPHABET[(buffer >> bits) & CHAR_MASK];
     }
     buffer &= (1 << bits) - 1;
   }

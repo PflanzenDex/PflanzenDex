@@ -15,6 +15,7 @@ import {
 import { WISH_LIMITS, wishNameKey, type WishStore } from "../../wishlist";
 import { candidatesFor } from "../suggestions/suggestions";
 import type { Suggestion, SuggestionsDependencies } from "../suggestions";
+import { FIRST_ADULT_ZONE } from "../../light";
 
 export interface DecideDependencies extends Omit<SuggestionsDependencies, "wishes"> {
   readonly wishes: Pick<WishStore, "open" | "bought" | "discarded" | "create">;
@@ -69,7 +70,7 @@ export const discoverDecide = (deps: DecideDependencies) =>
           return ok<DecideResult>({ decision: input.decision, saved: false });
         return failed(appError("discover.not_suggested"));
       }
-      const zone = found.lightZone === null ? undefined : stock[found.lightZone - 2];
+      const zone = found.lightZone === null ? undefined : stock[found.lightZone - FIRST_ADULT_ZONE];
       const r = await deps.wishes.create(userId, {
         name: found.species,
         nameKey: key,

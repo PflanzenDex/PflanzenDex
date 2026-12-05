@@ -30,6 +30,8 @@ export interface SourceSnapshot {
 
 /** Catalog fields the open sources can fill; the others stay "unknown" and go to the gap list (US-BES-13). */
 export const FILLABLE_FIELDS = ["familyLatin", "germanName", "botanicalStory"] as const;
+export const FILLABLE_FIELD_FAMILY_LATIN = "familyLatin";
+export const FILLABLE_FIELD_GERMAN_NAME = "germanName";
 export type FillableField = (typeof FILLABLE_FIELDS)[number];
 
 /** DM-BES-06: a value with its origin. Origin is always `source` here; the date is the retrieval date. */

@@ -1,4 +1,8 @@
+import { EQUIPMENT_TYPE_LAMP } from "./types";
 import { equipmentId, type InMemoryEquipment } from "./test-helpers";
+
+/** The ids of the logged rows start here, above the ids of the in-memory equipment. */
+const FIRST_LOG_ROW_ID = 1000;
 import type {
   DeviationLimitStore,
   LampMeasurement,
@@ -21,8 +25,8 @@ export class InMemoryLampLog implements LampMeasurementStore, DeviationLimitStor
       (r) => r.userId === userId && r.id === values.equipmentId,
     );
     if (!lamp) return "not_found";
-    if (lamp.type !== "Lamp") return "not_lamp";
-    const row = { ...values, id: equipmentId(1000 + this.rows.length), userId };
+    if (lamp.type !== EQUIPMENT_TYPE_LAMP) return "not_lamp";
+    const row = { ...values, id: equipmentId(FIRST_LOG_ROW_ID + this.rows.length), userId };
     this.rows.push(row);
     return row;
   }

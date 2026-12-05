@@ -1,5 +1,5 @@
-import type { MeasurementRow } from "../types";
-import { MS_PER_DAY } from "../../../kernel";
+import { QUALITY_ETIOLATED, type MeasurementRow } from "../types";
+import { DAYS_PER_YEAR, MS_PER_DAY } from "../../../kernel";
 
 /** What the course says about success: etiolated growth never counts (US-WAC-04). */
 export type GrowthSignal = "etiolated" | "success";
@@ -72,14 +72,18 @@ function intervalRates(sorted: readonly Point[]): number[] {
   return rates;
 }
 
+/** A rate needs a first and a last measurement; a trend needs two rates to compare. */
+const MIN_MEASUREMENTS = 2;
+const MIN_INTERVALS_FOR_TREND = 2;
+
 function overallRate(first: Point, last: Point): number | null {
   const days = daysBetween(first.date, last.date);
-  return days > 0 ? ((last.value - first.value) / days) * 365 : null;
+  return days > 0 ? ((last.value - first.value) / days) * DAYS_PER_YEAR : null;
 }
 
 /** The last measurement's quality overrides the trend; a missing quality counts as healthy (US-WAC-02). */
 function signalOf(last: Point, trend: Trend | null): GrowthSignal | null {
-  if (last.quality === "etiolated") return "etiolated";
+  if (last.quality === QUALITY_ETIOLATED) return "etiolated";
   return trend === "faster" ? "success" : null;
 }
 
@@ -96,11 +100,12 @@ export function growthTrend(
   const [first, last] = [sorted[0], sorted[sorted.length - 1]];
   const count = sorted.length;
   if (!first || !last) return { count, ratePerYear: null, trend: null, signal: null };
-  if (count < 2) return { count, ratePerYear: null, trend: null, signal: signalOf(last, null) };
+  if (count < MIN_MEASUREMENTS)
+    return { count, ratePerYear: null, trend: null, signal: signalOf(last, null) };
   const rates = intervalRates(sorted);
   const latest = rates[rates.length - 1];
   const trend =
-    rates.length >= 2 && latest !== undefined
+    rates.length >= MIN_INTERVALS_FOR_TREND && latest !== undefined
       ? classify(latest, rates.slice(0, -1), usable(options.tolerance))
       : null;
   return { count, ratePerYear: overallRate(first, last), trend, signal: signalOf(last, trend) };

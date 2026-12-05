@@ -1,5 +1,6 @@
 import { defineOperation, idField, ok, shape } from "../../../kernel";
-import type { Share } from "../types";
+import { SPECIMEN_STATUS_ARCHIVED } from "../../../collection";
+import { SHARE_PRIVATE, type Share } from "../types";
 import { photosField, shareField, type SetDependencies } from "./set";
 
 /**
@@ -27,9 +28,9 @@ export const sharingSetSpecies = (deps: SetDependencies) =>
     run: async ({ userId }, input) => {
       const all = await deps.specimens.list(userId);
       const ids = all
-        .filter((s) => s.speciesId === input.speciesId && s.status !== "archived")
+        .filter((s) => s.speciesId === input.speciesId && s.status !== SPECIMEN_STATUS_ARCHIVED)
         .map((s) => s.id);
-      if (input.share === "private") {
+      if (input.share === SHARE_PRIVATE) {
         if (ids.length > 0) await deps.sharing.setMany(userId, ids, false, false);
       } else {
         const shared = new Set((await deps.sharing.list(userId)).map((r) => r.specimenId));

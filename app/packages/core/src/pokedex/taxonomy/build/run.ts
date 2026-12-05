@@ -4,18 +4,33 @@ import type { SourceClient } from "../../../kernel";
 
 export const TAXONOMY_JOB_TYPE = "pokedex.build_taxonomy";
 
+// cyrb53 constants: the multipliers, the mixing factors, the bit shifts and the 53-bit split of the result.
+const CYRB_MULTIPLIER_A = 2654435761;
+const CYRB_MULTIPLIER_B = 1597334677;
+const CYRB_MIX_A = 2246822507;
+const CYRB_MIX_B = 3266489909;
+const CYRB_SHIFT_WIDE = 16;
+const CYRB_SHIFT_NARROW = 13;
+const TWO_POW_32 = 4294967296;
+const LOW_21_BITS = 2097151;
+const HEX_RADIX = 16;
+
 /** Stable hash of the sorted names (cyrb53; not a security measure, only change detection). */
 export function fingerprintOf(names: readonly string[]): string {
   let h1 = 0xdeadbeef;
   let h2 = 0x41c6ce57;
   for (const ch of normalizeNames(names).join("\n")) {
     const code = ch.codePointAt(0) ?? 0;
-    h1 = Math.imul(h1 ^ code, 2654435761);
-    h2 = Math.imul(h2 ^ code, 1597334677);
+    h1 = Math.imul(h1 ^ code, CYRB_MULTIPLIER_A);
+    h2 = Math.imul(h2 ^ code, CYRB_MULTIPLIER_B);
   }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
+  h1 =
+    Math.imul(h1 ^ (h1 >>> CYRB_SHIFT_WIDE), CYRB_MIX_A) ^
+    Math.imul(h2 ^ (h2 >>> CYRB_SHIFT_NARROW), CYRB_MIX_B);
+  h2 =
+    Math.imul(h2 ^ (h2 >>> CYRB_SHIFT_WIDE), CYRB_MIX_A) ^
+    Math.imul(h1 ^ (h1 >>> CYRB_SHIFT_NARROW), CYRB_MIX_B);
+  return (TWO_POW_32 * (LOW_21_BITS & h2) + (h1 >>> 0)).toString(HEX_RADIX);
 }
 
 export interface TaxonomyDependencies {

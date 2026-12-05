@@ -1,12 +1,14 @@
 // Care phase of a specimen (US-PHA-01, FR-PHA-01) and its next change (US-PHA-04). Pure functions: the phase and the
 // next change are derived from the calendar on every request and never stored (P-01).
 import { addDays } from "../treatment-data/treatment-dates";
+import { MONTH_DAY_END, MONTH_DAY_START, YEAR_DIGITS } from "../../kernel";
 
 export const CARE_PHASES = ["growth", "dormancy"] as const;
+export const CARE_PHASE_GROWTH = "growth";
 export type CarePhase = (typeof CARE_PHASES)[number];
 
 /** Month-day `MM-DD` of a local calendar date `YYYY-MM-DD` (NFR-08). */
-export const monthTag = (date: string): string => date.slice(5, 10);
+export const monthTag = (date: string): string => date.slice(MONTH_DAY_START, MONTH_DAY_END);
 
 /**
  * Dormancy if `today` lies in the period `from` to `until` (both days included), otherwise growth phase. The period may
@@ -41,7 +43,7 @@ export function nextPhaseChange(
   until: string,
   today: string,
 ): NextPhaseChange | null {
-  const last = `${Number(today.slice(0, 4)) + 1}-12-31`;
+  const last = `${Number(today.slice(0, YEAR_DIGITS)) + 1}-12-31`;
   let before = carePhase(from, until, addDays(today, -1));
   for (let days = 0, date = today; date <= last; days++, date = addDays(today, days)) {
     const phase = carePhase(from, until, date);

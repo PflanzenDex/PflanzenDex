@@ -14,6 +14,8 @@ import { isReviewer } from "../permissions";
 import { normalize, type SpeciesStore } from "../species";
 import {
   DECISION_STATUS,
+  DECISION_STATUS_REJECTED,
+  DECISION_STATUS_REVIEWED,
   REASON_MAX,
   OPEN,
   type ApprovedTwin,
@@ -68,7 +70,7 @@ async function decideOpenCase(
   reviewCase: ReviewCase,
 ): Promise<Result<ReviewCase>> {
   const { store, species, userId } = deps;
-  if (input.status === "reviewed" && reviewCase.objectKind === "species") {
+  if (input.status === DECISION_STATUS_REVIEWED && reviewCase.objectKind === "species") {
     const content = await species.findForReview(userId, reviewCase.objectId);
     if (!content) return failed(appError("review.not_found"));
     const issues = checkApprovalReadiness(content);
@@ -97,7 +99,7 @@ export const catalogReview = (store: ReviewStore, species: SpeciesStore) =>
     schema: reviewSchema,
     authorized: isReviewer(store),
     run: async (context, input) => {
-      if (input.status === "rejected" && input.reason === null) {
+      if (input.status === DECISION_STATUS_REJECTED && input.reason === null) {
         return failed(appError("review.reason_missing"));
       }
       const reviewCase = await store.find(context.userId, input.id);

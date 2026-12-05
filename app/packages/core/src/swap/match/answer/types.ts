@@ -1,3 +1,6 @@
+/** The value of the answer "Later"; a leaf module, so `deck.ts` can compare with it without a cycle (FR-QG-12). */
+export const MATCH_ANSWER_LATER = "later";
+
 /** A stored answer of the caller to an offer (DM-TAU-01). */
 export interface StoredMatchAnswer {
   readonly offerId: string;

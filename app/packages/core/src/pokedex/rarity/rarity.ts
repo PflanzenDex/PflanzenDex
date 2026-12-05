@@ -2,6 +2,7 @@
 // least one active specimen. Per account, not per specimen; derived live, never stored (P-01). Only counts leave this
 // module: no result names an account (P-04, P-05). Nothing is estimated: without participants the value is unknown (P-08).
 import type { SpeciesSource } from "../../collection";
+import { PERCENT } from "../../kernel";
 import { speciesKey } from "../ownership";
 
 /** The accounts that consented; the adapter lives in `db` (module account). */
@@ -69,6 +70,6 @@ export function appRarityOf(basis: AppRarityBasis, latinName: string): AppRarity
   return {
     owners,
     participants: basis.participants,
-    percent: Math.round((owners * 100) / basis.participants),
+    percent: Math.round((owners * PERCENT) / basis.participants),
   };
 }

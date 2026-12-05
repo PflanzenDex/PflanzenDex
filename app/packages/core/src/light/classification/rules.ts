@@ -1,6 +1,7 @@
 // Reference text for the classification rules (US-LIC-04). Static, not account data; the zone table comes from the
 // account's zones, the collection table from the light overview (US-LIC-03). The numbers are the derivation
 // constants (US-LIC-01), never a copy (P-08). German texts are UI texts.
+import { PERCENT } from "../../kernel";
 import { GAP_MAX, PROMOTE_FROM } from "../derive";
 
 export interface ClassificationIndicator {
@@ -59,8 +60,8 @@ export function classificationRules(): ClassificationRules {
     indicators: INDICATORS,
     warnings: WARNINGS,
     thresholds: {
-      promoteFromPercent: (PROMOTE_FROM.counter * 100) / PROMOTE_FROM.denominator,
-      stayBelowGapPercent: 100 - (GAP_MAX.counter * 100) / GAP_MAX.denominator,
+      promoteFromPercent: (PROMOTE_FROM.counter * PERCENT) / PROMOTE_FROM.denominator,
+      stayBelowGapPercent: PERCENT - (GAP_MAX.counter * PERCENT) / GAP_MAX.denominator,
     },
   };
 }

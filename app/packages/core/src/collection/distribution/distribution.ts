@@ -12,17 +12,19 @@ import type {
   DistributionDependencies,
   LightNeedGap,
 } from "./distribution-types";
-import { isActive, type SpecimenRow } from "../shared/types";
+import { isActive, SPECIMEN_STATUS_CUTTING, type SpecimenRow } from "../shared/types";
 
 type Place = LightZone | "cuttingLight" | "archived" | "unknown";
+/** The place of an archived specimen (a distribution category, not the specimen status). */
+const ARCHIVED_PLACE = "archived";
 
 /**
  * Where a specimen counts (FR-LIC-02): archive and cutting first (`isActive`, the same rule as in list and cards, US-BES-07), then
  * the effective zone that the card shows too (#592). The lowest zone of the account is the cutting light.
  */
 function placeFrom(z: SpecimenRow, k: ZoneContext): Place {
-  if (!isActive(z)) return "archived";
-  if (z.status === "cutting") return "cuttingLight";
+  if (!isActive(z)) return ARCHIVED_PLACE;
+  if (z.status === SPECIMEN_STATUS_CUTTING) return "cuttingLight";
   const own = effectiveZone(z, k);
   if (!own) return "unknown";
   return own.zone.id === cuttingLight(k.zones)?.id ? "cuttingLight" : own.zone;
@@ -70,7 +72,7 @@ export async function zoneDistribution(
   for (const z of rows) {
     const place = placeFrom(z, context);
     if (place === "cuttingLight") rest.cuttingLight += 1;
-    else if (place === "archived") rest.archived += 1;
+    else if (place === ARCHIVED_PLACE) rest.archived += 1;
     else if (place === "unknown") {
       rest.zoneUnknown += 1;
       const gap = needGap(context.species.get(z.speciesId));

@@ -23,6 +23,11 @@ export function isApprovedSpecies<T extends { readonly reviewStatus: ReviewStatu
 
 export const PROPOSAL_STATUS = ["proposal", "ai_unreviewed"] as const;
 export const DECISION_STATUS = ["reviewed", "rejected"] as const;
+// Per-value names of the two arrays above, for comparisons outside this file (FR-QG-12).
+export const PROPOSAL_STATUS_PROPOSAL = "proposal";
+export const PROPOSAL_STATUS_AI_UNREVIEWED = "ai_unreviewed";
+export const DECISION_STATUS_REVIEWED = "reviewed";
+export const DECISION_STATUS_REJECTED = "rejected";
 /** Open cases: only they can be decided. */
 export const OPEN: readonly ReviewStatus[] = ["proposal", "ai_unreviewed"];
 export const REASON_MAX = 500;

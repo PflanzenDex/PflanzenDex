@@ -1,5 +1,7 @@
 /** What a keeper can decide per specimen (US-SOZ-04): `private` (the default) or `friends`. */
 export const SHARE = ["private", "friends"] as const;
+export const SHARE_PRIVATE = "private";
+export const SHARE_FRIENDS = "friends";
 export type Share = (typeof SHARE)[number];
 
 /** One shared specimen as the owner sees it in the settings (`photos` = `Share_Photos`). */

@@ -1,6 +1,9 @@
 import { appError, failed, ok, type Result } from "../kernel";
 import type { ObjectStore } from "../media";
 
+/** Indentation of `data.json`: two spaces, readable in an editor. */
+const JSON_INDENT = 2;
+
 // Export of all data of one account (US-ACC-04, P-04): `data.json` with every table row the keeper owns plus the photos
 // as files. Pure: where the rows come from is the port `AccountDataSource` (adapter in `db`), where the photos come
 // from the `ObjectStore`; the ZIP container is built in the API. Nothing in here reads a clock or a random number, so
@@ -60,7 +63,7 @@ export function canonicalJson(value: unknown): string {
       );
     return v;
   };
-  return `${JSON.stringify(sorted(value), null, 2)}\n`;
+  return `${JSON.stringify(sorted(value), null, JSON_INDENT)}\n`;
 }
 
 const photoPath = (name: string) => `photos/${name}`;

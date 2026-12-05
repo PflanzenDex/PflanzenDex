@@ -40,7 +40,15 @@ export {
   localInstant,
   daysBetween,
   MS_PER_DAY,
+  DAYS_PER_WEEK,
+  DAYS_PER_YEAR,
+  MONTHS_PER_YEAR,
+  YEAR_DIGITS,
+  MONTH_DAY_START,
+  MONTH_DAY_END,
+  DATE_PART_WIDTH,
 } from "./input/date";
+export { CENTS_PER_EUR, PERCENT } from "./input/units";
 export * from "./sources";
 export {
   ALL_FEATURES,

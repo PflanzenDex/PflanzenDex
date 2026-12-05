@@ -27,6 +27,9 @@ export interface CheckedImageSource {
   readonly source: string;
 }
 
+/** Longest image address the server accepts for a check (a URL, not a document). */
+const MAX_IMAGE_URL_LENGTH = 500;
+
 /** Read right; the call is logged without content (P-10). A refusal carries the code of the wish image (`wish.image_*`). */
 export async function aiCheckImageSource(
   deps: { readonly images: ImageSourceChecker; readonly log: AiLogStore },
@@ -34,7 +37,9 @@ export async function aiCheckImageSource(
 ): Promise<Result<CheckedImageSource>> {
   if (!mayCall(call.rights, "check_image_source")) return failed(appError("ai.scope_insufficient"));
   const address =
-    typeof call.imageUrl === "string" && call.imageUrl.length <= 500 ? call.imageUrl : null;
+    typeof call.imageUrl === "string" && call.imageUrl.length <= MAX_IMAGE_URL_LENGTH
+      ? call.imageUrl
+      : null;
   const r = await deps.images.check(address);
   await deps.log.record(
     call.userId,

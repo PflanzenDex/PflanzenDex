@@ -4,6 +4,7 @@ import type { SpecimenStatus } from "../../collection";
 import type { GrowthTrend } from "./growth";
 
 export const QUALITIES = ["healthy", "etiolated"] as const;
+export const QUALITY_ETIOLATED = "etiolated";
 /** `etiolated` is "etiolated/thin" (US-WAC-02); etiolation never counts as success (US-WAC-04). */
 export type Quality = (typeof QUALITIES)[number];
 

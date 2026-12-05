@@ -1,6 +1,8 @@
 // Collector rank and progress (US-POK-10): derived from the number of caught species, never stored (P-01). Totals
 // come from the taxonomy tree (US-POK-03); without a tree they stay unknown, no number is invented (P-08).
 
+import { PERCENT } from "../../kernel";
+
 export type CollectorRank =
   "seedling" | "sapling" | "young_plant" | "bloomer" | "treetop" | "botanist";
 
@@ -48,7 +50,7 @@ function treeFigures(counted: number, tree: TreeTotals | null) {
     species: {
       caught: counted,
       total,
-      percent: total !== null && total > 0 ? Math.round((counted / total) * 100) : null,
+      percent: total !== null && total > 0 ? Math.round((counted / total) * PERCENT) : null,
     },
     orders: { discovered: tree?.ordersDiscovered ?? null, total: tree?.orderTotal ?? null },
   };

@@ -3,6 +3,10 @@ import type { Species } from "../../catalog";
 
 export const SPECIMEN_STATUS = ["plant", "cutting", "archived"] as const;
 export type SpecimenStatus = (typeof SPECIMEN_STATUS)[number];
+// Per-value names of the statuses, for comparisons outside this file (FR-QG-12).
+export const SPECIMEN_STATUS_PLANT = "plant";
+export const SPECIMEN_STATUS_CUTTING = "cutting";
+export const SPECIMEN_STATUS_ARCHIVED = "archived";
 
 /** Limits are assumptions (starting values); the database checks the same values. */
 export const SPECIMEN_LIMITS = {
@@ -40,16 +44,10 @@ export interface SpecimenRow {
 }
 
 /** Archived specimens are missing from all lists and evaluations (US-BES-07); every evaluation filters with this. */
-export const isActive = (row: Pick<SpecimenRow, "status">): boolean => row.status !== "archived";
+export const isActive = (row: Pick<SpecimenRow, "status">): boolean =>
+  row.status !== SPECIMEN_STATUS_ARCHIVED;
 
-/** The reasons the UI offers; any other text is equally valid (free, US-BES-07). */
-export const ARCHIVED_REASONS = [
-  "eingegangen",
-  "abgegeben",
-  "getauscht",
-  "verschenkt",
-  "verkauft",
-] as const;
+export { ARCHIVED_REASONS } from "./archived-reasons";
 
 /** A specimen with the derived lists. Both are empty until WAC and BEH supply data (never stored). */
 export interface Specimen extends SpecimenRow {

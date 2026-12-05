@@ -6,6 +6,8 @@ export const OFFER_TYPES = ["cutting", "plant", "offshoot"] as const;
 export type OfferType = (typeof OFFER_TYPES)[number];
 export const OFFER_MODES = ["swap", "give_away"] as const;
 export type OfferMode = (typeof OFFER_MODES)[number];
+export const OFFER_TYPE_PLANT = "plant";
+export const OFFER_MODE_GIVE_AWAY = "give_away";
 export type OfferStatus = "open" | "reserved" | "handed_over" | "withdrawn";
 
 /** Limits are assumptions (starting values); the database checks the same values. */

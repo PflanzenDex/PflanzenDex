@@ -25,8 +25,16 @@ export const CONSUMABLE_TYPES: readonly EquipmentType[] = [
   "Plant agent",
 ];
 
+// Per-value names of the arrays of this file, for comparisons outside it (FR-QG-12).
+export const EQUIPMENT_TYPE_LAMP = "Lamp";
+export const EQUIPMENT_TYPE_SENSOR = "Sensor";
+export const EQUIPMENT_TYPE_PLANT_AGENT = "Plant agent";
+
 export const EQUIPMENT_STATUSES = ["active", "defective", "retired"] as const;
 export type EquipmentStatus = (typeof EQUIPMENT_STATUSES)[number];
+export const EQUIPMENT_STATUS_ACTIVE = "active";
+export const EQUIPMENT_STATUS_DEFECTIVE = "defective";
+export const EQUIPMENT_STATUS_RETIRED = "retired";
 
 /** Limits are assumptions (starting values). */
 export const EQUIPMENT_LIMITS = {
@@ -95,6 +103,8 @@ export interface MaintenanceData {
 /** How much of a consumable is left (US-EQU-05). */
 export const SUPPLY_LEVELS = ["available", "low", "empty"] as const;
 export type SupplyLevel = (typeof SUPPLY_LEVELS)[number];
+export const SUPPLY_LEVEL_LOW = "low";
+export const SUPPLY_LEVEL_EMPTY = "empty";
 
 /** Limit of the link between a plant agent and the free text of a treatment (US-EQU-05); assumption (starting value). */
 export const SUPPLY_LIMITS = { agentLink: { min: 1, max: 80 } } as const;

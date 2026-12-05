@@ -1,4 +1,4 @@
-import type { EquipmentStore, SupplyLevel } from "../store/types";
+import { EQUIPMENT_TYPE_PLANT_AGENT, type EquipmentStore, type SupplyLevel } from "../store/types";
 
 /** A plant agent of the keeper with its supply and the text of `Treatment.Agent` it is linked to. */
 export interface PlantAgent {
@@ -20,7 +20,7 @@ export async function plantAgents(
 ): Promise<readonly PlantAgent[]> {
   const items = await deps.equipment.list(userId);
   return items
-    .filter((e) => e.type === "Plant agent")
+    .filter((e) => e.type === EQUIPMENT_TYPE_PLANT_AGENT)
     .map((e) => ({
       id: e.id,
       name: e.name,

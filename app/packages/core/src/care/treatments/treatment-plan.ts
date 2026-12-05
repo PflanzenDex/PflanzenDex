@@ -10,7 +10,7 @@ import {
   shape,
   textField,
 } from "../../kernel";
-import type { SpecimenStore } from "../../collection";
+import { SPECIMEN_STATUS_ARCHIVED, type SpecimenStore } from "../../collection";
 import { dateField } from "../shared/fields";
 import { addDays } from "../treatment-data/treatment-dates";
 import {
@@ -56,7 +56,8 @@ async function refusal(deps: PlanDependencies, userId: string, ids: readonly str
   for (const specimenId of ids) {
     const z = await deps.specimens.find(userId, specimenId);
     if (!z) return appError("specimen.not_found");
-    if (z.status === "archived") return appError("specimen.archived", { data: { specimenId } });
+    if (z.status === SPECIMEN_STATUS_ARCHIVED)
+      return appError("specimen.archived", { data: { specimenId } });
   }
   return null;
 }

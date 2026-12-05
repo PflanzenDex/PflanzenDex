@@ -1,7 +1,7 @@
 // The ready-made prompt of a task (US-KI-08): the keeper sees the text before copying and adds nothing. It carries no
 // credentials and no data the client could not fetch with its own rights anyway.
 import { PROMPT_LABELS as L, TASK_INSTRUCTIONS, TASK_TITLES } from "./texts";
-import { TASK_DRAFT_TYPE, type TaskType } from "../model";
+import { TASK_DRAFT_TYPE, TASK_PHOTO_ASSESSMENT, type TaskType } from "../model";
 
 export interface PromptTask {
   readonly id: string;
@@ -17,7 +17,7 @@ export function taskPrompt(task: PromptTask, base: string): string {
   // Each operation names the MCP tool (E-04) and, for clients without MCP, the route of the interface.
   const operations = [
     `- ${L.claim}: claim_task ${task_} · POST ${at(`/mcp/tasks/${task.id}/claim`)}`,
-    ...(task.type === "photo_assessment"
+    ...(task.type === TASK_PHOTO_ASSESSMENT
       ? [
           `- ${L.readPhoto}: get_measurement_photo {"measurementId": "${task.reference}"} · GET ${at(`/mcp/measurements/${task.reference}/photo`)}`,
         ]

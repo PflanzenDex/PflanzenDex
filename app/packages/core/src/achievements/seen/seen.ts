@@ -63,12 +63,14 @@ export function reconcileSeen(
 
 /** Limit of the list (assumption, starting value): far above the number of definitions. */
 const MAX_IDS = 200;
+/** Longest id of an achievement in the list. */
+const MAX_ID_LENGTH = 100;
 
 const schema = shape({
   achievements: (value: unknown): string[] | ErrorDetail => {
     const bad: ErrorDetail = { field: "achievements", code: "input.invalid" };
     if (!Array.isArray(value) || value.length > MAX_IDS) return bad;
-    return value.every((k) => typeof k === "string" && k.length >= 1 && k.length <= 100)
+    return value.every((k) => typeof k === "string" && k.length >= 1 && k.length <= MAX_ID_LENGTH)
       ? [...new Set(value as string[])]
       : bad;
   },
