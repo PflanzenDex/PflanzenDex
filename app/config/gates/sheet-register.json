@@ -214,12 +214,6 @@
       "reason": "the tiles of other modules: the draw helper is passed to them, and the ids they draw are the layers of collapsed-rows, anniversary-tile and friends-news"
     },
     {
-      "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layers.tsx",
-      "expression": "sheet",
-      "ids": ["plant-*", "profil-*", "notes-*", "signs-*"],
-      "reason": "the address names the layer while the plant is read: plantIdOf accepts plant-, profil-, notes- and signs- ids"
-    },
-    {
       "file": "packages/web/src/equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
       "expression": "sheet",
       "ids": ["item-*"],
