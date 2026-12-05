@@ -54,7 +54,8 @@ const renderBar = (path: string, list: NavItem[]) =>
     </MemoryRouter>,
   );
 
-const bar = () => within(screen.getByRole("navigation", { name: "Navigation unten" }));
+const barNav = () => screen.getByRole("navigation", { name: "Navigation unten" });
+const bar = () => within(barNav());
 const location = () => screen.getByTestId("location").textContent;
 
 describe("MobileNavBar in forced colors (US-QS-14)", () => {
@@ -123,18 +124,37 @@ describe("US-QS-32 the bottom bar: selection cue, icons, labels, lock mark (FX-1
       expect(classesOf(word)).not.toContain("whitespace-nowrap");
       expect(classesOf(word)).toEqual(expect.arrayContaining(barWords.split(" ")));
       expect(word?.className).not.toMatch(/hyphens-auto|overflow-wrap|break-|@max-|truncate/);
-      // The slot is a size container, so the word shrinks by the slot's width; the custom property holds its longest word.
+      // The slot is a size container, so the word shrinks by the slot's width; the custom property sits on the bar, not on the word.
       expect(classesOf(slot)).toEqual(expect.arrayContaining(barSlot.split(" ")));
-      expect(word?.style.getPropertyValue("--bar-word")).toBe("4");
+      expect(word?.style.getPropertyValue("--bar-word")).toBe("");
     }
+    expect(barNav().style.getPropertyValue("--bar-word")).toBe("4");
     expect(slots.map((l) => l.textContent)).toEqual(items.map((i) => i.label));
   });
 
-  it("US-QS-32 the custom property of a label is the character count of its longest word, so a long word sizes the label (SG-NAV-07, issue 2245)", () => {
-    expect(barWordsStyle("Heute")).toEqual({ "--bar-word": 5 });
-    expect(barWordsStyle("Noch gesperrt")).toEqual({ "--bar-word": 8 });
-    expect(barWordsStyle("Prüfliste")).toEqual({ "--bar-word": 9 });
-    expect(barWordsStyle("")).toEqual({ "--bar-word": 1 });
+  it("US-QS-32 the custom property of a bar is the character count of the longest word of all its labels, so one long word sizes every label (SG-NAV-07, issue 2245, issue 2806)", () => {
+    expect(barWordsStyle(["Heute"])).toEqual({ "--bar-word": 5 });
+    expect(barWordsStyle(["Heute", "Noch gesperrt"])).toEqual({ "--bar-word": 8 });
+    expect(barWordsStyle(["Heute", "Sammlung", "Entdecken", "Freunde", "Konto"])).toEqual({
+      "--bar-word": 9,
+    });
+    expect(barWordsStyle(["Prüfliste"])).toEqual({ "--bar-word": 9 });
+    expect(barWordsStyle([""])).toEqual({ "--bar-word": 1 });
+    expect(barWordsStyle([])).toEqual({ "--bar-word": 1 });
+  });
+
+  it("US-QS-32 the five labels share one size: the bar carries --bar-word of Entdecken (9), no label carries one, with and without a note (SG-NAV-07, issue 2806)", () => {
+    for (const locks of [{}, { friends: "Noch gesperrt" }]) {
+      renderBar("/today", navItems({ locks }));
+      expect(barNav().style.getPropertyValue("--bar-word")).toBe("9");
+      const words = [...barNav().querySelectorAll<HTMLElement>("a > span:last-child")];
+      expect(words.length).toBeGreaterThanOrEqual(5);
+      for (const word of words) {
+        expect(word.style.getPropertyValue("--bar-word"), word.textContent ?? "").toBe("");
+        expect(word.hasAttribute("style")).toBe(false);
+      }
+      cleanup();
+    }
   });
 
   it("US-QS-32 the lock mark is a 12 px badge with an 8 px glyph inside the pill, the pill stays the link's first child (F-0055)", () => {

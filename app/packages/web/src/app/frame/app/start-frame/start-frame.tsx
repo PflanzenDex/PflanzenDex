@@ -63,11 +63,17 @@ function StartBody(props: { pathname: string; search: string }) {
 /**
  * The bottom bar of the start: the same box as the shell's bar, with its five tabs (`DEFAULT_BAR_SLOTS`, SG-NAV-01). The pill
  * has the classes of the not-selected pill, the label words are the words of the bar in transparent ink on the skeleton, so a
- * label that wraps at 200 % text takes the same height (issue 2230).
+ * label that wraps at 200 % text takes the same height (issue 2230). The bar carries the custom property of the longest word of
+ * the five, so the words share one size, as the shell's do (issue 2806).
  */
 function StartBar() {
   return (
-    <div aria-hidden="true" data-start-bar="" className={bottomBar}>
+    <div
+      aria-hidden="true"
+      data-start-bar=""
+      className={bottomBar}
+      style={barWordsStyle(DEFAULT_BAR_SLOTS)}
+    >
       {DEFAULT_BAR_SLOTS.map((label) => (
         <span key={label} className={cn(stackedItem, barSlot, stackedLabel(false), "flex-1")}>
           <span
@@ -78,7 +84,6 @@ function StartBar() {
               barWords,
               "rounded-control bg-muted text-transparent animate-pulse motion-reduce:animate-none",
             )}
-            style={barWordsStyle(label)}
           >
             {label}
           </span>

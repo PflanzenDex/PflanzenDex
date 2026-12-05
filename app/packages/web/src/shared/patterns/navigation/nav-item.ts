@@ -104,10 +104,11 @@ export const stickyHead = "md:sticky md:top-0 md:z-10 md:bg-background";
 /**
  * The words under an icon (SG-NAV-07, issue 2245): whole words that wrap at spaces to at most two lines and never break
  * inside a word (`hyphens-manual` and the default break, no syllables). A word wider than its slot shrinks: the font size is
- * at most the text-xs size and at most the slot's width (`barSlot`, 100cqi) over the characters of the label's longest word
- * (`--bar-word`, `barWordsStyle`) times 0.66 em. That is the widest average glyph that was measured (2026-12-04, issue 2778): 0.603
+ * at most the text-xs size and at most the slot's width (`barSlot`, 100cqi) over the characters of the longest word of the bar
+ * (`--bar-word`, `barWordsStyle`, set on the bar) times 0.66 em, so the five equally wide slots share one size (issue 2806).
+ * That is the widest average glyph that was measured (2026-12-04, issue 2778): 0.603
  * em for "Sammlung" in Figtree semibold, which is the selected look, and 0.643 em in the system font (`system-ui`, macOS) a browser shows
- * until the web font is there; at 0.61 em "Sammlung" was cut to "Sammlu…" at 360 px and 200 % text in that font. A label that fits
+ * until the web font is there; at 0.61 em "Sammlung" was cut to "Sammlu…" at 360 px and 200 % text in that font. A bar whose longest word fits
  * keeps its size. `overflow-hidden text-ellipsis` is the last safety net. The size never goes below 12 px, the size at 100 % text:
  * at 360 px and at 320 px, 100 % text, "Entdecken" (58.1 px at 12 px, semibold) fits its slot without a cut.
  */
@@ -119,11 +120,10 @@ export const barWords =
  * for a word, 1.3 px less than "Entdecken" needs at the 12 px floor (issue 2778).
  */
 export const barSlot = "[container-type:inline-size] px-px";
-/** The custom property `barWords` sizes a label by: the characters of the label's longest word. */
-export const barWordsStyle = (label: string): CSSProperties =>
-  ({
-    "--bar-word": Math.max(1, ...label.split(/\s+/).map((word) => [...word].length)),
-  }) as CSSProperties;
+const words = (label: string) => label.split(/\s+/).map((word) => [...word].length);
+/** The custom property `barWords` sizes by, set once on the bar: the characters of the longest word of all its labels (issue 2806). */
+export const barWordsStyle = (labels: readonly string[]): CSSProperties =>
+  ({ "--bar-word": Math.max(1, ...labels.flatMap(words)) }) as CSSProperties;
 
 /**
  * The five tabs of the bottom bar, in their order (SG-NAV-01): the labels the start frame draws before the shell loads. No tab

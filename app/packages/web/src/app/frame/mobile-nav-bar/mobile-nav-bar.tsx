@@ -24,15 +24,10 @@ const t = texts(table);
  * from them.
  */
 function BarWords({ label, note }: { label: string; note: string | undefined }) {
-  if (!note)
-    return (
-      <span className={barWords} style={barWordsStyle(label)}>
-        {label}
-      </span>
-    );
+  if (!note) return <span className={barWords}>{label}</span>;
   return (
     <>
-      <span aria-hidden="true" className={barWords} style={barWordsStyle(label)}>
+      <span aria-hidden="true" className={barWords}>
         {label}
       </span>
       <span className="sr-only">
@@ -74,7 +69,8 @@ function LockMark({ note }: { note: string | undefined }) {
 /**
  * The tab bar, fixed at the bottom below `md` (US-QS-07, DS-25, DS-22, SG-NAV-01). Takes plain items, never modules (DS-44):
  * the five tabs "Heute", "Sammlung", "Entdecken", "Freunde" and "Konto", in this order, at every width and text size. None moves,
- * hides or goes into an overflow tab; the labels wrap and shrink instead (`barWords`, SG-NAV-07). The selected one has the
+ * hides or goes into an overflow tab; the labels wrap and shrink instead, all five to one size, set by the longest word of the bar
+ * (`barWords`, SG-NAV-07, issue 2806). The selected one has the
  * accent pill with its boundary, a semibold label and `aria-current`, so colour is never the only signal (DS-19, SG-COLOR-05);
  * the others have a regular label. A tap on the selected tab goes to its start page, and a second tap scrolls to the top
  * (SG-NAV-03). Greenhouse look: ADR 0011 decision 6. It follows the content in the flow, after `main`, so it stays reachable at
@@ -82,7 +78,12 @@ function LockMark({ note }: { note: string | undefined }) {
  */
 export function MobileNavBar({ items }: { items: NavItem[] }) {
   return (
-    <nav aria-label={t("label")} data-bottom-bar className={bottomBar}>
+    <nav
+      aria-label={t("label")}
+      data-bottom-bar
+      className={bottomBar}
+      style={barWordsStyle(items.map((item) => item.label))}
+    >
       {items.map((item) => (
         <ReselectLink
           key={item.href}
