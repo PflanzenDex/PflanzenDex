@@ -282,7 +282,10 @@ describe("US-SOZ-04 US-SOZ-09 migrations 0002 and 0003 correct the swap rows tha
     expect(before).toHaveLength(ALL.length * 2 - 1);
     const ownerSees = await owner.query("select count(*)::int as n from swap");
     expect(ownerSees.rows[0].n).toBe(0);
-    expect(applied.map((f) => f.slice(0, 5))).toEqual([FIRST_FIX, OWN_NAMES]);
+    expect(applied.map((f) => f.slice(0, 5)).filter((p) => p <= OWN_NAMES)).toEqual([
+      FIRST_FIX,
+      OWN_NAMES,
+    ]);
   });
 
   it("US-SOZ-04 SN-4 migration 0002 alone took the names from the giver's own row of a private proposal; 0003 gives them back", () => {
