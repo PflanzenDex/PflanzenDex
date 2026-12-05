@@ -142,7 +142,7 @@ describe("US-QS-19 the first screen of the plants", () => {
     expect(screen.getAllByRole("group", { name: "Ansicht der Sammlung" })).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Lichtzonen" })).toBeTruthy();
     expect(plantItems()).toHaveLength(4);
-    expect(screen.getByRole("button", { name: /^Pflanze 2(\s|$)/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^Pflanze 2(\s|$)/ })).toBeTruthy();
     // No grouping control, no distribution card and no plant card on the page itself.
     expect(screen.queryByRole("group", { name: "Gruppierung der Pflanzen" })).toBeNull();
     expect(screen.queryByText("Noch kein Foto")).toBeNull();
@@ -215,7 +215,12 @@ describe("US-QS-19 the plants can be grouped by care phase or by location", () =
     expect(within(sections[0]).getAllByRole("listitem")).toHaveLength(1);
     // The group of the unknown value carries one plain action that sets it (SG-LIST-06), and no other group does.
     const unknown = within(sections[2]);
-    expect(unknown.getAllByRole("link")).toHaveLength(1);
+    // The plants of the group are links to their pages (FX-41.2); the one action is the only link that is no plant.
+    expect(
+      unknown
+        .getAllByRole("link")
+        .filter((l) => !l.getAttribute("href")?.startsWith("/collection/plant/")),
+    ).toHaveLength(1);
     expect(unknown.getByRole("link", { name: "Standort setzen" }).getAttribute("href")).toBe(
       "/today?sheet=hints",
     );
@@ -252,7 +257,7 @@ describe("US-QS-19 the plants can be grouped by care phase or by location", () =
 
   it("US-QS-15 · US-QS-19 · US-PHA-01 · SG-LIST-06 grouped by care phase both phases stand in their fixed order; the empty one is a quiet line, not a control", async () => {
     renderAt("/collection?view=plants&group=phase");
-    expect(await screen.findByRole("button", { name: /^Bogenhanf(\s|$)/ })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ })).toBeTruthy();
     expect(await screen.findByText("1 Pflanze mit Pflegephase")).toBeTruthy();
     // The fixed set: both phases are there, the one without a plant too (SG-LIST-06), as the headings of the page's one list.
     expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([

@@ -135,7 +135,7 @@ describe("US-POK-06 page of the caught species", () => {
     fakeServer(() => response(200, { ownership: { caught: [lemon], unidentified } }));
     view(<PokedexPage api="http://api" token={token} />, "/?sheet=uncounted");
     const row = await screen.findByRole("link", { name: /Amaryllis/ });
-    expect(row.getAttribute("href")).toBe("/collection?view=plants&sheet=plant-e1");
+    expect(row.getAttribute("href")).toBe("/collection/plant/e1");
     // The Latin name as it is stored, with no "Gattung" label (P-08); the next action is in the shared explanation.
     expect(row.textContent).toBe("Amaryllis Hippeastrum");
     expect(row.querySelector("svg.lucide-chevron-right")).not.toBeNull();

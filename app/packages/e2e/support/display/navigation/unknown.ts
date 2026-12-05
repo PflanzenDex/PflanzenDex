@@ -31,7 +31,7 @@ export const UNKNOWN_ADDRESSES: readonly UnknownAddress[] = [
     id: "unknown:plant",
     home: "collection-plant-layer",
     account: "test2",
-    path: `/collection?view=plants&sheet=plant-${NOBODY}`,
+    path: `/collection/plant/${NOBODY}`,
   },
   {
     id: "unknown:species-sheet",

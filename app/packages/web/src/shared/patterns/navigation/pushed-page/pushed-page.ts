@@ -4,7 +4,10 @@ import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { PARAM, withoutLayer } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
 import {
   CATALOG_ADDRESS,
+  COLLECTION_PLANT_BASE,
   COLLECTION_PROFILE_BASE,
+  PLANTS_MODE_ADDRESS,
+  plantIdOfPath,
   PATHS,
   PROFILE_BASE,
   SPECIES_MODE_ADDRESS,
@@ -18,10 +21,11 @@ const t = texts(table);
  * the tab it was opened from, so a species opened from "Sammlung" lives at `/collection/species/<id>` and the same species
  * opened from "Entdecken" at `/discover/species/<id>`. The bottom bar keeps the tab selected, because both addresses lie
  * below the path of their tab (`isActivePath`). A later step adds its kind of page here (a plant, a wish, a device) and
- * its parent below; the helpers do not change.
+ * its parent below; the helpers do not change. The plant is a page of the Sammlung only (`/collection/plant/<id>`, FX-41.2):
+ * its kind has the same base in both tabs, because a plant belongs to no other stack.
  */
 export type PageTab = "collection" | "discover";
-export type PageKind = "species";
+export type PageKind = "species" | "plant";
 
 /** The tabs that hold pushed pages; a link from a place that belongs to no tab keeps "Entdecken" (`DEFAULT_TAB`). */
 export const PAGE_TABS: readonly PageTab[] = ["collection", "discover"];
@@ -33,6 +37,7 @@ export const PAGE_ID = "pageId";
 /** The address a kind of page has below each tab, without its id. */
 const BASE: Record<PageKind, Record<PageTab, string>> = {
   species: { collection: COLLECTION_PROFILE_BASE, discover: PROFILE_BASE },
+  plant: { collection: COLLECTION_PLANT_BASE, discover: COLLECTION_PLANT_BASE },
 };
 
 /**
@@ -41,6 +46,7 @@ const BASE: Record<PageKind, Record<PageTab, string>> = {
  */
 const PARENT: Record<PageKind, Record<PageTab, string>> = {
   species: { collection: SPECIES_MODE_ADDRESS, discover: CATALOG_ADDRESS },
+  plant: { collection: PLANTS_MODE_ADDRESS, discover: PLANTS_MODE_ADDRESS },
 };
 
 /** The route pattern of a kind of page in a tab, e.g. `/collection/species/:pageId`. */
@@ -50,6 +56,14 @@ export const pushedPagePattern = (tab: PageTab, kind: PageKind): string =>
 /** The address of one page: `/collection/species/<id>`, the id URI-encoded. */
 export const pushedPageAddress = (tab: PageTab, kind: PageKind, id: string): string =>
   `${BASE[kind][tab]}/${encodeURIComponent(id)}`;
+
+/**
+ * The plant whose page the address names (`/collection/plant/<id>`, FX-41.2), or `null`. The address decides, not a route
+ * parameter, so the area, the list and the page agree wherever they are rendered (a test router has no routes).
+ */
+export function usePlantPageId(): string | null {
+  return plantIdOfPath(useLocation().pathname);
+}
 
 /** The kind of page an address names, in whichever tab; `null` for every other address. */
 export function pushedPageKindOf(pathname: string): PageKind | null {

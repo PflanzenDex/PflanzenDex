@@ -1,0 +1,9 @@
+{
+  "title": "Sammlung",
+  "list.label": "Pflanzen",
+  "empty.title": "Du hast noch keine Pflanze",
+  "empty.description": "Wähle zuerst eine Art aus dem Katalog.",
+  "empty.action": "Art wählen",
+  "archive.open": "Archiv ({count})",
+  "undo.subject": "{name}"
+}

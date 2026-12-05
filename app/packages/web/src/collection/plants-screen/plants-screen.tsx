@@ -6,13 +6,21 @@ import type { CardPages } from "../specimens/cards/use-card-pages";
 import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { PlantTile } from "./rows/plant-tile/plant-tile";
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
+import { placeHeld } from "@/shared/feedback/undo-row/use-undo";
 import { PlantLayers } from "./plant-layers/plant-layers";
+import { PlantPage } from "./plant-page/plant-page";
+import { useHintPrefetch } from "./plant-layers/plant-layers.hint";
+import table from "./plants-screen.de.json";
 import { ARCHIVE_LAYER, plantHintOccasionsOf, type LayerProps } from "./plant-layers/layer-ids";
 import { LocationSections } from "./location-sections/location-sections";
 import { pagingOf, usePageSize } from "./plants-parts/plants-paging/plants-paging";
 import { ZoneInsightRow } from "./rows/zone-insight/zone-insight";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { usePlantsBarActions, type ReportActions } from "./plants-parts/plants-bar/plants-bar";
+
+const t = texts(table);
 
 type Props = LayerProps & {
   /** Adds a plant: the app opens the quick flow (US-ONB-01), otherwise the species catalog. */
@@ -29,23 +37,52 @@ type Props = LayerProps & {
   summary: SpecimenSummary;
   /** A form of a plant is open above the list (US-QS-32): no layer of the plants is, so one sheet shows at a time (SG-SHEET-03). */
   formOpen?: boolean;
+  /** The plant whose page the address names (`/collection/plant/<id>`, FX-41.2): it shows in place of the list. */
+  plantId?: string;
 };
 
 // The plants are one flat group in one column at every width (US-QS-32, FX-35): no group inside a group.
 const TILES = OBJECT_GROUP;
 
+/**
+ * The row of an archived plant stays in its place for the undo window as "„Name“ archiviert · Rückgängig" (SG-FEED-01,
+ * SG-FEED-03, issue 1977): the plant is gone from the server's list, the row says so and offers the way back.
+ */
+function ArchivedRow(props: { card: SpecimenCard; result: string; onUndo: () => void }) {
+  return (
+    <UndoRow
+      result={props.result}
+      subject={t("undo.subject", { name: props.card.name })}
+      onUndo={props.onUndo}
+    />
+  );
+}
+
 function Tiles(props: Props & { items: readonly SpecimenCard[]; resetKey: string }) {
   const size = usePageSize();
+  const held = props.held ?? [];
+  const items = placeHeld(props.items, held, (card) => card.id);
   return (
     <ScrollEntries
-      items={props.items}
+      items={items}
       pageSize={size}
-      label="Pflanzen"
+      label={t("list.label")}
       resetKey={props.resetKey}
       getKey={(card) => card.id}
       listClassName={TILES}
       paging={pagingOf(props.plants, props.summary.total)}
-      renderItem={(card) => <PlantTile card={card} access={props.photoAccess} />}
+      renderItem={(card) => {
+        const hold = held.find((h) => h.key === card.id);
+        return hold ? (
+          <ArchivedRow
+            card={card}
+            result={hold.result}
+            onUndo={() => props.onUndoArchive?.(card)}
+          />
+        ) : (
+          <PlantTile card={card} access={props.photoAccess} />
+        );
+      }}
     />
   );
 }
@@ -65,7 +102,7 @@ function Row(props: Props) {
             aria-haspopup="dialog"
             onClick={(event) => archive.openLayer(event.currentTarget)}
           >
-            Archiv ({props.archived.length})
+            {t("archive.open", { count: props.archived.length })}
           </Button>
         </div>
       ) : null}
@@ -78,7 +115,7 @@ function Row(props: Props) {
  * tiles. The grouping is chosen in the layer "Ansicht", the group from a row; the layers hold the zones, the archive
  * and the plant with its card and actions. Every view says what to do next (P-09).
  */
-export function PlantsScreen(props: Props) {
+function PlantsList(props: Props) {
   const ownActions = usePlantsBarActions({
     hasPlants: props.summary.total > 0,
     onAdd: props.onSpeciesChoose,
@@ -87,9 +124,9 @@ export function PlantsScreen(props: Props) {
   const body =
     props.summary.total === 0 ? (
       <EmptyState
-        title="Du hast noch keine Pflanze"
-        description="Wähle zuerst eine Art aus dem Katalog."
-        action={{ label: "Art wählen", onClick: props.onSpeciesChoose }}
+        title={t("empty.title")}
+        description={t("empty.description")}
+        action={{ label: t("empty.action"), onClick: props.onSpeciesChoose }}
       />
     ) : props.groupBy === "location" ? (
       <LocationSections
@@ -106,12 +143,12 @@ export function PlantsScreen(props: Props) {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
         {props.embedded ? (
           <h2 id="collection-title" className="sr-only">
-            Pflanzen
+            {t("list.label")}
           </h2>
         ) : (
           <PageHeader
             headingId="collection-title"
-            title="Sammlung"
+            title={t("title")}
             {...(ownActions ? { actions: ownActions } : {})}
           />
         )}
@@ -122,5 +159,34 @@ export function PlantsScreen(props: Props) {
         <PlantLayers {...props} hintOccasions={plantHintOccasionsOf(props.summary)} />
       )}
     </section>
+  );
+}
+
+/**
+ * The plants of the Sammlung: their list, or, when the address names a plant (`/collection/plant/<id>`), the page of that plant
+ * in its place (US-QS-32, SG-NAV-04, FX-41.2). The rows that were loaded stay with the area, so Back shows the list as it was.
+ */
+export function PlantsScreen(props: Props) {
+  const { plantId, ...list } = props;
+  // The request of the calm hint starts once while the plants show, the list or a page of a plant (US-ONB-07, US-QS-23, issue 2384).
+  useHintPrefetch(props.slots?.hintPrefetch, plantHintOccasionsOf(props.summary));
+  if (plantId === undefined) return <PlantsList {...list} />;
+  return (
+    <PlantPage
+      id={plantId}
+      cards={props.cards}
+      photoAccess={props.photoAccess}
+      slots={props.slots}
+      hintOccasions={plantHintOccasionsOf(props.summary)}
+      locations={props.locations}
+      onLocate={props.onLocate}
+      onManage={props.onManage}
+      onMeasure={props.onMeasure}
+      onArchive={props.onArchive}
+      onRepot={props.onRepot}
+      onMark={props.onMark}
+      onCatchDate={props.onCatchDate}
+      onLightZone={props.onLightZone}
+    />
   );
 }

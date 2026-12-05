@@ -4,7 +4,11 @@ import { useLocation } from "react-router";
 import type { Species, Specimen } from "@pflanzendex/core";
 import { loadSpecies, searchSpecies } from "../../../catalog";
 import { linkWishSpecimen, type PathNotice as Notice, type WishToPlant } from "../../../wishlist";
-import { PATHS } from "../../../shared/patterns/navigation/navigation/navigation";
+import {
+  PATHS,
+  plantAddress,
+  plantIdOfPath,
+} from "../../../shared/patterns/navigation/navigation/navigation";
 import { pushedPageKindOf } from "../../../shared/patterns/navigation/pushed-page/pushed-page";
 
 type Token = () => Promise<string | undefined>;
@@ -46,11 +50,12 @@ function useLink(api: string, token: Token, setNotice: (n: Notice) => void) {
         : null;
       setNotice(
         r?.ok
-          ? { kind: "status", text: r.value.hint.text, path: PATHS.collection }
+          ? { kind: "status", text: r.value.hint.text, path: plantAddress(specimen.id) }
           : {
               kind: "alert",
               text: await failureText(w, r?.error.code),
-              path: PATHS.collection,
+              // The new plant opens as its page, so the result stands there (FX-41.2).
+              path: plantAddress(specimen.id),
               retry: () => void link(w, specimen),
             },
       );
@@ -81,7 +86,10 @@ export function useWishToSpecimen(
 
   // Leaving the way drops the link and a notice of another page; the effect runs on address changes only.
   useEffect(() => {
-    const onTheWay = pathname === PATHS.discover || pushedPageKindOf(pathname) === "species";
+    const onTheWay =
+      pathname === PATHS.discover ||
+      pushedPageKindOf(pathname) === "species" ||
+      plantIdOfPath(pathname) !== null;
     if (!onTheWay && pathname !== PATHS.collection) {
       current.current = null;
       setWish(null);

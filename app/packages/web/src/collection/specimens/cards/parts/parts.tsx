@@ -115,7 +115,8 @@ export function Actions({ children, className }: { children: ReactNode; classNam
 export function PlantTask(props: {
   title: string;
   name: string;
-  quiet: ReactNode;
+  /** What the write does in one quiet line; a task whose own line says it leaves it out (the marker, #1978). */
+  quiet?: ReactNode;
   onClose: () => void;
   asking?: boolean | undefined;
   editsStored?: boolean;
@@ -130,7 +131,7 @@ export function PlantTask(props: {
     >
       <div className="flex min-w-0 flex-col gap-2">
         <p className="m-0 break-words font-semibold">{props.name}</p>
-        <Quiet className="mb-5">{props.quiet}</Quiet>
+        {props.quiet ? <Quiet className="mb-5">{props.quiet}</Quiet> : null}
         {props.children}
       </div>
     </FormSheet>

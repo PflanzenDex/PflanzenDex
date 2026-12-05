@@ -167,22 +167,3 @@ export function setUnsaved(id: string, on: boolean): void {
   if (on) unsaved.add(id);
   else unsaved.delete(id);
 }
-
-/**
- * The last value while the layer `layerOf(value)` holds unsaved input (issue 2145). A parent that renders a layer's form only
- * while its address names the layer would unmount the form in the render where a second Back passes the layer, and the
- * question would ask about input that is gone. The parent keeps the last value for that hold only: a layer without unsaved
- * input unmounts as before, so nothing else about the layer changes (no read on reopen, no kept state).
- */
-export function useKeptWhileUnsaved<T>(
-  value: T | null | undefined,
-  layerOf: (kept: T) => string,
-): T | undefined {
-  const last = React.useRef<T | undefined>(undefined);
-  if (value !== null && value !== undefined) {
-    last.current = value;
-    return value;
-  }
-  const kept = last.current;
-  return kept !== undefined && unsaved.has(layerOf(kept)) ? kept : undefined;
-}

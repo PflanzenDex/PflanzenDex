@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { MemoryRouter } from "react-router";
+import { usePlantPageId } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
@@ -63,9 +64,12 @@ function hintHost(due: string | null): PlantHint {
 }
 
 type Extra = Partial<Parameters<typeof PlantsScreen>[0]>;
-function show(cards: SpecimenCard[], extra: Extra = {}) {
-  return render(
-    <MemoryRouter initialEntries={["/start", "/"]} initialIndex={0}>
+const PLANT = "/collection/plant/e1";
+function show(cards: SpecimenCard[], extra: Extra = {}, at = PLANT) {
+  /** One screen at every address, as the area has it: the address names the plant whose page shows (`usePlantPageId`). */
+  function Screen() {
+    const plantId = usePlantPageId();
+    return (
       <LayerHost>
         <PlantsScreen
           cards={cards}
@@ -80,16 +84,23 @@ function show(cards: SpecimenCard[], extra: Extra = {}) {
           onArchivedCatchDate={vi.fn()}
           embedded
           slots={{ ...SLOTS, hint: hintHost(null) }}
+          {...(plantId ? { plantId } : {})}
           {...extra}
         />
       </LayerHost>
+    );
+  }
+  return render(
+    <MemoryRouter initialEntries={[at]}>
+      <Screen />
     </MemoryRouter>,
   );
 }
 
+/** The page of the plant, once it shows. */
 const open = async () => {
-  await userEvent.click(await screen.findByRole("button", { name: /^Aloe(\s|$)/ }));
-  return screen.findByRole("dialog", { name: "Aloe" });
+  const heading = await screen.findByRole("heading", { level: 1, name: "Aloe" });
+  return heading.closest("section") as HTMLElement;
 };
 
 describe("US-ONB-07 the occasions of the plant layer come from the summary over all plants (FR-BES-23)", () => {
@@ -122,15 +133,19 @@ describe("US-ONB-07 the occasions of the plant layer come from the summary over 
   });
 });
 
-describe("US-ONB-07 · US-QS-23 the plants screen starts the hint request before a layer opens (issue 2384)", () => {
+describe("US-ONB-07 · US-QS-23 the plants screen starts the hint request before a page opens (issue 2384)", () => {
   it("US-ONB-07 · US-QS-23 on mount the screen asks its hint slot to prefetch the occasions that apply, once", async () => {
     setViewportWidth(360);
     const prefetch = vi.fn();
-    const view = show([card()], { slots: { ...SLOTS, hintPrefetch: prefetch } });
-    await screen.findByRole("button", { name: /^Aloe(\s|$)/ });
+    const view = show(
+      [card()],
+      { slots: { ...SLOTS, hintPrefetch: prefetch } },
+      "/collection?view=plants",
+    );
+    await userEvent.click(await screen.findByRole("link", { name: /^Aloe(\s|$)/ }));
     expect(prefetch).toHaveBeenCalledTimes(1);
     expect(prefetch).toHaveBeenCalledWith(["first_plant_saved", "first_measurement"]);
-    // A layer that opens later does not ask the slot again.
+    // The page of the plant that opens later does not ask the slot again.
     await open();
     expect(prefetch).toHaveBeenCalledTimes(1);
     view.unmount();
@@ -149,8 +164,9 @@ describe("US-ONB-07 · US-QS-23 the plants screen starts the hint request before
         slots: { ...SLOTS, hintPrefetch: prefetch },
         summary: { ...summaryOf([card()]), total: 2, anyMeasured: true },
       },
+      "/collection?view=plants",
     );
-    await screen.findByRole("button", { name: /^Aloe(\s|$)/ });
+    await screen.findByRole("link", { name: /^Aloe(\s|$)/ });
     expect(prefetch).not.toHaveBeenCalled();
   });
 });

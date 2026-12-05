@@ -17,7 +17,7 @@ describe("US-QS-32 · SG-SHEET-09 the landing on the page of the new plant belon
     const view = renderHook(
       (props: { open: boolean }) => ({
         land: useLanding(props.open, closeLayer),
-        where: useLocation().search,
+        where: useLocation().pathname + useLocation().search,
       }),
       { wrapper, initialProps: { open } },
     );
@@ -28,10 +28,10 @@ describe("US-QS-32 · SG-SHEET-09 the landing on the page of the new plant belon
     const { view, closeLayer } = setup(true);
     act(() => view.result.current.land("e1"));
     expect(closeLayer).toHaveBeenCalledTimes(1);
-    expect(view.result.current.where).toBe("?view=plants");
+    expect(view.result.current.where).toBe("/collection?view=plants");
     view.rerender({ open: false });
     await act(async () => undefined);
-    expect(view.result.current.where).toContain("sheet=plant-e1");
+    expect(view.result.current.where).toContain("/collection/plant/e1");
   });
 
   it("US-QS-32 a save that ends after the keeper left the sheet closes nothing and opens no page", async () => {
@@ -39,7 +39,7 @@ describe("US-QS-32 · SG-SHEET-09 the landing on the page of the new plant belon
     act(() => view.result.current.land("e1"));
     await act(async () => undefined);
     expect(closeLayer).not.toHaveBeenCalled();
-    expect(view.result.current.where).toBe("?view=plants");
+    expect(view.result.current.where).toBe("/collection?view=plants");
   });
 
   it("US-QS-32 a close that does not come ends the landing: the keeper's own close later opens no page of a plant", async () => {

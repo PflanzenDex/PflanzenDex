@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
 import type { SpecimenCard } from "@pflanzendex/core";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes, useParams } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
@@ -46,30 +46,43 @@ function Pending(): ReactNode {
 }
 
 function show(slots: PlantSlots) {
+  const screenOf = (plantId?: string) => (
+    <LayerHost>
+      <PlantsScreen
+        cards={[card()]}
+        plants={pagesOf([card()])}
+        summary={summaryOf([card()])}
+        distribution={EMPTY_DISTRIBUTION.distribution}
+        archived={[]}
+        photoAccess={{ api: "http://api", token: async () => "tok" }}
+        onSpeciesChoose={vi.fn()}
+        onManage={vi.fn()}
+        onRestore={vi.fn()}
+        onArchivedCatchDate={vi.fn()}
+        embedded
+        slots={slots}
+        {...(plantId ? { plantId } : {})}
+      />
+    </LayerHost>
+  );
+  function PlantRoute() {
+    return screenOf(useParams()["pageId"]);
+  }
   return render(
-    <MemoryRouter initialEntries={["/start", "/?sheet=plant-e1"]} initialIndex={1}>
-      <LayerHost>
-        <PlantsScreen
-          cards={[card()]}
-          plants={pagesOf([card()])}
-          summary={summaryOf([card()])}
-          distribution={EMPTY_DISTRIBUTION.distribution}
-          archived={[]}
-          photoAccess={{ api: "http://api", token: async () => "tok" }}
-          onSpeciesChoose={vi.fn()}
-          onManage={vi.fn()}
-          onRestore={vi.fn()}
-          onArchivedCatchDate={vi.fn()}
-          embedded
-          slots={slots}
-        />
-      </LayerHost>
+    <MemoryRouter
+      initialEntries={["/collection?view=plants", "/collection/plant/e1"]}
+      initialIndex={1}
+    >
+      <Routes>
+        <Route path="/collection" element={screenOf()} />
+        <Route path="/collection/plant/:pageId" element={<PlantRoute />} />
+      </Routes>
     </MemoryRouter>,
   );
 }
 
 describe("US-QS-32 the growth slot shows the fallback of its loaded height while its chunk loads (issue 2318)", () => {
-  it("US-QS-32 the layer draws the growth fallback with its loading label while the part loads", async () => {
+  it("US-QS-32 the page draws the growth fallback with its loading label while the part loads", async () => {
     setViewportWidth(360);
     show({
       growth: () => <Pending />,
@@ -91,7 +104,7 @@ describe("US-QS-32 the growth slot shows the fallback of its loaded height while
     );
   });
 
-  it("US-QS-32 without a growth fallback the layer keeps its one-line shape for the growth part", async () => {
+  it("US-QS-32 without a growth fallback the page keeps its one-line shape for the growth part", async () => {
     setViewportWidth(360);
     show({ growth: () => <Pending /> });
     const status = await screen.findByRole("status");
@@ -101,7 +114,7 @@ describe("US-QS-32 the growth slot shows the fallback of its loaded height while
 });
 
 describe("US-QS-15 · SG-FEED-05 the water slot gets the place of its result under the quick actions (issues 2462, 2536)", () => {
-  it("US-QS-15 · issue 2536 the slot's context holds the line under the row of the quick actions, in the part that stays in place, outside the scroll region", async () => {
+  it("US-QS-15 · issue 2536 the slot's context holds the line under the row of the quick actions at the top of the page", async () => {
     setViewportWidth(360);
     show({
       water: (_card, ctx) => (
@@ -114,16 +127,10 @@ describe("US-QS-15 · SG-FEED-05 the water slot gets the place of its result und
     const result = await screen.findByText("Zuletzt gegossen: heute");
     const row = screen.getByRole("group", { name: "Schnellaktionen" });
     const host = result.parentElement as HTMLElement;
-    // Directly below the row, in the pinned part of the layer: the focus stays on the button, so nothing scrolls the content.
+    // Directly below the row at the top of the page: the focus stays on the button, so nothing moves.
     expect(row.nextElementSibling).toBe(host);
-    expect(host.closest("[data-sheet-pinned]")).not.toBeNull();
-    expect(host.closest("[data-layer-body] > [data-scroll-region]")).toBeNull();
     expect(row.querySelector("p")).toBeNull();
     // The 'Art · Status' line of the overview stays as it is.
-    expect(
-      screen
-        .getByText(metaLine("Art: Aloe vera · Status: Pflanze"))
-        .closest("[data-layer-body] > [data-scroll-region]"),
-    ).not.toBeNull();
+    expect(screen.getByText(metaLine("Art: Aloe vera · Status: Pflanze"))).toBeTruthy();
   });
 });

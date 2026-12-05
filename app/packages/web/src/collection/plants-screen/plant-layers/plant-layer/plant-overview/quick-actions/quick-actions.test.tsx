@@ -119,12 +119,6 @@ describe("US-QS-23 · SG-BTN-01 · SG-BTN-02 the quick actions of a plant: Messe
     expect(container.firstElementChild?.children).toHaveLength(2);
   });
 
-  it("US-QS-15 · issue 2734 the line says it is feedback, so the sheet leaves it out of what title and actions fill of half height", () => {
-    render(<QuickActions card={CARD} onMeasure={vi.fn()} water={<Water />} />);
-    const host = screen.getByText("Zuletzt gegossen: heute").parentElement as HTMLElement;
-    expect(host.hasAttribute("data-sheet-feedback")).toBe(true);
-  });
-
   it("US-QS-15 · issue 2536 the calm note of the first plant stands under the line of the result, and the line under the row", () => {
     render(
       <QuickActions

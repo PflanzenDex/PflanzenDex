@@ -8,6 +8,7 @@ import type {
 } from "@pflanzendex/core";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import type { ApiError } from "@/shared/data";
+import type { Held } from "@/shared/feedback/undo-row/use-undo";
 
 export const ARCHIVE_LAYER = "archive";
 
@@ -47,8 +48,11 @@ export type MeasureStart = { photo?: boolean };
 
 export type Handlers = {
   onMeasure?: ((e: SpecimenCard, start?: MeasureStart) => void) | undefined;
-  /** Archives the plant at once; `onArchived` runs when the write succeeded, so the plant layer closes (issue 2436). */
-  onArchive?: ((e: SpecimenCard, onArchived?: () => void) => void) | undefined;
+  /**
+   * Archives the plant at once (issue 2436, issue 1977); resolves with the refusal of the write, or `null` when it worked: the
+   * page of the plant then returns to the list, which holds the undo in the plant's place (SG-FEED-03).
+   */
+  onArchive?: ((e: SpecimenCard) => Promise<ApiError | null>) | undefined;
   onRepot?: ((e: SpecimenCard) => void) | undefined;
   onMark?: ((e: SpecimenCard) => void) | undefined;
   onCatchDate?: ((e: SpecimenCard) => void) | undefined;
@@ -56,11 +60,11 @@ export type Handlers = {
 };
 
 /**
- * What a slot may ask the plant layer for: leave the layer and measure (the layer closes first, P-10), and the place where
- * a result of its own may stand. `resultHost` is the line directly below the quick actions of the layer (issue 2536); a slot draws its result into it (a portal) instead of adding a line to the row, so no button moves (SG-FEED-05,
- * issues 2462, 2536, 2734). The line keeps one text line of height while it is empty. It is in the part of the layer that stays
- * in place, so the result is in view without a scroll, and the slot's button keeps the focus. It is `null` until the quick
- * actions have mounted it and for every part outside them.
+ * What a slot may ask the plant page for: measure (the sheet "Messen" opens above the page), and the place where a result of
+ * its own may stand. `resultHost` is the line directly below the quick actions of the page (issue 2536); a slot draws its result
+ * into it (a portal) instead of adding a line to the row, so no button moves (SG-FEED-05, issues 2462, 2536, 2734). The line
+ * keeps one text line of height while it is empty, so the result is in view without a scroll, and the slot's button keeps the
+ * focus. It is `null` until the quick actions have mounted it and for every part outside them.
  */
 export type SlotContext = { measure: () => void; resultHost?: HTMLElement | null };
 export type SlotRender = (card: SpecimenCard, context: SlotContext) => ReactNode;
@@ -112,6 +116,13 @@ export type LayerProps = Handlers & {
   distribution: Distribution;
   archived: readonly ArchivedEntry[];
   photoAccess: PhotoAccess;
+  /**
+   * The plants that left the list by an archive and stay in their place for the undo window (SG-FEED-03, issue 1977); the
+   * rows of the list show "„Name“ archiviert · Rückgängig" in their place.
+   */
+  held?: readonly Held<SpecimenCard>[] | undefined;
+  /** Takes the archive back: the plant returns through the restore operation (P-03). */
+  onUndoArchive?: ((card: SpecimenCard) => void) | undefined;
   onManage: () => void;
   onRestore: (e: { id: string; name: string }) => void;
   onArchivedCatchDate: (e: { id: string; name: string; caughtAt: string | null }) => void;

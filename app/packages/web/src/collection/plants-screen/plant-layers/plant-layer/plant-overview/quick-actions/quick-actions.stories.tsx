@@ -5,31 +5,21 @@ import type { SpecimenCard } from "@pflanzendex/core";
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
 import { useReturnFocus, useUndo } from "@/shared/feedback/undo-row/use-undo";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
-import { LayerHost, LayerOpener } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { plantLayerId } from "@/shared/patterns/navigation/navigation/navigation";
-import {
-  closeLayer,
-  heightOf,
-  liveText,
-  openLayer,
-  sheetOf,
-  visibleHeight,
-  waitForHeight,
-} from "@/shared/testing/story-frame/sheet-play";
+import { liveText } from "@/shared/testing/story-frame/sheet-play";
 import { withRouter } from "@/shared/testing/story-frame/story-frame";
-import { check, hasLayout, must, waitUntil } from "@/shared/testing/story-frame/story-play";
+import { check, must, waitUntil } from "@/shared/testing/story-frame/story-play";
 import { Button } from "@/shared/ui/button";
-import { PlantLayer } from "../../plant-layer";
 import { ResultHost } from "../../plant-layer.slot";
+import { QuickActions } from "./quick-actions";
 
-// The result of "Gießen" at half height (US-QS-15, issue 2536): the line under the quick actions says
-// "Gegossen heute · Rückgängig", the focus stays on "Gießen", the content does not scroll. The slot is `monitoring`'s `WaterAction`
+// The result of "Gießen" on the page of a plant (US-QS-15, US-QS-32, issue 2536, SG-SHEET-08): the line under the quick actions
+// says "Gegossen heute · Rückgängig", the focus stays on "Gießen", the row does not move. The slot is `monitoring`'s `WaterAction`
 // without its write (`collection` does not know that module): the same `useUndo`, `UndoRow` with `keepFocus`, `useReturnFocus`.
 const meta = {
   title: "collection/PlantLayer/QuickActions",
-  component: Layer,
+  component: Page,
   decorators: [withRouter],
-} satisfies Meta<typeof Layer>;
+} satisfies Meta<typeof Page>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -90,27 +80,22 @@ function Water(props: { card: SpecimenCard }) {
   );
 }
 
-let calls = 0; // the handlers of the layer only count a call: it opens no form here, and the token is never asked
+let calls = 0; // the handlers of the page only count a call: they open no form here
 
-async function onlyCount(): Promise<undefined> {
+function onlyCount(): void {
   calls += 1;
-  return undefined;
 }
 
-/** The plant layer with its opener, inside the frame: the overview of a plant, longer than half the window. */
-function Layer() {
+/** The quick actions of a plant at the top of its page, with the "Gießen" slot of `monitoring`. */
+function Page() {
   return (
     <AnnouncerProvider>
-      <LayerHost>
-        <LayerOpener id={plantLayerId(CARD.id)}>Aloe ansehen</LayerOpener>
-        <PlantLayer
-          card={CARD}
-          photoAccess={{ api: "", token: onlyCount }}
-          onMeasure={onlyCount}
-          onManage={onlyCount}
-          slots={{ water: (card) => <Water card={card} /> }}
-        />
-      </LayerHost>
+      <QuickActions
+        card={CARD}
+        onMeasure={onlyCount}
+        onPhoto={onlyCount}
+        water={<Water card={CARD} />}
+      />
     </AnnouncerProvider>
   );
 }
@@ -123,49 +108,17 @@ const button = (scope: ParentNode, name: string) =>
     `the button "${name}"`,
   );
 
-/** Waits until the sheet has stopped sliding in: the top of `element` is the same in six polls in a row (150 ms). */
-async function still(element: Element): Promise<void> {
-  let last = Number.NaN;
-  let same = 0;
-  await waitUntil(() => {
-    same = element.getBoundingClientRect().top === last ? same + 1 : 0;
-    last = element.getBoundingClientRect().top;
-    return same >= 6;
-  }, "the sheet stands still");
-}
-
-// The result and its undo show under the row of the quick actions and stay in view; the focus stays on "Gießen", and the
-// content of the sheet keeps its scroll position and its place at half height.
+// The result and its undo show under the row of the quick actions; the focus stays on "Gießen", and the row keeps its place.
 export const ResultBelowRow: Story = {
-  render: () => <Layer />,
+  render: () => <Page />,
   play: async ({ canvasElement }) => {
     calls = 0;
-    const layer = await openLayer(canvasElement);
-    const sheet = sheetOf();
-    const region = must(
-      layer.querySelector<HTMLElement>("[data-layer-body] > [data-scroll-region]"),
-      "the scroll region of the layer",
-    );
     const row = must(
-      layer.querySelector<HTMLElement>('[role="group"][aria-label="Schnellaktionen"]'),
+      canvasElement.querySelector<HTMLElement>('[role="group"][aria-label="Schnellaktionen"]'),
       "the row of the quick actions",
     );
     const water = button(row, "Gießen: Aloe");
-    const measured = sheet !== null && hasLayout(sheet);
-    let height = 0; // at 200 % text the sheet has full height only: the play keeps the height it opens at
-    if (sheet && measured) {
-      await waitUntil(
-        () => ["two", "full"].includes(sheet.getAttribute("data-sheet-height") ?? ""),
-        "the sheet has its heights",
-      );
-      if (sheet.getAttribute("data-sheet-height") === "two")
-        await waitForHeight(sheet, visibleHeight() / 2, "the sheet opens at half height");
-      await still(water);
-      height = heightOf(sheet);
-      region.scrollTop = 40;
-    }
-    const scrolled = region.scrollTop;
-    const before = measured ? water.getBoundingClientRect().top : 0;
+    const before = water.getBoundingClientRect().top;
     water.focus();
     water.click();
     const line = must(row.nextElementSibling, "the line under the row");
@@ -173,28 +126,13 @@ export const ResultBelowRow: Story = {
       () => line.textContent === "Gegossen heute · Rückgängig",
       "the result and its undo show under the row",
     );
-    check(line.closest("[data-sheet-pinned]") !== null, "the line stays in place");
-    check(!region.contains(line), "the line is not in the scrolling content");
     check(document.activeElement === water, "the focus stays on Gießen");
     await waitUntil(() => liveText() === "Gegossen heute", "the result is announced once");
-    if (sheet && measured) {
-      check(region.scrollTop === scrolled, "the content did not scroll");
-      check(water.getBoundingClientRect().top === before, "Gießen did not move");
-      check(
-        line.getBoundingClientRect().top >= row.getBoundingClientRect().bottom - 1,
-        "the line is below the row",
-      );
-      check(
-        line.getBoundingClientRect().bottom <= sheet.getBoundingClientRect().bottom,
-        "the line is in the sheet, in view",
-      );
-      await waitForHeight(sheet, height, "the sheet keeps its height");
-    }
+    check(water.getBoundingClientRect().top === before, "Gießen did not move");
     button(line, "Rückgängig: Aloe").click();
     await waitUntil(() => line.childNodes.length === 0, "the undo takes the result away");
     check(document.activeElement === water, "the focus is on Gießen after the undo");
     button(row, "Messen: Aloe").click();
     check(calls === 1, "Messen calls its handler");
-    await closeLayer();
   },
 };

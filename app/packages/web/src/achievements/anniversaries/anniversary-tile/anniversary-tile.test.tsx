@@ -75,7 +75,7 @@ describe("US-ACH-06 anniversaries as a tile on Heute (issue 1662)", () => {
     expect(screen.getByText("„Farn“ ist ein halbes Jahr bei dir.")).toBeTruthy();
     // US-QS-32: the whole row is the plant's link, with no "Zur Sammlung" button beside it.
     const plant = screen.getByRole("link", { name: /„Aloe“ ist 1 Jahr bei dir/ });
-    expect(plant.getAttribute("href")).toBe("/collection?view=plants&sheet=plant-s1");
+    expect(plant.getAttribute("href")).toBe("/collection/plant/s1");
     expect(screen.queryByRole("button", { name: /Zur Sammlung/ })).toBeNull();
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

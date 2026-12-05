@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import userEvent from "@testing-library/user-event";
 import { ERROR_TEXTS, type Species, type Specimen, type SpecimenCard } from "@pflanzendex/core";
 import { MemoryRouter, useLocation } from "react-router";
-import { openPlant, openTab } from "../specimens/tests/plants-test-helpers";
+import { openPlant, openTab, plantPage } from "../specimens/tests/plants-test-helpers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
@@ -183,7 +183,7 @@ describe("US-QS-32 · P-10 the location chosen in the layer of a plant is refuse
   };
   const toastRegion = () => document.querySelector('[aria-live="assertive"]')?.textContent ?? "";
 
-  it("US-QS-32 · P-10 a refusal keeps the layer open with its German text under the button", async () => {
+  it("US-QS-32 · P-10 a refusal keeps the page with its German text under the button", async () => {
     fakeServer({
       specimens: [specimen()],
       answer: (u) =>
@@ -193,21 +193,20 @@ describe("US-QS-32 · P-10 the location chosen in the layer of a plant is refuse
     });
     render(page());
     await setLocation();
-    const layer = screen.getByRole("dialog", { name: "Bogenhanf" });
+    const layer = await plantPage("Bogenhanf");
     const alert = await within(layer).findByRole("alert");
     expect(alert.textContent).toContain(ERROR_TEXTS["location.not_found"]);
     expect(alert.textContent).not.toContain("raw server text");
     expect(toastRegion()).toBe("");
   });
 
-  it("US-QS-32 · a saved location closes the layer and is said to the live region, no toast", async () => {
+  it("US-QS-32 · a saved location is said to the live region and shows on the page that stays, no toast", async () => {
     fakeServer({
       specimens: [specimen()],
       answer: (u) => (u.pathname === "/specimens/e1/location" ? response(200, { id: "e1" }) : null),
     });
     render(page());
     await setLocation();
-    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Bogenhanf" })).toBeNull());
     expect(
       (await screen.findByText("„Bogenhanf“ steht jetzt am Standort „Regal Süd“.")).closest(
         '[aria-live="polite"]',
@@ -333,7 +332,7 @@ describe("US-BES-06 · FR-BES-23 the server list of the collection page scrolls 
   it("US-QS-15 · FR-BES-23 every plant of the server total ends up on the one list, with no Zurück, Weiter or page position", async () => {
     const { fetchFn } = fakeServer({ specimens: many(150) });
     render(page());
-    expect(await screen.findByRole("button", { name: /^Pflanze 150(\s|$)/ })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: /^Pflanze 150(\s|$)/ })).toBeTruthy();
     expect(plants().querySelectorAll(":scope > li:not([data-list-end])")).toHaveLength(150);
     expect(screen.queryByRole("button", { name: /^(Zurück|Weiter)$/ })).toBeNull();
     expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
@@ -351,7 +350,7 @@ describe("US-BES-06 · FR-BES-23 the server list of the collection page scrolls 
         <Address />
       </MemoryRouter>,
     );
-    expect(await screen.findByRole("button", { name: /^Pflanze 001(\s|$)/ })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: /^Pflanze 001(\s|$)/ })).toBeTruthy();
     await vi.waitFor(() => expect(screen.getByTestId("address").textContent).toBe(""));
   });
 
@@ -407,7 +406,7 @@ describe("US-BES-06 · FR-BES-23 the server list of the collection page scrolls 
       specimens: [...many(100), specimen({ id: "ezz", name: "Zzz Ohne Ort", locationId: null })],
     });
     render(page());
-    expect(await screen.findByRole("button", { name: /Pflanze 001/ })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: /Pflanze 001/ })).toBeTruthy();
     expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull();
     expect(screen.queryByText(/Hinweis|plant_without_place/)).toBeNull();
   });
@@ -437,18 +436,18 @@ describe("US-BES-06 · FR-BES-23 the server list of the collection page scrolls 
     );
     await userEvent.click(await screen.findByRole("button", { name: "Anlegen" }));
     await vi.waitFor(() => expect(posts).toHaveLength(1));
-    expect(await screen.findByRole("button", { name: /^Pflanze 144(\s|$)/ })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: /^Pflanze 144(\s|$)/ })).toBeTruthy();
   });
 
-  it("US-BES-06 · FR-BES-23 a direct link to a plant that is not loaded opens its layer", async () => {
+  it("US-BES-06 · FR-BES-23 a direct link to a plant that is not loaded opens its page", async () => {
     fakeServer({ specimens: many(150) });
-    render(page({}, "/?sheet=plant-e150"));
-    expect(await screen.findByRole("heading", { name: "Pflanze 150" })).toBeTruthy();
+    render(page({}, "/collection/plant/e150"));
+    expect(await screen.findByRole("heading", { level: 1, name: "Pflanze 150" })).toBeTruthy();
   });
 
   it("P-10 a direct link to a plant that does not exist shows the error state with Erneut versuchen", async () => {
     fakeServer({ specimens: many(3) });
-    render(page({}, "/?sheet=plant-gibt-es-nicht"));
+    render(page({}, "/collection/plant/gibt-es-nicht"));
     expect(await screen.findByText("Diese Pflanze gibt es nicht.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Erneut versuchen" })).toBeTruthy();
   });

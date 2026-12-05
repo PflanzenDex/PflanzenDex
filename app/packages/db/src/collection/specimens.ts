@@ -145,7 +145,7 @@ export class SpecimenPostgres {
   async archive(
     userId: string,
     id: string,
-    reason: string,
+    reason: string | null,
     date: string,
   ): Promise<SpecimenRow | "not_found" | "already_archived"> {
     const sql = `update specimen set status_before_archived = status, status = 'archived', archived_at = $2,

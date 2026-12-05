@@ -1,12 +1,12 @@
 import type { ReactElement } from "react";
-import { Route, useParams } from "react-router";
+import { Navigate, Route, useLocation, useParams } from "react-router";
 import type { Species, Specimen } from "@pflanzendex/core";
 import { loadSpecies, searchSpecies, SpeciesPage } from "@/catalog";
 import type { WishToPlant } from "@/wishlist";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { CollectionArea, DiscoverArea } from "../../area-parts/lazy-areas";
-import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
+import { PATHS, legacyPlantAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import {
   PAGE_ID,
   PAGE_TABS,
@@ -81,13 +81,19 @@ export type HandOver = {
 type Wiring = { api: string; token: Token; h: HandOver; open: (id: string) => void };
 
 /**
- * The route of "Sammlung" and of its species page (`page`): from 1024 px the page is in the pane of the area, beside the list
- * it was chosen in (split view, DS-59), and both routes render the same element, so the list keeps its state (scroll, loaded
- * rows, search) while the pane changes. Below 1024 px the page is a page of its own and the list is not shown (SG-NAV-04).
+ * The route of "Sammlung", of its species page (`page`) and of the page of a plant (its address decides, `usePlantPageId`): from 1024 px the species page is
+ * in the pane of the area, beside the list it was chosen in (split view, DS-59), and all routes render the same element, so the
+ * list keeps its state (scroll, loaded rows, search) while the pane changes. Below 1024 px the species page is a page of its
+ * own and the list is not shown (SG-NAV-04). The plant is a page of its own at every width (US-QS-32, FX-41.2): the area shows
+ * it in place of the list, the loaded rows stay. An old address of a plant's layer or form redirects to its page and replaces
+ * the entry (`legacyPlantAddress`).
  */
 function CollectionRoute(props: Wiring & { page: boolean }) {
   const { api, token, h, open } = props;
   const split = useIsLg();
+  const { pathname, search } = useLocation();
+  const legacy = legacyPlantAddress(pathname, search);
+  if (legacy !== null) return <Navigate to={legacy} replace />;
   if (props.page && !split)
     return <FullSpeciesPage api={api} token={token} tab="collection" onChoose={h.choose} />;
   const page = props.page ? (
@@ -165,5 +171,11 @@ export function handOverRoutes(api: string, token: Token, h: HandOver, open: (id
         />
       );
     }),
+    // The page of a plant is a page of the Sammlung at every width (FX-41.2); it renders the area's own element like the list.
+    <Route
+      key="plant"
+      path={pushedPagePattern("collection", "plant")}
+      element={<CollectionRoute {...wiring} page={false} />}
+    />,
   ];
 }

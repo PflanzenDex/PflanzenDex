@@ -36,21 +36,66 @@ export const CATALOG_ADDRESS = `${PATHS.discover}?view=catalog`;
 export const PROFILE_BASE = `${PATHS.discover}/species`;
 export const COLLECTION_PROFILE_BASE = `${PATHS.collection}/species`;
 export const profileAddress = (id: string) => `${PROFILE_BASE}/${encodeURIComponent(id)}`;
-/** The layer of one plant is named after the plant: `plant-<id>` (US-QS-19); the plant rows open it, and so does every link to it. */
-export const plantLayerId = (id: string): string => `plant-${id}`;
+/** The pages of the plants, pushed in the stack of the Sammlung: `/collection/plant/<id>` (US-QS-32, SG-NAV-04, FX-41.2). */
+export const COLLECTION_PLANT_BASE = `${PATHS.collection}/plant`;
 /**
- * The address of one plant: its layer in the plants of the Sammlung, `?view=plants&sheet=plant-<id>`, the id URI-encoded. A row
- * or a link that names a plant opens it with this address (US-QS-32, SG-NAV-04); a direct link reads the plant by its id.
+ * The address of one plant: its page in the stack of the Sammlung, `/collection/plant/<id>`, the id URI-encoded, at every width.
+ * A row or a link that names a plant opens it with this address (US-QS-32, SG-NAV-04); a direct link reads the plant by its id.
+ * `search` is the part after the address (`?tab=pflege`).
  */
-export const plantAddress = (id: string): string =>
-  `${PATHS.collection}?view=plants&sheet=${encodeURIComponent(plantLayerId(id))}`;
-/** The query parameter of the tab in a plant's layer (US-QS-23, `plant-layer.tsx`). */
+export const plantAddress = (id: string, search = ""): string =>
+  `${COLLECTION_PLANT_BASE}/${encodeURIComponent(id)}${search}`;
+/** The ID of the plant whose page the path names (`/collection/plant/<id>`), decoded; `null` for any other path. */
+export function plantIdOfPath(pathname: string): string | null {
+  const prefix = `${COLLECTION_PLANT_BASE}/`;
+  if (!pathname.startsWith(prefix)) return null;
+  const id = pathname.slice(prefix.length).split("/")[0] ?? "";
+  try {
+    return id === "" ? null : decodeURIComponent(id);
+  } catch {
+    return id;
+  }
+}
+/** The plants of the Sammlung as their list shows them: the place the chevron of a plant's page leads to. */
+export const PLANTS_MODE_ADDRESS = `${PATHS.collection}?view=plants`;
+/** The query parameter that turns the page of a plant into one of its own sub-pages: `?page=notes` or `?page=signs`. */
+export const PLANT_SUBPAGE_PARAM = "page";
+
+/** The query parameter of the tab on the page of a plant (US-QS-23, FX-41.2). */
 export const PLANT_TAB_PARAM = "tab";
 /**
- * The tab of a plant's layer that holds its location (US-QS-32, FR-PHA-03): `tab=standort` next to `sheet=plant-<id>` opens
- * it. Defined here, not in the plant layer, so the care rows reach it without the layer's module (`plant-layer.tsx`).
+ * The tab of the page of a plant that holds its location (US-QS-32, FR-PHA-03): `tab=standort` on `/collection/plant/<id>` opens
+ * it. Defined here, not in the plant page, so the care rows reach it without the page's module.
  */
 export const PLANT_LOCATION_TAB = { [PLANT_TAB_PARAM]: "standort" } as const;
+
+/** The old address parts of a plant's layers and forms that are `?sheet=<kind>-<id>`: the redirect keeps `tab` and the like. */
+const LEGACY_SHEET = /^(plant|profil|notes|signs)-(.+)$/;
+
+/**
+ * Where an old address of the plants leads (issue 1889, FX-41.2): `/collection?view=plants&sheet=plant-<id>` (the layer of a
+ * plant, also with `tab=` and `teil=`), `profil-<id>` (the care profile), `notes-<id>` and `signs-<id>`, and
+ * `?form=<kind>&plant=<id>` (the form of a plant, unless it came from the archive). The redirect replaces the entry, so Back
+ * never returns to the old address. `null` for any other address.
+ */
+export function legacyPlantAddress(pathname: string, search: string): string | null {
+  if (pathname !== PATHS.collection) return null;
+  const params = new URLSearchParams(search);
+  const sheet = LEGACY_SHEET.exec(params.get("sheet") ?? "");
+  const formPlant = params.get("form") !== null ? params.get("plant") : null;
+  const id = sheet?.[2] ?? (params.get("origin") === null ? formPlant : null);
+  if (!id) return null;
+  const kind = sheet?.[1];
+  params.delete("sheet");
+  params.delete("view");
+  if (kind === "notes" || kind === "signs") params.set(PLANT_SUBPAGE_PARAM, kind);
+  if (kind === "profil") {
+    params.set("sheet", `profil-${id}`);
+    params.set(PLANT_TAB_PARAM, "pflege");
+  }
+  const rest = params.toString();
+  return plantAddress(id, rest ? `?${rest}` : "");
+}
 
 /** The former addresses of "Wunschliste" and "Artenvergleich": the third mode and an arrangement of the species of the Sammlung (US-QS-14). */
 export const LEGACY_WISHLIST_PATH = "/wishlist";
@@ -110,6 +155,7 @@ export function viewTitle(pathname: string): string {
   if (pathname === MATCH_PATH) return pageTitle("Passende Angebote");
   if (pathname.startsWith(`${PATHS.friends}/`)) return pageTitle("Sammlung eines Freundes");
   if (pathname.startsWith("/unlock/")) return pageTitle("Funktion freischalten");
+  if (pathname.startsWith(`${COLLECTION_PLANT_BASE}/`)) return pageTitle("Pflanze");
   const species = [PROFILE_BASE, COLLECTION_PROFILE_BASE].some((b) => pathname.startsWith(`${b}/`));
   return species ? pageTitle("Artprofil") : pageTitle();
 }

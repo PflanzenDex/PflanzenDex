@@ -1,5 +1,5 @@
 {
-  "maxEntries": 64,
+  "maxEntries": 58,
   "entries": [
     {
       "kind": "layer",
@@ -171,45 +171,9 @@
     },
     {
       "kind": "layer",
-      "id": "signs-*",
-      "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-care-tab/plant-care-tab.tsx",
-      "step": "plant page"
-    },
-    {
-      "kind": "layer",
-      "id": "plant-*",
-      "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-layer.tsx",
-      "step": "plant page"
-    },
-    {
-      "kind": "layer",
       "id": "archive",
       "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layers.tsx",
       "step": "collection"
-    },
-    {
-      "kind": "layer",
-      "id": "notes-*",
-      "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layers.tsx",
-      "step": "plant page"
-    },
-    {
-      "kind": "layer",
-      "id": "plant-*",
-      "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layers.tsx",
-      "step": "plant page"
-    },
-    {
-      "kind": "layer",
-      "id": "profil-*",
-      "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layers.tsx",
-      "step": "plant page"
-    },
-    {
-      "kind": "layer",
-      "id": "signs-*",
-      "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layers.tsx",
-      "step": "plant page"
     },
     {
       "kind": "layer",

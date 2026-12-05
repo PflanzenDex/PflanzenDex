@@ -1,5 +1,6 @@
 import { useCallback, useState, type Dispatch, type SetStateAction } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router";
+import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import { BELOW } from "@/shared/patterns/responsive/layer-sheet/use-layer";
 import { quietFrom } from "@/shared/platform/routing/route-focus/quiet-steps";
 import { walkOverGuard } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
@@ -10,8 +11,9 @@ import {
   fallbackBelow,
   formOf,
   formSearch,
-  listSearch,
+  onPlantPage,
   originIsArchive,
+  plantsListSearch,
   stateFlag,
   type FormAddress,
   type FormKind,
@@ -28,11 +30,17 @@ import {
 import { useOrdering } from "../use-form-ordering";
 
 /**
- * Whether the entry below the form is a layer (the plant's, or the archive): leaving to the list then goes one entry further
- * back (US-QS-32). A form without a layer below it (none is opened so) leaves in one step.
+ * Whether the entry below the form is a page or a layer (the plant's page, or the archive): leaving to the list then goes one
+ * entry further back (US-QS-32). A form without one below it (none is opened so) leaves in one step.
  */
-const layerBelow = (refs: Refs): boolean =>
-  new URLSearchParams(refs.named.current?.below?.search ?? "").has(SHEET_PARAM);
+const layerBelow = (refs: Refs): boolean => {
+  const below = refs.named.current?.below;
+  return (
+    below !== undefined &&
+    below !== null &&
+    (onPlantPage(below.pathname) || new URLSearchParams(below.search).has(SHEET_PARAM))
+  );
+};
 
 /**
  * Closes the form from the guard entry above it (US-QS-15, issue 2158): the guard becomes a plain entry of the entry the
@@ -41,10 +49,14 @@ const layerBelow = (refs: Refs): boolean =>
  * show the guard entry yet.
  */
 function closeOverGuard(c: Latest, refs: Refs, toList: boolean): void {
-  const { pathname, hash, search } = c.location;
+  const { hash, search } = c.location;
   const layer = refs.named.current?.below ?? fallbackBelow(c.location, c.current?.plantId);
   if (toList && layerBelow(refs)) {
-    walkOverGuard(c.navigate, { pathname, search: listSearch(search), hash }, 3);
+    walkOverGuard(
+      c.navigate,
+      { pathname: PATHS.collection, search: plantsListSearch(search), hash },
+      3,
+    );
     return;
   }
   walkOverGuard(c.navigate, { ...layer, hash });

@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { useLayoutEffect } from "react";
 import { MemoryRouter, useLocation, useNavigate, type NavigateFunction } from "react-router";
-import { findCardButton } from "../../../collection/specimens/tests/plants-test-helpers";
+import { findCardButton, plantPage } from "../../../collection/specimens/tests/plants-test-helpers";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { CollectionArea } from "./collection-area";
@@ -118,18 +118,18 @@ describe("US-WAC-01 collection wired with measuring", () => {
     stubCollection();
     renderArea();
     // The collection page is a lazy part; its first import can take longer than the default second under load.
-    await screen.findByRole("button", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
+    await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
     await userEvent.click(await findCardButton("Messen: Bogenhanf"));
     expect(await screen.findByRole("heading", { name: "Messen" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
-    expect(await screen.findByRole("dialog", { name: "Bogenhanf" })).toBeTruthy();
+    expect(await plantPage("Bogenhanf")).toBeTruthy();
   });
 
   it("US-QS-15 · issue 2424 Foto in the plant layer opens the measure view with the photo field open and its picker started; Messen opens it as before", async () => {
     stubCollection();
     const click = vi.spyOn(HTMLInputElement.prototype, "click");
     renderArea();
-    await screen.findByRole("button", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
+    await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
     await userEvent.click(await findCardButton("Foto: Bogenhanf"));
     expect(await screen.findByRole("heading", { name: "Messen" })).toBeTruthy();
     const choose = await screen.findByLabelText("Foto wählen");
@@ -138,7 +138,7 @@ describe("US-WAC-01 collection wired with measuring", () => {
     );
     expect(click.mock.contexts.filter((input) => input === choose)).toHaveLength(1);
     await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
-    expect(await screen.findByRole("dialog", { name: "Bogenhanf" })).toBeTruthy();
+    expect(await plantPage("Bogenhanf")).toBeTruthy();
     // Messen asks for no picker: the form opens with its optional fields closed.
     click.mockClear();
     await userEvent.click(await findCardButton("Messen: Bogenhanf"));
@@ -206,7 +206,7 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
   it("US-WAC-01 Messen pushes an address with the plant, and Back closes the measure view", async () => {
     stubCollection();
     renderAt("/collection?view=plants");
-    await screen.findByRole("button", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
+    await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
     await userEvent.click(await findCardButton("Messen: Bogenhanf"));
     await screen.findByRole("heading", { name: "Messen" });
     expect(route.search).toContain("form=measure");
@@ -224,12 +224,12 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
         <CollectionArea api="http://api" token={async () => "tok"} onSpeciesChoose={() => {}} />
       </MemoryRouter>,
     );
-    await screen.findByRole("button", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
+    await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
     // RouteFocus loads its focus module after the first paint (DS-08) and remembers the opener from then on.
     await userEvent.click(await findCardButton("Messen: Bogenhanf"));
     await screen.findByRole("heading", { name: "Messen" });
     back();
-    const layer = await screen.findByRole("dialog", { name: "Bogenhanf" });
+    const layer = await plantPage("Bogenhanf");
     await waitFor(() => expect(layer.contains(document.activeElement)).toBe(true), {
       timeout: 8_000,
     });
@@ -287,7 +287,7 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
   it("US-BES-03 the marker form asks before Back takes typed input, and closes when Verwerfen", async () => {
     stubCollection();
     renderAt("/collection?view=plants");
-    await screen.findByRole("button", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
+    await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
     await userEvent.click(await findCardButton("Kennzeichen ändern: Bogenhanf"));
     await screen.findByRole("heading", { name: "Kennzeichen ändern" });
     expect(route.search).toContain("form=marker");
@@ -475,7 +475,7 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
   it("US-QS-15 Verwerfen after a Back with typed measurement leaves no guard entry ahead of a form opened by the app (issue 2158)", async () => {
     stubCollection();
     renderAt("/collection?view=plants");
-    await screen.findByRole("button", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
+    await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
     await userEvent.click(await findCardButton("Messen: Bogenhanf"));
     await screen.findByRole("heading", { name: "Messen" });
     await userEvent.type(await screen.findByLabelText(/^Messwert/), "44");
@@ -516,7 +516,7 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
   it("US-QS-15 Verwerfen after the view's own back control with typed measurement leaves no guard entry ahead (issue 2158)", async () => {
     stubCollection();
     renderAt("/collection?view=plants");
-    await screen.findByRole("button", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
+    await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
     await userEvent.click(await findCardButton("Messen: Bogenhanf"));
     await screen.findByRole("heading", { name: "Messen" });
     await userEvent.type(await screen.findByLabelText(/^Messwert/), "44");
@@ -560,7 +560,7 @@ describe("US-QS-15 a save that keeps the form open leaves no guard entry ahead (
     const saves: string[] = [];
     stubCollection(saves);
     renderAt("/collection?view=plants");
-    await screen.findByRole("button", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
+    await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
     await userEvent.click(await findCardButton("Messen: Bogenhanf"));
     const heading = await screen.findByRole("heading", { name: "Messen" });
     await typeAndSave(saves);
@@ -583,7 +583,7 @@ describe("US-QS-15 a save that keeps the form open leaves no guard entry ahead (
     const saves: string[] = [];
     stubCollection(saves);
     renderAt("/collection?view=plants");
-    await screen.findByRole("button", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
+    await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
     await userEvent.click(await findCardButton("Messen: Bogenhanf"));
     await screen.findByRole("heading", { name: "Messen" });
     await typeAndSave(saves);
@@ -636,7 +636,7 @@ function renderFocusedArea() {
 describe("US-QS-15 a settle keeps the focus and announces no view (issue 2165)", () => {
   /** Opens the measure view and types a measurement; the guard entry is committed before the save (PF-031). */
   async function measureAndType() {
-    await screen.findByRole("button", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
+    await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
     await userEvent.click(await findCardButton("Messen: Bogenhanf"));
     await screen.findByRole("heading", { name: "Messen" });
     await userEvent.type(await screen.findByLabelText(/^Messwert/), "44");
@@ -681,7 +681,7 @@ describe("US-QS-15 a settle keeps the focus and announces no view (issue 2165)",
     back();
     await waitFor(() => expect(screen.queryByRole("heading", { name: "Messen" })).toBeNull());
     // Back to the plant's layer moves the focus into it (US-QS-32).
-    const layer = await screen.findByRole("dialog", { name: "Bogenhanf" });
+    const layer = await plantPage("Bogenhanf");
     await waitFor(() => expect(layer.contains(document.activeElement)).toBe(true));
     const watch = watchFocusAndSpeech();
     forward();
@@ -698,7 +698,7 @@ describe("US-QS-15 every mode of the area is one screen (DS-61)", () => {
   it("US-QS-15 the measure view sits in the frame of the area, so at a large text size its content scrolls inside it", async () => {
     stubCollection();
     renderArea();
-    await screen.findByRole("button", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
+    await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
     await userEvent.click(await findCardButton("Messen: Bogenhanf"));
     const heading = await screen.findByRole("heading", { name: "Messen" });
     expect(heading.closest("[data-scroll-region]")).toBeNull();
@@ -707,7 +707,7 @@ describe("US-QS-15 every mode of the area is one screen (DS-61)", () => {
   it("US-QS-15 a form of a plant (the marker) sits in the frame of the area too", async () => {
     stubCollection();
     renderArea();
-    await screen.findByRole("button", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
+    await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
     await userEvent.click(await findCardButton("Kennzeichen ändern: Bogenhanf"));
     const heading = await screen.findByRole("heading", { name: "Kennzeichen ändern" });
     expect(heading.closest("[data-scroll-region]")).toBeNull();
@@ -732,7 +732,7 @@ describe("US-ONB-09 the keeper's switches in the Sammlung", () => {
         </FeaturesProvider>
       </MemoryRouter>,
     );
-    await screen.findByRole("button", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
+    await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
     const switchGroup = screen.getByRole("group", { name: "Ansicht der Sammlung" });
     expect(within(switchGroup).queryByText("Wünsche")).toBeNull();
     expect(within(switchGroup).getByText("Geräte")).toBeTruthy();
@@ -748,7 +748,7 @@ describe("US-BES-17 the entry to the pot labels", () => {
     </MemoryRouter>
   );
   const openView = async () => {
-    await screen.findByRole("button", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
+    await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
     await userEvent.click(screen.getByRole("button", { name: "Ansicht" }));
     return screen.findByRole("dialog", { name: "Ansicht" });
   };
@@ -765,7 +765,7 @@ describe("US-BES-17 the entry to the pot labels", () => {
   it("US-BES-17 the entry adds no row to the title area of the Sammlung (US-QS-15)", async () => {
     stubCollection();
     render(collection(true));
-    await screen.findByRole("button", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
+    await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
     expect(screen.queryByRole("link", { name: "Etiketten drucken" })).toBeNull();
   });
 

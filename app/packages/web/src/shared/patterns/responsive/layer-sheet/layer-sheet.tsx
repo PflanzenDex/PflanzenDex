@@ -17,7 +17,6 @@ import {
 import { LayerBody, LayerPane } from "./layer-host/layer-pane/layer-pane";
 
 export { useExitValue, useLayer } from "./use-layer";
-export { useKeptWhileUnsaved } from "./layer-sheet.history";
 export { useUnsavedInput } from "./use-layer";
 export { LayerHost } from "./layer-host/layer-host";
 

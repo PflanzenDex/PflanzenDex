@@ -52,12 +52,13 @@ async function openPlan(): Promise<HTMLElement | null> {
 }
 
 /**
- * Opens the layer "Beobachtungen" from the part with its action "Beobachtungen notieren" (US-BES-19). The layer holds the
- * three observations; the part is not shown while the layer is open, so the layer is queried from the screen.
+ * Opens the page "Beobachtungen" from the part with its action "Beobachtungen notieren" (US-BES-19, US-QS-32). The page holds
+ * the three observations; the part is not shown while the page is open, so the page is queried from the screen.
  */
 async function openSigns(section: HTMLElement): Promise<HTMLElement> {
   await userEvent.click(within(section).getByRole("button", { name: "Beobachtungen notieren" }));
-  return screen.findByRole("dialog", { name: "Beobachtungen" });
+  const heading = await screen.findByRole("heading", { level: 1, name: "Beobachtungen" });
+  return heading.closest("section") as HTMLElement;
 }
 
 const posts = (all: Post[]) => all.filter((p) => p.path === "/specimens/e1/repot-signs");
@@ -237,11 +238,11 @@ describe("US-BES-19 the plant layer shows the repot plan as the part Umtopfen of
 
   it("US-BES-19 an address on Umtopfen opens the part when it is offered", async () => {
     fakeRepotServer();
-    renderCollection("/collection?view=plants&teil=umtopfen");
-    await openPflege();
-    expect(screen.getByRole("button", { name: "Umtopfen" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
+    renderCollection("/collection/plant/e1?tab=pflege&teil=umtopfen");
+    await screen.findByRole("tab", { name: "Pflege", selected: true });
+    expect(
+      (await screen.findByRole("button", { name: "Umtopfen" })).getAttribute("aria-pressed"),
+    ).toBe("true");
     expect(await screen.findByRole("region", { name: "Umtopfen" })).toBeTruthy();
   });
 
@@ -397,7 +398,7 @@ describe("US-QS-32 the layer Beobachtungen names its plant on the first line und
     fakeRepotServer();
     renderCollection();
     const dialog = await openSigns((await openPlan()) as HTMLElement);
-    expect(within(dialog).getByRole("heading", { name: "Beobachtungen" })).toBeTruthy();
+    expect(within(dialog).getByRole("heading", { level: 1, name: "Beobachtungen" })).toBeTruthy();
     const subject = within(dialog).getByText("Bogenhanf", { selector: "p" });
     expect(subject.className).toContain("text-base");
     expect(subject.className).toContain("line-clamp-2");

@@ -18,7 +18,7 @@ export type ListActions = {
   marked: ReturnType<typeof useMarker>;
   caught: ReturnType<typeof useCatchDate>;
   zoned: ReturnType<typeof useLightZone>;
-  /** Says the result of a write to the live region (US-QS-32); the archive shows its own toast where the row leaves the list. */
+  /** Says the result of a write to the live region (US-QS-32). */
   say: Say;
   /** Opens the address of a form of a plant, so Back and a reload reach it (US-QS-15). */
   open: (kind: FormKind, plantId: string) => void;
@@ -30,10 +30,15 @@ type Named = { id: string; name: string };
  * What the plants screen calls when a plant's layer asks for an action (US-BES-03, US-BES-04, US-BES-07, US-BES-11,
  * US-LIC-02, US-PHA-03): each opens its flow or writes through its operation (P-03); the archive writes at once. The
  * result of a write is said to the live region and shows in place, so the list keeps its place (DS-54, US-QS-32). The
- * archive keeps its toast with the undo: the plant leaves the list. A location that is refused is handed back to
+ * archive leaves the row with its undo in the place of the plant (`cards` tells where that was, issue 1977). A location that is refused is handed back to
  * the control that asked (`onLocate` resolves with the refusal, which the layer shows under the button, P-10).
  */
-export function useListActions(api: string, token: Token, a: ListActions) {
+export function useListActions(
+  api: string,
+  token: Token,
+  a: ListActions,
+  cards: readonly SpecimenCard[] = [],
+) {
   const { archived, potted, marked, caught, zoned, say, open } = a;
   const locate = useLocate(api, token, say);
   const openCatchDate = (e: CatchDateTarget) => {
@@ -43,10 +48,15 @@ export function useListActions(api: string, token: Token, a: ListActions) {
   return {
     handlers: {
       onLocate: locate,
-      // Archives at once: no form, no question (US-BES-07, issue 2436); the result is a toast with its undo.
-      onArchive: (e: Named, onArchived?: () => void) => {
-        void archived.archive(e, onArchived);
-      },
+      // Archives at once: no form, no question (US-BES-07, issue 2436); the list holds the undo in the plant's place (issue 1977).
+      onArchive: (e: SpecimenCard) =>
+        archived.archive(
+          e,
+          Math.max(
+            0,
+            cards.findIndex((c) => c.id === e.id),
+          ),
+        ),
       onRepot: (e: RepotTarget) => {
         potted.setOpen(e);
         open("repot", e.id);

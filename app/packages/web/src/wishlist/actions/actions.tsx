@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { useLocation } from "react-router";
 import { RefusalClose } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
 import { errorText } from "@/shared/lib/error-text";
@@ -140,8 +139,8 @@ export function WishNote(props: {
 /**
  * What the keeper sees above the page while a bought wish is on its way to the specimen (US-WUN-05), and the outcome of
  * the link afterwards. The app owns the state (it wires `wishlist`, `catalog` and `collection`); this only shows it. The
- * outcome comes while the page of the new plant is open above this page: that layer hides the line from assistive
- * technology, so the text is also said to the shared live region (SG-FEED-04, P-10).
+ * outcome stands on the page of the new plant (`/collection/plant/<id>`, FX-41.2), which the keeper lands on: the text is
+ * also said to the shared live region, because the arrival at the page says its title (SG-FEED-04, P-10).
  */
 export function PathNotes(props: {
   wish: WishToPlant | null;
@@ -152,8 +151,7 @@ export function PathNotes(props: {
 }) {
   const { wish, notice, onDrop } = props;
   const say = useSay();
-  const covered = new URLSearchParams(useLocation().search).has("sheet");
-  const text = notice && notice.path === props.pathname && covered ? notice.text : null;
+  const text = notice && notice.path === props.pathname ? notice.text : null;
   useEffect(() => {
     if (text) say(text);
   }, [text, say]);

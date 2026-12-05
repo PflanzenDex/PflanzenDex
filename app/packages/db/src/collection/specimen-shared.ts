@@ -145,7 +145,7 @@ export async function createSpecimenOn(
 export async function archiveSpecimenOn(
   c: PoolClient,
   id: string,
-  reason: string,
+  reason: string | null,
   date: string,
 ): Promise<SpecimenRow | null> {
   const r = await c.query<SpecimenRow>(

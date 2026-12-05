@@ -8,7 +8,7 @@ import { CollectionPage } from "../collection-page/collection-page";
 import { EMPTY_DISTRIBUTION } from "../insights/distribution-test-helpers";
 import { openPlant, pagesOf, summaryOf } from "../specimens/tests/plants-test-helpers";
 import { answerCardRead } from "../specimens/tests/cards-fake";
-import { endSheetExit, holdSheetExit, releaseSheetExits } from "@/shared/testing/sheet-exit";
+import { releaseSheetExits } from "@/shared/testing/sheet-exit";
 import { PlantsScreen } from "./plants-screen";
 import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
 import { metaLine } from "@/shared/testing/meta-parts";
@@ -89,7 +89,7 @@ const plantItems = () =>
 describe("US-QS-19 tiles of the plants", () => {
   it("US-QS-08 · WCAG 2.5.3 the plant row's accessible name is its visible title (no aria-label, no decorative glyph in the text)", () => {
     screenWith([card(1, { name: "Aloe" })]);
-    const tile = screen.getByRole("button", { name: /^Aloe(\s|$)/ });
+    const tile = screen.getByRole("link", { name: /^Aloe(\s|$)/ });
     expect(tile.hasAttribute("aria-label")).toBe(false);
     expect(tile.querySelector("[data-initial]")).toBeNull();
     expect(tile.querySelector('[class~="size-[56px]"] svg')).not.toBeNull();
@@ -97,7 +97,7 @@ describe("US-QS-19 tiles of the plants", () => {
 
   it("US-QS-32 a plant row shows the drawn placeholder, its name, its zone as text and no state that needs no attention", () => {
     screenWith([card(1, { name: "Aloe" })]);
-    const tile = screen.getByRole("button", { name: /^Aloe(\s|$)/ });
+    const tile = screen.getByRole("link", { name: /^Aloe(\s|$)/ });
     expect(tile.querySelector('[class~="size-[56px]"] svg')).not.toBeNull();
     expect(within(tile).getByText("Aloe")).toBeTruthy();
     expect(within(tile).getByText("Zone 3")).toBeTruthy();
@@ -106,7 +106,7 @@ describe("US-QS-19 tiles of the plants", () => {
 
   it("US-QS-19 · P-08 an unknown zone reads 'Lichtzone unbekannt', so no bare unbekannt stands in the row (owner answer Q08)", () => {
     screenWith([card(1, { lightZone: null, lightZoneSource: null })]);
-    const tile = screen.getByRole("button", { name: /^Pflanze 1(\s|$)/ });
+    const tile = screen.getByRole("link", { name: /^Pflanze 1(\s|$)/ });
     expect(within(tile).getByText("Lichtzone unbekannt")).toBeTruthy();
     expect(within(tile).queryByText("unbekannt")).toBeNull();
   });
@@ -128,13 +128,13 @@ describe("US-QS-19 tiles of the plants", () => {
       card(3, { lastMeasurement: measured("healthy") }),
     ]);
     expect(
-      within(screen.getByRole("button", { name: /^Pflanze 1(\s|$)/ })).getByText("Behandeln"),
+      within(screen.getByRole("link", { name: /^Pflanze 1(\s|$)/ })).getByText("Behandeln"),
     ).toBeTruthy();
     expect(
-      within(screen.getByRole("button", { name: /^Pflanze 2(\s|$)/ })).getByText("Vergeilt/dünn"),
+      within(screen.getByRole("link", { name: /^Pflanze 2(\s|$)/ })).getByText("Vergeilt/dünn"),
     ).toBeTruthy();
     expect(
-      within(screen.getByRole("button", { name: /^Pflanze 3(\s|$)/ })).queryByText("Gesund"),
+      within(screen.getByRole("link", { name: /^Pflanze 3(\s|$)/ })).queryByText("Gesund"),
     ).toBeNull();
   });
 
@@ -154,7 +154,7 @@ describe("US-QS-19 tiles of the plants", () => {
     screenWith(many(20), {}, "/?from=21");
     expect(plantItems()).toHaveLength(20);
     await waitFor(() => expect(screen.getByTestId("address").textContent).toBe(""));
-    expect(screen.getByRole("button", { name: /^Pflanze 1(\s|$)/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^Pflanze 1(\s|$)/ })).toBeTruthy();
   });
 
   it("US-QS-32 the plant rows are one flat group in one column at every width: no grid, no gap, no box per row (SG-SHAPE-03, FX-35)", () => {
@@ -175,7 +175,7 @@ describe("US-QS-19 tiles of the plants", () => {
 
   it("US-QS-32 a plant row draws no box of its own: no border and no radius, the group is the only frame (FX-35)", () => {
     screenWith([card(1, { name: "Aloe" })]);
-    const row = screen.getByRole("button", { name: /^Aloe(\s|$)/ });
+    const row = screen.getByRole("link", { name: /^Aloe(\s|$)/ });
     const surface = row.closest("li")?.firstElementChild;
     expect(surface?.className).not.toMatch(/\bborder-border\b|\brounded-lg\b|\bbg-card\b/);
   });
@@ -233,29 +233,21 @@ describe("US-QS-19 the layers of the plants", () => {
     expect(onManage).toHaveBeenCalledOnce();
   });
 
-  it("US-QS-19 choosing a tile opens the plant as a layer, addressed by ?sheet=plant-<id>, with the same actions", async () => {
-    const onMeasure = vi.fn();
-    screenWith([card(1, { name: "Aloe" })], { onMeasure });
-    await openPlant("Aloe");
-    const layer = await screen.findByRole("dialog", { name: "Aloe" });
-    expect(screen.getByTestId("address").textContent).toBe("?sheet=plant-e1");
-    expect(within(layer).getByText(metaLine("Art: Bogenhanf · Status: Pflanze"))).toBeTruthy();
-    await userEvent.click(within(layer).getByRole("button", { name: "Messen: Aloe" }));
-    expect(onMeasure).toHaveBeenCalledOnce();
-  });
-
-  it("US-QS-15 · F12 a plant layer leaves as it came: its tabs stay while it slides out, then it is removed", async () => {
-    holdSheetExit();
+  it("US-QS-19 · US-QS-32 choosing a tile pushes the page of the plant, /collection/plant/<id>, no layer", async () => {
     screenWith([card(1, { name: "Aloe" })]);
     await openPlant("Aloe");
-    await screen.findByRole("dialog", { name: "Aloe" });
-    await userEvent.keyboard("{Escape}");
     expect(screen.getByTestId("address").textContent).toBe("");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("US-QS-19 · US-QS-32 a screen that is given a plant shows its page in place of the list, with the same actions", async () => {
+    const onMeasure = vi.fn();
+    screenWith([card(1, { name: "Aloe" })], { onMeasure, plantId: "e1" });
+    expect(await screen.findByRole("heading", { level: 1, name: "Aloe" })).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Pflanzen" })).toBeNull();
     expect(screen.getByText(metaLine("Art: Bogenhanf · Status: Pflanze"))).toBeTruthy();
-    endSheetExit();
-    await waitFor(() =>
-      expect(screen.queryByText(metaLine("Art: Bogenhanf · Status: Pflanze"))).toBeNull(),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Messen: Aloe" }));
+    expect(onMeasure).toHaveBeenCalledOnce();
   });
 
   it("US-QS-19 · P-10 archived plants stay reachable through the archive layer", async () => {

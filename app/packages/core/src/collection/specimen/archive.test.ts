@@ -99,7 +99,22 @@ describe("US-BES-07 archive: status, date and reason", () => {
   });
 
   it.each([
-    ["ohne Grund", { reason: undefined }],
+    ["without a reason", { reason: undefined }],
+    ["with a reason of null", { reason: null }],
+  ])(
+    "US-BES-07 · #1977: an archive %s stores no reason, the keeper gave none (P-08)",
+    async (_n, given) => {
+      const e = await create("anna", "Bogenhanf");
+      const r = await archive(e.id, given);
+      expect(r.ok && r.value).toMatchObject({
+        status: "archived",
+        archivedAt: "2026-10-03",
+        archivedReason: null,
+      });
+    },
+  );
+
+  it.each([
     ["mit leerem Grund", { reason: "   " }],
     ["mit zu langem Grund", { reason: "x".repeat(251) }],
     ["without time zone", { timeZone: undefined }],

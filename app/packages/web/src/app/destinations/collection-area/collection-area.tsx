@@ -2,6 +2,7 @@ import { Suspense, useMemo, useState, type ReactNode } from "react";
 import { PlantsViewLayer, UnsavedInputDialog, ViewLayer, usePlantForm } from "@/collection";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { usePlantPageId } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { AddPlant } from "@/app/flows";
 import type { PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 import { AreaHeader } from "./area-header/area-header";
@@ -43,6 +44,13 @@ function useHostState(view: SammlungView) {
   return { caption, fullView, actions, host };
 }
 
+/** The mode of the area: the page of a plant is a page of the plants, whatever mode the device remembers (FX-41.2). */
+function useAreaView() {
+  const mode = useSammlungView();
+  const onPlant = usePlantPageId() !== null;
+  return { choose: mode.choose, view: onPlant ? ("plants" as const) : mode.view, onPlant };
+}
+
 /**
  * The destination "Sammlung" (US-QS-14): a switch between the plants (`collection`, with measuring from `care`), the
  * species (`pokedex`, or the comparison by difficulty from `collection`) and the wishlist (`wishlist`). The plants can be
@@ -55,7 +63,7 @@ function useHostState(view: SammlungView) {
  */
 export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
   const { page, ...area } = props;
-  const { view, choose } = useSammlungView();
+  const { view, choose, onPlant } = useAreaView();
   const { sort, choose: chooseSort } = useSpeciesSort();
   const { group, choose: chooseGroup } = usePlantGroup();
   const manage = useManage();
@@ -63,9 +71,10 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
   const plantForm = usePlantForm(area.api, area.token, view === "plants");
   const { form, measureOpen } = plantForm;
   const { caption, fullView, actions, host } = useHostState(view);
-  const managing = view === "plants" && manage.open;
-  // The forms of a plant are sheets above the plants (SG-SHEET-02): they replace nothing, so the title area stays.
-  const own = view === "plants" && (fullView || managing);
+  const managing = !onPlant && view === "plants" && manage.open;
+  // The forms of a plant are sheets above the plants (SG-SHEET-02): they replace nothing, so the title area stays. The page of a
+  // plant has its own header with its way back, so the area's title and switch stay away (SG-HEAD-04).
+  const own = view === "plants" && (onPlant || fullView || managing);
   const plantsOnScreen = view === "plants" && !own && form.kind === null;
   return (
     <LayerHost className="min-h-0" page={page} reservePane>
@@ -99,7 +108,7 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
       {plantsOnScreen ? (
         <GroupLayer group={group} onGroup={chooseGroup} onManage={() => manage.setOpen(true)} />
       ) : null}
-      {view === "plants" && area.addPlant ? (
+      {view === "plants" && !onPlant && area.addPlant ? (
         <AddPlantLayer {...area} addPlant={area.addPlant} />
       ) : null}
       {view === "species" ? (

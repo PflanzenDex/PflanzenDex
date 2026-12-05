@@ -25,14 +25,14 @@ export async function loadArchived(
 export async function archiveSpecimen(
   api: string,
   token: string,
-  input: { id: string; reason: string },
+  input: { id: string; reason?: string },
   options: WriteOptions,
 ): Promise<Response<SpecimenRow>> {
   const timeZone = currentTimeZone();
   const r = await createWrite(api, token, options)(
     "POST",
     `/specimens/${encodeURIComponent(input.id)}/archive`,
-    { reason: input.reason, timeZone },
+    { ...(input.reason === undefined ? {} : { reason: input.reason }), timeZone },
   );
   return r.ok ? { ok: true, value: r.value as SpecimenRow } : r;
 }

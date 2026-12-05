@@ -12,13 +12,13 @@ import { dateText } from "@/shared/lib/format";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
-import { LayerOpener } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { Button } from "@/shared/ui/button";
 import { useHeldLoader } from "@/shared/ui/skeleton.delayed";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { LoadingNote, Quiet, ErrorNotice } from "../../../specimens/cards/parts/parts";
 import { loadRepotPlan, REPOT_PLAN_KEY, type RepotPlanView } from "../repot-api";
 import { signLabel } from "./observations/observations";
+import { SignsOpener } from "./signs-opener/signs-opener";
 import { potItemText, potSizeText } from "./pot-text";
 import table from "../repot.de.json";
 
@@ -26,9 +26,6 @@ const t = texts(table);
 
 /** The mode "Geräte" of the Sammlung, where the keeper adds a pot (US-BES-19, US-EQU-01). */
 const EQUIPMENT_MODE_ADDRESS = `${PATHS.collection}?view=equipment`;
-
-/** The id of the layer "Beobachtungen" of a plant in the address (US-BES-19, like `profil-<id>` and `notes-<id>`). */
-export const signsLayerId = (specimenId: string): string => `signs-${specimenId}`;
 
 /** No token while no access is given: a cutting has no repot part, so its plan is never read (US-BES-04). */
 const noToken = async () => undefined;
@@ -53,7 +50,7 @@ export function useRepotPlan(
 /**
  * The part "Umtopfen" of a plant (US-BES-19, FR-BES-27): the last repot, the current pot, the repot hints with their reason
  * and source, the season, the free pots, the observations in one line, and the two actions in one row. The observations
- * are ticked in their own layer (`signsLayerId`), so the part stays short on a phone (issue 1328). The part is named by its
+ * are ticked on their own page (`?page=signs`), so the part stays short on a phone (issue 1328). The part is named by its
  * segment, so the section is a labelled region without a second heading.
  */
 export function RepotPlanSection(props: {
@@ -61,7 +58,7 @@ export function RepotPlanSection(props: {
   plan: Request<RepotPlanView>;
   onRepot: () => void;
 }) {
-  const { card, plan } = props;
+  const { plan } = props;
   const loading = useHeldLoader(plan.status === "pending");
   if (loading) return <LoadingNote>{t("plan.loading")}</LoadingNote>;
   if (plan.status === "error")
@@ -95,7 +92,7 @@ export function RepotPlanSection(props: {
         <Button type="button" variant="tinted" onClick={props.onRepot}>
           {t("plan.repot")}
         </Button>
-        <LayerOpener id={signsLayerId(card.id)}>{t("plan.signsOpen")}</LayerOpener>
+        <SignsOpener>{t("plan.signsOpen")}</SignsOpener>
       </div>
     </section>
   );

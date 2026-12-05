@@ -17,7 +17,7 @@ describe("US-QS-14 · page story Sammlung", () => {
     await PlantsPhone.run();
     expect(
       (
-        await screen.findAllByRole("button", {
+        await screen.findAllByRole("link", {
           name: /^(Aloe|Monstera|Bogenhanf)(\s|$)/,
         })
       ).length,
@@ -48,10 +48,10 @@ describe("US-QS-14 · page story Sammlung", () => {
     expect(screen.queryByText("Aloe")).toBeNull();
   });
 
-  it("US-QS-26 · a tile of the plants opens its plant as a layer with the plant's data, the way the install sheet's screenshot opens it", async () => {
+  it("US-QS-26 · FX-41.2 a tile of the plants opens its plant as a page with the plant's data, the way the install sheet's screenshot opens it", async () => {
     await PlantsPhone.run();
-    await userEvent.click(await screen.findByRole("button", { name: /^Aloe\b/ }));
-    expect(await screen.findByRole("dialog", { name: "Aloe" })).toBeTruthy();
+    await userEvent.click(await screen.findByRole("link", { name: /^Aloe\b/ }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Aloe" })).toBeTruthy();
     expect(await screen.findByText(/Letzte Messung: 24 cm/)).toBeTruthy();
     expect(screen.queryByText(/Nicht vorhanden/)).toBeNull();
   });

@@ -2,7 +2,7 @@
 import { useEffect, type ReactNode } from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Link, MemoryRouter, Routes } from "react-router";
+import { Link, MemoryRouter, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
@@ -43,6 +43,12 @@ const handOver: HandOver = {
   startFromWish: () => undefined,
 };
 
+/** Shows the address the render stands at, so a test sees where a redirect led. */
+function Where() {
+  const { pathname, search } = useLocation();
+  return <output data-testid="where">{`${pathname}${search}`}</output>;
+}
+
 const app = (at: string) => (
   <MemoryRouter initialEntries={[at]}>
     <Routes>
@@ -53,6 +59,7 @@ const app = (at: string) => (
         () => undefined,
       )}
     </Routes>
+    <Where />
   </MemoryRouter>
 );
 
@@ -115,5 +122,67 @@ describe("US-QS-32 · DS-59 · SG-NAV-04 a pushed species page is a page below 1
     await userEvent.click(screen.getByRole("link", { name: "zweite" }));
     expect(pane()?.textContent).toBe("collection a2 embedded");
     expect(mounts.collection).toBe(1);
+  });
+});
+
+describe("US-QS-32 · FX-41.2 the page of a plant has its own address, and the old addresses of its layers and forms lead to it", () => {
+  it("US-QS-32 /collection/plant/<id> renders the one area of the Sammlung, at every width, with no species page", async () => {
+    for (const width of [360, 1280]) {
+      setViewportWidth(width);
+      const view = render(app("/collection/plant/e1?tab=pflege"));
+      expect((await screen.findByTestId("area")).textContent).toBe("collection");
+      expect(screen.queryByTestId("page")).toBeNull();
+      expect(screen.getByTestId("where").textContent).toBe("/collection/plant/e1?tab=pflege");
+      view.unmount();
+    }
+  });
+
+  it.each([
+    ["the old layer of a plant", "/collection?view=plants&sheet=plant-e1", "/collection/plant/e1"],
+    [
+      "the old layer with its tab and part",
+      "/collection?view=plants&sheet=plant-e1&tab=pflege&teil=profil",
+      "/collection/plant/e1?tab=pflege&teil=profil",
+    ],
+    [
+      "the old care profile layer",
+      "/collection?view=plants&sheet=profil-e1",
+      "/collection/plant/e1?sheet=profil-e1&tab=pflege",
+    ],
+    [
+      "the old notes layer",
+      "/collection?view=plants&sheet=notes-e1",
+      "/collection/plant/e1?page=notes",
+    ],
+    [
+      "the old observations layer",
+      "/collection?view=plants&sheet=signs-e1&tab=pflege",
+      "/collection/plant/e1?tab=pflege&page=signs",
+    ],
+    [
+      "the old form of a plant",
+      "/collection?view=plants&form=marker&plant=e1&tab=pflege",
+      "/collection/plant/e1?form=marker&plant=e1&tab=pflege",
+    ],
+  ])(
+    "US-QS-32 %s redirects to the page of the plant, and the entry is replaced",
+    async (_name, old, now) => {
+      setViewportWidth(360);
+      render(app(old));
+      await screen.findByTestId("area");
+      expect(screen.getByTestId("where").textContent).toBe(now);
+    },
+  );
+
+  it("US-QS-32 a form that was opened from the archive keeps the list, and a list without a plant stays as it is", async () => {
+    setViewportWidth(360);
+    const archive = "/collection?view=plants&form=catch-date&plant=e9&origin=archive";
+    render(app(archive));
+    await screen.findByTestId("area");
+    expect(screen.getByTestId("where").textContent).toBe(archive);
+    cleanup();
+    render(app("/collection?view=plants&sheet=archive"));
+    await screen.findByTestId("area");
+    expect(screen.getByTestId("where").textContent).toBe("/collection?view=plants&sheet=archive");
   });
 });

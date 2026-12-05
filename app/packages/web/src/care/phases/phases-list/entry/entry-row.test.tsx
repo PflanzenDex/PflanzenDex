@@ -38,7 +38,7 @@ function Where() {
   const how = useNavigationType();
   return (
     <output data-testid="where" data-navigation={how}>
-      {at.search}
+      {`${at.pathname}${at.search}`}
     </output>
   );
 }
@@ -46,7 +46,7 @@ function Where() {
 const access = { api: "http://api", token: async () => "tok" };
 
 describe("US-QS-32 a phase row opens its plant the way the list 'Alle' does (SG-TOUCH-02)", () => {
-  it("US-QS-32 a tap on the row sets the plant's layer in the address", async () => {
+  it("US-QS-32 · FX-41.2 the row is a link to the page of the plant and a tap pushes it", async () => {
     render(
       <MemoryRouter initialEntries={["/collection?view=plants&group=phase"]}>
         <Entry
@@ -60,13 +60,13 @@ describe("US-QS-32 a phase row opens its plant the way the list 'Alle' does (SG-
         <Where />
       </MemoryRouter>,
     );
-    const opener = screen.getByRole("button", { name: /^Bogenhanf(\s|$)/ });
-    expect(opener.getAttribute("aria-haspopup")).toBe("dialog");
+    const opener = screen.getByRole("link", { name: /^Bogenhanf(\s|$)/ });
+    expect(opener.getAttribute("href")).toBe("/collection/plant/e1");
     await userEvent.click(opener);
-    expect(screen.getByTestId("where").textContent).toContain("sheet=plant-e1");
+    expect(screen.getByTestId("where").textContent).toBe("/collection/plant/e1");
   });
 
-  it("US-QS-32 · issue 2355 the row that opens the plant's layer shows the chevron, and a row that opens nothing shows none", () => {
+  it("US-QS-32 · issue 2355 the row that opens the plant's page shows the chevron, and a row that opens nothing shows none", () => {
     const { rerender } = render(
       <MemoryRouter>
         <Entry
@@ -79,7 +79,7 @@ describe("US-QS-32 a phase row opens its plant the way the list 'Alle' does (SG-
         />
       </MemoryRouter>,
     );
-    const opener = screen.getByRole("button", { name: /^Bogenhanf(\s|$)/ });
+    const opener = screen.getByRole("link", { name: /^Bogenhanf(\s|$)/ });
     const icon = opener.querySelector("svg.lucide-chevron-right");
     expect(icon).not.toBeNull();
     expect(icon?.getAttribute("aria-hidden")).toBe("true");
@@ -96,7 +96,7 @@ describe("US-QS-32 a phase row opens its plant the way the list 'Alle' does (SG-
         />
       </MemoryRouter>,
     );
-    expect(screen.queryByRole("button", { name: /^Bogenhanf(\s|$)/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Bogenhanf(\s|$)/ })).toBeNull();
     expect(document.querySelector("svg.lucide-chevron-right")).toBeNull();
   });
 
@@ -115,7 +115,7 @@ describe("US-QS-32 a phase row opens its plant the way the list 'Alle' does (SG-
     );
     expect(
       screen
-        .getByRole("button", { name: /^Bogenhanf(\s|$)/ })
+        .getByRole("link", { name: /^Bogenhanf(\s|$)/ })
         .querySelector("svg.lucide-chevron-right"),
     ).toBeNull();
     rerender(
@@ -132,7 +132,7 @@ describe("US-QS-32 a phase row opens its plant the way the list 'Alle' does (SG-
     );
     expect(
       screen
-        .getByRole("button", { name: /^Bogenhanf(\s|$)/ })
+        .getByRole("link", { name: /^Bogenhanf(\s|$)/ })
         .querySelector("svg.lucide-chevron-right"),
     ).toBeNull();
   });
@@ -150,7 +150,7 @@ describe("US-QS-32 a phase row opens its plant the way the list 'Alle' does (SG-
         />
       </MemoryRouter>,
     );
-    const opener = screen.getByRole("button", { name: /^Bogenhanf(\s|$)/ });
+    const opener = screen.getByRole("link", { name: /^Bogenhanf(\s|$)/ });
     expect(within(opener).queryByRole("button")).toBeNull();
     expect(screen.getByRole("button", { name: "Umstellen: Bogenhanf" })).toBeTruthy();
   });
@@ -168,7 +168,7 @@ describe("US-QS-32 a phase row opens its plant the way the list 'Alle' does (SG-
         />
       </MemoryRouter>,
     );
-    const opener = screen.getByRole("button", { name: /^Ableger(\s|$)/ });
+    const opener = screen.getByRole("link", { name: /^Ableger(\s|$)/ });
     expect(plain(opener.querySelector("[data-row-meta]")?.textContent)).toBe(
       "Bogenhanf · Nächster Wechsel zur Wachstumsphase: 16.03.2027",
     );
@@ -214,7 +214,7 @@ describe("US-QS-32 (issue 2150) a phase row without a location says 'Kein Stando
         />
       </MemoryRouter>,
     );
-    const opener = screen.getByRole("button", { name: /^Bogenhanf(\s|$)/ });
+    const opener = screen.getByRole("link", { name: /^Bogenhanf(\s|$)/ });
     const setter = screen.getByRole("button", { name: "Standort setzen: Bogenhanf" });
     expect(setter.textContent).toBe("Standort setzen");
     expect(within(opener).queryByRole("button")).toBeNull();
@@ -225,7 +225,7 @@ describe("US-QS-32 (issue 2150) a phase row without a location says 'Kein Stando
     expect(within(opener).queryByText("Kein Standort")).toBeNull();
   });
 
-  it("US-QS-32 (issue 2150) a click on 'Standort setzen' opens the plant's layer on its Standort tab in one new entry", async () => {
+  it("US-QS-32 (issue 2150) a click on 'Standort setzen' opens the plant's page on its Standort tab in one new entry", async () => {
     render(
       <MemoryRouter initialEntries={["/collection?view=plants&group=phase"]}>
         <Entry
@@ -241,8 +241,7 @@ describe("US-QS-32 (issue 2150) a phase row without a location says 'Kein Stando
     );
     await userEvent.click(screen.getByRole("button", { name: "Standort setzen: Bogenhanf" }));
     const where = screen.getByTestId("where");
-    expect(where.textContent).toContain("sheet=plant-e1");
-    expect(where.textContent).toContain("tab=standort");
+    expect(where.textContent).toBe("/collection/plant/e1?tab=standort");
     expect(where.getAttribute("data-navigation")).toBe("PUSH");
   });
 

@@ -15,5 +15,6 @@
   "form.submit": "Notiz sichern",
   "form.cancel": "Abbrechen",
   "message.saved": "Die Notiz zu „{name}“ ist gesichert.",
-  "message.cleared": "Die Notiz zu „{name}“ ist entfernt."
+  "message.cleared": "Die Notiz zu „{name}“ ist entfernt.",
+  "form.title": "Notiz"
 }

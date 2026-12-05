@@ -33,9 +33,7 @@
   "jump": "Zum Standort springen",
   "list.label": "Pflanzen",
   "locate": "Standort setzen",
-  "layer.plant": "Pflanze",
-  "layer.profile": "Pflegeprofil",
-  "layer.notes": "Notizen",
-  "layer.signs": "Beobachtungen",
-  "layer.loading": "Pflanze wird geladen …"
+  "zones.title": "Lichtzonen",
+  "zones.manage": "Standorte und Lichtzonen verwalten",
+  "archive.title": "Archiv"
 }

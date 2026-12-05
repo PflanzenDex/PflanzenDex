@@ -1,0 +1,153 @@
+import { useState } from "react";
+import { useSearchParams } from "react-router";
+import type { SpecimenCard } from "@pflanzendex/core";
+import { Menu } from "@/shared/patterns/display/panels/menu/menu";
+import { Tabs } from "@/shared/patterns/display/panels/tabs/tabs";
+import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
+import { useParentBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { PLANT_SUBPAGE_PARAM } from "@/shared/patterns/navigation/navigation/navigation";
+import { RequestState } from "@/shared/patterns/states/request-state/request-state";
+import type { ApiError } from "@/shared/data";
+import { refusalText } from "@/shared/lib/error-text";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { ErrorNotice } from "../../specimens/cards/parts/parts";
+import type { LayerProps, PlantNote } from "../plant-layers/layer-ids";
+import plantLayers from "../plant-layers/plant-layers.de.json";
+import {
+  CareProfileLayer,
+  careProfileLayerId,
+  RepotSignsPage,
+} from "../plant-layers/plant-layer/plant-care-tab/plant-care-tab";
+import { NotesPage } from "../plant-layers/plant-layer/plant-notes/plant-notes";
+import { Chips } from "../plant-layers/plant-layer/plant-overview/plant-overview";
+import { QuickActions } from "../plant-layers/plant-layer/plant-overview/quick-actions/quick-actions";
+import { PlantLayerSkeleton } from "../plant-layers/plant-layer/plant-layer.skeleton";
+import { Slot } from "../plant-layers/plant-layer/plant-layer.slot";
+import { moreItems, plantTabs, type PlantPageProps } from "./plant-tabs/plant-tabs";
+import table from "./plant-page.de.json";
+import { usePlantRead } from "./use-plant-read";
+import { usePlantTab } from "./use-plant-tab";
+import { useSubpageBack } from "./use-subpage-back";
+
+const t = texts(table);
+const layers = texts(plantLayers);
+
+/** A layer without a hint host: no note is ever due, every place stays as it is (US-ONB-07). */
+const NO_NOTE: PlantNote = () => null;
+
+type Back = { label: string; onBack: () => void };
+
+/**
+ * "Archivieren" of the menu: it archives at once and returns to the list, where the plant's place holds the undo (US-BES-07,
+ * SG-FEED-03, issue 1977). A refused archive stays on the page and says so as an alert (P-10, SG-FEED-02).
+ */
+function useArchiveAction(props: PlantPageProps, back: Back) {
+  const { card, onArchive } = props;
+  const [refusal, setRefusal] = useState<ApiError | null>(null);
+  const run = onArchive
+    ? async () => {
+        const refused = await onArchive(card);
+        setRefusal(refused);
+        if (refused === null) back.onBack();
+      }
+    : undefined;
+  return { refusal, run: run ? () => void run() : undefined };
+}
+
+/**
+ * One plant as a page of the Sammlung (US-QS-23, US-QS-32, SG-NAV-04, FX-41.2): the name as its one heading with the chevron
+ * back to the list, the menu "Mehr" in the bar, the quick actions "Messen", "Gießen" and "Foto" at its top (SG-SHEET-08), the
+ * chips and the tabs "Überblick", "Verlauf", "Pflege" and "Standort". The tab is in the address. The calm notes (US-ONB-07)
+ * stand under the quick actions and first in "Verlauf".
+ */
+function PlantView(props: PlantPageProps & { note: PlantNote; back: Back }) {
+  const { card, note, back } = props;
+  const tab = usePlantTab();
+  const archive = useArchiveAction(props, back);
+  const [params] = useSearchParams();
+  const items = moreItems(card, props, archive.run);
+  const measure = props.onMeasure;
+  const water = props.slots?.water;
+  return (
+    <FullView
+      title={card.name}
+      back={back}
+      {...(items.length > 0
+        ? { actions: [<Menu key="more" label={layers("menu.label")} items={items} />] as const }
+        : {})}
+    >
+      <QuickActions
+        card={card}
+        onMeasure={measure ? () => measure(card) : undefined}
+        onPhoto={measure ? () => measure(card, { photo: true }) : undefined}
+        water={
+          water ? (
+            <Slot render={water} part="water" card={card} measure={() => measure?.(card)} />
+          ) : undefined
+        }
+        // The calm note of the first plant belongs to the overview; the row of actions stays on every tab.
+        note={tab.tab === "ueberblick" ? note("first_plant_saved") : null}
+      />
+      {archive.refusal ? (
+        <ErrorNotice>
+          <p>{t("archiveFailed")}</p>
+          <p>{refusalText(archive.refusal)}</p>
+        </ErrorNotice>
+      ) : null}
+      <Chips card={card} />
+      <Tabs
+        label={layers("tabs.label")}
+        wrap
+        tabs={plantTabs(props, tab, note)}
+        value={tab.tab}
+        onValueChange={tab.choose}
+      />
+      {params.get("sheet") === careProfileLayerId(card.id) ? (
+        <CareProfileLayer card={card} access={props.photoAccess} />
+      ) : null}
+    </FullView>
+  );
+}
+
+/** The page of a plant that is being read, or could not be read: its heading, its way back and the state (P-10, SG-NAV-09). */
+function UnreadPlant(props: { back: Back; direct: ReturnType<typeof usePlantRead>["direct"] }) {
+  const { direct } = props;
+  return (
+    <FullView title={t("title")} back={props.back}>
+      <RequestState
+        status={direct.status}
+        {...(direct.error ? { errorText: refusalText(direct.error) } : {})}
+        onRetry={direct.retry}
+        skeleton={<PlantLayerSkeleton label={t("loading")} />}
+      >
+        {null}
+      </RequestState>
+    </FullView>
+  );
+}
+
+/** The page of the plant `id` (`/collection/plant/<id>`), or one of its sub-pages: the notes and the observations (`?page=`). */
+export function PlantPage(
+  props: Omit<PlantPageProps, "card"> & Pick<LayerProps, "cards"> & { id: string },
+) {
+  const { id, cards, ...rest } = props;
+  const { card, direct } = usePlantRead({ cards, photoAccess: props.photoAccess }, id);
+  const parent = useParentBack("collection", "plant");
+  const [params] = useSearchParams();
+  if (!card) return <UnreadPlant back={parent} direct={direct} />;
+  const sub = params.get(PLANT_SUBPAGE_PARAM);
+  if (sub === "notes") return <NotesSubpage card={card} access={props.photoAccess} />;
+  if (sub === "signs") return <SignsSubpage card={card} access={props.photoAccess} />;
+  const page = { ...rest, card };
+  const hint = props.slots?.hint;
+  const body = (note: PlantNote) => <PlantView {...page} note={note} back={parent} />;
+  return hint ? hint({ applicable: props.hintOccasions ?? [], children: body }) : body(NO_NOTE);
+}
+
+function NotesSubpage(props: { card: SpecimenCard; access: PlantPageProps["photoAccess"] }) {
+  return <NotesPage {...props} back={useSubpageBack(props.card)} />;
+}
+
+function SignsSubpage(props: { card: SpecimenCard; access: PlantPageProps["photoAccess"] }) {
+  return <RepotSignsPage {...props} back={useSubpageBack(props.card)} />;
+}

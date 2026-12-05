@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ArchivedEntry, SpecimenCard } from "@pflanzendex/core";
 import { MemoryRouter } from "react-router";
-import { findCardButton, openArchive } from "../specimens/tests/plants-test-helpers";
+import { findCardButton, openArchive, plantPage } from "../specimens/tests/plants-test-helpers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FORM_KINDS, formOf } from "../plants-screen/plant-layers/plant-forms/address/form-address";
 import { archiveSpecimen, loadArchived, restoreSpecimen } from "./archived-api";
@@ -65,7 +65,9 @@ function fakeServer(
         1,
       );
       if (gone) away.set(id, gone);
-      archived.push(entry({ id, name: gone?.name ?? "", archivedReason: String(body["reason"]) }));
+      archived.push(
+        entry({ id, name: gone?.name ?? "", archivedReason: String(body["reason"] ?? "") }),
+      );
       return;
     }
     archived.splice(0, archived.length, ...archived.filter((a) => a.id !== id));
@@ -156,54 +158,55 @@ const refused = (code: string, text: string, status = 409) =>
   new Response(JSON.stringify({ error: { code, text } }), { status });
 /** The list row of a plant by its name; the row of `Bogenhanf – rot` is not the row of `Bogenhanf`. */
 const inList = (name: string) =>
-  screen.queryByRole("button", {
+  screen.queryByRole("link", {
     name: (accessible) =>
       accessible === name ||
       (accessible.startsWith(`${name} `) && !accessible.startsWith(`${name} –`)),
   });
-/** One tap on the menu entry; nothing waits for what follows. */
+/** One tap on the menu entry on the page of the plant; nothing waits for what follows. */
 const tapArchive = async () =>
   userEvent.click(await findCardButton("Pflanze archivieren: Bogenhanf"));
-/**
- * The archive of a plant that works: the tap, and then no layer is open. The toast shows in the same moment the layer starts
- * to close, but the router closes the layer as a transition, which a loaded machine runs later; until then the modal layer
- * holds the focus and makes the page `pointer-events: none`, and when the reload of the list is faster the layer shows for a
- * moment as the layer of a plant that cannot be read ("Pflanze"). No dialog at all means the close is done (issue 2436, CI of PR 2708).
- */
+/** The undo row of the archived plant in its place in the list: `„Name“ archiviert · Rückgängig`. */
+const undoButton = () => screen.findByRole("button", { name: /^Rückgängig/ });
+/** The archive of a plant that works: the tap, and then the page is left for the list (issue 1977). */
 const archiveBogenhanf = async () => {
   await tapArchive();
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() =>
+    expect(screen.queryByRole("heading", { level: 1, name: "Bogenhanf" })).toBeNull(),
+  );
 };
 
-describe("US-BES-07 one tap archives from the Mehr menu, with an undo toast (issue 2436, SG-SHEET-05, SG-SHEET-06)", () => {
-  it('US-BES-07 "Pflanze archivieren" archives at once with the reason "ohne Angabe": no form, no question', async () => {
+describe("US-BES-07 · #1977 one tap archives from the Mehr menu of the plant's page, with its undo in the plant's place (issue 2436, SG-FEED-03)", () => {
+  it('US-BES-07 "Pflanze archivieren" archives at once with no reason: no form, no question', async () => {
     const { posts } = fakeServer();
     render(page());
     await archiveBogenhanf();
     await vi.waitFor(() => expect(posts).toHaveLength(1));
-    expect(posts[0]).toMatchObject({
-      path: "/specimens/e1/archive",
-      body: { reason: "ohne Angabe" },
-    });
+    expect(posts[0]).toMatchObject({ path: "/specimens/e1/archive" });
+    // The keeper gave no reason, so none is sent: the archive shows "Grund unbekannt" (P-08).
+    expect(posts[0]?.body).not.toHaveProperty("reason");
     expect(posts[0]?.key).toBeTruthy();
     expect(screen.queryByRole("form", { name: "Pflanze archivieren" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Pflanze archivieren" })).toBeNull();
     expect(screen.queryByText(/Eingabe verwerfen|Wirklich|Grund/)).toBeNull();
   });
 
-  it('US-BES-07 the plant leaves the list, its layer closes and a toast says "<Name> archiviert" with "Rückgängig" (DS-69)', async () => {
+  it("US-BES-07 · US-QS-32 the page returns to the list and the plant's row stays as „Name“ archiviert · Rückgängig, said once to the live region (SG-FEED-01, SG-FEED-04)", async () => {
     fakeServer();
     render(page());
     await archiveBogenhanf();
-    const toast = await screen.findByRole("status");
-    expect(toast.textContent).toContain("Bogenhanf archiviert");
-    expect(within(toast).getByRole("button", { name: "Rückgängig" })).toBeTruthy();
-    // The toast is the one live region of the result: a polite one, announced once.
-    expect(toast.closest('[aria-live="polite"]')).not.toBeNull();
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Bogenhanf" })).toBeNull());
-    await waitFor(() => expect(inList("Bogenhanf")).toBeNull());
-    expect(screen.getByRole("button", { name: /^Bogenhanf – rot(\s|$)/ })).toBeTruthy();
-    // The closed layer of an archived plant never shows the error of a plant that cannot be read (P-10).
+    // The row says it in its place and the shared live region says it once (two places of text, one result).
+    expect(await screen.findByText("„Bogenhanf“ archiviert", { selector: "span" })).toBeTruthy();
+    expect(await undoButton()).toBeTruthy();
+    await waitFor(() =>
+      expect(document.querySelector('[aria-live="polite"]')?.textContent).toContain(
+        "„Bogenhanf“ archiviert",
+      ),
+    );
+    // No toast shows it: nothing is a status of its own besides the shared live region.
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("link", { name: /^Bogenhanf – rot(\s|$)/ })).toBeTruthy();
+    expect(inList("Bogenhanf")).toBeNull();
     expect(screen.queryByText(/konnte nicht geladen werden/)).toBeNull();
   });
 
@@ -211,20 +214,20 @@ describe("US-BES-07 one tap archives from the Mehr menu, with an undo toast (iss
     const { posts } = fakeServer();
     render(page());
     await archiveBogenhanf();
-    await userEvent.click(await screen.findByRole("button", { name: "Rückgängig" }));
+    await userEvent.click(await undoButton());
     await vi.waitFor(() => expect(posts).toHaveLength(2));
     expect(posts[1]).toMatchObject({ path: "/specimens/e1/restore" });
     expect(posts[1]?.key).toBeTruthy();
-    expect(await screen.findByRole("button", { name: /^Bogenhanf(\s(?!–)|$)/ })).toBeTruthy();
-    // Taking the action closes the toast, so the undo cannot run twice.
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Rückgängig" })).toBeNull());
+    expect(await screen.findByRole("link", { name: /^Bogenhanf(\s(?!–)|$)/ })).toBeTruthy();
+    // Taking the action takes the row away, so the undo cannot run twice.
+    await waitFor(() => expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull());
   });
 
   it("US-BES-07 the plant archives again after an undo: a second archive is a fresh write with its own key", async () => {
     const { posts } = fakeServer();
     render(page());
     await archiveBogenhanf();
-    await userEvent.click(await screen.findByRole("button", { name: "Rückgängig" }));
+    await userEvent.click(await undoButton());
     await vi.waitFor(() => expect(posts).toHaveLength(2));
     await archiveBogenhanf();
     await vi.waitFor(() => expect(posts).toHaveLength(3));
@@ -236,7 +239,7 @@ describe("US-BES-07 one tap archives from the Mehr menu, with an undo toast (iss
     expect(new Set(posts.map((p) => p.key)).size).toBe(3);
   });
 
-  it("US-BES-07 the undo stays 8 s (UNDO_MS), then the toast is gone", async () => {
+  it("US-BES-07 the undo stays 8 s (UNDO_MS), then the row is gone", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       fakeServer();
@@ -244,11 +247,11 @@ describe("US-BES-07 one tap archives from the Mehr menu, with an undo toast (iss
       await userEvent
         .setup({ advanceTimers: vi.advanceTimersByTime })
         .click(await findCardButton("Pflanze archivieren: Bogenhanf"));
-      await screen.findByRole("button", { name: "Rückgängig" });
+      await undoButton();
       await act(async () => void vi.advanceTimersByTime(7_000));
-      expect(screen.queryByRole("button", { name: "Rückgängig" })).not.toBeNull();
+      expect(screen.queryByRole("button", { name: /^Rückgängig/ })).not.toBeNull();
       await act(async () => void vi.advanceTimersByTime(1_500));
-      expect(screen.queryByRole("button", { name: "Rückgängig" })).toBeNull();
+      expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
     } finally {
       vi.useRealTimers();
     }
@@ -258,7 +261,7 @@ describe("US-BES-07 one tap archives from the Mehr menu, with an undo toast (iss
     const { posts } = fakeServer();
     render(page());
     await archiveBogenhanf();
-    const undo = await screen.findByRole("button", { name: "Rückgängig" });
+    const undo = await undoButton();
     expect(undo.tabIndex).toBeGreaterThanOrEqual(0);
     undo.focus();
     expect(document.activeElement).toBe(undo);
@@ -266,24 +269,24 @@ describe("US-BES-07 one tap archives from the Mehr menu, with an undo toast (iss
     await vi.waitFor(() => expect(posts.at(-1)?.path).toBe("/specimens/e1/restore"));
   });
 
-  it("US-BES-07 a refused archive writes nothing and shows the German text of its code as a toast (P-10)", async () => {
+  it("US-BES-07 · P-10 a refused archive writes nothing, the page stays and shows the German text of its code as an alert", async () => {
     fakeServer({
       archivedError: refused("specimen.already_archived", "Diese Pflanze ist schon archiviert."),
     });
     render(page());
     await tapArchive();
-    const text = await screen.findByText(/schon archiviert/);
-    expect(text.closest('[aria-live="assertive"]')).not.toBeNull();
-    // No "archiviert" success toast, no undo; the plant and its layer stay, so the keeper can try again.
-    expect(screen.queryByRole("button", { name: "Rückgängig" })).toBeNull();
-    expect(screen.getByRole("dialog", { name: "Bogenhanf" })).toBeTruthy();
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("schon archiviert");
+    // No undo row; the plant and its page stay, so the keeper can try again.
+    expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
+    expect(await plantPage("Bogenhanf")).toBeTruthy();
   });
 
   it("US-BES-07 a refused undo shows the German text of its code as a toast (P-10)", async () => {
     fakeServer({ restoreError: refused("specimen.not_archived", "Nicht archiviert.") });
     render(page());
     await archiveBogenhanf();
-    await userEvent.click(await screen.findByRole("button", { name: "Rückgängig" }));
+    await userEvent.click(await undoButton());
     const text = await screen.findByText(/ist nicht archiviert/);
     expect(text.closest('[aria-live="assertive"]')).not.toBeNull();
   });
@@ -293,7 +296,7 @@ describe("US-BES-07 one tap archives from the Mehr menu, with an undo toast (iss
     expect(FORM_KINDS).not.toContain("archive-plant");
     expect(formOf("?form=archive-plant&plant=e1")).toBeNull();
     render(page("/?form=archive-plant&plant=e1"));
-    expect(await screen.findByRole("button", { name: /^Bogenhanf – rot(\s|$)/ })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: /^Bogenhanf – rot(\s|$)/ })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Pflanze archivieren" })).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -316,12 +319,13 @@ describe("US-BES-07 archive and restore", () => {
     expect(archived.textContent).toContain("Grund: eingegangen");
   });
 
-  it('US-BES-07 an entry archived in one tap shows its reason "ohne Angabe" as it is (P-08)', async () => {
-    fakeServer({ startArchived: [entry({ archivedReason: "ohne Angabe" })] });
+  it('US-BES-07 · #1977 an entry archived in one tap has no reason and says "Grund unbekannt" (P-08)', async () => {
+    fakeServer({ startArchived: [entry({ archivedReason: "" })] });
     render(page());
     await openArchive();
     const archived = await screen.findByRole("region", { name: "Archiv" });
-    expect(archived.textContent).toContain("Grund: ohne Angabe");
+    expect(archived.textContent).toContain("Grund unbekannt");
+    expect(archived.textContent).not.toContain("Grund: ");
   });
 
   it("US-BES-11 an archive entry offers the catch date correction; it posts the new date and says what changed (P-09)", async () => {

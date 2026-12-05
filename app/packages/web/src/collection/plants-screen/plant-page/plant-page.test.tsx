@@ -1,0 +1,582 @@
+// @vitest-environment jsdom
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
+import { ERROR_TEXTS, type SpecimenCard } from "@pflanzendex/core";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
+import { EMPTY_DISTRIBUTION } from "../../insights/distribution-test-helpers";
+import { PlantsScreen } from "../plants-screen";
+import { pagesOf, summaryOf } from "../../specimens/tests/plants-test-helpers";
+import type { PlantSlots } from "../plant-layers/layer-ids";
+import {
+  layOut,
+  setWindowHeight,
+} from "@/shared/patterns/display/panels/popover/use-popup.test-helpers";
+
+beforeAll(() => {
+  Element.prototype.setPointerCapture ??= () => undefined;
+  Element.prototype.releasePointerCapture ??= () => undefined;
+});
+afterEach(cleanup);
+
+const card = (extra: Partial<SpecimenCard> = {}): SpecimenCard => ({
+  id: "e1",
+  name: "Aloe",
+  speciesId: "a1",
+  marker: null,
+  speciesName: "Aloe vera",
+  status: "plant",
+  location: "Regal Süd",
+  lightZone: "Zone 3",
+  lightZoneSource: "location",
+  lightNeedUnknown: false,
+  caughtAt: "2026-09-01",
+  photo: null,
+  lastMeasurement: { date: "2026-10-01", value: 12.5, quality: "healthy", note: null },
+  treatment: null,
+  provenance: null,
+  moreTreatments: 0,
+  ...extra,
+});
+
+function Where() {
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  return (
+    <>
+      <span data-testid="address">{`${pathname}${search}`}</span>
+      <button type="button" onClick={() => void navigate(-1)}>
+        Browser zurück
+      </button>
+    </>
+  );
+}
+
+const SLOTS: PlantSlots = {
+  growth: () => <p>Trend: stabil</p>,
+  history: () => <p>Verlauf der Messungen</p>,
+  care: () => <p>Behandlungen der Pflanze</p>,
+  water: () => (
+    <button type="button" className="border">
+      Gießen
+    </button>
+  ),
+};
+
+type Extra = Partial<Parameters<typeof PlantsScreen>[0]>;
+const LIST = "/collection?view=plants";
+const PLANT = "/collection/plant/e1";
+
+/** The screen as the area renders it: the list at `/collection`, the page of a plant at `/collection/plant/:pageId`. */
+function show(cards: SpecimenCard[], extra: Extra = {}, at = PLANT) {
+  const screenOf = (plantId?: string) => (
+    <LayerHost>
+      <PlantsScreen
+        cards={cards}
+        plants={pagesOf(cards)}
+        summary={summaryOf(cards)}
+        distribution={EMPTY_DISTRIBUTION.distribution}
+        archived={[]}
+        photoAccess={{ api: "http://api", token: async () => "tok" }}
+        onSpeciesChoose={vi.fn()}
+        onManage={vi.fn()}
+        onRestore={vi.fn()}
+        onArchivedCatchDate={vi.fn()}
+        embedded
+        slots={SLOTS}
+        {...(plantId ? { plantId } : {})}
+        {...extra}
+      />
+    </LayerHost>
+  );
+  function PlantRoute() {
+    return screenOf(useParams()["pageId"]);
+  }
+  return render(
+    <MemoryRouter initialEntries={[LIST, at]} initialIndex={1}>
+      <Routes>
+        <Route path="/collection" element={screenOf()} />
+        <Route path="/collection/plant/:pageId" element={<PlantRoute />} />
+      </Routes>
+      <Where />
+    </MemoryRouter>,
+  );
+}
+const address = () => screen.getByTestId("address").textContent;
+const page = () => screen.getByRole("heading", { level: 1, name: "Aloe" }).closest("section");
+
+describe("US-QS-32 · FX-41.2 a plant is a pushed page of the Sammlung on every width, never a sheet", () => {
+  it("US-QS-32 a tile of the list is a link to /collection/plant/<id>", async () => {
+    setViewportWidth(360);
+    show([card()], {}, "/collection?view=plants");
+    const tile = await screen.findByRole("link", { name: /^Aloe(\s|$)/ });
+    expect(tile.getAttribute("href")).toBe(PLANT);
+  });
+
+  for (const width of [360, 768, 1280]) {
+    it(`US-QS-32 · SG-HEAD-04 at ${width} px the page has one h1 with the name, the chevron back to the Sammlung and no dialog`, async () => {
+      setViewportWidth(width);
+      show([card()]);
+      expect(await screen.findAllByRole("heading", { level: 1 })).toHaveLength(1);
+      expect(screen.getByRole("heading", { level: 1, name: "Aloe" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Zurück zur Sammlung" })).toBeTruthy();
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.queryByRole("complementary")).toBeNull();
+      expect(page()?.closest("[class*='rounded-2xl']")).toBeNull();
+    });
+  }
+
+  it("US-QS-32 the chevron replaces the page by the list when no entry of the app lies below", async () => {
+    setViewportWidth(360);
+    show([card()]);
+    await userEvent.click(screen.getByRole("button", { name: "Zurück zur Sammlung" }));
+    expect(address()).toBe(LIST);
+  });
+
+  it("US-QS-23 · US-QS-32 the page shows the name, the chips and the four tabs", async () => {
+    setViewportWidth(360);
+    show([
+      card({ treatment: { reason: "Neem", dueDate: { kind: "soon", days: 2, text: "in 2 Tg." } } }),
+    ]);
+    const chips = await screen.findByRole("list", { name: "Auf einen Blick" });
+    expect(within(chips).getByText("Zone 3")).toBeTruthy();
+    expect(within(chips).getByText("Regal Süd")).toBeTruthy();
+    expect(within(chips).getByText("Behandeln")).toBeTruthy();
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
+      "Überblick",
+      "Verlauf",
+      "Pflege",
+      "Standort",
+    ]);
+  });
+
+  it("US-QS-23 · P-08 an unknown zone and location read unbekannt in the chips", async () => {
+    setViewportWidth(360);
+    show([card({ lightZone: null, lightZoneSource: null, location: null })]);
+    const chips = await screen.findByRole("list", { name: "Auf einen Blick" });
+    expect(within(chips).getByText("Zone unbekannt")).toBeTruthy();
+    expect(within(chips).getByText("Standort unbekannt")).toBeTruthy();
+  });
+
+  it("NFR-13 the four tabs wrap at 200 % text instead of scrolling sideways", async () => {
+    setViewportWidth(360);
+    show([card()]);
+    const strip = await screen.findByRole("tablist", { name: "Bereiche der Pflanze" });
+    expect(strip.className.split(" ")).toContain("flex-wrap");
+    expect(strip.className.split(" ")).not.toContain("overflow-x-auto");
+  });
+
+  it("US-QS-32 · SG-CTRL-01 · F-0041 the selected tab has a raised fill and a semibold label, the others a normal weight", async () => {
+    setViewportWidth(360);
+    show([card()]);
+    const selected = await screen.findByRole("tab", { name: "Überblick", selected: true });
+    expect(selected.className).toContain("bg-card");
+    expect(selected.className).toContain("font-semibold");
+    expect(screen.getByRole("tab", { name: "Pflege" }).className).toContain("font-normal");
+  });
+});
+
+describe("US-QS-32 · SG-NAV-05 the tab is in the address, replaced, so one Back leaves the plant", () => {
+  it("US-QS-32 a tab change replaces the entry: one Back from any tab returns to the list", async () => {
+    setViewportWidth(360);
+    show([card()]);
+    for (const tab of ["Verlauf", "Pflege", "Standort"])
+      await userEvent.click(await screen.findByRole("tab", { name: tab }));
+    expect(address()).toBe(`${PLANT}?tab=standort`);
+    act(() => screen.getByText("Browser zurück").click());
+    expect(address()).toBe(LIST);
+  });
+
+  it("US-QS-23 a copied link or a reload restores the tab", async () => {
+    setViewportWidth(360);
+    show([card()], {}, `${PLANT}?tab=standort`);
+    expect(await screen.findByRole("tab", { name: "Standort", selected: true })).toBeTruthy();
+    expect(screen.getByText("Standort: Regal Süd")).toBeTruthy();
+  });
+
+  it("US-QS-23 an unknown tab in the address shows the overview", async () => {
+    setViewportWidth(360);
+    show([card()], {}, `${PLANT}?tab=nichts`);
+    expect(await screen.findByRole("tab", { name: "Überblick", selected: true })).toBeTruthy();
+  });
+
+  it("US-QS-32 · #1967 F-0195 a tab change leaves the part of the tab behind: Pflege opens on its first part again", async () => {
+    setViewportWidth(360);
+    show([card()], {}, `${PLANT}?tab=pflege&teil=profil`);
+    expect(await screen.findByRole("heading", { name: "Eigenes Pflegeprofil" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("tab", { name: "Überblick" }));
+    expect(address()).toBe(`${PLANT}?tab=ueberblick`);
+    await userEvent.click(screen.getByRole("tab", { name: "Pflege" }));
+    expect(address()).toBe(`${PLANT}?tab=pflege`);
+    expect(screen.getByText("Behandlungen der Pflanze")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Eigenes Pflegeprofil" })).toBeNull();
+  });
+
+  it("US-QS-23 Behandeln leads to the tab Pflege", async () => {
+    setViewportWidth(360);
+    show([card()]);
+    await userEvent.click(await screen.findByRole("button", { name: "Behandeln: Aloe" }));
+    expect(address()).toBe(`${PLANT}?tab=pflege`);
+  });
+});
+
+describe("US-QS-23 Überblick", () => {
+  it("US-QS-23 shows the last measurement with its date, the trend, the state and no scroll area of its own", async () => {
+    setViewportWidth(360);
+    show([card()]);
+    const panel = await screen.findByRole("tabpanel");
+    expect(within(panel).getByText(/Letzte Messung: 12,5 cm/)).toBeTruthy();
+    expect(within(panel).getByText(/am 01\.10\.2026/)).toBeTruthy();
+    expect(within(panel).getByText("Trend: stabil")).toBeTruthy();
+    expect(within(panel).getByText("Qualität:").textContent).toContain("Gesund");
+    expect(panel.innerHTML).not.toMatch(/overflow-(y-)?(auto|scroll)/);
+  });
+
+  it("US-QS-23 · US-QS-18 an overdue treatment reads '11 Tage überfällig', never 'Tg.'", async () => {
+    setViewportWidth(360);
+    show([
+      card({
+        treatment: {
+          reason: "Wollläuse",
+          dueDate: { kind: "overdue", days: 11, text: "überfällig seit 11 Tg." },
+        },
+      }),
+    ]);
+    const panel = await screen.findByRole("tabpanel");
+    expect(within(panel).getByText("11 Tage überfällig")).toBeTruthy();
+    expect(panel.textContent).not.toMatch(/Tg\./);
+  });
+
+  it("US-QS-23 · P-08 without a measurement and a trend the overview says unbekannt, nothing is invented", async () => {
+    setViewportWidth(360);
+    show([card({ lastMeasurement: null })], { slots: {} });
+    const panel = await screen.findByRole("tabpanel");
+    expect(within(panel).getByText("noch keine Messung")).toBeTruthy();
+    expect(within(panel).getByText("Trend: unbekannt")).toBeTruthy();
+  });
+
+  it("US-QS-23 etiolated growth is never a success on the overview", async () => {
+    setViewportWidth(360);
+    show([
+      card({
+        lastMeasurement: { date: "2026-10-01", value: 20, quality: "etiolated", note: null },
+      }),
+    ]);
+    expect((await screen.findAllByText("Vergeilt/dünn")).length).toBeGreaterThan(0);
+    expect(screen.getByText(/kein Erfolgssignal/)).toBeTruthy();
+  });
+});
+
+describe("US-QS-32 · SG-SHEET-08 the quick actions Messen, Gießen and Foto stand at the top of the page", () => {
+  it("US-QS-32 the row stands under the title, before the chips and the tabs; only Messen is filled", async () => {
+    setViewportWidth(360);
+    const onMeasure = vi.fn();
+    show([card()], { onMeasure });
+    const row = await screen.findByRole("group", { name: "Schnellaktionen" });
+    const follows = (a: Element, b: Element) =>
+      (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    expect(follows(screen.getByRole("heading", { level: 1, name: "Aloe" }), row)).toBe(true);
+    expect(follows(row, screen.getByRole("list", { name: "Auf einen Blick" }))).toBe(true);
+    expect(follows(row, screen.getByRole("tablist"))).toBe(true);
+    const buttons = within(row).getAllByRole("button");
+    expect(buttons.map((b) => b.textContent)).toEqual(["Messen", "Gießen", "Foto"]);
+    expect(buttons.filter((b) => b.className.includes("bg-primary"))).toHaveLength(1);
+    await userEvent.click(within(row).getByRole("button", { name: "Messen: Aloe" }));
+    expect(onMeasure).toHaveBeenCalledOnce();
+    expect(onMeasure.mock.calls[0]?.[1]).toBeUndefined();
+  });
+
+  it("US-QS-32 the row stays on every tab and keeps the same Gießen button, so nothing moves and no focus is lost", async () => {
+    setViewportWidth(360);
+    show([card()], { onMeasure: vi.fn() });
+    const water = await screen.findByRole("button", { name: "Gießen" });
+    water.focus();
+    for (const tab of ["Verlauf", "Pflege", "Standort", "Überblick"]) {
+      await userEvent.click(screen.getByRole("tab", { name: tab }));
+      expect(screen.getByRole("group", { name: "Schnellaktionen" }), tab).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Gießen" }), tab).toBe(water);
+    }
+  });
+
+  it("US-QS-15 · issue 2424 Foto asks for the measure sheet with the photo picker started", async () => {
+    setViewportWidth(360);
+    const onMeasure = vi.fn();
+    show([card()], { onMeasure });
+    await userEvent.click(await screen.findByRole("button", { name: "Foto: Aloe" }));
+    expect(onMeasure).toHaveBeenCalledWith(expect.objectContaining({ id: "e1" }), { photo: true });
+  });
+
+  it("US-QS-23 · issue 2424 a page that cannot measure has Gießen alone in the quick actions: no Messen, no Foto", async () => {
+    setViewportWidth(360);
+    show([card()]);
+    const row = await screen.findByRole("group", { name: "Schnellaktionen" });
+    expect(
+      within(row)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Gießen"]);
+  });
+
+  it("US-QS-32 · SG-STATE-02 · issue 2424 while 'Gießen' loads, its disabled button stands in its place between 'Messen' and 'Foto'", async () => {
+    setViewportWidth(360);
+    const never = new Promise<never>(() => undefined);
+    function Pending(): ReactNode {
+      throw never;
+    }
+    show([card()], { onMeasure: vi.fn(), slots: { ...SLOTS, water: () => <Pending /> } });
+    const water = await screen.findByRole("button", { name: "Gießen" });
+    expect((water as HTMLButtonElement).disabled).toBe(true);
+    expect(water.previousElementSibling).toBe(screen.getByRole("button", { name: "Messen: Aloe" }));
+    expect(water.nextElementSibling).toBe(screen.getByRole("button", { name: "Foto: Aloe" }));
+  });
+});
+
+describe("US-QS-23 the other tabs", () => {
+  it("US-QS-23 Verlauf shows the history part of the care module", async () => {
+    setViewportWidth(360);
+    show([card()], {}, `${PLANT}?tab=verlauf`);
+    expect(await screen.findByText("Verlauf der Messungen")).toBeTruthy();
+  });
+
+  it("US-QS-23 Pflege shows the treatments first, the own profile is a second part with a button to its sheet", async () => {
+    setViewportWidth(360);
+    show([card()], {}, `${PLANT}?tab=pflege`);
+    expect(await screen.findByText("Behandlungen der Pflanze")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Pflegeprofil" }));
+    expect(address()).toBe(`${PLANT}?tab=pflege&teil=profil`);
+    expect(screen.getByRole("heading", { name: "Eigenes Pflegeprofil" })).toBeTruthy();
+  });
+
+  it("US-BES-09 · US-QS-32 the care profile is a sheet over the page: Back returns to the page in the same part", async () => {
+    setViewportWidth(360);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ entries: [], locations: [], zones: [] })),
+    );
+    show([card()], {}, `${PLANT}?tab=pflege&teil=profil`);
+    await userEvent.click(await screen.findByRole("button", { name: "Pflegeprofil bearbeiten" }));
+    const sheet = await screen.findByRole("dialog", { name: "Pflegeprofil" });
+    expect(address()).toBe(`${PLANT}?tab=pflege&teil=profil&sheet=profil-e1`);
+    expect(await within(sheet).findByText("Du hast noch keine Pflanze dieser Art")).toBeTruthy();
+    act(() => screen.getByText("Browser zurück").click());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("button", { name: "Pflegeprofil", pressed: true })).toBeTruthy();
+    vi.unstubAllGlobals();
+  });
+
+  it("US-QS-23 Standort shows location and zone with its source and the actions to change them", async () => {
+    setViewportWidth(360);
+    const onLightZone = vi.fn();
+    show(
+      [card()],
+      { onLightZone, locations: [{ id: "s1", name: "Regal Süd" } as never], onLocate: vi.fn() },
+      `${PLANT}?tab=standort`,
+    );
+    expect(await screen.findByText("Standort: Regal Süd")).toBeTruthy();
+    expect(screen.getByText("Lichtzone: Zone 3 (vom Standort)")).toBeTruthy();
+    expect(screen.getByLabelText("Standort für „Aloe“")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Lichtzone ändern: Aloe" }));
+    expect(onLightZone).toHaveBeenCalledOnce();
+  });
+
+  it("US-QS-23 · P-08 Standort says unbekannt for an unknown location and zone", async () => {
+    setViewportWidth(360);
+    show(
+      [card({ location: null, lightZone: null, lightZoneSource: null })],
+      { locations: [], onLocate: vi.fn() },
+      `${PLANT}?tab=standort`,
+    );
+    expect(await screen.findByText("Standort: unbekannt")).toBeTruthy();
+    expect(screen.getByText("Lichtzone: unbekannt")).toBeTruthy();
+  });
+});
+
+describe("US-QS-32 · P-10 a location is sent from the page; a refusal shows at its control, never as a toast", () => {
+  const refusal = { code: "location.not_found", text: "raw server text" };
+  const choose = async () => {
+    await userEvent.selectOptions(await screen.findByLabelText("Standort für „Aloe“"), "s1");
+    await userEvent.click(screen.getByRole("button", { name: "Standort setzen: Aloe" }));
+  };
+  const withLocations = { locations: [{ id: "s1", name: "Regal Süd" } as never] };
+
+  it("US-QS-32 choosing a location sends it", async () => {
+    setViewportWidth(360);
+    const onLocate = vi.fn(async () => null);
+    show([card({ location: null })], { ...withLocations, onLocate }, `${PLANT}?tab=standort`);
+    await choose();
+    expect(onLocate).toHaveBeenCalledWith("e1", "s1", expect.stringContaining("Regal Süd"));
+  });
+
+  it("US-QS-32 · P-10 a refusal shows its German text under the button, the page stays", async () => {
+    setViewportWidth(360);
+    const onLocate = vi.fn(async () => refusal);
+    show([card({ location: null })], { ...withLocations, onLocate }, `${PLANT}?tab=standort`);
+    await choose();
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain(ERROR_TEXTS["location.not_found"]);
+    expect(alert.textContent).not.toContain("raw server text");
+    expect(address()).toBe(`${PLANT}?tab=standort`);
+  });
+
+  it("US-QS-03 · US-QS-32 a key conflict carries 'Hinweis schließen', which hands its key back", async () => {
+    setViewportWidth(360);
+    const dismiss = vi.fn();
+    const onLocate = vi.fn(async () => ({
+      code: "idempotency.key_conflict",
+      text: "raw",
+      dismiss,
+    }));
+    show([card({ location: null })], { ...withLocations, onLocate }, `${PLANT}?tab=standort`);
+    await choose();
+    await userEvent.click(await screen.findByRole("button", { name: "Hinweis schließen" }));
+    expect(dismiss).toHaveBeenCalledOnce();
+  });
+});
+
+describe("US-QS-32 · SG-HEAD-04 · SG-NAV-09 a plant that is read or cannot be read keeps its page", () => {
+  it("US-QS-32 · SG-NAV-09 an unknown plant keeps its address, has one h1 and its way back, and says why", async () => {
+    setViewportWidth(360);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({ error: { code: "specimen.not_found", text: "raw" } }, { status: 404 }),
+      ),
+    );
+    show([card()], {}, "/collection/plant/nobody");
+    expect(await screen.findByText(ERROR_TEXTS["specimen.not_found"])).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(address()).toBe("/collection/plant/nobody");
+    expect(screen.getByRole("button", { name: "Zurück zur Sammlung" })).toBeTruthy();
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("US-QS-23 Mehr", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    setWindowHeight(768);
+  });
+
+  it("US-QS-32 the rarer actions sit in the menu Mehr in the bar and each opens its flow", async () => {
+    setViewportWidth(360);
+    const handlers = { onMark: vi.fn(), onCatchDate: vi.fn(), onArchive: vi.fn(async () => null) };
+    show([card()], handlers);
+    await userEvent.click(await screen.findByRole("button", { name: "Mehr" }));
+    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual([
+      "Kennzeichen ändern",
+      "Fangdatum ändern",
+      "Pflanze archivieren",
+    ]);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Kennzeichen ändern" }));
+    expect(handlers.onMark).toHaveBeenCalledWith(expect.objectContaining({ id: "e1" }));
+  });
+
+  it("US-BES-07 · US-QS-32 · #1977 Archivieren acts at once, asks nothing and returns to the list", async () => {
+    setViewportWidth(360);
+    const onArchive = vi.fn(async () => null);
+    show([card()], { onArchive });
+    await userEvent.click(await screen.findByRole("button", { name: "Mehr" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Pflanze archivieren" }));
+    expect(onArchive).toHaveBeenCalledWith(expect.objectContaining({ id: "e1" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(address()).toBe(LIST));
+  });
+
+  it("US-BES-07 · US-QS-32 · P-10 a refused archive keeps the page and shows its German text as an alert", async () => {
+    setViewportWidth(360);
+    const onArchive = vi.fn(async () => ({ code: "specimen.not_found", text: "raw" }));
+    show([card()], { onArchive });
+    await userEvent.click(await screen.findByRole("button", { name: "Mehr" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Pflanze archivieren" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Die Pflanze konnte nicht archiviert werden.");
+    expect(alert.textContent).toContain(ERROR_TEXTS["specimen.not_found"]);
+    expect(address()).toBe(PLANT);
+  });
+
+  it("US-QS-32 the menu items name object and verb: Umtopfen eintragen for a plant, Eintopfen eintragen for a cutting", async () => {
+    setViewportWidth(360);
+    show([card()], { onRepot: vi.fn() });
+    await userEvent.click(await screen.findByRole("button", { name: "Mehr" }));
+    expect(screen.getByRole("menuitem", { name: "Umtopfen eintragen" })).toBeTruthy();
+    cleanup();
+    show([card({ status: "cutting" })], { onRepot: vi.fn() });
+    await userEvent.click(await screen.findByRole("button", { name: "Mehr" }));
+    expect(screen.getByRole("menuitem", { name: "Eintopfen eintragen" })).toBeTruthy();
+  });
+
+  it("US-QS-23 without any rarer action there is no menu", async () => {
+    setViewportWidth(360);
+    show([card()]);
+    await screen.findByRole("heading", { level: 1, name: "Aloe" });
+    expect(screen.queryByRole("button", { name: "Mehr" })).toBeNull();
+  });
+
+  it("US-QS-32 the Mehr menu keeps all four entries inside a 360 x 640 window", async () => {
+    setViewportWidth(360);
+    setWindowHeight(640);
+    const panel = { left: 152, top: 400, width: 192, height: 206 };
+    layOut({ root: { left: 300, top: 8, width: 44, height: 44 }, panel }, () =>
+      screen.queryByRole("menu"),
+    );
+    show([card()], {
+      onRepot: vi.fn(),
+      onMark: vi.fn(),
+      onCatchDate: vi.fn(),
+      onArchive: vi.fn(async () => null),
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "Mehr" }));
+    expect(screen.getAllByRole("menuitem")).toHaveLength(4);
+  });
+});
+
+describe("US-QS-32 · F-0045 the photo opens in the viewer of the app, not in a new tab", () => {
+  it("US-QS-32 · SG-PHOTO-05 · F-0045 the photo is a button that opens the in-app viewer; there is no link with a new tab", async () => {
+    setViewportWidth(360);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(new Blob(["x"], { type: "image/webp" }))),
+    );
+    URL.createObjectURL = vi.fn(() => "blob:photo");
+    show([card({ photo: { url: "/photos/p1", date: "2026-10-01" } as never })]);
+    const photo = await screen.findByRole("button", { name: /Foto von Aloe/ });
+    await userEvent.click(photo);
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+    expect(document.querySelector("a[target='_blank']")).toBeNull();
+    vi.unstubAllGlobals();
+  });
+});
+
+/** The Pflege tab with a list of three treatments; an old address may still hold the page part `ofrom` of the care part. */
+function PagedCare() {
+  return (
+    <ScrollEntries
+      items={["Erste Behandlung", "Zweite Behandlung", "Dritte Behandlung"]}
+      pageSize={1}
+      label="Behandlungen"
+      renderItem={(item) => <p>{item}</p>}
+    />
+  );
+}
+
+describe("US-QS-15 issue 2147 · the page of a plant leaves no part of its tab behind in the list", () => {
+  it("US-QS-15 · US-QS-32 a reload on Pflege with an old position shows one scroll list, and Back leaves a list without tab or position", async () => {
+    setViewportWidth(768);
+    show(
+      [card(), card({ id: "e2", name: "Basilikum", speciesName: "Ocimum basilicum" })],
+      { slots: { ...SLOTS, care: () => <PagedCare /> } },
+      `${PLANT}?tab=pflege&ofrom=2`,
+    );
+    expect(await screen.findByRole("tab", { name: "Pflege", selected: true })).toBeTruthy();
+    expect(screen.queryByText(/Seite \d+ von \d+/)).toBeNull();
+    act(() => screen.getByText("Browser zurück").click());
+    expect(address()).toBe(LIST);
+    await userEvent.click(await screen.findByRole("link", { name: /^Basilikum(\s|$)/ }));
+    expect(address()).toBe("/collection/plant/e2");
+    expect(await screen.findByRole("tab", { name: "Überblick", selected: true })).toBeTruthy();
+  });
+});

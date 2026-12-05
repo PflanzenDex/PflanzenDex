@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { useRequest, type ApiError, type Request } from "@/shared/data";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
+import { PLANT_SUBPAGE_PARAM } from "@/shared/patterns/navigation/navigation/navigation";
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { layerOpenerId } from "@/shared/patterns/responsive/layer-sheet/use-layer";
 import { Button } from "@/shared/ui/button";
@@ -16,43 +18,28 @@ import table from "./plant-notes.de.json";
 
 const t = texts(table);
 
-/** The layer of the private notes of one plant (US-BES-18, US-QS-23). */
+/** The sheet with the form of the private notes of one plant (`?sheet=notes-<id>`, US-BES-18, US-QS-23, US-QS-32). */
 export const notesLayerId = (specimenId: string): string => `notes-${specimenId}`;
 
 /**
- * The button "Notizen" of the overview. It has the opener id of its layer, so the focus finds it again when the layer above
- * it closes and the plant layer mounts on Back (US-QS-15, issue 1363, issue 1661).
+ * The button "Notizen" of the overview. It pushes the notes as a page of their own (`?page=notes`, US-QS-32, SG-NAV-04): the
+ * chevron of that page and system Back return to the plant.
  */
 export function NotesButton(props: { card: SpecimenCard }) {
-  const { openLayer, open } = useLayer(notesLayerId(props.card.id));
+  const navigate = useNavigate();
+  const { pathname, search } = useLocation();
   return (
     <Button
-      id={layerOpenerId(notesLayerId(props.card.id))}
       type="button"
       variant="plain"
-      aria-haspopup="dialog"
-      aria-expanded={open}
       aria-label={t("open.label", { name: props.card.name })}
-      onClick={(event) => openLayer(event.currentTarget)}
+      onClick={() => {
+        const next = new URLSearchParams(search);
+        next.set(PLANT_SUBPAGE_PARAM, "notes");
+        void navigate({ pathname, search: `?${next}` });
+      }}
     >
       {t("open.text")}
-    </Button>
-  );
-}
-
-/** Reading mode: `edit` shows the form; `returned` is reading after the form closed, so the focus goes back to the action. */
-type Mode = "read" | "edit" | "returned";
-
-/** The filled action while reading; it takes the focus again when the form closed, because the form had it (US-QS-15). */
-function WriteAction(props: { written: boolean; returned: boolean; onEdit: () => void }) {
-  const button = useRef<HTMLButtonElement>(null);
-  const { returned } = props;
-  useEffect(() => {
-    if (returned) button.current?.focus();
-  }, [returned]);
-  return (
-    <Button ref={button} type="button" onClick={props.onEdit}>
-      {props.written ? t("layer.edit") : t("layer.write")}
     </Button>
   );
 }
@@ -93,14 +80,19 @@ function NotesRead(props: { loading: boolean; request: Request<SpecimenNotes> })
 }
 
 /**
- * The private notes of a plant as their own layer (US-BES-18): the overview stays on one screen (US-QS-15, US-QS-23) and
- * the notes are read only while this layer is open. Writing happens here too, so saving leaves the keeper in the layer
- * with the saved text and what changed (P-09), and closing goes back to the plant.
+ * The private notes of a plant as a page of their own (US-BES-18, US-QS-32, SG-NAV-04): the overview stays short and the notes
+ * are read only while this page is open. The one filled action "Notiz schreiben" or "Notiz bearbeiten" stands in the bar and
+ * opens the form as a sheet over the page (SG-SHEET-01, SG-SHEET-03); a save closes the sheet where the saved text shows
+ * (SG-FEED-01), and the chevron goes back to the plant.
  */
-export function NotesLayer(props: { card: SpecimenCard; access: PhotoAccess }) {
+export function NotesPage(props: {
+  card: SpecimenCard;
+  access: PhotoAccess;
+  back: { label: string; onBack: () => void };
+}) {
   const { card, access } = props;
-  const [mode, setMode] = useState<Mode>("read");
   const { message, saving, send, setMessage } = useNotes(access, card);
+  const form = useLayer(notesLayerId(card.id));
   const request = useRequest<SpecimenNotes>({
     queryKey: notesKey(card.id),
     token: access.token,
@@ -111,34 +103,43 @@ export function NotesLayer(props: { card: SpecimenCard; access: PhotoAccess }) {
   const loading = useHeldLoader(request.status === "pending");
   const ready = request.status === "ready" && !loading;
   const notes = ready ? (request.value?.notes ?? null) : null;
-  const action =
-    mode !== "edit" && ready ? (
-      <WriteAction
-        written={notes !== null}
-        returned={mode === "returned"}
-        onEdit={() => {
-          setMessage(null);
-          setMode("edit");
-        }}
-      />
-    ) : undefined;
+  const action = ready ? (
+    <Button
+      id={layerOpenerId(notesLayerId(card.id))}
+      type="button"
+      aria-haspopup="dialog"
+      aria-expanded={form.open}
+      onClick={(event) => {
+        setMessage(null);
+        form.openLayer(event.currentTarget);
+      }}
+    >
+      {notes !== null ? t("layer.edit") : t("layer.write")}
+    </Button>
+  ) : undefined;
   return (
-    <LayerSheet id={notesLayerId(card.id)} title={t("layer.title")} primaryAction={action}>
+    <FullView
+      title={t("layer.title")}
+      back={props.back}
+      {...(action ? { actions: [action] as const } : {})}
+    >
       <div className="grid gap-3 text-sm">
         <Quiet>{t("layer.hint", { name: card.name })}</Quiet>
         <NotesRead loading={loading} request={request} />
-        {ready && mode === "edit" ? (
+        {ready ? <NotesText notes={notes} /> : null}
+        {message !== null ? <p role="status">{message}</p> : null}
+      </div>
+      <LayerSheet id={notesLayerId(card.id)} title={t("form.title")} editsStored>
+        {ready ? (
           <NotesForm
             notes={notes}
             send={send}
-            onSaved={() => setMode("returned")}
-            onCancel={() => setMode("returned")}
+            onSaved={form.closeLayer}
+            onCancel={form.closeLayer}
             pending={saving}
           />
         ) : null}
-        {ready && mode !== "edit" ? <NotesText notes={notes} /> : null}
-        {message !== null ? <p role="status">{message}</p> : null}
-      </div>
-    </LayerSheet>
+      </LayerSheet>
+    </FullView>
   );
 }
