@@ -5,12 +5,21 @@ import type { AttributeFact, AttributeSource, SuggestionAttributes } from "../at
 
 export type { AttributeSource, SuggestionAttributes };
 import type { WishStore, ZoneStockSource } from "../../wishlist";
+import { FIRST_ADULT_ZONE } from "../../light";
 
 /** Starting value of the deck size (DM-ENT-03, assumption, readjustable). */
 export const DECK_SIZE = 10;
 
 /** Starting value of the exploration cards per deck (DM-ENT-03, US-ENT-06, assumption, readjustable). */
 export const EXPLORATION_PER_DECK = 2;
+
+/** The largest deck number a request may name (US-ENT-01); the API refuses a larger one (assumption, starting value). */
+export const DECK_NUMBER_MAX = 1000;
+
+/** The light zones a deck can be filtered to (US-ENT-07): from the first adult zone of light up to the top zone. */
+export const ZONE_FILTER_MIN = FIRST_ADULT_ZONE;
+/** The top zone of the default light zones (four zones, `ZONE_DEFAULT`); no core constant names it, so it is a literal. */
+export const ZONE_FILTER_MAX = 4;
 
 export interface Suggestion {
   /** Latin name of the species. */

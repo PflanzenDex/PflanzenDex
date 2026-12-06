@@ -13,6 +13,8 @@ const offlineTitle = ui("offline");
 const offlineHint = ui("offlineHint");
 
 export type RequestStatus = "pending" | "error" | "empty" | "ready";
+/** The status of a request that came back with nothing: the empty state, not a failure. */
+const REQUEST_EMPTY: RequestStatus = "empty";
 
 export type RequestStateProps = {
   status: RequestStatus;
@@ -97,7 +99,7 @@ export function RequestState(props: RequestStateProps) {
         />
       </>
     );
-  if (status === "empty") return <>{empty}</>;
+  if (status === REQUEST_EMPTY) return <>{empty}</>;
   return (
     <>
       {offline ? (

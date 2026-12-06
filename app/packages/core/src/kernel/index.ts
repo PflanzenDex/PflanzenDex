@@ -40,6 +40,7 @@ export {
   localInstant,
   daysBetween,
   MS_PER_DAY,
+  MS_PER_SECOND,
   DAYS_PER_WEEK,
   DAYS_PER_YEAR,
   MONTHS_PER_YEAR,
@@ -49,6 +50,19 @@ export {
   DATE_PART_WIDTH,
 } from "./input/date";
 export { CENTS_PER_EUR, PERCENT } from "./input/units";
+export {
+  ANSWER_ACCEPT,
+  ANSWER_DECISIONS,
+  ANSWER_DECLINE,
+  DUE_TODAY,
+  MATCH_ANSWERS,
+  MATCH_ANSWER_LATER,
+  MATCH_ANSWER_NO,
+  QUALITIES,
+  QUALITY_ETIOLATED,
+  QUALITY_HEALTHY,
+} from "./vocabulary";
+export type { AnswerDecision } from "./vocabulary";
 export * from "./sources";
 export {
   ALL_FEATURES,

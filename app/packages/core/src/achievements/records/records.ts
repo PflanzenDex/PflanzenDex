@@ -1,3 +1,4 @@
+import { QUALITY_HEALTHY } from "../../kernel";
 // Personal records and growth moments (US-ACH-05): a specimen is compared with its own history only, never with other
 // specimens, species averages or other keepers (P-08, FR-ACH-04). Etiolated growth never counts as success (US-WAC-04,
 // FR-ACH-05). Pure; the rate and the trend of the care module are passed in because this module imports nothing but the
@@ -70,7 +71,7 @@ function momentAt(
   const { rate, best } = rates;
   const first = list[0] as RecordPoint;
   const growth = (list[k] as RecordPoint).value - first.value;
-  if ((list[k] as RecordPoint).quality !== "healthy" || growth <= 0 || trend === "slower") {
+  if ((list[k] as RecordPoint).quality !== QUALITY_HEALTHY || growth <= 0 || trend === "slower") {
     return { kind: "none" };
   }
   const record = best !== null && rate > best ? { ratePerYear: rate } : null;
@@ -99,7 +100,7 @@ export function growthMoments(
     }
     latest = momentAt(list, k, { rate, best }, derive.trendOf(list.slice(0, k + 1)));
     if (latest.kind === "moment" && latest.record) records.push((list[k] as RecordPoint).id);
-    if ((list[k] as RecordPoint).quality === "healthy" && (best === null || rate > best))
+    if ((list[k] as RecordPoint).quality === QUALITY_HEALTHY && (best === null || rate > best))
       best = rate;
   }
   if (list.length < MIN_MEASUREMENTS_FOR_RATE) latest = { kind: "unknown" };

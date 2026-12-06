@@ -1,4 +1,4 @@
-import type { EquipmentSharingRow } from "@pflanzendex/core";
+import { EQUIPMENT_SHARE_FRIENDS, type EquipmentSharingRow } from "@pflanzendex/core";
 import { call, createWrite, type Response, type WriteOptions } from "../../../../shared/data";
 
 export type { EquipmentSharingRow };
@@ -24,7 +24,7 @@ export async function setEquipmentSharing(
     `/equipment/${encodeURIComponent(target.id)}/sharing`,
     {
       share: target.share,
-      ...(target.share === "friends" ? { note: target.note } : {}),
+      ...(target.share === EQUIPMENT_SHARE_FRIENDS ? { note: target.note } : {}),
     },
   );
 }

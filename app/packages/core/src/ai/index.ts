@@ -48,7 +48,7 @@ export {
   taskReference,
 } from "./tasks/tasks";
 export type { TaskDependencies } from "./tasks/tasks";
-export { TASK_DRAFT_TYPE, TASK_EXPIRY_DAYS, TASK_TYPES } from "./tasks/model";
+export { TASK_DRAFT_TYPE, TASK_EXPIRY_DAYS, TASK_TYPES, TASK_WISH_CANDIDATES } from "./tasks/model";
 export type { AiTask, TaskStatus, TaskStore, TaskTransition, TaskType } from "./tasks/model";
 export { taskPrompt } from "./tasks/prompt/prompt";
 export type { PromptTask } from "./tasks/prompt/prompt";

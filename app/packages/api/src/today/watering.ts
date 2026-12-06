@@ -1,4 +1,6 @@
 import {
+  CARE_PHASE_DORMANCY,
+  SPECIMEN_STATUS_PLANT,
   carePhasesList,
   isActive,
   localToday,
@@ -47,7 +49,9 @@ export async function wateringDueFor(
   if (!phases.ok) throw new Error(phases.error.code);
   const phaseOf = new Map(phases.value.map((p) => [p.specimenId, p.phase] as const));
   const own = new Map((await profiles.list(userId)).map((p) => [p.speciesId, p] as const));
-  const plants = (await specimens.list(userId)).filter((r) => isActive(r) && r.status === "plant");
+  const plants = (await specimens.list(userId)).filter(
+    (r) => isActive(r) && r.status === SPECIMEN_STATUS_PLANT,
+  );
   const last = await new WateringPostgres(pool).lastWatered(
     userId,
     plants.map((r) => r.id),
@@ -59,8 +63,9 @@ export async function wateringDueFor(
       specimenId: r.id,
       name: r.name,
       intervalDays:
-        (phase === "dormancy" ? profile?.wateringDormancyDays : profile?.wateringGrowthDays) ??
-        null,
+        (phase === CARE_PHASE_DORMANCY
+          ? profile?.wateringDormancyDays
+          : profile?.wateringGrowthDays) ?? null,
       lastWateredOn: last.get(r.id) ?? null,
       since: r.caughtAt,
     };

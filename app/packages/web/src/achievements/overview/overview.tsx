@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import { Link } from "react-router";
+import { ACHIEVEMENT_GROUP_COLLECTING } from "@pflanzendex/core";
 import { SPECIES_MODE_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
@@ -57,7 +58,7 @@ function NewNotice(props: { api: string; token: Token; ids: string[] }) {
  */
 function sectionGroups(overview: Shown): SectionGroup<AchievementSection>[] {
   return overview.groups
-    .filter((g) => g.group !== "collecting")
+    .filter((g) => g.group !== ACHIEVEMENT_GROUP_COLLECTING)
     .map((g) => ({
       key: g.group,
       label: GROUP_TITLES[g.group] ?? g.group,

@@ -4,6 +4,8 @@ import { growthRate } from "./growth-rate";
 
 /** What the course says about success: etiolated growth never counts (US-WAC-04). */
 export type GrowthSignal = "etiolated" | "success";
+/** The signal of a last measurement rated etiolated (US-WAC-04): the quality's own value. */
+export const GROWTH_SIGNAL_ETIOLATED: GrowthSignal = QUALITY_ETIOLATED;
 
 export type Trend = "faster" | "slower" | "stable";
 
@@ -81,7 +83,7 @@ function trendOf(sorted: readonly Point[], tolerance: number): Trend | null {
 
 /** The last measurement's quality overrides the trend; a missing quality counts as healthy (US-WAC-02). */
 function signalOf(last: Point, trend: Trend | null): GrowthSignal | null {
-  if (last.quality === QUALITY_ETIOLATED) return "etiolated";
+  if (last.quality === QUALITY_ETIOLATED) return GROWTH_SIGNAL_ETIOLATED;
   return trend === "faster" ? "success" : null;
 }
 

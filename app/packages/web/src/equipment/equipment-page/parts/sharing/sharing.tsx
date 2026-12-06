@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { SHARE_NOTE_LIMITS } from "@pflanzendex/core";
+import { EQUIPMENT_SHARE_FRIENDS, SHARE_NOTE_LIMITS } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { MoreHelp } from "@/shared/ui/more-help";
 import { FormRoot } from "@/shared/ui/form";
@@ -31,7 +31,7 @@ export function Sharing(props: { item: EquipmentRow; actions: SharingActions }) 
   const [note, setNote] = useState(saved);
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    actions.onShare(item, share, share === "friends" ? note.trim() || null : null);
+    actions.onShare(item, share, share === EQUIPMENT_SHARE_FRIENDS ? note.trim() || null : null);
   };
   return (
     <FormRoot
@@ -46,7 +46,7 @@ export function Sharing(props: { item: EquipmentRow; actions: SharingActions }) 
           <option value="friends">Für Freunde sichtbar</option>
         </Select>
       </label>
-      {share === "friends" ? (
+      {share === EQUIPMENT_SHARE_FRIENDS ? (
         <label className="flex min-w-0 flex-col gap-1">
           Erfahrung für Freunde (optional)
           <Input

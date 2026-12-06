@@ -1,5 +1,10 @@
 import { useWatch, type Control } from "react-hook-form";
-import { EQUIPMENT_LIMITS, EQUIPMENT_TYPES, zoneLabel } from "@pflanzendex/core";
+import {
+  EQUIPMENT_LIMITS,
+  EQUIPMENT_TYPES,
+  EQUIPMENT_TYPE_LAMP,
+  zoneLabel,
+} from "@pflanzendex/core";
 import {
   FormControl,
   FormDescription,
@@ -55,7 +60,7 @@ export function ZoneField(props: {
   zones: readonly { zoneId: string; name: string }[];
 }) {
   const type = useWatch({ control: props.control, name: "type" });
-  if (type !== "Lamp") return null;
+  if (type !== EQUIPMENT_TYPE_LAMP) return null;
   return (
     <FormField
       control={props.control}

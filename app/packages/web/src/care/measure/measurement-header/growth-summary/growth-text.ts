@@ -1,4 +1,9 @@
-import { MIN_GROWTH_SPAN_DAYS, type GrowthTrend, type Trend } from "@pflanzendex/core";
+import {
+  GROWTH_SIGNAL_ETIOLATED,
+  MIN_GROWTH_SPAN_DAYS,
+  type GrowthTrend,
+  type Trend,
+} from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./growth-summary.de.json";
 
@@ -39,7 +44,7 @@ function trendText(g: GrowthTrend): string {
  * and needs no rate (US-WAC-04).
  */
 export function growthLines(g: GrowthTrend): GrowthLines {
-  const etiolated = g.signal === "etiolated" ? ETIOLATED_TEXT : null;
+  const etiolated = g.signal === GROWTH_SIGNAL_ETIOLATED ? ETIOLATED_TEXT : null;
   if (g.count === 0) return { rate: t("none"), reason: null, trend: null };
   if (g.ratePerYear === null)
     return {

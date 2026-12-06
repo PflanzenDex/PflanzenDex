@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { TASK_WISH_CANDIDATES } from "@pflanzendex/core";
 import { RefusalClose } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -49,7 +50,7 @@ function Fields(props: {
       </label>
       <label className="flex flex-col gap-1">
         {TYPES[props.type].field}
-        {props.type === "wish_candidates" ? (
+        {props.type === TASK_WISH_CANDIDATES ? (
           <Select
             value={props.reference || "2"}
             onChange={(e) => props.onReference(e.target.value)}
@@ -160,7 +161,7 @@ export function NewTask(props: {
         reference={reference}
         onType={(next) => {
           setType(next);
-          setReference(next === "wish_candidates" ? "2" : "");
+          setReference(next === TASK_WISH_CANDIDATES ? "2" : "");
           setText(null);
         }}
         onReference={setReference}

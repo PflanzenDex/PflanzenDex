@@ -11,6 +11,7 @@ export type {
 export {
   SOURCE_POLICY,
   classifyStatus,
+  STATUS_CLASS_REJECTED,
   backoffDelayMs,
   parseRetryAfter,
   exhaustedCode,

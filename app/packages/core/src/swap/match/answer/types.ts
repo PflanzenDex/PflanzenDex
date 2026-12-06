@@ -1,5 +1,5 @@
-/** The value of the answer "Later"; a leaf module, so `deck.ts` can compare with it without a cycle (FR-QG-12). */
-export const MATCH_ANSWER_LATER = "later";
+/** The value of the answer "Later": a kernel constant (FR-QG-12), so `deck.ts` compares with it without a cycle. */
+export { MATCH_ANSWER_LATER } from "../../../kernel";
 
 /** A stored answer of the caller to an offer (DM-TAU-01). */
 export interface StoredMatchAnswer {

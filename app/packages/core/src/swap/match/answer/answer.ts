@@ -5,6 +5,7 @@ import {
   failed,
   idField,
   localToday,
+  MATCH_ANSWERS,
   ok,
   shape,
   timeZoneField,
@@ -13,8 +14,8 @@ import type { ExchangeDependencies } from "../../exchange";
 import { readDeck } from "../deck";
 import type { MatchAnswers } from "./types";
 
-/** The answers that are stored (DM-TAU-01); a Yes is the swap request and has no row here. */
-export const MATCH_ANSWERS = ["no", "later"] as const;
+/** The answers that are stored (DM-TAU-01); a Yes is the swap request and has no row here. Values: the kernel. */
+export { MATCH_ANSWERS };
 export type MatchAnswer = (typeof MATCH_ANSWERS)[number];
 
 /**

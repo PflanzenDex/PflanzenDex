@@ -27,12 +27,14 @@ export const SOURCE_POLICY = {
 } as const;
 
 export type StatusClass = "ok" | "not_found" | "retry" | "rejected";
+/** The class of a final refusal (other 4xx and 3xx): the answer is not cached and not retried. */
+export const STATUS_CLASS_REJECTED: StatusClass = "rejected";
 
 export function classifyStatus(status: number): StatusClass {
   if (status >= 200 && status < HTTP_SUCCESS_END) return "ok";
   if (status === 404) return "not_found";
   if (status === HTTP_TOO_MANY_REQUESTS || status >= HTTP_SERVER_ERROR_FROM) return "retry";
-  return "rejected";
+  return STATUS_CLASS_REJECTED;
 }
 
 /** Wait before the next attempt; `failedAttempt` counts from 1. A server hint (Retry-After) wins but is capped. */

@@ -5,12 +5,13 @@ import type {
   LightZone,
   ZoneUser,
 } from "../light-api/light-api";
-import { zoneLabel } from "@pflanzendex/core";
+import { LOCATION_KIND_INDOOR, zoneLabel } from "@pflanzendex/core";
 
 const numberFormat = new Intl.NumberFormat("de-DE");
 
 export const lux = (n: number) => `${numberFormat.format(n)}\u00a0Lux`;
-export const kindText = (a: LightLocation["kind"]) => (a === "indoor" ? "innen" : "außen");
+export const kindText = (a: LightLocation["kind"]) =>
+  a === LOCATION_KIND_INDOOR ? "innen" : "außen";
 
 /** The zone of a location as it reads in a line joined by " · " (US-QS-32): "Zone 1 (Stecklingslicht) · innen". */
 export const zoneName = (zones: readonly LightZone[], id: string | null): string | null =>

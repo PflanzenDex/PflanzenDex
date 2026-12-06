@@ -2,7 +2,7 @@
 // what needs action from here, so that they cannot disagree. It reuses the derivations of the other modules (open
 // treatments, care phases, hints about incomplete specimens) and adds only the order and the next action. Read only,
 // nothing is stored (P-01).
-import { appError, failed, isTimeZone, localToday, ok, type Result } from "../kernel";
+import { appError, DUE_TODAY, failed, isTimeZone, localToday, ok, type Result } from "../kernel";
 import { specimenHints, type HintsDependencies } from "../collection";
 import {
   carePhasesList,
@@ -50,7 +50,7 @@ const byName = (a: TodayItem, b: TodayItem) =>
 
 /** Overdue and due today, in the order of `treatmentOpenList`: the earliest date, so the most overdue, first. */
 const treatmentOrder = (rows: readonly TreatmentListRow[]) =>
-  rows.filter((t) => t.status.kind === "overdue" || t.status.kind === "today").map(treatmentItem);
+  rows.filter((t) => t.status.kind === "overdue" || t.status.kind === DUE_TODAY).map(treatmentItem);
 
 /**
  * What needs action today (TE-07, US-QS-04): treatments overdue or due today, specimens away from the target location

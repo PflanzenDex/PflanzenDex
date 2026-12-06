@@ -15,6 +15,7 @@ export const WISH_LIMITS = {
 
 export const WISH_STATUS = ["wishlist", "bought", "discarded"] as const;
 export type WishStatus = (typeof WISH_STATUS)[number];
+export const WISH_STATUS_BOUGHT = "bought";
 
 /** What is stored of a wish (DM-WUN-01, as far as US-WUN-01 needs it). Rank and texts are derived (P-01). */
 export interface WishRow {

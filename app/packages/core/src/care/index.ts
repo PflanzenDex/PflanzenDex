@@ -3,6 +3,7 @@ export { measurementView } from "./measurements/view";
 export type { ViewDependencies } from "./measurements/view";
 export {
   GROWTH_DEFAULTS,
+  GROWTH_SIGNAL_ETIOLATED,
   MIN_GROWTH_SPAN_DAYS,
   growthRate,
   growthTrend,
@@ -32,7 +33,13 @@ export type {
   MeasurementRow,
   Quality,
 } from "./measurements/types";
-export { CARE_PHASES, monthTag, carePhase, nextPhaseChange } from "./phases/phase";
+export {
+  CARE_PHASES,
+  CARE_PHASE_DORMANCY,
+  monthTag,
+  carePhase,
+  nextPhaseChange,
+} from "./phases/phase";
 export type { CarePhase, NextPhaseChange } from "./phases/phase";
 export { NO_PHASE_LOCATION } from "./phases/phase-location";
 export type { PhaseLocationSource } from "./phases/phase-location";

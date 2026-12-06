@@ -1,4 +1,4 @@
-import type { MatchEntry } from "@pflanzendex/core";
+import { MATCH_ANSWER_LATER, MATCH_ANSWER_NO, type MatchEntry } from "@pflanzendex/core";
 import { Link } from "react-router";
 import { Button } from "@/shared/ui/button";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
@@ -127,8 +127,8 @@ function DeclinedList(props: Handlers & { rows: readonly MatchEntry[] }) {
 export function AnswerLists(props: Handlers & { entries: readonly MatchEntry[] }) {
   return (
     <div className="grid gap-3">
-      <LaterList {...props} rows={props.entries.filter((e) => e.answer === "later")} />
-      <DeclinedList {...props} rows={props.entries.filter((e) => e.answer === "no")} />
+      <LaterList {...props} rows={props.entries.filter((e) => e.answer === MATCH_ANSWER_LATER)} />
+      <DeclinedList {...props} rows={props.entries.filter((e) => e.answer === MATCH_ANSWER_NO)} />
     </div>
   );
 }

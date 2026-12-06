@@ -7,6 +7,7 @@ import {
   defineOperation,
   failed,
   localToday,
+  MATCH_ANSWER_LATER,
   ok,
   shape,
   textField,
@@ -61,7 +62,8 @@ export const discoverDecide = (deps: DecideDependencies) =>
     name: "discover.decide",
     schema: discoverDecideSchema,
     run: async ({ userId }, input) => {
-      if (input.decision === "later") return ok<DecideResult>({ decision: "later", saved: false });
+      if (input.decision === MATCH_ANSWER_LATER)
+        return ok<DecideResult>({ decision: MATCH_ANSWER_LATER, saved: false });
       const { candidates, names, stock } = await candidatesFor(deps, userId, input.timeZone);
       const key = wishNameKey(input.species);
       const found = candidates.find((c) => wishNameKey(c.species) === key);

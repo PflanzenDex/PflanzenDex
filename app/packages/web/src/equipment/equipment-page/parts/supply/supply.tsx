@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { EQUIPMENT_TYPE_PLANT_AGENT } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { FormRoot } from "@/shared/ui/form";
 import { Input } from "@/shared/ui/input";
@@ -97,7 +98,7 @@ export function Supply(props: { item: EquipmentRow; actions: SupplyActions }) {
           busy={actions.busy}
         />
       </div>
-      {item.type === "Plant agent" ? (
+      {item.type === EQUIPMENT_TYPE_PLANT_AGENT ? (
         <details>
           <DisclosureSummary>
             Verknüpfung mit Behandlungen{item.agentLink ? `: ${item.agentLink}` : " (keine)"}

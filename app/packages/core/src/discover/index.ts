@@ -1,5 +1,13 @@
 // Public interface of the module `discover` (ADR 0003): the suggestions of the catalog for the wishlist (US-ENT-01).
-export { DECK_SIZE, candidatesOf, deckOf, suggestions } from "./suggestions";
+export {
+  DECK_NUMBER_MAX,
+  DECK_SIZE,
+  ZONE_FILTER_MAX,
+  ZONE_FILTER_MIN,
+  candidatesOf,
+  deckOf,
+  suggestions,
+} from "./suggestions";
 export { discoverDecide, discoverDecideSchema, discoverUndo, discoverUndoSchema } from "./decide";
 export type {
   DecideDependencies,

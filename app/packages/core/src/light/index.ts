@@ -16,7 +16,7 @@ export {
 } from "./locations";
 export { locationHints } from "./hints";
 export type { Hint } from "./hints";
-export { LIMITS as LIGHT_LIMITS, LOCATION_KINDS } from "./types";
+export { LIMITS as LIGHT_LIMITS, LOCATION_KIND_INDOOR, LOCATION_KINDS } from "./types";
 export type {
   LightLocation,
   LightLocationStore,

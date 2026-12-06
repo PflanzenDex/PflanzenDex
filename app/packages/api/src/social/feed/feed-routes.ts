@@ -1,5 +1,6 @@
 import {
   appError,
+  DAYS_PER_YEAR,
   FEED_DAYS,
   feedMarkSeen,
   friendBanner,
@@ -56,7 +57,8 @@ export function feedRoutes(
     const friend = c.req.query("friend");
     const bad = [
       ...(isTimeZone(timeZone) ? [] : ["timeZone"]),
-      ...(days === undefined || (/^\d{1,3}$/.test(days) && Number(days) >= 1 && Number(days) <= 365)
+      ...(days === undefined ||
+      (/^\d{1,3}$/.test(days) && Number(days) >= 1 && Number(days) <= DAYS_PER_YEAR)
         ? []
         : ["days"]),
       ...(friend === undefined || UUID.test(friend) ? [] : ["friend"]),

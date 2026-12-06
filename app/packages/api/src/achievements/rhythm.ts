@@ -8,6 +8,10 @@ import {
   type SpeciesSource,
   localToday,
   MS_PER_DAY,
+  DATE_PART_WIDTH,
+  SPECIMEN_STATUS_ARCHIVED,
+  SPECIMEN_STATUS_PLANT,
+  YEAR_DIGITS,
   type MeasurementStore,
   type RhythmTask,
   type SpecimenStore,
@@ -29,7 +33,7 @@ function addDays(date: string, days: number): string {
   const [y, m, d] = date.split("-").map(Number) as [number, number, number];
   const t = new Date(Date.UTC(y, m - 1, d) + days * MS_PER_DAY);
   return [t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()]
-    .map((n, i) => String(n).padStart(i === 0 ? 4 : 2, "0"))
+    .map((n, i) => String(n).padStart(i === 0 ? YEAR_DIGITS : DATE_PART_WIDTH, "0"))
     .join("-");
 }
 
@@ -39,7 +43,7 @@ async function dormancyPeriods(
   userId: string,
   rows: readonly { speciesId: string; status: string; archivedAt: string | null }[],
 ) {
-  const plants = rows.filter((r) => r.status === "plant" && r.archivedAt === null);
+  const plants = rows.filter((r) => r.status === SPECIMEN_STATUS_PLANT && r.archivedAt === null);
   const own = new Map((await src.profiles.list(userId)).map((p) => [p.speciesId, p] as const));
   const ids = [...new Set(plants.map((r) => r.speciesId))];
   const found = await src.species.findMany(userId, ids);
@@ -84,7 +88,7 @@ export async function achievementsRhythm(
     tasks.push(
       ...treatments.map((t) => ({ dueOn: t.dueAt, doneOn: t.done ? t.doneAt : null })).filter(keep),
     );
-    if (r.status === "archived") continue;
+    if (r.status === SPECIMEN_STATUS_ARCHIVED) continue;
     const dates = (measured.get(r.id) ?? []).map((m) => m.date).sort();
     const starts = [...(r.caughtAt ? [r.caughtAt] : []), ...dates];
     // Each start (the catch date, then every measurement) opens a task that the next measurement closes.

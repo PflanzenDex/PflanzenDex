@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { WISH_STATUS_BOUGHT } from "@pflanzendex/core";
 import { LayerOpener } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
@@ -109,7 +110,7 @@ export function WishesView(props: { wishes: EquipmentWishList; actions: WishActi
         // No open wish is said by the line above already; the other groups say they are empty.
         group === "open" ? null : (
           <p className="m-0 text-muted-foreground">
-            {t(group === "bought" ? "wishes.empty.bought" : "wishes.empty.discarded")}
+            {t(group === WISH_STATUS_BOUGHT ? "wishes.empty.bought" : "wishes.empty.discarded")}
           </p>
         )
       ) : (

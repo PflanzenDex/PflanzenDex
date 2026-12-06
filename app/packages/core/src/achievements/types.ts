@@ -3,6 +3,8 @@
 
 export const ACHIEVEMENT_GROUPS = ["care", "growth", "swapping", "collecting"] as const;
 export type AchievementGroup = (typeof ACHIEVEMENT_GROUPS)[number];
+/** The group of the achievements about the collection: what the keeper has gathered. */
+export const ACHIEVEMENT_GROUP_COLLECTING = "collecting";
 
 /** Stable keys of the starting set (US-ACH-01, assumption, revisable). Ids are never reused. */
 export const ACHIEVEMENT_IDS = [

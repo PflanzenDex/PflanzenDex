@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import type { SharedDevice } from "@pflanzendex/core";
+import { EQUIPMENT_TYPE_LAMP, type SharedDevice } from "@pflanzendex/core";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { withUnit } from "@/shared/lib/format";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
@@ -58,7 +58,7 @@ function Device({ d }: { d: SharedDevice }) {
       <dl className="m-0 mt-2 grid grid-cols-1 gap-x-3 gap-y-1 text-sm @min-[12rem]:grid-cols-[auto_minmax(0,1fr)]">
         <dt>Modell</dt>
         <dd className="m-0">{d.model ?? "unbekannt"}</dd>
-        {d.type === "Lamp" ? (
+        {d.type === EQUIPMENT_TYPE_LAMP ? (
           <>
             <dt>Lichtstufe</dt>
             <dd className="m-0">

@@ -3,6 +3,7 @@
 // P-08); two years are two plain sets of numbers. Etiolated growth never counts (US-WAC-04). Pure; dates are local
 // calendar dates (NFR-08).
 import type { RateOf } from "./records";
+import { QUALITY_HEALTHY } from "../../kernel";
 
 export interface YearSpecimen {
   readonly id: string;
@@ -103,7 +104,7 @@ function bestGrowth(input: YearInput, rateOf: RateOf): YearGrowth | null {
   for (const s of input.specimens) {
     const list = byDate(
       input.measurements.filter(
-        (m) => m.specimenId === s.id && m.quality === "healthy" && inYear(m.date, input.year),
+        (m) => m.specimenId === s.id && m.quality === QUALITY_HEALTHY && inYear(m.date, input.year),
       ),
     );
     const first = list[0];

@@ -1,4 +1,4 @@
-import type { ExchangeOffer, OfferType } from "@pflanzendex/core";
+import { SPECIMEN_STATUS_ARCHIVED, type ExchangeOffer, type OfferType } from "@pflanzendex/core";
 import {
   call,
   createWrite,
@@ -46,7 +46,7 @@ export async function loadFriendOffers(
     value: {
       offers: offers.value.offers,
       counterChoices: specimens.value.specimens.filter(
-        (s) => s.status !== "archived" && ids.has(s.id),
+        (s) => s.status !== SPECIMEN_STATUS_ARCHIVED && ids.has(s.id),
       ),
     },
   };

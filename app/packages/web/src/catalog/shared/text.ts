@@ -1,4 +1,9 @@
-import type { Species, GrowthMeasure } from "@pflanzendex/core";
+import {
+  DECISION_STATUS_REJECTED,
+  PROPOSAL_STATUS_PROPOSAL,
+  type Species,
+  type GrowthMeasure,
+} from "@pflanzendex/core";
 import { UNKNOWN } from "@/shared/lib/format";
 import { DIFFICULTY } from "./difficulty";
 
@@ -42,7 +47,10 @@ export function dormancyPhase(species: Species): string {
 
 /** Short hint for lists: only own proposals and marked species need a badge. */
 export function badge(species: Species): string {
-  if (species.reviewStatus === "proposal" || species.reviewStatus === "rejected")
+  if (
+    species.reviewStatus === PROPOSAL_STATUS_PROPOSAL ||
+    species.reviewStatus === DECISION_STATUS_REJECTED
+  )
     return `${STATUS[species.reviewStatus]}, nur für dich sichtbar`;
   return STATUS[species.reviewStatus];
 }
