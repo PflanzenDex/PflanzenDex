@@ -11,7 +11,7 @@ The same threshold written in two places drifts apart, and a changed rule then m
 
 ## How it is measured
 
-Hits of the ESLint rules `constants/no-magic-number` and `constants/no-enum-literal` per file and in total. The baseline `app/config/gates/baselines/constants-baseline.json` allows `maxTotal` 118 hits over 64 file entries today (`core`: 10 hits in 7 files, which the module boundaries keep apart, issue 2812); the total only goes down. Target: no hit outside the baseline.
+Hits of the ESLint rules `constants/no-magic-number` and `constants/no-enum-literal` per file and in total. The baseline `app/config/gates/baselines/constants-baseline.json` allows `maxTotal` 108 hits over 57 file entries today (`api` and `web` only; `core` is at zero since issue 2814); the total only goes down. Target: no hit outside the baseline.
 
 ## Checked by
 

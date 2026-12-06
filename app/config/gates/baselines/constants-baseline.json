@@ -1,5 +1,5 @@
 {
-  "maxTotal": 118,
+  "maxTotal": 108,
   "entries": [
     {
       "file": "packages/api/src/achievements/history/year.ts",
@@ -94,34 +94,6 @@
     {
       "file": "packages/api/src/wishlist/wishlist-routes.ts",
       "numbers": 2
-    },
-    {
-      "file": "packages/core/src/achievements/criteria/growth.ts",
-      "enums": 1
-    },
-    {
-      "file": "packages/core/src/achievements/records/records.ts",
-      "enums": 2
-    },
-    {
-      "file": "packages/core/src/achievements/records/year-in-review.ts",
-      "enums": 1
-    },
-    {
-      "file": "packages/core/src/ai/results/discover.ts",
-      "enums": 1
-    },
-    {
-      "file": "packages/core/src/discover/decide/decide.ts",
-      "enums": 1
-    },
-    {
-      "file": "packages/core/src/social/friendship/operations/lifecycle/answer.ts",
-      "enums": 3
-    },
-    {
-      "file": "packages/core/src/today/today.ts",
-      "enums": 1
     },
     {
       "file": "packages/web/src/achievements/overview/overview.tsx",

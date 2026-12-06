@@ -1,8 +1,10 @@
 // Specimen cards (US-BES-06): what the card shows and which data it needs from other modules (ports).
+import { QUALITIES } from "../../kernel";
 import type { ZoneSource } from "../placement/effective-zone";
 import type { SpecimenRow, SpecimenStatus } from "../shared/types";
 
-export const MEASUREMENT_QUALITIES = ["healthy", "etiolated"] as const;
+/** The qualities of a card's last measurement: the kernel vocabulary (FR-QG-12), the same values as `QUALITIES`. */
+export const MEASUREMENT_QUALITIES = QUALITIES;
 export type MeasurementQuality = (typeof MEASUREMENT_QUALITIES)[number];
 
 export interface LastMeasurement {
