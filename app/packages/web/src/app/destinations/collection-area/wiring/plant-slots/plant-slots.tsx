@@ -1,5 +1,5 @@
 import type { PlantSlots } from "@/collection";
-import { PlantCare, PlantCourse, PlantGrowth, PlantGrowthSkeleton } from "@/care";
+import { PlantCare, PlantCourse, PlantGrowth, PlantGrowthPage, PlantGrowthSkeleton } from "@/care";
 import { WaterAction } from "@/monitoring";
 import { ContextHint, prefetchHints } from "@/app/flows";
 import type { QueryClient } from "@/shared/data";
@@ -10,7 +10,7 @@ type Token = () => Promise<string | undefined>;
 const PLANT_STATUS = "plant" as const;
 
 /**
- * The parts of the plant layer that belong to other modules (US-QS-23): the growth trend, the history and the care of
+ * The parts of the plant layer that belong to other modules (US-QS-23): the growth trend, the history, its page and the care of
  * `care`, and the button "Gießen" of `monitoring`. The modules do not know each other, so the app hands them to the
  * `collection` as slots; each one is a lazy part that loads when its tab opens. The calm hint of the layer (US-ONB-07)
  * is the app's too: one request for the occasions that apply, its note at the place the layer gives it; the plants screen
@@ -41,6 +41,10 @@ export function plantSlots(api: string, token: Token, client: QueryClient): Plan
     ),
     history: (card, ctx) => (
       <PlantCourse api={api} token={token} specimenId={card.id} onMeasure={ctx.measure} />
+    ),
+    // The page "Verlauf" (`?page=verlauf`): the growth line, the curve and the readings; "Messen" of its empty state is the page's (US-QS-32).
+    course: (card, ctx) => (
+      <PlantGrowthPage api={api} token={token} specimenId={card.id} onMeasure={ctx.measure} />
     ),
     // A cutting has no care phase (FR-PHA-04): its tab leaves the section out instead of offering a step that cannot give one.
     care: (card) => (

@@ -64,6 +64,23 @@ describe("US-ACH-07 year in review through the API logic", () => {
     expect(r.photos).toBeNull();
   });
 
+  it("US-QS-32 · US-ACH-07 a course shorter than 90 days shows unknown growth, the one derivation of the care module", async () => {
+    const short = {
+      ...src,
+      measurements: {
+        listMany: async (_u: string, ids: string[]) =>
+          new Map(
+            ids.map(
+              (id) => [id, [row("m1", "2026-09-01", 25), row("m2", "2026-10-01", 26)]] as const,
+            ),
+          ),
+      },
+    } as unknown as FactSources;
+    const r = await achievementsYear(short, who, 2026);
+    expect(r.counts).toMatchObject({ measurements: 4 });
+    expect(r.growth).toBeNull();
+  });
+
   it("US-ACH-07 a finished single treatment and a finished course each count once by the date of their last tick (RR-Q2, F-0383)", async () => {
     const t = (id: string, courseId: string | null, doneAt: string | null) => ({
       id,

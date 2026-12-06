@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { growthMoments, RECORD_LIMITS, type RecordPoint } from "../index";
+import { growthMoments, type GrowthDerivation, type RecordPoint } from "../index";
 
 const p = (
   id: string,
@@ -12,8 +12,16 @@ const p = (
   value,
   quality,
 });
-/** Stand-in for the trend of the care module (the module `achievements` imports nothing from it). */
-const flat = () => null;
+/**
+ * Stand-in for the rate and the trend of the care module (the module `achievements` imports nothing from it; US-QS-32): the
+ * rate is the growth in cm, and unknown for two readings of one day. The span rule itself is tested with `growthRate`.
+ */
+const derive = (over: Partial<GrowthDerivation> = {}): GrowthDerivation => ({
+  rateOf: (first, last) => (first.date === last.date ? null : last.value - first.value),
+  trendOf: () => null,
+  ...over,
+});
+const flat = derive();
 
 describe("US-ACH-05 growth moments and personal records", () => {
   it("US-ACH-05 fewer than 2 measurements: unknown, not a record (P-08)", () => {
@@ -21,11 +29,26 @@ describe("US-ACH-05 growth moments and personal records", () => {
     expect(growthMoments([p("a", "2026-01-01", 10)], flat).latest).toEqual({ kind: "unknown" });
   });
 
-  it("US-ACH-05 a span below 90 days: unknown, so a short interval cannot make an extreme yearly rate", () => {
-    expect(RECORD_LIMITS.minSpanDays).toBe(90);
-    const r = growthMoments([p("a", "2026-01-01", 10), p("b", "2026-03-31", 30)], flat);
+  it("US-QS-32 · US-ACH-05 a pair without a rate (a span below the minimum of the care module's growthRate): unknown, so a short interval cannot make an extreme yearly rate", () => {
+    const unknownRate = derive({ rateOf: () => null });
+    const r = growthMoments([p("a", "2026-01-01", 10), p("b", "2026-03-31", 30)], unknownRate);
     expect(r.latest).toEqual({ kind: "unknown" });
     expect(r.records).toEqual([]);
+  });
+
+  it("US-QS-32 · US-ACH-05 the rate of a moment is the one the care module derives, from the first to this measurement", () => {
+    const asked: string[] = [];
+    const spy = derive({
+      rateOf: (first, last) => {
+        asked.push(`${first.date}>${last.date}`);
+        return last.value - first.value;
+      },
+    });
+    growthMoments(
+      [p("b", "2026-02-01", 12), p("a", "2026-01-01", 10), p("c", "2026-06-01", 20)],
+      spy,
+    );
+    expect(asked).toEqual(["2026-01-01>2026-02-01", "2026-01-01>2026-06-01"]);
   });
 
   it("US-ACH-05 healthy, 90 days or more: N cm since the first measurement", () => {
@@ -48,7 +71,10 @@ describe("US-ACH-05 growth moments and personal records", () => {
   });
 
   it("US-ACH-05 a slower trend shows nothing", () => {
-    const r = growthMoments([p("a", "2026-01-01", 10), p("b", "2026-06-01", 20)], () => "slower");
+    const r = growthMoments(
+      [p("a", "2026-01-01", 10), p("b", "2026-06-01", 20)],
+      derive({ trendOf: () => "slower" }),
+    );
     expect(r.latest).toEqual({ kind: "none" });
   });
 
@@ -60,12 +86,12 @@ describe("US-ACH-05 growth moments and personal records", () => {
   it("US-ACH-05 a yearly rate above the own earlier best is a new personal record", () => {
     const list = [
       p("a", "2025-01-01", 10),
-      p("b", "2025-07-01", 16), // rate since the first: 12.1 cm/year
-      p("c", "2026-01-01", 40), // rate since the first: 30 cm/year, beats 12.1
+      p("b", "2025-07-01", 16), // rate since the first: 6
+      p("c", "2026-01-01", 40), // rate since the first: 30, beats 6
     ];
     const r = growthMoments(list, flat);
     expect(r.latest).toMatchObject({ kind: "moment", growth: 30 });
-    expect(r.latest.kind === "moment" && r.latest.record?.ratePerYear).toBeCloseTo(30, 0);
+    expect(r.latest.kind === "moment" && r.latest.record?.ratePerYear).toBe(30);
     expect(r.records).toEqual(["c"]);
   });
 

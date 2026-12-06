@@ -34,13 +34,22 @@ describe("US-WAC-03 growth rate and trend in the Measure view", () => {
 
   it("derives rate and trend from the specimen's own measurements, however they were back-filled", async () => {
     const v = await view([
-      ["2026-01-21", 12.2],
+      ["2026-07-20", 12.2],
       ["2026-01-01", 10],
-      ["2026-01-11", 11],
+      ["2026-04-11", 11],
     ]);
     expect(v?.growth.count).toBe(3);
-    expect(v?.growth.ratePerYear).toBeCloseTo((2.2 / 20) * 365, 10);
+    expect(v?.growth.ratePerYear).toBeCloseTo((2.2 / 200) * 365, 10);
     expect(v?.growth.trend).toBe("faster");
+  });
+
+  it("US-QS-32 · F-0208 readings days apart give no rate and no trend: the view says unknown, never a rate from a slip", async () => {
+    const v = await view([
+      ["2026-11-12", 44],
+      ["2026-11-13", 9999],
+      ["2026-11-13", 42],
+    ]);
+    expect(v?.growth).toEqual({ count: 3, ratePerYear: null, trend: null, signal: null });
   });
 });
 
@@ -48,11 +57,11 @@ describe("US-WAC-04 etiolation overrides the trend in the Measure view", () => {
   it("a rising trend with an etiolated last measurement is no success signal", async () => {
     const rows: [string, number, ("healthy" | "etiolated")?][] = [
       ["2026-01-01", 10],
-      ["2026-01-11", 11],
-      ["2026-01-21", 12.2, "etiolated"],
+      ["2026-04-11", 11],
+      ["2026-07-20", 12.2, "etiolated"],
     ];
     expect((await view(rows))?.growth.signal).toBe("etiolated");
-    expect((await view([...rows.slice(0, 2), ["2026-01-21", 12.2]]))?.growth.signal).toBe(
+    expect((await view([...rows.slice(0, 2), ["2026-07-20", 12.2]]))?.growth.signal).toBe(
       "success",
     );
   });

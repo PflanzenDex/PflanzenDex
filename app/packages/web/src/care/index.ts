@@ -24,6 +24,12 @@ export const PlantGrowth = lazyPage(() =>
 export const PlantCourse = lazyPage(() =>
   import("./plant-course/plant-course").then((m) => ({ default: m.PlantCourse })),
 );
+/** The page "Verlauf" of a plant (`?page=verlauf`): the growth line, the curve and the readings (US-QS-32, F-0204). */
+export const PlantGrowthPage = lazyPage(() =>
+  import("./plant-detail/plant-growth-page/plant-growth-page").then((m) => ({
+    default: m.PlantGrowthPage,
+  })),
+);
 export const PlantCare = lazyPage(() =>
   import("./plant-detail/plant-care/plant-care").then((m) => ({ default: m.PlantCare })),
 );

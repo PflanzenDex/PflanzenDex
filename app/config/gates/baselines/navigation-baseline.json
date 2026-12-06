@@ -1,5 +1,5 @@
 {
-  "maxEntries": 42,
+  "maxEntries": 40,
   "entries": [
     {
       "screen": "friends-sheet-add",
@@ -35,11 +35,6 @@
       "reason": "SG-NAV-05: the chevron leaves the parameter list=locations on the address of the Sammlung"
     },
     {
-      "screen": "collection-plant-repot-signs",
-      "rule": "back-parity",
-      "reason": "SG-SHEET-03, SG-NAV-04: a layer opens above the plant layer (a nested step), so Back and Escape return to the plant layer (FX-41 plant step)"
-    },
-    {
       "screen": "unlock-unbekannt",
       "rule": "tab-stack",
       "issue": 2755,
@@ -72,11 +67,6 @@
       "screen": "account-functions-fn-today",
       "rule": "sheet-confirm",
       "reason": "SG-SHEET-04: the confirming verb of the register is not in the bar of the sheet (it stands in the content, or there is none)"
-    },
-    {
-      "screen": "collection-plant-notes",
-      "rule": "back-parity",
-      "reason": "SG-SHEET-03, SG-NAV-04: a layer opens above the plant layer (a nested step), so Back and Escape return to the plant layer (FX-41 plant step)"
     },
     {
       "screen": "collection-plants-course",

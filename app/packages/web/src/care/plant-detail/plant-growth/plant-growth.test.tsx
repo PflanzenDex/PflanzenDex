@@ -61,7 +61,7 @@ function visibleCell(frame: HTMLElement): HTMLElement {
  * loaded line is compared by its words and its trend (US-QS-32).
  */
 const wording = (text: string | null | undefined): string =>
-  (text ?? "").replace(/[\d.,]+\scm\/Jahr/, "RATE");
+  (text ?? "").replace(/-?[\d.,]+\scm\/Jahr/, "RATE");
 
 const GROWING: GrowthTrend = { count: 3, ratePerYear: 13.8, trend: "faster", signal: "success" };
 
@@ -114,7 +114,7 @@ describe("US-QS-32 the growth line reserves its final height in every state (iss
     ["no measurement", { count: 0, ratePerYear: null, trend: null, signal: null }],
     ["one measurement", { count: 1, ratePerYear: null, trend: null, signal: null }],
     [
-      "two measurements on the same day",
+      "two measurements without a rate (the same day, or less than 90 days apart)",
       { count: 2, ratePerYear: null, trend: null, signal: null },
     ],
     ["two measurements", { count: 2, ratePerYear: 36.5, trend: null, signal: null }],
@@ -125,10 +125,6 @@ describe("US-QS-32 the growth line reserves its final height in every state (iss
     [
       "an etiolated last measurement",
       { count: 3, ratePerYear: 20, trend: "faster", signal: "etiolated" },
-    ],
-    [
-      "one etiolated measurement",
-      { count: 1, ratePerYear: null, trend: null, signal: "etiolated" },
     ],
   ] as const)(
     "US-QS-32 the loaded reading (%s) renders in the same frame, as one of the reserved readings",
@@ -144,6 +140,41 @@ describe("US-QS-32 the growth line reserves its final height in every state (iss
       expect(screen.queryByRole("status")).toBeNull();
     },
   );
+
+  it("US-QS-32 · Q-34 an unknown growth reads 'Wachstum: unbekannt' and the one reason line, with no trend line and no dot", async () => {
+    answer.load = loadedWith({ count: 2, ratePerYear: null, trend: null, signal: null });
+    const { container } = renderGrowth();
+    expect(await screen.findByText("Wachstum: unbekannt")).toBeTruthy();
+    expect(screen.getByText("ab 90 Tagen zwischen zwei Messungen")).toBeTruthy();
+    expect(screen.queryByText(/Trend/)).toBeNull();
+    expect(visibleCell(container.firstElementChild as HTMLElement).textContent).not.toMatch(/·/);
+  });
+
+  it("US-QS-32 · Q-34 the success signal has no text: a faster, healthy trend reads like a faster one without the signal", async () => {
+    answer.load = loadedWith(GROWING);
+    const { container } = renderGrowth();
+    expect(await screen.findByText("Trend: schneller als dein bisheriger Schnitt")).toBeTruthy();
+    expect(container.textContent).not.toMatch(/Erfolgssignal/);
+  });
+
+  it("US-QS-32 · Q-34 an unknown growth with an etiolated last measurement reads growth, reason and the etiolation text alone, and the frame reserves exactly that reading", async () => {
+    const etiolated: GrowthTrend = {
+      count: 1,
+      ratePerYear: null,
+      trend: null,
+      signal: "etiolated",
+    };
+    answer.load = loadedWith(etiolated);
+    const { container } = renderGrowth();
+    expect(await screen.findByText("Wachstum: unbekannt")).toBeTruthy();
+    expect(screen.getByText("ab 90 Tagen zwischen zwei Messungen")).toBeTruthy();
+    expect(screen.getByText(/^Wuchs vergeilt\/dünn/)).toBeTruthy();
+    expect(screen.queryByText(/Trend:/)).toBeNull();
+    const frame = container.firstElementChild as HTMLElement;
+    const loaded = visibleCell(frame).querySelector("p")?.textContent ?? "";
+    // The same words as one of the hidden copies: the loaded line cannot be taller than the cell that reserves it.
+    expect(sizers(frame).map((p) => drawn(p))).toContain(loaded);
+  });
 
   it("US-QS-32 the sizer text is hidden from assistive technology", () => {
     answer.load = never;
@@ -185,23 +216,34 @@ describe("US-QS-32 the growth line reserves its final height in every state (iss
     expect(sizers(status).map((p) => drawn(p))).toEqual(loadingTexts);
   });
 
-  it("US-QS-32 the reserved readings cover every reading the core derives from a course, but the same-day etiolated ones (P-08)", () => {
-    const key = (growth: GrowthTrend) => {
-      const lines = growthLines(growth);
-      return `${wording(lines.rate)}\u0000${lines.trend}`;
-    };
-    const reserved = new Set(GROWTH_READINGS.map(key));
+  // The frame reserves its readings with one wide sample rate: a reading is compared by its words, the digits of the rate aside.
+  const keyOf = (growth: GrowthTrend) => {
+    const lines = growthLines(growth);
+    return `${wording(lines.rate)}\u0000${lines.reason}\u0000${lines.trend}`;
+  };
+  const reservedKeys = () => new Set(GROWTH_READINGS.map(keyOf));
+
+  it("US-QS-32 the reserved readings cover every reading the core derives from a course, the etiolated ones without a rate included (P-08)", () => {
+    const reserved = reservedKeys();
     const missing = derivedCourses()
-      .filter((course) => !reserved.has(key(growthTrend(course.points))))
+      .filter((course) => !reserved.has(keyOf(growthTrend(course.points))))
       .map((course) => course.name);
-    // The one allowed exception (owner decision 2026-11-20, issue 2318, option b): measurements that all fall on one day, the
-    // last one etiolated. Two of them give this reading; three or four give the same wording, so the same height. Any other
-    // derived reading that is not reserved fails this test.
-    expect(missing).toEqual(
-      Object.keys(SHAPES).flatMap((shape) =>
-        [2, 3, 4].map((n) => `${shape} n=${n} sameDay=true last=etiolated`),
+    expect(missing).toEqual([]);
+  });
+
+  it("US-QS-32 the reserve covers every GrowthTrend that growthLines can word: each count, a rate or none, each trend and each signal", () => {
+    const reserved = reservedKeys();
+    const trends = [null, "faster", "slower", "stable"] as const;
+    const signals = [null, "success", "etiolated"] as const;
+    const everyGrowth = [0, 1, 2, 3, 4].flatMap((count) =>
+      [null, 0, 12.5, 999.9, -3].flatMap((ratePerYear) =>
+        trends.flatMap((trend) =>
+          signals.map((signal): GrowthTrend => ({ count, ratePerYear, trend, signal })),
+        ),
       ),
     );
+    expect(everyGrowth).toHaveLength(300);
+    expect(everyGrowth.filter((growth) => !reserved.has(keyOf(growth)))).toEqual([]);
   });
 });
 

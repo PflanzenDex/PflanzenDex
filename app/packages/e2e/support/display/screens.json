@@ -984,6 +984,32 @@
     "title": "Beobachtungen"
   },
   {
+    "id": "collection-plant-new-pot",
+    "account": "test2",
+    "path": "/collection?view=plants",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/plant/*?tab=pflege",
+    "steps": [
+      {
+        "css": "ul[aria-label=\"Pflanzen\"] a",
+        "nth": 0
+      },
+      {
+        "role": "tab",
+        "name": "Pflege"
+      },
+      {
+        "role": "button",
+        "name": "Topf erfassen"
+      }
+    ],
+    "layerFile": "collection/markers/repot/repot-plan/pot-step/pot-step.tsx",
+    "sizes": ["360x640", "360x640@200%", "390x844"],
+    "title": "Topf erfassen"
+  },
+  {
     "id": "collection-plant-location",
     "account": "test2",
     "path": "/collection?view=plants",
@@ -1820,6 +1846,30 @@
       }
     ],
     "title": "Notizen"
+  },
+  {
+    "id": "collection-plant-history",
+    "account": "test2",
+    "path": "/collection?view=plants",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/plant/*?tab=verlauf",
+    "steps": [
+      {
+        "css": "ul[aria-label=\"Pflanzen\"] a",
+        "nth": 0
+      },
+      {
+        "role": "tab",
+        "name": "Verlauf"
+      },
+      {
+        "role": "link",
+        "name": "Wachstum und Kurve"
+      }
+    ],
+    "title": "Verlauf"
   },
   {
     "id": "collection-plant-notes-form",

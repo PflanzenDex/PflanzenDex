@@ -90,11 +90,22 @@ describe("US-QS-23 the growth trend of the overview", () => {
     expect(await screen.findByText(/trotz Wachstum kein Erfolgssignal/)).toBeTruthy();
   });
 
-  it("US-QS-23 · P-08 without a measurement the trend reads unbekannt", async () => {
+  it("US-QS-23 · US-QS-32 · P-08 without a measurement the growth says noch keine Messung and invents no trend", async () => {
     server({ "GET /specimens/e1/measurements": () => json(200, view()) });
     show();
-    expect(await screen.findByText("Trend: unbekannt")).toBeTruthy();
-    expect(screen.getByText("Wachstum: noch keine Messung")).toBeTruthy();
+    expect(await screen.findByText("Wachstum: noch keine Messung")).toBeTruthy();
+    expect(screen.queryByText(/Trend:/)).toBeNull();
+  });
+
+  it("US-QS-32 · Q-34 · F-0208 a growth without a rate reads Wachstum: unbekannt with the reason line, never cm/Jahr", async () => {
+    server({
+      "GET /specimens/e1/measurements": () =>
+        json(200, view({ growth: growth({ count: 3, ratePerYear: null, trend: null }) })),
+    });
+    show();
+    expect(await screen.findByText("Wachstum: unbekannt")).toBeTruthy();
+    expect(screen.getByText("ab 90 Tagen zwischen zwei Messungen")).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/cm\/Jahr|Trend:/);
   });
 
   it("US-QS-32 the dot of the growth line sticks to the trend, so a line never ends with ' ·'", async () => {

@@ -4,6 +4,7 @@ import {
   evaluateAchievements,
   localToday,
   measurementPhotoPath,
+  growthRate,
   yearInReview,
 } from "@pflanzendex/core";
 import { errorBody, type Ctx } from "../../kernel";
@@ -34,14 +35,19 @@ export async function achievementsYear(src: FactSources, who: Keeper, year: numb
   const { userId, timeZone, now } = who;
   const { facts, measurements } = await readAchievementFacts(src, userId, timeZone);
   const earned = evaluateAchievements(facts, localToday(now, timeZone));
-  const review = yearInReview({
-    year,
-    specimens: facts.specimens,
-    measurements,
-    treatmentCourses: facts.treatmentCourses.map((c) => ({ doneOn: c.dates.map((d) => d.doneOn) })),
-    handoverDates: facts.handovers.map((h) => h.date),
-    earned: earned.filter((s) => s.earned),
-  });
+  const review = yearInReview(
+    {
+      year,
+      specimens: facts.specimens,
+      measurements,
+      treatmentCourses: facts.treatmentCourses.map((c) => ({
+        doneOn: c.dates.map((d) => d.doneOn),
+      })),
+      handoverDates: facts.handovers.map((h) => h.date),
+      earned: earned.filter((s) => s.earned),
+    },
+    growthRate,
+  );
   // The addresses carry the version of each photo, so a replaced one is fetched anew (NFR-12).
   const withUrl = (p: {
     specimenId: string;

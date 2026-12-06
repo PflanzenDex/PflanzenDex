@@ -170,14 +170,16 @@ describe("US-WAC-01 Seite Messen", () => {
     expect(screen.getByText(/Höhe\./)).toBeTruthy();
   });
 
-  it('US-WAC-03 shows rate and trend of the view; with one measurement "noch nicht berechenbar (1 Messung)"', async () => {
+  it('US-WAC-03 · US-QS-32 · Q-34 shows rate and trend of the view; with one measurement the growth is "unbekannt" with its one reason line', async () => {
     fakeServer();
     show();
     await screen.findAllByText("noch keine Messung");
     await userEvent.type(screen.getByLabelText(/Messwert/), "12,5");
     await userEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
     await openCourse();
-    expect(await screen.findByText("noch nicht berechenbar (1 Messung)")).toBeTruthy();
+    expect(await screen.findByText("unbekannt")).toBeTruthy();
+    expect(screen.getByText("ab 90 Tagen zwischen zwei Messungen")).toBeTruthy();
+    expect(screen.queryByText("Trend")).toBeNull();
   });
 
   it("US-WAC-01 saves with Idempotency-Key, reports the measurement and reloads the course", async () => {

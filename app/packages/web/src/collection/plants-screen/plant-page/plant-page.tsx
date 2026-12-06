@@ -31,7 +31,9 @@ import table from "./plant-page.de.json";
 import { usePlantRead } from "./use-plant-read";
 import { usePlantTab } from "./use-plant-tab";
 import { useArchiveAction } from "./use-archive-action";
-import { useSubpageBack } from "./use-subpage-back";
+import { useDropStaleSubPage, useSubpageBack } from "./use-subpage-back";
+import { HistoryPage } from "./history-page/history-page";
+import { HISTORY_PAGE } from "./history-link/history-link";
 
 const t = texts(table);
 const layers = texts(plantLayers);
@@ -117,7 +119,10 @@ function UnreadPlant(props: { back: Back; direct: ReturnType<typeof usePlantRead
   );
 }
 
-/** The sub-pages of a plant by their value in `?page=`: each is a page of its own with the chevron back to the plant (SG-NAV-04). */
+/**
+ * The sub-pages of a plant by their value in `?page=`: each is a page of its own with the chevron back to the plant (SG-NAV-04).
+ * The page "Verlauf" (`?page=verlauf`) is one too; it needs the part of the care module and is shown by `ReadPlant`.
+ */
 const SUB_PAGES = { notes: NotesPage, signs: RepotSignsPage } as const;
 type SubPageName = keyof typeof SUB_PAGES;
 const isSubPage = (value: string | null): value is SubPageName =>
@@ -158,9 +163,16 @@ function ReadPlant(
   const { id, cards, back, ...rest } = props;
   const { card, direct } = usePlantRead({ cards, photoAccess: props.photoAccess }, id);
   const [params] = useSearchParams();
-  if (!card) return <UnreadPlant back={back} direct={direct} />;
   const sub = params.get(PLANT_SUBPAGE_PARAM);
+  // The page "Verlauf" is the care module's part. A name that is no page of this plant (not wired, or unknown) shows the plant
+  // and leaves the address (US-QS-32, P-10); a plant that cannot be read keeps its address and says why (SG-NAV-09).
+  const course = props.slots?.course;
+  const shown = isSubPage(sub) || (sub === HISTORY_PAGE && course !== undefined);
+  useDropStaleSubPage(card !== undefined && sub !== null && !shown);
+  if (!card) return <UnreadPlant back={back} direct={direct} />;
   if (isSubPage(sub)) return <SubPage page={sub} card={card} access={props.photoAccess} />;
+  if (sub === HISTORY_PAGE && course)
+    return <HistoryPage card={card} course={course} onMeasure={props.onMeasure} />;
   const page = { ...rest, card };
   const hint = props.slots?.hint;
   const body = (note: PlantNote) => <PlantView {...page} note={note} back={back} />;

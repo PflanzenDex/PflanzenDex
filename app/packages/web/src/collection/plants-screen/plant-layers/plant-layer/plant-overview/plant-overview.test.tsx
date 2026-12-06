@@ -182,7 +182,7 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
     expect(screen.queryByText(/Trend:/)).toBeNull();
   });
 
-  it("US-QS-23 · #1967 a plant with a measurement shows its growth line from the slot, and 'Trend: unbekannt' without one", () => {
+  it("US-QS-23 · #1967 a plant with a measurement shows its growth line from the slot, and 'Wachstum: unbekannt' without one", () => {
     const measured = {
       ...CARD,
       lastMeasurement: { date: "2026-10-01", value: 12, quality: "healthy" as const, note: null },
@@ -204,6 +204,6 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
         <PlantOverview card={measured} access={ACCESS} onTreat={vi.fn()} />
       </MemoryRouter>,
     );
-    expect(screen.getByText("Trend: unbekannt")).toBeTruthy();
+    expect(screen.getByText("Wachstum: unbekannt")).toBeTruthy();
   });
 });

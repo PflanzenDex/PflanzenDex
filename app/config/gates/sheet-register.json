@@ -51,6 +51,13 @@
       "endsWith": "Behandlung sichern"
     },
     {
+      "id": "new-pot",
+      "destination": "collection",
+      "file": "packages/web/src/collection/markers/repot/repot-plan/pot-step/pot-step.tsx",
+      "class": "fill-in",
+      "endsWith": "Topf sichern"
+    },
+    {
       "id": "filters",
       "destination": "catalog",
       "file": "packages/web/src/catalog/search-view/search-filters/search-filters.tsx",

@@ -1,8 +1,14 @@
 // Public interface of the module `care` (ADR 0003): measurements (US-WAC-01).
 export { measurementView } from "./measurements/view";
 export type { ViewDependencies } from "./measurements/view";
-export { GROWTH_DEFAULTS, GROWTH_SIGNAL_ETIOLATED, growthTrend } from "./measurements/growth";
-export type { GrowthSignal, GrowthTrend, Trend } from "./measurements/growth";
+export {
+  GROWTH_DEFAULTS,
+  GROWTH_SIGNAL_ETIOLATED,
+  MIN_GROWTH_SPAN_DAYS,
+  growthRate,
+  growthTrend,
+} from "./measurements/growth";
+export type { GrowthSignal, GrowthTrend, RatePoint, Trend } from "./measurements/growth";
 export { measurementSource } from "./measurements/capture/source";
 export type { SourceDependencies } from "./measurements/capture/source";
 export { measurementRecord } from "./measurements/write/record";
