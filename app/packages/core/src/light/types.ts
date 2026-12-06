@@ -2,6 +2,8 @@
 
 export const LOCATION_KINDS = ["indoor", "outdoor"] as const;
 export type LocationKind = (typeof LOCATION_KINDS)[number];
+/** A location indoors (US-LIC-05): its light comes from a lamp or a window, not from the sky. */
+export const LOCATION_KIND_INDOOR = "indoor";
 
 /** Limits are assumptions (starting values): sunlight is about 100,000 to 130,000 lux, 2,000 µmol/m²/s PPFD. */
 export const LIMITS = {

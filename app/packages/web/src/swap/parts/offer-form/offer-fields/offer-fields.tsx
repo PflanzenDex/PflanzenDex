@@ -1,4 +1,4 @@
-import type { OfferMode, OfferType } from "@pflanzendex/core";
+import { SPECIMEN_STATUS_ARCHIVED, type OfferMode, type OfferType } from "@pflanzendex/core";
 import { Label } from "@/shared/ui/label";
 import { Select } from "@/shared/ui/select";
 import { MoreFields } from "@/shared/ui/form.more-fields";
@@ -70,7 +70,7 @@ export function OfferFields(props: {
         >
           <option value="">Pflanze wählen</option>
           {props.specimens
-            .filter((s) => s.status !== "archived")
+            .filter((s) => s.status !== SPECIMEN_STATUS_ARCHIVED)
             .map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}

@@ -1,5 +1,12 @@
 import { useCallback, useState } from "react";
-import type { SwapOverview, SwapSide } from "@pflanzendex/core";
+import {
+  ANSWER_ACCEPT,
+  ANSWER_DECLINE,
+  SWAP_ACTION_CANCEL,
+  SWAP_ACTION_PROPOSE,
+  type SwapOverview,
+  type SwapSide,
+} from "@pflanzendex/core";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { errorText } from "@/shared/lib/error-text";
@@ -24,13 +31,13 @@ function doneText(s: SwapSide, a: AnswerInput): string {
   const who = s.otherName ?? "dem Freund";
   const title = swapTitle(s);
   switch (a.action) {
-    case "accept":
+    case ANSWER_ACCEPT:
       return `Du hast die Anfrage von ${who} für ${title} angenommen. Das Angebot ist reserviert, weitere Anfragen dafür sind abgelehnt.`;
-    case "decline":
+    case ANSWER_DECLINE:
       return `Du hast die Anfrage von ${who} für ${title} abgelehnt.`;
-    case "propose":
+    case SWAP_ACTION_PROPOSE:
       return `Dein Vorschlag an ${who} ist gesendet. Die Anfrage bleibt offen.`;
-    case "cancel":
+    case SWAP_ACTION_CANCEL:
       return "Die Zusage ist zurückgezogen. Das Angebot ist wieder offen.";
     default:
       return "Deine Anfrage ist zurückgezogen.";

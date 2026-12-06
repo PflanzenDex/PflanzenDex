@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { EQUIPMENT_SHARE_FRIENDS } from "@pflanzendex/core";
 import { useSay } from "@/shared/platform/announcer/use-say";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { entityKey, useWriteAction, type KeyScope, type WriteSend } from "../../../shared/data";
@@ -147,7 +148,7 @@ function sharingWrites(
     onShare: (item, share, note) =>
       void write.run(
         (t, opts) => setEquipmentSharing(api, t, { id: item.id, share, note }, opts),
-        share === "friends"
+        share === EQUIPMENT_SHARE_FRIENDS
           ? `„${item.name}“ ist für Freunde sichtbar.`
           : `„${item.name}“ ist wieder privat.`,
         // Set-state with a free-text note: the operation only, the note is the body (US-QS-03).

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { SwapSide } from "@pflanzendex/core";
+import { SWAP_ACTION_DECLINE, SWAP_ACTION_PROPOSE, type SwapSide } from "@pflanzendex/core";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
@@ -87,7 +87,7 @@ function GiverActions(props: { s: SwapSide; busy: boolean; onAnswer: (a: AnswerI
     setMode(null);
     props.onAnswer(input);
   };
-  if (mode === "decline")
+  if (mode === SWAP_ACTION_DECLINE)
     return (
       <ReasonForm
         label="Grund (optional)"
@@ -98,7 +98,7 @@ function GiverActions(props: { s: SwapSide; busy: boolean; onAnswer: (a: AnswerI
         onCancel={() => setMode(null)}
       />
     );
-  if (mode === "propose")
+  if (mode === SWAP_ACTION_PROPOSE)
     return (
       <ReasonForm
         label="Was möchtest du statt dessen?"

@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { MeasurementRow } from "@pflanzendex/core";
+import { QUALITY_ETIOLATED, type MeasurementRow } from "@pflanzendex/core";
 import { dateText, rangeText, valueText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { PLOT_REM, plotOf, type Plot } from "./chart-plot";
@@ -82,7 +82,7 @@ function PlotBox({ plot }: { plot: Plot }) {
         />
       </svg>
       {points.map((p) => (
-        <Marker key={p.id} x={x(p)} y={y(p)} etiolated={p.quality === "etiolated"} />
+        <Marker key={p.id} x={x(p)} y={y(p)} etiolated={p.quality === QUALITY_ETIOLATED} />
       ))}
     </div>
   );
@@ -158,7 +158,7 @@ export function GrowthChart({ measurements }: { measurements: readonly Measureme
       </p>
     );
   const { points, first, last, low, high } = plot;
-  const etiolated = points.filter((p) => p.quality === "etiolated").length;
+  const etiolated = points.filter((p) => p.quality === QUALITY_ETIOLATED).length;
   const summary = [
     t("summary", {
       count: points.length,

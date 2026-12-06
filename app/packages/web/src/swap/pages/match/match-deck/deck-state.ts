@@ -1,4 +1,9 @@
-import type { MatchCard as Card, MatchEntry } from "@pflanzendex/core";
+import {
+  MATCH_ANSWER_LATER,
+  MATCH_ANSWER_NO,
+  type MatchCard as Card,
+  type MatchEntry,
+} from "@pflanzendex/core";
 
 /** The state of the deck (US-TAU-01/02/06): where the keeper is, the stored answers and what the last write said. */
 export interface DeckState {
@@ -47,7 +52,7 @@ export const initialDeck = (
 
 /** The cards answered with "Später" that can be decided now. */
 export const laterCards = (s: Pick<DeckState, "entries">): readonly Card[] =>
-  s.entries.flatMap((e) => (e.answer === "later" && e.card ? [e.card] : []));
+  s.entries.flatMap((e) => (e.answer === MATCH_ANSWER_LATER && e.card ? [e.card] : []));
 
 /** Number of entries answered with the given answer. */
 export const countOf = (s: Pick<DeckState, "entries">, answer: "no" | "later") =>
@@ -115,10 +120,18 @@ function reconsider(s: DeckState, offerId: string): DeckState {
 /** Pure transitions of the deck, so every rule is testable without the screen (P-02). */
 export function deckReducer(s: DeckState, a: DeckAction): DeckState {
   switch (a.type) {
-    case "no":
-      return next({ ...s, entries: stored(s, a.card, "no", a.answeredOn) }, a.notice, "no");
-    case "later":
-      return next({ ...s, entries: stored(s, a.card, "later", a.answeredOn) }, a.notice, "later");
+    case MATCH_ANSWER_NO:
+      return next(
+        { ...s, entries: stored(s, a.card, MATCH_ANSWER_NO, a.answeredOn) },
+        a.notice,
+        MATCH_ANSWER_NO,
+      );
+    case MATCH_ANSWER_LATER:
+      return next(
+        { ...s, entries: stored(s, a.card, MATCH_ANSWER_LATER, a.answeredOn) },
+        a.notice,
+        MATCH_ANSWER_LATER,
+      );
     case "yes":
       return next(
         {

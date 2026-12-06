@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { SharingRow } from "@pflanzendex/core";
+import { SPECIMEN_STATUS_ARCHIVED, type SharingRow } from "@pflanzendex/core";
 import { useIsShort } from "@/shared/patterns/responsive/entry-list/card-page-size";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { Button } from "@/shared/ui/button";
@@ -25,7 +25,7 @@ export function sharingChoice(
   specimens: readonly Specimen[],
   shared: readonly SharingRow[],
 ): string {
-  const active = specimens.filter((s) => s.status !== "archived");
+  const active = specimens.filter((s) => s.status !== SPECIMEN_STATUS_ARCHIVED);
   if (active.length === 0) return "Noch keine Pflanzen";
   const ids = new Set(shared.map((r) => r.specimenId));
   const count = active.filter((s) => ids.has(s.id)).length;
@@ -36,7 +36,7 @@ export function sharingChoice(
 function ordered(specimens: readonly Specimen[]): Specimen[] {
   const out = new Map<string, Specimen[]>();
   for (const s of specimens) {
-    if (s.status === "archived") continue;
+    if (s.status === SPECIMEN_STATUS_ARCHIVED) continue;
     out.set(s.speciesId, [...(out.get(s.speciesId) ?? []), s]);
   }
   return [...out.values()].flat();

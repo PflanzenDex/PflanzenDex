@@ -1,4 +1,4 @@
-import type { OfferPreview } from "@pflanzendex/core";
+import { CARE_PHASE_DORMANCY, type OfferPreview } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { MoreHelp } from "@/shared/ui/more-help";
@@ -41,7 +41,7 @@ export function OfferNotices(props: {
         </p>
       )}
       <p className="text-sm">{healthText(p.health)}</p>
-      {p.phase === "dormancy" && <p className="text-sm">Zurzeit in der Ruhephase.</p>}
+      {p.phase === CARE_PHASE_DORMANCY && <p className="text-sm">Zurzeit in der Ruhephase.</p>}
       {p.health.treatmentOpen && (
         <Checkbox checked={props.confirm} onChange={(e) => props.onConfirm(e.target.checked)}>
           Ich bestätige: Es läuft noch eine Behandlung, ich möchte es trotzdem anbieten.

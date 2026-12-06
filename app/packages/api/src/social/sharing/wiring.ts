@@ -1,4 +1,6 @@
 import {
+  SPECIMEN_STATUS_ARCHIVED,
+  SPECIMEN_STATUS_CUTTING,
   isApprovedSpecies,
   sharedSpecimenName,
   speciesDisplayName,
@@ -55,7 +57,7 @@ export function sharingPorts(pool: Pool) {
       // Two statements for any number of shared specimens (NFR-12, #1238): the rows, then their species.
       const rows = await specimens.findMany(ownerId, ids);
       const live = rows.filter(
-        (row): row is SpecimenRow => row !== null && row.status !== "archived",
+        (row): row is SpecimenRow => row !== null && row.status !== SPECIMEN_STATUS_ARCHIVED,
       );
       const approved = await approvedById(
         ownerId,
@@ -70,7 +72,7 @@ export function sharingPorts(pool: Pool) {
           speciesGerman: s?.germanName ?? null,
           name: sharedSpecimenName(s ? speciesDisplayName(s) : null),
           caughtAt: row.caughtAt,
-          isCutting: row.status === "cutting",
+          isCutting: row.status === SPECIMEN_STATUS_CUTTING,
           repottedAt: row.repottedAt ?? null,
         });
       }
@@ -87,7 +89,9 @@ export function sharingPorts(pool: Pool) {
   // in one statement (catalog port), not one read per specimen or species.
   const mine: OwnSpeciesNames = {
     async latinNamesOf(userId) {
-      const active = (await specimens.list(userId)).filter((s) => s.status !== "archived");
+      const active = (await specimens.list(userId)).filter(
+        (s) => s.status !== SPECIMEN_STATUS_ARCHIVED,
+      );
       return species.latinNamesOf(userId, [...new Set(active.map((s) => s.speciesId))]);
     },
   };

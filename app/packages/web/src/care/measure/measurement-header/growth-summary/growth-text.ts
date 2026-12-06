@@ -1,4 +1,4 @@
-import type { GrowthTrend, Trend } from "@pflanzendex/core";
+import { GROWTH_SIGNAL_ETIOLATED, type GrowthTrend, type Trend } from "@pflanzendex/core";
 
 export const TREND_TEXT: Record<Trend, string> = {
   faster: "schneller als dein bisheriger Schnitt",
@@ -21,7 +21,7 @@ export const ETIOLATED_TEXT =
 /** What the view says about rate and trend; "unknown" where the data does not reach (P-08). */
 export function growthLines(g: GrowthTrend): GrowthLines {
   const lines = rateAndTrend(g);
-  if (g.signal === "etiolated") return { ...lines, trend: ETIOLATED_TEXT };
+  if (g.signal === GROWTH_SIGNAL_ETIOLATED) return { ...lines, trend: ETIOLATED_TEXT };
   if (g.signal === "success") return { ...lines, trend: `${lines.trend} (Erfolgssignal)` };
   return lines;
 }

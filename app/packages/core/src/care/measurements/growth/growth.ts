@@ -3,6 +3,8 @@ import { DAYS_PER_YEAR, MS_PER_DAY } from "../../../kernel";
 
 /** What the course says about success: etiolated growth never counts (US-WAC-04). */
 export type GrowthSignal = "etiolated" | "success";
+/** The signal of a last measurement rated etiolated (US-WAC-04): the quality's own value. */
+export const GROWTH_SIGNAL_ETIOLATED: GrowthSignal = QUALITY_ETIOLATED;
 
 export type Trend = "faster" | "slower" | "stable";
 

@@ -1,4 +1,4 @@
-import type { OfferView } from "@pflanzendex/core";
+import { CARE_PHASE_DORMANCY, type OfferView } from "@pflanzendex/core";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { Badge } from "@/shared/ui/badge";
@@ -81,7 +81,7 @@ function OfferCard({
       {o.wish && <span className="text-sm">{t("card.wish", { wish: o.wish })}</span>}
       {o.note && <span className="text-sm">{t("card.note", { note: o.note })}</span>}
       <span className="text-sm text-muted-foreground">{healthText(o.health)}</span>
-      {o.phase === "dormancy" && (
+      {o.phase === CARE_PHASE_DORMANCY && (
         <span className="text-sm text-muted-foreground">{t("card.dormancy")}</span>
       )}
       {active && (

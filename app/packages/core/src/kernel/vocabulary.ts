@@ -20,6 +20,8 @@ export const ANSWER_DECLINE = ANSWER_DECISIONS[1];
 
 /** The stored answers of a match card: no, or later (US-TAU-02). */
 export const MATCH_ANSWERS = ["no", "later"] as const;
+/** The match card answered with no: the card is not wanted (US-TAU-02). */
+export const MATCH_ANSWER_NO = MATCH_ANSWERS[0];
 /** "Later" postpones the decision; the Discover decision `later` (US-ENT-04) is the same word. */
 export const MATCH_ANSWER_LATER = MATCH_ANSWERS[1];
 

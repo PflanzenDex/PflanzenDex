@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { ANSWER_ACCEPT } from "@pflanzendex/core";
 import { answerFriendRequest, type FriendsData } from "../../../api/friends-api";
 import { FeedBlock } from "../../../feed/feed-block/feed-block";
 import { FriendsBanner } from "../../../feed/friends-banner/friends-banner";
@@ -39,7 +40,7 @@ export function ListLayers(props: {
           onAnswer={(id, decision) =>
             void answer.run(
               (t, opts) => answerFriendRequest(api, t, { requestId: id, decision }, opts),
-              decision === "accept"
+              decision === ANSWER_ACCEPT
                 ? tx("friends.accepted", {
                     name: nameOf(
                       data.requests.incoming.find((r) => r.id === id)?.otherName ?? null,

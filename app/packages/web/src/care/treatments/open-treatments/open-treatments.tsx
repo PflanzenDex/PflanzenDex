@@ -1,4 +1,4 @@
-import type { TreatmentListRow } from "@pflanzendex/core";
+import { DUE_TODAY, type TreatmentListRow } from "@pflanzendex/core";
 import { useCallback, useRef, useState } from "react";
 import type { EmptyStateAction } from "@/shared/patterns/elements/empty-state/empty-state";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
@@ -25,7 +25,7 @@ type Token = () => Promise<string | undefined>;
 /** One sentence that says what to do next (P-09): the overdue and the due-today dates first. */
 export function nextStepText(rows: readonly TreatmentListRow[]): string | null {
   const overdue = rows.filter((r) => r.status.kind === "overdue").length;
-  const today = rows.filter((r) => r.status.kind === "today").length;
+  const today = rows.filter((r) => r.status.kind === DUE_TODAY).length;
   if (overdue === 0 && today === 0) return null;
   const parts = [];
   if (overdue > 0)

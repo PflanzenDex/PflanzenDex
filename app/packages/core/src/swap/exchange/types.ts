@@ -82,9 +82,9 @@ export const SWAP_ACTIONS = [
   "withdraw",
 ] as const;
 export type SwapAction = (typeof SWAP_ACTIONS)[number];
-export const SWAP_ACTION_PROPOSE = "propose";
+export const SWAP_ACTION_PROPOSE = SWAP_ACTIONS[2];
 export const SWAP_ACTION_DECLINE = ANSWER_DECLINE;
-export const SWAP_ACTION_CANCEL = "cancel";
+export const SWAP_ACTION_CANCEL = SWAP_ACTIONS[3];
 
 export type SwapAnswerOutcome =
   "ok" | "not_found" | "not_allowed" | "wrong_state" | "offer_not_open" | "friendship_ended";

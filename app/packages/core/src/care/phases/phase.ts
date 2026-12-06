@@ -5,6 +5,7 @@ import { MONTH_DAY_END, MONTH_DAY_START, YEAR_DIGITS } from "../../kernel";
 
 export const CARE_PHASES = ["growth", "dormancy"] as const;
 export const CARE_PHASE_GROWTH = "growth";
+export const CARE_PHASE_DORMANCY = "dormancy";
 export type CarePhase = (typeof CARE_PHASES)[number];
 
 /** Month-day `MM-DD` of a local calendar date `YYYY-MM-DD` (NFR-08). */

@@ -84,6 +84,7 @@ export type {
 } from "./wishes";
 export {
   EQUIPMENT_SHARE,
+  EQUIPMENT_SHARE_FRIENDS,
   SHARE_NOTE_LIMITS,
   equipmentSetSharing,
   equipmentSharing,

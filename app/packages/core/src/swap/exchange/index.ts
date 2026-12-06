@@ -9,7 +9,12 @@ export type { HistoryEntry } from "./read/history";
 export { swapHandover } from "./write/handover/handover";
 export type { HandoverDependencies, HandoverResult } from "./write/handover/handover";
 export type { SwapOverview } from "./read/overview";
-export { SWAP_ACTIONS } from "./types";
+export {
+  SWAP_ACTIONS,
+  SWAP_ACTION_CANCEL,
+  SWAP_ACTION_DECLINE,
+  SWAP_ACTION_PROPOSE,
+} from "./types";
 export type {
   SwapAnswerOutcome,
   SwapAction,

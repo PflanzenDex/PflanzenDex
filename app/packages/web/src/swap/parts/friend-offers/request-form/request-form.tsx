@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ExchangeOffer } from "@pflanzendex/core";
-import { OFFER_LIMITS } from "@pflanzendex/core";
+import { OFFER_LIMITS, OFFER_MODE_SWAP } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { BUSY_LOOK } from "@/shared/lib/utils";
 import { FormRoot } from "@/shared/ui/form";
@@ -62,7 +62,7 @@ export function RequestForm(props: {
   const { offer } = props;
   const [specimen, setSpecimen] = useState("");
   const [text, setText] = useState("");
-  const swap = offer.mode === "swap";
+  const swap = offer.mode === OFFER_MODE_SWAP;
   const send = () => {
     if (props.busy) return;
     const input: RequestInput = {};

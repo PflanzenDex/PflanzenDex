@@ -31,7 +31,9 @@ const KEY = ["swap", "offers"] as const;
 type Token = () => Promise<string | undefined>;
 
 const OFFER_LAYER = "offer";
-const PART_VALUES = ["mine", "friends", "requests", "history"] as const;
+// The part "friends" lists the offers of friends: a page part, not the core sharing value of the same word.
+const PART_FRIENDS = "friends";
+const PART_VALUES = ["mine", PART_FRIENDS, "requests", "history"] as const;
 type Part = (typeof PART_VALUES)[number];
 const isPart = (v: string | null): v is Part => PART_VALUES.some((p) => p === v);
 
@@ -111,7 +113,7 @@ function Body(props: { data: ExchangeData; api: string; token: Token; onWritten:
         />
       )}
       {part === "requests" && <SwapRequests api={api} token={props.token} />}
-      {part === "friends" && <FriendOffers api={api} token={props.token} />}
+      {part === PART_FRIENDS && <FriendOffers api={api} token={props.token} />}
       {part === "history" && <SwapHistory api={api} token={props.token} />}
       <LayerSheet id={OFFER_LAYER} title={t("exchange.offer")}>
         <OfferForm
