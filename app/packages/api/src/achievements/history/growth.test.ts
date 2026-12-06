@@ -33,6 +33,15 @@ describe("US-ACH-05 growth moments through the API logic", () => {
     });
   });
 
+  it("US-QS-32 · US-ACH-05 readings less than 90 days apart: the moment is unknown, not a rate from a short course", async () => {
+    const r = await achievementsGrowth(
+      deps([row("a", "2026-09-01", 25), row("b", "2026-10-01", 26)]),
+      "anna",
+      ID,
+    );
+    expect(r).toMatchObject({ latest: { kind: "unknown" }, records: [] });
+  });
+
   it("US-ACH-05 an etiolated last measurement: no moment, no record (US-WAC-04)", async () => {
     const r = await achievementsGrowth(
       deps([row("a", "2025-01-01", 10), row("b", "2026-01-01", 60, "etiolated")]),

@@ -159,10 +159,18 @@ describe("US-WAC-01 record and view a measurement", () => {
   it("US-WAC-03 the view carries rate and trend of the own measurements", async () => {
     const e = await newSpecimen(subA, "Rate");
     await measure(subA, e, { value: 10, date: "2026-01-01" });
-    await measure(subA, e, { value: 11, date: "2026-01-11" });
+    await measure(subA, e, { value: 11, date: "2026-04-11" });
     const a = await call(subA, "GET", `/specimens/${e}/measurements`);
     expect(a.body["growth"]).toMatchObject({ count: 2, trend: null });
-    expect(a.body["growth"].ratePerYear).toBeCloseTo(36.5, 5);
+    expect(a.body["growth"].ratePerYear).toBeCloseTo((1 / 100) * 365, 5);
+  });
+
+  it("US-QS-32 · F-0208 the view carries no rate while the first and the last reading are less than 90 days apart (also for the AI read)", async () => {
+    const e = await newSpecimen(subA, "Kurz");
+    await measure(subA, e, { value: 25, date: "2026-09-01" });
+    await measure(subA, e, { value: 26, date: "2026-10-01" });
+    const a = await call(subA, "GET", `/specimens/${e}/measurements`);
+    expect(a.body["growth"]).toEqual({ count: 2, ratePerYear: null, trend: null, signal: null });
   });
 
   it("the same time is still the previous day in New York; a back-filled date is kept", async () => {

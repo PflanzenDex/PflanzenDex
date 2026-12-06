@@ -1,10 +1,23 @@
-import { DAYS_PER_YEAR, MS_PER_DAY } from "../../kernel";
 // Personal records and growth moments (US-ACH-05): a specimen is compared with its own history only, never with other
 // specimens, species averages or other keepers (P-08, FR-ACH-04). Etiolated growth never counts as success (US-WAC-04,
-// FR-ACH-05). Pure; the trend of the care module is passed in because this module imports nothing but the kernel.
+// FR-ACH-05). Pure; the rate and the trend of the care module are passed in because this module imports nothing but the
+// kernel: the rate is `growthRate` (one derivation, with its minimum span, US-QS-32), so a short course is unknown here too.
 
-/** Starting value (assumption): below 90 days a short interval could produce an extreme yearly rate. */
-export const RECORD_LIMITS = { minSpanDays: 90 } as const;
+/** A reading as the rate of the care module takes it. */
+export interface RateReading {
+  /** Local calendar date `YYYY-MM-DD` (NFR-08). */
+  readonly date: string;
+  readonly value: number;
+}
+
+/** The growth in cm/year between a first and a last reading, or `null` while it is unknown: `growthRate` of the care module. */
+export type RateOf = (first: RateReading, last: RateReading) => number | null;
+
+/** What the care module derives for the moments: the rate between two readings and the trend of a course (US-QS-32). */
+export interface GrowthDerivation {
+  readonly rateOf: RateOf;
+  readonly trendOf: (upTo: readonly RecordPoint[]) => string | null;
+}
 
 /** A rate needs a first and a last measurement. */
 const MIN_MEASUREMENTS_FOR_RATE = 2;
@@ -19,7 +32,7 @@ export interface RecordPoint {
 }
 
 export type GrowthMoment =
-  /** Fewer than 2 measurements or a span below the limit: unknown, never a record (P-08). */
+  /** Fewer than 2 measurements or no rate yet (a span below the minimum of `growthRate`): unknown, never a record (P-08). */
   | { readonly kind: "unknown" }
   /** Etiolated, slower or without growth: no moment, no record, no achievement. */
   | { readonly kind: "none" }
@@ -39,21 +52,6 @@ export interface GrowthMoments {
   readonly latest: GrowthMoment;
   /** The ids of the measurements that set a personal record (the history of the specimen). */
   readonly records: readonly string[];
-}
-
-const day = (d: string): number => {
-  const [y, m, dd] = d.split("-").map(Number);
-  return Date.UTC(y ?? 0, (m ?? 1) - 1, dd ?? 1) / MS_PER_DAY;
-};
-
-/** Cm per year from the first measurement to `list[k]`; `null` below the span limit. */
-function rateAt(list: readonly RecordPoint[], k: number): number | null {
-  const first = list[0] as RecordPoint;
-  const at = list[k] as RecordPoint;
-  const days = day(at.date) - day(first.date);
-  return days >= RECORD_LIMITS.minSpanDays
-    ? ((at.value - first.value) / days) * DAYS_PER_YEAR
-    : null;
 }
 
 const sortByDate = (points: readonly RecordPoint[]): RecordPoint[] =>
@@ -80,26 +78,26 @@ function momentAt(
 }
 
 /**
- * The growth moment of every measurement of one specimen, in date order. A moment needs a usable rate, a healthy
- * measurement, a trend that is not "slower" (passed in as `trendOf`, evaluated on the measurements up to that point)
- * and real growth. A record needs an earlier healthy rate to beat: the first usable rate is a moment, not a record
+ * The growth moment of every measurement of one specimen, in date order. A moment needs a usable rate (`derive.rateOf`
+ * from the first measurement to this one), a healthy measurement, a trend that is not "slower" (`derive.trendOf`,
+ * evaluated on the measurements up to that point) and real growth. A record needs an earlier healthy rate to beat: the first usable rate is a moment, not a record
  * (assumption, decided by the PO).
  */
 export function growthMoments(
   points: readonly RecordPoint[],
-  trendOf: (upTo: readonly RecordPoint[]) => string | null,
+  derive: GrowthDerivation,
 ): GrowthMoments {
   const list = sortByDate(points);
   const records: string[] = [];
   let best: number | null = null;
   let latest: GrowthMoment = { kind: "unknown" };
   for (let k = 1; k < list.length; k++) {
-    const rate = rateAt(list, k);
+    const rate = derive.rateOf(list[0] as RecordPoint, list[k] as RecordPoint);
     if (rate === null) {
       latest = { kind: "unknown" };
       continue;
     }
-    latest = momentAt(list, k, { rate, best }, trendOf(list.slice(0, k + 1)));
+    latest = momentAt(list, k, { rate, best }, derive.trendOf(list.slice(0, k + 1)));
     if (latest.kind === "moment" && latest.record) records.push((list[k] as RecordPoint).id);
     if ((list[k] as RecordPoint).quality === "healthy" && (best === null || rate > best))
       best = rate;
