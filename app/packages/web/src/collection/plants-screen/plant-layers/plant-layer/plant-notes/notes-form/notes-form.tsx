@@ -40,7 +40,8 @@ function NotesField(props: { control: Control<NotesFields> }) {
       name="notes"
       render={({ field }) => (
         <FormItem>
-          <FormLabel>{t("form.label")}</FormLabel>
+          {/* The sheet's title already says "Notizen": the label is for assistive technology only (SG-FORM-01, m2). */}
+          <FormLabel className="sr-only">{t("form.label")}</FormLabel>
           <FormControl>
             <Textarea {...field} rows={6} maxLength={SPECIMEN_LIMITS.notes.max} />
           </FormControl>

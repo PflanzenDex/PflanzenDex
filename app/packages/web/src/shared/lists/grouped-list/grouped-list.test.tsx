@@ -422,3 +422,19 @@ describe("US-QS-15 · SG-LIST-06 a section of a long grouped list: sticky label,
     expect(screen.getByText("Leer")).toBeTruthy();
   });
 });
+
+describe("US-QS-32 · SG-TYPE-05 · DS-63 · issue 1889 M1 the title of a settings row breaks at German syllables, not inside letters", () => {
+  it("US-QS-32 the title of a list row hyphenates first (hyphens-auto), and breaks anywhere only as the last resort", () => {
+    render(
+      wrap(
+        <GroupedList>
+          <GroupedRow title="Beobachtungen notieren" to="/x" />
+        </GroupedList>,
+      ),
+    );
+    const title = screen.getByText("Beobachtungen notieren");
+    expect(title.className.split(" ")).toEqual(
+      expect.arrayContaining(["hyphens-auto", "[overflow-wrap:anywhere]"]),
+    );
+  });
+});

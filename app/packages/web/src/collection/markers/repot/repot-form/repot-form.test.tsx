@@ -170,7 +170,7 @@ describe("US-QS-32 · #1970 F-0200 the pot hint stands at the pot select only, a
     );
   });
 
-  it("US-QS-32 · #1970 F-0200 · RC-19 with no recorded pot and exactly one free pot the select preselects that pot", async () => {
+  it("US-QS-32 · #1970 F-0200 · RC-19 a plant with no recorded pot gets no pot chosen for it, also when exactly one pot is free: nothing says it fits (no silent placement)", async () => {
     const sent = fakeRepotServer({
       plan: { currentPot: null, freePots: [{ id: "p1", name: "Topf A", diameterCm: 14 }] },
     });
@@ -179,28 +179,64 @@ describe("US-QS-32 · #1970 F-0200 the pot hint stands at the pot select only, a
     const form = await screen.findByRole("form", { name: "Pflanze umtopfen" });
     expect(
       within(form).getByRole<HTMLSelectElement>("combobox", { name: "In welchen Topf?" }).value,
-    ).toBe("p1");
+    ).toBe("");
     await save();
     await waitFor(() => expect(repots(sent)).toHaveLength(1));
-    expect(repots(sent)[0]?.body).toMatchObject({ potId: "p1" });
+    expect(repots(sent)[0]?.body).not.toHaveProperty("potId");
   });
 
-  it("US-QS-32 · #1970 F-0200 · RC-19 with two free pots and no recorded one nothing is preselected: the keeper chooses", async () => {
+  it("US-QS-32 · #1970 F-0200 the default follows a plan that is read again: an untouched select takes the new recorded pot, a choice of the keeper stays", async () => {
+    const refusal = {
+      status: 409,
+      body: { error: { code: "equipment.pot_taken", text: "Roh" } },
+    };
+    // 1) untouched: the refused save reads the plan again, and the plan now records the pot "p1" as the plant's own.
     fakeRepotServer({
       plan: {
-        currentPot: null,
+        currentPot: { id: "p0", name: "Terrakotta", diameterCm: 12 },
+        freePots: [{ id: "p1", name: "Topf A", diameterCm: 14 }],
+      },
+      repotRefusal: refusal,
+      planAfterRefusal: { currentPot: { id: "p1", name: "Topf A", diameterCm: 14 }, freePots: [] },
+    });
+    renderCollection();
+    await chooseRepot("Umtopfen eintragen");
+    const form = await screen.findByRole("form", { name: "Pflanze umtopfen" });
+    const select = () =>
+      within(form).getByRole<HTMLSelectElement>("combobox", { name: "In welchen Topf?" });
+    expect(select().value).toBe("p0");
+    await save();
+    await waitFor(() => expect(planReads().length).toBeGreaterThan(1));
+    await waitFor(() => expect(select().value).toBe("p1"));
+    cleanup();
+    vi.unstubAllGlobals();
+    // 2) a choice of the keeper is kept when the plan changes under it.
+    fakeRepotServer({
+      plan: {
+        currentPot: { id: "p0", name: "Terrakotta", diameterCm: 12 },
         freePots: [
           { id: "p1", name: "Topf A", diameterCm: 14 },
           { id: "p2", name: "Topf B", diameterCm: 16 },
         ],
       },
+      repotRefusal: refusal,
+      planAfterRefusal: {
+        currentPot: { id: "p1", name: "Topf A", diameterCm: 14 },
+        freePots: [{ id: "p2", name: "Topf B", diameterCm: 16 }],
+      },
     });
     renderCollection();
     await chooseRepot("Umtopfen eintragen");
-    const form = await screen.findByRole("form", { name: "Pflanze umtopfen" });
+    const second = await screen.findByRole("form", { name: "Pflanze umtopfen" });
+    await userEvent.selectOptions(
+      within(second).getByRole("combobox", { name: "In welchen Topf?" }),
+      "p2",
+    );
+    await save();
+    await waitFor(() => expect(planReads().length).toBeGreaterThan(1));
     expect(
-      within(form).getByRole<HTMLSelectElement>("combobox", { name: "In welchen Topf?" }).value,
-    ).toBe("");
+      within(second).getByRole<HTMLSelectElement>("combobox", { name: "In welchen Topf?" }).value,
+    ).toBe("p2");
   });
 });
 

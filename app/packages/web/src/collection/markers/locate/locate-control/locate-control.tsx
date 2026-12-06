@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { LightLocation } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
@@ -9,6 +9,8 @@ import type { ApiError } from "@/shared/data";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Actions, Quiet } from "../../../specimens/cards/parts/parts";
 import table from "./locate-control.de.json";
+import { useClipped } from "./use-clipped";
+import { useLocateChoice } from "./use-locate-choice";
 
 const t = texts(table);
 
@@ -49,17 +51,10 @@ function NoLocation(props: { onCreate: () => void }) {
   );
 }
 
-/** The id the select starts on (SG-FORM-04): the current location by its name, else the only location of the account, else none. */
-function startChoice(
-  locations: readonly LightLocation[],
-  current: string | null | undefined,
-): string {
-  const here = current ? locations.find((s) => s.name === current) : undefined;
-  if (here) return here.id;
-  return !current && locations.length === 1 ? (locations[0]?.id ?? "") : "";
-}
-
-/** The select of the own locations: "Standort wählen …" stands first, for a plant that has none and a choice not yet made. */
+/**
+ * The select of the own locations: "Standort wählen …" stands first, for a plant that has none and a choice not yet made. A name
+ * that the select clips (200 % text) is told in full in the line under it (`useClipped`, SG-TYPE-05).
+ */
 function LocationSelect(props: {
   id: string;
   label: string;
@@ -69,10 +64,14 @@ function LocationSelect(props: {
   locations: readonly LightLocation[];
   onChange: (id: string) => void;
 }) {
+  const select = useRef<HTMLSelectElement>(null);
+  const chosen = props.locations.find((s) => s.id === props.value)?.name ?? "";
+  const clipped = useClipped(select, chosen);
   return (
     <div className="mt-2 grid gap-2">
       <Label htmlFor={props.id}>{props.label}</Label>
       <Select
+        ref={select}
         id={props.id}
         value={props.value}
         {...(props.name ? { "aria-label": props.name } : {})}
@@ -85,6 +84,7 @@ function LocationSelect(props: {
           </option>
         ))}
       </Select>
+      {clipped ? <Quiet className="break-words">{chosen}</Quiet> : null}
     </div>
   );
 }
@@ -119,14 +119,13 @@ export function LocateControl(props: {
   variant?: "default" | "tinted";
 }) {
   const { specimenName: name, locations } = props;
-  const [choice, setChoice] = useState(() => startChoice(locations, props.current));
+  const state = useLocateChoice(locations, props.current);
+  const { choice, chosen, same } = state;
   const [refusal, setRefusal] = useState<ApiError | null>(null);
   const id = useId();
   const reasonId = `${id}-reason`;
   if (locations.length === 0) return <NoLocation onCreate={props.onCreateLocation} />;
-  const chosen = locations.find((s) => s.id === choice);
-  const same = chosen !== undefined && chosen.name === props.current;
-  const reason = chosen === undefined ? t("reasonNone") : same ? t("reasonSame") : null;
+  const reason = state.reasonKey === null ? null : t(state.reasonKey);
   const label = t("labelFor", { name });
   return (
     <>
@@ -136,7 +135,7 @@ export function LocateControl(props: {
         name={props.plainLabel ? label : undefined}
         value={choice}
         locations={locations}
-        onChange={setChoice}
+        onChange={state.pick}
       />
       <Actions>
         <Button

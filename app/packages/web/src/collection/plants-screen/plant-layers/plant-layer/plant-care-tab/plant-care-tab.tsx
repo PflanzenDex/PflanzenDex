@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -13,6 +13,7 @@ import { Observations } from "../../../../markers/repot/repot-plan/observations/
 import { RepotPlanSection, useRepotPlan } from "../../../../markers/repot/repot-plan/repot-plan";
 import { CareProfileSectionSkeleton } from "../../../../care-profile-page/care-profile-page.skeleton";
 import { careProfileLayerId } from "./care-profile-layer-id";
+import { scrollStep } from "./scroll-step";
 import { ProfileSection } from "./profile-section/profile-section";
 import table from "./plant-care-tab.de.json";
 
@@ -33,15 +34,19 @@ export type RepotPart = { access: PhotoAccess; onRepot: () => void };
 
 /**
  * An address from the time of the second segmented control (`&teil=profil|umtopfen`, issue 1968, Q11) still works: the tab opens
- * with that section at its top. Nothing replaces or pushes an entry, and no other value moves the page. A section that the page
- * does not offer (the repot planner is off) is not scrolled to.
+ * with that section at its top. It scrolls once for an address (and again when the keeper takes another one), not on every
+ * change of what the page offers; nothing replaces or pushes an entry, and no other value moves the page. A section that the
+ * page does not offer (the repot planner is off) is not scrolled to.
  */
 function useScrollToPart(offered: { umtopfen: boolean }) {
   const [params] = useSearchParams();
   const part = params.get(PART_PARAM);
+  const scrolledTo = useRef<string | null>(null);
   useEffect(() => {
-    if (part !== "profil" && !(part === "umtopfen" && offered.umtopfen)) return;
-    document.getElementById(ANCHOR[part])?.scrollIntoView?.({ block: "start" });
+    const step = scrollStep(scrolledTo.current, part, offered.umtopfen);
+    scrolledTo.current = step.state;
+    if (step.target)
+      document.getElementById(ANCHOR[step.target])?.scrollIntoView?.({ block: "start" });
   }, [part, offered.umtopfen]);
 }
 
@@ -140,14 +145,13 @@ export function PlantCareTab(props: {
         <ProfileSection card={props.card} access={props.access} />
       </div>
       {repotOffered && props.repot ? (
-        <div id={ANCHOR.umtopfen} className="scroll-mt-4">
-          <RepotPlanSection
-            card={props.card}
-            plan={plan}
-            access={props.repot.access}
-            onRepot={props.repot.onRepot}
-          />
-        </div>
+        <RepotPlanSection
+          card={props.card}
+          plan={plan}
+          access={props.repot.access}
+          anchorId={ANCHOR.umtopfen}
+          onRepot={props.repot.onRepot}
+        />
       ) : null}
     </div>
   );

@@ -169,7 +169,13 @@ function PlanTreatment({
  * owner answer Q11). All of it reuses the existing reads and writes (P-03); each part loads and fails on its own, so one
  * broken request does not hide the others (P-10).
  */
-export function PlantCare(props: { api: string; token: Token; specimen: Specimen }) {
+export function PlantCare(props: {
+  api: string;
+  token: Token;
+  specimen: Specimen;
+  /** Whether the plant can have a care phase: a cutting cannot (core lists plants only, FR-PHA-04), so its section is left out. */
+  phase?: boolean;
+}) {
   const { api, token, specimen } = props;
   return (
     <>
@@ -180,7 +186,9 @@ export function PlantCare(props: { api: string; token: Token; specimen: Specimen
           <DoneTreatments api={api} token={token} specimenId={specimen.id} />
         </div>
       </GroupedList>
-      <PhaseOfPlant api={api} token={token} specimenId={specimen.id} />
+      {props.phase === false ? null : (
+        <PhaseOfPlant api={api} token={token} specimenId={specimen.id} />
+      )}
     </>
   );
 }

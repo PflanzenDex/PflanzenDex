@@ -148,3 +148,83 @@ describe("US-QS-32 · #1889 F-0042 the location select starts on the current loc
     expect(screen.getByText("Standort: unbekannt")).toBeTruthy();
   });
 });
+
+describe("US-QS-32 · #1889 F-0042 the select follows the plant, compares by id, and says what a clipped value is", () => {
+  const SHELF = { id: "s1", name: "Regal Süd", lightZoneId: null, kind: "indoor" as const };
+  const HALL = { id: "s2", name: "Flur", lightZoneId: null, kind: "indoor" as const };
+  const view = (
+    location: string | null,
+    locations: (typeof SHELF)[],
+    onLocate = vi.fn(async () => null),
+  ) => (
+    <MemoryRouter>
+      <PlantLocation
+        card={{ ...CARD, location }}
+        locations={locations}
+        onLocate={onLocate}
+        onManage={vi.fn()}
+      />
+    </MemoryRouter>
+  );
+
+  it("US-QS-32 two locations with one name: the second stays selectable, only the one the plant stands at is 'the same'", async () => {
+    const twin = { ...SHELF, id: "s3" };
+    const onLocate = vi.fn(async () => null);
+    render(view("Regal Süd", [SHELF, twin], onLocate));
+    const select = screen.getByRole<HTMLSelectElement>("combobox");
+    const button = screen.getByRole<HTMLButtonElement>("button", {
+      name: "Standort setzen: Birkenfeige",
+    });
+    expect(select.value).toBe("s1");
+    expect(button.disabled).toBe(true);
+    await userEvent.selectOptions(select, "s3");
+    expect(button.disabled).toBe(false);
+    await userEvent.click(button);
+    expect(onLocate).toHaveBeenCalledWith("s3", expect.any(String));
+  });
+
+  it("US-QS-32 a location written elsewhere (the card has a new one) takes the select with it: it starts on the new location again", async () => {
+    const { rerender } = render(view("Regal Süd", [SHELF, HALL]));
+    const select = screen.getByRole<HTMLSelectElement>("combobox");
+    await userEvent.selectOptions(select, "s2");
+    expect(select.value).toBe("s2");
+    // The write came back: the plant now stands at "Flur". The choice is the current location, and the button waits again.
+    rerender(view("Flur", [SHELF, HALL]));
+    expect(screen.getByRole<HTMLSelectElement>("combobox").value).toBe("s2");
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", { name: /^Standort setzen/ }).disabled,
+    ).toBe(true);
+    expect(screen.getByText("Wähle einen anderen Standort.")).toBeTruthy();
+    // A later change of the card from outside (another device) moves the start, not a stale choice.
+    rerender(view("Regal Süd", [SHELF, HALL]));
+    expect(screen.getByRole<HTMLSelectElement>("combobox").value).toBe("s1");
+  });
+
+  it("US-QS-32 · SG-TYPE-05 m3 a location name that the select clips (the ellipsis, issue 1960) is told in full in the line under it; a name that fits adds no line", () => {
+    const rect = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        const width = this.getAttribute("style")?.includes("absolute") ? 400 : 0;
+        return {
+          width,
+          height: 0,
+          top: 0,
+          left: 0,
+          right: width,
+          bottom: 0,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        };
+      });
+    const client = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(200);
+    render(view("Regal Süd", [SHELF, HALL]));
+    expect(screen.getAllByText("Regal Süd", { selector: "p" })).toHaveLength(1);
+    cleanup();
+    client.mockReturnValue(900);
+    render(view("Regal Süd", [SHELF, HALL]));
+    expect(screen.queryAllByText("Regal Süd", { selector: "p" })).toHaveLength(0);
+    rect.mockRestore();
+    client.mockRestore();
+  });
+});

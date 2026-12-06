@@ -1,4 +1,3 @@
-import { useEffect, useRef } from "react";
 import { useLocation } from "react-router";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { useRequest, type ApiError, type Request } from "@/shared/data";
@@ -18,6 +17,7 @@ import { Quiet, ErrorNotice } from "../../../../specimens/cards/parts/parts";
 import { notesKey, useNotes } from "../../../../specimens/hooks/use-notes";
 import { loadSpecimenNotes, type SpecimenNotes } from "../../../../specimens/model/specimens-api";
 import { NotesForm } from "./notes-form/notes-form";
+import { useFocusEditAfterFirstNote } from "./use-focus-edit";
 import table from "./plant-notes.de.json";
 
 const t = texts(table);
@@ -86,21 +86,6 @@ function NotesRead(props: { loading: boolean; request: Request<SpecimenNotes> })
   if (request.status === "error" && request.error)
     return <NotesFailed error={request.error} onRetry={request.retry} />;
   return null;
-}
-
-/**
- * The first note is written from the empty section, whose button leaves with the empty section once the note is saved. The focus
- * then goes to the bar's "Notiz bearbeiten", the control that now holds the place of the writer (WCAG 2.4.3): after the sheet
- * has closed and the note shows; a cancelled write leaves the flag until a note is there, which only this path writes.
- */
-function useFocusEditAfterFirstNote(notes: string | null, formOpen: boolean, layerId: string) {
-  const pending = useRef(false);
-  useEffect(() => {
-    if (formOpen || !pending.current || notes === null) return;
-    pending.current = false;
-    document.getElementById(layerOpenerId(layerId))?.focus();
-  }, [notes, formOpen, layerId]);
-  return pending;
 }
 
 /**

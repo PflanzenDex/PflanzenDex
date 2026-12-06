@@ -124,6 +124,40 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
     expect(screen.getByText("Status: Pflanze")).toBeTruthy();
   });
 
+  it("US-QS-32 · M4 · SG-LIST-07 a plant with a name of its own whose title already names the species ('Echte Aloe – Zweite') shows no 'Art' line", () => {
+    render(
+      <MemoryRouter>
+        <PlantOverview
+          card={{ ...CARD, name: "Echte Aloe – Zweite", speciesName: "Echte Aloe" }}
+          access={ACCESS}
+          onTreat={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText(/Art:/)).toBeNull();
+    expect(screen.getByText("Status: Pflanze")).toBeTruthy();
+  });
+
+  it("US-QS-32 · M4 the species is told where the title does not hold it: 'Birkenfeige' of 'Ficus benjamina', and the comparison ignores case and spaces", () => {
+    const { unmount } = render(
+      <MemoryRouter>
+        <PlantOverview card={CARD} access={ACCESS} onTreat={vi.fn()} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(metaLine("Art: Ficus benjamina · Status: Pflanze"))).toBeTruthy();
+    unmount();
+    render(
+      <MemoryRouter>
+        <PlantOverview
+          card={{ ...CARD, name: "  ficus  BENJAMINA – rot", speciesName: "Ficus benjamina" }}
+          access={ACCESS}
+          onTreat={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText(/Art:/)).toBeNull();
+  });
+
   it("US-QS-32 · #1967 F-0196 · P-08 a plant whose species is unknown still says 'Art: unbekannt'", () => {
     render(
       <MemoryRouter>

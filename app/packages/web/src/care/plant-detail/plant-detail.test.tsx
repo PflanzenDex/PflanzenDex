@@ -401,6 +401,22 @@ describe("US-QS-23 Pflege", () => {
     expect(screen.getByRole("button", { name: "Standort setzen: Aloe" })).toBeTruthy();
   });
 
+  it("US-QS-32 · #1968 M2 · FR-PHA-04 a cutting has no section Pflegephase: no heading, no 'Ruhephase eintragen', and no phase is asked for", async () => {
+    const posts = server(base);
+    render(
+      <MemoryRouter>
+        <PlantCare api={API} token={TOKEN} specimen={{ id: "e1", name: "Aloe" }} phase={false} />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole("heading", { name: "Behandlungen" })).toBeTruthy();
+    await screen.findByRole("list", { name: "Offene Behandlungen" });
+    expect(screen.queryByRole("heading", { name: "Pflegephase" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ruhephase eintragen" })).toBeNull();
+    const asked = vi.mocked(fetch).mock.calls.map(([url]) => new URL(String(url)).pathname);
+    expect(asked).not.toContain("/care-phases");
+    expect(posts).toEqual([]);
+  });
+
   it("US-QS-23 · P-08 a plant without a care phase says unbekannt and where to enter it", async () => {
     server(base);
     show();

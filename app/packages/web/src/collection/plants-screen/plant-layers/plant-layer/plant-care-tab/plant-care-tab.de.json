@@ -19,5 +19,6 @@
   "fact.unknown": "unbekannt",
   "fact.period": "{from} – {until}",
   "fact.dayOne": "{count} Tag",
-  "fact.dayOther": "{count} Tage"
+  "fact.dayOther": "{count} Tage",
+  "profile.unknown": "Pflegeprofil: unbekannt"
 }

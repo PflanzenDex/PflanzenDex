@@ -59,10 +59,17 @@ export function Chips({ card, omit = [] }: { card: SpecimenCard; omit?: readonly
   );
 }
 
-/** "Art: … · Status: …", with "Art" left out where the plant's name is its species' name (issue 1967, F-0196, Q14). */
+/** A name for the comparison of the title and the species: no case, no runs of spaces. */
+const plain = (text: string): string => text.replace(/\s+/gu, " ").trim().toLowerCase();
+
+/**
+ * "Art: … · Status: …", with "Art" left out where the title already names the species (issue 1967, F-0196, Q14, M4, SG-LIST-07):
+ * a plant under the name of its species ("Bogenhanf") and a plant with a name of its own whose title is composed with the species
+ * ("Echte Aloe – Zweite"). An unknown species still reads "Art: unbekannt" (P-08).
+ */
 function factsLine(card: SpecimenCard): string {
   const status = t("overview.status", { status: STATUS_TEXT[card.status] });
-  const named = card.speciesName === null || card.speciesName.trim() !== card.name.trim();
+  const named = card.speciesName === null || !plain(card.name).includes(plain(card.speciesName));
   if (!named) return status;
   return `${t("overview.species", { species: card.speciesName ?? UNKNOWN })} · ${status}`;
 }

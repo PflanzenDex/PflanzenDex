@@ -58,5 +58,6 @@
   "potStep.sizeInvalid": "Gib eine Größe von 1 bis 300 cm an, höchstens mit einer Nachkommastelle.",
   "pot.currentNameOnly": "Topf: {name}",
   "pot.itemCurrentNameOnly": "{name} (bisheriger Topf)",
-  "pot.hint": "Ohne Auswahl bleibt der alte Topf frei."
+  "pot.hint": "Ohne Auswahl bleibt der alte Topf frei.",
+  "potStep.cancel": "Abbrechen"
 }

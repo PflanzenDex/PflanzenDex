@@ -200,6 +200,16 @@ describe("US-BES-18 · US-QS-32 the plant page opens the private notes as a page
     expect(within(notes).queryByText("Noch keine Notiz.")).toBeNull();
   });
 
+  it("US-QS-32 · SG-FORM-01 · m2 the field of the sheet is named 'Notizen' for assistive technology only: a visible label would repeat the title directly above it", async () => {
+    fakeServer({ notes: NOTE });
+    render(page());
+    const { sheet, field } = await notesForm("Notiz bearbeiten");
+    const label = within(sheet).getByText("Notizen", { selector: "label" });
+    expect(label.className.split(" ")).toContain("sr-only");
+    expect(field.labels?.[0]).toBe(label);
+    expect(within(sheet).getByRole("heading", { name: "Notizen" })).toBeTruthy();
+  });
+
   it("US-QS-32 · SG-COPY-03 · #1889 the sheet and its field read 'Notizen' like the page and its row: one thing, one name", async () => {
     fakeServer({ notes: NOTE });
     render(page());

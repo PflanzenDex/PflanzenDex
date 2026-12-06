@@ -26,7 +26,7 @@ import type { RepotTarget, useRepot } from "../../../specimens/hooks/use-repot";
 import { useToday } from "../../catch-date/use-today";
 import { loadRepotPlan, REPOT_PLAN_KEY, type RepotPlanView } from "../repot-api";
 import table from "../repot.de.json";
-import { defaultPot, PotField } from "./pot-field/pot-field";
+import { defaultPot, PotField, potChoiceOf, useFollowPlanPot } from "./pot-field/pot-field";
 
 const t = texts(table);
 const FORM_ID = "repot-form"; // the bar of the sheet submits the form through the `form` attribute (SG-SHEET-04)
@@ -44,17 +44,6 @@ type FormState = Pick<ReturnType<typeof useRepot>, "send" | "setOpen" | "access"
 /** The fields the server refused by name: the day (`date`) and the pot it named (`potId`, US-BES-19). */
 const repotFields = (error: ApiError): ("date" | "potId")[] =>
   (["date", "potId"] as const).filter((f) => error.details?.some((d) => d.field === f));
-
-/**
- * Whether the form offers the pot choice: a plant, the equipment on and the repot planner on, and a pot to choose (the
- * recorded one or a free one). Otherwise no pot is named and the plant leaves its pot (US-BES-19, DM-EQU-06).
- */
-const potChoiceOf = (planted: boolean, plan: RepotPlanView | null): boolean =>
-  planted &&
-  plan !== null &&
-  !plan.hidden &&
-  !plan.equipmentOff &&
-  (plan.freePots.length > 0 || plan.currentPot !== null);
 
 /** The day of the repot: the keeper's local today preset, never later (NFR-08). */
 function RepotDateField(props: {
@@ -116,6 +105,7 @@ function RepotFormBody(props: FormState & { plan: RepotPlanView | null; reload: 
     resolver: zodResolver(repotSchema),
     defaultValues: { date: today, potId: defaultPot(plan) },
   });
+  useFollowPlanPot(form, plan);
   const alertText = useRefusal(error, form.setError, repotFields);
   useEdited(
     form,

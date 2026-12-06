@@ -90,10 +90,10 @@ describe("US-QS-32 · #1968 Q-128 the values of the care profile that apply stan
     ]);
     await screen.findByText("Fensterbank");
     expect(rows()).toEqual([
-      "Soll-Standort Wachstumsphase Eigene Angabe Fensterbank",
-      "Soll-Standort Ruhephase Katalog Katalog gilt",
-      "Ruhephase Katalog 1. Nov – 28. Feb",
-      "Gießintervall Wachstumsphase Eigene Angabe 12 Tage",
+      "Soll-Standort Wachstumsphase Fensterbank · Eigene Angabe",
+      "Soll-Standort Ruhephase Katalog gilt · Katalog",
+      "Ruhephase 1. Nov – 28. Feb · Katalog",
+      "Gießintervall Wachstumsphase 12 Tage · Eigene Angabe",
       "Gießintervall Ruhephase unbekannt",
     ]);
   });
@@ -103,6 +103,37 @@ describe("US-QS-32 · #1968 Q-128 the values of the care profile that apply stan
     await screen.findAllByText("Katalog gilt");
     const dormancy = screen.getByText("Ruhephase", { selector: "span" }).closest("li");
     expect(dormancy?.textContent?.replaceAll(" ", " ")).toBe("Ruhephase unbekannt");
+  });
+
+  it("US-QS-32 · #1968 · SG-TYPE-05 M1 the label stands above its value in every row, so the value never takes the room of the label at 200 % text", async () => {
+    show([entry({ growthLocation: layer<string>(null, "s1") })]);
+    await screen.findByText("Fensterbank");
+    const row = screen.getByText("Soll-Standort Wachstumsphase").closest("li") as HTMLElement;
+    const [title, meta] = Array.from(row.querySelectorAll("span")).filter((e) =>
+      ["Soll-Standort Wachstumsphase", "Fensterbank · Eigene Angabe"].includes(
+        (e.textContent ?? "").replaceAll("\u00a0", " "),
+      ),
+    );
+    expect(title).toBeTruthy();
+    // The value is no trailing cell of the row (it would squeeze the title); it is the first line of the meta text.
+    expect(row.querySelector(".tabular-nums")).toBeNull();
+    expect(meta?.querySelector(".text-base")?.textContent).toBe("Fensterbank");
+  });
+
+  it("US-QS-32 · P-08 a target of the keeper's own whose location is not in the list is not told as the catalog: it reads 'Eigene Angabe' and names no source", async () => {
+    show([entry({ growthLocation: layer<string>(null, "gone") })]);
+    await screen.findAllByText("Katalog gilt");
+    const row = screen.getByText("Soll-Standort Wachstumsphase").closest("li") as HTMLElement;
+    expect(row.textContent?.replaceAll("\u00a0", " ")).toBe(
+      "Soll-Standort Wachstumsphase Eigene Angabe",
+    );
+    expect(row.textContent).not.toContain("Katalog");
+  });
+
+  it("US-QS-32 · P-08 · P-10 a species without an entry says 'Pflegeprofil: unbekannt', not nothing, and keeps the action", async () => {
+    show([{ ...entry(), speciesId: "other" } as CareProfileEntry]);
+    expect(await screen.findByText("Pflegeprofil: unbekannt")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Pflegeprofil bearbeiten" })).toBeTruthy();
   });
 
   it("US-QS-32 · Q-128 a watering interval of one day reads 'Tag', not 'Tage'", async () => {
@@ -140,8 +171,7 @@ describe("US-QS-32 · #1968 Q-128 the values of the care profile that apply stan
 
   it("US-QS-32 the profile of another species does not show: only the entry of this plant's species", async () => {
     show([{ ...entry(), speciesId: "other" } as CareProfileEntry]);
-    await screen.findByRole("button", { name: "Pflegeprofil bearbeiten" });
-    await vi.waitFor(() => expect(vi.mocked(fetch).mock.calls.length).toBeGreaterThan(1));
+    await screen.findByText("Pflegeprofil: unbekannt");
     expect(screen.queryAllByRole("listitem")).toEqual([]);
   });
 });

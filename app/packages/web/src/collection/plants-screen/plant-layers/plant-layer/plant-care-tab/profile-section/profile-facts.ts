@@ -38,10 +38,13 @@ function placeFact(
   layer: CareProfileEntry["profile"]["growthLocation"],
   locations: readonly LightLocation[],
 ): ProfileFact {
-  const own = layer.own === null ? null : locations.find((l) => l.id === layer.own)?.name;
-  if (own === null || own === undefined)
+  // No own target: the catalog applies. An own target whose location is not in the list (it could not be read, or is gone)
+  // is the keeper's own and stays so: it is never told as the catalog's (P-08, P-10).
+  if (layer.own === null)
     return { label, value: t("fact.catalogApplies"), source: t("fact.sourceCatalog") };
-  return { label, value: own, source: t("fact.sourceOwn") };
+  const name = locations.find((l) => l.id === layer.own)?.name;
+  if (name === undefined) return { label, value: t("fact.sourceOwn"), source: undefined };
+  return { label, value: name, source: t("fact.sourceOwn") };
 }
 
 /** A value that applies to the plant: its text and source, or "unbekannt" without a source (P-08). */

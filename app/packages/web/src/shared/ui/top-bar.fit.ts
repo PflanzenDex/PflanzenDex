@@ -4,9 +4,30 @@ import * as React from "react";
 const BETWEEN = "between";
 const BELOW = "below";
 
+/** Whether the text of a button is set on more than one line (a range over its text has a box for each line). */
+function wraps(button: Element): boolean {
+  return Array.from(button.childNodes).some((node) => {
+    if (node.nodeType !== Node.TEXT_NODE) return false;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return typeof range.getClientRects === "function" && range.getClientRects().length > 1;
+  });
+}
+
+/**
+ * Whether a control of the bar, "Abbrechen" or the confirming action, wraps its label in the `between` form: the two outer columns
+ * are as wide as each other (`1fr`), so a long title leaves the one with the longer label too little ("Notiz / sichern" next to
+ * "Notizen" at 360 px, issue 1889, M3, SG-SHAPE-02). With the title below, the controls share the width in halves.
+ */
+function controlWraps(bar: HTMLElement): boolean {
+  return Array.from(
+    bar.querySelectorAll("[data-top-bar-leading] button, [data-top-bar-trailing] button"),
+  ).some(wraps);
+}
+
 /**
  * Decides where the title of a top bar stands (US-QS-32, SG-SHEET-04): between the leading and the trailing control while it
- * fits there on one line, else in a row of its own under them (200 % text, 360 px). The state is the `data-title` attribute of
+ * fits there on one line and no control of the bar wraps its label, else in a row of its own under them (200 % text, 360 px). The state is the `data-title` attribute of
  * the bar, which the classes read, so a change needs no render: the bar is put in the `between` form, measured, and put
  * back to `below` when the title overflows its cell. It measures again whenever the bar, a cell or the title changes size, and
  * whenever the text of the title changes (a title that overflows its cell by a word changes no size). A title that is read to
@@ -28,8 +49,8 @@ export function useTitleFit(
     const fit = () => {
       barElement.dataset.title = BETWEEN;
       // One pixel of rounding is no overflow.
-      barElement.dataset.title =
-        titleElement.scrollWidth > titleElement.clientWidth + 1 ? BELOW : BETWEEN;
+      const overflows = titleElement.scrollWidth > titleElement.clientWidth + 1;
+      barElement.dataset.title = overflows || controlWraps(barElement) ? BELOW : BETWEEN;
     };
     fit();
     const text = typeof MutationObserver === "function" ? new MutationObserver(fit) : null;

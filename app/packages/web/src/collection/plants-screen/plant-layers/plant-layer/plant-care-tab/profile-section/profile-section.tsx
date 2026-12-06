@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import type { CareProfileEntry, LightLocation, SpecimenCard } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { Quiet } from "../../../../../specimens/cards/parts/parts";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { LayerOpener } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
@@ -53,14 +54,28 @@ function ProfileFacts(props: { card: SpecimenCard; access: PhotoAccess }) {
       }
     >
       {(data: Facts) =>
-        data.entry === null ? null : (
+        data.entry === null ? (
+          <Quiet>{t("profile.unknown")}</Quiet>
+        ) : (
           <GroupedList>
             {profileFacts(data.entry, data.locations).map((fact) => (
+              // The label stands above its value, and the value takes the whole width of the row (not a trailing cell): at 200 %
+              // text a trailing value left the label 92 px and broke it inside its words (M1, SG-TYPE-05, DS-63). The source
+              // follows the value as a part of the meta line, which wraps between its parts (`metaParts`).
               <GroupedRow
                 key={fact.label}
                 title={fact.label}
-                trailing={fact.value}
-                {...(fact.source ? { meta: fact.source } : {})}
+                meta={
+                  <>
+                    <span className="text-base text-foreground">{fact.value}</span>
+                    {fact.source ? (
+                      <>
+                        {" · "}
+                        {fact.source}
+                      </>
+                    ) : null}
+                  </>
+                }
               />
             ))}
           </GroupedList>

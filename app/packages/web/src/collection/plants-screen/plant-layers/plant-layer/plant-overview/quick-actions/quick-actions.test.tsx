@@ -119,6 +119,20 @@ describe("US-QS-23 · SG-BTN-01 · SG-BTN-02 the quick actions of a plant: Messe
     expect(container.firstElementChild?.children).toHaveLength(2);
   });
 
+  it("US-QS-32 · SG-TOUCH-01 · m1 the line of the result keeps 12 px above it: the 44 px hit area of 'Rückgängig' reaches 12 px over one text line and stays 8 px from the quick actions", () => {
+    render(
+      <QuickActions
+        card={CARD}
+        onMeasure={vi.fn()}
+        water={<Button type="button">Gießen</Button>}
+      />,
+    );
+    const host = row().nextElementSibling as HTMLElement;
+    // The grid gap is 8 px (`gap-2`); `mt-3` adds the 12 px that the undo button hangs over its line (`LINE_HIT`).
+    expect(classes(host)).toContain("mt-3");
+    expect(classes(row().parentElement as HTMLElement)).toContain("gap-2");
+  });
+
   it("US-QS-15 · issue 2536 the calm note of the first plant stands under the line of the result, and the line under the row", () => {
     render(
       <QuickActions

@@ -70,7 +70,9 @@ export function RowContent(props: RowContentProps) {
           data-row-name={props.object ? "" : undefined}
           className={cn(
             "text-base [overflow-wrap:anywhere]",
-            props.object && OBJECT_TITLE,
+            // A name of an object wraps to two lines (OBJECT_TITLE); the title of a settings row hyphenates at German syllables
+            // first, so "Beobachtungen" breaks as "Beobach-tungen" at 200 % text, not "Beobachtun-gen" (issue 1889, SG-TYPE-05).
+            props.object ? OBJECT_TITLE : "hyphens-auto",
             props.current ? "font-semibold" : "font-normal",
             props.destructive && "text-destructive",
           )}

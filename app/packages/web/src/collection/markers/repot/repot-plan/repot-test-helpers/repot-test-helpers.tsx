@@ -96,6 +96,8 @@ export function fakeRepotServer(
     repotRefusal?: Refusal;
     /** The write of a new pot (`POST /equipment`) is refused (US-QS-32, F-0199). */
     potRefusal?: Refusal;
+    /** What the plan says after the first refused repot: the plan changed while the form was open (US-QS-32). */
+    planAfterRefusal?: Partial<RepotPlanView>;
   } = {},
 ): Post[] {
   let plan: RepotPlanView = { ...PLAN, ...opt.plan };
@@ -132,7 +134,10 @@ export function fakeRepotServer(
           return json(201, { equipment: { id: "p-new", type: "Pot", name: body["name"] } });
         }
         if (path === "/specimens/e1/repot") {
-          if (opt.repotRefusal) return json(opt.repotRefusal.status, opt.repotRefusal.body);
+          if (opt.repotRefusal) {
+            if (opt.planAfterRefusal) plan = { ...plan, ...opt.planAfterRefusal };
+            return json(opt.repotRefusal.status, opt.repotRefusal.body);
+          }
           return json(200, { id: "e1", status: "plant", repottedAt: TICKED_ON, pot: null });
         }
         return json(404, {});
