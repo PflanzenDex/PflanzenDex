@@ -9,7 +9,7 @@ import type { Plot } from "./chart-plot";
  * columns. In a box narrower than 14 rem (a query on the box, in rem, so it follows the text size) the label columns left
  * the plot no room: "250,5 cm" at 200 % text took all of 256 px. The compact layout (`@max-[14rem]:`) is a row of items that
  * wrap: the head of the axis above the plot, the plot over the full width with the newest value lying over it at the height
- * of its point (#2729), zero and the dates under it. The `order-*` classes move the picture only, not the reading order. The
+ * of its point (issue 2729), zero and the dates under it. The `order-*` classes move the picture only, not the reading order. The
  * wide layout keeps the plot at 5 rem or more.
  */
 
@@ -106,7 +106,7 @@ export function ValueAxis({ high }: { high: number }) {
 /**
  * The newest value, right of the plot and level with its point (`level`: 0 at the head line, 1 at the foot line). The
  * curve ends at the newest point and never runs to its right, so the label never lies on it. Compact: no column is left, so
- * the label lies over the plot at its right end and keeps the height of its point (`#2729`): above the point where the line
+ * the label lies over the plot at its right end and keeps the height of its point (issue 2729): above the point where the line
  * comes from below, below it where the line comes down to it (`below`), so the label stays off the line.
  */
 function NewestLabel(props: { last: MeasurementRow; level: number; below: boolean }) {

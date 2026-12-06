@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { GrowthTrend, Trend } from "@pflanzendex/core";
+import { cn } from "@/shared/lib/utils";
 import { NBSP, texts } from "@/shared/lib/text-rules/texts";
 import {
   TREND_TEXT,
@@ -110,8 +111,8 @@ export const UNMEASURED_READINGS: readonly GrowthTrend[] = GROWTH_READINGS.filte
  */
 function ReadingCopy({ growth }: { growth: GrowthTrend }) {
   const reading = readingOf(growth);
-  const span = (text: string, className = "") => (
-    <span data-reading={text} className={`before:content-[attr(data-reading)] ${className}`} />
+  const span = (text: string, className?: string) => (
+    <span data-reading={text} className={cn("before:content-[attr(data-reading)]", className)} />
   );
   return (
     <div aria-hidden="true" className="invisible col-start-1 row-start-1">
