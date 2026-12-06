@@ -1,4 +1,7 @@
 import {
+  DECK_NUMBER_MAX,
+  ZONE_FILTER_MAX,
+  ZONE_FILTER_MIN,
   appError,
   discoverDecide,
   discoverUndo,
@@ -24,8 +27,6 @@ import { zoneStockFor } from "../zone-stock";
 
 /** Paths the sign-in guard (bearer token) must cover. */
 const DISCOVER_PATHS = ["/discover"] as const;
-
-const MAX_DECK = 1000;
 
 /**
  * Discover (US-ENT-01): `GET /discover/suggestions?timeZone=<IANA>&deck=<n>` answers one deck of suggestions as a
@@ -112,6 +113,7 @@ const invalid = (c: Context<AuthEnv>, field: string) =>
   );
 
 /** Light zone 2 to 4 of the catalog (US-ENT-07). */
-const validZone = (n: number) => Number.isInteger(n) && n >= 2 && n <= 4;
+const validZone = (n: number) =>
+  Number.isInteger(n) && n >= ZONE_FILTER_MIN && n <= ZONE_FILTER_MAX;
 
-const validDeck = (n: number) => Number.isInteger(n) && n >= 1 && n <= MAX_DECK;
+const validDeck = (n: number) => Number.isInteger(n) && n >= 1 && n <= DECK_NUMBER_MAX;

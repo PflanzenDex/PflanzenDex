@@ -1,5 +1,5 @@
 import { serve } from "@hono/node-server";
-import { featuresFromEnv } from "@pflanzendex/core";
+import { MS_PER_SECOND, featuresFromEnv } from "@pflanzendex/core";
 import {
   checkDbRoles,
   JobsPostgres,
@@ -102,10 +102,16 @@ const app = createApp({
   webOrigin: process.env["WEB_ORIGIN"] ?? "http://localhost:5173",
 });
 
-const port = Number(process.env["PORT"] ?? 3000);
+/** The port when `PORT` is not set (the local default of the API). */
+const DEFAULT_PORT = 3000;
+const port = Number(process.env["PORT"] ?? DEFAULT_PORT);
 serve({ fetch: app.fetch, port }, (info) => {
   console.log(`API listening on http://localhost:${info.port}`);
 });
+
+// The schedules of the checks below in milliseconds (starting values, assumption).
+const HOUR_MS = 60 * 60 * MS_PER_SECOND;
+const REMINDER_CHECK_MS = 5 * 60 * MS_PER_SECOND;
 
 // Background jobs (TE-06) run in the same process; the queue hands out each job once, also with several processes.
 // Reminders (US-MON-01): the occasions come from the central status function; delivery is Web Push once the operator
@@ -134,7 +140,7 @@ worker.start();
 if (taxonomyBuildEnabled(process.env))
   scheduleChecks(
     () => checkTaxonomy(pool, () => new Date()),
-    60 * 60 * 1000,
+    HOUR_MS,
     (error) => console.error("taxonomy check failed", error),
   );
 // First start of the catalog fill: orders the job for the approved species with gaps, then re-checks hourly (starting
@@ -142,21 +148,21 @@ if (taxonomyBuildEnabled(process.env))
 if (catalogFill)
   scheduleChecks(
     () => checkCatalogFill(pool, () => new Date()),
-    60 * 60 * 1000,
+    HOUR_MS,
     (error) => console.error("catalog fill check failed", error),
   );
 // The attribute fill is checked hourly (starting value, assumption) for species whose source answers arrived since.
 if (attributeFill)
   scheduleChecks(
     () => checkAttributeFill(pool, () => new Date()),
-    60 * 60 * 1000,
+    HOUR_MS,
     (error) => console.error("attribute fill check failed", error),
   );
 // The daily reminder checks that have come due are ordered every 5 minutes (starting value, assumption); a failure is
 // reported and the next tick tries again.
 scheduleChecks(
   () => reminders.tick(new Date()),
-  5 * 60 * 1000,
+  REMINDER_CHECK_MS,
   (error) => console.error("reminder scheduling failed", error),
 );
 process.on("SIGTERM", () => void worker.stop().then(() => process.exit(0)));

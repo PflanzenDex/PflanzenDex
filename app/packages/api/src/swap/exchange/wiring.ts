@@ -1,4 +1,5 @@
 import {
+  SPECIMEN_STATUS_ARCHIVED,
   isApprovedSpecies,
   sharedSpecimenName,
   speciesDisplayName,
@@ -52,7 +53,7 @@ export function exchangeDependencies(pool: Pool, offer: OfferDependencies): Exch
       // One read of the specimens and one of their species for all IDs of the owner (NFR-12).
       async describe(ownerId, ids) {
         const rows = (await specimens.findMany(ownerId, ids)).flatMap((r) =>
-          r && r.status !== "archived" ? [r] : [],
+          r && r.status !== SPECIMEN_STATUS_ARCHIVED ? [r] : [],
         );
         const read = await speciesOf(
           ownerId,
@@ -72,7 +73,9 @@ export function exchangeDependencies(pool: Pool, offer: OfferDependencies): Exch
     },
     mine: {
       async latinNamesOf(userId) {
-        const active = (await specimens.list(userId)).filter((s) => s.status !== "archived");
+        const active = (await specimens.list(userId)).filter(
+          (s) => s.status !== SPECIMEN_STATUS_ARCHIVED,
+        );
         const read = await speciesOf(userId, [...new Set(active.map((s) => s.speciesId))]);
         return read.flatMap((s) => (s ? [s.latinName] : []));
       },

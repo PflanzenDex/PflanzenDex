@@ -6,6 +6,7 @@ import {
   DUE_TODAY,
   MATCH_ANSWERS,
   MATCH_ANSWER_LATER,
+  MATCH_ANSWER_NO,
   QUALITIES,
   QUALITY_ETIOLATED,
   QUALITY_HEALTHY,
@@ -33,5 +34,10 @@ describe("FR-QG-12 shared vocabularies of the kernel", () => {
     expect(ANSWER_DECISIONS).toContain(ANSWER_ACCEPT);
     expect(ANSWER_DECISIONS).toContain(ANSWER_DECLINE);
     expect(MATCH_ANSWERS).toContain(MATCH_ANSWER_LATER);
+  });
+
+  it("names the match answer no with its value (FR-QG-12)", () => {
+    expect(MATCH_ANSWER_NO).toBe("no");
+    expect(MATCH_ANSWERS).toContain(MATCH_ANSWER_NO);
   });
 });

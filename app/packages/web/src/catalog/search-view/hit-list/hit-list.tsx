@@ -1,5 +1,10 @@
 import { Leaf } from "lucide-react";
-import type { SpeciesHit, NameField } from "@pflanzendex/core";
+import {
+  DECISION_STATUS_REJECTED,
+  PROPOSAL_STATUS_PROPOSAL,
+  type SpeciesHit,
+  type NameField,
+} from "@pflanzendex/core";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { Button } from "@/shared/ui/button";
@@ -24,7 +29,8 @@ function fact(t: SpeciesHit): string {
   // Searching by the own Latin/German name is self-evident; explain only what deviates.
   if (t.hit && t.hit.field !== "latin" && t.hit.field !== "german")
     return ui("hit.foundVia", { field: FOUND[t.hit.field], display: t.hit.display });
-  if (t.reviewStatus === "proposal" || t.reviewStatus === "rejected") return badge(t);
+  if (t.reviewStatus === PROPOSAL_STATUS_PROPOSAL || t.reviewStatus === DECISION_STATUS_REJECTED)
+    return badge(t);
   return ui("hit.difficulty", { difficulty: difficultyText(t.difficulty) });
 }
 

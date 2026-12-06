@@ -2,8 +2,7 @@
 export { specimenCreate, specimenCorrectCatchDate } from "./specimen/create";
 export { specimenCreateSchema, specimenCorrectCatchDateSchema } from "./specimen/create";
 export type { CreateDependencies, CatchDateDependencies } from "./specimen/create";
-export { specimenMark, specimenMarkSchema } from "./specimen/mark";
-export type { MarkDependencies } from "./specimen/mark";
+export { specimenMark, specimenMarkSchema, type MarkDependencies } from "./specimen/mark";
 // The private notes of a specimen (US-BES-18): set or clear them, and the keeper's own read of them.
 export { specimenSetNotes, specimenNotes } from "./notes/notes";
 export type { NotesDependencies } from "./notes/notes";
@@ -154,6 +153,7 @@ export {
   SPECIMEN_LIMITS,
   SPECIMEN_STATUS,
   SPECIMEN_STATUS_ARCHIVED,
+  SPECIMEN_STATUS_CUTTING,
   SPECIMEN_STATUS_PLANT,
   isActive,
   type CatchDateStore,

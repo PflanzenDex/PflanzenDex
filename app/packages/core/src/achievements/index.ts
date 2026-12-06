@@ -3,7 +3,12 @@ export { evaluateAchievements } from "./evaluate/evaluate";
 export { achievementOverview } from "./evaluate/overview";
 export type { AchievementOverview, OverviewGroup } from "./evaluate/overview";
 export { ACHIEVEMENT_DEFINITIONS } from "./evaluate/definitions";
-export { ACHIEVEMENT_GROUPS, ACHIEVEMENT_IDS, ACHIEVEMENT_LIMITS } from "./types";
+export {
+  ACHIEVEMENT_GROUPS,
+  ACHIEVEMENT_GROUP_COLLECTING,
+  ACHIEVEMENT_IDS,
+  ACHIEVEMENT_LIMITS,
+} from "./types";
 export type {
   AchievementFacts,
   AchievementGroup,

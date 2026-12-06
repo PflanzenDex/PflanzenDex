@@ -12,6 +12,13 @@ export const DECK_SIZE = 10;
 /** Starting value of the exploration cards per deck (DM-ENT-03, US-ENT-06, assumption, readjustable). */
 export const EXPLORATION_PER_DECK = 2;
 
+/** The largest deck number a request may name (US-ENT-01); the API refuses a larger one (assumption, starting value). */
+export const DECK_NUMBER_MAX = 1000;
+
+/** The light zones a deck can be filtered to (US-ENT-07): the first adult zone (2) up to the top zone (4). */
+export const ZONE_FILTER_MIN = 2;
+export const ZONE_FILTER_MAX = 4;
+
 export interface Suggestion {
   /** Latin name of the species. */
   readonly species: string;

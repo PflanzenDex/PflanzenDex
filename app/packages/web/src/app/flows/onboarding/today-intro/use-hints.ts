@@ -1,6 +1,12 @@
 import { accountKey, useRepeatKey } from "@/shared/data";
 import { useEffect, useState } from "react";
-import { FIRST_PLANT_GUIDE, UNLOCK_FUNCTIONS, type OnboardingCounts } from "@pflanzendex/core";
+import {
+  FIRST_PLANT_GUIDE,
+  UNLOCK_FUNCTIONS,
+  UNLOCK_RULE_ALWAYS,
+  UNLOCK_RULE_FIRST_PLANT,
+  type OnboardingCounts,
+} from "@pflanzendex/core";
 import { useUnlocks } from "../../unlock";
 import type { ApiError } from "../../../../shared/data";
 import { loadHints, saveHint, type HintState } from "./hint/hint-api";
@@ -9,7 +15,9 @@ type Token = () => Promise<string | undefined>;
 
 /** The functions that are staged by a rule: when one of them is open, the rules opened it (US-ONB-07 `function_unlocked`). */
 const STAGED = new Set<string>(
-  UNLOCK_FUNCTIONS.filter((f) => f.rule !== "always" && f.rule !== "first_plant").map((f) => f.id),
+  UNLOCK_FUNCTIONS.filter(
+    (f) => f.rule !== UNLOCK_RULE_ALWAYS && f.rule !== UNLOCK_RULE_FIRST_PLANT,
+  ).map((f) => f.id),
 );
 
 /**

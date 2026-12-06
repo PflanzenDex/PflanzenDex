@@ -44,6 +44,10 @@ export const UNLOCK_RULES: Readonly<Record<UnlockRuleId, readonly UnlockConditio
   anniversaries: [{ kind: "days_since_first_specimen", days: 365 }],
   year_in_review: [{ kind: "days_since_first_specimen", days: 365 }],
 };
+/** The rule of a function that is open from the start (no condition). */
+export const UNLOCK_RULE_ALWAYS: UnlockRuleId = "always";
+/** The rule of a function that opens with the first specimen. */
+export const UNLOCK_RULE_FIRST_PLANT: UnlockRuleId = "first_plant";
 
 /**
  * The keeper switches (US-ONB-09, P-12): the features outside the core purpose that a keeper may leave out. Several

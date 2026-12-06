@@ -7,6 +7,9 @@ import { deletionDeadlineCheck, type DeletionDeadlineCheck } from "./privacy";
 /** How long the database may take to answer the health check before it counts as down (starting value, assumption). */
 const DATABASE_TIMEOUT_MS = 2000;
 
+/** HTTP 503: the service is down (the health check reports `error`). */
+const SERVICE_UNAVAILABLE = 503;
+
 type Database = "ok" | "error" | "not_configured";
 type Jobs =
   | { status: "ok" | "dead_jobs"; queued: number; running: number; dead: number }
@@ -83,7 +86,7 @@ export function bindHealth(
   };
   app.get("/health", async (c) => {
     const { status } = await check();
-    return c.json({ status }, status === "error" ? 503 : 200);
+    return c.json({ status }, status === "error" ? SERVICE_UNAVAILABLE : 200);
   });
   app.get("/health/details", async (c) => {
     const { status, db, queue, deletions } = await check();
@@ -99,6 +102,6 @@ export function bindHealth(
         deletionDeadlines: deletions,
       },
     };
-    return c.json(body, status === "error" ? 503 : 200);
+    return c.json(body, status === "error" ? SERVICE_UNAVAILABLE : 200);
   });
 }

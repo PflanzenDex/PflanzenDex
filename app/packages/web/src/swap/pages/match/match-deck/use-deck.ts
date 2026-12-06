@@ -1,4 +1,9 @@
-import type { MatchCard as Card, MatchEntry, MatchYesResult } from "@pflanzendex/core";
+import {
+  MATCH_ANSWER_NO,
+  type MatchCard as Card,
+  type MatchEntry,
+  type MatchYesResult,
+} from "@pflanzendex/core";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { errorText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -65,7 +70,7 @@ function storeAnswer(c: Card, a: "no" | "later", onAnswer: OnAnswer): Promise<De
       return { type: "gone", notice: t("match.alreadyRequested", { title: title(c) }) };
     if (!r.ok) return { type: "refused", error: errorText(r.error.code) };
     const answeredOn = r.value.answeredOn;
-    return a === "no"
+    return a === MATCH_ANSWER_NO
       ? {
           type: "no",
           card: c,

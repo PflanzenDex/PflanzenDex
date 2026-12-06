@@ -1,4 +1,7 @@
 import {
+  DECK_NUMBER_MAX,
+  ZONE_FILTER_MAX,
+  ZONE_FILTER_MIN,
   aiDiscoverDecide,
   aiDiscoverSuggestions,
   isTimeZone,
@@ -32,8 +35,12 @@ export function clientDiscoverRoutes(
     const zoneQuery = c.req.query("zone");
     const zone = zoneQuery === undefined ? undefined : Number(zoneQuery);
     if (!isTimeZone(timeZone)) return c.json(bad("timeZone"), 400);
-    if (!Number.isInteger(deck) || deck < 1 || deck > 1000) return c.json(bad("deck"), 400);
-    if (zone !== undefined && !(Number.isInteger(zone) && zone >= 2 && zone <= 4))
+    if (!Number.isInteger(deck) || deck < 1 || deck > DECK_NUMBER_MAX)
+      return c.json(bad("deck"), 400);
+    if (
+      zone !== undefined &&
+      !(Number.isInteger(zone) && zone >= ZONE_FILTER_MIN && zone <= ZONE_FILTER_MAX)
+    )
       return c.json(bad("zone"), 400);
     const r = await aiDiscoverSuggestions(stores, {
       userId: c.get("account").id,

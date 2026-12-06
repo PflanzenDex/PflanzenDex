@@ -17,6 +17,8 @@ export const PUSH_PAYLOAD_LIMIT = 3000;
 
 /** The push service no longer knows the subscription (RFC 8030, section 7.3): it is removed, never retried. */
 const GONE = new Set([404, 410]);
+/** The first status code after the 2xx range: a push service that answers 2xx has accepted the message. */
+const HTTP_SUCCESS_END = 300;
 
 /**
  * The JSON the service worker shows: title, body and as many occasions as fit, `more` counts the rest. The order of the
@@ -71,7 +73,7 @@ export class WebPushReminderChannel implements ReminderChannel {
       const host = hostOf(subscription.endpoint);
       try {
         const status = await this.deps.send(subscription, payload);
-        if (status >= 200 && status < 300) delivered += 1;
+        if (status >= 200 && status < HTTP_SUCCESS_END) delivered += 1;
         else if (GONE.has(status)) {
           await this.deps.channels.remove(userId, subscription.endpoint);
           gone += 1;

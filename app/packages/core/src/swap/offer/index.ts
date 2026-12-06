@@ -6,6 +6,7 @@ export { offerPreview } from "./read/preview";
 export {
   OFFER_LIMITS,
   OFFER_MODE_GIVE_AWAY,
+  OFFER_MODE_SWAP,
   OFFER_MODES,
   OFFER_TYPE_PLANT,
   OFFER_TYPES,

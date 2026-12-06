@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SPECIMEN_STATUS_ARCHIVED } from "@pflanzendex/core";
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import { isOnline } from "@/shared/platform/browser/network";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -128,7 +129,8 @@ function writePhotos(sharing: Sharing, api: string, specimenId: string, photos: 
 function activeSpecies(data: FriendsData) {
   const seen = new Map<string, string>();
   for (const s of data.specimens)
-    if (s.status !== "archived" && !seen.has(s.speciesId)) seen.set(s.speciesId, s.name);
+    if (s.status !== SPECIMEN_STATUS_ARCHIVED && !seen.has(s.speciesId))
+      seen.set(s.speciesId, s.name);
   return [...seen].map(([speciesId, name]) => ({ speciesId, name }));
 }
 

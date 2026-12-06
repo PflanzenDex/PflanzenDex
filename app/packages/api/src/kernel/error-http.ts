@@ -170,7 +170,10 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   "system.database_unavailable": 503,
 };
 
-export const statusFor = (f: AppError): Status => STATUS[f.code] ?? 500;
+/** HTTP 500: an error code without a status in the table is an unexpected failure. */
+const INTERNAL_ERROR_STATUS = 500;
+
+export const statusFor = (f: AppError): Status => STATUS[f.code] ?? INTERNAL_ERROR_STATUS;
 
 /** Response body: code for programs, text for humans, `data` e.g. with the users of a zone. Never the cause. */
 export const errorBody = (f: AppError) => ({

@@ -1,4 +1,5 @@
 import {
+  YEAR_DIGITS,
   appError,
   evaluateAchievements,
   localToday,
@@ -14,7 +15,7 @@ export const YEAR_RANGE = { min: 2000 } as const;
 
 /** Parses `?year=`; absent = the running year in the keeper's time zone, a future or implausible year = `null`. */
 export function parseYear(raw: string | undefined, today: string): number | null {
-  const current = Number(today.slice(0, 4));
+  const current = Number(today.slice(0, YEAR_DIGITS));
   if (raw === undefined) return current;
   if (!/^\d{4}$/.test(raw)) return null;
   const year = Number(raw);
