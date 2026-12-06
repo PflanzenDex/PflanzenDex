@@ -57,6 +57,16 @@ describe("US-QS-23 the app tells the growth line whether the plant has a measure
   });
 });
 
+describe("US-QS-32 · #1968 M2 the app tells the care part whether the plant can have a care phase", () => {
+  it("US-QS-32 a plant gets its phase section, a cutting does not: core gives a cutting no phase (FR-PHA-04)", () => {
+    const phase = (c: SpecimenCard) =>
+      (slots.care?.(c, { measure: () => undefined }) as ReactElement<{ phase: boolean }>).props
+        .phase;
+    expect(phase(card())).toBe(true);
+    expect(phase(card({ status: "cutting" }))).toBe(false);
+  });
+});
+
 describe("US-ONB-07 · US-QS-23 the app starts the hint request before the plant layer opens (issue 2384)", () => {
   it("US-ONB-07 · US-QS-23 the hint prefetch fills the query cache with the answer for the occasions that apply", async () => {
     const urls: string[] = [];

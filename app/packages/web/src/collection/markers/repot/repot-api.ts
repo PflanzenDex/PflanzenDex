@@ -52,3 +52,20 @@ export async function setRepotSign(
     { sign: input.sign, ticked: input.ticked, timeZone: currentTimeZone() },
   );
 }
+
+/** The equipment type "Topf", as the API names it (core `EQUIPMENT_TYPES`; the web does not import the equipment module). */
+const POT_TYPE = "Pot";
+
+/**
+ * Records a pot (US-BES-19, DM-EQU-05) through the validating operation of the equipment (`POST /equipment`, the one that
+ * "Gerät erfassen" uses, P-03): a name and the optional diameter in centimetres; what is unknown stays out (P-08). The
+ * repeat-guard key is the caller's (`options.key`, US-QS-03).
+ */
+export async function recordPot(
+  api: string,
+  token: string,
+  input: { name: string; diameterCm?: number },
+  options: WriteOptions,
+): Promise<Response<unknown>> {
+  return createWrite(api, token, options)("POST", "/equipment", { type: POT_TYPE, ...input });
+}

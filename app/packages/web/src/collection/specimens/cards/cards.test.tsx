@@ -163,9 +163,14 @@ describe("US-SOZ-13 card: from whom a specimen was received", () => {
 });
 
 describe("US-BES-06 Karte: Inhalt", () => {
-  it("shows name, species, light zone, status and location", () => {
+  it("US-QS-32 · #1967 F-0196 · Q14 a plant under the name of its species shows no line 'Art'", () => {
     const h = html([card()]);
-    expect(h).toContain("Bogenhanf");
+    expect(h).not.toContain("Art:");
+    expect(h).toContain("Status: Pflanze");
+  });
+
+  it("shows name, species, light zone, status and location", () => {
+    const h = html([card({ name: "Fensterblatt", speciesName: "Bogenhanf" })]);
     expect(h).toContain("Art: Bogenhanf");
     expect(h).toContain("Lichtzone: Zone 3 (vom Standort)");
     expect(h).toContain("Status: Pflanze");

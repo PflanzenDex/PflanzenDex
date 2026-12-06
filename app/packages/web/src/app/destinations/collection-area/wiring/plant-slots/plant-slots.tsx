@@ -6,6 +6,9 @@ import type { QueryClient } from "@/shared/data";
 
 type Token = () => Promise<string | undefined>;
 
+/** The status of a plant, compared as a value (FR-QG-12): a cutting has no care phase. */
+const PLANT_STATUS = "plant" as const;
+
 /**
  * The parts of the plant layer that belong to other modules (US-QS-23): the growth trend, the history and the care of
  * `care`, and the button "Gießen" of `monitoring`. The modules do not know each other, so the app hands them to the
@@ -39,8 +42,14 @@ export function plantSlots(api: string, token: Token, client: QueryClient): Plan
     history: (card, ctx) => (
       <PlantCourse api={api} token={token} specimenId={card.id} onMeasure={ctx.measure} />
     ),
+    // A cutting has no care phase (FR-PHA-04): its tab leaves the section out instead of offering a step that cannot give one.
     care: (card) => (
-      <PlantCare api={api} token={token} specimen={{ id: card.id, name: card.name }} />
+      <PlantCare
+        api={api}
+        token={token}
+        specimen={{ id: card.id, name: card.name }}
+        phase={card.status === PLANT_STATUS}
+      />
     ),
     // The result of "Gießen" takes the place of a line of the overview, so no button moves (SG-FEED-05, issue 2462).
     water: (card, ctx) => (

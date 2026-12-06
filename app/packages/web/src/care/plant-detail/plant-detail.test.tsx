@@ -338,10 +338,90 @@ describe("US-QS-23 Pflege", () => {
     expect(hasOwnBorder(cancel)).toBe(false);
   });
 
+  it("US-QS-32 · #1968 F-0197 · SG-HEAD-03 'Behandlungen' and 'Pflegephase' are visible 16 px semibold headings of two sections, not hidden h3", async () => {
+    server({ ...base, "GET /care-phases": () => json(200, { phases: [phase] }) });
+    show();
+    await screen.findByRole("list", { name: "Offene Behandlungen" });
+    for (const name of ["Behandlungen", "Pflegephase"]) {
+      const heading = screen.getByRole("heading", { name });
+      expect(heading.tagName).toBe("H2");
+      expect(heading.className).not.toContain("sr-only");
+      expect(heading.className.split(" ")).toEqual(
+        expect.arrayContaining(["text-base", "font-semibold"]),
+      );
+    }
+  });
+
+  it("US-QS-32 · #1968 F-0197 the phase is ONE flat row: the phase as its title, 'Wachstumsphase ab …' as its meta, no card, no plant name", async () => {
+    server({
+      ...base,
+      "GET /care-phases": () =>
+        json(200, {
+          phases: [
+            {
+              ...phase,
+              targetLocationId: "s1",
+              nextChange: { date: "2027-03-01", phase: "growth", days: 120 },
+            },
+          ],
+        }),
+    });
+    show();
+    const title = await screen.findByText("Ruhephase");
+    const row = title.closest("li") as HTMLElement;
+    expect(plain(row.textContent)).toBe("Ruhephase Wachstumsphase ab 01.03.2027");
+    // In its target place the row has no second line, and neither the plant's name nor "Soll-Standort" shows.
+    expect(row.textContent).not.toMatch(/Aloe|Soll-Standort|Standort/);
+    // A flat row of a group, not the framed card of the grouping (CARD_CLASSES) and no heading of its own.
+    expect(row.closest("[class*='border-border']")).toBeNull();
+    expect(row.querySelector("h3")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Aloe" })).toBeNull();
+    expect(screen.queryByText(/Pflegephase heute/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Umstellen/ })).toBeNull();
+  });
+
+  it("US-QS-32 · #1968 F-0197 · Q-36 away from its target the row gets a second line in amber, 'Soll-Standort: Regal', and the action Umstellen", async () => {
+    server({ ...base, "GET /care-phases": () => json(200, { phases: [phase] }) });
+    show();
+    const line = await screen.findByText("Soll-Standort: Regal");
+    expect(line.className).toContain("bg-warning");
+    expect(line.closest("li")?.textContent).toContain("Ruhephase");
+    expect(isTinted(screen.getByRole("button", { name: "Umstellen: Aloe" }))).toBe(true);
+  });
+
+  it("US-QS-32 · #1968 · Q-82 a plant without a location and without a target says so neutrally and offers 'Standort setzen', no amber", async () => {
+    server({
+      ...base,
+      "GET /care-phases": () =>
+        json(200, { phases: [{ ...phase, locationId: null, targetLocationId: null }] }),
+    });
+    show();
+    const line = await screen.findByText("Kein Standort");
+    expect(line.className).not.toContain("bg-warning");
+    expect(screen.getByRole("button", { name: "Standort setzen: Aloe" })).toBeTruthy();
+  });
+
+  it("US-QS-32 · #1968 M2 · FR-PHA-04 a cutting has no section Pflegephase: no heading, no 'Ruhephase eintragen', and no phase is asked for", async () => {
+    const posts = server(base);
+    render(
+      <MemoryRouter>
+        <PlantCare api={API} token={TOKEN} specimen={{ id: "e1", name: "Aloe" }} phase={false} />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole("heading", { name: "Behandlungen" })).toBeTruthy();
+    await screen.findByRole("list", { name: "Offene Behandlungen" });
+    expect(screen.queryByRole("heading", { name: "Pflegephase" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ruhephase eintragen" })).toBeNull();
+    const asked = vi.mocked(fetch).mock.calls.map(([url]) => new URL(String(url)).pathname);
+    expect(asked).not.toContain("/care-phases");
+    expect(posts).toEqual([]);
+  });
+
   it("US-QS-23 · P-08 a plant without a care phase says unbekannt and where to enter it", async () => {
     server(base);
     show();
     expect(await screen.findByText(/Pflegephase: unbekannt/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Pflegephase" })).toBeTruthy();
   });
 
   it("US-QS-32 'Ruhephase eintragen' opens the own care-profile layer of the plant, the one the Pflegeprofil part opens", async () => {

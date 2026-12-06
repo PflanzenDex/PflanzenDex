@@ -126,7 +126,12 @@ describe("US-WAC-07 the leaf log through the API", () => {
       specimenId: plant,
       keeperOff: false,
       count: 2,
-      comparison: { measure: "length", direction: "larger" },
+      comparison: {
+        measure: "length",
+        direction: "larger",
+        differenceMm: 4,
+        againstDate: "2026-09-01",
+      },
     });
     expect(r.body["leaves"].map((l: { date: string }) => l.date)).toEqual([
       "2026-09-15",

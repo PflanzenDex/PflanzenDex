@@ -64,9 +64,10 @@ export function QuickActions(props: {
           </Button>
         ) : null}
       </div>
+      {/* `mt-3`: the 44 px hit area of "Rückgängig" hangs 12 px over this line (`LINE_HIT`) and keeps 8 px from the buttons (SG-TOUCH-01). */}
       <div
         ref={setResultHost}
-        className={cn("text-sm", props.water ? "min-h-[1lh]" : "empty:hidden")}
+        className={cn("text-sm", props.water ? "mt-3 min-h-[1lh]" : "empty:hidden")}
       />
       {props.note}
     </div>

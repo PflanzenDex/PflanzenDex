@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { settle } from "../../../support/display/one-screen/fit";
+import { settleSheet } from "../../../support/display/one-screen/fit.settle";
 
 // Self-test of the settle before a measure (US-QG-01, issue 2429, E-30; the ADR 0010 rule): fonts loaded, no finite CSS animation
 // running, the DOM quiet for 250 ms, and no fixed pause. It runs in the browser of the gate, on pages set in place (no server).
@@ -113,4 +114,82 @@ test("US-QG-01 settle returns with the web fonts loaded, not still loading", asy
   await settle(page);
   const status = await page.evaluate(() => document.fonts.status);
   expect(status, "a font request still in flight holds the settle").not.toBe("loading");
+});
+
+// US-QS-32, issue 1889: on a slow shard a cold page is quiet (no request, no DOM change) while its scripts still run, so settle returns
+// before the page asks for the data of its sheet and the navigation check read "no sheet opens". settleSheet waits for the sheet of the
+// address, or for the notice of the frame that says why none opens. The pages are served by a route of the test: no server.
+const SHEET_HOST = "http://sheet.test";
+
+async function serve(page: import("@playwright/test").Page, body: string): Promise<void> {
+  await page.route(`${SHEET_HOST}/**`, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "text/html",
+      body: `<main><h1>Heute</h1></main>${body}`,
+    }),
+  );
+}
+
+test("US-QS-32 settleSheet waits for a sheet that opens after the page was quiet", async ({
+  page,
+}) => {
+  await serve(
+    page,
+    `<script>setTimeout(() => {
+      const d = document.createElement("div");
+      d.setAttribute("role", "dialog");
+      d.textContent = "Jubiläen";
+      document.body.append(d);
+    }, 3000);</script>`,
+  );
+  await page.goto(`${SHEET_HOST}/today?sheet=late`);
+  await settleSheet(page);
+  await expect(
+    page.locator("[role=dialog]"),
+    "the sheet is open when settleSheet returns",
+  ).toBeVisible({
+    timeout: 100,
+  });
+});
+
+test("US-QS-32 settleSheet is ready when the frame says why no sheet opens", async ({ page }) => {
+  await serve(
+    page,
+    `<script>setTimeout(() => {
+      const n = document.createElement("p");
+      n.setAttribute("data-sheet-notice", "");
+      n.textContent = "Dieses Jubiläum gibt es nicht.";
+      document.body.append(n);
+    }, 1500);</script>`,
+  );
+  await page.goto(`${SHEET_HOST}/today?sheet=nirgendwo`);
+  await settleSheet(page);
+  await expect(page.locator("[data-sheet-notice]"), "the notice shows when it returns").toBeVisible(
+    {
+      timeout: 100,
+    },
+  );
+});
+
+test("US-QS-32 settleSheet gives up after its time when no sheet opens and nothing says why", async ({
+  page,
+}) => {
+  await serve(page, "");
+  await page.goto(`${SHEET_HOST}/today?sheet=never`);
+  const started = Date.now();
+  await settleSheet(page, undefined, 700);
+  expect(
+    Date.now() - started,
+    "a silent address is judged as it is, never waited for long",
+  ).toBeLessThan(4000);
+  expect(await page.locator("[role=dialog], [data-sheet-notice]").count()).toBe(0);
+});
+
+test("US-QS-32 settleSheet does not wait for an address that names no sheet", async ({ page }) => {
+  await serve(page, "");
+  await page.goto(`${SHEET_HOST}/today`);
+  const started = Date.now();
+  await settleSheet(page);
+  expect(Date.now() - started, "no sheet in the address, no wait").toBeLessThan(1000);
 });

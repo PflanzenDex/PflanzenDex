@@ -216,7 +216,11 @@ describe("US-ONB-07 · US-QS-32 the plant layer places its calm hint", () => {
 
   it("US-ONB-07 · US-QS-23 the note of first_measurement is not on the overview: the growth line keeps no note, so the overview fits one screen", async () => {
     setViewportWidth(360);
-    show([card()], {
+    // The growth line stands for a plant with a measurement; one without says "noch keine Messung" once (Q14).
+    const measured = card({
+      lastMeasurement: { date: "2026-10-01", value: 12, quality: "healthy", note: null },
+    });
+    show([measured], {
       onMeasure: vi.fn(),
       slots: { ...SLOTS, hint: hintHost("first_measurement") },
     });

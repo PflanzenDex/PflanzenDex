@@ -1,6 +1,8 @@
 {
+  "title": "Pflegephase",
   "unknown": "Pflegephase: unbekannt",
   "enterDormancy": "Ruhephase eintragen",
   "loading": "Pflegephase wird geladen …",
-  "today": "Pflegephase heute: {phase}"
+  "changeFrom": "{phase} ab {date}",
+  "noChange": "Nächster Phasenwechsel: keiner in diesem und im nächsten Jahr."
 }

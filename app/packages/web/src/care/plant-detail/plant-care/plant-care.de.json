@@ -1,0 +1,13 @@
+{
+  "treatments": "Behandlungen",
+  "openLoading": "Offene Behandlungen werden geladen …",
+  "noOpen": "Keine offene Behandlung.",
+  "openLabel": "Offene Behandlungen",
+  "doneMessage": "„{reason}“ bei „{name}“ als erledigt eingetragen.",
+  "doneLoading": "Erledigte Behandlungen werden geladen …",
+  "noDone": "Noch keine erledigte Behandlung.",
+  "doneLabel": "Erledigte Behandlungen",
+  "doneOn": "erledigt am {date}",
+  "plan": "Behandlung planen",
+  "planCancel": "Planen abbrechen"
+}

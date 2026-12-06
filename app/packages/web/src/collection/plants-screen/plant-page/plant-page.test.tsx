@@ -172,6 +172,37 @@ describe("US-QS-32 · FX-41.2 a plant is a pushed page of the Sammlung on every 
     ]);
   });
 
+  it("US-QS-32 · #1967 F-0196 · Q14 on the tab Standort the location and the zone stand once, as its own rows: the head chips of both are left out there", async () => {
+    setViewportWidth(360);
+    show(
+      [
+        card({
+          treatment: { reason: "Neem", dueDate: { kind: "soon", days: 2, text: "in 2 Tg." } },
+        }),
+      ],
+      { locations: [{ id: "s1", name: "Regal Süd" } as never], onLocate: vi.fn() },
+      `${PLANT}?tab=standort`,
+    );
+    const chips = await screen.findByRole("list", { name: "Auf einen Blick" });
+    expect(within(chips).queryByText("Zone 3")).toBeNull();
+    expect(within(chips).queryByText("Regal Süd")).toBeNull();
+    // The open treatment is no fact of this tab: its chip stays.
+    expect(within(chips).getByText("Behandeln")).toBeTruthy();
+    expect(screen.getByText("Lichtzone: Zone 3 (vom Standort)")).toBeTruthy();
+    expect((screen.getByLabelText("Standort für „Aloe“") as HTMLSelectElement).value).toBe("s1");
+  });
+
+  it("US-QS-32 · #1967 F-0196 without an open treatment the tab Standort has no chip row at all", async () => {
+    setViewportWidth(360);
+    show(
+      [card()],
+      { locations: [{ id: "s1", name: "Regal Süd" } as never], onLocate: vi.fn() },
+      `${PLANT}?tab=standort`,
+    );
+    await screen.findByLabelText("Standort für „Aloe“");
+    expect(screen.queryByRole("list", { name: "Auf einen Blick" })).toBeNull();
+  });
+
   it("US-QS-23 · P-08 an unknown zone and location read unbekannt in the chips", async () => {
     setViewportWidth(360);
     show([card({ lightZone: null, lightZoneSource: null, location: null })]);
@@ -222,16 +253,15 @@ describe("US-QS-32 · SG-NAV-05 the tab is in the address, replaced, so one Back
     expect(await screen.findByRole("tab", { name: "Überblick", selected: true })).toBeTruthy();
   });
 
-  it("US-QS-32 · #1967 F-0195 a tab change leaves the part of the tab behind: Pflege opens on its first part again", async () => {
+  it("US-QS-32 · #1967 F-0195 a tab change leaves the part of the address behind: Pflege opens without &teil= again", async () => {
     setViewportWidth(360);
     show([card()], {}, `${PLANT}?tab=pflege&teil=profil`);
-    expect(await screen.findByRole("heading", { name: "Eigenes Pflegeprofil" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Pflegeprofil" })).toBeTruthy();
     await userEvent.click(screen.getByRole("tab", { name: "Überblick" }));
     expect(address()).toBe(`${PLANT}?tab=ueberblick`);
     await userEvent.click(screen.getByRole("tab", { name: "Pflege" }));
     expect(address()).toBe(`${PLANT}?tab=pflege`);
     expect(screen.getByText("Behandlungen der Pflanze")).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Eigenes Pflegeprofil" })).toBeNull();
   });
 
   it("US-QS-23 Behandeln leads to the tab Pflege", async () => {
@@ -250,7 +280,9 @@ describe("US-QS-23 Überblick", () => {
     expect(within(panel).getByText(/Letzte Messung: 12,5 cm/)).toBeTruthy();
     expect(within(panel).getByText(/am 01\.10\.2026/)).toBeTruthy();
     expect(within(panel).getByText("Trend: stabil")).toBeTruthy();
-    expect(within(panel).getByText("Qualität:").textContent).toContain("Gesund");
+    // The quality is told once, with the measurement; no "Qualität:" line repeats it (issue 1889, F-0083, Q14).
+    expect(within(panel).getAllByText("Gesund")).toHaveLength(1);
+    expect(within(panel).queryByText("Qualität:", { exact: false })).toBeNull();
     expect(panel.innerHTML).not.toMatch(/overflow-(y-)?(auto|scroll)/);
   });
 
@@ -269,11 +301,18 @@ describe("US-QS-23 Überblick", () => {
     expect(panel.textContent).not.toMatch(/Tg\./);
   });
 
-  it("US-QS-23 · P-08 without a measurement and a trend the overview says unbekannt, nothing is invented", async () => {
+  it("US-QS-23 · P-08 · #1967 F-0196 without a measurement the overview says 'noch keine Messung' once and invents no trend", async () => {
     setViewportWidth(360);
     show([card({ lastMeasurement: null })], { slots: {} });
     const panel = await screen.findByRole("tabpanel");
-    expect(within(panel).getByText("noch keine Messung")).toBeTruthy();
+    expect(within(panel).getAllByText(/noch keine Messung/)).toHaveLength(1);
+    expect(within(panel).queryByText(/Trend:|Wachstum:/)).toBeNull();
+  });
+
+  it("US-QS-23 · P-08 with a measurement but no trend slot the overview says 'Trend: unbekannt', nothing is invented", async () => {
+    setViewportWidth(360);
+    show([card()], { slots: {} });
+    const panel = await screen.findByRole("tabpanel");
     expect(within(panel).getByText("Trend: unbekannt")).toBeTruthy();
   });
 
@@ -360,16 +399,21 @@ describe("US-QS-23 the other tabs", () => {
     expect(await screen.findByText("Verlauf der Messungen")).toBeTruthy();
   });
 
-  it("US-QS-23 Pflege shows the treatments first, the own profile is a second part with a button to its sheet", async () => {
+  it("US-QS-32 · #1968 · Q11 Pflege is one scrolling tab: the treatments first, then the section Pflegeprofil with the button to its sheet, and no second segmented control", async () => {
     setViewportWidth(360);
     show([card()], {}, `${PLANT}?tab=pflege`);
-    expect(await screen.findByText("Behandlungen der Pflanze")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Pflegeprofil" }));
-    expect(address()).toBe(`${PLANT}?tab=pflege&teil=profil`);
-    expect(screen.getByRole("heading", { name: "Eigenes Pflegeprofil" })).toBeTruthy();
+    const panel = await screen.findByRole("tabpanel");
+    expect(await within(panel).findByText("Behandlungen der Pflanze")).toBeTruthy();
+    expect(within(panel).getByRole("heading", { level: 2, name: "Pflegeprofil" })).toBeTruthy();
+    expect(within(panel).queryByRole("group", { name: "Teile der Pflege" })).toBeNull();
+    for (const name of ["Behandlungen", "Pflegeprofil", "Umtopfen"])
+      expect(within(panel).queryByRole("button", { name, pressed: true })).toBeNull();
+    // The profile's button opens its sheet; the tab and its address stay as they are.
+    await userEvent.click(within(panel).getByRole("button", { name: "Pflegeprofil bearbeiten" }));
+    expect(address()).toBe(`${PLANT}?tab=pflege&sheet=profil-e1`);
   });
 
-  it("US-BES-09 · US-QS-32 the care profile is a sheet over the page: Back returns to the page in the same part", async () => {
+  it("US-BES-09 · US-QS-32 the care profile is a sheet over the page: Back returns to the page on the same tab", async () => {
     setViewportWidth(360);
     vi.stubGlobal(
       "fetch",
@@ -382,7 +426,8 @@ describe("US-QS-23 the other tabs", () => {
     expect(await within(sheet).findByText("Du hast noch keine Pflanze dieser Art")).toBeTruthy();
     act(() => screen.getByText("Browser zurück").click());
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(screen.getByRole("button", { name: "Pflegeprofil", pressed: true })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Pflege", selected: true })).toBeTruthy();
+    expect(address()).toBe(`${PLANT}?tab=pflege&teil=profil`);
     vi.unstubAllGlobals();
   });
 
@@ -394,8 +439,7 @@ describe("US-QS-23 the other tabs", () => {
       { onLightZone, locations: [{ id: "s1", name: "Regal Süd" } as never], onLocate: vi.fn() },
       `${PLANT}?tab=standort`,
     );
-    expect(await screen.findByText("Standort: Regal Süd")).toBeTruthy();
-    expect(screen.getByText("Lichtzone: Zone 3 (vom Standort)")).toBeTruthy();
+    expect(await screen.findByText("Lichtzone: Zone 3 (vom Standort)")).toBeTruthy();
     expect(screen.getByLabelText("Standort für „Aloe“")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Lichtzone ändern: Aloe" }));
     expect(onLightZone).toHaveBeenCalledOnce();

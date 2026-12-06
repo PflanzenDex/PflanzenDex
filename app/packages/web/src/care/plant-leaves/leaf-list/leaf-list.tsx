@@ -1,4 +1,4 @@
-import type { LeafDirection, LeafLogView, LeafMeasure, LeafRow as Leaf } from "@pflanzendex/core";
+import type { LeafLogView, LeafRow as Leaf } from "@pflanzendex/core";
 import { placeHeld } from "@/shared/feedback/undo-row/use-undo";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
@@ -14,20 +14,6 @@ const t = texts(table);
  * size the list to its free height here: the containers between the layer and this list are sized by their content.
  */
 const PAGE_SIZE = 1;
-
-/** The German sentence of a comparison, by measure and direction (US-WAC-07); the keys live in the message table. */
-const COMPARISON: Record<LeafMeasure, Record<LeafDirection, keyof typeof table>> = {
-  length: {
-    larger: "comparison.length.larger",
-    smaller: "comparison.length.smaller",
-    same: "comparison.length.same",
-  },
-  width: {
-    larger: "comparison.width.larger",
-    smaller: "comparison.width.smaller",
-    same: "comparison.width.same",
-  },
-};
 
 const countText = (n: number): string => (n === 1 ? t("countOne") : t("count", { n }));
 
@@ -50,9 +36,6 @@ export function LeafList(props: {
       ) : (
         <p className="font-semibold">{countText(view.count)}</p>
       )}
-      {view.comparison ? (
-        <p>{t(COMPARISON[view.comparison.measure][view.comparison.direction])}</p>
-      ) : null}
       <ScrollEntries
         items={rows}
         pageSize={PAGE_SIZE}
@@ -63,6 +46,7 @@ export function LeafList(props: {
             row={leaf}
             busy={props.busy}
             onRemove={() => props.onRemove(leaf, index)}
+            comparison={index === 0 ? view.comparison : null}
             held={
               held.has(leaf.id)
                 ? {

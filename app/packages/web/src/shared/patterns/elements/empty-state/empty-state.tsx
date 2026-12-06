@@ -8,7 +8,13 @@ import { cn } from "@/shared/lib/utils";
  * a router link: no reload; `replace` takes the place of the current entry, as a page with nothing to show leaves it).
  */
 export type EmptyStateAction = { label: string } & (
-  | { onClick: () => void; href?: undefined; to?: undefined; replace?: undefined }
+  | {
+      /** Runs with the click: a caller that opens a layer from the button hands the button on as the layer's opener. */
+      onClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
+      href?: undefined;
+      to?: undefined;
+      replace?: undefined;
+    }
   | { href: string; onClick?: undefined; to?: undefined; replace?: undefined }
   | { to: string; replace?: boolean; onClick?: undefined; href?: undefined }
 );

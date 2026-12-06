@@ -564,3 +564,63 @@ describe("US-QS-32 · the view's heading is the one in the top bar below md (SG-
     expect(mainHeading()?.textContent).toBe("Heute");
   });
 });
+
+describe("US-QS-32 · #1889 a pushed sub-page of a plant is a view of its own (focus follows, Back finds the row)", () => {
+  function Plant() {
+    const [params] = useSearchParams();
+    const navigate = useNavigate();
+    if (params.get("page") === "notes")
+      return (
+        <>
+          <h1>Notizen</h1>
+          <button type="button" onClick={() => void navigate(-1)}>
+            Zurück zu Aloe
+          </button>
+        </>
+      );
+    return (
+      <>
+        <h1>Aloe</h1>
+        <Link to="/plant/e1?page=notes">Notizen</Link>
+        <Link to="/plant/e1?page=2">Seite 2</Link>
+      </>
+    );
+  }
+  const plant = () =>
+    render(
+      <AnnouncerProvider>
+        <MemoryRouter initialEntries={["/plant/e1"]}>
+          <main id="inhalt" tabIndex={-1}>
+            <RouteFocus titleOf={titleOf} />
+            <Routes>
+              <Route path="/plant/e1" element={<Plant />} />
+            </Routes>
+          </main>
+        </MemoryRouter>
+      </AnnouncerProvider>,
+    );
+
+  it("US-QS-32 · WCAG 2.4.3 opening the notes row moves the focus to the heading of the notes page, and Back puts it on the row that opened it", async () => {
+    plant();
+    // The focus handling is a chunk of its own: it watches the focus once it has loaded (DS-08).
+    await new Promise((r) => setTimeout(r, 50));
+    const row = screen.getByRole("link", { name: "Notizen" });
+    row.focus();
+    await userEvent.click(row);
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Notizen"));
+    expect(document.activeElement?.tagName).toBe("H1");
+    await userEvent.click(screen.getByRole("button", { name: "Zurück zu Aloe" }));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("link", { name: "Notizen" })),
+    );
+  });
+
+  it("US-QS-32 an old page number (?page=2) is still no view of its own: the focus stays where it is", async () => {
+    plant();
+    const link = screen.getByRole("link", { name: "Seite 2" });
+    link.focus();
+    await userEvent.click(link);
+    await new Promise((r) => setTimeout(r, 60));
+    expect(document.activeElement).toBe(link);
+  });
+});

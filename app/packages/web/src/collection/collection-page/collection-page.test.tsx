@@ -12,7 +12,6 @@ import { CreatePlant } from "../specimens/create/create-plant/create-plant";
 import { EMPTY_DISTRIBUTION } from "../insights/distribution-test-helpers";
 import { answerCardRead } from "../specimens/tests/cards-fake";
 import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
-import { metaLine } from "@/shared/testing/meta-parts";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -134,7 +133,10 @@ describe("US-BES-02 Seite Sammlung", () => {
     expect((await screen.findByRole("status")).textContent).toContain("Sammlung wird geladen");
     await openPlant("Bogenhanf");
     await openTab("Standort");
-    expect(await screen.findByText("Standort: Regal Süd")).toBeTruthy();
+    // The select holds the location once and starts on it (issue 1889, F-0042); no separate line repeats it.
+    const select = await screen.findByLabelText<HTMLSelectElement>("Standort für „Bogenhanf“");
+    expect(select.selectedOptions[0]?.textContent).toBe("Regal Süd");
+    expect(screen.queryByText("Standort: Regal Süd")).toBeNull();
   });
 
   it('without sign-in: error text and "Erneut versuchen" instead of an empty list (P-10)', async () => {
@@ -301,7 +303,8 @@ describe("US-BES-06 cards on the collection page", () => {
     URL.createObjectURL = vi.fn(() => "blob:card");
     render(page());
     await openPlant("Bogenhanf");
-    expect(await screen.findByText(metaLine("Art: Bogenhanf · Status: Pflanze"))).toBeTruthy();
+    // The plant's name is its species' name: "Art" would tell the title again, so the line holds the status alone (Q14).
+    expect(await screen.findByText("Status: Pflanze")).toBeTruthy();
     // US-QS-32 · SG-PHOTO-05: the photo is a button that opens the viewer of the app, not a link to a new tab.
     const photo = await screen.findByRole("button", { name: "Foto von Bogenhanf groß öffnen" });
     expect(photo.querySelector("img")?.getAttribute("src")).toBe("blob:card");

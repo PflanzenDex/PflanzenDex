@@ -2,7 +2,7 @@
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { isNeutral, isTinted } from "@/shared/ui/button.roles";
+import { filledIn, isNeutral, isPlain, isTinted } from "@/shared/ui/button.roles";
 import { openPlant, openTab } from "../../../specimens/tests/plants-test-helpers";
 import {
   fakeRepotServer,
@@ -33,23 +33,20 @@ async function openPflege() {
   });
 }
 
-/** The labels of the parts of "Pflege", in their order. */
-const partsOf = () =>
-  within(screen.getByRole("group", { name: "Teile der Pflege" }))
-    .getAllByRole("button")
-    .map((b) => b.textContent);
+/** The headings of the sections of "Pflege", in their order: one scrolling tab, no second segmented control (Q11). */
+const sectionsOf = () => screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+
+/** The section "Freie Töpfe" (a section of the tab of its own, after "Umtopfen"), or null while it is not offered. */
+const freePots = () => screen.queryByRole("region", { name: "Freie Töpfe" });
 
 /**
- * Opens the part "Umtopfen" of the open tab Pflege and returns its region, once the plan has loaded. Without the part (the
- * repot planner switched off) it returns null.
+ * Opens the tab Pflege and returns the section "Umtopfen", once the plan has loaded. Without the section (the repot planner
+ * switched off) it returns null.
  */
 async function openPlan(): Promise<HTMLElement | null> {
   await openPflege();
-  const part = screen.queryByRole("button", { name: "Umtopfen" });
-  if (part === null) return null;
-  await userEvent.click(part);
   await waitFor(() => expect(screen.queryByText("Umtopfen wird geladen …")).toBeNull());
-  return screen.getByRole("region", { name: "Umtopfen" });
+  return screen.queryByRole("region", { name: "Umtopfen" });
 }
 
 /**
@@ -65,14 +62,14 @@ async function openSigns(section: HTMLElement): Promise<HTMLElement> {
 const posts = (all: Post[]) => all.filter((p) => p.path === "/specimens/e1/repot-signs");
 
 describe("US-BES-19 the plant layer shows the repot plan as the part Umtopfen of the tab Pflege", () => {
-  it("US-BES-19 the tab Pflege offers Umtopfen as a third part, and Behandlungen stays the first part", async () => {
+  it("US-BES-19 · US-QS-32 · Q11 the tab Pflege shows Umtopfen as the last of its sections, without a second segmented control", async () => {
     fakeRepotServer();
     renderCollection();
-    await openPflege();
-    expect(partsOf()).toEqual(["Behandlungen", "Pflegeprofil", "Umtopfen"]);
-    expect(screen.getByRole("button", { name: "Behandlungen" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
+    await openPlan();
+    // The sections of the care module ("Behandlungen", "Pflegephase") are slots, which this page does not wire.
+    expect(sectionsOf()).toEqual(["Pflegeprofil", "Umtopfen", "Freie Töpfe"]);
+    expect(screen.queryByRole("group", { name: "Teile der Pflege" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pflegeprofil", pressed: true })).toBeNull();
   });
 
   it("US-BES-19 without a hint it says there is no reason to repot and shows the day of the last repot", async () => {
@@ -98,6 +95,24 @@ describe("US-BES-19 the plant layer shows the repot plan as the part Umtopfen of
     expect(section.getByText("Seit 25 Monaten nicht umgetopft.")).toBeTruthy();
     expect(section.getByText("Allgemeiner Richtwert: alle 24 Monate umtopfen.")).toBeTruthy();
     expect(section.getByText("Zuletzt umgetopft: 01.10.2024")).toBeTruthy();
+  });
+
+  it("US-QS-32 · #1967 F-0196 · Q14 the signs are told once, each with its day: no joined line repeats them", async () => {
+    fakeRepotServer({
+      plan: {
+        hints: [
+          { reason: "roots_out", tickedOn: "2026-11-13", source: "keeper_observation" },
+          { reason: "dries_fast", tickedOn: "2026-11-13", source: "keeper_observation" },
+          { reason: "tips_over", tickedOn: "2026-11-13", source: "keeper_observation" },
+        ],
+      },
+    });
+    renderCollection();
+    const section = within((await openPlan()) as HTMLElement);
+    for (const sign of ["Wurzeln aus dem Topf", "Erde trocknet zu schnell", "Pflanze kippt"])
+      expect(section.getAllByText((text) => text.includes(sign))).toHaveLength(1);
+    expect(section.queryByText(/^Beobachtungen: /)).toBeNull();
+    expect(section.getByText("Wurzeln aus dem Topf (notiert am 13.11.2026)")).toBeTruthy();
   });
 
   it("US-BES-19 an observation hint names its sign and the day it was ticked", async () => {
@@ -180,24 +195,125 @@ describe("US-BES-19 the plant layer shows the repot plan as the part Umtopfen of
       },
     });
     renderCollection();
-    const section = within((await openPlan()) as HTMLElement);
-    const list = section.getByRole("list", { name: "Freie Töpfe" });
+    await openPlan();
+    const list = within(freePots() as HTMLElement).getByRole("list", { name: "Freie Töpfe" });
     // A size keeps its unit with a non-breaking space (keepTogether, US-QS-15); the test reads it as a plain space.
     const items = within(list)
       .getAllByRole("listitem")
-      .map((li) => li.textContent?.replaceAll(" ", " "));
+      .map((li) => li.textContent?.replaceAll("\u00a0", " "));
     expect(items).toEqual(["Topf A · 14 cm", "Topf B · Größe unbekannt"]);
   });
 
-  it("US-BES-19 · P-09 without a free pot one line says so and links to the equipment", async () => {
+  it("US-QS-32 · #1970 F-0199 · SG-HEAD-03 'Freie Töpfe' is a section label at the level of the others, after 'Umtopfen' so its lines are not read as part of a sub-heading", async () => {
     fakeRepotServer();
     renderCollection();
-    const section = within((await openPlan()) as HTMLElement);
-    expect(section.getByText("Kein Topf frei.")).toBeTruthy();
-    const link = section.getByRole("link", { name: "Topf unter Geräte anlegen" });
-    expect(link.getAttribute("href")).toBe("/collection?view=equipment");
-    // The link stands on the line of the sentence, not below it.
-    expect(link.parentElement?.contains(section.getByText("Kein Topf frei."))).toBe(true);
+    await openPlan();
+    const heading = screen.getByRole("heading", { level: 2, name: "Freie Töpfe" });
+    const umtopfen = screen.getByRole("heading", { level: 2, name: "Umtopfen" });
+    expect(screen.queryAllByRole("heading", { level: 3 })).toEqual([]);
+    expect(umtopfen.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(
+      0,
+    );
+    // "Beobachtungen" and "Umtopfen eintragen" stand in the section Umtopfen, above the label of the pots.
+    const record = screen.getByRole("button", { name: "Umtopfen eintragen" });
+    expect(record.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+  });
+
+  it("US-QS-32 · #1970 F-0199 · SG-STATE-01 without a free pot the label 'Freie Töpfe' stays, with one line 'Kein freier Topf.' and the tinted action 'Topf erfassen'", async () => {
+    fakeRepotServer();
+    renderCollection();
+    await openPlan();
+    const section = within(freePots() as HTMLElement);
+    expect(section.getByText("Kein freier Topf.")).toBeTruthy();
+    expect(isTinted(section.getByRole("button", { name: "Topf erfassen" }))).toBe(true);
+    // The step stays in the plant: no link leads out to "Geräte", and the old sentence is gone.
+    expect(section.queryByRole("link", { name: /Geräte/ })).toBeNull();
+    expect(section.queryByText("Kein Topf frei.")).toBeNull();
+  });
+
+  it("US-QS-32 · #1970 F-0199 'Topf erfassen' opens the pot form in the plant with the focus in its first field; saving writes the pot, the free pots list it, and the focus is on the label of the section", async () => {
+    const sent = fakeRepotServer();
+    renderCollection();
+    await openPlan();
+    const section = within(freePots() as HTMLElement);
+    await userEvent.click(section.getByRole("button", { name: "Topf erfassen" }));
+    const name = section.getByLabelText("Name");
+    await waitFor(() => expect(document.activeElement).toBe(name));
+    await userEvent.type(name, "Terrakotta");
+    await userEvent.type(section.getByLabelText(/Durchmesser/), "14");
+    await userEvent.click(section.getByRole("button", { name: "Topf sichern" }));
+    await waitFor(() => expect(section.getByRole("list", { name: "Freie Töpfe" })).toBeTruthy());
+    expect(sent.find((p) => p.path === "/equipment")?.body).toMatchObject({
+      type: "Pot",
+      name: "Terrakotta",
+      diameterCm: 14,
+    });
+    expect(section.getByText("Terrakotta · 14 cm")).toBeTruthy();
+    expect(section.queryByRole("button", { name: "Topf sichern" })).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "Bogenhanf" })).toBeTruthy();
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { level: 2, name: "Freie Töpfe" }),
+    );
+  });
+
+  it("US-QS-32 · #1970 · SG-BTN-02 the pot form adds no second filled button: its save is tinted and its way out plain, 'Messen' stays the one filled button", async () => {
+    fakeRepotServer();
+    renderCollection();
+    await openPlan();
+    const section = within(freePots() as HTMLElement);
+    await userEvent.click(section.getByRole("button", { name: "Topf erfassen" }));
+    expect(isTinted(section.getByRole("button", { name: "Topf sichern" }))).toBe(true);
+    expect(isPlain(section.getByRole("button", { name: "Abbrechen" }))).toBe(true);
+    expect(filledIn(freePots() as HTMLElement)).toEqual([]);
+  });
+
+  it("US-QS-32 · #1970 F-0199 a refused pot stays in its form with the German text of the code (P-10)", async () => {
+    fakeRepotServer({
+      potRefusal: { status: 400, body: { error: { code: "input.invalid", text: "Roh" } } },
+    });
+    renderCollection();
+    await openPlan();
+    const section = within(freePots() as HTMLElement);
+    await userEvent.click(section.getByRole("button", { name: "Topf erfassen" }));
+    await userEvent.type(section.getByLabelText("Name"), "Terrakotta");
+    await userEvent.click(section.getByRole("button", { name: "Topf sichern" }));
+    const alert = await within(freePots() as HTMLElement).findByRole("alert");
+    expect(within(alert).getByText(/Die Eingabe ist ungültig/)).toBeTruthy();
+    expect(section.getByRole("button", { name: "Topf sichern" })).toBeTruthy();
+  });
+
+  it("US-QS-32 · #1970 the pot form needs a name; 'Abbrechen' closes it without a write, keeps what was typed (SG-FORM-06) and puts the focus on the label of the section", async () => {
+    const sent = fakeRepotServer();
+    renderCollection();
+    await openPlan();
+    const section = within(freePots() as HTMLElement);
+    await userEvent.click(section.getByRole("button", { name: "Topf erfassen" }));
+    await userEvent.click(section.getByRole("button", { name: "Topf sichern" }));
+    expect(await section.findByText("Gib einen Namen ein.")).toBeTruthy();
+    await userEvent.type(section.getByLabelText("Name"), "Terra");
+    await userEvent.click(section.getByRole("button", { name: "Abbrechen" }));
+    expect(section.queryByLabelText("Name")).toBeNull();
+    expect(sent.filter((p) => p.path === "/equipment")).toEqual([]);
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { level: 2, name: "Freie Töpfe" }),
+    );
+    // A new tap on "Topf erfassen" finds the typed name again.
+    await userEvent.click(section.getByRole("button", { name: "Topf erfassen" }));
+    expect((section.getByLabelText("Name") as HTMLInputElement).value).toBe("Terra");
+  });
+
+  it("US-QS-32 · #1967 F-0196 a pot whose name already ends with its size is not followed by the size again", async () => {
+    fakeRepotServer({
+      plan: { freePots: [{ id: "p1", name: "Terrakotta 24 cm", diameterCm: 24 }] },
+    });
+    renderCollection();
+    await openPlan();
+    const items = within(
+      within(freePots() as HTMLElement).getByRole("list", { name: "Freie Töpfe" }),
+    )
+      .getAllByRole("listitem")
+      .map((li) => li.textContent?.replaceAll("\u00a0", " "));
+    expect(items).toEqual(["Terrakotta 24 cm"]);
   });
 
   it("US-BES-19 · P-12 with the equipment switched off the pots are not shown", async () => {
@@ -205,53 +321,68 @@ describe("US-BES-19 the plant layer shows the repot plan as the part Umtopfen of
       plan: { equipmentOff: true, freePots: [{ id: "p1", name: "Topf A", diameterCm: 14 }] },
     });
     renderCollection();
-    const section = within((await openPlan()) as HTMLElement);
-    expect(section.queryByText("Freie Töpfe")).toBeNull();
-    expect(section.queryByText("Kein Topf frei.")).toBeNull();
-    expect(section.queryByRole("link", { name: "Topf unter Geräte anlegen" })).toBeNull();
+    await openPlan();
+    expect(freePots()).toBeNull();
+    expect(screen.queryByText("Kein freier Topf.")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Topf erfassen" })).toBeNull();
   });
 
-  it("US-BES-19 · P-12 with the repot planner switched off the part Umtopfen is not offered", async () => {
+  it("US-BES-19 · P-12 with the repot planner switched off the section Umtopfen is not offered", async () => {
     fakeRepotServer({ plan: { hidden: true, currentPot: null, freePots: [] } });
     renderCollection();
     expect(await openPlan()).toBeNull();
-    expect(partsOf()).toEqual(["Behandlungen", "Pflegeprofil"]);
+    expect(sectionsOf()).toEqual(["Pflegeprofil"]);
   });
 
-  it("US-BES-19 a cutting has no part Umtopfen and its plan is never read", async () => {
+  it("US-QS-32 · #1889 the anchor of Umtopfen exists only while the section does: a plan that is off leaves no empty cell and no gap in the tab", async () => {
+    fakeRepotServer({ plan: { hidden: true } });
+    renderCollection();
+    await openPlan();
+    expect(document.getElementById("pflege-umtopfen")).toBeNull();
+    const cells = Array.from(screen.getByRole("tabpanel").firstElementChild?.children ?? []);
+    expect(cells.length).toBeGreaterThan(0);
+    for (const cell of cells) expect(cell.childElementCount).toBeGreaterThan(0);
+    // With the plan on, the anchor is the one the address names, and it holds the section.
+    cleanup();
+    vi.unstubAllGlobals();
+    fakeRepotServer();
+    renderCollection();
+    await openPlan();
+    expect(document.getElementById("pflege-umtopfen")?.querySelector("h2")?.textContent).toBe(
+      "Umtopfen",
+    );
+  });
+
+  it("US-BES-19 a cutting has no section Umtopfen and its plan is never read", async () => {
     fakeRepotServer({ card: { status: "cutting" } });
     renderCollection();
     await openPlant("Bogenhanf");
     await openTab("Pflege");
-    expect(partsOf()).toEqual(["Behandlungen", "Pflegeprofil"]);
+    expect(sectionsOf()).toEqual(["Pflegeprofil"]);
     expect(planReads()).toEqual([]);
   });
 
-  it("US-BES-19 an address on Umtopfen falls back to Behandlungen while the part is not offered", async () => {
+  it("US-QS-32 · Q11 an address of the former part (&teil=umtopfen) still works: the section Umtopfen is scrolled to; while it is not offered nothing moves", async () => {
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
     fakeRepotServer({ plan: { hidden: true } });
-    renderCollection("/collection?view=plants&teil=umtopfen");
-    await openPflege();
-    expect(screen.getByRole("button", { name: "Behandlungen" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
-    expect(screen.queryByRole("region", { name: "Umtopfen" })).toBeNull();
-  });
-
-  it("US-BES-19 an address on Umtopfen opens the part when it is offered", async () => {
-    fakeRepotServer();
     renderCollection("/collection/plant/e1?tab=pflege&teil=umtopfen");
     await screen.findByRole("tab", { name: "Pflege", selected: true });
-    expect(
-      (await screen.findByRole("button", { name: "Umtopfen" })).getAttribute("aria-pressed"),
-    ).toBe("true");
+    await waitFor(() => expect(planReads().length).toBeGreaterThan(0));
+    expect(scrolled).not.toHaveBeenCalled();
+    cleanup();
+    vi.unstubAllGlobals();
+    fakeRepotServer();
+    renderCollection("/collection/plant/e1?tab=pflege&teil=umtopfen");
     expect(await screen.findByRole("region", { name: "Umtopfen" })).toBeTruthy();
+    await waitFor(() => expect(scrolled).toHaveBeenCalled());
+    expect((scrolled.mock.contexts[0] as HTMLElement).id).toBe("pflege-umtopfen");
   });
 
-  it("US-BES-19 · P-10 a failed plan read says so and offers a retry, in the part Umtopfen", async () => {
+  it("US-BES-19 · P-10 a failed plan read says so and offers a retry, in the section Umtopfen", async () => {
     fakeRepotServer({ planFails: true });
     renderCollection();
     await openPflege();
-    await userEvent.click(screen.getByRole("button", { name: "Umtopfen" }));
     const alert = await screen.findByRole("alert");
     expect(within(alert).getByText("Das Umtopfen konnte nicht geladen werden.")).toBeTruthy();
     expect(within(alert).getByRole("button", { name: "Erneut versuchen" })).toBeTruthy();
@@ -271,7 +402,7 @@ describe("US-BES-19 the part stays short: the observations are one line and thei
     expect(notieren.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("US-BES-19 the ticked observations are named on the line of the part, in the order of the plan", async () => {
+  it("US-BES-19 the ticked observations are listed once with their day, in the order of the plan", async () => {
     fakeRepotServer({
       plan: {
         hints: [
@@ -282,7 +413,11 @@ describe("US-BES-19 the part stays short: the observations are one line and thei
     });
     renderCollection();
     const section = within((await openPlan()) as HTMLElement);
-    expect(section.getByText("Beobachtungen: Wurzeln aus dem Topf, Pflanze kippt")).toBeTruthy();
+    const hints = within(section.getByRole("list", { name: "Hinweise zum Umtopfen" }));
+    expect(hints.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "Wurzeln aus dem Topf (notiert am 02.11.2026)",
+      "Pflanze kippt (notiert am 02.11.2026)",
+    ]);
   });
 
   it("US-BES-19 the layer Beobachtungen holds the three observations with their hint, and opens from the part", async () => {
@@ -301,7 +436,7 @@ describe("US-BES-19 the part stays short: the observations are one line and thei
 });
 
 describe("US-BES-19 the page Beobachtungen returns to the plant where it was opened (SG-NAV-05)", () => {
-  it("US-BES-19 · SG-NAV-05 the chevron goes one step back to the plant's tab Pflege and its part Umtopfen, not to the overview", async () => {
+  it("US-BES-19 · SG-NAV-05 the chevron goes one step back to the plant's tab Pflege and its section Umtopfen, not to the overview", async () => {
     fakeRepotServer();
     renderCollection();
     const page = await openSigns((await openPlan()) as HTMLElement);

@@ -8,6 +8,10 @@ export type LeafDirection = "larger" | "smaller" | "same";
 export interface LeafComparison {
   readonly measure: LeafMeasure;
   readonly direction: LeafDirection;
+  /** How many millimetres the newest leaf is larger or smaller; 0 for `same`. Computed here, never by the reader (P-01). */
+  readonly differenceMm: number;
+  /** The date `YYYY-MM-DD` of the earlier leaf it is compared with, so a reader can name that leaf (US-QS-32, #1973). */
+  readonly againstDate: string;
 }
 
 /** The field of a leaf that holds each measure (millimetres). */
@@ -32,7 +36,7 @@ function against(
   const previous = last[field] as number;
   const direction: LeafDirection =
     current > previous ? "larger" : current < previous ? "smaller" : "same";
-  return { measure, direction };
+  return { measure, direction, differenceMm: Math.abs(current - previous), againstDate: last.date };
 }
 
 /**

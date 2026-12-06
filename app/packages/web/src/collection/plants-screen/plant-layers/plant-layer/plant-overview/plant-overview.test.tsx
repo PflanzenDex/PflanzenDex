@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { expectWholeParts, metaLine } from "@/shared/testing/meta-parts";
+import { isTinted } from "@/shared/ui/button.roles";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { PlantOverview } from "./plant-overview";
 
@@ -37,16 +39,28 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
       </MemoryRouter>,
     );
 
-  it("US-QS-32 · SG-BTN-01 · SG-TOUCH-02 Behandeln and Notizen are the two rows of one group, each with its chevron: a row that opens something is no button", () => {
+  it("US-QS-32 · SG-BTN-01 · SG-TOUCH-02 · m8 Behandeln acts in place: a tinted button without a chevron; Notizen alone is the row that pushes a page, with its chevron", () => {
     overview();
     const treat = screen.getByRole("button", { name: "Behandeln" });
     const notes = screen.getByRole("link", { name: "Notizen" });
-    expect(treat.closest("ul")).toBe(notes.closest("ul"));
+    expect(isTinted(treat)).toBe(true);
+    expect(treat.querySelector("svg")).toBeNull();
+    // The button is no row of the group: only the row that opens a page stands in the list, so a chevron never promises a view.
+    expect(treat.closest("ul")).toBeNull();
+    expect(within(notes.closest("ul") as HTMLElement).getAllByRole("listitem")).toHaveLength(1);
     expect(notes.getAttribute("href")).toBe("/?page=notes");
-    for (const row of [treat, notes]) {
-      expect(row.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
-      expect(row.className).not.toContain("bg-primary");
-    }
+    expect(notes.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("US-QS-32 · m8 Behandeln selects the tab Pflege through the handler of the page", async () => {
+    const onTreat = vi.fn();
+    render(
+      <MemoryRouter>
+        <PlantOverview card={CARD} access={ACCESS} onTreat={onTreat} />
+      </MemoryRouter>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Behandeln" }));
+    expect(onTreat).toHaveBeenCalledOnce();
   });
 
   it("US-QS-23 · issue 2424 the overview holds no quick action: Messen, Gießen and Foto stand under the title of the layer", () => {
@@ -57,8 +71,8 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
 
   it("NFR-13 the column does not grow with its widest row, and the measurement may move below the photo", () => {
     overview();
-    const treat = screen.getByRole("button", { name: "Behandeln" });
-    const column = treat.closest("ul")?.parentElement?.parentElement as HTMLElement;
+    const notes = screen.getByRole("link", { name: "Notizen" });
+    const column = notes.closest("ul")?.parentElement?.parentElement as HTMLElement;
     expect(column.className.split(" ")).toContain("grid-cols-[minmax(0,1fr)]");
     const measurement = screen.getByText("noch keine Messung").parentElement as HTMLElement;
     expect(measurement.className.split(" ")).toEqual(
@@ -73,9 +87,9 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
     expect(facts.className.split(" ")).not.toContain("invisible");
     expect(facts.className).not.toContain("group-has");
     expect(facts.parentElement?.className.split(" ")).not.toContain("group");
-    // Nothing is in the line next to its state and its facts: no empty box that a result is drawn into.
-    expect(facts.nextElementSibling).toBeNull();
-    expect(facts.parentElement?.querySelector("div")).toBeNull();
+    // Nothing is in the line and nothing stands beside it in a row: no empty box that a result is drawn into.
+    expect(facts.querySelector("div")).toBeNull();
+    expect(facts.parentElement?.className).not.toContain("flex-wrap items-baseline");
   });
 
   it("US-QS-15 SG-TYPE-05 at 360 px the 'Art · Status' line breaks only between its parts: the species and the status are one part each (issue 2675)", () => {
@@ -90,8 +104,106 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
   it("US-QS-23 shows the texts of the table, with unknown values as unbekannt", () => {
     overview();
     expect(screen.getByRole("button", { name: "Behandeln" }).textContent).toBe("Behandeln");
-    expect(screen.getByText("Trend: unbekannt")).toBeTruthy();
+    expect(screen.getByText("noch keine Messung")).toBeTruthy();
     expect(screen.getByText(metaLine("Art: Ficus benjamina · Status: Pflanze"))).toBeTruthy();
-    expect(screen.getByText("Qualität:", { exact: false })).toBeTruthy();
+    // The state has no line of its own: its quality is told by the measurement, its treatment by the treatment line (Q14).
+    expect(screen.queryByText("Qualität:", { exact: false })).toBeNull();
+  });
+
+  it("US-QS-32 · #1967 F-0196 · Q14 'Art' shows only where the plant has a name of its own: under the name of its species the line has the status alone", () => {
+    render(
+      <MemoryRouter>
+        <PlantOverview
+          card={{ ...CARD, name: "Ficus benjamina" }}
+          access={ACCESS}
+          onTreat={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText(/Art:/)).toBeNull();
+    expect(screen.getByText("Status: Pflanze")).toBeTruthy();
+  });
+
+  it("US-QS-32 · M4 · SG-LIST-07 a plant with a name of its own whose title already names the species ('Echte Aloe – Zweite') shows no 'Art' line", () => {
+    render(
+      <MemoryRouter>
+        <PlantOverview
+          card={{ ...CARD, name: "Echte Aloe – Zweite", speciesName: "Echte Aloe" }}
+          access={ACCESS}
+          onTreat={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText(/Art:/)).toBeNull();
+    expect(screen.getByText("Status: Pflanze")).toBeTruthy();
+  });
+
+  it("US-QS-32 · M4 the species is told where the title does not hold it: 'Birkenfeige' of 'Ficus benjamina', and the comparison ignores case and spaces", () => {
+    const { unmount } = render(
+      <MemoryRouter>
+        <PlantOverview card={CARD} access={ACCESS} onTreat={vi.fn()} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(metaLine("Art: Ficus benjamina · Status: Pflanze"))).toBeTruthy();
+    unmount();
+    render(
+      <MemoryRouter>
+        <PlantOverview
+          card={{ ...CARD, name: "  ficus  BENJAMINA – rot", speciesName: "Ficus benjamina" }}
+          access={ACCESS}
+          onTreat={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText(/Art:/)).toBeNull();
+  });
+
+  it("US-QS-32 · #1967 F-0196 · P-08 a plant whose species is unknown still says 'Art: unbekannt'", () => {
+    render(
+      <MemoryRouter>
+        <PlantOverview card={{ ...CARD, speciesName: null }} access={ACCESS} onTreat={vi.fn()} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(metaLine("Art: unbekannt · Status: Pflanze"))).toBeTruthy();
+  });
+
+  it("US-QS-32 · #1967 F-0196 · Q14 a plant without a measurement says 'noch keine Messung' once: no growth line and no trend line repeat it", () => {
+    render(
+      <MemoryRouter>
+        <PlantOverview
+          card={CARD}
+          access={ACCESS}
+          growth={<p>Wachstum: noch keine Messung</p>}
+          onTreat={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByText(/noch keine Messung/)).toHaveLength(1);
+    expect(screen.queryByText(/Trend:/)).toBeNull();
+  });
+
+  it("US-QS-23 · #1967 a plant with a measurement shows its growth line from the slot, and 'Trend: unbekannt' without one", () => {
+    const measured = {
+      ...CARD,
+      lastMeasurement: { date: "2026-10-01", value: 12, quality: "healthy" as const, note: null },
+    };
+    const { unmount } = render(
+      <MemoryRouter>
+        <PlantOverview
+          card={measured}
+          access={ACCESS}
+          growth={<p>Trend: stabil</p>}
+          onTreat={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("Trend: stabil")).toBeTruthy();
+    unmount();
+    render(
+      <MemoryRouter>
+        <PlantOverview card={measured} access={ACCESS} onTreat={vi.fn()} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("Trend: unbekannt")).toBeTruthy();
   });
 });

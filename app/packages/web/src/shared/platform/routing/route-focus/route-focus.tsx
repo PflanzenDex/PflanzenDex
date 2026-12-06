@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useLocation, useNavigationType } from "react-router";
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import { OLD_PARTS, LIST_PARTS } from "@/shared/patterns/responsive/entry-list/paging/address";
+import { PLANT_SUBPAGE_PARAM } from "@/shared/patterns/navigation/navigation/navigation";
 import { takeQuiet } from "./quiet-steps";
 import { claimedTitle } from "./view-start";
 
@@ -11,16 +12,21 @@ const load = () => import("./focus-moves").then((m) => m.createFocusMover());
  * The address without the parts that are no view: a layer (`?sheet=`), the first entry of a list (every part of
  * `LIST_PARTS`, such as `?from=`, `?lfrom=`, `?vfrom=`), the tab or part of a layer (`ltab`, `tab`, `teil`) and the list of the
  * course of a plant (`course`, US-WAC-07) (US-QS-15, issue 1315). The old page numbers of the lists (`?page=`, `?lpage=`, `?verlauf=` …) go too: converting one to its first
- * entry (issue 1492) is then no view change, and neither is a turned page (issue 1550).
+ * entry (issue 1492) is then no view change, and neither is a turned page (issue 1550). The sub-page of a plant (`?page=notes`,
+ * `?page=signs`) is a page of its own, pushed above the plant (SG-NAV-04): it keeps its value, so opening it moves the focus to its
+ * heading and Back returns the focus to the row that opened it (WCAG 2.4.3, issue 1889).
  */
 function viewSearch(search: string): string {
   const params = new URLSearchParams(search);
+  const sub = params.get(PLANT_SUBPAGE_PARAM);
   params.delete("sheet");
   for (const part of [...LIST_PARTS, ...OLD_PARTS.values()]) params.delete(part);
   params.delete("ltab");
   params.delete("tab");
   params.delete("teil");
   params.delete("course");
+  // A page number is a number; the name of a sub-page is not (the old `?page=2` stays no view).
+  if (sub !== null && Number.isNaN(Number(sub))) params.set(PLANT_SUBPAGE_PARAM, sub);
   return params.toString();
 }
 

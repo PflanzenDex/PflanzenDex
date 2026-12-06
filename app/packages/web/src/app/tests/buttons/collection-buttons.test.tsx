@@ -162,7 +162,7 @@ describe("US-QS-32 · SG-BTN-01 the hint card: the way to the fix is a tinted ac
 });
 
 describe("US-QS-32 · SG-BTN-01 the plant layer: one tinted action, plain openers, one filled action", () => {
-  it("US-QS-32 · SG-BTN-01 · SG-COLOR-02 on the overview 'Behandeln' and 'Notizen' are neutral rows with a chevron, and no control of the overview is filled", () => {
+  it("US-QS-32 · SG-BTN-01 · SG-COLOR-02 · m8 on the overview 'Behandeln' is a tinted button, 'Notizen' the one neutral row with a chevron, and no control of the overview is filled", () => {
     inRouter(
       <LayerHost>
         <PlantOverview
@@ -174,10 +174,10 @@ describe("US-QS-32 · SG-BTN-01 the plant layer: one tinted action, plain opener
     );
     const treat = button("Behandeln");
     const notes = screen.getByRole("link", { name: "Notizen" });
-    for (const row of [treat, notes]) {
-      expect(isNeutral(row)).toBe(true);
-      expect(row.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
-    }
+    expect(isTinted(treat)).toBe(true);
+    expect(treat.querySelector("svg")).toBeNull();
+    expect(isNeutral(notes)).toBe(true);
+    expect(notes.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
     expect(filledIn(document.body)).toHaveLength(0);
   });
 
@@ -231,6 +231,7 @@ describe("US-QS-32 · SG-BTN-01 the plant layer: one tinted action, plain opener
             refreshing: false,
             retry: vi.fn(),
           }}
+          access={{ api: "http://api", token: async () => "tok" }}
           onRepot={vi.fn()}
         />
       </LayerHost>,

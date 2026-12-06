@@ -2,8 +2,9 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, useLocation } from "react-router";
+import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { isTinted } from "@/shared/ui/button.roles";
 import { createQueryClient } from "../../../shared/data";
 import { CarePhasesPage } from "../../phases/care-phases-page/care-phases-page";
 import { PhaseOfPlant } from "./plant-phase";
@@ -53,7 +54,7 @@ describe("US-PHA-01 the phase of a plant and the grouping share the query cache"
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    expect(await screen.findByText("Pflegephase heute: Ruhephase")).toBeTruthy();
+    expect(await screen.findByText("Ruhephase")).toBeTruthy();
     plant.unmount();
 
     render(
@@ -67,7 +68,7 @@ describe("US-PHA-01 the phase of a plant and the grouping share the query cache"
 });
 
 describe("US-QS-32 a plant without a dormancy period (SG-COPY-05, DS-65)", () => {
-  it("US-QS-32 says 'Pflegephase: unbekannt' in one line and offers 'Ruhephase eintragen' as a plain button", async () => {
+  it("US-QS-32 says 'Pflegephase: unbekannt' in one line and offers 'Ruhephase eintragen' as one tinted button (SG-STATE-01)", async () => {
     fakeServer({
       "/care-phases": () => response(200, { phases: [] }),
       "/locations": () => response(200, { locations: [location] }),
@@ -82,7 +83,7 @@ describe("US-QS-32 a plant without a dormancy period (SG-COPY-05, DS-65)", () =>
     expect((await screen.findByText("Pflegephase: unbekannt")).textContent).toBe(
       "Pflegephase: unbekannt",
     );
-    expect(screen.getByRole("button", { name: "Ruhephase eintragen" })).toBeTruthy();
+    expect(isTinted(screen.getByRole("button", { name: "Ruhephase eintragen" }))).toBe(true);
     expect(screen.queryByText(/Ruhephasen-Zeitraum/)).toBeNull();
   });
 
@@ -102,5 +103,58 @@ describe("US-QS-32 a plant without a dormancy period (SG-COPY-05, DS-65)", () =>
     );
     await userEvent.click(await screen.findByRole("button", { name: "Ruhephase eintragen" }));
     expect(screen.getByTestId("address").textContent).toBe("?tab=pflege&sheet=profil-e1");
+  });
+});
+
+describe("US-QS-32 · WCAG 2.4.3 · issue 1889 the focus returns to a defined element when the profile sheet of 'Ruhephase eintragen' closes", () => {
+  function Harness(props: { client: ReturnType<typeof createQueryClient> }) {
+    const navigate = useNavigate();
+    return (
+      <QueryClientProvider client={props.client}>
+        <PhaseOfPlant api="http://api" token={token} specimenId="e1" />
+        <button type="button" onClick={() => void navigate(-1)}>
+          Sheet schließen
+        </button>
+      </QueryClientProvider>
+    );
+  }
+  const show = () => {
+    const client = createQueryClient();
+    render(
+      <MemoryRouter initialEntries={["/?tab=pflege"]}>
+        <Harness client={client} />
+      </MemoryRouter>,
+    );
+    return client;
+  };
+
+  it("US-QS-32 the opener takes the focus again while it is still there", async () => {
+    fakeServer({
+      "/care-phases": () => response(200, { phases: [] }),
+      "/locations": () => response(200, { locations: [location] }),
+    });
+    show();
+    const opener = await screen.findByRole("button", { name: "Ruhephase eintragen" });
+    await userEvent.click(opener);
+    await userEvent.click(screen.getByRole("button", { name: "Sheet schließen" }));
+    await vi.waitFor(() => expect(document.activeElement).toBe(opener));
+  });
+
+  it("US-QS-32 when the save gave the plant a phase, the opener is gone and the focus goes to the section label 'Pflegephase', not to the page body", async () => {
+    let phases: unknown[] = [];
+    fakeServer({
+      "/care-phases": () => response(200, { phases }),
+      "/locations": () => response(200, { locations: [location] }),
+    });
+    const client = show();
+    await userEvent.click(await screen.findByRole("button", { name: "Ruhephase eintragen" }));
+    phases = [phase];
+    await client.invalidateQueries({ queryKey: ["care", "phases"] });
+    await screen.findByText("Ruhephase");
+    expect(screen.queryByRole("button", { name: "Ruhephase eintragen" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Sheet schließen" }));
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Pflegephase" })),
+    );
   });
 });

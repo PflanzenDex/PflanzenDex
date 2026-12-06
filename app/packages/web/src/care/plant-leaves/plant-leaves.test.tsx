@@ -202,25 +202,96 @@ describe("US-WAC-07 the new-leaf log of a plant", () => {
     );
   });
 
-  it("US-WAC-07 the comparison of the newest leaf with the last earlier one is shown", async () => {
-    server({
-      "GET /specimens/e1/leaves": () =>
-        json(
-          200,
-          view([leaf(9, { lengthMm: 40 }), leaf(2, { lengthMm: 30 })], {
-            comparison: { measure: "length", direction: "larger" },
-          }),
-        ),
-    });
+  const compared = (
+    comparison: LeafLogView["comparison"],
+    leaves = [leaf(9, { lengthMm: 40 }), leaf(2, { lengthMm: 30 })],
+  ) => server({ "GET /specimens/e1/leaves": () => json(200, view(leaves, { comparison })) });
+  const larger: LeafLogView["comparison"] = {
+    measure: "length",
+    direction: "larger",
+    differenceMm: 10,
+    againstDate: "2026-10-02",
+  };
+
+  it("US-QS-32 · #1973 F-0203 the comparison is the meta line of the newest leaf's row: a full sentence with the difference in mm and the date of the leaf it compares with", async () => {
+    compared(larger);
     show();
-    expect(await screen.findByText("Größer als das letzte Blatt mit Länge")).toBeTruthy();
+    const line = await screen.findByText("10 mm länger als das Blatt vom 02.10.2026.");
+    const row = line.closest("li") as HTMLElement;
+    expect(row.textContent).toContain("09.10.2026");
+    expect(line.className).toContain("text-muted-foreground");
+    // The number keeps its unit (SG-FMT-02): a no-break space joins them.
+    expect(line.textContent).toContain("10\u00a0mm");
+  });
+
+  it("US-QS-32 · #1973 F-0203 no fragment stands above the list any more", async () => {
+    compared(larger);
+    show();
+    await screen.findByText("2 Blätter");
+    expect(screen.queryByText(/Größer als das letzte Blatt/)).toBeNull();
+    const list = screen.getByRole("list", { name: "Neue Blätter" });
+    // The count is the one line above the list: nothing stands between them.
+    expect(screen.getByText("2 Blätter").nextElementSibling?.contains(list)).toBe(true);
+  });
+
+  it.each([
+    [
+      { measure: "length", direction: "smaller", differenceMm: 3, againstDate: "2026-10-02" },
+      "3 mm kürzer als das Blatt vom 02.10.2026.",
+    ],
+    [
+      { measure: "length", direction: "same", differenceMm: 0, againstDate: "2026-10-02" },
+      "Gleich lang wie das Blatt vom 02.10.2026.",
+    ],
+    [
+      { measure: "width", direction: "larger", differenceMm: 4, againstDate: "2026-10-02" },
+      "4 mm breiter als das Blatt vom 02.10.2026.",
+    ],
+    [
+      { measure: "width", direction: "smaller", differenceMm: 1, againstDate: "2026-10-02" },
+      "1 mm schmaler als das Blatt vom 02.10.2026.",
+    ],
+    [
+      { measure: "width", direction: "same", differenceMm: 0, againstDate: "2026-10-02" },
+      "Gleich breit wie das Blatt vom 02.10.2026.",
+    ],
+  ] as const)(
+    "US-QS-32 · #1973 the sentence for %j reads as one full sentence ending with a full stop",
+    async (comparison, sentence) => {
+      compared(comparison);
+      show();
+      const line = await screen.findByText((text) => text.replaceAll("\u00a0", " ") === sentence);
+      expect(line).toBeTruthy();
+    },
+  );
+
+  it("US-QS-32 · #1973 the line stands on the newest leaf only, not on the older ones", async () => {
+    compared(larger, [
+      leaf(9, { lengthMm: 40 }),
+      leaf(5, { lengthMm: 35 }),
+      leaf(2, { lengthMm: 30 }),
+    ]);
+    show();
+    await screen.findByText("3 Blätter");
+    expect(screen.getAllByText(/als das Blatt vom/)).toHaveLength(1);
   });
 
   it("US-WAC-07 without a pair of sizes no comparison is shown, not even a guess (P-08)", async () => {
     server({ "GET /specimens/e1/leaves": () => json(200, view([leaf(9), leaf(2)])) });
     show();
     expect(await screen.findByText("2 Blätter")).toBeTruthy();
-    expect(screen.queryByText(/Größer als|Kleiner als|Gleich groß/)).toBeNull();
+    expect(
+      screen.queryByText(/als das Blatt vom|Gleich (lang|breit)|Größer als|Kleiner als/),
+    ).toBeNull();
+  });
+
+  it("US-QS-32 · #1973 with only one measured leaf no comparison line shows", async () => {
+    server({
+      "GET /specimens/e1/leaves": () => json(200, view([leaf(9, { lengthMm: 40 })])),
+    });
+    show();
+    expect(await screen.findByText("1 Blatt")).toBeTruthy();
+    expect(screen.queryByText(/als das Blatt vom/)).toBeNull();
   });
 
   it("US-WAC-07 with the keeper switch off the plant shows nothing and asks for nothing (P-12)", async () => {
