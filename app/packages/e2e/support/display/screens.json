@@ -1006,6 +1006,7 @@
       }
     ],
     "layerFile": "collection/markers/repot/repot-plan/pot-step/pot-step.tsx",
+    "sizes": ["360x640", "360x640@200%", "390x844"],
     "title": "Topf erfassen"
   },
   {
