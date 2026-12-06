@@ -1,6 +1,7 @@
 import { expect, type Browser, type BrowserContext } from "@playwright/test";
 import { WEB, test } from "../../../support/display/one-screen/sign-in";
 import { openScreen, settle } from "../../../support/display/one-screen/fit";
+import { settleSheet } from "../../../support/display/one-screen/fit.settle";
 import { applyFail, applyReply } from "../../../support/display/one-screen/fit.expect";
 import { navigationOf } from "../../../support/display/one-screen/register.check";
 import type { Screen } from "../../../support/display/one-screen/register";
@@ -61,6 +62,8 @@ export function navigationTests(screens: readonly Screen[], api: string, write: 
         page.on("dialog", (dialog) => void dialog.dismiss().catch(() => undefined));
         try {
           await openScreen(page, WEB, screen);
+          // A sheet of the address opens when its data is read: on a slow runner that is after the settle (issue 1889).
+          await settleSheet(page);
           const first = await pageFacts(page);
           const moves = await movesOf(page, context, { base: WEB, screen, parent: nav.parent });
           const sheet = sheetOf(first.address);
@@ -91,12 +94,7 @@ export function navigationTests(screens: readonly Screen[], api: string, write: 
           await settle(page);
           // The frame holds its notice for 1.5 s while a layer may still register (SG-STATE-02, layer-host.tsx), and a sheet
           // that opens is a dialog: wait for either, a silent address shows neither and is judged as it is.
-          if (sheetOf(probe.path) !== null)
-            await page
-              .locator("[data-sheet-notice], [role=dialog]")
-              .first()
-              .waitFor({ state: "visible", timeout: 8000 })
-              .catch(() => undefined);
+          await settleSheet(page, probe.path);
           const found = judgeUnknown(probe.path, await pageFacts(page));
           saveNavigationResults({ screen: probe.id, findings: found });
           if (!write)

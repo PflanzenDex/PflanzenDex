@@ -63,3 +63,32 @@ export async function settle(page: Page, pause = 0): Promise<void> {
     });
   if (pause > 0) await page.waitForTimeout(pause);
 }
+
+// What an address with `?sheet=` shows once the page has read its data: the sheet, or the notice of the frame that says why none
+// opens (layer-host.tsx holds that notice for 1.5 s while a layer may still register, SG-STATE-02). The facts of the navigation
+// check read the same two.
+const SHEET_OR_NOTICE = "[role=dialog], [role=alertdialog], [data-sheet-notice]";
+// A sheet that opens later than this is read as it is, with no sheet: the judge names it (empty-address), never a longer wait.
+const SHEET_WAIT_MS = 8000;
+
+/**
+ * After `settle`, for an address that names a sheet (`?sheet=`): waits until the sheet is open or the frame says why it is not
+ * (US-QS-32, issue 1889). On a slow shard a cold page is quiet (no request, no DOM change) while its scripts still run, so `settle`
+ * can return before the page asks for the data of the sheet: three sheet screens read "no sheet opens" in one run, and passed on a
+ * retry. `address` defaults to the page's own, `timeout` to SHEET_WAIT_MS. An address without a sheet is not waited for.
+ */
+export async function settleSheet(
+  page: Page,
+  address: string = page.url(),
+  timeout: number = SHEET_WAIT_MS,
+): Promise<void> {
+  if (!new URL(address, "http://localhost").searchParams.has("sheet")) return;
+  const shown = page.locator(SHEET_OR_NOTICE).filter({ visible: true }).first();
+  if (await shown.isVisible()) return;
+  const opened = await shown.waitFor({ state: "visible", timeout }).then(
+    () => true,
+    () => false,
+  );
+  // The sheet slides in (a finite CSS animation) and its data may still load: settle again, as before the first read.
+  if (opened) await settle(page);
+}
