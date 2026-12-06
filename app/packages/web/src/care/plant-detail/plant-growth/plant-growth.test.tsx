@@ -114,7 +114,7 @@ describe("US-QS-32 the growth line reserves its final height in every state (iss
     ["no measurement", { count: 0, ratePerYear: null, trend: null, signal: null }],
     ["one measurement", { count: 1, ratePerYear: null, trend: null, signal: null }],
     [
-      "two measurements on the same day",
+      "two measurements without a rate (the same day, or less than 90 days apart)",
       { count: 2, ratePerYear: null, trend: null, signal: null },
     ],
     ["two measurements", { count: 2, ratePerYear: 36.5, trend: null, signal: null }],
@@ -125,10 +125,6 @@ describe("US-QS-32 the growth line reserves its final height in every state (iss
     [
       "an etiolated last measurement",
       { count: 3, ratePerYear: 20, trend: "faster", signal: "etiolated" },
-    ],
-    [
-      "one etiolated measurement",
-      { count: 1, ratePerYear: null, trend: null, signal: "etiolated" },
     ],
   ] as const)(
     "US-QS-32 the loaded reading (%s) renders in the same frame, as one of the reserved readings",
@@ -145,6 +141,36 @@ describe("US-QS-32 the growth line reserves its final height in every state (iss
     },
   );
 
+  it("US-QS-32 · Q-34 an unknown growth reads 'Wachstum: unbekannt' and the one reason line, with no trend line and no dot", async () => {
+    answer.load = loadedWith({ count: 2, ratePerYear: null, trend: null, signal: null });
+    const { container } = renderGrowth();
+    expect(await screen.findByText("Wachstum: unbekannt")).toBeTruthy();
+    expect(screen.getByText("ab 90 Tagen zwischen zwei Messungen")).toBeTruthy();
+    expect(screen.queryByText(/Trend/)).toBeNull();
+    expect(visibleCell(container.firstElementChild as HTMLElement).textContent).not.toMatch(/·/);
+  });
+
+  it("US-QS-32 · Q-34 the success signal has no text: a faster, healthy trend reads like a faster one without the signal", async () => {
+    answer.load = loadedWith(GROWING);
+    const { container } = renderGrowth();
+    expect(await screen.findByText("Trend: schneller als dein bisheriger Schnitt")).toBeTruthy();
+    expect(container.textContent).not.toMatch(/Erfolgssignal/);
+  });
+
+  it("US-QS-32 · Q-34 the one exception of the reserve: an unknown growth with an etiolated last measurement shows its etiolation text alone, one line taller than the frame", async () => {
+    answer.load = loadedWith({ count: 1, ratePerYear: null, trend: null, signal: "etiolated" });
+    const { container } = renderGrowth();
+    expect(await screen.findByText("Wachstum: unbekannt")).toBeTruthy();
+    expect(screen.getByText("ab 90 Tagen zwischen zwei Messungen")).toBeTruthy();
+    expect(screen.getByText(/^Wuchs vergeilt\/dünn/)).toBeTruthy();
+    expect(screen.queryByText(/Trend:/)).toBeNull();
+    const reserved = sizers(container).map((copy) => drawn(copy));
+    expect(
+      reserved.some(
+        (reading) => reading.includes("Wuchs vergeilt/dünn") && reading.includes("unbekannt"),
+      ),
+    ).toBe(false);
+  });
   it("US-QS-32 the sizer text is hidden from assistive technology", () => {
     answer.load = never;
     const { container } = renderGrowth();
@@ -185,7 +211,7 @@ describe("US-QS-32 the growth line reserves its final height in every state (iss
     expect(sizers(status).map((p) => drawn(p))).toEqual(loadingTexts);
   });
 
-  it("US-QS-32 the reserved readings cover every reading the core derives from a course, but the same-day etiolated ones (P-08)", () => {
+  it("US-QS-32 the reserved readings cover every reading the core derives from a course, but the etiolated ones without a rate (P-08)", () => {
     const key = (growth: GrowthTrend) => {
       const lines = growthLines(growth);
       return `${wording(lines.rate)}\u0000${lines.trend}`;
@@ -194,13 +220,14 @@ describe("US-QS-32 the growth line reserves its final height in every state (iss
     const missing = derivedCourses()
       .filter((course) => !reserved.has(key(growthTrend(course.points))))
       .map((course) => course.name);
-    // The one allowed exception (owner decision 2026-11-20, issue 2318, option b): measurements that all fall on one day, the
-    // last one etiolated. Two of them give this reading; three or four give the same wording, so the same height. Any other
-    // derived reading that is not reserved fails this test.
+    // The one allowed exception (owner decision 2026-11-20, issue 2318, option b): a course without a rate (one measurement, or
+    // all on one day, since Q-34 also under 90 days) whose last measurement is etiolated. All of them give this one reading, so the
+    // same height. Any other derived reading that is not reserved fails this test.
     expect(missing).toEqual(
-      Object.keys(SHAPES).flatMap((shape) =>
-        [2, 3, 4].map((n) => `${shape} n=${n} sameDay=true last=etiolated`),
-      ),
+      Object.keys(SHAPES).flatMap((shape) => [
+        `${shape} n=1 sameDay=false last=etiolated`,
+        ...[1, 2, 3, 4].map((n) => `${shape} n=${n} sameDay=true last=etiolated`),
+      ]),
     );
   });
 });

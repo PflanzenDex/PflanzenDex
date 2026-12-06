@@ -1,0 +1,14 @@
+{
+  "growth": "Wachstum",
+  "trend": "Trend",
+  "none": "noch keine Messung",
+  "unknown": "unbekannt",
+  "reason": "ab {days} Tagen zwischen zwei Messungen",
+  "rate": "{rate} cm/Jahr",
+  "trend.faster": "schneller als dein bisheriger Schnitt",
+  "trend.slower": "langsamer als dein bisheriger Schnitt",
+  "trend.stable": "stabil",
+  "trend.third": "ab der 3. Messung siehst du hier einen Trend",
+  "trend.few": "noch kein Trend: zu wenige Messungen an verschiedenen Tagen",
+  "etiolated": "Wuchs vergeilt/dünn — trotz Wachstum kein Erfolgssignal, siehe Erfolgskriterien"
+}
