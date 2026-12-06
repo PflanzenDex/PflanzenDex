@@ -46,10 +46,16 @@ export const OLD_PARTS = new Map<string, string>([
   ["sfrom", "spage"],
 ]);
 
+/**
+ * An old page number is a number (`?page=3`). The same name holds the sub-page of a plant (`?page=verlauf`, `?page=notes`,
+ * US-QS-32): that value is no position, so a list on such a page neither finds it old nor strips it.
+ */
+const isPageNumber = (value: string | null): boolean => value !== null && /^\d+$/.test(value);
+
 /** Whether the address holds the old page number of a list (see `OLD_PARTS`). */
 export function hasOldPart(params: URLSearchParams, param: string): boolean {
   const old = OLD_PARTS.get(param);
-  return old !== undefined && params.has(old);
+  return old !== undefined && isPageNumber(params.get(old));
 }
 
 /** Drops the address parts of the given lists, the new and the old name of each: a changed filter or part starts them again. */
@@ -57,7 +63,7 @@ export function dropPageParts(params: URLSearchParams, ...parts: string[]): void
   for (const part of parts) {
     params.delete(part);
     const old = OLD_PARTS.get(part);
-    if (old !== undefined) params.delete(old);
+    if (old !== undefined && isPageNumber(params.get(old))) params.delete(old);
   }
 }
 

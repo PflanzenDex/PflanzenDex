@@ -47,10 +47,13 @@ export function GrowthLink(props: { children: ReactNode }) {
     <Link
       to={link.to}
       state={link.state}
-      className="flex min-h-11 items-center justify-between gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="flex min-h-11 items-start justify-between gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <span className="min-w-0 flex-1">{props.children}</span>
-      <RowChevron />
+      {/* The chevron stands at the first line: the line keeps the height of its longest reading, so the middle of the link is not where the text is. */}
+      <span className="flex h-5 shrink-0 items-center">
+        <RowChevron />
+      </span>
     </Link>
   );
 }

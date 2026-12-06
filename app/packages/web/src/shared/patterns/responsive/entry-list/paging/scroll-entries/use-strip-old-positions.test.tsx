@@ -43,6 +43,17 @@ describe("US-QS-15 · SG-LIST-01 · SG-NAV-02 an old address loses its position 
     expect(window.location.search).toBe("?part=wohnzimmer");
   });
 
+  it("US-QS-32 · SG-NAV-04 the name of a sub-page in ?page= is no old page number: a list on that page keeps it, whatever else it strips", () => {
+    setViewportWidth(360);
+    open("/collection/plant/e1?tab=verlauf&page=verlauf");
+    render(<BrowserRouter>{list()}</BrowserRouter>);
+    expect(window.location.search).toBe("?tab=verlauf&page=verlauf");
+    cleanup();
+    open("/collection/plant/e1?page=verlauf&from=9&verlauf=2");
+    render(<BrowserRouter>{list()}</BrowserRouter>);
+    expect(window.location.search).toBe("?page=verlauf");
+  });
+
   it("US-QS-15 · SG-LIST-01 with a layer open every position part goes too: a list in a layer holds no position either (issue 2418)", () => {
     setViewportWidth(1024);
     open("/x?sheet=plant-e1&tab=pflege&ofrom=2&lfrom=4&from=9&page=2");
