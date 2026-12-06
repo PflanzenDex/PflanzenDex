@@ -45,25 +45,24 @@ export function GrowthLines({ growth }: { growth: GrowthTrend }) {
   );
 }
 
-/** The rate of the samples: a wide one, so the longest wording of the rate keeps its room (US-QS-32). */
-const SAMPLE_RATE = 999.9;
+/** The rate of the samples: a wide one, with the minus sign of a shrinking plant, so the longest wording of the rate keeps its room (US-QS-32). */
+const SAMPLE_RATE = -999.9;
 const TRENDS = Object.keys(TREND_TEXT) as Trend[];
 
 /**
  * The growth readings the frame reserves (US-QS-32): one sample for each reading that `growthTrend` can derive from a course
  * with the rate of `SAMPLE_RATE`, and each trend with and without the success signal (which has no text of its own). The
- * texts come from `growthLines`, never copied here; a test checks that every reading of a derived course is one of these,
- * except the one exception below.
- *
- * Exception (owner decision 2026-11-20, issue 2318, option b; since Q-34 every reading without a rate): the unknown growth
- * whose last measurement is etiolated is left out. It is four lines at 360 px (the growth, the reason, and the etiolation
- * text on two lines), one line more than the tallest reading kept here, so the overview would overflow 360x640 (US-QS-23).
- * In that rare state the loaded line may grow by one line.
+ * texts come from `growthLines`, never copied here; a test checks that every reading of a derived course, and every
+ * `GrowthTrend` that `growthLines` can word, is one of these. There is no exception: the unknown growth with an etiolated last
+ * measurement (the growth, the reason and the etiolation text on two lines: four lines at 360 px) is reserved too, so the
+ * loaded line never grows past its frame (review of issue 1889, round 2; it replaces the exception of issue 2318, option b).
  */
 const SAMPLES: readonly GrowthTrend[] = [
   // No rate: no measurement, or the growth is unknown (one measurement, or less than 90 days between the first and the last).
   { count: 0, ratePerYear: null, trend: null, signal: null },
   { count: 1, ratePerYear: null, trend: null, signal: null },
+  // The same with an etiolated last measurement: the etiolation text needs no rate and stands under the reason.
+  { count: 1, ratePerYear: null, trend: null, signal: "etiolated" },
   // A rate from two measurements: the hint for the third one, or etiolated growth.
   { count: 2, ratePerYear: SAMPLE_RATE, trend: null, signal: null },
   { count: 2, ratePerYear: SAMPLE_RATE, trend: null, signal: "etiolated" },

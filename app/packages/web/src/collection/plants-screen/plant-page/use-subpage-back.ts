@@ -1,7 +1,9 @@
-import { useLocation, useNavigate } from "react-router";
+import { useEffect } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
 import {
+  PLANT_SUBPAGE_PARAM,
   PLANT_TAB_PARAM,
   plantAddress,
   plantIdOfPath,
@@ -34,4 +36,22 @@ export function useSubpageBack(card: Pick<SpecimenCard, "id" | "name">) {
       else void navigate(plant, { replace: true });
     },
   };
+}
+
+/**
+ * `?page=` names no page of the plant (a part that is not wired, or a name that does not exist): the plant shows, and the name
+ * leaves the address by a replace, so no stale param stays (US-QS-32, P-10). A number is an old page number of a list, which the
+ * list strips; it is no name, so it stays out of this (`stale` is false for it).
+ */
+export function useDropStaleSubPage(stale: boolean): void {
+  const [params, setParams] = useSearchParams();
+  const { state } = useLocation();
+  const name = params.get(PLANT_SUBPAGE_PARAM);
+  const isName = name !== null && Number.isNaN(Number(name));
+  useEffect(() => {
+    if (!stale || !isName) return;
+    const next = new URLSearchParams(params);
+    next.delete(PLANT_SUBPAGE_PARAM);
+    setParams(next, { replace: true, state });
+  }, [stale, isName, params, setParams, state]);
 }

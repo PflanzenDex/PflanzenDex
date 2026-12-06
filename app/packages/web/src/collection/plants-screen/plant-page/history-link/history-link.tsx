@@ -3,7 +3,10 @@ import { Link, useLocation } from "react-router";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { RowChevron } from "@/shared/lists/grouped-list/row-parts/row-parts";
-import { PLANT_SUBPAGE_PARAM } from "@/shared/patterns/navigation/navigation/navigation";
+import {
+  PLANT_SUBPAGE_PARAM,
+  PLANT_TAB_PARAM,
+} from "@/shared/patterns/navigation/navigation/navigation";
 import { pushedFrom } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import table from "../../plant-layers/plant-layers.de.json";
 
@@ -14,11 +17,15 @@ export const HISTORY_PAGE = "verlauf";
 
 /**
  * The address and history state that push the page "Verlauf" above the plant's page, on the tab it was left on: the page names
- * the plant's page it was opened from, so its chevron and system Back return to the plant (SG-NAV-05, as the notes do).
+ * the plant's page it was opened from, so its chevron and system Back return to the plant (SG-NAV-05, as the notes do). The
+ * address carries what the page needs, the tab, and nothing else of the address it is pushed from: a layer (`sheet`), a form or a
+ * position of a list would be stale on a page of its own.
  */
 function useHistoryLink() {
   const { pathname, search } = useLocation();
-  const next = new URLSearchParams(search);
+  const tab = new URLSearchParams(search).get(PLANT_TAB_PARAM);
+  const next = new URLSearchParams();
+  if (tab !== null) next.set(PLANT_TAB_PARAM, tab);
   next.set(PLANT_SUBPAGE_PARAM, HISTORY_PAGE);
   return { to: `${pathname}?${next}`, state: pushedFrom(pathname) };
 }

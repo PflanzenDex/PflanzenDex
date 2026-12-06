@@ -22,7 +22,7 @@ describe("US-QS-32 · #1970 · P-10 the pot form never returns without saying wh
           <NoFreePot
             access={{ api: "http://api", token: async () => undefined }}
             specimenId="e1"
-            onClosed={vi.fn()}
+            onSaved={vi.fn()}
           />
         </MemoryRouter>
       </QueryClientProvider>,

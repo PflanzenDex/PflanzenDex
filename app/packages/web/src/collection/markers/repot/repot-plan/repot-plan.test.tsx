@@ -258,10 +258,11 @@ describe("US-BES-19 the plant layer shows the repot plan as the part Umtopfen of
     expect(screen.getByRole("heading", { level: 1, name: "Bogenhanf" })).toBeTruthy();
   });
 
-  it("US-QS-32 · #1970 · WCAG 2.4.3 after a save the focus is on the label of the section, a defined place (the opener is gone)", async () => {
-    fakeRepotServer();
+  it("US-QS-32 · #1970 · WCAG 2.4.3 after a save the focus ends on the label of the section, also when the plan is read slowly: never on the body or on the button that is gone", async () => {
+    fakeRepotServer({ planDelayAfterPotMs: 250 });
     renderCollection();
     await openPlan();
+    const plant = screen.getByRole("heading", { level: 1, name: "Bogenhanf" }).closest("section");
     await userEvent.click(
       within(freePots() as HTMLElement).getByRole("button", { name: "Topf erfassen" }),
     );
@@ -269,11 +270,18 @@ describe("US-BES-19 the plant layer shows the repot plan as the part Umtopfen of
     await userEvent.type(within(sheet).getByLabelText("Name"), "Terrakotta");
     await userEvent.click(within(sheet).getByRole("button", { name: "Topf sichern" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Topf erfassen" })).toBeNull());
+    // While the plan is on its way the button that opened the sheet is still there, and the sheet gave the focus back to it.
+    const during = document.activeElement;
+    expect(during).not.toBe(document.body);
+    expect(plant?.contains(during)).toBe(true);
+    // The list shows the pot: the focus is on the label, a defined place of the page.
     await waitFor(() =>
       expect(document.activeElement).toBe(
         screen.getByRole("heading", { level: 2, name: "Freie Töpfe" }),
       ),
     );
+    expect(plant?.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement?.isConnected).toBe(true);
   });
 
   it("US-QS-32 · #1970 · SG-BTN-02 · SG-SHEET-04 the sheet has its own bar: 'Abbrechen' plain, 'Topf sichern' the one filled button; the section stays free of a filled button", async () => {
@@ -322,6 +330,10 @@ describe("US-BES-19 the plant layer shows the repot plan as the part Umtopfen of
     await waitFor(() =>
       expect(document.activeElement).toBe(section.getByRole("button", { name: "Topf erfassen" })),
     );
+    // The focus is inside the page, on a control that is still there (WCAG 2.4.3), never on the body.
+    const plant = screen.getByRole("heading", { level: 1, name: "Bogenhanf" }).closest("section");
+    expect(plant?.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement?.isConnected).toBe(true);
     // A new tap on "Topf erfassen" finds the typed name again.
     await userEvent.click(section.getByRole("button", { name: "Topf erfassen" }));
     const again = await screen.findByRole("dialog", { name: "Topf erfassen" });

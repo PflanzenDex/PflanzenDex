@@ -132,19 +132,39 @@ describe("US-QS-32 · #1889 the page Verlauf of a plant: the growth line, the cu
     expect(screen.queryByText(/Foto aufnehmen|Foto wählen|Foto hinzufügen/)).toBeNull();
   });
 
-  it("US-QS-32 a reading with a photo has its thumbnail, a reading without one has none", async () => {
+  it("US-QS-32 · SG-LIST-03 readings without any photo are plain rows of a settings list: no thumbnail box, no space kept for one", async () => {
+    serve(view(SHORT, NO_RATE));
+    show();
+    const list = await screen.findByRole("list", { name: "Messungen und Fotos" });
+    expect(list.querySelector("[data-thumbnail], [data-thumbnail-space]")).toBeNull();
+    // The hairline of the list starts at the text, 16 px, as the rows do (ROW_GROUP), not after a thumbnail that is not there.
+    expect(list.className).toContain("[&>li+li]:before:inset-x-4");
+    expect(list.className).not.toContain("left-[72px]");
+  });
+
+  it("US-QS-32 · SG-LIST-03 a reading with a photo has its thumbnail, and the readings without one keep its place empty: every title starts at the same edge", async () => {
     serve(
       view(
-        [row("m2", "2026-11-13", 26, { photo: "m2.webp" }), SHORT[1] as MeasurementRow],
+        [
+          row("m3", "2026-11-20", 27),
+          row("m2", "2026-11-13", 26, { photo: "m2.webp" }),
+          SHORT[1] as MeasurementRow,
+        ],
         NO_RATE,
       ),
     );
     show();
     const list = await screen.findByRole("list", { name: "Messungen und Fotos" });
-    const [withPhoto, withoutPhoto] = within(list).getAllByRole("listitem");
+    const [first, withPhoto, last] = within(list).getAllByRole("listitem");
     // The thumbnail box is there at once (a placeholder until the private picture is loaded, SG-PHOTO-01).
     expect(withPhoto?.querySelector("[data-thumbnail]")).not.toBeNull();
-    expect(withoutPhoto?.querySelector("[data-thumbnail]")).toBeNull();
+    expect(withPhoto?.querySelector("[data-thumbnail-space]")).toBeNull();
+    // The rows without a photo reserve the same 56 px, so the titles line up, and the hairline starts after it.
+    for (const plain of [first, last]) {
+      expect(plain?.querySelector("[data-thumbnail]")).toBeNull();
+      expect(plain?.querySelector("[data-thumbnail-space]")).not.toBeNull();
+    }
+    expect(list.className).toContain("left-[72px]");
   });
 
   it("US-QS-32 · P-09 without a reading the page says so and offers the first one", async () => {

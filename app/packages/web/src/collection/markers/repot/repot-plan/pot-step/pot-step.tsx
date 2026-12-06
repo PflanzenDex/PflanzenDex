@@ -16,14 +16,16 @@ const NEW_POT_LAYER = "new-pot";
  * The empty place of "Freie Töpfe" (issue 1970, F-0199, SG-STATE-01): one line and the tinted action "Topf erfassen", which opens
  * the sheet "Topf erfassen" above the plant's page, so the keeper never leaves the plant and "Umtopfen" shows the saved pot
  * (P-09, US-QS-32, SG-SHEET-01). "Abbrechen", Back and the close of the sheet keep what was typed (the form lives here, not in
- * the open sheet), so a misplaced tap loses nothing (SG-FORM-06); a save empties it and closes the sheet. A save ends on the
- * label of the section (`onClosed`), a defined place for the focus (WCAG 2.4.3); a close without a save returns the focus to
- * "Topf erfassen".
+ * the open sheet), so a misplaced tap loses nothing (SG-FORM-06); a save empties it and closes the sheet. A close without a
+ * save returns the focus to "Topf erfassen" (the sheet does). A save tells the caller (`onSaved`): the list replaces this
+ * empty place once it shows the pot, and the caller puts the focus on the label of the section then, because the button
+ * the sheet gave the focus back to is gone by then (WCAG 2.4.3).
  */
 export function NoFreePot(props: {
   access: PhotoAccess;
   specimenId: string;
-  onClosed: () => void;
+  /** A pot was saved and the sheet closed: the caller decides where the focus goes once the list shows the pot. */
+  onSaved: () => void;
 }) {
   const layer = useLayer(NEW_POT_LAYER);
   const form = useFieldForm<PotFields>({
@@ -33,7 +35,7 @@ export function NoFreePot(props: {
   const saved = () => {
     form.reset();
     layer.closeLayer();
-    props.onClosed();
+    props.onSaved();
   };
   return (
     <>

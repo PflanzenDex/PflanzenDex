@@ -31,7 +31,7 @@ import table from "./plant-page.de.json";
 import { usePlantRead } from "./use-plant-read";
 import { usePlantTab } from "./use-plant-tab";
 import { useArchiveAction } from "./use-archive-action";
-import { useSubpageBack } from "./use-subpage-back";
+import { useDropStaleSubPage, useSubpageBack } from "./use-subpage-back";
 import { HistoryPage } from "./history-page/history-page";
 import { HISTORY_PAGE } from "./history-link/history-link";
 
@@ -163,11 +163,14 @@ function ReadPlant(
   const { id, cards, back, ...rest } = props;
   const { card, direct } = usePlantRead({ cards, photoAccess: props.photoAccess }, id);
   const [params] = useSearchParams();
-  if (!card) return <UnreadPlant back={back} direct={direct} />;
   const sub = params.get(PLANT_SUBPAGE_PARAM);
-  if (isSubPage(sub)) return <SubPage page={sub} card={card} access={props.photoAccess} />;
-  // The page "Verlauf" is the care module's part: without it wired the address shows the plant (US-QS-32).
+  // The page "Verlauf" is the care module's part. A name that is no page of this plant (not wired, or unknown) shows the plant
+  // and leaves the address (US-QS-32, P-10); a plant that cannot be read keeps its address and says why (SG-NAV-09).
   const course = props.slots?.course;
+  const shown = isSubPage(sub) || (sub === HISTORY_PAGE && course !== undefined);
+  useDropStaleSubPage(card !== undefined && sub !== null && !shown);
+  if (!card) return <UnreadPlant back={back} direct={direct} />;
+  if (isSubPage(sub)) return <SubPage page={sub} card={card} access={props.photoAccess} />;
   if (sub === HISTORY_PAGE && course)
     return <HistoryPage card={card} course={course} onMeasure={props.onMeasure} />;
   const page = { ...rest, card };

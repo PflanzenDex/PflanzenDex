@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { SpecimenCard } from "@pflanzendex/core";
 import {
@@ -119,6 +119,17 @@ describe("US-QS-32 · #1889 the history of the growth is one pushed page 'Verlau
     expect(row.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it("US-QS-32 · SG-NAV-05 the address of the page carries the tab only: no layer, no position and no form of the address it is pushed from", async () => {
+    setViewportWidth(360);
+    show(SLOTS, `${PLANT}?tab=verlauf&sheet=other-layer&lfrom=4&from=2&form=measure&plant=e1`);
+    const row = await screen.findByRole("link", { name: "Wachstum und Kurve" });
+    expect(row.getAttribute("href")).toBe(`${PLANT}?tab=verlauf&page=verlauf`);
+    cleanup();
+    show(SLOTS, `${PLANT}?sheet=other-layer`);
+    const link = await screen.findByRole("link", { name: /Wachstum: unbekannt/ });
+    expect(link.getAttribute("href")).toBe(`${PLANT}?page=verlauf`);
+  });
+
   it("US-QS-32 the row opens the page: one h1 'Verlauf', the chevron back to the plant, the page of the care module, and no tabs", async () => {
     setViewportWidth(360);
     show(SLOTS, `${PLANT}?tab=verlauf`);
@@ -189,6 +200,41 @@ describe("US-QS-32 · #1889 the history of the growth is one pushed page 'Verlau
     show({ ...SLOTS, course: undefined }, `${PLANT}?tab=verlauf`);
     const panel = await screen.findByRole("tabpanel");
     expect(within(panel).queryByRole("link", { name: "Wachstum und Kurve" })).toBeNull();
+  });
+
+  it("US-QS-32 · SG-NAV-09 · P-10 ?page=verlauf without the part wired, or a name that is no sub-page, shows the plant and drops the param by a replace", async () => {
+    setViewportWidth(360);
+    show({ ...SLOTS, course: undefined }, `${PLANT}?tab=pflege&page=verlauf`);
+    expect(await screen.findByRole("tab", { name: "Pflege", selected: true })).toBeTruthy();
+    await waitFor(() => expect(address()).toBe(`${PLANT}?tab=pflege`));
+    expect(step()).toBe("REPLACE");
+    cleanup();
+    show(SLOTS, `${PLANT}?page=gibt-es-nicht`);
+    expect(await screen.findByRole("tab", { name: "Überblick", selected: true })).toBeTruthy();
+    await waitFor(() => expect(address()).toBe(PLANT));
+    expect(step()).toBe("REPLACE");
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
+
+  it("US-QS-32 · SG-NAV-09 a number in ?page= is an old page number, not a sub-page: the page leaves it to the list that strips it", async () => {
+    setViewportWidth(360);
+    show(SLOTS, `${PLANT}?tab=verlauf&page=2`);
+    expect(await screen.findByRole("tab", { name: "Verlauf", selected: true })).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
+
+  it("US-QS-32 · SG-NAV-09 a plant that does not exist keeps its address with ?page=verlauf and says why: the state names the cause, nothing is silent", async () => {
+    setViewportWidth(360);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({ error: { code: "specimen.not_found", text: "x" } }, { status: 404 }),
+      ),
+    );
+    show(SLOTS, [{ pathname: "/collection/plant/unbekannt", search: "?page=verlauf" }]);
+    expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
+    expect(address()).toBe("/collection/plant/unbekannt?page=verlauf");
+    vi.unstubAllGlobals();
   });
 
   it("US-QS-32 the system Back after the page pushed from the plant returns to it", async () => {

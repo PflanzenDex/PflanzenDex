@@ -31,6 +31,14 @@ describe("US-QS-32 · US-WAC-03 growth rate: one derivation, known only from the
     expect(growthRate(reading, reading)).toBeNull();
   });
 
+  it("US-QS-32 · P-08 a malformed or empty date is unknown, never NaN or a rate", () => {
+    for (const bad of ["", "not-a-date", "2026-13-45", "01.01.2026"]) {
+      expect(growthRate(at(bad, 10), at("2026-12-01", 12))).toBeNull();
+      expect(growthRate(at("2026-01-01", 10), at(bad, 12))).toBeNull();
+    }
+    expect(growthRate(at("", 10), at("", 12))).toBeNull();
+  });
+
   it("US-QS-32 the rate can be negative and zero", () => {
     expect(growthRate(at("2026-01-01", 10), at("2026-07-01", 9))).toBeLessThan(0);
     expect(growthRate(at("2026-01-01", 10), at("2026-07-01", 10))).toBe(0);
