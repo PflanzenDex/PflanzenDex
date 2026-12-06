@@ -77,7 +77,7 @@ afterEach(() => {
 
 /** The facts as the keeper reads them: the title, the value and the source of each row. */
 const rows = () =>
-  screen.getAllByRole("listitem").map((li) => li.textContent?.replaceAll(" ", " "));
+  screen.getAllByRole("listitem").map((li) => li.textContent?.replaceAll("\u00A0", " "));
 
 describe("US-QS-32 · #1968 Q-128 the values of the care profile that apply stand as fact rows above 'Pflegeprofil bearbeiten'", () => {
   it("US-QS-32 · Q-128 every value reads with its source: 'Katalog' for the catalog, 'Eigene Angabe' for the keeper's own", async () => {
@@ -102,7 +102,7 @@ describe("US-QS-32 · #1968 Q-128 the values of the care profile that apply stan
     show([entry({ dormancy: layer(null, null) })]);
     await screen.findAllByText("Katalog gilt");
     const dormancy = screen.getByText("Ruhephase", { selector: "span" }).closest("li");
-    expect(dormancy?.textContent?.replaceAll(" ", " ")).toBe("Ruhephase unbekannt");
+    expect(dormancy?.textContent?.replaceAll("\u00A0", " ")).toBe("Ruhephase unbekannt");
   });
 
   it("US-QS-32 · #1968 · SG-TYPE-05 M1 the label stands above its value in every row, so the value never takes the room of the label at 200 % text", async () => {
