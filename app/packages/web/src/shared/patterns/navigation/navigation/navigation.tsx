@@ -61,7 +61,7 @@ export function plantIdOfPath(pathname: string): string | null {
 }
 /** The plants of the Sammlung as their list shows them: the place the chevron of a plant's page leads to. */
 export const PLANTS_MODE_ADDRESS = `${PATHS.collection}?view=plants`;
-/** The query parameter that turns the page of a plant into one of its own sub-pages: `?page=notes` or `?page=signs`. */
+/** The query parameter that turns the page of a plant into one of its own sub-pages: `?page=notes`, `?page=signs` or `?page=verlauf`. */
 export const PLANT_SUBPAGE_PARAM = "page";
 
 /** The query parameter of the tab on the page of a plant (US-QS-23, FX-41.2). */

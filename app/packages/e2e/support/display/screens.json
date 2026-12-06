@@ -1822,6 +1822,30 @@
     "title": "Notizen"
   },
   {
+    "id": "collection-plant-history",
+    "account": "test2",
+    "path": "/collection?view=plants",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/plant/*?tab=verlauf",
+    "steps": [
+      {
+        "css": "ul[aria-label=\"Pflanzen\"] a",
+        "nth": 0
+      },
+      {
+        "role": "tab",
+        "name": "Verlauf"
+      },
+      {
+        "role": "link",
+        "name": "Wachstum und Kurve"
+      }
+    ],
+    "title": "Verlauf"
+  },
+  {
     "id": "collection-plant-notes-form",
     "account": "test2",
     "path": "/collection?view=plants",

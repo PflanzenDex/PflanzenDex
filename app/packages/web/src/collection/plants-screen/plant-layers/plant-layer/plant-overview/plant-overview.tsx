@@ -101,7 +101,7 @@ export function PlantOverview(props: {
       </div>
       {/* Without a measurement "noch keine Messung" beside the photo says it all: no growth and no trend line repeats it (Q14). */}
       {card.lastMeasurement
-        ? (props.growth ?? <Quiet>{t("overview.trend", { value: UNKNOWN })}</Quiet>)
+        ? (props.growth ?? <Quiet>{t("overview.growth", { value: UNKNOWN })}</Quiet>)
         : null}
       <div className="grid gap-1.5 text-sm">
         <Treatment card={card} />

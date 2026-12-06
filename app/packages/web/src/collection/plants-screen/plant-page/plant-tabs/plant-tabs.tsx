@@ -18,6 +18,7 @@ import { PlantOverview } from "../../plant-layers/plant-layer/plant-overview/pla
 import type { SlotPart } from "../../plant-layers/plant-layer/plant-layer.skeleton";
 import { HistoryTab, Slot } from "../../plant-layers/plant-layer/plant-layer.slot";
 import { TABS, type usePlantTab } from "../use-plant-tab";
+import { GrowthLink, HistoryRow } from "../history-link/history-link";
 
 const t = texts(table);
 /** The status names of a plant and a cutting, compared as values (FR-QG-12); a cutting gets no repot plan (US-BES-04). */
@@ -61,19 +62,26 @@ export function plantTabs(p: PlantPageProps, tab: ReturnType<typeof usePlantTab>
     fallback?: SlotFallback | undefined,
   ) => <Slot render={render} part={part} fallback={fallback} card={card} measure={measure} />;
   const history = p.slots?.history ? slot(p.slots.history, "history") : <Measurement card={card} />;
+  // The page "Verlauf" is for a plant with a reading: the tab's row and the growth line of "Überblick" open it (US-QS-32).
+  const opensPage = p.slots?.course !== undefined && card.lastMeasurement !== null;
+  const growthLine = p.slots?.growth
+    ? slot(p.slots.growth, "growth", p.slots.growthFallback)
+    : undefined;
   const lightZone = p.onLightZone;
   const content: Record<(typeof TABS)[number]["value"], ReactNode> = {
     ueberblick: (
       <PlantOverview
         card={card}
         access={p.photoAccess}
-        growth={
-          p.slots?.growth ? slot(p.slots.growth, "growth", p.slots.growthFallback) : undefined
-        }
+        growth={opensPage && growthLine ? <GrowthLink>{growthLine}</GrowthLink> : growthLine}
         onTreat={() => tab.choose("pflege")}
       />
     ),
-    verlauf: <HistoryTab note={note("first_measurement")}>{history}</HistoryTab>,
+    verlauf: (
+      <HistoryTab note={note("first_measurement")} link={opensPage ? <HistoryRow /> : null}>
+        {history}
+      </HistoryTab>
+    ),
     pflege: (
       <PlantCareTab
         card={card}

@@ -64,13 +64,15 @@ export function Slot(props: {
 }
 
 /**
- * "Verlauf": the calm note of the first measurement (US-ONB-07) stands first, where the measurements will show. It is no
- * part of the overview, which fits the layer without scroll while a note is due (US-QS-23, owner decision 2026-11-21).
+ * "Verlauf": the calm note of the first measurement (US-ONB-07) stands first, where the measurements will show; the row to the
+ * page of the growth and the curve (`link`, US-QS-32) stands before the short list. The note is no part of the overview, which
+ * fits the layer without scroll while a note is due (US-QS-23, owner decision 2026-11-21).
  */
-export function HistoryTab(props: { note: ReactNode; children: ReactNode }) {
+export function HistoryTab(props: { note: ReactNode; link?: ReactNode; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
       {props.note}
+      {props.link}
       {props.children}
     </div>
   );

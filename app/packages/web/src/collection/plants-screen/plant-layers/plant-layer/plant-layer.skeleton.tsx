@@ -19,8 +19,8 @@ export function PlantLayerSkeleton({ label }: { label: string }) {
   );
 }
 
-/** The parts of the plant layer that another module loads (US-QS-23): the growth trend, the measurements, the treatments and "Gießen". */
-export type SlotPart = "growth" | "history" | "care" | "water";
+/** The parts of the plant layer that another module loads (US-QS-23): the growth trend, the measurements, the page "Verlauf", the treatments and "Gießen". */
+export type SlotPart = "growth" | "history" | "course" | "care" | "water";
 
 /** The parts drawn as a skeleton while they load. */
 export type SkeletonPart = Exclude<SlotPart, "water">;
@@ -31,6 +31,13 @@ const SHAPES: Record<SkeletonPart, ReactNode> = {
   history: (
     <>
       <Skeleton className="h-24 w-full rounded-lg" />
+      <Skeleton className="h-24 w-full rounded-lg" />
+    </>
+  ),
+  course: (
+    <>
+      <Skeleton className="h-5 w-3/4" />
+      <Skeleton className="h-44 w-full max-w-xl rounded-lg" />
       <Skeleton className="h-24 w-full rounded-lg" />
     </>
   ),

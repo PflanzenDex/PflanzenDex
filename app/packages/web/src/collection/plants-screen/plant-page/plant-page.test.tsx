@@ -309,11 +309,11 @@ describe("US-QS-23 Überblick", () => {
     expect(within(panel).queryByText(/Trend:|Wachstum:/)).toBeNull();
   });
 
-  it("US-QS-23 · P-08 with a measurement but no trend slot the overview says 'Trend: unbekannt', nothing is invented", async () => {
+  it("US-QS-23 · US-QS-32 · P-08 with a measurement but no growth slot the overview says 'Wachstum: unbekannt', nothing is invented", async () => {
     setViewportWidth(360);
     show([card()], { slots: {} });
     const panel = await screen.findByRole("tabpanel");
-    expect(within(panel).getByText("Trend: unbekannt")).toBeTruthy();
+    expect(within(panel).getByText("Wachstum: unbekannt")).toBeTruthy();
   });
 
   it("US-QS-23 etiolated growth is never a success on the overview", async () => {

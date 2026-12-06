@@ -1,0 +1,56 @@
+import type { ReactNode } from "react";
+import { Link, useLocation } from "react-router";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { RowChevron } from "@/shared/lists/grouped-list/row-parts/row-parts";
+import { PLANT_SUBPAGE_PARAM } from "@/shared/patterns/navigation/navigation/navigation";
+import { pushedFrom } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import table from "../../plant-layers/plant-layers.de.json";
+
+const t = texts(table);
+
+/** The value of `?page=` that opens the page "Verlauf" of a plant (US-QS-32). */
+export const HISTORY_PAGE = "verlauf";
+
+/**
+ * The address and history state that push the page "Verlauf" above the plant's page, on the tab it was left on: the page names
+ * the plant's page it was opened from, so its chevron and system Back return to the plant (SG-NAV-05, as the notes do).
+ */
+function useHistoryLink() {
+  const { pathname, search } = useLocation();
+  const next = new URLSearchParams(search);
+  next.set(PLANT_SUBPAGE_PARAM, HISTORY_PAGE);
+  return { to: `${pathname}?${next}`, state: pushedFrom(pathname) };
+}
+
+/**
+ * The first row of the tab "Verlauf": "Wachstum und Kurve", a neutral row with the chevron that pushes the page of the growth,
+ * the curve and the readings (US-QS-32, SG-TOUCH-02, SG-BTN-01). The short list of the tab stays below it. Stands in a
+ * `GroupedList`.
+ */
+export function HistoryRow() {
+  const link = useHistoryLink();
+  return (
+    <GroupedList>
+      <GroupedRow to={link.to} linkState={link.state} title={t("history.row")} />
+    </GroupedList>
+  );
+}
+
+/**
+ * The growth line of "Überblick" as the opener of the same page (US-QS-32): the line stays as the care module words it, and a
+ * chevron at its trailing edge says that it opens a view (SG-TOUCH-02). The link is at least 44 px high (SG-TOUCH-01).
+ */
+export function GrowthLink(props: { children: ReactNode }) {
+  const link = useHistoryLink();
+  return (
+    <Link
+      to={link.to}
+      state={link.state}
+      className="flex min-h-11 items-center justify-between gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <span className="min-w-0 flex-1">{props.children}</span>
+      <RowChevron />
+    </Link>
+  );
+}
