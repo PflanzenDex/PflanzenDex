@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
@@ -28,10 +28,11 @@ describe("US-QS-32 · #1970 · P-10 the pot form never returns without saying wh
       </QueryClientProvider>,
     );
     await userEvent.click(screen.getByRole("button", { name: "Topf erfassen" }));
-    await userEvent.type(screen.getByLabelText("Name"), "Terrakotta");
-    await userEvent.click(screen.getByRole("button", { name: "Topf sichern" }));
-    expect((await screen.findByRole("alert")).textContent).toMatch(/Bitte melde dich/);
-    expect(screen.getByLabelText("Name")).toBeTruthy();
+    const sheet = await screen.findByRole("dialog", { name: "Topf erfassen" });
+    await userEvent.type(within(sheet).getByLabelText("Name"), "Terrakotta");
+    await userEvent.click(within(sheet).getByRole("button", { name: "Topf sichern" }));
+    expect((await within(sheet).findByRole("alert")).textContent).toMatch(/Bitte melde dich/);
+    expect(within(sheet).getByLabelText("Name")).toBeTruthy();
     expect(fetcher).not.toHaveBeenCalled();
   });
 });

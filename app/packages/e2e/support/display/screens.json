@@ -984,6 +984,31 @@
     "title": "Beobachtungen"
   },
   {
+    "id": "collection-plant-new-pot",
+    "account": "test2",
+    "path": "/collection?view=plants",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/plant/*?tab=pflege",
+    "steps": [
+      {
+        "css": "ul[aria-label=\"Pflanzen\"] a",
+        "nth": 0
+      },
+      {
+        "role": "tab",
+        "name": "Pflege"
+      },
+      {
+        "role": "button",
+        "name": "Topf erfassen"
+      }
+    ],
+    "layerFile": "collection/markers/repot/repot-plan/pot-step/pot-step.tsx",
+    "title": "Topf erfassen"
+  },
+  {
     "id": "collection-plant-location",
     "account": "test2",
     "path": "/collection?view=plants",

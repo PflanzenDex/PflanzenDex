@@ -59,5 +59,6 @@
   "pot.currentNameOnly": "Topf: {name}",
   "pot.itemCurrentNameOnly": "{name} (bisheriger Topf)",
   "pot.hint": "Ohne Auswahl bleibt der alte Topf frei.",
-  "potStep.cancel": "Abbrechen"
+  "potStep.title": "Topf erfassen",
+  "potStep.formLabel": "Neuer Topf"
 }

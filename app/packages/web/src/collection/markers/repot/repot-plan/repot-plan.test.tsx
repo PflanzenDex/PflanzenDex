@@ -8,6 +8,7 @@ import {
   fakeRepotServer,
   planReads,
   renderCollection,
+  router,
   type Post,
 } from "./repot-test-helpers/repot-test-helpers";
 
@@ -231,17 +232,19 @@ describe("US-BES-19 the plant layer shows the repot plan as the part Umtopfen of
     expect(section.queryByText("Kein Topf frei.")).toBeNull();
   });
 
-  it("US-QS-32 · #1970 F-0199 'Topf erfassen' opens the pot form in the plant with the focus in its first field; saving writes the pot, the free pots list it, and the focus is on the label of the section", async () => {
+  it("US-QS-32 · #1970 F-0199 · SG-SHEET-01 'Topf erfassen' opens the sheet 'Topf erfassen' (?sheet=new-pot) with the focus in its first field; saving writes the pot, closes the sheet, and the free pots list it", async () => {
     const sent = fakeRepotServer();
-    renderCollection();
+    renderCollection("/collection?view=plants", { where: true });
     await openPlan();
     const section = within(freePots() as HTMLElement);
     await userEvent.click(section.getByRole("button", { name: "Topf erfassen" }));
-    const name = section.getByLabelText("Name");
+    const sheet = await screen.findByRole("dialog", { name: "Topf erfassen" });
+    expect(screen.getByTestId("address").textContent).toMatch(/sheet=new-pot/);
+    const name = within(sheet).getByLabelText("Name");
     await waitFor(() => expect(document.activeElement).toBe(name));
     await userEvent.type(name, "Terrakotta");
-    await userEvent.type(section.getByLabelText(/Durchmesser/), "14");
-    await userEvent.click(section.getByRole("button", { name: "Topf sichern" }));
+    await userEvent.type(within(sheet).getByLabelText(/Durchmesser/), "14");
+    await userEvent.click(within(sheet).getByRole("button", { name: "Topf sichern" }));
     await waitFor(() => expect(section.getByRole("list", { name: "Freie Töpfe" })).toBeTruthy());
     expect(sent.find((p) => p.path === "/equipment")?.body).toMatchObject({
       type: "Pot",
@@ -249,57 +252,95 @@ describe("US-BES-19 the plant layer shows the repot plan as the part Umtopfen of
       diameterCm: 14,
     });
     expect(section.getByText("Terrakotta · 14 cm")).toBeTruthy();
-    expect(section.queryByRole("button", { name: "Topf sichern" })).toBeNull();
+    // The save closed the sheet: no dialog, no ?sheet= in the address, the plant's page stays.
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Topf erfassen" })).toBeNull());
+    expect(screen.getByTestId("address").textContent).not.toMatch(/sheet=/);
     expect(screen.getByRole("heading", { level: 1, name: "Bogenhanf" })).toBeTruthy();
-    expect(document.activeElement).toBe(
-      screen.getByRole("heading", { level: 2, name: "Freie Töpfe" }),
-    );
   });
 
-  it("US-QS-32 · #1970 · SG-BTN-02 the pot form adds no second filled button: its save is tinted and its way out plain, 'Messen' stays the one filled button", async () => {
+  it("US-QS-32 · #1970 · WCAG 2.4.3 after a save the focus is on the label of the section, a defined place (the opener is gone)", async () => {
     fakeRepotServer();
     renderCollection();
     await openPlan();
-    const section = within(freePots() as HTMLElement);
-    await userEvent.click(section.getByRole("button", { name: "Topf erfassen" }));
-    expect(isTinted(section.getByRole("button", { name: "Topf sichern" }))).toBe(true);
-    expect(isPlain(section.getByRole("button", { name: "Abbrechen" }))).toBe(true);
-    expect(filledIn(freePots() as HTMLElement)).toEqual([]);
+    await userEvent.click(
+      within(freePots() as HTMLElement).getByRole("button", { name: "Topf erfassen" }),
+    );
+    const sheet = await screen.findByRole("dialog", { name: "Topf erfassen" });
+    await userEvent.type(within(sheet).getByLabelText("Name"), "Terrakotta");
+    await userEvent.click(within(sheet).getByRole("button", { name: "Topf sichern" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Topf erfassen" })).toBeNull());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("heading", { level: 2, name: "Freie Töpfe" }),
+      ),
+    );
   });
 
-  it("US-QS-32 · #1970 F-0199 a refused pot stays in its form with the German text of the code (P-10)", async () => {
+  it("US-QS-32 · #1970 · SG-BTN-02 · SG-SHEET-04 the sheet has its own bar: 'Abbrechen' plain, 'Topf sichern' the one filled button; the section stays free of a filled button", async () => {
+    fakeRepotServer();
+    renderCollection();
+    await openPlan();
+    const region = freePots() as HTMLElement;
+    await userEvent.click(within(region).getByRole("button", { name: "Topf erfassen" }));
+    const sheet = await screen.findByRole("dialog", { name: "Topf erfassen" });
+    const save = within(sheet).getByRole("button", { name: "Topf sichern" });
+    expect(filledIn(sheet)).toEqual([save]);
+    expect(isPlain(within(sheet).getByRole("button", { name: "Abbrechen" }))).toBe(true);
+    expect(filledIn(region)).toEqual([]);
+  });
+
+  it("US-QS-32 · #1970 F-0199 a refused pot stays in its sheet with the German text of the code (P-10)", async () => {
     fakeRepotServer({
       potRefusal: { status: 400, body: { error: { code: "input.invalid", text: "Roh" } } },
     });
     renderCollection();
     await openPlan();
-    const section = within(freePots() as HTMLElement);
-    await userEvent.click(section.getByRole("button", { name: "Topf erfassen" }));
-    await userEvent.type(section.getByLabelText("Name"), "Terrakotta");
-    await userEvent.click(section.getByRole("button", { name: "Topf sichern" }));
-    const alert = await within(freePots() as HTMLElement).findByRole("alert");
+    await userEvent.click(
+      within(freePots() as HTMLElement).getByRole("button", { name: "Topf erfassen" }),
+    );
+    const sheet = await screen.findByRole("dialog", { name: "Topf erfassen" });
+    await userEvent.type(within(sheet).getByLabelText("Name"), "Terrakotta");
+    await userEvent.click(within(sheet).getByRole("button", { name: "Topf sichern" }));
+    const alert = await within(sheet).findByRole("alert");
     expect(within(alert).getByText(/Die Eingabe ist ungültig/)).toBeTruthy();
-    expect(section.getByRole("button", { name: "Topf sichern" })).toBeTruthy();
+    expect(within(sheet).getByRole("button", { name: "Topf sichern" })).toBeTruthy();
   });
 
-  it("US-QS-32 · #1970 the pot form needs a name; 'Abbrechen' closes it without a write, keeps what was typed (SG-FORM-06) and puts the focus on the label of the section", async () => {
+  it("US-QS-32 · #1970 the pot form needs a name; 'Abbrechen' closes the sheet without a write, keeps what was typed (SG-FORM-06) and the focus returns to 'Topf erfassen'", async () => {
     const sent = fakeRepotServer();
     renderCollection();
     await openPlan();
     const section = within(freePots() as HTMLElement);
     await userEvent.click(section.getByRole("button", { name: "Topf erfassen" }));
-    await userEvent.click(section.getByRole("button", { name: "Topf sichern" }));
-    expect(await section.findByText("Gib einen Namen ein.")).toBeTruthy();
-    await userEvent.type(section.getByLabelText("Name"), "Terra");
-    await userEvent.click(section.getByRole("button", { name: "Abbrechen" }));
-    expect(section.queryByLabelText("Name")).toBeNull();
+    const sheet = await screen.findByRole("dialog", { name: "Topf erfassen" });
+    await userEvent.click(within(sheet).getByRole("button", { name: "Topf sichern" }));
+    expect(await within(sheet).findByText("Gib einen Namen ein.")).toBeTruthy();
+    await userEvent.type(within(sheet).getByLabelText("Name"), "Terra");
+    await userEvent.click(within(sheet).getByRole("button", { name: "Abbrechen" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Topf erfassen" })).toBeNull());
     expect(sent.filter((p) => p.path === "/equipment")).toEqual([]);
-    expect(document.activeElement).toBe(
-      screen.getByRole("heading", { level: 2, name: "Freie Töpfe" }),
+    await waitFor(() =>
+      expect(document.activeElement).toBe(section.getByRole("button", { name: "Topf erfassen" })),
     );
     // A new tap on "Topf erfassen" finds the typed name again.
     await userEvent.click(section.getByRole("button", { name: "Topf erfassen" }));
-    expect((section.getByLabelText("Name") as HTMLInputElement).value).toBe("Terra");
+    const again = await screen.findByRole("dialog", { name: "Topf erfassen" });
+    expect((within(again).getByLabelText("Name") as HTMLInputElement).value).toBe("Terra");
+  });
+
+  it("US-QS-32 · SG-NAV-05 system Back closes the sheet and returns to the plant's tab Pflege, nothing is written", async () => {
+    const sent = fakeRepotServer();
+    renderCollection("/collection?view=plants", { where: true });
+    await openPlan();
+    await userEvent.click(
+      within(freePots() as HTMLElement).getByRole("button", { name: "Topf erfassen" }),
+    );
+    await screen.findByRole("dialog", { name: "Topf erfassen" });
+    await act(async () => router.back());
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Topf erfassen" })).toBeNull());
+    expect(screen.getByTestId("address").textContent).toMatch(/tab=pflege/);
+    expect(screen.getByTestId("address").textContent).not.toMatch(/sheet=/);
+    expect(sent.filter((p) => p.path === "/equipment")).toEqual([]);
   });
 
   it("US-QS-32 · #1967 F-0196 a pot whose name already ends with its size is not followed by the size again", async () => {

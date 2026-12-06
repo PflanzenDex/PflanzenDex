@@ -38,6 +38,7 @@ const PANE_FRAMES: Record<string, readonly string[]> = {
   ],
   "collection/plants-screen/plant-layers/plant-layer/plant-notes/plant-notes.tsx": [COLLECTION],
   "collection/plants-screen/plant-layers/plant-layers.tsx": [COLLECTION],
+  "collection/markers/repot/repot-plan/pot-step/pot-step.tsx": [COLLECTION],
   "app/destinations/today-area/today-area.tsx": [TODAY],
   "collection/plants-screen/plant-layers/view-layer/view-layer.tsx": [COLLECTION],
   "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx": [COLLECTION],

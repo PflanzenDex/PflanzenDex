@@ -1,7 +1,8 @@
 // Test double of one plant's repot reads and writes (US-BES-19): the plan, the observations and the repot, with the card
 // reads of the collection page around them. The fake keeps the observations between the reads, as the API does.
 import { render } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { useEffect } from "react";
+import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { vi } from "vitest";
 import type { RepotSign, SpecimenCard } from "@pflanzendex/core";
 import { CollectionPage } from "../../../../collection-page/collection-page";
@@ -149,12 +150,33 @@ export function fakeRepotServer(
 }
 
 /** The collection page with the plant of the fake server, opened at `at` (a tab or a part in the address, US-BES-19). */
-export function renderCollection(at = "/collection?view=plants") {
+export function renderCollection(
+  at = "/collection?view=plants",
+  options: { where?: boolean } = {},
+) {
   return render(
     <MemoryRouter initialEntries={[at]}>
       <CollectionPage api="http://api" token={async () => "tok"} onSpeciesChoose={vi.fn()} />
+      {options.where ? <Where /> : null}
     </MemoryRouter>,
   );
+}
+
+/** The system Back of the router in a test that follows the address (`where`): set once `Where` has mounted. */
+export const router: { back: () => void } = {
+  back: () => {
+    throw new Error("renderCollection was not called with where: true");
+  },
+};
+
+/** The address of the router, as text, and its Back for the test (`router.back`). */
+function Where() {
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  useEffect(() => {
+    router.back = () => void navigate(-1);
+  }, [navigate]);
+  return <span data-testid="address">{`${pathname}${search}`}</span>;
 }
 
 /** The reads of the plan the page sent so far. */
