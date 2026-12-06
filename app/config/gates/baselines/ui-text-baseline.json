@@ -1,5 +1,5 @@
 {
-  "maxTotal": 553,
+  "maxTotal": 548,
   "entries": [
     {
       "file": "packages/web/src/account/invitation-page/invitation-page.tsx",
@@ -76,10 +76,6 @@
     {
       "file": "packages/web/src/app/flows/unlock/unlock-page/unlock-page.tsx",
       "count": 10
-    },
-    {
-      "file": "packages/web/src/care/measure/measurement-header/growth-chart/growth-chart.tsx",
-      "count": 2
     },
     {
       "file": "packages/web/src/care/measure/measurement-header/photo-action/photo-action.tsx",

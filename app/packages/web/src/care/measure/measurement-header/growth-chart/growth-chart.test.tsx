@@ -220,6 +220,22 @@ describe("US-QS-15 SG-CHART-01 the growth chart has dates, a value range, the ne
     expect(screen.getByText(/Kreis: gesund\. Raute: vergeilt\/dünn/)).toBeTruthy();
   });
 
+  it("US-QS-32 · SG-COLOR-04 · #2729 an etiolated point is amber, never red: red is for errors and destructive actions only", () => {
+    render(
+      <GrowthChart
+        measurements={newestFirst([
+          m("2026-01-01", 29, "healthy"),
+          m("2026-01-14", 29.5, "etiolated"),
+        ])}
+      />,
+    );
+    const etiolated = document.querySelector('[data-point="etiolated"]') as HTMLElement;
+    expect(etiolated.className).toContain("border-warning-border");
+    expect(etiolated.className).not.toMatch(/destructive|red/);
+    // The shape stays the cue (SG-COLOR-05): a hollow diamond beside the filled circle of a healthy point.
+    expect(etiolated.className).toContain("bg-background");
+  });
+
   it("US-QS-15 SG-CHART-01 the text alternative names the dates, the range, the newest value and the etiolated count", () => {
     render(
       <GrowthChart
@@ -281,6 +297,8 @@ describe("US-QS-15 SG-CHART-01 issue 2707 the chart has a compact layout when it
     max: part("[data-axis='max']"),
     zero: part("[data-axis='zero']"),
     plot: marker(0).parentElement,
+    /** The box that holds the plot and the newest value: they share one place in the compact layout. */
+    plotArea: marker(0).parentElement?.parentElement,
     newest: part("[data-newest]")?.parentElement,
     time: part("[data-time='first']")?.parentElement,
   });
@@ -313,10 +331,10 @@ describe("US-QS-15 SG-CHART-01 issue 2707 the chart has a compact layout when it
 
   it("US-QS-15 SG-CHART-01 a narrow box: the plot takes a full line, the labels wrap onto lines instead of leaving the box", () => {
     render(<GrowthChart measurements={newestFirst(TALL)} />);
-    const { grid, plot, zero, time } = parts();
+    const { grid, plot, plotArea, zero, time } = parts();
     // A row of items that wrap: a label that has no room goes to the next line, it never overflows the box.
     expect(compact(grid)).toEqual(expect.arrayContaining(["flex", "flex-wrap"]));
-    for (const el of [plot, zero, time])
+    for (const el of [plotArea, zero, time])
       expect(compact(el), el?.textContent ?? "plot").toContain("basis-full");
     // Half a marker of room at both sides: the points at the ends of the plot stay inside the box of the chart.
     expect(compact(plot)).toContain("mx-2");
@@ -326,25 +344,37 @@ describe("US-QS-15 SG-CHART-01 issue 2707 the chart has a compact layout when it
 
   it("US-QS-15 SG-CHART-01 a narrow box: the highest and the newest value above the plot, zero and the dates under it", () => {
     render(<GrowthChart measurements={newestFirst(TALL)} />);
-    const { max, newest, plot, zero, time } = parts();
-    const places = [max, newest, plot, zero, time].map(order);
+    const { max, plotArea, zero, time } = parts();
+    const places = [max, plotArea, zero, time].map(order);
     expect(places.every(Number.isInteger)).toBe(true);
-    expect(order(max)).toBeLessThan(order(plot));
-    expect(order(newest)).toBeLessThan(order(plot));
-    expect(order(zero)).toBeGreaterThan(order(plot));
-    expect(order(time)).toBeGreaterThan(order(plot));
-    // The head of the axis stands left of the newest value, as in the wide layout it stands left of the plot.
-    expect(order(max)).toBeLessThan(order(newest));
+    expect(order(max)).toBeLessThan(order(plotArea));
+    expect(order(zero)).toBeGreaterThan(order(plotArea));
+    expect(order(time)).toBeGreaterThan(order(plotArea));
   });
 
-  it("US-QS-15 SG-CHART-01 a narrow box: the newest value stands at the right end above the plot, no longer level with its point", () => {
+  it("US-QS-32 · #2729 a narrow box: the newest value lies over the plot at its right end, at the height of its point, above it where the line comes from below", () => {
     render(<GrowthChart measurements={newestFirst(TALL)} />);
     const label = document.querySelector("[data-newest]") as HTMLElement;
-    const { newest } = parts();
-    expect(compact(newest)).toEqual(expect.arrayContaining(["ms-auto", "ps-0", "my-0"]));
-    // The wide layout shifts the label by the level of its point; the compact one switches that off.
+    const { newest, plotArea } = parts();
+    // The label shares the box of the plot, so its level is the level of the point, as in the wide layout.
+    expect(newest?.parentElement).toBe(plotArea);
+    expect(compact(newest)).toEqual(expect.arrayContaining(["absolute", "my-0", "ps-0"]));
     expect(label.className).toContain("top-[calc(var(--plot)*var(--level))]");
-    expect(compact(label)).toEqual(expect.arrayContaining(["static", "translate-y-0"]));
+    expect(label.getAttribute("data-side")).toBe("above");
+    expect(compact(label)).toContain("-translate-y-[calc(100%+0.5rem)]");
+    expect(compact(label)).not.toContain("static");
+  });
+
+  it("US-QS-32 · #2729 a narrow box: where the line comes down to the newest point (a smaller value), the label stands below the point, off the line", () => {
+    render(
+      <GrowthChart
+        measurements={newestFirst([m("2026-01-01", 30, "healthy"), m("2026-02-01", 20, "healthy")])}
+      />,
+    );
+    const label = document.querySelector("[data-newest]") as HTMLElement;
+    expect(label.getAttribute("data-side")).toBe("below");
+    expect(compact(label)).toContain("translate-y-2");
+    expect(compact(label)).not.toContain("-translate-y-[calc(100%+0.5rem)]");
   });
 
   it("US-QS-15 SG-CHART-01 P-08 the compact layout adds no text and no value, and the reading order stays", () => {
