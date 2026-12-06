@@ -151,6 +151,15 @@ describe("US-QS-32 · #1889 the history of the growth is one pushed page 'Verlau
     expect(step()).toBe("REPLACE");
   });
 
+  it("US-QS-32 · SG-NAV-05 a direct link or a reload on the page keeps the tab in the address: the chevron lands on the plant on that tab", async () => {
+    setViewportWidth(360);
+    show(SLOTS, [{ pathname: PLANT, search: "?tab=verlauf&page=verlauf" }]);
+    await userEvent.click(await screen.findByRole("button", { name: "Zurück zu Aloe" }));
+    expect(address()).toBe(`${PLANT}?tab=verlauf`);
+    expect(step()).toBe("REPLACE");
+    expect(await screen.findByRole("tab", { name: "Verlauf", selected: true })).toBeTruthy();
+  });
+
   it("US-QS-32 the growth line of 'Überblick' is a link to the same page, with its chevron", async () => {
     setViewportWidth(360);
     show(SLOTS, PLANT);
