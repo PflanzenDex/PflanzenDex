@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, type ComponentProps } from "react";
 import type { MeasurementView } from "@pflanzendex/core";
-import { growthNoteText, useGrowthMoments } from "@/achievements";
+import { useGrowthMoments } from "@/achievements";
 import { useSearchParams } from "react-router";
 import { LayerOpener } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { FormSheet } from "@/shared/patterns/responsive/form-sheet/form-sheet";
@@ -12,8 +12,7 @@ import { loadMeasurementView } from "../../shared/api/measurements-api";
 import { MeasurementHeader } from "../measurement-header/measurement-header";
 import { MeasurePageSkeleton } from "./measure-page.skeleton";
 import { CourseLayer } from "./course-layer/course-layer";
-import { GrowthNoteLayer } from "./growth-note-layer/growth-note-layer";
-import { useSaveAnnouncement } from "./growth-note-layer/use-save-announcement";
+import { useSaveAnnouncement } from "./use-save-announcement";
 import { useMeasureSend } from "../measurement-header/measurement-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./measure-page.de.json";
@@ -54,8 +53,6 @@ type MeasuredProps = {
   specimen: { id: string; name: string };
   course: string;
   moments: ReturnType<typeof useGrowthMoments>;
-  justSaved: boolean;
-  saves: number;
   send: ReturnType<typeof useMeasureSend>["send"];
   photoStatus: string | null;
   photoFailure: string | null;
@@ -66,22 +63,13 @@ type MeasuredProps = {
   onPhotoStarted: (() => void) | undefined;
 };
 
-/** The loaded page: the fact line, the form under the growth note and the course layer (issue 1644, US-ACH-05). */
+/**
+ * The loaded page: the fact line, the form and the course layer. A save shows in the fact line and is said once through the
+ * shared live region; no card lies over the form (SG-FEED-05, issue 1877).
+ */
 function MeasuredView(props: MeasuredProps) {
-  const {
-    view,
-    api,
-    token,
-    specimen,
-    course,
-    moments,
-    justSaved,
-    saves,
-    send,
-    valueRef,
-    photoStatus,
-    photoFailure,
-  } = props;
+  const { view, api, token, specimen, course, moments, send, valueRef, photoStatus, photoFailure } =
+    props;
   return (
     <>
       <MeasurementHeader
@@ -90,19 +78,17 @@ function MeasuredView(props: MeasuredProps) {
           <LayerOpener id={course}>{ui("course", { count: view.measurements.length })}</LayerOpener>
         }
       />
-      <GrowthNoteLayer note={growthNoteText({ moments, justSaved })} saves={saves}>
-        <MeasureForm
-          unit="cm"
-          signs={view.etiolationSigns}
-          onSend={send}
-          focusRef={valueRef}
-          photoStatus={photoStatus}
-          photoFailure={photoFailure}
-          onDismissRefusal={props.dismissRefusal}
-          startWithPhoto={props.startWithPhoto}
-          {...(props.onPhotoStarted ? { onPhotoStarted: props.onPhotoStarted } : {})}
-        />
-      </GrowthNoteLayer>
+      <MeasureForm
+        unit="cm"
+        signs={view.etiolationSigns}
+        onSend={send}
+        focusRef={valueRef}
+        photoStatus={photoStatus}
+        photoFailure={photoFailure}
+        onDismissRefusal={props.dismissRefusal}
+        startWithPhoto={props.startWithPhoto}
+        {...(props.onPhotoStarted ? { onPhotoStarted: props.onPhotoStarted } : {})}
+      />
       <CourseLayer
         id={course}
         name={specimen.name}
@@ -134,14 +120,13 @@ function MeasureBody(props: MeasurePageProps & { course: string }) {
     [api, specimen.id],
   );
   const say = useSay();
-  const { send, saved, saves, confirmed, photoStatus, photoFailure, dismissRefusal } =
-    useMeasureSend({
-      api,
-      token,
-      specimenId: specimen.id,
-      invalidate,
-      ...(props.onSaved ? { onSaved: props.onSaved } : {}),
-    });
+  const { send, saves, confirmed, photoStatus, photoFailure, dismissRefusal } = useMeasureSend({
+    api,
+    token,
+    specimenId: specimen.id,
+    invalidate,
+    ...(props.onSaved ? { onSaved: props.onSaved } : {}),
+  });
   const moments = useGrowthMoments(api, token, specimen.id);
   // One announcement per save: the confirmation with its growth note (US-QS-08, issue 2323).
   useSaveAnnouncement({ saves, confirmed, moments, say });
@@ -164,8 +149,6 @@ function MeasureBody(props: MeasurePageProps & { course: string }) {
             specimen={specimen}
             course={course}
             moments={moments}
-            justSaved={Boolean(saved)}
-            saves={saves}
             send={send}
             photoStatus={photoStatus}
             photoFailure={photoFailure}

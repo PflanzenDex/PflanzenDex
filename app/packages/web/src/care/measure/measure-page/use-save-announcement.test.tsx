@@ -6,10 +6,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { growthNoteText, type GrowthMoments } from "@/achievements";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { MeasurePage } from "../measure-page";
+import { MeasurePage } from "./measure-page";
 
-// The growth read is the app's own (no mock): the save invalidates it, and the page shows the copy it had until the
-// new answer comes (issue 1795). These tests hold answers, so the announcer is seen against the real refetch timing.
+// The growth read is the app's own (no mock): the save invalidates it, and the view keeps the copy it had until the new
+// answer comes (issue 1795). These tests hold answers, so the announcer is seen against the real refetch timing. The note
+// is said only through the announcer: no card shows it on the page (SG-FEED-05, issue 1877).
 
 type GrowthMoment = GrowthMoments["latest"];
 
@@ -51,7 +52,7 @@ const growthBody = (latest: GrowthMoment) => ({ calmMode: false, latest, records
 
 /**
  * The server of the page. Read number n of the growth answers `growth(n)`; a photo upload answers `photo()`. Every other
- * request is the measurement view, and a measurement write stores it.
+ * request is the measurement view, and a measurement write stores it. `reads()` counts the growth reads asked so far.
  */
 function server(growth: (read: number) => Promise<Response>, photo?: () => Promise<Response>) {
   let growthReads = 0;
@@ -82,7 +83,11 @@ function server(growth: (read: number) => Promise<Response>, photo?: () => Promi
       });
     }),
   );
+  return { reads: () => growthReads };
 }
+
+/** Lets an answer that is already on its way reach the view: the growth read has no visible mark any more (issue 1877). */
+const settle = () => new Promise((done) => setTimeout(done, 50));
 
 /** The page with the announcer, so the one polite region exists (US-QS-08). */
 function showPage() {
@@ -136,7 +141,7 @@ describe("US-QS-08 the growth note after a save comes from the read the save sta
     await userEvent.type(await screen.findByLabelText(/Messwert/), "12,5");
     await userEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
     await vi.waitFor(() => expect(polite.politeText()).toBe(SAVED));
-    // The card shows the earlier note until the new answer comes; the announcer does not read it.
+    // The view keeps the earlier answer until the new one comes; the announcer does not read it.
     expect(polite.taken).toEqual([SAVED]);
     const combined = `${SAVED} ${noteOf(moment("2026-09-01", 3))}`;
     later.release(json(200, growthBody(moment("2026-09-01", 3))));
@@ -163,7 +168,7 @@ describe("US-QS-08 the growth note after a save comes from the read the save sta
   it("US-QS-08 a read that answers during the photo upload is the answer of its save: the confirmation carries the note once, though the view reads again after the photo", async () => {
     const photo = heldAnswer();
     const refresh = heldAnswer();
-    server(
+    const { reads } = server(
       (read) =>
         read === 1
           ? json(200, growthBody(moment("2026-08-01", 1)))
@@ -178,25 +183,20 @@ describe("US-QS-08 the growth note after a save comes from the read the save sta
     await userEvent.upload(screen.getByLabelText("Foto wählen"), IMAGE);
     await userEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
     // The read after the save answers while the photo is stored: the save is not confirmed yet, so nothing is said.
-    await vi.waitFor(() =>
-      expect(
-        document
-          .querySelector('[data-slot="growth-note"]')
-          ?.textContent?.includes("Wachstumsmoment: 3"),
-      ).toBe(true),
-    );
+    await vi.waitFor(() => expect(reads()).toBe(2));
+    await settle();
     expect(polite.taken).toEqual([]);
     photo.release(json(201, { photo: "p.webp" }));
     const combined = `${SAVED} ${noteOf(moment("2026-09-01", 3))}`;
     await vi.waitFor(() => expect(polite.politeText()).toBe(combined));
     // The view reads again after the photo is stored: that read is on its way at the confirmation, and it says nothing more.
     refresh.release(json(200, growthBody(moment("2026-09-01", 3))));
-    await new Promise((done) => setTimeout(done, 50));
+    await settle();
     expect(polite.taken).toEqual([combined]);
   });
 
   it("US-QS-08 a refused photo announces no growth note, only the error", async () => {
-    server(
+    const { reads } = server(
       (read) =>
         json(200, growthBody(read === 1 ? moment("2026-08-01", 1) : moment("2026-09-01", 3))),
       () => json(415, { error: { code: "media.type_unsupported", text: "raw server text" } }),
@@ -209,12 +209,10 @@ describe("US-QS-08 the growth note after a save comes from the read the save sta
     expect((await screen.findByRole("alert")).textContent).toContain(
       "Die Messung ist gesichert, das Foto nicht.",
     );
-    // The note is read and shown for the kept measurement, but a refused photo confirms nothing: nothing is said.
-    await vi.waitFor(() =>
-      expect(document.querySelector('[data-slot="growth-note"]')?.textContent).toContain(
-        "Wachstumsmoment: 3",
-      ),
-    );
+    // The note is read for the kept measurement, but a refused photo confirms nothing: nothing is said, and no card shows it.
+    await vi.waitFor(() => expect(reads()).toBeGreaterThanOrEqual(2));
+    await settle();
+    expect(document.querySelector('[data-slot="growth-note"]')).toBeNull();
     expect(polite.taken).toEqual([]);
     expect(polite.politeText()).toBe("");
   });
