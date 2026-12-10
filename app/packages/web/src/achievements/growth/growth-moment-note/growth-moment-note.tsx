@@ -12,7 +12,7 @@ const number = (n: number): string => n.toLocaleString("de-DE", { maximumFractio
  * beats the specimen's own earlier best, "Neuer persönlicher Rekord". `null` when there is nothing to say. Only right
  * after a measurement was saved (`justSaved`), so it is not repeated at every visit. Unknown stays unknown and says what
  * is needed (P-08, P-09); etiolated or slower growth shows nothing (US-WAC-04). Only the own history is compared, never
- * other specimens or keepers. The caller shows and announces the text (issue 1644, DS-54).
+ * other specimens or keepers. The caller announces the text; no card shows it over the form (SG-FEED-05, issue 1877).
  */
 export function growthNoteText(props: {
   moments: GrowthMoments | null;

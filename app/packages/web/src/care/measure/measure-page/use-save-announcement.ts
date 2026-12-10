@@ -9,7 +9,8 @@ import type { Say } from "@/shared/platform/announcer/use-say";
  * would replace the first. When the note of the save is known at the confirmation, the text with the note is said once.
  * When it is not, the confirmation is said alone, and the text with the note follows when the note arrives; a note that
  * never comes leaves the confirmation alone. A refused photo confirms nothing, so nothing is said. The note of a save is
- * read only from a current answer (`stale` is not set): the copy on screen from before the save is never read (issue 1795).
+ * read only from a current answer (`stale` is not set): the copy from before the save is never read (issue 1795). The
+ * announcement is the only place that says the note: no card shows it over the form (SG-FEED-05, SG-FEED-02, issue 1877).
  */
 export function useSaveAnnouncement(props: {
   /** The save count of the view (`saves` of `useMeasureSend`): a new save starts a new announcement. */
@@ -22,8 +23,7 @@ export function useSaveAnnouncement(props: {
 }): void {
   const { saves, confirmed, moments, say } = props;
   const announce = useAnnounce()?.announce;
-  // Without an announcer (stories, isolated tests) nothing is read: the note stays on its card, and the confirmation
-  // shows in place (issue 2323).
+  // Without an announcer (stories, isolated tests) nothing is read: the result shows in place only (issue 2323, SG-FEED-01).
   const current = moments !== null && moments.stale !== true;
   // The read after a save may answer during a photo upload, and the view reads again after the photo is stored (its
   // refresh): that second read is in flight at the confirmation. An answer seen for this save stays the answer of it.

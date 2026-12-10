@@ -11,7 +11,6 @@ import type { GrowthMoments } from "@/achievements";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { MeasurePage } from "./measure-page";
 import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
-import { hasOwnBorder, isPlain } from "@/shared/ui/button.roles";
 
 /** The growth moments the page reads; a test sets them before it saves (US-ACH-05, issue 1644). */
 const growth = vi.hoisted(() => ({ moments: null as GrowthMoments | null }));
@@ -21,20 +20,11 @@ vi.mock("@/achievements", async (importOriginal) => ({
 }));
 const UNKNOWN_GROWTH: GrowthMoments = { latest: { kind: "unknown" }, records: new Set() };
 const UNKNOWN_NOTE = /Dein Wachstum ist noch unbekannt/;
-
-/** A box for a mocked `getBoundingClientRect`: jsdom lays nothing out, so the placement tests give the rects a place (issue 1644). */
-const rectAt = (top: number, bottom: number): DOMRect =>
-  ({
-    top,
-    bottom,
-    left: 0,
-    right: 0,
-    width: 0,
-    height: bottom - top,
-    x: 0,
-    y: top,
-    toJSON: () => ({}),
-  }) as DOMRect;
+const MOMENT_GROWTH: GrowthMoments = {
+  latest: { kind: "moment", since: "2026-08-01", growth: 3, ratePerYear: 12, record: null },
+  records: new Set(),
+};
+const MOMENT_NOTE = /Wachstumsmoment: 3 cm seit/;
 
 /**
  * A refused photo is an alert at its place, in the form or under the field of the entry, never a toast: the list or form
@@ -379,168 +369,52 @@ describe("US-WAC-01 Seite Messen", () => {
     expect(document.querySelector("[data-layer-bar]")).toBeNull();
   });
 
-  it("US-QS-15 · the growth note is an overlay that takes no place: the form keeps its node and place with and without it, and the save button is never under it (issue 1644, F8)", async () => {
-    fakeServer();
-    show();
-    const field = await screen.findByLabelText(/Messwert/);
-    const form = screen.getByRole("form", { name: "Messung erfassen" });
-    expect(document.querySelector('[data-slot="growth-note"]')).toBeNull();
-    growth.moments = UNKNOWN_GROWTH;
-    await userEvent.type(field, "12,5");
-    await userEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
-    await screen.findByText(UNKNOWN_NOTE);
-    const overlay = document.querySelector<HTMLElement>('[data-slot="growth-note"]');
-    // Absolute, in the wrapper of the form: the form is the same node in the same place in the flow.
-    expect(overlay?.className).toContain("absolute");
-    expect(overlay?.parentElement).toBe(form.parentElement);
-    expect(screen.getByRole("form", { name: "Messung erfassen" })).toBe(form);
-    expect(overlay?.contains(screen.getByRole("button", { name: "Messung sichern" }))).toBe(false);
-  });
+  it.each([
+    ["unknown", UNKNOWN_GROWTH, UNKNOWN_NOTE],
+    ["moment", MOMENT_GROWTH, MOMENT_NOTE],
+  ])(
+    "US-QS-32 · SG-FEED-05 after a save with a growth note (%s) no card lies over the form: the fields stay in view and no Schließen is offered (issue 1877, F-0062)",
+    async (_kind, moments, note) => {
+      fakeServer();
+      growth.moments = moments;
+      show();
+      const field = await screen.findByLabelText(/Messwert/);
+      await userEvent.type(field, "12,5");
+      await userEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
+      // The result shows in place: the fact line names the saved measurement.
+      await vi.waitFor(() =>
+        expect(screen.getByText("Letzte Messung").nextElementSibling?.textContent).toContain(
+          "12,5",
+        ),
+      );
+      expect(document.querySelector('[data-slot="growth-note"]')).toBeNull();
+      expect(screen.queryByText(note)).toBeNull();
+      expect(screen.queryByRole("button", { name: "Schließen" })).toBeNull();
+      expect(screen.getByLabelText(/Messwert/)).toBe(field);
+      expect(screen.getByLabelText("Datum")).toBeTruthy();
+    },
+  );
 
-  it("US-QS-15 · the growth note is announced once per save, through the one polite region (issue 1644, F8)", async () => {
+  it("US-QS-32 · SG-FEED-02 · SG-FEED-04 a save is told once: the live region says the confirmation with the growth note, and nothing else on the page repeats it (issue 1877)", async () => {
     fakeServer();
     growth.moments = UNKNOWN_GROWTH;
-    render(
-      <AnnouncerProvider>
-        <MemoryRouter>
-          <LayerHost>
-            <MeasurePage
-              api="http://api"
-              token={async () => "tok"}
-              specimen={specimen}
-              onBack={vi.fn()}
-            />
-          </LayerHost>
-        </MemoryRouter>
-      </AnnouncerProvider>,
-    );
-    await userEvent.type(await screen.findByLabelText(/Messwert/), "12,5");
-    await userEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
+    showSaid();
+    const field = await screen.findByLabelText(/Messwert/);
+    await userEvent.type(field, "12,5");
+    // A click without a pointer move, as the Enter key sends it: no control takes the focus (SG-FEED-04).
+    fireEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
     const region = document.querySelector<HTMLElement>('.sr-only[aria-live="polite"]');
     await vi.waitFor(() =>
       expect(region?.textContent).toContain("Dein Wachstum ist noch unbekannt"),
     );
     expect(region?.textContent?.match(/Dein Wachstum ist noch unbekannt/g)).toHaveLength(1);
-  });
-
-  it("US-QS-15 · the growth note closes with Schließen and when the keeper types in the form, and shows again at the next save (issue 1644, F8)", async () => {
-    fakeServer();
-    growth.moments = UNKNOWN_GROWTH;
-    show();
-    const field = await screen.findByLabelText(/Messwert/);
-    const save = screen.getByRole("button", { name: "Messung sichern" });
-    await userEvent.type(field, "12,5");
-    await userEvent.click(save);
-    await screen.findByText(UNKNOWN_NOTE);
-    await userEvent.click(screen.getByRole("button", { name: "Schließen" }));
-    expect(screen.queryByText(UNKNOWN_NOTE)).toBeNull();
-    await userEvent.type(field, "3");
-    await userEvent.click(save);
-    await screen.findByText(UNKNOWN_NOTE);
-    await userEvent.type(field, "4");
-    expect(screen.queryByText(UNKNOWN_NOTE)).toBeNull();
-  });
-
-  it("US-QS-32 · SG-BTN-01 the growth note's Schließen is a plain button without a border (a dismiss, FX-39 sweep 3)", async () => {
-    fakeServer();
-    growth.moments = UNKNOWN_GROWTH;
-    show();
-    await userEvent.type(await screen.findByLabelText(/Messwert/), "12,5");
-    await userEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
-    await screen.findByText(UNKNOWN_NOTE);
-    const close = screen.getByRole("button", { name: "Schließen" });
-    expect(isPlain(close)).toBe(true);
-    expect(hasOwnBorder(close)).toBe(false);
-  });
-
-  it("US-QS-15 · a save with Enter keeps the focus in Messwert, and the note sits below that field, not over it (issue 1644)", async () => {
-    fakeServer();
-    growth.moments = UNKNOWN_GROWTH;
-    show();
-    const field = await screen.findByLabelText(/Messwert/);
-    const wrapper = screen.getByRole("form", { name: "Messung erfassen" })
-      .parentElement as HTMLElement;
-    // The form starts at 100 px, the value field ends at 180 px: the note goes to 80 px below the form's top.
-    vi.spyOn(wrapper, "getBoundingClientRect").mockReturnValue(rectAt(100, 400));
-    vi.spyOn(field, "getBoundingClientRect").mockReturnValue(rectAt(150, 180));
-    await userEvent.type(field, "12,5");
-    // jsdom does not submit on Enter through the footer button (it sits outside the form); a browser sends the click of
-    // the default button for that Enter, and that click moves no focus, so the test sends it the same way.
-    fireEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
-    await screen.findByText(UNKNOWN_NOTE);
-    expect(document.activeElement).toBe(field);
-    const card = document.querySelector<HTMLElement>('[data-slot="growth-note"]');
-    expect(card?.style.top).toBe("80px");
-  });
-
-  it.each([360, 1024])(
-    "US-QS-32 · SG-SHEET-04 at %i px the note without a focused field starts at the top of the form: the bar is the top bar of the sheet, outside the form",
-    async (width) => {
-      setViewportWidth(width);
-      try {
-        fakeServer();
-        growth.moments = UNKNOWN_GROWTH;
-        show();
-        const field = await screen.findByLabelText(/Messwert/);
-        const save = screen.getByRole("button", { name: "Messung sichern" });
-        const wrapper = screen.getByRole("form", { name: "Messung erfassen" })
-          .parentElement as HTMLElement;
-        vi.spyOn(wrapper, "getBoundingClientRect").mockReturnValue(rectAt(100, 700));
-        expect(wrapper.contains(save)).toBe(false);
-        await userEvent.type(field, "12,5");
-        field.blur();
-        fireEvent.click(save);
-        await screen.findByText(UNKNOWN_NOTE);
-        const card = document.querySelector<HTMLElement>('[data-slot="growth-note"]');
-        expect(card?.style.top).toBe("0px");
-      } finally {
-        setViewportWidth(360);
-      }
-    },
-  );
-
-  it("US-QS-15 · US-QS-32 the note is an overlay of the form that scrolls within 40 % of the window, also at 200 % text; the top bar of the sheet is outside it (issue 1644)", async () => {
-    fakeServer();
-    growth.moments = UNKNOWN_GROWTH;
-    show();
-    const field = await screen.findByLabelText(/Messwert/);
-    await userEvent.type(field, "12,5");
-    const save = screen.getByRole("button", { name: "Messung sichern" });
-    fireEvent.click(save);
-    await screen.findByText(UNKNOWN_NOTE);
-    const card = document.querySelector<HTMLElement>('[data-slot="growth-note"]');
-    // The bar is the sheet's own, above the scroll region: nothing sticks and nothing paints over the note (SG-SHEET-04).
-    expect(save.closest("[data-top-bar-trailing]")).not.toBeNull();
-    expect(save.className.split(/\s+/)).not.toContain("sticky");
-    expect(card?.contains(save)).toBe(false);
-    expect(card?.className).toContain("z-[5]");
-    expect(card?.className).toContain("max-h-[40vh]");
-    expect(card?.className).toContain("overflow-y-auto");
-  });
-
-  it("US-QS-15 · the focus moving into the form outside the note (Tab into Datum) closes it (issue 1644)", async () => {
-    fakeServer();
-    growth.moments = UNKNOWN_GROWTH;
-    show();
-    const field = await screen.findByLabelText(/Messwert/);
-    await userEvent.type(field, "12,5");
-    fireEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
-    await screen.findByText(UNKNOWN_NOTE);
-    await userEvent.tab();
-    expect(screen.queryByText(UNKNOWN_NOTE)).toBeNull();
-    expect(document.activeElement).toBe(screen.getByLabelText("Datum"));
-  });
-
-  it("US-QS-15 · Schließen gives the focus back to the field the note came from (issue 1644)", async () => {
-    fakeServer();
-    growth.moments = UNKNOWN_GROWTH;
-    show();
-    const field = await screen.findByLabelText(/Messwert/);
-    await userEvent.type(field, "12,5");
-    fireEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
-    await screen.findByText(UNKNOWN_NOTE);
-    await userEvent.click(screen.getByRole("button", { name: "Schließen" }));
-    expect(screen.queryByText(UNKNOWN_NOTE)).toBeNull();
+    // A no-break space joins value and unit (US-QS-24): it reads as a space.
+    expect(region?.textContent?.replace(/\u00a0/g, " ")).toContain("Gesichert: 12,5 cm");
+    // Outside the region nothing says the note: it is not a second message (SG-FEED-02).
+    const page = document.body.cloneNode(true) as HTMLElement;
+    page.querySelector('.sr-only[aria-live="polite"]')?.remove();
+    expect(page.textContent).not.toMatch(/Dein Wachstum ist noch unbekannt/);
+    // The announcement never moves the focus (SG-FEED-04).
     expect(document.activeElement).toBe(field);
   });
 

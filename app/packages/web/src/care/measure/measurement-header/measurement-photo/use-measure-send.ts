@@ -37,9 +37,8 @@ const measureScope = (specimenId: string) =>
  * the measurement is stored; the next save clears the alert.
  * This hook does not announce the confirmation: `confirmed` is the confirmed text of the current save (`null` while the
  * photo is stored, and after a refused photo), and the page announces it together with the growth note
- * (`useSaveAnnouncement`, US-QS-08, issue 2323). `saved` is the saved measurement's text, `null` before the first save
- * of this view; `saves` counts the saves of this view, so the growth note of a save closes again at the next save
- * (issue 1644).
+ * (`useSaveAnnouncement`, US-QS-08, issue 2323). `saves` counts the saves of this view, so each save starts its own
+ * announcement. The result shows in place, in the fact line of the page (SG-FEED-01); no card repeats it (issue 1877).
  */
 export function useMeasureSend(props: {
   api: string;
@@ -50,7 +49,6 @@ export function useMeasureSend(props: {
   onSaved?: () => void;
 }) {
   const { api, token, specimenId, invalidate, onSaved } = props;
-  const [saved, setSaved] = useState<string | null>(null);
   const [saves, setSaves] = useState(0);
   // The confirmation keeps the number of its save, so a confirmation never counts for a later save (US-QS-08).
   const [confirmation, setConfirmation] = useState<{ save: number; text: string } | null>(null);
@@ -71,7 +69,6 @@ export function useMeasureSend(props: {
       const text = measurementText(r.value);
       count.current += 1;
       const save = count.current;
-      setSaved(text);
       setSaves(save);
       onSaved?.();
       // The measurement is stored: the fact line shows it now, not only after a photo (US-WAC-06).
@@ -103,5 +100,5 @@ export function useMeasureSend(props: {
   );
   const confirmed = confirmation !== null && confirmation.save === saves ? confirmation.text : null;
   const photoStatus = photoPending ? t("photoSaving") : null;
-  return { send, saved, saves, confirmed, photoStatus, photoFailure, dismissRefusal };
+  return { send, saves, confirmed, photoStatus, photoFailure, dismissRefusal };
 }
