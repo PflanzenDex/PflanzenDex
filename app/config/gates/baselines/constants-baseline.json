@@ -1,13 +1,4 @@
 {
-  "maxTotal": 3,
-  "entries": [
-    {
-      "file": "packages/web/src/collection/plants-screen/rows/plant-tile/plant-tile.tsx",
-      "enums": 2
-    },
-    {
-      "file": "packages/web/src/collection/specimens/cards/specimen-card/specimen-card.tsx",
-      "enums": 1
-    }
-  ]
+  "maxTotal": 0,
+  "entries": []
 }
