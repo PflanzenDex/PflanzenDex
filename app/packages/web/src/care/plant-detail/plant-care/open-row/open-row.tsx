@@ -2,6 +2,7 @@ import type { TreatmentListRow } from "@pflanzendex/core";
 import { RoundCheck } from "@/shared/ui/round-check";
 import { SwipeRow } from "@/shared/patterns/elements/swipe-row/swipe-row";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
+import { overdueChip } from "@/shared/lib/format";
 import { dateText } from "../../../shared/text";
 
 /**
@@ -32,7 +33,7 @@ export function OpenRow(props: { row: TreatmentListRow; busy: boolean; onDone: (
           <>
             <strong>{row.reason}</strong>
             {" · "}
-            {row.status.text}
+            {overdueChip(row.status.text) ?? row.status.text}
           </>,
         )}
         <span className="block text-muted-foreground">Fällig am {dateText(row.dueAt)}</span>

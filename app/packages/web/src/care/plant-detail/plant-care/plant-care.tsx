@@ -15,6 +15,7 @@ import { dateText, UNKNOWN } from "../../shared/text";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { NO_OPEN_TREATMENT } from "@/shared/lib/format";
 import { OpenRow } from "./open-row/open-row";
 import { usePlanning } from "../../treatments/planning/planning";
 import { PhaseOfPlant } from "../plant-phase/plant-phase";
@@ -50,7 +51,7 @@ function OpenTreatmentsOfPlant(props: { api: string; token: Token; specimen: Spe
       >
         {(all: readonly TreatmentListRow[]) => {
           const rows = all.filter((r) => r.specimenId === specimen.id);
-          if (rows.length === 0) return <p className="text-sm">{ui("noOpen")}</p>;
+          if (rows.length === 0) return <p className="text-sm">{NO_OPEN_TREATMENT}</p>;
           return (
             <ScrollEntries
               items={rows}

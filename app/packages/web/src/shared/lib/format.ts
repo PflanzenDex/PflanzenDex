@@ -80,6 +80,9 @@ export const withUnit = (value: number, unit: string): string => `${decimal(valu
 
 const OVERDUE_SINCE = /überfällig seit (\d+) (?:Tag(?:en)?|Tg\.)/;
 
+/** The one text for a plant without an open treatment, on "Überblick" and on "Pflege" (SG-COPY-03, SG-COPY-01). */
+export const NO_OPEN_TREATMENT = "Keine offene Behandlung.";
+
 /** "10 Tage überfällig" for a text that says "überfällig seit 10 Tagen" (US-QS-18); `null` when it does not say so. */
 export function overdueChip(text: string): string | null {
   const m = OVERDUE_SINCE.exec(text);

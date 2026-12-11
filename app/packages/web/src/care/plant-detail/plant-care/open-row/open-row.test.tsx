@@ -44,6 +44,16 @@ describe("US-QS-18 · US-BEH-02 an open treatment in the care part of a plant ha
     expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 
+  it("US-QS-32 · SG-COPY-03 · #1882 an overdue treatment reads '10 Tage überfällig', like on Überblick and Heute", () => {
+    const overdue = {
+      ...row,
+      status: { kind: "overdue" as const, days: 10, text: "überfällig seit 10 Tagen" },
+    };
+    const { container } = render(<OpenRow row={overdue} busy={false} onDone={vi.fn()} />);
+    expect(container.textContent).toContain("10\u00a0Tage überfällig");
+    expect(container.textContent).not.toContain("überfällig seit");
+  });
+
   it("US-QS-18 a tap on the check and Enter tick the treatment off; a tap on the row does not", async () => {
     const onDone = vi.fn();
     const user = userEvent.setup();
