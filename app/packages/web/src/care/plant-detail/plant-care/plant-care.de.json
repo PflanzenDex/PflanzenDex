@@ -1,7 +1,6 @@
 {
   "treatments": "Behandlungen",
   "openLoading": "Offene Behandlungen werden geladen …",
-  "noOpen": "Keine offene Behandlung.",
   "openLabel": "Offene Behandlungen",
   "doneMessage": "„{reason}“ bei „{name}“ als erledigt eingetragen.",
   "doneLoading": "Erledigte Behandlungen werden geladen …",

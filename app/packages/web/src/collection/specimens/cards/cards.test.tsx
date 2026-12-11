@@ -370,7 +370,7 @@ describe("US-BES-06 Karte: offene Behandlung", () => {
 
   it('with several "+N weitere" is shown, with one it is not', () => {
     const b = treatment("in 2 Tg.", "soon", 2);
-    expect(html([card({ treatment: b, moreTreatments: 2 })])).toContain("+2 weitere");
+    expect(html([card({ treatment: b, moreTreatments: 2 })])).toContain("+2\u00a0weitere");
     expect(html([card({ treatment: b })])).not.toContain("more");
   });
 });

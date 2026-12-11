@@ -2,7 +2,7 @@ import { cva } from "class-variance-authority";
 import { localToday, type SpecimenCard, type MeasurementQuality } from "@pflanzendex/core";
 import { Quiet } from "../parts/parts";
 import { dateText, valueText } from "../../model/text";
-import { overdueChip, summaryDate } from "@/shared/lib/format";
+import { NBSP, NO_OPEN_TREATMENT, overdueChip, summaryDate } from "@/shared/lib/format";
 import { currentTimeZone } from "../../../../shared/data";
 import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
@@ -85,7 +85,7 @@ export function Provenance({ value }: { value: SpecimenCard["provenance"] }) {
 
 export function Treatment({ card }: { card: SpecimenCard }) {
   const b = card.treatment;
-  if (!b) return <Quiet>Keine offene Behandlung.</Quiet>;
+  if (!b) return <Quiet>{NO_OPEN_TREATMENT}</Quiet>;
   return (
     <p>
       {metaParts(
@@ -97,7 +97,10 @@ export function Treatment({ card }: { card: SpecimenCard }) {
           </span>
           {card.moreTreatments > 0 && " · "}
           {card.moreTreatments > 0 && (
-            <span className="text-muted-foreground">+{card.moreTreatments} weitere</span>
+            <span className="text-muted-foreground">
+              +{card.moreTreatments}
+              {NBSP}weitere
+            </span>
           )}
         </>,
       )}
