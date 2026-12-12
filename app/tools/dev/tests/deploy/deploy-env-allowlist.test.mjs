@@ -11,19 +11,10 @@ const deploy = new URL("../../../../config/deploy/", import.meta.url).pathname;
 
 // Keys of .env.example that the workflow must never send, with the reason.
 const excluded = {
-  POSTGRES_USER:
-    "fixed when the database cluster is created; changing it later locks the stack out",
-  POSTGRES_PASSWORD:
-    "stored in the cluster at creation; the value must match it, changing one side breaks the stack",
-  POSTGRES_DB: "fixed when the database cluster is created",
   TS_AUTHKEY: "one-time key for the first start of the Funnel nodes, deleted afterwards (runbook)",
   BACKUP_DIR: "where the dumps (password hashes, realm keys) are written is a host decision",
   BACKUP_REMOTE:
     "the rsync target of the dumps; from GitHub, a writer of the environment could send them elsewhere",
-  // US-WAC-06: the test host's object store (docker-compose.store.yml) takes its password from the host, set by hand.
-  // An allowlisted secret needs its mapping in the Deploy workflow (a gate file) and would fail the step without it.
-  MINIO_ROOT_PASSWORD:
-    "root password of the test host's object store, set by hand (docker-compose.store.yml)",
   // TE-21: the images of one deploy. The workflow sets them from the run (the commit SHA, the environment name), never from
   // the settings of the GitHub environment.
   IMAGE_TAG:
@@ -44,6 +35,17 @@ const workflow = readFileSync(
   new URL("../../../../../.github/workflows/deploy.yml", import.meta.url),
   "utf8",
 );
+
+test("TE-21 the Deploy workflow is the TE-21 one: it no longer runs apply-env.sh or deploy.sh (fails until it is in place)", () => {
+  assert.ok(
+    !workflow.includes("apply-env"),
+    ".github/workflows/deploy.yml still runs apply-env.sh: the TE-21 workflow is not in place",
+  );
+  assert.ok(
+    !workflow.includes("scripts/deploy.sh"),
+    ".github/workflows/deploy.yml still runs deploy.sh: the TE-21 workflow is not in place",
+  );
+});
 
 test("TE-19 every allowlisted key exists in .env.example and has the kind var or secret (#1013)", () => {
   assert.ok(allowlist.length > 0);
@@ -70,17 +72,34 @@ test("TE-19 every key of .env.example is allowlisted or excluded with a reason, 
     assert.ok(templateKeys.has(key), `excluded ${key} is not in .env.example`);
 });
 
+test("TE-21 the database and store passwords and the smoke tester are allowlisted, not excluded (#2832)", () => {
+  const names = new Set(allowlist.map(([key]) => key));
+  for (const key of [
+    "POSTGRES_USER",
+    "POSTGRES_PASSWORD",
+    "POSTGRES_DB",
+    "MINIO_ROOT_PASSWORD",
+    "SMOKE_USER",
+    "SMOKE_PASSWORD",
+  ]) {
+    assert.ok(names.has(key), `${key} is not in deploy-env-allowlist.txt`);
+    assert.ok(!(key in excluded), `${key} is still excluded`);
+  }
+});
+
 test("TE-19 keys that look like credentials are secrets, so the workflow masks them (#1013)", () => {
   for (const [key, kind] of allowlist) {
     if (/PASSWORD|SECRET|TOKEN|AUTHKEY|HASH/.test(key)) assert.equal(kind, "secret", key);
   }
 });
 
-test("TE-19 the workflow maps exactly the allowlisted secrets, never toJSON(secrets) (#1049)", () => {
-  const step = workflow.slice(
-    workflow.indexOf("- id: apply_env"),
-    workflow.indexOf("- id: deploy"),
+test("TE-21 the workflow maps exactly the allowlisted secrets, never toJSON(secrets) (#1049, #2832)", () => {
+  const start = workflow.indexOf("- id: env_file");
+  assert.ok(
+    start > -1,
+    "the Deploy workflow has no step env_file (the TE-21 workflow is not in place)",
   );
+  const step = workflow.slice(start, workflow.indexOf("- id: deploy", start));
   assert.doesNotMatch(workflow, /toJSON\(\s*secrets\s*\)/);
   const mapped = [
     ...step.matchAll(/^\s+SECRET_([A-Z][A-Z0-9_]*): \$\{\{ secrets\.([A-Z][A-Z0-9_]*) \}\}$/gm),
