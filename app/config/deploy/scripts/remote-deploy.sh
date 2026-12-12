@@ -5,7 +5,7 @@
 # come from the environment of the run or from DEPLOY_ENV_FILE (compose-env.sh writes it; sourced here with set -a).
 # Usage, in app/config/deploy on the runner:
 #   scripts/remote-deploy.sh deploy <full-sha>     pull and start the images of <sha>; a failed start rolls back to the
-#                                                  version the api runs now (no previous version: just fail)
+#                                                  version the api runs now (no previous GHCR version: just fail)
 #   scripts/remote-deploy.sh keycloak-mcp          the MCP realm job (keycloak-mcp) on the running version, nothing else
 #   scripts/remote-deploy.sh reset-db <full-sha>   test only: stop the api, drop and create the app database, then deploy
 # Environment: COMPOSE_FILE and DEPLOY_ENV (the Deploy workflow sets them), APP_URL, AUTH_URL, the other settings of
@@ -13,6 +13,8 @@
 # DOCKER_ROOT_DIR (default /var/lib/docker on the host). Test hooks: REMOTE_SMOKE_CMD (default scripts/smoke.sh).
 # Pruning: after a success or a successful rollback, every ghcr.io/pflanzendex/pflanzendex-* image whose tag is not kept
 # is removed, then the dangling images (`image prune -f`, never `-a`). Volumes and foreign images are never touched.
+# After a green deploy (never before it), the interim local images pflanzendex-<name>:latest of the first host go too,
+# by exact name and only when present (retire_interim_images).
 # Exit 0 = done, 1 = failed (also after a rollback), 2 = usage error. Migrations stay forward-only: a rollback does not undo them.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
@@ -57,17 +59,20 @@ load_env() {
   [[ "$min_free_mb" =~ ^[0-9]+$ ]] || fail "MIN_FREE_MB must be a whole number of megabytes"
 }
 
-# Prints the tag of the api image that the running api container runs. Nothing on a first deploy. An api container of an
-# image that is not one of this stack's GHCR images has no tag to roll back to: named on stderr, nothing printed.
+# Prints the tag of the api image that the running api container runs: a full commit SHA of a GHCR api image. Nothing on a
+# first deploy. Any other image is no version this script can roll back to (the interim local pflanzendex-api:latest of the
+# first host, a release tag, another registry): it is named on stderr, nothing is printed.
 current_tag() {
-  local id image
+  local id image tag
   id="$(docker compose ps -q api)" || return 1
   if [ -z "$id" ]; then return 0; fi
   image="$(docker inspect -f '{{.Config.Image}}' "$id")" || return 1
-  case "$image" in
-    "${image_prefix}api:"*) printf '%s\n' "${image##*:}" ;;
-    *) echo "remote-deploy: the running api image is $image, not a ${image_prefix}api image: no version to roll back to" >&2 ;;
-  esac
+  tag="${image##*:}"
+  if [[ "$image" == "${image_prefix}api:"* ]] && [[ "$tag" =~ ^[0-9a-f]{40}$ ]]; then
+    printf '%s\n' "$tag"
+    return 0
+  fi
+  echo "remote-deploy: the running api image is $image, not ${image_prefix}api:<full commit SHA>: no previous GHCR version to roll back to" >&2
 }
 
 # Refuses a pull when the host has less than MIN_FREE_MB free (the test host is a Raspberry Pi with an SD card). It runs first,
@@ -190,6 +195,20 @@ prune() {
   if docker image prune -f > /dev/null 2>&1; then echo "remote-deploy: dangling images pruned"; else echo "remote-deploy: dangling images not pruned" >&2; fi
 }
 
+# Removes the interim local images of the first host (built there before the GHCR images existed): the exact names with the
+# tag latest, and only those present. Called after a green deploy only. A name still in use (a stopped container) is kept.
+retire_interim_images() {
+  local name
+  for name in pflanzendex-api pflanzendex-migrate pflanzendex-object-store-bucket pflanzendex-proxy pflanzendex-web; do
+    if ! docker image inspect "$name:latest" > /dev/null 2>&1; then continue; fi
+    if docker image rm "$name:latest" > /dev/null 2>&1; then
+      echo "remote-deploy: removed interim image $name:latest"
+    else
+      echo "remote-deploy: kept interim image $name:latest (in use or not removable)" >&2
+    fi
+  done
+}
+
 # The deploy of <sha> with the rollback to the running version. Exits; prints ROLLBACK ok or ROLLBACK FAILED.
 deploy_sha() {
   local sha="$1" previous
@@ -197,12 +216,13 @@ deploy_sha() {
   check_free_space || exit 1
   if start_tag "$sha"; then
     prune "$sha" "$previous"
+    retire_interim_images
     echo "Deploy ok: $deployed_version ($sha)"
     exit 0
   fi
   echo "ERROR: deploy of $sha failed" >&2
   if [ -z "$previous" ]; then
-    echo "ERROR: no version on this host to roll back to (first deploy); the stack is left as it is" >&2
+    echo "ERROR: no previous GHCR version; the interim local images are not restored, see runbook (docs/guides/operations/release-and-rollback.md). The stack is left as it is." >&2
     exit 1
   fi
   echo "remote-deploy: rolling back to $previous" >&2

@@ -2,7 +2,9 @@
 // Docker daemon. A fake docker on the PATH logs every call as "IMAGE_TAG=<tag> <args>" and answers from FAKE_* variables; the
 // smoke test is a stub (REMOTE_SMOKE_CMD). No Docker and no network: the script runs as it is, only its tools are replaced.
 // Covered: the free-space check before any pull, the database volume check (US-DEV-07), the rollback to the running version,
-// the prune after a deploy and after a rollback, the keycloak-mcp and reset-db tasks, and the settings file (DEPLOY_ENV_FILE).
+// the prune after a deploy and after a rollback, the running version that counts (a full SHA of a GHCR api image only), the
+// first deploy without one (interim images of the first host), the interim images retired after a green deploy, the
+// keycloak-mcp and reset-db tasks, and the settings file (DEPLOY_ENV_FILE).
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -57,7 +59,11 @@ case "$1" in
     esac ;;
   image)
     case "$2" in
-      inspect) for ref; do :; done; echo "version-\${ref##*:}"; exit 0 ;;
+      inspect)
+        for ref; do :; done
+        case "$ref" in ghcr.io/pflanzendex/pflanzendex-api:*) echo "version-\${ref##*:}"; exit 0 ;; esac
+        grep -qxF -- "$ref" "$FAKE_IMAGES_FILE" && exit 0
+        exit 1 ;;
       rm) listed "$3" "$FAKE_IN_USE" && exit 1; exit 0 ;;
       *) exit 0 ;;
     esac ;;
@@ -141,7 +147,10 @@ test("TE-21 deploy checks the free space, then pulls, starts and smoke-tests the
 test("TE-21 deploy on a first host has no running version: no rollback target, and a failure just fails", () => {
   const r = run(["deploy", SHA_NEW], { env: { FAKE_FAIL_UP: SHA_NEW } });
   assert.equal(r.status, 1);
-  assert.match(r.stderr, /no version on this host to roll back to/);
+  assert.match(
+    r.stderr,
+    /no previous GHCR version; the interim local images are not restored, see runbook/,
+  );
   assert.equal(r.calls.filter((c) => c.includes("compose up")).length, 1);
 });
 
@@ -258,8 +267,9 @@ test("TE-21 a running api of another image is named and gives no rollback target
     env: { FAKE_RUNNING: "ghcr.io/other/app:" + SHA_OLD, FAKE_FAIL_UP: SHA_NEW },
   });
   assert.equal(r.status, 1);
-  assert.match(r.stderr, /not a ghcr\.io\/pflanzendex\/pflanzendex-api image/);
-  assert.match(r.stderr, /no version on this host to roll back to/);
+  assert.match(r.stderr, /not ghcr\.io\/pflanzendex\/pflanzendex-api:<full commit SHA>/);
+  assert.match(r.stderr, /no previous GHCR version to roll back to/);
+  assert.match(r.stderr, /no previous GHCR version; the interim local images/);
 });
 
 test("TE-21 the database volume of PostgreSQL 16 is refused by the 18 image before any pull (US-DEV-07, P-10)", () => {
@@ -368,4 +378,89 @@ test("TE-21 the settings file of DEPLOY_ENV_FILE is sourced with set -a: its val
   });
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /Deploy ok/);
+});
+
+test("TE-21 the interim local image pflanzendex-api:latest is no version to roll back to: a failed first GHCR deploy fails red and rolls back to nothing", () => {
+  const r = run(["deploy", SHA_NEW], {
+    env: { FAKE_RUNNING: "pflanzendex-api:latest", FAKE_FAIL_UP: SHA_NEW },
+  });
+  assert.equal(r.status, 1);
+  assert.match(
+    r.stderr,
+    /no previous GHCR version; the interim local images are not restored, see runbook/,
+  );
+  assert.equal(r.calls.filter((c) => c.includes("compose pull")).length, 1, r.calls.join("\n"));
+  assert.equal(r.calls.filter((c) => c.includes("compose up")).length, 1, r.calls.join("\n"));
+});
+
+test("TE-21 only a full commit SHA of a GHCR api image is a version: every other running image gives no rollback target", () => {
+  const others = [
+    running("v1.2.3"),
+    running("A".repeat(40)),
+    running("a".repeat(39)),
+    running("a".repeat(41)),
+    `ghcr.io/pflanzendex/pflanzendex-web-test:${SHA_OLD}`,
+    `registry.example.test/pflanzendex-api:${SHA_OLD}`,
+  ];
+  for (const image of others) {
+    const r = run(["deploy", SHA_NEW], { env: { FAKE_RUNNING: image, FAKE_FAIL_UP: SHA_NEW } });
+    assert.equal(r.status, 1, image);
+    assert.match(r.stderr, /no previous GHCR version/, image);
+    assert.equal(r.calls.filter((c) => c.includes("compose up")).length, 1, image);
+  }
+  // The control: a full SHA of a GHCR api image is rolled back to.
+  const control = run(["deploy", SHA_NEW], {
+    env: { FAKE_RUNNING: running(SHA_OLD), FAKE_FAIL_UP: SHA_NEW },
+  });
+  assert.match(control.stderr, /ROLLBACK ok/);
+});
+
+test("TE-21 nothing is pruned and no interim image is removed before the deploy is green (P-10)", () => {
+  const images = ["pflanzendex-api:latest", "pflanzendex-migrate:latest", running(SHA_OLDER)];
+  const failures = [
+    { FAKE_FAIL_PULL: SHA_NEW },
+    { FAKE_FAIL_UP: SHA_NEW },
+    { FAKE_FAIL_MCP: SHA_NEW },
+    { FAKE_FAIL_SMOKE: `version-${SHA_NEW}` },
+  ];
+  for (const env of failures) {
+    const r = run(["deploy", SHA_NEW], { env, images });
+    assert.equal(r.status, 1, JSON.stringify(env));
+    assert.equal(at(r.calls, "image rm"), -1, `${JSON.stringify(env)}: ${r.calls.join("\n")}`);
+    assert.equal(at(r.calls, "image prune"), -1, JSON.stringify(env));
+  }
+});
+
+test("TE-21 after a green first deploy the interim images go by exact name, only those present, and never a look-alike", () => {
+  const images = [
+    "pflanzendex-api:latest",
+    "pflanzendex-migrate:latest",
+    "pflanzendex-object-store-bucket:latest",
+    "registry.example.test/pflanzendex-api:latest",
+    "pflanzendex-api:latest-old",
+    running(SHA_NEW),
+  ];
+  const r = run(["deploy", SHA_NEW], { images });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /removed interim image pflanzendex-api:latest/);
+  for (const gone of [
+    "pflanzendex-api:latest",
+    "pflanzendex-migrate:latest",
+    "pflanzendex-object-store-bucket:latest",
+  ]) {
+    assert.ok(
+      r.calls.some((c) => c.endsWith(` image rm ${gone}`)),
+      `not removed: ${gone}`,
+    );
+  }
+  // Absent names are not attempted; look-alikes stay.
+  assert.ok(!r.calls.some((c) => c.endsWith(" image rm pflanzendex-proxy:latest")));
+  assert.ok(!r.calls.some((c) => c.endsWith(" image rm pflanzendex-web:latest")));
+  assert.ok(!r.calls.some((c) => c.includes("registry.example.test/pflanzendex-api")));
+  assert.ok(!r.calls.some((c) => c.endsWith(" image rm pflanzendex-api:latest-old")));
+  // The interim removal comes after the prune of the stack images, so a green deploy is the only trigger.
+  assert.ok(
+    at(r.calls, "image prune -f") < at(r.calls, "image rm pflanzendex-api:latest"),
+    r.calls.join("\n"),
+  );
 });
