@@ -3,7 +3,7 @@
 # stay out of scope. Dependabot replaces Renovate (FR-QG-15, US-DEV-03).
 # One multi-ecosystem group: one pull request per week for both ecosystems.
 # Not covered, updated by hand (Dependabot reads no Makefile or shell script):
-#   tools/lint/image-scan.sh (grype), Makefile (test database postgres), app/config/deploy/scripts/deploy.sh (alpine),
+#   tools/lint/image-scan.sh (grype), Makefile (test database postgres), app/config/deploy/scripts/remote-deploy.sh (alpine),
 #   app/config/deploy/scripts/restore/restore-test.sh (postgres), tools/lint/actionlint.sh (actionlint).
 version: 2
 multi-ecosystem-groups:
@@ -20,7 +20,8 @@ multi-ecosystem-groups:
       prefix: "chore(deps): US-DEV-03"
 updates:
   - package-ecosystem: docker
-    directory: /app/config/deploy/docker
+    directories:
+      - /app/config/deploy/docker/*
     multi-ecosystem-group: images
     patterns:
       - "*"
