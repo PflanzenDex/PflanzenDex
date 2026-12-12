@@ -1,5 +1,10 @@
 # syntax=docker/dockerfile:1.29@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
-# Web image (TE-03): Vite build, served as static files. Build context is `app/`.
+# Edge images (TE-03, TE-21): the web app and the public reverse proxy, from one file. Build context is `app/`.
+# Targets (one image each, see docker-compose.yml):
+#   web         the static web build (Vite), served by unprivileged Caddy with web.Caddyfile. Environment-specific: the sign-in
+#               and API addresses are compiled into the bundle, so the image name carries DEPLOY_ENV (pflanzendex-web-test).
+#   proxy       the public reverse proxy with proxy.Caddyfile (the same unprivileged Caddy as web).
+#   proxy-mail  proxy plus the mail catcher route of the test environment (proxy.mail.caddy in /etc/caddy/conf.d/).
 # Base images are pinned to an exact version and a digest (#761); Dependabot keeps them current (FR-QG-15).
 FROM node:26.13.0-alpine3.24@sha256:c6ad9e9c1d80f6eb607c26b4b0a132ff7a2344fad1c78ea3baa2a7d4c8de6d94 AS build
 WORKDIR /srv/app
@@ -24,7 +29,7 @@ ENV VITE_APP_VERSION=$APP_VERSION
 # An empty build argument must not override the default of the app (`??` does not treat "" as missing).
 RUN for v in VITE_OIDC_AUTHORITY VITE_OIDC_CLIENT_ID VITE_API_URL; do eval "[ -n \"\$$v\" ] || unset $v"; done; npm run build -w @pflanzendex/web
 
-# Unprivileged Caddy (#761), also the image of the `proxy` service (docker-compose.yml, `target: caddy`).
+# Unprivileged Caddy (#761), the base of the three Caddy targets below.
 # The image's binary carries the file capability cap_net_bind_service; under no-new-privileges with every capability
 # dropped, a non-root user cannot execute it ("operation not permitted"). A plain copy drops the capability, and Docker
 # lets unprivileged users bind ports below 1024 inside a container. /data (certificates) and /config belong to `caddy`,
@@ -35,13 +40,26 @@ RUN cp /usr/bin/caddy /tmp/caddy && mv /tmp/caddy /usr/bin/caddy \
 	&& chown -R caddy:caddy /data /config
 USER caddy
 
-FROM caddy
+FROM caddy AS web
 # OCI image labels (issue 2520). The licence is not an SPDX identifier, so none is set.
 ARG APP_VERSION=unknown
 LABEL org.opencontainers.image.title="PflanzenDex web" \
       org.opencontainers.image.description="PflanzenDex web app: the static build, served by unprivileged Caddy" \
       org.opencontainers.image.source="https://github.com/PflanzenDex/PflanzenDex" \
       org.opencontainers.image.version="$APP_VERSION"
-COPY --link config/deploy/docker/web.Caddyfile /etc/caddy/Caddyfile
 COPY --link --from=build /srv/app/packages/web/dist /srv/web
+# The config is the last layer: a change of the Caddyfile re-pulls kilobytes, not the build (TE-21, the Pi's SD card).
+COPY --link config/deploy/docker/edge/web.Caddyfile /etc/caddy/Caddyfile
 EXPOSE 8080
+
+FROM caddy AS proxy
+ARG APP_VERSION=unknown
+LABEL org.opencontainers.image.title="PflanzenDex proxy" \
+      org.opencontainers.image.description="PflanzenDex public reverse proxy: app, /api and the sign-in service (unprivileged Caddy)" \
+      org.opencontainers.image.source="https://github.com/PflanzenDex/PflanzenDex" \
+      org.opencontainers.image.version="$APP_VERSION"
+COPY --link config/deploy/docker/edge/proxy.Caddyfile /etc/caddy/Caddyfile
+
+# Test environment only: the mail catcher route under /mail/ of the sign-in host (docker-compose.test.yml).
+FROM proxy AS proxy-mail
+COPY --link config/deploy/docker/edge/proxy.mail.caddy /etc/caddy/conf.d/mail.caddy
