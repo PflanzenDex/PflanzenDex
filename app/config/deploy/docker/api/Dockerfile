@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1.29@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
-# API image (TE-03). Build context is `app/`. Reproducible: base image pinned to an exact version and a digest (#761,
+# API image (TE-03, TE-21). Build context is `app/`. Reproducible: base image pinned to an exact version and a digest (#761,
 # Dependabot keeps it current), `npm ci` from the lock file. Runs as the image's user `node`, never as root.
-# The same image runs the migrations (`migrate` service in docker-compose.yml, #201): `db` ships its SQL files.
+# The same image runs the migrations (`migrate` service in docker-compose.yml, #201) and the one-shots `object-store-bucket`
+# (docker-compose.store.yml) and `keycloak-mcp` (the MCP realm setup, `/mcp`, TE-21): the config is baked in, nothing is mounted.
 # `core` is exported as TypeScript source, so the API runs through tsx (there is no separate build step).
 # Two stages (issue 2520): `deps` installs the packages, the runtime stage copies them. The npm cache stays in `deps`,
 # so the runtime image does not carry it.
@@ -22,6 +23,8 @@ COPY --link config/project/tsconfig.base.json config/project/
 COPY --link packages/core packages/core
 COPY --link packages/db packages/db
 COPY --link packages/api packages/api
+# The MCP realm setup (keycloak-mcp service): no file reads, one script with its two modules.
+COPY --link config/deploy/keycloak/mcp /mcp
 ARG GIT_SHA=unknown
 ARG APP_VERSION=unknown
 # OCI image labels (issue 2520). The licence is not an SPDX identifier, so none is set.
