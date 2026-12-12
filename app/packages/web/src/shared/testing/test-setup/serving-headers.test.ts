@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 
 const read = (name: string) =>
   readFileSync(new URL(`../../../../../../config/deploy/${name}`, import.meta.url), "utf8");
-const web = read("docker/web.Caddyfile");
-const proxy = read("proxy.Caddyfile");
+const web = read("docker/edge/web.Caddyfile");
+const proxy = read("docker/edge/proxy.Caddyfile");
 
 /** The body of the `handle` block that starts with the given matcher. */
 function block(header: string): string {
