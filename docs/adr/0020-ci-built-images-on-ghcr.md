@@ -28,14 +28,14 @@ The test host is an arm64 machine with a 7.4 GB SD card. GitHub provides an arm6
 
 ## Alternatives
 
-| Option                                                    | Verdict                                                                                                                                                                                  |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Keep building on the host from a checkout                 | Rejected: builds peak on the SD card, the host keeps a checkout and scripts that can lag behind, and the rollback target is a git ref.                                                  |
-| Build on the host, but pull from GHCR for the old images  | Rejected: it keeps both paths, the host still builds, and the mounts of repository files stay.                                                                                          |
-| Build images on an emulated arm64 runner (QEMU on amd64)  | Rejected: the native arm64 runner of GitHub is available, and emulation is slow for the Node and Keycloak layers.                                                                        |
-| Let the host pull and run a script from GHCR              | Rejected for now: a script on the host would need its own update path. The runner-side script keeps the host free of repository code.                                                  |
-| Run compose on the runner against the host's daemon (chosen) | The runner already holds the settings and the Tailscale join, so the host needs no script and no settings file.                                                                       |
-| Roll back to the interim images on the first GHCR deploy  | Rejected: the interim images have no SHA and no build record. The first GHCR deploy fails red instead, and the owner fixes forward.                                                     |
+| Option                                                       | Verdict                                                                                                                                |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Keep building on the host from a checkout                    | Rejected: builds peak on the SD card, the host keeps a checkout and scripts that can lag behind, and the rollback target is a git ref. |
+| Build on the host, but pull from GHCR for the old images     | Rejected: it keeps both paths, the host still builds, and the mounts of repository files stay.                                         |
+| Build images on an emulated arm64 runner (QEMU on amd64)     | Rejected: the native arm64 runner of GitHub is available, and emulation is slow for the Node and Keycloak layers.                      |
+| Let the host pull and run a script from GHCR                 | Rejected for now: a script on the host would need its own update path. The runner-side script keeps the host free of repository code.  |
+| Run compose on the runner against the host's daemon (chosen) | The runner already holds the settings and the Tailscale join, so the host needs no script and no settings file.                        |
+| Roll back to the interim images on the first GHCR deploy     | Rejected: the interim images have no SHA and no build record. The first GHCR deploy fails red instead, and the owner fixes forward.    |
 
 ## Consequences
 
