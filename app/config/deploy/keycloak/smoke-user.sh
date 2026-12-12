@@ -21,8 +21,11 @@ case "$*" in
   *) echo "usage: smoke-user.sh [--rotate-password]" >&2; exit 2 ;;
 esac
 
-KC_EXEC="${KC_EXEC:-docker compose --env-file .env exec -T keycloak}"
-DB_EXEC="${DB_EXEC:-docker compose --env-file .env exec -T db}"
+# --env-file only where a host .env exists: the deploy runs on the runner, which has none (TE-21).
+compose_env=""
+if [ -f .env ]; then compose_env="--env-file .env"; fi
+KC_EXEC="${KC_EXEC:-docker compose $compose_env exec -T keycloak}"
+DB_EXEC="${DB_EXEC:-docker compose $compose_env exec -T db}"
 tester="${SMOKE_USER:-}"
 if [ -z "$tester" ] && [ -f .env ]; then tester="$(sed -n 's/^SMOKE_USER=//p' .env | head -n 1)"; fi
 tester="${tester:-smoke-tester}"
