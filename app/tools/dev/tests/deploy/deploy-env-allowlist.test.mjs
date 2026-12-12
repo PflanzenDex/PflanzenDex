@@ -20,6 +20,10 @@ const excluded = {
   IMAGE_TAG:
     "the full commit SHA of the deploy, set by the Deploy workflow from the run, not a setting of the environment",
   DEPLOY_ENV: "the name of the environment (test or prod), set by the Deploy workflow from the run",
+  // TE-21 (#2832): the Compose overlays of the environment. The workflow sets them in the step that runs remote-deploy.sh,
+  // by environment (test: four files, prod: the base file), so a setting of the GitHub environment cannot change them.
+  COMPOSE_FILE:
+    "the Compose overlays of the environment, set by the Deploy workflow in the step that runs remote-deploy.sh",
 };
 
 const envExample = readFileSync(join(deploy, ".env.example"), "utf8");
@@ -109,4 +113,13 @@ test("TE-21 the workflow maps exactly the allowlisted secrets, never toJSON(secr
   assert.deepEqual(mapped.map(([, name]) => name).sort(), allowlisted.sort());
   // No other secret reaches this step.
   assert.equal([...step.matchAll(/secrets\./g)].length, allowlisted.length);
+});
+
+test("TE-21 COMPOSE_FILE is not sent from the GitHub environment: not allowlisted, no env key of the workflow sets it (#2832)", () => {
+  assert.ok(
+    !allowlist.some(([key]) => key === "COMPOSE_FILE"),
+    "COMPOSE_FILE is in deploy-env-allowlist.txt; the workflow sets it per environment",
+  );
+  assert.doesNotMatch(workflow, /^\s+COMPOSE_FILE:/m);
+  assert.doesNotMatch(workflow, /(vars|secrets)\.COMPOSE_FILE/);
 });

@@ -201,6 +201,39 @@ test("TE-21: the deploy runs remote-deploy.sh with the three tasks, from app/con
   assert.match(jobs.deploy, /^\s+exit "\$status"$/m);
 });
 
+test("TE-21: the deploy job needs a successful target job, so a failed ref or host check stops keycloak-mcp too", () => {
+  assert.ok(
+    jobs.deploy.includes(
+      "if: ${{ !cancelled() && needs.target.result == 'success' && (needs.build.result == 'success' || inputs.task == 'keycloak-mcp') }}",
+    ),
+    "the deploy job's if: does not require a successful target job",
+  );
+  assert.match(jobs.deploy, /^ {4}needs: \[target, build\]$/m);
+});
+
+test("TE-21: the deploy step sets COMPOSE_FILE by environment (test: four files, prod: the base file), before remote-deploy.sh runs", () => {
+  const step = jobs.deploy.slice(jobs.deploy.indexOf("- id: deploy"));
+  const testOverlays = step.match(/^\s+test\) COMPOSE_FILE="([^"]+)"/m);
+  const prodOverlays = step.match(/^\s+prod\) COMPOSE_FILE="([^"]+)"/m);
+  assert.ok(testOverlays && prodOverlays, "the step has no COMPOSE_FILE case for test and prod");
+  assert.deepEqual(testOverlays[1].split(":"), [
+    "docker-compose.yml",
+    "docker-compose.test.yml",
+    "docker-compose.funnel.yml",
+    "docker-compose.store.yml",
+  ]);
+  assert.deepEqual(prodOverlays[1].split(":"), ["docker-compose.yml"]);
+  for (const file of [...testOverlays[1].split(":"), ...prodOverlays[1].split(":")])
+    assert.ok(existsSync(join(root, "app/config/deploy", file)), `${file} does not exist`);
+  assert.match(step, /^\s+export COMPOSE_FILE$/m);
+  assert.ok(step.indexOf("export COMPOSE_FILE") < step.indexOf("scripts/remote-deploy.sh"));
+});
+
+test("TE-21: COMPOSE_FILE is never a setting of the GitHub environment: no vars or secrets context, no env key", () => {
+  assert.doesNotMatch(workflow, /(vars|secrets)\.COMPOSE_FILE/);
+  assert.doesNotMatch(workflow, /^\s+COMPOSE_FILE:/m);
+});
+
 test("TE-21: the scripts the workflow runs are executable in git", () => {
   for (const file of [
     "app/config/deploy/scripts/remote-deploy.sh",
