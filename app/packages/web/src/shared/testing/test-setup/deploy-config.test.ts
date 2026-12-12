@@ -1,21 +1,24 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 // Static checks of the deploy files (TE-03). The running stack is checked by hand (docs/guides/operations/staging-deploy-and-backup.md).
 const read = (path: string) =>
   readFileSync(new URL(`../../../../../../config/${path}`, import.meta.url), "utf8");
-const proxy = read("deploy/proxy.Caddyfile");
+const proxy = read("deploy/docker/edge/proxy.Caddyfile");
 const compose = read("deploy/docker-compose.yml");
 const testOverlay = read("deploy/docker-compose.test.yml");
-const mailRoute = read("deploy/proxy.mail.caddy");
+const mailRoute = read("deploy/docker/edge/proxy.mail.caddy");
 const funnel = read("deploy/docker-compose.funnel.yml");
 const store = read("deploy/docker-compose.store.yml");
+const buildOverlay = read("deploy/docker-compose.build.yml");
+// The deploy runs on the CI runner (TE-21): the script and the env file helper replace deploy.sh and apply-env.sh.
+const remoteDeploy = read("deploy/scripts/remote-deploy.sh");
 const serveConfig = JSON.parse(read("deploy/docker/tailscale/serve.json")) as {
   TCP: Record<string, { HTTPS: boolean }>;
   Web: Record<string, { Handlers: Record<string, { Proxy: string }> }>;
   AllowFunnel: Record<string, boolean>;
 };
-const initDb = read("deploy/keycloak/init-db.sh");
+const initDb = read("deploy/docker/db-init/init-db.sh");
 const envExample = read("deploy/.env.example");
 const realmFile = read("deploy/keycloak/pflanzendex-realm.json");
 const realm = JSON.parse(realmFile) as Record<string, unknown>;
@@ -61,12 +64,10 @@ describe("TE-03 · reverse proxy in front of the host", () => {
     );
     // Everything else under /.well-known/ (oauth-authorization-server, openid-configuration) is a 404, not HTML.
     expect(app).toMatch(/handle \/\.well-known\/\* \{\s*respond 404\s*\}/);
-    // A checkout replaces the bind-mounted Caddyfile; the deploy recreates the proxy when it changed (TE-16).
-    const deploy = read("deploy/scripts/deploy.sh");
-    expect(deploy).toContain("exec -T proxy sha256sum /etc/caddy/Caddyfile");
-    expect(deploy).toContain("up -d --no-deps --force-recreate proxy");
-    expect(deploy.indexOf("refresh_proxy || return 1")).toBeGreaterThan(
-      deploy.indexOf("up -d --build"),
+    // The Caddyfile is baked into the proxy image (TE-21): a new routes file is a new image, which the deploy starts.
+    expect(service(compose, "proxy")).not.toContain("Caddyfile:/etc/caddy");
+    expect(read("deploy/docker/edge/Dockerfile")).toContain(
+      "COPY --link config/deploy/docker/edge/proxy.Caddyfile /etc/caddy/Caddyfile",
     );
   });
 
@@ -80,7 +81,11 @@ describe("TE-03 · reverse proxy in front of the host", () => {
     expect(proxy).not.toContain("mailpit");
     expect(compose).not.toContain("mailpit");
     expect(mailRoute).toMatch(/handle \/mail\/\* \{[\s\S]*reverse_proxy mailpit:8025/);
-    expect(testOverlay).toContain("./proxy.mail.caddy:/etc/caddy/conf.d/mail.caddy:ro");
+    // The route is baked into the proxy-mail image (TE-21): the test overlay runs that image instead of the proxy image.
+    expect(testOverlay).toContain("image: ghcr.io/pflanzendex/pflanzendex-proxy-mail:${IMAGE_TAG");
+    expect(read("deploy/docker/edge/Dockerfile")).toContain(
+      "COPY --link config/deploy/docker/edge/proxy.mail.caddy /etc/caddy/conf.d/mail.caddy",
+    );
     expect(testOverlay).toContain("MP_WEBROOT: /mail");
   });
 });
@@ -94,7 +99,11 @@ describe("TE-03 · public test environment through Tailscale Funnel", () => {
   });
 
   it("TE-03 two Tailscale nodes in userspace mode, pinned image, state volumes and memory limits", () => {
-    expect(funnel).toMatch(/image: tailscale\/tailscale:v\d+\.\d+\.\d+@sha256:[0-9a-f]{64}\n/);
+    // The node image is ours (TE-21); its base is the pinned Tailscale image in docker/tailscale/Dockerfile.
+    expect(funnel).toContain("image: ghcr.io/pflanzendex/pflanzendex-tailscale:${IMAGE_TAG");
+    expect(read("deploy/docker/tailscale/Dockerfile")).toMatch(
+      /^FROM tailscale\/tailscale:v\d+\.\d+\.\d+@sha256:[0-9a-f]{64}$/m,
+    );
     expect(funnel).toContain('TS_USERSPACE: "true"');
     expect(funnel).not.toMatch(/\/dev\/net\/tun|cap_add|privileged/);
     // Optional: after the first registration the state volume is enough and the key leaves .env.
@@ -136,9 +145,7 @@ describe("TE-03 · public test environment through Tailscale Funnel", () => {
     );
     expect(app).toContain("handle /health/* {\n\t\trespond 404\n\t}");
     expect(app).toMatch(/handle_path \/api\/\* \{\s*handle \/health\/\* \{\s*respond 404/);
-    expect(read("deploy/scripts/deploy.sh")).toContain(
-      "exec -T api wget -qO- http://127.0.0.1:3000/health/details",
-    );
+    expect(remoteDeploy).toContain("exec -T api wget -qO- http://127.0.0.1:3000/health/details");
   });
 
   it("TE-03 the sign-in host denies Keycloak's admin, master realm and management paths", () => {
@@ -205,11 +212,18 @@ describe("TE-03 · log size limits (#762)", () => {
 describe("TE-03 · container privileges and pinned images (#761, NFR-10)", () => {
   const hardened = /security_opt: \[no-new-privileges:true\]\n\s+cap_drop: \[ALL\]\n/;
   const files = { compose, testOverlay, funnel, store };
-  const apiImage = read("deploy/docker/api.Dockerfile");
-  const webImage = read("deploy/docker/web.Dockerfile");
-  /** Names of the services a file defines with an image of its own (not the ones it only extends). */
+  const apiImage = read("deploy/docker/api/Dockerfile");
+  const webImage = read("deploy/docker/edge/Dockerfile");
+  const keycloakImage = read("deploy/docker/keycloak/Dockerfile");
+  const dbInitImage = read("deploy/docker/db-init/Dockerfile");
+  const tailscaleImage = read("deploy/docker/tailscale/Dockerfile");
+  /**
+   * Names of the services a file defines with an image of its own (not the ones it only extends). An overlay that swaps the
+   * image of a base service (the test proxy, TE-21) extends it: the base file is where it is defined.
+   */
   const ownServices = (text: string) =>
     [...text.slice(text.indexOf("\nservices:\n")).matchAll(/^ {2}([a-z][a-z-]*):$/gm)]
+      .filter((m) => text === compose || !compose.includes(`\n  ${m[1]}:\n`))
       .map((m) => m[1] as string)
       .filter((name) => /\n {4}(image: |build:|<<: )/.test(service(text, name)));
 
@@ -224,10 +238,13 @@ describe("TE-03 · container privileges and pinned images (#761, NFR-10)", () =>
     api: () => expect(apiImage).toMatch(/\nUSER node\n(?![\s\S]*\nUSER )/),
     // The upstream image runs as uid 1000 (no `user:` needed); the version is pinned below.
     keycloak: () => expect(service(compose, "keycloak")).not.toMatch(/\n {4}user: /),
-    web: () => expect(webImage).toMatch(/AS caddy\n[\s\S]*\nUSER caddy\n\nFROM caddy\n/),
+    // The edge image's stages: unprivileged Caddy (user caddy), then the web and proxy targets on top of it (TE-21).
+    web: () => expect(webImage).toMatch(/AS caddy\n[\s\S]*\nUSER caddy\n\nFROM caddy AS web\n/),
     proxy: () => {
-      expect(service(compose, "proxy")).toContain("target: caddy");
-      expect(service(compose, "proxy")).not.toMatch(/\n {4}image: /);
+      expect(service(compose, "proxy")).toMatch(
+        /\n {4}image: ghcr\.io\/pflanzendex\/pflanzendex-proxy:/,
+      );
+      expect(webImage).toMatch(/\nFROM caddy AS proxy\n/);
     },
     mailpit: () => expect(service(testOverlay, "mailpit")).toContain('user: "65534:65534"'),
     // US-WAC-06: the store runs as the image's own user (nonroot, named here); the bucket one-shot is the API image (USER node).
@@ -273,12 +290,18 @@ describe("TE-03 · container privileges and pinned images (#761, NFR-10)", () =>
 
   it("TE-03 every image is pinned to an exact version and a digest (deploy and development)", () => {
     const dev = { dev: read("dev/compose.yaml"), storage: read("dev/storage.compose.yaml") };
+    // The stack's own images (ghcr.io/pflanzendex/...) carry the commit SHA in IMAGE_TAG, not a digest; see the TE-21 test.
     const refs = [
       ...Object.values({ ...files, ...dev }).flatMap((text) =>
-        [...text.matchAll(/^\s+image: (\S+)$/gm)].map((m) => m[1] as string),
+        [...text.matchAll(/^\s+image: (\S+)$/gm)]
+          .map((m) => m[1] as string)
+          .filter((ref) => !ref.startsWith("ghcr.io/pflanzendex/")),
       ),
-      ...[apiImage, webImage].flatMap((text) =>
-        [...text.matchAll(/^FROM (\S+)/gm)].map((m) => m[1] as string).filter((r) => r !== "caddy"),
+      // A FROM with a colon names an image; a bare stage name (FROM caddy AS web) does not.
+      ...[apiImage, webImage, keycloakImage, dbInitImage, tailscaleImage].flatMap((text) =>
+        [...text.matchAll(/^FROM (\S+)/gm)]
+          .map((m) => m[1] as string)
+          .filter((ref) => ref.includes(":")),
       ),
     ];
     expect(refs.length).toBeGreaterThan(10);
@@ -297,7 +320,7 @@ describe("TE-03 · container privileges and pinned images (#761, NFR-10)", () =>
       nightly: fromRoot(".github/workflows/nightly.yml"),
       makefile: fromRoot("Makefile"),
       restoreTest: read("deploy/scripts/restore/restore-test.sh"),
-      deploy: read("deploy/scripts/deploy.sh"),
+      deploy: remoteDeploy,
       imageScan: fromRoot("tools/lint/image-scan.sh"),
     };
     const refs = Object.entries(texts).flatMap(([file, text]) =>
@@ -317,7 +340,11 @@ describe("TE-03 · sign-in service in the stack", () => {
   const api = service(compose, "api");
 
   it("TE-03 runs Keycloak in production mode with its own database and forwarded headers", () => {
-    expect(keycloak).toContain("quay.io/keycloak/keycloak:26.8.1");
+    // The image is ours, built from the pinned Keycloak image with the realm and the theme baked in (TE-21).
+    expect(keycloak).toContain("image: ghcr.io/pflanzendex/pflanzendex-keycloak:${IMAGE_TAG");
+    expect(read("deploy/docker/keycloak/Dockerfile")).toContain(
+      "FROM quay.io/keycloak/keycloak:26.8.1@sha256:",
+    );
     expect(keycloak).toContain('command: ["start", "--import-realm"]');
     expect(keycloak).not.toContain("start-dev");
     expect(keycloak).toContain("KC_DB: postgres");
@@ -328,17 +355,16 @@ describe("TE-03 · sign-in service in the stack", () => {
   });
 
   it("TE-03 the deploy turns on brute-force protection in the master realm after Keycloak is healthy (#758)", () => {
-    const deploy = read("deploy/scripts/deploy.sh");
-    const healthy = deploy.indexOf("wait_healthy keycloak");
+    const healthy = remoteDeploy.indexOf("wait_healthy keycloak");
     expect(healthy).toBeGreaterThan(-1);
-    expect(deploy.indexOf("./keycloak/master-realm.sh || return 1")).toBeGreaterThan(healthy);
+    expect(remoteDeploy.indexOf("./keycloak/master-realm.sh || return 1")).toBeGreaterThan(healthy);
     expect(keycloak).toContain("KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER");
   });
 
   it("TE-03 the same Keycloak version as the development stack", () => {
     const dev = read("dev/compose.yaml");
-    const image = /image: (quay\.io\/keycloak\/keycloak:\S+)/;
-    expect(image.exec(compose)?.[1]).toBe(image.exec(dev)?.[1]);
+    const image = /(?:image: |FROM )(quay\.io\/keycloak\/keycloak:\S+)/;
+    expect(image.exec(read("deploy/docker/keycloak/Dockerfile"))?.[1]).toBe(image.exec(dev)?.[1]);
   });
 
   it("TE-03 the API verifies the public issuer and fetches keys inside the network", () => {
@@ -349,10 +375,14 @@ describe("TE-03 · sign-in service in the stack", () => {
   });
 
   it("TE-03 the web build gets the sign-in and API addresses", () => {
-    const web = service(compose, "web");
+    // The build arguments live in the build overlay (TE-21); the deploy's web image is built per environment in CI.
+    const web = service(buildOverlay, "web");
     for (const arg of ["VITE_OIDC_AUTHORITY", "VITE_OIDC_CLIENT_ID", "VITE_API_URL"])
       expect(web).toContain(`${arg}:`);
-    expect(read("deploy/docker/web.Dockerfile")).toContain("ARG VITE_API_URL");
+    expect(service(compose, "web")).toContain(
+      "image: ghcr.io/pflanzendex/pflanzendex-web-${DEPLOY_ENV:?DEPLOY_ENV is missing}:${IMAGE_TAG:?IMAGE_TAG is missing}",
+    );
+    expect(read("deploy/docker/edge/Dockerfile")).toContain("ARG VITE_API_URL");
   });
 
   it("TE-03 the sign-in role cannot reach the app database and only the proxy is published", () => {
@@ -496,13 +526,14 @@ describe("TE-03 · realm for deployments", () => {
 
 describe("US-DEV-07 · PostgreSQL 18 in the stack", () => {
   const db = service(compose, "db");
-  const deployScript = read("deploy/scripts/deploy.sh");
   const readRoot = (path: string) =>
     readFileSync(new URL(`../../../../../../../${path}`, import.meta.url), "utf8");
 
   it("US-DEV-07 every PostgreSQL image in the repository is the same major, 18", () => {
     const texts = [
       compose,
+      // The one-shots keycloak-db and db-roles run the pinned PostgreSQL image of their own Dockerfile (TE-21).
+      read("deploy/docker/db-init/Dockerfile"),
       read("deploy/scripts/restore/restore-test.sh"),
       readRoot(".github/workflows/ci.yml"),
       readRoot(".github/workflows/nightly.yml"),
@@ -511,9 +542,10 @@ describe("US-DEV-07 · PostgreSQL 18 in the stack", () => {
     const majors = texts.flatMap((text) =>
       [...text.matchAll(/postgres:(\d+)[.\d]*-alpine/g)].map((m) => m[1]),
     );
-    // 14 references: the two shard jobs of the UI gates became one job `ui-shard` with one PostgreSQL service (US-QG-01); the
-    // nightly jobs `nightly-a11y` and `nightly-a11y-report` each start one (US-QG-02).
-    expect(majors).toHaveLength(14);
+    // 13 references: the two shard jobs of the UI gates became one job `ui-shard` with one PostgreSQL service (US-QG-01); the
+    // nightly jobs `nightly-a11y` and `nightly-a11y-report` each start one (US-QG-02). The one-shots of the stack are one
+    // image (db-init, TE-21), so the compose file names the database image once and the Dockerfile once more.
+    expect(majors).toHaveLength(13);
     expect(new Set(majors)).toEqual(new Set(["18"]));
   });
 
@@ -522,10 +554,86 @@ describe("US-DEV-07 · PostgreSQL 18 in the stack", () => {
     expect(db).not.toContain("/var/lib/postgresql/data");
   });
 
-  it("US-DEV-07 deploy.sh checks the data volume before the stack starts (P-10)", () => {
-    const check = deployScript.indexOf("check_db_volume || return 1");
+  it("US-DEV-07 remote-deploy.sh checks the data volume before the first pull and the stack starts (P-10)", () => {
+    const check = remoteDeploy.indexOf("check_db_volume || return 1");
     expect(check).toBeGreaterThan(-1);
-    expect(check).toBeLessThan(deployScript.indexOf('"${compose[@]}" up -d --build'));
+    expect(check).toBeLessThan(remoteDeploy.indexOf("docker compose pull"));
+    expect(check).toBeLessThan(remoteDeploy.indexOf("docker compose up -d --remove-orphans"));
+  });
+});
+
+describe("TE-21 · remote deploy from the runner (CI-built images, no host checkout)", () => {
+  const stackFiles = { compose, testOverlay, funnel, store };
+
+  it("TE-21 no file the host runs builds an image or mounts a repository file (bind mounts of ./ or ../ and absolute paths)", () => {
+    for (const [name, text] of Object.entries(stackFiles)) {
+      expect(text, name).not.toMatch(/^\s+build:/m);
+      expect(text, name).not.toMatch(/^\s+- \.{1,2}\//m);
+      expect(text, name).not.toMatch(/^\s+- \/[^:\n]*:/m);
+      expect(text, name).not.toMatch(/type: bind/);
+    }
+  });
+
+  it("TE-21 every image of the stack comes from GHCR by the commit SHA (IMAGE_TAG), and the web image by DEPLOY_ENV", () => {
+    const ghcr = [
+      ...Object.values(stackFiles)
+        .join("\n")
+        // The whole value: the Compose defaults carry spaces (`:?IMAGE_TAG is missing`).
+        .matchAll(/image: (ghcr\.io\/.+)$/gm),
+    ].map((m) => m[1] as string);
+    expect(ghcr.length).toBeGreaterThanOrEqual(9);
+    for (const ref of ghcr) {
+      expect(ref, ref).toMatch(
+        /^ghcr\.io\/pflanzendex\/pflanzendex-[a-z-]+(-\$\{DEPLOY_ENV:\?DEPLOY_ENV is missing\})?:\$\{IMAGE_TAG:\?IMAGE_TAG is missing\}$/,
+      );
+    }
+    expect(ghcr.filter((ref) => ref.includes("-web-"))).toHaveLength(1);
+  });
+
+  it("TE-21 the build overlay builds every image the host pulls, under the same name, from one Dockerfile per image folder", () => {
+    for (const dockerfile of [
+      "config/deploy/docker/api/Dockerfile",
+      "config/deploy/docker/edge/Dockerfile",
+      "config/deploy/docker/keycloak/Dockerfile",
+      "config/deploy/docker/db-init/Dockerfile",
+      "config/deploy/docker/tailscale/Dockerfile",
+    ])
+      expect(buildOverlay, dockerfile).toContain(`dockerfile: ${dockerfile}`);
+    for (const target of ["web", "proxy", "proxy-mail"])
+      expect(buildOverlay, target).toContain(`target: ${target}`);
+    expect(buildOverlay).toContain("profiles: [images]");
+  });
+
+  it("TE-21 the Keycloak image carries the realm import and the theme; the api image carries the MCP setup (/mcp)", () => {
+    const keycloakDockerfile = read("deploy/docker/keycloak/Dockerfile");
+    expect(keycloakDockerfile).toContain(
+      "COPY --link config/deploy/keycloak/pflanzendex-realm.json",
+    );
+    expect(keycloakDockerfile).toContain(
+      "COPY --link config/dev/keycloak-theme/pflanzendex /opt/keycloak/themes/pflanzendex",
+    );
+    expect(read("deploy/docker/api/Dockerfile")).toContain(
+      "COPY --link config/deploy/keycloak/mcp /mcp",
+    );
+    expect(service(compose, "keycloak-mcp")).toContain('command: ["node", "/mcp/setup.mjs"]');
+  });
+
+  it("TE-21 the deploy script checks the free space before anything changes, and smoke-tests the public names", () => {
+    const space = remoteDeploy.indexOf("check_free_space");
+    expect(space).toBeGreaterThan(-1);
+    expect(space).toBeLessThan(remoteDeploy.indexOf("docker compose pull"));
+    expect(remoteDeploy).toContain("MIN_FREE_MB:-1536");
+    expect(remoteDeploy).toContain('"$APP_URL" "$expected"');
+  });
+
+  it("TE-21 the host scripts deploy.sh and apply-env.sh are gone; the settings file helper replaces apply-env", () => {
+    expect(
+      existsSync(new URL("../../../../../../config/deploy/scripts/deploy.sh", import.meta.url)),
+    ).toBe(false);
+    expect(
+      existsSync(new URL("../../../../../../config/deploy/scripts/apply-env.sh", import.meta.url)),
+    ).toBe(false);
+    expect(read("deploy/scripts/compose-env.sh")).toContain("umask 077");
   });
 });
 
