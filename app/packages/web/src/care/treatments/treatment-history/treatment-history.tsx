@@ -4,9 +4,10 @@ import { Label } from "@/shared/ui/label";
 import { Select } from "@/shared/ui/select";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
+import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
+import { ObjectRow } from "@/shared/lists/object-row/object-row";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { DONE_KEY } from "../../shared/api/query-keys";
-import { CARD_CLASSES, LIST_CLASSES } from "../../shared/notices/notices";
 import { dateText } from "../../shared/text";
 import { TreatmentHistorySkeleton } from "./treatment-history.skeleton";
 import { loadDoneTreatments } from "../../shared/api/treatments-api";
@@ -16,16 +17,21 @@ const ui = texts(table);
 type Token = () => Promise<string | undefined>;
 const ALL = "";
 
+/**
+ * One done treatment as an object row (SG-LIST-03): the reason is the title, the plant, the agent and the two dates are the meta
+ * line, which breaks between its parts. A treatment record holds no photo yet, so the thumbnail is the drawn placeholder
+ * (SG-PHOTO-02); a real photo needs a photo on the record (follow-up issue). The row is read only.
+ */
 function Entry({ row }: { row: DoneListRow }) {
+  const meta = [
+    ui("entry.plant", { name: row.specimenName }),
+    ui("entry.agent", { agent: row.agent ?? "—" }),
+    ui("entry.due", { date: dateText(row.dueAt) }),
+    ui("entry.done", { date: row.doneAt ? dateText(row.doneAt) : ui("unknown") }),
+  ].join(" · ");
   return (
-    <li className={CARD_CLASSES}>
-      <h3 className="font-semibold">{row.reason}</h3>
-      <p className="text-muted-foreground">{ui("entry.plant", { name: row.specimenName })}</p>
-      <p className="text-muted-foreground">{ui("entry.agent", { agent: row.agent ?? "—" })}</p>
-      <p className="text-muted-foreground">{ui("entry.due", { date: dateText(row.dueAt) })}</p>
-      <p className="text-muted-foreground">
-        {ui("entry.done", { date: row.doneAt ? dateText(row.doneAt) : ui("unknown") })}
-      </p>
+    <li>
+      <ObjectRow title={row.reason} meta={meta} />
     </li>
   );
 }
@@ -65,7 +71,7 @@ function DoneList(props: { rows: readonly DoneListRow[] }) {
           action={{ label: ui("all"), onClick: () => setPlant(ALL) }}
         />
       ) : (
-        <ul className={LIST_CLASSES} aria-label={ui("title")}>
+        <ul className={OBJECT_GROUP} aria-label={ui("title")}>
           {shown.map((row) => (
             <Entry key={row.id} row={row} />
           ))}

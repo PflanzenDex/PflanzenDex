@@ -72,6 +72,33 @@ export const todayRoutes = {
       }),
     ],
   },
+  // The segment "Erledigt" of the page Behandlungen: the done treatments of all plants, with the plant's own name first (US-BEH-03).
+  "/treatments/done": {
+    treatments: [
+      {
+        id: "d1",
+        specimenId: "s-b",
+        specimenName: "Monty",
+        reason: "Spinnmilben",
+        agent: "Neemöl",
+        courseId: null,
+        dueAt: "2026-10-05",
+        done: true,
+        doneAt: "2026-10-06",
+      },
+      {
+        id: "d2",
+        specimenId: "s-a",
+        specimenName: "Aloe",
+        reason: "Läuse",
+        agent: null,
+        courseId: null,
+        dueAt: "2026-09-28",
+        done: true,
+        doneAt: "2026-09-29",
+      },
+    ],
+  },
   "/specimens": {
     specimens: [
       { id: "s-a", name: "Aloe", status: "plant" },

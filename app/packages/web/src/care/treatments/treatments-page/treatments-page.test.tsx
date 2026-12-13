@@ -497,6 +497,18 @@ describe("US-BEH-03 Verlauf aller Pflanzen", () => {
     expect(items[1]?.textContent).toContain("Mittel: —");
   });
 
+  it("US-BEH-03 a done row is an object row: the reason is its title and, as no treatment holds a photo yet, the thumbnail is the drawn placeholder", async () => {
+    doneServer(undefined, [doneEntry("x", "2026-10-03", "Neemöl")]);
+    show();
+    const list = await screen.findByRole("list", { name: "Erledigte Behandlungen" });
+    const row = within(list).getByText("Grund x").closest("[data-object-row]") as HTMLElement;
+    expect(row).toBeTruthy();
+    expect(row.querySelector("img")).toBeNull();
+    expect(row.querySelector('svg[focusable="false"]')).toBeTruthy();
+    expect(within(row).queryByRole("button")).toBeNull();
+    expect(within(row).queryByRole("link")).toBeNull();
+  });
+
   it("US-BEH-03 · F-0101 the filter by plant has a visible label, shows from two plants and narrows the list; it can be cleared", async () => {
     doneServer(undefined, [
       doneEntry("x", "2026-10-03"),
@@ -507,7 +519,7 @@ describe("US-BEH-03 Verlauf aller Pflanzen", () => {
     await user.selectOptions(await screen.findByLabelText("Pflanze"), "s-b");
     const list = screen.getByRole("list", { name: "Erledigte Behandlungen" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(1);
-    expect(within(list).getByText("Pflanze: Bogenhanf")).toBeTruthy();
+    expect(within(list).getByText(/Pflanze: Bogenhanf/)).toBeTruthy();
     await user.selectOptions(screen.getByLabelText("Pflanze"), "");
     expect(
       within(screen.getByRole("list", { name: "Erledigte Behandlungen" })).getAllByRole("listitem"),
