@@ -90,7 +90,7 @@ export function stepsBack(state: unknown): number {
 export const LAYER_PARTS = [
   "tab", // the tab of the plant layer (`PLANT_TAB_PARAM`)
   "ltab", // the tab of the catalog review layer
-  "teil", // the part of a tab: the care part of a plant, the part of the measure course layer
+  "teil", // the part of a tab: the care part of a plant
   "course", // the list of the history of a plant: measurements or leaves
   "vfrom", // the history list of a plant
   "verlauf", // its old page number

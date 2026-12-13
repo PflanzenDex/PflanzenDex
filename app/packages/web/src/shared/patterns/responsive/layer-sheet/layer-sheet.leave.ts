@@ -33,8 +33,8 @@ export function useLeavingBody(open: boolean, replaced: boolean, isLg: boolean) 
 /**
  * Leaves a layer: a form that took it over (the address names the form, or `away` says so) keeps the opener for the close
  * after the form; else the focus goes back to the control that opened the layer. The layer unmounts in the render of the
- * address that names the form, so its last render has not seen it: the address does. A layer that opened above a form (the
- * course layer of "Messen") has the form in its address all along: leaving it is a close, not a takeover.
+ * address that names the form, so its last render has not seen it: the address does. A layer that opened above a form
+ * has the form in its address all along: leaving it is a close, not a takeover.
  */
 function leaveLayer(away: boolean, aboveForm: boolean): void {
   if (!aboveForm && (away || layerTakenOver(window.location.search))) holdOpener();
