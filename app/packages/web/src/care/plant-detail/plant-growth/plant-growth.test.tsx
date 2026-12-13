@@ -4,7 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { growthTrend, type GrowthTrend, type MeasurementView } from "@pflanzendex/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient, type Response as ApiResponse } from "@/shared/data";
-import { growthLines } from "../../measure/measurement-header/growth-summary/growth-text";
+import { growthLines } from "../../measure/measurement-header/growth-text/growth-text";
 import { GROWTH_READINGS, UNMEASURED_READINGS } from "./growth-frame/growth-frame";
 import { PlantGrowth } from "./plant-growth";
 import { PlantGrowthSkeleton } from "./plant-growth.skeleton";

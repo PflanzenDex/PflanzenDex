@@ -1,5 +1,5 @@
 {
-  "maxEntries": 58,
+  "maxEntries": 57,
   "entries": [
     {
       "kind": "layer",
@@ -138,12 +138,6 @@
       "id": "locked",
       "file": "packages/web/src/app/flows/unlock/locked-rows/collapsed-rows/collapsed-rows.tsx",
       "step": "today lists"
-    },
-    {
-      "kind": "layer",
-      "id": "verlauf-*",
-      "file": "packages/web/src/care/measure/measure-page/course-layer/course-layer.tsx",
-      "step": "plant page"
     },
     {
       "kind": "layer",

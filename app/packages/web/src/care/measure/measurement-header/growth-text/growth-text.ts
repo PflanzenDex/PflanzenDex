@@ -5,7 +5,7 @@ import {
   type Trend,
 } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
-import table from "./growth-summary.de.json";
+import table from "./growth-text.de.json";
 
 const t = texts(table);
 

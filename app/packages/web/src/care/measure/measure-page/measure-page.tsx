@@ -1,17 +1,15 @@
 import { useCallback, useMemo, useRef, type ComponentProps } from "react";
 import type { MeasurementView } from "@pflanzendex/core";
 import { useGrowthMoments } from "@/achievements";
-import { useSearchParams } from "react-router";
-import { LayerOpener } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { FormSheet } from "@/shared/patterns/responsive/form-sheet/form-sheet";
 import { useSay } from "@/shared/platform/announcer/use-say";
 import { useInvalidate } from "../../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { MeasureForm } from "../measure-form/measure-form";
 import { loadMeasurementView } from "../../shared/api/measurements-api";
-import { MeasurementHeader } from "../measurement-header/measurement-header";
+import { MeasureHint, MeasurementHeader } from "../measurement-header/measurement-header";
 import { MeasurePageSkeleton } from "./measure-page.skeleton";
-import { CourseLayer } from "./course-layer/course-layer";
+import { HistoryLink } from "./history-link/history-link";
 import { useSaveAnnouncement } from "./use-save-announcement";
 import { useMeasureSend } from "../measurement-header/measurement-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -26,9 +24,10 @@ const LOADING = "Messungen werden geladen …";
 
 /**
  * Measure (US-WAC-01): a modal sheet at full height (US-QS-32, SG-SHEET-02) with the plant's name as its first line, the one
- * fact line (last measurement, value and date) with the link "Messverlauf (n)", and the input form with its top bar "Abbrechen" and
- * "Messung sichern" (SG-SHEET-04). The facts and the course of the specimen live in the layer "Messverlauf" (US-QS-15), which
- * takes the place of the sheet while it is open (SG-SHEET-03). Every view says what to do next (P-09).
+ * fact line (last measurement, value and date) with the plain link "Verlauf ansehen", the hint "Was messen?" and the input form
+ * with its top bar "Abbrechen" and "Messung sichern" (SG-SHEET-04). The sheet is one task and reads no history: the growth,
+ * the curve and the readings are the page "Verlauf" of the plant, which the link opens (SG-SHEET-01, SG-NAV-04, F-0204).
+ * Every view says what to do next (P-09).
  */
 /** `onSaved` is called after a measurement was written; the sheet stays open (US-QS-15). */
 type MeasurePageProps = {
@@ -48,36 +47,26 @@ type MeasurePageProps = {
 
 type MeasuredProps = {
   view: MeasurementView;
-  api: string;
-  token: Token;
   specimen: { id: string; name: string };
-  course: string;
-  moments: ReturnType<typeof useGrowthMoments>;
   send: ReturnType<typeof useMeasureSend>["send"];
   photoStatus: string | null;
   photoFailure: string | null;
   dismissRefusal: () => void;
   valueRef: NonNullable<ComponentProps<typeof MeasureForm>["focusRef"]>;
-  invalidate: () => void;
   startWithPhoto: boolean;
   onPhotoStarted: (() => void) | undefined;
 };
 
 /**
- * The loaded page: the fact line, the form and the course layer. A save shows in the fact line and is said once through the
- * shared live region; no card lies over the form (SG-FEED-05, issue 1877).
+ * The loaded page: the fact line with its link to the history, the hint and the form. A save shows in the fact line and is
+ * said once through the shared live region; no card lies over the form (SG-FEED-05, issue 1877).
  */
 function MeasuredView(props: MeasuredProps) {
-  const { view, api, token, specimen, course, moments, send, valueRef, photoStatus, photoFailure } =
-    props;
+  const { view, specimen, send, valueRef, photoStatus, photoFailure } = props;
   return (
     <>
-      <MeasurementHeader
-        view={view}
-        action={
-          <LayerOpener id={course}>{ui("course", { count: view.measurements.length })}</LayerOpener>
-        }
-      />
+      <MeasurementHeader view={view} action={<HistoryLink specimenId={specimen.id} />} />
+      <MeasureHint view={view} />
       <MeasureForm
         unit="cm"
         signs={view.etiolationSigns}
@@ -89,29 +78,13 @@ function MeasuredView(props: MeasuredProps) {
         startWithPhoto={props.startWithPhoto}
         {...(props.onPhotoStarted ? { onPhotoStarted: props.onPhotoStarted } : {})}
       />
-      <CourseLayer
-        id={course}
-        name={specimen.name}
-        view={view}
-        photo={{ api, token, specimenId: specimen.id }}
-        records={moments?.records}
-        onPhotoSaved={props.invalidate}
-      />
     </>
   );
 }
 
-/**
- * The course layer takes the place of the sheet while it is open; the form keeps what was typed (SG-SHEET-03). Any other
- * address that passes by (a Back that is held, US-QS-15) leaves the sheet where it is, so its question stays above it.
- */
-function useCourseOpen(course: string): boolean {
-  return useSearchParams()[0].get("sheet") === course;
-}
-
-/** The content of the sheet: the plant's name, then the loaded page with its fact line, the form and the course layer. */
-function MeasureBody(props: MeasurePageProps & { course: string }) {
-  const { api, token, specimen, course } = props;
+/** The content of the sheet: the plant's name, then the loaded page with its fact line, the hint and the form. */
+function MeasureBody(props: MeasurePageProps) {
+  const { api, token, specimen } = props;
   const key = useMemo(() => ["care", "measurements", specimen.id], [specimen.id]);
   const invalidate = useInvalidate(key);
   const valueRef = useRef<HTMLInputElement | null>(null);
@@ -144,17 +117,12 @@ function MeasureBody(props: MeasurePageProps & { course: string }) {
         {(view) => (
           <MeasuredView
             view={view}
-            api={api}
-            token={token}
             specimen={specimen}
-            course={course}
-            moments={moments}
             send={send}
             photoStatus={photoStatus}
             photoFailure={photoFailure}
             dismissRefusal={dismissRefusal}
             valueRef={valueRef}
-            invalidate={invalidate}
             startWithPhoto={props.startWithPhoto === true}
             onPhotoStarted={props.onPhotoStarted}
           />
@@ -165,15 +133,9 @@ function MeasureBody(props: MeasurePageProps & { course: string }) {
 }
 
 export function MeasurePage(props: MeasurePageProps) {
-  const course = `verlauf-${props.specimen.id}`;
   return (
-    <FormSheet
-      title={ui("title")}
-      onClose={props.onBack}
-      asking={props.asking}
-      hidden={useCourseOpen(course)}
-    >
-      <MeasureBody {...props} course={course} />
+    <FormSheet title={ui("title")} onClose={props.onBack} asking={props.asking}>
+      <MeasureBody {...props} />
     </FormSheet>
   );
 }

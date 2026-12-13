@@ -2,13 +2,12 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ERROR_TEXTS } from "@pflanzendex/core";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import type { GrowthMoments } from "@/achievements";
-import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { MeasurePage } from "./measure-page";
 import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
 
@@ -105,13 +104,11 @@ function fakeServer(
   return { posts, photoPosts, loads: () => loadAttempts };
 }
 
-// The page sits in the frame of the collection area (US-QS-15), so the course layer opens in its pane.
+// The sheet holds no layer of its own (F-0204): it needs no frame for panes, only a router for its link.
 const show = (token: () => Promise<string | undefined> = async () => "tok", onBack = vi.fn()) =>
   render(
     <MemoryRouter>
-      <LayerHost>
-        <MeasurePage api="http://api" token={token} specimen={specimen} onBack={onBack} />
-      </LayerHost>
+      <MeasurePage api="http://api" token={token} specimen={specimen} onBack={onBack} />
     </MemoryRouter>,
   );
 
@@ -120,9 +117,7 @@ const showSaid = (token: () => Promise<string | undefined> = async () => "tok") 
   render(
     <AnnouncerProvider>
       <MemoryRouter>
-        <LayerHost>
-          <MeasurePage api="http://api" token={token} specimen={specimen} onBack={vi.fn()} />
-        </LayerHost>
+        <MeasurePage api="http://api" token={token} specimen={specimen} onBack={vi.fn()} />
       </MemoryRouter>
     </AnnouncerProvider>,
   );
@@ -137,54 +132,51 @@ afterEach(() => {
   growth.moments = null;
 });
 
-/** The course lives in its own layer "Messverlauf", opened from the fact line (US-WAC-01, US-QS-15). */
-const openCourse = async () =>
-  userEvent.click(await screen.findByRole("button", { name: /^Messverlauf \(/ }));
-
-/** The entries and their photos are in the part "Messungen" of the layer (US-QS-15). */
-const openEntries = async () => {
-  await openCourse();
-  await userEvent.click(await screen.findByRole("button", { name: "Messungen" }));
-};
-
 describe("US-WAC-01 Seite Messen", () => {
-  it('US-WAC-01 shows "Was messen?" after loading and the empty course with next step (P-09)', async () => {
+  it('US-WAC-01 shows "Was messen?" after loading, and an empty plant says "noch keine Messung" above the form (P-09)', async () => {
     fakeServer();
     delayLoads();
     show();
-    expect((await screen.findByRole("status")).textContent).toContain("werden geladen");
+    const sheet = await screen.findByRole("dialog", { name: "Messen" });
+    expect((await within(sheet).findByRole("status")).textContent).toContain("werden geladen");
     expect((await screen.findAllByText("noch keine Messung")).length).toBeGreaterThan(0);
-    await openCourse();
-    expect(await screen.findByText("Noch keine Messung.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Messung erfassen" })).toBeTruthy();
+    expect(screen.getByText("Was messen?")).toBeTruthy();
     expect(screen.getByText(/Höhe\./)).toBeTruthy();
+    expect(screen.getByText(/Miss immer dasselbe Maß an derselben Stelle/)).toBeTruthy();
+    expect(screen.getByLabelText(/Messwert \(/)).toBeTruthy();
   });
 
-  it('US-WAC-03 · US-QS-32 · Q-34 shows rate and trend of the view; with one measurement the growth is "unbekannt" with its one reason line', async () => {
+  it("US-WAC-03 · US-QS-32 · F-0204 Messen reads no growth, trend or last assessment: the growth lives on the plant page, and the sheet has no second reading layer", async () => {
     fakeServer();
     show();
     await screen.findAllByText("noch keine Messung");
     await userEvent.type(screen.getByLabelText(/Messwert/), "12,5");
     await userEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
-    await openCourse();
-    expect(await screen.findByText("unbekannt")).toBeTruthy();
-    expect(screen.getByText("ab 90 Tagen zwischen zwei Messungen")).toBeTruthy();
-    expect(screen.queryByText("Trend")).toBeNull();
+    await vi.waitFor(() =>
+      expect(screen.getByText("Letzte Messung").nextElementSibling?.textContent).toContain("12,5"),
+    );
+    const sheet = screen.getByRole("dialog", { name: "Messen" });
+    for (const word of [/Wachstum:/, /\bRate\b/, /^Trend$/, /Letzte Qualität/, /unbekannt/]) {
+      expect(within(sheet).queryByText(word)).toBeNull();
+    }
+    expect(within(sheet).queryByText("Wachstum")).toBeNull();
+    // The one way to the history is the plain link (SG-COPY-03): no "Messverlauf", no layer, no tabs of a course.
+    expect(within(sheet).queryByRole("button", { name: /Messverlauf|^Verlauf/ })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Teile des Verlaufs" })).toBeNull();
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
   });
 
-  it("US-WAC-01 saves with Idempotency-Key, reports the measurement and reloads the course", async () => {
+  it("US-WAC-01 saves with Idempotency-Key, reports the measurement and shows it in the fact line", async () => {
     const { posts } = fakeServer();
     showSaid();
     await userEvent.type(await screen.findByLabelText(/Messwert/), "12,5");
     await userEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
     expect(await screen.findByText("Gesichert: 12,5 cm am 01.10.2026.")).toBeTruthy();
-    await openEntries();
-    expect(
-      await screen.findByRole("heading", {
-        level: 3,
-        name: (name) => plain(name) === "12,5 cm · 01.10.2026",
-      }),
-    ).toBeTruthy();
+    await vi.waitFor(() =>
+      expect(plain(screen.getByText("Letzte Messung").nextElementSibling?.textContent)).toContain(
+        "12,5 cm",
+      ),
+    );
     expect(posts[0]?.body).toMatchObject({ value: 12.5, quality: "healthy" });
     expect(posts[0]?.key).toBeTruthy();
   });
@@ -338,7 +330,7 @@ describe("US-WAC-01 Seite Messen", () => {
     show();
     expect((await screen.findByRole("alert")).textContent).toContain("Das hat nicht geklappt.");
     await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
-    expect(await screen.findByRole("button", { name: /^Messverlauf \(/ })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Verlauf ansehen" })).toBeTruthy();
   });
 
   it("US-WAC-01 without sign-in while loading: error text, no call to the API", async () => {
@@ -438,15 +430,6 @@ describe("US-WAC-01 Seite Messen", () => {
     expect(field.getAttribute("aria-describedby")).toContain(alert.id);
     expect(document.activeElement).toBe(field);
   });
-
-  it("US-WAC-01 · DS-26 the empty course offers an action that closes the course, the form with the value field stays in view", async () => {
-    fakeServer();
-    show();
-    await openCourse();
-    await userEvent.click(await screen.findByRole("button", { name: "Messung erfassen" }));
-    // The course layer closes; the focus returns to its opener, the value field is right above the course (P-09).
-    expect(await screen.findByLabelText(/Messwert \(/)).toBeTruthy();
-  });
 });
 
 const IMAGE = new File([new Uint8Array([1, 2, 3])], "pflanze.jpg", { type: "image/jpeg" });
@@ -461,18 +444,7 @@ function heldPhoto() {
   return { answer, release };
 }
 
-describe("US-WAC-05 photo in the form and in the course", () => {
-  it("US-WAC-05 a measurement with a photo shows the photo with alternative text in the course", async () => {
-    fakeServer({ withPhoto: true });
-    show();
-    await fillValue("12,5");
-    await save();
-    await openEntries();
-    expect(
-      await screen.findByRole("img", { name: "Foto der Messung vom 01.10.2026" }),
-    ).toBeTruthy();
-  });
-
+describe("US-WAC-05 photo in the form", () => {
   it("US-WAC-05 the form sends the chosen photo after the measurement, for its date, as raw file with Idempotency-Key", async () => {
     const { posts, photoPosts } = fakeServer({ withPhoto: true });
     showSaid();
@@ -654,140 +626,14 @@ describe("US-QS-07 taking a photo offers the camera", () => {
     for (const type of types) expect(type.startsWith("image/")).toBe(true);
   };
 
-  it("US-QS-07 taking a photo offers the camera: each photo field keeps an image picker without capture and has a camera button beside it (issue 1820)", async () => {
+  it("US-QS-07 taking a photo offers the camera: the photo field keeps an image picker without capture and has a camera button beside it (issue 1820)", async () => {
     setViewportWidth(1024);
     fakeServer({ existing: [measurement] });
     show();
     imageInput(await screen.findByLabelText("Foto wählen"));
-    const cameras = () => screen.getAllByLabelText("Foto aufnehmen");
-    expect(cameras()).toHaveLength(1);
-    await openEntries();
-    imageInput(
-      within(await screen.findByRole("group", { name: /Foto hinzufügen/ })).getByLabelText(
-        "Foto wählen",
-      ),
-    );
-    expect(cameras().length).toBeGreaterThanOrEqual(1);
-    for (const camera of cameras()) expect(camera.getAttribute("capture")).toBe("environment");
-  });
-});
-
-describe("US-WAC-05 add or replace the photo of an existing measurement", () => {
-  const exists = () =>
-    response(409, { error: { code: "measurement.photo_exists", text: "raw server text" } });
-  const pick = async (group: RegExp) =>
-    userEvent.upload(
-      within(await screen.findByRole("group", { name: group })).getByLabelText("Foto wählen"),
-      IMAGE,
-    );
-
-  it("adds a photo to a measurement without one, for its date, without replace", async () => {
-    setViewportWidth(1024);
-    const { photoPosts } = fakeServer({ existing: [measurement] });
-    show();
-    await openEntries();
-    await pick(/Foto hinzufügen/);
-    await vi.waitFor(() => expect(photoPosts).toHaveLength(1));
-    expect(photoPosts[0]?.url).toContain("date=2026-10-01");
-    expect(photoPosts[0]?.url).not.toContain("replace");
-    expect(screen.queryByRole("dialog")).toBeNull();
-  });
-
-  it("an existing photo is replaced only after confirmation (measurement.photo_exists)", async () => {
-    setViewportWidth(1024);
-    let calls = 0;
-    const { photoPosts } = fakeServer({
-      existing: [{ ...measurement, photo: "p.webp" }],
-      photoSave: () =>
-        ++calls === 1 ? exists() : response(201, { photo: "q.webp", replaced: true }),
-    });
-    show();
-    await openEntries();
-    await pick(/Foto ersetzen/);
-    const dialog = await screen.findByRole("dialog");
-    expect(dialog.textContent).toContain(ERROR_TEXTS["measurement.photo_exists"]);
-    expect(photoPosts).toHaveLength(1);
-    await userEvent.click(screen.getByRole("button", { name: "Foto ersetzen" }));
-    await vi.waitFor(() => expect(photoPosts).toHaveLength(2));
-    expect(photoPosts[1]?.url).toContain("replace=true");
-  });
-
-  it("cancelling the confirmation keeps the old photo and sends nothing more", async () => {
-    setViewportWidth(1024);
-    const { photoPosts } = fakeServer({
-      existing: [{ ...measurement, photo: "p.webp" }],
-      photoSave: exists,
-    });
-    show();
-    await openEntries();
-    await pick(/Foto ersetzen/);
-    await screen.findByRole("dialog");
-    await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(photoPosts).toHaveLength(1);
-  });
-
-  it("another refusal shows the German text of its code and keeps the measurement (P-10)", async () => {
-    setViewportWidth(1024);
-    fakeServer({
-      existing: [measurement],
-      photoSave: () =>
-        response(415, { error: { code: "media.type_unsupported", text: "raw server text" } }),
-    });
-    show();
-    await openEntries();
-    await pick(/Foto hinzufügen/);
-    expect((await refusalAlert()).textContent).toContain(ERROR_TEXTS["media.type_unsupported"]);
-  });
-
-  it("only the latest measurement of a day offers the photo, because the server attaches it to that one (FR-WAC-07)", async () => {
-    fakeServer({
-      existing: [
-        { ...measurement, id: "m2" },
-        { ...measurement, id: "m1", value: 11 },
-      ],
-    });
-    show();
-    await openEntries();
-    await screen.findAllByRole("heading", { level: 3 });
-    expect(screen.getAllByRole("group", { name: /Foto hinzufügen/ })).toHaveLength(1);
-  });
-
-  it("US-QS-03 a lost answer to a photo, then the same file again: the keeper gets the normal success and no replace question", async () => {
-    setViewportWidth(1024);
-    // The server keeps one photo per measurement and answers a repeated key with the answer it stored (US-QS-03).
-    // Its first answer is lost after the photo is stored, so the client sees a network error.
-    const answered = new Set<string>();
-    let hasPhoto = false;
-    let answerLost = false;
-    const { photoPosts, loads } = fakeServer({
-      existing: [measurement],
-      photoSave: async (key) => {
-        if (key !== undefined && answered.has(key)) return response(201, { photo: "p.webp" });
-        if (hasPhoto) return exists();
-        hasPhoto = true;
-        if (key !== undefined) answered.add(key);
-        if (!answerLost) {
-          answerLost = true;
-          throw new TypeError("Failed to fetch");
-        }
-        return response(201, { photo: "p.webp" });
-      },
-    });
-    show();
-    await openEntries();
-    await pick(/Foto hinzufügen/);
-    await refusalAlert();
-    const reloadsBefore = loads();
-    await pick(/Foto hinzufügen/);
-    await vi.waitFor(() => expect(photoPosts).toHaveLength(2));
-    // The answer is handled once it has opened the replace question or reloaded the list after the saved photo.
-    await vi.waitFor(() =>
-      expect(screen.queryByRole("dialog") !== null || loads() > reloadsBefore).toBe(true),
-    );
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(photoPosts[1]?.key).toBe(photoPosts[0]?.key);
+    const cameras = screen.getAllByLabelText("Foto aufnehmen");
+    expect(cameras).toHaveLength(1);
+    for (const camera of cameras) expect(camera.getAttribute("capture")).toBe("environment");
   });
 });
 
@@ -809,13 +655,23 @@ describe("US-QS-32 the photo field is a group named by its label, and its input 
     expect(within(group).getByLabelText("Foto wählen").getAttribute("type")).toBe("file");
   });
 
-  it("US-QS-32 an existing measurement's photo is the group 'Foto hinzufügen' with the input 'Foto wählen'", async () => {
+  it("US-QS-32 · F-0205 no reading carries its own photo form in Messen: with readings there is only the group 'Foto (optional)' of the new measurement", async () => {
     setViewportWidth(1024);
-    fakeServer({ existing: [measurement] });
+    fakeServer({
+      existing: [
+        { ...measurement, id: "m2" },
+        { ...measurement, id: "m1", date: "2026-09-01", value: 11, photo: "p.webp" },
+      ],
+    });
     show();
-    await openEntries();
-    const group = await screen.findByRole("group", { name: "Foto hinzufügen" });
-    expect(within(group).getByLabelText("Foto wählen").getAttribute("type")).toBe("file");
+    await screen.findByRole("group", { name: "Foto (optional)" });
+    await vi.waitFor(() =>
+      expect(screen.getByText("Letzte Messung").nextElementSibling?.textContent).toContain("12,5"),
+    );
+    expect(screen.queryByRole("group", { name: /Foto hinzufügen|Foto ersetzen/ })).toBeNull();
+    expect(screen.getAllByLabelText("Foto wählen")).toHaveLength(1);
+    expect(screen.queryAllByRole("heading", { level: 3 })).toHaveLength(0);
+    expect(screen.queryByRole("img")).toBeNull();
   });
 });
 
@@ -841,16 +697,88 @@ describe("US-QS-32 · SG-SHEET-02 · SG-SHEET-09 Messen is a modal sheet at full
     expect(sheet.style.getPropertyValue("--sheet-height")).not.toBe("auto");
     expect(await within(sheet).findByRole("button", { name: "Abbrechen" })).toBeTruthy();
   });
+});
 
-  it("US-QS-32 · SG-SHEET-03 the course layer takes the place of the sheet while it is open, and the typed value is still there when it closes", async () => {
+/** The address the router is at, and the history state it was moved there with: what a click on the link did. */
+function WhereAmI() {
+  const { pathname, search, state } = useLocation();
+  return (
+    <p data-testid="where" data-state={JSON.stringify(state)}>
+      {pathname}
+      {search}
+    </p>
+  );
+}
+
+const showAt = (entry: string) =>
+  render(
+    <MemoryRouter initialEntries={[entry]}>
+      <MeasurePage
+        api="http://api"
+        token={async () => "tok"}
+        specimen={specimen}
+        onBack={vi.fn()}
+      />
+      <WhereAmI />
+    </MemoryRouter>,
+  );
+
+describe("US-QS-32 · F-0204 · SG-COPY-03 Messen has one plain link to the history, not a reading layer of its own", () => {
+  it('US-QS-32 · F-0204 the fact line carries the plain link "Verlauf ansehen" to the page Verlauf of the plant; "Messverlauf (n)" is gone', async () => {
+    fakeServer({ existing: [measurement] });
+    show();
+    const link = await screen.findByRole("link", { name: "Verlauf ansehen" });
+    expect(link.getAttribute("href")).toBe("/collection/plant/e1?page=verlauf");
+    // The link sits in the fact line, beside the last measurement (P-09: the next step is one tap).
+    expect(link.closest("div")?.textContent).toContain("Letzte Messung");
+    expect(screen.queryByRole("button", { name: /Messverlauf/ })).toBeNull();
+    expect(screen.queryByText(/Messverlauf/)).toBeNull();
+    // It names no count: the history is not a second list in this sheet.
+    expect(link.textContent).toBe("Verlauf ansehen");
+  });
+
+  it("US-QS-32 · F-0204 the link is there without any reading too: the history page says what to do next (P-09)", async () => {
     fakeServer();
     show();
-    await userEvent.type(await screen.findByLabelText(/Messwert/), "12,5");
-    await openCourse();
-    await screen.findByRole("dialog", { name: /Messverlauf/ });
-    expect(screen.queryByRole("dialog", { name: "Messen" })).toBeNull();
-    await userEvent.keyboard("{Escape}");
-    const field = (await screen.findByLabelText(/Messwert/)) as HTMLInputElement;
-    expect(field.value).toBe("12,5");
+    expect(await screen.findByRole("link", { name: "Verlauf ansehen" })).toBeTruthy();
+  });
+
+  it("US-QS-32 · F-0204 · SG-NAV-04 the link keeps the tab of the plant page in its address and names the plant page as the page below", async () => {
+    fakeServer();
+    showAt("/collection/plant/e1?tab=pflege&form=measure&plant=e1");
+    const link = await screen.findByRole("link", { name: "Verlauf ansehen" });
+    expect(link.getAttribute("href")).toBe("/collection/plant/e1?tab=pflege&page=verlauf");
+    await userEvent.click(link);
+    // The sheet is replaced by the page (no form, no sheet in the address): Back and the chevron return to the plant.
+    expect(screen.getByTestId("where").textContent).toBe(
+      "/collection/plant/e1?tab=pflege&page=verlauf",
+    );
+    expect(JSON.parse(screen.getByTestId("where").dataset.state ?? "null")).toMatchObject({
+      below: "/collection/plant/e1",
+    });
+  });
+
+  it("US-QS-32 · F-0204 the id of the plant is encoded in the address", async () => {
+    fakeServer();
+    render(
+      <MemoryRouter>
+        <MeasurePage
+          api="http://api"
+          token={async () => "tok"}
+          specimen={{ id: "a/b c", name: "Bogenhanf" }}
+          onBack={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    const link = await screen.findByRole("link", { name: "Verlauf ansehen" });
+    expect(link.getAttribute("href")).toBe("/collection/plant/a%2Fb%20c?page=verlauf");
+  });
+
+  it("US-QS-32 · SG-SHEET-01 Messen is one sheet for one task: nothing in it opens another dialog", async () => {
+    fakeServer({ existing: [measurement] });
+    show();
+    await screen.findByRole("link", { name: "Verlauf ansehen" });
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(document.querySelector("[aria-haspopup='dialog']")).toBeNull();
   });
 });

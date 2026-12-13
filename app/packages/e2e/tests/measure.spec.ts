@@ -9,7 +9,7 @@ import {
   uniqueLatin,
 } from "../support/fixtures";
 import { saveNewPlant } from "../support/new-plant";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 // Core flow R1: record a measurement (US-WAC-01), signed in, against the real API and database.
 async function withSpecimen(page: Page, species: string): Promise<void> {
@@ -35,46 +35,33 @@ async function withSpecimen(page: Page, species: string): Promise<void> {
 }
 
 /**
- * The facts and the course of a specimen live in the layer "Messverlauf" of the measure page (US-QS-15); the page keeps the
- * last measurement, the form and "Messung sichern". Escape closes the layer again (`closeCourse`).
+ * Messen reads no history (F-0204, US-QS-32): its one plain link "Verlauf ansehen" replaces the sheet by the page "Verlauf" of the
+ * plant, which lists the readings, newest first, as plain rows (the growth, the curve and the readings are read there only).
  */
-async function openCourse(page: Page): Promise<void> {
-  await page.getByRole("button", { name: /^Messverlauf \(\d+\)$/ }).click();
-  const heading = page.getByRole("heading", { name: /^Messverlauf: / });
-  await expect(heading).toBeVisible();
-  // Escape closes a layer only while the focus is inside it, and the layer takes the focus on mount (its title, US-QS-15).
-  await expect(heading).toBeFocused();
+async function openHistory(page: Page): Promise<Locator> {
+  await page.getByRole("link", { name: "Verlauf ansehen" }).click();
+  await expect(page).toHaveURL(/[?&]page=verlauf\b/);
+  const readings = page.getByRole("list", { name: "Messungen und Fotos" });
+  await expect(readings).toBeVisible();
+  return readings;
 }
 
-/**
- * Escape closes the layer "Messverlauf" and the page is back. The close commits late: the address changes in a transition.
- * Until it commits, a value typed right after Escape lands in a layer that is about to close, and the focus trap of the
- * still-open layer pulls the focus back. So the test waits until the layer is gone and the focus is back on its opener
- * (US-WAC-01, issue 1791).
- */
-async function closeCourse(page: Page): Promise<void> {
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("heading", { name: /^Messverlauf: / })).toBeHidden();
-  await expect(page.getByRole("button", { name: /^Messverlauf \(\d+\)$/ })).toBeFocused();
+/** Back from the page "Verlauf" is the plant page, never the sheet that the link replaced; "Messen" opens again from there. */
+async function backToMeasure(page: Page): Promise<void> {
+  await page.goBack();
+  await expect(page).not.toHaveURL(/[?&]page=verlauf\b/);
+  await page.getByRole("button", { name: /^Messen: / }).click();
+  await expect(page.getByRole("dialog", { name: "Messen" })).toBeVisible();
 }
 
-/** The layer opens on "Überblick"; the rows of the measurements are its part "Messungen" (US-QS-15). */
-async function openMeasurements(page: Page): Promise<void> {
-  await openCourse(page);
-  await page
-    .getByRole("group", { name: "Teile des Verlaufs" })
-    .getByRole("button", { name: "Messungen" })
-    .click();
-}
-
-/** "Messung sichern", then the announced result: the course opens once the entry is saved, not while the save runs (issue 2535). */
+/** "Messung sichern", then the announced result: the next step starts once the entry is saved, not while the save runs (issue 2535). */
 async function saveMeasurement(page: Page, result: RegExp): Promise<void> {
   await page.getByRole("button", { name: "Messung sichern" }).click();
   await expectAnnounced(page, result);
 }
 
 test.describe("US-WAC-01 Messung erfassen", () => {
-  test("US-WAC-01 record a measurement, see it in the course and find it again after reloading", async ({
+  test("US-WAC-01 record a measurement, see it in the fact line and in the history, and find it again after reloading", async ({
     page,
     account,
   }, info) => {
@@ -86,12 +73,11 @@ test.describe("US-WAC-01 Messung erfassen", () => {
 
     await expect(page.getByRole("dialog", { name: "Messen" })).toBeVisible();
     await expect(page.getByText("noch keine Messung").first()).toBeVisible();
-    await openCourse(page);
     await expect(page.getByText("Was messen?")).toBeVisible();
     await expect(page.getByText("Rosettendurchmesser.")).toBeVisible();
-    await expect(page.getByText("Noch keine Messung.", { exact: true })).toBeVisible();
+    // The sheet reads no history: no "Messverlauf", no second view inside it (F-0204).
+    await expect(page.getByRole("button", { name: /Messverlauf/ })).toHaveCount(0);
     await axeReport(page, info, "measure-empty");
-    await closeCourse(page);
 
     const form = page.getByRole("form", { name: "Messung erfassen" });
     await form.getByLabel(/^Messwert/).fill("12,5");
@@ -101,20 +87,17 @@ test.describe("US-WAC-01 Messung erfassen", () => {
 
     // Value and unit are joined by a non-breaking space (US-QS-24); `\s` matches it.
     await saveMeasurement(page, /Gesichert: 12,5\scm am \d\d\.\d\d\.\d{4}\./);
-    await openMeasurements(page);
-    await expect(page.getByRole("heading", { level: 3, name: /^12,5\scm · / })).toBeVisible();
-    await expect(page.getByText("nach dem Umtopfen", { exact: true })).toBeVisible();
+    // The result shows in place, in the fact line (SG-FEED-01).
+    await expect(
+      page.getByText(/Letzte Messung/).locator("xpath=following-sibling::dd"),
+    ).toContainText("12,5 cm");
     await axeReport(page, info, "measure-erfasst");
-    await closeCourse(page);
 
     // Back-filling: an earlier date and the quality "Etiolated/thin".
     await form.getByLabel(/^Messwert/).fill("10");
     await form.getByLabel("Datum").fill("2026-01-02");
     await form.getByLabel("Qualität").selectOption("etiolated");
     await saveMeasurement(page, /Gesichert: 10\scm am 02\.01\.2026\./);
-    await openMeasurements(page);
-    await expect(page.getByRole("heading", { level: 3, name: "10 cm · 02.01.2026" })).toBeVisible();
-    await closeCourse(page);
     // The last measurement is the one with the newer date, not the one entered last.
     await expect(
       page.getByText(/Letzte Messung/).locator("xpath=following-sibling::dd"),
@@ -124,8 +107,19 @@ test.describe("US-WAC-01 Messung erfassen", () => {
     await page.reload();
     // The address of the form opens its sheet again after a reload (US-QS-32).
     await expect(page.getByRole("dialog", { name: "Messen" })).toBeVisible();
-    await openMeasurements(page);
-    await expect(page.getByRole("heading", { level: 3, name: "10 cm · 02.01.2026" })).toBeVisible();
+    await expect(
+      page.getByText(/Letzte Messung/).locator("xpath=following-sibling::dd"),
+    ).toContainText("12,5 cm");
+
+    // The history is the page "Verlauf" of the plant: the readings as plain rows, the newest first, without a photo form each.
+    const readings = await openHistory(page);
+    await expect(readings.getByRole("listitem")).toHaveCount(2);
+    await expect(readings.getByRole("listitem").nth(0)).toContainText(/^12,5\scm · /);
+    await expect(readings.getByRole("listitem").nth(0)).toContainText("nach dem Umtopfen");
+    await expect(readings.getByRole("listitem").nth(1)).toContainText("10 cm · 02.01.2026");
+    await expect(page.getByText("Foto hinzufügen")).toHaveCount(0);
+    await axeReport(page, info, "measure-verlauf");
+    await backToMeasure(page);
   });
 
   test("US-WAC-01 an invalid input is rejected and writes nothing", async ({ page, account }) => {
@@ -139,7 +133,7 @@ test.describe("US-WAC-01 Messung erfassen", () => {
       await page.getByRole("button", { name: "Messung sichern" }).click();
       await expect(page.getByRole("alert")).toContainText("Gib eine Zahl ab 0 an");
     }
-    await openCourse(page);
-    await expect(page.getByText("Noch keine Messung.", { exact: true })).toBeVisible();
+    // Nothing was written: the fact line still says so (P-10).
+    await expect(page.getByText("noch keine Messung").first()).toBeVisible();
   });
 });

@@ -5,7 +5,7 @@ import { NBSP, texts } from "@/shared/lib/text-rules/texts";
 import {
   TREND_TEXT,
   growthLines,
-} from "../../../measure/measurement-header/growth-summary/growth-text";
+} from "../../../measure/measurement-header/growth-text/growth-text";
 import table from "../plant-growth.de.json";
 
 const t = texts(table);

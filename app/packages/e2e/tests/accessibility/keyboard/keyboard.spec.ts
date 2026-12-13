@@ -110,16 +110,14 @@ test.describe("US-QS-08 keyboard-only everyday flows: light and measuring", () =
     await press(page, page.getByRole("button", { name: "Messung sichern" }));
     // Value and unit are joined by a non-breaking space (US-QS-24); `\s` matches it.
     await expectAnnounced(page, /Gesichert: 12,5\scm am \d\d\.\d\d\.\d{4}\./);
-    // The course with the new measurement is the layer "Messverlauf" of the measure page (US-QS-15).
-    await press(page, page.getByRole("button", { name: /^Messverlauf \(\d+\)$/ }));
-    // The layer opens on "Überblick"; the rows are its part "Messungen" (US-QS-15).
-    await press(
-      page,
+    // The result shows in the fact line of the sheet; the history is the page "Verlauf" of the plant, one plain link away (F-0204).
+    await press(page, page.getByRole("link", { name: "Verlauf ansehen" }));
+    await expect(
       page
-        .getByRole("group", { name: "Teile des Verlaufs" })
-        .getByRole("button", { name: "Messungen" }),
-    );
-    await expect(page.getByRole("heading", { level: 3, name: /^12,5\scm · / })).toBeVisible();
+        .getByRole("list", { name: "Messungen und Fotos" })
+        .getByRole("listitem")
+        .filter({ hasText: /^12,5\scm · / }),
+    ).toBeVisible();
   });
 });
 

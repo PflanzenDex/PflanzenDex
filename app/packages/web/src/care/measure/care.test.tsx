@@ -7,26 +7,22 @@ import { renderToString as render } from "react-dom/server";
 import { ToastProvider } from "../../shared/patterns/states/toast/toast-provider/toast-provider";
 import { localToday, type MeasurementView, type MeasurementRow } from "@pflanzendex/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { plain } from "@/shared/testing/plain-text";
-import { expectWholeParts } from "@/shared/testing/meta-parts";
-import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { measurementSchema, toMeasurementInput } from "../shared/schemas";
-import { MeasurementFacts, MeasurementHeader } from "./measurement-header/measurement-header";
+import { MeasureHint, MeasurementHeader } from "./measurement-header/measurement-header";
 import { MeasureForm } from "./measure-form/measure-form";
 import { MeasurePage } from "./measure-page/measure-page";
-import { MeasurementList } from "./measurement-list/measurement-list";
 import { recordMeasurement, loadMeasurementView } from "../shared/api/measurements-api";
 
 // React separates adjacent text parts with comments in server rendering; for text checks we remove them.
 // The toast provider is mounted as the app shell mounts it for every page (the results of the writes are toasts).
 const renderToString = (e: Parameters<typeof render>[0]) =>
   render(<ToastProvider>{e}</ToastProvider>).replaceAll("<!-- -->", "");
-/** The fact line and the facts together, as the measure view and its course layer show them. */
+/** The fact line and the hint together, as the measure sheet shows them. */
 function Both({ view }: { view: MeasurementView }) {
   return (
     <>
       <MeasurementHeader view={view} />
-      <MeasurementFacts view={view} />
+      <MeasureHint view={view} />
     </>
   );
 }
@@ -69,8 +65,6 @@ const fields = (extra: Record<string, string> = {}) => ({
   note: "",
   ...extra,
 });
-
-const PHOTO = { api: "http://api", token: async () => "tok", specimenId: "e1" };
 
 afterEach(cleanup);
 
@@ -229,41 +223,58 @@ describe("US-WAC-01 Ansicht „Messen“", () => {
     expect(page).not.toContain("am 03.10.2026");
   });
 
-  it('shows "Was messen?", last measurement and last rating', () => {
+  it('shows "Was messen?" and the last measurement', () => {
     const m = measurement({ quality: "etiolated" });
     const html = renderToString(
       <Both view={view({ measurements: [m], last: m, lastRating: "etiolated" })} />,
     );
     expect(html).toContain("Was messen?");
     expect(html).toContain("Rosettendurchmesser");
+    expect(html).toContain("Miss immer dasselbe Maß an derselben Stelle");
     expect(html).toContain("12,5\u00a0cm am 03.10.2026");
-    expect(html).toContain("Vergeilt/dünn");
   });
 
-  it("US-WAC-05 the last assessment shows date and note of the last measurement", () => {
+  it("US-WAC-01 · F-0204 Messen reads no rating, growth or trend: those are read on the page Verlauf of the plant", () => {
+    const m = measurement({ note: "Blätter wirken blass", quality: "etiolated" });
     const html = renderToString(
       <Both
         view={view({
-          last: measurement({ note: "Blätter wirken blass", quality: "etiolated" }),
+          measurements: [m, measurement({ id: "m0", date: "2026-01-03" })],
+          last: m,
           lastRating: "etiolated",
+          growth: { count: 2, ratePerYear: 36.5, trend: null, signal: "etiolated" },
         })}
       />,
     );
-    expect(html).toContain("Vergeilt/dünn");
-    expect(html).toContain("03.10.2026");
-    expect(html).toContain("Blätter wirken blass");
+    for (const text of [
+      "Letzte Qualität",
+      "Vergeilt/dünn",
+      "Blätter wirken blass",
+      "Wachstum",
+      "Rate",
+      "Trend",
+      "cm/Jahr",
+    ])
+      expect(html, text).not.toContain(text);
   });
 
-  it("US-WAC-01 the page shows one fact line (value and date); the facts are in the layer of the course", () => {
+  it("US-WAC-01 the fact line shows value and date and the action beside it; the hint stands apart from it", () => {
     const m = measurement();
     const v = view({ measurements: [m], last: m, lastRating: "healthy" });
-    const page = renderToString(<MeasurementHeader view={v} />);
+    const page = renderToString(
+      <MeasurementHeader view={v} action={<a href="/x">Verlauf ansehen</a>} />,
+    );
     expect(page).toContain("Letzte Messung");
     expect(page).toContain("12,5\u00a0cm am 03.10.2026");
+    expect(page).toContain("Verlauf ansehen");
     expect(page).not.toContain("Was messen?");
-    const facts = renderToString(<MeasurementFacts view={v} />);
-    expect(facts).toContain("Was messen?");
-    expect(facts).toContain("Letzte Qualität");
+    expect(renderToString(<MeasureHint view={v} />)).toContain("Was messen?");
+  });
+
+  it("US-QS-15 · DS-63 the hint wraps and breaks a long word at 200 % text instead of widening the sheet (360 px, one-screen)", () => {
+    const html = renderToString(<MeasureHint view={view()} />);
+    expect(html).toMatch(/<dd class="[^"]*\bhyphens-auto\b[^"]*\[overflow-wrap:anywhere\][^"]*"/);
+    expect(html).toContain("Rosettendurchmesser");
   });
 
   it("FR-WAC-05 a cutting is marked as Steckling in the growth view, a plant is not", () => {
@@ -276,28 +287,9 @@ describe("US-WAC-01 Ansicht „Messen“", () => {
   it('without measurement: "noch keine Messung", and without species the measure stays "unknown" (P-08)', () => {
     const html = renderToString(<Both view={view({ growthMeasure: null })} />);
     expect(html).toContain("noch keine Messung");
-    expect(html).toContain("noch keine Bewertung");
-    expect(html).toContain("unbekannt");
+    expect(html).not.toContain("noch keine Bewertung");
     // US-BES-12 (#1005): an unknown growth measure names the next step instead of a guessed "Höhe" (P-09).
     expect(html).toContain("Wähle selbst Höhe, Rosettendurchmesser oder Trieblänge");
-  });
-
-  it("the course names value, date, quality and note of a measurement (US-WAC-01)", () => {
-    const list = renderToString(
-      <MemoryRouter>
-        <MeasurementList
-          measurements={[measurement({ note: "nach dem Umtopfen" })]}
-          photo={PHOTO}
-          onPhotoSaved={() => undefined}
-        />
-      </MemoryRouter>,
-    );
-    // The title is split in parts that stay whole (US-QS-15): the text reads the same without the tags.
-    expect(plain(new DOMParser().parseFromString(list, "text/html").body.textContent)).toContain(
-      "12,5 cm · 03.10.2026",
-    );
-    expect(list).toContain("Gesund");
-    expect(list).toContain("nach dem Umtopfen");
   });
 
   it("the form has number, date, quality (healthy preset), note and the optional photo (US-WAC-05)", () => {
@@ -356,38 +348,5 @@ describe("US-WAC-01 Ansicht „Messen“", () => {
     expect(html).toContain("Bogenhanf");
     expect(html).toContain("Messungen werden geladen");
     expect(within(sheet).getByRole("button", { name: "Schließen" })).toBeTruthy();
-  });
-});
-
-describe("US-QS-15 SG-TYPE-05 the last assessment breaks only between its parts (issue 2675)", () => {
-  const assessment = (view_: MeasurementView) => {
-    setViewportWidth(360);
-    mount(<MeasurementFacts view={view_} />);
-    return screen.getByText("Letzte Qualität").nextElementSibling as HTMLElement;
-  };
-
-  it("US-QS-15 at 360 px the rating, the date and the note are one part each", () => {
-    const line = assessment(
-      view({
-        last: measurement({ note: "Blätter wirken blass", quality: "etiolated" }),
-        lastRating: "etiolated",
-      }),
-    );
-    expectWholeParts(
-      line,
-      ["Vergeilt/dünn ·", "03.10.2026 ·", "Blätter wirken blass"],
-      "Vergeilt/dünn · 03.10.2026 · Blätter wirken blass",
-    );
-  });
-
-  it("US-QS-15 without a note the rating and the date are one part each; without a rating the text stays plain", () => {
-    expectWholeParts(assessment(view({ last: measurement(), lastRating: "healthy" })), [
-      "Gesund ·",
-      "03.10.2026",
-    ]);
-    cleanup();
-    const none = assessment(view());
-    expect(none.querySelector("[data-meta-part]")).toBeNull();
-    expect(none.textContent).toBe("noch keine Bewertung");
   });
 });
