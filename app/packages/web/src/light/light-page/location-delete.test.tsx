@@ -230,6 +230,20 @@ describe("US-LIC-05 the button 'Standort löschen' in the sheet of a location", 
     expect(said()).not.toMatch(/gelöscht/);
   });
 
+  it("US-LIC-05 · P-10 the refusal comes into view, so a short phone does not leave it below the sheet", async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      fakeServer({ refuse: reasonOf({ data: plants(2) }), users: plants(2) });
+      render(page());
+      await userEvent.click(await openSheet());
+      const alert = await screen.findByRole("alert");
+      expect(scroll.mock.contexts.some((el) => (el as Element).contains(alert))).toBe(true);
+    } finally {
+      delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    }
+  });
+
   it("US-LIC-05 a location with one plant says it in the singular", async () => {
     fakeServer({ refuse: reasonOf({ data: plants(1) }), users: plants(1) });
     render(page());

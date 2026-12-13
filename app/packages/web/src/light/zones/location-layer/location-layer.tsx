@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
@@ -58,6 +58,15 @@ function Refusal({ error }: { error: ApiError }) {
   );
 }
 
+/** The refusal comes into view: on a short phone the sheet ends at the button, so the text below it would stay unseen (P-10). */
+function InView({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current?.scrollIntoView?.({ block: "nearest" });
+  }, []);
+  return <div ref={ref}>{children}</div>;
+}
+
 /**
  * The content of the sheet of a location: the form with the line of its plants under the zone (Q-139), and the delete as a
  * red plain button after it (SG-BTN-03), apart from the bar of the form. Deleting asks nothing (SG-SHEET-06): an empty
@@ -108,7 +117,11 @@ function LocationSheet(props: {
       >
         {t("locationLayer.delete")}
       </Button>
-      {error && <Refusal error={error} />}
+      {error && (
+        <InView>
+          <Refusal error={error} />
+        </InView>
+      )}
     </div>
   );
 }
