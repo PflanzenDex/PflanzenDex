@@ -35,6 +35,8 @@ export type Named = { at: Address; below: Below | null };
 export type Refs = {
   dirty: { current: boolean };
   guarded: { current: boolean };
+  /** The step back of a form with steps (`useUnsavedInput`): a Back onto the layer's entry takes it instead of asking. */
+  stepBack: { current: (() => void) | null };
   latest: { current: Latest };
   named: { current: Named | null };
 };

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { useState } from "react";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, useLocation } from "react-router";
+import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { FormBar } from "@/shared/ui/form-bar";
@@ -134,5 +134,73 @@ describe("US-QS-32 · SG-FORM-06 Abbrechen of the bar leaves the layer the way i
     expect(close.closest("[data-top-bar-leading]")).not.toBeNull();
     expect(pane.querySelector("[data-top-bar-trailing]")?.textContent).toBe("");
     expect(pane.querySelector("[data-layer-bar]")).toBeNull();
+  });
+});
+
+/** A form with two steps that reports its input and, on its second step, the step its Back takes (SG-NAV-05). */
+function StepForm() {
+  const [step, setStep] = useState(1);
+  useUnsavedInput(true, step === 2 ? () => setStep(1) : null);
+  return (
+    <div>
+      <p>{`Schritt ${step}`}</p>
+      <button type="button" onClick={() => setStep(2)}>
+        Weiter
+      </button>
+    </div>
+  );
+}
+
+function BrowserBack() {
+  const navigate = useNavigate();
+  return <button onClick={() => void navigate(-1)}>Browser zurück</button>;
+}
+
+describe("US-QS-32 · SG-NAV-05 a form with steps: the system Back takes one step before the layer asks", () => {
+  it("US-QS-32 · SG-NAV-05 Back from the second step shows the first and asks nothing; Back from the first asks Eingabe verwerfen?", async () => {
+    setViewportWidth(360);
+    render(
+      <MemoryRouter initialEntries={["/start"]}>
+        <Probe />
+        <LayerHost>
+          <LayerOpener id="schritte">Schritte</LayerOpener>
+          <LayerSheet id="schritte" title="Schritte">
+            <StepForm />
+          </LayerSheet>
+        </LayerHost>
+        <BrowserBack />
+      </MemoryRouter>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Schritte" }));
+    await screen.findByRole("dialog", { name: "Schritte" });
+    await userEvent.click(screen.getByRole("button", { name: "Weiter" }));
+    expect(screen.getByText("Schritt 2")).toBeTruthy();
+    fireEvent.click(screen.getByText("Browser zurück"));
+    expect(await screen.findByText("Schritt 1")).toBeTruthy();
+    expect(screen.queryByRole("dialog", QUESTION)).toBeNull();
+    expect(search).toContain("sheet=schritte");
+    fireEvent.click(screen.getByText("Browser zurück"));
+    expect(await screen.findByRole("dialog", QUESTION)).toBeTruthy();
+    expect(search).toContain("sheet=schritte");
+  });
+
+  it("US-QS-32 · SG-NAV-05 the close of the layer is no step: Abbrechen on the second step still asks", async () => {
+    setViewportWidth(360);
+    render(
+      <MemoryRouter initialEntries={["/start"]}>
+        <LayerHost>
+          <LayerOpener id="schritte">Schritte</LayerOpener>
+          <LayerSheet id="schritte" title="Schritte">
+            <StepForm />
+          </LayerSheet>
+        </LayerHost>
+      </MemoryRouter>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Schritte" }));
+    const sheet = await screen.findByRole("dialog", { name: "Schritte" });
+    await userEvent.click(within(sheet).getByRole("button", { name: "Weiter" }));
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Schließen" }));
+    expect(await screen.findByRole("dialog", QUESTION)).toBeTruthy();
+    expect(screen.getByText("Schritt 2")).toBeTruthy();
   });
 });

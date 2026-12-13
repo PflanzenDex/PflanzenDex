@@ -207,6 +207,9 @@ describe("US-QS-32 · #1978 the sheet Kennzeichen ändern: one result line, one 
     expect(screen.getByText("Unterscheidet deine Töpfe dieser Art.")).toBeTruthy();
     const line = screen.getByText(/^Wird zu: /);
     expect(line.className).not.toContain("border");
+    // Secondary text, not a second heading (SG-LIST-04): the plant's name above it is the one emphasised line.
+    expect(line.className).toContain("text-muted-foreground");
+    expect(line.className).not.toContain("font-semibold");
     expect(screen.queryByText(/Nur der Name ändert sich/)).toBeNull();
     expect(screen.queryByText(/^Name: /)).toBeNull();
   });

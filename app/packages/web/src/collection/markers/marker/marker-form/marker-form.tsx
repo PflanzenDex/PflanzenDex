@@ -5,7 +5,7 @@ import { specimenName } from "@pflanzendex/core";
 import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
 import type { ApiError } from "../../../../shared/data";
 import { MarkerInput } from "../marker-fields/marker-fields";
-import { PlantTask, ErrorNotice } from "../../../specimens/cards/parts/parts";
+import { PlantTask, ErrorNotice, Quiet } from "../../../specimens/cards/parts/parts";
 import { FormBar } from "@/shared/ui/form-bar";
 import { refusalText } from "@/shared/lib/error-text";
 import { useEdited } from "../../../specimens/model/refusal";
@@ -58,10 +58,10 @@ export function MarkerForm(props: {
           className="flex max-w-xl flex-col gap-4"
         >
           {props.speciesName && (
-            // One line that says what the plant will be called: no frame, no lead above it (#1978, SG-HEAD-01).
-            <p className="m-0 break-words font-semibold" aria-live="polite">
+            // One line that says what the plant will be called: secondary text, no frame, no lead above it (#1978, SG-LIST-04).
+            <Quiet live className="m-0 break-words">
               {tx("preview", { name: specimenName(props.speciesName, typed || null) })}
-            </p>
+            </Quiet>
           )}
           <MarkerInput
             control={form.control}
