@@ -1,5 +1,5 @@
 {
-  "maxEntries": 40,
+  "maxEntries": 36,
   "entries": [
     {
       "screen": "friends-sheet-add",
@@ -67,28 +67,6 @@
       "screen": "account-functions-fn-today",
       "rule": "sheet-confirm",
       "reason": "SG-SHEET-04: the confirming verb of the register is not in the bar of the sheet (it stands in the content, or there is none)"
-    },
-    {
-      "screen": "collection-plants-course",
-      "rule": "back-parity",
-      "reason": "SG-SHEET-03, SG-NAV-04: a layer opens above the plant layer (a nested step), so Back and Escape return to the plant layer (FX-41 plant step)"
-    },
-    {
-      "screen": "collection-plants-course-kurve",
-      "rule": "back-parity",
-      "reason": "SG-SHEET-03, SG-NAV-04: a layer opens above the plant layer (a nested step), so Back and Escape return to the plant layer (FX-41 plant step)"
-    },
-    {
-      "screen": "collection-plants-course",
-      "rule": "sheet-escape",
-      "issue": 2780,
-      "reason": "SG-SHEET-03, SG-NAV-04: the course layer opens above the Messen form sheet (a nested step), so Back and Escape return to it; it goes away with FX-41.2 (the plant as a page) (US-QS-32, issue 2780)"
-    },
-    {
-      "screen": "collection-plants-course-kurve",
-      "rule": "sheet-escape",
-      "issue": 2780,
-      "reason": "SG-SHEET-03, SG-NAV-04: the course layer opens above the Messen form sheet (a nested step), so Back and Escape return to it; it goes away with FX-41.2 (the plant as a page) (US-QS-32, issue 2780)"
     },
     {
       "screen": "collection-equipment-item",

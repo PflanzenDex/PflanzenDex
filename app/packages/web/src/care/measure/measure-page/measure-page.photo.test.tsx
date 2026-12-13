@@ -3,7 +3,6 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
-import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { MeasurePage } from "./measure-page";
 
 // US-QS-15 (owner decision 2026-11-22, issue 2424): "Foto" of the quick actions of the plant layer opens the measure form with the photo picker
@@ -40,15 +39,13 @@ function fakeServer() {
 function show(props: { startWithPhoto?: boolean; onPhotoStarted?: () => void } = {}) {
   const view = (extra: typeof props) => (
     <MemoryRouter>
-      <LayerHost>
-        <MeasurePage
-          api="http://api"
-          token={async () => "tok"}
-          specimen={specimen}
-          onBack={vi.fn()}
-          {...extra}
-        />
-      </LayerHost>
+      <MeasurePage
+        api="http://api"
+        token={async () => "tok"}
+        specimen={specimen}
+        onBack={vi.fn()}
+        {...extra}
+      />
     </MemoryRouter>
   );
   const result = render(view(props));

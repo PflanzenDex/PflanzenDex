@@ -1,6 +1,4 @@
 {
-  "growth": "Wachstum",
-  "trend": "Trend",
   "none": "noch keine Messung",
   "unknown": "unbekannt",
   "reason": "ab {days} Tagen zwischen zwei Messungen",

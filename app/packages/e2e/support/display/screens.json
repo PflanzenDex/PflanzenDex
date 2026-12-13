@@ -1901,60 +1901,6 @@
     "title": "Notizen"
   },
   {
-    "id": "collection-plants-course",
-    "account": "test2",
-    "path": "/collection?view=plants",
-    "kind": "sheet",
-    "state": "many",
-    "tab": "collection",
-    "parent": "/collection/plant/*?form=measure&plant=*",
-    "steps": [
-      {
-        "css": "ul[aria-label=\"Pflanzen\"] a",
-        "nth": 0
-      },
-      {
-        "role": "button",
-        "re": "^messen"
-      },
-      {
-        "role": "button",
-        "re": "verlauf"
-      }
-    ],
-    "layerFile": "care/measure/measure-page/course-layer/course-layer.tsx",
-    "title": "Messverlauf: Pflanze"
-  },
-  {
-    "id": "collection-plants-course-kurve",
-    "account": "test2",
-    "path": "/collection?view=plants",
-    "kind": "sheet",
-    "state": "many",
-    "tab": "collection",
-    "parent": "/collection/plant/*?form=measure&plant=*",
-    "steps": [
-      {
-        "css": "ul[aria-label=\"Pflanzen\"] a",
-        "nth": 0
-      },
-      {
-        "role": "button",
-        "re": "^messen"
-      },
-      {
-        "role": "button",
-        "re": "verlauf"
-      },
-      {
-        "role": "button",
-        "re": "^kurve"
-      }
-    ],
-    "layerFile": "care/measure/measure-page/course-layer/course-layer.tsx",
-    "title": "Messverlauf: Kurve"
-  },
-  {
     "id": "collection-equipment-item",
     "account": "test2",
     "path": "/collection?view=equipment&sheet=items",
