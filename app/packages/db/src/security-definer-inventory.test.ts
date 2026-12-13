@@ -41,6 +41,7 @@ const REGISTER: Record<string, readonly [Status, string]> = {
   create_friend_code: ["scoped", "created_by is the caller"],
   request_friendship: ["scoped", "friend_code by hash, friendship rows by explicit account"],
   answer_friendship: ["scoped", "friendship rows by explicit account"],
+  withdraw_friendship: ["scoped", "friendship rows by explicit account"],
   end_friendship: ["scoped", "friendship rows by explicit account"],
   friendship_holds: ["scoped", "friendship rows by explicit account"],
   friend_shares: ["fixed", "chain 0090, now in the baseline"],

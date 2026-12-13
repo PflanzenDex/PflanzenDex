@@ -17,6 +17,7 @@ export interface FriendRow {
   readonly accountId: string;
 }
 export type AnswerOutcome = "accepted" | "declined" | "not_found" | "not_open";
+export type WithdrawOutcome = "withdrawn" | "not_found" | "not_open";
 type Outcome =
   "requested" | "unknown_code" | "code_used" | "code_expired" | "own_code" | "already_linked";
 export type RedeemResult =
@@ -107,6 +108,19 @@ export class FriendsPostgres {
       ]),
     );
     return (r.rows[0] as { outcome: AnswerOutcome }).outcome;
+  }
+
+  /**
+   * Withdraws an open request the account sent, on both sides in one transaction (US-SOZ-02 SR-1). Only the sender's
+   * request is open to it: an answered request is `not_open`, an unknown, foreign or received one is `not_found`.
+   */
+  async withdraw(userId: string, requestId: string): Promise<WithdrawOutcome> {
+    const r = await withAccount(this.pool, userId, (c) =>
+      c.query<{ outcome: WithdrawOutcome }>("select outcome from withdraw_friendship($1)", [
+        requestId,
+      ]),
+    );
+    return (r.rows[0] as { outcome: WithdrawOutcome }).outcome;
   }
 
   async friends(userId: string): Promise<readonly FriendRow[]> {

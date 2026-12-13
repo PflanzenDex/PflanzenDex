@@ -4,27 +4,27 @@ import type { UseFormReturn } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/shared/ui/button";
 import { Banner } from "@/shared/patterns/states/banner/banner";
-import { BUSY_LOOK, cn } from "@/shared/lib/utils";
+import { BUSY_LOOK } from "@/shared/lib/utils";
 import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
 import { TextField } from "@/shared/ui/input";
 import { refusalText } from "@/shared/lib/error-text";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { forgetFriendCode, setFriendCodeFieldUsed } from "@/shared/platform/browser/friend-link";
 import { isKeyConflict, type ApiError } from "../../../shared/data";
+import table from "../../social.de.json";
+
+const tx = texts(table);
 
 const schema = z.object({ code: z.string().trim().min(1, "Gib den Freundescode ein.") });
 type Fields = z.infer<typeof schema>;
 
 /**
- * The field of the code and what it tells the form (US-SOZ-01 IL-6, IL-8): typing brings the hint back (`onEdit`); a link
- * that arrives while the form is open fills the field; the person who clears the field takes the kept code away with it.
- * Only typing counts as clearing, not a reset.
+ * The field of the code and what it tells the form (US-SOZ-01 IL-6, IL-8): a link that arrives while the form is open fills
+ * the field; the person who clears the field takes the kept code away with it. Only typing counts as clearing, not a reset.
  */
-function useCodeField(form: UseFormReturn<Fields>, kept: string | null, onEdit: () => void) {
+function useCodeField(form: UseFormReturn<Fields>, kept: string | null) {
   const { setValue, getValues, watch } = form;
   const typed = watch("code");
-  useEffect(() => {
-    if (typed !== "") onEdit();
-  }, [typed, onEdit]);
   // The store learns whether the field holds text, so a later link never overwrites it (IL-6).
   useEffect(() => {
     setFriendCodeFieldUsed(typed.trim() !== "");
@@ -62,9 +62,8 @@ function ConflictNote(props: { refusal: ApiError; onDismiss: () => void }) {
 /**
  * "Code eingeben", the second tab of the layer "Freund hinzufügen" (US-SOZ-01, US-QS-20): sends a friendship request with the code someone passed on. A refused code (unknown,
  * used, expired, own, already linked) stays visible at the field with its German text and the focus returns to it (P-10).
- * `onSend` resolves with what became of the send (`SendOutcome`). A sent request is the line of the form: `sent`
- * takes the place of the hint, so the result shows where the keeper looks and nothing is inserted (SG-FEED-01, SG-FEED-05);
- * typing a new code brings the hint back (`onEdit`). While the request goes out the button is `aria-disabled`, not
+ * `onSend` resolves with what became of the send (`SendOutcome`); a sent request closes the layer, so the form shows no result
+ * of its own (US-SOZ-02 SR-7). While the request goes out the button is `aria-disabled`, not
  * `disabled`, and a second press sends nothing: a disabled button that holds the focus drops it to the body (F-0094,
  * issue 2464, SG-BASE-01), so the focus stays on the button. A key conflict (US-QS-03) names no field: it is an alert above
  * the field with its one control, "Hinweis schließen" (`onDismiss`), which frees the key of the request.
@@ -74,19 +73,17 @@ export function CodeForm(props: {
   kept: string | null;
   running: boolean;
   refusal: ApiError | null;
-  sent: string | null;
-  onEdit: () => void;
   onDismiss: () => void;
   onSend: (code: string) => Promise<SendOutcome>;
 }) {
-  const { kept, refusal, onEdit } = props;
+  const { kept, refusal } = props;
   const form = useFieldForm<Fields>({
     resolver: zodResolver(schema),
     defaultValues: { code: kept ?? "" },
   });
   const { setError } = form;
   const conflict = refusal !== null && isKeyConflict(refusal);
-  useCodeField(form, kept, onEdit);
+  useCodeField(form, kept);
   useEffect(() => {
     if (refusal && !conflict)
       setError("code", { type: "server", message: refusalText(refusal) }, { shouldFocus: true });
@@ -101,9 +98,7 @@ export function CodeForm(props: {
   });
   return (
     <section aria-label="Code eingeben" className="flex min-w-0 flex-col gap-3">
-      <p className={cn(props.sent ? "font-semibold" : "text-muted-foreground")}>
-        {props.sent ?? "Wer dir den Code gegeben hat, bekommt eine Anfrage."}
-      </p>
+      <p className="text-muted-foreground">{tx("code.hint")}</p>
       <Form {...form}>
         <FormRoot onSubmit={submit} className="flex max-w-xl flex-col gap-4">
           {refusal && conflict && <ConflictNote refusal={refusal} onDismiss={props.onDismiss} />}

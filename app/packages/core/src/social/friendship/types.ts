@@ -34,6 +34,9 @@ export interface FriendRecord extends Omit<Friend, "sharedSpecies"> {
 
 export type AnswerOutcome = "accepted" | "declined" | "not_found" | "not_open";
 
+/** `withdrawn`: the open request of the sender is gone on both sides (US-SOZ-02 SR-1). */
+export type WithdrawOutcome = "withdrawn" | "not_found" | "not_open";
+
 export type RedeemResult =
   | { readonly outcome: "requested"; readonly request: FriendRequest }
   | {
@@ -61,6 +64,12 @@ export interface FriendStore {
    * again writes nothing; an id that is unknown, foreign or of a request the account sent is `not_found`.
    */
   answer(userId: string, requestId: string, accept: boolean): Promise<AnswerOutcome>;
+  /**
+   * Withdraws a request the account sent, on both sides in one transaction (US-SOZ-02 SR-1), so the receiver keeps no
+   * trace of it. Only an open request of the caller is `withdrawn`; an id that is unknown, foreign or received is
+   * `not_found`, and a request the receiver answered (accepted or declined) is `not_open`. Writes nothing otherwise.
+   */
+  withdraw(userId: string, requestId: string): Promise<WithdrawOutcome>;
   /**
    * Ends a confirmed friendship on both sides in one transaction. Ending twice writes nothing; an id that is unknown,
    * foreign or not a friendship (yet) is `not_found`.

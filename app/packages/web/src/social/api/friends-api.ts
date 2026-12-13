@@ -85,6 +85,21 @@ export async function answerFriendRequest(
   return r.ok ? { ok: true, value: r.value as { status: "confirmed" | "declined" } } : r;
 }
 
+/** Takes back a request I sent while it is open, on both sides (US-SOZ-02 SR-1); the receiver sees nothing of it. */
+export async function withdrawFriendRequest(
+  api: string,
+  token: string,
+  requestId: string,
+  options: WriteOptions,
+): Promise<Response<{ status: "withdrawn" }>> {
+  const r = await createWrite(api, token, options)(
+    "POST",
+    `/friends/requests/${encodeURIComponent(requestId)}/withdraw`,
+    {},
+  );
+  return r.ok ? { ok: true, value: r.value as { status: "withdrawn" } } : r;
+}
+
 /** Ends a friendship on both sides at once (US-SOZ-03). */
 export async function endFriendship(
   api: string,

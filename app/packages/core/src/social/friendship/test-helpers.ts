@@ -4,6 +4,7 @@ import type {
   FriendRequest,
   FriendStore,
   RedeemResult,
+  WithdrawOutcome,
 } from "./types";
 
 interface Code {
@@ -106,6 +107,17 @@ export class InMemoryFriends implements FriendStore {
       r.since = accept ? at : null;
     }
     return target2(accept);
+  }
+
+  async withdraw(userId: string, requestId: string): Promise<WithdrawOutcome> {
+    const mine = this.rows.find(
+      (r) => r.userId === userId && r.id === requestId && r.direction === "sent",
+    );
+    if (!mine) return "not_found";
+    if (mine.status !== "requested") return "not_open";
+    this.writes += 1;
+    this.rows = this.rows.filter((r) => !pairOf(r, userId, mine.otherId));
+    return "withdrawn";
   }
 
   async end(userId: string, friendId: string): Promise<"ended" | "not_found"> {

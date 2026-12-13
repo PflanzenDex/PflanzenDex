@@ -3,15 +3,19 @@ import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/sc
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
+import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
+import { placeHeld, type Held } from "@/shared/feedback/undo-row/use-undo";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../social.de.json";
 
 const tx = texts(table);
 
 /** A person without a stored display name stays unknown instead of being named by guess (P-08). */
-export const nameOf = (name: string | null) => name ?? "Name unbekannt";
+export const nameOf = (name: string | null) => name ?? tx("name.unknown");
 
-type Entry = { kind: "incoming" | "outgoing"; request: FriendRequest };
+type Entry =
+  | { kind: "incoming"; request: FriendRequest }
+  | { kind: "outgoing"; request: FriendRequest; index: number };
 
 /** Requests per page in the layer (starting value, assumption; US-QS-20). */
 const PAGE_SIZE = 4;
@@ -25,77 +29,137 @@ function Incoming(props: {
   const who = nameOf(r.otherName);
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-3">
-      <span className="min-w-0 break-words">{who} möchte mit dir befreundet sein.</span>
+      <span className="min-w-0 break-words">{tx("incoming.text", { name: who })}</span>
       <span className="flex gap-2">
         <Button
           type="button"
           size="touch"
           variant="tinted"
           disabled={props.busy}
-          aria-label={`Annehmen: Anfrage von ${who}`}
+          aria-label={tx("incoming.acceptLabel", { name: who })}
           onClick={() => props.onAnswer(r.id, "accept")}
         >
-          Annehmen
+          {tx("incoming.accept")}
         </Button>
         <Button
           type="button"
           size="touch"
           variant="plain"
           disabled={props.busy}
-          aria-label={`Ablehnen: Anfrage von ${who}`}
+          aria-label={tx("incoming.declineLabel", { name: who })}
           onClick={() => props.onAnswer(r.id, "decline")}
         >
-          Ablehnen
+          {tx("incoming.decline")}
         </Button>
       </span>
     </div>
   );
 }
 
-function Outgoing({ request: r }: { request: FriendRequest }) {
+/**
+ * A request I sent (US-SOZ-02 SR-10): the name of the other side, its state and, while it is open, the plain button that
+ * takes it back. A declined request shows "Nicht angenommen" and no button. `aria-disabled` (not `disabled`) keeps the focus
+ * on the button while a withdraw goes out (F-0094).
+ */
+function Outgoing(props: {
+  request: FriendRequest;
+  index: number;
+  busy: boolean;
+  onWithdraw: (request: FriendRequest, index: number) => void;
+}) {
+  const { request: r } = props;
+  const who = nameOf(r.otherName);
+  const open = r.status === "requested";
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3">
-      <span className="min-w-0 break-words">Anfrage an {nameOf(r.otherName)}</span>
-      <Badge variant={r.status === "declined" ? "outline" : "default"}>
-        {r.status === "declined" ? "Nicht angenommen" : "Wartet auf Antwort"}
-      </Badge>
+      <span className="min-w-0 break-words">{tx("outgoing.to", { name: who })}</span>
+      <span className="flex flex-wrap items-center gap-2">
+        <Badge variant={open ? "default" : "outline"}>
+          {tx(open ? "outgoing.waiting" : "outgoing.declined")}
+        </Badge>
+        {open && (
+          <Button
+            type="button"
+            size="touch"
+            variant="plain"
+            aria-disabled={props.busy || undefined}
+            aria-label={tx("outgoing.withdrawLabel", { name: who })}
+            onClick={() => {
+              if (!props.busy) props.onWithdraw(r, props.index);
+            }}
+          >
+            {tx("outgoing.withdraw")}
+          </Button>
+        )}
+      </span>
     </div>
   );
 }
 
 /**
- * The open requests (US-SOZ-01, US-SOZ-02), the content of the layer "Anfragen" (US-QS-20): what waits for my answer with
- * "Annehmen" and "Ablehnen", and what I sent, in pages. Before acceptance only the display name is shown, never a
- * collection (P-05). A request the other side declined shows only "nicht angenommen". Without any request the section says
- * what to do next (P-09). "Annehmen" is tinted and "Ablehnen" plain: a request row holds no filled button (SG-BTN-02).
+ * The place of a request whose result the undo window names (SR-9, SR-11): the name of the request and its result line, no
+ * button in the list (the undo of a sent request stays in the count row above the list).
+ */
+function Result(props: { held: Held<FriendRequest> }) {
+  const { held } = props;
+  return (
+    <div className="flex flex-col gap-1 rounded-lg border border-border p-3">
+      <span className="min-w-0 break-words">
+        {tx("outgoing.to", { name: nameOf(held.item.otherName) })}
+      </span>
+      <UndoRow
+        result={held.result}
+        subject={tx("outgoing.to", { name: nameOf(held.item.otherName) })}
+      />
+    </div>
+  );
+}
+
+/**
+ * The open requests (US-SOZ-01, US-SOZ-02), the content of the layer "Anfragen" (US-QS-20): what I sent first, newest first
+ * (US-SOZ-02 SR-10), then what waits for my answer with "Annehmen" and "Ablehnen", in pages. A request that holds a result
+ * for the undo window keeps its place and names the result (SR-9, SR-11). Before acceptance only the display name is shown,
+ * never a collection (P-05). Without any request the section says what to do next (P-09). "Annehmen" is tinted and
+ * "Ablehnen" plain: a request row holds no filled button (SG-BTN-02).
  */
 export function RequestList(props: {
   requests: OpenRequests;
+  /** The results of the undo window (`useRequestUndo`); they stand in the place of their request. */
+  held: readonly Held<FriendRequest>[];
   busy: boolean;
   onAnswer: (id: string, decision: "accept" | "decline") => void;
+  onWithdraw: (request: FriendRequest, index: number) => void;
 }) {
-  const { incoming, outgoing } = props.requests;
+  const outgoing = placeHeld(props.requests.outgoing, props.held, (r) => r.id);
   const entries: Entry[] = [
-    ...incoming.map((request): Entry => ({ kind: "incoming", request })),
-    ...outgoing.map((request): Entry => ({ kind: "outgoing", request })),
+    ...outgoing.map((request, index): Entry => ({ kind: "outgoing", request, index })),
+    ...props.requests.incoming.map((request): Entry => ({ kind: "incoming", request })),
   ];
   return (
-    <section aria-label="Anfragen" className="flex min-w-0 flex-col gap-3">
+    <section aria-label={tx("layers.requests")} className="flex min-w-0 flex-col gap-3">
       {entries.length === 0 ? (
         <EmptySection text={tx("requests.none")} />
       ) : (
         <ScrollEntries
           items={entries}
           pageSize={PAGE_SIZE}
-          label="Anfragen"
+          label={tx("layers.requests")}
           getKey={(e) => e.request.id}
-          renderItem={(e) =>
-            e.kind === "incoming" ? (
-              <Incoming request={e.request} busy={props.busy} onAnswer={props.onAnswer} />
+          renderItem={(e) => {
+            if (e.kind === "incoming")
+              return <Incoming request={e.request} busy={props.busy} onAnswer={props.onAnswer} />;
+            const held = props.held.find((h) => h.key === e.request.id);
+            return held ? (
+              <Result held={held} />
             ) : (
-              <Outgoing request={e.request} />
-            )
-          }
+              <Outgoing
+                request={e.request}
+                index={e.index}
+                busy={props.busy}
+                onWithdraw={props.onWithdraw}
+              />
+            );
+          }}
         />
       )}
     </section>
