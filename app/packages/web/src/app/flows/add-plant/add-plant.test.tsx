@@ -351,6 +351,44 @@ describe("US-QS-32 · SG-SHEET-09 Pflanze anlegen is a modal sheet at full heigh
     await waitFor(() => expect(address).toBe("/collection?view=plants"));
   });
 
+  it("US-QS-32 · SG-NAV-05 · F-0179 the system Back from step 2 returns to step 1 with the pick kept; Back again asks 'Eingabe verwerfen?' and then leaves to the list", async () => {
+    server();
+    view();
+    await toSave();
+    await screen.findByRole("button", { name: "Anlegen" });
+    fireEvent.click(screen.getByText("Browser zurück"));
+    // Step 1 shows again, the sheet is still open and asks nothing yet; the chosen species is marked.
+    expect(
+      await screen.findByRole("heading", { name: "Schritt 1 von 2: Welche Pflanze?" }),
+    ).toBeTruthy();
+    expect(address).toContain("sheet=new-plant");
+    expect(screen.queryByRole("dialog", { name: "Eingabe verwerfen?" })).toBeNull();
+    const hit = await screen.findByRole("button", { name: /Monstera deliciosa/ });
+    expect(hit.getAttribute("aria-pressed")).toBe("true");
+    // The next Back leaves the form, and with a chosen species it asks first (SG-FORM-06).
+    fireEvent.click(screen.getByText("Browser zurück"));
+    const question = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
+    expect(address).toContain("sheet=new-plant");
+    await userEvent.click(within(question).getByRole("button", { name: "Eingabe verwerfen" }));
+    await waitFor(() => expect(address).toBe("/collection?view=plants"));
+    expect(writes).toEqual([]);
+  });
+
+  it("US-QS-32 · F-0179 after the step back the second step still opens with the species, and the chevron-free Zurück does the same step as the system Back", async () => {
+    server();
+    view();
+    await toSave();
+    fireEvent.click(screen.getByText("Browser zurück"));
+    await screen.findByRole("heading", { name: "Schritt 1 von 2: Welche Pflanze?" });
+    await userEvent.click(screen.getByRole("button", { name: "Weiter" }));
+    expect(await screen.findByRole("button", { name: "Anlegen" })).toBeTruthy();
+    // Zurück of the page goes to step 1 as the system Back does, and the next Back still asks.
+    await userEvent.click(screen.getByRole("button", { name: "Zurück" }));
+    await screen.findByRole("heading", { name: "Schritt 1 von 2: Welche Pflanze?" });
+    fireEvent.click(screen.getByText("Browser zurück"));
+    expect(await screen.findByRole("dialog", { name: "Eingabe verwerfen?" })).toBeTruthy();
+  });
+
   it("US-QS-32 the old address /collection/new redirects to the sheet, so old links keep working", async () => {
     const { legacyRoutes } = await import("../../legacy-routes/legacy-routes");
     const { Routes } = await import("react-router");

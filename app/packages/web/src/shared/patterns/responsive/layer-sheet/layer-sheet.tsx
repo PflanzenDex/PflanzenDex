@@ -5,7 +5,8 @@ import { Button } from "@/shared/ui/button";
 import { ResponsiveModal } from "@/shared/patterns/responsive/responsive-modal/responsive-modal";
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { UnsavedQuestion } from "@/shared/patterns/responsive/unsaved-input-dialog/unsaved-question/unsaved-question";
-import { LayerGuardContext, layerOpenerId, useLayer } from "./use-layer";
+import { layerOpenerId, useLayer } from "./use-layer";
+import { LayerGuardContext } from "./use-layer.unsaved";
 import { layerTakenOver } from "./use-layer.history";
 import { useLayerGuard, type LayerGuard } from "./layer-sheet.guard";
 import {
@@ -17,7 +18,7 @@ import {
 import { LayerBody, LayerPane } from "./layer-host/layer-pane/layer-pane";
 
 export { useExitValue, useLayer } from "./use-layer";
-export { useUnsavedInput } from "./use-layer";
+export { useUnsavedInput } from "./use-layer.unsaved";
 export { LayerHost } from "./layer-host/layer-host";
 
 /** A button that opens the layer `id` (US-QS-15); tinted by default, because a layer owns the one filled action. */

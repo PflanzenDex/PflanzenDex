@@ -55,31 +55,6 @@ type LayerControl = {
   closeLayer: () => void;
 };
 
-/** What a form tells its layer (US-QS-32): unsaved input, and a cancel that asks first. */
-export type UnsavedGuard = {
-  setDirty: (dirty: boolean) => void;
-  leave: (action: () => void) => void;
-};
-
-/** The guard of the layer a form is in; `null` outside a layer (`layer-sheet.guard.tsx` provides it). */
-export const LayerGuardContext = React.createContext<UnsavedGuard | null>(null);
-
-const runNow = (action: () => void) => action();
-
-/**
- * A form reports its unsaved input (US-QS-32, SG-FORM-06): the layer asks before a close or Back leaves it. `leave` runs
- * a cancel of the form after the question. Outside a layer it is a no-op.
- */
-export function useUnsavedInput(dirty: boolean): { leave: (action: () => void) => void } {
-  const guard = React.useContext(LayerGuardContext);
-  React.useEffect(() => {
-    guard?.setDirty(dirty);
-  }, [guard, dirty]);
-  // An unmounted form leaves nothing unsaved behind.
-  React.useEffect(() => () => guard?.setDirty(false), [guard]);
-  return { leave: guard ? guard.leave : runNow };
-}
-
 /** The flag `flag` of a history state is set. */
 export const stateFlag = (state: unknown, flag: string): boolean =>
   (state as Record<string, unknown> | null)?.[flag] === true;

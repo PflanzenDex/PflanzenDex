@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { FIRST_PLANT_STEPS, type Species } from "@pflanzendex/core";
 import { ImportEntry, type CreateFields } from "@/collection";
 import { Button } from "@/shared/ui/button";
@@ -123,8 +123,11 @@ export function Flow(
   const { api, token, onCreated } = props;
   const f = useFirstPlant(api, token);
   const places = usePlaces(api, token, f.setLocationId);
-  // A chosen species or a typed search is input that a close asks about (SG-FORM-06).
-  useUnsavedInput(f.species !== null || f.text.trim() !== "");
+  // A chosen species or a typed search is input that a close asks about (SG-FORM-06). The system Back from step 2 returns to
+  // step 1 with the pick kept and asks nothing; the Back from step 1 asks (SG-NAV-05, F-0179).
+  const { index, setIndex } = f;
+  const toFirstStep = useCallback(() => setIndex(0), [setIndex]);
+  useUnsavedInput(f.species !== null || f.text.trim() !== "", index === 1 ? toFirstStep : null);
   // The sheet is told once when the plant is saved, with the latest handler.
   const told = useRef(onCreated);
   useEffect(() => {

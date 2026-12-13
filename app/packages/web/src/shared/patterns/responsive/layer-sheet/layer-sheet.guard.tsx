@@ -1,10 +1,10 @@
 import * as React from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router";
 import { preloadUnsavedQuestion } from "@/shared/patterns/responsive/unsaved-input-dialog/unsaved-question/unsaved-question";
-import { FROM_APP, LAYER_GUARD, focusLayer, stateFlag, type UnsavedGuard } from "./use-layer";
+import { FROM_APP, LAYER_GUARD, focusLayer, stateFlag } from "./use-layer";
+import type { UnsavedGuard } from "./use-layer.unsaved";
 import { isClosing, setClosing, setGuarded } from "./use-layer.history";
 import {
-  closeHere,
   guardHere,
   isHeld,
   nameLayer,
@@ -13,71 +13,7 @@ import {
   useLayerOrdering,
   type Refs,
 } from "./layer-sheet.history";
-
-type Action = (() => void) | null;
-
-/**
- * The question's state and its buttons (US-QS-32): "Weiter bearbeiten" keeps the layer, "Eingabe verwerfen" runs the pending
- * action (the close the person asked for, or a cancel of a form).
- */
-function useQuestion(refs: Refs, id: string) {
-  const [asking, setAsking] = React.useState(false);
-  // How often a close was refused: a sheet snaps back at each one (`SheetPanel`).
-  const [refusals, setRefusals] = React.useState(0);
-  const pending = React.useRef<Action>(null);
-  const returnTo = React.useRef<HTMLElement | null>(null);
-  const kept = React.useRef(false);
-  // A question that is up already keeps its return target: a second Back does not move "Weiter bearbeiten" to the question.
-  const asked = React.useRef(false);
-  const ask = React.useCallback((action: Action) => {
-    if (!asked.current) {
-      const focused = document.activeElement;
-      returnTo.current = focused instanceof HTMLElement ? focused : null;
-    }
-    asked.current = true;
-    pending.current = action;
-    setAsking(true);
-  }, []);
-  /** A close the person asks for: asks while input is unsaved, otherwise closes at once. */
-  const requestClose = () => {
-    if (!refs.dirty.current) {
-      closeHere(refs, id);
-      return;
-    }
-    setRefusals((n) => n + 1);
-    ask(null);
-  };
-  const keep = React.useCallback(() => {
-    kept.current = true;
-    asked.current = false;
-    pending.current = null;
-    setAsking(false);
-  }, []);
-  const discard = React.useCallback(() => {
-    const action = pending.current ?? (() => closeHere(refs, id));
-    pending.current = null;
-    asked.current = false;
-    refs.dirty.current = false;
-    setUnsaved(id, false);
-    setAsking(false);
-    action();
-  }, [refs, id]);
-  return {
-    asking,
-    setAsking,
-    refusals,
-    ask,
-    pending,
-    returnTo,
-    kept,
-    asked,
-    requestClose,
-    keep,
-    discard,
-  };
-}
-
-type QuestionState = ReturnType<typeof useQuestion>;
+import { useQuestion, type QuestionState } from "./layer-sheet.question";
 
 /**
  * The address drives the guard (US-QS-32): Back asks, or closes a layer without input; the focus returns into the layer
@@ -114,7 +50,9 @@ function useWalk(layer: { id: string; open: boolean; key: string }, refs: Refs, 
       c.closeLayer();
       return;
     }
-    ask(null);
+    // A form with steps goes one step back and keeps the guard: only the Back from its first step asks (SG-NAV-05).
+    if (refs.stepBack.current) refs.stepBack.current();
+    else ask(null);
     guardHere(c, refs.guarded);
   }, [key, id, refs, ask]);
   // A layer mounted only while its address names it unmounts when the walk lands off it: the walk ends with it.
@@ -152,6 +90,7 @@ export function useLayerGuard(id: string, open: boolean, closeLayer: () => void)
   const [refs] = React.useState<Refs>(() => ({
     dirty: { current: false },
     guarded: { current: false },
+    stepBack: { current: null },
     latest: { current: { id, open, held: false, type, location, navigate, closeLayer } },
     named: { current: null },
   }));
@@ -177,6 +116,12 @@ export function useLayerGuard(id: string, open: boolean, closeLayer: () => void)
     },
     [refs, id],
   );
+  const setStepBack = React.useCallback(
+    (back: (() => void) | null) => {
+      refs.stepBack.current = back;
+    },
+    [refs],
+  );
   const { ask } = q;
   const leave = React.useCallback(
     (action: () => void) => {
@@ -185,7 +130,10 @@ export function useLayerGuard(id: string, open: boolean, closeLayer: () => void)
     },
     [ask, refs],
   );
-  const value = React.useMemo<UnsavedGuard>(() => ({ setDirty, leave }), [setDirty, leave]);
+  const value = React.useMemo<UnsavedGuard>(
+    () => ({ setDirty, leave, setStepBack }),
+    [setDirty, leave, setStepBack],
+  );
   const { asking, refusals, requestClose, keep, discard } = q;
   return { value, held, asking, refusals, requestClose, keep, discard };
 }
