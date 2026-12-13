@@ -4,7 +4,6 @@
     "DELETE /achievements/rhythm/pauses/:id",
     "DELETE /exchange/match/:offerId/answer",
     "DELETE /light-zones/:id",
-    "DELETE /locations/:id",
     "DELETE /reminders/subscriptions",
     "GET /account/deletion",
     "GET /account/export",
