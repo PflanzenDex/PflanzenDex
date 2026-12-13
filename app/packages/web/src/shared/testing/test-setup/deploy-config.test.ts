@@ -345,7 +345,7 @@ describe("TE-03 · sign-in service in the stack", () => {
     expect(read("deploy/docker/keycloak/Dockerfile")).toContain(
       "FROM quay.io/keycloak/keycloak:26.8.2@sha256:",
     );
-    expect(keycloak).toContain('command: ["start", "--import-realm"]');
+    expect(keycloak).toContain('command: ["start", "--optimized", "--import-realm"]');
     expect(keycloak).not.toContain("start-dev");
     expect(keycloak).toContain("KC_DB: postgres");
     expect(keycloak).toContain("KC_PROXY_HEADERS: xforwarded");
@@ -540,8 +540,6 @@ describe("US-DEV-07 · PostgreSQL 18 in the stack", () => {
   it("US-DEV-07 every PostgreSQL image in the repository is the same major, 18", () => {
     const texts = [
       compose,
-      // The one-shots keycloak-db and db-roles run the pinned PostgreSQL image of their own Dockerfile (TE-21).
-      read("deploy/docker/db-init/Dockerfile"),
       read("deploy/scripts/restore/restore-test.sh"),
       readRoot(".github/workflows/ci.yml"),
       readRoot(".github/workflows/nightly.yml"),
@@ -552,8 +550,8 @@ describe("US-DEV-07 · PostgreSQL 18 in the stack", () => {
     );
     // 13 references: the two shard jobs of the UI gates became one job `ui-shard` with one PostgreSQL service (US-QG-01); the
     // nightly jobs `nightly-a11y` and `nightly-a11y-report` each start one (US-QG-02). The one-shots of the stack are one
-    // image (db-init, TE-21), so the compose file names the database image once and the Dockerfile once more.
-    expect(majors).toHaveLength(13);
+    // image (db-init, TE-21): Alpine with the PostgreSQL client, no server image (issue 2856).
+    expect(majors).toHaveLength(12);
     expect(new Set(majors)).toEqual(new Set(["18"]));
   });
 
@@ -663,7 +661,7 @@ describe("US-WAC-06 · object store of the test environment (opt-in overlay)", (
 
   it("US-WAC-06 the bucket one-shot runs the API image before the API starts, and the API gets the store settings", () => {
     const bucket = service(store, "object-store-bucket");
-    expect(bucket).toContain('command: ["tsx", "src/media/ensure-bucket-cli.ts"]');
+    expect(bucket).toContain('command: ["node", "dist/ensure-bucket-cli.mjs"]');
     expect(bucket).toContain('restart: "no"');
     expect(bucket).toMatch(/limits:\s+memory: 512m/);
     expect(service(store, "api")).toContain("<<: *s3");

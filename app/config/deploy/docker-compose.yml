@@ -118,7 +118,7 @@ services:
     image: ghcr.io/pflanzendex/pflanzendex-api:${IMAGE_TAG:?IMAGE_TAG is missing}
     restart: "no"
     working_dir: /srv/app/packages/db
-    command: ["tsx", "src/kernel/migrate-cli.ts"]
+    command: ["node", "dist/kernel/migrate-cli.mjs"]
     environment:
       # The schema owner, never the cluster user (#907). DB_ROLE_CHECK=enforce refuses a superuser or BYPASSRLS role.
       DATABASE_URL: postgres://${DB_OWNER_USER:-pflanzendex_owner}:${DB_OWNER_PASSWORD:?DB_OWNER_PASSWORD is missing}@db:5432/${POSTGRES_DB}
@@ -141,7 +141,7 @@ services:
     cap_drop: [ALL]
     image: ghcr.io/pflanzendex/pflanzendex-keycloak:${IMAGE_TAG:?IMAGE_TAG is missing}
     restart: unless-stopped
-    command: ["start", "--import-realm"]
+    command: ["start", "--optimized", "--import-realm"]
     environment:
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://db:5432/${KEYCLOAK_DB_NAME:-keycloak}
