@@ -7,9 +7,9 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { ToastProvider } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
-import { LayerSheet } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { SheetNoticeContext } from "@/shared/patterns/responsive/layer-sheet/layer-host/layer-host";
 import { useInvalidate, useQueryClient, type QueryClient } from "@/shared/data";
-import { AnniversaryLayer, AnniversaryTile } from "@/achievements";
+import { AnniversaryPage, AnniversaryTile } from "@/achievements";
 import { TREATMENTS } from "@/care";
 import { TODAY_LIST_KEY } from "@/today";
 import { TodayArea } from "./today-area";
@@ -96,14 +96,23 @@ const FURTHER_TASKS = [
   },
 ];
 
-/** Ten plants due to be watered (US-MON-05): the layer Gießen pages three per page on a phone (issue 2070). */
-const TEN_DUE = Array.from({ length: 10 }, (_, i) => ({
-  specimenId: `w${i + 1}`,
-  name: `Gieß ${i + 1}`,
+/** A plant of the watering plan (`GET /watering/plan`, US-MON-05): the row has the plant's own name, no photo and no species line. */
+const planned = (specimenId: string, name: string, over: Record<string, unknown> = {}) => ({
+  specimenId,
+  name,
+  marker: null,
+  speciesName: null,
+  photo: null,
   intervalDays: 7,
   lastWateredOn: "2026-09-30",
-  daysSince: 8 + i,
-}));
+  daysSince: 8,
+  inDays: -1,
+  ...over,
+});
+/** Ten plants due to be watered (US-MON-05): the page Gießen lists them all in one scroll list, with no paging (issue 2070). */
+const TEN_DUE = Array.from({ length: 10 }, (_, i) =>
+  planned(`w${i + 1}`, `Gieß ${i + 1}`, { daysSince: 8 + i }),
+);
 
 type Setup = {
   treatments?: unknown[];
@@ -115,7 +124,7 @@ type Setup = {
   items?: unknown[];
   /** The anniversaries of US-ACH-06 due today; without it the endpoint is not there (no card). */
   anniversaries?: unknown;
-  /** The plants due to be watered today (US-MON-05, US-QS-26). */
+  /** The plants of the watering plan, due or later (US-MON-05, US-QS-26). */
   due?: unknown[];
 };
 
@@ -141,6 +150,14 @@ const FIVE = [
   { id: "p3", name: "Cyclamen", location: "Balkon" },
   { id: "p4", name: "Dill", location: null },
   { id: "p5", name: "Efeu", location: "Balkon" },
+];
+/** Nine plants: the search and the location filter of the planning show above eight (F-0101). */
+const NINE = [
+  ...FIVE,
+  { id: "p6", name: "Farn", location: "Fensterbank" },
+  { id: "p7", name: "Gummibaum", location: "Balkon" },
+  { id: "p8", name: "Hanf", location: "Balkon" },
+  { id: "p9", name: "Ilex", location: null },
 ];
 const LOCATIONS = [{ id: "l1", name: "Regal", lightZoneId: null }];
 
@@ -208,7 +225,13 @@ function fakeServer(setup: Setup = {}) {
           ];
           return response(201, { treatments: [{}] });
         },
-        "/watering/due": () => response(200, { due: setup.due ?? [] }),
+        // The counts of Heute and of the app icon read the light list of the plants due now, not the plan (US-QS-18).
+        "/watering/due": () =>
+          response(200, {
+            due: (setup.due ?? []).filter((r) => (r as { inDays: number }).inDays <= 0),
+          }),
+        "/watering/plan": () => response(200, { rows: setup.due ?? [] }),
+        "/treatments/done": () => response(200, { treatments: [] }),
         "/specimens/count": () => response(200, { count: 1, archived: 0 }),
         "/onboarding/hints": () => response(200, { hint: null, guideEnded: false }),
         "/specimens": () => response(200, { specimens: setup.specimens ?? SPECIMENS }),
@@ -257,10 +280,12 @@ const show = (path = "/today", onOpen?: (v: string) => void) =>
     </AnnouncerProvider>,
   );
 const dialog = (name: string) => screen.findByRole("dialog", { name });
+/** A page of the stack of "Heute" is a region named by its h1 (`FullView`, DS-58). */
+const page = (name: string) => screen.findByRole("region", { name });
 
 /**
- * The "Seite n von m" texts outside the layer: the lists of the screen behind it stay in the document while the layer is
- * open. They scroll and hold no page (US-QS-15, SG-LIST-01), so a page change in the layer finds none (issue 2070).
+ * The "Seite n von m" texts outside the page: the lists of the overview stay in the document beside a page from 1024 px. They
+ * scroll and hold no page (US-QS-15, SG-LIST-01), so a page change finds none (issue 2070).
  */
 function positionsBehind(layer: HTMLElement): (string | null)[] {
   return screen
@@ -299,23 +324,24 @@ afterEach(() => {
 });
 
 describe("US-QS-18 Heute fits one screen", () => {
-  it("US-QS-18 with an urgent treatment first, exactly one control opens the treatments layer: it names the count and the overdue ones, and no treatments tile exists", async () => {
+  it("US-QS-18 with an urgent treatment first, exactly one control opens the page Behandlungen: it names the count and the overdue ones, and no treatments tile exists", async () => {
     fakeServer({ items: [todayItem] });
     show();
     expect(await screen.findByRole("heading", { level: 1, name: "Heute" })).toBeTruthy();
     // The line breaks between "1 ·" and "1 überfällig": the dot has a no-break space before it, which reads as a space (US-QS-15).
-    const entry = await screen.findByRole("button", { name: /^Behandlungen 1.· 1.überfällig$/ });
-    expect(entry.textContent).toBe("Behandlungen 1\u00a0· 1\u00a0überfällig");
+    const entry = await screen.findByRole("link", { name: /^Behandlungen 1.· 1.überfällig$/ });
+    expect(entry.textContent).toBe("Behandlungen 1 · 1 überfällig");
+    expect(entry.getAttribute("href")).toBe("/today/treatments");
     // The action of the row is the entry; the summary line no longer carries the treatments.
     expect(screen.queryByRole("button", { name: /^Zu Behandlung/ })).toBeNull();
     expect(screen.queryByText(/Behandlung offen/)).toBeNull();
     const tiles = within(screen.getByRole("list", { name: "Themen" }));
-    expect(tiles.queryByRole("button", { name: /Behandeln|Behandlungen/ })).toBeNull();
+    expect(tiles.queryByRole("link", { name: /Behandeln|Behandlungen/ })).toBeNull();
     expect(tiles.getAllByRole("listitem")).toHaveLength(2);
-    expect(tiles.getByRole("button", { name: /^0 Gießen$/ })).toBeTruthy();
-    expect(tiles.getByRole("button", { name: /^1 Fehlt noch$/ })).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: /^Behandlungen/ })).toHaveLength(1);
-    // The topics are layers: no section of them stands on the page.
+    expect(tiles.getByRole("link", { name: /^0 Gießen$/ })).toBeTruthy();
+    expect(tiles.getByRole("link", { name: /^1 Fehlt noch$/ })).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: /^Behandlungen/ })).toHaveLength(1);
+    // The topics are pages of the stack: no section of them stands on the overview.
     expect(screen.queryByRole("heading", { level: 2, name: "Behandlungen" })).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -326,11 +352,11 @@ describe("US-QS-18 Heute fits one screen", () => {
     });
     show();
     const tiles = within(await screen.findByRole("list", { name: "Themen" }));
-    expect((await tiles.findByRole("button", { name: /^1 Behandlung$/ })).textContent).toBe(
+    expect((await tiles.findByRole("link", { name: /^1 Behandlung$/ })).textContent).toBe(
       "1 Behandlung",
     );
     expect(tiles.getAllByRole("listitem")).toHaveLength(3);
-    expect(screen.getAllByRole("button", { name: /Behandlung(en)?$/ })).toHaveLength(1);
+    expect(screen.getAllByRole("link", { name: /Behandlung(en)?$/ })).toHaveLength(1);
     expect(screen.getByText(/1 Behandlung offen, davon 1 überfällig/)).toBeTruthy();
   });
 
@@ -344,7 +370,7 @@ describe("US-QS-18 Heute fits one screen", () => {
         : (base as typeof fetch)(url, init),
     );
     show();
-    const entry = await screen.findByRole("button", { name: /^Behandlungen/ });
+    const entry = await screen.findByRole("link", { name: /^Behandlungen/ });
     await waitFor(() => expect(entry.textContent).toContain("nicht geladen"));
   });
 
@@ -355,7 +381,7 @@ describe("US-QS-18 Heute fits one screen", () => {
     expect(list.className).toContain("grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))]");
   });
 
-  it("US-QS-18 · issue 1156 tiles of other modules stand after the categories, drawn the same way, and open their layer", async () => {
+  it("US-QS-18 · issue 1156 tiles of other modules stand after the categories, drawn the same way, and open their page", async () => {
     fakeServer({ items: [todayItem] });
     const user = userEvent.setup();
     render(
@@ -369,13 +395,9 @@ describe("US-QS-18 Heute fits one screen", () => {
               {
                 id: "news",
                 tile: (draw) => draw(2, "Neu bei Freunden", "news"),
-                layer: (
-                  <LayerSheet id="news" title="Neu bei Freunden">
-                    <p>Clara: 2 × Glücksfeder</p>
-                  </LayerSheet>
-                ),
+                page: <p>Clara: 2 × Glücksfeder</p>,
               },
-              { id: "locked", tile: () => null, layer: null },
+              { id: "locked", tile: () => null, page: null },
             ]}
           />
           <Address />
@@ -384,36 +406,56 @@ describe("US-QS-18 Heute fits one screen", () => {
     );
     const tiles = await screen.findByRole("list", { name: "Themen" });
     const names = within(tiles)
-      .getAllByRole("button")
+      .getAllByRole("link")
       .map((b) => b.textContent);
     expect(names.at(-1)).toBe("2 Neu bei Freunden");
     // The most urgent item is a treatment: its entry stands on the row, so the tiles are the two categories and the news.
     expect(names).toHaveLength(3);
-    await user.click(within(tiles).getByRole("button", { name: /Neu bei Freunden$/ }));
-    expect(await dialog("Neu bei Freunden")).toBeTruthy();
-    expect(address()).toBe("/today?sheet=news");
+    await user.click(within(tiles).getByRole("link", { name: /Neu bei Freunden$/ }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Neu bei Freunden" })).toBeTruthy();
+    expect(screen.getByText("Clara: 2 × Glücksfeder")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(address()).toBe("/today/news");
   });
 
-  it("US-QS-18 a tile opens its items as a layer by address; Back-able and with the layer heading", async () => {
+  it("US-QS-18 a tile opens its items as a page by address, with the title as its h1 and the chevron back to Heute", async () => {
     fakeServer();
     const user = userEvent.setup();
     show();
-    await user.click(await screen.findByRole("button", { name: /Behandlung(en)?$/ }));
-    const layer = await dialog("Behandlungen");
-    expect(address()).toBe("/today?sheet=treatments");
+    await user.click(await screen.findByRole("link", { name: /Behandlung(en)?$/ }));
+    const region = within(await page("Behandlungen"));
+    expect(address()).toBe("/today/treatments");
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(
-      await within(layer).findByRole("heading", { level: 3, name: "Offene Behandlungen" }),
+      await region.findByRole("heading", { level: 2, name: "Offene Behandlungen" }),
     ).toBeTruthy();
+    // The chevron goes where system Back goes: to the overview, which keeps its place in the stack (DS-58, SG-NAV-04).
+    await user.click(screen.getByRole("button", { name: "Zurück zu Heute" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Heute" })).toBeTruthy();
+    expect(address()).toBe("/today");
   });
 
   it.each([
     ["treatments", "Behandlungen"],
     ["watering", "Gießen"],
     ["hints", "Fehlt noch"],
-  ])("US-QS-18 /today?sheet=%s opens the layer %s", async (sheet, name) => {
+  ])("US-QS-18 /today/%s is the page %s", async (section, name) => {
     fakeServer();
-    show(`/today?sheet=${sheet}`);
-    expect(await dialog(name)).toBeTruthy();
+    show(`/today/${section}`);
+    expect(await page(name)).toBeTruthy();
+    expect(address()).toBe(`/today/${section}`);
+  });
+
+  it.each([
+    ["treatments", "Behandlungen"],
+    ["watering", "Gießen"],
+    ["hints", "Fehlt noch"],
+  ])("US-QS-18 the former address /today?sheet=%s leads to the page %s", async (section, name) => {
+    fakeServer();
+    show(`/today?sheet=${section}`);
+    expect(await page(name)).toBeTruthy();
+    expect(address()).toBe(`/today/${section}`);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it.each([
@@ -421,12 +463,12 @@ describe("US-QS-18 Heute fits one screen", () => {
     ["#giessen", "Gießen", "watering"],
     ["#fehlt-noch", "Fehlt noch", "hints"],
   ])(
-    "US-QS-18 the former address /today%s opens the layer %s and the address is replaced",
-    async (hash, name, sheet) => {
+    "US-QS-18 the former address /today%s opens the page %s and the address is replaced",
+    async (hash, name, section) => {
       fakeServer();
       show(`/today${hash}`);
-      expect(await dialog(name)).toBeTruthy();
-      expect(address()).toBe(`/today?sheet=${sheet}`);
+      expect(await page(name)).toBeTruthy();
+      expect(address()).toBe(`/today/${section}`);
     },
   );
 
@@ -438,13 +480,68 @@ describe("US-QS-18 Heute fits one screen", () => {
     expect(address()).toBe("/today#gibt-es-nicht");
   });
 
-  it("US-QS-18 · TE-07 the Behandlungen entry in Jetzt dran opens the layer Behandlungen", async () => {
+  it("US-QS-18 the former address of the plan opens the sheet above the page Behandlungen", async () => {
+    fakeServer();
+    show("/today?sheet=plan");
+    expect(await dialog("Behandlung planen")).toBeTruthy();
+    // The sheet is modal: the page below it is hidden from assistive technology while it is open.
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Behandlungen", hidden: true }),
+    ).toBeTruthy();
+    expect(address()).toBe("/today/treatments?sheet=plan");
+  });
+
+  it("US-QS-18 · F-0103 an address with nothing to show opens its page with the empty state, not Heute", async () => {
+    fakeServer({ treatments: [], hints: [] });
+    show("/today/hints");
+    const region = within(await page("Fehlt noch"));
+    expect(await region.findByRole("heading", { name: "Nichts fehlt" })).toBeTruthy();
+    expect(address()).toBe("/today/hints");
+  });
+
+  it("US-QS-18 · F-0103 a section without a wired page says so and names the way back to Heute", async () => {
+    fakeServer();
+    const user = userEvent.setup();
+    show("/today/anniversaries");
+    const region = within(await page("Jubiläen"));
+    expect(await region.findByText("Hier gibt es gerade nichts zu zeigen.")).toBeTruthy();
+    await user.click(region.getByRole("button", { name: "Zu Heute" }));
+    expect(address()).toBe("/today");
+  });
+
+  it("US-ONB-05 · F-0103 the page of a locked function names what opens it and leads to its lock page, in place of the list", async () => {
+    fakeServer();
+    render(
+      <MemoryRouter initialEntries={["/today/news"]}>
+        <SheetNoticeContext.Provider
+          value={(id) =>
+            id === "news"
+              ? {
+                  title: "Freunde: lege noch 3 Pflanzen an",
+                  description: "Lade Freunde ein.",
+                  action: { label: "Jetzt freischalten", to: "/unlock/friends" },
+                }
+              : null
+          }
+        >
+          {area()}
+        </SheetNoticeContext.Provider>
+      </MemoryRouter>,
+    );
+    const region = within(await page("Neu bei Freunden"));
+    expect(region.getByRole("heading", { name: "Freunde: lege noch 3 Pflanzen an" })).toBeTruthy();
+    expect(region.getByRole("link", { name: "Jetzt freischalten" }).getAttribute("href")).toBe(
+      "/unlock/friends",
+    );
+  });
+
+  it("US-QS-18 · TE-07 the Behandlungen entry in Jetzt dran opens the page Behandlungen", async () => {
     fakeServer({ items: [todayItem] });
     const user = userEvent.setup();
     show();
-    await user.click(await screen.findByRole("button", { name: /^Behandlungen/ }));
-    expect(await dialog("Behandlungen")).toBeTruthy();
-    expect(address()).toBe("/today?sheet=treatments");
+    await user.click(await screen.findByRole("link", { name: /^Behandlungen/ }));
+    expect(await page("Behandlungen")).toBeTruthy();
+    expect(address()).toBe("/today/treatments");
   });
 
   it("US-QS-32 · TE-07 the other actions of Jetzt dran are links to their view", async () => {
@@ -463,14 +560,14 @@ describe("US-QS-18 Heute fits one screen", () => {
     show();
     expect(await screen.findByText("Heute steht nichts an")).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "Zur Sammlung" }).length).toBeGreaterThan(0);
-    expect(await screen.findByRole("button", { name: /^0 Behandlungen$/ })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: /^0 Behandlungen$/ })).toBeTruthy();
   });
 });
 
 /** Two plants due to be watered today (US-MON-05). */
 const DUE = [
-  { specimenId: "w1", name: "Ficus", intervalDays: 7, lastWateredOn: "2026-10-03", daysSince: 7 },
-  { specimenId: "w2", name: "Basilikum", intervalDays: 3, lastWateredOn: null, daysSince: 3 },
+  planned("w1", "Ficus", { lastWateredOn: "2026-10-03", daysSince: 7, inDays: 0 }),
+  planned("w2", "Basilikum", { intervalDays: 3, lastWateredOn: null, daysSince: null, inDays: 0 }),
 ];
 const FILTER_NOTICE = "Nur Gießen ist angezeigt.";
 const HIDDEN_NOTICE = "Behandlungen und fehlende Angaben sind ausgeblendet.";
@@ -507,17 +604,15 @@ describe("US-QS-26 Heute narrowed to the watering tasks by its address", () => {
     expect(await screen.findByText("Ficus")).toBeTruthy();
     expect(screen.getByText("Basilikum")).toBeTruthy();
     expect(screen.queryByRole("list", { name: "Themen" })).toBeNull();
-    expect(screen.queryByRole("button", { name: /^Behandlungen/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Behandlungen/ })).toBeNull();
     expect(screen.queryByText(/überfällig seit 2 Tagen/)).toBeNull();
     expect(address()).toBe("/today?tasks=watering");
   });
 
-  it('US-QS-26 each watering row keeps its action: "Gegossen" stays on the row of the filtered list', async () => {
+  it("US-QS-26 · US-MON-05 WL-3 each watering row keeps its one button: it writes the watering on the row of the filtered list", async () => {
     fakeServer({ due: DUE });
     show("/today?tasks=watering");
-    expect(
-      await screen.findByRole("button", { name: "Ficus als gegossen eintragen" }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Gießen bei Ficus" })).toBeTruthy();
   });
 
   it('US-QS-26 the button "Alle Aufgaben zeigen" clears the filter: the address loses it and the whole day with its tiles shows again', async () => {
@@ -527,14 +622,15 @@ describe("US-QS-26 Heute narrowed to the watering tasks by its address", () => {
     await user.click(await screen.findByRole("button", { name: "Alle Aufgaben zeigen" }));
     expect(address()).toBe("/today");
     const tiles = within(await screen.findByRole("list", { name: "Themen" }));
-    expect(tiles.getByRole("button", { name: /^2 Gießen$/ })).toBeTruthy();
+    expect(tiles.getByRole("link", { name: /^2 Gießen$/ })).toBeTruthy();
     expect(screen.queryByText(FILTER_NOTICE)).toBeNull();
   });
 
   it("US-QS-26 with nothing due the filtered page still says what it shows and why the list is empty (P-09, P-10)", async () => {
     fakeServer({ due: [] });
     show("/today?tasks=watering");
-    expect(await screen.findByText(/^Heute nichts zu gießen\./)).toBeTruthy();
+    expect(await screen.findByText("7 Tage lang nichts fällig")).toBeTruthy();
+    expect(screen.getByText("Pflanzen ohne Gießintervall fehlen hier.")).toBeTruthy();
     expect(screen.getByText(FILTER_NOTICE)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Alle Aufgaben zeigen" })).toBeTruthy();
   });
@@ -587,14 +683,14 @@ describe("US-QS-18 Heute stays one column, with or without an anniversary", () =
                 tile: (draw) => (
                   <AnniversaryTile api="http://api" token={async () => "tok"} tile={draw} />
                 ),
-                layer: <AnniversaryLayer api="http://api" token={async () => "tok"} />,
+                page: <AnniversaryPage api="http://api" token={async () => "tok"} />,
               },
             ]}
           />
         </MemoryRouter>
       </ToastProvider>,
     );
-    const tile = await screen.findByRole("button", { name: "1 Jubiläum" });
+    const tile = await screen.findByRole("link", { name: "1 Jubiläum" });
     const { content, pane } = columns(container);
     expect(content.contains(tile)).toBe(true);
     expect(pane.contains(tile)).toBe(false);
@@ -611,11 +707,11 @@ describe("US-QS-18 Heute stays one column, with or without an anniversary", () =
   });
 });
 
-describe("US-QS-18 the layers keep the actions of their items", () => {
-  it("US-QS-18 · US-BEH-03 Erledigt works in the layer Behandlungen, says what was ticked off and the row keeps its undo", async () => {
+describe("US-QS-18 the pages keep the actions of their items", () => {
+  it("US-QS-18 · US-BEH-03 Erledigt works on the page Behandlungen, says what was ticked off and the row keeps its undo", async () => {
     const posts = fakeServer();
     const user = userEvent.setup();
-    show("/today?sheet=treatments");
+    show("/today/treatments");
     await user.click(
       await screen.findByRole("button", { name: "Grund a bei Aloe als erledigt abhaken" }),
     );
@@ -635,87 +731,85 @@ describe("US-QS-18 the layers keep the actions of their items", () => {
         treatment("d", "Gummibaum", "soon", "in 2 Tagen"),
       ],
     });
-    show("/today?sheet=treatments");
-    const layer = await dialog("Behandlungen");
-    await within(layer).findAllByRole("list", { name: "Offene Behandlungen" });
+    show("/today/treatments");
+    const layer = within(await page("Behandlungen"));
+    await layer.findAllByRole("list", { name: "Offene Behandlungen" });
     // One list of due items: the sections in the order of SG-LIST-10, each with its count, and every row on it at once.
-    expect(
-      within(layer)
-        .getAllByRole("heading", { level: 4 })
-        .map((h) => h.textContent),
-    ).toEqual(["Überfällig · 2\u00a0Termine", "Heute · 1\u00a0Termin", "Später · 1\u00a0Termin"]);
-    expect(
-      within(layer)
-        .getAllByRole("heading", { level: 5 })
-        .map((h) => h.textContent),
-    ).toEqual(["Aloe", "Efeu", "Farn", "Gummibaum"]);
-    expect(within(layer).getByText("10 Tage überfällig").textContent).toBe(
-      "10\u00a0Tage überfällig",
-    );
-    expect(within(layer).queryByText(/^Seite \d+ von \d+$/)).toBeNull();
-    expect(within(layer).queryByRole("button", { name: "Weiter" })).toBeNull();
+    expect(layer.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+      "Überfällig · 2\u00a0Termine",
+      "Heute · 1\u00a0Termin",
+      "Später · 1\u00a0Termin",
+    ]);
+    expect(layer.getAllByRole("heading", { level: 4 }).map((h) => h.textContent)).toEqual([
+      "Aloe",
+      "Efeu",
+      "Farn",
+      "Gummibaum",
+    ]);
+    expect(layer.getByText("10 Tage überfällig").textContent).toBe("10\u00a0Tage überfällig");
+    expect(layer.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
+    expect(layer.queryByRole("button", { name: "Weiter" })).toBeNull();
   });
 
-  it("US-QS-15 · US-QS-18 · F-0351 ten open treatments are all on the list of the layer, beside the scrolling further tasks of Heute: no page and no Weiter", async () => {
+  it("US-QS-15 · US-QS-18 · F-0351 ten open treatments are all on the list of the page: no page and no Weiter", async () => {
     setViewportWidth(768);
     const ten = Array.from({ length: 10 }, (_, i) =>
       treatment(`t${i}`, `Pflanze ${i + 1}`, "overdue", `überfällig seit ${i + 1} Tagen`),
     );
     // Four further tasks under the tiles: a scrolling list on the same screen (US-QS-19).
     fakeServer({ treatments: ten, items: [todayItem, ...FURTHER_TASKS] });
-    show("/today?sheet=treatments");
-    const layer = await dialog("Behandlungen");
+    show("/today/treatments");
+    const layer = await page("Behandlungen");
     const [list] = await within(layer).findAllByRole("list", { name: "Offene Behandlungen" });
-    expect(within(list as HTMLElement).getAllByRole("heading", { level: 5 })).toHaveLength(10);
+    expect(within(list as HTMLElement).getAllByRole("heading", { level: 4 })).toHaveLength(10);
     expect(within(layer).queryByRole("button", { name: "Weiter" })).toBeNull();
     expect(within(layer).queryByText(/^Seite \d+ von \d+$/)).toBeNull();
-    // The further tasks behind the layer scroll and hold no page (issue 2070, US-QS-15).
+    // The further tasks of the overview hold no page either (issue 2070, US-QS-15).
     expect(positionsBehind(layer)).toEqual([]);
   });
 
-  it("US-QS-15 · US-QS-18 · US-QS-19 · F-0351 ten due plants are one scroll list in the layer Gießen; the further tasks of Heute scroll and hold no page", async () => {
-    // The layer stays a sheet below 1024 px (a pane there has no dialog role).
+  it("US-QS-15 · US-QS-18 · US-QS-19 · US-MON-05 WL-1 ten due plants are one scroll list on the page Gießen, under Überfällig, with no paging", async () => {
     setViewportWidth(768);
     fakeServer({ items: [todayItem, ...FURTHER_TASKS], due: TEN_DUE });
-    show("/today?sheet=watering");
-    const layer = await dialog("Gießen");
-    const list = await within(layer).findByRole("list", { name: "Zu gießen" });
-    const names = within(list)
-      .getAllByText(/^Gieß \d+$/)
-      .map((el) => el.textContent);
+    show("/today/watering");
+    const layer = await page("Gießen");
+    const names = (await within(layer).findAllByText(/^Gieß \d+$/)).map((el) => el.textContent);
     expect(names).toEqual(Array.from({ length: 10 }, (_, i) => `Gieß ${i + 1}`));
+    expect(within(layer).getAllByRole("button", { name: /^Gießen bei Gieß \d+$/ })).toHaveLength(
+      10,
+    );
     expect(within(layer).queryByText(/^Seite \d+ von \d+$/)).toBeNull();
     expect(within(layer).queryByRole("button", { name: "Weiter" })).toBeNull();
     expect(positionsBehind(layer)).toEqual([]);
   });
 
-  it("US-QS-18 · A-05 the layer Behandlungen switches between Offen and Erledigt; the history shows only under Erledigt", async () => {
+  it("US-QS-18 · A-05 the page Behandlungen switches between Offen and Erledigt; the done ones show only under Erledigt", async () => {
     fakeServer();
     const user = userEvent.setup();
-    show("/today?sheet=treatments");
-    const layer = await dialog("Behandlungen");
+    show("/today/treatments");
+    const layer = await page("Behandlungen");
     const group = within(layer).getByRole("group", { name: "Behandlungen anzeigen" });
     expect(within(group).getByRole("button", { name: "Offen" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
-    expect(within(layer).queryByLabelText("Pflanze für den Verlauf")).toBeNull();
+    expect(within(layer).queryByText("Noch keine Behandlung erledigt.")).toBeNull();
     await user.click(within(group).getByRole("button", { name: "Erledigt" }));
-    expect(await within(layer).findByLabelText("Pflanze für den Verlauf")).toBeTruthy();
+    expect(await within(layer).findByText("Noch keine Behandlung erledigt.")).toBeTruthy();
     expect(within(layer).queryByRole("button", { name: /als erledigt abhaken/ })).toBeNull();
-    // The heading of the history is no bigger than the layer title: it is only for screen readers (US-QS-18).
+    // The heading of the part is no bigger than the title of the page: it is only for screen readers (US-QS-18).
     expect(
-      within(layer).getByRole("heading", { level: 3, name: "Erledigte Behandlungen" }).className,
+      within(layer).getByRole("heading", { level: 2, name: "Erledigte Behandlungen" }).className,
     ).toContain("sr-only");
   });
 
-  it("US-QS-15 · US-BEH-01 · A-04 the planning is a layer with search, a location filter and one scroll list of plants; saving returns to Behandlungen", async () => {
-    const posts = fakeServer({ cards: FIVE });
+  it("US-QS-15 · US-BEH-01 · A-04 · F-0101 the planning is a sheet with search, a location filter (above 8 plants) and one scroll list of plants; saving returns to Behandlungen", async () => {
+    const posts = fakeServer({ cards: NINE });
     const user = userEvent.setup();
-    show("/today?sheet=treatments");
+    show("/today/treatments");
     await user.click(await screen.findByRole("button", { name: "Behandlung planen" }));
     const form = await dialog("Behandlung planen");
     // A list in a layer is its scroll content (US-QS-15): every plant, no pages, search and location filter above the list.
-    expect(within(form).getByRole("list", { name: "Pflanzen" }).children).toHaveLength(5);
+    expect(within(form).getByRole("list", { name: "Pflanzen" }).children).toHaveLength(9);
     expect(within(form).queryByText(/Seite \d+ von \d+/)).toBeNull();
     await user.type(within(form).getByRole("searchbox", { name: "Pflanze suchen" }), "EFE");
     expect(within(form).queryByRole("checkbox", { name: /^Aloe/ })).toBeNull();
@@ -723,7 +817,7 @@ describe("US-QS-18 the layers keep the actions of their items", () => {
     await user.clear(within(form).getByRole("searchbox", { name: "Pflanze suchen" }));
     await user.selectOptions(within(form).getByRole("combobox", { name: "Standort" }), "Balkon");
     const balcony = within(form).getByRole("list", { name: "Pflanzen" });
-    expect(within(balcony).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(balcony).getAllByRole("listitem")).toHaveLength(4);
     await user.selectOptions(within(form).getByRole("combobox", { name: "Standort" }), "");
     await user.click(within(form).getByRole("checkbox", { name: /^Aloe/ }));
     // The date and the reason are one view further; the save is in the bar of the layer (SG-SHEET-04), not in a footer.
@@ -737,7 +831,7 @@ describe("US-QS-18 the layers keep the actions of their items", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Behandlung planen" })).toBeNull(),
     );
-    expect(address()).toBe("/today?sheet=treatments");
+    expect(address()).toBe("/today/treatments");
     expect(await screen.findByText(/Termin.* geplant/)).toBeTruthy();
   });
 
@@ -745,7 +839,7 @@ describe("US-QS-18 the layers keep the actions of their items", () => {
     fakeServer({ cards: FIVE });
     const user = userEvent.setup();
     setViewportWidth(360);
-    show("/today?sheet=treatments");
+    show("/today/treatments");
     await user.click(await screen.findByRole("button", { name: "Behandlung planen" }));
     const sheet = await dialog("Behandlung planen");
     const inBar = await waitFor(() => {
@@ -762,7 +856,7 @@ describe("US-QS-18 the layers keep the actions of their items", () => {
       [1280, "complementary"],
     ] as const) {
       setViewportWidth(width);
-      show("/today?sheet=treatments");
+      show("/today/treatments");
       await user.click(await screen.findByRole("button", { name: "Behandlung planen" }));
       const layer = await screen.findByRole(container, { name: "Behandlung planen" });
       const pinned = await within(layer).findByRole("button", { name: "Behandlung sichern" });
@@ -781,7 +875,7 @@ describe("US-QS-18 the layers keep the actions of their items", () => {
   it("US-BEH-01 · A-04 · US-QS-32 an invalid plan opens the view of the first missing entry: no plant, then no reason", async () => {
     fakeServer({ cards: FIVE });
     const user = userEvent.setup();
-    show("/today?sheet=treatments");
+    show("/today/treatments");
     await user.click(await screen.findByRole("button", { name: "Behandlung planen" }));
     const form = await dialog("Behandlung planen");
     await user.click(within(form).getByRole("button", { name: "Behandlung sichern" }));
@@ -806,27 +900,29 @@ describe("US-QS-18 the layers keep the actions of their items", () => {
     await waitFor(() => expect(within(form).getByLabelText(/Grund/)).toBe(document.activeElement));
   });
 
-  it("US-QS-18 · US-BEH-03 the history per plant stays reachable in the layer under Erledigt", async () => {
+  it("US-QS-18 · US-BEH-03 the done treatments of all plants are listed on the page under Erledigt, with their plant", async () => {
     fakeServer();
     const user = userEvent.setup();
-    show("/today?sheet=treatments");
+    show("/today/treatments");
     await user.click(await screen.findByRole("button", { name: "Erledigt" }));
-    expect(await screen.findByLabelText("Pflanze für den Verlauf")).toBeTruthy();
+    expect(await screen.findByText("Noch keine Behandlung erledigt.")).toBeTruthy();
   });
 
-  it("US-QS-18 · US-PHA-03 a plant without a location gets one inline in the layer Fehlt noch", async () => {
+  it("US-QS-18 · US-PHA-03 a plant without a location gets one inline on the page Fehlt noch", async () => {
     const posts = fakeServer();
     const user = userEvent.setup();
-    show("/today?sheet=hints");
+    show("/today/hints");
     await user.selectOptions(await screen.findByLabelText("Standort für „Bogenhanf“"), "l1");
     await user.click(screen.getByRole("button", { name: "Standort setzen: Bogenhanf" }));
     await waitFor(() => expect(posts).toContain("/specimens/e1/location"));
   });
 
-  it("US-QS-18 · US-MON-05 the layer Gießen shows the empty state with its next step", async () => {
+  it("US-QS-18 · US-MON-05 · F-0025 the page Gießen shows the empty state with its next step", async () => {
     fakeServer();
-    show("/today?sheet=watering");
-    expect(await screen.findByText(/^Heute nichts zu gießen\./)).toBeTruthy();
+    show("/today/watering");
+    expect(await screen.findByText("7 Tage lang nichts fällig")).toBeTruthy();
+    expect(screen.getByText("Pflanzen ohne Gießintervall fehlen hier.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Gießintervall eintragen" })).toBeTruthy();
   });
 });
 
@@ -835,8 +931,8 @@ describe("US-QS-18 every category keeps its next action (P-09, P-10)", () => {
     fakeServer({ hints: [] });
     const open = vi.fn();
     const user = userEvent.setup();
-    show("/today?sheet=hints", open);
-    const empty = await screen.findByRole("heading", { level: 3, name: "Nichts fehlt" });
+    show("/today/hints", open);
+    const empty = await screen.findByRole("heading", { level: 2, name: "Nichts fehlt" });
     await user.click(
       within(empty.parentElement as HTMLElement).getByRole("button", { name: "Zur Sammlung" }),
     );
@@ -845,8 +941,8 @@ describe("US-QS-18 every category keeps its next action (P-09, P-10)", () => {
 
   it("US-QS-18 · US-BEH-02 · issue 2233 no open treatment offers planning one, once: the empty line does not repeat it", async () => {
     fakeServer({ treatments: [] });
-    show("/today?sheet=treatments");
-    const layer = await dialog("Behandlungen");
+    show("/today/treatments");
+    const layer = await page("Behandlungen");
     const empty = await within(layer).findByText(/^Keine offenen Behandlungen\.$/);
     expect(await within(layer).findAllByRole("button", { name: "Behandlung planen" })).toHaveLength(
       1,
@@ -860,7 +956,7 @@ describe("US-QS-18 every category keeps its next action (P-09, P-10)", () => {
 
   it("US-QS-18 · US-BEH-01 without a plant the treatments offer Pflanze anlegen", async () => {
     fakeServer({ treatments: [], specimens: [] });
-    show("/today?sheet=treatments");
+    show("/today/treatments");
     const empty = await screen.findByText(/^Keine offenen Behandlungen\.$/);
     expect(
       within(empty.parentElement as HTMLElement)
@@ -869,17 +965,17 @@ describe("US-QS-18 every category keeps its next action (P-09, P-10)", () => {
     ).toBe("/collection?view=plants&sheet=new-plant");
   });
 
-  it("US-QS-18 · P-10 a failing category says so on its tile and in its layer; the other tiles stay usable", async () => {
+  it("US-QS-18 · P-10 a failing category says so on its tile and on its page; the other tiles stay usable", async () => {
     fakeServer({ hintsStatus: 500 });
     const user = userEvent.setup();
     show();
     const tiles = within(await screen.findByRole("list", { name: "Themen" }));
     // The tile reads "unbekannt" (an unknown count is no number, P-08), the summary names the same category and says why (SG-COPY-03).
-    expect(await tiles.findByRole("button", { name: /^unbekannt Fehlt noch$/ })).toBeTruthy();
+    expect(await tiles.findByRole("link", { name: /^unbekannt Fehlt noch$/ })).toBeTruthy();
     expect(screen.getByText(/^Fehlt noch: nicht geladen$/)).toBeTruthy();
     expect(screen.queryByText(/Hinweise: nicht geladen/)).toBeNull();
-    await user.click(tiles.getByRole("button", { name: /Fehlt noch$/ }));
-    const alert = await within(await dialog("Fehlt noch")).findByRole("alert");
+    await user.click(tiles.getByRole("link", { name: /Fehlt noch$/ }));
+    const alert = await within(await page("Fehlt noch")).findByRole("alert");
     expect(within(alert).getByRole("button", { name: "Erneut versuchen" })).toBeTruthy();
   });
 });
@@ -913,7 +1009,7 @@ describe("US-QS-14 issue 1697 · Heute loads its counts behind one skeleton", ()
     expect(screen.queryByText("lädt …")).toBeNull();
     release();
     const tiles = within(await screen.findByRole("list", { name: "Themen" }));
-    expect(tiles.getByRole("button", { name: /^0 Gießen$/ })).toBeTruthy();
+    expect(tiles.getByRole("link", { name: /^0 Gießen$/ })).toBeTruthy();
     expect(loadingStatuses()).toHaveLength(0);
   });
 
@@ -952,13 +1048,14 @@ function OutsideTickOff() {
 }
 
 describe("US-QS-18 SG-FEED-01 a write in a sheet of Heute changes the first card of the day", () => {
-  it("US-QS-18 · SG-FEED-01 after a tick-off in the layer Behandlungen the first card no longer names that treatment", async () => {
+  it("US-QS-18 · SG-FEED-01 after a tick-off on the page Behandlungen (beside the overview from 1024 px) the first card no longer names that treatment", async () => {
+    setViewportWidth(1280);
     fakeServer({ items: [todayItem] });
     const user = userEvent.setup();
     show();
     expect(await screen.findByText(/Läuse/)).toBeTruthy();
-    await user.click(await screen.findByRole("button", { name: /^Behandlungen/ }));
-    const layer = await dialog("Behandlungen");
+    await user.click(await screen.findByRole("link", { name: /^Behandlungen/ }));
+    const layer = await page("Behandlungen");
     await user.click(
       await within(layer).findByRole("button", {
         name: "Grund a bei Aloe als erledigt abhaken",
@@ -971,58 +1068,67 @@ describe("US-QS-18 SG-FEED-01 a write in a sheet of Heute changes the first card
   });
 
   it("US-QS-18 · SG-FEED-01 after a location is set from Fehlt noch the first card no longer asks for it", async () => {
+    setViewportWidth(1280);
     fakeServer({ items: [noLocationItem] });
     const user = userEvent.setup();
     show();
     expect(await screen.findByText(/keinen\s+Standort/)).toBeTruthy();
-    await user.click(await screen.findByRole("button", { name: /^1 Fehlt noch$/ }));
-    const layer = await dialog("Fehlt noch");
+    await user.click(await screen.findByRole("link", { name: /^1 Fehlt noch$/ }));
+    const layer = await page("Fehlt noch");
     await user.selectOptions(await within(layer).findByLabelText("Standort für „Bogenhanf“"), "l1");
     await user.click(within(layer).getByRole("button", { name: "Standort setzen: Bogenhanf" }));
     expect(
-      await within(layer).findByRole("heading", { level: 3, name: "Nichts fehlt" }),
+      await within(layer).findByRole("heading", { level: 2, name: "Nichts fehlt" }),
     ).toBeTruthy();
     await waitFor(() => expect(screen.queryByText(/keinen\s+Standort/)).toBeNull());
   });
 
-  it("US-QS-18 · SG-FEED-01 a planned treatment is listed in Offen of the layer Behandlungen at once, without a reload", async () => {
+  it("US-QS-18 · SG-FEED-01 a planned treatment is listed in Offen of the page Behandlungen at once, without a reload", async () => {
     fakeServer({ treatments: [] });
     const user = userEvent.setup();
-    show("/today?sheet=treatments");
-    const layer = await dialog("Behandlungen");
+    show("/today/treatments");
+    const layer = await page("Behandlungen");
     const empty = await within(layer).findByText(/^Keine offenen Behandlungen\.$/);
     expect(empty).toBeTruthy();
     // The one "Behandlung planen" of the layer; the empty line does not repeat it (SG-STATE-01, issue 2233).
     await user.click(await within(layer).findByRole("button", { name: "Behandlung planen" }));
     const form = await dialog("Behandlung planen");
-    await user.click(await within(form).findByRole("checkbox", { name: /^Aloe/ }));
+    // The only plant is chosen already (F-0101).
+    expect(
+      ((await within(form).findByRole("checkbox", { name: /^Aloe/ })) as HTMLInputElement).checked,
+    ).toBe(true);
     await user.click(within(form).getByRole("button", { name: "Termin" }));
     await user.type(within(form).getByLabelText(/Grund/), "Läuse");
     await user.click(within(form).getByRole("button", { name: "Behandlung sichern" }));
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Behandlung planen" })).toBeNull(),
     );
-    const open = within(await dialog("Behandlungen"));
+    const open = within(await page("Behandlungen"));
     await open.findAllByRole("list", { name: "Offene Behandlungen" });
     const list = open.getByRole("region", { name: "Offene Behandlungen" });
     expect(open.queryByText(/^Keine offenen Behandlungen\.$/)).toBeNull();
-    expect(within(list).getByRole("heading", { level: 5, name: "Aloe" })).toBeTruthy();
+    expect(within(list).getByRole("heading", { level: 4, name: "Aloe" })).toBeTruthy();
     expect(within(list).getByText(/Läuse/)).toBeTruthy();
   });
 
   it("US-QS-18 · SG-FEED-01 a treatment planned for today is the first card of Heute at once, with the tiles", async () => {
+    setViewportWidth(1280);
     fakeServer({ treatments: [], items: [] });
     const user = userEvent.setup();
     show("/today");
     expect(await screen.findByText("Heute steht nichts an")).toBeTruthy();
-    await user.click(await screen.findByRole("button", { name: /^0 Behandlungen$/ }));
-    const layer = await dialog("Behandlungen");
+    await user.click(await screen.findByRole("link", { name: /^0 Behandlungen$/ }));
+    const layer = await page("Behandlungen");
     const empty = await within(layer).findByText(/^Keine offenen Behandlungen\.$/);
     expect(empty).toBeTruthy();
     // The one "Behandlung planen" of the layer; the empty line does not repeat it (SG-STATE-01, issue 2233).
     await user.click(await within(layer).findByRole("button", { name: "Behandlung planen" }));
-    const form = await dialog("Behandlung planen");
-    await user.click(await within(form).findByRole("checkbox", { name: /^Aloe/ }));
+    // From 1024 px the sheet is a pane beside the page.
+    const form = await screen.findByRole("complementary", { name: "Behandlung planen" });
+    // The only plant is chosen already (F-0101).
+    expect(
+      ((await within(form).findByRole("checkbox", { name: /^Aloe/ })) as HTMLInputElement).checked,
+    ).toBe(true);
     await user.click(within(form).getByRole("button", { name: "Termin" }));
     await user.type(within(form).getByLabelText(/Grund/), "Läuse");
     await user.click(within(form).getByRole("button", { name: "Behandlung sichern" }));
@@ -1031,7 +1137,7 @@ describe("US-QS-18 SG-FEED-01 a write in a sheet of Heute changes the first card
     expect(screen.queryByText("Heute steht nichts an")).toBeNull();
   });
 
-  it("US-QS-18 · SG-FEED-01 a planned treatment shows in Offen when the answer of the list comes after the layer opened again", async () => {
+  it("US-QS-18 · SG-FEED-01 a planned treatment shows in Offen when the answer of the list comes after the sheet closed", async () => {
     const posts = fakeServer({ treatments: [] });
     const fetchFn = vi.mocked(fetch);
     const base = fetchFn.getMockImplementation() as typeof fetch;
@@ -1054,14 +1160,17 @@ describe("US-QS-18 SG-FEED-01 a write in a sheet of Heute changes the first card
       return base(url, init);
     });
     const user = userEvent.setup();
-    show("/today?sheet=treatments");
-    const layer = await dialog("Behandlungen");
+    show("/today/treatments");
+    const layer = await page("Behandlungen");
     const empty = await within(layer).findByText(/^Keine offenen Behandlungen\.$/);
     expect(empty).toBeTruthy();
     // The one "Behandlung planen" of the layer; the empty line does not repeat it (SG-STATE-01, issue 2233).
     await user.click(await within(layer).findByRole("button", { name: "Behandlung planen" }));
     const form = await dialog("Behandlung planen");
-    await user.click(await within(form).findByRole("checkbox", { name: /^Aloe/ }));
+    // The only plant is chosen already (F-0101).
+    expect(
+      ((await within(form).findByRole("checkbox", { name: /^Aloe/ })) as HTMLInputElement).checked,
+    ).toBe(true);
     await user.click(within(form).getByRole("button", { name: "Termin" }));
     await user.type(within(form).getByLabelText(/Grund/), "Läuse");
     await user.click(within(form).getByRole("button", { name: "Behandlung sichern" }));
@@ -1069,7 +1178,7 @@ describe("US-QS-18 SG-FEED-01 a write in a sheet of Heute changes the first card
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Behandlung planen" })).toBeNull(),
     );
-    const reopened = within(await dialog("Behandlungen"));
+    const reopened = within(await page("Behandlungen"));
     release();
     const list = await reopened.findByRole("list", { name: "Offene Behandlungen" });
     expect(within(list).getByText(/Läuse/)).toBeTruthy();
@@ -1092,18 +1201,39 @@ describe("US-QS-18 SG-FEED-01 a write in a sheet of Heute changes the first card
   });
 
   it("US-QS-18 · SG-FEED-01 a watering does not load the first card of Heute again, because no kind of the list derives from it", async () => {
+    setViewportWidth(1280);
     const posts = fakeServer({ due: DUE, items: [todayItem] });
     const user = userEvent.setup();
-    show("/today?sheet=watering");
+    show("/today/watering");
     expect(await screen.findByText(/Läuse/)).toBeTruthy();
-    const watering = await screen.findByRole("button", { name: "Ficus als gegossen eintragen" });
+    const watering = await screen.findByRole("button", { name: "Gießen bei Ficus" });
     const todayBefore = requestsTo("/today");
-    const dueBefore = requestsTo("/watering/due");
+    const dueBefore = requestsTo("/watering/plan");
     await user.click(watering);
     await waitFor(() => expect(posts).toContain("/watering"));
     // The watering list loads again after its write; the card of Heute does not.
-    await waitFor(() => expect(requestsTo("/watering/due")).toBeGreaterThan(dueBefore));
+    await waitFor(() => expect(requestsTo("/watering/plan")).toBeGreaterThan(dueBefore));
     expect(requestsTo("/today")).toBe(todayBefore);
+  });
+
+  it("US-QS-18 · NFR-12 the counts of Heute read the light list of the plants due now, not the plan with its species and photos", async () => {
+    fakeServer({ due: DUE, items: [todayItem] });
+    show();
+    expect(await screen.findByRole("list", { name: "Themen" })).toBeTruthy();
+    expect(requestsTo("/watering/due")).toBeGreaterThan(0);
+    expect(requestsTo("/watering/plan")).toBe(0);
+  });
+
+  it("US-QS-18 a watering on the page refreshes the count of Heute beside it, with its key below the key of the page", async () => {
+    setViewportWidth(1280);
+    const posts = fakeServer({ due: DUE, items: [todayItem] });
+    const user = userEvent.setup();
+    show("/today/watering");
+    const watering = await screen.findByRole("button", { name: "Gießen bei Ficus" });
+    const countBefore = requestsTo("/watering/due");
+    await user.click(watering);
+    await waitFor(() => expect(posts).toContain("/watering"));
+    await waitFor(() => expect(requestsTo("/watering/due")).toBeGreaterThan(countBefore));
   });
 
   it("US-QS-18 · SG-FEED-01 once Heute is closed it no longer follows the writes of the app", async () => {
@@ -1146,16 +1276,15 @@ describe("US-QS-18 SG-FEED-01 a write in a sheet of Heute changes the first card
   });
 });
 
-// The selection mode of the layer "Gießen" lives one history entry above the layer's own (US-QS-18, issue 2434, SG-NAV-05).
-describe("US-QS-18 the selection mode of the layer 'Gießen' inside its real layer (issue 2434)", () => {
+describe("US-QS-18 the page Gießen inside its real stack (DS-58, SG-NAV-05)", () => {
   function Back() {
     const navigate = useNavigate();
     return <button hidden data-testid="back" type="button" onClick={() => void navigate(-1)} />;
   }
-  const showLayer = () => {
+  const showStack = (path: string) => {
     render(
       <ToastProvider>
-        <MemoryRouter initialEntries={["/today?sheet=watering"]}>
+        <MemoryRouter initialEntries={["/today", path].filter((p, i) => i === 0 || p !== "/today")}>
           {area()}
           <Address />
           <Back />
@@ -1163,38 +1292,46 @@ describe("US-QS-18 the selection mode of the layer 'Gießen' inside its real lay
       </ToastProvider>,
     );
   };
-  const enter = async (user: ReturnType<typeof userEvent.setup>) => {
-    await user.click(await screen.findByRole("button", { name: "Mehrere auswählen" }));
-    expect(screen.getAllByRole("checkbox").length).toBeGreaterThan(1);
-  };
 
-  it("US-QS-18 Escape leaves the mode and keeps the layer open", async () => {
+  it("US-QS-18 · SG-NAV-04 the chevron 'Zurück zu Heute' returns to the overview of the stack", async () => {
     fakeServer({ due: DUE });
     const user = userEvent.setup();
-    showLayer();
-    await enter(user);
-    await user.keyboard("{Escape}");
-    expect(screen.queryByRole("checkbox")).toBeNull();
-    expect(
-      await screen.findByRole("button", { name: "Ficus als gegossen eintragen" }),
-    ).toBeTruthy();
-    expect(address()).toContain("sheet=watering");
-    expect(screen.getByRole("dialog")).toBeTruthy();
+    showStack("/today");
+    await user.click(await screen.findByRole("link", { name: /^2 Gießen$/ }));
+    expect(await page("Gießen")).toBeTruthy();
+    expect(address()).toBe("/today/watering");
+    await user.click(screen.getByRole("button", { name: "Zurück zu Heute" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Heute" })).toBeTruthy();
+    expect(address()).toBe("/today");
   });
 
-  it("US-QS-18 Back leaves the mode and keeps the layer open; a second Escape then closes the layer as before", async () => {
+  it("US-QS-18 · SG-NAV-05 system Back leaves the page for the overview", async () => {
     fakeServer({ due: DUE });
     const user = userEvent.setup();
-    showLayer();
-    await enter(user);
+    showStack("/today");
+    await user.click(await screen.findByRole("link", { name: /^2 Gießen$/ }));
+    await page("Gießen");
     fireEvent.click(screen.getByTestId("back"));
-    expect(
-      await screen.findByRole("button", { name: "Ficus als gegossen eintragen" }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Heute" })).toBeTruthy();
+    expect(address()).toBe("/today");
+  });
+
+  it("US-QS-18 · SG-NAV-04 a page opened by its address has no overview below it: the chevron replaces it with Heute", async () => {
+    fakeServer({ due: DUE });
+    const user = userEvent.setup();
+    show("/today/watering");
+    await page("Gießen");
+    await user.click(screen.getByRole("button", { name: "Zurück zu Heute" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Heute" })).toBeTruthy();
+    expect(address()).toBe("/today");
+  });
+
+  it("US-QS-18 · US-MON-05 WL-5 the page has the one bulk button in its bar and no selection mode", async () => {
+    fakeServer({ due: DUE });
+    show("/today/watering");
+    await page("Gießen");
+    expect(await screen.findByRole("button", { name: "Alle 2 eintragen" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Mehrere auswählen" })).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
-    expect(address()).toContain("sheet=watering");
-    expect(screen.getByRole("dialog")).toBeTruthy();
-    await user.keyboard("{Escape}");
-    await waitFor(() => expect(address()).not.toContain("sheet=watering"));
   });
 });

@@ -58,7 +58,24 @@ export const removeSubscription = (
   options: WriteOptions,
 ) => createWrite(api, token, options)("DELETE", "/reminders/subscriptions", { endpoint });
 
-/** A plant that is due to be watered today (US-MON-05). */
+/**
+ * A plant with a watering interval (US-MON-05 WL-2, WL-3): the row of the page "Gießen". `inDays` is the whole days to its next
+ * watering: below 0 overdue, 0 today, above 0 later. `marker` is the keeper's own name, `speciesName` the species; each is
+ * `null` when unknown (P-08). `photo` is the thumbnail's path, `null` for the drawn placeholder (SG-PHOTO-02).
+ */
+export interface WateringPlanRow {
+  readonly specimenId: string;
+  readonly name: string;
+  readonly marker: string | null;
+  readonly speciesName: string | null;
+  readonly photo: { readonly url: string } | null;
+  readonly intervalDays: number;
+  readonly lastWateredOn: string | null;
+  readonly daysSince: number;
+  readonly inDays: number;
+}
+
+/** A plant that is due to be watered today (US-MON-05): what the count of "Heute" and of the app icon needs, no more. */
 export interface WateringDueRow {
   readonly specimenId: string;
   readonly name: string;
@@ -67,7 +84,10 @@ export interface WateringDueRow {
   readonly daysSince: number;
 }
 
-/** The plants due to be watered today, derived on every request in the zone of the profile (US-MON-05, NFR-08). */
+/**
+ * The plants due today, derived on every request in the zone of the profile (US-MON-05, NFR-08). The count of "Heute" and of
+ * the app icon reads this one, not the plan: it reads no species and no photos.
+ */
 export async function loadWateringDue(
   api: string,
   token: string,
@@ -80,6 +100,21 @@ export async function loadWateringDue(
     token,
   );
   return r.ok ? { ok: true, value: r.value.due } : r;
+}
+
+/** Every plant with an interval, derived on every request in the zone of the profile (US-MON-05, NFR-08). */
+export async function loadWateringPlan(
+  api: string,
+  token: string,
+  fetchFn: FetchFn = fetch,
+): Promise<Response<readonly WateringPlanRow[]>> {
+  const zone = encodeURIComponent(currentTimeZone());
+  const r = await call<{ rows: readonly WateringPlanRow[] }>(
+    fetchFn,
+    `${api}/watering/plan?timeZone=${zone}`,
+    token,
+  );
+  return r.ok ? { ok: true, value: r.value.rows } : r;
 }
 
 /** "Gegossen" for one or several specimens; the server takes today's date in the zone of the profile. */

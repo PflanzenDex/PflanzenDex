@@ -1,5 +1,5 @@
 {
-  "maxTotal": 533,
+  "maxTotal": 522,
   "entries": [
     {
       "file": "packages/web/src/account/invitation-page/invitation-page.tsx",
@@ -95,10 +95,6 @@
     },
     {
       "file": "packages/web/src/care/treatments/treatment-form/treatment-form.tsx",
-      "count": 11
-    },
-    {
-      "file": "packages/web/src/care/treatments/treatment-history/treatment-history.tsx",
       "count": 11
     },
     {

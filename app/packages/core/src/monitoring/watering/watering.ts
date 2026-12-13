@@ -41,6 +41,58 @@ export interface WateringDue {
   readonly daysSince: number;
 }
 
+/** How many days ahead the page "Gießen" lists a plant that is not due yet (owner decision 2026-12-13, US-MON-05 WL-2). */
+export const WATERING_AHEAD_DAYS = 7;
+
+/** A plant with an interval and its next watering (US-MON-05, WL-2): due or later. */
+export interface WateringPlanned extends WateringDue {
+  /** Whole days from today to the next watering: 0 or less = due (overdue below 0), more = later. */
+  readonly inDays: number;
+}
+
+/**
+ * Every active plant with a known interval and a known start, by its next watering (US-MON-05, WL-2): the most overdue
+ * first, then the next date, then the name. The next watering is the start (last entry, else the catch date) plus the
+ * interval of the phase; without an interval or any known date the plant is not listed (P-08). `inDays` is 0 or less for a
+ * plant that is due, so "Überfällig" (< 0), "Heute" (0) and "Später" (> 0) are derived from one list (NFR-08).
+ */
+export function wateringPlan(
+  candidates: readonly WateringCandidate[],
+  today: string,
+): WateringPlanned[] {
+  return candidates
+    .flatMap((c): WateringPlanned[] => {
+      const start = c.lastWateredOn ?? c.since;
+      if (c.intervalDays === null || start === null) return [];
+      const daysSince = daysBetween(start, today);
+      return [
+        {
+          specimenId: c.specimenId,
+          name: c.name,
+          intervalDays: c.intervalDays,
+          lastWateredOn: c.lastWateredOn,
+          daysSince,
+          inDays: c.intervalDays - daysSince,
+        },
+      ];
+    })
+    .sort((a, b) => a.inDays - b.inDays || a.name.localeCompare(b.name, "de"));
+}
+
+/**
+ * The plants of the page "Gießen" (US-MON-05 WL-2): the plan up to `WATERING_AHEAD_DAYS` ahead, so "Später" holds the plants
+ * due in 1 to 7 days and a plant further out is not listed (owner decision 2026-12-13). The plan itself, and the plants that
+ * are due (`wateringDue`), keep no window. A plant that is not listed has an interval and is not due soon, so nothing is
+ * hidden that the keeper has to act on (P-10); it shows as soon as it is within the window.
+ */
+export function wateringAhead(
+  candidates: readonly WateringCandidate[],
+  today: string,
+  days: number = WATERING_AHEAD_DAYS,
+): WateringPlanned[] {
+  return wateringPlan(candidates, today).filter((p) => p.inDays <= days);
+}
+
 /**
  * Trigger of US-MON-05: last entry + interval of the current phase ≤ today. Without a log entry the catch date is the
  * start; without any known date or without an interval the specimen is not reported (P-08). The most overdue first.
@@ -49,28 +101,15 @@ export function wateringDue(
   candidates: readonly WateringCandidate[],
   today: string,
 ): WateringDue[] {
-  return candidates
-    .flatMap((c): WateringDue[] => {
-      const start = c.lastWateredOn ?? c.since;
-      if (c.intervalDays === null || start === null) return [];
-      const daysSince = daysBetween(start, today);
-      return daysSince >= c.intervalDays
-        ? [
-            {
-              specimenId: c.specimenId,
-              name: c.name,
-              intervalDays: c.intervalDays,
-              lastWateredOn: c.lastWateredOn,
-              daysSince,
-            },
-          ]
-        : [];
-    })
-    .sort(
-      (a, b) =>
-        b.daysSince - b.intervalDays - (a.daysSince - a.intervalDays) ||
-        a.name.localeCompare(b.name, "de"),
-    );
+  return wateringPlan(candidates, today)
+    .filter((p) => p.inDays <= 0)
+    .map(({ specimenId, name, intervalDays, lastWateredOn, daysSince }) => ({
+      specimenId,
+      name,
+      intervalDays,
+      lastWateredOn,
+      daysSince,
+    }));
 }
 
 /** The reminder occasions (id `watering:<specimen>`, same cause, same id on every day, FR-MON-02). */

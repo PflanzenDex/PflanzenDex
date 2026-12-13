@@ -1,6 +1,8 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { useNavigate } from "react-router";
 import type { Banner } from "@pflanzendex/core";
-import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
+import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import { GroupSections } from "@/shared/lists/grouped-list/grouped-sections/grouped-sections";
 import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -12,81 +14,79 @@ import { groupsOf, NewsRowLink } from "./news-rows/news-rows";
 import table from "../../social.de.json";
 
 const t = texts(table);
-/** The value of `?sheet=` of the layer on "Heute". */
-const LAYER = "news";
+/** The list of "Heute" that the tile opens: its page is `/today/news`. */
+const SECTION = "news";
 
 /** There is something to show: plants that are new, or plants that were read within the window (US-SOZ-06). */
 const hasNews = (b: Banner | null): b is Banner => b !== null && (b.count > 0 || b.read.length > 0);
 
 /**
  * The new plants of friends as a tile on "Heute" (US-SOZ-06, US-QS-18, issue 1156): `tile` gets the count of the new plants
- * and the name, the area draws it like its other tiles. The tile stays while plants were read, so "Gelesen" in the layer
+ * and the name, the area draws it like its other tiles. The tile stays while plants were read, so "Gelesen" on the page
  * stays reachable (decision P4-C3); then its count is 0. Nothing while there is nothing to show, while it loads or when it
  * fails: the page "Freunde" says it (P-10), and a tile must not appear and vanish again.
  */
 export function FriendsNewsTile(props: {
   api: string;
   token: Token;
-  tile: (count: number, label: string, layer: string) => ReactNode;
+  tile: (count: number, label: string, section: typeof SECTION) => ReactNode;
 }) {
   const { banner } = useNewPlants(props.api, props.token);
-  return hasNews(banner) ? <>{props.tile(banner.count, t("news.title"), LAYER)}</> : null;
+  return hasNews(banner) ? <>{props.tile(banner.count, t("news.title"), SECTION)}</> : null;
 }
 
-/** The rows asked for past the loaded ones in one step; the layer holds every row of the banner, so it asks for none. */
+/** The rows asked for past the loaded ones in one step; the page holds every row of the banner, so it asks for none. */
 const PAGE_SIZE = 4;
 
 /**
- * The layer behind the tile (`?sheet=news`): what is new as flat grouped rows, one section per friend, and "Gelesen" with what
- * was read (US-QS-32), with "Stand" above them when the copy is older and the line "Beim Schließen gilt alles als gelesen.". It
- * has no "Als gelesen markieren": closing the layer marks what it showed as read (US-SOZ-06). An address `?sheet=news` with nothing to show (an old link, or seen meanwhile) is
- * closed the same way instead of showing an empty layer (US-QS-18).
+ * The page behind the tile (`/today/news`, US-QS-18, DS-58): what is new as flat grouped rows, one section per friend, and
+ * "Gelesen" with what was read (US-QS-32), with "Stand" above them when the copy is older and the line "Beim Schließen gilt alles
+ * als gelesen.". It has no "Als gelesen markieren": leaving the page, by its chevron, by system Back or by a link out of it, marks what
+ * it showed as read (US-SOZ-06; the page's unmount is the close). An address with nothing to show (an old link, or seen
+ * meanwhile) shows the page with its empty line and the way back, never a silent fallback (F-0103, SG-NAV-09, P-10).
  */
-export function FriendsNewsLayer(props: { api: string; token: Token }) {
+export function FriendsNewsPage(props: { api: string; token: Token }) {
   const { status, offline, banner, reload } = useNewPlants(props.api, props.token);
-  const { open, closeLayer } = useLayer(LAYER);
-  const stale = open && status === "ready" && !hasNews(banner);
-  // Closes once per stale address: Back must not run twice while the address changes.
-  const closing = useRef(false);
-  useEffect(() => {
-    if (!stale) {
-      closing.current = false;
-      return;
-    }
-    if (closing.current) return;
-    closing.current = true;
-    closeLayer();
-  }, [stale, closeLayer]);
   const mark = useMarkRead({ api: props.api, token: props.token, reload });
-  useMarkReadOnClose(mark, open, banner, offline);
+  useMarkReadOnClose(mark, true, banner, offline);
+  const navigate = useNavigate();
+  if (hasNews(banner))
+    return (
+      // Every friend is a section of the page's one list, "Gelesen" last (SG-LIST-06, US-QS-32).
+      <div className="flex min-w-0 flex-col gap-3">
+        {banner.count === 0 ? <p>{t("news.none")}</p> : null}
+        <NewPlantsAsOf news={banner} offline={offline} />
+        <NewPlantsCloseNote news={banner} offline={offline} />
+        <GroupSections
+          label={t("feed.list")}
+          jumpLabel={t("news.groups")}
+          in="page"
+          level={2}
+          groups={groupsOf(banner)}
+          list={{
+            listLabel: t("feed.list"),
+            pageSize: PAGE_SIZE,
+            // The plant rows never shrink below their content (issue 2293, as the needs of issue 2272): the list gives every
+            // row `shrink-0` (issue 2315), so a squeezed list cannot collapse a clipped row to its borders.
+            listClassName: ROW_GROUP,
+            getKey: (row) => row.key,
+            renderItem: (row) => <NewsRowLink row={row} />,
+          }}
+        />
+      </div>
+    );
+  if (status === "pending") return <FriendsNewsSkeleton rows={PAGE_SIZE} />;
+  if (status === "error")
+    return (
+      <EmptySection
+        text={t("news.loadFailed")}
+        action={{ label: t("news.retry"), onClick: reload }}
+      />
+    );
   return (
-    <LayerSheet id={LAYER} title={t("news.title")} halfHeight>
-      {hasNews(banner) ? (
-        // Every friend is a section of the layer's one scrolling list, "Gelesen" last (SG-LIST-06, US-QS-32).
-        <div className="flex min-w-0 flex-col gap-3">
-          {banner.count === 0 ? <p>{t("news.none")}</p> : null}
-          <NewPlantsAsOf news={banner} offline={offline} />
-          <NewPlantsCloseNote news={banner} offline={offline} />
-          <GroupSections
-            label={t("feed.list")}
-            jumpLabel={t("news.groups")}
-            in="layer"
-            level={3}
-            groups={groupsOf(banner)}
-            list={{
-              listLabel: t("feed.list"),
-              pageSize: PAGE_SIZE,
-              // The plant rows never shrink below their content (issue 2293, as the needs of issue 2272): the list gives every
-              // row `shrink-0` (issue 2315), so a squeezed list cannot collapse a clipped row to its borders.
-              listClassName: ROW_GROUP,
-              getKey: (row) => row.key,
-              renderItem: (row) => <NewsRowLink row={row} />,
-            }}
-          />
-        </div>
-      ) : status === "pending" ? (
-        <FriendsNewsSkeleton rows={PAGE_SIZE} />
-      ) : null}
-    </LayerSheet>
+    <EmptySection
+      text={t("news.none")}
+      action={{ label: t("news.toToday"), onClick: () => void navigate(PATHS.today) }}
+    />
   );
 }

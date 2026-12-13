@@ -56,6 +56,8 @@ export { treatmentReopen } from "./treatment-reopen/treatment-reopen";
 export type { ReopenDependencies } from "./treatment-reopen/treatment-reopen";
 export { treatmentHistory } from "./treatments/treatment-history";
 export type { HistoryDependencies } from "./treatments/treatment-history";
+export { treatmentDoneList } from "./treatments/treatment-done-list";
+export type { DoneListDependencies, DoneListRow } from "./treatments/treatment-done-list";
 export { treatmentSource } from "./treatments/treatment-source";
 export type { TreatmentSourceDependencies } from "./treatments/treatment-source";
 export { TREATMENT_LIMITS, COURSE_DEFAULTS } from "./treatment-data/treatment-types";

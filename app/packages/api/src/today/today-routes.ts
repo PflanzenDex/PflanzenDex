@@ -81,6 +81,6 @@ export function todayRoutes(pool: Pool, opt: TodayOptions): Hono<AuthEnv> {
       return r.ok ? c.json(r.value) : c.json(errorBody(r.error), statusFor(r.error));
     }),
   );
-  routes.route("/", wateringRoutes(pool, opt.clock ?? (() => new Date())));
+  routes.route("/", wateringRoutes(pool, opt.clock ?? (() => new Date()), opt.measurements));
   return routes;
 }

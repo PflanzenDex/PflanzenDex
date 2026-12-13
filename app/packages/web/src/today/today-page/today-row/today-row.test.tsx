@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { TodayItem } from "@pflanzendex/core";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
-import { LayerSheet } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { RouteFocus } from "@/shared/platform/routing/route-focus/route-focus";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
@@ -82,7 +81,7 @@ describe("US-QS-32 a task row of Heute is one row with its whole target (SG-TOUC
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("US-QS-32 'Angaben fehlen' opens its layer in place: a button that announces a dialog, with a chevron and no link", () => {
+  it("US-QS-32 FX-41.3 'Angaben fehlen' is a link to the page Fehlt noch, with a chevron and no button or dialog", () => {
     render(
       wrap(
         <GroupedList>
@@ -97,52 +96,62 @@ describe("US-QS-32 a task row of Heute is one row with its whole target (SG-TOUC
         </GroupedList>,
       ),
     );
-    const button = screen.getByRole("button", {
+    const link = screen.getByRole("link", {
       name: "Angaben fehlen „Zeder“ hat noch keinen Standort.",
     });
-    expect(button.getAttribute("aria-haspopup")).toBe("dialog");
-    expect(button.getAttribute("aria-expanded")).toBe("false");
-    expect(button.querySelector("svg")).not.toBeNull();
-    expect(screen.queryByRole("link")).toBeNull();
+    expect(link.getAttribute("href")).toBe("/today/hints");
+    expect(link.getAttribute("aria-haspopup")).toBeNull();
+    expect(link.querySelector("svg")).not.toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("US-QS-32 · US-QS-15 a row that opens its layer shows it as expanded, and the focus returns to the row when the layer closes", async () => {
+  it("US-QS-18 FX-41.3 a row to a page of Heute opens it pushed: Back returns to the row, and the focus follows", async () => {
     setViewportWidth(360);
+    function Page() {
+      const navigate = useNavigate();
+      return (
+        <>
+          <h1>Fehlt noch</h1>
+          <button type="button" onClick={() => void navigate(-1)}>
+            Zurück
+          </button>
+        </>
+      );
+    }
     render(
       <AnnouncerProvider>
         <MemoryRouter initialEntries={["/today"]}>
           <main id="inhalt" tabIndex={-1}>
             <RouteFocus titleOf={() => "Heute"} />
-            <h1>Heute</h1>
-            <GroupedList>
-              <TodayRow
-                item={item({
-                  id: "hint:2:standort",
-                  kind: "specimen_incomplete",
-                  text: "„Zeder“ hat noch keinen Standort.",
-                  target: "hints",
-                })}
+            <Routes>
+              <Route
+                path="/today"
+                element={
+                  <GroupedList>
+                    <TodayRow
+                      item={item({
+                        id: "hint:2:standort",
+                        kind: "specimen_incomplete",
+                        text: "„Zeder“ hat noch keinen Standort.",
+                        target: "hints",
+                      })}
+                    />
+                  </GroupedList>
+                }
               />
-            </GroupedList>
-            <LayerSheet id="hints" title="Fehlt noch">
-              <p>Hinweise</p>
-            </LayerSheet>
+              <Route path="/today/hints" element={<Page />} />
+            </Routes>
           </main>
         </MemoryRouter>
       </AnnouncerProvider>,
     );
-    const row = screen.getByRole("button", {
+    const row = screen.getByRole("link", {
       name: "Angaben fehlen „Zeder“ hat noch keinen Standort.",
     });
     await userEvent.click(row);
-    expect(await screen.findByRole("dialog", { name: "Fehlt noch" })).toBeTruthy();
-    expect(row.getAttribute("aria-expanded")).toBe("true");
-    await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    // The layer leaves with its animation; the focus goes back to the element that opened it (US-QS-15).
-    await new Promise((r) => setTimeout(r, 400));
-    expect(document.activeElement).toBe(row);
-    expect(row.getAttribute("aria-expanded")).toBe("false");
+    expect(await screen.findByRole("heading", { name: "Fehlt noch" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Zurück" }));
+    expect(await screen.findByRole("link", { name: /Angaben fehlen/ })).toBeTruthy();
   });
 
   it("US-QS-18 a most urgent treatment without its entry is the amber row, and its chip names the overdue count", () => {
@@ -161,7 +170,7 @@ describe("US-QS-32 a task row of Heute is one row with its whole target (SG-TOUC
       ),
     );
     // The chip joins "10" and "Tage" with a no-break space; the name keeps it, and \s matches it.
-    const row = screen.getByRole("button", { name: /^10\s+Tage überfällig „Aloe“: Läuse\.$/ });
+    const row = screen.getByRole("link", { name: /^10\s+Tage überfällig „Aloe“: Läuse\.$/ });
     expect(row.className).toContain("bg-warning");
     expect(row.className).not.toContain("hover:bg-muted");
   });
@@ -285,7 +294,7 @@ describe("US-QS-32 · F-0072 · F-0024 the text of a task is whole, and each fac
         </GroupedList>,
       ),
     );
-    const row = screen.getByRole("button", { name: /Heute fällig/ });
+    const row = screen.getByRole("link", { name: /Heute fällig/ });
     expect(row.textContent).toBe("Heute fällig „Aloe“: Läuse.");
     expect((row.textContent ?? "").match(/fällig/gi)).toHaveLength(1);
   });

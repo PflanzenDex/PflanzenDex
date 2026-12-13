@@ -117,7 +117,7 @@
       "cls": 0.235
     },
     {
-      "screen": "today-sheet-anniversaries",
+      "screen": "today-anniversaries",
       "size": "360x640",
       "cls": 0.144
     },
@@ -137,22 +137,22 @@
       "cls": 0.096
     },
     {
-      "screen": "today-sheet-treatments",
+      "screen": "today-treatments",
       "size": "360x640",
       "cls": 0.17
     },
     {
-      "screen": "today-sheet-treatments",
+      "screen": "today-treatments",
       "size": "390x844",
       "cls": 0.098
     },
     {
-      "screen": "today-sheet-watering",
+      "screen": "today-watering",
       "size": "360x640",
       "cls": 0.269
     },
     {
-      "screen": "today-sheet-watering",
+      "screen": "today-watering",
       "size": "390x844",
       "cls": 0.155
     },

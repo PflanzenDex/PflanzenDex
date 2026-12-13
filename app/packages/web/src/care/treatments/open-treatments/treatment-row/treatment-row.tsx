@@ -26,7 +26,7 @@ export interface HeldRowState {
 }
 
 /** The text of a treatment: the plant, the reason and the agent, the status chip and the due date. */
-function Details(props: { row: TreatmentListRow; Name: "h4" | "h5" }) {
+function Details(props: { row: TreatmentListRow; Name: "h4" }) {
   const { row, Name } = props;
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -62,12 +62,11 @@ export function Row(props: {
   row: TreatmentListRow;
   running: boolean;
   onDone: () => void;
-  /** Shown as a section of another page: the specimen name is one heading level lower (US-QS-14); it stands under its section's heading (SG-LIST-10). */
-  host: boolean;
   held?: HeldRowState | undefined;
 }) {
   const { row, held } = props;
-  const Name = props.host ? "h5" : "h4";
+  // The name stands under the heading of its section (SG-LIST-10): h1 the page, h2 the list, h3 the section.
+  const Name = "h4";
   const done = () => {
     if (!props.running) props.onDone();
   };

@@ -58,3 +58,30 @@ describe("US-BEH-01 the plan form marks the segments of a refused send (US-QS-32
     expect(onSend).not.toHaveBeenCalled();
   });
 });
+
+describe("US-BEH-01 · F-0101 the plan form with one plant", () => {
+  it("US-BEH-01 · F-0101 with only one plant the plant is chosen already: the count says 1 and no tick is needed", () => {
+    render(
+      <MemoryRouter>
+        <PlanForm
+          specimens={[SPECIMENS[0] as never]}
+          running={false}
+          onSend={vi.fn(async () => true)}
+        />
+      </MemoryRouter>,
+    );
+    expect((screen.getByRole("checkbox", { name: /^Aloe/ }) as HTMLInputElement).checked).toBe(
+      true,
+    );
+    expect(screen.getByRole("button", { name: "Pflanzen (1)" })).toBeTruthy();
+  });
+
+  it("US-BEH-01 · F-0101 with two plants none is chosen", () => {
+    render(
+      <MemoryRouter>
+        <PlanForm specimens={SPECIMENS} running={false} onSend={vi.fn(async () => true)} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("button", { name: "Pflanzen (0)" })).toBeTruthy();
+  });
+});
