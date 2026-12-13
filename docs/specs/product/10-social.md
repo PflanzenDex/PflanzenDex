@@ -107,7 +107,7 @@ Assumptions of the withdraw rules, decided by the PO deputy (revisable, not deci
 - The redeemed code stays used (SR-6). A code that opened again after a withdraw would let a link that reached the wrong person work a second time.
 - "Rückgängig" right after the send (SR-9) is a withdraw and needs no new operation. An undo of a withdraw (SR-11) is not possible with the current rules: the code is used (IL-10), and no operation brings a deleted request back. This is open question 5.
 
-State of implementation of the withdraw rules: planned (issue 1997). Today the row "Anfragen" counts incoming requests only, the outgoing row in the list has no button, and the layer "Freund hinzufügen" stays open after a send with a floating confirmation (F-0253, F-0005).
+State of implementation of the withdraw rules: built (issue 1997); the manual test protocol is missing. SR-1 to SR-6 are tests of the core operation `friend.withdraw`, of the database function `withdraw_friendship` and of `POST /friends/requests/:id/withdraw` ("US-SOZ-02 SR-n" in the test names of `friend-routes`, `friends.test.ts` and `withdraw.test.ts`). SR-7 to SR-12 are tests of the page "Freunde" ("US-SOZ-02 SR-n" in `friends-page.test.tsx` and `add-friend-layer.test.tsx`): the layer "Freund hinzufügen" closes after a send and hands the request on, the row "Anfragen" counts sent requests, "Gesendet · Rückgängig" holds for 8 s, the list "Anfragen" shows sent requests first with "Anfrage zurückziehen", and a withdraw names its result for 8 s. Open questions 4 to 6 stay open (F-0253, F-0005).
 
 ### US-SOZ-03 · Manage friends and end a friendship · 🟨 new
 

@@ -6,6 +6,7 @@ import { FriendsBanner } from "../../../feed/friends-banner/friends-banner";
 import { nameOf, RequestList } from "../../../parts/request-list/request-list";
 import { hasSwitches } from "../../../parts/sharing-panel/sharing-panel";
 import { entityKey, useWriteAction } from "../../../../shared/data";
+import type { RequestUndo } from "../use-request-undo";
 import { Layer } from "./layer/layer";
 import { Outcome } from "./outcome/outcome";
 import { SharingPreview } from "./sharing-preview/sharing-preview";
@@ -21,9 +22,10 @@ export function ListLayers(props: {
   api: string;
   token: () => Promise<string | undefined>;
   data: FriendsData;
+  requestUndo: RequestUndo;
   onWritten: () => void;
 }) {
-  const { api, token, data } = props;
+  const { api, token, data, requestUndo } = props;
   const answer = useWriteAction(token, props.onWritten);
   // "Pflanzen teilen" of the empty preview leads to the first switch above it (P-09); a keeper without plants has none.
   const switches = useRef<HTMLDivElement>(null);
@@ -36,7 +38,9 @@ export function ListLayers(props: {
         <Outcome message={answer.message} error={answer.error} />
         <RequestList
           requests={data.requests}
-          busy={answer.running}
+          held={requestUndo.undo.held}
+          busy={answer.running || requestUndo.busy}
+          onWithdraw={requestUndo.withdraw}
           onAnswer={(id, decision) =>
             void answer.run(
               (t, opts) => answerFriendRequest(api, t, { requestId: id, decision }, opts),

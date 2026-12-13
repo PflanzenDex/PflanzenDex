@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { CreatedFriendCode } from "@pflanzendex/core";
+import type { CreatedFriendCode, FriendRequest } from "@pflanzendex/core";
 import { Tabs } from "@/shared/patterns/display/panels/tabs/tabs";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { useSay } from "@/shared/platform/announcer/use-say";
@@ -33,26 +33,32 @@ const JUDGED = new Set([
 ]);
 
 /**
- * Sends the code form's request and hands a refusal back to the field; one request at a time (a double tap sends one).
- * The confirmation is the line of the form (`sent`) and is said to the live region, no toast (SG-FEED-01, SG-FEED-04,
- * US-QS-32). A refused code stays at its field (P-10); a request that never went out (no sign-in) names no code, so its
- * refusal shows at the same field, never as a toast.
+ * Sends the code form's request and hands a refusal back to the field; one request at a time (a double tap sends one). A
+ * sent request leaves the layer: `onSent` takes it, and its result is the undo row of the page (US-SOZ-02 SR-7, SR-9); the
+ * result is said once by that row (SR-12), so this write says nothing of its own. A refused code stays at its field (P-10);
+ * a request that never went out (no sign-in) names no code, so its refusal shows at the same field, never as a toast.
  */
-function useSendRequest(api: string, token: Token, reload: () => void) {
-  const say = useSay();
-  const [sent, setSent] = useState<string | null>(null);
+function useSendRequest(
+  api: string,
+  token: Token,
+  reload: () => void,
+  onSent: (request: FriendRequest) => void,
+) {
   const [refusal, setRefusal] = useState<ApiError | null>(null);
   const reached = useRef(false);
-  const write = useWriteAction(token, reload, (message, kind) => {
+  // The request the server accepted; the success of the write hands it on. A buffered write (offline) says nothing, so it
+  // hands nothing on.
+  const accepted = useRef<FriendRequest | null>(null);
+  const write = useWriteAction(token, reload, (_message, kind) => {
     if (kind === "error") {
       // The send never ran (no sign-in): no answer of the server names the field, so the refusal is the sign-in one.
       if (!reached.current) setRefusal({ ...SIGN_IN });
       return;
     }
-    setSent(message);
-    say(message);
+    const request = accepted.current;
+    accepted.current = null;
+    if (request) onSent(request);
   });
-  const edit = useCallback(() => setSent(null), []);
   const send = async (code: string): Promise<SendOutcome> => {
     // No judgement of the code unless the server answered about it (IL-8): a send that never went out is a failure.
     let outcome: SendOutcome = "failed";
@@ -65,9 +71,10 @@ function useSendRequest(api: string, token: Token, reload: () => void) {
         const r = await sendFriendRequest(api, t, code, opts);
         outcome = r.ok ? "sent" : JUDGED.has(r.error.code) ? "refused" : "failed";
         setRefusal(r.ok ? null : r.error);
+        accepted.current = r.ok ? r.value : null;
         return r;
       },
-      "Anfrage gesendet. Sobald die Person sie annimmt, seid ihr befreundet.",
+      tx("outgoing.sentSay"),
       key,
     );
     return outcome;
@@ -77,7 +84,7 @@ function useSendRequest(api: string, token: Token, reload: () => void) {
     write.error?.dismiss?.();
     setRefusal(null);
   }, [write.error]);
-  return { send, refusal, write, sent, edit, dismiss };
+  return { send, refusal, write, dismiss };
 }
 
 type Tab = "invite" | "code";
@@ -98,7 +105,12 @@ const createCode =
  * The state lives here, inside the layer: it goes when the layer closes, so the link and the code of an invitation show only
  * as long as the layer is open (IL-1).
  */
-function AddFriendBody(props: { api: string; token: Token; onWritten: () => void }) {
+function AddFriendBody(props: {
+  api: string;
+  token: Token;
+  onWritten: () => void;
+  onSent: (request: FriendRequest) => void;
+}) {
   const { api, token } = props;
   const kept = useKeptFriendCode();
   const [tab, setTab] = useState<Tab>(kept === null ? "invite" : "code");
@@ -109,11 +121,10 @@ function AddFriendBody(props: { api: string; token: Token; onWritten: () => void
     // The layer shows the code of the link: the request to open it is settled (a layer that is open is not opened again, IL-6).
     takeOpenRequest();
   }, [kept]);
-  // The code of an invitation shows in place (its card), so its result is said; a refusal shows in the card too. A sent
-  // request is the line of its form.
+  // The code of an invitation shows in place (its card), so its result is said; a refusal shows in the card too.
   const say = useSay();
   const invite = useWriteAction(token, props.onWritten, say);
-  const request = useSendRequest(api, token, props.onWritten);
+  const request = useSendRequest(api, token, props.onWritten, props.onSent);
   return (
     <Tabs
       label={tx("add.tabs")}
@@ -143,8 +154,6 @@ function AddFriendBody(props: { api: string; token: Token; onWritten: () => void
               kept={kept}
               running={request.write.running}
               refusal={request.refusal}
-              sent={request.sent}
-              onEdit={request.edit}
               onDismiss={request.dismiss}
               onSend={request.send}
             />
@@ -158,9 +167,15 @@ function AddFriendBody(props: { api: string; token: Token; onWritten: () => void
 /**
  * The layer "Freund hinzufügen" (`?sheet=add`, US-QS-20): "Einladen" creates an invitation and shows its link and code
  * (US-SOZ-01 IL-1 to IL-5), "Code eingeben" sends the request with a code or link from someone else. Two tabs, each with its
- * one filled action; a refused code stays at the field with its German text by code (FR-QG-11, P-10).
+ * one filled action; a refused code stays at the field with its German text by code (FR-QG-11, P-10). A sent request closes
+ * the layer (`onSent`, US-SOZ-02 SR-7).
  */
-export function AddFriendLayer(props: { api: string; token: Token; onWritten: () => void }) {
+export function AddFriendLayer(props: {
+  api: string;
+  token: Token;
+  onWritten: () => void;
+  onSent: (request: FriendRequest) => void;
+}) {
   return (
     <Layer id="add" title={tx("add.title")}>
       <AddFriendBody {...props} />

@@ -60,9 +60,19 @@ export function countMeta(count: TileCount, say: (n: number) => string): ReactNo
   return say(count);
 }
 
-/** The line of the requests row: how many wait for my answer (US-SOZ-02). */
-export const requestsMeta = (n: number) =>
-  n === 0 ? tx("friendsPage.requests.none") : px.counted("friendsPage.requests.waiting", n);
+/**
+ * The line of the requests row: how many wait for my answer and how many I sent (US-SOZ-02 SR-8). Only the counts that are not
+ * zero are named; with none the row says so (P-09).
+ */
+export const requestsMeta = (waiting: number, sent = 0): string => {
+  if (waiting === 0 && sent === 0) return tx("friendsPage.requests.none");
+  if (sent === 0) return px.counted("friendsPage.requests.waiting", waiting);
+  if (waiting === 0) return px.counted("friendsPage.requests.sent", sent);
+  return tx("friendsPage.requests.both", {
+    waiting: px.counted("friendsPage.requests.waiting", waiting),
+    sent: px.counted("friendsPage.requests.sent", sent),
+  });
+};
 
 /** The line of the news row: how many new plants friends have (US-SOZ-06). */
 export const newsMeta = (n: number) =>

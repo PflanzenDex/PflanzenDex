@@ -283,11 +283,7 @@
     },
     {
       "file": "packages/web/src/social/parts/code-form/code-form.tsx",
-      "count": 5
-    },
-    {
-      "file": "packages/web/src/social/parts/request-list/request-list.tsx",
-      "count": 10
+      "count": 4
     },
     {
       "file": "packages/web/src/social/parts/sharing-panel/sharing-panel.tsx",

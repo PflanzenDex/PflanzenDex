@@ -209,6 +209,105 @@ describe("US-SOZ-02 answer through the API", () => {
   });
 });
 
+describe("US-SOZ-02 withdraw a sent request through the API", () => {
+  const subW = `soz2-${randomUUID()}`;
+  const subX = `soz2-${randomUUID()}`;
+  const subY = `soz2-${randomUUID()}`;
+  NAMES[subW] = "Wiebke";
+  NAMES[subX] = "Xaver";
+  NAMES[subY] = "Yvonne";
+  const withdraw = (sub: string | null, id: string, key?: string | null) =>
+    call(sub, "POST", `/friends/requests/${id}/withdraw`, {}, key);
+  const sentBy = async (sender: string) =>
+    (await requests(sender)).outgoing as { id: string; status: string }[];
+
+  it("US-SOZ-02 SR-1 withdraw without a token: 401, without an Idempotency-Key: 400, nothing written", async () => {
+    await call(subW, "GET", "/account");
+    await call(subX, "GET", "/account");
+    const { code } = await invite(subX);
+    await redeem(subW, code);
+    const id = (await sentBy(subW))[0]?.id as string;
+    expect((await withdraw(null, id)).status).toBe(401);
+    expect(await withdraw(subW, id, null)).toMatchObject({
+      status: 400,
+      body: { error: { code: "idempotency.key_missing" } },
+    });
+    expect((await sentBy(subW)).map((r) => r.id)).toEqual([id]);
+  });
+
+  it("US-SOZ-02 SR-1 the sender withdraws: 200 and the request is gone on both sides", async () => {
+    const id = (await sentBy(subW))[0]?.id as string;
+    expect(await withdraw(subW, id)).toMatchObject({
+      status: 200,
+      body: { status: "withdrawn" },
+    });
+    expect(await requests(subW)).toEqual({ incoming: [], outgoing: [] });
+    expect(await requests(subX)).toEqual({ incoming: [], outgoing: [] });
+  });
+
+  it("US-SOZ-02 SR-3 the receiver, a third account and an unknown id get 404 friend.request_not_found", async () => {
+    await call(subY, "GET", "/account");
+    const { code } = await invite(subX);
+    await redeem(subW, code);
+    const incoming = (await requests(subX)).incoming as { id: string }[];
+    const sent = (await sentBy(subW))[0]?.id as string;
+    expect(await withdraw(subX, incoming[0]?.id as string)).toMatchObject({
+      status: 404,
+      body: { error: { code: "friend.request_not_found" } },
+    });
+    expect(await withdraw(subY, sent)).toMatchObject({
+      status: 404,
+      body: { error: { code: "friend.request_not_found" } },
+    });
+    expect(await withdraw(subW, randomUUID())).toMatchObject({
+      status: 404,
+      body: { error: { code: "friend.request_not_found" } },
+    });
+    expect((await requests(subX)).incoming).toHaveLength(1);
+  });
+
+  it("US-SOZ-02 SR-4 a request the receiver answered: 409 friend.request_answered", async () => {
+    const incoming = (await requests(subX)).incoming as { id: string }[];
+    const sent = (await sentBy(subW))[0]?.id as string;
+    await call(subX, "POST", `/friends/requests/${incoming[0]?.id}/answer`, {
+      decision: "decline",
+    });
+    expect(await withdraw(subW, sent)).toMatchObject({
+      status: 409,
+      body: { error: { code: "friend.request_answered" } },
+    });
+    expect((await sentBy(subW))[0]?.status).toBe("declined");
+  });
+
+  it("US-SOZ-02 SR-5 a repeat of the withdraw with the same key gets the stored first answer; a new key gets 404", async () => {
+    const { code } = await invite(subY);
+    await redeem(subW, code);
+    const id = (await sentBy(subW)).find((r) => r.status === "requested")?.id as string;
+    const key = randomUUID();
+    const first = await withdraw(subW, id, key);
+    expect(first).toMatchObject({ status: 200, body: { status: "withdrawn" } });
+    expect(await withdraw(subW, id, key)).toMatchObject({ status: 200, body: first.body });
+    expect(await withdraw(subW, id)).toMatchObject({
+      status: 404,
+      body: { error: { code: "friend.request_not_found" } },
+    });
+  });
+
+  it("US-SOZ-02 SR-6 the withdrawn request's code stays used: 409 friend.code_used", async () => {
+    const { code } = await invite(subY);
+    await redeem(subW, code);
+    const id = (await sentBy(subW)).find((r) => r.status === "requested")?.id as string;
+    await withdraw(subW, id);
+    expect(await redeem(subW, code)).toMatchObject({
+      status: 409,
+      body: { error: { code: "friend.code_used" } },
+    });
+    const after = await requests(subW);
+    expect(after.incoming).toEqual([]);
+    expect(after.outgoing).not.toContainEqual(expect.objectContaining({ id }));
+  });
+});
+
 describe("US-SOZ-03 end a friendship through the API", () => {
   const subF = `soz3-${randomUUID()}`;
   const subG = `soz3-${randomUUID()}`;

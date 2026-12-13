@@ -2,6 +2,7 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
+import type { FriendRequest } from "@pflanzendex/core";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { errorText } from "@/shared/lib/error-text";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
@@ -52,7 +53,13 @@ function fakeServer(refuse?: string, status = 409) {
   return calls;
 }
 
-function show(props: { onWritten?: () => void; token?: () => Promise<string | undefined> } = {}) {
+function show(
+  props: {
+    onWritten?: () => void;
+    onSent?: (request: FriendRequest) => void;
+    token?: () => Promise<string | undefined>;
+  } = {},
+) {
   return render(
     <AnnouncerProvider>
       <MemoryRouter initialEntries={["/friends?sheet=add"]}>
@@ -60,6 +67,7 @@ function show(props: { onWritten?: () => void; token?: () => Promise<string | un
           api="http://api"
           token={props.token ?? token}
           onWritten={props.onWritten ?? (() => {})}
+          onSent={props.onSent ?? (() => {})}
         />
       </MemoryRouter>
     </AnnouncerProvider>,
@@ -309,17 +317,19 @@ describe("US-SOZ-01 IL-6 IL-8 a kept code from a link fills the field", () => {
     expect(keptFriendCode()).toBe("ABCD-EFGH-JKMN-PQRS-TVWX-YZ01");
   });
 
-  it("US-SOZ-01 IL-6 · IL-8 the person sends the request with the existing button: only then the code goes to the server, in the body, and the kept code goes", async () => {
+  it("US-SOZ-01 IL-6 · IL-8 · US-SOZ-02 SR-7 the person sends the request with the existing button: only then the code goes to the server, in the body, the kept code goes, and the request is handed on", async () => {
     const calls = fakeServer();
+    const onSent = vi.fn();
     await keep();
-    show();
+    show({ onSent });
     await screen.findByLabelText("Freundescode");
     await userEvent.click(screen.getByRole("button", { name: "Anfrage senden" }));
-    expect(await screen.findByText(/Anfrage gesendet/, { selector: "p" })).toBeTruthy();
+    await waitFor(() => expect(onSent).toHaveBeenCalledTimes(1));
+    expect(onSent.mock.calls[0]?.[0]).toMatchObject({ id: "r1", otherName: "Anna" });
     expect(calls).toEqual([
       { path: "/friends/requests", body: { code: "ABCD-EFGH-JKMN-PQRS-TVWX-YZ01" } },
     ]);
-    expect(keptFriendCode()).toBeNull();
+    await waitFor(() => expect(keptFriendCode()).toBeNull());
     expect(window.sessionStorage.length).toBe(0);
     expect(JSON.stringify(vi.mocked(fetch).mock.calls.map(([url]) => String(url)))).not.toContain(
       "ABCD",
@@ -372,6 +382,18 @@ describe("US-SOZ-01 IL-6 IL-8 a kept code from a link fills the field", () => {
       );
     },
   );
+
+  it("US-SOZ-02 SR-7 a refused code keeps the layer open at its field and hands no request on", async () => {
+    fakeServer("friend.code_used");
+    const onSent = vi.fn();
+    await keep();
+    show({ onSent });
+    await screen.findByLabelText("Freundescode");
+    await userEvent.click(screen.getByRole("button", { name: "Anfrage senden" }));
+    expect(await screen.findByText(errorText("friend.code_used"))).toBeTruthy();
+    expect(onSent).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
 
   it("US-SOZ-01 IL-6 a link opened while the layer is open switches to 'Code eingeben' and fills the field", async () => {
     fakeServer();
