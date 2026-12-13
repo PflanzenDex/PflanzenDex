@@ -142,16 +142,20 @@ export async function specimenSummary(
   deps: CardPageDependencies,
   userId: string,
 ): Promise<SpecimenSummary> {
-  const [counts, locations, anyMeasured] = await Promise.all([
+  const [counts, locations, zones, anyMeasured] = await Promise.all([
     deps.pages.summary(userId),
     deps.locations.list(userId),
+    deps.zones.list(userId),
     anyActiveMeasured(deps, userId),
   ]);
   const name = new Map(locations.map((l) => [l.id, l.name] as const));
+  const zoneName = new Map(zones.map((z) => [z.id, z.name] as const));
+  const zoneOf = new Map(locations.map((l) => [l.id, l.lightZoneId] as const));
   const groups = counts.groups
     .map((g) => ({
       locationId: g.locationId,
       location: name.get(g.locationId) ?? null,
+      lightZone: zoneName.get(zoneOf.get(g.locationId) ?? "") ?? null,
       count: g.count,
     }))
     .sort(

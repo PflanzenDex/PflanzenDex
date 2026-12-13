@@ -1,18 +1,23 @@
 import { zoneLabel } from "@pflanzendex/core";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "../../plant-layers/plant-layers.de.json";
+
+const t = texts(table);
 
 /** A no-break space joins the number and its unit (SG-TYPE-07). */
 const count = (n: number) => (n === 1 ? "1\u00a0Pflanze" : `${n}\u00a0Pflanzen`);
 
 /**
  * The heading of a group: the place, its zone and the number of plants (FR-BES-23: the full count of the server). The zone
- * reads "Zone unbekannt" when it is `null` (P-08); `undefined` means the zone is not loaded yet, so it is left out. The zone
- * is one part of a line joined by " · ", so the cutting light reads with brackets (US-QS-32).
+ * is the one of the location, not of its first plant (US-QS-32, issue 1913). It reads "Lichtzone unbekannt" when it is `null`,
+ * as on the plant row (owner answer Q08, P-08); `undefined` leaves the zone part out (the plants without a place have none).
+ * The zone is one part of a line joined by " · ", so the cutting light reads with brackets (US-QS-32).
  */
 export function groupTitle(place: string, zone: string | null | undefined, n: number): string {
   const zoneText =
     zone === undefined
       ? []
-      : [zone === null ? "Zone unbekannt" : zoneLabel(zone, { inLine: true })];
+      : [zone === null ? t("zoneUnknown") : zoneLabel(zone, { inLine: true })];
   return [place, ...zoneText, count(n)].join(" · ");
 }
 
@@ -23,6 +28,8 @@ export const UNKNOWN_PLACE = "Standort unbekannt";
 export interface LocationCount {
   readonly locationId: string;
   readonly location: string | null;
+  /** The name of the light zone of the location, `null` while it has none (P-08). */
+  readonly lightZone: string | null;
   readonly count: number;
 }
 
@@ -36,12 +43,15 @@ export function locationChoices(groups: readonly LocationCount[], unplaced: numb
       key: g.locationId,
       label: g.location ?? UNKNOWN_PLACE,
       count: g.count,
+      zone: g.lightZone as string | null | undefined,
       name: g.location,
     }))
     .sort((a, b) => (a.name ?? "\uffff").localeCompare(b.name ?? "\uffff", "de"));
   return [
-    ...named.map(({ key, label, count }) => ({ key, label, count })),
-    ...(unplaced > 0 ? [{ key: UNPLACED_KEY, label: UNKNOWN_PLACE, count: unplaced }] : []),
+    ...named.map(({ key, label, count, zone }) => ({ key, label, count, zone })),
+    ...(unplaced > 0
+      ? [{ key: UNPLACED_KEY, label: UNKNOWN_PLACE, count: unplaced, zone: undefined }]
+      : []),
   ];
 }
 

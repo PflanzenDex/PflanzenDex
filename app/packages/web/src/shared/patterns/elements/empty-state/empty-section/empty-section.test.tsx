@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EmptySection } from "./empty-section";
 
@@ -36,6 +37,25 @@ describe("EmptySection (US-QS-32, SG-STATE-01, Q12)", () => {
     expect(screen.getByRole("link", { name: "Pflanze anlegen" }).getAttribute("href")).toBe(
       "/collection/new",
     );
+  });
+
+  it("US-QS-32 an action with a `to` is a router link: it changes the address without a page load", async () => {
+    function Where() {
+      return <p data-testid="where">{useLocation().pathname}</p>;
+    }
+    render(
+      <MemoryRouter>
+        <EmptySection
+          text="Keine Pflanze hat eine Pflegephase."
+          action={{ label: "Alle Pflanzen zeigen", to: "/collection" }}
+        />
+        <Where />
+      </MemoryRouter>,
+    );
+    const link = screen.getByRole("link", { name: "Alle Pflanzen zeigen" });
+    expect(link.className.split(/\s+/)).toContain("bg-accent");
+    await userEvent.click(link);
+    expect(screen.getByTestId("where").textContent).toBe("/collection");
   });
 
   it("US-QS-32 without an action the section has no button", () => {

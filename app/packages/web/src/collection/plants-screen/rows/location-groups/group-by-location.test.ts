@@ -21,29 +21,30 @@ describe("US-QS-14 plants grouped by location", () => {
     expect(groupTitle("Flur", "Regal oben", 1)).toBe("Flur · Regal oben · 1\u00a0Pflanze");
   });
 
-  it("US-QS-32 the zone 'unbekannt' of a plant group stays as it is (P-08)", () => {
-    expect(groupTitle("Flur", null, 1)).toBe("Flur · Zone unbekannt · 1\u00a0Pflanze");
+  it("US-QS-32 an unknown zone carries its label, as it does on the plant row (owner answer Q08, P-08)", () => {
+    expect(groupTitle("Flur", null, 1)).toBe("Flur · Lichtzone unbekannt · 1\u00a0Pflanze");
   });
 
-  it("US-QS-14 an unknown zone is named, a zone that is not loaded yet is left out (P-08)", () => {
-    expect(groupTitle("Flur", null, 1)).toBe("Flur · Zone unbekannt · 1\u00a0Pflanze");
-    expect(groupTitle("Flur", undefined, 1)).toBe("Flur · 1\u00a0Pflanze");
+  it("US-QS-32 a group without a zone part (the plants without a place) names the place and the number only", () => {
+    expect(groupTitle("Standort unbekannt", undefined, 3)).toBe(
+      "Standort unbekannt · 3\u00a0Pflanzen",
+    );
   });
 
   it("US-QS-14 the choices list the known places alphabetically, then the unknown place, then the unplaced plants", () => {
     const choices = locationChoices(
       [
-        { locationId: "l2", location: "Wohnzimmer", count: 2 },
-        { locationId: "l1", location: "Flur", count: 1 },
-        { locationId: "l3", location: null, count: 1 },
+        { locationId: "l2", location: "Wohnzimmer", lightZone: "Zone 2", count: 2 },
+        { locationId: "l1", location: "Flur", lightZone: null, count: 1 },
+        { locationId: "l3", location: null, lightZone: null, count: 1 },
       ],
       3,
     );
     expect(choices).toEqual([
-      { key: "l1", label: "Flur", count: 1 },
-      { key: "l2", label: "Wohnzimmer", count: 2 },
-      { key: "l3", label: UNKNOWN_PLACE, count: 1 },
-      { key: UNPLACED_KEY, label: UNKNOWN_PLACE, count: 3 },
+      { key: "l1", label: "Flur", count: 1, zone: null },
+      { key: "l2", label: "Wohnzimmer", count: 2, zone: "Zone 2" },
+      { key: "l3", label: UNKNOWN_PLACE, count: 1, zone: null },
+      { key: UNPLACED_KEY, label: UNKNOWN_PLACE, count: 3, zone: undefined },
     ]);
   });
 
