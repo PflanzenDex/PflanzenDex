@@ -7,6 +7,7 @@ import {
   monitoringWater,
   wateringDue,
   wateringOccasions,
+  wateringPlan,
   type WateringCandidate,
 } from "./watering";
 
@@ -61,6 +62,42 @@ describe("US-MON-05 when a specimen is due", () => {
     expect(seen?.text).toContain("vor 7 Tagen");
     expect(never?.text).toContain("noch nie als gegossen eingetragen");
     expect(seen?.nextAction).toContain("trage sie als gegossen ein");
+  });
+});
+
+describe("US-MON-05 WL-2 the plan of every plant with an interval", () => {
+  it("US-MON-05 WL-2 lists every plant with an interval, due or not, by its next watering (inDays 0 or less = due)", () => {
+    const plan = wateringPlan(
+      [
+        cand({ specimenId: "later", name: "Zamie", lastWateredOn: "2026-10-09" }),
+        cand({ specimenId: "today", name: "Aloe", lastWateredOn: "2026-10-03" }),
+        cand({ specimenId: "overdue", name: "Bambus", lastWateredOn: "2026-10-01" }),
+        cand({ specimenId: "none", intervalDays: null }),
+      ],
+      "2026-10-10",
+    );
+    expect(plan.map((p) => [p.specimenId, p.inDays])).toEqual([
+      ["overdue", -2],
+      ["today", 0],
+      ["later", 6],
+    ]);
+    expect(plan[0]).toMatchObject({ intervalDays: 7, daysSince: 9, lastWateredOn: "2026-10-01" });
+  });
+
+  it("US-MON-05 WL-2 has no day window: a plant due in a year is listed, one without an interval or start is not (P-08)", () => {
+    const far = cand({ intervalDays: 365, lastWateredOn: "2026-10-09" });
+    expect(wateringPlan([far], "2026-10-10")).toMatchObject([{ inDays: 364 }]);
+    expect(wateringPlan([cand({ lastWateredOn: null, since: null })], "2026-10-10")).toEqual([]);
+  });
+
+  it("US-MON-05 WL-2 ties by the next date go to the name; the due ones of wateringDue are the plan's first rows", () => {
+    const list = [
+      cand({ specimenId: "b", name: "Bambus", lastWateredOn: "2026-10-01" }),
+      cand({ specimenId: "a", name: "Aloe", lastWateredOn: "2026-10-01" }),
+      cand({ specimenId: "c", name: "Cissus", lastWateredOn: "2026-10-09" }),
+    ];
+    expect(wateringPlan(list, "2026-10-10").map((p) => p.specimenId)).toEqual(["a", "b", "c"]);
+    expect(wateringDue(list, "2026-10-10").map((d) => d.specimenId)).toEqual(["a", "b"]);
   });
 });
 

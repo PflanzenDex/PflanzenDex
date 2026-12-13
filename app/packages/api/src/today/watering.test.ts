@@ -244,6 +244,49 @@ describe("US-QS-32 undo of Gegossen (POST /watering/unwater)", () => {
     expect(own).toMatchObject({ status: 200, body: { removed: 1 } });
   });
 
+  it("US-MON-05 UW-4 a request with an own and a foreign specimen is refused as a whole: the own entry stays", async () => {
+    at("2026-12-03");
+    await call(subA, "POST", "/watering", { specimenIds: [plant], timeZone: "Europe/Berlin" });
+    const mixed = await call(subA, "POST", "/watering/unwater", {
+      specimenIds: [plant, randomUUID()],
+      timeZone: "Europe/Berlin",
+    });
+    expect(mixed).toMatchObject({ status: 404, body: { error: { code: "specimen.not_found" } } });
+    const own = await call(subA, "POST", "/watering/unwater", {
+      specimenIds: [plant],
+      timeZone: "Europe/Berlin",
+    });
+    expect(own).toMatchObject({ status: 200, body: { removed: 1 } });
+  });
+
+  it("US-MON-05 UW-6 the same Idempotency-Key gives the same answer, and a later entry of the day stays", async () => {
+    at("2026-12-04");
+    const key = randomUUID();
+    const send = async () => {
+      const res = await app.request("/watering/unwater", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "idempotency-key": key,
+          authorization: `Bearer valid:${subA}`,
+        },
+        body: JSON.stringify({ specimenIds: [plant], timeZone: "Europe/Berlin" }),
+      });
+      return { status: res.status, body: await res.json() };
+    };
+    await call(subA, "POST", "/watering", { specimenIds: [plant], timeZone: "Europe/Berlin" });
+    const first = await send();
+    await call(subA, "POST", "/watering", { specimenIds: [plant], timeZone: "Europe/Berlin" });
+    const repeat = await send();
+    expect(first).toMatchObject({ status: 200, body: { removed: 1 } });
+    expect(repeat).toEqual(first);
+    const left = await call(subA, "POST", "/watering/unwater", {
+      specimenIds: [plant],
+      timeZone: "Europe/Berlin",
+    });
+    expect(left.body["removed"]).toBe(1);
+  });
+
   it("US-QS-32 an unknown time zone is invalid input (400) and nothing is removed", async () => {
     const r = await call(subA, "POST", "/watering/unwater", {
       specimenIds: [plant],
@@ -274,5 +317,103 @@ describe("US-QS-32 the undo takes the date of the write (POST /watering/unwater 
       date: "2026-12-04",
     });
     expect(r).toMatchObject({ status: 400, body: { error: { code: "input.invalid" } } });
+  });
+});
+
+describe("US-MON-05 WL-2 WL-3 the plan of the page Gießen (GET /watering/plan)", () => {
+  type PlanRow = {
+    specimenId: string;
+    name: string;
+    marker: string | null;
+    speciesName: string | null;
+    photo: { url: string } | null;
+    intervalDays: number;
+    lastWateredOn: string | null;
+    daysSince: number;
+    inDays: number;
+  };
+  const plan = async (sub = subA, zone = "Europe/Berlin") =>
+    await call(sub, "GET", `/watering/plan?timeZone=${zone}`);
+  const rowsOf = async (sub = subA) => (await plan(sub)).body["rows"] as PlanRow[];
+  let first = "";
+  let second = "";
+
+  beforeAll(async () => {
+    at("2027-03-01");
+    const every14 = await species("Plan", {});
+    await call(subA, "PUT", `/care-profiles/${every14}`, { wateringGrowthDays: 14 });
+    first = await specimen(every14, "erste");
+    second = await specimen(every14, "zweite");
+  });
+
+  it("US-MON-05 WL-2 answers 401 without a token and 400 without a time zone", async () => {
+    expect((await call(null, "GET", "/watering/plan?timeZone=UTC")).status).toBe(401);
+    expect((await call(subA, "GET", "/watering/plan")).status).toBe(400);
+    expect((await call(subA, "GET", "/watering/plan?timeZone=Mars/Olympus")).status).toBe(400);
+  });
+
+  it("US-MON-05 WL-2 lists every plant with an interval, due or later, and none without an interval or a cutting (P-08)", async () => {
+    at("2027-03-01");
+    const rows = await rowsOf();
+    const mine = rows.filter((r) => [first, second].includes(r.specimenId));
+    expect(mine.map((r) => r.inDays)).toEqual([14, 14]);
+    expect(rows.map((r) => r.specimenId)).not.toContain(noInterval);
+    expect(rows.map((r) => r.specimenId)).not.toContain(cutting);
+  });
+
+  it("US-MON-05 WL-3 a row carries the own name, the species and no photo yet; the plan has the due rows of the due list", async () => {
+    at("2027-03-20");
+    const rows = await rowsOf();
+    const row = rows.find((r) => r.specimenId === first);
+    expect(row).toMatchObject({
+      marker: "erste",
+      photo: null,
+      intervalDays: 14,
+      lastWateredOn: null,
+      daysSince: 19,
+      inDays: -5,
+    });
+    expect(row?.speciesName).toContain("Plan");
+    const dueIds = (await due()).map((d) => d.specimenId);
+    expect(rows.filter((r) => r.inDays <= 0).map((r) => r.specimenId)).toEqual(dueIds);
+  });
+
+  it("US-MON-05 WL-2 after 'watered' the plant is later again: its next watering is a whole interval away", async () => {
+    at("2027-03-20");
+    await call(subA, "POST", "/watering", { specimenIds: [first], timeZone: "Europe/Berlin" });
+    const row = (await rowsOf()).find((r) => r.specimenId === first);
+    expect(row).toMatchObject({ lastWateredOn: "2027-03-20", daysSince: 0, inDays: 14 });
+    const order = (await rowsOf()).map((r) => r.specimenId);
+    expect(order.indexOf(second)).toBeLessThan(order.indexOf(first));
+  });
+
+  it("US-MON-05 WL-3 P-04 a foreign account sees none of these plants", async () => {
+    expect(await rowsOf(subB)).toEqual([]);
+  });
+
+  it("US-MON-05 WL-3 the photo of the latest measurement is the row's thumbnail", async () => {
+    const stubbed = createApp({
+      reviewer,
+      pool,
+      clock: () => now,
+      measurements: {
+        forSpecimens: async (_u, ids) =>
+          new Map(
+            ids.map((i) => [
+              i,
+              {
+                last: { date: "2027-03-10", value: 9, quality: "healthy" as const, note: null },
+                photo: { url: `/photos/${i}`, date: "2027-03-10" },
+              },
+            ]),
+          ),
+      },
+      zoneStock: { stock: async () => [] },
+    });
+    const res = await stubbed.request("/watering/plan?timeZone=Europe/Berlin", {
+      headers: { authorization: `Bearer valid:${subA}` },
+    });
+    const rows = ((await res.json()) as { rows: PlanRow[] }).rows;
+    expect(rows.find((r) => r.specimenId === first)?.photo).toEqual({ url: `/photos/${first}` });
   });
 });

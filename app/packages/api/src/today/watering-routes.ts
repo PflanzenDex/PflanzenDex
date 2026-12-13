@@ -3,20 +3,32 @@ import {
   monitoringUnwater,
   monitoringWater,
   appError,
+  type MeasurementSource,
   type WateredDependencies,
 } from "@pflanzendex/core";
 import { IdempotencyPostgres, SpecimenPostgres, WateringPostgres } from "@pflanzendex/db";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import type { Pool } from "pg";
 import { body, errorBody, readOnly, statusFor, write, type AuthEnv } from "../kernel";
-import { wateringDueFor } from "./watering";
+import { wateringDueFor, wateringPlanFor } from "./watering";
+
+/** The answer to a missing or unknown time zone (NFR-08): the field is named, nothing is guessed. */
+function refuseZone(c: Context<AuthEnv>) {
+  const e = appError("input.invalid", { details: [{ field: "timeZone", code: "input.invalid" }] });
+  return c.json(errorBody(e), statusFor(e));
+}
 
 /**
  * Watering without a sensor (US-MON-05), always for the own account (P-04, P-05): `GET /watering/due?timeZone=` lists
- * the plants that are due today (derived on every request, nothing stored, P-01); `POST /watering` logs "watered" for
- * one or several specimens (P-03, `Idempotency-Key`). The guard is applied by the app.
+ * the plants that are due today (derived on every request, nothing stored, P-01); `GET /watering/plan?timeZone=` lists every
+ * plant with an interval for the page "Gießen", due or later, with its name, species and photo (WL-2, WL-3); `POST /watering`
+ * logs "watered" for one or several specimens (P-03, `Idempotency-Key`). The guard is applied by the app.
  */
-export function wateringRoutes(pool: Pool, clock: () => Date): Hono<AuthEnv> {
+export function wateringRoutes(
+  pool: Pool,
+  clock: () => Date,
+  photos: MeasurementSource,
+): Hono<AuthEnv> {
   const deps: WateredDependencies = {
     specimens: new SpecimenPostgres(pool),
     watering: new WateringPostgres(pool),
@@ -31,13 +43,20 @@ export function wateringRoutes(pool: Pool, clock: () => Date): Hono<AuthEnv> {
     "/watering/due",
     readOnly(async (c) => {
       const zone = c.req.query("timeZone");
-      if (!isTimeZone(zone)) {
-        const e = appError("input.invalid", {
-          details: [{ field: "timeZone", code: "input.invalid" }],
-        });
-        return c.json(errorBody(e), statusFor(e));
-      }
+      if (!isTimeZone(zone)) return refuseZone(c);
       return c.json({ due: await wateringDueFor(pool, c.get("account").id, zone, clock()) });
+    }),
+  );
+  routes.get(
+    "/watering/plan",
+    readOnly(async (c) => {
+      const zone = c.req.query("timeZone");
+      if (!isTimeZone(zone)) return refuseZone(c);
+      const rows = await wateringPlanFor(pool, photos, c.get("account").id, {
+        timeZone: zone,
+        now: clock(),
+      });
+      return c.json({ rows });
     }),
   );
   routes.post("/watering", async (c) => write(c, writes, water, { input: await body(c) }));
