@@ -67,6 +67,24 @@ export async function loadLocations(
   return r.ok ? { ok: true, value: r.value.locations } : r;
 }
 
+/**
+ * What stands at one location: its plants, sensors and care profiles (US-LIC-05, Q-139). A read for the sheet of the
+ * location, never kept: the answer is as old as the sheet.
+ */
+export async function loadLocationUsers(
+  api: string,
+  token: string,
+  id: string,
+  fetchFn: FetchFn = fetch,
+): Promise<Response<readonly ZoneUser[]>> {
+  const r = await call<{ users: ZoneUser[] }, ZoneUser>(
+    fetchFn,
+    `${api}/locations/${id}/users`,
+    token,
+  );
+  return r.ok ? { ok: true, value: r.value.users } : r;
+}
+
 /** The zones of the account; screens read them through the shared copy (`sharedZones`, light-shared.ts). */
 export async function loadZones(
   api: string,

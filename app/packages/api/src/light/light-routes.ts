@@ -6,6 +6,7 @@ import {
   locationUpdate,
   locationDefault,
   locationDelete,
+  locationUsersOf,
   locationSetUp,
   locationHints,
   zoneDeriveReviewed,
@@ -13,11 +14,17 @@ import {
   type ZoneUsage,
   type LocationUsage,
 } from "@pflanzendex/core";
-import { IdempotencyPostgres, LocationPostgres, ZonePostgres } from "@pflanzendex/db";
+import {
+  IdempotencyPostgres,
+  LocationPostgres,
+  ZonePostgres,
+  type LocationRelease,
+} from "@pflanzendex/db";
 import { Hono } from "hono";
 import type { Pool } from "pg";
 import {
   errorBody,
+  statusFor,
   body,
   write as writeWith,
   type ResponseShape,
@@ -41,6 +48,12 @@ async function derivation(c: Ctx, zones: ZonePostgres) {
   return r.ok ? c.json(r.value) : c.json(errorBody(r.error), 400);
 }
 
+/** US-LIC-05: what stands at one location (the sheet counts the plants from it); a foreign or unknown one is 404. */
+async function locationUsers(c: Ctx, locations: LocationPostgres, usage: readonly LocationUsage[]) {
+  const r = await locationUsersOf(locations, usage, c.get("account").id, c.req.param("id") ?? "");
+  return r.ok ? c.json({ users: r.value }) : c.json(errorBody(r.error), statusFor(r.error));
+}
+
 /**
  * Locations and light zones (US-LIC-05). Writes go only through the operations of `core`
  * (validation, repeat guard via `Idempotency-Key`), reads through the adapters under `withAccount`.
@@ -48,14 +61,19 @@ async function derivation(c: Ctx, zones: ZonePostgres) {
  * Boundary: species and specimens (BES-02) link no zone, so they need no source: a specimen reaches a zone
  * only through its location, which the location source already reports. Whoever first lets a field point to a zone
  * (zone override of cuttings BES-04, care profile BES-09) supplies its source via `additionalUsage`.
+ *
+ * A location delete runs `locationRelease` first in the same transaction (US-LIC-05): the archived plants at the
+ * location lose it, and the answer `{ id, released }` names them for the undo. An active plant, a care profile or a
+ * sensor refuses the delete and undoes the release.
  */
 export function lightRoutes(
   pool: Pool,
   additionalUsage: readonly ZoneUsage[] = [],
   locationUsage: readonly LocationUsage[] = [],
+  locationRelease: readonly LocationRelease[] = [],
 ): Hono<AuthEnv> {
   const zones = new ZonePostgres(pool);
-  const locations = new LocationPostgres(pool);
+  const locations = new LocationPostgres(pool, locationRelease);
   const deps = { idempotency: new IdempotencyPostgres(pool) };
   const routes = new Hono<AuthEnv>();
 
@@ -94,6 +112,7 @@ export function lightRoutes(
   routes.get("/locations", async (c) =>
     c.json({ locations: await locations.list(c.get("account").id) }),
   );
+  routes.get("/locations/:id/users", (c) => locationUsers(c, locations, locationUsage));
   routes.post("/locations", async (c) =>
     write(c, locationSetUp(locations), await body(c), { success: 201 }),
   );

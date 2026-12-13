@@ -11,6 +11,7 @@ export {
   LOCATION_DEFAULT,
   locationDefault,
   locationDelete,
+  locationUsersOf,
   locationUpdate,
   locationSetUp,
 } from "./locations";
@@ -22,6 +23,7 @@ export type {
   LightLocationStore,
   LightZone,
   LocationKind,
+  LocationRemoved,
   LocationValues,
   ZoneUser,
   ZoneUserKind,

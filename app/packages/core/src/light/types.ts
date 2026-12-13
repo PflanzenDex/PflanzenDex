@@ -66,8 +66,17 @@ export interface LightLocationStore {
     id: string,
     values: LocationValues,
   ): Promise<LightLocation | "name_taken" | "not_found" | "zone_unknown">;
-  /** The adapter reports `in_use` when a specimen, care profile or sensor still points to the location (P-10). */
-  remove(userId: string, id: string): Promise<"deleted" | "not_found" | "in_use">;
+  /**
+   * Deletes the location. The adapter reports `in_use` when an active plant, a care profile or a sensor still points to
+   * it (P-10). The archived plants that stood there lose the location in the same transaction (owner decision
+   * 2026-12-13); `released` names them, so the keeper can take the delete back.
+   */
+  remove(userId: string, id: string): Promise<LocationRemoved | "not_found" | "in_use">;
+}
+
+/** What a delete of a location let go of: the archived plants that stood there and now have no location. */
+export interface LocationRemoved {
+  readonly released: readonly ZoneUser[];
 }
 
 export type ZoneUserKind =

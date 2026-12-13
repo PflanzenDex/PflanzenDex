@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createWrite, loadDerivation, loadHints } from "./light-api";
+import { createWrite, loadDerivation, loadHints, loadLocationUsers } from "./light-api";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -10,6 +10,21 @@ describe("US-LIC-05 client of the light API", () => {
     const r = await loadHints("http://api", "tok", fetchFn as unknown as typeof fetch);
     expect(r).toEqual({ ok: true, value: [] });
     expect(String(fetchFn.mock.calls[0]?.[0])).toBe("http://api/hints");
+    const header = fetchFn.mock.calls[0]?.[1]?.headers as Record<string, string>;
+    expect(header["Authorization"]).toBe("Bearer tok");
+  });
+
+  it("US-LIC-05 reads what stands at a location from its own route, with the bearer token", async () => {
+    const users = [{ kind: "specimen", id: "p1", name: "Monstera" }];
+    const fetchFn = vi.fn<typeof fetch>(async () => response(200, { users }));
+    const r = await loadLocationUsers(
+      "http://api",
+      "tok",
+      "s1",
+      fetchFn as unknown as typeof fetch,
+    );
+    expect(r).toEqual({ ok: true, value: users });
+    expect(String(fetchFn.mock.calls[0]?.[0])).toBe("http://api/locations/s1/users");
     const header = fetchFn.mock.calls[0]?.[1]?.headers as Record<string, string>;
     expect(header["Authorization"]).toBe("Bearer tok");
   });

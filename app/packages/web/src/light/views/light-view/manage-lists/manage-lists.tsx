@@ -1,20 +1,19 @@
-import { Plus } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
-import { LayerOpener, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { LayerOpener } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
-import { Button } from "@/shared/ui/button";
-import { cn } from "@/shared/lib/utils";
 import { zoneLabel } from "@pflanzendex/core";
 import type { LightData } from "../../../shared/light-api/light-api";
-import { lux, kindText, zoneName } from "../../../shared/texts";
+import { lux } from "../../../shared/texts";
 import { zoneLayerId } from "../../../zones/zone-layer/zone-layer";
-import { locationLayerId } from "../../../zones/location-layer/location-layer";
-import { HINTS, NEW_LOCATION, NEW_ZONE, REFERENCE } from "../light-layers/light-layers";
+import { HINTS, REFERENCE } from "../light-layers/light-layers";
 import type { LightActions } from "../light-view";
+import { AddButton, ColumnHeader, column, type ListKind } from "../list-column/list-column";
+import { LocationColumn } from "../location-column/location-column";
 import { LIGHT_ROW_LIST, LightRow } from "../light-row/light-row";
+import type { LocationResults } from "../location-results/use-location-results";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../light.de.json";
 
@@ -22,38 +21,6 @@ const t = texts(table);
 
 /** The list on a phone: `zones` (default) or `locations`, in the address (US-QS-19). */
 export const LIST_PARAM = "list";
-type ListKind = "zones" | "locations";
-
-/** The "+" of a list: opens the create layer of that kind (US-QS-19). */
-function AddButton({ kind }: { kind: ListKind }) {
-  const { openLayer } = useLayer(kind === "zones" ? NEW_ZONE : NEW_LOCATION);
-  return (
-    <Button
-      type="button"
-      variant="tinted"
-      size="icon"
-      aria-haspopup="dialog"
-      aria-label={kind === "zones" ? t("lists.newZone") : t("lists.newLocation")}
-      onClick={(event) => openLayer(event.currentTarget)}
-    >
-      <Plus aria-hidden="true" className="size-5" />
-    </Button>
-  );
-}
-
-/** Heading of a list on a desktop, where both lists stand side by side (phones name the list in the segment). */
-function ColumnHeader({ title, kind }: { title: string; kind: ListKind }) {
-  return (
-    <div className="hidden items-center justify-between gap-2 md:flex">
-      <h2 className="text-base font-semibold">{title}</h2>
-      <AddButton kind={kind} />
-    </div>
-  );
-}
-
-// A column passes the free height of the grid to its list (issue 1155).
-const column = (active: boolean) =>
-  cn("min-h-0 min-w-0 flex-col gap-3 md:flex", active ? "flex" : "hidden");
 
 /** The list of the zones: rows with their lux ceiling, paged (US-QS-19). */
 function ZoneColumn(props: {
@@ -87,39 +54,16 @@ function ZoneColumn(props: {
   );
 }
 
-/** The list of the locations: rows with their zone and kind, paged (US-QS-19). */
-function LocationColumn(props: { data: LightData; active: boolean; size: number }) {
-  const { data } = props;
-  return (
-    <section aria-label={t("lists.locations")} className={column(props.active)}>
-      <ColumnHeader title={t("lists.locations")} kind="locations" />
-      {data.locations.length === 0 ? (
-        <LocationEmpty />
-      ) : (
-        <ScrollEntries
-          items={data.locations}
-          pageSize={props.size}
-          label={t("lists.locations")}
-          listClassName={LIGHT_ROW_LIST}
-          getKey={(s) => s.id}
-          renderItem={(s) => (
-            <LightRow
-              name={s.name}
-              meta={`${zoneName(data.zones, s.lightZoneId) ?? t("lists.noZone")} · ${kindText(s.kind)}`}
-              layer={locationLayerId(s.id)}
-            />
-          )}
-        />
-      )}
-    </section>
-  );
-}
-
 /**
  * The zones and the locations (US-QS-19): one list at a time on a phone, chosen by two segments with their counts; from
  * 768 px both side by side, each with its own heading and "+", paged with compact rows.
  */
-export function ManageLists({ data, actions }: { data: LightData; actions: LightActions }) {
+export function ManageLists(props: {
+  data: LightData;
+  actions: LightActions;
+  results: LocationResults;
+}) {
+  const { data, actions, results } = props;
   const [params, setParams] = useSearchParams();
   const size = useRowPageSize();
   const list: ListKind = params.get(LIST_PARAM) === "locations" ? "locations" : "zones";
@@ -150,7 +94,7 @@ export function ManageLists({ data, actions }: { data: LightData; actions: Light
           lists: at 200 % text it does not collapse under them, the frame scrolls and the notices below stay below (US-QS-15). */}
       <div className="grid min-h-24 min-w-0 flex-1 grid-rows-[minmax(0,1fr)] gap-4 md:grid-cols-2">
         <ZoneColumn zones={data.zones} active={list === "zones"} size={size} actions={actions} />
-        <LocationColumn data={data} active={list === "locations"} size={size} />
+        <LocationColumn data={data} active={list === "locations"} size={size} results={results} />
       </div>
     </>
   );
@@ -162,17 +106,6 @@ function ZoneEmpty({ actions }: { actions: LightActions }) {
       title={t("lists.zonesNone.title")}
       description={t("lists.zonesNone.description")}
       action={{ label: t("lists.zonesNone.action"), onClick: () => void actions.defaults() }}
-    />
-  );
-}
-
-function LocationEmpty() {
-  const { openLayer } = useLayer(NEW_LOCATION);
-  return (
-    <EmptyState
-      title={t("lists.locationsNone.title")}
-      description={t("lists.locationsNone.description")}
-      action={{ label: t("lists.locationsNone.action"), onClick: () => openLayer() }}
     />
   );
 }

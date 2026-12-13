@@ -256,6 +256,195 @@ describe("US-ONB-02 default location and removing locations", () => {
   });
 });
 
+describe("US-LIC-05 delete a location: the refusal and the read name what stands there", () => {
+  const sub = `licht-${randomUUID()}`;
+  const other = `licht-${randomUUID()}`;
+  let speciesId = "";
+  afterAll(async () => {
+    await admin.query("delete from account where subject = any($1)", [[sub, other]]);
+  });
+  const place = async (name: string) =>
+    (await call(sub, "POST", "/locations", { name, kind: "indoor" })).body["id"] as string;
+  const plant = async (locationId: string) =>
+    (
+      await call(sub, "POST", "/specimens", {
+        speciesId,
+        marker: `Topf ${randomUUID().slice(0, 8)}`,
+        locationId,
+        timeZone: "Europe/Berlin",
+      })
+    ).body["id"] as string;
+
+  it("without token: 401", async () => {
+    expect((await call(null, "GET", `/locations/${randomUUID()}/users`)).status).toBe(401);
+  });
+
+  it("a location with plants is refused with the plants as data; nothing is deleted", async () => {
+    const species = await call(sub, "POST", "/species", {
+      latinName: `Lokus ${randomUUID()
+        .replace(/[0-9-]/g, "")
+        .slice(0, 8)}`,
+      germanName: "Standortpflanze",
+      difficulty: 2,
+      standardLevel: 3,
+      lightDemandLux: 40000,
+      growthMeasure: "rosette_diameter",
+      etiolationSigns: "Rosette streckt sich.",
+      successCriteria: "Dichte, flache Rosette.",
+    });
+    speciesId = species.body["id"];
+    const bad = await place("Bad");
+    const first = await plant(bad);
+    const second = await plant(bad);
+
+    const refused = await call(sub, "DELETE", `/locations/${bad}`);
+    expect(refused).toMatchObject({ status: 409, body: { error: { code: "location.in_use" } } });
+    const data = refused.body["error"].data as { kind: string; id: string }[];
+    expect(data.map((u) => u.kind)).toEqual(["specimen", "specimen"]);
+    expect(data.map((u) => u.id).sort()).toEqual([first, second].sort());
+    expect(
+      (await call(sub, "GET", "/locations")).body["locations"].map((l: { id: string }) => l.id),
+    ).toContain(bad);
+  });
+
+  it("GET /locations/:id/users names the plants, an empty location has none, a foreign one is unknown (P-04)", async () => {
+    const bad = (await call(sub, "GET", "/locations")).body["locations"].find(
+      (l: { name: string }) => l.name === "Bad",
+    ).id;
+    const read = await call(sub, "GET", `/locations/${bad}/users`);
+    expect(read.status).toBe(200);
+    expect(read.body["users"].map((u: { kind: string }) => u.kind)).toEqual([
+      "specimen",
+      "specimen",
+    ]);
+    const empty = await place("Leer-LIC05");
+    expect((await call(sub, "GET", `/locations/${empty}/users`)).body).toEqual({ users: [] });
+    const foreign = await call(other, "GET", `/locations/${bad}/users`);
+    expect(foreign).toMatchObject({ status: 404, body: { error: { code: "location.not_found" } } });
+    const unknown = await call(sub, "GET", `/locations/${randomUUID()}/users`);
+    expect(unknown.status).toBe(404);
+  });
+
+  it("a sensor at the location is refused too, with the sensor as data (P-10); free again, it is deleted", async () => {
+    const spot = await place("Sensorplatz-LIC05");
+    const sensor = (await call(sub, "POST", "/equipment", { type: "Sensor", name: "Feuchte" }))
+      .body["equipment"].id as string;
+    await call(sub, "POST", `/equipment/${sensor}/sensor-target`, { locationId: spot });
+    const refused = await call(sub, "DELETE", `/locations/${spot}`);
+    expect(refused).toMatchObject({ status: 409, body: { error: { code: "location.in_use" } } });
+    expect(refused.body["error"].data).toEqual([
+      { kind: "equipment", id: sensor, name: "Feuchte" },
+    ]);
+    await call(sub, "POST", `/equipment/${sensor}/sensor-target`, {});
+    expect((await call(sub, "DELETE", `/locations/${spot}`)).status).toBe(200);
+  });
+});
+
+describe("US-LIC-05 archived plants do not block a location delete (owner decision 2026-12-13)", () => {
+  const sub = `licht-${randomUUID()}`;
+  const other = `licht-${randomUUID()}`;
+  let speciesId = "";
+  afterAll(async () => {
+    await admin.query("delete from account where subject = any($1)", [[sub, other]]);
+  });
+  beforeAll(async () => {
+    const species = await call(sub, "POST", "/species", {
+      latinName: `Archivus ${randomUUID()
+        .replace(/[0-9-]/g, "")
+        .slice(0, 8)}`,
+      germanName: "Archivpflanze",
+      difficulty: 2,
+      standardLevel: 3,
+      lightDemandLux: 40000,
+      growthMeasure: "rosette_diameter",
+      etiolationSigns: "Rosette streckt sich.",
+      successCriteria: "Dichte, flache Rosette.",
+    });
+    speciesId = species.body["id"];
+  });
+  const place = async (name: string, sender = sub) =>
+    (await call(sender, "POST", "/locations", { name, kind: "indoor" })).body["id"] as string;
+  const plant = async (locationId: string, archived: boolean) => {
+    const id = (
+      await call(sub, "POST", "/specimens", {
+        speciesId,
+        marker: `Topf ${randomUUID().slice(0, 8)}`,
+        locationId,
+        timeZone: "Europe/Berlin",
+      })
+    ).body["id"] as string;
+    if (archived)
+      await call(sub, "POST", `/specimens/${id}/archive`, {
+        timeZone: "Europe/Berlin",
+        reason: "eingegangen",
+      });
+    return id;
+  };
+  const locationOf = async (id: string) =>
+    (await call(sub, "GET", `/specimens/${id}`)).body["locationId"] as string | null;
+
+  it("US-LIC-05 a location with only archived plants is deleted; they lose it and the answer names them", async () => {
+    const attic = await place("Dach-LIC05");
+    const gone = await plant(attic, true);
+    const r = await call(sub, "DELETE", `/locations/${attic}`);
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ id: attic, released: [{ kind: "specimen", id: gone }] });
+    expect(await locationOf(gone)).toBeNull();
+    const kept = (await call(sub, "GET", `/specimens/${gone}`)).body;
+    expect(kept).toMatchObject({ status: "archived", archivedReason: "eingegangen" });
+  });
+
+  it("US-LIC-05 an active plant refuses; the data names the active plants only, nothing is released", async () => {
+    const hall = await place("Flur-LIC05");
+    const gone = await plant(hall, true);
+    const active = await plant(hall, false);
+    const refused = await call(sub, "DELETE", `/locations/${hall}`);
+    expect(refused).toMatchObject({ status: 409, body: { error: { code: "location.in_use" } } });
+    expect(refused.body["error"].data.map((u: { id: string }) => u.id)).toEqual([active]);
+    expect(await locationOf(gone)).toBe(hall);
+    const users = await call(sub, "GET", `/locations/${hall}/users`);
+    expect(users.body["users"].map((u: { id: string }) => u.id)).toEqual([active]);
+  });
+
+  it("US-LIC-05 the undo gives the new location back to the released plants; a plant placed since stays", async () => {
+    const attic = await place("Dach-Undo-LIC05");
+    const gone = await plant(attic, true);
+    const moved = await plant(attic, true);
+    const released = (await call(sub, "DELETE", `/locations/${attic}`)).body["released"];
+    expect(released.map((u: { id: string }) => u.id).sort()).toEqual([gone, moved].sort());
+    const elsewhere = await place("Anders-LIC05");
+    await call(sub, "POST", `/specimens/${moved}/restore`, {});
+    await call(sub, "POST", `/specimens/${moved}/location`, { locationId: elsewhere });
+    const fresh = await place("Dach-Undo-LIC05");
+    const r = await call(sub, "POST", "/specimens/reattach-location", {
+      locationId: fresh,
+      specimenIds: [gone, moved],
+    });
+    expect(r).toMatchObject({ status: 200, body: { reattached: [gone] } });
+    expect(await locationOf(gone)).toBe(fresh);
+    expect(await locationOf(moved)).toBe(elsewhere);
+  });
+
+  it("US-LIC-05, P-04 reattach: no token 401, a foreign location 404, a foreign plant stays untouched, bad input 400", async () => {
+    const mine = await place("Annas-LIC05");
+    const gone = await plant(mine, true);
+    await call(sub, "DELETE", `/locations/${mine}`);
+    const bens = await place("Bens-LIC05", other);
+    const body = { locationId: bens, specimenIds: [gone] };
+    expect((await call(null, "POST", "/specimens/reattach-location", body)).status).toBe(401);
+    const foreign = await call(sub, "POST", "/specimens/reattach-location", body);
+    expect(foreign).toMatchObject({ status: 404, body: { error: { code: "location.not_found" } } });
+    const stranger = await call(other, "POST", "/specimens/reattach-location", body);
+    expect(stranger).toMatchObject({ status: 200, body: { reattached: [] } });
+    expect(await locationOf(gone)).toBeNull();
+    const empty = await call(sub, "POST", "/specimens/reattach-location", {
+      locationId: bens,
+      specimenIds: [],
+    });
+    expect(empty).toMatchObject({ status: 400, body: { error: { code: "input.invalid" } } });
+  });
+});
+
 describe("US-LIC-01 derive the zone of the species", () => {
   const query = (lux: number | string, level: number | string, soft = false) =>
     `/light-zones/derivation?lightDemandLux=${lux}&standardLevel=${level}${soft ? "&softLeaf=true" : ""}`;

@@ -36,6 +36,7 @@ export type {
 } from "./specimen/repot";
 export {
   specimenSetLocation,
+  specimenReattachLocation,
   specimenSetLightZone,
   LOCATE_ERROR,
   LIGHT_ZONE_ERROR,
@@ -114,8 +115,7 @@ export type {
   DifficultyOverview,
   DifficultyRow,
 } from "./distribution/difficulty-overview";
-export { specimenHints } from "./cards/specimen-hints";
-export type { HintsDependencies, SpecimenHint } from "./cards/specimen-hints";
+export { specimenHints, type HintsDependencies, type SpecimenHint } from "./cards/specimen-hints";
 export type {
   NotCounted,
   Distribution,

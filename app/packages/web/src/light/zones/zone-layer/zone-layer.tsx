@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { returnFocus } from "@/shared/platform/routing/route-focus/view-start";
 import type { ApiError, LightZone } from "../../shared/light-api/light-api";
 import { ErrorMessage } from "../../shared/ui/message/message";
+import { useDeleteWithFocus } from "../../shared/ui/delete-with-focus/use-delete-with-focus";
 import { ZoneForm, type ZoneInput } from "../zones-view/zones-view";
 import { zoneLabel } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -15,29 +15,6 @@ type Save = (e: ZoneInput) => Promise<ApiError | null>;
 
 /** The id of the layer that changes one zone (`?sheet=zone-<id>`, US-QS-19). */
 export const zoneLayerId = (id: string) => `zone-${id}`;
-
-/**
- * The delete of the zone with its focus (SG-BASE-01, issue 2465): the zone leaves its list and the row that opened this layer
- * goes with it, so the layer has no opener to return the focus to and it would fall to the body. The layer leaves with its
- * zone; then the focus goes to the start of the view (`returnFocus`: its heading), and only when nothing else holds it. A
- * refused delete leaves the layer and the focus where they are.
- */
-function useDeleteWithFocus(onDelete: () => Promise<ApiError | null>) {
-  const deleting = useRef(false);
-  useEffect(
-    () => () => {
-      if (deleting.current) returnFocus(null);
-    },
-    [],
-  );
-  return () => {
-    deleting.current = true;
-    return onDelete().then((f) => {
-      deleting.current = f === null;
-      return f;
-    });
-  };
-}
 
 /**
  * The layer that changes one light zone (US-QS-19, US-LIC-05): the form, and deleting, which lives only here and asks
