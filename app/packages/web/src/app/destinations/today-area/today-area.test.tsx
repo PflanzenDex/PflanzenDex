@@ -225,6 +225,11 @@ function fakeServer(setup: Setup = {}) {
           ];
           return response(201, { treatments: [{}] });
         },
+        // The counts of Heute and of the app icon read the light list of the plants due now, not the plan (US-QS-18).
+        "/watering/due": () =>
+          response(200, {
+            due: (setup.due ?? []).filter((r) => (r as { inDays: number }).inDays <= 0),
+          }),
         "/watering/plan": () => response(200, { rows: setup.due ?? [] }),
         "/treatments/done": () => response(200, { treatments: [] }),
         "/specimens/count": () => response(200, { count: 1, archived: 0 }),
@@ -995,7 +1000,7 @@ const loadingStatuses = () =>
 describe("US-QS-14 issue 1697 · Heute loads its counts behind one skeleton", () => {
   it("US-QS-14 issue 1697 · a slow count shows one skeleton for the region, then its tiles and summary once, never a tile of its own", async () => {
     fakeServer({ items: [todayItem] });
-    const release = holdPath("/watering/plan");
+    const release = holdPath("/watering/due");
     show();
     await waitFor(() => expect(loadingStatuses()).toHaveLength(1));
     expect(screen.queryByRole("list", { name: "Themen" })).toBeNull();
@@ -1207,6 +1212,26 @@ describe("US-QS-18 SG-FEED-01 a write in a sheet of Heute changes the first card
     // The watering list loads again after its write; the card of Heute does not.
     await waitFor(() => expect(requestsTo("/watering/plan")).toBeGreaterThan(dueBefore));
     expect(requestsTo("/today")).toBe(todayBefore);
+  });
+
+  it("US-QS-18 · NFR-12 the counts of Heute read the light list of the plants due now, not the plan with its species and photos", async () => {
+    fakeServer({ due: DUE, items: [todayItem] });
+    show();
+    expect(await screen.findByRole("list", { name: "Themen" })).toBeTruthy();
+    expect(requestsTo("/watering/due")).toBeGreaterThan(0);
+    expect(requestsTo("/watering/plan")).toBe(0);
+  });
+
+  it("US-QS-18 a watering on the page refreshes the count of Heute beside it, with its key below the key of the page", async () => {
+    setViewportWidth(1280);
+    const posts = fakeServer({ due: DUE, items: [todayItem] });
+    const user = userEvent.setup();
+    show("/today/watering");
+    const watering = await screen.findByRole("button", { name: "Gießen bei Ficus" });
+    const countBefore = requestsTo("/watering/due");
+    await user.click(watering);
+    await waitFor(() => expect(posts).toContain("/watering"));
+    await waitFor(() => expect(requestsTo("/watering/due")).toBeGreaterThan(countBefore));
   });
 
   it("US-QS-18 · SG-FEED-01 once Heute is closed it no longer follows the writes of the app", async () => {

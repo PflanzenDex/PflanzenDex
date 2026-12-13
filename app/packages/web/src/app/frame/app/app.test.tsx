@@ -182,6 +182,7 @@ const FRAME_READS: Record<string, unknown> = {
     keyboardShortcuts: "plain",
     motion: "system",
   },
+  "/watering/due": { due: [] },
   "/watering/plan": { rows: [] },
   "/treatments": { treatments: [] },
   "/specimens/hints": { hints: [] },

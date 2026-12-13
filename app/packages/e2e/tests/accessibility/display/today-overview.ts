@@ -75,6 +75,18 @@ const OVERVIEW: Record<string, unknown> = {
       open("b", "Monstera", "Dünger", { kind: "due", text: "heute fällig" }),
     ],
   },
+  "/watering/due": {
+    due: [
+      {
+        specimenId: "s1",
+        name: "Aloe",
+        intervalDays: 7,
+        lastWateredOn: "2026-09-30",
+        daysSince: 8,
+      },
+      { specimenId: "s3", name: "Efeu", intervalDays: 5, lastWateredOn: null, daysSince: 5 },
+    ],
+  },
   "/watering/plan": {
     rows: [
       {

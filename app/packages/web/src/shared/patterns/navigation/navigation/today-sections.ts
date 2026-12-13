@@ -17,11 +17,15 @@ export type TodaySection = (typeof TODAY_SECTION)[keyof typeof TODAY_SECTION];
 export const TODAY_SECTIONS: readonly TodaySection[] = Object.values(TODAY_SECTION);
 export const todayAddress = (section: TodaySection) => `${PATHS.today}/${section}`;
 
-/** The list of "Heute" that the path names (`/today/<section>`), or `null` for every other path. */
+/** The path without its trailing slash: the router matches `/today/watering/` as `/today/watering`, so this code does the same. */
+const bare = (pathname: string) => pathname.replace(/\/+$/, "");
+
+/** The list of "Heute" that the path names (`/today/<section>`, a trailing slash is ignored), or `null` for every other path. */
 export function todaySectionOf(pathname: string): TodaySection | null {
   const prefix = `${PATHS.today}/`;
-  if (!pathname.startsWith(prefix)) return null;
-  const name = pathname.slice(prefix.length);
+  const path = bare(pathname);
+  if (!path.startsWith(prefix)) return null;
+  const name = path.slice(prefix.length);
   return TODAY_SECTIONS.find((section) => section === name) ?? null;
 }
 
@@ -41,7 +45,7 @@ const PLAN_SHEET = "plan";
  * address of a page of its own (US-QS-18, F-0103: no address is dead).
  */
 export function formerTodayAddress(pathname: string, search: string, hash: string): string | null {
-  if (pathname !== PATHS.today) return null;
+  if (bare(pathname) !== PATHS.today) return null;
   const params = new URLSearchParams(search);
   const sheet = params.get("sheet");
   const anchor = hash.slice(1);

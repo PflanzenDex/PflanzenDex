@@ -75,6 +75,33 @@ export interface WateringPlanRow {
   readonly inDays: number;
 }
 
+/** A plant that is due to be watered today (US-MON-05): what the count of "Heute" and of the app icon needs, no more. */
+export interface WateringDueRow {
+  readonly specimenId: string;
+  readonly name: string;
+  readonly intervalDays: number;
+  readonly lastWateredOn: string | null;
+  readonly daysSince: number;
+}
+
+/**
+ * The plants due today, derived on every request in the zone of the profile (US-MON-05, NFR-08). The count of "Heute" and of
+ * the app icon reads this one, not the plan: it reads no species and no photos.
+ */
+export async function loadWateringDue(
+  api: string,
+  token: string,
+  fetchFn: FetchFn = fetch,
+): Promise<Response<readonly WateringDueRow[]>> {
+  const zone = encodeURIComponent(currentTimeZone());
+  const r = await call<{ due: readonly WateringDueRow[] }>(
+    fetchFn,
+    `${api}/watering/due?timeZone=${zone}`,
+    token,
+  );
+  return r.ok ? { ok: true, value: r.value.due } : r;
+}
+
 /** Every plant with an interval, derived on every request in the zone of the profile (US-MON-05, NFR-08). */
 export async function loadWateringPlan(
   api: string,

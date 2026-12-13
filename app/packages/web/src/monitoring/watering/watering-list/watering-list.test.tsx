@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "../../../shared/data";
 import { AnnouncerProvider } from "../../../shared/platform/announcer/announcer";
 import { WateringList } from "./watering-list";
+import { firstHeld, membersOf } from "./use-due-write";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -91,6 +92,9 @@ function fakeServer(initial: Row[], opts: { created?: number; removed?: number }
           removed: opts.removed ?? sent.specimenIds.length,
         });
       }
+      // The light list of the plants due now: the count of a tile and of the app icon reads this, not the plan (US-QS-18).
+      if (path === "/watering/due")
+        return response(200, { due: rows.filter((d) => (d["inDays"] as number) <= 0) });
       return path === "/watering/plan" ? response(200, { rows }) : response(404, {});
     }),
   );
@@ -332,6 +336,59 @@ describe("US-MON-05 WL-7 UW-1 UW-8 the undo in place", () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(again));
   });
 
+  it("US-MON-05 WL-7 the focus waits for the reloaded list and lands on the plant when its row is due again", async () => {
+    fakeServer([overdue, today]);
+    const base = globalThis.fetch;
+    let undone = false;
+    let open: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (url, init) => {
+        const path = new URL(String(url)).pathname;
+        const r = await base(url, init);
+        if (path === "/watering/unwater") undone = true;
+        else if (path === "/watering/plan" && undone) await gate;
+        return r;
+      }),
+    );
+    const user = userEvent.setup();
+    show();
+    await user.click(await button("Gießen bei Ficus"));
+    await user.click(await button("Rückgängig: Gießen bei Ficus"));
+    await vi.waitFor(() => expect(undone).toBe(true));
+    // The list still shows the watered plant under Später: no row to focus yet.
+    expect(document.activeElement).not.toBe(
+      screen.getByRole("button", { name: "Gießen bei Ficus" }),
+    );
+    open();
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Gießen bei Ficus" })),
+    );
+  });
+
+  it("US-MON-05 WL-7 the first plant of an undone group is the one with the lowest list index, whatever the order of the hold", () => {
+    const held = (key: string, index: number) =>
+      ({
+        key,
+        group: "bulk:1",
+        item: overdue,
+        index,
+        result: "Gegossen",
+        undoable: false,
+      }) as const;
+    expect(firstHeld([held("s3", 2), held("s1", 0), held("s2", 1)])?.key).toBe("s1");
+    expect(firstHeld([held("s2", 1)])?.key).toBe("s2");
+    expect(firstHeld([])).toBeUndefined();
+    expect(membersOf([held("s3", 2), held("s1", 0), held("s2", 1)], "bulk:1")).toEqual({
+      specimenIds: ["s3", "s1", "s2"],
+      first: "s1",
+    });
+    expect(membersOf([held("s1", 0)], "bulk:2")).toEqual({ specimenIds: [], first: undefined });
+  });
+
   it("US-MON-05 WL-7 UW-8 a plant that was entered before has no undo: its entry is never removed", async () => {
     fakeServer([overdue, today], { created: 0 });
     const user = userEvent.setup();
@@ -476,5 +533,8 @@ describe("US-QS-18 the due count of the plan", () => {
       </QueryClientProvider>,
     );
     expect(await screen.findByText("2 fällig")).toBeTruthy();
+    const paths = vi.mocked(fetch).mock.calls.map(([url]) => new URL(String(url)).pathname);
+    expect(paths).toContain("/watering/due");
+    expect(paths).not.toContain("/watering/plan");
   });
 });

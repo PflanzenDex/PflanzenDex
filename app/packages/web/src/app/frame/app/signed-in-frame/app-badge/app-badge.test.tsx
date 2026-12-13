@@ -19,7 +19,6 @@ type Due = {
   intervalDays: number;
   lastWateredOn: null;
   daysSince: number;
-  inDays: number;
 };
 type Server = {
   due: Due[];
@@ -36,7 +35,6 @@ const due = (specimenId: string, name: string): Due => ({
   intervalDays: 3,
   lastWateredOn: null,
   daysSince: 4,
-  inDays: -1,
 });
 
 /** The answers of the requests that `Heute` and the badge make; the state can change between requests. */
@@ -64,8 +62,8 @@ function server(initial: Partial<Server> = {}): Server {
         return json(200, {});
       }
       switch (pathname) {
-        case "/watering/plan":
-          return json(200, { rows: state.due });
+        case "/watering/due":
+          return json(200, { due: state.due });
         case "/treatments":
           return json(200, { treatments: state.treatments });
         case "/specimens/hints":
@@ -203,7 +201,7 @@ describe("US-QS-29 the app icon shows the due total of Heute", () => {
     const badge = badgeApi();
     show();
     await waitFor(() => expect(state.requested).toContain("GET /achievements/settings"));
-    await waitFor(() => expect(state.requested).toContain("GET /watering/plan"));
+    await waitFor(() => expect(state.requested).toContain("GET /watering/due"));
     await settle();
     expect(badge.set).not.toHaveBeenCalled();
     expect(badge.clear).not.toHaveBeenCalled();
@@ -213,7 +211,7 @@ describe("US-QS-29 the app icon shows the due total of Heute", () => {
     const state = server({ due: [due("s1", "Aloe")] });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     show();
-    await waitFor(() => expect(state.requested).toContain("GET /watering/plan"));
+    await waitFor(() => expect(state.requested).toContain("GET /watering/due"));
     await settle();
     expect(warn).not.toHaveBeenCalled();
     expect(screen.queryByRole("alert")).toBeNull();

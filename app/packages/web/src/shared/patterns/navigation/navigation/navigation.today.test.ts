@@ -15,6 +15,15 @@ describe("US-QS-18 · DS-58 the lists of Heute are pages of its stack", () => {
     }
   });
 
+  it("US-QS-18 a trailing slash is ignored, as the router ignores it: /today/watering/ is the page Gießen, /today/ is Heute", () => {
+    expect(todaySectionOf("/today/watering/")).toBe("watering");
+    expect(todaySectionOf("/today/hints//")).toBe("hints");
+    expect(todaySectionOf("/today/")).toBeNull();
+    expect(formerTodayAddress("/today/", "?sheet=hints", "")).toBe("/today/hints");
+    expect(formerTodayAddress("/today/", "", "#giessen")).toBe("/today/watering");
+    expect(formerTodayAddress("/today/watering/", "?sheet=hints", "")).toBeNull();
+  });
+
   it("US-QS-18 no other path names a list: not Heute itself, not an unknown name, not a deeper path", () => {
     for (const other of ["/today", "/today/", "/today/gibt-es-nicht", "/today/watering/x", "/x"])
       expect(todaySectionOf(other)).toBeNull();

@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import { isOnline } from "@/shared/platform/browser/network";
-import { useUndo, type Undo } from "@/shared/feedback/undo-row/use-undo";
+import { useUndo, type Held, type Undo } from "@/shared/feedback/undo-row/use-undo";
 import { texts } from "@/shared/lib/text-rules/texts";
 import {
   accountKey,
@@ -56,6 +56,20 @@ const removedOf = (value: unknown): number => (value as { removed?: number } | n
 /** The name of a plant in the texts about it: its own name, else its name (the species, DM-BES-03). */
 export const plantName = (row: Pick<WateringPlanRow, "marker" | "name">): string =>
   row.marker ?? row.name;
+
+/** The plant of a group that stood first in the list: the lowest index, whatever the order of the hold (WL-7). */
+export function firstHeld<T>(members: readonly Held<T>[]): Held<T> | undefined {
+  return members.reduce<Held<T> | undefined>(
+    (first, h) => (first === undefined || h.index < first.index ? h : first),
+    undefined,
+  );
+}
+
+/** The plants of a held group, and the one that stood first in the list (WL-7). */
+export function membersOf<T>(held: readonly Held<T>[], group: string) {
+  const members = held.filter((h) => h.group === group);
+  return { specimenIds: members.map((h) => h.key), first: firstHeld(members)?.key };
+}
 
 /**
  * Holds the rows of a write that made its entries (SG-FEED-03, US-QS-32). One plant keeps its row, which shows its result and its
@@ -164,8 +178,8 @@ export function useDueWrite(api: string, token: () => Promise<string | undefined
   const undoGroup = (group: string) => {
     const date = dates.current.get(group);
     if (date === undefined || pending.current !== null || restoring.current !== null) return;
-    const specimenIds = undo.held.filter((h) => h.group === group).map((h) => h.key);
-    restoring.current = { group, first: specimenIds[0] };
+    const { specimenIds, first } = membersOf(undo.held, group);
+    restoring.current = { group, first };
     void restore.run(
       (tok, opts) => sendUndo(api, tok, { input: { specimenIds, date }, removed }, opts),
       ui("restored"),

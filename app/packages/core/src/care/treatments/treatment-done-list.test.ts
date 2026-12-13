@@ -3,11 +3,16 @@ import { treatmentDoneList } from "../index";
 import type { SpecimenRow, SpecimenStore } from "../../collection";
 import { InMemoryTreatments } from "../treatment-data/treatment-test-helpers";
 
-const row = (id: string, name: string, status: SpecimenRow["status"] = "plant"): SpecimenRow => ({
+const row = (
+  id: string,
+  name: string,
+  status: SpecimenRow["status"] = "plant",
+  marker: string | null = null,
+): SpecimenRow => ({
   id,
   speciesId: "species-1",
   name,
-  marker: null,
+  marker,
   locationId: null,
   status,
   caughtAt: "2026-10-01",
@@ -66,6 +71,30 @@ describe("US-BEH-03 the done treatments of all plants", () => {
       ok: true,
       value: [],
     });
+  });
+
+  it("US-BEH-03 a plant with an own name is listed by it, as on the page Gießen, and the ties sort by that name", async () => {
+    const treatments = new InMemoryTreatments({ anna: ["m1", "m2"] });
+    const add = (id: string, specimenId: string) =>
+      treatments.rows.push({
+        id,
+        userId: "anna",
+        specimenId,
+        reason: "Neemöl",
+        agent: null,
+        courseId: null,
+        dueAt: "2026-10-02",
+        done: true,
+        doneAt: "2026-10-05",
+      });
+    add("t-1", "m1");
+    add("t-2", "m2");
+    const named: Pick<SpecimenStore, "list"> = {
+      // "Zamie" is the species name of both; the own names decide: "Eddi" before "Zora".
+      list: async () => [row("m1", "Zamie", "plant", "Zora"), row("m2", "Zamie", "plant", "Eddi")],
+    };
+    const r = await treatmentDoneList({ treatments, specimens: named }, "anna");
+    expect(r.ok && r.value.map((t) => t.specimenName)).toEqual(["Eddi", "Zora"]);
   });
 
   it("US-BEH-03 equal done dates go to the later due date, then the plant name, then the id", async () => {

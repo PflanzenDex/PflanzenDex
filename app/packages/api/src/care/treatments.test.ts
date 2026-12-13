@@ -446,6 +446,18 @@ describe("US-BEH-03 the done treatments of all plants (GET /treatments/done)", (
     );
   });
 
+  it("US-BEH-03 a plant is named by its own name (the marker) first, as on the page Gießen", async () => {
+    const e = await newSpecimen(subA);
+    const own = `m${counter}`;
+    const [t] = await planned(subA, e);
+    await complete(subA, (t as { id: string }).id);
+    const rows = (await doneList(subA)).body["treatments"] as {
+      id: string;
+      specimenName: string;
+    }[];
+    expect(rows.find((x) => x.id === (t as { id: string }).id)?.specimenName).toBe(own);
+  });
+
   it("US-BEH-03 tenant: Ben sees none of Anna's done treatments (P-04)", async () => {
     const e = await newSpecimen(subA);
     const [t] = await planned(subA, e);
