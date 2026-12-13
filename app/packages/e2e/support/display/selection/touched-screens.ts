@@ -12,7 +12,7 @@ import type { Screen } from "../one-screen/register.types";
 /** A shard holds 17 screens: about 100 s of stack start plus about 9 s per screen (run 46146654948: 33 screens in 419 s). */
 export const SCREENS_PER_SHARD = 17;
 /** The matrix of the job ui-shard never has more shards (the Free plan runs 20 jobs at once, see ci.yml). */
-export const MAX_SHARDS = 5;
+export const MAX_SHARDS = 6;
 
 /** Imported unit -> the units that import it, from the import graph of the web sources. */
 export type Importers = ReadonlyMap<string, ReadonlySet<string>>;
