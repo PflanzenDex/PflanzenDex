@@ -7,11 +7,10 @@
 # Two stages (issue 2520): `deps` installs the packages, the runtime stage copies them. The pnpm store stays in `deps`,
 # so the runtime image does not carry it.
 FROM node:26.15.0-alpine3.25@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS deps
-ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 WORKDIR /srv/app
-# corepack (part of the Node image) fetches the pnpm version that the `packageManager` field of package.json names.
-RUN corepack enable
 COPY --link package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# pnpm takes the version of the `packageManager` field of package.json (Node 26 ships no corepack).
+RUN npm install -g "pnpm@$(node -p "require('./package.json').packageManager.slice(5)")"
 COPY --link packages/core/package.json packages/core/
 COPY --link packages/db/package.json packages/db/
 COPY --link packages/api/package.json packages/api/
