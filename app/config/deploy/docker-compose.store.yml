@@ -25,7 +25,7 @@ services:
     cap_drop: [ALL]
     # The image's own user (uid 65532, nonroot), named here so that the review sees it.
     user: "65532:65532"
-    image: cgr.dev/chainguard/minio:latest@sha256:3b6e40c30ecd5cea627e382ff0b82ca841f58c52294578787043ee80c8ef7c82
+    image: cgr.dev/chainguard/minio:latest@sha256:8f5871e8b468f4495c6c25abd7823e8b41dd8e74eb3c6befc0447a22bcb24ad5
     restart: unless-stopped
     command: server /data
     environment:

@@ -6,7 +6,7 @@
 #   proxy       the public reverse proxy with proxy.Caddyfile (the same unprivileged Caddy as web).
 #   proxy-mail  proxy plus the mail catcher route of the test environment (proxy.mail.caddy in /etc/caddy/conf.d/).
 # Base images are pinned to an exact version and a digest (#761); Dependabot keeps them current (FR-QG-15).
-FROM node:26.13.0-alpine3.24@sha256:c6ad9e9c1d80f6eb607c26b4b0a132ff7a2344fad1c78ea3baa2a7d4c8de6d94 AS build
+FROM node:26.15.0-alpine3.24@sha256:5ad993aa6dbdfde1ee44f2e9d3cfba127e9985815965d4269b7ade77b54a8392 AS build
 WORKDIR /srv/app
 COPY --link package.json package-lock.json ./
 COPY --link packages/core/package.json packages/core/
@@ -34,8 +34,10 @@ RUN for v in VITE_OIDC_AUTHORITY VITE_OIDC_CLIENT_ID VITE_API_URL; do eval "[ -n
 # dropped, a non-root user cannot execute it ("operation not permitted"). A plain copy drops the capability, and Docker
 # lets unprivileged users bind ports below 1024 inside a container. /data (certificates) and /config belong to `caddy`,
 # so a new volume on /data does too.
-FROM caddy:2.11.7-alpine@sha256:eb4d35b7452d1ab6171fbdbe8d9275b2301dad6dad92115d91e19fb9b24d510f AS caddy
-RUN cp /usr/bin/caddy /tmp/caddy && mv /tmp/caddy /usr/bin/caddy \
+FROM caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 AS caddy
+# `apk upgrade` brings fixed Alpine packages even when the upstream image is not rebuilt yet (issue 2849).
+RUN apk upgrade --no-cache \
+	&& cp /usr/bin/caddy /tmp/caddy && mv /tmp/caddy /usr/bin/caddy \
 	&& addgroup -S -g 10001 caddy && adduser -S -D -H -u 10001 -G caddy caddy \
 	&& chown -R caddy:caddy /data /config
 USER caddy

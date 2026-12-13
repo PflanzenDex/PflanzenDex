@@ -343,7 +343,7 @@ describe("TE-03 · sign-in service in the stack", () => {
     // The image is ours, built from the pinned Keycloak image with the realm and the theme baked in (TE-21).
     expect(keycloak).toContain("image: ghcr.io/pflanzendex/pflanzendex-keycloak:${IMAGE_TAG");
     expect(read("deploy/docker/keycloak/Dockerfile")).toContain(
-      "FROM quay.io/keycloak/keycloak:26.8.1@sha256:",
+      "FROM quay.io/keycloak/keycloak:26.8.2@sha256:",
     );
     expect(keycloak).toContain('command: ["start", "--import-realm"]');
     expect(keycloak).not.toContain("start-dev");
