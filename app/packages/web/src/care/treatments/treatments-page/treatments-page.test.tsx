@@ -31,6 +31,7 @@ function fakeServer(
     const other = more(path, init);
     if (other) return other;
     if (path === "/specimens/treatable") return response(200, { specimens });
+    if (path === "/treatments/done") return response(200, { treatments: [] });
     if (path === "/treatments" && (init?.method ?? "GET") === "GET") return open();
     if (path === "/treatments" && init?.method === "POST") {
       posts.push({
@@ -330,7 +331,7 @@ describe("US-BEH-02 offene Behandlungen", () => {
 
 type Tick = { path: string; body: Record<string, unknown>; key: string | undefined };
 
-/** A server with open treatments that the "complete" call removes; `history` is what the history route answers. */
+/** A server with open treatments that the "complete" call removes; `history` is what the route of all done treatments answers. */
 function doneServer(
   complete: (id: string) => Promise<Response> | undefined = () => undefined,
   history: unknown[] = [],
@@ -361,16 +362,22 @@ function doneServer(
           changed: true,
         });
       }
-      if (path === "/treatments/history") return response(200, { treatments: history });
+      if (path === "/treatments/done") return response(200, { treatments: history });
       return undefined;
     },
   );
   return { ...server, ticks };
 }
 
-const doneEntry = (id: string, doneAt: string, agent: string | null = null) => ({
+const doneEntry = (
+  id: string,
+  doneAt: string,
+  agent: string | null = null,
+  plant: [string, string] = ["s-a", "Aloe"],
+) => ({
   id,
-  specimenId: "s-a",
+  specimenId: plant[0],
+  specimenName: plant[1],
   reason: `Grund ${id}`,
   agent,
   dueAt: "2026-10-01",
@@ -472,30 +479,65 @@ describe("US-BEH-03 Behandlung abhaken", () => {
   });
 });
 
-describe("US-BEH-03 Verlauf je Pflanze", () => {
-  it("US-BEH-03 asks to choose a specimen first (P-09), then lists its done treatments with the done date", async () => {
-    doneServer(undefined, [doneEntry("x", "2026-10-03", "Neemöl"), doneEntry("y", "2026-09-20")]);
-    const user = userEvent.setup();
+describe("US-BEH-03 Verlauf aller Pflanzen", () => {
+  it("US-BEH-03 lists the done treatments of every plant at once, latest first, with the plant and the done date", async () => {
+    doneServer(undefined, [
+      doneEntry("x", "2026-10-03", "Neemöl"),
+      doneEntry("y", "2026-09-20", null, ["s-b", "Bogenhanf"]),
+    ]);
     show();
-    expect(
-      await screen.findByText(/Wähle eine Pflanze, um erledigte Behandlungen zu sehen/),
-    ).toBeTruthy();
-    await user.selectOptions(await screen.findByLabelText("Pflanze für den Verlauf"), "s-a");
     const list = await screen.findByRole("list", { name: "Erledigte Behandlungen" });
     const items = within(list).getAllByRole("listitem");
     expect(items).toHaveLength(2);
     expect(items[0]?.textContent).toContain("Grund x");
+    expect(items[0]?.textContent).toContain("Pflanze: Aloe");
     expect(items[0]?.textContent).toContain("Mittel: Neemöl");
     expect(items[0]?.textContent).toContain("Erledigt am: 03.10.2026");
+    expect(items[1]?.textContent).toContain("Pflanze: Bogenhanf");
     expect(items[1]?.textContent).toContain("Mittel: —");
   });
 
-  it("US-BEH-03 a specimen without done treatments says so", async () => {
-    doneServer(undefined, []);
+  it("US-BEH-03 a done row is an object row: the reason is its title and, as no treatment holds a photo yet, the thumbnail is the drawn placeholder", async () => {
+    doneServer(undefined, [doneEntry("x", "2026-10-03", "Neemöl")]);
+    show();
+    const list = await screen.findByRole("list", { name: "Erledigte Behandlungen" });
+    const row = within(list).getByText("Grund x").closest("[data-object-row]") as HTMLElement;
+    expect(row).toBeTruthy();
+    expect(row.querySelector("img")).toBeNull();
+    expect(row.querySelector('svg[focusable="false"]')).toBeTruthy();
+    expect(within(row).queryByRole("button")).toBeNull();
+    expect(within(row).queryByRole("link")).toBeNull();
+  });
+
+  it("US-BEH-03 · F-0101 the filter by plant has a visible label, shows from two plants and narrows the list; it can be cleared", async () => {
+    doneServer(undefined, [
+      doneEntry("x", "2026-10-03"),
+      doneEntry("y", "2026-09-20", null, ["s-b", "Bogenhanf"]),
+    ]);
     const user = userEvent.setup();
     show();
-    await user.selectOptions(await screen.findByLabelText("Pflanze für den Verlauf"), "s-b");
-    expect(await screen.findByText(/Noch keine erledigte Behandlung/)).toBeTruthy();
+    await user.selectOptions(await screen.findByLabelText("Pflanze"), "s-b");
+    const list = screen.getByRole("list", { name: "Erledigte Behandlungen" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(list).getByText(/Pflanze: Bogenhanf/)).toBeTruthy();
+    await user.selectOptions(screen.getByLabelText("Pflanze"), "");
+    expect(
+      within(screen.getByRole("list", { name: "Erledigte Behandlungen" })).getAllByRole("listitem"),
+    ).toHaveLength(2);
+  });
+
+  it("US-BEH-03 · F-0101 one plant with done treatments needs no filter", async () => {
+    doneServer(undefined, [doneEntry("x", "2026-10-03")]);
+    show();
+    await screen.findByRole("list", { name: "Erledigte Behandlungen" });
+    expect(screen.queryByLabelText("Pflanze")).toBeNull();
+  });
+
+  it("US-BEH-03 · SG-STATE-01 without a done treatment the view says so in one line", async () => {
+    doneServer(undefined, []);
+    show();
+    expect(await screen.findByText("Noch keine Behandlung erledigt.")).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Erledigte Behandlungen" })).toBeNull();
   });
 
   it("US-BEH-03 ticking off reloads the shown history", async () => {
@@ -503,8 +545,7 @@ describe("US-BEH-03 Verlauf je Pflanze", () => {
     doneServer(undefined, entries);
     const user = userEvent.setup();
     show();
-    await user.selectOptions(await screen.findByLabelText("Pflanze für den Verlauf"), "s-a");
-    await screen.findByText(/Noch keine erledigte Behandlung/);
+    await screen.findByText("Noch keine Behandlung erledigt.");
     entries.push(doneEntry("z", "2026-10-03"));
     await user.click(
       await screen.findByRole("button", { name: "Grund a bei Aloe als erledigt abhaken" }),
@@ -586,23 +627,22 @@ describe("US-QS-14 · US-BEH-02 the treatments as a section of Heute (host)", ()
       </MemoryRouter>,
     );
 
-  it("US-QS-14 · SG-LIST-10 has no h1 and no title of its own; its title is level 3, its sections 4 and its plants 5", async () => {
+  it("US-QS-14 · SG-LIST-10 has no h1 and no title of its own (the page names it); its list title is level 2, its sections 3 and its plants 4", async () => {
     doneServer();
     const user = userEvent.setup();
     showHost();
     await openList();
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
-    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
-    expect(screen.getByRole("heading", { level: 3, name: "Offene Behandlungen" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Offene Behandlungen" })).toBeTruthy();
     // Due items are sections of one list (SG-LIST-10): the sections are one level below the title, the plants one below them.
-    expect(screen.getAllByRole("heading", { level: 4 }).map((h) => h.textContent)).toEqual([
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
       "Überfällig · 1\u00a0Termin",
       "Heute · 1\u00a0Termin",
     ]);
-    expect(screen.getByRole("heading", { level: 5, name: "Aloe" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 4, name: "Aloe" })).toBeTruthy();
     // The history is the other part of the segment "Offen | Erledigt" (US-QS-18, A-05).
     await user.click(screen.getByRole("button", { name: "Erledigt" }));
-    expect(screen.getByRole("heading", { level: 3, name: "Erledigte Behandlungen" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Erledigte Behandlungen" })).toBeTruthy();
   });
 
   it("US-QS-14 · US-BEH-02 an overdue row shows its status text from the data as a chip", async () => {

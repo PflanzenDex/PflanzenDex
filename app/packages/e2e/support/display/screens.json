@@ -8,17 +8,19 @@
     "tab": "today",
     "parent": null,
     "family": "today",
-    "title": "Heute"
+    "title": "Heute",
+    "expect": {
+      "text": "offen"
+    }
   },
   {
-    "id": "today-sheet-treatments",
+    "id": "today-treatments",
     "account": "test2",
-    "path": "/today?sheet=treatments",
-    "kind": "sheet",
+    "path": "/today/treatments",
+    "kind": "overview",
     "state": "many",
     "tab": "today",
     "parent": "/today",
-    "layerFile": "app/destinations/today-area/today-area.tsx",
     "title": "Behandlungen"
   },
   {
@@ -537,11 +539,11 @@
   {
     "id": "today-sheet-plan",
     "account": "test2",
-    "path": "/today?sheet=plan",
+    "path": "/today/treatments?sheet=plan",
     "kind": "sheet",
     "state": "many",
     "tab": "today",
-    "parent": "/today",
+    "parent": "/today/treatments",
     "layerFile": "care/treatments/planning/plan-layer/plan-layer.tsx",
     "title": "Behandlung planen"
   },
@@ -1091,14 +1093,13 @@
     "title": "Lichtbedarf und Einstufung"
   },
   {
-    "id": "today-sheet-hints",
+    "id": "today-hints",
     "account": "test3",
-    "path": "/today?sheet=hints",
-    "kind": "sheet",
+    "path": "/today/hints",
+    "kind": "overview",
     "state": "many",
     "tab": "today",
     "parent": "/today",
-    "layerFile": "app/destinations/today-area/today-area.tsx",
     "title": "Fehlt noch"
   },
   {
@@ -1154,36 +1155,33 @@
     "title": "Verworfen"
   },
   {
-    "id": "today-sheet-locked",
+    "id": "today-locked",
     "account": "test",
-    "path": "/today?sheet=locked",
-    "kind": "sheet",
+    "path": "/today/locked",
+    "kind": "overview",
     "state": "many",
     "tab": "today",
     "parent": "/today",
-    "layerFile": "app/flows/unlock/locked-rows/collapsed-rows/collapsed-rows.tsx",
     "title": "Weitere Funktionen"
   },
   {
-    "id": "today-sheet-news",
+    "id": "today-news",
     "account": "test",
-    "path": "/today?sheet=news",
-    "kind": "sheet",
+    "path": "/today/news",
+    "kind": "overview",
     "state": "many",
     "tab": "today",
     "parent": "/today",
-    "layerFile": "social/feed/friends-news/friends-news.tsx",
     "title": "Neu bei Freunden"
   },
   {
-    "id": "today-sheet-anniversaries",
+    "id": "today-anniversaries",
     "account": "test2",
-    "path": "/today?sheet=anniversaries",
-    "kind": "sheet",
+    "path": "/today/anniversaries",
+    "kind": "overview",
     "state": "many",
     "tab": "today",
     "parent": "/today",
-    "layerFile": "achievements/anniversaries/anniversary-tile/anniversary-tile.tsx",
     "title": "Jubiläen"
   },
   {
@@ -1209,14 +1207,13 @@
     "title": "Neu bei Freunden"
   },
   {
-    "id": "today-sheet-watering",
+    "id": "today-watering",
     "account": "test2",
-    "path": "/today?sheet=watering",
-    "kind": "sheet",
+    "path": "/today/watering",
+    "kind": "overview",
     "state": "many",
     "tab": "today",
     "parent": "/today",
-    "layerFile": "app/destinations/today-area/today-area.tsx",
     "title": "Gießen"
   },
   {

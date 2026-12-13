@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { Route, Routes, useLocation } from "react-router";
 import { useFeature } from "../shared/data";
-import { FriendsNewsLayer, FriendsNewsTile } from "../social";
+import { FriendsNewsPage, FriendsNewsTile } from "../social";
 import {
   handOverRoutes,
   SPECIES_LOOKUP,
@@ -11,7 +11,7 @@ import { useSession, type State } from "../account";
 import { ImportPage, PotLabelPage, PrintLabelsPage, labelFormatProps } from "@/collection";
 import { AchievementNewsBanner } from "@/app/destinations/area-parts/lazy-news-banner/lazy-news-banner";
 import { anniversaryTile } from "@/app/destinations/area-parts/lazy-anniversaries/lazy-anniversaries";
-import { LockedLayer, LockedRows, LockedTile } from "./flows/unlock/locked-rows";
+import { LockedPage, LockedRows, LockedTile } from "./flows/unlock/locked-rows";
 import { FunctionOverview, TodayIntro, UnlockPage } from "./flows";
 // The lock states come from the unlock module itself: the flows barrel does not re-export them, so the entry skips them (NFR-12).
 import {
@@ -35,6 +35,7 @@ import type { DrawTile, TodayTile } from "@/app/destinations/today-area/today-ar
 import {
   simpleRoutes,
   socialRoutes,
+  todaySectionRoutes,
 } from "@/app/destinations/area-parts/simple-routes/simple-routes";
 import { legacyRoutes } from "@/app/legacy-routes/legacy-routes";
 import {
@@ -72,10 +73,10 @@ function collectionSubRoutes(api: string, token: Token, locks: ReturnType<typeof
 
 /**
  * "Heute" with the introduction around its sections (US-QS-16): the app wires the shell into the area, and while
- * "social" is on the new plants of friends, and the locked functions, as tiles with their layers (issue 1156).
+ * "social" is on the new plants of friends, and the locked functions, as tiles with their pages (issue 1156).
  */
 function TodayRoute(props: { api: string; token: Token; onOpen: (v: LinkTarget) => void }) {
-  // While Freunde is locked its news stay out: the address `?sheet=news` then shows the lock line of Freunde (US-QS-32, F-0103).
+  // While Freunde is locked its news stay out: the address `/today/news` then shows the lock line of Freunde (US-QS-32, F-0103).
   const friendsLocked = useFunctionLocked("friends");
   const social = useFeature("social") && !friendsLocked;
   // A task that leads into a function the page calls locked stays out of the list (US-QS-32, F-0099).
@@ -86,13 +87,13 @@ function TodayRoute(props: { api: string; token: Token; onOpen: (v: LinkTarget) 
     ...(social
       ? [
           {
-            id: "news",
+            id: "news" as const,
             tile: (draw: DrawTile) => <FriendsNewsTile api={api} token={token} tile={draw} />,
-            layer: <FriendsNewsLayer api={api} token={token} />,
+            page: <FriendsNewsPage api={api} token={token} />,
           },
         ]
       : []),
-    { id: "locked", tile: (draw: DrawTile) => <LockedTile tile={draw} />, layer: <LockedLayer /> },
+    { id: "locked", tile: (draw: DrawTile) => <LockedTile tile={draw} />, page: <LockedPage /> },
   ];
   return (
     <TodayArea
@@ -184,6 +185,7 @@ export function AppRoutes(props: {
           {collectionSubRoutes(api, s.token, locks)}
           {roles.friends !== false && socialRoutes(api, s.token, locks.page, locks.mark)}
           <Route path={PATHS.today} element={today} />
+          {todaySectionRoutes(today)}
           {legacyRoutes()}
           {simpleRoutes(api, s.token, roles)}
           {handOverRoutes(api, s.token, h, props.onOpenProfile)}

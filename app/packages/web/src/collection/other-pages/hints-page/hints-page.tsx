@@ -147,7 +147,7 @@ function HintList(props: {
       {props.data.hints.length === 0 ? (
         <EmptyState
           title={ui("emptyTitle")}
-          level={props.host ? 3 : 2}
+          level={2}
           description={ui("emptyDescription")}
           action={{ label: ui("toCollection"), onClick: () => props.onOpen("collection") }}
         />

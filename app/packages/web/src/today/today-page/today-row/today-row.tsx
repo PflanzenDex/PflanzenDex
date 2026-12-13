@@ -4,8 +4,8 @@ import { cn } from "@/shared/lib/utils";
 import { keepTogether, overdueChip, withoutOverdue } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
-import { viewAddress } from "@/shared/patterns/navigation/navigation/navigation";
-import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { todayAddress, viewAddress } from "@/shared/patterns/navigation/navigation/navigation";
+import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { opensOf } from "../../today-destinations";
 import table from "../../today.de.json";
 
@@ -76,22 +76,19 @@ function ViewRow(props: RowProps & { to: string }) {
 }
 
 /**
- * A row that opens a layer of this page in place: a button with a chevron that announces its dialog and shows whether the layer
- * is open. The layer is opened from this element, so the focus returns to the row when it closes (US-QS-15). The most urgent
- * treatment has the amber tone (US-QS-18).
+ * A row that opens a list of "Heute": a link to its page, pushed in the stack of "Heute", with a chevron (US-QS-18, DS-58). The
+ * most urgent treatment has the amber tone.
  */
-function LayerRow(props: RowProps & { layer: string }) {
-  const { openLayer, open } = useLayer(props.layer);
+function PageRow(props: RowProps & { to: string }) {
   return (
     <GroupedRow
       {...(props.bare ? { bare: true, dense: true } : {})}
-      haspopup="dialog"
-      expanded={open}
+      to={props.to}
+      linkState={pushedState()}
       tone={isTreatment(props.item) ? "warning" : "default"}
       title={chipOf(props.item)}
       meta={lineOf(props.item)}
       {...standOf(props.date)}
-      onClick={(event) => openLayer(event.currentTarget)}
     />
   );
 }
@@ -117,7 +114,7 @@ function TreatmentCard(props: { item: TodayItem; date?: string | undefined; entr
 
 /**
  * One item as a row of "Heute" (US-QS-18, US-QS-32): the state as its title, one meta line with the item's text, and the whole
- * row as its target. A row that opens a view links to it; one that opens a layer of the page is a button. `treatmentEntry` is
+ * row as its target. A row links to the view or the page it opens. `treatmentEntry` is
  * the one "Behandlungen" entry of a most urgent treatment: the row is then that card.
  */
 export function TodayRow(props: {
@@ -129,6 +126,6 @@ export function TodayRow(props: {
   if (props.treatmentEntry !== undefined)
     return <TreatmentCard item={props.item} date={props.date} entry={props.treatmentEntry} />;
   const opens = opensOf(props.item);
-  if ("layer" in opens) return <LayerRow {...props} layer={opens.layer} />;
+  if ("page" in opens) return <PageRow {...props} to={todayAddress(opens.page)} />;
   return <ViewRow {...props} to={"view" in opens ? viewAddress(opens.view) : opens.address} />;
 }

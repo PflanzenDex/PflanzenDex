@@ -4,43 +4,49 @@ import { layoutProblems, signInToApp } from "../../../support/display/display";
 import type { TestAccount } from "../../../support/account";
 import { expect, test } from "../../../support/fixtures";
 
-// US-QS-15 (issue 1903, SG-TYPE-04, SG-TYPE-05): rows and cards of the sheets at 200 % text on the phone widths of the device
+// US-QS-15 (issue 1903, SG-TYPE-04, SG-TYPE-05): rows and cards of the pages and sheets at 200 % text on the phone widths of the device
 // check (393, 424 and 430 px) and at 360 px, in the style of the FR-BES-23 test of reflow.spec.ts. The reads come from fixtures
 // (like today-layout.spec.ts), so the layout depends on the names and lengths only. The text size is set the way the one-screen
 // gate sets it (`html { font-size: 200% }`). The file is separate because reflow.spec.ts stands at the 200 lines of max-lines.
 const WIDTHS = [360, 393, 424, 430];
 
-/** Signs in, opens the sheet at its address with the reads answered, and sets 200 % text; a phone-width test only. */
+/** Signs in, opens the page or sheet at its address with the reads answered, and sets 200 % text; a phone-width test only. */
 async function openSheet(
   who: { page: Page; account: TestAccount; info: TestInfo },
   path: string,
   reads: Record<string, unknown>,
 ): Promise<void> {
   const { page, account, info } = who;
-  test.skip(info.project.name !== "mobil", "the sheets are phone layers: a phone width");
+  test.skip(info.project.name !== "mobil", "the pages and sheets are phone layers: a phone width");
   await signInToApp(page, account);
   await answerReads(page, reads);
   await page.goto(path);
   await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
 }
 
+/** A plant of the watering plan (`GET /watering/plan`, US-MON-05): due now, with its own name and no photo. */
 const due = (specimenId: string, name: string, last: string | null, intervalDays: number) => ({
   specimenId,
   name,
+  marker: null,
+  speciesName: null,
+  photo: null,
   intervalDays,
   lastWateredOn: last,
-  daysSince: last ? 12 : 0,
+  daysSince: last ? 12 : null,
+  inDays: 0,
 });
 
-/** What a row of the open sheet keeps at 200 % text: the width of its text column (in rem of the root font size) and its place inside the row. */
+/** What a row keeps at 200 % text: the width of its text column (in rem of the root font size) and its place inside the row. */
 type RowFit = { name: string; textRem: number; inside: boolean };
 
 /**
- * The rows of the open sheet that the page shows. `round`: a due plant with the round check before its text (US-QS-18, issue
- * 2434), whose button is named "<name> als gegossen eintragen"; the text takes the rest of the row, no button sits at its end.
- * `box`: a row that is a label with a checkbox, as in the selection mode of the due plants and in the plant picker.
+ * The rows that the page shows. `object`: a due plant of the page "Gießen" (WL-3), a row of the object shape with one button
+ * "Gießen bei <name>" beside its text or, when both do not fit, below it (issue 2322); the text keeps its column.
+ * `box`: a row that is a label with a checkbox, as in the plant picker of "Behandlung planen" (F-0109); its text is the second
+ * span, after the thumbnail.
  */
-function rowFits(page: Page, kind: "round" | "box"): Promise<RowFit[]> {
+function rowFits(page: Page, kind: "object" | "box"): Promise<RowFit[]> {
   return page.evaluate((kind) => {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     const rect = (el: Element | null) => el?.getBoundingClientRect() ?? new DOMRect();
@@ -49,7 +55,11 @@ function rowFits(page: Page, kind: "round" | "box"): Promise<RowFit[]> {
     if (kind === "box") {
       const labels = document.querySelectorAll("[role=dialog] label:has(input[type=checkbox])");
       return shown(Array.from(labels)).map((label) => {
-        const [text, box, row] = [label.querySelector(":scope > span"), label, label.parentElement];
+        const [text, box, row] = [
+          label.querySelector(":scope > span:nth-of-type(2)"),
+          label,
+          label.parentElement,
+        ];
         return {
           name: (label.textContent ?? "").slice(0, 20),
           textRem: rect(text).width / rem,
@@ -57,16 +67,12 @@ function rowFits(page: Page, kind: "round" | "box"): Promise<RowFit[]> {
         };
       });
     }
-    const checks = Array.from(document.querySelectorAll("[role=dialog] button")).filter((b) =>
-      b.getAttribute("aria-label")?.endsWith(" als gegossen eintragen"),
-    );
-    return shown(checks).map((check) => {
-      const [text, row] = [check.nextElementSibling, check.parentElement];
-      const swipe = row?.parentElement ?? null;
+    return shown(Array.from(document.querySelectorAll("[data-object-row]"))).map((row) => {
+      const [text, list] = [row.firstElementChild, row.parentElement];
       return {
-        name: (check.getAttribute("aria-label") ?? "").slice(0, 20),
+        name: (row.textContent ?? "").slice(0, 20),
         textRem: rect(text).width / rem,
-        inside: rect(text).right <= rect(row).right + 1 && rect(row).right <= rect(swipe).right + 1,
+        inside: rect(text).right <= rect(row).right + 1 && rect(row).right <= rect(list).right + 1,
       };
     });
   }, kind);
@@ -74,7 +80,7 @@ function rowFits(page: Page, kind: "round" | "box"): Promise<RowFit[]> {
 
 test.describe("US-QS-15 due watering rows at 200 % text (issue 1903)", () => {
   const DUE = {
-    due: [
+    rows: [
       due("s1", "Echte Aloe – Zweiter Ableger", null, 42),
       due("s2", "Schmetterlingsorchidee", "2026-10-01", 14),
       due("s3", "Efeu", "2026-10-02", 5),
@@ -82,7 +88,7 @@ test.describe("US-QS-15 due watering rows at 200 % text (issue 1903)", () => {
   };
 
   /** The text column keeps four rem and the row stays inside at every width; the page has no layout problem (issue 1903). */
-  async function expectRowsFit(page: Page, kind: "round" | "box"): Promise<void> {
+  async function expectRowsFit(page: Page, kind: "object" | "box"): Promise<void> {
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 800 });
       const rows = await rowFits(page, kind);
@@ -96,25 +102,13 @@ test.describe("US-QS-15 due watering rows at 200 % text (issue 1903)", () => {
     }
   }
 
-  test("US-QS-15 · US-QS-18 the name of a due plant keeps its column beside the round check, and the row stays inside at 360 to 430 px", async ({
+  test("US-QS-15 · US-MON-05 WL-3 the name of a due plant keeps its column beside its one button, and the row stays inside at 360 to 430 px", async ({
     page,
     account,
   }, info) => {
-    await openSheet({ page, account, info }, "/today?sheet=watering", { "/watering/due": DUE });
-    await expect(page.getByRole("button", { name: /^Efeu als gegossen eintragen$/ })).toBeVisible();
-    await expectRowsFit(page, "round");
-  });
-
-  test("US-QS-15 · US-QS-18 in the selection mode the name keeps its column beside the box, and the row stays inside at 360 to 430 px", async ({
-    page,
-    account,
-  }, info) => {
-    await openSheet({ page, account, info }, "/today?sheet=watering", { "/watering/due": DUE });
-    // The boxes show in the selection mode only, which "Mehrere auswählen" starts from two due plants.
-    await expect(page.getByRole("checkbox")).toHaveCount(0);
-    await page.getByRole("button", { name: "Mehrere auswählen" }).click();
-    await expect(page.getByRole("checkbox", { name: /Efeu/ })).toBeVisible();
-    await expectRowsFit(page, "box");
+    await openSheet({ page, account, info }, "/today/watering", { "/watering/plan": DUE });
+    await expect(page.getByRole("button", { name: "Gießen bei Efeu" })).toBeVisible();
+    await expectRowsFit(page, "object");
   });
 });
 
@@ -144,18 +138,22 @@ test.describe("US-QS-15 the wish card at 200 % text (issue 1903)", () => {
 });
 
 test.describe("US-QS-15 the plant picker of 'Behandlung planen' at 200 % text (issue 1903)", () => {
-  const plants = ["Birkenfeige", "Schmetterlingsorchidee", "Efeutute – Ampel"].map((name, i) => ({
-    id: `p${i}`,
-    name,
-    location: "Wohnzimmer Fenster",
-  }));
+  // The search and the location filter show only above eight plants (F-0101).
+  const names = ["Birkenfeige", "Schmetterlingsorchidee", "Efeutute – Ampel"];
+  const plants = [...names, ...Array.from({ length: 6 }, (_, i) => `Zimmerpflanze ${i + 1}`)].map(
+    (name, i) => ({
+      id: `p${i}`,
+      name,
+      location: "Wohnzimmer Fenster",
+    }),
+  );
 
   test("US-QS-15 the search field and the location have a line each at full width, and a name keeps its column beside its box", async ({
     page,
     account,
   }, info) => {
     const reads = { "/specimens/treatable": { specimens: plants } };
-    await openSheet({ page, account, info }, "/today?sheet=plan", reads);
+    await openSheet({ page, account, info }, "/today/treatments?sheet=plan", reads);
     const search = page.getByRole("searchbox", { name: "Pflanze suchen" });
     const place = page.getByRole("combobox", { name: "Standort" });
     await expect(search).toBeVisible();

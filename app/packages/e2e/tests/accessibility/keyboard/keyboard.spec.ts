@@ -130,13 +130,13 @@ test.describe("US-QS-08 keyboard-only everyday flows: treatment and location", (
     await signInByKeyboard(page, account);
     await specimenByKeyboard(page, "Aloe polyphylla");
     await openByKeyboard(page, "Heute");
-    // The treatments are a layer above the overview of "Heute" (US-QS-18): the one "Behandlungen" entry (tile or row action), named by its count and topic, opens it.
-    await press(
-      page,
-      page.getByRole("button", { name: /^(\d+ Behandlungen|Behandlungen \d+.*)$/ }),
-    );
+    // The treatments are a page pushed in the stack of "Heute" (US-QS-18, DS-58): the one "Behandlungen" entry (tile or row action), a link named by its count and topic, opens it.
+    await press(page, page.getByRole("link", { name: /^(\d+ Behandlungen|Behandlungen \d+.*)$/ }));
     await press(page, page.getByRole("button", { name: "Behandlung planen" }).first());
     const plan = page.getByRole("form", { name: /Behandlung planen/ });
+    // The only plant is chosen already (F-0101): Space unchecks it, a second Space checks it again.
+    await expect(plan.getByRole("checkbox").first()).toBeChecked();
+    await press(page, plan.getByRole("checkbox").first(), "Space");
     await press(page, plan.getByRole("checkbox").first(), "Space");
     await expect(plan.getByRole("checkbox").first()).toBeChecked();
     // The reason sits in the part "Termin" of the plan; "Pflanzen" is the other part (US-BEH-01).
@@ -174,8 +174,8 @@ test.describe("US-QS-08 keyboard-only everyday flows: treatment and location", (
     await specimenByKeyboard(page, "Haworthia cooperi");
     // The hint "Standort fehlt" carries the action that sets the location (US-PHA-03).
     await openByKeyboard(page, "Heute");
-    // The hints are a layer above the overview of "Heute" (US-QS-18): the tile, named by its count and topic, opens it.
-    await press(page, page.getByRole("button", { name: /Fehlt noch$/ }));
+    // The hints are a page pushed in the stack of "Heute" (US-QS-18): the tile, a link named by its count and topic, opens it.
+    await press(page, page.getByRole("link", { name: /Fehlt noch$/ }));
     const select = page.getByLabel(/^Standort für „/);
     await chooseOption(page, select, 1);
     await press(page, page.getByRole("button", { name: /^Standort setzen: / }));

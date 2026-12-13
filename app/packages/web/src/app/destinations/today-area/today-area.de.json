@@ -15,5 +15,7 @@
   "summary.watering.one": "{count} Pflanze zu gießen",
   "summary.watering.other": "{count} Pflanzen zu gießen",
   "summary.hints.one": "{count} Angabe fehlt",
-  "summary.hints.other": "{count} Angaben fehlen"
+  "summary.hints.other": "{count} Angaben fehlen",
+  "page.none": "Hier gibt es gerade nichts zu zeigen.",
+  "page.toToday": "Zu Heute"
 }

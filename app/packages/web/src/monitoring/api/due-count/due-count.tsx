@@ -3,11 +3,16 @@ import { useRequest } from "../../../shared/data";
 import { loadWateringDue } from "../reminders-api";
 
 export const WATERING_KEY = ["monitoring", "watering"] as const;
+/** The count's own key below the key of the page: a write that invalidates `WATERING_KEY` refreshes both (prefix match). */
+export const WATERING_DUE_KEY = [...WATERING_KEY, "due"] as const;
 
-/** How many plants are due for watering (US-QS-18): the request and key of the list, so both share one copy. */
+/**
+ * How many plants are due for watering (US-QS-18): one integer from `GET /watering/due`, so the badge and the overview do not read
+ * the species and the photos of the plan. Its key lies below the key of the page, so a write of the page refreshes both.
+ */
 export function useDueCount(api: string, token: () => Promise<string | undefined>) {
   const load = useCallback((t: string) => loadWateringDue(api, t), [api]);
-  const r = useRequest({ queryKey: WATERING_KEY, token, load });
+  const r = useRequest({ queryKey: WATERING_DUE_KEY, token, load });
   return { status: r.status, count: r.value?.length };
 }
 

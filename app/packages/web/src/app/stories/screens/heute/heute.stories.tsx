@@ -22,6 +22,22 @@ export const Phone = heute.phone;
 export const PhoneDark = heute.phoneDark;
 export const Desktop = heute.desktop;
 export const DesktopDark = heute.desktopDark;
+
+/** The lists of "Heute" are pages of its stack (US-QS-18, DS-58): the title in the bar, the chevron "Zurück zu Heute". */
+const treatments = variants(
+  screenStory({ path: "/today/treatments", routes: todayRoutes, screen }),
+);
+export const TreatmentsPhone = treatments.phone;
+export const TreatmentsPhoneDark = treatments.phoneDark;
+/** The page "Gießen": plants grouped by Überfällig, Heute and Später, one button per row (US-MON-05, WL-1 to WL-7). */
+const watering = variants(screenStory({ path: "/today/watering", routes: todayRoutes, screen }));
+export const WateringPhone = watering.phone;
+export const WateringPhoneDark = watering.phoneDark;
+export const WateringDesktop = watering.desktop;
+export const WateringDesktopDark = watering.desktopDark;
+const hints = variants(screenStory({ path: "/today/hints", routes: todayRoutes, screen }));
+export const HintsPhone = hints.phone;
+export const HintsPhoneDark = hints.phoneDark;
 export const NothingDue = screenStory({ path: "/today", routes: todayEmpty, screen });
 export const PhaseFirst = screenStory({ path: "/today", routes: todayPhaseFirst, screen });
 /** Without a single plant Heute names what is missing and offers the first plant, with no tile and no count (US-QS-32, F-0335). */

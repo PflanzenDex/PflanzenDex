@@ -1,7 +1,8 @@
 {
   "locked.title": "Noch gesperrt",
   "locked.tile": "Noch gesperrt",
-  "locked.layer": "Weitere Funktionen",
+  "locked.none": "Alle Funktionen sind offen.",
+  "locked.toToday": "Zu Heute",
   "locked.needs": "Braucht noch {needs}.",
   "locked.or": " oder ",
   "locked.tomorrow": "Ab morgen offen.",

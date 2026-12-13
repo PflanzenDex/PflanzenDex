@@ -113,14 +113,13 @@ function OpenList(props: {
   // step already stands on the screen and the line stays alone (issue 2233).
   if (rows.length === 0)
     return <EmptySection text={ui("empty.line")} {...(props.next ? { action: props.next } : {})} />;
-  const rowOf = (row: TreatmentListRow, host: boolean) => {
+  const rowOf = (row: TreatmentListRow) => {
     const state = held.get(row.id);
     return (
       <Row
         row={row}
         running={completion.running}
         onDone={() => completion.tick(row, rows.indexOf(row))}
-        host={host}
         held={
           state
             ? {
@@ -139,9 +138,9 @@ function OpenList(props: {
       {next && !props.host && <p className="font-semibold">{next}</p>}
       <TreatmentSections
         rows={rows}
-        rowOf={(row) => rowOf(row, props.host)}
-        // The title is an h3 in a layer and an h2 on a page; the sections and the names of the plants follow it (SG-HEAD-03).
-        level={props.host ? 4 : 3}
+        rowOf={rowOf}
+        // The page has the h1 and the list the h2; the sections follow as h3 and the names of the plants as h4 (SG-HEAD-03).
+        level={3}
       />
     </>
   );
@@ -161,20 +160,19 @@ export function OpenTreatments(props: {
    * step already, so the empty line does not repeat it (SG-STATE-01, issue 2233).
    */
   next?: EmptyStateAction | undefined;
-  /** Shown as a section of "Heute" (US-QS-14): its heading is one level lower. */
+  /** Shown as the body of a page of "Heute" (US-QS-14): the page names the list, so its heading is for screen readers only. */
   host?: boolean;
 }) {
   const { api, token } = props;
   const host = props.host === true;
-  const Title = host ? "h3" : "h2";
   const changed = useInvalidate(TREATMENTS);
   const completion = useCompletion(api, token, changed);
   const load = useCallback((t: string) => loadOpenTreatments(api, t), [api]);
   return (
     <section aria-labelledby="open-treatments-title" className="flex flex-col gap-3">
-      <Title id="open-treatments-title" className={host ? "sr-only" : "text-base font-semibold"}>
+      <h2 id="open-treatments-title" className={host ? "sr-only" : "text-base font-semibold"}>
         Offene Behandlungen
-      </Title>
+      </h2>
       {completion.failure && <RefusalAlert error={completion.failure} />}
       <LoadFrame
         queryKey={OPEN_KEY}

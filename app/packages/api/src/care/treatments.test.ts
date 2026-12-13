@@ -413,6 +413,61 @@ describe("US-BEH-03 history per specimen", () => {
   });
 });
 
+describe("US-BEH-03 the done treatments of all plants (GET /treatments/done)", () => {
+  const doneList = (sub: string | null) => call(sub, "GET", "/treatments/done");
+
+  it("GET /treatments/done without token: 401", async () => {
+    expect((await doneList(null)).status).toBe(401);
+  });
+
+  it("US-BEH-03 lists the done treatments of every own plant with the plant's name, latest done date first, no open one", async () => {
+    const e1 = await newSpecimen(subA);
+    const e2 = await newSpecimen(subA);
+    const [a] = await planned(subA, e1);
+    const [b, open] = await planned(subA, e2, { count: 2, intervalDays: 7, date: "2026-10-01" });
+    await complete(subA, (a as { id: string }).id);
+    await complete(subA, (b as { id: string }).id);
+    const r = await doneList(subA);
+    expect(r.status).toBe(200);
+    const ids = (r.body["treatments"] as { id: string }[]).map((t) => t.id);
+    expect(ids).toEqual(
+      expect.arrayContaining([(a as { id: string }).id, (b as { id: string }).id]),
+    );
+    expect(ids).not.toContain((open as { id: string }).id);
+    expect(r.body["treatments"]).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: (a as { id: string }).id,
+          specimenId: e1,
+          done: true,
+          specimenName: expect.any(String),
+        }),
+      ]),
+    );
+  });
+
+  it("US-BEH-03 a plant is named by its own name (the marker) first, as on the page Gießen", async () => {
+    const e = await newSpecimen(subA);
+    const own = `m${counter}`;
+    const [t] = await planned(subA, e);
+    await complete(subA, (t as { id: string }).id);
+    const rows = (await doneList(subA)).body["treatments"] as {
+      id: string;
+      specimenName: string;
+    }[];
+    expect(rows.find((x) => x.id === (t as { id: string }).id)?.specimenName).toBe(own);
+  });
+
+  it("US-BEH-03 tenant: Ben sees none of Anna's done treatments (P-04)", async () => {
+    const e = await newSpecimen(subA);
+    const [t] = await planned(subA, e);
+    await complete(subA, (t as { id: string }).id);
+    const r = await doneList(subB);
+    expect(r.status).toBe(200);
+    expect(JSON.stringify(r.body)).not.toContain((t as { id: string }).id);
+  });
+});
+
 const reopen = (sub: string | null, id: string, body: unknown = { timeZone: "Europe/Berlin" }) =>
   call(sub, "POST", `/treatments/${id}/reopen`, body);
 

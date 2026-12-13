@@ -23,9 +23,9 @@ const VIEWS = [
  * Treatments: the open dates by urgency with "Erledigt" (US-BEH-02, US-BEH-03), the form to plan new ones, one date or
  * a course (US-BEH-01), and the done ones per specimen as history (US-BEH-03).
  * Every view says what to do next (P-09): without a specimen it points to the collection, after saving the list above
- * shows the new date. With `host` (a layer of "Heute", US-QS-14) there is no title of its own, the headings are one
- * level lower, the open and the done treatments are one segment each (US-QS-18), and planning opens the planning layer
- * through `onPlan` (US-BEH-01, the layer owns the form).
+ * shows the new date. With `host` (the body of the page "Behandlungen" of "Heute", US-QS-14, DS-58) the page names the part, so
+ * the list headings are for screen readers only, the open and the done treatments are one segment each (US-QS-18), and
+ * planning opens the sheet through `onPlan` (US-BEH-01, the sheet owns the form).
  */
 export function TreatmentsPage(props: {
   api: string;
@@ -99,7 +99,7 @@ function TreatmentsList(props: { api: string; token: Token; host?: boolean; onPl
             )}
           </>
         ) : (
-          <TreatmentHistory api={api} token={token} specimens={specimens} host />
+          <TreatmentHistory api={api} token={token} host />
         )}
       </div>
     );
@@ -113,7 +113,7 @@ function TreatmentsList(props: { api: string; token: Token; host?: boolean; onPl
         </h2>
         <Planning request={request} planning={planning} focusRef={firstField} />
       </section>
-      {canPlan && <TreatmentHistory api={api} token={token} specimens={specimens} />}
+      {canPlan && <TreatmentHistory api={api} token={token} />}
     </section>
   );
 }

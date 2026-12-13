@@ -1,4 +1,4 @@
-import type { TreatmentListRow, TreatmentRow } from "@pflanzendex/core";
+import type { DoneListRow, TreatmentListRow, TreatmentRow } from "@pflanzendex/core";
 import {
   call,
   createWrite,
@@ -102,6 +102,16 @@ export async function loadTreatmentHistory(
     `${api}/treatments/history?specimenId=${encodeURIComponent(specimenId)}`,
     token,
   );
+  return r.ok ? { ok: true, value: r.value.treatments } : r;
+}
+
+/** The done treatments of every plant of the account with the plant's name, latest first (US-BEH-03, US-QS-18). */
+export async function loadDoneTreatments(
+  api: string,
+  token: string,
+  fetchFn: FetchFn = fetch,
+): Promise<Response<readonly DoneListRow[]>> {
+  const r = await call<{ treatments: DoneListRow[] }>(fetchFn, `${api}/treatments/done`, token);
   return r.ok ? { ok: true, value: r.value.treatments } : r;
 }
 

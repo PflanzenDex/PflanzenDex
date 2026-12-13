@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from "react";
+import type { ComponentType, ReactElement, ReactNode } from "react";
 import { Navigate, Route, useParams } from "react-router";
 import { OperatorPage } from "@/account";
 import { ReviewPage } from "@/catalog";
@@ -10,6 +10,8 @@ import {
   EXCHANGE_PATH,
   MATCH_PATH,
   PATHS,
+  TODAY_SECTIONS,
+  todayAddress,
   type View,
 } from "@/shared/patterns/navigation/navigation/navigation";
 import { CalmGate } from "../lazy-areas";
@@ -27,6 +29,16 @@ const NO_ACCESS: Partial<Record<View, string>> = {
   review: "Die Prüfliste ist nur für Prüfende und den Betreiber sichtbar.",
   operator: "Der Betreiberbereich ist nur für den Betreiber sichtbar.",
 };
+
+/**
+ * The lists of "Heute" are pages of its stack (US-QS-18, DS-58): one route per list, all with the one element of "Heute", so the
+ * overview keeps its state beside the page. An unknown name below `/today` is no route and gets the not-found view (F-0103).
+ */
+export function todaySectionRoutes(today: ReactElement) {
+  return TODAY_SECTIONS.map((section) => (
+    <Route key={section} path={todayAddress(section)} element={today} />
+  ));
+}
 
 /** One route per page that needs only the API address and the token; role-bound ones redirect without the role (P-10). */
 export function simpleRoutes(api: string, token: Token, roles: Partial<Record<View, boolean>>) {

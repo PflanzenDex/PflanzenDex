@@ -2,19 +2,17 @@ import type { TodayItem, TodayTarget } from "@pflanzendex/core";
 import type { LinkTarget } from "@/shared/patterns/navigation/navigation/navigation";
 // Only the paths: the navigation module as a whole would join the entry chunk through this file (bundle budget, DS-08).
 import { PATHS } from "@/shared/patterns/navigation/navigation/paths";
+import type { TodaySection } from "@/shared/patterns/navigation/navigation/navigation";
 
 /** Where an action leads: the app wires the destination to a view (the modules do not know each other). */
 export type TodayDestination = TodayTarget | "collection";
 
 /**
  * Where a row of "Heute" leads (US-QS-32): a view, which the row links to by its address; an address of its own, such as the
- * wishlist mode or one device (F-0021); or a layer of the same page, which the row opens in place. A layer needs the element
- * that opened it, so the focus returns to the row when the layer closes (US-QS-15).
+ * wishlist mode or one device (F-0021); or a list of "Heute", which is a page pushed in its stack (US-QS-18, DS-58).
  */
 export type TodayOpens =
-  | { readonly view: LinkTarget }
-  | { readonly address: string }
-  | { readonly layer: "treatments" | "hints" };
+  { readonly view: LinkTarget } | { readonly address: string } | { readonly page: TodaySection };
 
 /** The mode "Wunschliste" of the Sammlung; the same address as `WISHLIST_MODE_ADDRESS` (the test holds them together). */
 const WISHLIST_ADDRESS = `${PATHS.collection}?view=wishlist`;
@@ -30,8 +28,8 @@ const EQUIPMENT_CHECK_PREFIX = "equipment-check:";
  * to the wishlist mode of the Sammlung, the device task to the mode "Geräte"; measuring stays in the Sammlung (US-QS-14, US-QS-04).
  */
 export const OPENS: Record<TodayDestination, TodayOpens> = {
-  treatments: { layer: "treatments" },
-  hints: { layer: "hints" },
+  treatments: { page: "treatments" },
+  hints: { page: "hints" },
   care_phases: { view: "carePhases" },
   measurements: { view: "collection" },
   wishlist: { address: WISHLIST_ADDRESS },

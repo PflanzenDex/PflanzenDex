@@ -2,6 +2,7 @@ import { CalendarCheck, Compass, Users, Package, User, type LucideIcon } from "l
 import { texts } from "@/shared/lib/text-rules/texts";
 import { OPERATOR_HEADING, type NavItem } from "../../nav-item";
 import { PATHS, functionLayerAddress, type View } from "../paths";
+import type { TodaySection } from "../today-sections";
 import { START_MODES } from "../reselect-link/reselect-link";
 import table from "./nav-list.de.json";
 
@@ -87,3 +88,6 @@ export function entryTitle(pathname: string): string | undefined {
  * 2026-12-04, issue 2778); a tap leads to the overview, which says "Ausgeschaltet" in full. The bar reads the mark from here.
  */
 export const OFF_NOTE = t("off");
+
+/** The name of a list of "Heute": the title of its page and of the document (US-QS-18, SG-COPY-03). */
+export const todaySectionTitle = (section: TodaySection): string => t(`today.${section}`);

@@ -1,5 +1,5 @@
 {
-  "maxEntries": 57,
+  "maxEntries": 51,
   "entries": [
     {
       "kind": "layer",
@@ -63,12 +63,6 @@
     },
     {
       "kind": "layer",
-      "id": "anniversaries",
-      "file": "packages/web/src/achievements/anniversaries/anniversary-tile/anniversary-tile.tsx",
-      "step": "today lists"
-    },
-    {
-      "kind": "layer",
       "id": "rhythm",
       "file": "packages/web/src/achievements/care-rhythm/care-rhythm.tsx",
       "step": "account"
@@ -114,30 +108,6 @@
       "id": "tasks",
       "file": "packages/web/src/ai/ai-section/ai-section.tsx",
       "step": "account"
-    },
-    {
-      "kind": "layer",
-      "id": "hints",
-      "file": "packages/web/src/app/destinations/today-area/today-area.tsx",
-      "step": "today lists"
-    },
-    {
-      "kind": "layer",
-      "id": "treatments",
-      "file": "packages/web/src/app/destinations/today-area/today-area.tsx",
-      "step": "today lists"
-    },
-    {
-      "kind": "layer",
-      "id": "watering",
-      "file": "packages/web/src/app/destinations/today-area/today-area.tsx",
-      "step": "today lists"
-    },
-    {
-      "kind": "layer",
-      "id": "locked",
-      "file": "packages/web/src/app/flows/unlock/locked-rows/collapsed-rows/collapsed-rows.tsx",
-      "step": "today lists"
     },
     {
       "kind": "layer",
@@ -276,12 +246,6 @@
       "id": "uncounted",
       "file": "packages/web/src/pokedex/pokedex-page/pokedex-page.tsx",
       "step": "collection"
-    },
-    {
-      "kind": "layer",
-      "id": "news",
-      "file": "packages/web/src/social/feed/friends-news/friends-news.tsx",
-      "step": "friends"
     },
     {
       "kind": "layer",
