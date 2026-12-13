@@ -37,7 +37,7 @@ const classesOf = (el: Element | null | undefined) => (el?.getAttribute("class")
 
 describe("US-QS-32 · US-QS-18 a treatment row keeps its name beside its check, and its undo wraps below (issue 2322, SG-LIST-03)", () => {
   it("US-QS-32 the row may wrap; check and text are one group that keeps 13 rem (rem, so it grows with the text), the check never wraps below the text", () => {
-    render(<Row row={row} running={false} onDone={vi.fn()} host={false} />);
+    render(<Row row={row} running={false} onDone={vi.fn()} />);
     const root = screen.getByRole("heading", { name: "Birkenfeige" }).closest("[data-swipe-row]");
     expect(classesOf(root)).toContain("flex-wrap");
     const text = screen.getByRole("heading", { name: "Birkenfeige" }).parentElement;
@@ -56,7 +56,7 @@ describe("US-QS-32 · US-QS-18 a treatment row keeps its name beside its check, 
         row={row}
         running={false}
         onDone={vi.fn()}
-        host={false}
+
         held={{
           result: "Erledigt",
           subject: "Wollläuse bei Birkenfeige",
@@ -81,7 +81,7 @@ describe("US-QS-32 · US-QS-18 a treatment row keeps its name beside its check, 
 
 describe("US-QS-18 a treatment row has a round check and a swipe, no button 'Abhaken' (issue 2434)", () => {
   it("US-QS-18 · SG-BTN-01 the leading control is the round check with the name of the former button; no tinted button, no 'Abhaken' text", () => {
-    const { container } = render(<Row row={row} running={false} onDone={vi.fn()} host={false} />);
+    const { container } = render(<Row row={row} running={false} onDone={vi.fn()} />);
     const check = screen.getByRole("button", {
       name: "Wollläuse bei Birkenfeige als erledigt abhaken",
     });
@@ -98,7 +98,7 @@ describe("US-QS-18 a treatment row has a round check and a swipe, no button 'Abh
   it("US-QS-18 a tap on the check, Enter and Space each complete that one treatment", async () => {
     const onDone = vi.fn();
     const user = userEvent.setup();
-    render(<Row row={row} running={false} onDone={onDone} host={false} />);
+    render(<Row row={row} running={false} onDone={onDone} />);
     const check = screen.getByRole("button", { name: /als erledigt abhaken/ });
     await user.click(check);
     expect(onDone).toHaveBeenCalledTimes(1);
@@ -111,7 +111,7 @@ describe("US-QS-18 a treatment row has a round check and a swipe, no button 'Abh
   it("US-QS-18 a tap on the row outside the check completes nothing", async () => {
     const onDone = vi.fn();
     const user = userEvent.setup();
-    render(<Row row={row} running={false} onDone={onDone} host={false} />);
+    render(<Row row={row} running={false} onDone={onDone} />);
     await user.click(screen.getByRole("heading", { name: "Birkenfeige" }));
     await user.click(screen.getByText("3 Tage überfällig"));
     expect(onDone).not.toHaveBeenCalled();
@@ -120,7 +120,7 @@ describe("US-QS-18 a treatment row has a round check and a swipe, no button 'Abh
   it("US-QS-18 a press while a write runs is ignored, and the check stays focusable", async () => {
     const onDone = vi.fn();
     const user = userEvent.setup();
-    render(<Row row={row} running onDone={onDone} host={false} />);
+    render(<Row row={row} running onDone={onDone} />);
     const check = screen.getByRole("button", { name: /als erledigt abhaken/ });
     expect(check.getAttribute("aria-disabled")).toBe("true");
     await user.click(check);
@@ -129,7 +129,7 @@ describe("US-QS-18 a treatment row has a round check and a swipe, no button 'Abh
 
   it("US-QS-18 a swipe past 40 % of the row completes the treatment, as the check does", () => {
     const onDone = vi.fn();
-    render(<Row row={row} running={false} onDone={onDone} host={false} />);
+    render(<Row row={row} running={false} onDone={onDone} />);
     const swipeRow = screen
       .getByRole("heading", { name: "Birkenfeige" })
       .closest("[data-swipe-row]");
@@ -139,7 +139,7 @@ describe("US-QS-18 a treatment row has a round check and a swipe, no button 'Abh
 
   it("US-QS-18 a short swipe, a vertical one and one from the screen edge complete nothing", () => {
     const onDone = vi.fn();
-    render(<Row row={row} running={false} onDone={onDone} host={false} />);
+    render(<Row row={row} running={false} onDone={onDone} />);
     const swipeRow = screen
       .getByRole("heading", { name: "Birkenfeige" })
       .closest("[data-swipe-row]") as Element;
@@ -153,7 +153,7 @@ describe("US-QS-18 a treatment row has a round check and a swipe, no button 'Abh
 
   it("US-QS-18 a swipe while a write runs completes nothing", () => {
     const onDone = vi.fn();
-    render(<Row row={row} running onDone={onDone} host={false} />);
+    render(<Row row={row} running onDone={onDone} />);
     const swipeRow = screen
       .getByRole("heading", { name: "Birkenfeige" })
       .closest("[data-swipe-row]");
@@ -164,7 +164,7 @@ describe("US-QS-18 a treatment row has a round check and a swipe, no button 'Abh
   it("US-QS-18 under reduced motion the row does not follow the finger and the swipe completes the same", () => {
     setReducedMotion(true);
     const onDone = vi.fn();
-    render(<Row row={row} running={false} onDone={onDone} host={false} />);
+    render(<Row row={row} running={false} onDone={onDone} />);
     const swipeRow = screen
       .getByRole("heading", { name: "Birkenfeige" })
       .closest("[data-swipe-row]") as HTMLElement;
@@ -182,7 +182,7 @@ describe("US-QS-18 a treatment row has a round check and a swipe, no button 'Abh
         row={row}
         running={false}
         onDone={onDone}
-        host={false}
+
         held={{
           result: "Erledigt",
           subject: "Wollläuse bei Birkenfeige",
@@ -204,7 +204,7 @@ describe("US-QS-18 a treatment row has a round check and a swipe, no button 'Abh
 describe("US-QS-15 SG-TYPE-05 the line 'reason · agent' of a treatment row breaks only between its parts (issue 2640)", () => {
   const metaOf = (r: TreatmentListRow) => {
     setViewportWidth(360);
-    render(<Row row={r} running={false} onDone={vi.fn()} host={false} />);
+    render(<Row row={r} running={false} onDone={vi.fn()} />);
     return screen.getByRole("heading", { name: r.specimenName }).nextElementSibling as HTMLElement;
   };
   const partsOf = (line: HTMLElement) =>

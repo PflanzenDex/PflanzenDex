@@ -11,22 +11,63 @@ import { SpecimenPicker } from "./specimen-picker";
 
 afterEach(cleanup);
 
-const specimens: TreatableSpecimen[] = [
+const few: TreatableSpecimen[] = [
   { id: "p1", name: "Monstera", location: "Fenster" },
   { id: "p2", name: "Aloe", location: "Bad" },
   { id: "p3", name: "Efeu", location: null },
 ];
+/** Search and location filter show only above 8 plants (F-0101): six more plants make nine. */
+const specimens: TreatableSpecimen[] = [
+  ...few,
+  ...Array.from({ length: 6 }, (_, i) => ({
+    id: `q${i}`,
+    name: `Zimmerpflanze ${i + 1}`,
+    location: "Fenster",
+  })),
+];
 
-function Harness() {
+function Harness(props: { list?: TreatableSpecimen[] }) {
   const form = useForm<TreatmentFields>({ defaultValues: treatmentDefaults("2026-11-19") });
   return (
     <MemoryRouter>
       <Form {...form}>
-        <SpecimenPicker control={form.control} specimens={specimens} />
+        <SpecimenPicker control={form.control} specimens={props.list ?? specimens} />
       </Form>
     </MemoryRouter>
   );
 }
+
+describe("US-BEH-01 · F-0101 · F-0109 the pick list of the plan", () => {
+  it("US-BEH-01 · F-0101 up to 8 plants show no search and no location filter", () => {
+    render(<Harness list={few} />);
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(3);
+  });
+
+  it("US-BEH-01 · F-0077 above 8 plants search and location have a visible label", () => {
+    render(<Harness />);
+    const search = screen.getByRole("searchbox", { name: "Pflanze suchen" });
+    expect(screen.getByText("Pflanze suchen", { selector: "label" }).getAttribute("for")).toBe(
+      search.id,
+    );
+  });
+
+  it("US-BEH-01 · F-0109 a plant is a row with a thumbnail, its name, its location and a check mark that follows the box", async () => {
+    render(<Harness list={few} />);
+    const box = screen.getByRole("checkbox", { name: /Aloe/ });
+    const row = box.closest("label") as HTMLElement;
+    expect(row.querySelector("[data-object-placeholder], svg")).not.toBeNull();
+    expect(row.textContent).toContain("Aloe");
+    expect(row.textContent).toContain("Bad");
+    expect(screen.getByRole("checkbox", { name: /Efeu/ }).closest("label")?.textContent).toContain(
+      "Standort unbekannt",
+    );
+    expect((box as HTMLInputElement).checked).toBe(false);
+    await userEvent.click(row);
+    expect((box as HTMLInputElement).checked).toBe(true);
+  });
+});
 
 describe("US-QS-32 · SG-SEARCH-01 the search of the plant picker", () => {
   it("US-QS-32 · SG-SEARCH-01 the search field is named 'Pflanze suchen', shows an example and comes before the location filter", () => {
