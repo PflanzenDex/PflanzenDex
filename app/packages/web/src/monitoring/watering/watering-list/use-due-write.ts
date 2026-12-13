@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import { isOnline } from "@/shared/platform/browser/network";
-import { useUndo, type Held, type Undo } from "@/shared/feedback/undo-row/use-undo";
+import { useUndo, type Undo } from "@/shared/feedback/undo-row/use-undo";
 import { texts } from "@/shared/lib/text-rules/texts";
 import {
   accountKey,
@@ -18,7 +18,7 @@ import {
   madeEntries,
   markWatered,
   unwaterPlants,
-  type WateringDueRow,
+  type WateringPlanRow,
 } from "../../api/reminders-api";
 import table from "./watering-list.de.json";
 
@@ -26,7 +26,7 @@ const ui = texts(table);
 
 /** A plant of one write with the place it stood in (it is shown there until the undo window ends). */
 export interface WaterEntry {
-  readonly row: WateringDueRow;
+  readonly row: WateringPlanRow;
   readonly index: number;
 }
 
@@ -50,47 +50,36 @@ const waterAppend = (specimenIds: readonly string[]): KeyScope => {
     : { target: "bulk:watering", action: `${day}:${specimenIds.join(",")}`, adds: true };
 };
 
-/** The undo of a bulk write, shown below the list where its button was (US-QS-32). */
-export interface BulkUndo {
-  readonly result: string;
-  readonly subject: string;
-  readonly onUndo: () => void;
-}
-
 const dateOf = (value: unknown): string | null => (value as { date?: string } | null)?.date ?? null;
 const removedOf = (value: unknown): number => (value as { removed?: number } | null)?.removed ?? 0;
 
-/** The undo of the latest bulk write of the list, if one is held (US-QS-32). */
-function bulkOf(
-  held: readonly Held<WateringDueRow>[],
-  undoPlant: (group: string) => void,
-): BulkUndo | null {
-  const group = [...held].reverse().find((h) => h.group.startsWith("bulk:"))?.group;
-  if (group === undefined) return null;
-  const count = held.filter((h) => h.group === group).length;
-  return {
-    result: ui("bulkResult", { count }),
-    subject: ui("bulkSubject", { count }),
-    onUndo: () => undoPlant(group),
-  };
-}
+/** The name of a plant in the texts about it: its own name, else its name (the species, DM-BES-03). */
+export const plantName = (row: Pick<WateringPlanRow, "marker" | "name">): string =>
+  row.marker ?? row.name;
 
-/** Holds the rows of a write that made its entries: one plant, or one bulk write whose undo sits below the list (US-QS-32). */
+/**
+ * Holds the rows of a write that made its entries (SG-FEED-03, US-QS-32). One plant keeps its row, which shows its result and its
+ * undo; a write of several plants keeps one result line with the undo at the place of the first of them (WL-6): the others
+ * are held without a row of their own, so the page does not show them while the line stands.
+ */
 function holdWritten(
-  hold: Undo<WateringDueRow>["hold"],
+  hold: Undo<WateringPlanRow>["hold"],
   p: { entries: readonly WaterEntry[]; bulk: boolean },
   group: string,
 ) {
+  const first = Math.min(...p.entries.map((e) => e.index));
   hold(
     p.entries.map(({ row, index }) => ({
       key: row.specimenId,
       group,
       item: row,
       index,
-      undoable: !p.bulk,
+      undoable: !p.bulk || index === first,
     })),
-    ui("wateredResult"),
-    p.bulk ? ui("bulkSaid", { count: p.entries.length }) : undefined,
+    p.bulk ? ui("bulkResult", { count: p.entries.length }) : ui("wateredResult"),
+    p.bulk
+      ? ui("bulkSaid", { count: p.entries.length })
+      : ui("said", { name: plantName(p.entries[0]?.row ?? { marker: null, name: "" }) }),
   );
 }
 
@@ -127,21 +116,22 @@ async function sendUndo(
 }
 
 /**
- * The write of the sheet "Gegossen" with its undo in place (SG-FEED-03, US-QS-32): a write that made the entries holds their
- * rows (one plant: its row carries the undo; several: one undo below the list), otherwise its result is the line above the
- * list. A tap while a write runs is ignored, so the hold belongs to the write that was started. The undo takes the entries
- * of the day the write used (its answer) and says so when nothing was left to remove. A refusal is the alert below.
+ * The writes of the page "Gießen" with their undo in place (SG-FEED-03, US-QS-32, WL-4 to WL-7): a write that made the entries
+ * holds their rows (`held`, see `holdWritten`), a write that made none (the entry was there already) is announced and the
+ * reloaded list shows the plant under "Später". A tap while a write runs is ignored, so the hold belongs to the write that was
+ * started. The undo takes the entries of the day the write used (its answer), says so when nothing was left to remove, and
+ * gives the focus to the first plant that is due again (`focusKey`). A refusal is the alert below the list (P-10).
  */
 export function useDueWrite(api: string, token: () => Promise<string | undefined>) {
   const again = useInvalidate(WATERING_KEY);
   const announce = useAnnounce();
-  const undo = useUndo<WateringDueRow>();
-  const [result, setResult] = useState<string | null>(null);
+  const undo = useUndo<WateringPlanRow>();
+  const [focusKey, setFocusKey] = useState<string | null>(null);
   const pending = useRef<{ entries: readonly WaterEntry[]; bulk: boolean } | null>(null);
   const made = useRef<{ date: string } | null>(null);
   const removed = useRef(0);
   const groups = useRef(0);
-  const restoring = useRef<string | null>(null);
+  const restoring = useRef<{ group: string; first: string | undefined } | null>(null);
   const dates = useRef(new Map<string, string>());
   const write = useWriteAction(token, again, (message, kind) => {
     const p = pending.current;
@@ -153,29 +143,29 @@ export function useDueWrite(api: string, token: () => Promise<string | undefined
       holdWritten(undo.hold, p, group);
       return;
     }
-    setResult(message);
     announce?.announce(message);
   });
   const restore = useWriteAction(token, again, (message, kind) => {
-    const group = restoring.current;
+    const done = restoring.current;
     restoring.current = null;
     if (kind === "error") return;
-    if (group !== null) undo.release(group);
+    if (done !== null) {
+      undo.release(done.group);
+      setFocusKey(done.first ?? null);
+    }
     announce?.announce(removed.current === 0 ? ui("nothingToUndo") : message);
   });
   const water = (entries: readonly WaterEntry[]) => {
     if (pending.current !== null || restoring.current !== null) return;
-    setResult(null);
     if (isOnline()) pending.current = { entries, bulk: entries.length > 1 };
-    const specimenIds = entries.map((e) => e.row.specimenId);
-    const key = waterAppend(specimenIds);
+    const key = waterAppend(entries.map((e) => e.row.specimenId));
     void write.run((tok, opts) => sendWater(api, tok, { entries, made }, opts), ui("done"), key);
   };
-  const undoPlant = (group: string) => {
+  const undoGroup = (group: string) => {
     const date = dates.current.get(group);
     if (date === undefined || pending.current !== null || restoring.current !== null) return;
     const specimenIds = undo.held.filter((h) => h.group === group).map((h) => h.key);
-    restoring.current = group;
+    restoring.current = { group, first: specimenIds[0] };
     void restore.run(
       (tok, opts) => sendUndo(api, tok, { input: { specimenIds, date }, removed }, opts),
       ui("restored"),
@@ -183,11 +173,11 @@ export function useDueWrite(api: string, token: () => Promise<string | undefined
     );
   };
   return {
-    result,
     held: undo.held,
-    bulk: bulkOf(undo.held, undoPlant),
     water,
-    undoPlant,
+    undoGroup,
+    focusKey,
+    clearFocus: () => setFocusKey(null),
     running: write.running || restore.running,
     failure: write.error ?? restore.error,
   };
