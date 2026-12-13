@@ -64,9 +64,9 @@ fi
 # The two parts touch different things (apt and the system packages; the browser in the Playwright cache), so they run at
 # the same time and the install takes as long as the slower one (issue 1667). Each keeps its own limit and retry, and the
 # install fails when either part failed.
-attempt "$SYSTEM_LIMIT" "system packages (apt)" apt npx --no-install playwright install-deps chromium &
+attempt "$SYSTEM_LIMIT" "system packages (apt)" apt pnpm exec playwright install-deps chromium &
 system=$!
-attempt "$DOWNLOAD_LIMIT" "Chromium download" plain npx --no-install playwright install chromium &
+attempt "$DOWNLOAD_LIMIT" "Chromium download" plain pnpm exec playwright install chromium &
 download=$!
 failed=0
 wait "$system" || failed=1

@@ -1,5 +1,5 @@
 // US-QG-01 (issue 1485): install-browsers.sh stops a stalled part after its limit, retries it once, fails when the retry fails
-// too, restores and keeps the apt cache only for a complete install, and proves the browser present. Stand-ins for npx and
+// too, restores and keeps the apt cache only for a complete install, and proves the browser present. Stand-ins for pnpm and
 // sudo come first on PATH: nothing is installed, no process is killed and no file outside the temporary folders is written.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -21,10 +21,10 @@ const SCRIPT = new URL("./install-browsers.sh", import.meta.url).pathname;
 // The stalls need GNU timeout (macOS has none by default), so the tests are skipped without it.
 const hasTimeout = spawnSync("sh", ["-c", "command -v timeout"]).status === 0;
 
-// npx stand-in: logs its arguments and answers each call of its part with the next outcome of the plan (ok, fail or stall);
+// pnpm exec stand-in: logs its arguments and answers each call of its part with the next outcome of the plan (ok, fail or stall);
 // calls beyond the plan succeed.
 const NPX = `#!/bin/sh
-echo "npx $*" >> "$BROWSER_TEST_LOG"
+echo "pnpm $*" >> "$BROWSER_TEST_LOG"
 case "$*" in *install-deps*) part=deps ;; *) part=download ;; esac
 count_file="$BROWSER_TEST_DIR/$part.count"
 n=$(cat "$count_file" 2>/dev/null || echo 0)
@@ -63,7 +63,7 @@ function run({
   const log = join(dir, "log");
   writeFileSync(log, "");
   for (const [name, body] of [
-    ["npx", NPX],
+    ["pnpm", NPX],
     ["sudo", SUDO],
   ]) {
     writeFileSync(join(bin, name), body);
@@ -115,8 +115,8 @@ function run({
 
 const listFolder = (folder) => (existsSync(folder) ? readdirSync(folder).sort() : []);
 
-const APT = "npx --no-install playwright install-deps chromium";
-const DOWNLOAD = "npx --no-install playwright install chromium";
+const APT = "pnpm exec playwright install-deps chromium";
+const DOWNLOAD = "pnpm exec playwright install chromium";
 const DEBS = ["fonts-freefont-ttf_20211204_all.deb", "xfonts-utils_7.7_amd64.deb"];
 
 test(
@@ -178,7 +178,7 @@ test(
     try {
       assert.equal(r.status, 0, r.stderr);
       assert.deepEqual(
-        r.calls.filter((c) => c.startsWith("npx")).sort(),
+        r.calls.filter((c) => c.startsWith("pnpm")).sort(),
         [APT, APT, DOWNLOAD].sort(),
       );
       assert.ok(r.calls.includes("sudo pkill -KILL -x apt-get"));

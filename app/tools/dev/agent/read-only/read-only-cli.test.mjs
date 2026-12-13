@@ -1,5 +1,5 @@
 // US-DEV-13, issue 1716: the five read-only make targets (run-jobs, conflicts, test-files, format-check, board-item), their
-// refusals, and their Makefile and permission wiring. The CLI runs with a fake gh, npx and git first on PATH (every call logged,
+// refusals, and their Makefile and permission wiring. The CLI runs with a fake gh, pnpm and git first on PATH (every call logged,
 // no network), except the `conflicts` runs, which use the real git on local repositories in temp folders (no network).
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -33,14 +33,14 @@ process.stdout.write(hit.stdout ?? "");
 process.exit(hit.code ?? 0);
 `;
 
-// The fake npx: logs the call with its folder; --file-info answers from FAKE_INFO (by file name); otherwise exits FAKE_EXIT.
+// The fake pnpm: logs the call with its folder; --file-info answers from FAKE_INFO (by file name); otherwise exits FAKE_EXIT.
 const FAKE_NPX =
   SHEBANG +
   String.raw`"use strict";
 const fs = require("node:fs");
 const path = require("node:path");
 const args = process.argv.slice(2);
-fs.appendFileSync(process.env.FAKE_LOG, JSON.stringify({ cmd: "npx", cwd: process.cwd(), args }) + "\n");
+fs.appendFileSync(process.env.FAKE_LOG, JSON.stringify({ cmd: "pnpm", cwd: process.cwd(), args }) + "\n");
 const at = args.indexOf("--file-info");
 if (at >= 0) {
   const infos = JSON.parse(process.env.FAKE_INFO ?? "{}");
@@ -107,7 +107,7 @@ function scratch(t) {
   writeFileSync(join(dir, "package.json"), '{"type":"commonjs"}\n');
   for (const [name, text] of [
     ["gh", FAKE_GH],
-    ["npx", FAKE_NPX],
+    ["pnpm", FAKE_NPX],
     ["git", FAKE_GIT],
   ]) {
     writeFileSync(join(dir, name), text, { mode: 0o755 });
@@ -314,7 +314,7 @@ test("US-DEV-13 issue 1716 test-files and format-check refuse a file list with a
     for (const value of bad) {
       const r = cli(dir, command, { env: { RAW_FILES: value } });
       assert.equal(r.code, 2, `${command} ${JSON.stringify(value)}: ${r.err}`);
-      assert.deepEqual(r.calls, [], `${command} ${JSON.stringify(value)}: no npx call`);
+      assert.deepEqual(r.calls, [], `${command} ${JSON.stringify(value)}: no pnpm exec call`);
     }
   }
 });
@@ -345,13 +345,13 @@ test("US-DEV-13 issue 1716 test-files runs vitest in the package of each file, o
   const web = "app/packages/web/src/shared/lib/utils.test.ts";
   const r = cli(dir, "test-files", { env: { RAW_FILES: `${core} ${web}` } });
   assert.equal(r.code, 0, r.err);
-  const runs = r.calls.filter((c) => c.cmd === "npx");
+  const runs = r.calls.filter((c) => c.cmd === "pnpm");
   assert.equal(runs.length, 2, "one vitest run per package");
   const coreRun = runs.find((c) => c.args.includes(join(ROOT, core)));
-  assert.deepEqual(coreRun.args, ["--no-install", "vitest", "run", join(ROOT, core)]);
+  assert.deepEqual(coreRun.args, ["exec", "vitest", "run", join(ROOT, core)]);
   assert.equal(coreRun.cwd, join(APP, "packages", "core"));
   const webRun = runs.find((c) => c.args.includes(join(ROOT, web)));
-  assert.deepEqual(webRun.args, ["--no-install", "vitest", "run", join(ROOT, web)]);
+  assert.deepEqual(webRun.args, ["exec", "vitest", "run", join(ROOT, web)]);
   assert.equal(webRun.cwd, join(APP, "packages", "web"));
 
   const failing = cli(dir, "test-files", { env: { RAW_FILES: core, FAKE_EXIT: "1" } });
@@ -365,7 +365,7 @@ test("US-DEV-13 issue 1716 format-check runs prettier --check with the repo conf
   assert.equal(r.code, 0, r.err);
   const check = r.calls.find((c) => c.args.includes("--check"));
   assert.deepEqual(check.args, [
-    "--no-install",
+    "exec",
     "prettier",
     "--check",
     "--config",
@@ -386,8 +386,8 @@ test("US-DEV-13 issue 1716 format-check refuses an ignored file, a file without 
   const dir = scratch(t);
   const ignored = cli(dir, "format-check", {
     env: {
-      RAW_FILES: "app/package-lock.json",
-      FAKE_INFO: JSON.stringify({ "package-lock.json": { ignored: true, inferredParser: null } }),
+      RAW_FILES: "app/pnpm-lock.yaml",
+      FAKE_INFO: JSON.stringify({ "pnpm-lock.yaml": { ignored: true, inferredParser: null } }),
     },
   });
   assert.equal(ignored.code, 2, ignored.err);
@@ -530,8 +530,8 @@ test("US-DEV-13 issue 1716 make test-files passes each file as one argument to v
   const core = "app/packages/core/src/account/account.test.ts";
   const r = make(dir, "test-files", { FILES: core });
   assert.equal(r.code, 0, r.err);
-  const run = r.calls.find((c) => c.cmd === "npx");
-  assert.deepEqual(run.args, ["--no-install", "vitest", "run", join(ROOT, core)]);
+  const run = r.calls.find((c) => c.cmd === "pnpm");
+  assert.deepEqual(run.args, ["exec", "vitest", "run", join(ROOT, core)]);
 });
 
 test("US-DEV-13 issue 1716 make refuses a value with a command, a backtick, a space or a semicolon before any call, for each of the five targets", (t) => {

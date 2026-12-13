@@ -102,7 +102,7 @@ async function testFiles(env) {
     const cwd = join(ROOT, run.dir);
     const [cmd, args] =
       run.kind === "vitest"
-        ? ["npx", ["--no-install", "vitest", "run", ...run.files]]
+        ? ["pnpm", ["exec", "vitest", "run", ...run.files]]
         : [process.execPath, ["--test", ...run.files]];
     code = Math.max(code, await inherit(cmd, args, cwd));
   }
@@ -111,8 +111,8 @@ async function testFiles(env) {
 
 /** Refuses a file that Prettier would not check: an ignored one (its check passes without looking) or one with no parser. */
 async function requirePrettierFile(file) {
-  const out = await realClient({ cwd: APP }).run("npx", [
-    "--no-install",
+  const out = await realClient({ cwd: APP }).run("pnpm", [
+    "exec",
     "prettier",
     "--file-info",
     join(ROOT, file),
@@ -131,14 +131,14 @@ async function formatCheck(env) {
   const files = requireFiles(filesOf(env.RAW_FILES, DOCS_ROOTS), ROOT);
   for (const file of files) await requirePrettierFile(file);
   const args = [
-    "--no-install",
+    "exec",
     "prettier",
     "--check",
     "--config",
     ".prettierrc.json",
     ...files.map((f) => join(ROOT, f)),
   ];
-  return done("", await inherit("npx", args, APP));
+  return done("", await inherit("pnpm", args, APP));
 }
 
 /** `board-item`: the board fields of one issue on "PflanzenDex Roadmap", one fixed read-only query (US-DEV-13, issue 1716). */

@@ -72,7 +72,7 @@ export function requiredJobs({ files, base, draft, defined }) {
   const all = files.length >= MAX_FILES;
   const hit = (re) => all || files.some((f) => re.test(f));
   const jobs = ["changes", "dependency-review", "metadata"];
-  // An app PR runs the layout and docs checks inside app-gates (`npm run gates`), so the jobs `layout` and `docs-gates` are
+  // An app PR runs the layout and docs checks inside app-gates (`pnpm run gates`), so the jobs `layout` and `docs-gates` are
   // required only for a PR without an app path (US-QG-02, ci.yml).
   if (hit(PATHS.app)) {
     jobs.push(...APP_JOBS);

@@ -40,8 +40,8 @@ test("US-DEV-08: without .env.worktree the plan is the plain command of the main
     "api,web",
     "-c",
     "blue,green",
-    "npm run dev -w @pflanzendex/api",
-    "npm run dev -w @pflanzendex/web",
+    "pnpm --filter @pflanzendex/api run dev",
+    "pnpm --filter @pflanzendex/web run dev",
   ]);
   assert.deepEqual(plan.variables, {});
   assert.deepEqual(plan.kept, []);
@@ -61,7 +61,10 @@ test("US-DEV-08: a worktree .env.worktree gives both servers its ports and the w
   });
   assert.deepEqual(plan.listen, { api: 55200, web: 55700 });
   assert.ok(plan.args.includes("--kill-others-on-fail"));
-  assert.equal(plan.args.at(-1), "npm run dev -w @pflanzendex/web -- --port 55700 --strictPort");
+  assert.equal(
+    plan.args.at(-1),
+    "pnpm --filter @pflanzendex/web run dev -- --port 55700 --strictPort",
+  );
 });
 
 test("US-DEV-08: a variable already set in the environment wins over the worktree file", () => {
