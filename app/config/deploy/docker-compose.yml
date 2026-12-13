@@ -98,9 +98,13 @@ services:
       APP_DB: ${POSTGRES_DB}
       DB_OWNER_USER: ${DB_OWNER_USER:-pflanzendex_owner}
       DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?DB_OWNER_PASSWORD is missing (see .env.example)}
+    # After keycloak-db, never next to it: both change the pg_database row of the app database (owner, connect
+    # grants), and two concurrent updates of one catalog row fail with "tuple concurrently updated" (#2853).
     depends_on:
       db:
         condition: service_healthy
+      keycloak-db:
+        condition: service_completed_successfully
     deploy:
       resources:
         limits:
