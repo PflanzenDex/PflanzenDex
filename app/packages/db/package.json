@@ -12,11 +12,12 @@
     "migrate": "tsx src/kernel/migrate-cli.ts"
   },
   "dependencies": {
-    "@pflanzendex/core": "*",
-    "pg": "8.23.1"
+    "@pflanzendex/core": "workspace:*",
+    "pg": "catalog:"
   },
   "devDependencies": {
-    "@types/pg": "8.23.1",
-    "tsx": "4.23.15"
+    "@types/pg": "catalog:",
+    "tsx": "catalog:",
+    "vitest": "catalog:"
   }
 }
