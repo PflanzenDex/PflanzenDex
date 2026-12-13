@@ -199,6 +199,10 @@ describe("US-QS-17 Konto with its sections as views", () => {
     expect(await within(region).findByText("Uhrzeit, Ruhezeit und Messung")).toBeTruthy();
     expect(within(region).getByText("Je Anlass bis zu einem Datum")).toBeTruthy();
     expect(region.textContent).not.toMatch(/Erinnerungspause|Pausen je Anlass|einem Tag/);
+    // The hint of the quiet hours sits in the layer Wann erinnern?, which renders only when its address is open.
+    cleanup();
+    show("/account/reminders?sheet=times");
+    expect(await screen.findByText(/Beide Zeiten leer: keine Ruhezeit\./)).toBeTruthy();
   });
 
   it("US-QS-17 · US-ACC-01 the section Profil shows name and e-mail and no sign-out that skips the confirmation (issue 1098)", async () => {

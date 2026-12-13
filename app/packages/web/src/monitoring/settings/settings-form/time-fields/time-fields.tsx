@@ -58,7 +58,7 @@ export function TimeFields({ sendTime, quiet, days, on }: TimeFieldsProps) {
         </div>
         <p className="m-0 text-sm text-muted-foreground">
           In dieser Zeit kommt nichts an; die Erinnerung wartet bis zum Ende. Beide Zeiten leer:
-          keine Pause.
+          keine Ruhezeit.
         </p>
       </FieldSet>
       <div className="flex flex-col gap-1">
