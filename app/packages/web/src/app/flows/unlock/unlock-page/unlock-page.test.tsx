@@ -1,14 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router";
+import { Link, MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { UnlockEntry } from "../model/unlock-api";
 import { UnlocksProvider } from "../model/unlocks/unlocks";
 import { LockedRows } from "../locked-rows/locked-rows";
-import { LayerOpener } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { filledIn, hasOwnBorder, isFilled, isPlain } from "@/shared/ui/button.roles";
-import { LockedLayer, LockedTile } from "../locked-rows/collapsed-rows/collapsed-rows";
+import { LockedPage, LockedTile } from "../locked-rows/collapsed-rows/collapsed-rows";
 import { UnlockPage } from "./unlock-page";
 import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
 import table from "./unlock-page.de.json";
@@ -68,19 +67,16 @@ function Address() {
   return null;
 }
 
-/** The tile as "Heute" draws it (count and name in one button) and its layer. */
+/** The tile as "Heute" draws it (count and name in one link) and its page `/today/locked`. */
 function Collapsed() {
   return (
-    <>
-      <LockedTile
-        tile={(n, label, layer) => (
-          <LayerOpener id={layer}>
-            {n} {label}
-          </LayerOpener>
-        )}
-      />
-      <LockedLayer />
-    </>
+    <LockedTile
+      tile={(n, label, section) => (
+        <Link to={`/today/${section}`}>
+          {n} {label}
+        </Link>
+      )}
+    />
   );
 }
 
@@ -93,6 +89,8 @@ const page = (path: string) =>
           <Route path="/unlock/:id" element={<UnlockPage api="http://api" token={token} />} />
           <Route path="/" element={<LockedRows />} />
           <Route path="/collapsed" element={<Collapsed />} />
+          <Route path="/today" element={<Collapsed />} />
+          <Route path="/today/locked" element={<LockedPage />} />
           <Route path="/inside" element={<LockedRows only={["year_in_review", "ai_access"]} />} />
         </Routes>
       </UnlocksProvider>
@@ -193,18 +191,20 @@ describe("US-ONB-05 lock page", () => {
     );
   });
 
-  it("US-QS-18 · A-07 ?sheet=locked with nothing locked is taken out of the address, the page stays", async () => {
+  it("US-QS-18 F-0103 the page at its address with nothing locked shows its empty line and the way to Heute, not a silent fallback", async () => {
     server(() => [open("swapping")]);
-    page("/collapsed?sheet=locked");
-    await waitFor(() => expect(address).toBe("/collapsed"));
-    expect(screen.queryByRole("dialog")).toBeNull();
+    page("/today/locked");
+    expect(await screen.findByText("Alle Funktionen sind offen.")).toBeTruthy();
+    expect(address).toBe("/today/locked");
+    await userEvent.click(screen.getByRole("button", { name: "Zu Heute" }));
+    expect(address).toBe("/today");
   });
 
-  it("US-QS-18 · A-07 ?sheet=locked with a locked function keeps the address and opens its layer", async () => {
+  it("US-QS-18 the page at its address with a locked function shows its rows and keeps the address", async () => {
     server(() => [swapping()]);
-    page("/collapsed?sheet=locked");
-    expect(await screen.findByRole("dialog", { name: "Weitere Funktionen" })).toBeTruthy();
-    expect(address).toBe("/collapsed?sheet=locked");
+    page("/today/locked");
+    expect(await screen.findByRole("link", { name: /Tauschbörse/ })).toBeTruthy();
+    expect(address).toBe("/today/locked");
   });
 
   it("US-ONB-05 a failed load shows the error with a retry, not an empty page (P-10)", async () => {
@@ -284,29 +284,29 @@ describe("US-QS-18 locked functions on Heute", () => {
     })) as unknown as typeof window.matchMedia;
   });
 
-  it("US-QS-15 · US-QS-18 the locked functions are one tile 'n Noch gesperrt' that opens a layer with the rows as one scroll list", async () => {
+  it("US-QS-15 · US-QS-18 the locked functions are one tile 'n Noch gesperrt' that opens a page with the rows as one scroll list", async () => {
     server(() => [swapping(), swapping({ id: "ai_access" })]);
-    page("/collapsed");
-    const row = await screen.findByRole("button", { name: "2 Noch gesperrt" });
-    expect(screen.queryByRole("link")).toBeNull();
+    page("/today");
+    const row = await screen.findByRole("link", { name: "2 Noch gesperrt" });
+    expect(row.getAttribute("href")).toBe("/today/locked");
     await userEvent.click(row);
-    const layer = await screen.findByRole("dialog", { name: "Weitere Funktionen" });
-    expect(within(layer).getAllByRole("link")).toHaveLength(2);
-    // The rows are the scroll content of the layer, no pages (US-QS-15).
-    const rows = within(layer).getByRole("list", { name: "Noch gesperrt" });
-    expect(rows.hasAttribute("data-page-fit")).toBe(false);
-    expect(within(layer).queryByRole("button", { name: "Weiter" })).toBeNull();
+    await waitFor(() => expect(address).toBe("/today/locked"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const rows = await screen.findByRole("region", { name: "Noch gesperrt" });
+    expect(within(rows).getAllByRole("link")).toHaveLength(2);
+    // The rows are the scroll content of the page, no pages (US-QS-15).
+    expect(rows.querySelector("[data-page-fit]")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Weiter" })).toBeNull();
   });
 
   it("US-QS-32 · SG-COPY-03 · F-0029 the tile, the heading of the rows and the mark of the bar are one name: 'Noch gesperrt'", async () => {
     server(() => [swapping(), swapping({ id: "ai_access" })]);
     page("/collapsed");
-    const tile = await screen.findByRole("button", { name: "2 Noch gesperrt" });
+    const tile = await screen.findByRole("link", { name: "2 Noch gesperrt" });
     expect(tile.textContent).toContain("Noch gesperrt");
-    expect(screen.queryByRole("button", { name: /Noch nicht geöffnet|Ungeöffnet/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Noch nicht geöffnet|Ungeöffnet/ })).toBeNull();
     await userEvent.click(tile);
-    const layer = await screen.findByRole("dialog", { name: "Weitere Funktionen" });
-    expect(within(layer).getByRole("list", { name: "Noch gesperrt" })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "Noch gesperrt" })).toBeTruthy();
   });
 
   it("US-QS-32 · F-0099 the tile counts only the functions that are really locked: the wishlist, the suggestions and the devices that work are not among them", async () => {
@@ -318,14 +318,14 @@ describe("US-QS-18 locked functions on Heute", () => {
       swapping({ id: "ai_access" }),
     ]);
     page("/collapsed");
-    const tile = await screen.findByRole("button", { name: "2 Noch gesperrt" });
+    const tile = await screen.findByRole("link", { name: "2 Noch gesperrt" });
     await userEvent.click(tile);
-    const layer = await screen.findByRole("dialog", { name: "Weitere Funktionen" });
-    const names = within(layer)
+    const rows = await screen.findByRole("region", { name: "Noch gesperrt" });
+    const names = within(rows)
       .getAllByRole("link")
       .map((l) => l.getAttribute("href"));
     expect(names).toEqual(["/unlock/swapping", "/unlock/ai_access"]);
-    expect(within(layer).queryByText(/Wunschliste|Vorschläge entdecken|Geräte/)).toBeNull();
+    expect(screen.queryByText(/Wunschliste|Vorschläge entdecken|Geräte/)).toBeNull();
   });
 
   it("US-QS-32 · F-0099 a tile of staged functions only shows no tile at all", async () => {
@@ -350,7 +350,7 @@ describe("US-QS-18 locked functions on Heute", () => {
     page("/collapsed");
     await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalled());
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
   });
 });
 

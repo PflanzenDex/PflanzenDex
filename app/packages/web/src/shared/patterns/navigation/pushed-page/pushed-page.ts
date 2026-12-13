@@ -178,3 +178,20 @@ export function useParentBack(
     },
   };
 }
+
+/**
+ * The chevron of a list of "Heute" (US-QS-18, SG-NAV-05, DS-58): "Zurück zu Heute", with the target of system Back. When the app
+ * pushed the page it goes one entry back; for a direct link, or a reload with no entry of the app below, it replaces the page by
+ * "Heute", so it never leaves the app.
+ */
+export function useTodayBack(): { label: string; onBack: () => void } {
+  const navigate = useNavigate();
+  const { state } = useLocation();
+  return {
+    label: t("back.today"),
+    onBack: () => {
+      if (inAppBelow(state)) void navigate(-1);
+      else void navigate(PATHS.today, { replace: true });
+    },
+  };
+}

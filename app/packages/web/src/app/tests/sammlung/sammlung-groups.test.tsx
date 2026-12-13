@@ -222,7 +222,7 @@ describe("US-QS-19 the plants can be grouped by care phase or by location", () =
         .filter((l) => !l.getAttribute("href")?.startsWith("/collection/plant/")),
     ).toHaveLength(1);
     expect(unknown.getByRole("link", { name: "Standort setzen" }).getAttribute("href")).toBe(
-      "/today?sheet=hints",
+      "/today/hints",
     );
     expect(within(sections[0]).queryByRole("link", { name: "Standort setzen" })).toBeNull();
     // A jump writes nothing into the address (SG-NAV-02).

@@ -100,16 +100,41 @@ export const todayRoutes = {
     ],
   },
   "/locations": { locations: [{ id: "l1", name: "Fensterbank Süd", lightZoneId: null }] },
-  "/watering/due": {
-    due: [
+  "/watering/plan": {
+    rows: [
       {
         specimenId: "s1",
         name: "Aloe",
+        marker: null,
+        speciesName: "Aloe",
+        photo: null,
         intervalDays: 7,
         lastWateredOn: "2026-09-30",
         daysSince: 8,
+        inDays: -1,
       },
-      { specimenId: "s3", name: "Efeu", intervalDays: 5, lastWateredOn: null, daysSince: 0 },
+      {
+        specimenId: "s3",
+        name: "Efeu",
+        marker: "Eddi",
+        speciesName: "Efeu",
+        photo: null,
+        intervalDays: 5,
+        lastWateredOn: null,
+        daysSince: 5,
+        inDays: 0,
+      },
+      {
+        specimenId: "s5",
+        name: "Zamie",
+        marker: null,
+        speciesName: "Zamie",
+        photo: null,
+        intervalDays: 14,
+        lastWateredOn: "2026-10-06",
+        daysSince: 2,
+        inDays: 12,
+      },
     ],
   },
 };

@@ -97,7 +97,7 @@ describe("US-QS-32 the inbox entries are rows to the place of their step", () =>
       },
     ]);
     const link = await screen.findByRole("link", { name: /Flamingoblume/ });
-    expect(link.getAttribute("href")).toBe("/today?sheet=treatments");
+    expect(link.getAttribute("href")).toBe("/today/treatments");
     expect(link.querySelector("svg.lucide-chevron-right")).not.toBeNull();
   });
 
@@ -140,7 +140,7 @@ describe("US-QS-32 the inbox entries are rows to the place of their step", () =>
       },
     ]);
     expect((await screen.findByRole("link", { name: /Farn/ })).getAttribute("href")).toBe(
-      "/today?sheet=watering",
+      "/today/watering",
     );
     expect(screen.getByRole("link", { name: /Kakteen/ }).getAttribute("href")).toBe(
       "/collection?view=plants&group=phase",

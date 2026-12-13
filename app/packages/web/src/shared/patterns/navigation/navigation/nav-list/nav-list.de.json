@@ -1,3 +1,9 @@
 {
-  "off": "Aus"
+  "off": "Aus",
+  "today.treatments": "Behandlungen",
+  "today.watering": "Gießen",
+  "today.hints": "Fehlt noch",
+  "today.anniversaries": "Jubiläen",
+  "today.news": "Neu bei Freunden",
+  "today.locked": "Weitere Funktionen"
 }

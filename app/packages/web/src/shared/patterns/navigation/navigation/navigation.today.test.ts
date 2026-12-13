@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import {
+  TODAY_SECTIONS,
+  formerTodayAddress,
+  todayAddress,
+  todaySectionOf,
+  todaySectionTitle,
+} from "./navigation";
+
+describe("US-QS-18 · DS-58 the lists of Heute are pages of its stack", () => {
+  it("US-QS-18 every list has the address /today/<name>, and the address gives the list back", () => {
+    for (const section of TODAY_SECTIONS) {
+      expect(todayAddress(section)).toBe(`/today/${section}`);
+      expect(todaySectionOf(`/today/${section}`)).toBe(section);
+    }
+  });
+
+  it("US-QS-18 no other path names a list: not Heute itself, not an unknown name, not a deeper path", () => {
+    for (const other of ["/today", "/today/", "/today/gibt-es-nicht", "/today/watering/x", "/x"])
+      expect(todaySectionOf(other)).toBeNull();
+  });
+
+  it("US-QS-18 every list has the title the page and the chevron of the bar show", () => {
+    expect(TODAY_SECTIONS.map(todaySectionTitle)).toEqual([
+      "Behandlungen",
+      "Gießen",
+      "Fehlt noch",
+      "Jubiläen",
+      "Neu bei Freunden",
+      "Weitere Funktionen",
+    ]);
+  });
+});
+
+describe("US-QS-18 · F-0103 the former addresses of the lists lead to their page", () => {
+  it.each([
+    ["?sheet=treatments", "", "/today/treatments"],
+    ["?sheet=watering", "", "/today/watering"],
+    ["?sheet=hints", "", "/today/hints"],
+    ["?sheet=news", "", "/today/news"],
+    ["?sheet=anniversaries", "", "/today/anniversaries"],
+    ["?sheet=locked", "", "/today/locked"],
+    ["", "#behandlungen", "/today/treatments"],
+    ["", "#giessen", "/today/watering"],
+    ["", "#fehlt-noch", "/today/hints"],
+  ])("US-QS-18 /today%s%s leads to %s", (search, hash, to) => {
+    expect(formerTodayAddress("/today", search, hash)).toBe(to);
+  });
+
+  it("US-QS-18 the plan keeps its sheet above the page Behandlungen, and other query parts stay", () => {
+    expect(formerTodayAddress("/today", "?sheet=plan", "")).toBe("/today/treatments?sheet=plan");
+    expect(formerTodayAddress("/today", "?tasks=watering&sheet=hints", "")).toBe(
+      "/today/hints?tasks=watering",
+    );
+  });
+
+  it("US-QS-18 an unknown anchor or sheet, a page of its own and another path change nothing", () => {
+    expect(formerTodayAddress("/today", "", "#gibt-es-nicht")).toBeNull();
+    expect(formerTodayAddress("/today", "?sheet=gibt-es-nicht", "")).toBeNull();
+    expect(formerTodayAddress("/today", "?tasks=watering", "")).toBeNull();
+    expect(formerTodayAddress("/today/treatments", "?sheet=plan", "")).toBeNull();
+    expect(formerTodayAddress("/collection", "?sheet=treatments", "")).toBeNull();
+  });
+});

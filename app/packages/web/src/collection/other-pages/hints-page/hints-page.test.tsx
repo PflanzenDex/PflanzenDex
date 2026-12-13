@@ -130,12 +130,12 @@ describe("US-QS-14 · US-BES-08 the hints as a section of Heute (host)", () => {
     expect(screen.getByText(noZone.text).closest("div")?.className).toContain("bg-warning");
   });
 
-  it("US-QS-18 · US-QS-15 in the layer of Heute the hints are one scrolling list, with no pages and no position in the address (issue 2418)", async () => {
-    // A sheet, a dialog or a pane never pages: the layer scrolls (SG-LIST-01).
+  it("US-QS-18 · US-QS-15 on the page of Heute the hints are one scrolling list, with no pages and no position in the address (issue 2418)", async () => {
+    // A page of Heute, a sheet, a dialog or a pane never pages: it scrolls (SG-LIST-01).
     setViewportWidth(768);
     fakeServer(() => response(200, { hints: [noZone, noSpecies, noLocation, noZone] }));
     render(
-      <MemoryRouter initialEntries={["/today?sheet=hints&lfrom=3"]}>
+      <MemoryRouter initialEntries={["/today/hints?lfrom=3"]}>
         <LayerScope.Provider value>
           <HintsPage api="http://api" token={token} onOpen={noop} host />
         </LayerScope.Provider>
@@ -148,7 +148,7 @@ describe("US-QS-14 · US-BES-08 the hints as a section of Heute (host)", () => {
     expect(screen.queryByRole("button", { name: /^(Zurück|Weiter)$/ })).toBeNull();
   });
 
-  it("US-QS-14 · US-BES-08 without hints the empty state is a level 3 heading with the way to the collection", async () => {
+  it("US-QS-14 · US-BES-08 without hints the empty state is a level 2 heading (the page title is the h1) with the way to the collection", async () => {
     fakeServer(() => response(200, { hints: [] }));
     const open = vi.fn();
     render(
@@ -156,7 +156,7 @@ describe("US-QS-14 · US-BES-08 the hints as a section of Heute (host)", () => {
         <HintsPage api="http://api" token={token} onOpen={open} host />
       </MemoryRouter>,
     );
-    expect(await screen.findByRole("heading", { level: 3, name: "Nichts fehlt" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 2, name: "Nichts fehlt" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Zur Sammlung" }));
     expect(open).toHaveBeenCalledWith("collection");
   });

@@ -38,7 +38,6 @@ const PANE_FRAMES: Record<string, readonly string[]> = {
   "collection/plants-screen/plant-layers/plant-layer/plant-notes/plant-notes.tsx": [COLLECTION],
   "collection/plants-screen/plant-layers/plant-layers.tsx": [COLLECTION],
   "collection/markers/repot/repot-plan/pot-step/pot-step.tsx": [COLLECTION],
-  "app/destinations/today-area/today-area.tsx": [TODAY],
   "collection/plants-screen/plant-layers/view-layer/view-layer.tsx": [COLLECTION],
   "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx": [COLLECTION],
   "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx": [
@@ -51,9 +50,6 @@ const PANE_FRAMES: Record<string, readonly string[]> = {
   "light/views/light-view/light-layers/light-layers.tsx": [COLLECTION],
   "light/zones/location-layer/location-layer.tsx": [COLLECTION],
   "light/zones/zone-layer/zone-layer.tsx": [COLLECTION],
-  "app/flows/unlock/locked-rows/collapsed-rows/collapsed-rows.tsx": [TODAY],
-  "social/feed/friends-news/friends-news.tsx": [TODAY],
-  "achievements/anniversaries/anniversary-tile/anniversary-tile.tsx": [TODAY],
   "social/pages/friends-page/friend-layers/layer/layer.tsx": [
     "social/pages/friends-page/friends-page.tsx",
   ],

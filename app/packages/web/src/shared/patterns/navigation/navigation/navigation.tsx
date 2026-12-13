@@ -1,10 +1,19 @@
 import { DISPLAY_NAME, pageTitle } from "../nav-item";
-import { entryTitle } from "./nav-list/nav-list";
+import { entryTitle, todaySectionTitle } from "./nav-list/nav-list";
 import { PATHS, type View } from "./paths";
+import { todaySectionOf } from "./today-sections";
 
 // The destinations and the addresses of their views live in `nav-list/nav-list.tsx` and `paths.ts`; they are re-exported here, the one door.
-export { navItems, rolePages } from "./nav-list/nav-list";
+export { navItems, rolePages, todaySectionTitle } from "./nav-list/nav-list";
 export { PATHS, accountAddress, functionLayerId, type AccountSection, type View } from "./paths";
+export {
+  TODAY_SECTION,
+  TODAY_SECTIONS,
+  formerTodayAddress,
+  todayAddress,
+  todaySectionOf,
+  type TodaySection,
+} from "./today-sections";
 
 /** Accessible name of every brand link; the brand leads to "Heute", the home screen (US-QS-16). */
 export const BRAND_LINK_LABEL = `${DISPLAY_NAME}, zu Heute`;
@@ -124,10 +133,6 @@ export const SPECIES_MODE_ADDRESS = `${PATHS.collection}?view=species`;
 /** The former addresses of the destinations "Behandlung" and "Hinweise": they open the sections of "Heute" (US-QS-14). */
 export const LEGACY_TREATMENTS_PATH = "/treatments";
 export const LEGACY_HINTS_PATH = "/hints";
-/** The address that opens the layer of a topic of "Heute", e.g. `/today?sheet=treatments` (US-QS-18). */
-export type TodaySection = "treatments" | "watering" | "hints";
-export const todayAddress = (section: TodaySection) => `${PATHS.today}?sheet=${section}`;
-
 /** The former address of the destination "Einstellungen": it opens the section "Einstellungen" of "Konto" (US-QS-14). */
 export const LEGACY_SETTINGS_PATH = "/settings";
 /** The former addresses of "Pflegephasen", "Pflegeprofil" and "Standorte und Licht" (US-QS-14). */
@@ -162,6 +167,8 @@ export const viewAddress = (v: LinkTarget): string =>
 export function viewTitle(pathname: string): string {
   const entry = entryTitle(pathname);
   if (entry) return pageTitle(entry);
+  const section = todaySectionOf(pathname);
+  if (section !== null) return pageTitle(todaySectionTitle(section));
   if (pathname === EXCHANGE_PATH) return pageTitle("Tauschbörse");
   if (pathname === MATCH_PATH) return pageTitle("Passende Angebote");
   if (pathname.startsWith(`${PATHS.friends}/`)) return pageTitle("Sammlung eines Freundes");
