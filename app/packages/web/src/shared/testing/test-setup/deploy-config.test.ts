@@ -663,7 +663,7 @@ describe("US-WAC-06 · object store of the test environment (opt-in overlay)", (
 
   it("US-WAC-06 the bucket one-shot runs the API image before the API starts, and the API gets the store settings", () => {
     const bucket = service(store, "object-store-bucket");
-    expect(bucket).toContain('command: ["npx", "tsx", "src/media/ensure-bucket-cli.ts"]');
+    expect(bucket).toContain('command: ["tsx", "src/media/ensure-bucket-cli.ts"]');
     expect(bucket).toContain('restart: "no"');
     expect(bucket).toMatch(/limits:\s+memory: 512m/);
     expect(service(store, "api")).toContain("<<: *s3");

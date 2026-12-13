@@ -23,7 +23,7 @@ image_prefix="ghcr.io/pflanzendex/pflanzendex-"
 min_free_mb="${MIN_FREE_MB:-1536}"
 docker_root="${DOCKER_ROOT_DIR:-/var/lib/docker}"
 # The pinned alpine image of the host-side checks (free space, database volume); the same digest as before (TE-03).
-alpine_image="alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+alpine_image="alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc"
 deployed_version=""
 
 fail() {

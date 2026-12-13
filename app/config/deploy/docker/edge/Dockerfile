@@ -6,7 +6,7 @@
 #   proxy       the public reverse proxy with proxy.Caddyfile (the same unprivileged Caddy as web).
 #   proxy-mail  proxy plus the mail catcher route of the test environment (proxy.mail.caddy in /etc/caddy/conf.d/).
 # Base images are pinned to an exact version and a digest (#761); Dependabot keeps them current (FR-QG-15).
-FROM node:26.15.0-alpine3.24@sha256:5ad993aa6dbdfde1ee44f2e9d3cfba127e9985815965d4269b7ade77b54a8392 AS build
+FROM node:26.15.0-alpine3.25@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS build
 WORKDIR /srv/app
 COPY --link package.json package-lock.json ./
 COPY --link packages/core/package.json packages/core/
