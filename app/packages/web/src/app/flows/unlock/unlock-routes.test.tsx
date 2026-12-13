@@ -9,7 +9,10 @@ import { UnlocksProvider } from "./model/unlocks/unlocks";
 
 // "Heute" is drawn as its frame and the ids of the tiles that the route hands it, so a test sees what the route wires in.
 vi.mock("@/app/destinations/today-area/today-area", () => ({
-  TodayArea: (props: { tiles?: readonly { id: string }[] }) => (
+  TodayArea: (props: {
+    tiles?: readonly { id: string }[];
+    withheld?: (item: { target: string }) => boolean;
+  }) => (
     <LayerHost>
       <h1>Heute</h1>
       <ul>
@@ -17,6 +20,12 @@ vi.mock("@/app/destinations/today-area/today-area", () => ({
           <li key={tile.id} data-tile={tile.id} />
         ))}
       </ul>
+      {/* Whether a task toward this target is left out, as the page asks the route (F-0099). */}
+      {["wishlist", "equipment", "hints", "treatments"].map((target) => (
+        <output key={target} data-withheld={target}>
+          {String(props.withheld?.({ target }) ?? false)}
+        </output>
+      ))}
     </LayerHost>
   ),
 }));
@@ -172,5 +181,65 @@ describe("US-QS-32 · US-ONB-05 the layer of the news on Heute while Freunde is 
     expect(container.querySelector("[data-tile=news]")).toBeNull();
     answer([entry("friends", "open")]);
     await waitFor(() => expect(container.querySelector("[data-tile=news]")).not.toBeNull());
+  });
+});
+
+describe("US-QS-32 · F-0099 Heute leaves out a task that points into a function it calls locked", () => {
+  const withheld = (container: HTMLElement, target: string) =>
+    container.querySelector(`[data-withheld=${target}]`)?.textContent;
+
+  it("US-QS-32 · F-0099 while the wishlist is locked no task leads there; the tasks of the other places stay", async () => {
+    const { container } = renderAt("/today", [
+      entry("wishlist", "locked"),
+      entry("equipment", "open"),
+    ]);
+    await screen.findByRole("heading", { level: 1, name: "Heute" });
+    await waitFor(() => expect(withheld(container, "wishlist")).toBe("true"));
+    expect(withheld(container, "equipment")).toBe("false");
+    expect(withheld(container, "hints")).toBe("false");
+    expect(withheld(container, "treatments")).toBe("false");
+  });
+
+  it("US-QS-32 · F-0099 once the wishlist is open its task shows, and a locked equipment holds its tasks back", async () => {
+    const { container } = renderAt("/today", [
+      entry("wishlist", "open"),
+      entry("equipment", "locked"),
+    ]);
+    await screen.findByRole("heading", { level: 1, name: "Heute" });
+    await waitFor(() => expect(withheld(container, "equipment")).toBe("true"));
+    expect(withheld(container, "wishlist")).toBe("false");
+  });
+
+  it("US-QS-32 · F-0099 a failed lock request holds nothing back: the lock is information, never a permission (FR-ONB-04)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () => response(500, {})),
+    );
+    const { container } = render(
+      <MemoryRouter initialEntries={["/today"]}>
+        <UnlocksProvider api="http://api.test" token={async () => "tok"}>
+          <AppRoutes
+            api="http://api.test"
+            session={{ token: async () => "tok" } as never}
+            account={{ id: "1" } as never}
+            onOpen={() => undefined}
+            onOpenProfile={() => undefined}
+            handOver={{
+              newSpecies: null,
+              setNewSpecies: () => undefined,
+              choose: () => undefined,
+              toTheCatalog: () => undefined,
+              toAddPlant: () => undefined,
+              onCreated: () => undefined,
+              startFromWish: () => undefined,
+            }}
+          />
+        </UnlocksProvider>
+      </MemoryRouter>,
+    );
+    await screen.findByRole("heading", { level: 1, name: "Heute" });
+    await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(withheld(container, "wishlist")).toBe("false");
   });
 });

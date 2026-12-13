@@ -36,9 +36,9 @@ describe("US-QS-32 category tiles of Heute: the count agrees with the label", ()
     expect(tiles.getByRole("button", { name: /Behandlungen$/ })).toBeTruthy();
   });
 
-  it("US-QS-32 a failed load never reads 'Behandlung' beside 'nicht geladen', even with a stored count of one", () => {
+  it("US-QS-32 · F-0023 a failed load never reads 'Behandlung' beside its value 'unbekannt', even with a stored count of one", () => {
     const tiles = renderTiles({ status: "error", count: 1 });
-    expect(tiles.getByRole("button", { name: "nicht geladen Behandlungen" })).toBeTruthy();
+    expect(tiles.getByRole("button", { name: "unbekannt Behandlungen" })).toBeTruthy();
     expect(tiles.queryByRole("button", { name: /Behandlung$/ })).toBeNull();
   });
 
@@ -65,5 +65,59 @@ describe("US-QS-32 the category tiles are neutral (SG-COLOR-02, SG-LIST-05)", ()
     const zero = tiles.getByRole("button", { name: /Wassergaben|Gießen/ });
     expect(zero.querySelector("span")?.className).toContain("text-muted-foreground");
     expect(zero.querySelector("span")?.className).not.toContain("font-semibold");
+  });
+});
+
+describe("US-QS-32 · F-0022 · F-0023 the tiles are neutral tiles: group fill, tile radius, and a zero differs from an unknown count (SG-COLOR-01, SG-LIST-05, SG-SHAPE-01)", () => {
+  it("US-QS-32 · F-0022 · SG-SHAPE-01 a tile has the tile radius of 16 px, not the 14 px of a control and not a pill", () => {
+    const tiles = renderTiles(ready(2));
+    const cls = tiles.getByRole("button", { name: "2 Behandlungen" }).className.split(" ");
+    expect(cls).toContain("rounded-tile");
+    expect(cls).not.toContain("rounded-control");
+    expect(cls).not.toContain("rounded-pill");
+  });
+
+  it("US-QS-32 · F-0022 a tile keeps the fill of a group of rows and has no border colour of its own", () => {
+    const cls = renderTiles(ready(2)).getByRole("button", { name: "2 Behandlungen" }).className;
+    expect(cls).toContain("bg-card");
+    expect(cls).toContain("border-transparent");
+    expect(cls).not.toMatch(/bg-(primary|accent)|text-primary|border-primary/);
+  });
+
+  it("US-QS-32 · F-0023 · SG-LIST-05 zero is a muted regular 0 and an unknown count says 'unbekannt': they look different", () => {
+    const zero = renderTiles(ready(0)).getByRole("button", { name: "0 Behandlungen" });
+    const zeroValue = zero.querySelector("span") as HTMLElement;
+    expect(zeroValue.textContent).toBe("0");
+    expect(zeroValue.className).toContain("text-muted-foreground");
+    expect(zeroValue.className).toContain("tabular-nums");
+    cleanup();
+    const unknown = renderTiles({ status: "error", count: undefined }).getByRole("button", {
+      name: "unbekannt Behandlungen",
+    });
+    const unknownValue = unknown.querySelector("span") as HTMLElement;
+    expect(unknownValue.textContent).toBe("unbekannt");
+    expect(unknownValue.className).not.toBe(zeroValue.className);
+    expect(unknownValue.className).not.toContain("tabular-nums");
+  });
+
+  it("US-QS-32 · F-0023 a count of work is semibold, so only it stands out from the zero beside it", () => {
+    const tiles = renderTiles(ready(3));
+    const count = tiles.getByRole("button", { name: "3 Behandlungen" }).querySelector("span");
+    expect(count?.className).toContain("font-semibold");
+    expect(count?.className).not.toContain("text-muted-foreground");
+  });
+
+  it("US-QS-32 · F-0030 · SG-TYPE-07 the count and its word are one text in the accessible name, and the word never breaks inside itself (a label of two words may wrap between them)", () => {
+    const tile = renderTiles(ready(12)).getByRole("button", { name: "12 Behandlungen" });
+    const word = tile.querySelectorAll("span")[1] as HTMLElement;
+    expect(word.className).toContain("[overflow-wrap:normal]");
+    expect(word.className).not.toContain("break-all");
+  });
+
+  it("US-QS-32 · F-0028 · SG-SHAPE-07 the tiles are 8 px apart and stand 24 px below the section above them", () => {
+    renderTiles(ready(2));
+    const grid = screen.getByRole("list", { name: "Themen" });
+    expect(grid.className).toContain("gap-2");
+    expect(grid.className).toContain("mt-4");
   });
 });

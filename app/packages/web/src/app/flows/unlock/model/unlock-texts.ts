@@ -12,7 +12,12 @@ import {
   accountAddress,
   todayAddress,
 } from "../../../../shared/patterns/navigation/navigation/navigation";
+import { plurals, texts } from "@/shared/lib/text-rules/texts";
+import table from "../../flows.de.json";
 import type { UnlockEntry } from "./unlock-api";
+
+const t = texts(table);
+const plural = plurals(table);
 
 /** The mark next to a locked entry: text, never colour or an icon alone (NFR-13). */
 export type LockMark = "Bald" | "Noch gesperrt";
@@ -128,5 +133,40 @@ export const lockLine = (entry: UnlockEntry): string =>
 export const lockMark = (entry: UnlockEntry): LockMark =>
   entry.ways.length > 0 && entry.ways.every((w) => w.kind === "wait") ? "Bald" : "Noch gesperrt";
 
-/** Announced and locked: the only entries the navigation, the start page and the overview mark (calm mode hides ACH). */
-export const isShownLocked = (e: UnlockEntry): boolean => e.state === "locked" && e.announced;
+/**
+ * The functions that the app really holds back while the registry has them locked (US-ONB-05, FR-ONB-04, F-0099): each has a
+ * lock page, a lock row in its destination or a lock mark in the bar. A function outside the list is only staged by the
+ * registry; it works, so no page marks it as locked, lists it or offers "Jetzt freischalten" for it ("Wunschliste",
+ * "Vorschläge entdecken", "Geräte", the functions that wait only for the first plant). One list for the bar, the lock
+ * pages, the rows and the tile, so no page contradicts another.
+ */
+const HELD_BACK: ReadonlySet<string> = new Set([
+  "friends",
+  "swapping",
+  "ai_access",
+  "care_rhythm",
+  "anniversaries",
+  "year_in_review",
+  "pot_labels",
+]);
+
+/** Announced, locked and really held back: the only entries the navigation, the start page and the overview mark (calm mode hides ACH). */
+export const isShownLocked = (e: UnlockEntry): boolean =>
+  e.state === "locked" && e.announced && HELD_BACK.has(e.id);
+
+/** What a way still needs, as a noun phrase: "4 Pflanzen", "28 Tage", "deine erste Pflanze" (the number and its noun never break). */
+function needText(way: UnlockWay): string {
+  if (way.kind === "add_first_specimen") return t("locked.need.firstPlant");
+  if (way.kind === "add_specimens") return plural.counted("locked.need.plants", way.missing);
+  return plural.counted("locked.need.days", way.days);
+}
+
+/**
+ * The line of a locked row as one sentence, the condition only (the name is the row's title; F-0031, SG-COPY-01): "Braucht noch
+ * 4 Pflanzen oder 28 Tage." Any one of the ways opens the function. A way that waits no more than until tomorrow says so.
+ */
+export function lockSentence(entry: UnlockEntry): string {
+  if (entry.ways.some((w) => w.kind === "wait" && w.days <= 0)) return t("locked.tomorrow");
+  if (entry.ways.length === 0) return "";
+  return t("locked.needs", { needs: entry.ways.map(needText).join(t("locked.or")) });
+}

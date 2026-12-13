@@ -119,7 +119,7 @@ afterEach(() => {
 describe("US-QS-14 the destination Sammlung with its switch", () => {
   it("US-QS-14 · US-BES-02 without address and stored choice the plants show, under one heading Sammlung", async () => {
     renderAt("/collection");
-    expect(await screen.findByText("Du hast noch keine Pflanze", { exact: false })).toBeTruthy();
+    expect(await screen.findByText("Noch keine Pflanze", { exact: false })).toBeTruthy();
     expect(checked("Pflanzen")).toBe(true);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Sammlung");
@@ -143,19 +143,19 @@ describe("US-QS-14 the destination Sammlung with its switch", () => {
   it("US-QS-14 the address wins over the stored choice", async () => {
     window.localStorage.setItem(VIEW_KEY, "species");
     renderAt("/collection?view=plants");
-    expect(await screen.findByText("Du hast noch keine Pflanze", { exact: false })).toBeTruthy();
+    expect(await screen.findByText("Noch keine Pflanze", { exact: false })).toBeTruthy();
     expect(checked("Pflanzen")).toBe(true);
   });
 
   it("US-QS-14 an unknown value in the address or in the storage falls back to the plants", async () => {
     window.localStorage.setItem(VIEW_KEY, "unsinn");
     renderAt("/collection?view=unsinn");
-    expect(await screen.findByText("Du hast noch keine Pflanze", { exact: false })).toBeTruthy();
+    expect(await screen.findByText("Noch keine Pflanze", { exact: false })).toBeTruthy();
   });
 
   it("US-QS-14 a click on Arten changes the address, remembers the choice, announces it and keeps the focus", async () => {
     renderAt("/collection");
-    await screen.findByText("Du hast noch keine Pflanze", { exact: false });
+    await screen.findByText("Noch keine Pflanze", { exact: false });
     await userEvent.click(screen.getByText("Arten"));
     expect(screen.getByTestId("address").textContent).toBe("/collection?view=species");
     expect(window.localStorage.getItem(VIEW_KEY)).toBe("species");
@@ -166,7 +166,7 @@ describe("US-QS-14 the destination Sammlung with its switch", () => {
 
   it("US-QS-14 the switch works from the keyboard and the focus stays on it", async () => {
     renderAt("/collection");
-    await screen.findByText("Du hast noch keine Pflanze", { exact: false });
+    await screen.findByText("Noch keine Pflanze", { exact: false });
     await userEvent.tab();
     expect(document.activeElement).toBe(radio("Ansicht"));
     await userEvent.tab();
@@ -184,7 +184,7 @@ describe("US-QS-14 the destination Sammlung with its switch", () => {
 
   it("US-QS-14 history: back returns to the other mode", async () => {
     renderAt("/collection");
-    await screen.findByText("Du hast noch keine Pflanze", { exact: false });
+    await screen.findByText("Noch keine Pflanze", { exact: false });
     await userEvent.click(screen.getByText("Arten"));
     await screen.findByText("1 Art gefangen");
     await act(async () => window.history.back());
@@ -200,7 +200,7 @@ describe("US-QS-14 the destination Sammlung with its switch", () => {
       throw new Error("blocked");
     });
     renderAt("/collection");
-    await screen.findByText("Du hast noch keine Pflanze", { exact: false });
+    await screen.findByText("Noch keine Pflanze", { exact: false });
     await userEvent.click(screen.getByText("Arten"));
     await waitFor(() => expect(checked("Arten")).toBe(true));
     expect(await screen.findByText("1 Art gefangen")).toBeTruthy();
@@ -220,7 +220,7 @@ describe("US-QS-14 the third mode Wunschliste", () => {
 
   it("US-QS-19 the mode switch labels are Pflanzen, Arten, Wünsche, Geräte", async () => {
     renderAt("/collection");
-    await screen.findByText("Du hast noch keine Pflanze", { exact: false });
+    await screen.findByText("Noch keine Pflanze", { exact: false });
     const group = screen.getByRole("group", { name: "Ansicht der Sammlung" });
     expect(
       within(group)
@@ -231,7 +231,7 @@ describe("US-QS-14 the third mode Wunschliste", () => {
 
   it("US-QS-14 a click on Wünsche changes the address, remembers it, announces it and keeps the focus", async () => {
     renderAt("/collection");
-    await screen.findByText("Du hast noch keine Pflanze", { exact: false });
+    await screen.findByText("Noch keine Pflanze", { exact: false });
     await userEvent.click(screen.getByText("Wünsche"));
     expect(screen.getByTestId("address").textContent).toBe("/collection?view=wishlist");
     expect(window.localStorage.getItem(VIEW_KEY)).toBe("wishlist");
@@ -255,7 +255,7 @@ describe("US-QS-14 the third mode Wunschliste", () => {
     expect(await screen.findByText("0 offene Wünsche")).toBeTruthy();
     cleanup();
     renderAt("/collection?view=plants");
-    expect(await screen.findByText("Du hast noch keine Pflanze", { exact: false })).toBeTruthy();
+    expect(await screen.findByText("Noch keine Pflanze", { exact: false })).toBeTruthy();
   });
 });
 

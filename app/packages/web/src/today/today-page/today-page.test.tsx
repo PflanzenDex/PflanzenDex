@@ -245,12 +245,12 @@ describe("US-QS-18 the most urgent item of Heute", () => {
     render(<TodayPage api="http://api" token={token} onOpen={onOpen} />, "/today?sheet=tasks");
     const layer = await screen.findByRole("dialog", { name: "Weitere Aufgaben" });
     expect(await within(layer).findByText("Nachschub")).toBeTruthy();
-    // Measuring and the wishlist open the Sammlung (VIEW_OF), as a link (US-QS-32).
+    // Measuring opens the Sammlung, the wishlist task leads to the wishlist mode (F-0021), both as a link (US-QS-32).
     expect(
       within(layer)
         .getByRole("link", { name: /^Nachschub\s+Lampe\s+3\s+braucht\s+Nachschub/ })
         .getAttribute("href"),
-    ).toBe("/collection");
+    ).toBe("/collection?view=wishlist");
   });
 
   it("US-QS-18 · TE-07 P-10 an empty list says that nothing is due, names what is ahead and offers the collection", async () => {
@@ -429,5 +429,97 @@ describe("US-QS-32 the date of the most urgent item in its summary line", () => 
     fakeServer(() => response(200, { date: "2026-09-25", upcoming: 0, items: [OVERDUE] }));
     render(<TodayPage api="http://api" token={token} onOpen={vi.fn()} />);
     expect(await screen.findByText("Stand: 25.09.2026")).toBeTruthy();
+  });
+});
+
+describe("US-QS-32 · F-0027 · F-0028 the sections of Heute are 24 px apart and 8 px inside", () => {
+  it("US-QS-32 · F-0028 · SG-SHAPE-07 each section after the title block has 16 px of its own above the 8 px of the page, so 24 px apart", async () => {
+    fakeServer(() =>
+      response(200, { date: "2026-10-03", upcoming: 1, items: [PHASE, INCOMPLETE] }),
+    );
+    render(
+      <TodayPage
+        api="http://api"
+        token={token}
+        onOpen={vi.fn()}
+        tiles={() => <ul data-testid="tiles" className="mt-4" />}
+      />,
+    );
+    const now = (await screen.findByText("Jetzt dran")).closest("section") as HTMLElement;
+    const tasks = screen
+      .getByRole("heading", { level: 2, name: "Weitere Aufgaben" })
+      .closest("section") as HTMLElement;
+    // 8 px between the rows and the label inside a section, 16 px of margin on top of the page's 8 px between sections.
+    for (const section of [now, tasks]) {
+      expect(section.className).toContain("mt-4");
+      expect(section.className).toContain("gap-2");
+    }
+    expect(now.parentElement?.className).toContain("gap-2");
+  });
+
+  it("US-QS-32 · F-0027 the label 'Weitere Aufgaben' is a section label: 16 px semibold, not 14 px", async () => {
+    fakeServer(() =>
+      response(200, { date: "2026-10-03", upcoming: 0, items: [PHASE, INCOMPLETE] }),
+    );
+    render(<TodayPage api="http://api" token={token} onOpen={vi.fn()} />);
+    const label = await screen.findByRole("heading", { level: 2, name: "Weitere Aufgaben" });
+    expect(label.className).toContain("text-base");
+    expect(label.className).toContain("font-semibold");
+    expect(label.className).not.toContain("text-sm");
+  });
+
+  it("US-QS-32 · F-0028 with a notice the region of the further tasks keeps the 24 px above it too", async () => {
+    fakeServer(() =>
+      response(200, { date: "2026-10-03", upcoming: 0, items: [PHASE, INCOMPLETE] }),
+    );
+    render(
+      <TodayPage
+        api="http://api"
+        token={token}
+        onOpen={vi.fn()}
+        lead={<p role="status">Neu in PflanzenDéx</p>}
+      />,
+    );
+    const region = await screen.findByRole("region", { name: "Aufgaben und Neuigkeiten" });
+    expect(region.className).toContain("mt-4");
+  });
+});
+
+describe("US-QS-32 · F-0099 a task never points into a function that the page calls locked", () => {
+  const WISH = item(
+    "buffer_low",
+    "wishlist",
+    "z2",
+    "Zone 2 braucht Nachschub (1 offener Kandidat).",
+    "Erfasse einen Wunsch.",
+  );
+
+  it("US-QS-32 · F-0099 while the wishlist is locked there is no 'Nachschub' task, and the other tasks stay", async () => {
+    fakeServer(() => response(200, { date: "2026-10-03", upcoming: 0, items: [PHASE, WISH] }));
+    render(
+      <TodayPage
+        api="http://api"
+        token={token}
+        onOpen={vi.fn()}
+        withheld={(i) => i.target === "wishlist"}
+      />,
+    );
+    expect(await screen.findByRole("link", { name: /^Abweichung „Efeu“/ })).toBeTruthy();
+    expect(screen.queryByText(/Nachschub/)).toBeNull();
+    expect(screen.queryByRole("link", { name: /Wunsch/ })).toBeNull();
+  });
+
+  it("US-QS-32 · F-0099 once the wishlist is open the 'Nachschub' task leads to the wishlist", async () => {
+    fakeServer(() => response(200, { date: "2026-10-03", upcoming: 0, items: [PHASE, WISH] }));
+    render(<TodayPage api="http://api" token={token} onOpen={vi.fn()} withheld={() => false} />);
+    const row = await screen.findByRole("link", { name: /^Nachschub/ });
+    expect(row.getAttribute("href")).toBe("/collection?view=wishlist");
+  });
+
+  it("US-QS-32 · F-0099 when every task is withheld the page says nothing is due, with the next step", async () => {
+    fakeServer(() => response(200, { date: "2026-10-03", upcoming: 0, items: [WISH] }));
+    render(<TodayPage api="http://api" token={token} onOpen={vi.fn()} withheld={() => true} />);
+    expect(await screen.findByText("Heute steht nichts an")).toBeTruthy();
+    expect(screen.queryByText(/Nachschub/)).toBeNull();
   });
 });

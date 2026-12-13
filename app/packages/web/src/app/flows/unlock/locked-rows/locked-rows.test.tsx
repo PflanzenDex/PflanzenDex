@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { UnlockEntry } from "../model/unlock-api";
@@ -46,9 +46,15 @@ describe("US-QS-32 · issue 2389 a locked row opens its lock page and shows the 
     expect(link.lastElementChild).toBe(icon);
   });
 
-  it("US-QS-32 the chevron adds no word to the name of the row, and the row stays 44 px high", async () => {
+  it("US-QS-32 · F-0031 the chevron adds no word to the name of the row: the function is its title, the condition its sentence, and the row stays 44 px high", async () => {
     const link = await rows();
-    expect(link.textContent).toBe("Noch gesperrtTauschbörse: lege noch 3 Pflanzen an");
-    expect(link.className).toContain("min-h-[44px]");
+    expect(link.textContent).toBe("Tauschbörse Braucht noch 3\u00a0Pflanzen.");
+    expect(link.className).toContain("min-h-11");
+  });
+
+  it("US-QS-32 · F-0031 the sentence is the meta line of the row and ends with a full stop", async () => {
+    const link = await rows();
+    expect(within(link).getByText(/^Braucht noch 3.Pflanzen\.$/)).toBeTruthy();
+    expect(within(link).getByText("Tauschbörse").className).not.toContain("text-sm");
   });
 });

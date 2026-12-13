@@ -1,5 +1,13 @@
 {
-  "locked.title": "Noch nicht geöffnet",
-  "locked.tile": "Ungeöffnet",
-  "locked.layer": "Weitere Funktionen"
+  "locked.title": "Noch gesperrt",
+  "locked.tile": "Noch gesperrt",
+  "locked.layer": "Weitere Funktionen",
+  "locked.needs": "Braucht noch {needs}.",
+  "locked.or": " oder ",
+  "locked.tomorrow": "Ab morgen offen.",
+  "locked.need.firstPlant": "deine erste Pflanze",
+  "locked.need.plants.one": "{count} Pflanze",
+  "locked.need.plants.other": "{count} Pflanzen",
+  "locked.need.days.one": "{count} Tag",
+  "locked.need.days.other": "{count} Tage"
 }

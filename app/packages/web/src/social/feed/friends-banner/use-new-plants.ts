@@ -1,12 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 import type { Banner } from "@pflanzendex/core";
-import {
-  SCREEN_STALE_TIME,
-  useInvalidate,
-  useRequest,
-  useWriteAction,
-  newRepeatKey,
-} from "../../../shared/data";
+import { SCREEN_STALE_TIME, useInvalidate, useRequest, newRepeatKey } from "../../../shared/data";
 import { loadBanner, markFeedSeen } from "../../api/feed-api";
 
 const KEY = ["social", "banner"] as const;
@@ -39,9 +33,8 @@ export function useNewPlants(api: string, token: Token) {
   const reload = useInvalidate(KEY);
   const load = useCallback((tk: string) => loadBanner(api, tk), [api]);
   const r = useRequest({ queryKey: KEY, token, load, staleTime: SCREEN_STALE_TIME });
-  const okay = useWriteAction(token, reload);
   useFirstVisit(api, token, r.value, reload);
   const banner = r.value && !r.value.firstVisit ? r.value : null;
   const news = banner && banner.count > 0 ? banner : null;
-  return { status: r.status, offline: r.offline, banner, news, okay, reload };
+  return { status: r.status, offline: r.offline, banner, news, reload };
 }

@@ -85,7 +85,10 @@ export function FurtherTasks(props: { list: TodayList }) {
  */
 function TasksRegion(props: { list: TodayList; rows: boolean; lead: ReactNode }) {
   return (
-    <section aria-label={t("tasks.region")} className="flex min-w-0 flex-col gap-2 empty:hidden">
+    <section
+      aria-label={t("tasks.region")}
+      className="mt-4 flex min-w-0 flex-col gap-2 empty:hidden"
+    >
       {props.lead}
       {props.rows && (
         <section aria-labelledby="tasks-title" className="flex min-w-0 flex-col gap-2">
@@ -115,7 +118,10 @@ export function Below(props: { list: TodayList; lead?: ReactNode }) {
         rest.length > 0 && (
           // No min-h-0: when the page has no free height left (200 % text, `main` scrolls), the section keeps one row and
           // the list instead of collapsing to nothing below the next line.
-          <section aria-labelledby="tasks-title" className="flex min-w-0 flex-1 flex-col gap-2">
+          <section
+            aria-labelledby="tasks-title"
+            className="mt-4 flex min-w-0 flex-1 flex-col gap-2"
+          >
             <h2 id="tasks-title" className="text-base font-semibold">
               {t("tasks.title")}
             </h2>

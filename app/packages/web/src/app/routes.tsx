@@ -14,7 +14,12 @@ import { anniversaryTile } from "@/app/destinations/area-parts/lazy-anniversarie
 import { LockedLayer, LockedRows, LockedTile } from "./flows/unlock/locked-rows";
 import { FunctionOverview, TodayIntro, UnlockPage } from "./flows";
 // The lock states come from the unlock module itself: the flows barrel does not re-export them, so the entry skips them (NFR-12).
-import { LockNotices, useFunctionLocked, useLockPages } from "./flows/unlock/lock-pages/lock-pages";
+import {
+  LockNotices,
+  useFunctionLocked,
+  useLockPages,
+  useWithheldTasks,
+} from "./flows/unlock/lock-pages/lock-pages";
 import { RouteBoundary } from "@/shared/platform/routing/route-boundary/route-boundary";
 import { useRouteFallback } from "./destinations/area-parts/simple-routes/route-fallback/route-fallback";
 import { HomeRedirect } from "./destinations/area-parts/simple-routes/route-fallback/home-redirect/home-redirect";
@@ -73,6 +78,8 @@ function TodayRoute(props: { api: string; token: Token; onOpen: (v: LinkTarget) 
   // While Freunde is locked its news stay out: the address `?sheet=news` then shows the lock line of Freunde (US-QS-32, F-0103).
   const friendsLocked = useFunctionLocked("friends");
   const social = useFeature("social") && !friendsLocked;
+  // A task that leads into a function the page calls locked stays out of the list (US-QS-32, F-0099).
+  const withheld = useWithheldTasks();
   const { api, token } = props;
   const tiles: TodayTile[] = [
     anniversaryTile({ api, token }),
@@ -93,6 +100,7 @@ function TodayRoute(props: { api: string; token: Token; onOpen: (v: LinkTarget) 
       token={props.token}
       onOpen={props.onOpen}
       tiles={tiles}
+      withheld={withheld}
       notice={<NoticeSlot />}
       lead={
         <Suspense fallback={null}>
