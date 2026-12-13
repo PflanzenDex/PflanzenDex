@@ -155,6 +155,21 @@ describe("US-QS-18 · US-SOZ-06 the new plants of friends are a tile on Heute (i
     expect(posts).toEqual([]);
   });
 
+  it("US-QS-32 · F-0073 the layer says once, in one line, when the news count as read: while something is new, not when only read plants are left", async () => {
+    server(banner(1));
+    render(<Today />);
+    await userEvent.click(await screen.findByRole("button", { name: "1 Neu bei Freunden" }));
+    const layer = await screen.findByRole("dialog", { name: "Neu bei Freunden" });
+    expect(within(layer).getAllByText("Beim Schließen gilt alles als gelesen.")).toHaveLength(1);
+    expect(within(layer).queryByRole("button", { name: /gelesen/ })).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await userEvent.click(await screen.findByRole("button", { name: "0 Neu bei Freunden" }));
+    const again = await screen.findByRole("dialog", { name: "Neu bei Freunden" });
+    expect(again.textContent).toContain("Gerade nichts Neues von Freunden.");
+    expect(again.textContent).not.toContain("Beim Schließen");
+  });
+
   it("US-QS-15 · issue 2424 the layer opens at half height below 768 px, as a sheet with two heights, whatever the length of its list", async () => {
     setViewportWidth(360);
     server(banner(1));

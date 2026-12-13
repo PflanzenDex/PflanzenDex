@@ -18,18 +18,20 @@ export type CategoryCount = {
 };
 
 /**
- * The look of a tile that opens a layer: the control radius (size `sm`), not a pill, so the longest label ("Behandlungen") keeps clear of the
- * rounded edge in a 104 px tile at 360 px (issue 1092). Neutral like every count (US-QS-32, SG-COLOR-02): the card colour and
- * foreground text, no green outline.
+ * The look of a tile that opens a layer: the tile radius of 16 px (SG-SHAPE-01), not a pill, so the longest label ("Behandlungen")
+ * keeps clear of the rounded edge in a 104 px tile at 360 px (issue 1092). Neutral like every count (US-QS-32, SG-COLOR-01,
+ * F-0022): the fill of a group of rows and foreground text, no green outline.
  */
 const TILE =
-  "h-auto min-h-14 w-full flex-col items-center justify-center gap-0 border-transparent bg-card px-1 py-1 text-center text-foreground hover:bg-muted hover:text-foreground";
+  "h-auto min-h-14 w-full flex-col items-center justify-center gap-0 rounded-tile border-transparent bg-card px-1 py-1 text-center text-foreground hover:bg-muted hover:text-foreground";
 /**
  * The category tiles: three in a row while a tile holds its label (6.5 rem, 104 px at normal text, starting value); at a
  * larger text size the tiles stack, one per row, so no label runs into its neighbour (issue 1019). The `minmax` is a rem
- * value on purpose, so it grows with the text.
+ * value on purpose, so it grows with the text. 16 px of margin on top of the 8 px of the page put the tiles 24 px below the
+ * section above them (SG-SHAPE-07, F-0028); the tiles are 8 px apart.
  */
-const TILE_GRID = "m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-2 p-0";
+const TILE_GRID =
+  "mx-0 mb-0 mt-4 grid list-none grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-2 p-0";
 
 /** One tile per category: its name and count as text, the layer opens on choosing it. */
 export function CategoryTile(props: { id: string; label: string; category: CategoryCount }) {
@@ -49,12 +51,14 @@ export function CategoryTile(props: { id: string; label: string; category: Categ
             {category.count}
           </span>
         ) : category.status === "error" ? (
+          // A count that could not be read is unknown, never a number (P-08, SG-LIST-05): plain words, no tabular figure; the layer says why.
           <span className="text-sm">{t("tiles.failed")}</span>
         ) : (
           <span className="text-sm text-muted-foreground">{t("tiles.loading")}</span>
         )}
         {/* A space between count and label: the accessible name reads "1 Behandlung" (US-QS-32, F-0071); the flex column shows none. */}{" "}
-        <span className="text-sm">{props.label}</span>
+        {/* A word never breaks inside itself; a label of two words wraps between them (F-0030, SG-TYPE-07). */}
+        <span className="text-sm [overflow-wrap:normal]">{props.label}</span>
       </LayerOpener>
     </li>
   );

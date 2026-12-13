@@ -18,6 +18,7 @@ import {
   functionAddress,
   functionEmpty,
   functionName,
+  isShownLocked,
   lockMark,
   waysText,
 } from "../model/unlock-texts";
@@ -153,7 +154,7 @@ export function UnlockPage(props: { api: string; token: Token; id?: string }) {
     return (
       <Unavailable name={name} status={unlocks.status === "ready" ? "unknown" : unlocks.status} />
     );
-  const locked = entry.state === "locked" && entry.announced;
+  const locked = isShownLocked(entry);
   // One card with its heading and its buttons, like the other states of this page (issue 1031, US-QS-14).
   return (
     <section aria-labelledby="unlock-title" className={CARD}>

@@ -1,12 +1,9 @@
 import { localToday, type Banner, type BannerItem } from "@pflanzendex/core";
-import { Button } from "@/shared/ui/button";
-import { cn } from "@/shared/lib/utils";
 import { summaryDate } from "@/shared/lib/format";
-import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { currentTimeZone } from "../../../shared/data";
-import { markFeedSeen } from "../../api/feed-api";
 import { useNewPlants, type Token } from "./use-new-plants";
+import { useMarkRead, useMarkReadOnClose } from "./use-mark-read";
 import { nameOf } from "../../parts/request-list/request-list";
 import { RequestsNotice } from "../requests-notice/requests-notice";
 import table from "../../social.de.json";
@@ -20,12 +17,12 @@ export const itemText = (i: BannerItem) =>
 
 /**
  * The headline of what is new (US-SOZ-06): "Freunde haben N neue Pflanzen: …". The banner shows it only with news; the
- * layer on "Heute" writes its own line when only read plants are left. `compact` is one row with the button (issue 1157).
+ * layer on "Heute" writes its own line when only read plants are left.
  */
-export function NewPlantsHeadline(props: { news: Banner; compact?: boolean }) {
-  const { news, compact } = props;
+export function NewPlantsHeadline(props: { news: Banner }) {
+  const { news } = props;
   return (
-    <p className={compact ? "min-w-0 flex-1 basis-48" : undefined}>
+    <p>
       <strong>
         {news.count === 1
           ? t("news.headline.one")
@@ -56,60 +53,30 @@ export function NewPlantsAsOf(props: { news: Banner; offline: boolean; compact?:
 }
 
 /**
- * What is new, and "Als gelesen markieren" (US-SOZ-06): the banner on "Freunde" with its button. `onSeen` follows a successful
- * "Als gelesen markieren". `compact` is one row with the button at its end, for the layer "Neu bei Freunden" of "Freunde"
- * (owner decision 2026-11-02, issue 1157).
+ * The line that says when the news count as read (US-SOZ-06, owner decision: no button to mark as read, closing the layer is the
+ * mark). Only while a mark can happen: there is something new and a connection (P-10: a line that promises a mark that is not
+ * sent would lie).
  */
-export function NewPlantsBody(props: {
-  api: string;
-  news: Banner;
-  offline: boolean;
-  okay: ReturnType<typeof useNewPlants>["okay"];
-  onSeen?: () => void;
-  compact?: boolean;
-}) {
-  const { news, okay, compact, offline } = props;
-  const seen = async () => {
-    // The feed mark is a background write: its own key, it frees no held key of the page (US-QS-03).
-    await okay.runSilent(
-      (tk, opts) => markFeedSeen(props.api, tk, news.asOf, opts),
-      t("news.okayDone"),
-    );
-    props.onSeen?.();
-  };
-  return (
-    <>
-      <NewPlantsHeadline news={news} {...(compact ? { compact: true } : {})} />
-      <NewPlantsAsOf news={news} offline={offline} {...(compact ? { compact: true } : {})} />
-      <div>
-        <Button
-          type="button"
-          size={compact ? "default" : "touch"}
-          {...(compact ? { variant: "tinted" as const } : {})}
-          disabled={okay.running || offline}
-          onClick={() => void seen()}
-        >
-          {t("news.okay")}
-        </Button>
-      </div>
-      {okay.error && (
-        <p role="alert" className="text-destructive">
-          {refusalText(okay.error)}
-        </p>
-      )}
-    </>
-  );
+export function NewPlantsCloseNote(props: { news: Banner; offline: boolean }) {
+  if (props.news.count === 0 || props.offline) return null;
+  return <p className="text-sm text-muted-foreground">{t("news.closeNote")}</p>;
 }
 
 /**
- * "Friends have N new plants: …" (US-SOZ-06): stays until "Als gelesen markieren". What is new is what became visible to me since the last
- * "Als gelesen markieren" (shared, or the friendship started), read through what friends share (P-05); the banner names friend and species only.
- * "Stand: gestern" (or "vor 3 Tagen", else the date) tells when an older copy is from; a copy of today has no "Stand", and without a
- * network it always shows, so an old copy stays recognizable (FR-SOZ-03, US-QS-32).
- * Without news (and on the very first visit) nothing is shown. `quiet` keeps a failed load from adding a second error.
+ * "Friends have N new plants: …" (US-SOZ-06), the head of the layer "Neu bei Freunden" of "Freunde": the count and the friends'
+ * plants as one line, "Stand" when the copy is older, and the line that closing the layer marks everything as read. There is
+ * no "Als gelesen markieren": the mark goes up when the layer closes, to the `asOf` of the copy it showed, so what became
+ * visible later stays new (`useMarkReadOnClose`; the layer's content exists only while it is open, so its unmount is the close).
+ * What is new is what became visible to me since the last mark (shared, or the friendship started), read through what friends
+ * share (P-05); the line names friend and species only. "Stand: gestern" (or "vor 3 Tagen", else the date) tells when an older
+ * copy is from; a copy of today has no "Stand", and without a network it always shows, so an old copy stays recognizable
+ * (FR-SOZ-03, US-QS-32). Without news (and on the very first visit) nothing is shown. `quiet` keeps a failed load from adding
+ * a second error.
  */
 function NewPlantsBanner(props: { api: string; token: Token; quiet?: boolean; compact?: boolean }) {
-  const { status, offline, news, okay } = useNewPlants(props.api, props.token);
+  const { status, offline, banner, news, reload } = useNewPlants(props.api, props.token);
+  const mark = useMarkRead({ api: props.api, token: props.token, reload });
+  useMarkReadOnClose(mark, true, banner, offline);
   if (status === "error")
     return props.quiet ? null : (
       <p role="status" className="rounded-lg border border-border p-3 text-sm">
@@ -118,20 +85,10 @@ function NewPlantsBanner(props: { api: string; token: Token; quiet?: boolean; co
     );
   if (!news) return null;
   return (
-    <section
-      aria-label={t("news.label")}
-      className={cn(
-        "flex min-w-0 gap-2 rounded-lg border-2 border-primary p-3",
-        props.compact ? "flex-wrap items-center gap-x-3 gap-y-1" : "flex-col",
-      )}
-    >
-      <NewPlantsBody
-        api={props.api}
-        news={news}
-        offline={offline}
-        okay={okay}
-        {...(props.compact ? { compact: true } : {})}
-      />
+    <section aria-label={t("news.label")} className="flex min-w-0 flex-col gap-1">
+      <NewPlantsHeadline news={news} />
+      <NewPlantsAsOf news={news} offline={offline} {...(props.compact ? { compact: true } : {})} />
+      <NewPlantsCloseNote news={news} offline={offline} />
     </section>
   );
 }
@@ -148,7 +105,7 @@ export function FriendsBanner(props: {
   requests?: boolean;
   /** `false` leaves the banner about new plants out (issue 1156). */
   news?: boolean;
-  /** One row with "Als gelesen markieren" at its end, for the layer "Neu bei Freunden" (issue 1157). */
+  /** The layer "Neu bei Freunden" of "Freunde": no "Stand" while online, the feed below says it (issue 1157). */
   compact?: boolean;
 }) {
   return (

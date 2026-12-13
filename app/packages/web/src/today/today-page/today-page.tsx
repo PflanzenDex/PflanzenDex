@@ -1,10 +1,11 @@
-import { useCallback, type ReactNode } from "react";
+import { useCallback, useMemo, type ReactNode } from "react";
 import { LayerSheet } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
-import { useRequest } from "../../shared/data";
+import { useRequest, type Request } from "../../shared/data";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import { loadToday, TODAY_LIST_KEY } from "../today-api";
 import { isTreatment } from "./today-row/today-row";
+import type { TodayItem, TodayList } from "@pflanzendex/core";
 import type { TodayDestination } from "../today-destinations";
 import { NowSkeleton, TodaySkeleton } from "./today-skeleton/today-skeleton";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -44,12 +45,18 @@ export function TodayPage(props: {
    * "Neu in PflanzenDéx". The page keeps its one scroll region; the notice takes its room from it.
    */
   lead?: ReactNode;
+  /**
+   * Tasks that point into a function the page calls locked are left out (US-QS-32, F-0099): the app knows the lock states, this
+   * module does not. Without it every task shows.
+   */
+  withheld?: (item: TodayItem) => boolean;
 }) {
   const { api } = props;
   const load = useCallback((t: string) => loadToday(api, t), [api]);
   const loading = t("page.loading");
   // The one request of the page's lists (the same key, one copy). Until it is there the page shows its skeleton (issue 1697).
-  const today = useRequest({ queryKey: KEY, token: props.token, load });
+  const request = useRequest({ queryKey: KEY, token: props.token, load });
+  const today = useWithheld(request, props.withheld);
   if (props.countsPending || today.status === "pending") return <TodaySkeleton />;
   const first = today.value?.items[0];
   const treatmentFirst = first !== undefined && isTreatment(first) && !!props.treatmentsEntry;
@@ -59,7 +66,8 @@ export function TodayPage(props: {
     <div className="flex min-w-0 flex-1 flex-col gap-2">
       <PageHeader large headingId="today-title" title={t("page.title")} />
       {props.summary?.(treatmentFirst)}
-      <section aria-labelledby="now-title" className="flex min-w-0 flex-col gap-2">
+      {/* 24 px between the sections: the 8 px of the page and 16 px of the section (SG-SHAPE-07, F-0028). */}
+      <section aria-labelledby="now-title" className="mt-4 flex min-w-0 flex-col gap-2">
         <h2 id="now-title" className="sr-only">
           {t("page.now")}
         </h2>
@@ -90,4 +98,21 @@ export function TodayPage(props: {
       </LayerSheet>
     </div>
   );
+}
+
+/**
+ * The request with its list without the withheld tasks (F-0099). The list of the layer `?sheet=tasks` and the page read the same
+ * copy, so a task that is left out stands in neither. A change of the lock states gives a new list at once.
+ */
+function useWithheld(
+  request: Request<TodayList>,
+  withheld: ((item: TodayItem) => boolean) | undefined,
+): Request<TodayList> {
+  const { value } = request;
+  const shown = useMemo(
+    () =>
+      value && withheld ? { ...value, items: value.items.filter((i) => !withheld(i)) } : value,
+    [value, withheld],
+  );
+  return useMemo(() => ({ ...request, value: shown }), [request, shown]);
 }

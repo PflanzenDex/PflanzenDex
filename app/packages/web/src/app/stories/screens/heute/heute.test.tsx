@@ -7,7 +7,7 @@ import { unmountStoryRuns } from "../../../../shared/testing/story-teardown/stor
 import * as stories from "./heute.stories";
 
 prepareStories();
-const { Phone, NothingDue, PhaseFirst } = composeStories(stories);
+const { Phone, NothingDue, PhaseFirst, NoPlant, LockedFunctions } = composeStories(stories);
 
 describe("US-QS-14 · page story Heute", () => {
   afterEach(unmountStoryRuns);
@@ -43,5 +43,27 @@ describe("US-QS-14 · page story Heute", () => {
     await NothingDue.run();
     expect(await screen.findByText("Heute steht nichts an")).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "Zur Sammlung" }).length).toBeGreaterThan(0);
+  });
+
+  it("US-QS-32 · F-0335 the story without a plant has the one title, the missing plant, the reason and one filled action, and no tile", async () => {
+    await NoPlant.run();
+    expect(await screen.findByRole("heading", { level: 1, name: "Heute" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Noch keine Pflanze" })).toBeTruthy();
+    expect(screen.getByText("Aufgaben gibt es erst mit einer Pflanze.")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Pflanze anlegen" })).toHaveLength(1);
+    expect(screen.queryByText(/Fehlt noch|Behandlungen|steht nichts an/)).toBeNull();
+  });
+
+  it("US-QS-32 · F-0031 the story of the locked functions has one flat row per function, each with its condition as a sentence and the chevron", async () => {
+    await LockedFunctions.run();
+    expect(await screen.findByRole("link", { name: /Tauschbörse/ })).toBeTruthy();
+    const rows = screen
+      .getAllByRole("link")
+      .filter((l) => l.getAttribute("href")?.startsWith("/unlock/"));
+    expect(rows).toHaveLength(3);
+    expect(screen.getByText(/^Braucht noch 3.Pflanzen\.$/)).toBeTruthy();
+    expect(screen.getByText(/^Braucht noch 4.Pflanzen oder 28.Tage\.$/)).toBeTruthy();
+    expect(screen.getByText(/^Braucht noch 112.Tage\.$/)).toBeTruthy();
+    expect(screen.queryByText(/Jetzt freischalten/)).toBeNull();
   });
 });

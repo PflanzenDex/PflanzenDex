@@ -93,7 +93,7 @@ const page = (path: string) =>
           <Route path="/unlock/:id" element={<UnlockPage api="http://api" token={token} />} />
           <Route path="/" element={<LockedRows />} />
           <Route path="/collapsed" element={<Collapsed />} />
-          <Route path="/inside" element={<LockedRows only={["wishlist", "ai_access"]} />} />
+          <Route path="/inside" element={<LockedRows only={["year_in_review", "ai_access"]} />} />
         </Routes>
       </UnlocksProvider>
     </MemoryRouter>,
@@ -221,11 +221,11 @@ describe("US-ONB-05 lock page", () => {
 });
 
 describe("US-ONB-05 locked rows", () => {
-  it("US-ONB-05 locked functions stay visible as rows with the mark and the way, and link to the lock page", async () => {
+  it("US-ONB-05 · F-0031 locked functions stay visible as rows with the function's name and the condition as a sentence, and link to the lock page", async () => {
     server(() => [open("pokedex"), swapping()]);
     page("/");
-    const row = await screen.findByRole("link", { name: /Tauschbörse: lege noch 3 Pflanzen an/ });
-    expect(within(row).getByText("Noch gesperrt")).toBeTruthy();
+    const row = await screen.findByRole("link", { name: /Tauschbörse Braucht noch 3.Pflanzen\./ });
+    expect(within(row).getByText(/^Braucht noch 3.Pflanzen\.$/)).toBeTruthy();
     expect(row.getAttribute("href")).toBe("/unlock/swapping");
     expect(screen.queryByText(/Pokédex/)).toBeNull();
   });
@@ -254,19 +254,18 @@ describe("US-ONB-05 locked rows", () => {
     expect(container.textContent).toBe("");
   });
 
-  it("US-ONB-05 inside a destination only the rows of that part show, one heading level down, same marking", async () => {
+  it("US-ONB-05 inside a destination only the rows of that part show, one heading level down, same look", async () => {
     server(() => [
       swapping(),
-      swapping({ id: "wishlist" } as Partial<UnlockEntry>),
-      open("ai_access"),
+      swapping({ id: "ai_access" } as Partial<UnlockEntry>),
+      open("year_in_review"),
     ]);
     page("/inside");
-    const row = await screen.findByRole("link", { name: /Wunschliste: lege noch 3 Pflanzen an/ });
-    expect(within(row).getByText("Noch gesperrt")).toBeTruthy();
-    expect(row.getAttribute("href")).toBe("/unlock/wishlist");
-    expect(screen.getByRole("heading", { level: 3, name: "Noch nicht geöffnet" })).toBeTruthy();
+    const row = await screen.findByRole("link", { name: /KI-Zugang Braucht noch 3.Pflanzen\./ });
+    expect(row.getAttribute("href")).toBe("/unlock/ai_access");
+    expect(screen.getByRole("heading", { level: 3, name: "Noch gesperrt" })).toBeTruthy();
     expect(screen.queryByText(/Tauschbörse/)).toBeNull();
-    expect(screen.queryByText(/KI-Zugang/)).toBeNull();
+    expect(screen.queryByText(/Jahresrückblick/)).toBeNull();
   });
 });
 
@@ -285,29 +284,65 @@ describe("US-QS-18 locked functions on Heute", () => {
     })) as unknown as typeof window.matchMedia;
   });
 
-  it("US-QS-15 · US-QS-18 the locked functions are one tile 'n Ungeöffnet' that opens a layer with the rows as one scroll list", async () => {
-    server(() => [swapping(), swapping({ id: "wishlist" })]);
+  it("US-QS-15 · US-QS-18 the locked functions are one tile 'n Noch gesperrt' that opens a layer with the rows as one scroll list", async () => {
+    server(() => [swapping(), swapping({ id: "ai_access" })]);
     page("/collapsed");
-    const row = await screen.findByRole("button", { name: "2 Ungeöffnet" });
+    const row = await screen.findByRole("button", { name: "2 Noch gesperrt" });
     expect(screen.queryByRole("link")).toBeNull();
     await userEvent.click(row);
     const layer = await screen.findByRole("dialog", { name: "Weitere Funktionen" });
     expect(within(layer).getAllByRole("link")).toHaveLength(2);
     // The rows are the scroll content of the layer, no pages (US-QS-15).
-    const rows = within(layer).getByRole("list", { name: "Noch nicht geöffnet" });
+    const rows = within(layer).getByRole("list", { name: "Noch gesperrt" });
     expect(rows.hasAttribute("data-page-fit")).toBe(false);
     expect(within(layer).queryByRole("button", { name: "Weiter" })).toBeNull();
   });
 
-  it("US-QS-32 · SG-LIST-01 the tile says 'Ungeöffnet' (one line at 360 px, issue 1854) while the heading of the locked rows stays 'Noch nicht geöffnet'", async () => {
-    server(() => [swapping(), swapping({ id: "wishlist" })]);
+  it("US-QS-32 · SG-COPY-03 · F-0029 the tile, the heading of the rows and the mark of the bar are one name: 'Noch gesperrt'", async () => {
+    server(() => [swapping(), swapping({ id: "ai_access" })]);
     page("/collapsed");
-    const tile = await screen.findByRole("button", { name: "2 Ungeöffnet" });
-    expect(tile.textContent).toContain("Ungeöffnet");
-    expect(screen.queryByRole("button", { name: /Noch nicht geöffnet/ })).toBeNull();
+    const tile = await screen.findByRole("button", { name: "2 Noch gesperrt" });
+    expect(tile.textContent).toContain("Noch gesperrt");
+    expect(screen.queryByRole("button", { name: /Noch nicht geöffnet|Ungeöffnet/ })).toBeNull();
     await userEvent.click(tile);
     const layer = await screen.findByRole("dialog", { name: "Weitere Funktionen" });
-    expect(within(layer).getByRole("list", { name: "Noch nicht geöffnet" })).toBeTruthy();
+    expect(within(layer).getByRole("list", { name: "Noch gesperrt" })).toBeTruthy();
+  });
+
+  it("US-QS-32 · F-0099 the tile counts only the functions that are really locked: the wishlist, the suggestions and the devices that work are not among them", async () => {
+    server(() => [
+      swapping(),
+      swapping({ id: "wishlist" }),
+      swapping({ id: "discover" }),
+      swapping({ id: "equipment" }),
+      swapping({ id: "ai_access" }),
+    ]);
+    page("/collapsed");
+    const tile = await screen.findByRole("button", { name: "2 Noch gesperrt" });
+    await userEvent.click(tile);
+    const layer = await screen.findByRole("dialog", { name: "Weitere Funktionen" });
+    const names = within(layer)
+      .getAllByRole("link")
+      .map((l) => l.getAttribute("href"));
+    expect(names).toEqual(["/unlock/swapping", "/unlock/ai_access"]);
+    expect(within(layer).queryByText(/Wunschliste|Vorschläge entdecken|Geräte/)).toBeNull();
+  });
+
+  it("US-QS-32 · F-0099 a tile of staged functions only shows no tile at all", async () => {
+    server(() => [swapping({ id: "wishlist" }), swapping({ id: "equipment" })]);
+    page("/collapsed");
+    await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("US-QS-32 · F-0099 the lock page of a function that works says it is open, with no 'Jetzt freischalten'", async () => {
+    server(() => [swapping({ id: "wishlist" })]);
+    page("/unlock/wishlist");
+    expect(await screen.findByText("Wunschliste ist offen.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Jetzt freischalten" })).toBeNull();
+    expect(screen.queryByText("Noch gesperrt")).toBeNull();
+    expect(screen.getByRole("link", { name: "Wunschliste öffnen" })).toBeTruthy();
   });
 
   it("US-QS-18 nothing locked shows no tile", async () => {

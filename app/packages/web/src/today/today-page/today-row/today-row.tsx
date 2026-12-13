@@ -4,9 +4,9 @@ import { cn } from "@/shared/lib/utils";
 import { keepTogether, overdueChip, withoutOverdue } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
-import { viewAddress, type LinkTarget } from "@/shared/patterns/navigation/navigation/navigation";
+import { viewAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { OPENS } from "../../today-destinations";
+import { opensOf } from "../../today-destinations";
 import table from "../../today.de.json";
 
 const t = texts(table);
@@ -33,9 +33,21 @@ function chipOf(item: TodayItem): string {
   return (item.kind === "treatment_overdue" ? overdueChip(item.text) : null) ?? t(KIND[item.kind]);
 }
 
-/** The one line under the chip: the item's text without the overdue part the chip already says (US-QS-32). */
+/** The day a due-today treatment names in its sentence; the chip "Heute fällig" says it first (F-0072). */
+const DUE_TODAY_TAIL = /\s*[–-]\s*heute fällig(?=\.?$)/;
+
+/**
+ * The one line under the chip: the item's text without the part the chip already says, so each fact stands once on a row:
+ * "überfällig seit N Tagen" of an overdue treatment and "heute fällig" of one due today (US-QS-32, F-0072).
+ */
 function lineOf(item: TodayItem): string {
-  return keepTogether(item.kind === "treatment_overdue" ? withoutOverdue(item.text) : item.text);
+  const text =
+    item.kind === "treatment_overdue"
+      ? withoutOverdue(item.text)
+      : item.kind === "treatment_due"
+        ? item.text.replace(DUE_TODAY_TAIL, "")
+        : item.text;
+  return keepTogether(text);
 }
 
 /** The "Stand" line of the most urgent row when its list is not from today (US-QS-32): a trailing value, or none. */
@@ -50,12 +62,12 @@ type RowProps = {
   bare?: boolean | undefined;
 };
 
-/** A row that opens a view of the app: a link to its address, with a chevron (SG-TOUCH-02). */
-function ViewRow(props: RowProps & { view: LinkTarget }) {
+/** A row that opens a view or a place of the app: a link to its address, with a chevron (SG-TOUCH-02). */
+function ViewRow(props: RowProps & { to: string }) {
   return (
     <GroupedRow
       {...(props.bare ? { bare: true, dense: true } : {})}
-      to={viewAddress(props.view)}
+      to={props.to}
       title={chipOf(props.item)}
       meta={lineOf(props.item)}
       {...standOf(props.date)}
@@ -95,7 +107,8 @@ function TreatmentCard(props: { item: TodayItem; date?: string | undefined; entr
           </p>
           {props.date && <p className="text-sm opacity-80">{t("stand", { date: props.date })}</p>}
         </div>
-        <p className="line-clamp-2 text-base">{lineOf(props.item)}</p>
+        {/* The sentence wraps as far as it needs: it is the thing the row says, so it is never cut (SG-TYPE-05, WCAG 1.4.4). */}
+        <p className="text-base">{lineOf(props.item)}</p>
       </div>
       {props.entry}
     </div>
@@ -115,10 +128,7 @@ export function TodayRow(props: {
 }) {
   if (props.treatmentEntry !== undefined)
     return <TreatmentCard item={props.item} date={props.date} entry={props.treatmentEntry} />;
-  const opens = OPENS[props.item.target];
-  return "view" in opens ? (
-    <ViewRow {...props} view={opens.view} />
-  ) : (
-    <LayerRow {...props} layer={opens.layer} />
-  );
+  const opens = opensOf(props.item);
+  if ("layer" in opens) return <LayerRow {...props} layer={opens.layer} />;
+  return <ViewRow {...props} to={"view" in opens ? viewAddress(opens.view) : opens.address} />;
 }
