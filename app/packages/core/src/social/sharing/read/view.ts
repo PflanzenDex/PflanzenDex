@@ -53,6 +53,7 @@ async function sharedSpecimens(
       caughtAt: f.caughtAt,
       isCutting: f.isCutting,
       repottedAt: f.repottedAt ?? null,
+      ...(f.speciesId === undefined ? {} : { speciesId: f.speciesId }),
       photoShared,
       photo: name === undefined ? null : photoVersion(name),
     };

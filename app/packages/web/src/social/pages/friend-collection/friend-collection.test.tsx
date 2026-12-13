@@ -14,12 +14,12 @@ import { collectionTitle, FriendCollectionPage } from "./friend-collection";
 import table from "../../social.de.json";
 
 /**
- * The word of each whitelisted field the friend's collection cards show (QG-D2, P-05). A new field in `SharedSpecimen`
- * fails the type check here until it is decided: the repot day stays out, the cards do not show it (it reaches friends as
- * the feed event "Eingetopft", US-SOZ-05).
+ * The word of each whitelisted field the friend's collection rows show (QG-D2, P-05). A new field in `SharedSpecimen`
+ * fails the type check here until it is decided: the repot day stays out, the rows do not show it (it reaches friends as
+ * the feed event "Eingetopft", US-SOZ-05); the species id is no word, it is the address the row opens (US-QS-32).
  */
 const COLLECTION_WORDS: Record<
-  Exclude<keyof SharedSpecimen, "id" | "photoShared" | "photo" | "repottedAt">,
+  Exclude<keyof SharedSpecimen, "id" | "photoShared" | "photo" | "repottedAt" | "speciesId">,
   string
 > = {
   speciesLatin: "Art",
@@ -33,17 +33,21 @@ const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 const token = async () => "tok";
 const card = (extra: Record<string, unknown> = {}) => ({
+  speciesId: "sp-zebra",
   speciesLatin: "Haworthia fasciata",
   speciesGerman: "Zebra-Haworthie",
   specimens: 2,
   cuttings: 1,
   firstCaught: "2026-05-01",
   iHave: true,
+  photo: null,
+  imageUrl: null,
   ...extra,
 });
 const CARDS = [
   card(),
   card({
+    speciesId: "sp-aloe",
     speciesLatin: "Aloe vera",
     speciesGerman: null,
     specimens: 1,
@@ -51,8 +55,18 @@ const CARDS = [
     firstCaught: null,
     iHave: false,
   }),
-  card({ speciesLatin: null, speciesGerman: null, specimens: 1, cuttings: 0, iHave: null }),
+  card({
+    speciesId: null,
+    speciesLatin: null,
+    speciesGerman: null,
+    specimens: 1,
+    cuttings: 0,
+    iHave: null,
+  }),
 ];
+
+/** The text of an element with the no-break space before the dot of a meta line read as a space (`metaParts`). */
+const plain = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\u00a0/g, " ");
 
 const NO_DEVICES = { friend: { name: "Anna" }, devices: [] };
 
@@ -86,33 +100,148 @@ describe("US-QS-32 F-0265 the line names only whitelisted fields, each by its wo
 });
 
 describe("US-SOZ-07 a friend's shared collection", () => {
-  it("US-SOZ-07 shows a card per species with count, date and 'you have it', unknown stays unknown (P-08)", async () => {
+  it("US-SOZ-07 US-QS-32 a species is one flat row: German name as title, scientific name in italics and the counts and the date on the meta line (P-08)", async () => {
     const fetchFn = show({ friend: { name: "Anna" }, cards: CARDS });
     const list = await screen.findByRole("list", { name: "Sammlung von Anna" });
     expect(String(fetchFn.mock.calls[0]?.[0])).toBe("http://api/friends/f1/collection");
     const [zebra, aloe, unknown] = within(list).getAllByRole("listitem");
-    expect(zebra?.textContent).toContain("Haworthia fasciata");
-    expect(zebra?.textContent).toContain("Zebra-Haworthie");
-    expect(zebra?.textContent).toContain("2 Pflanzen, davon 1 Steckling");
-    expect(zebra?.textContent).toContain("Gefangen seit 01.05.2026");
-    expect(zebra?.textContent).toContain("Du hast sie");
-    expect(aloe?.textContent).toContain("Fangdatum unbekannt");
-    expect(aloe?.textContent).toContain("Du hast sie nicht");
-    expect(unknown?.textContent).toContain("Art unbekannt");
-    expect(unknown?.textContent).toContain("Vergleich unbekannt");
+    // A German name leads, upright; the scientific name opens the meta line in italics (SG-TYPE-08, Q-76).
+    expect(zebra?.querySelector("[data-row-name]")?.textContent).toBe("Zebra-Haworthie");
+    expect(zebra?.querySelector("i")?.textContent).toBe("Haworthia fasciata");
+    expect(plain(zebra)).toContain("Haworthia fasciata · 1 Pflanze, 1 Steckling · seit 01.05.2026");
+    // No German name: the scientific name is the title, in italics, once; no cutting, no "Steckling" part; no date, no guess.
+    expect(aloe?.querySelector("[data-row-name] i")?.textContent).toBe("Aloe vera");
+    expect(plain(aloe)).toContain("1 Pflanze · Fangdatum unbekannt");
+    expect(aloe?.textContent).not.toContain("Steckling");
+    expect(unknown?.querySelector("[data-row-name]")?.textContent).toBe("Art unbekannt");
+    for (const old of [/Gefangen/, /davon/, /Du hast sie/])
+      expect(list.textContent).not.toMatch(old);
   });
 
-  it("US-QS-32 · SG-COLOR-04 both ownership badges are neutral states, not amber or primary; the unknown one is outlined", async () => {
+  it("US-SOZ-07 US-QS-32 the counts say the plants and the cuttings apart: 3 plants, 2 cuttings; only cuttings; none is invented", async () => {
+    const rows = [
+      card({ speciesLatin: "Art a", speciesGerman: null, specimens: 5, cuttings: 2 }),
+      card({ speciesLatin: "Art b", speciesGerman: null, specimens: 2, cuttings: 2 }),
+      card({ speciesLatin: "Art c", speciesGerman: null, specimens: 3, cuttings: 0 }),
+      card({ speciesLatin: "Art d", speciesGerman: null, specimens: 2, cuttings: 1 }),
+    ];
+    show({ friend: { name: "Anna" }, cards: rows });
+    const list = await screen.findByRole("list", { name: "Sammlung von Anna" });
+    const lines = within(list)
+      .getAllByRole("listitem")
+      .map((li) => plain(li));
+    expect(lines[0]).toContain("3 Pflanzen, 2 Stecklinge · seit 01.05.2026");
+    expect(lines[1]).toContain("2 Stecklinge · seit 01.05.2026");
+    expect(lines[2]).toContain("3 Pflanzen · seit 01.05.2026");
+    expect(lines[3]).toContain("1 Pflanze, 1 Steckling · seit 01.05.2026");
+  });
+
+  it("US-SOZ-07 US-QS-32 SG-TOUCH-02 the whole row is one link to the species page of the collection; a species without page is no link (P-08)", async () => {
     show({ friend: { name: "Anna" }, cards: CARDS });
-    await screen.findByRole("list", { name: "Sammlung von Anna" });
-    const have = screen.getByText("Du hast sie", { exact: true }).className;
-    const lack = screen.getByText("Du hast sie nicht", { exact: true }).className;
-    for (const look of [have, lack]) {
-      expect(look).toContain("bg-secondary");
-      expect(look).not.toContain("bg-warning");
-      expect(look).not.toContain("bg-primary");
-    }
-    expect(screen.getByText("Vergleich unbekannt").className).toContain("bg-card");
+    const list = await screen.findByRole("list", { name: "Sammlung von Anna" });
+    const [zebra, aloe, unknown] = within(list).getAllByRole("listitem");
+    const zebraLink = within(zebra as HTMLElement).getByRole("link");
+    expect(zebraLink.getAttribute("href")).toBe("/collection/species/sp-zebra");
+    // The row's name is its visible content in its visible order: title, meta, trailing (WCAG 2.5.3).
+    expect(zebraLink.textContent).toContain("Zebra-Haworthie");
+    expect(zebraLink.textContent).toContain("seit 01.05.2026");
+    expect(zebraLink.textContent).toContain("Hast du");
+    expect(
+      within(aloe as HTMLElement)
+        .getByRole("link")
+        .getAttribute("href"),
+    ).toBe("/collection/species/sp-aloe");
+    expect(within(unknown as HTMLElement).queryByRole("link")).toBeNull();
+    expect(within(unknown as HTMLElement).queryByRole("button")).toBeNull();
+  });
+
+  it("US-SOZ-07 US-QS-32 SG-LIST-03 SG-COLOR-04 a row has one trailing element: a neutral 'Hast du', the wish action, or 'Vergleich unbekannt'", async () => {
+    show({ friend: { name: "Anna" }, cards: CARDS });
+    const list = await screen.findByRole("list", { name: "Sammlung von Anna" });
+    const [zebra, aloe, unknown] = within(list).getAllByRole("listitem");
+    // I have it: the neutral badge, no button; open states are neutral, neither amber nor primary.
+    const have = within(zebra as HTMLElement).getByText("Hast du", { exact: true });
+    expect(have.className).toContain("bg-secondary");
+    expect(have.className).not.toContain("bg-warning");
+    expect(have.className).not.toContain("bg-primary");
+    expect(within(zebra as HTMLElement).queryByRole("button")).toBeNull();
+    // I lack it: no badge, one action beside the row, outside its link (a button cannot sit in a link).
+    expect(within(aloe as HTMLElement).queryByText("Hast du")).toBeNull();
+    expect(within(aloe as HTMLElement).queryByText(/Du hast sie nicht/)).toBeNull();
+    const wish = within(aloe as HTMLElement).getByRole("button", {
+      name: "Wunsch erfassen: Aloe vera",
+    });
+    expect(wish.textContent).toBe("Wunsch erfassen");
+    expect(
+      within(aloe as HTMLElement)
+        .getByRole("link")
+        .contains(wish),
+    ).toBe(false);
+    expect(within(aloe as HTMLElement).getAllByRole("button")).toHaveLength(1);
+    // The comparison is unknown: said in words, outlined (P-08).
+    const unsure = within(unknown as HTMLElement).getByText("Vergleich unbekannt");
+    expect(unsure.className).toContain("bg-card");
+  });
+
+  it("US-SOZ-07 US-QS-32 SG-PHOTO-03 the thumbnail is the friend's photo where one is shared, else the catalog picture, else the drawn placeholder (Q-89)", async () => {
+    URL.createObjectURL = vi.fn(() => "blob:friend-photo");
+    const rows = [
+      card({
+        speciesLatin: "Art a",
+        speciesGerman: null,
+        photo: { specimenId: "s9", version: "ver1" },
+        imageUrl: "https://upload.example/a.jpg",
+      }),
+      card({
+        speciesLatin: "Art b",
+        speciesGerman: null,
+        imageUrl: "https://upload.example/b.jpg",
+      }),
+      card({ speciesLatin: "Art c", speciesGerman: null }),
+    ];
+    const fetchFn = vi.fn<typeof fetch>(async (url) => {
+      const { pathname } = new URL(String(url));
+      if (pathname === "/friends/f1/collection")
+        return response(200, { friend: { name: "Anna" }, cards: rows });
+      if (pathname.includes("/equipment/friends/")) return response(200, NO_DEVICES);
+      return {
+        ok: true,
+        status: 200,
+        blob: async () => new Blob([new Uint8Array([1])]),
+      } as Response;
+    });
+    vi.stubGlobal("fetch", fetchFn);
+    const { container } = render(
+      <MemoryRouter>
+        <FriendCollectionPage api="http://api" token={token} friendId="f1" />
+      </MemoryRouter>,
+    );
+    const list = await screen.findByRole("list", { name: "Sammlung von Anna" });
+    const [a, b, c] = within(list).getAllByRole("listitem");
+    await waitFor(() =>
+      expect(a?.querySelector("img")?.getAttribute("src")).toBe("blob:friend-photo"),
+    );
+    expect(b?.querySelector("img")?.getAttribute("src")).toBe("https://upload.example/b.jpg");
+    expect(c?.querySelector("img")).toBeNull();
+    expect(c?.querySelector('[class~="size-[56px]"] svg')).not.toBeNull();
+    // The photo is asked at the friend's address with the version, as a thumbnail; the catalog picture is no request of ours.
+    const photoCalls = fetchFn.mock.calls.filter(([url]) => String(url).includes("/photo"));
+    expect(photoCalls).toHaveLength(1);
+    expect(String(photoCalls[0]?.[0])).toBe(
+      "http://api/friends/f1/shared/s9/photo?v=ver1&size=thumb",
+    );
+    // A thumbnail in a row carries no credit (SG-PHOTO-02).
+    expect(container.textContent).not.toMatch(/Wikipedia|Foto:/);
+  });
+
+  it("US-SOZ-07 US-QS-32 an answer kept offline before the new fields existed still shows its rows: no photo, no picture, no link", async () => {
+    const old = { ...card(), speciesId: undefined, photo: undefined, imageUrl: undefined };
+    show({ friend: { name: "Anna" }, cards: [old] });
+    const list = await screen.findByRole("list", { name: "Sammlung von Anna" });
+    const row = within(list).getByRole("listitem");
+    expect(row.querySelector("img")).toBeNull();
+    expect(within(row).queryByRole("link")).toBeNull();
+    expect(row.textContent).toContain("Zebra-Haworthie");
   });
 
   it("US-SOZ-07 · US-QS-20 the heading names the friend in the genitive, the cards are one scrolling list", async () => {
@@ -163,34 +292,34 @@ describe("US-SOZ-07 a friend's shared collection", () => {
       "/friends?sheet=sharing",
     );
     expect(screen.queryByRole("list", { name: /Sammlung von/ })).toBeNull();
-    // A friend who shares nothing gets no line about what is shared (US-QS-32, F-0265). The line starts with "Geteilt:".
-    expect(document.body.textContent).not.toContain("Geteilt:");
+    // A friend who shares nothing gets no line about what is shared (US-QS-32, F-0265): only "Anna teilt noch nichts."
+    expect(document.body.textContent).not.toContain("Art, Name, Fangdatum");
   });
 
-  it("US-QS-32 F-0265 the line names only the shared fields; the title already names the friend", async () => {
+  it("US-QS-32 F-0265 the line names the friend and only the fields the friend shares, with no word about rating or comparison", async () => {
     show({ friend: { name: "Anna" }, cards: [card()] });
     await screen.findByRole("list", { name: "Sammlung von Anna" });
-    expect(screen.getByText("Geteilt: Art, Name, Fangdatum und Stecklinge.")).toBeTruthy();
-    expect(screen.queryByText(/Anna teilt/)).toBeNull();
-    expect(document.body.textContent).not.toContain("ohne Wertung");
+    expect(screen.getByText("Anna teilt Art, Name, Fangdatum und Stecklinge.")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("Geteilt:");
+    expect(document.body.textContent).not.toMatch(/Wertung|Vergleich(?! unbekannt)/);
   });
 
-  it("US-QS-32 F-0265 a long display name stays out of the line, so the line does not wrap at 360 px", async () => {
+  it("US-QS-32 F-0265 a long display name stays in the line and wraps with it; the line is no heading and the title names the friend once", async () => {
     const name = "Maximiliane-Friederike von Hohenzollern";
     show({ friend: { name }, cards: [card()] });
     await screen.findByRole("list", { name: `Sammlung von ${name}` });
-    const line = screen.getByText("Geteilt: Art, Name, Fangdatum und Stecklinge.");
-    expect(line.textContent).not.toContain(name);
-    expect(line.textContent).not.toContain("Maximiliane");
-    // The name is in the title once, the line names only the shared fields.
+    const line = screen.getByText(`${name} teilt Art, Name, Fangdatum und Stecklinge.`);
+    expect(line.tagName).toBe("P");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(collectionTitle(name));
   });
 
   it("US-SOZ-07 facts only: no rank, no score, no comparison between friends; the way back is offered", async () => {
     show({ friend: { name: null }, cards: CARDS });
     await screen.findByRole("list", { name: "Sammlung von Name unbekannt" });
-    // One line naming only what the friend shares (US-QS-32, F-0265); no rank, no comparison.
-    expect(screen.getByText("Geteilt: Art, Name, Fangdatum und Stecklinge.")).toBeTruthy();
+    // One line naming the friend and only what the friend shares (US-QS-32, F-0265); no rank, no comparison.
+    expect(
+      screen.getByText("Name unbekannt teilt Art, Name, Fangdatum und Stecklinge."),
+    ).toBeTruthy();
     expect(screen.getByRole("link", { name: "Zurück zu Freunde" }).getAttribute("href")).toBe(
       "/friends",
     );
@@ -219,11 +348,11 @@ describe("US-SOZ-07 a friend's shared collection", () => {
       </MemoryRouter>,
     );
     await userEvent.click(
-      await screen.findByRole("button", { name: "Aloe vera auf die Wunschliste setzen" }),
+      await screen.findByRole("button", { name: "Wunsch erfassen: Aloe vera" }),
     );
     expect(await screen.findByText("Aloe vera steht jetzt auf deiner Wunschliste.")).toBeTruthy();
     expect(
-      screen.queryByRole("button", { name: /Haworthia fasciata auf die Wunschliste/ }),
+      screen.queryByRole("button", { name: /Wunsch erfassen: Haworthia fasciata/ }),
     ).toBeNull();
     const post = fetchFn.mock.calls.find(([, i]) => i?.method === "POST");
     expect(String(post?.[0])).toBe("http://api/wishes");
@@ -511,10 +640,10 @@ describe("US-QS-32 ending a friendship is in the menu of the friend's collection
 });
 
 describe("US-QS-32 · SG-BTN-01 the buttons of a friend's collection are tinted or plain, none has a border", () => {
-  it("US-QS-32 · SG-BTN-02 each card's 'Auf die Wunschliste' is tinted, never filled, and 'Geräte' in the bar is plain", async () => {
+  it("US-QS-32 · SG-BTN-02 each row's 'Wunsch erfassen' is tinted, never filled, and 'Geräte' in the bar is plain", async () => {
     show({ friend: { name: "Anna" }, cards: CARDS });
     await screen.findByRole("list", { name: "Sammlung von Anna" });
-    const wish = screen.getByRole("button", { name: "Aloe vera auf die Wunschliste setzen" });
+    const wish = screen.getByRole("button", { name: "Wunsch erfassen: Aloe vera" });
     expect(isTinted(wish)).toBe(true);
     expect(hasOwnBorder(wish)).toBe(false);
     const devices = screen.getByRole("button", { name: "Geräte" });

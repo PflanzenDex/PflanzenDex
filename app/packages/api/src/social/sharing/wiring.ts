@@ -8,6 +8,7 @@ import {
   type PrivacySwitch,
   type SharedFacts,
   type SharedPhotos,
+  type SharedSpeciesPictures,
   type SpecimenLookup,
 } from "@pflanzendex/core";
 import {
@@ -15,9 +16,25 @@ import {
   ProfilePostgres,
   SpeciesPostgres,
   SpecimenPostgres,
+  TaxonomyPostgres,
   type SpecimenRow,
 } from "@pflanzendex/db";
 import type { Pool } from "pg";
+
+/** The catalog pictures by Latin name in one read; a name without a picture is missing from the answer (P-08). */
+function catalogPictures(pool: Pool): SharedSpeciesPictures {
+  const taxonomy = new TaxonomyPostgres(pool);
+  return {
+    async of(latinNames) {
+      const found = await taxonomy.picturesOf(latinNames);
+      return new Map(
+        [...found].flatMap(([latin, p]) =>
+          p.imageUrl === null ? [] : [[latin, p.imageUrl] as const],
+        ),
+      );
+    },
+  };
+}
 
 /**
  * Wiring in the app root (ADR 0003): `social` defines the ports, `collection`, `catalog` and `account` answer them; the
@@ -31,6 +48,9 @@ import type { Pool } from "pg";
  * The photo of a shared specimen is the latest measurement photo, the one the keeper's own plant card shows (US-WAC-05;
  * assumption, to confirm). It is read as the owner too, and only for the specimens whose row shares photos: core asks for
  * no other (US-SOZ-04). Only the object name leaves this function, to core, which hands friends the version alone.
+ *
+ * The catalog picture of a species (US-SOZ-07, SG-PHOTO-03) is public data of the shared taxonomy, no user data: one read by
+ * Latin name for all species of the collection; a name without a picture is missing from the answer.
  */
 export function sharingPorts(pool: Pool) {
   const specimens = new SpecimenPostgres(pool);
@@ -68,6 +88,8 @@ export function sharingPorts(pool: Pool) {
         const s = approved.get(row.speciesId) ?? null;
         out.push({
           id: row.id,
+          // The id of an approved species only: the row of the friend's collection links to the keeper's own page of it.
+          speciesId: s?.id ?? null,
           speciesLatin: s?.latinName ?? null,
           speciesGerman: s?.germanName ?? null,
           name: sharedSpecimenName(s ? speciesDisplayName(s) : null),
@@ -95,5 +117,5 @@ export function sharingPorts(pool: Pool) {
       return species.latinNamesOf(userId, [...new Set(active.map((s) => s.speciesId))]);
     },
   };
-  return { lookup, privacy, facts, photos, mine };
+  return { lookup, privacy, facts, photos, pictures: catalogPictures(pool), mine };
 }

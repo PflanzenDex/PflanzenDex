@@ -238,9 +238,26 @@ describe("US-SOZ-04 US-WAC-05 the shared view carries the photo only with Share_
     expect(photos(mine.specimens)).toEqual(photos(theirs.specimens));
   });
 
-  it("US-SOZ-04 US-WAC-05 the friend's collection cards carry no photo", async () => {
+  it("US-SOZ-07 US-WAC-05 the friend's collection cards carry the photo of a specimen with Share_Photos as specimen id and version, the object name never", async () => {
     const collection = await call(subB, "GET", `/friends/${friendOfBen}/collection`);
-    expect(JSON.stringify(collection.body)).not.toContain(versionOf(sharedPhoto.photo));
+    expect(collection.status).toBe(200);
+    const cards = collection.body.cards as {
+      photo: { specimenId: string; version: string } | null;
+    }[];
+    const photos = cards.flatMap((c) => (c.photo === null ? [] : [c.photo]));
+    // Only a specimen with Share_Photos and a photo gives its card a photo (shared and doomed here); noPhotos, hidden and bare give none.
+    expect(photos.map((p) => p.specimenId).sort()).toEqual([shared, doomed].sort());
+    expect(photos).toContainEqual({ specimenId: shared, version: versionOf(sharedPhoto.photo) });
+    const body = JSON.stringify(collection.body);
+    expect(body).not.toContain(sharedPhoto.photo);
+    expect(body).not.toContain(sharedPhoto.measurementId);
+    expect(body).not.toContain(versionOf(hiddenPhoto.photo));
+    const card = cards.find((c) => c.photo?.specimenId === shared);
+    expectExactKeys(
+      card?.photo,
+      { specimenId: true, version: true },
+      "GET /friends/:id/collection cards[].photo",
+    );
   });
 });
 
