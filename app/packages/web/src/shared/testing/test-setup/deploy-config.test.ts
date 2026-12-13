@@ -431,6 +431,14 @@ describe("TE-03 · sign-in service in the stack", () => {
     expect(service(testOverlay, "mailpit")).toMatch(/limits:\s+memory: \d+m/);
   });
 
+  it("TE-03 db-roles runs after keycloak-db, not next to it (#2853)", () => {
+    // Both change the pg_database row of the app database; in parallel one fails with "tuple concurrently updated".
+    expect(service(compose, "db-roles")).toContain(
+      "keycloak-db:\n        condition: service_completed_successfully",
+    );
+    expect(service(compose, "keycloak-db")).not.toContain("db-roles:");
+  });
+
   it("TE-03 .env.example names every variable the compose file requires and holds no secret", () => {
     const required = [...compose.matchAll(/\$\{([A-Z_]+):\?/g)].map((m) => m[1]);
     expect(required.length).toBeGreaterThan(5);
