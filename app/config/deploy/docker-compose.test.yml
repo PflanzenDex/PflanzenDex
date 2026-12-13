@@ -4,7 +4,7 @@
 # workflow sets COMPOSE_FILE for the runner).
 services:
   mailpit:
-    image: axllent/mailpit:v1.32.0@sha256:0790692be935ea4420d085694f7985b1f692ca6a8771ab0e0bd8ba75ac180498
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     # The same privilege settings as the services of docker-compose.yml (#761); the image runs as root without `user`.
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]

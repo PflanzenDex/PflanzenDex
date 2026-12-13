@@ -221,7 +221,7 @@ test("TE-21 a deploy keeps the new and the previous tag and removes the other st
     running(SHA_OLD),
     running(SHA_OLDER),
     `${GHCR}web-test:${SHA_OLDER}`,
-    "postgres:18.6-alpine3.24",
+    "postgres:18.7-alpine3.24",
     "ghcr.io/other/app:" + SHA_OLDER,
     "<none>:<none>",
   ];
@@ -232,7 +232,7 @@ test("TE-21 a deploy keeps the new and the previous tag and removes the other st
   for (const kept of [
     running(SHA_NEW),
     running(SHA_OLD),
-    "postgres:18.6-alpine3.24",
+    "postgres:18.7-alpine3.24",
     "ghcr.io/other/app:" + SHA_OLDER,
   ]) {
     assert.ok(!r.calls.some((c) => c.endsWith(` image rm ${kept}`)), `removed ${kept}`);
