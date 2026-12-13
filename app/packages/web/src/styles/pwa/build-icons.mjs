@@ -3,8 +3,8 @@
 // (styles/tokens.css: --primary is the tile, --primary-foreground the motif) generate every icon file:
 //   public/favicon.svg, favicon-32.png, icons/ (any 192 and 512, maskable 512, monochrome 512, Apple touch 180)
 //   the login theme's favicons (config/dev/keycloak-theme/…/img/: favicon.ico with 16, 32 and 48 px, favicon.svg)
-// Usage: npm run icons -w @pflanzendex/web              the motif of DEFAULT_MOTIF
-//        npm run icons -w @pflanzendex/web -- sprout    another motif: the swap is this one step
+// Usage: pnpm --filter @pflanzendex/web run icons              the motif of DEFAULT_MOTIF
+//        pnpm --filter @pflanzendex/web run icons -- sprout    another motif: the swap is this one step
 // The motif is scaled and centred by its bounding box, so every motif has the same visual size. The manifest
 // (public/manifest.webmanifest) is written by hand; pwa.test.ts checks its colours against the tokens.
 import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";

@@ -19,7 +19,7 @@ import { PROFILES, seedStates, type Profile } from "./states/profile.ts";
 import { seedGateAccount } from "./accounts/common/gate-account.ts";
 import { seedEmptyAccount } from "./accounts/common/empty-account.ts";
 
-// Usage: PFLANZENDEX_ENV=local npm run seed:demo -w @pflanzendex/api
+// Usage: PFLANZENDEX_ENV=local pnpm --filter @pflanzendex/api run seed:demo
 // Fills the dev accounts test, test2 and test3 (#924) and the empty account test7 (issue 2500, both profiles). Local or test
 // setups only; idempotent. See app.md "Demo seed".
 // `DEMO_SEED_PROFILE=states` adds the feature states of states/states-map.md after the base seed (US-DEV-01, #1072): worktree or test

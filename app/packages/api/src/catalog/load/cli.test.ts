@@ -342,7 +342,7 @@ describe("US-BES-12 catalog:load, the curated start catalog (#991)", () => {
   it("US-BES-12: Given PFLANZENDEX_ENV=prod, when the dev seed runs, then it refuses", () => {
     let stderr = "";
     try {
-      execFileSync("npx", ["tsx", "perf/catalog-seed/run-seed.ts"], {
+      execFileSync("pnpm", ["exec", "tsx", "perf/catalog-seed/run-seed.ts"], {
         env: { ...process.env, PFLANZENDEX_ENV: "prod" },
         stdio: "pipe",
       });

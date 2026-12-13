@@ -13,7 +13,7 @@ import {
 import { createMemorySourceCache, createSourceClient } from "../kernel";
 
 // The taxonomy build job (US-POK-03) run once from the command line: `make pokedex-build`, or with
-// `npm run taxonomy:build -w @pflanzendex/api -- --dry-run`. The job itself is `runTaxonomyBuild`, the same call the
+// `pnpm --filter @pflanzendex/api run taxonomy:build -- --dry-run`. The job itself is `runTaxonomyBuild`, the same call the
 // hourly check orders in the api process. The dry run only compares the catalog with the stored tree and sends no request.
 
 export interface OneOffBuild {

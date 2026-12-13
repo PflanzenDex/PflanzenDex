@@ -35,7 +35,7 @@ import {
 // shard per runner. Each shard writes the results of its screens into its own report folder; this CLI merges them into the report of the whole run for the job
 // summary and the results.json the baseline is built from. It fails unless every screen and size of the register was
 // measured exactly once, so a shard that did not run, or a screen that no shard picked up, turns the gate red.
-// `npm run merge-shards -w @pflanzendex/e2e -- <gate> <folder with one folder per shard>` (Makefile: one-screen-merge,
+// `pnpm --filter @pflanzendex/e2e run merge-shards -- <gate> <folder with one folder per shard>` (Makefile: one-screen-merge,
 // a11y-routes-merge).
 
 /** One measurement as the reporters write it: every result has a screen and a size. */

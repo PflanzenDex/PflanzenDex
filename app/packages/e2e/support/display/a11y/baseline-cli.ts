@@ -5,13 +5,13 @@ import { SCREENS } from "../one-screen/register";
 import { A11Y_SIZES, buildBaseline, type Result } from "./findings";
 import { BASELINE_FILE, writeBaseline } from "./reporter";
 
-// `npm run a11y-routes:baseline -- <results.json>` (issue 467): rebuilds the baseline of the accessibility gate from the
+// `pnpm run a11y-routes:baseline -- <results.json>` (issue 467): rebuilds the baseline of the accessibility gate from the
 // results.json of a full run, for example the artifact "a11y-routes-report" of the CI job. CI data differs from a local
 // database, so this is how the checked-in baseline is made. A partial file is refused.
 
 const file = process.argv[2];
 if (!file) {
-  console.error("usage: npm run a11y-routes:baseline -- <path/to/results.json>");
+  console.error("usage: pnpm run a11y-routes:baseline -- <path/to/results.json>");
   process.exit(1);
 }
 const results = JSON.parse(

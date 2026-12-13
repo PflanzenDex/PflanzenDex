@@ -857,7 +857,7 @@ describe("US-QS-32 the light layers ask before they discard typed input", () => 
 
 // The one-screen gate (QG-U8, the CI jobs one-screen, layout shift and a11y-routes) clicks the rows of these two screens by
 // the steps of the register. The page must name the rows so: a step that finds no row times out in CI (US-QS-32).
-// The tests run in the web package (npm run test -w), so the register is two folders up from there.
+// The tests run in the web package (pnpm run test in the web package), so the register is two folders up from there.
 const REGISTER = JSON.parse(
   readFileSync(resolve(process.cwd(), "../e2e/support/display/screens.json"), "utf8"),
 ) as { id: string; steps?: { role: string; name?: string; re?: string }[] }[];

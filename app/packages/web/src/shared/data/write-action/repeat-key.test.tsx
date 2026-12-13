@@ -441,7 +441,7 @@ describe("US-QS-03 · the repeat-guard key of an action, held per target", () =>
 
 /**
  * The source of the web app (`src`), read for the check of the key scopes below. The suite runs from the package
- * directory (`npm run test` in `app/packages/web`); the jsdom environment gives no file URL to resolve from.
+ * directory (`pnpm run test` in `app/packages/web`); the jsdom environment gives no file URL to resolve from.
  */
 const SRC = join(process.cwd(), "src");
 
