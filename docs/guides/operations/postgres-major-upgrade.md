@@ -17,7 +17,7 @@ Ticket US-DEV-07 (#981). Basis: NFR-15 (a restorable backup before every change)
 
 - The data is not converted in place. The upgrade dumps both databases, keeps a copy of the 16 volume, starts 18 on a fresh volume and restores the dumps.
 - Behaviour change found by the test suite: a delete refused by `ON DELETE RESTRICT` raises SQLSTATE `23001` (restrict_violation) on 18 and `23503` (foreign_key_violation) on 16. The only `RESTRICT` keys are `specimen_species`, `care_profile_species`, `review_case_merged_into_fkey` and `species_object_kind_id_fkey` (checked on the test schema); the in-use mappings in `packages/db` check `23503` on keys with the default `NO ACTION`, which still raise `23503`. The test `specimens.test.ts` accepts both codes.
-- The deploy (`remote-deploy.sh`, from TE-21 on) runs the check `check_db_volume` before every `up`, also for a rollback. It compares the volume with the PostgreSQL image of the checked-out compose file:
+- The deploy (`remote-deploy.sh`, from TE-21 on) runs the check `check_db_volume` in the `preflight` step and again at the start of the `pull` phase, before every `up`, also for a rollback. It compares the volume with the PostgreSQL image of the checked-out compose file:
 
 | Volume contains              | Image 16          | Image 18              |
 | ---------------------------- | ----------------- | --------------------- |

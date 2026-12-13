@@ -7,7 +7,7 @@ Ticket TE-03 (#40), deploy path changed by TE-21 (#2832, ADR 0020). Basis: E-01 
 | Service       | Job                                                                                                                                                                                                                                                                                                 |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `proxy`       | Caddy: two hostnames (app, sign-in); plain HTTP behind a TLS-terminating proxy or HTTPS with automatic certificates; `/health` (status only) and `/api/*` (prefix removed) go to the API, `/health/*` and `/api/health/*` answer 404, the rest of the app host to web, the sign-in host to Keycloak |
-| `api`         | Hono API (Node 26, from bundles: the image build bundles `core`, TypeScript source, so no tsx runs)                                                                                                                                                                                                                    |
+| `api`         | Hono API (Node 26, from bundles: the image build bundles `core`, TypeScript source, so no tsx runs)                                                                                                                                                                                                 |
 | `web`         | static PWA (Vite build, served by Caddy in the image `pflanzendex-web-<environment>`)                                                                                                                                                                                                               |
 | `db`          | PostgreSQL 18, data in the `dbdata` volume (upgrade from 16: `postgres-major-upgrade.md`)                                                                                                                                                                                                           |
 | `migrate`     | one-shot, same image as `api`: applies pending SQL migrations, then exits (#201)                                                                                                                                                                                                                    |
@@ -38,8 +38,8 @@ The host runs Docker Engine and Tailscale, and nothing else. It has no checkout,
 
 The test host runs from an SD card of 7.4 GB. The homelab session reported 3.4 GB free before the cutover. The images stay lean for that reason, and the deploy keeps the disk within bounds:
 
-- Before each pull, `remote-deploy.sh` reads the free space of `DOCKER_ROOT_DIR` (default `/var/lib/docker`) with a one-off `alpine` container. It stops when less than `MIN_FREE_MB` (default 1536, that is 1.5 GB) is free. The check runs before any change, so a stop leaves the stack as it is.
-- After a green deploy, `remote-deploy.sh` removes the `ghcr.io/pflanzendex/pflanzendex-*` images that are neither the new nor the previous SHA, then the dangling layers (`docker image prune -f`). It never removes volumes and never runs `docker image prune -a`.
+- Before each pull, `remote-deploy.sh` reads the free space of `DOCKER_ROOT_DIR` (default `/var/lib/docker`) with a one-off `alpine` container. It stops when less than `MIN_FREE_MB` (default 1536, that is 1.5 GB) is free. The check runs in the `preflight` step, before any change, so a stop leaves the stack as it is.
+- After a green smoke test, the `prune` phase of `remote-deploy.sh` removes the `ghcr.io/pflanzendex/pflanzendex-*` images that are neither the new nor the previous SHA, then the dangling layers (`docker image prune -f`). It never removes volumes and never runs `docker image prune -a`.
 - After a rollback, the prune keeps only the running SHA.
 - Check `df -h /var/lib/docker` after the first deploys. The 1.5 GB floor is the stop line, not a target.
 
@@ -47,11 +47,21 @@ The test host runs from an SD card of 7.4 GB. The homelab session reported 3.4 G
 
 Deploys run only from the Deploy workflow (section "Deploying with GitHub Actions (TE-19)"). No command runs on the host, and there is no `make deploy`.
 
-A deploy builds the seven images for linux/arm64 in CI and pushes them to GHCR under the full commit SHA. Then the runner runs `app/config/deploy/scripts/remote-deploy.sh` against the host's daemon. The script checks the free space, runs `docker compose pull` and `up -d` (the one-shot `migrate` runs inside `up`), waits for `api`, `keycloak` and the realm, runs the Keycloak setup jobs (`master-realm.sh`, `keycloak-mcp`), and runs the smoke test against `APP_URL`.
+A deploy builds the seven images for linux/arm64 in CI and pushes them to GHCR under the full commit SHA. Then the runner runs the phases of `app/config/deploy/scripts/remote-deploy.sh <sha>` against the host's daemon, one workflow step per phase, each with its own log group:
 
-Migrations run on every deploy: the one-shot `migrate` (image `pflanzendex-api`) applies pending files before the `api` starts (`depends_on: service_completed_successfully`). They are forward only and guarded by an advisory lock and checksums. A failing migration fails `up`, the deploy fails and the rollback starts the previous SHA, so the API never runs against a half-migrated schema. Migrations are not rolled back. For data problems, use the backup (section "Restore").
+- `preflight`: the free space (`MIN_FREE_MB`), and the version the host runs now, which the later rollback needs.
+- `pull`: the database volume check, then `docker compose pull`.
+- `up`: `docker compose up -d --remove-orphans` (the one-shot `migrate` runs inside `up`).
+- `wait`: `api`, `keycloak` and the realm `pflanzendex` answer in time.
+- `jobs`: the Keycloak setup jobs (`master-realm.sh`, `keycloak-mcp`).
+- `smoke`: the smoke test against `APP_URL`; it prints the version.
+- `prune`: the old images, only after a green smoke test.
 
-**Rollback.** When a step fails and the host runs a GHCR version, `remote-deploy.sh` starts that SHA again with the same steps. The run stays red. The target is the full SHA of the `pflanzendex-api` image that the host runs now. An interim image or a foreign image is never a target. The first GHCR deploy has no such target (see "Cutover of the test host (TE-21)"). Across a PostgreSQL major the rollback is refused by the volume check (`postgres-major-upgrade.md`).
+The test-only task `reset-db` drops and recreates the test database after `preflight`.
+
+Migrations run on every deploy: the one-shot `migrate` (image `pflanzendex-api`) applies pending files before the `api` starts (`depends_on: service_completed_successfully`). They are forward only and guarded by an advisory lock and checksums. A failing migration fails `up`, the deploy fails and the rollback step starts the previous SHA, so the API never runs against a half-migrated schema. Migrations are not rolled back. For data problems, use the backup (section "Restore").
+
+**Rollback.** When a phase after `preflight` fails, the step "rollback" runs `remote-deploy.sh rollback <sha> <previous>`. `previous` is the version the host ran before the deploy; the `preflight` step reads it. The rollback starts that SHA again with the phases `pull`, `up`, `wait`, `jobs` and `smoke`. The run stays red. The target is the full SHA of the `pflanzendex-api` image that the host runs now. An interim image or a foreign image is never a target. The first GHCR deploy has no such target (see "Cutover of the test host (TE-21)"). Across a PostgreSQL major the rollback is refused by the database volume check, which runs in the `pull` phase (`postgres-major-upgrade.md`).
 
 `GET /health/details` (inside the stack, see "Health check") shows the running version. The version is the commit SHA that the images carry.
 
@@ -479,7 +489,7 @@ Ticket TE-19 (#749), images and runner-side deploy since TE-21 (#2832). The work
 Run workflow (environment, ref, task) -> target job on the runner: guard (ref, prod rules, host secret)
   -> build job (arm64 runner): seven images pushed to GHCR under the full commit SHA
   -> deploy job: joins the tailnet as tag:ci -> writes the settings file of the run (compose-env.sh)
-     -> remote-deploy.sh on the runner, DOCKER_HOST=ssh://deploy@<host>: pull, up, migrate, checks, smoke test, rollback
+     -> remote-deploy.sh phases on the runner, DOCKER_HOST=ssh://deploy@<host>: preflight, pull, up (migrate inside), wait, jobs, smoke, prune; the rollback step on a failure
 ```
 
 ### Rules per environment
@@ -570,8 +580,8 @@ The test host runs the stack from interim local images (`pflanzendex-api:latest`
 
 1. Set the GitHub secrets and variables of `test` to the values that the host's `.env` holds today. Compare the names with `.github/deploy-env-allowlist.txt` first. Read the values in the owner's terminal and set them with `gh secret set <NAME> --env test` or `gh variable set <NAME> --env test`. Do not write them into a file or into a chat. The values of `POSTGRES_*`, `MINIO_ROOT_PASSWORD`, `KEYCLOAK_*` and `DB_OWNER_PASSWORD` must match what the volumes were created with: a different value breaks the stack (see "Rotating a password"). A missing value is left out, and compose then uses its default.
 2. The volumes `pflanzendex_dbdata`, `pflanzendex_caddydata`, `pflanzendex_objectdata`, `pflanzendex_tsstate-app` and `pflanzendex_tsstate-auth` are reused unchanged. The workflow does not remove them.
-3. Run "Deploy" for `test` with the ref `dev` (or a release commit) and task `deploy`. The first deploy has no previous GHCR version: a failure cannot roll back to the interim images. The run ends red with `ERROR: no previous GHCR version`, and the stack stays as it is. Fix forward: read the log, fix the cause, run again.
-4. After the first green deploy, `remote-deploy.sh` removes the five interim images by exact name, only those that exist and are not in use (`docker image inspect` first). The homelab session then removes the interim checkout at `/srv/pflanzendex/repo`. No other change on the host is needed.
+3. Run "Deploy" for `test` with the ref `dev` (or a release commit) and task `deploy`. The first deploy has no previous GHCR version: a failure cannot roll back to the interim images. The run ends red, with `ERROR: no previous GHCR version` in the rollback step, and the stack stays as it is. Fix forward: read the log, fix the cause, run again.
+4. After the first green deploy, the `prune` phase of `remote-deploy.sh` removes the five interim images by exact name, only those that exist and are not in use (`docker image inspect` first). The homelab session then removes the interim checkout at `/srv/pflanzendex/repo`. No other change on the host is needed.
 5. No backup is taken before this deploy (see "Backup").
 
 **GHCR visibility.** The packages of the organisation default to public. The owner checks each package once after its first push (`pflanzendex-api`, `pflanzendex-web-test`, `pflanzendex-proxy`, `pflanzendex-proxy-mail`, `pflanzendex-keycloak`, `pflanzendex-db-init`, `pflanzendex-tailscale`): visibility public, so the host pulls without a login. A private package makes the host's pull fail with an authentication error.
@@ -586,7 +596,7 @@ Disable the workflow (Actions, "Deploy", menu, "Disable workflow", or `gh workfl
 
 ### Reading a failed run
 
-Open the run. A red "target" step is a guard or configuration failure (nothing was contacted). A red "build" step stops the run before the host is contacted. In the step "Deploy with remote-deploy.sh" the last 60 lines of the script output are printed and repeated in the summary. `remote-deploy.sh` rolls back to the running version by itself when the pull, the start, a migration, a health check, the Keycloak setup or the smoke test fails, so the environment keeps running the previous version; the run is still red. Lines to look for: `FAILED (exit ...)`, then `ROLLBACK ok` (previous version live again) or `ROLLBACK FAILED` (manual intervention on the host, see `release-and-rollback.md`). `ERROR: no previous GHCR version` means the first GHCR deploy failed; the cutover section explains it. Migrations are not rolled back (restore the backup for data problems). An SSH or Tailscale error before any `remote-deploy.sh` output means a setup problem (policy, tag, revoked OAuth client, wrong `DEPLOY_HOST`); the host was not touched.
+Open the run. A red "target" step is a guard or configuration failure (nothing was contacted). A red "build" step stops the run before the host is contacted. Each phase of `remote-deploy.sh` is its own step: `preflight`, `pull`, `up`, `wait`, `jobs`, `smoke`, `prune`. Open the first red one and read its log group to the end: the last `ERROR:` line names the phase or the check that refused (for example the free space or the database volume in `preflight`, or `ERROR: pull:` or `ERROR: smoke:`). A failure after `preflight` starts the step "rollback", which runs the previous version again and ends with `ROLLBACK ok` (previous version live again) or `ROLLBACK FAILED` (manual intervention on the host, see `release-and-rollback.md`); the environment keeps running the previous version, and the run is still red. A red `preflight` changes nothing and starts no rollback. `ERROR: no previous GHCR version` in the rollback step means the first GHCR deploy failed; the cutover section explains it. Migrations are not rolled back (restore the backup for data problems). An SSH or Tailscale error before any `remote-deploy.sh` output means a setup problem (policy, tag, revoked OAuth client, wrong `DEPLOY_HOST`); the host was not touched.
 
 ### Security notes
 
@@ -668,7 +678,7 @@ Each runbook: what you see, what to check, what to do. Restoring a backup and th
 
 ### Migration fails
 
-- **You see:** the Deploy run ends red at the `migrate` service; `remote-deploy.sh` has rolled back to the running SHA, and the old version keeps running.
+- **You see:** the Deploy run ends red in the step `up`, at the `migrate` service; the step "rollback" has put the running SHA back, and the old version keeps running.
 - **Check:** `docker logs pflanzendex-migrate-1 2>&1` names the file and the SQL error (the one-shot keeps its log; `docker ps -a` lists it). Migrations are forward only and run under an advisory lock, so a half-applied file is rolled back by its transaction.
 - **Do:** fix the migration in a new PR (never edit an applied file: the checksum check refuses it), deploy again. If data was changed by hand meanwhile, take a backup first (section "Backup"). Restore from the backup taken before the deploy only if the data itself is wrong.
 

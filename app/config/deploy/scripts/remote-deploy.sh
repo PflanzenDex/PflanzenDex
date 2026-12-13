@@ -3,14 +3,34 @@
 # against the host's Docker daemon (DOCKER_HOST=ssh://deploy@<host>, set by the Deploy workflow). The host has no checkout,
 # no script and no .env: the images come from GHCR (ghcr.io/pflanzendex/pflanzendex-<name>:<full commit SHA>), the settings
 # come from the environment of the run or from DEPLOY_ENV_FILE (compose-env.sh writes it; sourced here with set -a).
-# Usage, in app/config/deploy on the runner:
-#   scripts/remote-deploy.sh deploy <full-sha>     pull and start the images of <sha>; a failed start rolls back to the
-#                                                  version the api runs now (no previous GHCR version: just fail)
-#   scripts/remote-deploy.sh keycloak-mcp          the MCP realm job (keycloak-mcp) on the running version, nothing else
-#   scripts/remote-deploy.sh reset-db <full-sha>   test only: stop the api, drop and create the app database, then deploy
+#
+# The phases are subcommands (#2855), one step each in the Deploy workflow, so the run page shows each phase, its duration
+# and its result while it runs. The output goes live to the log (no redirect); a part of a phase is a `::group::` in GitHub
+# Actions (a plain `== name ==` line elsewhere). A failed step turns the run red, and the step `rollback` (if: failure())
+# starts the version that ran before. The phases in the order of the workflow, in app/config/deploy on the runner:
+#   scripts/remote-deploy.sh preflight <full-sha>            the running version (read before reset stops the api), the free
+#                                                            space and the database volume; prints previous=<tag> and, with
+#                                                            GITHUB_OUTPUT set, appends it there (empty when nothing runs)
+#   scripts/remote-deploy.sh reset                           test only (reset-db): stop the api, drop and create the app database
+#   scripts/remote-deploy.sh pull <full-sha>                 the database volume check, then the pull of the images of <sha>
+#   scripts/remote-deploy.sh up <full-sha>                   compose up -d --remove-orphans (the one-shot migrate runs inside)
+#   scripts/remote-deploy.sh wait <full-sha>                 api and keycloak healthy, the realm pflanzendex answers 200
+#   scripts/remote-deploy.sh jobs <full-sha>                 the master realm job (brute-force protection, #758), the keycloak-mcp job
+#   scripts/remote-deploy.sh smoke <full-sha>                the smoke test through the public names; prints the version and
+#                                                            appends version=<v> to GITHUB_OUTPUT when set
+#   scripts/remote-deploy.sh prune <full-sha> [previous]     only after a green smoke test: keeps <sha> and previous, retires the
+#                                                            interim images of the first host; never fails
+#   scripts/remote-deploy.sh rollback <failed-sha> [previous] starts previous with pull to smoke and prunes down to it: exit 0 when
+#                                                            it is live again, exit 1 otherwise (the failed phase already failed the run)
+# One process for a laptop or a recovery by hand (FR-QG-01):
+#   scripts/remote-deploy.sh all <full-sha>                  (alias deploy) every phase above in order; a failed phase after the
+#                                                            preflight rolls back and exits 1
+#   scripts/remote-deploy.sh reset-db <full-sha>             test only: all, with the reset after the preflight
+#   scripts/remote-deploy.sh keycloak-mcp                    the MCP realm job on the running version, nothing else
 # Environment: COMPOSE_FILE and DEPLOY_ENV (the Deploy workflow sets them), APP_URL, AUTH_URL, the other settings of
 # .env.example. Optional: DEPLOY_ENV_FILE, MIN_FREE_MB (default 1536: free space on the host's Docker root before a pull),
-# DOCKER_ROOT_DIR (default /var/lib/docker on the host). Test hooks: REMOTE_SMOKE_CMD (default scripts/smoke.sh).
+# DOCKER_ROOT_DIR (default /var/lib/docker on the host), IMAGE_TAG (set per phase; reset takes it from the run). Test hooks:
+# REMOTE_SMOKE_CMD (default scripts/smoke.sh).
 # Pruning: after a success or a successful rollback, every ghcr.io/pflanzendex/pflanzendex-* image whose tag is not kept
 # is removed, then the dangling images (`image prune -f`, never `-a`). Volumes and foreign images are never touched.
 # After a green deploy (never before it), the interim local images pflanzendex-<name>:latest of the first host go too,
@@ -25,6 +45,8 @@ docker_root="${DOCKER_ROOT_DIR:-/var/lib/docker}"
 # The pinned alpine image of the host-side checks (free space, database volume); the same digest as before (TE-03).
 alpine_image="alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc"
 deployed_version=""
+# The running version that preflight reads: the rollback target of the same process (`all`).
+previous_tag=""
 
 fail() {
   echo "ERROR: remote-deploy: $1" >&2
@@ -32,7 +54,17 @@ fail() {
 }
 
 usage() {
-  echo "usage: remote-deploy.sh deploy <full-sha> | keycloak-mcp | reset-db <full-sha>" >&2
+  cat >&2 << 'EOF'
+usage: remote-deploy.sh <task> [arguments]
+  all <full-sha> | deploy <full-sha>       every phase in one process; a failed phase rolls back, exit 1
+  reset-db <full-sha>                      test only: all, with the app database emptied after the preflight
+  preflight <full-sha>                     running version, free space, database volume; prints previous=<tag>
+  reset                                    test only: stop the api, drop and create the app database
+  pull|up|wait|jobs|smoke <full-sha>       one phase each (the Deploy workflow runs them as steps)
+  prune <full-sha> [previous]              keep these tags, retire the interim images; never fails
+  rollback <failed-sha> [previous]         start previous with pull to smoke, prune down to it
+  keycloak-mcp                             the MCP realm job on the running version
+EOF
   exit 2
 }
 
@@ -42,6 +74,11 @@ check_sha() {
     echo "remote-deploy: the version must be a full commit SHA (40 lowercase hex characters), got: ${1:0:64}" >&2
     exit 2
   fi
+}
+
+# The previous version of a rollback may be empty (no GHCR version ran before); when it is named, it is a full SHA too.
+check_optional_sha() {
+  if [ -n "$1" ]; then check_sha "$1"; fi
 }
 
 # The settings of the run: the file of DEPLOY_ENV_FILE (compose-env.sh) is sourced with set -a, so every value is exported.
@@ -75,8 +112,8 @@ current_tag() {
   echo "remote-deploy: the running api image is $image, not ${image_prefix}api:<full commit SHA>: no previous GHCR version to roll back to" >&2
 }
 
-# Refuses a pull when the host has less than MIN_FREE_MB free (the test host is a Raspberry Pi with an SD card). It runs first,
-# before anything changes on the host, so a refusal needs no rollback. The check is a container of the pinned alpine image.
+# Refuses a pull when the host has less than MIN_FREE_MB free (the test host is a Raspberry Pi with an SD card). It runs in the
+# preflight, before anything changes on the host, so a refusal needs no rollback. The check is a container of the pinned alpine image.
 check_free_space() {
   local avail_kb
   avail_kb="$(docker run --rm -v "$docker_root:/docker-root:ro" "$alpine_image" df -Pk /docker-root 2> /dev/null | awk 'NR == 2 { print $4 }')" || avail_kb=""
@@ -96,7 +133,7 @@ check_free_space() {
 # Refuses to start a PostgreSQL image on a data volume of another major or layout (US-DEV-07, P-10). The official image only
 # refuses the old layout (PG_VERSION at the volume root); a 16 image on an 18 volume would start an empty cluster in its own
 # data folder and nothing would fail. Layout: up to 16 the data sits at the volume root, from 18 on in <major>/docker.
-# Runs before every pull and start, also for a rollback, and reads the postgres image of the compose files.
+# Runs before every pull (the pull phase, also for a rollback), and reads the postgres image of the compose files.
 check_db_volume() {
   local volume="${COMPOSE_PROJECT_NAME:-pflanzendex}_dbdata" major layout state
   # A new host has no volume yet: nothing to protect.
@@ -115,6 +152,18 @@ check_db_volume() {
   return 1
 }
 
+# Runs one part of a phase in a log group: `::group::name` in GitHub Actions, a plain `== name ==` line elsewhere. The part
+# keeps its exit status.
+part() {
+  local name="$1" status
+  shift
+  if [ "${GITHUB_ACTIONS:-}" = true ]; then echo "::group::$name"; else echo "== $name =="; fi
+  "$@"
+  status=$?
+  if [ "${GITHUB_ACTIONS:-}" = true ]; then echo "::endgroup::"; fi
+  return "$status"
+}
+
 # Waits until a service reports healthy (every 2 seconds, at most <tries> times).
 wait_healthy() {
   local service="$1" tries="$2"
@@ -122,7 +171,7 @@ wait_healthy() {
     if [ "$(docker compose ps --format '{{.Service}} {{.Health}}' | grep -c "^$service healthy")" = 1 ]; then return 0; fi
     sleep 2
   done
-  echo "$service did not become healthy; logs: docker compose logs $service" >&2
+  echo "wait: $service did not become healthy; logs: docker compose logs $service" >&2
   return 1
 }
 
@@ -140,8 +189,13 @@ wait_realm() {
       [ "$code" = 200 ]' realm-wait "$path"; then return 0; fi
     sleep 2
   done
-  echo "realm $realm did not answer 200 inside keycloak after $tries tries (a first start that failed to import the realm is in its log); logs: docker compose logs keycloak" >&2
+  echo "wait: realm $realm did not answer 200 inside keycloak after $tries tries (a first start that failed to import the realm is in its log); logs: docker compose logs keycloak" >&2
   return 1
+}
+
+# The version label of the api image of <tag>: the version the image was built with, which the smoke test expects.
+image_version() {
+  docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.version"}}' "${image_prefix}api:$1"
 }
 
 # The smoke test through the public names, from the runner (the host's 127.0.0.1 is not the runner's). The expected version is
@@ -149,38 +203,21 @@ wait_realm() {
 # does not serve it (#759). Sets deployed_version.
 smoke() {
   local tag="$1" expected
-  expected="$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.version"}}' "${image_prefix}api:$tag")" || return 1
+  expected="$(image_version "$tag")" || return 1
   if [ -z "$expected" ]; then echo "ERROR: the api image of $tag has no version label" >&2; return 1; fi
   SMOKE_DETAILS_CMD="docker compose exec -T api wget -qO- http://127.0.0.1:3000/health/details" \
     ${REMOTE_SMOKE_CMD:-./scripts/smoke.sh} "$APP_URL" "$expected" || return 1
   deployed_version="$expected"
 }
 
-# Starts the stack with the images of one tag: check the volume, pull, up (the one-shot migrate runs inside up; a failing
-# migration fails it), then the waits, the realm job, the MCP job and the smoke test. Returns non-zero on any failure.
-start_tag() {
-  local tag="$1"
-  export IMAGE_TAG="$tag"
-  echo "remote-deploy: starting $tag"
-  check_db_volume || return 1
-  docker compose pull || { echo "ERROR: docker compose pull failed for $tag" >&2; return 1; }
-  docker compose up -d --remove-orphans || { echo "ERROR: compose up failed (build, migration or start); logs: docker compose logs migrate" >&2; return 1; }
-  wait_healthy api 30 || return 1
-  # The sign-in service starts slowly on a small host (the first start imports the realm), hence the longer wait.
-  wait_healthy keycloak 90 || return 1
-  # The import of a first start ends about 20 s after keycloak is healthy (TE-03, #1002): the realm wait comes before the jobs.
-  wait_realm pflanzendex 60 || return 1
-  # Brute-force protection in the master realm (#758); idempotent, a no-op after the admin handover.
-  ./keycloak/master-realm.sh || return 1
-  # MCP readiness of the app realm (US-KI-07); idempotent. The script is the one of the image that runs.
-  docker compose run --rm keycloak-mcp || { echo "ERROR: keycloak-mcp failed; see its output above" >&2; return 1; }
-  smoke "$tag" || return 1
-}
-
 # Removes the images of this stack that are not kept: every ghcr.io/pflanzendex/pflanzendex-* tag outside the list of
-# arguments, then the dangling images. An image in use (a stopped container) is named and kept. Never volumes, never `-a`.
+# arguments (an empty argument keeps nothing), then the dangling images. An image in use (a stopped container) is named and
+# kept. Never volumes, never `-a`.
 prune() {
-  local keep=" $* " ref tag
+  local keep=" " ref tag k
+  for k in "$@"; do
+    if [ -n "$k" ]; then keep="$keep$k "; fi
+  done
   while IFS= read -r ref; do
     case "$ref" in "$image_prefix"* | "") ;; *) continue ;; esac
     [ -n "$ref" ] || continue
@@ -207,63 +244,180 @@ retire_interim_images() {
       echo "remote-deploy: kept interim image $name:latest (in use or not removable)" >&2
     fi
   done
+  return 0
 }
 
-# The deploy of <sha> with the rollback to the running version. Exits; prints ROLLBACK ok or ROLLBACK FAILED.
-deploy_sha() {
-  local sha="$1" previous
-  if ! previous="$(current_tag)"; then fail "cannot read the running version (docker compose ps or inspect failed); nothing was changed"; fi
-  check_free_space || exit 1
-  if start_tag "$sha"; then
-    prune "$sha" "$previous"
-    retire_interim_images
-    echo "Deploy ok: $deployed_version ($sha)"
-    exit 0
+# Phase preflight: the running version, the free space and the database volume of the new tag. Changes nothing on the host.
+# Sets previous_tag; prints previous=<tag> and appends it to GITHUB_OUTPUT when that is set (an empty value on a first host).
+preflight_phase() {
+  local sha="$1"
+  export IMAGE_TAG="$sha"
+  if ! previous_tag="$(current_tag)"; then
+    echo "ERROR: preflight: cannot read the running version (docker compose ps or inspect failed); nothing was changed" >&2
+    return 1
   fi
-  echo "ERROR: deploy of $sha failed" >&2
+  part "free space" check_free_space || return 1
+  part "database volume" check_db_volume || return 1
+  echo "previous=$previous_tag"
+  if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "previous=$previous_tag" >> "$GITHUB_OUTPUT"; fi
+}
+
+# Phase reset (reset-db, test only; issue 2519): the api stops, the app database is dropped and created again. No pull.
+reset_phase() {
+  docker compose stop api || { echo "ERROR: reset: stopping the api failed" >&2; return 1; }
+  docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1 -c "drop database \"$POSTGRES_DB\" with (force)" -c "create database \"$POSTGRES_DB\""' \
+    || { echo "ERROR: reset: dropping and creating the app database failed; nothing was deployed" >&2; return 1; }
+}
+
+# Phase pull: the database volume check (before any pull), then the pull of the images of <sha>.
+pull_phase() {
+  local sha="$1"
+  export IMAGE_TAG="$sha"
+  echo "remote-deploy: starting $sha"
+  check_db_volume || return 1
+  docker compose pull || { echo "ERROR: pull: docker compose pull failed for $sha" >&2; return 1; }
+}
+
+# Phase up: the stack starts. The one-shot migrate runs inside; a failing migration fails the phase.
+up_phase() {
+  export IMAGE_TAG="$1"
+  docker compose up -d --remove-orphans || { echo "ERROR: up: compose up failed (build, migration or start); logs: docker compose logs migrate" >&2; return 1; }
+}
+
+# Phase wait: api, keycloak and the realm pflanzendex answer, one log group each.
+wait_phase() {
+  export IMAGE_TAG="$1"
+  part "api healthy" wait_healthy api 30 || return 1
+  # The sign-in service starts slowly on a small host (the first start imports the realm), hence the longer wait.
+  part "keycloak healthy" wait_healthy keycloak 90 || return 1
+  # The import of a first start ends about 20 s after keycloak is healthy (TE-03, #1002): the realm wait comes before the jobs.
+  part "realm pflanzendex answers 200" wait_realm pflanzendex 60 || return 1
+}
+
+# The MCP realm job of the running stack (US-KI-07; idempotent). The script is the one of the image that runs.
+run_keycloak_mcp() {
+  docker compose run --rm keycloak-mcp || { echo "ERROR: keycloak-mcp failed; see its output above" >&2; return 1; }
+}
+
+# Phase jobs: the master realm job (brute-force protection, #758; idempotent after the admin handover), then the MCP job.
+jobs_phase() {
+  export IMAGE_TAG="$1"
+  part "master realm (brute-force protection, #758)" ./keycloak/master-realm.sh || return 1
+  part "keycloak-mcp (MCP readiness, US-KI-07)" run_keycloak_mcp || return 1
+}
+
+# Phase smoke: the smoke test through the public names. Prints the version it checked and appends version=<v> to GITHUB_OUTPUT.
+smoke_phase() {
+  export IMAGE_TAG="$1"
+  if ! smoke "$1"; then
+    echo "ERROR: smoke: the smoke test of $1 failed" >&2
+    return 1
+  fi
+  echo "Smoke ok: $deployed_version"
+  if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "version=$deployed_version" >> "$GITHUB_OUTPUT"; fi
+}
+
+# Phase prune: only after a green smoke test. Keeps <sha> and the previous tag, retires the interim images, prints the result.
+# It never fails.
+prune_phase() {
+  local sha="$1" previous="${2:-}" version
+  prune "$sha" "$previous"
+  retire_interim_images
+  version="$(image_version "$sha" 2> /dev/null)" || version=""
+  echo "Deploy ok: ${version:-unknown} ($sha)"
+  return 0
+}
+
+# The rollback: starts the version that ran before with the phases pull to smoke, then prunes down to it. Returns 0 when it is
+# live again. Nothing is removed unless it is.
+rollback_to() {
+  local sha="$1" previous="$2" step
   if [ -z "$previous" ]; then
     echo "ERROR: no previous GHCR version; the interim local images are not restored, see runbook (docs/guides/operations/release-and-rollback.md). The stack is left as it is." >&2
-    exit 1
+    return 1
   fi
   echo "remote-deploy: rolling back to $previous" >&2
-  if start_tag "$previous"; then
-    # After the rollback the running version is the only one the host needs: the failed image goes too.
-    prune "$previous"
-    echo "ROLLBACK ok: back to $deployed_version ($previous). The deploy of $sha is NOT live. Migrations are not rolled back." >&2
+  for step in pull up wait jobs smoke; do
+    if ! "${step}_phase" "$previous"; then
+      echo "ROLLBACK FAILED: back to $previous did not come up (phase $step); manual intervention required (docs/guides/operations/release-and-rollback.md)." >&2
+      return 1
+    fi
+  done
+  # After the rollback the running version is the only one the host needs: the failed image goes too.
+  prune "$previous"
+  echo "ROLLBACK ok: back to $deployed_version ($previous). The deploy of $sha is NOT live. Migrations are not rolled back." >&2
+  return 0
+}
+
+# Every phase in one process (deploy, all, reset-db). The preflight failing changes nothing, so it needs no rollback. A later
+# failing phase names itself, rolls back to the running version and exits 1 whatever the rollback result.
+deploy_all() {
+  local sha="$1" with_reset="$2" step
+  local steps=(pull up wait jobs smoke)
+  if ! preflight_phase "$sha"; then
+    echo "ERROR: deploy of $sha failed (phase preflight); nothing was changed" >&2
     exit 1
   fi
-  echo "ROLLBACK FAILED: back to $previous did not come up; manual intervention required (docs/guides/operations/release-and-rollback.md)." >&2
-  exit 1
+  if [ "$with_reset" = yes ]; then steps=(reset "${steps[@]}"); fi
+  for step in "${steps[@]}"; do
+    if ! "${step}_phase" "$sha"; then
+      echo "ERROR: deploy of $sha failed (phase $step)" >&2
+      rollback_to "$sha" "$previous_tag"
+      exit 1
+    fi
+  done
+  prune_phase "$sha" "$previous_tag"
+  exit 0
+}
+
+# Task keycloak-mcp: the realm job on the version the host runs now, nothing else.
+keycloak_mcp_task() {
+  local running
+  if ! running="$(current_tag)"; then fail "cannot read the running version"; fi
+  [ -n "$running" ] || fail "no version is running on this host: nothing to run the MCP job on"
+  export IMAGE_TAG="$running"
+  run_keycloak_mcp || exit 1
+  echo "keycloak-mcp ok on $running"
 }
 
 main() {
-  case "${1:-}" in
-    deploy)
-      [ "$#" -eq 2 ] || usage
+  local cmd="${1:-}" count="$#"
+  case "$cmd" in
+    preflight | pull | up | wait | jobs | smoke)
+      [ "$count" -eq 2 ] || usage
       check_sha "$2"
       load_env
-      deploy_sha "$2"
+      "${cmd}_phase" "$2" || exit 1
       ;;
-    reset-db)
-      [ "$#" -eq 2 ] || usage
+    reset)
+      [ "$count" -eq 1 ] || usage
+      load_env
+      reset_phase || exit 1
+      ;;
+    prune)
+      [ "$count" -eq 2 ] || [ "$count" -eq 3 ] || usage
+      check_sha "$2"
+      check_optional_sha "${3:-}"
+      load_env
+      prune_phase "$2" "${3:-}"
+      ;;
+    rollback)
+      [ "$count" -eq 2 ] || [ "$count" -eq 3 ] || usage
+      check_sha "$2"
+      check_optional_sha "${3:-}"
+      load_env
+      rollback_to "$2" "${3:-}" || exit 1
+      ;;
+    deploy | all | reset-db)
+      [ "$count" -eq 2 ] || usage
       check_sha "$2"
       load_env
-      # Test only (issue 2519): the same steps as before, after the free-space check, which is the first thing that may stop it.
-      check_free_space || exit 1
-      docker compose stop api || fail "stopping the api failed"
-      docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1 -c "drop database \"$POSTGRES_DB\" with (force)" -c "create database \"$POSTGRES_DB\""' \
-        || fail "dropping and creating the app database failed; nothing was deployed"
-      deploy_sha "$2"
+      if [ "$cmd" = reset-db ]; then deploy_all "$2" yes; else deploy_all "$2" no; fi
       ;;
     keycloak-mcp)
-      [ "$#" -eq 1 ] || usage
+      [ "$count" -eq 1 ] || usage
       load_env
-      local running
-      if ! running="$(current_tag)"; then fail "cannot read the running version"; fi
-      [ -n "$running" ] || fail "no version is running on this host: nothing to run the MCP job on"
-      export IMAGE_TAG="$running"
-      docker compose run --rm keycloak-mcp || fail "keycloak-mcp failed; see its output above"
-      echo "keycloak-mcp ok on $running"
+      keycloak_mcp_task
       ;;
     *) usage ;;
   esac

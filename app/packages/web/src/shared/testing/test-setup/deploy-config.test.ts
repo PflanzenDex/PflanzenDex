@@ -357,7 +357,8 @@ describe("TE-03 · sign-in service in the stack", () => {
   it("TE-03 the deploy turns on brute-force protection in the master realm after Keycloak is healthy (#758)", () => {
     const healthy = remoteDeploy.indexOf("wait_healthy keycloak");
     expect(healthy).toBeGreaterThan(-1);
-    expect(remoteDeploy.indexOf("./keycloak/master-realm.sh || return 1")).toBeGreaterThan(healthy);
+    // The job runs in the jobs phase, after the wait phase (#2855); the part is wrapped in part "…" (a log group).
+    expect(remoteDeploy.indexOf("./keycloak/master-realm.sh")).toBeGreaterThan(healthy);
     expect(keycloak).toContain("KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER");
   });
 
@@ -560,10 +561,12 @@ describe("US-DEV-07 · PostgreSQL 18 in the stack", () => {
     expect(db).not.toContain("/var/lib/postgresql/data");
   });
 
-  it("US-DEV-07 remote-deploy.sh checks the data volume before the first pull and the stack starts (P-10)", () => {
-    const check = remoteDeploy.indexOf("check_db_volume || return 1");
+  it("US-DEV-07 remote-deploy.sh checks the data volume in the pull phase before its pull, and before the stack starts (P-10)", () => {
+    const pullPhase = remoteDeploy.indexOf("pull_phase() {");
+    expect(pullPhase).toBeGreaterThan(-1);
+    const check = remoteDeploy.indexOf("check_db_volume || return 1", pullPhase);
     expect(check).toBeGreaterThan(-1);
-    expect(check).toBeLessThan(remoteDeploy.indexOf("docker compose pull"));
+    expect(check).toBeLessThan(remoteDeploy.indexOf("docker compose pull", pullPhase));
     expect(check).toBeLessThan(remoteDeploy.indexOf("docker compose up -d --remove-orphans"));
   });
 });
@@ -625,8 +628,11 @@ describe("TE-21 · remote deploy from the runner (CI-built images, no host check
   });
 
   it("TE-21 the deploy script checks the free space before anything changes, and smoke-tests the public names", () => {
-    const space = remoteDeploy.indexOf("check_free_space");
-    expect(space).toBeGreaterThan(-1);
+    // The check runs in the preflight phase, which changes nothing on the host; the first pull comes after it (#2855).
+    const preflight = remoteDeploy.indexOf("preflight_phase() {");
+    expect(preflight).toBeGreaterThan(-1);
+    const space = remoteDeploy.indexOf('part "free space" check_free_space', preflight);
+    expect(space).toBeGreaterThan(preflight);
     expect(space).toBeLessThan(remoteDeploy.indexOf("docker compose pull"));
     expect(remoteDeploy).toContain("MIN_FREE_MB:-1536");
     expect(remoteDeploy).toContain('"$APP_URL" "$expected"');
