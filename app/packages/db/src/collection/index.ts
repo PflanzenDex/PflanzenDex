@@ -28,3 +28,4 @@ export {
   type NewSpecimen,
 } from "./specimen-shared.ts";
 export { repotOn, type RepotRefusal } from "./specimen/specimen-repot.ts";
+export { locationUsers as specimenLocationUsers } from "./specimen/location-users.ts";

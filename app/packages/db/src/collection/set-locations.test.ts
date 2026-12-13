@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { migrate, withAccount, openOwnerPool, openFixturePool } from "../kernel/index.ts";
 import { createFixtureSpeciesAt } from "../fixtures.ts";
 import { LocationPostgres, ZonePostgres } from "../light/index.ts";
-import { SpecimenPostgres } from "./index.ts";
+import { SpecimenPostgres, specimenLocationUsers } from "./index.ts";
 import type { SpecimenRow } from "./specimens.ts";
 
 // US-PHA-03, US-BES-08, P-04: set the location of specimens (real PostgreSQL, `make db-up`).
@@ -189,5 +189,27 @@ describe("US-ONB-02 removing a location a specimen stands at", () => {
     expect((await locations.list(anna)).some((l) => l.id === used)).toBe(true);
     const free = await location(anna, "Frei-ONB");
     expect(await locations.remove(anna, free)).toBe("deleted");
+  });
+
+  it("US-LIC-05, P-04: locationUsers names the active plants of the account at one location, in name order", async () => {
+    const bad = await location(anna, "Bad-LIC05");
+    const flur = await location(anna, "Flur-LIC05");
+    const efeu = await specimen(anna, "Efeu LIC05", bad);
+    const farn = await specimen(anna, "Bogenhanf LIC05", bad);
+    await specimen(anna, "Im Flur LIC05", flur);
+    await specimen(ben, "Bens Pflanze LIC05");
+    expect(await specimenLocationUsers(pool, anna, bad)).toEqual([
+      { kind: "specimen", id: farn.id, name: "Bogenhanf LIC05" },
+      { kind: "specimen", id: efeu.id, name: "Efeu LIC05" },
+    ]);
+    expect(await specimenLocationUsers(pool, ben, bad)).toEqual([]);
+    expect(await specimenLocationUsers(pool, anna, randomUUID())).toEqual([]);
+  });
+
+  it("US-LIC-05: an archived plant is not counted, it cannot be moved (setLocations refuses it)", async () => {
+    const attic = await location(anna, "Dach-LIC05");
+    const gone = await specimen(anna, "Archiviert LIC05", attic);
+    await specimens.archive(anna, gone.id, "eingegangen", "2026-10-04");
+    expect(await specimenLocationUsers(pool, anna, attic)).toEqual([]);
   });
 });

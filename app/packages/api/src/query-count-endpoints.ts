@@ -53,6 +53,7 @@ export const MEASURED: Record<string, Query> = {
     softLeaf: "false",
   }),
   "/locations": none,
+  "/locations/:id/users": none,
   "/offers": zone,
   "/offers/preview": ofSpecimen,
   "/onboarding/hints": zone,
@@ -106,6 +107,7 @@ function paramOf(pattern: string, name: string, ids: SeedIds): string {
   if (pattern.startsWith("/onboarding/unlocks/")) return "today";
   if (name.startsWith("species") || pattern.startsWith("/species/")) return ids.species;
   if (name.startsWith("specimen") || pattern.startsWith("/specimens/")) return ids.specimen;
+  if (pattern.startsWith("/locations/")) return ids.location;
   if (pattern.startsWith("/friends/") || pattern.startsWith("/equipment/friends/"))
     return ids.friend;
   throw new Error(`no seeded value for :${name} of ${pattern}`);

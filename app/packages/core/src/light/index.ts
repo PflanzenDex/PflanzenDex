@@ -11,6 +11,7 @@ export {
   LOCATION_DEFAULT,
   locationDefault,
   locationDelete,
+  locationUsersOf,
   locationUpdate,
   locationSetUp,
 } from "./locations";

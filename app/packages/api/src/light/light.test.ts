@@ -256,6 +256,90 @@ describe("US-ONB-02 default location and removing locations", () => {
   });
 });
 
+describe("US-LIC-05 delete a location: the refusal and the read name what stands there", () => {
+  const sub = `licht-${randomUUID()}`;
+  const other = `licht-${randomUUID()}`;
+  let speciesId = "";
+  afterAll(async () => {
+    await admin.query("delete from account where subject = any($1)", [[sub, other]]);
+  });
+  const place = async (name: string) =>
+    (await call(sub, "POST", "/locations", { name, kind: "indoor" })).body["id"] as string;
+  const plant = async (locationId: string) =>
+    (
+      await call(sub, "POST", "/specimens", {
+        speciesId,
+        marker: `Topf ${randomUUID().slice(0, 8)}`,
+        locationId,
+        timeZone: "Europe/Berlin",
+      })
+    ).body["id"] as string;
+
+  it("without token: 401", async () => {
+    expect((await call(null, "GET", `/locations/${randomUUID()}/users`)).status).toBe(401);
+  });
+
+  it("a location with plants is refused with the plants as data; nothing is deleted", async () => {
+    const species = await call(sub, "POST", "/species", {
+      latinName: `Lokus ${randomUUID()
+        .replace(/[0-9-]/g, "")
+        .slice(0, 8)}`,
+      germanName: "Standortpflanze",
+      difficulty: 2,
+      standardLevel: 3,
+      lightDemandLux: 40000,
+      growthMeasure: "rosette_diameter",
+      etiolationSigns: "Rosette streckt sich.",
+      successCriteria: "Dichte, flache Rosette.",
+    });
+    speciesId = species.body["id"];
+    const bad = await place("Bad");
+    const first = await plant(bad);
+    const second = await plant(bad);
+
+    const refused = await call(sub, "DELETE", `/locations/${bad}`);
+    expect(refused).toMatchObject({ status: 409, body: { error: { code: "location.in_use" } } });
+    const data = refused.body["error"].data as { kind: string; id: string }[];
+    expect(data.map((u) => u.kind)).toEqual(["specimen", "specimen"]);
+    expect(data.map((u) => u.id).sort()).toEqual([first, second].sort());
+    expect(
+      (await call(sub, "GET", "/locations")).body["locations"].map((l: { id: string }) => l.id),
+    ).toContain(bad);
+  });
+
+  it("GET /locations/:id/users names the plants, an empty location has none, a foreign one is unknown (P-04)", async () => {
+    const bad = (await call(sub, "GET", "/locations")).body["locations"].find(
+      (l: { name: string }) => l.name === "Bad",
+    ).id;
+    const read = await call(sub, "GET", `/locations/${bad}/users`);
+    expect(read.status).toBe(200);
+    expect(read.body["users"].map((u: { kind: string }) => u.kind)).toEqual([
+      "specimen",
+      "specimen",
+    ]);
+    const empty = await place("Leer-LIC05");
+    expect((await call(sub, "GET", `/locations/${empty}/users`)).body).toEqual({ users: [] });
+    const foreign = await call(other, "GET", `/locations/${bad}/users`);
+    expect(foreign).toMatchObject({ status: 404, body: { error: { code: "location.not_found" } } });
+    const unknown = await call(sub, "GET", `/locations/${randomUUID()}/users`);
+    expect(unknown.status).toBe(404);
+  });
+
+  it("a sensor at the location is refused too, with the sensor as data (P-10); free again, it is deleted", async () => {
+    const spot = await place("Sensorplatz-LIC05");
+    const sensor = (await call(sub, "POST", "/equipment", { type: "Sensor", name: "Feuchte" }))
+      .body["equipment"].id as string;
+    await call(sub, "POST", `/equipment/${sensor}/sensor-target`, { locationId: spot });
+    const refused = await call(sub, "DELETE", `/locations/${spot}`);
+    expect(refused).toMatchObject({ status: 409, body: { error: { code: "location.in_use" } } });
+    expect(refused.body["error"].data).toEqual([
+      { kind: "equipment", id: sensor, name: "Feuchte" },
+    ]);
+    await call(sub, "POST", `/equipment/${sensor}/sensor-target`, {});
+    expect((await call(sub, "DELETE", `/locations/${spot}`)).status).toBe(200);
+  });
+});
+
 describe("US-LIC-01 derive the zone of the species", () => {
   const query = (lux: number | string, level: number | string, soft = false) =>
     `/light-zones/derivation?lightDemandLux=${lux}&standardLevel=${level}${soft ? "&softLeaf=true" : ""}`;

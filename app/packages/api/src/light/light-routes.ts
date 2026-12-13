@@ -6,6 +6,7 @@ import {
   locationUpdate,
   locationDefault,
   locationDelete,
+  locationUsersOf,
   locationSetUp,
   locationHints,
   zoneDeriveReviewed,
@@ -18,6 +19,7 @@ import { Hono } from "hono";
 import type { Pool } from "pg";
 import {
   errorBody,
+  statusFor,
   body,
   write as writeWith,
   type ResponseShape,
@@ -39,6 +41,12 @@ async function derivation(c: Ctx, zones: ZonePostgres) {
     await zones.list(c.get("account").id),
   );
   return r.ok ? c.json(r.value) : c.json(errorBody(r.error), 400);
+}
+
+/** US-LIC-05: what stands at one location (the sheet counts the plants from it); a foreign or unknown one is 404. */
+async function locationUsers(c: Ctx, locations: LocationPostgres, usage: readonly LocationUsage[]) {
+  const r = await locationUsersOf(locations, usage, c.get("account").id, c.req.param("id") ?? "");
+  return r.ok ? c.json({ users: r.value }) : c.json(errorBody(r.error), statusFor(r.error));
 }
 
 /**
@@ -94,6 +102,7 @@ export function lightRoutes(
   routes.get("/locations", async (c) =>
     c.json({ locations: await locations.list(c.get("account").id) }),
   );
+  routes.get("/locations/:id/users", (c) => locationUsers(c, locations, locationUsage));
   routes.post("/locations", async (c) =>
     write(c, locationSetUp(locations), await body(c), { success: 201 }),
   );

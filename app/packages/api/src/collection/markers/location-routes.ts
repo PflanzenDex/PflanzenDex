@@ -1,5 +1,5 @@
-import type { ZoneUsage } from "@pflanzendex/core";
-import { SpecimenPostgres, IdempotencyPostgres } from "@pflanzendex/db";
+import type { LocationUsage, ZoneUsage } from "@pflanzendex/core";
+import { SpecimenPostgres, IdempotencyPostgres, specimenLocationUsers } from "@pflanzendex/db";
 import { Hono } from "hono";
 import type { Pool } from "pg";
 import { body, write, type AuthEnv } from "../../kernel";
@@ -33,4 +33,12 @@ export function locationRoutes(pool: Pool, ops: SpecimenOperations): Hono<AuthEn
 export function specimenZoneUsageFor(pool: Pool): ZoneUsage {
   const specimens = new SpecimenPostgres(pool);
   return { user: (userId, lightZoneId) => specimens.zoneUsers(userId, lightZoneId) };
+}
+
+/**
+ * The location usage of the specimens for `lightRoutes` (US-LIC-05): the active plants at a location refuse its
+ * deletion and are counted for the keeper ("Hier stehen noch 6 Pflanzen"); an archived plant is the database's refusal.
+ */
+export function specimenLocationUsageFor(pool: Pool): LocationUsage {
+  return { user: (userId, locationId) => specimenLocationUsers(pool, userId, locationId) };
 }

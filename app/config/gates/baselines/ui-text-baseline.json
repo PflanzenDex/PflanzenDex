@@ -222,10 +222,6 @@
       "count": 8
     },
     {
-      "file": "packages/web/src/light/zones/location-layer/location-layer.tsx",
-      "count": 1
-    },
-    {
       "file": "packages/web/src/light/zones/zones-view/zones-view.tsx",
       "count": 8
     },

@@ -23,6 +23,9 @@ const actions: LightActions = {
   defaults: nothing,
   locationCreate: nothing,
   locationUpdate: nothing,
+  locationDelete: nothing,
+  locationRestore: nothing,
+  locationUsers: async () => ({ ok: true, value: [] }),
   zoneDerive: async () => ({ ok: true, value: { kind: "unknown", reason: "no_need" } }),
 };
 const zone = { id: "z1", name: "Zone 2", luxCeiling: 15000, ppfd: 300, sortOrder: 2 };

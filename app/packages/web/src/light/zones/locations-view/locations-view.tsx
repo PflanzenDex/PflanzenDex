@@ -29,6 +29,22 @@ export interface LocationInput {
   kind: "indoor" | "outdoor";
 }
 
+/** The hint under the zone field, and the sentence of what a change of the zone reaches when there is one (Q-139). */
+const zoneDescription = (note?: string) =>
+  [ui("location.zoneHint"), note].filter(Boolean).join(" ");
+
+/** The choices of the zone field: no zone, then every zone of the account. */
+const ZoneOptions = ({ zones }: { zones: readonly LightZone[] }) => (
+  <>
+    <option value="">{ui("location.zoneNone")}</option>
+    {zones.map((z) => (
+      <option key={z.id} value={z.id}>
+        {zoneLabel(z.name)}
+      </option>
+    ))}
+  </>
+);
+
 /** `clearNote` removes the form's refusal: a key conflict of a new location carries a dismiss that calls it (US-QS-03). */
 type Save = (e: LocationInput, clearNote: () => void) => Promise<ApiError | null>;
 
@@ -37,6 +53,8 @@ export function LocationForm(props: {
   start?: LightLocation;
   onSave: Save;
   onCancel?: () => void;
+  /** A sentence under the zone field that says what a change of the zone reaches (Q-139): "Gilt für 6 Pflanzen in „Bad“." */
+  zoneNote?: string | undefined;
 }) {
   const s = props.start;
   const sent = useSaveForm<LocationFields>({
@@ -69,14 +87,9 @@ export function LocationForm(props: {
           control={control}
           name="lightZoneId"
           label={ui("location.zone")}
-          description={ui("location.zoneHint")}
+          description={zoneDescription(props.zoneNote)}
         >
-          <option value="">{ui("location.zoneNone")}</option>
-          {props.zones.map((z) => (
-            <option key={z.id} value={z.id}>
-              {zoneLabel(z.name)}
-            </option>
-          ))}
+          <ZoneOptions zones={props.zones} />
         </SelectField>
         <SelectField control={control} name="kind" label={ui("location.kind")}>
           <option value="indoor">{ui("location.indoor")}</option>

@@ -1,27 +1,14 @@
 import { useCallback, useMemo, useState } from "react";
 import { useSay } from "@/shared/platform/announcer/use-say";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
-import {
-  createKey,
-  entityKey,
-  newRepeatKey,
-  SIGN_IN as KERNEL_SIGN_IN,
-  type KeyScope,
-  useQueryClient,
-  useRepeatKey,
-  useReload,
-  useRequest,
-  withConflictDismiss,
-} from "../../shared/data";
-import { LightView, type LightActions } from "../views/light-view/light-view";
+import { useQueryClient, useRepeatKey, useReload, useRequest } from "../../shared/data";
+import { LightView } from "../views/light-view/light-view";
+import { buildActions } from "./light-actions";
 import { LightPageSkeleton } from "./light-page.skeleton";
 import { refusalText } from "@/shared/lib/error-text";
 import {
-  createWrite,
-  loadDerivation,
   loadHints,
   loadLightOverview,
-  type DerivationRequest,
   type ApiError,
   type LightData,
   type LightOverview,
@@ -30,90 +17,6 @@ import {
 import { LIGHT_KEY, sharedLocations, sharedZones } from "../shared/light-api/light-shared";
 
 type Loaded = { data: LightData; overview: Response<LightOverview> };
-
-/** The refusal of a missing sign-in, typed for this module. */
-const SIGN_IN: ApiError = { code: KERNEL_SIGN_IN.code, text: KERNEL_SIGN_IN.text };
-
-type Token = () => Promise<string | undefined>;
-
-async function derive(api: string, token: Token, a: DerivationRequest) {
-  const t = await token();
-  if (t) return loadDerivation(api, t, a);
-  return { ok: false as const, error: SIGN_IN };
-}
-
-/**
- * One write's options: its body and its repeat-guard key (US-QS-03). `clearNote` removes the form's refusal; a create gets
- * it, so its key conflict comes back with a dismiss that frees the key (a set-state conflict frees it at once).
- */
-type WriteOptions = { body?: unknown; scope?: KeyScope; clearNote?: () => void };
-
-function buildActions(
-  { api, token, keys }: { api: string; token: Token; keys: ReturnType<typeof useRepeatKey> },
-  load: () => Promise<void>,
-  setLastError: (f: ApiError | undefined) => void,
-  say: (message: string) => void,
-): LightActions {
-  const write = async (
-    method: "POST" | "PUT" | "DELETE",
-    path: string,
-    message: string,
-    { body, scope, clearNote }: WriteOptions,
-  ) => {
-    const t = await token();
-    if (!t) return SIGN_IN;
-    // The key belongs to the write's target and operation (US-QS-03); the body is never part of it. A write without a scope
-    // is a background write (the zone defaults): its own key, it frees no held key of the page.
-    const send = (key: string) => createWrite(api, t, { key })(method, path, body);
-    const r = scope ? await keys.run(send, scope) : await send(newRepeatKey());
-    if (!r.ok) return scope && clearNote ? withConflictDismiss(r.error, scope, clearNote) : r.error;
-    setLastError(undefined);
-    await load();
-    say(message);
-    return null;
-  };
-  return {
-    zoneCreate: (e, clearNote) =>
-      write("POST", "/light-zones", "Lichtzone angelegt.", {
-        body: e,
-        // A create: the operation only, the zone's fields are the body (US-QS-03).
-        scope: createKey("zone", "create"),
-        clearNote,
-      }),
-    zoneUpdate: (id, e) =>
-      write("PUT", `/light-zones/${id}`, "Lichtzone gesichert.", {
-        body: e,
-        // Set-state on the zone form (a whole form): the operation only (US-QS-03).
-        scope: entityKey("zone", id, "update"),
-      }),
-    // The zone leaves the list: the list is the result and the live region says it (SG-FEED-01, SG-FEED-04).
-    zoneDelete: (id) =>
-      write("DELETE", `/light-zones/${id}`, "Lichtzone gelöscht.", {
-        scope: entityKey("zone", id, "delete"),
-      }),
-    defaults: async () => {
-      const f = await write("POST", "/light-zones/defaults", "Standard-Zonen übernommen.", {
-        body: {},
-      });
-      setLastError(f ?? undefined);
-      return f;
-    },
-    locationCreate: (e, clearNote) =>
-      write("POST", "/locations", "Standort angelegt.", {
-        body: e,
-        // A create: the operation only, the location's fields are the body (US-QS-03).
-        scope: createKey("location", "create"),
-        clearNote,
-      }),
-    locationUpdate: (id, e) =>
-      write("PUT", `/locations/${id}`, "Standort gesichert.", {
-        body: e,
-        // Set-state on the location form (a whole form): the operation only (US-QS-03).
-        scope: entityKey("location", id, "update"),
-      }),
-    zoneDerive: (a) => derive(api, token, a),
-  };
-}
 
 /** Loads the data and connects the view to the API; after every write it reloads (never guesses). */
 export function LightPage(props: {

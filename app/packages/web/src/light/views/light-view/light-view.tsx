@@ -3,12 +3,14 @@ import type {
   LightData,
   LightOverview,
   Response,
+  ZoneUser,
 } from "../../shared/light-api/light-api";
 import { ErrorMessage } from "../../shared/ui/message/message";
 import { ZoneLayer } from "../../zones/zone-layer/zone-layer";
 import { LocationLayer } from "../../zones/location-layer/location-layer";
 import { CreateLayers, HintsLayer, ReferenceLayer } from "./light-layers/light-layers";
 import { ManageLists, Notices } from "./manage-lists/manage-lists";
+import { useLocationResults } from "./location-results/use-location-results";
 import type { ZoneInput } from "../../zones/zones-view/zones-view";
 import type { LocationInput } from "../../zones/locations-view/locations-view";
 import type { Derive } from "../../zones/derivation-view/derivation-view";
@@ -26,7 +28,14 @@ export interface LightActions {
   zoneDelete: (id: string) => AppError;
   defaults: () => AppError;
   locationCreate: (e: LocationInput, clearNote: () => void) => AppError;
-  locationUpdate: (id: string, e: LocationInput) => AppError;
+  /** With `held`, the view says the result itself (a zone change that moved plants, Q-139): the write then says nothing. */
+  locationUpdate: (id: string, e: LocationInput, held?: () => void) => AppError;
+  /** `held` runs once the delete worked: the view keeps the row in its place for the undo (SG-FEED-03). */
+  locationDelete: (id: string, held: () => void) => AppError;
+  /** The undo of a delete: sets the location up again (a new id); `released` ends the hold of the row. */
+  locationRestore: (id: string, e: LocationInput, released: () => void) => AppError;
+  /** What stands at the location: its plants, sensors and care profiles (Q-139). */
+  locationUsers: (id: string) => Promise<Response<readonly ZoneUser[]>>;
   zoneDerive: Derive;
 }
 
@@ -45,12 +54,13 @@ export function LightView(props: {
   hosted?: boolean;
 }) {
   const { data, actions } = props;
+  const results = useLocationResults(data, actions);
   return (
     <div className="flex min-h-0 min-w-0 flex-1 gap-4">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
         {props.hosted ? null : <PageHeader title={t("view.title")} />}
         {props.error && <ErrorMessage error={props.error} />}
-        <ManageLists data={data} actions={actions} />
+        <ManageLists data={data} actions={actions} results={results} />
         <Notices data={data} />
       </div>
       {data.zones.map((z) => (
@@ -66,7 +76,9 @@ export function LightView(props: {
           key={s.id}
           location={s}
           zones={data.zones}
-          onUpdate={(e) => actions.locationUpdate(s.id, e)}
+          onUpdate={(e, plants) => results.update(s, e, plants)}
+          onDelete={() => results.remove(s)}
+          loadUsers={() => actions.locationUsers(s.id)}
         />
       ))}
       <CreateLayers data={data} actions={actions} />
