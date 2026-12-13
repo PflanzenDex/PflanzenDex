@@ -119,10 +119,12 @@ jobs:
       && !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    # actions: read lists the earlier ci.yml runs of the same commit (issue 2861).
     permissions:
       contents: read
       checks: read
       pull-requests: read
+      actions: read
     outputs:
       superseded: ${{ steps.reuse.outputs.superseded }}
       app-gates: ${{ steps.reuse.outputs['app-gates'] }}

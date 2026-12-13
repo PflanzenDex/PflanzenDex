@@ -148,3 +148,59 @@ test("US-QG-02 (issue 1608): the wait of a job is the same as before the superse
   );
   assert.equal(state, "success");
 });
+
+test("US-QG-02 (issue 2861): no run did the job yet while an earlier run still goes means waiting", () => {
+  assert.equal(decide([], 2, true), "pending");
+  assert.equal(decide([run(1, "completed", "skipped")], 2, true), "pending");
+  assert.equal(decide([run(1, "completed", "success")], 2, true), "success");
+  assert.equal(decide([run(1, "completed", "failure")], 2, true), "none");
+  assert.equal(decide([], 2, false), "none");
+});
+
+test("US-QG-02 (issue 2861): resolve waits for a job the earlier run has not started, then reuses it", async () => {
+  const loads = [[], [], [run(1, "completed", "success")]];
+  const going = [true, true];
+  const sleeps = [];
+  const state = await resolve(
+    "results",
+    { runId: 2 },
+    {
+      load: async () => loads.shift(),
+      loadGoing: async () => going.shift(),
+      sleep: async (s) => sleeps.push(s),
+    },
+  );
+  assert.equal(state, "success");
+  assert.equal(sleeps.length, 2);
+});
+
+test("US-QG-02 (issue 2861): an error in the run list answers none, the job runs in full", async () => {
+  const state = await resolve(
+    "results",
+    { runId: 2 },
+    {
+      load: async () => [],
+      loadGoing: async () => {
+        throw new Error("GitHub API 503");
+      },
+      sleep: async () => {},
+    },
+  );
+  assert.equal(state, "none");
+});
+
+test("US-QG-02 (issue 2861): the jobs wait at the same time, not one after the other", async () => {
+  const started = [];
+  const release = [];
+  const pending = decideAll(["a", "b", "c"], {
+    superseded: async () => false,
+    decideJob: (name) => {
+      started.push(name);
+      return new Promise((r) => release.push(() => r("success")));
+    },
+  });
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(started, ["a", "b", "c"]);
+  for (const r of release) r();
+  assert.deepEqual((await pending).states, { a: "success", b: "success", c: "success" });
+});
