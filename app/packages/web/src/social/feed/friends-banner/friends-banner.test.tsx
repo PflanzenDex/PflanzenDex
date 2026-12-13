@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient, setProfileTimeZone } from "@/shared/data";
 import { FriendsBanner } from "./friends-banner";
@@ -58,19 +57,21 @@ const clockAt = (iso: string) => {
 };
 
 describe("US-SOZ-06 banner 'Friends have N new plants'", () => {
-  it("US-SOZ-06 names friend and species, says 'Stand' and stays until 'Als gelesen markieren'", async () => {
+  it("US-QS-32 · US-SOZ-06 names friend and species, says 'Stand' and that closing marks everything as read: no button, and the mark goes up when the layer closes", async () => {
     clockAt("2026-11-15T12:00:00Z");
     const { posts } = server(banner());
-    render(<FriendsBanner api="http://api" token={token} />);
+    const view = render(<FriendsBanner api="http://api" token={token} />);
     const region = await screen.findByRole("region", { name: /Neu bei Freunden/ });
     expect(region.textContent).toContain("Freunde haben 3 neue Pflanzen:");
     expect(region.textContent).toContain("Anna: 2 × Echte Aloe, Name unbekannt: 1 × Art unbekannt");
     expect(region.textContent).toContain("Stand: 06.10.2026");
-    await userEvent.click(screen.getByRole("button", { name: "Als gelesen markieren" }));
-    await vi.waitFor(() =>
-      expect(screen.queryByRole("region", { name: /Neu bei Freunden/ })).toBeNull(),
-    );
-    expect(posts).toEqual([{ upTo: ASOF }]);
+    expect(region.textContent).toContain("Beim Schließen gilt alles als gelesen.");
+    // No button anywhere: nothing is marked while the layer is open (owner decision, F-0073).
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(posts).toEqual([]);
+    // The layer's content exists only while it is open, so its unmount is the close.
+    view.unmount();
+    await vi.waitFor(() => expect(posts).toEqual([{ upTo: ASOF }]));
   });
 
   it("US-SOZ-06 one new plant is singular", async () => {
@@ -88,7 +89,7 @@ describe("US-SOZ-06 banner 'Friends have N new plants'", () => {
     expect(screen.queryByRole("region")).toBeNull();
   });
 
-  it("US-SOZ-06 the banner on Freunde keeps 'Als gelesen markieren' and stays hidden with nothing new, even when plants are read (the layer on Heute keeps them)", async () => {
+  it("US-SOZ-06 the banner on Freunde stays hidden with nothing new, even when plants are read, and its close marks nothing (the layer on Heute keeps them)", async () => {
     const readOnly = banner({
       count: 0,
       items: [],
@@ -102,12 +103,15 @@ describe("US-SOZ-06 banner 'Friends have N new plants'", () => {
         },
       ],
     });
-    const { fetchFn } = server(readOnly);
-    render(<FriendsBanner api="http://api" token={token} />);
+    const { fetchFn, posts } = server(readOnly);
+    const view = render(<FriendsBanner api="http://api" token={token} />);
     await vi.waitFor(() => expect(fetchFn).toHaveBeenCalled());
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.queryByRole("region")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Als gelesen markieren" })).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+    view.unmount();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(posts).toEqual([]);
   });
 
   it("US-SOZ-06 without news nothing is shown", async () => {
@@ -129,7 +133,7 @@ describe("US-SOZ-06 banner 'Friends have N new plants'", () => {
     await vi.waitFor(() => expect(container.textContent).toBe(""));
   });
 
-  it("US-QS-32 SG-COPY-06 a failed 'Als gelesen markieren' shows the German text of its error code, not a generic sentence", async () => {
+  it("US-QS-32 SG-COPY-06 a refused mark on close says the German text of its error code in a toast, not a generic sentence", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(async (url, init) => {
@@ -139,20 +143,22 @@ describe("US-SOZ-06 banner 'Friends have N new plants'", () => {
         return path === "/feed/banner" ? response(200, banner()) : response(404, {});
       }),
     );
-    render(<FriendsBanner api="http://api" token={token} />);
-    await userEvent.click(await screen.findByRole("button", { name: "Als gelesen markieren" }));
-    expect((await screen.findByRole("alert")).textContent).toBe("Darauf hast du keinen Zugriff.");
-    expect(screen.getByRole("region", { name: /Neu bei Freunden/ })).toBeTruthy();
+    const view = render(<FriendsBanner api="http://api" token={token} />);
+    await screen.findByRole("region", { name: /Neu bei Freunden/ });
+    view.rerender(<div />);
+    expect(await screen.findByText(/Darauf hast du keinen Zugriff\./)).toBeTruthy();
+    expect(screen.queryByText(/raw server text/)).toBeNull();
   });
 
-  it("US-SOZ-06 · US-QS-15 · issue 1157 the compact banner is one row with 'Als gelesen markieren' at its end and leaves 'Stand' to the feed", async () => {
+  it("US-QS-32 · US-QS-15 · issue 1157 the compact banner is flat, has no button and leaves 'Stand' to the feed", async () => {
     server(banner());
     render(<FriendsBanner api="http://api" token={token} compact />);
     const region = await screen.findByRole("region", { name: /Neu bei Freunden/ });
-    expect(region.className).toContain("flex-wrap");
+    expect(region.className).not.toContain("border");
     expect(region.textContent).toContain("Freunde haben 3 neue Pflanzen:");
     expect(region.textContent).not.toContain("Stand:");
-    expect(screen.getByRole("button", { name: "Als gelesen markieren" })).toBeTruthy();
+    expect(region.textContent).toContain("Beim Schließen gilt alles als gelesen.");
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });
 
@@ -230,9 +236,8 @@ describe("US-QS-32 FR-SOZ-03 'Stand' of the banner: only an older copy says so, 
         "Stand: heute (keine Verbindung, zuletzt geladener Stand)",
       ),
     );
-    expect(
-      screen.getByRole("button", { name: "Als gelesen markieren" }).hasAttribute("disabled"),
-    ).toBe(true);
+    // Offline nothing is marked on close, so the line that promises it is not shown (P-10).
+    expect(region.textContent).not.toContain("Beim Schließen gilt alles als gelesen.");
   });
 
   it("US-QS-32 FR-SOZ-03 the day of 'Stand' follows the profile's time zone, not the UTC date", async () => {
@@ -240,12 +245,14 @@ describe("US-QS-32 FR-SOZ-03 'Stand' of the banner: only an older copy says so, 
     clockAt("2026-11-15T10:00:00Z");
     const asOf = { asOf: "2026-11-14T12:00:00.000Z" };
     setProfileTimeZone("Europe/Berlin");
-    server(banner(asOf));
+    const berlin = server(banner(asOf));
     const first = render(<FriendsBanner api="http://api" token={token} />);
     expect((await screen.findByRole("region", { name: /Neu bei Freunden/ })).textContent).toContain(
       "Stand: gestern",
     );
     first.unmount();
+    // The close marks what was shown: wait for it, so it does not reach the stub of the next view.
+    await vi.waitFor(() => expect(berlin.posts).toHaveLength(1));
     // In Auckland the copy (01:00 on the 15th) and now (23:00 on the 15th) are the same calendar day: no 'Stand'.
     setProfileTimeZone("Pacific/Auckland");
     server(banner(asOf));

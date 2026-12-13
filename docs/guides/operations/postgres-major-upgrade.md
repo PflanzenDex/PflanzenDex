@@ -1,5 +1,7 @@
 # Runbook: PostgreSQL 16 to 18 (one-time upgrade of a host)
 
+> **Record (TE-21, #2832):** the steps below use the host scripts that TE-21 removed (`deploy.sh`, `apply-env.sh`) and a host `.env`. They stay as the record of the upgrade. A repeat of a major upgrade needs a new runbook that runs through the Deploy workflow (`staging-deploy-and-backup.md`).
+
 Ticket US-DEV-07 (#981). Basis: NFR-15 (a restorable backup before every change), E-01 (one host, Docker Compose). Dependabot does not propose PostgreSQL major versions (`ignore` in `.github/dependabot.yml`), so a major is a planned upgrade with this runbook. The test host goes first; staging or production follow the same steps.
 
 ## What changes
@@ -15,7 +17,7 @@ Ticket US-DEV-07 (#981). Basis: NFR-15 (a restorable backup before every change)
 
 - The data is not converted in place. The upgrade dumps both databases, keeps a copy of the 16 volume, starts 18 on a fresh volume and restores the dumps.
 - Behaviour change found by the test suite: a delete refused by `ON DELETE RESTRICT` raises SQLSTATE `23001` (restrict_violation) on 18 and `23503` (foreign_key_violation) on 16. The only `RESTRICT` keys are `specimen_species`, `care_profile_species`, `review_case_merged_into_fkey` and `species_object_kind_id_fkey` (checked on the test schema); the in-use mappings in `packages/db` check `23503` on keys with the default `NO ACTION`, which still raise `23503`. The test `specimens.test.ts` accepts both codes.
-- `deploy.sh` runs the check `check_db_volume` before every `up`, also for a rollback. It compares the volume with the PostgreSQL image of the checked-out compose file:
+- The deploy (`remote-deploy.sh`, from TE-21 on) runs the check `check_db_volume` before every `up`, also for a rollback. It compares the volume with the PostgreSQL image of the checked-out compose file:
 
 | Volume contains              | Image 16          | Image 18              |
 | ---------------------------- | ----------------- | --------------------- |
@@ -158,7 +160,7 @@ docker run --rm -v pflanzendex_dbdata_pg16:/from:ro -v pflanzendex_dbdata:/to al
 app/config/deploy/scripts/deploy.sh "$SHA16"
 ```
 
-If `pflanzendex_dbdata_pg18` exists already, choose a new name for the copy. If `pflanzendex_dbdata` does not exist, skip its copy and its removal. The check passes for `SHA16` because the image is 16 and the volume holds 16 data at its root. If the old version's smoke test fails because its helper scripts differ from the new `deploy.sh`, bridge it as described in "First deploy of a host on an old version" in `staging-deploy-and-backup.md`.
+If `pflanzendex_dbdata_pg18` exists already, choose a new name for the copy. If `pflanzendex_dbdata` does not exist, skip its copy and its removal. The check passes for `SHA16` because the image is 16 and the volume holds 16 data at its root. Since TE-21 the deploy runs the scripts of the commit it deploys, so an old helper script no longer breaks a rollback.
 
 ## Notes
 

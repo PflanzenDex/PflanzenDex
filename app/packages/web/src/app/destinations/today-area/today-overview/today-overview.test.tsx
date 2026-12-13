@@ -107,9 +107,9 @@ describe("US-QS-15 SG-TYPE-05 the lines of the Heute overview break only between
       [
         "2 Behandlungen offen, davon 1 überfällig ·",
         "3 Pflanzen zu gießen ·",
-        "Hinweise: nicht geladen",
+        "Fehlt noch: nicht geladen",
       ],
-      "2 Behandlungen offen, davon 1 überfällig · 3 Pflanzen zu gießen · Hinweise: nicht geladen",
+      "2 Behandlungen offen, davon 1 überfällig · 3 Pflanzen zu gießen · Fehlt noch: nicht geladen",
     );
   });
 

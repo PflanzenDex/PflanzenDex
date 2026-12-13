@@ -1,10 +1,9 @@
-import { Link } from "react-router";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
+import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { cn } from "@/shared/lib/utils";
-import { RowChevron } from "@/shared/lists/grouped-list/row-parts/row-parts";
 import table from "../../flows.de.json";
-import { isShownLocked, lockAddress, lockMark, lockLine } from "../model/unlock-texts";
+import { functionName, isShownLocked, lockAddress, lockSentence } from "../model/unlock-texts";
 import type { UnlockEntry } from "../model/unlock-api";
 import { useUnlocks } from "../model/unlocks/unlocks";
 
@@ -14,11 +13,12 @@ const t = texts(table);
 const PAGE_SIZE = 4;
 
 /**
- * The functions that are not open yet, as rows with the same marking as in the navigation (US-ONB-05): text "Bald" or
- * "Noch gesperrt", then reason and way as a plain fact. A row opens the lock page. Renders nothing while nothing is
- * locked, so an account in style "many" sees exactly what it saw before (FR-ONB-06). Switched-off functions and, in
- * calm mode, the achievement functions never appear (FR-ONB-03, US-ACH-08). With `only` the rows of a destination
- * show the locked parts inside it (AI access, the achievement sections), same marking.
+ * The functions that are really held back, as flat grouped rows (US-ONB-05, US-QS-32, F-0099): the function's name, under it
+ * the condition as one sentence ("Braucht noch 4 Pflanzen oder 28 Tage."), and the chevron, because a row opens the lock
+ * page (SG-TOUCH-02). The words of the state, "Noch gesperrt", are the heading of the group. Renders nothing while nothing is
+ * locked, so an account in style "many" sees exactly what it saw before (FR-ONB-06). Switched-off functions and, in calm mode,
+ * the achievement functions never appear (FR-ONB-03, US-ACH-08), and a function that works never does (FR-ONB-04). With `only`
+ * the rows of a destination show the locked parts inside it (AI access, the achievement sections), same look.
  */
 export function LockedRows(props: {
   only?: readonly string[];
@@ -34,52 +34,47 @@ export function LockedRows(props: {
     .filter((e) => !only || only.includes(e.id));
   if (locked.length === 0) return null;
   // Inside a destination (`only`) the rows sit below the heading of their part: one level down, one id per place.
-  const Heading = only ? "h3" : "h2";
+  const level = only ? 3 : 2;
+  if (!inLayer)
+    return (
+      <GroupedList label={t("locked.title")} level={level}>
+        {locked.map((e) => (
+          <LockedRow key={e.id} entry={e} />
+        ))}
+      </GroupedList>
+    );
   const id = only ? `locked-title-${only.join("-")}` : "locked-title";
+  const Heading = only ? "h3" : "h2";
   return (
-    <section
-      aria-labelledby={id}
-      className={cn("flex flex-col gap-2", inLayer && "min-h-0 flex-1")}
-    >
-      <Heading id={id} className={inLayer ? "sr-only" : "text-base font-semibold"}>
+    <section aria-labelledby={id} className="flex min-h-0 flex-1 flex-col gap-2">
+      <Heading id={id} className="sr-only">
         {t("locked.title")}
       </Heading>
-      {inLayer ? (
-        <ScrollEntries
-          items={locked}
-          pageSize={PAGE_SIZE}
-          label={t("locked.title")}
-          getKey={(e) => e.id}
-          renderItem={(e) => <LockedRow entry={e} />}
-        />
-      ) : (
-        <ul className="m-0 flex list-none flex-col gap-2 p-0">
-          {locked.map((e) => (
-            <li key={e.id}>
-              <LockedRow entry={e} />
-            </li>
-          ))}
-        </ul>
-      )}
+      <ScrollEntries
+        items={locked}
+        pageSize={PAGE_SIZE}
+        label={t("locked.title")}
+        listClassName={ROW_GROUP}
+        getKey={(e) => e.id}
+        renderItem={(e) => <LockedRow entry={e} bare />}
+      />
     </section>
   );
 }
 
 /**
- * One locked function: its marking, then reason and way; it opens the lock page, so the chevron stands at its trailing edge
- * (US-ONB-05, SG-TOUCH-02, issue 2389). The row has no action of its own.
+ * One locked function: its name and the condition as a sentence; it opens the lock page, so the chevron stands at its trailing
+ * edge (US-ONB-05, SG-TOUCH-02, issue 2389). The row has no action of its own.
  */
-function LockedRow({ entry: e }: { entry: UnlockEntry }) {
+function LockedRow(props: { entry: UnlockEntry; bare?: boolean }) {
+  const { entry: e } = props;
+  const sentence = lockSentence(e);
   return (
-    <Link
+    <GroupedRow
+      {...(props.bare ? { bare: true } : {})}
       to={lockAddress(e.id)}
-      className="flex min-h-[44px] flex-wrap items-center gap-x-3 gap-y-1 rounded-control border border-border px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <span className="rounded-control border border-border px-2 text-sm font-semibold">
-        {lockMark(e)}
-      </span>
-      <span className="min-w-0 flex-1">{lockLine(e)}</span>
-      <RowChevron />
-    </Link>
+      title={functionName(e.id)}
+      {...(sentence ? { meta: sentence } : {})}
+    />
   );
 }

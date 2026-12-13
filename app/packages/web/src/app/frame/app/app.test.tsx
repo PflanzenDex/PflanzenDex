@@ -507,8 +507,10 @@ describe("US-ACC-01 App", () => {
     ).toBeTruthy();
     expectHeute();
     await userEvent.click(screen.getByRole("button", { name: "Überspringen" }));
-    expect(await screen.findByRole("heading", { name: "Heute" })).toBeTruthy();
-    await userEvent.click(await screen.findByRole("button", { name: "Zur Sammlung" }));
+    // Without a plant Heute names what is missing and offers the first plant (US-QS-32, F-0335); the way to Sammlung is the tab.
+    expect(await screen.findByRole("heading", { name: "Noch keine Pflanze" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Pflanze anlegen" })).toBeTruthy();
+    await userEvent.click(tab("Sammlung"));
     expect(await screen.findByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
     expect(tab("Sammlung").getAttribute("aria-current")).toBe("page");
   });
@@ -524,7 +526,7 @@ describe("US-ACC-01 App", () => {
     expect(species.getAttribute("aria-current")).toBe("page");
 
     await userEvent.click(tab("Sammlung"));
-    expect(await screen.findByText("Du hast noch keine Pflanze", { exact: false })).toBeTruthy();
+    expect(await screen.findByText("Noch keine Pflanze", { exact: false })).toBeTruthy();
     expect(tab("Sammlung").getAttribute("aria-current")).toBe("page");
     expect(species.getAttribute("aria-current")).toBeNull();
 
@@ -792,7 +794,7 @@ describe("US-ACC-01 App", () => {
     fakeServer();
     mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/collection");
-    expect(await screen.findByText("Du hast noch keine Pflanze", { exact: false })).toBeTruthy();
+    expect(await screen.findByText("Noch keine Pflanze", { exact: false })).toBeTruthy();
     expect(tab("Sammlung").getAttribute("aria-current")).toBe("page");
   });
 

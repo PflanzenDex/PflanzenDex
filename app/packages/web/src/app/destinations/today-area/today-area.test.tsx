@@ -874,8 +874,10 @@ describe("US-QS-18 every category keeps its next action (P-09, P-10)", () => {
     const user = userEvent.setup();
     show();
     const tiles = within(await screen.findByRole("list", { name: "Themen" }));
-    expect(await tiles.findByRole("button", { name: /^nicht geladen Fehlt noch$/ })).toBeTruthy();
-    expect(screen.getByText(/Fehlt noch: nicht geladen|Hinweise: nicht geladen/)).toBeTruthy();
+    // The tile reads "unbekannt" (an unknown count is no number, P-08), the summary names the same category and says why (SG-COPY-03).
+    expect(await tiles.findByRole("button", { name: /^unbekannt Fehlt noch$/ })).toBeTruthy();
+    expect(screen.getByText(/^Fehlt noch: nicht geladen$/)).toBeTruthy();
+    expect(screen.queryByText(/Hinweise: nicht geladen/)).toBeNull();
     await user.click(tiles.getByRole("button", { name: /Fehlt noch$/ }));
     const alert = await within(await dialog("Fehlt noch")).findByRole("alert");
     expect(within(alert).getByRole("button", { name: "Erneut versuchen" })).toBeTruthy();

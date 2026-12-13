@@ -31,8 +31,9 @@ export const MERGE_CONFIG: Config<string, string> = {
       "black",
     ],
     leading: ["none", "tight", "snug", "normal", "relaxed", "loose"],
-    // "pill" and "control" are the app's own radius tokens (SG-SHAPE-02): a caller's `rounded-xl` must replace them (issue 2653).
-    radius: [isTshirtSize, "pill", "control"],
+    // "pill", "control" and "tile" are the app's own radius tokens (SG-SHAPE-01, SG-SHAPE-02): a caller's `rounded-xl`, or the `rounded-tile`
+    // of a tile on a button of size `sm`, must replace them (issue 2653, F-0022).
+    radius: [isTshirtSize, "pill", "control", "tile"],
     shadow: [isTshirtSize],
     spacing: ["px", isNumber],
     text: [isTshirtSize],

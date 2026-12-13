@@ -1,5 +1,10 @@
 import { cva } from "class-variance-authority";
-import { localToday, type SpecimenCard, type MeasurementQuality } from "@pflanzendex/core";
+import {
+  localToday,
+  QUALITY_ETIOLATED,
+  type SpecimenCard,
+  type MeasurementQuality,
+} from "@pflanzendex/core";
 import { Quiet } from "../parts/parts";
 import { dateText, valueText } from "../../model/text";
 import { NBSP, NO_OPEN_TREATMENT, overdueChip, summaryDate } from "@/shared/lib/format";
@@ -58,7 +63,7 @@ export function Measurement({ card }: { card: SpecimenCard }) {
           </>,
         )}
       </p>
-      {m.quality === "etiolated" && (
+      {m.quality === QUALITY_ETIOLATED && (
         <p className="border-l-4 border-warning-border bg-warning px-2 py-1.5 text-sm text-warning-foreground">
           Vergeilt/dünn: kein Erfolgssignal, auch bei Wachstum. Siehe Erfolgskriterien der Art.
         </p>

@@ -1,4 +1,5 @@
 import { useCallback, type ReactNode } from "react";
+import type { TodayItem, TodayTarget } from "@pflanzendex/core";
 import {
   SheetNoticeContext,
   type SheetNotice,
@@ -38,6 +39,33 @@ export function useLockPages(api: string, token: Token) {
 export function useFunctionLocked(id: string): boolean {
   const { status, entries } = useUnlocks();
   return status === "pending" || entries.some((e) => e.id === id && isShownLocked(e));
+}
+
+/** The function a task of "Heute" leads into, by its target, where that function is staged by the registry (F-0099). */
+const TASK_FUNCTION: Partial<Record<TodayTarget, string>> = {
+  wishlist: "wishlist",
+  equipment: "equipment",
+};
+
+/**
+ * Whether a task of "Heute" leads into a function that is still locked for the account (US-QS-32, F-0099, owner answer Q06):
+ * "Nachschub" sends the keeper to the wishlist, so until the wishlist is introduced no such task shows, and the page never
+ * says "locked" in one place and "go there" in another. The check follows the registry (`locked` and announced), not the list of
+ * the functions that are held back: the task is a push toward a function, and a function that is not introduced yet gets none.
+ * While the lock states are on their way those tasks wait, so none shows and then leaves; when they cannot be loaded no task
+ * is held back (the lock is information, never a permission, FR-ONB-04).
+ */
+export function useWithheldTasks(): (item: Pick<TodayItem, "target">) => boolean {
+  const { status, entries } = useUnlocks();
+  return useCallback(
+    (item) => {
+      const id = TASK_FUNCTION[item.target];
+      if (id === undefined) return false;
+      if (status === "pending") return true;
+      return entries.some((e) => e.id === id && e.state === "locked" && e.announced);
+    },
+    [status, entries],
+  );
 }
 
 /**

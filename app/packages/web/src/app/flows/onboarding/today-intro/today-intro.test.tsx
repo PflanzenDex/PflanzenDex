@@ -326,17 +326,17 @@ describe("US-ONB-01 start with the first plant on Heute", () => {
     ]);
   });
 
-  it("US-QS-16 · US-ONB-01 skipping shows the day's tasks in place of the guide and no card about locations or light zones", async () => {
+  it("US-QS-16 · US-ONB-01 skipping leaves the guide for Heute, with no card about locations or light zones, and the guide does not come back on its own", async () => {
     fakeServer(world({ zones: [] }));
     view();
     expect(tasksHidden()).toBe(true);
     await userEvent.click(await screen.findByRole("button", { name: "Überspringen" }));
-    expect(await tasksShown()).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Noch keine Pflanze" })).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByText(/Standort|Lichtzone/)).toBeNull();
     cleanup();
     view();
-    expect(await tasksShown()).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Noch keine Pflanze" })).toBeTruthy();
     expect(screen.queryByLabelText("Art")).toBeNull();
   });
 
@@ -356,14 +356,14 @@ describe("US-ONB-01 start with the first plant on Heute", () => {
     cleanup();
     // another device of the same account: the guide stays ended
     view();
-    expect(await tasksShown()).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Noch keine Pflanze" })).toBeTruthy();
     expect(screen.queryByLabelText("Art")).toBeNull();
   });
 
   it("US-ONB-07 a guide that ended on another device does not come back here", async () => {
     fakeServer(world({ guideEnded: true }));
     view();
-    expect(await tasksShown()).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Noch keine Pflanze" })).toBeTruthy();
     expect(screen.queryByLabelText("Art")).toBeNull();
   });
 
@@ -372,8 +372,8 @@ describe("US-ONB-01 start with the first plant on Heute", () => {
     fakeServer(w);
     view();
     await userEvent.click(await screen.findByRole("button", { name: "Überspringen" }));
-    // the guide is left in this visit, the tasks show, and the keeper is told that the end is not stored
-    expect(await tasksShown()).toBeTruthy();
+    // the guide is left in this visit, Heute shows, and the keeper is told that the end is not stored
+    expect(await screen.findByRole("heading", { name: "Noch keine Pflanze" })).toBeTruthy();
     expect(screen.queryByLabelText("Art")).toBeNull();
     const notice = await screen.findByRole("alert");
     expect(notice.textContent).toContain("nicht gesichert");
@@ -387,16 +387,91 @@ describe("US-ONB-01 start with the first plant on Heute", () => {
     expect(w.guideEnded).toBe(true);
     cleanup();
     view();
-    expect(await tasksShown()).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Noch keine Pflanze" })).toBeTruthy();
     expect(screen.queryByLabelText("Art")).toBeNull();
   });
 
-  it("US-ONB-01 a returning keeper (all plants archived) gets the day's tasks, not the flow (#291)", async () => {
+  it("US-ONB-01 a returning keeper (all plants archived) gets Heute, not the flow (#291)", async () => {
     fakeServer(world({ archived: 2 }));
     view();
-    expect(await tasksShown()).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Noch keine Pflanze" })).toBeTruthy();
     expect(screen.queryByText(/Schritt 1 von/)).toBeNull();
     expect(screen.queryByLabelText("Art")).toBeNull();
+  });
+});
+
+describe("US-QS-32 · F-0335 · SG-STATE-01 Heute without a single plant says that the first plant is missing", () => {
+  const WORDS = "Aufgaben gibt es erst mit einer Pflanze.";
+
+  it("US-QS-32 · F-0335 after 'Überspringen' Heute is titled 'Noch keine Pflanze', says why in one line and offers 'Pflanze anlegen'", async () => {
+    fakeServer(world());
+    view();
+    await userEvent.click(await screen.findByRole("button", { name: "Überspringen" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Heute" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Noch keine Pflanze" })).toBeTruthy();
+    expect(screen.getByText(WORDS)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Pflanze anlegen" })).toBeTruthy();
+    // It does not say that nothing is due or missing: it does not know yet (P-08), and it offers one action (SG-STATE-01).
+    expect(screen.queryByText(/steht nichts an|Keine Behandlung|keine Angabe fehlt/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Zur Sammlung" })).toBeNull();
+  });
+
+  it("US-QS-32 · F-0335 no tile, no summary and no task of the day show while there is no plant", async () => {
+    fakeServer(world());
+    view();
+    await userEvent.click(await screen.findByRole("button", { name: "Überspringen" }));
+    await screen.findByText(WORDS);
+    expect(tasksHidden()).toBe(true);
+  });
+
+  it("US-QS-32 · F-0335 'Pflanze anlegen' opens step 1 of the introduction and the empty state goes", async () => {
+    fakeServer(world({ guideEnded: true }));
+    view();
+    await userEvent.click(await screen.findByRole("button", { name: "Pflanze anlegen" }));
+    expect(
+      await screen.findByRole("heading", { name: "Schritt 1 von 2: Deine erste Pflanze" }),
+    ).toBeTruthy();
+    expect(screen.queryByText(WORDS)).toBeNull();
+    expect(await screen.findByLabelText("Art")).toBeTruthy();
+  });
+
+  it("US-QS-32 · F-0335 leaving the reopened guide again lands on the same state, never on a blank page", async () => {
+    fakeServer(world({ guideEnded: true }));
+    view();
+    await userEvent.click(await screen.findByRole("button", { name: "Pflanze anlegen" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Überspringen" }));
+    expect(await screen.findByRole("heading", { name: "Noch keine Pflanze" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Pflanze anlegen" })).toBeTruthy();
+  });
+
+  it("US-QS-32 · F-0335 a keeper whose plants are all archived has no plant either: 'Pflanze anlegen' opens the sheet of a new plant, not the introduction", async () => {
+    fakeServer(world({ archived: 2 }));
+    view();
+    await userEvent.click(await screen.findByRole("button", { name: "Pflanze anlegen" }));
+    expect(open).toHaveBeenCalledWith("addPlant");
+    expect(screen.queryByText(/Schritt 1 von/)).toBeNull();
+  });
+
+  it("US-QS-32 · F-0335 with one plant Heute shows the tasks and no empty state", async () => {
+    fakeServer(world({ cards: [{ id: "e1" }] }));
+    view();
+    expect(await tasksShown()).toBeTruthy();
+    expect(screen.queryByText(WORDS)).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Noch keine Pflanze" })).toBeNull();
+  });
+
+  it("US-QS-32 · F-0335 · P-10 when the count cannot be read the tasks show, never an empty state that might be wrong", async () => {
+    fakeServer(world());
+    const serve = fetch;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (url, init) =>
+        new URL(String(url)).pathname === "/specimens/count" ? response(500, {}) : serve(url, init),
+      ),
+    );
+    view();
+    expect(await tasksShown()).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Noch keine Pflanze" })).toBeNull();
   });
 });
 

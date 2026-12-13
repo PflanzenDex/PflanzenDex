@@ -162,7 +162,7 @@ describe("US-BES-08 DS-26 an empty view offers the next action", () => {
         <CollectionPage api="http://api" token={async () => "tok"} onSpeciesChoose={choose} />
       </MemoryRouter>,
     );
-    await screen.findByText(/Du hast noch keine Pflanze/);
+    await screen.findByText(/Noch keine Pflanze/);
     await userEvent.click(screen.getByRole("button", { name: "Art wählen" }));
     expect(choose).toHaveBeenCalledTimes(1);
   });

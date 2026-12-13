@@ -43,7 +43,7 @@ describe("US-QS-32 a task row of Heute is one row with its whole target (SG-TOUC
     expect(link.querySelector("button")).toBeNull();
   });
 
-  it("US-QS-32 'Prüfung fällig' and 'Nachschub' open the Sammlung as links, and the row has no outlined button", () => {
+  it("US-QS-32 · F-0021 'Prüfung fällig' leads to that lamp in Geräte and 'Nachschub' to the wishlist, both as links without an outlined button", () => {
     render(
       wrap(
         <GroupedList>
@@ -74,11 +74,11 @@ describe("US-QS-32 a task row of Heute is one row with its whole target (SG-TOUC
     const check = screen.getByRole("link", {
       name: /^Prüfung fällig\s+Regallampe\s+40\s+W wurde noch nie geprüft\.$/,
     });
-    expect(check.getAttribute("href")).toBe("/collection");
+    expect(check.getAttribute("href")).toBe("/collection?view=equipment&sheet=item-1");
     const stock = screen.getByRole("link", {
       name: /^Nachschub\s+Zone\s+4 braucht Nachschub \(1 offener Kandidat\)\.$/,
     });
-    expect(stock.getAttribute("href")).toBe("/collection");
+    expect(stock.getAttribute("href")).toBe("/collection?view=wishlist");
     expect(screen.queryByRole("button")).toBeNull();
   });
 
@@ -266,5 +266,73 @@ describe("US-QS-32 · SG-LIST-01 the rows of the further tasks are dense, the ro
       ),
     );
     expect(screen.getByRole("link").className).toContain("py-3");
+  });
+});
+
+describe("US-QS-32 · F-0072 · F-0024 the text of a task is whole, and each fact stands once on a row", () => {
+  const due = item({
+    id: "treatment:1",
+    kind: "treatment_due",
+    text: "„Aloe“: Läuse – heute fällig.",
+    target: "treatments",
+  });
+
+  it("US-QS-32 · F-0072 a treatment that is due today says 'Heute fällig' once: in the chip, not again in the line", () => {
+    render(
+      wrap(
+        <GroupedList>
+          <TodayRow item={due} />
+        </GroupedList>,
+      ),
+    );
+    const row = screen.getByRole("button", { name: /Heute fällig/ });
+    expect(row.textContent).toBe("Heute fällig „Aloe“: Läuse.");
+    expect((row.textContent ?? "").match(/fällig/gi)).toHaveLength(1);
+  });
+
+  it("US-QS-32 · F-0072 the card of the most urgent treatment that is due today names the day once", () => {
+    render(
+      wrap(<TodayRow item={due} treatmentEntry={<button type="button">Behandlungen 3</button>} />),
+    );
+    expect(screen.getByText(/Aloe/).textContent).toBe("„Aloe“: Läuse.");
+    expect(screen.getAllByText(/fällig/i)).toHaveLength(1);
+  });
+
+  it("US-QS-32 · F-0024 · SG-TYPE-05 the sentence of the treatment card wraps to two lines and more, it is never cut after two", () => {
+    render(
+      wrap(
+        <TodayRow
+          item={item({
+            id: "treatment:1",
+            kind: "treatment_overdue",
+            text: "„Aloe“: Läuse – überfällig seit 10 Tagen.",
+            target: "treatments",
+          })}
+          treatmentEntry={<button type="button">Behandlungen</button>}
+        />,
+      ),
+    );
+    expect(screen.getByText(/Aloe/).className).not.toContain("line-clamp");
+  });
+
+  it("US-QS-32 · F-0030 · SG-TYPE-07 a zone and its number, a number and its noun stay together on the row of a task", () => {
+    render(
+      wrap(
+        <GroupedList>
+          <TodayRow
+            item={item({
+              id: "buffer:z2",
+              kind: "buffer_low",
+              specimenId: null,
+              specimenName: null,
+              text: "Zone 2 braucht Nachschub (1\u00a0offener Wunsch).",
+              target: "wishlist",
+            })}
+          />
+        </GroupedList>,
+      ),
+    );
+    expect(screen.getByRole("link").textContent).toContain("Zone\u00a02 braucht");
+    expect(screen.getByRole("link").textContent).toContain("1\u00a0offener");
   });
 });

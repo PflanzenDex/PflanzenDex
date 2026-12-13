@@ -1,5 +1,5 @@
 import { Suspense, useEffect, type ReactNode } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import {
   LayerHost,
   LayerSheet,
@@ -8,20 +8,22 @@ import {
 import { HintsPage } from "@/collection";
 import { PlanLayer, TreatmentsPage } from "@/care";
 import { WateringList } from "@/monitoring";
+import type { TodayItem } from "@pflanzendex/core";
 import { OPENS, TodayPage, TodaySkeleton, type TodayDestination } from "@/today";
+import { texts } from "@/shared/lib/text-rules/texts";
 import {
   HintsLayerSkeleton,
   TreatmentsLayerSkeleton,
   WateringLayerSkeleton,
 } from "./today-area.skeleton";
-import {
-  todayAddress,
-  type LinkTarget,
-  type TodaySection,
-} from "@/shared/patterns/navigation/navigation/navigation";
+import type { LinkTarget } from "@/shared/patterns/navigation/navigation/navigation";
 import { TodayOverview } from "./today-overview/today-overview";
+import { useFormerAnchors } from "./former-anchors/former-anchors";
 import { useTodayFollowsWrites } from "./today-follows-writes/today-follows-writes";
 import { WateringView, useWateringFilter } from "./watering-view/watering-view";
+import table from "./today-area.de.json";
+
+const t = texts(table);
 
 type Token = () => Promise<string | undefined>;
 
@@ -63,6 +65,11 @@ export function TodayArea(props: {
    * one scroll region of the page with the tasks and takes its room from it, so the frame does not scroll next to the list.
    */
   lead?: ReactNode;
+  /**
+   * Tasks that point into a function the page calls locked are left out (US-QS-32, F-0099), wired by the app, which knows the
+   * lock states. Without it every task shows.
+   */
+  withheld?: (item: TodayItem) => boolean;
 }) {
   useFormerAnchors();
   usePreloadParts();
@@ -71,9 +78,11 @@ export function TodayArea(props: {
   // The layer `plan` is the planning layer of the treatments (`PlanLayer`, its address value is `plan`).
   const plan = useLayer("plan");
   // The rows that open a layer of the page open it themselves (`TodayRow`, from the row's element); the others go to a view.
+  const navigate = useNavigate();
   const open = (d: TodayDestination) => {
     const to = OPENS[d];
     if ("view" in to) props.onOpen(to.view);
+    else if ("address" in to) void navigate(to.address);
   };
   return (
     <LayerHost className="min-h-0" contentClassName="gap-4">
@@ -105,29 +114,6 @@ function usePreloadParts() {
 }
 
 /**
- * The former anchors of the sections of "Heute", e.g. `/today#behandlungen` (US-QS-14): old bookmarks still work, the
- * area replaces them by the layer of the same name (US-QS-18).
- */
-const TODAY_SECTIONS: Record<TodaySection, string> = {
-  treatments: "behandlungen",
-  watering: "giessen",
-  hints: "fehlt-noch",
-};
-
-/** A former address `/today#behandlungen` opens the layer and is replaced by its address (US-QS-18). */
-function useFormerAnchors() {
-  const { hash } = useLocation();
-  const navigate = useNavigate();
-  useEffect(() => {
-    const section = (Object.keys(TODAY_SECTIONS) as TodaySection[]).find(
-      (key) => TODAY_SECTIONS[key] === hash.slice(1),
-    );
-    if (section)
-      void navigate(todayAddress(section), { replace: true, state: { keepFocus: true } });
-  }, [hash, navigate]);
-}
-
-/**
  * The overview of the day with the layers of its categories. With the address `?tasks=watering` the day is narrowed to the
  * watering tasks: the page shows them with a notice and a way back to the whole day (US-QS-26).
  */
@@ -141,6 +127,7 @@ function Tasks(props: {
   tiles?: readonly TodayTile[] | undefined;
   notice?: ReactNode;
   lead?: ReactNode;
+  withheld?: ((item: TodayItem) => boolean) | undefined;
 }) {
   const { api, token } = props;
   const watering = useWateringFilter();
@@ -160,20 +147,21 @@ function Tasks(props: {
             {...(props.tiles ? { tiles: props.tiles } : {})}
             {...(props.notice ? { notice: props.notice } : {})}
             {...(props.lead !== undefined ? { lead: props.lead } : {})}
+            {...(props.withheld ? { withheld: props.withheld } : {})}
           />
         </Suspense>
       )}
-      <LayerSheet id="treatments" title="Behandlungen">
+      <LayerSheet id="treatments" title={t("name.treatments")}>
         <InLayer skeleton={<TreatmentsLayerSkeleton />}>
           <TreatmentsPage api={api} token={token} host onPlan={props.plan} />
         </InLayer>
       </LayerSheet>
-      <LayerSheet id="watering" title="Gießen">
+      <LayerSheet id="watering" title={t("name.watering")}>
         <InLayer skeleton={<WateringLayerSkeleton />}>
           <WateringList api={api} token={token} />
         </InLayer>
       </LayerSheet>
-      <LayerSheet id="hints" title="Fehlt noch">
+      <LayerSheet id="hints" title={t("name.hints")}>
         <InLayer skeleton={<HintsLayerSkeleton />}>
           <HintsPage api={api} token={token} onOpen={props.onOpen} host />
         </InLayer>

@@ -273,20 +273,20 @@ flowchart LR
   api --> src
   api --> s3
   kc --> smtp
-  gh -. "make deploy: backup, build, smoke test" .-> host
+  gh -. "Deploy workflow: build, push to GHCR, run compose on the host's daemon, smoke test" .-> host
 ```
 
-| Node / container | Image                                    | Notes                                                                                                             |
-| ---------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `proxy`          | Caddy stage of the web image             | Only public entry (80/443); TLS, CSP and security headers; unprivileged user                                      |
-| `web`            | built from `web.Dockerfile`              | Static PWA build served by Caddy                                                                                  |
-| `api`            | built from `api.Dockerfile` (Node.js 26) | Hono API, MCP endpoint, job worker in one process; refuses a superuser or `BYPASSRLS` role                        |
-| `keycloak`       | `keycloak:26.8.1`                        | Realm `pflanzendex` imported on first start; admin console only on the host's loopback (SSH tunnel)               |
-| `db`             | `postgres:18.6-alpine`                   | Volume `dbdata`; separate database and role for Keycloak                                                          |
-| `keycloak-db`    | `postgres:18.6-alpine`                   | One-off: creates Keycloak's own role and database, without rights on the app database                             |
-| `db-roles`       | `postgres:18.6-alpine`                   | One-off: makes the schema owner a plain role (no superuser, no `BYPASSRLS`) and creates the application role      |
-| `migrate`        | API image                                | One-off: applies forward-only migrations under an advisory lock before the API starts; a failure fails the deploy |
-| `keycloak-mcp`   | `node:26-alpine`                         | One-off (profile `setup`): prepares the realm for the MCP endpoint (scopes, resource client, PKCE)                |
+| Node / container | Image                                             | Notes                                                                                                             |
+| ---------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `proxy`          | image of `docker/edge/Dockerfile`, target `proxy` | Only public entry (80/443); TLS, CSP and security headers; unprivileged user                                      |
+| `web`            | image of `docker/edge/Dockerfile`, target `web`   | Static PWA build served by Caddy; one image per environment (`pflanzendex-web-<environment>`)                     |
+| `api`            | image of `docker/api/Dockerfile` (Node.js 26)     | Hono API, MCP endpoint, job worker in one process; refuses a superuser or `BYPASSRLS` role                        |
+| `keycloak`       | `keycloak:26.8.1`                                 | Realm `pflanzendex` imported on first start; admin console only on the host's loopback (SSH tunnel)               |
+| `db`             | `postgres:18.6-alpine`                            | Volume `dbdata`; separate database and role for Keycloak                                                          |
+| `keycloak-db`    | `postgres:18.6-alpine`                            | One-off: creates Keycloak's own role and database, without rights on the app database                             |
+| `db-roles`       | image `pflanzendex-db-init`                       | One-off: makes the schema owner a plain role (no superuser, no `BYPASSRLS`) and creates the application role      |
+| `migrate`        | API image                                         | One-off: applies forward-only migrations under an advisory lock before the API starts; a failure fails the deploy |
+| `keycloak-mcp`   | image `pflanzendex-api` (MCP job)                 | One-off (profile `setup`): prepares the realm for the MCP endpoint (scopes, resource client, PKCE)                |
 
 Release and rollback: `docs/guides/operations/release-and-rollback.md`; staging and backup: `docs/guides/operations/staging-deploy-and-backup.md`.
 
