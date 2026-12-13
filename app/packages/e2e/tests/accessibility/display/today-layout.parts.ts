@@ -18,7 +18,7 @@ export const tasksRegion = (page: Page): Locator =>
 
 /** The anniversaries tile: its name ends in its label, "1 Jubiläum" for one anniversary, "2 Jubiläen" for more (tile.label). */
 export const anniversariesTile = (page: Page): Locator =>
-  page.getByRole("button", { name: /(Jubiläum|Jubiläen)$/ });
+  page.getByRole("link", { name: /(Jubiläum|Jubiläen)$/ });
 
 /**
  * After a change of the text size the overview settles: the tile loads lazily, and the app writes the reserve of `main`
