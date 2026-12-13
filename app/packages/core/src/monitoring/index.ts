@@ -33,9 +33,22 @@ export {
   scheduleReminders,
   sendRemindersHandler,
 } from "./daily/daily";
-export { MAX_WATERED, monitoringWater, wateringDue, wateringOccasions } from "./watering/watering";
+export {
+  MAX_WATERED,
+  WATERING_AHEAD_DAYS,
+  monitoringWater,
+  wateringAhead,
+  wateringDue,
+  wateringOccasions,
+  wateringPlan,
+} from "./watering/watering";
 export { fertilizingOf, monitoringFertilize } from "./fertilizing/fertilizing";
 export type { FertilizedDependencies } from "./fertilizing/fertilizing";
-export type { WateredDependencies, WateringCandidate, WateringDue } from "./watering/watering";
+export type {
+  WateredDependencies,
+  WateringCandidate,
+  WateringDue,
+  WateringPlanned,
+} from "./watering/watering";
 export { monitoringUnwater } from "./watering/unwater";
 export type { UnwateredDependencies, UnwaterResult } from "./watering/unwater";

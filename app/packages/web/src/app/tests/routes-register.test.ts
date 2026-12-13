@@ -9,6 +9,8 @@ import {
   LABELS_PATH,
   MATCH_PATH,
   PATHS,
+  TODAY_SECTIONS,
+  todayAddress,
 } from "@/shared/patterns/navigation/navigation/navigation";
 import { PAGE_TABS, pushedPagePattern } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 
@@ -36,6 +38,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     ...PAGE_TABS.map((tab) => pushedPagePattern(tab, "species")),
     pushedPagePattern("collection", "plant"),
     ...Object.values(ACCOUNT_SECTIONS).map((section) => `${PATHS.account}/${section}`),
+    ...TODAY_SECTIONS.map(todayAddress),
   ].map(norm);
 
   // Every `path=` expression of the route files. A new route adds one: add it to ROUTES above and give the register
@@ -63,6 +66,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     "`${PATHS.account}/*`",
     'pushedPagePattern(tab, "species")',
     'pushedPagePattern("collection", "plant")',
+    "todayAddress(section)",
   ];
 
   /** The expression after each `path=`: a quoted string, or the text between the braces (template strings may hold braces). */

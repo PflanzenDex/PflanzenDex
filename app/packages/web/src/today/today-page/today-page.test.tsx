@@ -100,13 +100,10 @@ describe("US-QS-18 the most urgent item of Heute", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Weitere Aufgaben" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /^Abweichung „Efeu“/ })).toBeTruthy();
     expect(screen.getByText("2 Termine später")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: /^10\s+Tage überfällig „Aloe“/ }));
-    // The row opens its layer in place: it says so, and the layer's address is set (US-QS-15).
-    expect(
-      screen
-        .getByRole("button", { name: /^10\s+Tage überfällig „Aloe“/ })
-        .getAttribute("aria-expanded"),
-    ).toBe("true");
+    // The row is a link to the page of its list, pushed in the stack of Heute (FX-41.3): no dialog is announced.
+    const row = screen.getByRole("link", { name: /^10\s+Tage überfällig „Aloe“/ });
+    expect(row.getAttribute("href")).toBe("/today/treatments");
+    expect(row.getAttribute("aria-expanded")).toBeNull();
   });
 
   it("US-QS-18 · TE-07 P-09 the further items open as a layer by address, each with its state word and its way", async () => {
@@ -350,7 +347,7 @@ describe("US-QS-14 Heute mixes no two secondary styles", () => {
     );
     render(<TodayPage api="http://api" token={token} onOpen={vi.fn()} />);
     expect(await screen.findByRole("heading", { level: 1, name: "Heute" })).toBeTruthy();
-    const action = await screen.findByRole("button", { name: /^10\s+Tage überfällig „Aloe“/ });
+    const action = await screen.findByRole("link", { name: /^10\s+Tage überfällig „Aloe“/ });
     expect(action.className).not.toContain("bg-secondary");
     const grey = screen
       .queryAllByRole("button")

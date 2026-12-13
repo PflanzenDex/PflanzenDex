@@ -26,12 +26,12 @@ describe("US-QS-32 · F-0021 a task leads to what its button names (SG-COPY-02, 
     });
   });
 
-  it("US-QS-32 · F-0021 the other tasks keep their place: layers of Heute, the phases, the Sammlung", () => {
+  it("US-QS-32 · F-0021 the other tasks keep their place: pages of Heute, the phases, the Sammlung", () => {
     expect(opensOf({ id: "treatment:a", kind: "treatment_due", target: "treatments" })).toEqual({
-      layer: "treatments",
+      page: "treatments",
     });
     expect(opensOf({ id: "hint:a:x", kind: "specimen_incomplete", target: "hints" })).toEqual({
-      layer: "hints",
+      page: "hints",
     });
     expect(opensOf({ id: "phase:a", kind: "phase_deviation", target: "care_phases" })).toEqual({
       view: "carePhases",

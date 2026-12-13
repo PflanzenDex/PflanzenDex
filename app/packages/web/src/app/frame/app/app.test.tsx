@@ -183,6 +183,7 @@ const FRAME_READS: Record<string, unknown> = {
     motion: "system",
   },
   "/watering/due": { due: [] },
+  "/watering/plan": { rows: [] },
   "/treatments": { treatments: [] },
   "/specimens/hints": { hints: [] },
 };
@@ -627,12 +628,12 @@ describe("US-ACC-01 App", () => {
     expect(header().queryByRole("link", { name: "Wunschliste" })).toBeNull();
   });
 
-  it("US-QS-14 · US-QS-18 · US-BES-08 the old address /hints lands on the layer Fehlt noch of Heute; its action leads to the view that fixes it", async () => {
+  it("US-QS-14 · US-QS-18 · US-BES-08 the old address /hints lands on the page Fehlt noch of Heute; its action leads to the view that fixes it", async () => {
     fakeServer(200, 1);
     mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/hints");
     expect(await screen.findByText(SPECIMEN_HINTS[0]?.text ?? "")).toBeTruthy();
-    expect(screen.getByRole("dialog", { name: "Fehlt noch" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Fehlt noch" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Standorte verwalten" }));
     expect(await screen.findByRole("heading", { name: "Standorte" })).toBeTruthy();
     expect(tab("Sammlung").getAttribute("aria-current")).toBe("page");
@@ -870,8 +871,8 @@ describe("US-QS-07 browser history", () => {
  * (or, in the settings list, the title of its first group, because the section heading sits above the frame).
  */
 const LAYER_ADDRESSES: readonly (readonly [string, string, string])[] = [
-  ["Heute: Behandlungen", "/today?sheet=treatments", "Heute"],
-  ["Heute: Fehlt noch", "/today?sheet=hints", "Heute"],
+  ["Heute: Behandlungen", "/today/treatments", "Heute"],
+  ["Heute: Fehlt noch", "/today/hints", "Heute"],
   ["Sammlung: Ansicht", "/collection?view=plants&sheet=view", "Sammlung"],
   ["Sammlung: Lichtzonen", "/collection?view=plants&sheet=zones", "Sammlung"],
   ["Sammlung: Arten, Sammlerkarten", "/collection?view=species&sheet=cards", "Sammlung"],
@@ -882,6 +883,9 @@ const LAYER_ADDRESSES: readonly (readonly [string, string, string])[] = [
   ["Freunde: Neu bei Freunden", "/friends?sheet=news", "Freunde"],
   ["Einstellungen: Profil", "/account/settings?sheet=profile", "Benachrichtigungen"],
 ];
+
+/** The pane of a layer, or of a page pushed in the stack of Heute (`PageSlot`): both stand in the second column from 1024 px. */
+const PANE = "[data-layer-pane], [data-page-pane]";
 
 /** The content column holds the destination's own content: its heading, or else the text of its list. */
 function expectOwnContent(content: HTMLElement, expected: string) {
@@ -897,8 +901,8 @@ describe("US-QS-15 a layer opens beside the content from 1024 px", () => {
   it("US-QS-15 · US-QS-18 the shell does not cap a destination with layers: its frame takes the main column, so a pane fits beside the content (#1027)", async () => {
     fakeServer(200, 1);
     mgr.getUser.mockResolvedValue(KEEPER);
-    renderApp("/today?sheet=treatments");
-    await waitFor(() => expect(document.querySelector("[data-layer-pane]")).not.toBeNull(), {
+    renderApp("/today/treatments");
+    await waitFor(() => expect(document.querySelector(PANE)).not.toBeNull(), {
       timeout: 15000,
     });
     const frame = document.querySelector("[data-layer-host]") as HTMLElement;
@@ -918,10 +922,10 @@ describe("US-QS-15 a layer opens beside the content from 1024 px", () => {
       try {
         renderApp(address);
         // The destinations are lazy parts: the first open of one may take a while on a cold import.
-        await waitFor(() => expect(document.querySelector("[data-layer-pane]")).not.toBeNull(), {
+        await waitFor(() => expect(document.querySelector(PANE)).not.toBeNull(), {
           timeout: 15000,
         });
-        const pane = document.querySelector("[data-layer-pane]") as HTMLElement;
+        const pane = document.querySelector(PANE) as HTMLElement;
         const slot = pane.parentElement as HTMLElement;
         const frame = slot.parentElement as HTMLElement;
         expect(pane.closest("main")).not.toBeNull();

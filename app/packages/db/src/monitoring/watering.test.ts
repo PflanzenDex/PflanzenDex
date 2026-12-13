@@ -86,7 +86,7 @@ describe("US-MON-05 watering log in the database", () => {
 });
 
 describe("US-QS-32 undo of Gegossen in the database", () => {
-  it("US-QS-32 removes the manual entries of the given days and keeps the other days", async () => {
+  it("US-QS-32 · US-MON-05 UW-2 removes the manual entries of the given days and keeps the other days", async () => {
     const u = await specimen(anna, "Undo eins");
     await log.record(anna, [
       { specimenId: u, date: "2026-10-03" },
@@ -98,7 +98,7 @@ describe("US-QS-32 undo of Gegossen in the database", () => {
     expect(await log.lastWatered(anna, [u])).toEqual(new Map([[u, "2026-10-03"]]));
   });
 
-  it("US-QS-32 a day without an entry removes nothing and is no error (idempotent)", async () => {
+  it("US-QS-32 · US-MON-05 UW-6 a day without an entry removes nothing and is no error (idempotent)", async () => {
     const u = await specimen(anna, "Undo zwei");
     expect(await log.unrecord(anna, [{ specimenId: u, date: "2026-10-04" }])).toEqual({
       removed: 0,
@@ -106,7 +106,7 @@ describe("US-QS-32 undo of Gegossen in the database", () => {
     expect(await log.unrecord(anna, [])).toEqual({ removed: 0 });
   });
 
-  it("US-QS-32 only the keeper's manual entry goes: a sensor reading of the same day stays", async () => {
+  it("US-QS-32 · US-MON-05 UW-3 only the keeper's manual entry goes: a sensor reading of the same day stays", async () => {
     const u = await specimen(anna, "Undo sensor");
     await admin.query(
       "insert into watering_log (account_id, specimen_id, watered_on, source) values ($1, $2, '2026-10-05', 'sensor')",
@@ -122,7 +122,7 @@ describe("US-QS-32 undo of Gegossen in the database", () => {
     expect(left.rows[0].n).toBe(1);
   });
 
-  it("US-QS-32 P-04 another account's specimen matches nothing and its entry stays", async () => {
+  it("US-QS-32 · US-MON-05 UW-4 P-04 another account's specimen matches nothing and its entry stays", async () => {
     await log.record(ben, [{ specimenId: bens, date: "2026-10-12" }]);
     expect(await log.unrecord(anna, [{ specimenId: bens, date: "2026-10-12" }])).toEqual({
       removed: 0,

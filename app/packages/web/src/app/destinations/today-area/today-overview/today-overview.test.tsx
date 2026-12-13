@@ -21,7 +21,7 @@ const renderEntry = () =>
 describe("US-QS-32 the Behandlungen row of the treatment card keeps the warning tone (SG-COLOR-04, SG-STATE-03)", () => {
   it("US-QS-32 the row is in the warning tone: warning text and background, and no grey hover fill", () => {
     renderEntry();
-    const row = screen.getByRole("button", { name: /^Behandlungen/ });
+    const row = screen.getByRole("link", { name: /^Behandlungen/ });
     expect(row.className).toContain("bg-warning");
     expect(row.className).toContain("text-warning-foreground");
     expect(row.className).not.toContain("hover:bg-muted");
@@ -34,11 +34,12 @@ describe("US-QS-32 the Behandlungen row of the treatment card keeps the warning 
     expect(title.className).toContain("[overflow-wrap:normal]");
   });
 
-  it("US-QS-32 the row opens the layer Behandlungen and says it opens a dialog", () => {
+  it("US-QS-18 FX-41.3 the row is a link to the page Behandlungen: no dialog, no popup", () => {
     renderEntry();
-    const row = screen.getByRole("button", { name: /^Behandlungen/ });
-    expect(row.getAttribute("aria-haspopup")).toBe("dialog");
-    expect(row.getAttribute("aria-expanded")).toBe("false");
+    const row = screen.getByRole("link", { name: /^Behandlungen/ });
+    expect(row.getAttribute("href")).toBe("/today/treatments");
+    expect(row.getAttribute("aria-haspopup")).toBeNull();
+    expect(row.getAttribute("aria-expanded")).toBeNull();
   });
 });
 
@@ -74,14 +75,14 @@ describe("US-QS-15 SG-TYPE-05 the lines of the Heute overview break only between
   it("US-QS-15 at 360 px the count and the overdue ones of the Behandlungen row are one part each", () => {
     setViewportWidth(360);
     renderEntry();
-    const row = screen.getByRole("button", { name: /^Behandlungen/ });
+    const row = screen.getByRole("link", { name: /^Behandlungen/ });
     expectWholeParts(row, ["2 ·", "1 überfällig"]);
   });
 
   it("US-QS-15 SG-TYPE-04 the meta line of the Behandlungen row hyphenates at German syllables, so 'überfällig' never breaks inside a letter (issue 2661)", () => {
     setViewportWidth(360);
     renderEntry();
-    const row = screen.getByRole("button", { name: /^Behandlungen/ });
+    const row = screen.getByRole("link", { name: /^Behandlungen/ });
     const boxes = expectWholeParts(row, ["2 ·", "1 überfällig"]);
     // The part stays one part with the no-break space; a part wider than the column then breaks at a syllable ("überfäl-lig").
     expect(boxes[1]?.textContent).toBe("1\u00A0überfällig");

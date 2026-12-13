@@ -1,5 +1,5 @@
 {
-  "maxEntries": 36,
+  "maxEntries": 35,
   "entries": [
     {
       "screen": "friends-sheet-add",
@@ -182,12 +182,6 @@
       "screen": "friend-end",
       "rule": "sheet-confirm",
       "reason": "SG-SHEET-04: the confirming verb of the register is not in the bar of the sheet (it stands in the content, or there is none)"
-    },
-    {
-      "screen": "empty:anniversaries",
-      "rule": "empty-address",
-      "issue": 2755,
-      "reason": "F-0103, F-0168, SG-STATE-01: the address falls back silently (a redirect, a missing heading, or no sheet and no word about it)"
     }
   ]
 }

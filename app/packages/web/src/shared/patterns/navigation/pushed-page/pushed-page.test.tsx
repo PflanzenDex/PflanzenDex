@@ -32,6 +32,7 @@ import {
   pushedState,
   useOpenPage,
   useParentBack,
+  useTodayBack,
   type PageTab,
 } from "./pushed-page";
 
@@ -117,6 +118,15 @@ function Chevron(props: { tab: PageTab }) {
   );
 }
 
+function TodayChevron() {
+  const back = useTodayBack();
+  return (
+    <button type="button" onClick={back.onBack}>
+      {back.label}
+    </button>
+  );
+}
+
 function Opener(props: { tab: PageTab }) {
   const open = useOpenPage();
   return (
@@ -134,6 +144,7 @@ const app = (initialEntries: InitialEntry[], index?: number) => (
     <Routes>
       <Route path="/collection/species/:pageId" element={<Chevron tab="collection" />} />
       <Route path="/discover/species/:pageId" element={<Chevron tab="discover" />} />
+      <Route path="/today/watering" element={<TodayChevron />} />
       <Route path="/collection" element={<Opener tab="collection" />} />
       <Route path="/discover" element={<Opener tab="discover" />} />
     </Routes>
@@ -207,6 +218,25 @@ describe("US-QS-32 · SG-NAV-05 the chevron of a pushed page goes where system B
     render(app(["/collection"]));
     await userEvent.click(screen.getByRole("button", { name: "öffnen" }));
     expect(where()).toBe("/collection/species/a1 REPLACE");
+  });
+});
+
+describe("US-QS-18 · DS-58 · SG-NAV-05 the chevron of a list of Heute goes where system Back goes", () => {
+  it("US-QS-18 the chevron is named for Heute", () => {
+    render(app(["/today/watering"]));
+    expect(screen.getByRole("button", { name: "Zurück zu Heute" })).toBeTruthy();
+  });
+
+  it("US-QS-18 a page the app pushed: the chevron goes one entry back, to the overview it was opened from", async () => {
+    render(app(["/today", { pathname: "/today/watering", state: pushedState() }], 1));
+    await userEvent.click(screen.getByRole("button", { name: "Zurück zu Heute" }));
+    expect(where()).toBe("/today POP");
+  });
+
+  it("US-QS-18 · F-0103 a direct link has no entry below: the chevron replaces the page by Heute", async () => {
+    render(app(["/today/watering"]));
+    await userEvent.click(screen.getByRole("button", { name: "Zurück zu Heute" }));
+    expect(where()).toBe("/today REPLACE");
   });
 });
 

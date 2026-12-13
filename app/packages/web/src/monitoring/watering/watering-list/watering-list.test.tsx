@@ -1,288 +1,536 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
-import {
-  MemoryRouter,
-  useLocation,
-  useNavigate,
-  useNavigationType,
-  type InitialEntry,
-} from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter, useLocation } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "../../../shared/data";
 import { AnnouncerProvider } from "../../../shared/platform/announcer/announcer";
-import { setViewportWidth } from "@/shared/testing/viewport-mock";
-import {
-  finger,
-  setReducedMotion,
-  sizeRows,
-} from "@/shared/patterns/elements/swipe-row/swipe-row.test-helpers";
-import { hasOwnBorder, isTinted } from "@/shared/ui/button.roles";
-import {
-  LayerHost,
-  LayerOpener,
-  LayerSheet,
-} from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { WateringList } from "./watering-list";
+import { firstHeld, membersOf } from "./use-due-write";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 const token = async () => "tok";
-/** The result line on the page; the announcer's copy is hidden (`sr-only`) and is not matched. */
-const resultLine = (text: string) => screen.getByText(text, { ignore: ".sr-only" });
 /** What the announcer says (its polite live region, `sr-only`). */
 const announced = () =>
   document.querySelector<HTMLElement>('.sr-only[aria-live="polite"]')?.textContent ?? "";
-const ficus = {
+
+const plant = (over: Record<string, unknown>) => ({
   specimenId: "s1",
   name: "Ficus",
+  marker: null,
+  speciesName: "Ficus",
+  photo: null,
   intervalDays: 7,
   lastWateredOn: "2026-10-03",
   daysSince: 7,
-};
-const aloe = {
+  inDays: 0,
+  ...over,
+});
+const overdue = plant({ specimenId: "s1", name: "Ficus", daysSince: 9, inDays: -2 });
+const today = plant({
   specimenId: "s2",
   name: "Aloe",
   intervalDays: 14,
   lastWateredOn: null,
   daysSince: 14,
-};
+  inDays: 0,
+});
+const later = plant({
+  specimenId: "s3",
+  name: "Zamie",
+  intervalDays: 7,
+  lastWateredOn: "2026-10-09",
+  daysSince: 1,
+  inDays: 6,
+});
+const named = plant({
+  specimenId: "s4",
+  name: "Monstera",
+  marker: "Monty",
+  speciesName: "Monstera",
+  intervalDays: 14,
+  lastWateredOn: "2026-09-24",
+  daysSince: 16,
+  inDays: -2,
+});
 
-function fakeServer(initial: unknown[]) {
-  let due = initial;
+type Row = Record<string, unknown>;
+const idOf = (d: Row) => d["specimenId"] as string;
+
+/** The days ahead the API lists (WL-2): a plant that is further out is not in the answer. */
+const AHEAD = 7;
+
+/**
+ * The server: the plan up to 7 days ahead like `GET /watering/plan` (WL-2), the write (a watered plant is a whole interval away)
+ * and the undo (it is as before).
+ */
+function fakeServer(initial: Row[], opts: { created?: number; removed?: number } = {}) {
+  let rows = initial;
   const posts: { specimenIds: string[]; timeZone: string }[] = [];
-  const undos: string[][] = [];
-  const idOf = (d: unknown) => (d as { specimenId: string }).specimenId;
+  const undos: { specimenIds: string[]; date?: string }[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn<typeof fetch>(async (url, init) => {
       const path = new URL(String(url)).pathname;
-      const body = init?.body
-        ? (JSON.parse(String(init.body)) as { specimenIds: string[]; timeZone: string })
-        : null;
+      const body = init?.body ? (JSON.parse(String(init.body)) as never) : null;
       if (path === "/watering" && init?.method === "POST" && body) {
-        posts.push(body);
-        due = due.filter((d) => !body.specimenIds.includes(idOf(d)));
-        return response(200, { date: "2026-10-10", created: body.specimenIds.length });
+        const sent = body as { specimenIds: string[]; timeZone: string };
+        posts.push(sent);
+        rows = rows.map((d) =>
+          sent.specimenIds.includes(idOf(d))
+            ? { ...d, lastWateredOn: "2026-10-10", daysSince: 0, inDays: d["intervalDays"] }
+            : d,
+        );
+        return response(200, {
+          date: "2026-10-10",
+          created: opts.created ?? sent.specimenIds.length,
+        });
       }
       if (path === "/watering/unwater" && body) {
-        undos.push(body.specimenIds);
-        const back = initial.filter(
-          (d) => body.specimenIds.includes(idOf(d)) && !due.some((x) => idOf(x) === idOf(d)),
-        );
-        due = [...due, ...back];
-        return response(200, { date: "2026-10-10", specimens: body.specimenIds, removed: 1 });
+        const sent = body as { specimenIds: string[]; date?: string };
+        undos.push(sent);
+        rows = initial;
+        return response(200, {
+          date: "2026-10-10",
+          specimens: sent.specimenIds,
+          removed: opts.removed ?? sent.specimenIds.length,
+        });
       }
-      return path === "/watering/due" ? response(200, { due }) : response(404, {});
+      // The light list of the plants due now: the count of a tile and of the app icon reads this, not the plan (US-QS-18).
+      if (path === "/watering/due")
+        return response(200, { due: rows.filter((d) => (d["inDays"] as number) <= 0) });
+      return path === "/watering/plan"
+        ? response(200, { rows: rows.filter((d) => (d["inDays"] as number) <= AHEAD) })
+        : response(404, {});
     }),
   );
   return Object.assign(posts, { undos });
 }
 
-/**
- * The address and the way the router got there, and a Back button: the layer "Gießen" sits at `?sheet=watering`. Both are
- * `hidden`, so the queries of the tests by role do not see them.
- */
-function Probe() {
-  const location = useLocation();
-  const navigate = useNavigate();
+const back = vi.fn();
+/** The address, so that a test sees where a step led. */
+function Where() {
   return (
-    <>
-      <span hidden data-testid="where">{`${useNavigationType()} ${location.search}`}</span>
-      <span hidden data-testid="path">
-        {location.pathname}
-      </span>
-      <span hidden data-testid="state">
-        {JSON.stringify(location.state)}
-      </span>
-      <button hidden data-testid="back" type="button" onClick={() => void navigate(-1)} />
-    </>
+    <span hidden data-testid="where">{`${useLocation().pathname}${useLocation().search}`}</span>
   );
 }
-const back = () => fireEvent.click(screen.getByTestId("back"));
-const where = () => screen.getByTestId("where").textContent;
-const path = () => screen.getByTestId("path").textContent;
-const stateText = () => screen.getByTestId("state").textContent ?? "";
-
-// The app shell mounts the announcer above the page; the result line is said through it (US-QS-32).
-const show = (entries: InitialEntry[] = ["/heute?sheet=watering"]) =>
+const show = (framed = false) =>
   render(
     <AnnouncerProvider>
       <QueryClientProvider client={createQueryClient()}>
-        <MemoryRouter initialEntries={entries}>
-          <WateringList api="http://api" token={token} />
-          <Probe />
+        <MemoryRouter initialEntries={["/today/watering"]}>
+          <WateringList
+            api="http://api"
+            token={token}
+            {...(framed
+              ? { frame: { title: "Gießen", back: { label: "Zurück zu Heute", onBack: back } } }
+              : {})}
+          />
+          <Where />
         </MemoryRouter>
       </QueryClientProvider>
     </AnnouncerProvider>,
   );
-// jsdom has no layout and the global setup answers "reduce motion" with yes: the swipe tests set both themselves.
-beforeEach(() => {
-  sizeRows(300);
-  setReducedMotion(false);
-});
+/** The text of a heading with its no-break spaces as plain ones (SG-TYPE-07). */
+const plain = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\u00a0/g, " ");
+const button = (name: string | RegExp) => screen.findByRole("button", { name });
+const rowOf = (title: string) =>
+  screen.getByText(title, { selector: "p, span, h3" }).closest("[data-object-row]") as HTMLElement;
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.useRealTimers();
-  window.history.replaceState(null, "");
-  setViewportWidth(360);
+  back.mockReset();
 });
 
-describe("US-MON-05 watering list", () => {
-  it("US-MON-05 lists the due plants with the last watering, the interval and 'noch nie' without an entry", async () => {
-    fakeServer([ficus, aloe]);
+describe("US-MON-05 WL-2 the groups of the page Gießen", () => {
+  it("US-MON-05 WL-2 shows Überfällig, Heute and Später in this order, each with its plants and a count", async () => {
+    fakeServer([later, today, overdue]);
     show();
-    expect(
-      await screen.findByText(/zuletzt vor 7 Tagen gegossen, Intervall alle 7 Tage/),
-    ).toBeTruthy();
-    expect(
-      screen.getByText(/noch nie als gegossen eingetragen, Intervall alle 14 Tage/),
-    ).toBeTruthy();
+    await screen.findByText("Ficus");
+    const headings = screen.getAllByRole("heading", { level: 2 }).map(plain);
+    expect(headings).toEqual(["Überfällig · 1 Pflanze", "Heute · 1 Pflanze", "Später · 1 Pflanze"]);
+    const lists = screen.getAllByRole("list", { name: "Pflanzen mit Gießintervall" });
+    expect(lists.map((l) => within(l).getAllByRole("listitem").length)).toEqual([1, 1, 1]);
+    expect(within(lists[0] as HTMLElement).getByText("Ficus")).toBeTruthy();
+    expect(within(lists[1] as HTMLElement).getByText("Aloe")).toBeTruthy();
+    expect(within(lists[2] as HTMLElement).getByText("Zamie")).toBeTruthy();
   });
 
-  it("US-MON-05 · US-QS-32 · issue 2240 the empty list is its line only, with no link or button", async () => {
-    fakeServer([]);
+  it("US-MON-05 WL-2 a group without a plant is not shown", async () => {
+    fakeServer([plant({ specimenId: "soon", name: "Kaktus", intervalDays: 7, inDays: 3 })]);
     show();
-    expect(await screen.findByText(/^Heute nichts zu gießen\.$/)).toBeTruthy();
-    expect(screen.queryByRole("link")).toBeNull();
-    expect(screen.queryByRole("button")).toBeNull();
+    await screen.findByText("Kaktus");
+    expect(screen.getAllByRole("heading", { level: 2 }).map(plain)).toEqual(["Später · 1 Pflanze"]);
   });
 
-  it("US-QS-32 · US-QS-18 the bulk button shows only from two marks and reads '2 eintragen'; below two the hint is text, not a button", async () => {
-    fakeServer([ficus, aloe]);
+  it("US-MON-05 WL-2 Später lists the plants of the next 7 days; a plant that is further out is not in the page", async () => {
+    const days = (id: string, name: string, inDays: number) =>
+      plant({ specimenId: id, name, intervalDays: 14, inDays });
+    fakeServer([days("a", "Aloe", 1), days("b", "Efeu", 7), days("c", "Kaktus", 8)]);
+    show();
+    await screen.findByText("Aloe");
+    expect(screen.getAllByRole("heading", { level: 2 }).map(plain)).toEqual([
+      "Später · 2 Pflanzen",
+    ]);
+    expect(screen.getByText("Efeu")).toBeTruthy();
+    expect(screen.queryByText("Kaktus")).toBeNull();
+  });
+
+  it("US-MON-05 WL-2 P-10 a plant with a long interval leaves the list when its result is gone, and the write was announced", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fakeServer([overdue, today]);
+    show();
+    fireEvent.click(await button("Gießen bei Aloe"));
+    await button("Rückgängig: Gießen bei Aloe");
+    expect(announced()).toBe("Aloe als gegossen eingetragen.");
+    act(() => vi.advanceTimersByTime(8000));
+    await vi.waitFor(() => expect(screen.queryByText("Aloe")).toBeNull());
+    const headings = (await screen.findAllByRole("heading", { level: 2 })).map(plain);
+    expect(headings).toEqual(["Überfällig · 1 Pflanze"]);
+  });
+});
+
+describe("US-MON-05 WL-3 the row of a plant", () => {
+  it("US-MON-05 WL-3 one meta line names the last watering and the interval; a never watered plant says so", async () => {
+    fakeServer([overdue, today]);
+    show();
+    await screen.findByText("Ficus");
+    expect(plain(rowOf("Ficus"))).toContain("Zuletzt vor 9 Tagen · alle 7 Tage");
+    expect(plain(rowOf("Aloe"))).toContain("Noch nie gegossen · alle 14 Tage");
+  });
+
+  it("US-MON-05 WL-3 a plant with an own name has it as the title and the species leads the meta line", async () => {
+    fakeServer([named]);
+    show();
+    expect(await screen.findByText("Monty")).toBeTruthy();
+    expect(plain(rowOf("Monty"))).toContain("Monstera · Zuletzt vor 16 Tagen · alle 14 Tage");
+    expect(screen.getByRole("button", { name: "Gießen bei Monty" })).toBeTruthy();
+  });
+
+  it("US-MON-05 WL-3 SG-PHOTO-02 a plant without a photo has the drawn placeholder as its thumbnail", async () => {
+    fakeServer([overdue]);
+    show();
+    await screen.findByText("Ficus");
+    const row = rowOf("Ficus");
+    expect(row.querySelector("img")).toBeNull();
+    expect(row.querySelector("svg")).toBeTruthy();
+  });
+
+  it("US-MON-05 WL-3 F-0076 the row has exactly one button, no checkbox and no disabled instruction", async () => {
+    fakeServer([overdue, today]);
+    show();
+    await screen.findByText("Ficus");
+    expect(within(rowOf("Ficus")).getAllByRole("button")).toHaveLength(1);
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByText(/Mehrere markieren/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Auswählen|Mehrere auswählen/ })).toBeNull();
+    for (const b of screen.getAllByRole("button"))
+      expect(b.getAttribute("aria-disabled")).toBeNull();
+  });
+});
+
+describe("US-MON-05 WL-4 one plant", () => {
+  it("US-MON-05 WL-4 the button writes the watering of that plant at once; the row stays with its result and its undo", async () => {
+    const posts = fakeServer([overdue, today]);
     const user = userEvent.setup();
     show();
-    const bulk = () => screen.queryByRole("button", { name: /^\d+ eintragen$/ });
-    const hint = "Mehrere markieren, dann gemeinsam eintragen";
-    await user.click(await screen.findByRole("button", { name: "Mehrere auswählen" }));
-    expect(screen.queryByRole("button", { name: /als gegossen eintragen/ })).toBeNull();
-    expect(bulk()).toBeNull();
-    expect(screen.getByText(hint).tagName).toBe("P");
-    await user.click(screen.getByRole("checkbox", { name: /Ficus/ }));
-    expect(bulk()).toBeNull();
-    expect(screen.getByText(hint)).toBeTruthy();
-    await user.click(screen.getByRole("checkbox", { name: /Aloe/ }));
-    expect(screen.getByRole("button", { name: "2 eintragen" })).toBeTruthy();
-    expect(screen.queryByText(hint)).toBeNull();
-  });
-
-  it("US-MON-05 'Gegossen' writes today's entry for that plant; the row stays in its place with its undo", async () => {
-    const posts = fakeServer([ficus, aloe]);
-    const user = userEvent.setup();
-    show();
-    await user.click(await screen.findByRole("button", { name: "Ficus als gegossen eintragen" }));
-    await screen.findByRole("button", { name: "Rückgängig: Ficus" });
+    await user.click(await button("Gießen bei Ficus"));
+    const undo = await button("Rückgängig: Gießen bei Ficus");
     expect(posts).toHaveLength(1);
     expect(posts[0]?.specimenIds).toEqual(["s1"]);
     expect(posts[0]?.timeZone).toBeTruthy();
+    expect(undo.closest("p")?.textContent).toBe("Gegossen · Rückgängig");
     expect(screen.getByText("Ficus")).toBeTruthy();
-    expect(announced()).toBe("Gegossen");
+    expect(announced()).toBe("Ficus als gegossen eingetragen.");
   });
 
-  it("US-QS-32 'Rückgängig' takes the plant back with one request to the undo route; the plant is due again", async () => {
-    const posts = fakeServer([ficus, aloe]);
+  it("US-MON-05 WL-4 SG-FEED-05 the row keeps its place: its neighbours do not move while the result stands", async () => {
+    fakeServer([overdue, today]);
     const user = userEvent.setup();
     show();
-    await user.click(await screen.findByRole("button", { name: "Ficus als gegossen eintragen" }));
-    await user.click(await screen.findByRole("button", { name: "Rückgängig: Ficus" }));
-    await screen.findByRole("button", { name: "Ficus als gegossen eintragen" });
-    expect(posts.undos).toEqual([["s1"]]);
-    expect(announced()).toBe("Rückgängig gemacht.");
+    await user.click(await button("Gießen bei Ficus"));
+    await button("Rückgängig: Gießen bei Ficus");
+    const items = screen.getAllByRole("listitem").map((li) => li.textContent);
+    expect(items[0]).toContain("Ficus");
+    expect(items[1]).toContain("Aloe");
   });
 
-  it("US-QS-32 the held row is gone after 8 s without a tap; the list then shows its empty line", async () => {
+  it("US-MON-05 WL-4 the focus goes to the undo when the button turns into the result", async () => {
+    fakeServer([overdue, today]);
+    const user = userEvent.setup();
+    show();
+    await user.click(await button("Gießen bei Ficus"));
+    const undo = await button("Rückgängig: Gießen bei Ficus");
+    expect(document.activeElement).toBe(undo);
+  });
+
+  it("US-MON-05 WL-7 the result is gone after 8 s and the plant stands under Später; the rows below move up", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      fakeServer([ficus]);
-      show();
-      fireEvent.click(await screen.findByRole("button", { name: "Ficus als gegossen eintragen" }));
-      await screen.findByRole("button", { name: "Rückgängig: Ficus" });
-      act(() => vi.advanceTimersByTime(8000));
-      expect(screen.queryByRole("button", { name: "Rückgängig: Ficus" })).toBeNull();
-      await screen.findByText(/^Heute nichts zu gießen\./);
-    } finally {
-      vi.useRealTimers();
-    }
+    fakeServer([overdue, today]);
+    show();
+    fireEvent.click(await button("Gießen bei Ficus"));
+    await button("Rückgängig: Gießen bei Ficus");
+    act(() => vi.advanceTimersByTime(8000));
+    expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
+    const headings = (await screen.findAllByRole("heading", { level: 2 })).map(plain);
+    expect(headings).toEqual(["Heute · 1 Pflanze", "Später · 1 Pflanze"]);
+  });
+});
+
+describe("US-MON-05 WL-5 WL-6 all due plants", () => {
+  it("US-MON-05 WL-5 'Alle n eintragen' shows from two due plants and counts Überfällig and Heute, not Später", async () => {
+    fakeServer([overdue, today, later]);
+    show();
+    expect(await button("Alle 2 eintragen")).toBeTruthy();
   });
 
-  it("US-QS-32 · F-0075 after the last plant is marked, its held row stays in place: no empty line while it is held", async () => {
-    fakeServer([ficus]);
-    const user = userEvent.setup();
+  it("US-MON-05 WL-5 with fewer than two due plants there is no 'Alle n eintragen'", async () => {
+    fakeServer([overdue, later]);
     show();
-    await user.click(await screen.findByRole("button", { name: "Ficus als gegossen eintragen" }));
-    await screen.findByRole("button", { name: "Rückgängig: Ficus" });
-    expect(screen.queryByText(/^Heute nichts zu gießen\./)).toBeNull();
+    await screen.findByText("Ficus");
+    expect(screen.queryByRole("button", { name: /^Alle \d+ eintragen$/ })).toBeNull();
   });
 
-  it("US-QS-32 several plants marked at once: one undo below the list takes all of them back, the rows keep their place", async () => {
-    const posts = fakeServer([ficus, aloe]);
+  it("US-MON-05 WL-5 one write enters all due plants and not the plants of Später", async () => {
+    const posts = fakeServer([overdue, today, later]);
     const user = userEvent.setup();
     show();
-    await user.click(await screen.findByRole("button", { name: "Mehrere auswählen" }));
-    await user.click(await screen.findByRole("checkbox", { name: /Ficus/ }));
-    await user.click(screen.getByRole("checkbox", { name: /Aloe/ }));
-    await user.click(screen.getByRole("button", { name: "2 eintragen" }));
-    const undo = await screen.findByRole("button", { name: "Rückgängig: 2 Pflanzen" });
-    expect(undo.closest("p")?.textContent).toBe("2 Pflanzen gegossen · Rückgängig");
-    expect(screen.getByText("Ficus")).toBeTruthy();
-    expect(screen.getByText("Aloe")).toBeTruthy();
+    await user.click(await button("Alle 2 eintragen"));
+    await screen.findByRole("button", { name: "Rückgängig: Gießen bei 2 Pflanzen" });
+    expect(posts).toHaveLength(1);
     expect(posts[0]?.specimenIds).toEqual(["s1", "s2"]);
-    await user.click(undo);
-    await screen.findByRole("button", { name: "Ficus als gegossen eintragen" });
-    expect(posts.undos).toEqual([["s1", "s2"]]);
   });
 
-  it("US-QS-32 · F-0075 a plant that was entered earlier today has nothing to undo: the result stays a line above the list", async () => {
+  it("US-MON-05 WL-6 one result line 'n gegossen · Rückgängig' stands where the first plant stood, and it is announced", async () => {
+    fakeServer([overdue, today, later]);
+    const user = userEvent.setup();
+    show();
+    await user.click(await button("Alle 2 eintragen"));
+    const undo = await screen.findByRole("button", { name: "Rückgängig: Gießen bei 2 Pflanzen" });
+    expect(undo.closest("p")?.textContent).toBe("2 gegossen · Rückgängig");
+    expect(announced()).toBe("2 Pflanzen als gegossen eingetragen.");
+    // The written plants have no rows of their own while the line stands; the plant of Später stays.
+    expect(screen.queryByText("Ficus")).toBeNull();
+    expect(screen.getByText("Zamie")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Alle \d+ eintragen$/ })).toBeNull();
+  });
+
+  it("US-MON-05 WL-6 the focus goes to the undo of the result line when the action leaves the bar", async () => {
+    fakeServer([overdue, today]);
+    const user = userEvent.setup();
+    show();
+    await user.click(await button("Alle 2 eintragen"));
+    const undo = await screen.findByRole("button", { name: "Rückgängig: Gießen bei 2 Pflanzen" });
+    expect(document.activeElement).toBe(undo);
+  });
+});
+
+describe("US-MON-05 WL-7 UW-1 UW-8 the undo in place", () => {
+  it("US-MON-05 WL-7 'Rückgängig' takes one plant back through the undo route, with the day of the write; the plant is due again", async () => {
+    const posts = fakeServer([overdue, today]);
+    const user = userEvent.setup();
+    show();
+    await user.click(await button("Gießen bei Ficus"));
+    await user.click(await button("Rückgängig: Gießen bei Ficus"));
+    await button("Gießen bei Ficus");
+    expect(posts.undos).toEqual([
+      { specimenIds: ["s1"], date: "2026-10-10", timeZone: expect.any(String) },
+    ]);
+    expect(announced()).toBe("Rückgängig gemacht.");
+    expect(screen.getAllByRole("heading", { level: 2 })[0]).toSatisfy(
+      (h: Element) => plain(h) === "Überfällig · 1 Pflanze",
+    );
+  });
+
+  it("US-MON-05 WL-7 UW-1 'Rückgängig' of the result line takes all written plants back in one request", async () => {
+    const posts = fakeServer([overdue, today, later]);
+    const user = userEvent.setup();
+    show();
+    await user.click(await button("Alle 2 eintragen"));
+    await user.click(
+      await screen.findByRole("button", { name: "Rückgängig: Gießen bei 2 Pflanzen" }),
+    );
+    await button("Alle 2 eintragen");
+    expect(posts.undos.map((u) => u.specimenIds)).toEqual([["s1", "s2"]]);
+  });
+
+  it("US-MON-05 WL-7 after the undo the first plant that is due again takes the focus", async () => {
+    fakeServer([overdue, today]);
+    const user = userEvent.setup();
+    show();
+    await user.click(await button("Gießen bei Ficus"));
+    await user.click(await button("Rückgängig: Gießen bei Ficus"));
+    const again = await button("Gießen bei Ficus");
+    await vi.waitFor(() => expect(document.activeElement).toBe(again));
+  });
+
+  it("US-MON-05 WL-7 the focus waits for the reloaded list and lands on the plant when its row is due again", async () => {
+    fakeServer([overdue, today]);
+    const base = globalThis.fetch;
+    let undone = false;
+    let open: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (url, init) => {
+        const path = new URL(String(url)).pathname;
+        const r = await base(url, init);
+        if (path === "/watering/unwater") undone = true;
+        else if (path === "/watering/plan" && undone) await gate;
+        return r;
+      }),
+    );
+    const user = userEvent.setup();
+    show();
+    await user.click(await button("Gießen bei Ficus"));
+    await user.click(await button("Rückgängig: Gießen bei Ficus"));
+    await vi.waitFor(() => expect(undone).toBe(true));
+    // The list still shows the watered plant under Später: no row to focus yet.
+    expect(document.activeElement).not.toBe(
+      screen.getByRole("button", { name: "Gießen bei Ficus" }),
+    );
+    open();
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Gießen bei Ficus" })),
+    );
+  });
+
+  it("US-MON-05 WL-7 the first plant of an undone group is the one with the lowest list index, whatever the order of the hold", () => {
+    const held = (key: string, index: number) =>
+      ({
+        key,
+        group: "bulk:1",
+        item: overdue,
+        index,
+        result: "Gegossen",
+        undoable: false,
+      }) as const;
+    expect(firstHeld([held("s3", 2), held("s1", 0), held("s2", 1)])?.key).toBe("s1");
+    expect(firstHeld([held("s2", 1)])?.key).toBe("s2");
+    expect(firstHeld([])).toBeUndefined();
+    expect(membersOf([held("s3", 2), held("s1", 0), held("s2", 1)], "bulk:1")).toEqual({
+      specimenIds: ["s3", "s1", "s2"],
+      first: "s1",
+    });
+    expect(membersOf([held("s1", 0)], "bulk:2")).toEqual({ specimenIds: [], first: undefined });
+  });
+
+  it("US-MON-05 WL-7 UW-8 a plant that was entered before has no undo: its entry is never removed", async () => {
+    fakeServer([overdue, today], { created: 0 });
+    const user = userEvent.setup();
+    show();
+    await user.click(await button("Gießen bei Ficus"));
+    await vi.waitFor(() => expect(announced()).toBe("Als gegossen eingetragen."));
+    expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
+  });
+
+  it("US-MON-05 WL-7 the undo says honestly when nothing was left to remove", async () => {
+    fakeServer([overdue, today], { removed: 0 });
+    const user = userEvent.setup();
+    show();
+    await user.click(await button("Gießen bei Ficus"));
+    await user.click(await button("Rückgängig: Gießen bei Ficus"));
+    await vi.waitFor(() =>
+      expect(announced()).toBe("Nichts mehr rückgängig zu machen – der Eintrag ist schon weg."),
+    );
+  });
+
+  it("US-MON-05 WL-7 P-10 a refused undo shows its German text at the page and keeps the line", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(async (url, init) => {
         const path = new URL(String(url)).pathname;
         if (path === "/watering" && init?.method === "POST")
-          return response(200, { date: "2026-10-10", created: 0 });
-        return response(200, { due: [ficus, aloe] });
+          return response(200, { date: "2026-10-10", created: 1 });
+        if (path === "/watering/unwater")
+          return response(404, {
+            error: { code: "specimen.not_found", text: "Diese Pflanze gibt es nicht." },
+          });
+        return response(200, { rows: [overdue, today] });
       }),
     );
     const user = userEvent.setup();
     show();
-    await user.click(await screen.findByRole("button", { name: "Ficus als gegossen eintragen" }));
-    await vi.waitFor(() => expect(resultLine("Als gegossen eingetragen.")).toBeTruthy());
-    expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
-    expect(announced()).toBe("Als gegossen eingetragen.");
+    await user.click(await button("Gießen bei Ficus"));
+    await user.click(await button("Rückgängig: Gießen bei Ficus"));
+    expect((await screen.findByRole("alert")).textContent).toBe("Diese Pflanze gibt es nicht.");
+    expect(screen.getByRole("button", { name: "Rückgängig: Gießen bei Ficus" })).toBeTruthy();
   });
 
-  it("US-QS-32 · F-0075 while rows remain the held row stays in its place above the other rows", async () => {
-    fakeServer([ficus, aloe]);
-    const user = userEvent.setup();
-    show();
-    await user.click(await screen.findByRole("button", { name: "Ficus als gegossen eintragen" }));
-    const undo = await screen.findByRole("button", { name: "Rückgängig: Ficus" });
-    const remaining = await screen.findByText("Aloe");
-    expect(undo.compareDocumentPosition(remaining) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it("US-MON-05 shows a refusal of the server and keeps the list (P-10)", async () => {
+  it("US-MON-05 P-10 a refused write shows the refusal and keeps the list", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn<typeof fetch>(async (url, init) =>
+      vi.fn<typeof fetch>(async (_url, init) =>
         init?.method === "POST"
           ? response(404, {
               error: { code: "specimen.not_found", text: "Diese Pflanze gibt es nicht." },
             })
-          : response(200, { due: [ficus] }),
+          : response(200, { rows: [overdue] }),
       ),
     );
     const user = userEvent.setup();
     show();
-    await user.click(await screen.findByRole("button", { name: "Ficus als gegossen eintragen" }));
+    await user.click(await button("Gießen bei Ficus"));
     expect((await screen.findByRole("alert")).textContent).toBe("Diese Pflanze gibt es nicht.");
     expect(screen.getByText("Ficus")).toBeTruthy();
   });
 });
 
-describe("US-QS-14 issue 1697 · the watering list shows its shaped skeleton once", () => {
-  it("US-QS-14 issue 1697 · a slow list shows one skeleton with its loading text, then its rows and no status", async () => {
+describe("US-MON-05 WL-8 F-0025 the empty page", () => {
+  it("US-MON-05 WL-8 F-0025 with no plant in the next 7 days or without an interval the page shows the empty state with its title, its line and the way to enter an interval", async () => {
+    fakeServer([]);
+    const user = userEvent.setup();
+    show();
+    const title = await screen.findByRole("heading", {
+      level: 2,
+      name: "7 Tage lang nichts fällig",
+    });
+    expect(title).toBeTruthy();
+    expect(screen.getByText("Pflanzen ohne Gießintervall fehlen hier.")).toBeTruthy();
+    expect(screen.queryByText(/In den nächsten 7 Tagen/)).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Gießintervall eintragen" }));
+    expect(screen.getByTestId("where").textContent).toBe("/collection?view=species");
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
+  it("US-MON-05 WL-8 the framed empty page keeps the title Gießen as its one h1 and draws the state below it as an h2", async () => {
+    fakeServer([]);
+    show(true);
+    expect((await screen.findByRole("heading", { level: 2 })).textContent).toBe(
+      "7 Tage lang nichts fällig",
+    );
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Gießen");
+  });
+});
+
+describe("US-MON-05 WL-1 WL-5 the frame of the page", () => {
+  it("US-MON-05 WL-1 the framed page has the title as its one h1 and the chevron to Heute", async () => {
+    fakeServer([overdue]);
+    const user = userEvent.setup();
+    show(true);
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Gießen");
+    await user.click(screen.getByRole("button", { name: /Zurück zu Heute/ }));
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it("US-MON-05 WL-5 the action 'Alle n eintragen' stands in the header of the page, beside the title", async () => {
+    fakeServer([overdue, today]);
+    show(true);
+    const action = await button("Alle 2 eintragen");
+    const header = screen.getByRole("heading", { level: 1 }).closest("[data-page-header]");
+    expect(header?.contains(action)).toBe(true);
+  });
+});
+
+describe("US-QS-14 issue 1697 · the page shows its shaped skeleton once", () => {
+  it("US-QS-14 a slow page shows one status with its loading text, then its rows", async () => {
     let release: () => void = () => undefined;
     const gate = new Promise<void>((done) => {
       release = done;
@@ -291,555 +539,50 @@ describe("US-QS-14 issue 1697 · the watering list shows its shaped skeleton onc
       "fetch",
       vi.fn<typeof fetch>(async () => {
         await gate;
-        return response(200, { due: [ficus] });
+        return response(200, { rows: [overdue] });
       }),
     );
-    const { container } = show();
+    show();
     expect(await screen.findByRole("status")).toBeTruthy();
     expect(screen.getAllByRole("status")).toHaveLength(1);
     expect(screen.getByRole("status").textContent).toContain("Gießliste wird geladen …");
-    // Three rows of blocks stand in for the rows, all decorative (DS-56).
-    expect(container.querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThanOrEqual(9);
     release();
     expect(await screen.findByText("Ficus")).toBeTruthy();
     expect(screen.queryByText("Gießliste wird geladen …")).toBeNull();
   });
 
-  it("US-QS-14 issue 1697 · a fast list shows no loading status at all", async () => {
-    fakeServer([ficus]);
-    show();
-    expect(await screen.findByText("Ficus")).toBeTruthy();
-    expect(screen.queryByText("Gießliste wird geladen …")).toBeNull();
-  });
-});
-
-describe("US-QS-32 the sheet's undo takes the day of its write and says when nothing was left", () => {
-  it("US-QS-32 the undo sends the date of the write and announces the empty removal honestly", async () => {
-    const undone: string[] = [];
+  it("US-QS-14 a failed load says so with a retry (P-10)", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn<typeof fetch>(async (url, init) => {
-        const path = new URL(String(url)).pathname;
-        if (path === "/watering" && init?.method === "POST")
-          return response(200, { date: "2026-10-10", created: 1 });
-        if (path === "/watering/unwater") {
-          undone.push(String(init?.body));
-          return response(200, { date: "2026-10-10", specimens: ["s1"], removed: 0 });
-        }
-        return response(200, { due: [ficus] });
-      }),
+      vi.fn<typeof fetch>(async () =>
+        response(500, { error: { code: "internal", text: "Das hat nicht geklappt." } }),
+      ),
     );
-    const user = userEvent.setup();
     show();
-    await user.click(await screen.findByRole("button", { name: "Ficus als gegossen eintragen" }));
-    await user.click(await screen.findByRole("button", { name: "Rückgängig: Ficus" }));
-    await vi.waitFor(() =>
-      expect(announced()).toBe("Nichts mehr rückgängig zu machen – der Eintrag ist schon weg."),
-    );
-    expect(JSON.parse(undone[0] ?? "{}")).toMatchObject({
-      specimenIds: ["s1"],
-      date: "2026-10-10",
-    });
+    expect(await screen.findByText(/Das hat nicht geklappt/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Erneut versuchen/ })).toBeTruthy();
   });
 });
 
-const rowOf = (name: string) => screen.getByText(name).closest("[data-swipe-row]") as HTMLElement;
-const checkOf = (name: string) =>
-  screen.findByRole("button", { name: `${name} als gegossen eintragen` });
-const classesOf = (el: Element | null | undefined) => (el?.getAttribute("class") ?? "").split(" ");
-
-describe("US-QS-18 the round check at the leading edge of a due plant (issue 2434)", () => {
-  it("US-QS-18 · SG-BTN-01 the row has a round check before its text and no tinted button 'Gegossen'", async () => {
-    fakeServer([ficus, aloe]);
-    show();
-    const check = await checkOf("Ficus");
-    expect(isTinted(check)).toBe(false);
-    expect(hasOwnBorder(check)).toBe(false);
-    expect(check.textContent).toBe("");
-    expect(screen.queryByRole("button", { name: "Gegossen" })).toBeNull();
-    expect(screen.queryByText("Gegossen")).toBeNull();
-    const row = rowOf("Ficus");
-    expect(row.firstElementChild).toBe(check);
-    expect(classesOf(check)).toContain("size-11");
-    expect(screen.queryByRole("checkbox")).toBeNull();
-  });
-
-  it("US-QS-18 the text beside the check takes the rest of the row without wrapping below it, and a long name breaks at a syllable", async () => {
-    fakeServer([ficus]);
-    show();
-    await checkOf("Ficus");
-    const name = screen.getByText("Ficus");
-    expect(classesOf(name)).toEqual(expect.arrayContaining(["break-words", "hyphens-auto"]));
-    const text = name.parentElement;
-    expect(classesOf(text)).toEqual(expect.arrayContaining(["min-w-0", "flex-1"]));
-    expect(classesOf(text)).not.toContain("flex-wrap");
-    expect(classesOf(rowOf("Ficus"))).not.toContain("flex-wrap");
-  });
-
-  it("US-QS-18 a tap on the check writes that plant at once through the same request and holds the row with its undo", async () => {
-    const posts = fakeServer([ficus, aloe]);
-    const user = userEvent.setup();
-    show();
-    await user.click(await checkOf("Ficus"));
-    expect(await screen.findByRole("button", { name: "Rückgängig: Ficus" })).toBeTruthy();
-    expect(posts).toHaveLength(1);
-    expect(posts[0]?.specimenIds).toEqual(["s1"]);
-    expect(announced()).toBe("Gegossen");
-  });
-
-  it("US-QS-18 the check answers Enter and Space from the keyboard", async () => {
-    const posts = fakeServer([ficus, aloe]);
-    const user = userEvent.setup();
-    show();
-    (await checkOf("Ficus")).focus();
-    await user.keyboard("{Enter}");
-    await screen.findByRole("button", { name: "Rückgängig: Ficus" });
-    (await checkOf("Aloe")).focus();
-    await user.keyboard(" ");
-    await screen.findByRole("button", { name: "Rückgängig: Aloe" });
-    expect(posts.map((p) => p.specimenIds)).toEqual([["s1"], ["s2"]]);
-  });
-
-  it("US-QS-18 a tap on the row outside the check writes nothing", async () => {
-    const posts = fakeServer([ficus, aloe]);
-    const user = userEvent.setup();
-    show();
-    await checkOf("Ficus");
-    await user.click(screen.getByText("Ficus"));
-    await user.click(screen.getByText(/zuletzt vor 7 Tagen gegossen/));
-    expect(posts).toHaveLength(0);
-    expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
-  });
-
-  it("US-QS-18 a swipe past 40 % of the row writes the same: one request, the held row with its undo, the same announcement", async () => {
-    const posts = fakeServer([ficus, aloe]);
-    show();
-    await checkOf("Ficus");
-    finger.swipe(rowOf("Ficus"), 60, 220);
-    expect(await screen.findByRole("button", { name: "Rückgängig: Ficus" })).toBeTruthy();
-    expect(posts).toHaveLength(1);
-    expect(posts[0]?.specimenIds).toEqual(["s1"]);
-    expect(announced()).toBe("Gegossen");
-  });
-
-  it("US-QS-18 a swipe under the threshold, a vertical one and one from the edge of the screen write nothing", async () => {
-    const posts = fakeServer([ficus, aloe]);
-    show();
-    await checkOf("Ficus");
-    finger.swipe(rowOf("Ficus"), 60, 150);
-    finger.press(rowOf("Ficus"), 100, 100);
-    finger.move(rowOf("Ficus"), 130, 250);
-    finger.lift(rowOf("Ficus"), 250, 400);
-    finger.swipe(rowOf("Ficus"), 8, 290);
-    await new Promise((r) => setTimeout(r, 20));
-    expect(posts).toHaveLength(0);
-    expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
-  });
-
-  it("US-QS-18 under reduced motion the row does not follow the finger and the swipe writes the same", async () => {
-    const posts = fakeServer([ficus, aloe]);
-    setReducedMotion(true);
-    show();
-    await checkOf("Ficus");
-    const row = rowOf("Ficus");
-    finger.press(row, 60);
-    finger.move(row, 160);
-    expect(row.style.getPropertyValue("--row-x")).toBe("0px");
-    finger.move(row, 220);
-    finger.lift(row, 220);
-    expect(await screen.findByRole("button", { name: "Rückgängig: Ficus" })).toBeTruthy();
-    expect(posts).toHaveLength(1);
-  });
-
-  it("US-QS-18 a swipe on a plant while a write runs adds no second write", async () => {
-    const posts = fakeServer([ficus, aloe]);
-    const user = userEvent.setup();
-    show();
-    await user.click(await checkOf("Ficus"));
-    await screen.findByRole("button", { name: "Rückgängig: Ficus" });
-    finger.swipe(rowOf("Aloe"), 60, 220);
-    await screen.findByRole("button", { name: "Rückgängig: Aloe" });
-    expect(posts.map((p) => p.specimenIds)).toEqual([["s1"], ["s2"]]);
-  });
-});
-
-describe("US-QS-18 the selection mode of the layer 'Gießen' (issue 2434)", () => {
-  const select = () => screen.findByRole("button", { name: "Mehrere auswählen" });
-
-  it("US-QS-18 · SG-BTN-01 'Mehrere auswählen' is a plain button above the list, from two due plants", async () => {
-    fakeServer([ficus, aloe]);
-    show();
-    const button = await select();
-    expect(isTinted(button)).toBe(false);
-    expect(button.className).toContain("text-primary");
-    const list = screen.getByRole("list");
-    expect(button.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it("US-QS-18 one due plant has no selection mode: no button, no bulk", async () => {
-    fakeServer([ficus]);
-    show();
-    await checkOf("Ficus");
-    expect(screen.queryByRole("button", { name: "Mehrere auswählen" })).toBeNull();
-    expect(screen.queryByText("Mehrere markieren, dann gemeinsam eintragen")).toBeNull();
-  });
-
-  it("US-QS-18 the button enters the mode: square boxes replace the round checks, never side by side", async () => {
-    fakeServer([ficus, aloe]);
-    const user = userEvent.setup();
-    show();
-    await user.click(await select());
-    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
-    expect(screen.queryByRole("button", { name: /als gegossen eintragen/ })).toBeNull();
-    expect(screen.getByText("Mehrere markieren, dann gemeinsam eintragen")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Fertig" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Mehrere auswählen" })).toBeNull();
-    expect(screen.queryByRole("button", { name: /^\d+ eintragen$/ })).toBeNull();
-  });
-
-  it("US-QS-18 the focus stays on the same button when it turns into 'Fertig' and back", async () => {
-    fakeServer([ficus, aloe]);
-    const user = userEvent.setup();
-    show();
-    const button = await select();
-    await user.click(button);
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Fertig" }));
-    await user.click(screen.getByRole("button", { name: "Fertig" }));
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Mehrere auswählen" }));
-  });
-
-  it("US-QS-18 a swipe does nothing in the selection mode", async () => {
-    const posts = fakeServer([ficus, aloe]);
-    const user = userEvent.setup();
-    show();
-    await user.click(await select());
-    finger.swipe(screen.getByText("Ficus"), 60, 250);
-    await new Promise((r) => setTimeout(r, 20));
-    expect(posts).toHaveLength(0);
-    expect((screen.getByRole("checkbox", { name: /Ficus/ }) as HTMLInputElement).checked).toBe(
-      false,
-    );
-  });
-
-  it("US-QS-18 · SG-TOUCH-02 a tap on the row or on its box marks and unmarks the plant", async () => {
-    fakeServer([ficus, aloe]);
-    const user = userEvent.setup();
-    show();
-    await user.click(await select());
-    const box = screen.getByRole("checkbox", { name: /Ficus/ }) as HTMLInputElement;
-    await user.click(screen.getByText("Ficus"));
-    expect(box.checked).toBe(true);
-    await user.click(box);
-    expect(box.checked).toBe(false);
-    await user.click(screen.getByText(/zuletzt vor 7 Tagen gegossen/));
-    expect(box.checked).toBe(true);
-  });
-
-  it("US-QS-18 a long press on a due row enters the mode and marks that row", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    const posts = fakeServer([ficus, aloe]);
-    show();
-    await checkOf("Ficus");
-    finger.press(rowOf("Aloe"), 100);
-    act(() => vi.advanceTimersByTime(600));
-    // The row of the press is gone now (its box took its place): the finger lifts over the new row.
-    await screen.findByRole("button", { name: "Fertig" });
-    finger.lift(screen.getByText("Aloe"), 100);
-    fireEvent.click(screen.getByText("Aloe"));
-    expect((screen.getByRole("checkbox", { name: /Aloe/ }) as HTMLInputElement).checked).toBe(true);
-    expect((screen.getByRole("checkbox", { name: /Ficus/ }) as HTMLInputElement).checked).toBe(
-      false,
-    );
-    expect(posts).toHaveLength(0);
-  });
-
-  it("US-QS-18 a short press is no long press: the round check stays", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    fakeServer([ficus, aloe]);
-    show();
-    await checkOf("Ficus");
-    finger.press(rowOf("Aloe"), 100);
-    act(() => vi.advanceTimersByTime(200));
-    finger.lift(rowOf("Aloe"), 100);
-    act(() => vi.advanceTimersByTime(600));
-    expect(screen.queryByRole("checkbox")).toBeNull();
-  });
-
-  it("US-QS-18 from two marks '2 eintragen' writes both in one request, the mode ends and the bulk undo stands in its place", async () => {
-    const posts = fakeServer([ficus, aloe]);
-    const user = userEvent.setup();
-    show();
-    await user.click(await select());
-    await user.click(screen.getByText("Ficus"));
-    expect(screen.queryByRole("button", { name: "1 eintragen" })).toBeNull();
-    await user.click(screen.getByText("Aloe"));
-    await user.click(screen.getByRole("button", { name: "2 eintragen" }));
-    await screen.findByRole("button", { name: "Rückgängig: 2 Pflanzen" });
-    expect(posts).toHaveLength(1);
-    expect(posts[0]?.specimenIds).toEqual(["s1", "s2"]);
-    expect(screen.queryByRole("checkbox")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Fertig" })).toBeNull();
-    expect(screen.getByText("Ficus")).toBeTruthy();
-    expect(where()).toBe("POP ?sheet=watering");
-  });
-
-  it("US-QS-18 'Fertig' leaves the mode without a write and drops the marks; the round checks return", async () => {
-    const posts = fakeServer([ficus, aloe]);
-    const user = userEvent.setup();
-    show();
-    await user.click(await select());
-    await user.click(screen.getByText("Ficus"));
-    await user.click(screen.getByText("Aloe"));
-    await user.click(screen.getByRole("button", { name: "Fertig" }));
-    expect(screen.queryByRole("checkbox")).toBeNull();
-    expect(await checkOf("Ficus")).toBeTruthy();
-    expect(await checkOf("Aloe")).toBeTruthy();
-    await user.click(await select());
-    expect(screen.getAllByRole("checkbox").every((c) => !(c as HTMLInputElement).checked)).toBe(
-      true,
-    );
-    expect(screen.queryByRole("button", { name: /^\d+ eintragen$/ })).toBeNull();
-    expect(posts).toHaveLength(0);
-  });
-
-  it("US-QS-18 · SG-NAV-05 Escape leaves the mode and drops the marks, and the layer does not see the key", async () => {
-    const posts = fakeServer([ficus, aloe]);
-    const user = userEvent.setup();
-    show();
-    await user.click(await select());
-    await user.click(screen.getByText("Ficus"));
-    const layerSees = vi.fn();
-    document.addEventListener("keydown", layerSees, true);
-    try {
-      await user.keyboard("{Escape}");
-    } finally {
-      document.removeEventListener("keydown", layerSees, true);
-    }
-    expect(layerSees).not.toHaveBeenCalled();
-    expect(screen.queryByRole("checkbox")).toBeNull();
-    expect(await checkOf("Ficus")).toBeTruthy();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Mehrere auswählen" }));
-    expect(posts).toHaveLength(0);
-  });
-
-  it("US-QS-18 · SG-NAV-05 Back leaves the mode only: the list stays in its layer, without marks and without a write", async () => {
-    const posts = fakeServer([ficus, aloe]);
-    const user = userEvent.setup();
-    show();
-    expect(where()).toBe("POP ?sheet=watering");
-    await user.click(await select());
-    await user.click(screen.getByText("Ficus"));
-    expect(where()).toBe("PUSH ?sheet=watering");
-    back();
-    await checkOf("Ficus");
-    expect(screen.queryByRole("checkbox")).toBeNull();
-    expect(where()).toBe("POP ?sheet=watering");
-    await user.click(await select());
-    expect(screen.getAllByRole("checkbox").every((c) => !(c as HTMLInputElement).checked)).toBe(
-      true,
-    );
-    expect(posts).toHaveLength(0);
-  });
-
-  it("US-QS-18 'Fertig' takes the entry of the mode off the history again (one entry in, one out)", async () => {
-    fakeServer([ficus, aloe]);
-    const user = userEvent.setup();
-    show();
-    await user.click(await select());
-    expect(where()).toBe("PUSH ?sheet=watering");
-    await user.click(screen.getByRole("button", { name: "Fertig" }));
-    expect(where()).toBe("POP ?sheet=watering");
-  });
-
-  it("US-QS-18 a page that opens on the entry of the mode has no entry below it: 'Fertig' and Escape take the flag off in place, they never go back past the layer", async () => {
-    fakeServer([ficus, aloe]);
-    // The first entry of a browser session carries react-router's `idx` 0, and here the state of the mode (a restored session).
-    window.history.replaceState({ idx: 0 }, "");
-    const user = userEvent.setup();
-    const opened: InitialEntry = {
-      pathname: "/heute",
-      search: "?sheet=watering",
-      state: { layerFromApp: true, wateringSelect: true },
-    };
-    show([opened]);
-    await screen.findByRole("button", { name: "Fertig" });
-    await user.click(screen.getByRole("button", { name: "Fertig" }));
-    expect(await checkOf("Ficus")).toBeTruthy();
-    expect(screen.queryByRole("checkbox")).toBeNull();
-    expect(where()).toBe("REPLACE ?sheet=watering");
-    await user.click(await select());
-    expect(where()).toBe("PUSH ?sheet=watering");
-    // The push gave the page a second entry: a browser would now say idx 1 (the memory router writes none).
-    window.history.replaceState({ idx: 1 }, "");
-    await user.keyboard("{Escape}");
-    expect(screen.queryByRole("checkbox")).toBeNull();
-    expect(where()).toBe("POP ?sheet=watering");
-  });
-
-  it("US-QS-18 the state of the layer stays when the mode is left in place, and the focus is kept", async () => {
-    fakeServer([ficus, aloe]);
-    window.history.replaceState({ idx: 0 }, "");
-    const user = userEvent.setup();
-    show([
-      {
-        pathname: "/heute",
-        search: "?sheet=watering",
-        state: { layerFromApp: true, wateringSelect: true },
-      },
-    ]);
-    await user.click(await screen.findByRole("button", { name: "Fertig" }));
-    await user.click(await select());
-    expect(where()).toBe("PUSH ?sheet=watering");
-    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
-  });
-
-  it("US-QS-18 once one of two plants is written, only one is due and the button for the mode goes", async () => {
-    fakeServer([ficus, aloe]);
-    const user = userEvent.setup();
-    show();
-    await user.click(await checkOf("Ficus"));
-    await screen.findByRole("button", { name: "Rückgängig: Ficus" });
-    expect(screen.queryByRole("button", { name: "Mehrere auswählen" })).toBeNull();
-  });
-});
-
-/**
- * The list in its layer "Gießen", opened from the page "/heute" by its opener, as the app does it: the layer's entry carries
- * the app flag, and the entry below the page is "/vorher" (US-QS-15, US-QS-18, issue 2713).
- */
-function showInLayer() {
-  setViewportWidth(360);
-  return render(
-    <AnnouncerProvider>
-      <QueryClientProvider client={createQueryClient()}>
-        <MemoryRouter initialEntries={["/vorher", "/heute"]} initialIndex={1}>
-          <LayerHost>
-            <LayerOpener id="watering">Gießen öffnen</LayerOpener>
-            <LayerSheet id="watering" title="Gießen">
-              <WateringList api="http://api" token={token} />
-            </LayerSheet>
-          </LayerHost>
-          <Probe />
-        </MemoryRouter>
-      </QueryClientProvider>
-    </AnnouncerProvider>,
-  );
-}
-
-describe("US-QS-18 · US-QS-15 the layer 'Gießen' closes in one action from the selection mode (issue 2713)", () => {
-  const layer = () => screen.queryByRole("dialog", { name: "Gießen" });
-  const enterMode = async (user: ReturnType<typeof userEvent.setup>) => {
-    fakeServer([ficus, aloe]);
-    showInLayer();
-    await user.click(screen.getByRole("button", { name: "Gießen öffnen" }));
-    await user.click(await screen.findByRole("button", { name: "Mehrere auswählen" }));
-    await screen.findByRole("button", { name: "Fertig" });
-    expect(where()).toBe("PUSH ?sheet=watering");
-    // The entry of the mode counts itself above the layer's own entry: the layer's close steps back over it.
-    expect(stateText()).toContain('"layerExtraEntries":1');
-  };
-  /** The layer is gone, the page it was opened from shows, and the next Back reaches the entry below that page. */
-  const expectClosedBelow = async () => {
-    await waitFor(() => expect(layer()).toBeNull());
-    expect(path()).toBe("/heute");
-    expect(where()).toBe("POP ");
-    back();
-    await waitFor(() => expect(path()).toBe("/vorher"));
-  };
-
-  it("US-QS-18 · US-QS-15 issue 2713 · the close button of the layer shuts it from the selection mode in one action", async () => {
-    const user = userEvent.setup();
-    await enterMode(user);
-    await user.click(screen.getByText("Ficus"));
-    await user.click(screen.getByRole("button", { name: "Schließen" }));
-    await expectClosedBelow();
-  });
-
-  it("US-QS-18 · US-QS-15 issue 2713 · closing the layer in the mode drops the marks: the next mode starts without marks", async () => {
-    const user = userEvent.setup();
-    await enterMode(user);
-    await user.click(screen.getByText("Ficus"));
-    await user.click(screen.getByRole("button", { name: "Schließen" }));
-    await waitFor(() => expect(layer()).toBeNull());
-    await user.click(screen.getByRole("button", { name: "Gießen öffnen" }));
-    await user.click(await screen.findByRole("button", { name: "Mehrere auswählen" }));
-    expect(screen.getAllByRole("checkbox").every((c) => !(c as HTMLInputElement).checked)).toBe(
-      true,
-    );
-  });
-
-  it("US-QS-18 · SG-NAV-05 issue 2713 · Escape still leaves the mode only; the layer stays and the next Escape closes it in one step", async () => {
-    const user = userEvent.setup();
-    await enterMode(user);
-    await user.keyboard("{Escape}");
-    await screen.findByRole("button", { name: "Mehrere auswählen" });
-    expect(layer()).not.toBeNull();
-    expect(where()).toBe("POP ?sheet=watering");
-    await user.keyboard("{Escape}");
-    await expectClosedBelow();
-  });
-
-  it("US-QS-18 · SG-NAV-05 issue 2713 · Back still leaves the mode only; the layer stays and the next close is one step", async () => {
-    const user = userEvent.setup();
-    await enterMode(user);
-    back();
-    await screen.findByRole("button", { name: "Mehrere auswählen" });
-    expect(layer()).not.toBeNull();
-    expect(where()).toBe("POP ?sheet=watering");
-    await user.click(screen.getByRole("button", { name: "Schließen" }));
-    await expectClosedBelow();
-  });
-
-  it("US-QS-18 · US-QS-15 issue 2713 · 'Fertig' and the mode again leave no count behind: the close is still one action", async () => {
-    const user = userEvent.setup();
-    await enterMode(user);
-    await user.click(screen.getByRole("button", { name: "Fertig" }));
-    await user.click(await screen.findByRole("button", { name: "Mehrere auswählen" }));
-    expect(where()).toBe("PUSH ?sheet=watering");
-    await user.click(screen.getByRole("button", { name: "Schließen" }));
-    await expectClosedBelow();
-  });
-
-  it("US-QS-18 · US-QS-15 issue 2713 · leaving the mode takes its count off the state, with the entry or in place", async () => {
-    const user = userEvent.setup();
-    await enterMode(user);
-    await user.click(screen.getByRole("button", { name: "Fertig" }));
-    await screen.findByRole("button", { name: "Mehrere auswählen" });
-    expect(stateText()).not.toContain("layerExtraEntries");
-  });
-
-  it("US-QS-18 · US-QS-15 issue 2713 · a page that opens on the entry of the mode leaves it in place and takes the count off, so the close is one step", async () => {
-    fakeServer([ficus, aloe]);
-    setViewportWidth(360);
-    // The first entry of a browser session carries react-router's `idx` 0: no entry lies below the one of the mode.
-    window.history.replaceState({ idx: 0 }, "");
-    const user = userEvent.setup();
+describe("US-QS-18 the due count of the plan", () => {
+  it("US-QS-18 the count of a tile is the number of plants due now, not the plants of Später", async () => {
+    fakeServer([overdue, today, later]);
+    const seen: (number | undefined)[] = [];
     render(
-      <AnnouncerProvider>
-        <QueryClientProvider client={createQueryClient()}>
-          <MemoryRouter
-            initialEntries={[
-              {
-                pathname: "/heute",
-                search: "?sheet=watering",
-                state: { layerFromApp: true, wateringSelect: true, layerExtraEntries: 1 },
-              },
-            ]}
-          >
-            <LayerHost>
-              <LayerSheet id="watering" title="Gießen">
-                <WateringList api="http://api" token={token} />
-              </LayerSheet>
-            </LayerHost>
-            <Probe />
-          </MemoryRouter>
-        </QueryClientProvider>
-      </AnnouncerProvider>,
+      <QueryClientProvider client={createQueryClient()}>
+        <WateringList
+          api="http://api"
+          token={token}
+          count={(due) => {
+            seen.push(due.count);
+            return <span>{`${due.count ?? "?"} fällig`}</span>;
+          }}
+        />
+      </QueryClientProvider>,
     );
-    await user.click(await screen.findByRole("button", { name: "Fertig" }));
-    await screen.findByRole("button", { name: "Mehrere auswählen" });
-    expect(where()).toBe("REPLACE ?sheet=watering");
-    expect(stateText()).toContain('"layerFromApp":true');
-    expect(stateText()).not.toContain("layerExtraEntries");
+    expect(await screen.findByText("2 fällig")).toBeTruthy();
+    const paths = vi.mocked(fetch).mock.calls.map(([url]) => new URL(String(url)).pathname);
+    expect(paths).toContain("/watering/due");
+    expect(paths).not.toContain("/watering/plan");
   });
 });

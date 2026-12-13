@@ -2,14 +2,14 @@ import type { Locator, Page } from "@playwright/test";
 import { openView, signInToApp } from "../../../support/display/display";
 import { expect, test } from "../../../support/fixtures";
 
-// US-QS-32 (issue 2293): the layer "Neu bei Freunden" on "Heute" (/today?sheet=news) at 200 % text and on a phone at 200 % zoom
+// US-QS-32 (issue 2293): the page "Neu bei Freunden" on "Heute" (/today/news) at 200 % text and on a phone at 200 % zoom
 // (SG-TOUCH-01, SG-LIST-03, QG-U8). Its plant rows keep the height of their content, they never overlap, and every friend is
 // a section of the one scrolling list (SG-LIST-06, issue 2419). The news come from a fixture of the route `/feed/banner`: the layout depends on the plants
 // and their names only, so it is the same on every run. Every other read and every write goes to the real API.
 
 const API = `http://localhost:${process.env["E2E_API_PORT"] ?? "3000"}`;
 const WEB = `http://localhost:${process.env["E2E_WEB_PORT"] ?? "5173"}`;
-const LAYER = "/today?sheet=news";
+const LAYER = "/today/news";
 /** The accessible name of the list of plants of one friend in the layer (`feed.list`). */
 const LIST = "Neuigkeiten";
 /** The rows of the fixture: six of Clara, two of Lars. */
@@ -115,7 +115,7 @@ async function expectRowsApart(page: Page, size: string): Promise<number> {
   const sections = page.getByRole("region").filter({ has: page.getByRole("list", { name: LIST }) });
   for (let i = 0; i < (await sections.count()); i++) {
     const section = sections.nth(i);
-    const heading = await boxOf(section.getByRole("heading", { level: 3 }));
+    const heading = await boxOf(section.getByRole("heading", { level: 2 }));
     const first = await boxOf(section.locator("li:not([data-list-end])").first());
     expect(
       first.top,

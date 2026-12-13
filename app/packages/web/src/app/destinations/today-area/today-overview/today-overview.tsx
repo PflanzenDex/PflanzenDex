@@ -6,7 +6,8 @@ import { WateringList } from "@/monitoring";
 import type { TodayItem } from "@pflanzendex/core";
 import { TodayPage, type TodayDestination } from "@/today";
 import type { LinkTarget } from "@/shared/patterns/navigation/navigation/navigation";
-import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { todayAddress } from "@/shared/patterns/navigation/navigation/navigation";
+import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
@@ -19,21 +20,19 @@ const plural = plurals(table);
 
 /**
  * The one "Behandlungen" row of the list when the most urgent item is a treatment (US-QS-18, SG-SHAPE-02): the name, and on
- * its second line the count and the overdue ones; it opens the layer Behandlungen. A loading or failed load stays visible (P-10).
+ * its second line the count and the overdue ones; it opens the page Behandlungen. A loading or failed load stays visible (P-10).
  */
 export function TreatmentsEntry(props: {
   treatments: CategoryCount & { urgent: number | undefined };
 }) {
   const { treatments } = props;
-  const { openLayer, open } = useLayer("treatments");
   return (
     <GroupedRow
       bare
       // The amber row of the card: its warning tone keeps the text colour and drops the grey hover (SG-COLOR-04).
       tone="warning"
-      haspopup="dialog"
-      expanded={open}
-      onClick={(event) => openLayer(event.currentTarget)}
+      to={todayAddress("treatments")}
+      linkState={pushedState()}
       // The word stays whole at 200 % text: it never breaks inside itself (issue 1113).
       title={
         <span className="whitespace-nowrap [overflow-wrap:normal]">{t("name.treatments")}</span>
@@ -81,7 +80,7 @@ export function TodaySummary(props: {
         : base;
     });
   add(watering, t("name.watering"), (n) => plural.counted("summary.watering", n));
-  // The category is named as its tile and its layer name it, also where it failed (SG-COPY-03, F-0029).
+  // The category is named as its tile and its page name it, also where it failed (SG-COPY-03, F-0029).
   add(hints, t("name.hints"), (n) => plural.counted("summary.hints", n));
   if (parts.length === 0 && failed.length === 0) return null;
   const tint =
@@ -132,7 +131,7 @@ type TodayOverviewProps = {
 
 /**
  * The overview of "Heute": the page of the day with the summary and one tile per category (US-QS-18). The counts come
- * from the same requests and keys as the lists in the layers: both share one copy and a write updates both. Each
+ * from the same requests and keys as the lists on the pages: both share one copy and a write updates both. Each
  * module hands its count over (`count`); the app nests them, the modules do not know each other. The page waits for the three
  * counts (and its list) as one region and shows one skeleton (issue 1697). `withheld` leaves out the tasks that point into a function
  * the page calls locked (US-QS-32, F-0099).

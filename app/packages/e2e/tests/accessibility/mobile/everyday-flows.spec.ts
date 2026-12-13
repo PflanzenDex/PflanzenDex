@@ -140,31 +140,32 @@ async function waterPlant(page: Page): Promise<void> {
   await expect(page.getByRole("tab", { name: "Überblick" })).toBeHidden();
 }
 
-/** 3. Tick off an open treatment: plan one in the layer "Behandlungen" of "Heute" (US-BEH-01), then tick it off. */
+/** 3. Tick off an open treatment: plan one on the page "Behandlungen" of "Heute" (US-BEH-01; the plant box is visually hidden, the row is the target, so it is checked with force, F-0109), then tick it off. */
 async function tickOffTreatment(page: Page): Promise<void> {
   await bottomBar(page)
     .getByRole("link", { name: /^Heute/ })
     .click();
   await expect(page.getByRole("heading", { level: 1, name: "Heute" })).toBeVisible();
   await expectFitsWidth(page, "Heute");
-  await page.getByRole("button", { name: /^(\d+ Behandlungen|Behandlungen \d+.*)$/ }).click();
+  await page.getByRole("link", { name: /^(\d+ Behandlungen|Behandlungen \d+.*)$/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Behandlungen" })).toBeVisible();
   await expectFitsWidth(page, "Behandlungen");
   await page.getByRole("button", { name: "Behandlung planen" }).first().click();
   const plan = page.getByRole("form", { name: /Behandlung planen/ });
-  await plan.getByRole("checkbox").first().check();
+  await plan.getByRole("checkbox").first().check({ force: true });
   await plan
     .getByRole("group", { name: "Teile der Behandlung" })
     .getByRole("button", { name: "Termin" })
     .click();
   await plan.getByLabel(/^Grund/).fill("Wollläuse");
   await page.getByRole("button", { name: "Behandlung sichern" }).click();
-  // Not in the lower-half check: the layer "Behandlungen" opens from the top, its first row ("Abhaken") lies in the upper half.
+  // Not in the lower-half check: the page "Behandlungen" opens from the top, its first row ("Abhaken") lies in the upper half.
   await page.getByRole("button", { name: /^Wollläuse bei .* als erledigt abhaken$/ }).click();
   // The tick-off stays in its place as "Erledigt · Rückgängig" for 8 s, then the row moves (US-QS-32, SG-FEED-03).
   await expectUndoInPlace(page, "Erledigt", /^Rückgängig: Wollläuse bei /);
-  await page.getByRole("button", { name: "Behandlung planen" }).first().focus();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Behandlung planen" }).first()).toBeHidden();
+  // The chevron "Zurück zu Heute" leaves the page for the overview (SG-NAV-04).
+  await page.getByRole("button", { name: "Zurück zu Heute" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Heute" })).toBeVisible();
 }
 
 /** 4. Open Heute from another view: its entry in the bottom bar is the action that opens the list. */

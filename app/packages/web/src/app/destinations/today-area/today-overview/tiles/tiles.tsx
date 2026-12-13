@@ -1,5 +1,11 @@
 import { Suspense } from "react";
-import { LayerOpener } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { Link } from "react-router";
+import { Button } from "@/shared/ui/button";
+import {
+  todayAddress,
+  type TodaySection,
+} from "@/shared/patterns/navigation/navigation/navigation";
+import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import type { DrawTile, TodayTile } from "../../today-area";
 import table from "./tiles.de.json";
@@ -18,7 +24,7 @@ export type CategoryCount = {
 };
 
 /**
- * The look of a tile that opens a layer: the tile radius of 16 px (SG-SHAPE-01), not a pill, so the longest label ("Behandlungen")
+ * The look of a tile that opens a page: the tile radius of 16 px (SG-SHAPE-01), not a pill, so the longest label ("Behandlungen")
  * keeps clear of the rounded edge in a 104 px tile at 360 px (issue 1092). Neutral like every count (US-QS-32, SG-COLOR-01,
  * F-0022): the fill of a group of rows and foreground text, no green outline.
  */
@@ -33,40 +39,48 @@ const TILE =
 const TILE_GRID =
   "mx-0 mb-0 mt-4 grid list-none grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-2 p-0";
 
-/** One tile per category: its name and count as text, the layer opens on choosing it. */
-export function CategoryTile(props: { id: string; label: string; category: CategoryCount }) {
+/** The id of the link of a tile: the focus finds it again when Back returns from its page (WCAG 2.4.3). */
+const tileId = (section: TodaySection) => `today-${section}-tile`;
+
+/**
+ * One tile per category: its name and count as text; it is a link to the page of its list, pushed in the stack of "Heute"
+ * (US-QS-18, DS-58).
+ */
+export function CategoryTile(props: { id: TodaySection; label: string; category: CategoryCount }) {
   const { category } = props;
   return (
     <li>
-      <LayerOpener id={props.id} size="sm" className={TILE}>
-        {category.status === "ready" ? (
-          // Zero reads as nothing to work through, not as a number to tap (SG-LIST-05): regular and muted.
-          <span
-            className={
-              category.count === 0
-                ? "text-base tabular-nums text-muted-foreground"
-                : "text-base font-semibold tabular-nums"
-            }
-          >
-            {category.count}
-          </span>
-        ) : category.status === "error" ? (
-          // A count that could not be read is unknown, never a number (P-08, SG-LIST-05): plain words, no tabular figure; the layer says why.
-          <span className="text-sm">{t("tiles.failed")}</span>
-        ) : (
-          <span className="text-sm text-muted-foreground">{t("tiles.loading")}</span>
-        )}
-        {/* A space between count and label: the accessible name reads "1 Behandlung" (US-QS-32, F-0071); the flex column shows none. */}{" "}
-        {/* A word never breaks inside itself; a label of two words wraps between them (F-0030, SG-TYPE-07). */}
-        <span className="text-sm [overflow-wrap:normal]">{props.label}</span>
-      </LayerOpener>
+      <Button asChild variant="tinted" size="sm" className={TILE}>
+        <Link id={tileId(props.id)} to={todayAddress(props.id)} state={pushedState()}>
+          {category.status === "ready" ? (
+            // Zero reads as nothing to work through, not as a number to tap (SG-LIST-05): regular and muted.
+            <span
+              className={
+                category.count === 0
+                  ? "text-base tabular-nums text-muted-foreground"
+                  : "text-base font-semibold tabular-nums"
+              }
+            >
+              {category.count}
+            </span>
+          ) : category.status === "error" ? (
+            // A count that could not be read is unknown, never a number (P-08, SG-LIST-05): plain words, no tabular figure; the layer says why.
+            <span className="text-sm">{t("tiles.failed")}</span>
+          ) : (
+            <span className="text-sm text-muted-foreground">{t("tiles.loading")}</span>
+          )}
+          {/* A space between count and label: the accessible name reads "1 Behandlung" (US-QS-32, F-0071); the flex column shows none. */}{" "}
+          {/* A word never breaks inside itself; a label of two words wraps between them (F-0030, SG-TYPE-07). */}
+          <span className="text-sm [overflow-wrap:normal]">{props.label}</span>
+        </Link>
+      </Button>
     </li>
   );
 }
 
 /** The tile of another module, drawn like the categories; it is ready when it has a count (issue 1156). */
-const draw: DrawTile = (n, label, layer) => (
-  <CategoryTile id={layer} label={label} category={{ status: "ready", count: n }} />
+const draw: DrawTile = (n, label, section) => (
+  <CategoryTile id={section} label={label} category={{ status: "ready", count: n }} />
 );
 
 /** The tiles of the categories, then the tiles of other modules (issue 1156). */

@@ -95,9 +95,14 @@ export function PlanForm(props: {
   onSend: (input: TreatmentInput) => Promise<boolean>;
 }) {
   const today = localToday(new Date(), currentTimeZone());
+  // With only one plant the choice is made (F-0101): the keeper plans for it and need not tick it first.
+  const only = props.specimens.length === 1 ? props.specimens[0] : undefined;
   const form = useFieldForm<TreatmentFields>({
     resolver: zodResolver(treatmentSchema),
-    defaultValues: treatmentDefaults(today),
+    defaultValues: {
+      ...treatmentDefaults(today),
+      ...(only ? { specimenIds: [only.id] } : {}),
+    },
   });
   const { view, setView, onInvalid, firstPlant } = usePlanView(form);
   const chosen = useWatch({ control: form.control, name: "specimenIds" });

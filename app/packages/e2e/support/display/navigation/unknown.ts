@@ -54,18 +54,18 @@ export const UNKNOWN_ADDRESSES: readonly UnknownAddress[] = [
   { id: "unknown:path", home: "today", account: "test2", path: "/nirgendwo" },
   {
     id: "empty:anniversaries",
-    home: "today-sheet-anniversaries",
+    home: "today-anniversaries",
     account: "test7",
-    path: "/today?sheet=anniversaries",
+    path: "/today/anniversaries",
   },
-  { id: "empty:news", home: "today-sheet-news", account: "test7", path: "/today?sheet=news" },
+  { id: "empty:news", home: "today-news", account: "test7", path: "/today/news" },
   {
     id: "empty:bought",
     home: "collection-view-wishlist-sheet-bought",
     account: "test7",
     path: "/collection?view=wishlist&sheet=bought",
   },
-  { id: "empty:hints", home: "today-sheet-hints", account: "test7", path: "/today?sheet=hints" },
+  { id: "empty:hints", home: "today-hints", account: "test7", path: "/today/hints" },
   {
     id: "empty:archive",
     home: "collection-view-plants-sheet-archive",

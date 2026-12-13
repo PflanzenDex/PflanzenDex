@@ -2,13 +2,11 @@
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router";
+import { Link, MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LayerOpener } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { createQueryClient, setProfileTimeZone, SCREEN_STALE_TIME } from "../../../shared/data";
 import { FriendsBanner } from "../friends-banner/friends-banner";
-import { FriendsNewsLayer, FriendsNewsTile } from "./friends-news";
+import { FriendsNewsPage, FriendsNewsTile } from "./friends-news";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -111,28 +109,62 @@ function serverFailingFirstMark(initial: ReturnType<typeof banner>, how: "status
 }
 
 function Address() {
-  const { search } = useLocation();
-  return <output aria-label="Adresse">{search}</output>;
+  const { pathname } = useLocation();
+  return <output aria-label="Adresse">{pathname}</output>;
 }
 
-/** The tile as "Heute" draws it (count and name in one button) and its layer. */
+/** The chevron of the page: it goes where system Back goes (DS-58). */
+function Back() {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => void navigate(-1)}>
+      Zurück
+    </button>
+  );
+}
+
+/** The tile as "Heute" draws it (count and name in one link) and its page `/today/news`, pushed in the stack of Heute. */
 function Today({ at = "/today" }: { at?: string }) {
   return (
-    <MemoryRouter initialEntries={["/start", at]} initialIndex={1}>
-      <FriendsNewsTile
-        api="http://api"
-        token={token}
-        tile={(n, label, layer) => (
-          <LayerOpener id={layer}>
-            {n} {label}
-          </LayerOpener>
-        )}
-      />
-      <FriendsNewsLayer api="http://api" token={token} />
+    <MemoryRouter initialEntries={["/start", "/today", at]} initialIndex={2}>
+      <Routes>
+        <Route
+          path="/today"
+          element={
+            <FriendsNewsTile
+              api="http://api"
+              token={token}
+              tile={(n, label, section) => (
+                <Link to={`/today/${section}`}>
+                  {n} {label}
+                </Link>
+              )}
+            />
+          }
+        />
+        <Route
+          path="/today/news"
+          element={
+            <>
+              <h1>Neu bei Freunden</h1>
+              <Back />
+              <FriendsNewsPage api="http://api" token={token} />
+            </>
+          }
+        />
+      </Routes>
       <Address />
     </MemoryRouter>
   );
 }
+
+/** The page, once it is on screen: its heading stands there. */
+async function page() {
+  await screen.findByRole("heading", { level: 1, name: "Neu bei Freunden" });
+  return document.body;
+}
+/** Leaves the page by its chevron (the same step as system Back). */
+const leave = () => userEvent.click(screen.getByRole("button", { name: "Zurück" }));
 
 afterEach(() => {
   cleanup();
@@ -143,10 +175,10 @@ describe("US-QS-18 · US-SOZ-06 the new plants of friends are a tile on Heute (i
   it("US-QS-18 · US-SOZ-06 the tile names the count and opens a layer with friend, species and 'Stand'; the layer has no 'Als gelesen markieren'", async () => {
     const { posts } = server(banner(1));
     render(<Today />);
-    await userEvent.click(await screen.findByRole("button", { name: "1 Neu bei Freunden" }));
-    const layer = await screen.findByRole("dialog", { name: "Neu bei Freunden" });
+    await userEvent.click(await screen.findByRole("link", { name: "1 Neu bei Freunden" }));
+    const layer = await page();
     expect(
-      within(layer).getByRole("heading", { level: 3, name: "Clara · 1\u00a0Pflanze" }),
+      within(layer).getByRole("heading", { level: 2, name: "Clara · 1\u00a0Pflanze" }),
     ).toBeTruthy();
     expect(within(layer).getByRole("link", { name: "Glücksfeder" })).toBeTruthy();
     expect(layer.textContent).toContain("Stand: 06.10.2026");
@@ -158,47 +190,35 @@ describe("US-QS-18 · US-SOZ-06 the new plants of friends are a tile on Heute (i
   it("US-QS-32 · F-0073 the layer says once, in one line, when the news count as read: while something is new, not when only read plants are left", async () => {
     server(banner(1));
     render(<Today />);
-    await userEvent.click(await screen.findByRole("button", { name: "1 Neu bei Freunden" }));
-    const layer = await screen.findByRole("dialog", { name: "Neu bei Freunden" });
+    await userEvent.click(await screen.findByRole("link", { name: "1 Neu bei Freunden" }));
+    const layer = await page();
     expect(within(layer).getAllByText("Beim Schließen gilt alles als gelesen.")).toHaveLength(1);
     expect(within(layer).queryByRole("button", { name: /gelesen/ })).toBeNull();
-    await userEvent.keyboard("{Escape}");
-    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await userEvent.click(await screen.findByRole("button", { name: "0 Neu bei Freunden" }));
-    const again = await screen.findByRole("dialog", { name: "Neu bei Freunden" });
+    await leave();
+    await userEvent.click(await screen.findByRole("link", { name: "0 Neu bei Freunden" }));
+    const again = await page();
     expect(again.textContent).toContain("Gerade nichts Neues von Freunden.");
     expect(again.textContent).not.toContain("Beim Schließen");
-  });
-
-  it("US-QS-15 · issue 2424 the layer opens at half height below 768 px, as a sheet with two heights, whatever the length of its list", async () => {
-    setViewportWidth(360);
-    server(banner(1));
-    render(<Today />);
-    await userEvent.click(await screen.findByRole("button", { name: "1 Neu bei Freunden" }));
-    const layer = await screen.findByRole("dialog", { name: "Neu bei Freunden" });
-    expect(layer.getAttribute("data-sheet-height")).toBe("two");
-    expect(await within(layer).findByRole("separator", { name: "Höhe ändern" })).toBeTruthy();
   });
 
   it("US-SOZ-06 closing the layer marks what it showed as read, with the asOf of that copy", async () => {
     const { posts } = server(banner(1));
     render(<Today />);
-    await userEvent.click(await screen.findByRole("button", { name: "1 Neu bei Freunden" }));
-    await screen.findByRole("dialog", { name: "Neu bei Freunden" });
-    await userEvent.keyboard("{Escape}");
+    await userEvent.click(await screen.findByRole("link", { name: "1 Neu bei Freunden" }));
+    await page();
+    await leave();
     await vi.waitFor(() => expect(posts).toEqual([{ upTo: ASOF }]));
-    expect(await screen.findByRole("button", { name: "0 Neu bei Freunden" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "0 Neu bei Freunden" })).toBeTruthy();
   });
 
   it("US-SOZ-06 the read plants stay reachable: the tile still opens the layer, which shows them under 'Gelesen'", async () => {
     server(banner(1));
     render(<Today />);
-    await userEvent.click(await screen.findByRole("button", { name: "1 Neu bei Freunden" }));
-    await screen.findByRole("dialog", { name: "Neu bei Freunden" });
-    await userEvent.keyboard("{Escape}");
-    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await userEvent.click(await screen.findByRole("button", { name: "0 Neu bei Freunden" }));
-    const layer = await screen.findByRole("dialog", { name: "Neu bei Freunden" });
+    await userEvent.click(await screen.findByRole("link", { name: "1 Neu bei Freunden" }));
+    await page();
+    await leave();
+    await userEvent.click(await screen.findByRole("link", { name: "0 Neu bei Freunden" }));
+    const layer = await page();
     expect(layer.textContent).toContain("Gerade nichts Neues von Freunden.");
     // Without new plants "Gelesen" is the only section, so it is the one shown (US-QS-32).
     expect(within(layer).getByRole("heading", { name: "Gelesen · 1\u00a0Pflanze" })).toBeTruthy();
@@ -206,10 +226,10 @@ describe("US-QS-18 · US-SOZ-06 the new plants of friends are a tile on Heute (i
     expect(within(layer).queryByRole("button", { name: "Als gelesen markieren" })).toBeNull();
   });
 
-  it("US-SOZ-06 leaving Heute with the layer still open (an unmount) marks what it showed as read; opening it marks nothing", async () => {
+  it("US-SOZ-06 leaving Heute with the page still open (an unmount) marks what it showed as read; opening it marks nothing", async () => {
     const { posts } = server(banner(1));
-    const view = render(<Today at="/today?sheet=news" />);
-    const layer = await screen.findByRole("dialog", { name: "Neu bei Freunden" });
+    const view = render(<Today at="/today/news" />);
+    const layer = await page();
     await vi.waitFor(() =>
       expect(within(layer).getByRole("link", { name: "Glücksfeder" })).toBeTruthy(),
     );
@@ -221,41 +241,41 @@ describe("US-QS-18 · US-SOZ-06 the new plants of friends are a tile on Heute (i
   it("US-SOZ-06 a refused mark leaves the plants new, says so in a toast, and a later close sends again", async () => {
     const { posts } = serverFailingFirstMark(banner(1), "status");
     render(<Today />);
-    await userEvent.click(await screen.findByRole("button", { name: "1 Neu bei Freunden" }));
-    await screen.findByRole("dialog", { name: "Neu bei Freunden" });
-    await userEvent.keyboard("{Escape}");
+    await userEvent.click(await screen.findByRole("link", { name: "1 Neu bei Freunden" }));
+    await page();
+    await leave();
     expect(await screen.findByText(/sind nicht als gelesen markiert/)).toBeTruthy();
     expect(posts).toHaveLength(1);
-    expect(await screen.findByRole("button", { name: "1 Neu bei Freunden" })).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "1 Neu bei Freunden" }));
-    await screen.findByRole("dialog", { name: "Neu bei Freunden" });
-    await userEvent.keyboard("{Escape}");
+    expect(await screen.findByRole("link", { name: "1 Neu bei Freunden" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("link", { name: "1 Neu bei Freunden" }));
+    await page();
+    await leave();
     await vi.waitFor(() => expect(posts).toHaveLength(2));
     expect(posts[1]).toEqual({ upTo: ASOF });
-    expect(await screen.findByRole("button", { name: "0 Neu bei Freunden" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "0 Neu bei Freunden" })).toBeTruthy();
   });
 
   it("US-SOZ-06 a mark that cannot reach the server is caught: a toast, the plants stay new, and a later close sends again", async () => {
     const { posts } = serverFailingFirstMark(banner(1), "throw");
     render(<Today />);
-    await userEvent.click(await screen.findByRole("button", { name: "1 Neu bei Freunden" }));
-    await screen.findByRole("dialog", { name: "Neu bei Freunden" });
-    await userEvent.keyboard("{Escape}");
+    await userEvent.click(await screen.findByRole("link", { name: "1 Neu bei Freunden" }));
+    await page();
+    await leave();
     expect(await screen.findByText(/sind nicht als gelesen markiert/)).toBeTruthy();
-    await userEvent.click(await screen.findByRole("button", { name: "1 Neu bei Freunden" }));
-    await screen.findByRole("dialog", { name: "Neu bei Freunden" });
-    await userEvent.keyboard("{Escape}");
+    await userEvent.click(await screen.findByRole("link", { name: "1 Neu bei Freunden" }));
+    await page();
+    await leave();
     await vi.waitFor(() => expect(posts).toHaveLength(2));
   });
 
   it("US-SOZ-06 a second close with nothing new marks nothing again", async () => {
     const { posts } = server(banner(1));
     render(<Today />);
-    await userEvent.click(await screen.findByRole("button", { name: "1 Neu bei Freunden" }));
-    await userEvent.keyboard("{Escape}");
+    await userEvent.click(await screen.findByRole("link", { name: "1 Neu bei Freunden" }));
+    await leave();
     await vi.waitFor(() => expect(posts).toHaveLength(1));
-    await userEvent.click(await screen.findByRole("button", { name: "0 Neu bei Freunden" }));
-    await userEvent.keyboard("{Escape}");
+    await userEvent.click(await screen.findByRole("link", { name: "0 Neu bei Freunden" }));
+    await leave();
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(posts).toHaveLength(1);
   });
@@ -276,10 +296,10 @@ describe("US-QS-18 · US-SOZ-06 the new plants of friends are a tile on Heute (i
         <Today />
       </QueryClientProvider>,
     );
-    await userEvent.click(await screen.findByRole("button", { name: "1 Neu bei Freunden" }));
-    const layer = await screen.findByRole("dialog", { name: "Neu bei Freunden" });
+    await userEvent.click(await screen.findByRole("link", { name: "1 Neu bei Freunden" }));
+    const layer = await page();
     await vi.waitFor(() => expect(layer.textContent).toContain("keine Verbindung"));
-    await userEvent.keyboard("{Escape}");
+    await leave();
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(posts).toEqual([]);
   });
@@ -287,34 +307,47 @@ describe("US-QS-18 · US-SOZ-06 the new plants of friends are a tile on Heute (i
   it("US-SOZ-06 with read plants only, the tile stays and counts the new ones: 0", async () => {
     server(banner(0, [CLARA]));
     render(<Today />);
-    expect(await screen.findByRole("button", { name: "0 Neu bei Freunden" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "0 Neu bei Freunden" })).toBeTruthy();
   });
 
-  it("US-SOZ-06 ?sheet=news with only read plants stays open and shows them under 'Gelesen'", async () => {
+  it("US-SOZ-06 the page at its address with only read plants shows them under 'Gelesen'", async () => {
     server(banner(0, [CLARA]));
-    render(<Today at="/today?sheet=news" />);
-    const layer = await screen.findByRole("dialog", { name: "Neu bei Freunden" });
+    render(<Today at="/today/news" />);
+    const layer = await page();
     expect(
       await within(layer).findByRole("heading", { name: "Gelesen · 1\u00a0Pflanze" }),
     ).toBeTruthy();
-    // The open dialog hides the rest of the page from the accessibility tree, so the address is read by its label.
-    expect(screen.getByLabelText("Adresse").textContent).toBe("?sheet=news");
+    expect(screen.getByLabelText("Adresse").textContent).toBe("/today/news");
   });
 
   it("US-QS-18 · US-SOZ-06 without news there is no tile", async () => {
     server(banner(0));
     render(<Today />);
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
   });
 
-  it("US-QS-18 ?sheet=news with nothing new is taken out of the address instead of showing an empty layer", async () => {
+  it("US-QS-18 F-0103 the page at its address with nothing new shows its empty line and the way to Heute, not a silent fallback", async () => {
     server(banner(0));
-    render(<Today at="/today?sheet=news" />);
-    await vi.waitFor(() =>
-      expect(screen.getByRole("status", { name: "Adresse" }).textContent).toBe(""),
+    render(<Today at="/today/news" />);
+    await page();
+    expect(await screen.findByText("Gerade nichts Neues von Freunden.")).toBeTruthy();
+    expect(screen.getByLabelText("Adresse").textContent).toBe("/today/news");
+    await userEvent.click(screen.getByRole("button", { name: "Zu Heute" }));
+    expect(screen.getByLabelText("Adresse").textContent).toBe("/today");
+  });
+
+  it("US-QS-18 F-0103 a failed read says so with a retry, and the page keeps its address (P-10)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () =>
+        response(500, { error: { code: "system.unexpected", text: "raw" } }),
+      ),
     );
-    expect(screen.queryByRole("dialog")).toBeNull();
+    render(<Today at="/today/news" />);
+    await page();
+    expect(await screen.findByRole("button", { name: "Erneut versuchen" })).toBeTruthy();
+    expect(screen.getByLabelText("Adresse").textContent).toBe("/today/news");
   });
 
   it("US-QS-18 · US-SOZ-12 on Heute the banner leaves the new plants to the tile", async () => {
@@ -325,7 +358,7 @@ describe("US-QS-18 · US-SOZ-06 the new plants of friends are a tile on Heute (i
   });
 });
 
-describe("US-QS-32 FR-SOZ-03 'Stand' in the layer on Heute: only an older copy says so", () => {
+describe("US-QS-32 FR-SOZ-03 'Stand' in the page on Heute: only an older copy says so", () => {
   afterEach(() => {
     vi.useRealTimers();
     setProfileTimeZone(null);
@@ -337,25 +370,25 @@ describe("US-QS-32 FR-SOZ-03 'Stand' in the layer on Heute: only an older copy s
     vi.setSystemTime(new Date(iso));
   };
 
-  it("US-QS-32 FR-SOZ-03 the layer on Heute shows no 'Stand' for a copy read today, and no 'Als gelesen markieren'", async () => {
+  it("US-QS-32 FR-SOZ-03 the page on Heute shows no 'Stand' for a copy read today, and no 'Als gelesen markieren'", async () => {
     setProfileTimeZone("Europe/Berlin");
     clockAt("2026-10-06T10:05:00Z");
     server(banner(1));
     render(<Today />);
-    await userEvent.click(await screen.findByRole("button", { name: "1 Neu bei Freunden" }));
-    const layer = await screen.findByRole("dialog", { name: "Neu bei Freunden" });
+    await userEvent.click(await screen.findByRole("link", { name: "1 Neu bei Freunden" }));
+    const layer = await page();
     expect(within(layer).getByRole("link", { name: "Glücksfeder" })).toBeTruthy();
     expect(layer.textContent).not.toContain("Stand");
     expect(within(layer).queryByRole("button", { name: "Als gelesen markieren" })).toBeNull();
   });
 
-  it("US-QS-32 FR-SOZ-03 the layer on Heute says 'Stand: gestern' for a copy of yesterday", async () => {
+  it("US-QS-32 FR-SOZ-03 the page on Heute says 'Stand: gestern' for a copy of yesterday", async () => {
     setProfileTimeZone("Europe/Berlin");
     clockAt("2026-10-07T12:00:00Z");
     server(banner(1));
     render(<Today />);
-    await userEvent.click(await screen.findByRole("button", { name: "1 Neu bei Freunden" }));
-    const layer = await screen.findByRole("dialog", { name: "Neu bei Freunden" });
+    await userEvent.click(await screen.findByRole("link", { name: "1 Neu bei Freunden" }));
+    const layer = await page();
     expect(layer.textContent).toContain("Stand: gestern");
   });
 });
@@ -378,24 +411,24 @@ function gatedServer(initial: unknown) {
   return { release };
 }
 
-/** The layer on its own route, so following a row (a link to a friend's collection) unmounts it, as the app does. */
+/** The page on its own route, so following a row (a link to a friend's collection) unmounts it, as the app does. */
 function Routed() {
   return (
-    <MemoryRouter initialEntries={["/today?sheet=news"]}>
+    <MemoryRouter initialEntries={["/today/news"]}>
       <Routes>
-        <Route path="/today" element={<FriendsNewsLayer api="http://api" token={token} />} />
+        <Route path="/today/news" element={<FriendsNewsPage api="http://api" token={token} />} />
         <Route path="/friends/:friendId" element={<p>Sammlung von Clara</p>} />
       </Routes>
     </MemoryRouter>
   );
 }
 
-describe("US-QS-32 the layer on Heute is flat grouped rows: one section per friend, rows per species (issue 2198)", () => {
+describe("US-QS-32 the page on Heute is flat grouped rows: one section per friend, rows per species (issue 2198)", () => {
   it("US-QS-15 · US-QS-32 · SG-LIST-06 every friend is a section with the count of its plants, a row per species, 'N ×' for more than one plant", async () => {
     server(twoFriends());
     render(<Today />);
-    await userEvent.click(await screen.findByRole("button", { name: "4 Neu bei Freunden" }));
-    const layer = await screen.findByRole("dialog", { name: "Neu bei Freunden" });
+    await userEvent.click(await screen.findByRole("link", { name: "4 Neu bei Freunden" }));
+    const layer = await page();
     // No choice hides a friend: both sections stand in the one list, each under its own heading (SG-LIST-08).
     const clara = within(layer).getByRole("region", { name: "Clara · 3\u00a0Pflanzen" });
     const lars = within(layer).getByRole("region", { name: "Lars · 1\u00a0Pflanze" });
@@ -405,15 +438,15 @@ describe("US-QS-32 the layer on Heute is flat grouped rows: one section per frie
     expect(within(lars).getByRole("link", { name: "Monstera deliciosa" })).toBeTruthy();
     expect(within(lars).queryByRole("link", { name: /Glücksfeder/ })).toBeNull();
     expect(
-      within(layer).getByRole("heading", { level: 3, name: "Lars · 1\u00a0Pflanze" }),
+      within(layer).getByRole("heading", { level: 2, name: "Lars · 1\u00a0Pflanze" }),
     ).toBeTruthy();
   });
 
   it("US-QS-15 · US-QS-32 the sections keep the order of the banner, and 'Gelesen' comes last with the friend's name in its rows", async () => {
     server(twoFriends([LARS]));
     render(<Today />);
-    await userEvent.click(await screen.findByRole("button", { name: "4 Neu bei Freunden" }));
-    const layer = await screen.findByRole("dialog", { name: "Neu bei Freunden" });
+    await userEvent.click(await screen.findByRole("link", { name: "4 Neu bei Freunden" }));
+    const layer = await page();
     // The chips jump to a section, in the same order (SG-LIST-06).
     const chips = within(layer).getByRole("group", { name: "Zur Gruppe springen" });
     expect(
@@ -423,7 +456,7 @@ describe("US-QS-32 the layer on Heute is flat grouped rows: one section per frie
     ).toEqual(["Clara · 3\u00a0Pflanzen", "Lars · 1\u00a0Pflanze", "Gelesen · 1\u00a0Pflanze"]);
     expect(
       within(layer)
-        .getAllByRole("heading", { level: 3 })
+        .getAllByRole("heading", { level: 2 })
         .map((h) => h.textContent),
     ).toEqual(["Clara · 3\u00a0Pflanzen", "Lars · 1\u00a0Pflanze", "Gelesen · 1\u00a0Pflanze"]);
     const read = within(layer).getByRole("region", { name: "Gelesen · 1\u00a0Pflanze" });
@@ -431,19 +464,18 @@ describe("US-QS-32 the layer on Heute is flat grouped rows: one section per frie
     expect(within(read).queryByRole("link", { name: /Glücksfeder/ })).toBeNull();
   });
 
-  it("US-QS-15 · US-QS-32 a jump writes nothing into the address, and closing the layer leaves it clean, so the next opening starts at the first section", async () => {
+  it("US-QS-15 · US-QS-32 a jump writes nothing into the address, and leaving the page marks what it showed, so the next visit starts at the first section", async () => {
     const { posts } = server(twoFriends());
     render(<Today />);
-    await userEvent.click(await screen.findByRole("button", { name: "4 Neu bei Freunden" }));
-    const layer = await screen.findByRole("dialog", { name: "Neu bei Freunden" });
+    await userEvent.click(await screen.findByRole("link", { name: "4 Neu bei Freunden" }));
+    const layer = await page();
     await userEvent.click(within(layer).getByRole("button", { name: "Lars · 1\u00a0Pflanze" }));
-    expect(screen.getByLabelText("Adresse").textContent).toBe("?sheet=news");
-    await userEvent.keyboard("{Escape}");
+    expect(screen.getByLabelText("Adresse").textContent).toBe("/today/news");
+    await leave();
     await vi.waitFor(() => expect(posts).toHaveLength(1));
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByLabelText("Adresse").textContent).toBe("");
-    await userEvent.click(await screen.findByRole("button", { name: "0 Neu bei Freunden" }));
-    const again = await screen.findByRole("dialog", { name: "Neu bei Freunden" });
+    expect(screen.getByLabelText("Adresse").textContent).toBe("/today");
+    await userEvent.click(await screen.findByRole("link", { name: "0 Neu bei Freunden" }));
+    const again = await page();
     expect(
       await within(again).findByRole("heading", { name: "Gelesen · 4\u00a0Pflanzen" }),
     ).toBeTruthy();
@@ -452,8 +484,7 @@ describe("US-QS-32 the layer on Heute is flat grouped rows: one section per frie
   it("US-QS-32 · US-SOZ-06 a row links to the friend's collection, and following it marks what the layer showed as read, once", async () => {
     const { posts } = server(banner(1));
     render(<Routed />);
-    const layer = await screen.findByRole("dialog", { name: "Neu bei Freunden" });
-    const link = await within(layer).findByRole("link", { name: "Glücksfeder" });
+    const link = await screen.findByRole("link", { name: "Glücksfeder" });
     expect(link.getAttribute("href")).toBe("/friends/f1");
     await userEvent.click(link);
     expect(await screen.findByText("Sammlung von Clara")).toBeTruthy();
@@ -462,10 +493,10 @@ describe("US-QS-32 the layer on Heute is flat grouped rows: one section per frie
     expect(posts).toHaveLength(1);
   });
 
-  it("US-QS-32 while the banner loads, the layer shows a hidden skeleton of its final shape, and it goes when the banner arrives", async () => {
+  it("US-QS-32 while the banner loads, the page shows a hidden skeleton of its final shape, and it goes when the banner arrives", async () => {
     const { release } = gatedServer(twoFriends());
-    render(<Today at="/today?sheet=news" />);
-    const layer = await screen.findByRole("dialog", { name: "Neu bei Freunden" });
+    render(<Today at="/today/news" />);
+    const layer = await page();
     await vi.waitFor(() => expect(layer.querySelector("[data-news-skeleton]")).not.toBeNull());
     expect(layer.querySelector("[data-news-skeleton]")?.getAttribute("aria-hidden")).toBe("true");
     expect(within(layer).queryByRole("link")).toBeNull();
@@ -480,23 +511,40 @@ describe("NFR-12 Heute asks for the news of friends once on a cold start (issue 
     vi.mocked(fetch).mock.calls.filter(([url]) => new URL(String(url)).pathname === "/feed/banner")
       .length;
 
-  /** The layer mounts first; the tile follows when its chunk has loaded, after the answer is there. */
-  function ColdStart({ client, tile }: { client: QueryClient; tile: boolean }) {
+  /** The page mounts first (a wide window holds it beside the overview); the tile follows when its chunk has loaded, after the answer is there. */
+  function ColdStart({
+    client,
+    tile,
+    open = true,
+  }: {
+    client: QueryClient;
+    tile: boolean;
+    open?: boolean;
+  }) {
     return (
       <QueryClientProvider client={client}>
-        <MemoryRouter initialEntries={["/today"]}>
-          <FriendsNewsLayer api="http://api" token={token} />
-          {tile && (
-            <FriendsNewsTile
-              api="http://api"
-              token={token}
-              tile={(n, label, layer) => (
-                <LayerOpener id={layer}>
-                  {n} {label}
-                </LayerOpener>
-              )}
+        <MemoryRouter initialEntries={["/today/news"]}>
+          <Routes>
+            <Route
+              path="/today/*"
+              element={
+                <>
+                  {open && <FriendsNewsPage api="http://api" token={token} />}
+                  {tile && (
+                    <FriendsNewsTile
+                      api="http://api"
+                      token={token}
+                      tile={(n, label, section) => (
+                        <Link to={`/today/${section}`}>
+                          {n} {label}
+                        </Link>
+                      )}
+                    />
+                  )}
+                </>
+              }
             />
-          )}
+          </Routes>
         </MemoryRouter>
       </QueryClientProvider>
     );
@@ -517,42 +565,41 @@ describe("NFR-12 Heute asks for the news of friends once on a cold start (issue 
     const client = createQueryClient();
     const view = await layerAnswered(client);
     view.rerender(<ColdStart client={client} tile />);
-    await screen.findByRole("button", { name: "1 Neu bei Freunden" });
+    await screen.findByRole("link", { name: "1 Neu bei Freunden" });
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(bannerReads()).toBe(1);
   });
 
-  it("NFR-12 · US-SOZ-06 closing the layer after its news reads the banner again at once, so the mark shows", async () => {
+  it("NFR-12 · US-SOZ-06 leaving the page after its news reads the banner again at once, so the mark shows", async () => {
     server(banner(1));
     const client = createQueryClient();
     const view = await layerAnswered(client);
     view.rerender(<ColdStart client={client} tile />);
-    await userEvent.click(await screen.findByRole("button", { name: "1 Neu bei Freunden" }));
-    await screen.findByRole("dialog", { name: "Neu bei Freunden" });
-    await userEvent.keyboard("{Escape}");
-    await vi.waitFor(() =>
-      expect(screen.getByRole("button", { name: "0 Neu bei Freunden" })).toBeTruthy(),
-    );
-    expect(bannerReads()).toBe(2);
+    await screen.findByRole("link", { name: "1 Neu bei Freunden" });
+    // The page closes (the chevron, system Back): it marks what it showed, and the banner is read again.
+    view.rerender(<ColdStart client={client} tile open={false} />);
+    await vi.waitFor(() => expect(bannerReads()).toBe(2));
+    expect(await screen.findByRole("link", { name: "0 Neu bei Freunden" })).toBeTruthy();
   });
 
   it("NFR-12 · US-SOZ-06 coming back after the window asks again, so new plants of friends show", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
-    server(banner(1));
+    // Only read plants: leaving the page marks nothing and reads nothing again, so the count is the window's alone.
+    server(banner(0, [CLARA]));
     const client = createQueryClient();
     const view = await layerAnswered(client);
     view.unmount();
     vi.setSystemTime(Date.now() + SCREEN_STALE_TIME + 1);
-    render(<ColdStart client={client} tile />);
+    render(<ColdStart client={client} tile open={false} />);
     await vi.waitFor(() => expect(bannerReads()).toBe(2));
   });
 });
 
-describe("US-QS-32 the rows of the layer on Heute keep their height at 200 % text (issue 2293)", () => {
+describe("US-QS-32 the rows of the page on Heute keep their height at 200 % text (issue 2293)", () => {
   it("US-QS-32 the plant rows of the layer never shrink below their content, so a squeezed fit list cannot collapse them (issue 2293)", async () => {
     server(twoFriends());
-    render(<Today at="/today?sheet=news" />);
-    const layer = await screen.findByRole("dialog", { name: "Neu bei Freunden" });
+    render(<Today at="/today/news" />);
+    const layer = await page();
     const lists = await within(layer).findAllByRole("list", { name: "Neuigkeiten" });
     expect(lists).toHaveLength(2);
     // A squeezed list must not collapse a clipped row to its borders: every row keeps its content (issue 2293, as issue 2272).

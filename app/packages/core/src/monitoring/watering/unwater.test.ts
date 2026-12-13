@@ -52,7 +52,7 @@ beforeEach(() => {
 });
 
 describe("US-QS-32 undo of 'Gegossen' (monitoring.unwater)", () => {
-  it("US-QS-32 removes today's entry of the given own specimen and keeps the other ones", async () => {
+  it("US-QS-32 · US-MON-05 UW-2 removes today's entry of the given own specimen and keeps the other ones", async () => {
     watering.entries.add(`anna|${S1}|2026-10-11`);
     watering.entries.add(`anna|${S2}|2026-10-11`);
     watering.entries.add(`anna|${S1}|2026-10-10`);
@@ -64,7 +64,7 @@ describe("US-QS-32 undo of 'Gegossen' (monitoring.unwater)", () => {
     ]);
   });
 
-  it("US-QS-32 today is the local date in the given time zone, not the UTC date (NFR-08)", async () => {
+  it("US-QS-32 · US-MON-05 UW-7 today is the local date in the given time zone, not the UTC date (NFR-08)", async () => {
     watering.entries.add(`anna|${S1}|2026-10-10`);
     watering.entries.add(`anna|${S1}|2026-10-11`);
     const r = await unwater({ specimenIds: [S1], timeZone: "America/Los_Angeles" });
@@ -72,7 +72,7 @@ describe("US-QS-32 undo of 'Gegossen' (monitoring.unwater)", () => {
     expect([...watering.entries]).toEqual([`anna|${S1}|2026-10-11`]);
   });
 
-  it("US-QS-32 undoes what 'Gegossen' wrote: one step, then the same entry is gone", async () => {
+  it("US-QS-32 · US-MON-05 UW-1 undoes what 'Gegossen' wrote: both plants in one step, then the entries are gone", async () => {
     const wrote = await water([S1, S2]);
     expect(wrote).toMatchObject({ ok: true, value: { created: 2 } });
     const undone = await unwater({ specimenIds: [S1, S2], timeZone: "Europe/Berlin" });
@@ -80,21 +80,21 @@ describe("US-QS-32 undo of 'Gegossen' (monitoring.unwater)", () => {
     expect(watering.entries.size).toBe(0);
   });
 
-  it("US-QS-32 a repeat finds nothing to remove and is not an error (idempotent)", async () => {
+  it("US-QS-32 · US-MON-05 UW-6 a repeat finds nothing to remove and is not an error (idempotent)", async () => {
     watering.entries.add(`anna|${S1}|2026-10-11`);
     await unwater({ specimenIds: [S1], timeZone: "Europe/Berlin" });
     const again = await unwater({ specimenIds: [S1], timeZone: "Europe/Berlin" });
     expect(again).toMatchObject({ ok: true, value: { removed: 0 } });
   });
 
-  it("US-QS-32 a foreign specimen looks unknown, nothing of the other account is removed (P-04)", async () => {
+  it("US-QS-32 · US-MON-05 UW-4 a foreign specimen looks unknown, nothing of the other account is removed (P-04)", async () => {
     watering.entries.add(`ben|${SB}|2026-10-11`);
     const r = await unwater({ specimenIds: [SB], timeZone: "Europe/Berlin" });
     expect(r.ok === false && r.error.code).toBe("specimen.not_found");
     expect(watering.entries.has(`ben|${SB}|2026-10-11`)).toBe(true);
   });
 
-  it("US-QS-32 an unknown specimen is refused as not found and nothing is removed", async () => {
+  it("US-QS-32 · US-MON-05 UW-4 an unknown specimen is refused as not found and nothing is removed", async () => {
     watering.entries.add(`anna|${S1}|2026-10-11`);
     const r = await unwater({
       specimenIds: [S1, "00000000-0000-4000-8000-0000000000ff"],
@@ -104,9 +104,46 @@ describe("US-QS-32 undo of 'Gegossen' (monitoring.unwater)", () => {
     expect(watering.entries.has(`anna|${S1}|2026-10-11`)).toBe(true);
   });
 
-  it("US-QS-32 an archived specimen is refused as archived (the same rule as 'Gegossen')", async () => {
+  it("US-QS-32 · US-MON-05 UW-5 an archived specimen is refused as archived (the same rule as 'Gegossen')", async () => {
     const r = await unwater({ specimenIds: [SARCH], timeZone: "Europe/Berlin" });
     expect(r.ok === false && r.error.code).toBe("specimen.archived");
+  });
+
+  it("US-MON-05 UW-4 a request with an own and a foreign specimen removes nothing, also not for the own one", async () => {
+    watering.entries.add(`anna|${S1}|2026-10-11`);
+    watering.entries.add(`ben|${SB}|2026-10-11`);
+    const r = await unwater({ specimenIds: [S1, SB], timeZone: "Europe/Berlin" });
+    expect(r.ok === false && r.error.code).toBe("specimen.not_found");
+    expect([...watering.entries].sort()).toEqual([`anna|${S1}|2026-10-11`, `ben|${SB}|2026-10-11`]);
+  });
+
+  it("US-MON-05 UW-5 a request with an own and an archived specimen removes nothing, also not for the own one", async () => {
+    watering.entries.add(`anna|${S1}|2026-10-11`);
+    watering.entries.add(`anna|${SARCH}|2026-10-11`);
+    const r = await unwater({ specimenIds: [S1, SARCH], timeZone: "Europe/Berlin" });
+    expect(r.ok === false && r.error.code).toBe("specimen.archived");
+    expect(watering.entries.size).toBe(2);
+  });
+
+  it("US-MON-05 UW-6 the same Idempotency-Key gives the same answer and removes nothing again", async () => {
+    watering.entries.add(`anna|${S1}|2026-10-11`);
+    const send = () =>
+      execute(
+        monitoringUnwater({ specimens, watering, clock }),
+        { idempotency },
+        {
+          context: { userId: "anna" },
+          input: { specimenIds: [S1], timeZone: "Europe/Berlin" },
+          idempotencyKey: "same-key",
+        },
+      );
+    const first = await send();
+    // A later write of the same day must survive a repeat of the same call.
+    watering.entries.add(`anna|${S1}|2026-10-11`);
+    const repeat = await send();
+    expect(first).toMatchObject({ ok: true, value: { removed: 1 } });
+    expect(repeat).toEqual(first);
+    expect(watering.entries.has(`anna|${S1}|2026-10-11`)).toBe(true);
   });
 
   it("US-QS-32 the limit is the one of 'Gegossen': more specimens than MAX_WATERED are invalid", async () => {

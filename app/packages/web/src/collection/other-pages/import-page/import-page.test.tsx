@@ -700,7 +700,7 @@ describe("US-BES-18 the import is one filled action that says what is missing", 
     await screen.findByRole("heading", { name: "Import abgeschlossen" });
     expect(screen.getByText(/Neue Standorte ohne Lichtzone: Balkon/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Hinweise" }).getAttribute("href")).toBe(
-      "/today?sheet=hints",
+      "/today/hints",
     );
     expect(screen.getByRole("link", { name: "Zur Sammlung" }).getAttribute("href")).toBe(
       "/collection",

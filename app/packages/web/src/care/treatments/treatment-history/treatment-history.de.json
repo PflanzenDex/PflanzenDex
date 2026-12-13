@@ -1,0 +1,15 @@
+{
+  "title": "Erledigte Behandlungen",
+  "loading": "Erledigte Behandlungen werden geladen …",
+  "none.line": "Noch keine Behandlung erledigt.",
+  "none.hint": "Hake einen offenen Termin ab, dann erscheint er hier.",
+  "none.plant": "Für diese Pflanze ist noch keine Behandlung erledigt.",
+  "all": "Alle Pflanzen zeigen",
+  "filter.label": "Pflanze",
+  "filter.all": "Alle Pflanzen",
+  "entry.plant": "Pflanze: {name}",
+  "entry.agent": "Mittel: {agent}",
+  "entry.due": "Fällig am: {date}",
+  "entry.done": "Erledigt am: {date}",
+  "unknown": "unbekannt"
+}

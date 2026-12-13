@@ -159,15 +159,15 @@ describe("US-QS-09 · a view with nothing to do says so and names the next step 
       "/specimens/difficulty": { rows: [] },
     })[path];
 
-  it("US-QS-09 · US-QS-18 the empty hints (a layer of Heute) say so in text with a button to the next place, under the layer heading", async () => {
+  it("US-QS-09 · US-QS-18 the empty hints (a page of Heute) say so in text with a button to the next place, under the page heading", async () => {
     renderAt("/hints", empty);
-    const layer = await screen.findByRole("dialog", { name: "Fehlt noch" });
+    const page = await screen.findByRole("region", { name: "Fehlt noch" });
     expect(
-      await within(layer).findByRole("heading", { level: 3, name: "Nichts fehlt" }),
+      await within(page).findByRole("heading", { level: 2, name: "Nichts fehlt" }),
     ).toBeTruthy();
-    expect(within(layer).getByRole("button", { name: "Zur Sammlung" })).toBeTruthy();
-    // The page behind keeps its one main heading.
-    expect(screen.getByRole("heading", { level: 1, name: "Heute", hidden: true })).toBeTruthy();
+    expect(within(page).getByRole("button", { name: "Zur Sammlung" })).toBeTruthy();
+    // The page is the one main heading of the view: the title in its bar.
+    expect(screen.getByRole("heading", { level: 1, name: "Fehlt noch" })).toBeTruthy();
   });
 
   it("US-QS-09 the empty species comparison names what to do in its text", async () => {
