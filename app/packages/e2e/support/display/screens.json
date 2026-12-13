@@ -122,7 +122,7 @@
     "title": "Sammlung",
     "family": "collection-plants",
     "expect": {
-      "text": "Du hast noch keine Pflanze"
+      "text": "Noch keine Pflanze"
     },
     "sizes": ["360x640", "360x640@200%", "390x844"]
   },
