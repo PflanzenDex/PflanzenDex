@@ -81,6 +81,12 @@ export interface SharedSpecimen {
   readonly isCutting: boolean;
   /** Local calendar date the cutting was repotted (US-BES-04); `null` = unknown (P-08). */
   readonly repottedAt?: string | null;
+  /**
+   * The id of the approved catalog species, so the row of a friend's collection can open its page (US-SOZ-07, US-QS-32). The
+   * catalog is shared by all accounts, so the id says nothing about the owner. Core keeps it for the card; the routes of the
+   * shared lists strip it, because US-SOZ-04 does not list it. Absent or `null` for a species unknown to friends (P-08).
+   */
+  readonly speciesId?: string | null;
   readonly photoShared: boolean;
   /**
    * The version of the photo a friend may read (the `?v=` of its address, NFR-12), only with `Share_Photos` and only when
@@ -92,6 +98,15 @@ export interface SharedSpecimen {
 
 /** The part of a specimen's facts that is not a decision of the sharing row: its flag and photo come from the row (`sharedSpecimens`). */
 export type SharedFact = Omit<SharedSpecimen, "photoShared" | "photo">;
+
+/**
+ * Port: the catalog picture of species by Latin name (US-SOZ-07, US-QS-32): public catalog data shared by all accounts, never a
+ * friend's photo. The map holds the address of the picture; a species without one is missing from it (P-08). The app root answers it
+ * from the taxonomy (ADR 0003).
+ */
+export interface SharedSpeciesPictures {
+  of(latinNames: readonly string[]): Promise<ReadonlyMap<string, string>>;
+}
 
 /** Port: the whitelisted facts of the owner's specimens; the app root composes `collection` and `catalog` (ADR 0003). */
 export interface SharedFacts {

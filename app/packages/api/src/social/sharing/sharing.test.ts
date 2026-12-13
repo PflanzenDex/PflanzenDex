@@ -17,12 +17,15 @@ const SHARED_SPECIMEN: KeyShape = {
   photo: true,
 };
 const COLLECTION_CARD: KeyShape = {
+  speciesId: true,
   speciesLatin: true,
   speciesGerman: true,
   specimens: true,
   cuttings: true,
   firstCaught: true,
   iHave: true,
+  photo: { specimenId: true, version: true },
+  imageUrl: true,
 };
 
 type TokenVerifier = NonNullable<AppOptions["reviewer"]>;
@@ -346,14 +349,65 @@ describe("US-SOZ-04 what a friend sees", () => {
     expect(r.body.friend).toEqual({ name: "Anna" });
     expect(r.body.cards).toHaveLength(1);
     expect(r.body.cards[0]).toMatchObject({
+      speciesId,
       speciesLatin: latin,
       speciesGerman: "Freundespflanze",
       specimens: 2,
       iHave: true,
+      photo: null,
+      imageUrl: null,
     });
     expect(Object.keys(r.body.cards[0]).sort()).toEqual(
-      ["cuttings", "firstCaught", "iHave", "specimens", "speciesGerman", "speciesLatin"].sort(),
+      [
+        "cuttings",
+        "firstCaught",
+        "iHave",
+        "imageUrl",
+        "photo",
+        "specimens",
+        "speciesGerman",
+        "speciesId",
+        "speciesLatin",
+      ].sort(),
     );
+  });
+
+  it("US-SOZ-07 US-QS-32 US-QG-05 QG-D2 the card carries the catalog picture of its species by the Latin name, public data and no photo of the friend", async () => {
+    const PICTURE = "https://upload.wikimedia.org/soz7/freundespflanze.jpg";
+    // The catalog row of the species: its Latin name is unique to this run, the taxon lock of this file is held, and the row
+    // is deleted again in finally, so no taxon row leaks.
+    await admin.query(
+      `insert into taxon (latin_name, status, accepted_name, genus, family, catalog_fingerprint, built_at, image_url, page_url)
+       values ($1, 'resolved', $1, 'Sozialis', 'Testaceae', 'soz7', now(), $2, 'https://de.wikipedia.org/wiki/Soz7')`,
+      [latin, PICTURE],
+    );
+    try {
+      const r = await call(subB, "GET", `/friends/${friendOfBen}/collection`);
+      expect(r.status).toBe(200);
+      expect(r.body.cards[0]).toMatchObject({
+        speciesLatin: latin,
+        imageUrl: PICTURE,
+        photo: null,
+      });
+      // The source page of the picture is the species page's business: the row carries the picture address only.
+      expect(JSON.stringify(r.body)).not.toContain("wikipedia.org");
+      expectExactKeys(
+        r.body,
+        { friend: { name: true }, cards: [COLLECTION_CARD] },
+        "GET /friends/:id/collection",
+      );
+    } finally {
+      await admin.query("delete from taxon where latin_name = $1", [latin]);
+    }
+  });
+
+  it("US-SOZ-04 US-SOZ-07 the id of the species leaves with the card of the collection only, not with the shared list and not with the preview", async () => {
+    const shared = (await call(subB, "GET", `/friends/${friendOfBen}/shared`)).body;
+    const preview = (await call(subA, "GET", "/sharing/preview")).body;
+    for (const list of [shared.specimens, preview.specimens]) {
+      expect(list.length).toBeGreaterThan(0);
+      for (const item of list) expect(item).not.toHaveProperty("speciesId");
+    }
   });
 
   it("US-QG-05 QG-D2 the friend's collection carries the card fields and the friend's display name, nothing else", async () => {

@@ -187,18 +187,19 @@ Assumptions, decided by the PO (revisable):
 
 Acceptance criteria:
 
-- The shared collection appears as collector cards in the style of US-POK-01; "caught" means: the friend has a shared active specimen.
-- Per card "you have it" or "you lack it" (from my ownership, US-POK-06). Filters "I lack", "We both have".
+- The shared collection appears as a grouped list of flat rows, one per species (US-QS-32, SG-LIST-03; owner decision 2026-12-13); "caught" means: the friend has a shared active specimen.
+- Per row "you have it" (the neutral "Hast du") or "you lack it" (the single action "Wunsch erfassen"), from my ownership (US-POK-06). Filters "Alle", "Fehlen dir", "Hast du auch".
 - No rank or leaderboard comparison (FR-POK-11). Facts are shown, no rating.
 - Shared equipment appears as the friend's device list (US-EQU-12).
 
 Assumptions, decided by the PO (revisable):
 
 - The view has its own address per friend (`/friends/<friendship id>`, reached by "Sammlung ansehen" in the friend list) and reads only through `friendView`: only what the friend shares, only through a confirmed friendship, nothing while "Everything private" is on (P-05). `GET /friends/:id/collection` derives the cards on every request; an id that is not one of my friends is `friend.not_found`.
-- A card is one species the friend shares: Latin and German name, the number of shared specimens (cuttings counted separately), the earliest known catch date ("unbekannt" without one, P-08) and "Du hast sie" / "Du hast sie nicht" from my own active specimens, compared by the Latin name. A species that is unknown to friends (a private proposal) cannot be compared: the card says "Vergleich unbekannt" and is neither lacked nor shared.
-- The cards follow the look of the collector cards (US-POK-01) but not their data: the Pokédex cards come from the catalog tree (number, genus size, light zone), while a friend's card only carries what the friend shares. "Caught" means the friend shares an active specimen of the species.
-- Filters: "Alle", "Fehlen dir" (`iHave` is false), "Hast du auch" (true); cards with an unknown comparison show under "Alle" only. No rank, no leaderboard, no rating, no comparison between friends (FR-SOZ-11, FR-POK-11). Every state says what to do next (P-09); an empty filter points back to "Alle".
-- "Auf die Wunschliste" on a species I lack records a wish by the Latin name through the existing wishlist operation, so its duplicate check applies; the wish does not yet record that a friend suggested it (no source field on the wish, US-WUN).
+- A row is one species the friend shares (`ObjectRow`, no second row component): the thumbnail (the friend's photo when the friend shares one, else the catalog picture, else the drawn placeholder, Q-89), the German name as title (Q-76), the scientific name in italics on the meta level, and one meta line "1 Pflanze, 1 Steckling · seit 03.09.2026" with the shared specimens (the plants without the cuttings, the cuttings apart; a part only when there is one) and the earliest known catch date ("Fangdatum unbekannt" without one, P-08). The whole row is one link to the species page `/collection/species/<id>` (SG-TOUCH-02), also for a species I lack. A species that is unknown to friends (a private proposal) has no species page: its row is no link.
+- The row ends with one trailing element (SG-LIST-04): the neutral "Hast du" for a species I have, compared by the Latin name from my own active specimens; the tinted button "Wunsch erfassen" for a species I lack, which sits beside the row link as the single trailing control; "Vergleich unbekannt" for a species that cannot be compared (neither lacked nor shared). The rows follow the grouped list of the other pages, not the look of the collector cards (US-POK-01); a friend's row only carries what the friend shares.
+- The page names what the friend shares in one line, "<Name> teilt Art, Name, Fangdatum und Stecklinge.", and shows no line when the friend shares nothing; it makes no statement about rating or comparison (FR-SOZ-11).
+- Filters: "Alle", "Fehlen dir" (`iHave` is false), "Hast du auch" (true); rows with an unknown comparison show under "Alle" only. No rank, no leaderboard, no rating, no comparison between friends (FR-SOZ-11, FR-POK-11). Every state says what to do next (P-09); an empty filter points back to "Alle".
+- "Wunsch erfassen" on a species I lack records a wish by the Latin name through the existing wishlist operation, so its duplicate check applies; the wish does not yet record that a friend suggested it (no source field on the wish, US-WUN).
 - The friend's device list (US-EQU-12) does not exist yet; the page says so. Everything else of the story is done.
 
 ### US-SOZ-08 · Offer a plant or cutting for swapping · 🟨 new

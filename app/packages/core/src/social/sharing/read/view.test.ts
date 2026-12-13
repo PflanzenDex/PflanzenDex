@@ -220,20 +220,26 @@ describe("US-SOZ-07 a friend's shared collection as cards", () => {
     const { cards: list } = await cards(["Haworthia fasciata"]);
     expect(list).toEqual([
       {
+        speciesId: null,
         speciesLatin: "Haworthia fasciata",
         speciesGerman: "Zebra-Haworthie",
         specimens: 1,
         cuttings: 0,
         firstCaught: "2026-05-01",
         iHave: true,
+        photo: null,
+        imageUrl: null,
       },
       {
+        speciesId: null,
         speciesLatin: null,
         speciesGerman: null,
         specimens: 1,
         cuttings: 1,
         firstCaught: null,
         iHave: null,
+        photo: null,
+        imageUrl: null,
       },
     ]);
     expect((await cards([])).cards[0]?.iHave).toBe(false);
@@ -250,8 +256,142 @@ describe("US-SOZ-07 a friend's shared collection as cards", () => {
     await sharing.set("anna", S1, true, false);
     const [card] = (await cards([])).cards;
     expect(Object.keys(card ?? {}).sort()).toEqual(
-      ["cuttings", "firstCaught", "iHave", "specimens", "speciesGerman", "speciesLatin"].sort(),
+      [
+        "cuttings",
+        "firstCaught",
+        "iHave",
+        "imageUrl",
+        "photo",
+        "specimens",
+        "speciesGerman",
+        "speciesId",
+        "speciesLatin",
+      ].sort(),
     );
+  });
+});
+
+describe("US-SOZ-07 US-QS-32 the row of a species: its page, its photo, its catalog picture", () => {
+  const SPECIES = "7b0e8f1a-0000-4000-8000-000000000001";
+  const known = { ...facts[S1], speciesId: SPECIES };
+  const second = {
+    ...facts[S1],
+    id: "s3",
+    name: "Zebra 2",
+    caughtAt: "2026-03-02",
+    speciesId: SPECIES,
+  };
+  let photos: InMemorySharedPhotos;
+  let pictureAsks: string[][];
+  const pictures = {
+    of: async (names: readonly string[]) => {
+      pictureAsks.push([...names]);
+      return new Map(
+        names.includes("Haworthia fasciata")
+          ? [["Haworthia fasciata", "https://upload.example/h.jpg"]]
+          : [],
+      );
+    },
+  };
+  const rows = (
+    extra: Partial<Parameters<typeof friendCollection>[0]> = {},
+    table: Record<string, typeof known> = { [S1]: known, s3: second },
+  ) =>
+    friendCollection(
+      {
+        sharing,
+        privacy,
+        facts: new InMemoryFacts({ ...facts, ...table }),
+        mine: { latinNamesOf: async () => [] },
+        photos,
+        pictures,
+        ...extra,
+      },
+      "ben",
+      "anna",
+    );
+  beforeEach(() => {
+    photos = new InMemorySharedPhotos();
+    pictureAsks = [];
+  });
+
+  it("US-SOZ-07 the card names the catalog species of its row (the page of the species), the same for every specimen of it", async () => {
+    await sharing.setMany("anna", [S1, "s3"], true, false);
+    const { cards: list } = await rows();
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ speciesId: SPECIES, specimens: 2, firstCaught: "2026-03-02" });
+  });
+
+  it("US-SOZ-07 a species the facts name no id for has none (P-08): the row then has no page to open", async () => {
+    await sharing.set("anna", S1, true, false);
+    const { cards: list } = await rows({}, { [S1]: facts[S1] as typeof known });
+    expect(list[0]?.speciesId).toBeNull();
+  });
+
+  it("US-SOZ-07 US-WAC-05 the card carries the photo of a specimen whose row shares photos, as specimen id and version, never the object name", async () => {
+    photos.names.set(`anna:${S1}`, "0a1b2c.webp");
+    photos.names.set("anna:s3", "9f8e7d.webp");
+    await sharing.set("anna", S1, true, false);
+    await sharing.set("anna", "s3", true, true);
+    const [card] = (await rows()).cards;
+    expect(card?.photo).toEqual({ specimenId: "s3", version: "9f8e7d" });
+    expect(JSON.stringify(card)).not.toContain(".webp");
+    // The photo of the specimen whose row does not share photos is never read (P-05).
+    expect(photos.asked).toEqual([["s3"]]);
+  });
+
+  it("US-SOZ-07 US-WAC-05 without a shared photo, or without the photo port, the card has none (P-08)", async () => {
+    photos.names.set(`anna:${S1}`, "0a1b2c.webp");
+    await sharing.set("anna", S1, true, false);
+    expect((await rows()).cards[0]?.photo).toBeNull();
+    await sharing.set("anna", S1, true, true);
+    const withoutPort = await friendCollection(
+      {
+        sharing,
+        privacy,
+        facts: new InMemoryFacts({ ...facts, [S1]: known }),
+        mine: { latinNamesOf: async () => [] },
+      },
+      "ben",
+      "anna",
+    );
+    expect(withoutPort.cards[0]?.photo).toBeNull();
+  });
+
+  it("US-SOZ-07 US-QS-32 the card carries the catalog picture of its species by the Latin name, one read for all cards", async () => {
+    await sharing.setMany("anna", [S1, S2], true, false);
+    const { cards: list } = await rows({}, { [S1]: known });
+    expect(list.map((c) => [c.speciesLatin, c.imageUrl])).toEqual([
+      ["Haworthia fasciata", "https://upload.example/h.jpg"],
+      [null, null],
+    ]);
+    // Only a species with a name is asked for, once.
+    expect(pictureAsks).toEqual([["Haworthia fasciata"]]);
+  });
+
+  it("US-SOZ-07 US-QS-32 a failed picture read is reported and the cards come without a picture (P-10)", async () => {
+    await sharing.set("anna", S1, true, false);
+    const report = vi.fn();
+    const failing = { of: async () => Promise.reject(new Error("taxon unavailable")) };
+    const { cards: list } = await rows({ pictures: failing, report });
+    expect(list[0]).toMatchObject({ speciesLatin: "Haworthia fasciata", imageUrl: null });
+    expect(report).toHaveBeenCalledTimes(1);
+  });
+
+  it("US-SOZ-07 US-QS-32 a friend who shares nothing asks for no picture and no photo (P-05)", async () => {
+    expect((await rows()).cards).toEqual([]);
+    expect(pictureAsks).toEqual([]);
+    expect(photos.asked).toEqual([]);
+  });
+
+  it("US-SOZ-04 US-SOZ-07 the projection keeps the species id of a fact for the card of the collection; the routes of the shared lists strip it", async () => {
+    await sharing.set("anna", S1, true, false);
+    const { specimens } = await friendView(
+      { sharing, privacy, facts: new InMemoryFacts({ [S1]: known }) },
+      "ben",
+      "anna",
+    );
+    expect(specimens[0]?.speciesId).toBe(SPECIES);
   });
 });
 

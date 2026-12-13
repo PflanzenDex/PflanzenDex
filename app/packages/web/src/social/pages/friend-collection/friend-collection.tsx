@@ -29,7 +29,7 @@ export const collectionTitle = (name: string | null): string => {
 };
 
 /**
- * The shared collection of one friend (US-SOZ-07): the cards of the species the friend shares, the devices in their layer
+ * The shared collection of one friend (US-SOZ-07): the rows of the species the friend shares, the devices in their layer
  * (US-EQU-12) and, under "Mehr" in the top bar, the end of the friendship after a question (US-QS-32). Only what the friend
  * shares (P-05); no rank (FR-SOZ-11); unknown stays unknown (P-08). The friends page says what happened after the end.
  */
@@ -67,6 +67,7 @@ export function FriendCollectionPage(props: {
             <>
               <FriendCards
                 name={nameOf(data.friend.name)}
+                friendId={friendId}
                 cards={data.cards}
                 api={api}
                 token={props.token}

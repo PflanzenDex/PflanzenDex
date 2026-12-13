@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { RefusalClose } from "@/shared/patterns/states/banner/banner";
 import type { FriendCard as Card } from "@pflanzendex/core";
-import { useIsShort } from "@/shared/patterns/responsive/entry-list/card-page-size";
+import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
-import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
-import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
+import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
@@ -12,7 +11,7 @@ import { errorText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { createKey, useWriteAction } from "../../../../../../shared/data";
 import { addToWishlist } from "../../../../../api/friends-api";
-import { FriendCard } from "../friend-card/friend-card";
+import { FriendSpeciesRow } from "../friend-species-row/friend-species-row";
 import table from "../../../../../social.de.json";
 
 const tx = texts(table);
@@ -23,14 +22,6 @@ const FILTERS = [
   { value: "lack", label: tx("friendCollection.filterLack") },
   { value: "both", label: tx("friendCollection.filterBoth") },
 ] as const;
-
-/** Cards per page (starting values, assumption; the page size from the free height is #1029): 2 columns below 768 px (2 cards on a short phone, 4 otherwise), 3 from 768 px, 4 from 1024 px. */
-function usePageSize(): number {
-  const md = useIsMd();
-  const lg = useIsLg();
-  const short = useIsShort();
-  return lg ? 16 : md ? 12 : short ? 2 : 4;
-}
 
 const visible = (cards: readonly Card[], filter: Filter) =>
   filter === "all" ? cards : cards.filter((c) => c.iHave === (filter === "both"));
@@ -80,11 +71,13 @@ function WishNotice(props: {
 }
 
 /**
- * The cards of one friend's collection (US-SOZ-07): the line of what is shared, the filters "Alle", "Fehlen dir" and "Hast du
- * auch", the empty states and the pages of cards; a species that is missing goes to the wishlist (US-SOZ-07).
+ * The species of one friend's collection (US-SOZ-07, US-QS-32): the line naming the friend and what is shared, the filters
+ * "Alle", "Fehlen dir" and "Hast du auch", the empty states and one group of rows; a species that is missing goes to the
+ * wishlist (US-SOZ-07).
  */
 export function FriendCards(props: {
   name: string;
+  friendId: string;
   cards: readonly Card[];
   api: string;
   token: () => Promise<string | undefined>;
@@ -92,14 +85,18 @@ export function FriendCards(props: {
   const wish = useWriteAction(props.token, () => undefined);
   const [filter, setFilter] = useState<Filter>("all");
   const shown = visible(props.cards, filter);
-  const size = usePageSize();
+  const size = useRowPageSize();
+  const access = { api: props.api, token: props.token };
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      {/* One line naming only what the friend shares (US-QS-32, F-0265), without the name: the title names the friend, and a long
-          name must not wrap the line at 360 px. None while nothing is shared. */}
+      {/* One line naming the friend and only what the friend shares (US-QS-32, F-0265); a long name wraps with the line. None
+          while nothing is shared. */}
       {props.cards.length > 0 ? (
         <p className="text-sm text-muted-foreground">
-          {tx("friendCollection.sharedLine", { fields: tx("collection.shares") })}
+          {tx("friendCollection.sharedLine", {
+            name: props.name,
+            fields: tx("collection.shares"),
+          })}
         </p>
       ) : null}
       <SegmentedControl
@@ -117,10 +114,12 @@ export function FriendCards(props: {
           label={tx("friendCollection.list", { name: props.name })}
           resetKey={filter}
           getKey={(c) => c.speciesLatin ?? `${c.speciesGerman}-${c.firstCaught}`}
-          listClassName="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2 md:grid-cols-3 lg:grid-cols-4"
+          listClassName={OBJECT_GROUP}
           renderItem={(c) => (
-            <FriendCard
+            <FriendSpeciesRow
               card={c}
+              friendId={props.friendId}
+              access={access}
               busy={wish.running}
               onWish={(card) =>
                 void wish.run(
