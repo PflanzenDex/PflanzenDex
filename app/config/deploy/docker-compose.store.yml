@@ -59,7 +59,7 @@ services:
     image: ghcr.io/pflanzendex/pflanzendex-api:${IMAGE_TAG:?IMAGE_TAG is missing}
     restart: "no"
     working_dir: /srv/app/packages/api
-    command: ["npx", "tsx", "src/media/ensure-bucket-cli.ts"]
+    command: ["tsx", "src/media/ensure-bucket-cli.ts"]
     environment:
       <<: *s3
     depends_on:

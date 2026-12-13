@@ -14,7 +14,7 @@ report="$cache/image-scan.md"
 work="$(mktemp -d)"
 trap 'rm -rf -- "$work"' EXIT
 # Nothing updates the pin (Dependabot reads no shell script): update it by hand.
-grype_image="anchore/grype:v0.121.0@sha256:621d56d1d68106b787022c81546f7e0a36202a25d1239f0c20195fab8c16f7ea"
+grype_image="anchore/grype:v0.122.1@sha256:661583704a253c0448ed63998b5ea2cd9d5a76ee71eedc4aed439b8ce3e93a1c"
 mkdir -p "$cache/grype-db"
 
 grype() {
