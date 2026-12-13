@@ -30,6 +30,7 @@
   "devDependencies": {
     "@types/pg": "catalog:",
     "@types/web-push": "3.6.4",
+    "esbuild": "catalog:",
     "tsx": "catalog:",
     "vitest": "catalog:"
   }

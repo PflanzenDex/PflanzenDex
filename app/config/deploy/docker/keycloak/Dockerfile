@@ -8,3 +8,8 @@ FROM quay.io/keycloak/keycloak:26.8.2@sha256:b12c63c23040beff917078db3d32acfefae
 # Imported on the first start of a realm only (`start --import-realm`), as before.
 COPY --link config/deploy/keycloak/pflanzendex-realm.json /opt/keycloak/data/import/pflanzendex-realm.json
 COPY --link config/dev/keycloak-theme/pflanzendex /opt/keycloak/themes/pflanzendex
+# Optimized build (issue 2856): `kc.sh build` bakes the build-time options into the image (database vendor, health endpoints,
+# the feature), so the start does not augment again and the unused database drivers drop out of the runtime. The values are
+# the ones of docker-compose.yml (KC_DB, KC_HEALTH_ENABLED, KC_FEATURES); compose starts with `--optimized`.
+ENV KC_DB=postgres KC_HEALTH_ENABLED=true KC_FEATURES=resource-indicators
+RUN /opt/keycloak/bin/kc.sh build

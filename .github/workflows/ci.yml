@@ -119,10 +119,12 @@ jobs:
       && !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    # actions: read lists the earlier ci.yml runs of the same commit (issue 2861).
     permissions:
       contents: read
       checks: read
       pull-requests: read
+      actions: read
     outputs:
       superseded: ${{ steps.reuse.outputs.superseded }}
       app-gates: ${{ steps.reuse.outputs['app-gates'] }}
@@ -176,6 +178,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: tools/lint/tool.sh gitleaks
+      # Issue 2863: the ESLint and Prettier caches (app/.cache/gates, content strategy, so a warm run still lints every changed
+      # file) survive between runs. The key holds the hashes of both configs and the lockfile, so a change starts cold; the
+      # run id makes each run save its own state, and restore-keys picks the newest one with the same config hash.
+      - uses: actions/cache@v6
+        with:
+          path: app/.cache/gates
+          key: gates-cache-${{ runner.os }}-${{ hashFiles('.nvmrc', 'app/package-lock.json', 'app/eslint.config.js', 'app/.prettierrc.json', 'app/.prettierignore') }}-${{ github.run_id }}
+          restore-keys: |
+            gates-cache-${{ runner.os }}-${{ hashFiles('.nvmrc', 'app/package-lock.json', 'app/eslint.config.js', 'app/.prettierrc.json', 'app/.prettierignore') }}-
       - run: make ci-gates
       # US-QG-08: the five most complex functions in the job summary. Report only: it runs after a failure too, and a
       # failing report never fails the job; the summary then gets one line instead of nothing (P-10).

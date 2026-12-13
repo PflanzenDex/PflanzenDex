@@ -151,6 +151,12 @@ function write(
     return response(201, state.outgoing[0]);
   }
   if (path.startsWith("/sharing/")) return writeSharing(state, path, body);
+  // The sender takes an open request back on both sides (US-SOZ-02 SR-1): it leaves the sent requests at once.
+  const withdrawn = /^\/friends\/requests\/([^/]+)\/withdraw$/.exec(path);
+  if (withdrawn) {
+    state.outgoing = state.outgoing.filter((r) => r.id !== withdrawn[1]);
+    return response(200, { status: "withdrawn" });
+  }
   if (path.endsWith("/end")) {
     state.friends = [];
     return response(200, { status: "ended" });
@@ -335,34 +341,35 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     expect(screen.getByText("Link und Code siehst du nur jetzt.")).toBeTruthy();
   });
 
-  it("US-SOZ-01 sends a request with a code and lists it as waiting", async () => {
+  it("US-SOZ-01 US-SOZ-02 SR-7 sends a request with a code: the layer closes, the request is listed as sent", async () => {
     const { calls } = fakeServer();
     show("add");
     await userEvent.click(await screen.findByRole("tab", { name: "Code eingeben" }));
     await userEvent.type(await screen.findByLabelText("Freundescode"), "ABCD-EFGH");
     await userEvent.click(screen.getByRole("button", { name: "Anfrage senden" }));
-    expect(await screen.findByText(/Anfrage gesendet/, { selector: "p" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Rückgängig: Anfrage an Anna" })).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(calls[0]).toEqual({ path: "/friends/requests", body: { code: "ABCD-EFGH" } });
+    await userEvent.click(screen.getByRole("button", { name: /^Anfragen/ }));
+    const list = await screen.findByRole("list", { name: "Anfragen" });
+    expect(within(list).getByText("Anfrage an Anna")).toBeTruthy();
   });
 
-  it("US-QS-32 · F-0005 · SG-FEED-01 a sent request is the line of the form, in the place of its hint: announced once, no toast, nothing inserted", async () => {
+  it("US-QS-32 · F-0005 · US-SOZ-02 SR-9 · SR-12 a sent request says its result once, through its undo row: no toast, the form is gone", async () => {
     fakeServer();
     show("add");
     await userEvent.click(await screen.findByRole("tab", { name: "Code eingeben" }));
-    const hint = await screen.findByText("Wer dir den Code gegeben hat, bekommt eine Anfrage.");
     await userEvent.type(screen.getByLabelText("Freundescode"), "ABCD-EFGH");
     await userEvent.click(screen.getByRole("button", { name: "Anfrage senden" }));
     const result = "Anfrage gesendet. Sobald die Person sie annimmt, seid ihr befreundet.";
-    // The same paragraph says it: the form gains no element and nothing moves (SG-FEED-05).
-    expect((await screen.findByText(result, { selector: "p" })) === hint).toBe(true);
-    expect(said()).toBe(result);
-    expect(screen.queryAllByText(result).filter((e) => !e.hasAttribute("aria-live"))).toHaveLength(
-      1,
-    );
+    await screen.findByRole("button", { name: "Rückgängig: Anfrage an Anna" });
+    await waitFor(() => expect(said()).toBe(result));
+    // The live region says it; no other element repeats the sentence, and the assertive region stays empty.
+    expect(
+      screen.queryAllByText(result).filter((e) => e.closest("[aria-live]") === null),
+    ).toHaveLength(0);
     expect(document.querySelector("[aria-live=assertive]")?.textContent).toBe("");
-    // A new code brings the hint back, so a second request reads as a new one.
-    await userEvent.type(screen.getByLabelText("Freundescode"), "X");
-    expect(screen.getByText("Wer dir den Code gegeben hat, bekommt eine Anfrage.")).toBeTruthy();
+    expect(screen.getByText("Gesendet")).toBeTruthy();
   });
 
   it("US-QS-32 · SG-BASE-01 the focus does not fall to the body when 'Anfrage senden' is tapped: the button stays focusable while it sends, and a second tap sends nothing (issue 2464, F-0094)", async () => {
@@ -377,7 +384,10 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
         await gate;
       return plain ? plain(url, init) : new Response("{}", { status: 404 });
     });
-    show("add");
+    // The layer opens from its control, as a keeper opens it: the control takes the focus back when the layer closes.
+    show();
+    const opener = await screen.findByRole("button", { name: "Freund hinzufügen" });
+    await userEvent.click(opener);
     await userEvent.click(await screen.findByRole("tab", { name: "Code eingeben" }));
     await userEvent.type(await screen.findByLabelText("Freundescode"), "ABCD-EFGH");
     const send = screen.getByRole("button", { name: "Anfrage senden" });
@@ -389,10 +399,11 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     expect(document.activeElement).toBe(sending);
     await userEvent.click(sending);
     release();
-    await screen.findByText(/Anfrage gesendet/, { selector: "p" });
+    await screen.findByRole("button", { name: "Rückgängig: Anfrage an Anna" });
     expect(calls.filter((c) => c.path === "/friends/requests")).toHaveLength(1);
-    // The focus stays on the button of the layer: not on the body, not lost (SG-BASE-01).
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Anfrage senden" }));
+    // The layer closed with the send and gives the focus back to its opener: it is not lost to the body (SG-BASE-01).
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(opener);
   });
 
   it("US-QS-32 · P-10 a request that cannot be sent at all (the sign-in is gone) is not silent: it shows at the code field with the German text, no toast", async () => {
@@ -1202,5 +1213,86 @@ describe("US-SOZ-01 IL-6 IL-7 a link opens the layer at 'Code eingeben' once the
     show();
     expect(await screen.findByText(errorText("account.email_unconfirmed"))).toBeTruthy();
     expect(screen.queryByText(/Danach sendest du hier die Anfrage/)).toBeNull();
+  });
+});
+
+describe("US-SOZ-02 withdraw of a sent request on the page", () => {
+  const sent = (extra: Partial<Req> = {}) =>
+    req({ id: "o1", direction: "sent", otherName: "Anna", ...extra });
+
+  it("US-SOZ-02 SR-8 the requests row counts the sent requests that wait for an answer", async () => {
+    fakeServer({ outgoing: [sent()] });
+    show();
+    expect(read(await screen.findByRole("button", { name: /^Anfragen/ }))).toBe(
+      "Anfragen 1 gesendet",
+    );
+  });
+
+  it("US-SOZ-02 SR-8 the requests row shows both counts when a request waits for my answer and another one is sent", async () => {
+    fakeServer({ incoming: [req()], outgoing: [sent()] });
+    show();
+    expect(read(await screen.findByRole("button", { name: /^Anfragen/ }))).toBe(
+      "Anfragen 1 wartet auf deine Antwort · 1 gesendet",
+    );
+  });
+
+  it("US-SOZ-02 SR-8 a declined request is not counted as sent: the row says there is nothing to answer", async () => {
+    fakeServer({ outgoing: [sent({ status: "declined" })] });
+    show();
+    expect(read(await screen.findByRole("button", { name: /^Anfragen/ }))).toBe(
+      "Anfragen Nichts zu beantworten",
+    );
+  });
+
+  it("US-SOZ-02 SR-10 the sent requests stand first in the list, in the order of the server, and a declined one has no withdraw button", async () => {
+    fakeServer({
+      incoming: [req({ id: "r2", otherName: "Ben" })],
+      outgoing: [sent(), sent({ id: "o2", otherName: "Clara", status: "declined" })],
+    });
+    show("requests");
+    const list = await screen.findByRole("list", { name: "Anfragen" });
+    const text = read(list);
+    expect(text.indexOf("Anfrage an Anna")).toBeLessThan(text.indexOf("Anfrage an Clara"));
+    expect(text.indexOf("Anfrage an Clara")).toBeLessThan(text.indexOf("Ben möchte"));
+    expect(
+      within(list).getByRole("button", { name: "Zurückziehen: Anfrage an Anna" }),
+    ).toBeTruthy();
+    expect(within(list).getByText("Nicht angenommen")).toBeTruthy();
+    expect(
+      within(list).queryByRole("button", { name: "Zurückziehen: Anfrage an Clara" }),
+    ).toBeNull();
+  });
+
+  it("US-SOZ-02 SR-9 SR-11 the undo row of a sent request takes it back on both sides and says the result once, without an undo", async () => {
+    const { calls } = fakeServer();
+    show("add");
+    await userEvent.click(await screen.findByRole("tab", { name: "Code eingeben" }));
+    await userEvent.type(await screen.findByLabelText("Freundescode"), "ABCD-EFGH");
+    await userEvent.click(screen.getByRole("button", { name: "Anfrage senden" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Rückgängig: Anfrage an Anna" }),
+    );
+    const result = "Anfrage an Anna zurückgezogen.";
+    await waitFor(() => expect(said()).toBe(result));
+    expect(calls).toContainEqual({ path: "/friends/requests/r1/withdraw", body: {} });
+    expect(screen.queryByRole("button", { name: "Rückgängig: Anfrage an Anna" })).toBeNull();
+    expect(screen.getByText(result, { selector: "span" })).toBeTruthy();
+    expect(screen.queryByText("Gesendet")).toBeNull();
+    expect(screen.queryByText(/^Anfragen 1 gesendet$/)).toBeNull();
+  });
+
+  it("US-SOZ-02 SR-10 SR-11 withdrawing from the requests layer leaves the row with its result and no undo, and the row is gone from the counts", async () => {
+    const { calls } = fakeServer({ outgoing: [sent()] });
+    show("requests");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Zurückziehen: Anfrage an Anna" }),
+    );
+    const list = await screen.findByRole("list", { name: "Anfragen" });
+    await waitFor(() =>
+      expect(within(list).getByText("Anfrage an Anna zurückgezogen.")).toBeTruthy(),
+    );
+    expect(within(list).queryByRole("button", { name: /Rückgängig|Zurückziehen/ })).toBeNull();
+    expect(calls).toContainEqual({ path: "/friends/requests/o1/withdraw", body: {} });
+    await waitFor(() => expect(said()).toBe("Anfrage an Anna zurückgezogen."));
   });
 });

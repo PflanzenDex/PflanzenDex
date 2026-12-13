@@ -240,6 +240,9 @@ catalogs:
     "@types/pg":
       specifier: 8.23.1
       version: 8.23.1
+    esbuild:
+      specifier: 0.28.2
+      version: 0.28.2
     pg:
       specifier: 8.23.1
       version: 8.23.1
@@ -304,6 +307,9 @@ importers:
       conventional-changelog-conventionalcommits:
         specifier: 10.4.1
         version: 10.4.1
+      esbuild:
+        specifier: "catalog:"
+        version: 0.28.2
       eslint:
         specifier: 10.15.0
         version: 10.15.0(jiti@2.7.0)(supports-color@10.2.2)
@@ -404,6 +410,9 @@ importers:
       "@types/web-push":
         specifier: 3.6.4
         version: 3.6.4
+      esbuild:
+        specifier: "catalog:"
+        version: 0.28.2
       tsx:
         specifier: "catalog:"
         version: 4.23.15

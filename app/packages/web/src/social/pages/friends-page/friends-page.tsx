@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { FriendRequest } from "@pflanzendex/core";
 import { PageHeader, type PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 import { LayerHost, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { useInvalidate } from "../../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { loadFriends, type FriendsData } from "../../api/friends-api";
@@ -9,19 +9,12 @@ import { sharingChoice } from "../../parts/sharing-panel/sharing-panel";
 import { AddFriendLayer } from "./friend-layers/add-friend-layer/add-friend-layer";
 import { AddFriendAction } from "./friend-layers/add-friend-layer/add-friend-layer.action";
 import { HelpLayer, ListLayers } from "./friend-layers/friend-layers";
-import {
-  ExchangeTiles,
-  HelpOpener,
-  LayerCountRow,
-  LayerRow,
-  countMeta,
-  newsMeta,
-  requestsMeta,
-  type TileCount,
-} from "./friend-tiles/friend-tiles";
+import { ExchangeTiles, HelpOpener, LayerRow, type TileCount } from "./friend-tiles/friend-tiles";
+import { CountedRows } from "./counted-rows/counted-rows";
 import { useTileCounts, type Options, type Token } from "./tile-counts/use-tile-counts";
 import { FriendsPageSkeleton } from "./friends-page-body/friends-page-body";
 import { FriendList } from "../../parts/friend-list/friend-list";
+import { useRequestUndo, type RequestUndo } from "./use-request-undo";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { keptFriendCode, takeOpenRequest } from "@/shared/platform/browser/friend-link";
 import { useKeptFriendCode } from "@/shared/platform/browser/use-kept-friend-code";
@@ -30,20 +23,6 @@ import table from "../../social.de.json";
 /** The cached read of the friends page; a friend's page that ends a friendship reloads it (US-QS-32). */
 export const FRIENDS_KEY = ["social", "friends"] as const;
 const tx = texts(table);
-
-/** The two counted rows on top (issue 2419): the requests that wait for my answer and the new plants of friends; each opens its layer. */
-function CountedRows(props: { requests: TileCount; news: TileCount }) {
-  return (
-    <GroupedList>
-      <LayerCountRow
-        id="requests"
-        name={tx("layers.requests")}
-        meta={countMeta(props.requests, requestsMeta)}
-      />
-      <LayerCountRow id="news" name={tx("layers.news")} meta={countMeta(props.news, newsMeta)} />
-    </GroupedList>
-  );
-}
 
 /**
  * A code kept from an invitation link opens the layer "Freund hinzufügen" once, at "Code eingeben", with the code filled in
@@ -79,19 +58,30 @@ function Body(props: {
   onWritten: () => void;
   onFriends: (has: boolean) => void;
   options: Options;
+  requestUndo: RequestUndo;
 }) {
-  const { api, token, data, options } = props;
+  const { api, token, data, options, requestUndo } = props;
   const { news, offers, matching } = useTileCounts(api, token, options);
   const add = useLayer("add");
   useOpenForKeptCode(add);
   const requests: TileCount = options.calm ? "hidden" : data.requests.incoming.length;
+  const sent = data.requests.outgoing.filter((r) => r.status === "requested").length;
   useReportFriends(data.friends.length > 0, props.onFriends);
+  // A send closes the layer and holds its request for the undo window; the layer's announcement is that hold (SR-7, SR-12).
+  const onSent = (request: FriendRequest) => {
+    add.closeLayer();
+    requestUndo.undo.hold(
+      [{ key: request.id, group: request.id, item: request, index: 0, undoable: true }],
+      tx("outgoing.sent"),
+      tx("outgoing.sentSay"),
+    );
+  };
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
       {/* The action "Freund hinzufügen" is the "+" of the bar; without a friend the empty state below carries it, so it shows once (SG-HEAD-05, SG-STATE-01). */}
       {/* The page scrolls as one view: the list of friends is its main part, and the rows before and after it scroll with it (US-QS-32, SG-LIST-01, SG-LIST-02). */}
       <section aria-label={tx("friendsPage.region")} className="flex min-w-0 flex-col gap-4">
-        <CountedRows requests={requests} news={news} />
+        <CountedRows requests={requests} sent={sent} news={news} requestUndo={requestUndo} />
         <FriendList friends={data.friends} />
         <ExchangeTiles counts={{ offers, matching }} swapMark={options.swapMark} />
         <LayerRow
@@ -103,8 +93,14 @@ function Body(props: {
           {tx("friendsPage.help")} <HelpOpener />
         </p>
       </section>
-      <AddFriendLayer api={api} token={token} onWritten={props.onWritten} />
-      <ListLayers api={api} token={token} data={data} onWritten={props.onWritten} />
+      <AddFriendLayer api={api} token={token} onWritten={props.onWritten} onSent={onSent} />
+      <ListLayers
+        api={api}
+        token={token}
+        data={data}
+        requestUndo={requestUndo}
+        onWritten={props.onWritten}
+      />
       <HelpLayer />
     </div>
   );
@@ -129,6 +125,7 @@ export function FriendsPage(props: {
   const { api, token } = props;
   const options: Options = { calm: props.calm ?? false, swapMark: props.swapMark };
   const reload = useInvalidate(FRIENDS_KEY);
+  const requestUndo = useRequestUndo(api, token, reload);
   // The "+" of the bar needs a friend: without one the empty state carries the action (SG-STATE-01).
   const [hasFriends, setHasFriends] = useState(false);
   const actions = useMemo<PageActions | undefined>(
@@ -173,6 +170,7 @@ export function FriendsPage(props: {
               onWritten={reload}
               onFriends={setHasFriends}
               options={options}
+              requestUndo={requestUndo}
             />
           )}
         </LoadFrame>
