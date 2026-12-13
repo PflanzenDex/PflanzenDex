@@ -9,6 +9,7 @@
 // The check-run evidence that `make ci-wait` judges (evidenceOf, scanRowsOf, US-DEV-13) is here too, next to runIdOf.
 import { appendFileSync } from "node:fs";
 import { isEntryPoint } from "../../../check/shared/entry-point.mjs";
+import { fetchCheckRuns, fetchEarlierRunGoing } from "./ci-reuse.github.mjs";
 
 const POLL_SECONDS = 30;
 // Each `app-*` job has a 15 minute timeout; a little more covers queueing (starting value, assumption).
@@ -22,15 +23,18 @@ export function runIdOf(checkRun) {
 
 /**
  * Decision over the check runs of one job on one commit, leaving out the current run:
- * `pending` while another run of the job is queued or running, `success` when the latest finished run that did
- * real work succeeded, otherwise `none`. Skipped and cancelled runs did no work and never count.
+ * `pending` while another run of the job is queued or running (or, while no run did the job yet, while an earlier run of
+ * the commit still goes), `success` when the latest finished run that did real work succeeded, otherwise `none`. Skipped and cancelled runs did no work and never count.
  */
-export function decide(checkRuns, currentRunId) {
+export function decide(checkRuns, currentRunId, earlierRunGoing = false) {
   const others = checkRuns.filter((c) => runIdOf(c) !== String(currentRunId));
   if (others.some((c) => c.status !== "completed")) return "pending";
   const finished = others
     .filter((c) => c.conclusion !== "skipped" && c.conclusion !== "cancelled")
     .sort((a, b) => String(b.completed_at).localeCompare(String(a.completed_at)));
+  // A job that needs other jobs (`results`) has no check run until they finish. While an earlier run of the same commit
+  // still goes and no run did this job yet, its result may still come (issue 2861): wait, do not answer `none`.
+  if (finished.length === 0 && earlierRunGoing) return "pending";
   return finished[0]?.conclusion === "success" ? "success" : "none";
 }
 
@@ -85,26 +89,28 @@ export function scanRowsOf(checkRuns) {
   });
 }
 
-async function fetchCheckRuns({ repo, sha, name, token }) {
-  const url = `https://api.github.com/repos/${repo}/commits/${sha}/check-runs?check_name=${encodeURIComponent(name)}&filter=all&per_page=100`;
-  const res = await fetch(url, {
-    headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json" },
-  });
-  if (!res.ok) throw new Error(`GitHub API ${res.status} for check runs of ${name}`);
-  return (await res.json()).check_runs;
-}
-
 /** Waits while another run of the job is still going, then decides; `none` after the wait or on any API error. */
 export async function resolve(
   name,
   env,
-  { load = fetchCheckRuns, sleep, waitSeconds = WAIT_SECONDS } = {},
+  {
+    load = fetchCheckRuns,
+    loadGoing = fetchEarlierRunGoing,
+    sleep,
+    waitSeconds = WAIT_SECONDS,
+  } = {},
 ) {
   const pause = sleep ?? ((s) => new Promise((r) => setTimeout(r, s * 1000)));
   for (let waited = 0; ; waited += POLL_SECONDS) {
     let state;
     try {
-      state = decide(await load({ ...env, name }), env.runId);
+      const runs = await load({ ...env, name });
+      // The run list is read only when no other run did this job yet, the one case that needs it.
+      const idle = !runs.some(
+        (c) => runIdOf(c) !== String(env.runId) && !["skipped", "cancelled"].includes(c.conclusion),
+      );
+      const going = idle ? await loadGoing(env).catch(() => false) : false;
+      state = decide(runs, env.runId, going);
     } catch (err) {
       console.log(`ci-reuse: ${name}: ${err.message}; running the job in full`);
       return "none";
@@ -140,21 +146,19 @@ export async function isSuperseded(env, { loadHead = fetchPullHead } = {}) {
 }
 
 /**
- * The state of every job of this run (issue 1608). `superseded` is asked before each job, which may wait for a running
- * one, and once more after the last. A superseded run answers `none` for every job.
+ * The state of every job of this run (issue 1608). The jobs are decided at the same time, so their waits overlap instead
+ * of adding up (issue 2861). `superseded` is asked before them and once more after them. A superseded run answers `none`
+ * for every job.
  */
 export async function decideAll(names, { superseded, decideJob }) {
   const none = () => ({
     superseded: true,
     states: Object.fromEntries(names.map((n) => [n, "none"])),
   });
-  const states = {};
-  for (const name of names) {
-    if (await superseded()) return none();
-    states[name] = await decideJob(name);
-  }
   if (await superseded()) return none();
-  return { superseded: false, states };
+  const answers = await Promise.all(names.map((name) => decideJob(name)));
+  if (await superseded()) return none();
+  return { superseded: false, states: Object.fromEntries(names.map((n, i) => [n, answers[i]])) };
 }
 
 async function main(names) {
