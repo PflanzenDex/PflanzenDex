@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation, useNavigationType } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { UnlockEntry } from "../model/unlock-api";
 import { UnlocksProvider } from "../model/unlocks/unlocks";
+import { useLockPages } from "../lock-pages/lock-pages";
 import { LockedRows } from "../locked-rows/locked-rows";
 import { LayerOpener } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { filledIn, hasOwnBorder, isFilled, isPlain } from "@/shared/ui/button.roles";
@@ -26,6 +27,15 @@ const open = (id: string): UnlockEntry =>
     reasons: [],
     ways: [],
     mayUnlockNow: false,
+  }) as UnlockEntry;
+const friends = (): UnlockEntry =>
+  ({
+    id: "friends",
+    state: "locked",
+    announced: true,
+    reasons: [{ kind: "specimens", needed: 5, have: 2 }],
+    ways: [{ kind: "add_specimens", missing: 3 }],
+    mayUnlockNow: true,
   }) as UnlockEntry;
 const swapping = (over: Partial<UnlockEntry> = {}): UnlockEntry =>
   ({
@@ -60,12 +70,20 @@ function server(list: () => UnlockEntry[], post?: () => Promise<Response>) {
   return posts;
 }
 
-/** The address the tests check (a stale `?sheet` is taken out of it, US-QS-18); kept out of the DOM on purpose. */
+/** The address the tests check (a stale `?sheet` is taken out of it, US-QS-18) and how the keeper got there; kept out of the DOM on purpose. */
 let address = "";
+let arrival = "";
 function Address() {
   const { pathname, search } = useLocation();
   address = `${pathname}${search}`;
+  arrival = useNavigationType();
   return null;
+}
+
+/** "Freunde" as the app draws it: the lock page at its own address while locked, the page itself once open (US-ONB-05, FR-ONB-02). */
+function FriendsAtItsAddress() {
+  const lock = useLockPages("http://api", token);
+  return lock.page("friends") ?? <h1>Freunde-Seite</h1>;
 }
 
 /** The tile as "Heute" draws it (count and name in one button) and its layer. */
@@ -91,6 +109,7 @@ const page = (path: string) =>
       <UnlocksProvider api="http://api" token={token}>
         <Routes>
           <Route path="/unlock/:id" element={<UnlockPage api="http://api" token={token} />} />
+          <Route path="/friends" element={<FriendsAtItsAddress />} />
           <Route path="/" element={<LockedRows />} />
           <Route path="/collapsed" element={<Collapsed />} />
           <Route path="/inside" element={<LockedRows only={["year_in_review", "ai_access"]} />} />
@@ -150,6 +169,64 @@ describe("US-ONB-05 lock page", () => {
     expect(document.activeElement).toBe(
       screen.getByRole("heading", { level: 1, name: "Tauschbörse" }),
     );
+  });
+
+  it("US-ONB-05 · US-QS-32 F-0336 'Jetzt freischalten' on /unlock/friends ends on /friends: the address is replaced and no framed result box shows (SG-FEED-01)", async () => {
+    let unlocked = false;
+    const posts = server(
+      () => [unlocked ? open("friends") : friends()],
+      async () => {
+        unlocked = true;
+        return response(201, {});
+      },
+    );
+    const user = userEvent.setup();
+    page("/unlock/friends");
+    await user.click(await screen.findByRole("button", { name: "Jetzt freischalten" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Freunde-Seite" })).toBeTruthy();
+    expect(posts).toHaveLength(1);
+    expect(posts[0]?.path).toBe("/onboarding/unlocks/friends");
+    // The address of the lock page is gone from the history: Back does not lead into it again.
+    expect(address).toBe("/friends");
+    expect(arrival).toBe("REPLACE");
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByText(/ist jetzt freigeschaltet/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Freunde öffnen" })).toBeNull();
+  });
+
+  it("US-ONB-05 · US-QS-32 F-0336 the same unlock from the lock page at /friends itself turns it into the page and stays at that address", async () => {
+    let unlocked = false;
+    server(
+      () => [unlocked ? open("friends") : friends()],
+      async () => {
+        unlocked = true;
+        return response(201, {});
+      },
+    );
+    const user = userEvent.setup();
+    page("/friends");
+    expect(await screen.findByRole("heading", { level: 1, name: "Freunde" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Jetzt freischalten" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Freunde-Seite" })).toBeTruthy();
+    expect(address).toBe("/friends");
+    expect(arrival).not.toBe("REPLACE");
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("US-ONB-05 · US-QS-32 F-0336 another function keeps the status line and the link after the unlock (the landing covers Freunde only)", async () => {
+    let unlocked = false;
+    server(
+      () => [unlocked ? open("swapping") : swapping()],
+      async () => {
+        unlocked = true;
+        return response(201, {});
+      },
+    );
+    const user = userEvent.setup();
+    page("/unlock/swapping");
+    await user.click(await screen.findByRole("button", { name: "Jetzt freischalten" }));
+    expect((await screen.findByRole("status")).textContent).toContain("ist jetzt freigeschaltet.");
+    expect(address).toBe("/unlock/swapping");
   });
 
   it("US-ONB-05 a refused unlock stays visible with the German text of its code (P-10)", async () => {
