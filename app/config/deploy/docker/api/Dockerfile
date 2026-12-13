@@ -1,19 +1,23 @@
 # syntax=docker/dockerfile:1.29@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # API image (TE-03, TE-21). Build context is `app/`. Reproducible: base image pinned to an exact version and a digest (#761,
-# Dependabot keeps it current), `npm ci` from the lock file. Runs as the image's user `node`, never as root.
+# Dependabot keeps it current), `pnpm install --frozen-lockfile` from the lock file. Runs as the image's user `node`, never as root.
 # The same image runs the migrations (`migrate` service in docker-compose.yml, #201) and the one-shots `object-store-bucket`
 # (docker-compose.store.yml) and `keycloak-mcp` (the MCP realm setup, `/mcp`, TE-21): the config is baked in, nothing is mounted.
 # `core` is exported as TypeScript source, so the API runs through tsx (there is no separate build step).
-# Two stages (issue 2520): `deps` installs the packages, the runtime stage copies them. The npm cache stays in `deps`,
+# Two stages (issue 2520): `deps` installs the packages, the runtime stage copies them. The pnpm store stays in `deps`,
 # so the runtime image does not carry it.
 FROM node:26.15.0-alpine3.25@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS deps
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 WORKDIR /srv/app
-COPY --link package.json package-lock.json ./
+# corepack (part of the Node image) fetches the pnpm version that the `packageManager` field of package.json names.
+RUN corepack enable
+COPY --link package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY --link packages/core/package.json packages/core/
 COPY --link packages/db/package.json packages/db/
 COPY --link packages/api/package.json packages/api/
 COPY --link packages/web/package.json packages/web/
-RUN npm ci --workspace @pflanzendex/api --include-workspace-root=false
+COPY --link packages/e2e/package.json packages/e2e/
+RUN pnpm install --frozen-lockfile --filter @pflanzendex/api...
 
 FROM node:26.15.0-alpine3.25@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
 # Fixed Alpine packages arrive even when the upstream image is not rebuilt yet (issue 2849).
@@ -40,7 +44,8 @@ LABEL org.opencontainers.image.title="PflanzenDex API" \
       org.opencontainers.image.version="$APP_VERSION" \
       org.opencontainers.image.revision="$GIT_SHA"
 ENV NODE_ENV=production GIT_SHA=$GIT_SHA APP_VERSION=$APP_VERSION PORT=3000
-ENV PATH=/srv/app/node_modules/.bin:$PATH
+# pnpm links the binaries of each package into its own node_modules/.bin, so tsx of the API sits there.
+ENV PATH=/srv/app/packages/api/node_modules/.bin:/srv/app/node_modules/.bin:$PATH
 USER node
 EXPOSE 3000
 WORKDIR /srv/app/packages/api
