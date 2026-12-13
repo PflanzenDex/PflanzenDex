@@ -23,6 +23,7 @@ export type {
   LightLocationStore,
   LightZone,
   LocationKind,
+  LocationRemoved,
   LocationValues,
   ZoneUser,
   ZoneUserKind,

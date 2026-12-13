@@ -20,6 +20,7 @@ import {
   SPECIMEN_PATHS,
   careProfileRoutes,
   careProfileZoneUsageFor,
+  specimenLocationReleaseFor,
   specimenLocationUsageFor,
   specimenZoneUsageFor,
   specimenRoutes,
@@ -122,6 +123,7 @@ function bindApi(app: Hono, opt: AppOptions, reviewer: TokenVerifier, pool: Pool
         equipmentZoneUsageFor(pool),
       ],
       [specimenLocationUsageFor(pool), equipmentLocationUsageFor(pool)],
+      [specimenLocationReleaseFor()],
     ),
   );
   for (const path of SPECIES_PATHS) app.use(`${path}/*`, auth);

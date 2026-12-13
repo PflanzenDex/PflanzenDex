@@ -76,8 +76,10 @@ export const locationUsersOf = async (
 };
 
 /**
- * Removes a location only if nothing points to it; otherwise it stays and the keeper learns why (P-10): the refusal
- * carries the users, so the screen counts the plants (US-LIC-05). A refusal of the database alone has no list.
+ * Removes a location only if no active plant, care profile or sensor points to it; otherwise it stays and the keeper
+ * learns why (P-10): the refusal carries the users, so the screen counts the plants (US-LIC-05). A refusal of the
+ * database alone has no list. Archived plants do not refuse: they lose the location with the delete and the answer
+ * names them (`released`, owner decision 2026-12-13), so the undo can give it back.
  */
 export const locationDelete = (locations: LightLocationStore, usages: readonly LocationUsage[]) =>
   defineOperation({
@@ -88,6 +90,6 @@ export const locationDelete = (locations: LightLocationStore, usages: readonly L
       if (users.length > 0) return failed(appError("location.in_use", { data: users }));
       const r = await locations.remove(context.userId, id);
       if (r === "in_use") return failed(appError("location.in_use"));
-      return r === "deleted" ? ok({ id }) : failed(appError("location.not_found"));
+      return r === "not_found" ? failed(appError("location.not_found")) : ok({ id, ...r });
     },
   });

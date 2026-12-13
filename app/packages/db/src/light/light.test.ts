@@ -165,7 +165,7 @@ describe("US-ONB-02 removing a location in the database", () => {
     });
     if (typeof mine === "string") throw new Error(mine);
     expect(await locations.remove(ben, mine.id)).toBe("not_found");
-    expect(await locations.remove(anna, mine.id)).toBe("deleted");
+    expect(await locations.remove(anna, mine.id)).toEqual({ released: [] });
     expect(await locations.remove(anna, mine.id)).toBe("not_found");
     expect((await locations.list(anna)).some((l) => l.id === mine.id)).toBe(false);
   });

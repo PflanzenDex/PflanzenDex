@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { execute } from "../../kernel";
 import { InMemoryIdempotencyStore } from "../../kernel/test-helpers";
-import { specimenSetLightZone, specimenSetLocation } from "../index";
+import { specimenReattachLocation, specimenSetLightZone, specimenSetLocation } from "../index";
 import { InMemorySpecimens } from "../shared/test-helpers";
+import { ReattachStub } from "./reattach-stub";
 
 const SPECIES = "11111111-1111-4111-8111-111111111111";
 const LOC_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -11,6 +12,7 @@ const LOC_BEN = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const anna = { userId: "anna" };
 
 let specimens: InMemorySpecimens;
+let stub: ReattachStub;
 let idem: InMemoryIdempotencyStore;
 let counter = 0;
 
@@ -47,7 +49,9 @@ const create = async (
 };
 
 beforeEach(() => {
-  specimens = new InMemorySpecimens({ anna: [LOC_A, LOC_B], ben: [LOC_BEN] });
+  const known = { anna: [LOC_A, LOC_B], ben: [LOC_BEN] };
+  specimens = new InMemorySpecimens(known);
+  stub = new ReattachStub(specimens, known);
   idem = new InMemoryIdempotencyStore();
 });
 
@@ -229,5 +233,69 @@ describe("US-LIC-02 / US-BES-04 own light zone of a specimen", () => {
     const r = await setZone(z.id, ZONE_A, { context: { userId: null } });
     expect(r.ok).toBe(false);
     expect((await zoned.find("anna", z.id))?.lightZoneId ?? null).toBeNull();
+  });
+});
+
+describe("US-LIC-05 give the location back to the plants that a delete released", () => {
+  const reattach = (locationId: unknown, specimenIds: unknown, context = anna) =>
+    execute(
+      specimenReattachLocation({ specimens: stub }),
+      { idempotency: idem },
+      { context, input: { locationId, specimenIds }, idempotencyKey: `k${++counter}` },
+    );
+
+  /** An archived plant at LOC_A, released as the delete of LOC_A does it. */
+  const released = async (name: string) => {
+    const z = await create("anna", name, { locationId: LOC_A });
+    await specimens.archive("anna", z.id, null, "2026-10-01");
+    stub.releaseLocation("anna", LOC_A);
+    return z;
+  };
+
+  it("US-LIC-05: an archived plant that lost its location gets the new one and stays archived", async () => {
+    const z = await released("Alter Efeu");
+    expect((await specimens.find("anna", z.id))?.locationId).toBeNull();
+    const r = await reattach(LOC_B, [z.id]);
+    expect(r.ok && r.value).toEqual({ reattached: [z.id] });
+    expect(await specimens.find("anna", z.id)).toMatchObject({
+      locationId: LOC_B,
+      status: "archived",
+    });
+  });
+
+  it("US-LIC-05: a plant that has a location since stays where it is, and is not named", async () => {
+    const a = await released("Alter Efeu");
+    const b = await create("anna", "Neue Hoya", { locationId: LOC_A });
+    const r = await reattach(LOC_B, [a.id, b.id]);
+    expect(r.ok && r.value).toEqual({ reattached: [a.id] });
+    expect((await specimens.find("anna", b.id))?.locationId).toBe(LOC_A);
+  });
+
+  it("US-LIC-05: a location of another account is refused and nothing is written (P-04)", async () => {
+    const z = await released("Alter Efeu");
+    const before = specimens.writes;
+    const r = await reattach(LOC_BEN, [z.id]);
+    expect(!r.ok && r.error.code).toBe("location.not_found");
+    expect(specimens.writes).toBe(before);
+    expect((await specimens.find("anna", z.id))?.locationId).toBeNull();
+  });
+
+  it("US-LIC-05: a plant of another account is left alone (P-04)", async () => {
+    const foreign = await create("ben", "Bens Pflanze");
+    const r = await reattach(LOC_A, [foreign.id]);
+    expect(r.ok && r.value).toEqual({ reattached: [] });
+    expect((await specimens.find("ben", foreign.id))?.locationId).toBeNull();
+  });
+
+  it("US-LIC-05: an empty list or free text writes nothing and reports input.invalid", async () => {
+    expect(await reattach(LOC_A, [])).toMatchObject({
+      ok: false,
+      error: { code: "input.invalid" },
+    });
+    expect(await reattach("Bad", ["Efeu"])).toMatchObject({
+      ok: false,
+      error: { code: "input.invalid" },
+    });
+    expect(specimens.writes).toBe(0);
   });
 });

@@ -39,8 +39,11 @@ type WriteOptions = {
   body?: unknown;
   scope?: KeyScope;
   clearNote?: () => void;
-  /** Runs once the write worked, before the reload: the view holds the changed row in its place for the undo (SG-FEED-03). */
-  held?: () => void;
+  /**
+   * Runs once the write worked, before the reload, with the answer of the API: the view holds the changed row in its place for
+   * the undo (SG-FEED-03).
+   */
+  held?: (answer: unknown) => void;
 };
 
 type Write = (
@@ -68,13 +71,19 @@ function writeOf(
     const r = scope ? await keys.run(send, scope) : await send(newRepeatKey());
     if (!r.ok) return scope && clearNote ? withConflictDismiss(r.error, scope, clearNote) : r.error;
     setLastError(undefined);
-    held?.();
+    held?.(r.value);
     await load();
     // A write whose view holds the result says it itself (the hold announces it); this one then says nothing.
     if (message) say(message);
     return null;
   };
 }
+
+const saidRestored = (name: string) => ui("locationDelete.restored", { name });
+
+/** The IDs of the archived plants that a delete named as released (US-LIC-05); an answer without the list names none. */
+const releasedOf = (answer: unknown): readonly string[] =>
+  ((answer as { released?: readonly { id: string }[] }).released ?? []).map((p) => p.id);
 
 /** The writes on the light zones; the zone leaves the list and the live region says it (SG-FEED-01, SG-FEED-04). */
 function zoneActions(
@@ -135,15 +144,33 @@ function locationActions(
     locationDelete: (id, held) =>
       write("DELETE", `/locations/${id}`, "", {
         scope: entityKey("location", id, "delete"),
-        held,
+        // The archived plants that lost the location with it, for the undo (US-LIC-05).
+        held: (answer) => held(releasedOf(answer)),
       }),
-    // The undo of a delete sets the location up again with its name, zone and kind (a new id).
-    locationRestore: (id, e, released) =>
-      write("POST", "/locations", ui("locationDelete.restored", { name: e.name }), {
-        body: e,
-        scope: entityKey("location", id, "restore"),
-        held: released,
-      }),
+    // The undo of a delete sets the location up again with its name, zone and kind (a new id), then gives that id to the
+    // archived plants that lost the old one. The row stays until both steps worked; a retry skips the first step.
+    locationRestore: async (id, e, back) => {
+      const plants = back.plants.length > 0;
+      let made = back.made;
+      if (made === null) {
+        const f = await write("POST", "/locations", plants ? "" : saidRestored(e.name), {
+          body: e,
+          scope: entityKey("location", id, "restore"),
+          held: (answer) => {
+            made = (answer as { id: string }).id;
+            back.setUp(made);
+            if (!plants) back.released();
+          },
+        });
+        if (f || !plants) return f;
+      }
+      const g = await write("POST", "/specimens/reattach-location", saidRestored(e.name), {
+        body: { locationId: made, specimenIds: back.plants },
+        scope: entityKey("location", id, "reattach"),
+      });
+      if (!g) back.released();
+      return g;
+    },
     locationUsers: async (id) => {
       const tok = await token();
       return tok ? loadLocationUsers(api, tok, id) : { ok: false, error: SIGN_IN };

@@ -14,7 +14,12 @@ import {
   type ZoneUsage,
   type LocationUsage,
 } from "@pflanzendex/core";
-import { IdempotencyPostgres, LocationPostgres, ZonePostgres } from "@pflanzendex/db";
+import {
+  IdempotencyPostgres,
+  LocationPostgres,
+  ZonePostgres,
+  type LocationRelease,
+} from "@pflanzendex/db";
 import { Hono } from "hono";
 import type { Pool } from "pg";
 import {
@@ -56,14 +61,19 @@ async function locationUsers(c: Ctx, locations: LocationPostgres, usage: readonl
  * Boundary: species and specimens (BES-02) link no zone, so they need no source: a specimen reaches a zone
  * only through its location, which the location source already reports. Whoever first lets a field point to a zone
  * (zone override of cuttings BES-04, care profile BES-09) supplies its source via `additionalUsage`.
+ *
+ * A location delete runs `locationRelease` first in the same transaction (US-LIC-05): the archived plants at the
+ * location lose it, and the answer `{ id, released }` names them for the undo. An active plant, a care profile or a
+ * sensor refuses the delete and undoes the release.
  */
 export function lightRoutes(
   pool: Pool,
   additionalUsage: readonly ZoneUsage[] = [],
   locationUsage: readonly LocationUsage[] = [],
+  locationRelease: readonly LocationRelease[] = [],
 ): Hono<AuthEnv> {
   const zones = new ZonePostgres(pool);
-  const locations = new LocationPostgres(pool);
+  const locations = new LocationPostgres(pool, locationRelease);
   const deps = { idempotency: new IdempotencyPostgres(pool) };
   const routes = new Hono<AuthEnv>();
 

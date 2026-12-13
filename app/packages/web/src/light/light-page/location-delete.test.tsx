@@ -46,6 +46,10 @@ interface Server {
   /** The answer of `DELETE /locations/s1`: `null` deletes it, else the refusal. */
   refuse: { status: number; error: Record<string, unknown> } | null;
   usersFail: boolean;
+  /** The archived plants that lose the location with the delete, as `DELETE /locations/s1` names them (US-LIC-05). */
+  released: unknown[];
+  /** `POST /specimens/reattach-location` fails with a server error while this is set. */
+  reattachFails: boolean;
 }
 
 type Answer = (body: unknown) => Promise<Response>;
@@ -54,7 +58,7 @@ type Answer = (body: unknown) => Promise<Response>;
 function routesOf(server: Server): Record<string, Answer> {
   const gone = () => {
     server.locations = server.locations.filter((l) => l.id !== "s1");
-    return response(200, { id: "s1" });
+    return response(200, { id: "s1", released: server.released });
   };
   return {
     "GET /light-zones": () => response(200, { zones: [zone1, zone2] }),
@@ -71,6 +75,10 @@ function routesOf(server: Server): Record<string, Answer> {
       server.locations = [{ ...bad, ...(body as object) }];
       return response(200, {});
     },
+    "POST /specimens/reattach-location": (body) =>
+      server.reattachFails
+        ? response(500, { error: { code: "internal", text: "raw" } })
+        : response(200, { reattached: (body as { specimenIds: string[] }).specimenIds }),
     "POST /locations": (body) => {
       server.locations.push({
         id: "s9",
@@ -82,7 +90,15 @@ function routesOf(server: Server): Record<string, Answer> {
 }
 
 function fakeServer(start: Partial<Server> = {}) {
-  const server: Server = { locations: [bad], users: [], refuse: null, usersFail: false, ...start };
+  const server: Server = {
+    locations: [bad],
+    users: [],
+    refuse: null,
+    usersFail: false,
+    released: [],
+    reattachFails: false,
+    ...start,
+  };
   const calls: { method: string; path: string; body: unknown }[] = [];
   const routes = routesOf(server);
   vi.stubGlobal(
@@ -266,7 +282,7 @@ describe("US-LIC-05 the button 'Standort löschen' in the sheet of a location", 
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
-  it("US-LIC-05 a refusal of the database alone (no list, e.g. an archived plant) keeps the generic text", async () => {
+  it("US-LIC-05 a refusal of the database alone (no list, e.g. a care profile) keeps the generic text", async () => {
     fakeServer({ refuse: reasonOf({}) });
     render(page());
     await userEvent.click(await openSheet());
@@ -281,6 +297,79 @@ describe("US-LIC-05 the button 'Standort löschen' in the sheet of a location", 
     await userEvent.click(await openSheet());
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
+  });
+});
+
+describe("US-LIC-05 archived plants do not block a delete, and the undo gives the location back to them (owner decision 2026-12-13)", () => {
+  const archived = [
+    { kind: "specimen", id: "a1", name: "Alter Efeu" },
+    { kind: "specimen", id: "a2", name: "Alte Calathea" },
+  ];
+  const undoOf = () => screen.findByRole("button", { name: "Rückgängig: Standort „Bad“" });
+  const posts = (calls: { method: string; path: string; body: unknown }[], path: string) =>
+    calls.filter((c) => c.method === "POST" && c.path === path);
+
+  it("US-LIC-05 a location with only archived plants is deleted at once, like an empty one: no dialog, no count", async () => {
+    const { calls } = fakeServer({ released: archived });
+    render(page());
+    await userEvent.click(await openSheet());
+    await waitFor(() => expect(said()).toBe("Standort „Bad“ gelöscht."));
+    expect(calls.filter((c) => c.method === "DELETE")).toHaveLength(1);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(await undoOf()).toBeTruthy();
+  });
+
+  it("US-LIC-05 'Rückgängig' sets the location up again, then gives it to the archived plants that lost it", async () => {
+    const { calls } = fakeServer({ released: archived });
+    render(page());
+    await userEvent.click(await openSheet());
+    await userEvent.click(await undoOf());
+    expect(await screen.findByRole("button", { name: /^Bad\b/ })).toBeTruthy();
+    // The new location has a new id (`s9`): the plants get that one.
+    expect(posts(calls, "/specimens/reattach-location").map((c) => c.body)).toEqual([
+      { locationId: "s9", specimenIds: ["a1", "a2"] },
+    ]);
+    const order = calls.filter((c) => c.method === "POST").map((c) => c.path);
+    expect(order).toEqual(["/locations", "/specimens/reattach-location"]);
+    expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
+    expect(said()).toBe("Standort „Bad“ ist wieder da.");
+  });
+
+  it("US-LIC-05 an undo of a location without archived plants asks for no second step", async () => {
+    const { calls } = fakeServer();
+    render(page());
+    await userEvent.click(await openSheet());
+    await userEvent.click(await undoOf());
+    expect(await screen.findByRole("button", { name: /^Bad\b/ })).toBeTruthy();
+    expect(posts(calls, "/specimens/reattach-location")).toEqual([]);
+  });
+
+  it("US-LIC-05 · P-10 a second step that fails is said at the row; the retry does not set the location up twice", async () => {
+    const { server, calls } = fakeServer({ released: archived, reattachFails: true });
+    render(page());
+    await userEvent.click(await openSheet());
+    await userEvent.click(await undoOf());
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Es ist ein Fehler aufgetreten.");
+    // The row keeps its undo, so the keeper can try again.
+    const again = await undoOf();
+    expect(posts(calls, "/locations")).toHaveLength(1);
+    server.reattachFails = false;
+    await userEvent.click(again);
+    await waitFor(() => expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull());
+    expect(posts(calls, "/locations")).toHaveLength(1);
+    expect(posts(calls, "/specimens/reattach-location")).toHaveLength(2);
+    expect(server.locations.filter((l) => l.name === "Bad")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: /^Bad\b/ })).toBeTruthy();
+  });
+
+  it("US-LIC-05 the refusal still counts active plants only: the count is what the server names", async () => {
+    fakeServer({ refuse: reasonOf({ data: plants(2) }), users: plants(2), released: archived });
+    render(page());
+    await userEvent.click(await openSheet());
+    expect(plain((await screen.findByRole("alert")).textContent)).toBe(
+      "Hier stehen noch 2 Pflanzen. Stelle sie zuerst um.",
+    );
   });
 });
 

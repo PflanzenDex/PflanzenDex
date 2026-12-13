@@ -5,6 +5,10 @@ export {
   careProfileRoutes,
   careProfileZoneUsageFor,
 } from "./care-profile/care-profile-routes";
-export { specimenLocationUsageFor, specimenZoneUsageFor } from "./markers/location-routes";
+export {
+  specimenLocationReleaseFor,
+  specimenLocationUsageFor,
+  specimenZoneUsageFor,
+} from "./markers/location-routes";
 export { collectionReadSourceFor } from "./ai-port/read-source";
 export { collectionWriteSourceFor } from "./ai-port/write-source";

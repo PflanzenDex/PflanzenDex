@@ -22,6 +22,18 @@ const t = texts(table);
 
 type AppError = Promise<ApiError | null>;
 
+/**
+ * What the undo of a location delete needs (US-LIC-05): `plants` are the archived plants that lost the location, `made` is
+ * the new location when an earlier try set it up already (a retry then skips that step), `setUp` hears of the new ID, and
+ * `released` ends the hold of the row once the undo is complete.
+ */
+export interface LocationBack {
+  readonly plants: readonly string[];
+  readonly made: string | null;
+  readonly setUp: (id: string) => void;
+  readonly released: () => void;
+}
+
 export interface LightActions {
   zoneCreate: (e: ZoneInput, clearNote: () => void) => AppError;
   zoneUpdate: (id: string, e: ZoneInput) => AppError;
@@ -30,10 +42,13 @@ export interface LightActions {
   locationCreate: (e: LocationInput, clearNote: () => void) => AppError;
   /** With `held`, the view says the result itself (a zone change that moved plants, Q-139): the write then says nothing. */
   locationUpdate: (id: string, e: LocationInput, held?: () => void) => AppError;
-  /** `held` runs once the delete worked: the view keeps the row in its place for the undo (SG-FEED-03). */
-  locationDelete: (id: string, held: () => void) => AppError;
-  /** The undo of a delete: sets the location up again (a new id); `released` ends the hold of the row. */
-  locationRestore: (id: string, e: LocationInput, released: () => void) => AppError;
+  /**
+   * `held` runs once the delete worked, with the IDs of the archived plants that lost the location (they do not refuse a
+   * delete, US-LIC-05): the view keeps the row in its place for the undo (SG-FEED-03).
+   */
+  locationDelete: (id: string, held: (plants: readonly string[]) => void) => AppError;
+  /** The undo of a delete: sets the location up again (a new id), then gives it to the archived plants that lost it. */
+  locationRestore: (id: string, e: LocationInput, back: LocationBack) => AppError;
   /** What stands at the location: its plants, sensors and care profiles (Q-139). */
   locationUsers: (id: string) => Promise<Response<readonly ZoneUser[]>>;
   zoneDerive: Derive;

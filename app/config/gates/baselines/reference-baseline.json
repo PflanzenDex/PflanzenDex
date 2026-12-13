@@ -78,7 +78,6 @@
     "POST /exchange/match/:offerId/yes",
     "POST /light-zones",
     "POST /light-zones/defaults",
-    "POST /locations",
     "POST /locations/defaults",
     "POST /reminders/subscriptions",
     "POST /review/:id/decide",

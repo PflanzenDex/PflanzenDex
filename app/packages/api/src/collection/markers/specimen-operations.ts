@@ -6,6 +6,7 @@ import {
   specimenCreate,
   specimenMark,
   specimenRepotWithPot,
+  specimenReattachLocation,
   specimenRestore,
   specimenSetLightZone,
   specimenSetLocation,
@@ -16,6 +17,7 @@ import {
   PotRepotPostgres,
   SpeciesPostgres,
   SpecimenPostgres,
+  specimenReattachLocations,
 } from "@pflanzendex/db";
 import type { Pool } from "pg";
 
@@ -45,6 +47,12 @@ export function specimenOperations(pool: Pool, opt: SpecimenOperationOptions = {
     correctCatchDate: specimenCorrectCatchDate({ specimens, clock }),
     setLocation: specimenSetLocation({ specimens }),
     setLightZone: specimenSetLightZone({ specimens }),
+    reattachLocation: specimenReattachLocation({
+      specimens: {
+        reattachLocations: (userId, locationId, ids) =>
+          specimenReattachLocations(pool, userId, locationId, ids),
+      },
+    }),
     repot: specimenRepotWithPot({
       unit: new PotRepotPostgres(pool),
       clock,
