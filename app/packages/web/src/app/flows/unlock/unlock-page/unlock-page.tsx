@@ -23,6 +23,7 @@ import {
   waysText,
 } from "../model/unlock-texts";
 import { UNLOCKS_KEY, useUnlocks } from "../model/unlocks/unlocks";
+import { useLandOnFunction } from "./land-on-function";
 
 const ui = texts(table);
 
@@ -141,6 +142,8 @@ export function UnlockPage(props: { api: string; token: Token; id?: string }) {
   const heading = useFocusOn(write.message);
   const name = functionName(id);
   const entry = unlocks.entries.find((e) => e.id === id);
+  // The unlock of "Freunde" ends on its page: no result box, no link, the buttons stay off until the address changes (F-0336).
+  const landing = useLandOnFunction(id, entry, write.message);
   const unlock = useCallback(
     () =>
       run(
@@ -161,12 +164,12 @@ export function UnlockPage(props: { api: string; token: Token; id?: string }) {
       <h1 ref={heading} tabIndex={-1} id="unlock-title" className="text-xl font-semibold">
         {name}
       </h1>
-      <WriteNotes message={write.message} error={write.error} />
+      <WriteNotes message={landing ? null : write.message} error={write.error} />
       {locked ? (
         <LockedBody
           entry={entry}
           name={name}
-          running={write.running}
+          running={write.running || landing}
           onUnlock={() => void unlock()}
         />
       ) : (
@@ -174,7 +177,7 @@ export function UnlockPage(props: { api: string; token: Token; id?: string }) {
       )}
       <p className="m-0">{FUNCTION_PURPOSES[id as UnlockFunctionId]}</p>
       {/* Once open (or unlocked just now) the next step is the function itself (P-09). */}
-      {(!locked || write.message) && (
+      {(!locked || write.message) && !landing && (
         <div>
           <Button asChild>
             <Link to={functionAddress(id)}>{name} öffnen</Link>

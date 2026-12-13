@@ -103,8 +103,11 @@ export async function endFriendship(
 // The sharing writes live in `sharing-api.ts`; the re-export keeps the import path of the page (US-SOZ-04, US-SOZ-14).
 export { setSpecimenPhotos, setSpecimenSharing, setSpeciesSharing } from "./sharing-api";
 
-/** What a friend sees of a shared specimen; the repot day reaches friends as a feed event, not here (US-SOZ-04 PV-2). */
-export type PreviewSpecimen = Omit<SharedSpecimen, "repottedAt">;
+/**
+ * What a friend sees of a shared specimen; the repot day reaches friends as a feed event, not here (US-SOZ-04 PV-2), and the
+ * id of the species belongs to the card of the collection only (US-SOZ-07).
+ */
+export type PreviewSpecimen = Omit<SharedSpecimen, "repottedAt" | "speciesId">;
 
 /** "So sehen Freunde dich" (US-SOZ-04 PV-1 to PV-10): what friends see of the keeper; `everythingPrivate` suspends all of it. */
 export interface SharingPreview {

@@ -21,6 +21,7 @@ export type {
   SharedFact,
   SharedFacts,
   SharedPhotos,
+  SharedSpeciesPictures,
   SharedSpecimen,
   SharingRow,
   SharingRowSince,
