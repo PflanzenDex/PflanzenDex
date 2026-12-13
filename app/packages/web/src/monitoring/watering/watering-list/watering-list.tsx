@@ -1,8 +1,9 @@
 import { useCallback, useMemo, type ReactNode } from "react";
 import { useNavigate } from "react-router";
+import { Droplet } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { RefusalClose } from "@/shared/patterns/states/banner/banner";
-import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
+import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import type { PageBack } from "@/shared/patterns/navigation/page-header/header-row/header-row";
@@ -54,13 +55,17 @@ export function WateringList(props: {
 
 /**
  * The empty page (US-MON-05 WL-8, F-0025, SG-STATE-01): no plant is due in the next 7 days, or no plant has an interval. The list
- * cannot tell the two apart, so the one line names both, and the action leads to the intervals (P-09, P-10).
+ * cannot tell the two apart, so the title says what the list reckons ("fällig") and the line names the plants it leaves out; the
+ * action leads to the intervals (P-08, P-09, P-10).
  */
 function NothingToWater() {
   const navigate = useNavigate();
   return (
-    <EmptySection
-      text={ui("none.line")}
+    <EmptyState
+      level={2}
+      icon={Droplet}
+      title={ui("none.title")}
+      description={ui("none.line")}
       action={{ label: ui("none.action"), onClick: () => void navigate(SPECIES_MODE_ADDRESS) }}
     />
   );

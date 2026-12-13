@@ -483,18 +483,30 @@ describe("US-MON-05 WL-7 UW-1 UW-8 the undo in place", () => {
 });
 
 describe("US-MON-05 WL-8 F-0025 the empty page", () => {
-  it("US-MON-05 WL-8 F-0025 with no plant in the next 7 days or without an interval the page says so in one line and offers the way to enter an interval", async () => {
+  it("US-MON-05 WL-8 F-0025 with no plant in the next 7 days or without an interval the page shows the empty state with its title, its line and the way to enter an interval", async () => {
     fakeServer([]);
     const user = userEvent.setup();
     show();
-    expect(
-      await screen.findByText(
-        "In den nächsten 7 Tagen muss keine Pflanze gegossen werden. Pflanzen ohne Gießintervall stehen nicht in der Liste.",
-      ),
-    ).toBeTruthy();
+    const title = await screen.findByRole("heading", {
+      level: 2,
+      name: "7 Tage lang nichts fällig",
+    });
+    expect(title).toBeTruthy();
+    expect(screen.getByText("Pflanzen ohne Gießintervall fehlen hier.")).toBeTruthy();
+    expect(screen.queryByText(/In den nächsten 7 Tagen/)).toBeNull();
     await user.click(screen.getByRole("button", { name: "Gießintervall eintragen" }));
     expect(screen.getByTestId("where").textContent).toBe("/collection?view=species");
     expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
+  it("US-MON-05 WL-8 the framed empty page keeps the title Gießen as its one h1 and draws the state below it as an h2", async () => {
+    fakeServer([]);
+    show(true);
+    expect((await screen.findByRole("heading", { level: 2 })).textContent).toBe(
+      "7 Tage lang nichts fällig",
+    );
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Gießen");
   });
 });
 
