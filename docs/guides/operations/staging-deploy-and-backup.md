@@ -55,7 +55,7 @@ Migrations run on every deploy: the one-shot `migrate` (image `pflanzendex-api`)
 
 `GET /health/details` (inside the stack, see "Health check") shows the running version. The version is the commit SHA that the images carry.
 
-Builds are reproducible: `npm ci` from the lock file, every base image pinned to an exact version and a digest (Dependabot keeps the pins current, FR-QG-15). A PostgreSQL major is never taken over by Dependabot; the upgrade is the one-time runbook `postgres-major-upgrade.md`.
+Builds are reproducible: `pnpm install --frozen-lockfile` from the lock file, every base image pinned to an exact version and a digest (Dependabot keeps the pins current, FR-QG-15). A PostgreSQL major is never taken over by Dependabot; the upgrade is the one-time runbook `postgres-major-upgrade.md`.
 
 ### Local trial (a developer machine, not a host)
 
@@ -169,7 +169,7 @@ The api keeps one pool of connections to the database (the schema owner, `DATABA
 | `PFLANZENDEX_DB_LOCK_TIMEOUT_MS`             | 3000    | wait for a lock inside a request transaction (`lock_timeout`)                                        |
 | `PFLANZENDEX_DB_IDLE_TRANSACTION_TIMEOUT_MS` | 30000   | pause inside a request transaction before PostgreSQL ends it (`idle_in_transaction_session_timeout`) |
 
-**Pool size (measured 2026-11-04 on a development machine, AMD Ryzen 5 3600 with 12 threads, PostgreSQL 18.6 in Docker, 32 accounts with 100 specimens, the Heute screen = `/today` and `/specimens/hints`, `npm run perf:concurrency`):** at 32 users the throughput was 59 screens/s with 4 connections, 94 with 8, 106 with 12 and 110 with 16; the median per screen fell from 534 ms (4 connections) to 301 ms (12). 12 is the smallest pool that reaches at least 90 % of the best throughput. The numbers and the method are in `docs/records/test-logs/nfr-12.md`, section 2. On a host with fewer cores (assumption) measure with the same script before raising the size above 8.
+**Pool size (measured 2026-11-04 on a development machine, AMD Ryzen 5 3600 with 12 threads, PostgreSQL 18.6 in Docker, 32 accounts with 100 specimens, the Heute screen = `/today` and `/specimens/hints`, `pnpm run perf:concurrency`):** at 32 users the throughput was 59 screens/s with 4 connections, 94 with 8, 106 with 12 and 110 with 16; the median per screen fell from 534 ms (4 connections) to 301 ms (12). 12 is the smallest pool that reaches at least 90 % of the best throughput. The numbers and the method are in `docs/records/test-logs/nfr-12.md`, section 2. On a host with fewer cores (assumption) measure with the same script before raising the size above 8.
 
 **Where the limits apply:**
 
@@ -269,7 +269,7 @@ Limits in `docker-compose.yml` are starting values for a 3 GB host (assumptions)
 | `proxy`    | 16 MiB        | 64 MB  |
 | total      | about 815 MiB | 2.0 GB |
 
-That leaves room on a 3 GB host for the OS and Docker. The images are built in CI since TE-21, so `vite build` and `npm ci` no longer run on the host. Keycloak's first start peaks higher than its idle figure; the 900 MB limit was not hit in the local run. Recheck on the real host.
+That leaves room on a 3 GB host for the OS and Docker. The images are built in CI since TE-21, so `vite build` and `pnpm install --frozen-lockfile` no longer run on the host. Keycloak's first start peaks higher than its idle figure; the 900 MB limit was not hit in the local run. Recheck on the real host.
 
 Object store (US-WAC-06, `docker-compose.store.yml`; see "Object store of the test environment"): `object-store` 256 MB, the one-shot `object-store-bucket` 512 MB while it runs (starting values, assumptions). On 2026-11-06, on a development machine (not the target host), the store used about 50 MiB after the bucket runs and the S3 adapter test (`docker stats --no-stream`).
 

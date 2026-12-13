@@ -19,7 +19,7 @@ Number of functions above a limit, reported by ESLint rules `max-lines-per-funct
 
 ## Gate
 
-`make gates` (step `npm run lint`), repeated in `make ci`; in CI the job `app-gates` of `.github/workflows/ci.yml` runs it (`make ci-gates`) and `ci-status` requires it.
+`make gates` (step `pnpm run lint`), repeated in `make ci`; in CI the job `app-gates` of `.github/workflows/ci.yml` runs it (`make ci-gates`) and `ci-status` requires it.
 
 ## Evidence
 

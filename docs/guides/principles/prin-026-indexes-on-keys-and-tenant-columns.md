@@ -19,7 +19,7 @@ Foreign keys and `account_id` columns of the replayed migrations that have no co
 
 ## Gate
 
-`make gates` (step `npm run db-indexes`), repeated in `make ci`; in CI the job `app-gates` of `.github/workflows/ci.yml` runs it (`make ci-gates`) and `ci-status` requires it. Locally: `make db-indexes`.
+`make gates` (step `pnpm run db-indexes`), repeated in `make ci`; in CI the job `app-gates` of `.github/workflows/ci.yml` runs it (`make ci-gates`) and `ci-status` requires it. Locally: `make db-indexes`.
 
 ## Evidence
 

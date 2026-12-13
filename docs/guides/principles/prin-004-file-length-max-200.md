@@ -19,7 +19,7 @@ ESLint `max-lines` reports the offending file; the target is 0 files above 200 l
 
 ## Gate
 
-`make gates` (step `npm run lint`), repeated in `make ci`; in CI the job `app-gates` of `.github/workflows/ci.yml` runs it (`make ci-gates`) and `ci-status` requires it.
+`make gates` (step `pnpm run lint`), repeated in `make ci`; in CI the job `app-gates` of `.github/workflows/ci.yml` runs it (`make ci-gates`) and `ci-status` requires it.
 
 ## Evidence
 

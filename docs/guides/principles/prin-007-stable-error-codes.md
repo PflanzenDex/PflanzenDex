@@ -19,7 +19,7 @@ Tests check every code of `ERROR_TEXTS`: the format `<domain>.<reason>` and a no
 
 ## Gate
 
-`make ci` runs the core tests in `app/packages/core/src/kernel/error.test.ts` (step `npm run ci:tests`); in CI the job `app-tests` of `.github/workflows/ci.yml` runs them and `ci-status` requires it.
+`make ci` runs the core tests in `app/packages/core/src/kernel/error.test.ts` (step `pnpm run ci:tests`); in CI the job `app-tests` of `.github/workflows/ci.yml` runs them and `ci-status` requires it.
 
 ## Evidence
 

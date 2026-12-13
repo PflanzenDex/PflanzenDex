@@ -19,7 +19,7 @@ Number of findings of knip (exports, files and dependencies not used, and depend
 
 ## Gate
 
-`make gates` (step `npm run knip`), repeated in `make ci`; in CI the job `app-gates` of `.github/workflows/ci.yml` runs it (`make ci-gates`) and `ci-status` requires it.
+`make gates` (step `pnpm run knip`), repeated in `make ci`; in CI the job `app-gates` of `.github/workflows/ci.yml` runs it (`make ci-gates`) and `ci-status` requires it.
 
 ## Evidence
 

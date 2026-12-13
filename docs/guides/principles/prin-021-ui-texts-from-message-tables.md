@@ -19,7 +19,7 @@ Literal UI texts per file, counted by the ESLint rule `ui-text/no-literal-text`,
 
 ## Gate
 
-`make gates` (step `npm run ui-text`, plus the ESLint rule in `make lint`), repeated in `make ci`; in CI the job `app-gates` of `.github/workflows/ci.yml` runs it (`make ci-gates`) and `ci-status` requires it.
+`make gates` (step `pnpm run ui-text`, plus the ESLint rule in `make lint`), repeated in `make ci`; in CI the job `app-gates` of `.github/workflows/ci.yml` runs it (`make ci-gates`) and `ci-status` requires it.
 
 ## Evidence
 

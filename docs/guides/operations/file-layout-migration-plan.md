@@ -41,7 +41,7 @@ The prototype of the code below, run over the tracked files of `dev`, reports **
 | --- | ------------------------------------------------------------------------------------------------------- | --------- | ----------------------- |
 | 0   | Spec and ADR 0008 (#391)                                                                                | agent     | done                    |
 | 1   | Check, config, baseline, `make layout` in gates, principle PRIN-011 (Tasks 1 to 6)                      | **human** | this document           |
-| 2   | `npm run layout-fix` (dry run, apply, import rewrite; done)                                             | agent     | outline below, own plan |
+| 2   | `pnpm run layout-fix` (dry run, apply, import rewrite; done)                                             | agent     | outline below, own plan |
 | 3   | Root and `docs/`: rename, whitelist, links; touches `CLAUDE.md`, `AGENTS.md`, `.claude/`, `CODEOWNERS`  | **human** | outline below, own plan |
 | 4a  | Move `app/scripts` (48 units) into `app/tools/{check,workflow,dev}`; one PR, mechanical, a human merges | **human** | outline below, own plan |
 | 4   | Root `scripts/*.sh` to `tools/`, `app/config`, `app/gates` (Makefile, CI, hooks adapt)                  | **human** | outline below, own plan |
@@ -784,7 +784,7 @@ Expected: PASS, 1 test.
 
 - [ ] **Step 6: Lint and format the new files**
 
-Run: `cd app && npx prettier --write layout.config.mjs scripts/layout-*.mjs scripts/check-layout*.mjs && npx eslint layout.config.mjs scripts/layout-*.mjs scripts/check-layout*.mjs`
+Run: `cd app && pnpm exec prettier --write layout.config.mjs scripts/layout-*.mjs scripts/check-layout*.mjs && pnpm exec eslint layout.config.mjs scripts/layout-*.mjs scripts/check-layout*.mjs`
 Expected: no ESLint output. If `security/detect-unsafe-regex` fires on a pattern, replace the pattern by a simpler one; do not disable the rule.
 
 - [ ] **Step 7: Commit**
@@ -806,7 +806,7 @@ git commit -m "chore(qg): add the layout check CLI and configuration (FR-QG-21, 
 **Interfaces:**
 
 - Consumes: the CLI from Task 3.
-- Produces: `npm run layout`, `make layout`, `make layout-baseline`; `layout` is part of `npm run gates`, therefore of `make gates`, pre-push and `make ci`.
+- Produces: `pnpm run layout`, `make layout`, `make layout-baseline`; `layout` is part of `pnpm run gates`, therefore of `make gates`, pre-push and `make ci`.
 
 - [ ] **Step 1: Create the baseline in two steps** (the baseline file is itself a unit of `app/`, so it must exist before it is measured)
 
@@ -866,7 +866,7 @@ In the `scripts` block add the line after `"boundaries"`:
     "layout": "node scripts/check-layout.mjs",
 ```
 
-and in the `gates` script insert `npm run layout &&` directly before `npm run boundaries &&` (QG-C4 runs before QG-C5, as in `18`).
+and in the `gates` script insert `pnpm run layout &&` directly before `pnpm run boundaries &&` (QG-C4 runs before QG-C5, as in `18`).
 
 - [ ] **Step 5: Add the make targets** to `Makefile`
 
@@ -874,10 +874,10 @@ Add `layout layout-baseline` to the `.PHONY` list, and add the two targets next 
 
 ```make
 layout: ## File layout: at most 5 units per directory, names, component folders, baseline ratchet (QG-C4, US-QG-09)
-    cd $(APP) && npm run layout
+    cd $(APP) && pnpm run layout
 
 layout-baseline: ## Create or lower app/config/gates/baselines/layout-baseline.json, never enlarge it (FR-QG-22)
-    cd $(APP) && npm run layout -- --write-baseline
+    cd $(APP) && pnpm run layout -- --write-baseline
 ```
 
 - [ ] **Step 6: Run the gates**
@@ -952,7 +952,7 @@ In `18-Architecture-and-Quality-Gates.md` change `US-QG-09` from ⬜ to 🟨 (he
 - [ ] **Step 5: Run the gates**
 
 Run: `make gates`
-Expected: green (`check-principles`, `check-specs`, markdownlint, links, Prettier all pass; Prettier may reformat the new table row, then run `cd app && npx prettier --write ../Docs ../AGENTS.md` and re-run).
+Expected: green (`check-principles`, `check-specs`, markdownlint, links, Prettier all pass; Prettier may reformat the new table row, then run `cd app && pnpm exec prettier --write ../Docs ../AGENTS.md` and re-run).
 
 - [ ] **Step 6: Commit**
 
@@ -989,7 +989,7 @@ Each of these gets its own short plan, written after the previous PR is merged, 
 
 ### PR 2: `layout-fix` (done)
 
-`npm run layout-fix -- <dir> [--apply] [--kebab] [--into folder=prefix,prefix]... [--no-auto]` in `app/tools/layout-fix/` (not a gate; `make layout-fix DIR=<dir>` since FR-QG-23 step 1, with `ARGS="--move <from>=<to>"` for explicit moves). It is a dry run unless `--apply` is given.
+`pnpm run layout-fix -- <dir> [--apply] [--kebab] [--into folder=prefix,prefix]... [--no-auto]` in `app/tools/layout-fix/` (not a gate; `make layout-fix DIR=<dir>` since FR-QG-23 step 1, with `ARGS="--move <from>=<to>"` for explicit moves). It is a dry run unless `--apply` is given.
 
 - **What it does:** plans the moves for one directory (`fix-plan.mjs`), moves with `git mv`, rewrites every import that points at a moved file (`fix-rewrite.mjs`, `fix-resolve.mjs`: relative specifiers without extension, directory and `index` imports, exact names such as stylesheets, the `@/` alias per package, `vi.mock`, dynamic `import()`), and afterwards checks that every rewritten import still resolves to the file it pointed at; otherwise nothing is changed.
 - **The moves:** `--kebab` renames PascalCase and snake_case files (LY-3). A component `x.tsx` with its test, story and skeleton goes into a folder `x/` (LY-4, only below the component roots). `--into folder=prefix,prefix` groups the units that start with a prefix into a folder (the person decides by meaning). Unless `--no-auto` is given, the biggest groups of units that share a name prefix are folded into a folder until the directory is within the limit (LY-1), and a folder that is still too big is split again by the next name segment. A prefix that the directory name already carries is skipped (`care/phases/`, not `care/care/`).

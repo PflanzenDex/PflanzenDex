@@ -44,7 +44,7 @@ Facts that frame the choice:
 ## Consequences
 
 - One server dependency (a Web Push library) in `api`; no new client dependency apart from the service worker.
-- **Operator tasks** (unchanged from `09`): generate the VAPID key pair (`npx web-push generate-vapid-keys`) and store the private key as a secret; for email an SMTP account and sender address.
+- **Operator tasks** (unchanged from `09`): generate the VAPID key pair (`pnpm dlx web-push generate-vapid-keys`) and store the private key as a secret; for email an SMTP account and sender address.
 - **Follow-up work** (stories in epic MON): the Web Push adapter replacing the stub, the service worker with the action buttons, the permission flow with the iOS hint in the settings.
 - The push service of each browser vendor still sees the endpoint and delivery metadata; the privacy policy (E-12) names this.
 - Revisit when the Capacitor shell is built (item 7), or when measured delivery on a platform turns out unreliable.
