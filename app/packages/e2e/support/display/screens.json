@@ -8,7 +8,10 @@
     "tab": "today",
     "parent": null,
     "family": "today",
-    "title": "Heute"
+    "title": "Heute",
+    "expect": {
+      "text": "offen"
+    }
   },
   {
     "id": "today-treatments",
