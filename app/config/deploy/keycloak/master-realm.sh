@@ -15,7 +15,11 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-KC_EXEC="${KC_EXEC:-docker compose --env-file .env exec -T keycloak}"
+# The compose project comes from the environment (COMPOSE_FILE); --env-file only where a host .env exists (TE-21: the deploy
+# runs on the runner, which has no .env).
+compose_env=""
+if [ -f .env ]; then compose_env="--env-file .env"; fi
+KC_EXEC="${KC_EXEC:-docker compose $compose_env exec -T keycloak}"
 # Failed sign-ins before a temporary lockout, the same as the app realm (starting value, assumption).
 FAILURE_FACTOR=5
 

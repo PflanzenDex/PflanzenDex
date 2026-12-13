@@ -1,7 +1,7 @@
 # Keys of app/config/deploy/.env that the Deploy workflow may write from the GitHub environment (TE-19, #1013).
 # Format: <KEY> <var|secret>. `var` comes from the environment's variables, `secret` from its secrets (masked in logs).
-# Every key of .env.example is listed here or in the exclusion list of app/tools/dev/tests/deploy/apply-env.test.mjs, so a new
-# key forces a decision. Names that are not listed are never sent to the host.
+# Every key of .env.example is listed here or in the exclusion list of app/tools/dev/tests/deploy/deploy-env-allowlist.test.mjs,
+# so a new key forces a decision. Names that are not listed are never sent to the runner (TE-21: compose-env.sh writes them).
 DB_OWNER_USER var
 DB_OWNER_PASSWORD secret
 APP_URL var
@@ -34,7 +34,6 @@ MAIL_UI_HASH secret
 TS_APP_NAME var
 TS_AUTH_NAME var
 TS_TAG var
-COMPOSE_FILE var
 BACKUP_RETENTION_DAYS var
 CATALOG_FILL var
 ATTRIBUTE_FILL var
@@ -49,3 +48,13 @@ PFLANZENDEX_DB_CONNECT_TIMEOUT_MS var
 PFLANZENDEX_DB_STATEMENT_TIMEOUT_MS var
 PFLANZENDEX_DB_LOCK_TIMEOUT_MS var
 PFLANZENDEX_DB_IDLE_TRANSACTION_TIMEOUT_MS var
+# TE-21 (#2832): the database cluster and the object store were created with these values. They must equal them: a deploy
+# does not rotate them, and a changed value on one side only breaks the stack (the cluster keeps its own password).
+POSTGRES_USER var
+POSTGRES_PASSWORD secret
+POSTGRES_DB var
+MINIO_ROOT_PASSWORD secret
+# TE-21 (#2832): the tester account of the smoke test (scripts/smoke.sh); keycloak/smoke-user.sh created it. Empty: the
+# sign-in check is skipped.
+SMOKE_USER var
+SMOKE_PASSWORD secret

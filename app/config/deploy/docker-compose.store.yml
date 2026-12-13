@@ -47,7 +47,7 @@ services:
         limits:
           memory: 256m
   # One-shot: creates the photo bucket, idempotently (also on an existing volume), before the API starts (US-WAC-06).
-  # The same image and build as `migrate` in docker-compose.yml. It uses the store's root credentials (see the runbook).
+  # The same image as `migrate` in docker-compose.yml. It uses the store's root credentials (see the runbook).
   object-store-bucket:
     logging:
       driver: json-file
@@ -56,12 +56,7 @@ services:
         max-file: "3"
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
-    build:
-      context: ../..
-      dockerfile: config/deploy/docker/api.Dockerfile
-      args:
-        GIT_SHA: ${GIT_SHA:-unknown}
-        APP_VERSION: ${APP_VERSION:-unknown}
+    image: ghcr.io/pflanzendex/pflanzendex-api:${IMAGE_TAG:?IMAGE_TAG is missing}
     restart: "no"
     working_dir: /srv/app/packages/api
     command: ["npx", "tsx", "src/media/ensure-bucket-cli.ts"]

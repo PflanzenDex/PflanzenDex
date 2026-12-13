@@ -1,4 +1,9 @@
-import { zoneLabel, type SpecimenCard } from "@pflanzendex/core";
+import {
+  QUALITY_ETIOLATED,
+  QUALITY_HEALTHY,
+  zoneLabel,
+  type SpecimenCard,
+} from "@pflanzendex/core";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { ObjectRow } from "@/shared/lists/object-row/object-row";
 import { useObjectPhoto } from "@/shared/lists/object-row/use-object-photo";
@@ -15,8 +20,8 @@ const ui = texts(table);
 export function tileState(card: SpecimenCard): { text: string; attention: boolean } {
   if (card.treatment) return { text: ui("treatment"), attention: true };
   const quality = card.lastMeasurement?.quality;
-  if (quality === "etiolated") return { text: ui("etiolated"), attention: true };
-  if (quality === "healthy") return { text: ui("healthy"), attention: false };
+  if (quality === QUALITY_ETIOLATED) return { text: ui("etiolated"), attention: true };
+  if (quality === QUALITY_HEALTHY) return { text: ui("healthy"), attention: false };
   return { text: UNKNOWN, attention: false };
 }
 
