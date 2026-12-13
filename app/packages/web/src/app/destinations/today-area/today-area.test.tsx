@@ -629,7 +629,11 @@ describe("US-QS-26 Heute narrowed to the watering tasks by its address", () => {
   it("US-QS-26 with nothing due the filtered page still says what it shows and why the list is empty (P-09, P-10)", async () => {
     fakeServer({ due: [] });
     show("/today?tasks=watering");
-    expect(await screen.findByText("Ohne Gießintervall erinnert die App nicht.")).toBeTruthy();
+    expect(
+      await screen.findByText(
+        "In den nächsten 7 Tagen muss keine Pflanze gegossen werden. Pflanzen ohne Gießintervall stehen nicht in der Liste.",
+      ),
+    ).toBeTruthy();
     expect(screen.getByText(FILTER_NOTICE)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Alle Aufgaben zeigen" })).toBeTruthy();
   });
@@ -919,7 +923,11 @@ describe("US-QS-18 the pages keep the actions of their items", () => {
   it("US-QS-18 · US-MON-05 · F-0025 the page Gießen shows the empty state with its next step", async () => {
     fakeServer();
     show("/today/watering");
-    expect(await screen.findByText("Ohne Gießintervall erinnert die App nicht.")).toBeTruthy();
+    expect(
+      await screen.findByText(
+        "In den nächsten 7 Tagen muss keine Pflanze gegossen werden. Pflanzen ohne Gießintervall stehen nicht in der Liste.",
+      ),
+    ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Gießintervall eintragen" })).toBeTruthy();
   });
 });

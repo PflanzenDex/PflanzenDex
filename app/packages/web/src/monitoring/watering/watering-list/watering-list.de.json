@@ -6,7 +6,7 @@
   "group.later": "Später",
   "group.count.one": "{count} Pflanze",
   "group.count.other": "{count} Pflanzen",
-  "none.line": "Ohne Gießintervall erinnert die App nicht.",
+  "none.line": "In den nächsten 7 Tagen muss keine Pflanze gegossen werden. Pflanzen ohne Gießintervall stehen nicht in der Liste.",
   "none.action": "Gießintervall eintragen",
   "since.never": "Noch nie gegossen",
   "since.today": "Heute gegossen",

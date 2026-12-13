@@ -41,6 +41,9 @@ export interface WateringDue {
   readonly daysSince: number;
 }
 
+/** How many days ahead the page "Gießen" lists a plant that is not due yet (owner decision 2026-12-13, US-MON-05 WL-2). */
+export const WATERING_AHEAD_DAYS = 7;
+
 /** A plant with an interval and its next watering (US-MON-05, WL-2): due or later. */
 export interface WateringPlanned extends WateringDue {
   /** Whole days from today to the next watering: 0 or less = due (overdue below 0), more = later. */
@@ -74,6 +77,20 @@ export function wateringPlan(
       ];
     })
     .sort((a, b) => a.inDays - b.inDays || a.name.localeCompare(b.name, "de"));
+}
+
+/**
+ * The plants of the page "Gießen" (US-MON-05 WL-2): the plan up to `WATERING_AHEAD_DAYS` ahead, so "Später" holds the plants
+ * due in 1 to 7 days and a plant further out is not listed (owner decision 2026-12-13). The plan itself, and the plants that
+ * are due (`wateringDue`), keep no window. A plant that is not listed has an interval and is not due soon, so nothing is
+ * hidden that the keeper has to act on (P-10); it shows as soon as it is within the window.
+ */
+export function wateringAhead(
+  candidates: readonly WateringCandidate[],
+  today: string,
+  days: number = WATERING_AHEAD_DAYS,
+): WateringPlanned[] {
+  return wateringPlan(candidates, today).filter((p) => p.inDays <= days);
 }
 
 /**

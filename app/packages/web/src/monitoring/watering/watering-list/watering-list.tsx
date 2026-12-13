@@ -28,9 +28,10 @@ export interface WateringFrame {
 }
 
 /**
- * The page "Gießen" (US-MON-05 WL-1 to WL-7): the plants with a watering interval in the groups "Überfällig", "Heute" and
- * "Später", each with its one button, and "Alle n eintragen" in the top bar from two due plants. The intervals are the keeper's
- * own entries in the care profile; without one a plant is not listed (nothing is invented, P-08). With `frame` the page is a
+ * The page "Gießen" (US-MON-05 WL-1 to WL-8): the plants with a watering interval in the groups "Überfällig", "Heute" and
+ * "Später" (due within the next 7 days; a plant further out is not listed), each with its one button, and "Alle n eintragen" in
+ * the top bar from two due plants. The intervals are the keeper's own entries in the care profile; without one a plant is not
+ * listed (nothing is invented, P-08). With `frame` the page is a
  * pushed page with the title and the action in the top bar; without it the list stands in a view of its own (`?tasks=watering`).
  */
 export function WateringList(props: {
@@ -51,8 +52,11 @@ export function WateringList(props: {
   );
 }
 
-/** The empty section of a keeper without an interval: the one line and the way to enter one (F-0025, SG-STATE-01). */
-function NoInterval() {
+/**
+ * The empty page (US-MON-05 WL-8, F-0025, SG-STATE-01): no plant is due in the next 7 days, or no plant has an interval. The list
+ * cannot tell the two apart, so the one line names both, and the action leads to the intervals (P-09, P-10).
+ */
+function NothingToWater() {
   const navigate = useNavigate();
   return (
     <EmptySection
@@ -122,7 +126,7 @@ function DuePage(props: { api: string; token: Token; frame?: WateringFrame }) {
         offline={request.offline}
       >
         {shown.length === 0 ? (
-          <NoInterval />
+          <NothingToWater />
         ) : (
           <WateringGroups
             rows={shown}

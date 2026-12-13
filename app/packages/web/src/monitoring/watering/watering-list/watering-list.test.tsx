@@ -40,10 +40,10 @@ const today = plant({
 const later = plant({
   specimenId: "s3",
   name: "Zamie",
-  intervalDays: 14,
+  intervalDays: 7,
   lastWateredOn: "2026-10-09",
   daysSince: 1,
-  inDays: 13,
+  inDays: 6,
 });
 const named = plant({
   specimenId: "s4",
@@ -59,7 +59,13 @@ const named = plant({
 type Row = Record<string, unknown>;
 const idOf = (d: Row) => d["specimenId"] as string;
 
-/** The server: the plan, the write (a watered plant is a whole interval away) and the undo (it is as before). */
+/** The days ahead the API lists (WL-2): a plant that is further out is not in the answer. */
+const AHEAD = 7;
+
+/**
+ * The server: the plan up to 7 days ahead like `GET /watering/plan` (WL-2), the write (a watered plant is a whole interval away)
+ * and the undo (it is as before).
+ */
 function fakeServer(initial: Row[], opts: { created?: number; removed?: number } = {}) {
   let rows = initial;
   const posts: { specimenIds: string[]; timeZone: string }[] = [];
@@ -95,7 +101,9 @@ function fakeServer(initial: Row[], opts: { created?: number; removed?: number }
       // The light list of the plants due now: the count of a tile and of the app icon reads this, not the plan (US-QS-18).
       if (path === "/watering/due")
         return response(200, { due: rows.filter((d) => (d["inDays"] as number) <= 0) });
-      return path === "/watering/plan" ? response(200, { rows }) : response(404, {});
+      return path === "/watering/plan"
+        ? response(200, { rows: rows.filter((d) => (d["inDays"] as number) <= AHEAD) })
+        : response(404, {});
     }),
   );
   return Object.assign(posts, { undos });
@@ -152,13 +160,37 @@ describe("US-MON-05 WL-2 the groups of the page Gießen", () => {
     expect(within(lists[2] as HTMLElement).getByText("Zamie")).toBeTruthy();
   });
 
-  it("US-MON-05 WL-2 a group without a plant is not shown, and Später has no day window", async () => {
-    fakeServer([plant({ specimenId: "far", name: "Kaktus", intervalDays: 365, inDays: 300 })]);
+  it("US-MON-05 WL-2 a group without a plant is not shown", async () => {
+    fakeServer([plant({ specimenId: "soon", name: "Kaktus", intervalDays: 7, inDays: 3 })]);
     show();
     await screen.findByText("Kaktus");
-    expect(screen.queryByRole("heading", { name: /Überfällig/ })).toBeNull();
-    expect(screen.queryByRole("heading", { name: /^Heute/ })).toBeNull();
-    expect(screen.getByRole("heading", { name: /Später/ })).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 2 }).map(plain)).toEqual(["Später · 1 Pflanze"]);
+  });
+
+  it("US-MON-05 WL-2 Später lists the plants of the next 7 days; a plant that is further out is not in the page", async () => {
+    const days = (id: string, name: string, inDays: number) =>
+      plant({ specimenId: id, name, intervalDays: 14, inDays });
+    fakeServer([days("a", "Aloe", 1), days("b", "Efeu", 7), days("c", "Kaktus", 8)]);
+    show();
+    await screen.findByText("Aloe");
+    expect(screen.getAllByRole("heading", { level: 2 }).map(plain)).toEqual([
+      "Später · 2 Pflanzen",
+    ]);
+    expect(screen.getByText("Efeu")).toBeTruthy();
+    expect(screen.queryByText("Kaktus")).toBeNull();
+  });
+
+  it("US-MON-05 WL-2 P-10 a plant with a long interval leaves the list when its result is gone, and the write was announced", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fakeServer([overdue, today]);
+    show();
+    fireEvent.click(await button("Gießen bei Aloe"));
+    await button("Rückgängig: Gießen bei Aloe");
+    expect(announced()).toBe("Aloe als gegossen eingetragen.");
+    act(() => vi.advanceTimersByTime(8000));
+    await vi.waitFor(() => expect(screen.queryByText("Aloe")).toBeNull());
+    const headings = (await screen.findAllByRole("heading", { level: 2 })).map(plain);
+    expect(headings).toEqual(["Überfällig · 1 Pflanze"]);
   });
 });
 
@@ -450,12 +482,16 @@ describe("US-MON-05 WL-7 UW-1 UW-8 the undo in place", () => {
   });
 });
 
-describe("US-MON-05 F-0025 the empty page", () => {
-  it("US-MON-05 F-0025 without an interval the page says so in one line and offers the way to enter one", async () => {
+describe("US-MON-05 WL-8 F-0025 the empty page", () => {
+  it("US-MON-05 WL-8 F-0025 with no plant in the next 7 days or without an interval the page says so in one line and offers the way to enter an interval", async () => {
     fakeServer([]);
     const user = userEvent.setup();
     show();
-    expect(await screen.findByText("Ohne Gießintervall erinnert die App nicht.")).toBeTruthy();
+    expect(
+      await screen.findByText(
+        "In den nächsten 7 Tagen muss keine Pflanze gegossen werden. Pflanzen ohne Gießintervall stehen nicht in der Liste.",
+      ),
+    ).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Gießintervall eintragen" }));
     expect(screen.getByTestId("where").textContent).toBe("/collection?view=species");
     expect(screen.queryByRole("checkbox")).toBeNull();

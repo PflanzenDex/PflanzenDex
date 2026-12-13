@@ -5,8 +5,8 @@ import {
   isActive,
   localToday,
   speciesDisplayName,
+  wateringAhead,
   wateringDue,
-  wateringPlan,
   type CarePhase,
   type MeasurementSource,
   type WateringCandidate,
@@ -97,9 +97,10 @@ export async function wateringDueFor(
 }
 
 /**
- * Every plant with an interval for the page "Gießen" (US-MON-05 WL-2, WL-3): due now or later, by the next watering, each with
- * its own name, its species and its photo. The species and the photos are read once for all plants (NFR-12); the same rule
- * as `wateringDueFor` decides which plants are due (`inDays` 0 or less).
+ * The plants of the page "Gießen" (US-MON-05 WL-2, WL-3): the plants that are due now or within the next 7 days
+ * (`wateringAhead`, owner decision 2026-12-13), by the next watering, each with its own name, its species and its photo. The
+ * species and the photos are read once for the plants that are listed (NFR-12); the same rule as `wateringDueFor` decides which
+ * plants are due (`inDays` 0 or less).
  */
 export async function wateringPlanFor(
   pool: Pool,
@@ -114,7 +115,7 @@ export async function wateringPlanFor(
     when.now,
   );
   const byId = new Map(plants.map((r) => [r.id, r] as const));
-  const planned = wateringPlan(candidates, today).flatMap((p) => {
+  const planned = wateringAhead(candidates, today).flatMap((p) => {
     const row = byId.get(p.specimenId);
     return row ? [{ p, row }] : [];
   });

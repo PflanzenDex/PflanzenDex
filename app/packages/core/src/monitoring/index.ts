@@ -35,7 +35,9 @@ export {
 } from "./daily/daily";
 export {
   MAX_WATERED,
+  WATERING_AHEAD_DAYS,
   monitoringWater,
+  wateringAhead,
   wateringDue,
   wateringOccasions,
   wateringPlan,

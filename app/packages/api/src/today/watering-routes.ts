@@ -20,8 +20,8 @@ function refuseZone(c: Context<AuthEnv>) {
 
 /**
  * Watering without a sensor (US-MON-05), always for the own account (P-04, P-05): `GET /watering/due?timeZone=` lists
- * the plants that are due today (derived on every request, nothing stored, P-01); `GET /watering/plan?timeZone=` lists every
- * plant with an interval for the page "Gießen", due or later, with its name, species and photo (WL-2, WL-3); `POST /watering`
+ * the plants that are due today (derived on every request, nothing stored, P-01); `GET /watering/plan?timeZone=` lists the
+ * plants of the page "Gießen", due now or within the next 7 days, with their name, species and photo (WL-2, WL-3); `POST /watering`
  * logs "watered" for one or several specimens (P-03, `Idempotency-Key`). The guard is applied by the app.
  */
 export function wateringRoutes(

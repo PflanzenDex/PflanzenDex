@@ -4,7 +4,9 @@ import { InMemoryIdempotencyStore } from "../../kernel/test-helpers";
 import type { SpecimenRow } from "../../collection";
 import { InMemoryWatering } from "../test-helpers";
 import {
+  WATERING_AHEAD_DAYS,
   monitoringWater,
+  wateringAhead,
   wateringDue,
   wateringOccasions,
   wateringPlan,
@@ -98,6 +100,57 @@ describe("US-MON-05 WL-2 the plan of every plant with an interval", () => {
     ];
     expect(wateringPlan(list, "2026-10-10").map((p) => p.specimenId)).toEqual(["a", "b", "c"]);
     expect(wateringDue(list, "2026-10-10").map((d) => d.specimenId)).toEqual(["a", "b"]);
+  });
+});
+
+describe("US-MON-05 WL-2 the page lists the plants up to 7 days ahead", () => {
+  const list = [
+    cand({ specimenId: "overdue", name: "Bambus", lastWateredOn: "2026-10-01" }),
+    cand({ specimenId: "today", name: "Aloe", lastWateredOn: "2026-10-03" }),
+    cand({ specimenId: "d1", name: "Cissus", lastWateredOn: "2026-10-04" }),
+    cand({ specimenId: "d7", name: "Efeu", lastWateredOn: "2026-10-10" }),
+    cand({ specimenId: "d8", name: "Farn", intervalDays: 8, lastWateredOn: "2026-10-10" }),
+    cand({ specimenId: "d14", name: "Zamie", intervalDays: 14, lastWateredOn: "2026-10-09" }),
+    cand({ specimenId: "none", intervalDays: null }),
+  ];
+
+  it("US-MON-05 WL-2 the window is 7 days (owner decision 2026-12-13)", () => {
+    expect(WATERING_AHEAD_DAYS).toBe(7);
+  });
+
+  it("US-MON-05 WL-2 'Später' holds the plants due in 1 to 7 days; a plant due in 8 days or more is not listed", () => {
+    const ahead = wateringAhead(list, "2026-10-10");
+    expect(ahead.map((p) => [p.specimenId, p.inDays])).toEqual([
+      ["overdue", -2],
+      ["today", 0],
+      ["d1", 1],
+      ["d7", 7],
+    ]);
+    expect(wateringPlan(list, "2026-10-10").map((p) => p.specimenId)).toEqual([
+      "overdue",
+      "today",
+      "d1",
+      "d7",
+      "d8",
+      "d14",
+    ]);
+  });
+
+  it("US-MON-05 WL-2 the window cuts nothing that is due: overdue and today stay, the due plants of wateringDue are listed", () => {
+    const ahead = wateringAhead(list, "2026-10-10");
+    const due = wateringDue(list, "2026-10-10").map((d) => d.specimenId);
+    expect(ahead.filter((p) => p.inDays <= 0).map((p) => p.specimenId)).toEqual(due);
+    expect(wateringAhead([cand({ lastWateredOn: "2026-06-01" })], "2026-10-10")).toMatchObject([
+      { inDays: -124 },
+    ]);
+  });
+
+  it("US-MON-05 WL-2 a plant enters the list on the day it is 7 days away, and a plant without an interval or a start never does (P-08)", () => {
+    const far = cand({ intervalDays: 14, lastWateredOn: "2026-10-10" });
+    expect(wateringAhead([far], "2026-10-10")).toEqual([]);
+    expect(wateringAhead([far], "2026-10-16")).toEqual([]);
+    expect(wateringAhead([far], "2026-10-17")).toMatchObject([{ inDays: 7 }]);
+    expect(wateringAhead([cand({ lastWateredOn: null, since: null })], "2026-10-10")).toEqual([]);
   });
 });
 

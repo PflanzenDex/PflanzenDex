@@ -337,6 +337,7 @@ describe("US-MON-05 WL-2 WL-3 the plan of the page Gießen (GET /watering/plan)"
   const rowsOf = async (sub = subA) => (await plan(sub)).body["rows"] as PlanRow[];
   let first = "";
   let second = "";
+  let weekly = "";
 
   beforeAll(async () => {
     at("2027-03-01");
@@ -344,6 +345,9 @@ describe("US-MON-05 WL-2 WL-3 the plan of the page Gießen (GET /watering/plan)"
     await call(subA, "PUT", `/care-profiles/${every14}`, { wateringGrowthDays: 14 });
     first = await specimen(every14, "erste");
     second = await specimen(every14, "zweite");
+    const every7 = await species("Woche", {});
+    await call(subA, "PUT", `/care-profiles/${every7}`, { wateringGrowthDays: 7 });
+    weekly = await specimen(every7, "wöchentlich");
   });
 
   it("US-MON-05 WL-2 answers 401 without a token and 400 without a time zone", async () => {
@@ -352,13 +356,25 @@ describe("US-MON-05 WL-2 WL-3 the plan of the page Gießen (GET /watering/plan)"
     expect((await call(subA, "GET", "/watering/plan?timeZone=Mars/Olympus")).status).toBe(400);
   });
 
-  it("US-MON-05 WL-2 lists every plant with an interval, due or later, and none without an interval or a cutting (P-08)", async () => {
+  it("US-MON-05 WL-2 lists the plants due now or within 7 days, and none further out, without an interval or a cutting (P-08)", async () => {
     at("2027-03-01");
     const rows = await rowsOf();
-    const mine = rows.filter((r) => [first, second].includes(r.specimenId));
-    expect(mine.map((r) => r.inDays)).toEqual([14, 14]);
+    const mine = rows.filter((r) => [first, second, weekly].includes(r.specimenId));
+    // The weekly plant is 7 days away, the two plants with 14 days are not listed yet.
+    expect(mine.map((r) => [r.specimenId, r.inDays])).toEqual([[weekly, 7]]);
     expect(rows.map((r) => r.specimenId)).not.toContain(noInterval);
     expect(rows.map((r) => r.specimenId)).not.toContain(cutting);
+  });
+
+  it("US-MON-05 WL-2 a plant that is 8 days away is not listed, and it is on the day it is 7 days away", async () => {
+    at("2027-03-07");
+    const idsOf = async () => (await rowsOf()).map((r) => r.specimenId);
+    expect(await idsOf()).toContain(weekly);
+    expect(await idsOf()).not.toContain(first);
+    at("2027-03-08");
+    const mine = (await rowsOf()).filter((r) => [first, second, weekly].includes(r.specimenId));
+    expect(mine.map((r) => r.inDays)).toEqual([0, 7, 7]);
+    expect(mine[0]?.specimenId).toBe(weekly);
   });
 
   it("US-MON-05 WL-3 a row carries the own name, the species and no photo yet; the plan has the due rows of the due list", async () => {
@@ -378,13 +394,24 @@ describe("US-MON-05 WL-2 WL-3 the plan of the page Gießen (GET /watering/plan)"
     expect(rows.filter((r) => r.inDays <= 0).map((r) => r.specimenId)).toEqual(dueIds);
   });
 
-  it("US-MON-05 WL-2 after 'watered' the plant is later again: its next watering is a whole interval away", async () => {
+  it("US-MON-05 WL-2 after 'watered' a plant with a long interval leaves the list; one with up to 7 days is later again", async () => {
     at("2027-03-20");
-    await call(subA, "POST", "/watering", { specimenIds: [first], timeZone: "Europe/Berlin" });
-    const row = (await rowsOf()).find((r) => r.specimenId === first);
-    expect(row).toMatchObject({ lastWateredOn: "2027-03-20", daysSince: 0, inDays: 14 });
-    const order = (await rowsOf()).map((r) => r.specimenId);
-    expect(order.indexOf(second)).toBeLessThan(order.indexOf(first));
+    await call(subA, "POST", "/watering", {
+      specimenIds: [first, weekly],
+      timeZone: "Europe/Berlin",
+    });
+    const rows = await rowsOf();
+    // 14 days away: not listed. 7 days away: listed under "Später", behind the plant that is still overdue.
+    expect(rows.map((r) => r.specimenId)).not.toContain(first);
+    expect(rows.find((r) => r.specimenId === weekly)).toMatchObject({
+      lastWateredOn: "2027-03-20",
+      daysSince: 0,
+      inDays: 7,
+    });
+    const order = rows.map((r) => r.specimenId);
+    expect(order.indexOf(second)).toBeLessThan(order.indexOf(weekly));
+    // The plant is no longer due: the list of the due plants leaves it out as well.
+    expect((await due()).map((d) => d.specimenId)).not.toContain(first);
   });
 
   it("US-MON-05 WL-3 P-04 a foreign account sees none of these plants", async () => {
@@ -414,6 +441,6 @@ describe("US-MON-05 WL-2 WL-3 the plan of the page Gießen (GET /watering/plan)"
       headers: { authorization: `Bearer valid:${subA}` },
     });
     const rows = ((await res.json()) as { rows: PlanRow[] }).rows;
-    expect(rows.find((r) => r.specimenId === first)?.photo).toEqual({ url: `/photos/${first}` });
+    expect(rows.find((r) => r.specimenId === second)?.photo).toEqual({ url: `/photos/${second}` });
   });
 });
