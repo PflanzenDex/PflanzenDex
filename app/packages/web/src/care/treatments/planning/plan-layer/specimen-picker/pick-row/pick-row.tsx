@@ -6,7 +6,7 @@ import { Checkbox } from "@/shared/ui/checkbox";
 /**
  * One plant of the pick list of "Behandlung planen" (F-0109, US-BEH-01): the shape of the object rows of the app (a 56 px
  * thumbnail, the plant's name, the location as the meta line) and one check mark at the trailing edge. The row is the label of a
- * real checkbox that is visually hidden, so the keyboard, the screen reader and the form keep a checkbox; the whole row is the
+ * real checkbox that is transparent and lies over the whole row (so a keyboard probe finds it, not covered), so the keyboard, the screen reader and the form keep a checkbox; the whole row is the
  * hit area (SG-TOUCH-01). The mark is drawn from the state of the box, so it is never the only cue: the box says "checked".
  */
 export const PickRow = forwardRef<
@@ -27,8 +27,8 @@ export const PickRow = forwardRef<
     <Checkbox
       ref={ref}
       name={props.field}
-      className="sr-only size-px"
-      rowClassName="group min-h-14 min-w-0 gap-0 rounded-control p-1 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+      className="absolute inset-0 m-0 size-full cursor-pointer opacity-0"
+      rowClassName="group relative min-h-14 min-w-0 gap-0 rounded-control p-1 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
       checked={props.checked}
       invalid={props.invalid}
       onChange={props.onChange}
