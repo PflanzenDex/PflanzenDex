@@ -21,7 +21,7 @@ const isList = (v) => Array.isArray(v);
 
 // One error text for each field that an entry lacks or gets wrong.
 function layerErrors(e, i) {
-  const at = `sheet-register.json layers[${i}]`;
+  const at = `sheet-layers.json layers[${i}]`;
   const errors = [];
   if (!isText(e.id)) errors.push(`SR-9 ${at}: id is missing`);
   if (!isText(e.destination)) errors.push(`SR-9 ${at}: destination is missing`);
@@ -38,13 +38,20 @@ function layerErrors(e, i) {
   return errors;
 }
 
-/** Errors of the register file (the `layers`, `externalLinks` and `dynamic` lists). */
+// The file that holds each list (issue 2893): the exception list stays in the gate file, the task sheets are in config/ui.
+const FILE_OF = {
+  layers: "sheet-layers.json",
+  dynamic: "sheet-layers.json",
+  externalLinks: "sheet-register.json",
+};
+
+/** Errors of the joined register (`layers` and `dynamic` from sheet-layers.json, `externalLinks` from sheet-register.json). */
 export function registerShapeErrors(register) {
   if (!register || typeof register !== "object")
-    return ["SR-9 sheet-register.json is not an object"];
+    return ["SR-9 the sheet register is not an object"];
   const errors = [];
   for (const key of ["layers", "externalLinks", "dynamic"]) {
-    if (!isList(register[key])) errors.push(`SR-9 sheet-register.json: ${key} is not a list`);
+    if (!isList(register[key])) errors.push(`SR-9 ${FILE_OF[key]}: ${key} is not a list`);
   }
   (register.layers ?? []).forEach((e, i) => errors.push(...layerErrors(e, i)));
   (register.externalLinks ?? []).forEach((e, i) => {
@@ -60,7 +67,7 @@ export function registerShapeErrors(register) {
       isText(e.reason);
     if (!ok)
       errors.push(
-        `SR-9 sheet-register.json dynamic[${i}]: file, expression, ids and reason are required`,
+        `SR-9 sheet-layers.json dynamic[${i}]: file, expression, ids and reason are required`,
       );
   });
   return errors;

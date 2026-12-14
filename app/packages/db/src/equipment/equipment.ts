@@ -1,6 +1,7 @@
 import type { Pool } from "pg";
 import { withAccount } from "../kernel/index.ts";
 import { COLUMNS } from "./columns.ts";
+import { deleteEquipment, isZoneKey, translate, updateEquipment } from "./change.ts";
 import * as upkeep from "./upkeep.ts";
 
 // The shapes are the types of `core` (type-only import through its public entry, AB-2).
@@ -13,15 +14,6 @@ import type {
   SupplyLevel,
 } from "@pflanzendex/core";
 export type { EquipmentRow, EquipmentStatus, EquipmentValues };
-
-const UNIQUE = "23505";
-const FOREIGN_KEY = "23503";
-const ZONE_KEY = "equipment_light_zone";
-
-/** Only the foreign key of the zone means "unknown zone"; any other violation is a real fault (P-10). */
-const isZoneKey = (e: unknown): boolean =>
-  (e as { code?: string }).code === FOREIGN_KEY &&
-  (e as { constraint?: string }).constraint === ZONE_KEY;
 
 /**
  * Adapter for equipment; every call runs as the account of the caller under the row rules (P-04, P-05). The light zone
@@ -78,15 +70,8 @@ export class EquipmentPostgres {
       );
       return r.rows[0] as EquipmentRow;
     } catch (e) {
-      return this.translate(e);
+      return translate(e);
     }
-  }
-
-  private translate(e: unknown): "name_taken" | "zone_unknown" {
-    const code = (e as { code?: string }).code;
-    if (code === UNIQUE) return "name_taken";
-    if (isZoneKey(e)) return "zone_unknown";
-    throw e;
   }
 
   async setZone(
@@ -183,6 +168,20 @@ export class EquipmentPostgres {
   /** Notes the date the keeper checked a device. */
   markChecked(userId: string, id: string, checkedOn: string): Promise<ChangeResult<"consumable">> {
     return upkeep.markChecked(this.pool, userId, id, checkedOn);
+  }
+
+  /** Changes the fields of a record, never its type; a `null` status keeps the state (US-QS-32). */
+  update(
+    userId: string,
+    id: string,
+    change: EquipmentValues & { readonly status: EquipmentStatus | null },
+  ): Promise<ChangeResult<"name_taken" | "zone_unknown" | "type_locked">> {
+    return updateEquipment(this.pool, userId, id, change);
+  }
+
+  /** Deletes a record for good, with the measurements of a lamp; a pot that holds a plant stays (US-QS-32). */
+  delete(userId: string, id: string): Promise<"deleted" | "not_found" | "in_use"> {
+    return deleteEquipment(this.pool, userId, id);
   }
 
   /** The lamps of a zone, by name (usage source for "delete zone", port ZoneUsage in core). */

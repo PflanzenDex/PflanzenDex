@@ -11,7 +11,6 @@ const deploy = new URL("../../../../config/deploy/", import.meta.url).pathname;
 
 // Keys of .env.example that the workflow must never send, with the reason.
 const excluded = {
-  TS_AUTHKEY: "one-time key for the first start of the Funnel nodes, deleted afterwards (runbook)",
   BACKUP_DIR: "where the dumps (password hashes, realm keys) are written is a host decision",
   BACKUP_REMOTE:
     "the rsync target of the dumps; from GitHub, a writer of the environment could send them elsewhere",
@@ -95,6 +94,14 @@ test("TE-19 keys that look like credentials are secrets, so the workflow masks t
   for (const [key, kind] of allowlist) {
     if (/PASSWORD|SECRET|TOKEN|AUTHKEY|HASH/.test(key)) assert.equal(kind, "secret", key);
   }
+});
+
+test("TE-03 #2872 TS_AUTHKEY is allowlisted as a secret, never excluded: a new node registration after a lost state volume needs it on the host", () => {
+  assert.deepEqual(
+    allowlist.find(([key]) => key === "TS_AUTHKEY"),
+    ["TS_AUTHKEY", "secret"],
+  );
+  assert.ok(!("TS_AUTHKEY" in excluded), "TS_AUTHKEY is still excluded");
 });
 
 test("TE-21 the workflow maps exactly the allowlisted secrets, never toJSON(secrets) (#1049, #2832)", () => {

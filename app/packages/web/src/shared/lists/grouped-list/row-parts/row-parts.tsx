@@ -114,6 +114,8 @@ export function RowElement(props: {
   to: string | undefined;
   /** The history state of the link (`to`): what the page it opens may read about where it was opened from. */
   linkState?: Record<string, unknown> | undefined;
+  /** The link replaces the entry of the current address instead of adding one (a page that a layer opens, SG-NAV-05). */
+  replace?: boolean | undefined;
   onClick: MouseEventHandler<HTMLButtonElement> | undefined;
   haspopup: "dialog" | undefined;
   expanded: boolean | undefined;
@@ -128,6 +130,7 @@ export function RowElement(props: {
         id={props.id}
         to={props.to}
         state={props.linkState}
+        {...(props.replace ? { replace: true } : {})}
         aria-current={props.current ? "page" : undefined}
         className={props.look}
       >

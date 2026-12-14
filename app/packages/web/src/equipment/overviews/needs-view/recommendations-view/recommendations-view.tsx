@@ -2,6 +2,10 @@ import type { Recommendation } from "@pflanzendex/core";
 import { useFeature } from "@/shared/data";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "../../../equipment.de.json";
+
+const t = texts(table);
 
 /** Recommendations asked for in one step; they scroll apart from the needs above them (starting value, assumption). */
 const PER_PAGE = 2;
@@ -12,18 +16,18 @@ const eur = (cents: number) => `${(cents / 100).toFixed(2).replace(".", ",")} �
 /**
  * Recommendations (US-EQU-10): only in the context of a derived need, always labeled "Empfehlung" with the reason from
  * the keeper's own data, the source and the retrieval date. No link and no affiliate (legal basis TE-11 is open). A
- * price appears only with its source and date (P-08). Without a catalog or a match the block says what to do next (P-09).
+ * price appears only with its source and date (P-08). Without a match the block says so in one line (US-QS-32, issue 1940):
+ * the line makes no claim about what is missing, because the needs above it say that.
  */
 export function RecommendationsView(props: {
   data: { recommendations: readonly Recommendation[]; needs: readonly unknown[] };
 }) {
   const on = useFeature("recommendations");
-  const { recommendations, needs } = props.data;
-  return on ? <Block recommendations={recommendations} needCount={needs.length} /> : null;
+  return on ? <Block recommendations={props.data.recommendations} /> : null;
 }
 
-function Block(props: { recommendations: readonly Recommendation[]; needCount: number }) {
-  const { recommendations, needCount } = props;
+function Block(props: { recommendations: readonly Recommendation[] }) {
+  const { recommendations } = props;
   return (
     <section
       aria-labelledby="equipment-recommendations-title"
@@ -33,11 +37,7 @@ function Block(props: { recommendations: readonly Recommendation[]; needCount: n
         Empfehlungen zu deinem Bedarf
       </h2>
       {recommendations.length === 0 ? (
-        <p className="m-0 text-muted-foreground">
-          {needCount === 0
-            ? "Es gibt nichts zu empfehlen, weil nach deinen Angaben nichts fehlt. Trage Vorräte und Lampen unter Geräte ein, dann erkennt die App, was du brauchst."
-            : "Zu deinem Bedarf liegt noch keine Produktempfehlung vor. Nächster Schritt: Such selbst nach einem passenden Produkt und kaufe dort, wo du magst."}
-        </p>
+        <p className="m-0 text-muted-foreground">{t("recommendations.none")}</p>
       ) : (
         <ScrollEntries
           items={recommendations}

@@ -1,12 +1,20 @@
 import { DISPLAY_NAME, pageTitle } from "../nav-item";
 import { entryTitle, todaySectionTitle } from "./nav-list/nav-list";
-import { PATHS, type View } from "./paths";
+import { PATHS, idAfterBase, type View } from "./paths";
+import { COLLECTION_DEVICE_BASE } from "./device-address";
 import { COLLECTION_WISH_BASE } from "./wish-address";
 import { todaySectionOf } from "./today-sections";
 
 // The destinations and the addresses of their views live in `nav-list/nav-list.tsx` and `paths.ts`; they are re-exported here, the one door.
 export { navItems, rolePages, todaySectionTitle } from "./nav-list/nav-list";
 export { PATHS, accountAddress, functionLayerId, type AccountSection, type View } from "./paths";
+export {
+  COLLECTION_DEVICE_BASE,
+  EQUIPMENT_MODE_ADDRESS,
+  deviceAddress,
+  deviceIdOfPath,
+  legacyDeviceAddress,
+} from "./device-address";
 export {
   COLLECTION_WISH_BASE,
   WISHLIST_MODE_ADDRESS,
@@ -70,16 +78,8 @@ export const plantAddress = (id: string, search = ""): string =>
  * The ID of the plant whose page the path names (`/collection/plant/<id>`), decoded; `null` for any other path and for an id that
  * does not decode (a broken `%` escape): the page then shows its state for no plant, never a raw segment as an id (SG-NAV-09).
  */
-export function plantIdOfPath(pathname: string): string | null {
-  const prefix = `${COLLECTION_PLANT_BASE}/`;
-  if (!pathname.startsWith(prefix)) return null;
-  const id = pathname.slice(prefix.length).split("/")[0] ?? "";
-  try {
-    return id === "" ? null : decodeURIComponent(id);
-  } catch {
-    return null;
-  }
-}
+export const plantIdOfPath = (pathname: string): string | null =>
+  idAfterBase(COLLECTION_PLANT_BASE, pathname);
 /** The plants of the Sammlung as their list shows them: the place the chevron of a plant's page leads to. */
 export const PLANTS_MODE_ADDRESS = `${PATHS.collection}?view=plants`;
 /** The query parameter that turns the page of a plant into one of its own sub-pages: `?page=notes`, `?page=signs` or `?page=verlauf`. */
@@ -185,6 +185,7 @@ export function viewTitle(pathname: string): string {
   if (pathname.startsWith("/unlock/")) return pageTitle("Funktion freischalten");
   if (pathname.startsWith(`${COLLECTION_PLANT_BASE}/`)) return pageTitle("Pflanze");
   if (pathname.startsWith(`${COLLECTION_WISH_BASE}/`)) return pageTitle("Wunsch");
+  if (pathname.startsWith(`${COLLECTION_DEVICE_BASE}/`)) return pageTitle("Gerät");
   const species = [PROFILE_BASE, COLLECTION_PROFILE_BASE].some((b) => pathname.startsWith(`${b}/`));
   return species ? pageTitle("Artprofil") : pageTitle();
 }

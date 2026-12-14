@@ -1,5 +1,5 @@
 {
-  "maxTotal": 450,
+  "maxTotal": 431,
   "entries": [
     {
       "file": "packages/web/src/account/invitation-page/invitation-page.tsx",
@@ -154,10 +154,6 @@
       "count": 14
     },
     {
-      "file": "packages/web/src/equipment/equipment-page/equipment-page.tsx",
-      "count": 7
-    },
-    {
       "file": "packages/web/src/equipment/equipment-page/parts/maintenance/maintenance.tsx",
       "count": 15
     },
@@ -175,7 +171,7 @@
     },
     {
       "file": "packages/web/src/equipment/lamp-light/lamp-light.tsx",
-      "count": 18
+      "count": 8
     },
     {
       "file": "packages/web/src/equipment/lamp-light/limit-form/limit-form.tsx",
@@ -187,7 +183,7 @@
     },
     {
       "file": "packages/web/src/equipment/overviews/needs-view/recommendations-view/recommendations-view.tsx",
-      "count": 10
+      "count": 8
     },
     {
       "file": "packages/web/src/equipment/overviews/wishes-view/wish-form/wish-form.tsx",

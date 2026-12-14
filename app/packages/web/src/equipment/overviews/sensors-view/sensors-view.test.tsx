@@ -287,6 +287,37 @@ describe("US-QS-32 · F-0160 · SG-FEED-01 · SG-FEED-03 the result of an assign
   });
 });
 
+describe("US-QS-32 · issue 2476 removing an assignment says it in the words of a removal", () => {
+  it("US-QS-32 · issue 2476 clearing an assignment announces '„Feuchtesensor“ ist nicht mehr zugeordnet.' and no 'gesichert'; a pick keeps its text", async () => {
+    const announce = vi.fn();
+    const api: Api = { announce, buffer: vi.fn(), note: null };
+    render(
+      <Context.Provider value={api}>
+        <SensorsView
+          view={view({ target: { kind: "location", id: "l1", name: "Fenster" } })}
+          actions={saved()}
+        />
+      </Context.Provider>,
+    );
+    await pick("Nicht zugeordnet");
+    await waitFor(() =>
+      expect(announce).toHaveBeenCalledWith("„Feuchtesensor“ ist nicht mehr zugeordnet."),
+    );
+    expect(announce).not.toHaveBeenCalledWith("Zuordnung von „Feuchtesensor“ gesichert.");
+    cleanup();
+    announce.mockClear();
+    render(
+      <Context.Provider value={api}>
+        <SensorsView view={view()} actions={saved()} />
+      </Context.Provider>,
+    );
+    await pick("Fenster");
+    await waitFor(() =>
+      expect(announce).toHaveBeenCalledWith("Zuordnung von „Feuchtesensor“ gesichert."),
+    );
+  });
+});
+
 describe("US-QS-32 · SG-BASE-01 the row stays focusable while an assignment saves (issue 2463, F-0094)", () => {
   it("SG-BASE-01 while the write runs the row is aria-disabled, not disabled, so the focus does not fall to the sheet", () => {
     render(<SensorsView view={view()} actions={{ busy: true, onTarget: vi.fn() }} />);

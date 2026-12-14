@@ -8,6 +8,7 @@ import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { CollectionArea, DiscoverArea } from "../../area-parts/lazy-areas";
 import {
   PATHS,
+  legacyDeviceAddress,
   legacyPlantAddress,
   legacyWishAddress,
 } from "@/shared/patterns/navigation/navigation/navigation";
@@ -88,15 +89,18 @@ type Wiring = { api: string; token: Token; h: HandOver; open: (id: string) => vo
  * The route of "Sammlung", of its species page (`page`) and of the page of a plant (its address decides, `usePlantPageId`): from 1024 px the species page is
  * in the pane of the area, beside the list it was chosen in (split view, DS-59), and all routes render the same element, so the
  * list keeps its state (scroll, loaded rows, search) while the pane changes. Below 1024 px the species page is a page of its
- * own and the list is not shown (SG-NAV-04). The plant and the wish are pages of their own at every width (US-QS-32, FX-41.2,
- * F-0163): the area shows them in place of the list, the loaded rows stay. An old address of a plant's layer or form, or of a
- * wish's layer, redirects to its page and replaces the entry (`legacyPlantAddress`, `legacyWishAddress`).
+ * own and the list is not shown (SG-NAV-04). The plant, the wish and the device are pages of their own at every width (US-QS-32,
+ * F-0163, US-EQU-01): the area shows them in place of the list, the loaded rows stay. An old address of their layers redirects
+ * to the page and replaces the entry (`legacyPlantAddress`, `legacyWishAddress`, `legacyDeviceAddress`).
  */
 function CollectionRoute(props: Wiring & { page: boolean }) {
   const { api, token, h, open } = props;
   const split = useIsLg();
   const { pathname, search } = useLocation();
-  const legacy = legacyPlantAddress(pathname, search) ?? legacyWishAddress(pathname, search);
+  const legacy =
+    legacyPlantAddress(pathname, search) ??
+    legacyWishAddress(pathname, search) ??
+    legacyDeviceAddress(pathname, search);
   if (legacy !== null) return <Navigate to={legacy} replace />;
   if (props.page && !split)
     return <FullSpeciesPage api={api} token={token} tab="collection" onChoose={h.choose} />;
@@ -184,6 +188,11 @@ export function handOverRoutes(api: string, token: Token, h: HandOver, open: (id
     <Route
       key="wish"
       path={pushedPagePattern("collection", "wish")}
+      element={<CollectionRoute {...wiring} page={false} />}
+    />,
+    <Route
+      key="device"
+      path={pushedPagePattern("collection", "device")}
       element={<CollectionRoute {...wiring} page={false} />}
     />,
   ];

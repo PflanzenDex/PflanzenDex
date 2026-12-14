@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render as plainRender, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import type { ReactElement } from "react";
 import type { Need } from "@pflanzendex/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -36,6 +36,28 @@ describe("US-EQU-07 what is missing", () => {
   it("US-EQU-07 says so when nothing is missing", () => {
     render(<NeedsView needs={[]} fill={noop} />);
     expect(screen.getByText(/fehlt nichts/)).toBeTruthy();
+  });
+
+  it("US-QS-32 · P-08 · issue 1911 a keeper without a device reads that the need is unknown, never that nothing is missing, and gets the step", async () => {
+    const fill = vi.fn();
+    render(<NeedsView needs={[]} unknown fill={fill} />);
+    expect(
+      screen.getByText("Der Bedarf ist unbekannt, solange keine Geräte erfasst sind."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/fehlt nichts/)).toBeNull();
+    const action = screen.getByRole("button", { name: "Gerät erfassen" });
+    await userEvent.click(action);
+    // The form opens without a kind: only the keeper knows what the first device is.
+    expect(fill).toHaveBeenCalledWith(
+      { type: "", name: "", productId: null, priceEur: null },
+      action,
+    );
+  });
+
+  it("US-QS-32 with a device recorded and no need the block says that nothing is missing and offers no step", () => {
+    render(<NeedsView needs={[]} unknown={false} fill={noop} />);
+    expect(screen.getByText(/fehlt nichts/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Gerät erfassen" })).toBeNull();
   });
 });
 
@@ -74,8 +96,40 @@ describe("US-QS-32 needs are rows titled by their next action, opening where it 
       />,
     );
     const link = screen.getByRole("link", { name: /Repariere das Gerät/ });
-    expect(link.getAttribute("href")).toBe("/collection?view=equipment&sheet=item-lamp-7");
+    expect(link.getAttribute("href")).toBe("/collection/device/lamp-7");
     expect(link.querySelector("svg.lucide-chevron-right")).not.toBeNull();
+  });
+
+  it("US-QS-32 · SG-NAV-05 the link to the device replaces the needs layer: Back from the device lands on the equipment, not on the layer", async () => {
+    function Where() {
+      return <output data-testid="where">{useLocation().pathname}</output>;
+    }
+    function GoBack() {
+      const navigate = useNavigate();
+      return <button onClick={() => void navigate(-1)}>Zurück</button>;
+    }
+    const user = userEvent.setup();
+    plainRender(
+      <MemoryRouter initialEntries={["/collection", "/layer"]} initialIndex={1}>
+        <NeedsView
+          needs={[
+            need({
+              id: "replace:lamp-7",
+              kind: "no_replacement",
+              nextAction: "Repariere das Gerät, erfasse ein Ersatzgerät oder wünsche dir eines.",
+              target: { kind: "device", id: "lamp-7" },
+            }),
+          ]}
+          fill={noop}
+        />
+        <GoBack />
+        <Where />
+      </MemoryRouter>,
+    );
+    await user.click(screen.getByRole("link", { name: /Repariere das Gerät/ }));
+    expect(screen.getByTestId("where").textContent).toBe("/collection/device/lamp-7");
+    await user.click(screen.getByRole("button", { name: "Zurück" }));
+    expect(screen.getByTestId("where").textContent).toBe("/collection");
   });
 
   it("US-QS-32 a need for a lamp in a light zone opens the form with that zone filled in, and the row is its opener", async () => {

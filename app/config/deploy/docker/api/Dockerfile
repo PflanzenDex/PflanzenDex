@@ -2,7 +2,8 @@
 # API image (TE-03, TE-21). Build context is `app/`. Reproducible: base image pinned to an exact version and a digest (#761,
 # Dependabot keeps it current), `pnpm install --frozen-lockfile` from the lock file. Runs as the image's user `node`, never as root.
 # The same image runs the migrations (`migrate` service in docker-compose.yml, #201) and the one-shots `object-store-bucket`
-# (docker-compose.store.yml) and `keycloak-mcp` (the MCP realm setup, `/mcp`, TE-21): the config is baked in, nothing is mounted.
+# (docker-compose.store.yml), `keycloak-mcp` (the MCP realm setup, `/mcp`, TE-21) and `keycloak-realm` (the realm settings,
+# `/realm` and `/pflanzendex-realm.json`, US-QS-32): the config is baked in, nothing is mounted.
 # `core` and `db` are exported as TypeScript source and the sources import without file extensions, so the build stage bundles
 # the API, the migration command and the bucket one-shot into plain JavaScript (bundle.mjs, issue 2856). The runtime image has
 # no tsx, no TypeScript, no npm and no dev dependencies: it holds Node, the bundles, the migration files and `sharp` (native).
@@ -51,6 +52,10 @@ COPY --link --from=build /srv/app/packages/db/dist packages/db/dist
 COPY --link packages/db/migrations packages/db/migrations
 # The MCP realm setup (keycloak-mcp service): no file reads, one script with its two modules.
 COPY --link config/deploy/keycloak/mcp /mcp
+# The realm settings job (keycloak-realm service, US-QS-32, #2881): its script reads the realm file one folder up, so the file
+# sits at /pflanzendex-realm.json next to /realm, as in the repo (keycloak/realm/job.mjs reads ../pflanzendex-realm.json).
+COPY --link config/deploy/keycloak/realm /realm
+COPY --link config/deploy/keycloak/pflanzendex-realm.json /pflanzendex-realm.json
 ARG GIT_SHA=unknown
 ARG APP_VERSION=unknown
 # OCI image labels (issue 2520). The licence is not an SPDX identifier, so none is set.

@@ -8,10 +8,12 @@
 x-tailscale: &tailscale
   image: ghcr.io/pflanzendex/pflanzendex-tailscale:${IMAGE_TAG:?IMAGE_TAG is missing}
   restart: unless-stopped
-  # The same privilege settings as the services of docker-compose.yml (#761). The nodes stay uid 0, but without any
-  # capability: userspace networking needs none, and the registered state on the volumes belongs to root (a switch to
-  # another user would need a re-registration with a new auth key). The only effect: a log warning that the UDP buffer
-  # size cannot be raised (throughput only).
+  # The same privilege settings as the services of docker-compose.yml (#761). The nodes run as the nonroot user of the
+  # image (#2872, uid 65532), without any capability: userspace networking needs none. Their state volumes are new (see
+  # the volumes below), so the volume and the image's directory have the same owner; the old volumes of uid 0 are not
+  # reused (runbook, "Re-registration of the Funnel nodes"). The only effect: a log warning that the UDP buffer size
+  # cannot be raised (throughput only).
+  user: "65532:65532"
   security_opt: [no-new-privileges:true]
   cap_drop: [ALL]
   # The same log limit as the services of docker-compose.yml (TE-03, #762).
@@ -23,8 +25,8 @@ x-tailscale: &tailscale
   environment: &tailscale-env
     TS_USERSPACE: "true"
     TS_STATE_DIR: /var/lib/tailscale
-    # Needed only to register a node; afterwards the state volume is enough. Remove the key from .env after the
-    # first start, so it is neither in the file nor in the container environment (runbook, Funnel step 4).
+    # Needed only to register a node (the first start, and a new registration after a lost state volume). The state
+    # volume is enough afterwards: the GitHub secret is deleted after the registration (runbook, Funnel step 4).
     TS_AUTHKEY: ${TS_AUTHKEY:-}
     # An auth key carries its tags; this must name the same tag (the admin policy must let it own `tag:` nodes).
     TS_EXTRA_ARGS: --advertise-tags=${TS_TAG:-tag:pflanzendex-funnel}
@@ -45,7 +47,7 @@ services:
       <<: *tailscale-env
       TS_HOSTNAME: ${TS_APP_NAME}
     volumes:
-      - tsstate-app:/var/lib/tailscale
+      - tsstate2-app:/var/lib/tailscale
     networks:
       default:
         ipv4_address: 172.29.40.2
@@ -57,7 +59,7 @@ services:
       <<: *tailscale-env
       TS_HOSTNAME: ${TS_AUTH_NAME}
     volumes:
-      - tsstate-auth:/var/lib/tailscale
+      - tsstate2-auth:/var/lib/tailscale
     networks:
       default:
         ipv4_address: 172.29.40.3
@@ -75,6 +77,9 @@ networks:
       config:
         - subnet: 172.29.40.0/24
           ip_range: 172.29.40.128/25
+# The state volumes of the nodes (#2872): new names, so that a deploy starts them empty and owned by the node image's
+# user. The volumes of the earlier registration (uid 0) are not used any more; the runbook names them and removes them
+# after a successful deploy.
 volumes:
-  tsstate-app:
-  tsstate-auth:
+  tsstate2-app:
+  tsstate2-auth:

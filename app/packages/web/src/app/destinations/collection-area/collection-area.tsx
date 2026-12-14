@@ -55,7 +55,7 @@ function useHostState(view: SammlungView) {
  */
 export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
   const { page, ...area } = props;
-  const { view, choose, onPlant, onWish } = useAreaView();
+  const { view, choose, onPlant, onWish, onDevice } = useAreaView();
   const { sort, choose: chooseSort } = useSpeciesSort();
   const { group, choose: chooseGroup } = usePlantGroup();
   const manage = useManage();
@@ -64,7 +64,7 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
   const { form, measureOpen } = plantForm;
   const { caption, fullView, actions, host } = useHostState(view);
   const managing = !onPlant && view === "plants" && manage.open;
-  const own = ownsHeader({ view, onPlant, onWish, fullView, managing });
+  const own = ownsHeader({ view, onPlant, onWish, onDevice, fullView, managing });
   const plantsOnScreen = view === "plants" && !own && form.kind === null;
   return (
     <LayerHost className="min-h-0" page={page} reservePane>

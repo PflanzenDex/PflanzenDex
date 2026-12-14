@@ -699,7 +699,7 @@
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
+    "layerFile": "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
     "title": "Neues Gerät"
   },
   {
@@ -797,7 +797,7 @@
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=plants&manage=locations",
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
+    "layerFile": "light/views/light-view/light-layers/light-layers.tsx",
     "title": "Neue Lichtzone"
   },
   {
@@ -1059,7 +1059,7 @@
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=plants&manage=locations&list=locations",
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
+    "layerFile": "light/views/light-view/light-layers/light-layers.tsx",
     "title": "Neuer Standort"
   },
   {
@@ -1888,187 +1888,208 @@
     "id": "collection-equipment-item",
     "account": "test2",
     "path": "/collection?view=equipment&sheet=items",
-    "kind": "sheet",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
     "steps": [
       {
-        "css": "[role=dialog] ul button, [data-layer-pane] ul button"
+        "css": "[role=dialog] ul a, [data-layer-pane] ul a"
       }
     ],
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
-    "title": "Geräte-Eintrag"
+    "title": "Gerät",
+    "route": "/collection/device/:id"
   },
   {
     "id": "collection-equipment-item-substrate-aroid-mix",
     "account": "test2",
     "path": "/collection?view=equipment&sheet=items",
-    "kind": "sheet",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
     "steps": [
       {
-        "css": "[role=dialog] ul button, [data-layer-pane] ul button",
+        "css": "[role=dialog] ul a, [data-layer-pane] ul a",
         "nth": 0
       }
     ],
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
-    "title": "Geräte-Eintrag"
+    "title": "Gerät",
+    "route": "/collection/device/:id"
+  },
+  {
+    "id": "collection-equipment-item-edit",
+    "account": "test2",
+    "path": "/collection?view=equipment&sheet=items",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/device/*",
+    "steps": [
+      {
+        "css": "[role=dialog] ul a, [data-layer-pane] ul a",
+        "nth": 0
+      },
+      {
+        "role": "button",
+        "name": "Bearbeiten"
+      }
+    ],
+    "layerFile": "equipment/equipment-page/equipment-screen/device-page/edit-layer/edit-layer.tsx",
+    "title": "Gerät bearbeiten"
   },
   {
     "id": "collection-equipment-item-sensor-bodenfeuchte",
     "account": "test2",
     "path": "/collection?view=equipment&sheet=items",
-    "kind": "sheet",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
     "steps": [
       {
-        "css": "[role=dialog] ul button, [data-layer-pane] ul button",
+        "css": "[role=dialog] ul a, [data-layer-pane] ul a",
         "nth": 1
       }
     ],
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
-    "title": "Geräte-Eintrag"
+    "title": "Gerät",
+    "route": "/collection/device/:id"
   },
   {
     "id": "collection-equipment-item-fertilizer-fluessigduenger",
     "account": "test2",
     "path": "/collection?view=equipment&sheet=items",
-    "kind": "sheet",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
     "steps": [
       {
-        "css": "[role=dialog] ul button, [data-layer-pane] ul button",
+        "css": "[role=dialog] ul a, [data-layer-pane] ul a",
         "nth": 2
       }
     ],
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
-    "title": "Geräte-Eintrag"
+    "title": "Gerät",
+    "route": "/collection/device/:id"
   },
   {
     "id": "collection-equipment-item-lamp-growbox",
     "account": "test2",
     "path": "/collection?view=equipment&sheet=items",
-    "kind": "sheet",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
     "steps": [
       {
-        "css": "[role=dialog] ul button, [data-layer-pane] ul button",
+        "css": "[role=dialog] ul a, [data-layer-pane] ul a",
         "nth": 3
       }
     ],
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
-    "title": "Geräte-Eintrag"
+    "title": "Gerät",
+    "route": "/collection/device/:id"
   },
   {
     "id": "collection-equipment-item-substrate-kakteenerde",
     "account": "test2",
     "path": "/collection?view=equipment&sheet=items",
-    "kind": "sheet",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
     "steps": [
       {
-        "css": "[role=dialog] ul button, [data-layer-pane] ul button",
+        "css": "[role=dialog] ul a, [data-layer-pane] ul a",
         "nth": 4
       }
     ],
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
-    "title": "Geräte-Eintrag"
+    "title": "Gerät",
+    "route": "/collection/device/:id"
   },
   {
     "id": "collection-equipment-item-plant-agent-neemoel",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items&lpage=2",
-    "kind": "sheet",
+    "path": "/collection?view=equipment&sheet=items",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
     "steps": [
       {
-        "css": "[role=dialog] ul button, [data-layer-pane] ul button",
-        "nth": 0
+        "css": "[role=dialog] ul a, [data-layer-pane] ul a",
+        "nth": 5
       }
     ],
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
-    "title": "Geräte-Eintrag"
+    "title": "Gerät",
+    "route": "/collection/device/:id"
   },
   {
     "id": "collection-equipment-item-lamp-pflanzenlampe-led",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items&lpage=2",
-    "kind": "sheet",
+    "path": "/collection?view=equipment&sheet=items",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
     "steps": [
       {
-        "css": "[role=dialog] ul button, [data-layer-pane] ul button",
-        "nth": 1
+        "css": "[role=dialog] ul a, [data-layer-pane] ul a",
+        "nth": 6
       }
     ],
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
-    "title": "Geräte-Eintrag"
+    "title": "Gerät",
+    "route": "/collection/device/:id"
   },
   {
     "id": "collection-equipment-item-lamp-regallampe",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items&lpage=2",
-    "kind": "sheet",
+    "path": "/collection?view=equipment&sheet=items",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
     "steps": [
       {
-        "css": "[role=dialog] ul button, [data-layer-pane] ul button",
-        "nth": 2
+        "css": "[role=dialog] ul a, [data-layer-pane] ul a",
+        "nth": 7
       }
     ],
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
-    "title": "Geräte-Eintrag"
+    "title": "Gerät",
+    "route": "/collection/device/:id"
   },
   {
     "id": "collection-equipment-item-lamp-stecklingslampe",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items&lpage=2",
-    "kind": "sheet",
+    "path": "/collection?view=equipment&sheet=items",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
     "steps": [
       {
-        "css": "[role=dialog] ul button, [data-layer-pane] ul button",
-        "nth": 3
+        "css": "[role=dialog] ul a, [data-layer-pane] ul a",
+        "nth": 8
       }
     ],
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
-    "title": "Geräte-Eintrag"
+    "title": "Gerät",
+    "route": "/collection/device/:id"
   },
   {
     "id": "collection-equipment-item-timer-zeitschaltuhr",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items&lpage=2",
-    "kind": "sheet",
+    "path": "/collection?view=equipment&sheet=items",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
     "steps": [
       {
-        "css": "[role=dialog] ul button, [data-layer-pane] ul button",
-        "nth": 4
+        "css": "[role=dialog] ul a, [data-layer-pane] ul a",
+        "nth": 9
       }
     ],
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
-    "title": "Geräte-Eintrag"
+    "title": "Gerät",
+    "route": "/collection/device/:id"
   },
   {
     "id": "review-case",
