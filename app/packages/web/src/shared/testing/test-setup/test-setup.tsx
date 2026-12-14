@@ -38,6 +38,11 @@ vi.mock("@testing-library/react", async (importOriginal) => {
 // appears at once and still fails when it never does; it stays below the 5 s test timeout.
 configure({ asyncUtilTimeout: 4000 });
 
+// Every request first loads the account check of the tab as its own chunk (US-QS-07). In a test file, the first load of
+// that chunk took about 4 s on a busy machine, inside the wait of the first `findBy*`, and failed correct tests (#2877).
+// Loaded here, the cost stays out of the tests. A test that needs another copy of the chunk resets the modules itself.
+await import("../../data/write-action/tab-account/tab-account");
+
 // jsdom has no `matchMedia`; the layers and the paged tiles read the breakpoints, so a phone-sized viewport is the
 // default. A test that needs another width calls `setViewportWidth` itself.
 if (typeof window !== "undefined" && typeof window.matchMedia !== "function") setViewportWidth(360);
