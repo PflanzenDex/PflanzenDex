@@ -47,7 +47,13 @@ case "$1" in
       config) printf 'postgres:%s.6-alpine3.24@sha256:abc\\n' "$FAKE_PG_MAJOR"; exit 0 ;;
       pull) listed "$IMAGE_TAG" "$FAKE_FAIL_PULL" && exit 1; exit 0 ;;
       up) listed "$IMAGE_TAG" "$FAKE_FAIL_UP" && { echo "up failed" >&2; exit 1; }; exit 0 ;;
-      run) listed "$IMAGE_TAG" "$FAKE_FAIL_MCP" && exit 1; exit 0 ;;
+      run)
+        case "$*" in
+          *"keycloak-realm node /realm/job.mjs check"*) listed "$IMAGE_TAG" "$FAKE_FAIL_CHECK" && exit 1 ;;
+          *keycloak-realm*) listed "$IMAGE_TAG" "$FAKE_FAIL_REALM" && exit 1 ;;
+          *) listed "$IMAGE_TAG" "$FAKE_FAIL_MCP" && exit 1 ;;
+        esac
+        exit 0 ;;
       exec) exit \${FAKE_EXEC_FAIL:-0} ;;
       *) exit 0 ;;
     esac ;;
@@ -128,6 +134,8 @@ function run(args, { env = {}, images = [], dir = newRunDir(images) } = {}) {
       FAKE_FAIL_PULL: "",
       FAKE_FAIL_UP: "",
       FAKE_FAIL_MCP: "",
+      FAKE_FAIL_REALM: "",
+      FAKE_FAIL_CHECK: "",
       FAKE_FAIL_SMOKE: "",
       FAKE_UNHEALTHY: "",
       FAKE_EXEC_FAIL: "",
@@ -606,13 +614,21 @@ test("TE-21 #2855 wait alone that finds the realm unanswered names the realm aft
   );
 });
 
-test("TE-21 #2855 jobs alone runs the master realm job and the keycloak-mcp job on the tag, and nothing else", () => {
+test("TE-21 #2855 jobs alone runs the master realm job, the keycloak-mcp job and the realm settings job on the tag, and nothing else", () => {
   const r = run(["jobs", SHA_NEW]);
   assert.equal(r.status, 0, r.stderr);
   assert.ok(r.stdout.includes("== master realm (brute-force protection, #758) =="), r.stdout);
   assert.ok(r.stdout.includes("== keycloak-mcp (MCP readiness, US-KI-07) =="), r.stdout);
   assert.ok(
+    r.stdout.includes("== realm settings (pflanzendex-realm.json, US-QS-32, #2881) =="),
+    r.stdout,
+  );
+  assert.ok(
     r.calls.includes(`IMAGE_TAG=${SHA_NEW} compose run --rm keycloak-mcp`),
+    r.calls.join("\n"),
+  );
+  assert.ok(
+    r.calls.includes(`IMAGE_TAG=${SHA_NEW} compose run --rm keycloak-realm`),
     r.calls.join("\n"),
   );
   assert.equal(at(r.calls, "compose pull"), -1);
@@ -625,6 +641,12 @@ test("TE-21 #2855 jobs alone whose keycloak-mcp job fails names the job and exit
   assert.match(r.stderr, /ERROR: keycloak-mcp failed/);
 });
 
+test("US-QS-32, #2881 jobs alone whose realm settings job fails names it and exits 1", () => {
+  const r = run(["jobs", SHA_NEW], { env: { FAKE_FAIL_REALM: SHA_NEW } });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /ERROR: realm settings failed/);
+});
+
 test("TE-21 #2855 smoke alone prints the version it checked and writes version to GITHUB_OUTPUT", () => {
   const r = run(["smoke", SHA_NEW]);
   assert.equal(r.status, 0, r.stderr);
@@ -633,10 +655,28 @@ test("TE-21 #2855 smoke alone prints the version it checked and writes version t
   assert.equal(at(r.calls, "compose pull"), -1);
 });
 
+test("US-QS-32, #2881 smoke alone reads the realm settings back in check mode after the smoke test", () => {
+  const r = run(["smoke", SHA_NEW]);
+  assert.equal(r.status, 0, r.stderr);
+  const check = `IMAGE_TAG=${SHA_NEW} compose run --rm keycloak-realm node /realm/job.mjs check`;
+  assert.ok(r.calls.includes(check), r.calls.join("\n"));
+  assert.ok(at(r.calls, "SMOKE ") < r.calls.indexOf(check), r.calls.join("\n"));
+  assert.ok(r.stdout.includes("== realm settings read back (US-QS-32, #2881) =="), r.stdout);
+  assert.ok(r.stdout.includes(`Smoke ok: version-${SHA_NEW}`), r.stdout);
+});
+
 test("TE-21 #2855 smoke alone that fails names the phase and writes no version", () => {
   const r = run(["smoke", SHA_NEW], { env: { FAKE_FAIL_SMOKE: `version-${SHA_NEW}` } });
   assert.equal(r.status, 1);
   assert.ok(r.stderr.includes(`ERROR: smoke: the smoke test of ${SHA_NEW} failed`), r.stderr);
+  assert.equal(r.githubOutput, "");
+});
+
+test("US-QS-32, #2881 smoke alone whose realm read-back differs fails and writes no version (P-10)", () => {
+  const r = run(["smoke", SHA_NEW], { env: { FAKE_FAIL_CHECK: SHA_NEW } });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /ERROR: realm settings differ from pflanzendex-realm\.json/);
+  assert.ok(!r.stdout.includes("Smoke ok"), r.stdout);
   assert.equal(r.githubOutput, "");
 });
 

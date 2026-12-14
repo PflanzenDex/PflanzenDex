@@ -193,6 +193,7 @@ describe("TE-03 · log size limits (#762)", () => {
       "migrate",
       "keycloak",
       "keycloak-mcp",
+      "keycloak-realm",
       "api",
       "web",
       "proxy",
@@ -234,6 +235,8 @@ describe("TE-03 · container privileges and pinned images (#761, NFR-10)", () =>
     "db-roles": () => expect(service(compose, "db-roles")).toContain("user: postgres\n"),
     // One-shot MCP realm setup (US-KI-07): the node image's own user.
     "keycloak-mcp": () => expect(service(compose, "keycloak-mcp")).toContain("user: node\n"),
+    // One-shot realm settings job (US-QS-32, #2881): the same image and user as keycloak-mcp.
+    "keycloak-realm": () => expect(service(compose, "keycloak-realm")).toContain("user: node\n"),
     migrate: () => expect(apiImage).toMatch(/\nUSER node\n(?![\s\S]*\nUSER )/),
     api: () => expect(apiImage).toMatch(/\nUSER node\n(?![\s\S]*\nUSER )/),
     // The upstream image runs as uid 1000 (no `user:` needed); the version is pinned below.
@@ -503,7 +506,7 @@ describe("TE-03 · realm for deployments", () => {
     });
   });
 
-  it("TE-03 the runbook applies the same realm defaults to an existing realm with kcadm.sh (#757)", () => {
+  it("TE-03 US-QS-32, #2881 the runbook leaves the realm defaults to the deploy's realm job, not to kcadm.sh (#757)", () => {
     const runbook = readFileSync(
       new URL(
         "../../../../../../../docs/guides/operations/staging-deploy-and-backup.md",
@@ -511,18 +514,12 @@ describe("TE-03 · realm for deployments", () => {
       ),
       "utf8",
     );
-    expect(runbook).toContain(`-s 'passwordPolicy=${String(realm["passwordPolicy"])}'`);
-    for (const key of [
-      "rememberMe",
-      "registrationEmailAsUsername",
-      "ssoSessionIdleTimeout",
-      "ssoSessionMaxLifespan",
-      "eventsEnabled",
-      "eventsExpiration",
-      "adminEventsEnabled",
-      "adminEventsDetailsEnabled",
-    ])
-      expect(runbook, key).toContain(`-s ${key}=${String(realm[key])}`);
+    // The job reads pflanzendex-realm.json itself, so the runbook names the job and the file instead of repeating the values.
+    expect(runbook).toContain("keycloak/realm/job.mjs");
+    expect(runbook).toContain("pflanzendex-realm.json");
+    expect(runbook).not.toContain("-s 'passwordPolicy=");
+    expect(runbook).not.toContain("$c update realms/pflanzendex");
+    expect(runbook).not.toContain("$c update events/config");
   });
 
   it("TE-03 ships no users and sends mail through a configurable server", () => {
@@ -625,6 +622,22 @@ describe("TE-21 · remote deploy from the runner (CI-built images, no host check
       "COPY --link config/deploy/keycloak/mcp /mcp",
     );
     expect(service(compose, "keycloak-mcp")).toContain('command: ["node", "/mcp/setup.mjs"]');
+  });
+
+  it("US-QS-32, #2881 the realm settings job is a one-shot of the api image that reads the realm file baked in (/realm, /pflanzendex-realm.json)", () => {
+    const apiDockerfile = read("deploy/docker/api/Dockerfile");
+    expect(apiDockerfile).toContain("COPY --link config/deploy/keycloak/realm /realm");
+    expect(apiDockerfile).toContain(
+      "COPY --link config/deploy/keycloak/pflanzendex-realm.json /pflanzendex-realm.json",
+    );
+    const job = service(compose, "keycloak-realm");
+    expect(job).toContain('command: ["node", "/realm/job.mjs"]');
+    expect(job).toContain("profiles: [setup]");
+    expect(job).toContain('restart: "no"');
+    expect(job).toContain("WEB_BASE_URL: ${APP_URL:?APP_URL is missing}");
+    expect(job).toContain("KC_ADMIN_PASSWORD: ${KEYCLOAK_SETUP_PASSWORD:-");
+    expect(job).toContain("condition: service_healthy");
+    expect(buildOverlay).toContain("  keycloak-realm:\n    build: *api-build");
   });
 
   it("TE-21 the deploy script checks the free space before anything changes, and smoke-tests the public names", () => {
