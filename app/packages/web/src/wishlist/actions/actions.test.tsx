@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { ReactElement } from "react";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -152,14 +152,17 @@ describe("US-WUN-05 the way from the purchase to the specimen", () => {
       "/collection/wish/w1",
     );
     await userEvent.click(await screen.findByRole("button", { name: "Gekauft" }));
-    const status = (await screen.findByText(BOUGHT_HINT.text)).closest(
-      '[role="status"]',
-    ) as HTMLElement;
-    await userEvent.click(within(status).getByRole("button", { name: "Pflanze anlegen" }));
-    expect(onCreateSpecimen).toHaveBeenCalledWith({
-      id: "w1",
-      name: "Calathea orbifolia",
-      title: "Korbmarante (Calathea orbifolia)",
+    // The page reloads its data after the write and may replace the status node under the click; ask again until it lands.
+    await waitFor(async () => {
+      const status = (await screen.findByText(BOUGHT_HINT.text)).closest(
+        '[role="status"]',
+      ) as HTMLElement;
+      await userEvent.click(within(status).getByRole("button", { name: "Pflanze anlegen" }));
+      expect(onCreateSpecimen).toHaveBeenCalledWith({
+        id: "w1",
+        name: "Calathea orbifolia",
+        title: "Korbmarante (Calathea orbifolia)",
+      });
     });
   });
 
