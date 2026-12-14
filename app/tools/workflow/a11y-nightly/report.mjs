@@ -15,9 +15,9 @@ import { countFile, describeFile } from "./counts.mjs";
 export const LABEL = "a11y-nightly";
 export const TITLE = "Accessibility warnings of the nightly run";
 
-/** Where the findings of a run can be read. The warning job uploads no artifact, so only the counts are kept (US-QG-02). */
+/** Where the findings of a run can be read: the warning job keeps its result files as the artifact `a11y-warning-results` (issue 2688). */
 export const FINDINGS_NOTE =
-  "The findings of a run are not kept: the warning job uploads no artifact. Only the counts in the run lines are recorded.";
+  "The findings of a run are in the artifact `a11y-warning-results` of the run (one-screen.json, a11y-forced.json, a11y-reduced.json).";
 
 /** The three result files of the warning tier, in the folder WARN_DIR (written by the job before this step). */
 export const FILES = {

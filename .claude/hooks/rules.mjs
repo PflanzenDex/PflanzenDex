@@ -22,6 +22,10 @@ const GATE_FILES = [
   /^Makefile$/,
   // The agent rules hold the gates, blocked commands and definition of done (owner decision 2026-11-20, issue 2381).
   /^AGENTS\.md$/,
+  // The root agent rules of Claude Code and the contribution rules: they steer every agent like AGENTS.md does. Only the
+  // root files; a CLAUDE.md inside a package (app/packages/x/CLAUDE.md) is no gate file (issue 2400).
+  /^CLAUDE\.md$/,
+  /^CONTRIBUTING\.md$/,
   /^tools\/(lint\/(gitleaks|actionlint|tool)|repo\/rulesets-apply)\.sh$/,
   /^app\/eslint\.config\.js$/,
   /^app\/config\/lint\/knip\.json$/,
@@ -444,8 +448,11 @@ const namesEnvFile = (value) =>
   namesOf(value).some((name) => !/\s/.test(name) && globCanNameSecret(name));
 
 // Text that names a .env file where the text is code (a script, a shell's input, a substitution): `.env` standing alone, as in
-// `'.env'`, `< .env` or `1r.env` in a sed program. `.env.example` and `.envrc` do not match. `process.env` does match (a false refusal).
-const ENV_IN_TEXT = /\.env(?![\w-])(?!\.example(?![\w-]))/i;
+// `'.env'`, `< .env` or `1r.env` in a sed program (`r` and `w` are sed's read and write commands). A `.env` that is a member
+// (`process.env`, `os.environ`, `x.env`) is no file name (issue 2385). `.env.example` and `.envrc` do not match.
+const ENV_IN_TEXT = /(?:(?<!\w)|(?<=(?:^|[^A-Za-z_])[rw]))\.env(?![\w-])(?!\.example(?![\w-]))/i;
+// Any `.env` name, a member or not: an option word (`-f.env`, `--env-file=.env`) and text that cannot be read.
+const ENV_IN_ANY = /\.env(?![\w-])(?!\.example(?![\w-]))/i;
 
 // Heredocs: `<<WORD`, `<<-WORD`, `<<'WORD'` and the lines up to a line WORD. The body is taken out of the command, and the head keeps
 // its rest of line (`cat <<EOF | bash`). A body without its end line stays in the text. Each body comes with its line: what runs it.
@@ -637,7 +644,9 @@ const wordTexts = (w) => {
   return [w.value, bare, decodeAnsiC(bare)];
 };
 const wordNames = (w) => wordTexts(w).some((t) => namesEnvFile(t));
-const wordInText = (w) => wordTexts(w).some((t) => ENV_IN_TEXT.test(t));
+// An option word (`-f.env`, `--env-file=.env`) names a file in any place; the other words are text, judged by ENV_IN_TEXT.
+const wordInText = (w) =>
+  wordTexts(w).some((t) => (t.startsWith("-") ? ENV_IN_ANY : ENV_IN_TEXT).test(t));
 
 // A pipeline whose xargs runs a command that may read: the names come from the other commands of the pipeline, so a secret name among
 // their words makes the xargs a read of .env files (`find . -name '.env*' -print0 | xargs -0 cat`, US-QG-07, issue 2354).
@@ -733,6 +742,175 @@ function searchRefusal(name, args) {
   return hidden ? RECURSIVE_SEARCH_REASON : null;
 }
 
+// grep and rg options that take no value: short letters, and the long names. An option outside these may take the next word as its
+// value, so the pattern is then unknown (issue 2385).
+const GREP_NO_VALUE = /^-[ivwxnclLqsrRHhFGEPaIoTbZzU]+$/;
+const RG_NO_VALUE = /^-[iSswxnNlcqFvuUazL0H.]+$/;
+const GREP_LONG = new Set([
+  "--ignore-case",
+  "--word-regexp",
+  "--line-regexp",
+  "--line-number",
+  "--count",
+  "--files-with-matches",
+  "--files-without-match",
+  "--quiet",
+  "--silent",
+  "--no-messages",
+  "--recursive",
+  "--dereference-recursive",
+  "--invert-match",
+  "--with-filename",
+  "--no-filename",
+  "--only-matching",
+  "--byte-offset",
+  "--null",
+  "--null-data",
+  "--text",
+  "--binary",
+  "--basic-regexp",
+  "--extended-regexp",
+  "--fixed-strings",
+  "--perl-regexp",
+  "--initial-tab",
+  "--line-buffered",
+]);
+const RG_LONG = new Set([
+  "--ignore-case",
+  "--case-sensitive",
+  "--smart-case",
+  "--word-regexp",
+  "--line-regexp",
+  "--line-number",
+  "--no-line-number",
+  "--count",
+  "--files-with-matches",
+  "--files-without-match",
+  "--quiet",
+  "--invert-match",
+  "--hidden",
+  "--no-ignore",
+  "--no-ignore-vcs",
+  "--text",
+  "--null",
+  "--null-data",
+  "--only-matching",
+  "--with-filename",
+  "--no-filename",
+  "--fixed-strings",
+  "--multiline",
+  "--heading",
+  "--no-heading",
+  "--no-messages",
+  "--follow",
+  "--unrestricted",
+  "--stats",
+]);
+// The options that name a file of patterns or of names: `-f`, `--file=`, `--exclude-from=`, `--ignore-file=`; rg's `--files` lists files.
+const FILE_OPTION = /^-[A-Za-z]*f|^--(file|files|exclude-from|include-from|ignore-file)(=|$)/;
+
+// The index of the pattern word of a grep or rg command, or -1 when it is unknown (issue 2385). The pattern is the word of -e (or
+// --regexp), else the first word that is no option; the words after it are files. A file option, an option that may take a value
+// or a second pattern makes it unknown, and then every word is judged as a file.
+function searchPatternIndex(name, args) {
+  if (args.some((a) => FILE_OPTION.test(a.value))) return -1;
+  const shortOk = name === "rg" ? RG_NO_VALUE : GREP_NO_VALUE;
+  const longOk = name === "rg" ? RG_LONG : GREP_LONG;
+  let pattern = -1;
+  let dashes = false;
+  for (let k = 0; k < args.length; k++) {
+    const v = args[k].value;
+    if (dashes) {
+      if (pattern < 0) pattern = k;
+    } else if (v === "--") {
+      dashes = true;
+    } else if (v.startsWith("--")) {
+      const eq = v.indexOf("=");
+      if (eq >= 0 && v.slice(0, eq) === "--regexp") {
+        if (pattern >= 0) return -1;
+        pattern = k;
+      } else if (eq >= 0) {
+        continue; // an attached value, `--max-count=3`
+      } else if (v === "--regexp") {
+        if (pattern >= 0 || k + 1 >= args.length) return -1;
+        pattern = k + 1;
+        k++;
+      } else if (!longOk.has(v)) return -1;
+    } else if (v.length > 1 && v.startsWith("-")) {
+      const e = /^(-[A-Za-z]*?)e(.*)$/.exec(v);
+      if (e !== null) {
+        if (pattern >= 0 || (e[1].length > 1 && !shortOk.test(e[1]))) return -1;
+        if (e[2] !== "")
+          pattern = k; // the pattern is attached, `-e.env`
+        else if (k + 1 < args.length) {
+          pattern = k + 1;
+          k++;
+        } else return -1;
+      } else if (!shortOk.test(v)) return -1;
+    } else if (pattern < 0) pattern = k;
+  }
+  return pattern;
+}
+
+// The index of the filter word of a jq command, or -1 when it is unknown (issue 2385): the filter is the first word that is no option.
+// An option outside these may take the next word as its value; -f and --from-file read the filter from a file. Both make it unknown.
+const JQ_NO_VALUE = /^-[nrjacCMSeRs]+$/;
+const JQ_LONG = new Set([
+  "--compact-output",
+  "--tab",
+  "--raw-output",
+  "--raw-output0",
+  "--join-output",
+  "--ascii-output",
+  "--color-output",
+  "--monochrome-output",
+  "--sort-keys",
+  "--null-input",
+  "--raw-input",
+  "--slurp",
+  "--exit-status",
+  "--seq",
+  "--stream",
+  "--stream-errors",
+  "--unbuffered",
+  "--args",
+  "--jsonargs",
+]);
+function jqFilterIndex(args) {
+  if (args.some((a) => /^-[A-Za-z]*f/.test(a.value) || a.value.startsWith("--from-file")))
+    return -1;
+  let filter = -1;
+  for (let k = 0; k < args.length; k++) {
+    const v = args[k].value;
+    if (v.length > 1 && v.startsWith("-")) {
+      if (!JQ_NO_VALUE.test(v) && !JQ_LONG.has(v)) return -1;
+    } else if (filter < 0) filter = k;
+  }
+  return filter;
+}
+
+// A short option with its file attached (`-f.env`, `-nf.env`): the rest of the word is the file.
+const attachedFileName = (value) => {
+  const m = /^-[A-Za-z]*f(.+)$/.exec(value);
+  return m !== null && namesEnvFile(m[1]);
+};
+
+// The reason the words of a command name a .env file, after its pattern (grep, rg) or its filter (jq), or null. The pattern and the
+// filter are text, not file names (issue 2385); every other word is a file. An attached -f file is refused in any place.
+function operandRefusal(name, args) {
+  const isSearch = GREP_NAMES.has(name) || name === "rg";
+  if ((isSearch || name === "jq") && args.some((a) => attachedFileName(a.value)))
+    return ENV_READ_REASON;
+  let text = -1;
+  if (isSearch) text = searchPatternIndex(name, args);
+  else if (name === "jq") text = jqFilterIndex(args);
+  // A grep's --exclude pattern names files to leave out, not files to read.
+  const operands = args.filter(
+    (a, k) => k !== text && !(GREP_NAMES.has(name) && isExcludeArg(args, k)),
+  );
+  return operands.some(wordNames) ? ENV_READ_REASON : null;
+}
+
 // The subcommand of a git command, skipping the options that take a value (`git -C dir status`).
 function gitSubcommand(args) {
   for (let i = 0; i < args.length; i++) {
@@ -799,9 +977,7 @@ function judgeSimple(cmd, pipeText, depth) {
     }
     return null;
   }
-  // A grep's --exclude pattern names files to leave out, not files to read.
-  const operands = GREP_NAMES.has(name) ? args.filter((a, k) => !isExcludeArg(args, k)) : args;
-  return operands.some(wordNames) ? ENV_READ_REASON : null;
+  return operandRefusal(name, args);
 }
 
 // The reason a text of commands may not run because it reads a .env file, or null. Throws ParseError when it cannot be read.
@@ -824,6 +1000,7 @@ function judgeShell(text, depth) {
 // judged as code; a text body with `$(` or a backtick is judged as code too). A substitution is judged as a command. A shell with `-c`
 // is judged on its string and on its positional arguments, `eval` on its words, a shell or script without a file argument on its input.
 // A find that runs a reader is judged by its -name tests; a recursive grep and an rg with hidden files are refused (searchRefusal).
+// The pattern of a grep or rg and the filter of a jq are text, not file names (operandRefusal, issue 2385).
 // A text that cannot be read (an unclosed quote) is refused when it names a .env file. Not seen, so not refused: a name built at run
 // time (a variable, a splice of words), a script written to disk and run later, a list of names read from a pipe that no find names
 // (`ls -a | xargs cat`), `git grep --untracked`, `docker compose config` (it loads the .env of its folder), and a git alias that starts
@@ -844,7 +1021,7 @@ export function envReadBash(raw) {
     }
     return judgeShell(text, 0);
   } catch (error) {
-    if (error instanceof ParseError) return ENV_IN_TEXT.test(raw) ? ENV_READ_REASON : null;
+    if (error instanceof ParseError) return ENV_IN_ANY.test(raw) ? ENV_READ_REASON : null;
     throw error;
   }
 }

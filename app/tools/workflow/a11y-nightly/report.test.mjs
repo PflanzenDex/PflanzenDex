@@ -227,10 +227,13 @@ test("US-QG-02 the rolling issue: its body names the units and the findings note
   assert.equal(renderComment(run), `${runLine(run)}\n\n${FINDINGS_NOTE}\n`);
 });
 
-test("US-QG-02 the findings note says that no artifact keeps the findings, never a link to one", () => {
-  assert.match(FINDINGS_NOTE, /not kept/);
-  assert.match(FINDINGS_NOTE, /uploads no artifact/);
-  assert.doesNotMatch(FINDINGS_NOTE, /a11y-warning-results/);
+test("US-QG-02 the findings note names the artifact that keeps the findings (issue 2688)", () => {
+  assert.match(FINDINGS_NOTE, /`a11y-warning-results`/);
+  assert.match(FINDINGS_NOTE, /one-screen\.json/);
+  assert.match(FINDINGS_NOTE, /a11y-forced\.json/);
+  assert.match(FINDINGS_NOTE, /a11y-reduced\.json/);
+  assert.doesNotMatch(FINDINGS_NOTE, /not kept/);
+  assert.doesNotMatch(FINDINGS_NOTE, /uploads no artifact/);
 });
 
 /** A fake gh: records each call, answers from `answers` (a function of the arguments) and fails for a listed error. */

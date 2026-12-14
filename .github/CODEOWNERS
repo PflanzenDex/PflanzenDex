@@ -15,6 +15,8 @@
 /.gitleaksignore              @konradhe14 @MaxNize @NiklasKoch-14
 /Makefile                     @konradhe14 @MaxNize @NiklasKoch-14
 /AGENTS.md                    @konradhe14 @MaxNize @NiklasKoch-14
+/CLAUDE.md                    @konradhe14 @MaxNize @NiklasKoch-14
+/CONTRIBUTING.md              @konradhe14 @MaxNize @NiklasKoch-14
 
 # Lint and repo tooling, with the tests of the lint scripts
 /tools/lint/gitleaks.sh       @konradhe14 @MaxNize @NiklasKoch-14

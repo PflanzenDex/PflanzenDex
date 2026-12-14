@@ -89,6 +89,17 @@ test("US-QG-07 (issue 2381): the root AGENTS.md is a gate file that asks a human
   assert.equal(isGateFile("AGENTS.md.bak"), false);
 });
 
+test("US-QG-07 (issue 2400): the root CLAUDE.md and the root CONTRIBUTING.md are gate files that ask a human; a CLAUDE.md inside a package is not", () => {
+  assert.equal(isGateFile("CLAUDE.md"), true);
+  assert.equal(asksBeforeEdit("CLAUDE.md"), true);
+  assert.equal(isGateFile("CONTRIBUTING.md"), true);
+  assert.equal(asksBeforeEdit("CONTRIBUTING.md"), true);
+  assert.equal(isGateFile("app/packages/x/CLAUDE.md"), false);
+  assert.equal(isGateFile("app/packages/web/CLAUDE.md"), false);
+  assert.equal(isGateFile("docs/CONTRIBUTING.md"), false);
+  assert.equal(isGateFile("CLAUDE.md.bak"), false);
+});
+
 test("US-QG-07 (issue 2528): every file under .claude/ is a gate file that asks a human, a gate test under .claude/hooks asks nothing, and a path only next to .claude/ is no gate file", () => {
   for (const f of [
     ".claude/rules/api.md",
@@ -1251,4 +1262,48 @@ test("US-QG-07: settings.json denies Read of .env.worktree as a second layer, an
   for (const path of [".env.example", "app/config/deploy/.env.example"]) {
     assert.ok(!readGlobs.some((glob) => matches(glob, path)), path);
   }
+});
+
+// Issue 2385 (review of PR #2369): a jq filter, the pattern of grep or rg and a member access are text, not file names. A secret
+// name after them is still a file, and a quoted .env name in code is still refused.
+test("US-QG-07 (issue 2385): a jq filter is text: a key path such as .env.PATH passes; a .env file after the filter, a --rawfile or --slurpfile operand, -f and --from-file are refused", () => {
+  passesEnv("jq '.env.PATH' ~/.claude/settings.json");
+  passesEnv("jq -r '.env.PATH' ~/.claude/settings.json");
+  passesEnv("jq . foo.env");
+  refusesEnv("jq '.' .env");
+  refusesEnv("jq -r '.env.PATH' .env.worktree");
+  refusesEnv("jq --rawfile x .env '.a'");
+  refusesEnv("jq --slurpfile x .env '.'");
+  refusesEnv("jq -f .env docs");
+  refusesEnv("jq -f.env docs");
+  refusesEnv("jq --from-file .env docs");
+});
+
+test("US-QG-07 (issue 2385): the pattern of grep and rg is text: .env as a pattern passes, the words after it stay files, an unknown option makes every word a file, and a recursive search is still refused", () => {
+  passesEnv("grep .env docs");
+  passesEnv("grep -n -e .env Makefile");
+  passesEnv("rg .env docs");
+  refusesEnv("grep .env .env");
+  refusesEnv("grep -e .env .env");
+  refusesEnv("grep -n -e .env docs .env");
+  refusesEnv("grep -A 2 .env docs");
+  refusesEnv("grep -f .env docs");
+  refusesEnv("grep -f.env docs");
+  refusesEnv("grep --file=.env docs");
+  refusesSearch("grep -r .env");
+  refusesSearch("rg -uu .env");
+});
+
+test("US-QG-07 (issue 2385): member access in code passes (process.env, os.environ, a name such as foo.env); a quoted .env name in node, python, awk or sed code, and a sed r or w command on .env, are refused", () => {
+  passesEnv('node -e "console.log(process.env.HOME)"');
+  passesEnv(`python3 -c "import os; print(os.environ['HOME'])"`);
+  passesEnv("sed -n p foo.env");
+  passesEnv("awk '{ print $1 }' foo.env");
+  refusesEnv(`node -e "require('fs').readFileSync('.env')"`);
+  refusesEnv(`node -e "fs.readFileSync(process.env.X + '.env')"`);
+  refusesEnv(`python3 -c "print(open('.env.worktree').read())"`);
+  refusesEnv("awk 'BEGIN { while ((getline l < \".env\") > 0) print l }'");
+  refusesEnv("sed '1r.env' x.txt");
+  refusesEnv("sed 's/a/b/w.env' x");
+  refusesEnv("sed -f.env x");
 });
