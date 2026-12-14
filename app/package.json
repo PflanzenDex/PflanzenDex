@@ -77,7 +77,7 @@
     "one-screen:write": "pnpm --filter @pflanzendex/e2e run one-screen:write",
     "a11y-routes": "pnpm --filter @pflanzendex/e2e run a11y-routes",
     "a11y-routes:write": "pnpm --filter @pflanzendex/e2e run a11y-routes:write",
-    "a11y-routes:baseline": "pnpm --filter @pflanzendex/e2e run a11y-routes:baseline --",
+    "a11y-routes:baseline": "pnpm --filter @pflanzendex/e2e run a11y-routes:baseline",
     "ui-gates": "pnpm --filter @pflanzendex/e2e run ui-gates",
     "changelog": "node tools/check/delivery/release/check-changelog.mjs",
     "storybook": "pnpm --filter @pflanzendex/web run storybook",

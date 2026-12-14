@@ -194,7 +194,6 @@ function lighthouse(screen, run, port) {
         "run",
         "--silent",
         "lighthouse",
-        "--",
         url,
         `--port=${port}`,
         "--disable-storage-reset",

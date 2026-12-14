@@ -50,7 +50,7 @@ curl -sf --max-time 2 "http://localhost:$port/" >/dev/null || { echo "preview se
 # The server that answers must serve the build just made, before any Lighthouse run (issue 1733).
 node "$here/preview/served-build.mjs" "http://localhost:$port/" "$web/dist/index.html"
 for i in 1 2 3; do
-  pnpm run --silent lighthouse -- "http://localhost:$port/" --form-factor=mobile --quiet \
+  pnpm run --silent lighthouse "http://localhost:$port/" --form-factor=mobile --quiet \
     --only-categories=performance,accessibility,best-practices,seo \
     --chrome-flags="--no-sandbox --headless=new" --output=json --output-path="$out/run-$i.json"
 done
