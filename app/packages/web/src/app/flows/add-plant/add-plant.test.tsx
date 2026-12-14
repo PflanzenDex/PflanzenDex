@@ -127,10 +127,10 @@ const hosted = (content: ReactNode) =>
 const view = () => hosted(<AddPlant {...props} />);
 /** The sheet is gone and the page of the new plant is the address (US-QS-32, SG-SHEET-09). */
 const landed = () => waitFor(() => expect(address).toContain("/collection/plant/e1"));
+/** Types a search and taps the suggestion: that is the choice, and it opens step 2 at once (F-0181). */
 async function toSave() {
   await userEvent.type(await screen.findByLabelText("Art"), "Monstera");
   await userEvent.click(await screen.findByRole("button", { name: /Monstera deliciosa/ }));
-  await userEvent.click(screen.getByRole("button", { name: "Weiter" }));
 }
 
 beforeEach(() => setViewportWidth(360));
@@ -165,7 +165,7 @@ describe("US-ONB-01 a further plant uses the two steps of the first plant (#896)
     expect(body).not.toHaveProperty("lightZoneId");
   });
 
-  it("US-ONB-01 choosing Keiner stores no place, nothing is saved unseen", async () => {
+  it("US-ONB-01 choosing Standort unbekannt stores no place, nothing is saved unseen", async () => {
     server();
     view();
     await toSave();
@@ -173,6 +173,16 @@ describe("US-ONB-01 a further plant uses the two steps of the first plant (#896)
     await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     await landed();
     expect(writes.find((w) => w.path === "/specimens")?.body).not.toHaveProperty("locationId");
+  });
+
+  it("US-QS-32 · F-0194 step 2 and the long form say the empty place the same way: Standort unbekannt", async () => {
+    server();
+    view();
+    await toSave();
+    const place = (await screen.findByLabelText("Standort")) as HTMLSelectElement;
+    expect(within(place).getByRole("option", { name: "Standort unbekannt" })).toBeTruthy();
+    expect(within(place).queryByRole("option", { name: "Keiner" })).toBeNull();
+    expect(within(place).queryByRole("option", { name: /noch unbekannt/ })).toBeNull();
   });
 
   it("US-ONB-01 without a plant at a place nothing is suggested", async () => {
@@ -214,15 +224,31 @@ describe("US-ONB-01 · US-BES-04 the first-plant steps (issue 1045)", () => {
     expect(place.value).toBe("");
   });
 
-  it("US-ONB-01 the chosen species is marked by a check mark and aria-pressed, not by colour alone", async () => {
+  it("US-QS-32 · F-0181 the suggestions are rows of one flat group, with no picked state and no Weiter", async () => {
     server();
     view();
     await userEvent.type(await screen.findByLabelText("Art"), "Monstera");
     const hit = await screen.findByRole("button", { name: /Monstera deliciosa/ });
-    expect(hit.getAttribute("aria-pressed")).toBe("false");
-    await userEvent.click(hit);
-    expect(hit.getAttribute("aria-pressed")).toBe("true");
-    expect(hit.querySelector("svg")).not.toBeNull();
+    expect(hit.hasAttribute("aria-pressed")).toBe(false);
+    expect(hit.closest("ul")).not.toBeNull();
+    expect(within(hit).getByText("Fensterblatt")).toBeTruthy();
+    expect(within(hit).getByText("Monstera deliciosa").tagName).toBe("I");
+    expect(screen.queryByRole("button", { name: "Weiter" })).toBeNull();
+    expect(screen.queryByText("Welche Pflanze?")).toBeNull();
+  });
+
+  it("US-QS-32 · F-0181 a tap on a row goes straight to step 2 with the species, and Zurück returns with the search kept", async () => {
+    server();
+    view();
+    await toSave();
+    expect(await screen.findByRole("button", { name: "Anlegen" })).toBeTruthy();
+    expect(screen.getByText("Schritt 2 von 2: Pflanze sichern")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Zurück" }));
+    expect((await screen.findByLabelText("Art")) as HTMLInputElement).toHaveProperty(
+      "value",
+      "Monstera",
+    );
+    expect(screen.queryByRole("button", { name: "Anlegen" })).toBeNull();
   });
 });
 
@@ -238,41 +264,45 @@ describe("US-QS-32 · SG-SHEET-09 Pflanze anlegen is a modal sheet at full heigh
     expect(sheet.style.getPropertyValue("--sheet-height")).not.toBe("auto");
   });
 
-  it("US-QS-32 · SG-SHEET-04 Abbrechen stands at the leading edge, the title between, Weiter at the trailing edge, in one bar", async () => {
+  it("US-QS-32 · SG-SHEET-04 step 1 has a form-less bar: the close at the leading edge, the title between, no action and no Weiter", async () => {
     server();
     view();
     const sheet = await screen.findByRole("dialog", { name: "Pflanze anlegen" });
-    const cancel = await within(sheet).findByRole("button", { name: "Abbrechen" });
-    const next = within(sheet).getByRole("button", { name: "Weiter" });
+    const close = await within(sheet).findByRole("button", { name: "Schließen" });
     const title = within(sheet).getByRole("heading", { name: "Pflanze anlegen" });
     const bar = sheet.querySelector("[data-top-bar]") as HTMLElement;
-    expect(bar.contains(cancel) && bar.contains(title) && bar.contains(next)).toBe(true);
-    expect(cancel.closest("[data-top-bar-leading]")).not.toBeNull();
-    expect(next.closest("[data-top-bar-trailing]")).not.toBeNull();
-    expect(cancel.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-    expect(title.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(bar.contains(close) && bar.contains(title)).toBe(true);
+    expect(close.closest("[data-top-bar-leading]")).not.toBeNull();
+    expect(close.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(within(sheet).queryByRole("button", { name: "Weiter" })).toBeNull();
+    expect(within(sheet).queryByRole("button", { name: "Anlegen" })).toBeNull();
+    expect(within(sheet).queryByRole("button", { name: "Abbrechen" })).toBeNull();
     // No footer: nothing of the sheet's actions is below the content.
     expect(sheet.querySelector("[data-layer-bar]")).toBeNull();
+  });
+
+  it("US-QS-32 · SG-SHEET-04 step 2 has Abbrechen at the leading edge, the title between and 'Anlegen' at the trailing edge, in one bar", async () => {
+    server();
+    view();
+    await toSave();
+    const sheet = await screen.findByRole("dialog", { name: "Pflanze anlegen" });
+    const cancel = await within(sheet).findByRole("button", { name: "Abbrechen" });
+    const create = within(sheet).getByRole("button", { name: "Anlegen" });
+    const title = within(sheet).getByRole("heading", { name: "Pflanze anlegen" });
+    const bar = sheet.querySelector("[data-top-bar]") as HTMLElement;
+    expect(bar.contains(cancel) && bar.contains(title) && bar.contains(create)).toBe(true);
+    expect(cancel.closest("[data-top-bar-leading]")).not.toBeNull();
+    expect(create.closest("[data-top-bar-trailing]")).not.toBeNull();
+    expect(cancel.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(title.compareDocumentPosition(create) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(within(sheet).queryByRole("button", { name: "Weiter" })).toBeNull();
     expect(within(sheet).queryByRole("button", { name: "Schließen" })).toBeNull();
   });
 
-  it("US-QS-32 · SG-SHEET-04 Weiter is inactive until a species is chosen, then 'Anlegen' takes its place at the trailing edge", async () => {
+  it("US-QS-32 · SG-FORM-06 closing step 1 without input leaves at once; with typed text it asks 'Eingabe verwerfen?' first; step 2 asks with Abbrechen", async () => {
     server();
     view();
-    const next = await screen.findByRole("button", { name: "Weiter" });
-    expect(next.getAttribute("aria-disabled")).toBe("true");
-    await userEvent.click(next);
-    expect(screen.getByText("Schritt 1 von 2: Art wählen")).toBeTruthy();
-    await toSave();
-    const create = await screen.findByRole("button", { name: "Anlegen" });
-    expect(create.closest("[data-top-bar-trailing]")).not.toBeNull();
-    expect(screen.queryByRole("button", { name: "Weiter" })).toBeNull();
-  });
-
-  it("US-QS-32 · SG-FORM-06 Abbrechen without input closes the sheet at once; with a chosen species it asks 'Eingabe verwerfen?' first", async () => {
-    server();
-    view();
-    await userEvent.click(await screen.findByRole("button", { name: "Abbrechen" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Schließen" }));
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Pflanze anlegen" })).toBeNull(),
     );
@@ -291,11 +321,11 @@ describe("US-QS-32 · SG-SHEET-09 Pflanze anlegen is a modal sheet at full heigh
     expect(writes).toEqual([]);
   });
 
-  it("US-QS-32 · SG-FORM-06 typed text of the search is input too: Abbrechen asks before it is discarded", async () => {
+  it("US-QS-32 · SG-FORM-06 typed text of the search is input too: the close asks before it is discarded", async () => {
     server();
     view();
     await userEvent.type(await screen.findByLabelText("Art"), "Mon");
-    await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Schließen" }));
     expect(await screen.findByRole("dialog", { name: "Eingabe verwerfen?" })).toBeTruthy();
   });
 
@@ -357,15 +387,15 @@ describe("US-QS-32 · SG-SHEET-09 Pflanze anlegen is a modal sheet at full heigh
     await toSave();
     await screen.findByRole("button", { name: "Anlegen" });
     fireEvent.click(screen.getByText("Browser zurück"));
-    // Step 1 shows again, the sheet is still open and asks nothing yet; the chosen species is marked.
+    // Step 1 shows again, the sheet is still open and asks nothing yet; the search is kept.
     expect(
-      await screen.findByRole("heading", { name: "Schritt 1 von 2: Welche Pflanze?" }),
+      await screen.findByRole("heading", { name: "Schritt 1 von 2: Art wählen" }),
     ).toBeTruthy();
     expect(address).toContain("sheet=new-plant");
     expect(screen.queryByRole("dialog", { name: "Eingabe verwerfen?" })).toBeNull();
-    const hit = await screen.findByRole("button", { name: /Monstera deliciosa/ });
-    expect(hit.getAttribute("aria-pressed")).toBe("true");
-    // The next Back leaves the form, and with a chosen species it asks first (SG-FORM-06).
+    expect((screen.getByLabelText("Art") as HTMLInputElement).value).toBe("Monstera");
+    expect(await screen.findByRole("button", { name: /Monstera deliciosa/ })).toBeTruthy();
+    // The next Back leaves the form, and with input it asks first (SG-FORM-06).
     fireEvent.click(screen.getByText("Browser zurück"));
     const question = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
     expect(address).toContain("sheet=new-plant");
@@ -374,17 +404,17 @@ describe("US-QS-32 · SG-SHEET-09 Pflanze anlegen is a modal sheet at full heigh
     expect(writes).toEqual([]);
   });
 
-  it("US-QS-32 · F-0179 after the step back the second step still opens with the species, and the chevron-free Zurück does the same step as the system Back", async () => {
+  it("US-QS-32 · F-0179 after the step back a tap on the same row opens the second step again, and the chevron-free Zurück does the same step as the system Back", async () => {
     server();
     view();
     await toSave();
     fireEvent.click(screen.getByText("Browser zurück"));
-    await screen.findByRole("heading", { name: "Schritt 1 von 2: Welche Pflanze?" });
-    await userEvent.click(screen.getByRole("button", { name: "Weiter" }));
+    await screen.findByRole("heading", { name: "Schritt 1 von 2: Art wählen" });
+    await userEvent.click(await screen.findByRole("button", { name: /Monstera deliciosa/ }));
     expect(await screen.findByRole("button", { name: "Anlegen" })).toBeTruthy();
     // Zurück of the page goes to step 1 as the system Back does, and the next Back still asks.
     await userEvent.click(screen.getByRole("button", { name: "Zurück" }));
-    await screen.findByRole("heading", { name: "Schritt 1 von 2: Welche Pflanze?" });
+    await screen.findByRole("heading", { name: "Schritt 1 von 2: Art wählen" });
     fireEvent.click(screen.getByText("Browser zurück"));
     expect(await screen.findByRole("dialog", { name: "Eingabe verwerfen?" })).toBeTruthy();
   });
@@ -415,12 +445,13 @@ describe("US-QS-32 · SG-SHEET-09 Pflanze anlegen is a modal sheet at full heigh
     expect(more).not.toContain("bg-secondary");
   });
 
-  it("US-QS-32 · F-0068 the step headings are 16 px section labels under the title of the sheet", async () => {
+  it("US-QS-32 · F-0068 · Q-118 step 1 asks no question above the field (its heading is for the screen reader), step 2 has a 16 px section label under the title of the sheet", async () => {
     server();
     view();
     const section = (heading: HTMLElement) => heading.className.split(/\s+/);
-    const choose = await screen.findByRole("heading", { level: 2, name: /Welche Pflanze\?/ });
-    expect(section(choose)).toEqual(expect.arrayContaining(["text-base", "font-semibold"]));
+    const choose = await screen.findByRole("heading", { level: 2, name: /Art wählen/ });
+    expect(section(choose)).toContain("sr-only");
+    expect(screen.queryByText("Welche Pflanze?")).toBeNull();
     await toSave();
     const save = await screen.findByRole("heading", { level: 2, name: /Schritt 2 von 2/ });
     expect(section(save)).toEqual(expect.arrayContaining(["text-base", "font-semibold"]));
@@ -915,7 +946,7 @@ describe("US-BES-03 · US-QS-15 the marker of a further plant in the short form 
     await userEvent.clear(marker);
     await userEvent.type(marker, "Blau");
     await userEvent.click(screen.getByRole("button", { name: "Zurück" }));
-    await userEvent.click(screen.getByRole("button", { name: "Weiter" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Monstera deliciosa/ }));
     expect(((await screen.findByLabelText("Kennzeichen")) as HTMLInputElement).value).toBe("Blau");
   });
 
@@ -952,7 +983,7 @@ describe("US-ACC-03 · each step of a further plant is announced once (issue 161
     await toSave();
     await userEvent.click(await screen.findByRole("button", { name: "Zurück" }));
     const heading = await screen.findByRole("heading", {
-      name: "Schritt 1 von 2: Welche Pflanze?",
+      name: "Schritt 1 von 2: Art wählen",
     });
     expect(document.activeElement).toBe(heading);
     expect(liveRegionsSaying("Schritt")).toEqual([]);

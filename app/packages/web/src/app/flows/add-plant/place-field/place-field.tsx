@@ -62,7 +62,7 @@ export function usePlaces(api: string, token: Token, onSuggest: (id: string) => 
   return places;
 }
 
-/** "Standort": the last plant's place is preselected and shown with its light; "Keiner" leaves it open. Nothing is stored unseen. */
+/** "Standort": the last plant's place is preselected and shown with its light; "Standort unbekannt" leaves it open. Nothing is stored unseen. */
 export function PlaceField(props: {
   places: Places | null;
   value: string;
