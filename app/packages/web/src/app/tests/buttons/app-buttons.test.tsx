@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Species, SpeciesHit } from "@pflanzendex/core";
 import { MemoryRouter } from "react-router";
@@ -146,9 +146,8 @@ describe("US-QS-32 · SG-BTN-01 the first plant: going back is plain", () => {
       </MemoryRouter>,
     );
     await userEvent.type(screen.getByLabelText("Art"), "Monstera");
+    // A tap on the row chooses the species and opens the second step (F-0181).
     await userEvent.click(await screen.findByRole("button", { name: /Monstera deliciosa/ }));
-    await waitFor(() => expect((button("Weiter") as HTMLButtonElement).disabled).toBe(false));
-    await userEvent.click(button("Weiter"));
     const back = await screen.findByRole("button", { name: "Zurück" });
     expect(isPlain(back)).toBe(true);
     expect(filledIn(document.body).map((b) => b.textContent)).toEqual(["Pflanze sichern"]);
