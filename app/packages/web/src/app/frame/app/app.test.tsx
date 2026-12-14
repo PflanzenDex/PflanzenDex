@@ -619,8 +619,10 @@ describe("US-ACC-01 App", () => {
     fakeServer();
     mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/wishlist");
-    expect(await screen.findByRole("heading", { name: "Wunschliste" })).toBeTruthy();
-    expect(await screen.findByText(/Erfasse einen Wunsch mit Ziel-Lichtzone\./)).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Noch keine Wünsche" })).toBeTruthy();
+    expect(
+      await screen.findByText("Hier steht, welche Pflanze als nächste einzieht."),
+    ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Wünsche" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
@@ -876,7 +878,7 @@ const LAYER_ADDRESSES: readonly (readonly [string, string, string])[] = [
   ["Sammlung: Ansicht", "/collection?view=plants&sheet=view", "Sammlung"],
   ["Sammlung: Lichtzonen", "/collection?view=plants&sheet=zones", "Sammlung"],
   ["Sammlung: Arten, Sammlerkarten", "/collection?view=species&sheet=cards", "Sammlung"],
-  ["Sammlung: Wunschliste, Gekauft", "/collection?view=wishlist&sheet=bought", "Sammlung"],
+  ["Sammlung: Wunschliste, Neuer Wunsch", "/collection?view=wishlist&sheet=new-wish", "Sammlung"],
   ["Sammlung: Geräte", "/collection?view=equipment&sheet=items", "Sammlung"],
   ["Entdecken: Filter", "/discover?view=catalog&sheet=filters", "Entdecken"],
   ["Entdecken: Art vorschlagen", "/discover?view=catalog&sheet=propose", "Entdecken"],

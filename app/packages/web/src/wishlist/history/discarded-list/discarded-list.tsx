@@ -1,12 +1,17 @@
 import type { DiscardedList as Discarded } from "@pflanzendex/core";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
+import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "../../wishlist.de.json";
 import { ReopenButton, type WishToPlant } from "../../actions/actions";
 
+const t = texts(table);
+
 /**
- * The discarded wishes (US-WUN-05): they left the candidate list but are kept, so a discarded wish never disappears
- * silently (P-10). Says what to do next (P-09). Each wish has "Wieder offen" (US-WUN-03): it is on the wishlist again.
- * Without discarded wishes the layer says so and what to do next, as its menu entry stays (SG-HEAD-05).
+ * The discarded wishes (US-WUN-05, Q-109): they left the candidate list but are kept, so a discarded wish never disappears
+ * silently (P-10). They are flat rows of the page "Verworfen"; each has "Wieder offen" (US-WUN-03): it is on the wishlist
+ * again. Without discarded wishes the page says so and what to do next, as its menu entry stays (SG-HEAD-05, P-09).
  */
 export function DiscardedList(props: {
   discarded: Discarded;
@@ -18,28 +23,27 @@ export function DiscardedList(props: {
   if (discarded.discarded.length === 0)
     return <EmptySection text={`${discarded.hint.text} ${discarded.hint.nextAction}`} />;
   return (
-    <section aria-labelledby="discarded-title" className="flex min-w-0 flex-col gap-2">
-      <h2 id="discarded-title" className="text-base font-semibold">
-        Verworfen
-      </h2>
-      <p className="text-muted-foreground">{discarded.hint.text}</p>
-      <p className="font-semibold">{discarded.hint.nextAction}</p>
+    <>
+      <p className="m-0 text-sm text-muted-foreground">{discarded.hint.text}</p>
       <ScrollEntries
         items={discarded.discarded}
         pageSize={6}
-        label="Verworfene Wünsche"
+        label={t("sub.discardedLabel")}
+        listClassName={ROW_GROUP}
         getKey={(w) => w.id}
         renderItem={(w) => (
-          <div className="grid break-words rounded-lg border border-border p-3">
+          <div className="grid min-w-0 gap-1 px-4 py-3 [overflow-wrap:anywhere]">
             <span>{w.title}</span>
-            <ReopenButton
-              wish={{ id: w.id, name: w.name, title: w.title }}
-              onReopen={props.onReopen}
-              busy={props.busy}
-            />
+            <div>
+              <ReopenButton
+                wish={{ id: w.id, name: w.name, title: w.title }}
+                onReopen={props.onReopen}
+                busy={props.busy}
+              />
+            </div>
           </div>
         )}
       />
-    </section>
+    </>
   );
 }

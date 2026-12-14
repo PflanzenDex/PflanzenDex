@@ -7,7 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { WishlistPage } from "../wishlist-page/wishlist-page";
 
 // US-WUN-05: from the purchase to the plant: "Pflanze anlegen" after "Gekauft" and in the history, the link state, and
-// the action "Verwerfen".
+// US-WUN-03 "Wieder offen" on the pages "Gekauft" and "Verworfen" (US-QS-32). The page of a wish and its discard are in
+// the tests of the wishlist page.
 // The layers are dialogs and drawers; jsdom lacks pointer capture, which they use.
 Element.prototype.setPointerCapture ??= () => undefined;
 Element.prototype.releasePointerCapture ??= () => undefined;
@@ -49,10 +50,6 @@ const candidates = (open: unknown[]) => ({
 const BOUGHT_HINT = {
   text: "„Korbmarante (Calathea orbifolia)“ ist als gekauft vermerkt.",
   nextAction: "Tippe auf „Pflanze anlegen“.",
-};
-const DISCARD_HINT = {
-  text: "„Korbmarante (Calathea orbifolia)“ ist verworfen. Der Wunsch bleibt unter „Verworfen“ gespeichert.",
-  nextAction: "Prüfe die übrigen Kandidaten.",
 };
 const REOPEN_HINT = {
   text: "„Korbmarante (Calathea orbifolia)“ ist wieder offen und steht auf der Wunschliste.",
@@ -128,19 +125,6 @@ function server(setup: Setup = {}) {
         hint: BOUGHT_HINT,
       });
     }
-    if (init?.method === "POST" && path === "/wishes/w1/discard") {
-      if (setup.refusal)
-        return response(setup.refusal.status, {
-          error: { code: setup.refusal.code, text: "roh vom Server" },
-        });
-      state.open = [];
-      state.discarded = discardedOf([candidate.title]);
-      return response(200, {
-        changed: true,
-        wish: { id: "w1", status: "discarded" },
-        hint: DISCARD_HINT,
-      });
-    }
     const reopen = /^\/wishes\/([^/]+)\/reopen$/.exec(path);
     if (init?.method === "POST" && reopen) {
       if (setup.refusal) return refused(setup.refusal);
@@ -154,12 +138,6 @@ function server(setup: Setup = {}) {
 const posts = (f: ReturnType<typeof server>) =>
   f.mock.calls.filter(([, i]) => i?.method === "POST");
 
-/** The history layers are entries of the menu "Mehr" in the bar of the page (US-WUN-03, SG-HEAD-05). */
-async function openFromMore(entry: "Gekauft" | "Verworfen") {
-  await userEvent.click(await screen.findByRole("button", { name: "Mehr" }));
-  await userEvent.click(await screen.findByRole("menuitem", { name: entry }));
-}
-
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -169,8 +147,11 @@ describe("US-WUN-05 the way from the purchase to the specimen", () => {
   it("US-WUN-05 after 'Gekauft' the confirmation offers 'Pflanze anlegen' and hands the wish over", async () => {
     server();
     const onCreateSpecimen = vi.fn();
-    view(<WishlistPage api="http://api" token={token} onCreateSpecimen={onCreateSpecimen} />);
-    await userEvent.click(await screen.findByRole("button", { name: /^Gekauft: / }));
+    view(
+      <WishlistPage api="http://api" token={token} onCreateSpecimen={onCreateSpecimen} />,
+      "/collection/wish/w1",
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Gekauft" }));
     const status = (await screen.findByText(BOUGHT_HINT.text)).closest(
       '[role="status"]',
     ) as HTMLElement;
@@ -187,7 +168,7 @@ describe("US-WUN-05 the way from the purchase to the specimen", () => {
     const onCreateSpecimen = vi.fn();
     view(
       <WishlistPage api="http://api" token={token} onCreateSpecimen={onCreateSpecimen} />,
-      "/?sheet=bought",
+      "/?list=bought",
     );
     const list = await screen.findByRole("list", { name: "Gekaufte Wünsche" });
     await userEvent.click(
@@ -206,7 +187,7 @@ describe("US-WUN-05 the way from the purchase to the specimen", () => {
     });
     view(
       <WishlistPage api="http://api" token={token} onCreateSpecimen={vi.fn()} />,
-      "/?sheet=bought",
+      "/?list=bought",
     );
     const list = await screen.findByRole("list", { name: "Gekaufte Wünsche" });
     const buttons = within(list).getAllByRole("button", { name: /^Pflanze anlegen: / });
@@ -224,7 +205,7 @@ describe("US-WUN-05 the way from the purchase to the specimen", () => {
     server({ open: [], bought: history([{ id: "w1", title: candidate.title, specimenId: "s1" }]) });
     view(
       <WishlistPage api="http://api" token={token} onCreateSpecimen={vi.fn()} />,
-      "/?sheet=bought",
+      "/?list=bought",
     );
     const list = await screen.findByRole("list", { name: "Gekaufte Wünsche" });
     expect(list.textContent).toContain("Gekauft → Pflanze angelegt");
@@ -233,64 +214,9 @@ describe("US-WUN-05 the way from the purchase to the specimen", () => {
 
   it("US-WUN-05 without a hand-over the page shows no 'Pflanze anlegen'", async () => {
     server({ open: [], bought: history([{ id: "w1", title: candidate.title, specimenId: null }]) });
-    view(<WishlistPage api="http://api" token={token} />, "/?sheet=bought");
+    view(<WishlistPage api="http://api" token={token} />, "/?list=bought");
     await screen.findByRole("list", { name: "Gekaufte Wünsche" });
     expect(screen.queryByRole("button", { name: /Pflanze anlegen/ })).toBeNull();
-  });
-});
-
-describe("US-WUN-05 'Verwerfen' sets a wish to discarded", () => {
-  it("US-WUN-05 each open candidate offers 'Verwerfen'", async () => {
-    server();
-    view(<WishlistPage api="http://api" token={token} />);
-    const item = (await screen.findAllByRole("listitem"))[0] as HTMLElement;
-    expect(
-      within(item).getByRole("button", { name: `Verwerfen: ${candidate.title}` }),
-    ).toBeTruthy();
-  });
-
-  it("US-WUN-05 'Verwerfen' asks first; 'Abbrechen' writes nothing", async () => {
-    const f = server();
-    view(<WishlistPage api="http://api" token={token} />);
-    await userEvent.click(await screen.findByRole("button", { name: /^Verwerfen: / }));
-    expect(screen.getByText(/Wirklich verwerfen\?/)).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
-    expect(posts(f)).toHaveLength(0);
-    expect(screen.getByRole("button", { name: /^Verwerfen: / })).toBeTruthy();
-  });
-
-  it("US-WUN-05 confirming sends the action with a repeat-guard key, says what happened and keeps the wish under 'Verworfen'", async () => {
-    const f = server();
-    view(<WishlistPage api="http://api" token={token} />);
-    await userEvent.click(await screen.findByRole("button", { name: /^Verwerfen: / }));
-    await userEvent.click(screen.getByRole("button", { name: `Verwerfen: ${candidate.title}` }));
-    const done = await screen.findByText(DISCARD_HINT.text);
-    expect(done.closest('[role="status"]')?.textContent).toContain(DISCARD_HINT.nextAction);
-    const sent = posts(f);
-    expect(sent).toHaveLength(1);
-    expect(new Headers(sent[0]?.[1]?.headers).get("Idempotency-Key")).toBeTruthy();
-    await openFromMore("Verworfen");
-    const list = await screen.findByRole("list", { name: "Verworfene Wünsche" });
-    expect(within(list).getByText(candidate.title)).toBeTruthy();
-    expect(screen.getAllByRole("heading", { name: "Verworfen" }).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: /^Verwerfen: / })).toBeNull();
-  });
-
-  it("US-WUN-05 without discarded wishes there is no 'Verworfen' section", async () => {
-    server();
-    view(<WishlistPage api="http://api" token={token} />);
-    await screen.findAllByRole("listitem");
-    expect(screen.queryByRole("heading", { name: "Verworfen" })).toBeNull();
-  });
-
-  it("US-WUN-05 a refusal shows the German text of its code, never the raw server text (P-10)", async () => {
-    server({ refusal: { status: 409, code: "wish.already_bought" } });
-    view(<WishlistPage api="http://api" token={token} />);
-    await userEvent.click(await screen.findByRole("button", { name: /^Verwerfen: / }));
-    await userEvent.click(screen.getByRole("button", { name: /^Verwerfen: / }));
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("schon als gekauft vermerkt");
-    expect(alert.textContent).not.toContain("roh vom Server");
   });
 });
 
@@ -308,7 +234,7 @@ describe("US-WUN-03 'Wieder offen' brings a bought or discarded wish back", () =
 
   it("US-WUN-03 each row of 'Verworfen' offers 'Wieder offen: <title>' as a tinted button with the touch size of its sibling actions", async () => {
     server(discardedLayer());
-    view(<WishlistPage api="http://api" token={token} />, "/?sheet=discarded");
+    view(<WishlistPage api="http://api" token={token} />, "/?list=discarded");
     const list = await screen.findByRole("list", { name: "Verworfene Wünsche" });
     const button = within(list).getByRole("button", { name: `Wieder offen: ${candidate.title}` });
     expect(button.textContent).toBe("Wieder offen");
@@ -318,7 +244,7 @@ describe("US-WUN-03 'Wieder offen' brings a bought or discarded wish back", () =
 
   it("US-WUN-03 'Wieder offen' on a discarded wish asks no question, sends the write with a repeat-guard key, says where the wish is now and takes it out of 'Verworfen'", async () => {
     const f = server(discardedLayer());
-    view(<WishlistPage api="http://api" token={token} />, "/?sheet=discarded");
+    view(<WishlistPage api="http://api" token={token} />, "/?list=discarded");
     await userEvent.click(
       await screen.findByRole("button", { name: `Wieder offen: ${candidate.title}` }),
     );
@@ -343,7 +269,7 @@ describe("US-WUN-03 'Wieder offen' brings a bought or discarded wish back", () =
     });
     view(
       <WishlistPage api="http://api" token={token} onCreateSpecimen={vi.fn()} />,
-      "/?sheet=bought",
+      "/?list=bought",
     );
     const list = await screen.findByRole("list", { name: "Gekaufte Wünsche" });
     expect(
@@ -358,7 +284,7 @@ describe("US-WUN-03 'Wieder offen' brings a bought or discarded wish back", () =
       open: [],
       bought: history([{ id: "w1", title: candidate.title, specimenId: null }]),
     });
-    view(<WishlistPage api="http://api" token={token} />, "/?sheet=bought");
+    view(<WishlistPage api="http://api" token={token} />, "/?list=bought");
     await userEvent.click(
       await screen.findByRole("button", { name: `Wieder offen: ${candidate.title}` }),
     );
@@ -375,7 +301,7 @@ describe("US-WUN-03 'Wieder offen' brings a bought or discarded wish back", () =
       ...discardedLayer(),
       refusal: { status: 409, code: "wish.has_specimen" },
     });
-    view(<WishlistPage api="http://api" token={token} />, "/?sheet=discarded");
+    view(<WishlistPage api="http://api" token={token} />, "/?list=discarded");
     await userEvent.click(
       await screen.findByRole("button", { name: `Wieder offen: ${candidate.title}` }),
     );
@@ -396,7 +322,7 @@ describe("US-WUN-03 'Wieder offen' brings a bought or discarded wish back", () =
       return response(404, {});
     });
     vi.stubGlobal("fetch", fetchFn);
-    view(<WishlistPage api="http://api" token={token} />, "/?sheet=discarded");
+    view(<WishlistPage api="http://api" token={token} />, "/?list=discarded");
     const button = (await screen.findByRole("button", {
       name: `Wieder offen: ${candidate.title}`,
     })) as HTMLButtonElement;

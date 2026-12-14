@@ -67,27 +67,29 @@ export default function FriendsSwitch(props: {
   if (!Array.isArray(ids)) return null;
   const shown = wanted ?? ids.includes(wishId);
   return (
-    <SwitchRow
-      bare
-      className="mt-1"
-      label={
-        <>
-          {t("label")}
-          <span className="sr-only">: {title}</span>
-        </>
-      }
-      help={t("help")}
-      checked={shown}
-      busy={write.running}
-      error={write.error ? <RefusalLine error={write.error} /> : undefined}
-      onCheckedChange={(visible) => {
-        setWanted(visible);
-        void write.run(
-          (tok, opts) => setWishVisibleToFriends(api, tok, { wishId, visible }, opts),
-          t(visible ? "visible" : "private", { title }),
-          entityKey("wish", wishId, `visible:${visible}`),
-        );
-      }}
-    />
+    // The row stands in a flat group of its own on the page (US-QS-32, SG-SHAPE-03).
+    <div className="overflow-hidden rounded-card bg-card text-card-foreground forced-colors:border forced-colors:border-[CanvasText]">
+      <SwitchRow
+        bare
+        label={
+          <>
+            {t("label")}
+            <span className="sr-only">: {title}</span>
+          </>
+        }
+        help={t("help")}
+        checked={shown}
+        busy={write.running}
+        error={write.error ? <RefusalLine error={write.error} /> : undefined}
+        onCheckedChange={(visible) => {
+          setWanted(visible);
+          void write.run(
+            (tok, opts) => setWishVisibleToFriends(api, tok, { wishId, visible }, opts),
+            t(visible ? "visible" : "private", { title }),
+            entityKey("wish", wishId, `visible:${visible}`),
+          );
+        }}
+      />
+    </div>
   );
 }

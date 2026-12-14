@@ -8,13 +8,13 @@ import { useStoredPhoto, type PhotoAccess } from "@/shared/platform/browser/use-
 import { errorText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { isPlainHttps } from "../../schemas";
+import { SourceCredit } from "../source-credit/source-credit";
 import { LargePicture } from "./large-picture/large-picture";
 import table from "../../wishlist.de.json";
 
 const t = texts(table);
 
-const placeholder =
-  "grid min-h-18 place-items-center rounded-lg border border-dashed border-border text-muted-foreground";
+const placeholder = "grid min-h-18 place-items-center rounded-lg bg-muted text-muted-foreground";
 
 /**
  * The small picture next to the title (US-WUN-06): 128 CSS px wide, a square box so the card does not jump when the
@@ -115,8 +115,8 @@ export function Picture(props: {
           {t("picture.external")}
         </a>
       </span>
-      <figcaption className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-        {t("picture.source", { source: image.source })}
+      <figcaption>
+        <SourceCredit image={image} />
       </figcaption>
       {onStoreImage && (
         <Button

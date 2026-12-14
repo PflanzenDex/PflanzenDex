@@ -1,0 +1,89 @@
+import { useId } from "react";
+import { Link } from "react-router";
+import type { Replenishment, ReplenishZone } from "@pflanzendex/core";
+import { Button } from "@/shared/ui/button";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import table from "../../../wishlist.de.json";
+import { NEW_WISH_LAYER, ZONE_PARAM } from "../../layers/wishlist-layers/wishlist-layers";
+
+const t = texts(table);
+
+/** "Zone 4", "Zone 2 und 3", "Zone 2, 3 und 4": the zone numbers of one line, as the owner's wording has them (Q-110). */
+export function zonesText(numbers: readonly number[]): string {
+  const last = numbers[numbers.length - 1];
+  const list =
+    numbers.length > 1
+      ? t("nachschub.and", { head: numbers.slice(0, -1).join(", "), last: String(last) })
+      : String(last);
+  return t("nachschub.zones", { list });
+}
+
+/** The zones with the same count of open wishes, thinnest group first: one line says them together. */
+export function groupsOf(
+  zones: readonly ReplenishZone[],
+): { open: number; zones: ReplenishZone[] }[] {
+  const groups: { open: number; zones: ReplenishZone[] }[] = [];
+  for (const z of zones) {
+    const group = groups.find((g) => g.open === z.open);
+    if (group) group.zones.push(z);
+    else groups.push({ open: z.open, zones: [z] });
+  }
+  return groups.sort((a, b) => a.open - b.open);
+}
+
+function lineOf(open: number, zones: readonly ReplenishZone[]): string {
+  const where = zonesText(zones.map((z) => z.zoneNumber));
+  if (open === 0) return t("nachschub.none", { zones: where });
+  if (open === 1) return t("nachschub.one", { zones: where });
+  return t("nachschub.other", { zones: where, count: String(open) });
+}
+
+/**
+ * The restock row above the wishes (F-0162, Q-110): what the hints about zones below the buffer said, as one short card.
+ * One line per count ("Für Zone 4 ist nur 1 Wunsch da."), "Wunsch erfassen" with the emptiest zone prefilled, and "Entdecken"
+ * for that zone when the catalog offers species for it. Without a shortage the row does not exist (P-09).
+ */
+export function Nachschub({ replenishment }: { replenishment: Replenishment }) {
+  const heading = useId();
+  const { openLayer } = useLayer(NEW_WISH_LAYER);
+  const groups = groupsOf(replenishment.zones);
+  const first = groups[0]?.zones[0];
+  if (!first) return null;
+  return (
+    <section
+      aria-labelledby={heading}
+      className="grid gap-2 rounded-card bg-card p-4 text-card-foreground forced-colors:border forced-colors:border-[CanvasText]"
+    >
+      <h2 id={heading} className="m-0 text-base font-semibold">
+        {t("nachschub.label")}
+      </h2>
+      {groups.map((g) => (
+        <p key={g.open} className="m-0">
+          {lineOf(g.open, g.zones)}
+        </p>
+      ))}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          variant="tinted"
+          size="touch"
+          aria-haspopup="dialog"
+          onClick={(event) => openLayer(event.currentTarget, { [ZONE_PARAM]: first.zoneId })}
+        >
+          {t("nachschub.add")}
+        </Button>
+        {replenishment.actions.discover ? (
+          <Button asChild variant="plain" size="touch">
+            <Link
+              to={`/discover?view=suggestions&zone=${first.zoneNumber}`}
+              aria-label={t("nachschub.discoverLabel", { zones: zonesText([first.zoneNumber]) })}
+            >
+              {t("nachschub.discover")}
+            </Link>
+          </Button>
+        ) : null}
+      </div>
+    </section>
+  );
+}

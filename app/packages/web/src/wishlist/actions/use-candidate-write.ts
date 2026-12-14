@@ -1,38 +1,26 @@
-import { useState } from "react";
 import type { Candidate } from "@pflanzendex/core";
-import { entityKey, useWriteAction, type Response, type WriteOptions } from "../../shared/data";
+import { useUndo } from "@/shared/feedback/undo-row/use-undo";
+import { useSay } from "@/shared/platform/announcer/use-say";
+import { germanNameOf } from "@/shared/species-name/species-name";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { entityKey } from "../../shared/data";
 import { buyWish, discardWish, reopenWish, storeWishImage } from "../wishlist-api";
+import table from "../wishlist.de.json";
+import { imageStored, useWishRun, type Token, type WishToPlant } from "./use-wish-run";
 
-export type Token = () => Promise<string | undefined>;
-export type Hint = { text: string; nextAction: string };
+export type { Hint, Outcome, Token, WishToPlant } from "./use-wish-run";
 
-/** A bought wish that becomes a plant (US-WUN-05): what the app needs to find its species and to link the specimen. */
-export interface WishToPlant {
-  readonly id: string;
-  /** Latin or working name, the start of the species search. */
-  readonly name: string;
-  /** "German (name)", for texts. */
-  readonly title: string;
-}
+const t = texts(table);
 
-/** What a write on a candidate answered: the hint, and for a purchase the wish that can now become a plant. */
-export interface Outcome {
-  readonly hint: Hint;
-  readonly toPlant: WishToPlant | null;
-}
-
-/** What "Bild sichern" (US-WUN-04) says when the copy is stored: what happened and the next step (P-09, P-10). */
-const imageStored = (c: Candidate): Outcome => ({
-  hint: {
-    text: `Das Bild von „${c.title}“ ist bei dir gesichert. Quelle und Lizenz stehen am Bild.`,
-    nextAction: "Entscheide jetzt: Gekauft oder Verwerfen, oder schau dir die nächste Karte an.",
-  },
-  toPlant: null,
-});
+/** The name a short line uses: the German name, else the scientific one (SG-TYPE-08). */
+const shortName = (c: Candidate): string => germanNameOf(c.name, c.german) ?? c.name;
 
 /**
- * "Gekauft" (US-WUN-03) and "Verwerfen" (US-WUN-05) on a candidate, "Wieder offen" (US-WUN-03) on a bought or discarded
- * wish: the answer of the server says what happened and what comes next (P-09, P-10).
+ * "Gekauft" (US-WUN-03) and "Wunsch verwerfen" (US-WUN-05) on a candidate, "Wieder offen" (US-WUN-03) on a bought or
+ * discarded wish: the answer of the server says what happened and what comes next (P-09, P-10). A discard is not asked
+ * about: it works at once, and its row stays in its place as "Wunsch „Name“ verworfen · Rückgängig" for the undo window
+ * (`held`, SG-FEED-01, SG-FEED-03, US-QS-32); "Rückgängig" runs "Wieder offen". Each of `buy` and `discard` resolves with
+ * whether the write worked, so the page of the wish can leave once it did.
  */
 export function useCandidateWrite(
   api: string,
@@ -40,49 +28,51 @@ export function useCandidateWrite(
   onWritten: () => void,
   onRun: () => void,
 ) {
-  const write = useWriteAction(token, onWritten);
-  const [done, setDone] = useState<Outcome | null>(null);
-  const run = (
-    c: WishToPlant,
-    send: (t: string, opts: WriteOptions) => Promise<Response<{ hint: Hint }>>,
-    toPlant: boolean,
-    action: string,
-  ) => {
-    onRun();
-    void write.run(
-      async (t, o) => {
-        const r = await send(t, o);
-        setDone(
-          r.ok
-            ? {
-                hint: r.value.hint,
-                toPlant: toPlant ? { id: c.id, name: c.name, title: c.title } : null,
-              }
-            : null,
-        );
-        return r;
-      },
-      "",
-      entityKey("wish", c.id, action),
-    );
-  };
+  const { write, done, setDone, run } = useWishRun(token, onWritten, onRun);
+  const undo = useUndo<Candidate>();
+  const say = useSay();
+  const { hold, release } = undo;
   return {
-    buy: (c: Candidate) => run(c, (t, o) => buyWish(api, t, c.id, o), true, "buy"),
-    discard: (c: Candidate) => run(c, (t, o) => discardWish(api, t, c.id, o), false, "discard"),
-    reopen: (w: WishToPlant) => run(w, (t, o) => reopenWish(api, t, w.id, o), false, "reopen"),
+    buy: (c: Candidate) => run(c, (tok, o) => buyWish(api, tok, c.id, o), "buy"),
+    /** `index` is the place of the wish in the list the keeper left: its row, with the undo, takes it. */
+    discard: (c: Candidate, index: number) =>
+      run(
+        c,
+        (tok, o) => discardWish(api, tok, c.id, o),
+        "discard",
+        () => {
+          setDone(null);
+          hold(
+            [{ key: c.id, group: c.id, item: c, index, undoable: true }],
+            t("discard.done", { name: shortName(c) }),
+          );
+        },
+      ),
+    reopen: (w: WishToPlant) => run(w, (tok, o) => reopenWish(api, tok, w.id, o), "reopen"),
+    /** The undo of a held row: the wish is open again and its row comes back (P-03: through "Wieder offen"). */
+    undoDiscard: (c: Candidate) =>
+      run(
+        c,
+        (tok, o) => reopenWish(api, tok, c.id, o),
+        "reopen",
+        () => {
+          setDone(null);
+          release(c.id);
+          say(t("discard.undone", { name: shortName(c) }));
+        },
+      ),
     storeImage: (c: Candidate) => {
       onRun();
-      const send: Parameters<typeof write.run>[0] = async (t, o) => {
-        const r = await storeWishImage(api, t, c.id, o);
+      const send: Parameters<typeof write.run>[0] = async (tok, o) => {
+        const r = await storeWishImage(api, tok, c.id, o);
         setDone(r.ok ? imageStored(c) : null);
         return r;
       };
       void write.run(send, "", entityKey("wish", c.id, "image"));
     },
+    held: undo.held,
     done,
     running: write.running,
     error: write.error,
   };
 }
-
-/** The confirmation takes the focus, so a keeper who tapped far down the list sees what happened (P-10). */
