@@ -7,6 +7,10 @@ export const EQUIPMENT_ERROR_TEXTS = {
   "equipment.not_found": "Dieses Gerät gibt es nicht. Lade die Liste neu.",
   "equipment.not_a_lamp":
     "Nur eine Lampe gehört zu einer Lichtzone. Dieses Gerät ist keine Lampe; es wurde nichts geändert.",
+  "equipment.type_locked":
+    "Die Art eines Geräts lässt sich nicht ändern. Lösche das Gerät und erfasse es neu; es wurde nichts geändert.",
+  "equipment.in_use":
+    "Dieser Topf hält gerade eine Pflanze. Setze die Pflanze zuerst in einen anderen Topf; es wurde nichts gelöscht.",
   "equipment.not_a_device":
     "Verbrauchsmaterial ist kein Gerät und hat keine Betriebsdaten oder Prüfungen. Es wurde nichts geändert.",
   "equipment.not_a_consumable":

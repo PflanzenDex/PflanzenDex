@@ -184,6 +184,14 @@ export interface EquipmentStore {
   ): Promise<ChangeResult<"not_plant_agent">>;
   /** Notes that the keeper checked a device on this date. */
   markChecked(userId: string, id: string, checkedOn: string): Promise<ChangeResult<"consumable">>;
+  /** Changes the fields of a record, never its type; a `null` status keeps the state (US-QS-32). */
+  update(
+    userId: string,
+    id: string,
+    change: EquipmentValues & { readonly status: EquipmentStatus | null },
+  ): Promise<ChangeResult<"name_taken" | "zone_unknown" | "type_locked">>;
+  /** Deletes a record for good; a pot that holds a plant is `in_use` and stays (US-QS-32). */
+  delete(userId: string, id: string): Promise<"deleted" | "not_found" | "in_use">;
   /** The lamps that serve a light zone, by name, whatever their state. */
   usingZone(userId: string, lightZoneId: string): Promise<readonly EquipmentRow[]>;
 }

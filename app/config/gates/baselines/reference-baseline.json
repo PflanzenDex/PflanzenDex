@@ -123,7 +123,6 @@
     "equipment.link_agent",
     "equipment.mark_checked",
     "equipment.measure",
-    "equipment.record",
     "equipment.set_deviation_limit",
     "equipment.set_maintenance",
     "equipment.set_sharing",

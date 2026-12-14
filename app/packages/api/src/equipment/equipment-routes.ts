@@ -1,7 +1,9 @@
 import {
   type ProductEntry,
+  equipmentDelete,
   equipmentRecord,
   equipmentSetStatus,
+  equipmentUpdate,
   equipmentSetZone,
   equipmentZoneUsage,
   equipmentLocationUsage,
@@ -39,7 +41,7 @@ export function equipmentLocationUsageFor(pool: Pool): LocationUsage {
 
 /**
  * Equipment (US-EQU-01, DM-EQU-01). Reading lists the equipment of the account; writing goes only through
- * `equipment.record` (P-03, with `Idempotency-Key`). Everything is private to the account (P-04, P-05) and works
+ * `equipment.record`, `equipment.update` and `equipment.delete` (US-QS-32; P-03, with `Idempotency-Key`). Everything is private to the account (P-04, P-05) and works
  * without any partner integration (FR-EQU-01). The devices per light zone (US-EQU-02) are derived on every request from
  * the lamps, the zones and the stock per zone, which the app root supplies through the port `ZoneStockSource`.
  */
@@ -54,6 +56,8 @@ export function equipmentRoutes(
   const record = equipmentRecord({ equipment });
   const setZone = equipmentSetZone({ equipment });
   const setStatus = equipmentSetStatus({ equipment });
+  const update = equipmentUpdate({ equipment });
+  const remove = equipmentDelete({ equipment });
   const deps = { idempotency: new IdempotencyPostgres(pool) };
   const routes = new Hono<AuthEnv>();
   routes.get("/equipment", async (c) =>
@@ -80,6 +84,12 @@ export function equipmentRoutes(
       success: 201,
       wrapper: (item: EquipmentRow) => ({ equipment: item }),
     }),
+  );
+  routes.put("/equipment/:id", async (c) =>
+    write(c, deps, update, { input: { ...(await body(c)), id: c.req.param("id") } }),
+  );
+  routes.delete("/equipment/:id", async (c) =>
+    write(c, deps, remove, { input: { id: c.req.param("id") } }),
   );
   addLampRoutes(routes, pool, deps);
   addMaintenanceRoutes(routes, pool, deps);
