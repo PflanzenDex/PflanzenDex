@@ -2,7 +2,7 @@
 // In a worktree, `.env.worktree` at the worktree root (written by worktree-env.mjs) gives both servers the ports of that
 // worktree and its test database. A variable already set in the environment wins over the file. Without the file (the
 // main checkout) the two commands run exactly as before: no variables, no port flags.
-// Usage: npm run dev   (in app/, as `make dev` does)
+// Usage: pnpm run dev   (in app/, as `make dev` does)
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -23,8 +23,8 @@ const PORT_KEYS = {
   db: "PFLANZENDEX_TEST_DB_PORT",
 };
 const CONCURRENTLY_BASE = ["-n", "api,web", "-c", "blue,green"];
-const API_COMMAND = "npm run dev -w @pflanzendex/api";
-const WEB_COMMAND = "npm run dev -w @pflanzendex/web";
+const API_COMMAND = "pnpm --filter @pflanzendex/api run dev";
+const WEB_COMMAND = "pnpm --filter @pflanzendex/web run dev";
 
 /** The ports of a worktree from its `.env.worktree`; undefined when there is no file (main checkout). */
 export function worktreePorts(file = WORKTREE_ENV_FILE) {
@@ -110,7 +110,7 @@ export function devPlan(ports, env = process.env) {
       ...CONCURRENTLY_BASE,
       "--kill-others-on-fail",
       API_COMMAND,
-      `${WEB_COMMAND} -- --port ${ports.web} --strictPort`,
+      `${WEB_COMMAND} --port ${ports.web} --strictPort`,
     ],
     variables,
     kept,

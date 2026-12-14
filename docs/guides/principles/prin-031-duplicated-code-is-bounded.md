@@ -19,7 +19,7 @@ Two numbers. (a) Clone groups with at least 3 copies that touch a file changed a
 
 ## Gate
 
-`make gates` (steps `npm run duplicates` and `npm run dup`), repeated in `make ci`; in CI the job `app-gates` of `.github/workflows/ci.yml` runs it (`make ci-gates`) and `ci-status` requires it. Locally: `make duplicates` and `make dup`.
+`make gates` (steps `pnpm run duplicates` and `pnpm run dup`), repeated in `make ci`; in CI the job `app-gates` of `.github/workflows/ci.yml` runs it (`make ci-gates`) and `ci-status` requires it. Locally: `make duplicates` and `make dup`.
 
 ## Evidence
 

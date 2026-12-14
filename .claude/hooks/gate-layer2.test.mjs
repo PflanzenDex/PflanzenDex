@@ -48,7 +48,7 @@ function repo(t) {
 }
 
 // One hook call: the output (hookSpecificOutput for PreToolUse, the decision object for PostToolUse) or null.
-function call(event, root, { command = "npm test", extra = {} } = {}) {
+function call(event, root, { command = "pnpm test", extra = {} } = {}) {
   const result = spawnSync("node", [HOOK, event], {
     input: JSON.stringify({
       tool_name: event.endsWith("bash") ? "Bash" : "Edit",

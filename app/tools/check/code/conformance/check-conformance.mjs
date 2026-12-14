@@ -69,8 +69,8 @@ export function serve(root) {
 
 export function buildCatalog(outDir, fixtures) {
   const r = spawnSync(
-    "npm",
-    ["exec", "-w", "@pflanzendex/web", "--", "storybook", "build", "-o", outDir, "--quiet"],
+    "pnpm",
+    ["--filter", "@pflanzendex/web", "exec", "storybook", "build", "-o", outDir, "--quiet"],
     {
       cwd: appRoot,
       env: { ...process.env, ...(fixtures ? { CONFORMANCE_FIXTURES: "1" } : {}) },

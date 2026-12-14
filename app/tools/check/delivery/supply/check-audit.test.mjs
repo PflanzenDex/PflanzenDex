@@ -2,13 +2,18 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkAudit, collectAdvisories } from "./check-audit.mjs";
 
+// The advisories of `pnpm audit --json` (npm's v6 format): one object per advisory, keyed by its number.
 const adv = (id, severity = "high", name = "pkg") => ({
-  name,
+  id: 1,
+  module_name: name,
   severity,
-  source: 1,
+  github_advisory_id: id,
   url: `https://github.com/advisories/${id}`,
 });
-const audit = (...via) => ({ vulnerabilities: { pkg: { via }, parent: { via: ["pkg"] } } });
+const audit = (...advisories) => ({
+  advisories: Object.fromEntries(advisories.map((a, i) => [i + 1, a])),
+  metadata: {},
+});
 const entry = (advisory, expires = "2027-01-01") => ({
   advisory,
   package: "pkg",
@@ -72,7 +77,7 @@ test("QG-S2: an entry expiring today is still valid", () => {
 
 test("QG-S2: an allowlisted advisory that vanished only gives a removal hint", () => {
   const r = checkAudit({
-    audit: { vulnerabilities: {} },
+    audit: { advisories: {} },
     allowlist: { entries: [entry("GHSA-gone")] },
     today,
   });
@@ -80,7 +85,7 @@ test("QG-S2: an allowlisted advisory that vanished only gives a removal hint", (
   assert.match(r.hints.join(), /GHSA-gone.*remove/);
 });
 
-test("QG-S2: the same advisory reached through several packages is counted once", () => {
-  const a = { vulnerabilities: { a: { via: [adv("GHSA-x")] }, b: { via: [adv("GHSA-x")] } } };
+test("QG-S2: the same advisory listed twice is counted once", () => {
+  const a = { advisories: { 1: adv("GHSA-x"), 2: adv("GHSA-x") } };
   assert.equal(collectAdvisories(a).length, 1);
 });

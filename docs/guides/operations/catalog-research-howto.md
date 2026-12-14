@@ -52,7 +52,7 @@ One file per part: `app/packages/api/src/catalog/load/research/data/batch-NN/par
 
 ## Checklist before the commit
 
-1. `npm run catalog:check-data -w @pflanzendex/api` prints "Research data ok" (it names file, species and attribute for every problem).
+1. `pnpm --filter @pflanzendex/api run catalog:check-data` prints "Research data ok" (it names file, species and attribute for every problem).
 2. Every link opens the version you read and the value stands there; toxicity and minimum temperature are checked twice.
 3. No sentence copied from a page; notes are short and your own.
 4. Attributes you could not source are absent, not guessed.

@@ -47,7 +47,7 @@ function call(event, root) {
     input: JSON.stringify({
       tool_name: "Bash",
       cwd: root,
-      tool_input: { command: "npm test" },
+      tool_input: { command: "pnpm test" },
       transcript_path: "/x/projects/p/main.jsonl",
     }),
     env: { ...ENV, CLAUDE_PROJECT_DIR: root },

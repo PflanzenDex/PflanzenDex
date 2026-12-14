@@ -1,21 +1,21 @@
-// Dependency audit gate (QG-S2): runs `npm audit --json` and fails on any high/critical advisory that is not in
+// Dependency audit gate (QG-S2): runs `pnpm audit --json` and fails on any high/critical advisory that is not in
 // `audit-allowlist.json`, or whose allowlist entry has expired. Moderate and low advisories are ignored
-// (same as `npm audit --audit-level=high`). Allowlisted advisories that no longer appear only produce a hint.
+// (same as `pnpm audit --audit-level=high`). Allowlisted advisories that no longer appear only produce a hint.
+// pnpm reports advisories in npm's v6 format (`advisories` by id); it does not see packages bundled inside a
+// tarball, such as the tar that the npm CLI bundles (issue 2864).
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { isEntryPoint } from "../../shared/entry-point.mjs";
 
 const BLOCKING = new Set(["high", "critical"]);
 
-/** Collects advisories (objects in `via`) of high/critical severity, keyed by GHSA id. */
+/** Collects the high/critical advisories of `pnpm audit --json`, keyed by GHSA id. */
 export function collectAdvisories(audit) {
   const found = new Map();
-  for (const [name, vuln] of Object.entries(audit.vulnerabilities ?? {})) {
-    for (const via of vuln.via ?? []) {
-      if (typeof via !== "object" || !BLOCKING.has(via.severity)) continue;
-      const id = /GHSA-[\w-]+/.exec(via.url ?? "")?.[0] ?? via.url ?? String(via.source);
-      if (!found.has(id)) found.set(id, { id, package: via.name ?? name, severity: via.severity });
-    }
+  for (const adv of Object.values(audit.advisories ?? {})) {
+    if (!BLOCKING.has(adv.severity)) continue;
+    const id = adv.github_advisory_id ?? /GHSA-[\w-]+/.exec(adv.url ?? "")?.[0] ?? String(adv.id);
+    if (!found.has(id)) found.set(id, { id, package: adv.module_name, severity: adv.severity });
   }
   return [...found.values()];
 }
@@ -48,7 +48,7 @@ export function checkAudit({ audit, allowlist, today }) {
 }
 
 function main() {
-  const run = spawnSync("npm", ["audit", "--json"], {
+  const run = spawnSync("pnpm", ["audit", "--json"], {
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
   });
@@ -56,11 +56,13 @@ function main() {
   try {
     audit = JSON.parse(run.stdout);
   } catch {
-    console.error(`audit: could not parse npm audit output\n${run.stderr}`);
+    console.error(`audit: could not parse pnpm audit output\n${run.stderr}`);
     return 2;
   }
   if (audit.error) {
-    console.error(`audit: npm audit failed: ${audit.error.summary ?? JSON.stringify(audit.error)}`);
+    console.error(
+      `audit: pnpm audit failed: ${audit.error.summary ?? JSON.stringify(audit.error)}`,
+    );
     return 2;
   }
   const allowlist = JSON.parse(

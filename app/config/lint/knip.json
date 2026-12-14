@@ -17,6 +17,9 @@
         "config/lint/modules.config.d.mts"
       ]
     },
+    "packages/api": {
+      "ignoreDependencies": ["esbuild"]
+    },
     "packages/db": {
       "project": ["src/**/*.ts!", "!src/**/fixtures.ts!", "!src/kernel/migrate-cli.ts!"]
     },

@@ -119,7 +119,7 @@ async function waitFor(url, name, timeoutMs = 90_000) {
 function build() {
   const log = path.join(out, "build.log");
   const fd = fs.openSync(log, "w");
-  const result = spawnSync("npm", ["run", "build"], {
+  const result = spawnSync("pnpm", ["run", "build"], {
     cwd: webDir,
     env: { ...process.env, VITE_API_URL: apiOrigin },
     stdio: ["ignore", fd, fd],
@@ -189,12 +189,11 @@ function lighthouse(screen, run, port) {
   const fd = fs.openSync(log, "w");
   return new Promise((resolve, reject) => {
     const child = spawn(
-      "npm",
+      "pnpm",
       [
         "run",
         "--silent",
         "lighthouse",
-        "--",
         url,
         `--port=${port}`,
         "--disable-storage-reset",
@@ -238,12 +237,12 @@ async function measure() {
   try {
     build();
     // The API of the e2e tests, with the Pokédex fetch from outside switched off as in the one-screen gate.
-    start("api", "npm", ["exec", "-w", "@pflanzendex/api", "--", "tsx", "src/main.ts"], {
+    start("api", "pnpm", ["--filter", "@pflanzendex/api", "exec", "tsx", "src/main.ts"], {
       cwd: app,
       env: { PORT: String(apiPort), WEB_ORIGIN: webOrigin, TAXONOMY_BUILD: "off" },
     });
     await waitFor(`${apiOrigin}/health`, "api");
-    start("web", "npx", ["vite", "preview", "--port", String(webPort), "--strictPort"], {
+    start("web", "pnpm", ["exec", "vite", "preview", "--port", String(webPort), "--strictPort"], {
       cwd: webDir,
     });
     await waitFor(`${webOrigin}/`, "web");

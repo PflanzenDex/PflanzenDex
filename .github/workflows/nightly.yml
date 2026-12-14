@@ -33,12 +33,8 @@ jobs:
           ref: dev
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-      - run: make setup
+      # Node, pnpm and `make setup` (pnpm comes from the `packageManager` field of app/package.json).
+      - uses: ./.github/actions/setup-app
       - run: make browsers # QG-U5: the conformance run in `make ci` drives Chromium over the stories
       - run: make ci
       - run: make audit
@@ -56,12 +52,8 @@ jobs:
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'dev' }}
           persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-      - run: make setup
+      # Node, pnpm and `make setup` (pnpm comes from the `packageManager` field of app/package.json).
+      - uses: ./.github/actions/setup-app
       - run: make lighthouse
       - if: always()
         run: cat app/packages/web/.lighthouseci/summary.md >> "$GITHUB_STEP_SUMMARY"
@@ -91,12 +83,8 @@ jobs:
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'dev' }}
           persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-      - run: make setup
+      # Node, pnpm and `make setup` (pnpm comes from the `packageManager` field of app/package.json).
+      - uses: ./.github/actions/setup-app
       - run: make lighthouse-signed
       - if: always()
         run: cat app/.cache/lighthouse-signed/summary.md >> "$GITHUB_STEP_SUMMARY" || true
@@ -128,12 +116,8 @@ jobs:
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'dev' }}
           persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-      - run: make setup
+      # Node, pnpm and `make setup` (pnpm comes from the `packageManager` field of app/package.json).
+      - uses: ./.github/actions/setup-app
       - run: make perf-nightly
       - if: always()
         run: cat app/.cache/perf/summary.md >> "$GITHUB_STEP_SUMMARY"
@@ -184,12 +168,8 @@ jobs:
           ref: ${{ github.event_name == 'schedule' && 'dev' || github.sha }}
           fetch-depth: 1
           persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-      - run: make setup
+      # Node, pnpm and `make setup` (pnpm comes from the `packageManager` field of app/package.json).
+      - uses: ./.github/actions/setup-app
       - run: make e2e
       - uses: actions/upload-artifact@v7
         if: always()
@@ -230,12 +210,8 @@ jobs:
       # The throwaway database without fsync and Keycloak in the background, as the UI shards of ci.yml do (issues 1636, 1667).
       - run: make ci-db-tune
       - run: make auth-up-background
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-      - run: make setup
+      # Node, pnpm and `make setup` (pnpm comes from the `packageManager` field of app/package.json).
+      - uses: ./.github/actions/setup-app
       - run: make browsers # the host Chromium of the conformance run
       - name: Every screen at the gate sizes (blocking)
         env:
@@ -299,12 +275,8 @@ jobs:
           persist-credentials: false
       - run: make ci-db-tune
       - run: make auth-up-background
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-      - run: make setup
+      # Node, pnpm and `make setup` (pnpm comes from the `packageManager` field of app/package.json).
+      - uses: ./.github/actions/setup-app
       - run: make browsers
         continue-on-error: true
       - name: One screen at 200 % text (warning)

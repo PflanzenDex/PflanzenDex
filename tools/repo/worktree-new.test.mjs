@@ -52,7 +52,7 @@ function installed(app) {
   mkdirSync(path.join(nm, "left-pad"), { recursive: true });
   writeFileSync(path.join(nm, "left-pad", "index.js"), "module.exports = 1;\n");
   const hash = createHash("sha256")
-    .update(readFileSync(path.join(app, "package-lock.json")))
+    .update(readFileSync(path.join(app, "pnpm-lock.yaml")))
     .digest("hex");
   writeFileSync(path.join(nm, ".setup-lock-hash"), `${hash}\n`);
 }
@@ -72,7 +72,7 @@ function fixture({ withDeps = true } = {}) {
     copyFileSync(path.join(repoRoot, file), path.join(main, file));
   }
   mkdirSync(path.join(main, "app"), { recursive: true });
-  writeFileSync(path.join(main, "app", "package-lock.json"), LOCK);
+  writeFileSync(path.join(main, "app", "pnpm-lock.yaml"), LOCK);
   git(main, "add", "-A");
   git(main, "commit", "-q", "-m", "chore(dev): fixture");
   git(main, "remote", "add", "origin", origin);

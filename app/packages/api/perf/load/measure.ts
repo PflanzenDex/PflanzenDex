@@ -4,7 +4,7 @@ import { MEASURED, requestPath } from "../../src/query-count-endpoints.ts";
 import { Harness, type Counts } from "../harness.ts";
 import { seedAccount, seedTaxa } from "../seed.ts";
 
-// Usage: PFLANZENDEX_TEST_DATABASE_URL=postgres://... npm run perf:measure -w @pflanzendex/api > measure.json
+// Usage: PFLANZENDEX_TEST_DATABASE_URL=postgres://... pnpm --filter @pflanzendex/api run perf:measure > measure.json
 // Environment: PERF_SIZES (default "100,1000"), PERF_RUNS (timed runs per endpoint, default 30), PERF_SPECIES (distinct
 // species per account, default 60). The nightly runs it at 1,000 specimens and compares the result with the budgets in
 // config/gates/quality-limits.json (`perf`, budget-report.ts; NFR-12, issue 1250).

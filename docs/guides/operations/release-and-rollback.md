@@ -108,9 +108,9 @@ DB=$(gh variable get POSTGRES_DB --env test)
 2. **Load the curated start catalog and the researched attributes** (`catalog:load`, 137 houseplants). Always in this order: `catalog:check-data`, then the dry run, then the load.
 
    ```bash
-   docker exec -i pflanzendex-api-1 npm run catalog:check-data                       # checks the research data, needs no database
-   docker exec -i pflanzendex-api-1 npm run catalog:load -- --dry-run                 # summary only, writes nothing
-   docker exec -i pflanzendex-api-1 npm run catalog:load -- --confirm "$DB" | tee "catalog-load-$(date +%F).log"
+   docker exec -i pflanzendex-api-1 pnpm run catalog:check-data                       # checks the research data, needs no database
+   docker exec -i pflanzendex-api-1 pnpm run catalog:load --dry-run                 # summary only, writes nothing
+   docker exec -i pflanzendex-api-1 pnpm run catalog:load --confirm "$DB" | tee "catalog-load-$(date +%F).log"
    ```
 
    **Research data.** One JSON file per part under `app/packages/api/src/catalog/load/research/data/batch-NN/part-N.json` (at most 5 parts per batch folder, layout rule), each a list of records, one per species of the start list:
@@ -196,7 +196,7 @@ Per species the selection requires: created by the operator, source = the batch 
 
 The folder is a one-off. Remove it in a later pull request once every host that loaded the batch has run it; the dry-run output belongs in the pull request's test evidence. Production has no batch rows (a catalog loaded with 0.2.0 or later), so the dry run there reports `batch_rows` 0 and there is nothing to do.
 
-**Must never run on production:** `npm run seed:catalog` and `npm run seed:demo` (dev and test only, they use a superuser connection and invented demo data; both refuse unless `PFLANZENDEX_ENV` is `local` or `test` and the database is on this machine). Do not run `catalog:load` against a database you did not name in `--confirm`.
+**Must never run on production:** `pnpm run seed:catalog` and `pnpm run seed:demo` (dev and test only, they use a superuser connection and invented demo data; both refuse unless `PFLANZENDEX_ENV` is `local` or `test` and the database is on this machine). Do not run `catalog:load` against a database you did not name in `--confirm`.
 
 ## Data state of a release (US-DEV-06, FR-DEV-07)
 
@@ -219,7 +219,7 @@ select json_build_object(
 SQL
 ```
 
-1. Save the one line the query prints as `docs/records/data-state.json` and format it: `cd app && npx --no-install prettier --write ../docs/records/data-state.json`. `tree` is `null` while no build has stored a tree.
+1. Save the one line the query prints as `docs/records/data-state.json` and format it: `cd app && pnpm exec prettier --write ../docs/records/data-state.json`. `tree` is `null` while no build has stored a tree.
 2. Commit it as `docs(dev): data state <date> (US-DEV-06)` on a branch from `dev` and merge it into `dev` through a pull request (as the news release, step 7b). It must be in `dev` before the release pull request.
 3. `make release-dry-run BRANCH=dev` prints the section with the version and the notes (step 7).
 

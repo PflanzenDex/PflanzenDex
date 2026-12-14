@@ -181,9 +181,9 @@ function main(argv) {
   const web = fileURLToPath(new URL("../../../../packages/web", import.meta.url));
   const dist = given ?? path.join(web, "node_modules/.cache/bundle-report");
   if (!given) {
-    const args = ["run", "build", "-w", "@pflanzendex/web", "--", "--sourcemap", "--emptyOutDir"];
+    const args = ["run", "build", "--sourcemap", "--emptyOutDir"];
     args.push("--outDir", dist);
-    const r = spawnSync("npm", args, {
+    const r = spawnSync("pnpm", args, {
       cwd: web,
       stdio: ["ignore", process.stderr, process.stderr],
     });

@@ -532,6 +532,19 @@ function judgeNamed(name, args, ctx, depth, cmd) {
     const [tool, ...toolArgs] = args.slice(args.indexOf(rest[0]));
     return judgeNamed(path.basename(tool.value), toolArgs, ctx, depth, cmd);
   }
+  // `pnpm exec <tool>` and `pnpm dlx <tool>` run the tool as npx does (issue 2864); other pnpm commands fall through.
+  const runner =
+    name === "pnpm" ? args.findIndex((a) => a.value === "exec" || a.value === "dlx") : -1;
+  const tool =
+    runner < 0 ? undefined : args.slice(runner + 1).find((a) => !a.value.startsWith("-"));
+  if (tool)
+    return judgeNamed(
+      path.basename(tool.value),
+      args.slice(args.indexOf(tool) + 1),
+      ctx,
+      depth,
+      cmd,
+    );
   if (COPIES.has(name)) return judgeCopy(name, args, ctx);
   if (OUTPUT_OPTIONS.has(name)) {
     const flags = OUTPUT_OPTIONS.get(name);

@@ -1,7 +1,7 @@
 // The screenshots of the install sheet (US-QS-26): the three phone screens the manifest names, rendered from the Storybook
 // screen stories with fixture data, so no real user data reaches the picture (owner decision 2026-11-09). Builds the
 // catalog, serves it on the host and writes `public/screenshots/*.png` at 390 x 844 px (device scale 1). Rerunning it
-// replaces the files. Usage: `npm run pwa-screenshots -w @pflanzendex/web`.
+// replaces the files. Usage: `pnpm --filter @pflanzendex/web run pwa-screenshots`.
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import net from "node:net";
@@ -31,8 +31,8 @@ export const SCREENSHOTS = [
 /** Builds the catalog of the Storybook into `outDir` (the same build as `make build-storybook`). */
 function buildCatalog(outDir) {
   const r = spawnSync(
-    "npm",
-    ["exec", "-w", "@pflanzendex/web", "--", "storybook", "build", "-o", outDir, "--quiet"],
+    "pnpm",
+    ["--filter", "@pflanzendex/web", "exec", "storybook", "build", "-o", outDir, "--quiet"],
     { cwd: appRoot, encoding: "utf8" },
   );
   if (r.status !== 0) throw new Error(`storybook build failed:\n${r.stdout}\n${r.stderr}`);

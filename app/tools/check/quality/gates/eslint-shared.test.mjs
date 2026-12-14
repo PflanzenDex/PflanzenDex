@@ -26,7 +26,7 @@ const CHECKS = {
 };
 const RULES = [...METRIC_RULES, ...Object.values(CONSTANT_RULES), UI_TEXT_RULE];
 
-// Runs one check as `npm run <check>` does, with the shared pass named by `resultsFile` (no ESLint run inside).
+// Runs one check as `pnpm run <check>` does, with the shared pass named by `resultsFile` (no ESLint run inside).
 function runCheck(name, resultsFile) {
   return spawnSync(process.execPath, [CHECKS[name]], {
     cwd: APP_DIR,
@@ -143,7 +143,7 @@ describe("US-QG-01 shared ESLint pass", () => {
 // rule filter of the shared pass, the lint config, core's source and config/gates. The web source is not one of them.
 const KEYED_FILES = {
   "eslint.config.js": "export default [];\n",
-  "package-lock.json": "{}\n",
+  "pnpm-lock.yaml": "{}\n",
   "tools/check/code/rule.mjs": "export const rule = 1;\n",
   "tools/check/quality/gates/filter.mjs": "export const filter = 1;\n",
   "config/lint/layout.config.mjs": "export default {};\n",

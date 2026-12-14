@@ -63,7 +63,7 @@ pages on a new account and the invitation-only sign-in page.
 ## Run
 
     cd app
-    PFLANZENDEX_ENV=local DATABASE_URL=<worktree database> DEMO_SEED_PROFILE=states npm run seed:demo -w @pflanzendex/api
+    PFLANZENDEX_ENV=local DATABASE_URL=<worktree database> DEMO_SEED_PROFILE=states pnpm --filter @pflanzendex/api run seed:demo
 
 Only on a worktree database (never the shared dev database, never the test host). Without `DEMO_SEED_PROFILE` the
 default seed runs as before.

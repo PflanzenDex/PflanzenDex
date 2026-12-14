@@ -838,7 +838,7 @@ const handlers = {
     if (asksBeforeEdit(file))
       logGate(fileRoot, { file, decision: "applied", source: "after-edit", ...requester() });
     if (prettierCanFormat(file))
-      run("npx", ["--no-install", "prettier", "--write", "--log-level", "warn", file.slice(4)], {
+      run("pnpm", ["exec", "prettier", "--write", "--log-level", "warn", file.slice(4)], {
         cwd: path.join(fileRoot, "app"),
       });
     if (isSpecPath(file)) {

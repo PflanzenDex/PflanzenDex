@@ -33,7 +33,7 @@ export interface CheckCliDeps {
   readonly now: () => Date;
 }
 
-/** `npm run catalog:check-data` (US-ENT-09, #1005): exit 0 when every value passes, otherwise 1 with every problem. */
+/** `pnpm run catalog:check-data` (US-ENT-09, #1005): exit 0 when every value passes, otherwise 1 with every problem. */
 export function runCheckData(deps: CheckCliDeps): number {
   const check = checkAndReport(deps.readData(), deps.startList, deps.now(), deps.out);
   return check.issues.length === 0 ? 0 : 1;

@@ -1,7 +1,7 @@
 // Self-test of the sheet register (FX-41, US-QS-32, issue 2748): it runs the check as a command on small fixture trees, one per
 // failure kind, and expects exit 1 with the code in the message; a clean tree exits 0; `--write` removes a stale baseline
 // entry and sets maxEntries to the count. The fixtures are written to a temporary folder, so the real tree is not read. Run it
-// with `npm run sheet-register`, right after the real check.
+// with `pnpm run sheet-register`, right after the real check.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";

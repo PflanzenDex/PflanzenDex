@@ -138,7 +138,7 @@ describe("US-WAC-06 ensureBucket", () => {
 describe("US-WAC-06 bucket CLI", () => {
   const cli = join(import.meta.dirname, "ensure-bucket-cli.ts");
   const run = (env: NodeJS.ProcessEnv) =>
-    spawnSync("npx", ["tsx", cli], {
+    spawnSync("pnpm", ["exec", "tsx", cli], {
       encoding: "utf8",
       env: { PATH: process.env["PATH"] ?? "", ...env },
       timeout: 60_000,

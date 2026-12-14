@@ -5,7 +5,7 @@ import { isEntryPoint } from "../check/shared/entry-point.mjs";
 
 const RULES = [
   {
-    pattern: /^app\/(package-lock\.json|packages\/[^/]+\/package\.json|package\.json)$/,
+    pattern: /^app\/(pnpm-lock\.yaml|packages\/[^/]+\/package\.json|package\.json)$/,
     hint: "Dependencies changed: run make setup",
   },
   { pattern: /^app\/packages\/db\/migrations\//, hint: "New migrations: run make migrate" },

@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.29@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # API image (TE-03, TE-21). Build context is `app/`. Reproducible: base image pinned to an exact version and a digest (#761,
-# Dependabot keeps it current), `npm ci` from the lock file. Runs as the image's user `node`, never as root.
+# Dependabot keeps it current), `pnpm install --frozen-lockfile` from the lock file. Runs as the image's user `node`, never as root.
 # The same image runs the migrations (`migrate` service in docker-compose.yml, #201) and the one-shots `object-store-bucket`
 # (docker-compose.store.yml) and `keycloak-mcp` (the MCP realm setup, `/mcp`, TE-21): the config is baked in, nothing is mounted.
 # `core` and `db` are exported as TypeScript source and the sources import without file extensions, so the build stage bundles
@@ -9,24 +9,30 @@
 # Three stages: `build` (all packages and the bundler), `native` (`sharp` alone) and the runtime stage.
 FROM node:26.15.0-alpine3.25@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS build
 WORKDIR /srv/app
-COPY --link package.json package-lock.json ./
+COPY --link package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# pnpm takes the version of the `packageManager` field of package.json (Node 26 ships no corepack).
+RUN npm install -g "pnpm@$(node -p "require('./package.json').packageManager.slice(5)")"
 COPY --link packages/core/package.json packages/core/
 COPY --link packages/db/package.json packages/db/
 COPY --link packages/api/package.json packages/api/
 COPY --link packages/web/package.json packages/web/
-RUN npm ci --workspace @pflanzendex/api --include-workspace-root=false
+COPY --link packages/e2e/package.json packages/e2e/
+RUN pnpm install --frozen-lockfile --filter @pflanzendex/api...
 COPY --link config/project/tsconfig.base.json config/project/
 COPY --link packages/core packages/core
 COPY --link packages/db packages/db
 COPY --link packages/api packages/api
-COPY --link config/deploy/docker/api/bundle.mjs bundle.mjs
-RUN node bundle.mjs
+# In packages/api, so that `esbuild` resolves from the api package's node_modules (pnpm hoists nothing to the root).
+# The sharp version goes to a plain file: in pnpm's layout node_modules/sharp is a symbolic link.
+COPY --link config/deploy/docker/api/bundle.mjs packages/api/bundle.mjs
+RUN node packages/api/bundle.mjs \
+    && node -p "require('./packages/api/node_modules/sharp/package.json').version" > /srv/sharp-version
 
 # The native module `sharp` with its platform package, and nothing else. The version is the one of the lock file.
 FROM node:26.15.0-alpine3.25@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS native
 WORKDIR /srv/native
-COPY --link --from=build /srv/app/node_modules/sharp/package.json /tmp/sharp.json
-RUN node -e 'const v=require("/tmp/sharp.json").version;require("fs").writeFileSync("package.json",JSON.stringify({private:true,dependencies:{sharp:v}}))' \
+COPY --link --from=build /srv/sharp-version /tmp/sharp-version
+RUN node -e 'const v=require("fs").readFileSync("/tmp/sharp-version","utf8").trim();require("fs").writeFileSync("package.json",JSON.stringify({private:true,dependencies:{sharp:v}}))' \
     && npm install --omit=dev --no-audit --no-fund
 
 # The runtime stage is plain Alpine with the `node` binary of the pinned Node image and the two libraries it links. The Node image

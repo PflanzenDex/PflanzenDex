@@ -190,7 +190,7 @@ if (isEntryPoint(import.meta.url)) {
   if (violations.length) {
     console.error(violations.join("\n"));
     console.error(
-      `\n${violations.length} architecture boundary or structure violation(s). Re-run with: npm run boundaries`,
+      `\n${violations.length} architecture boundary or structure violation(s). Re-run with: pnpm run boundaries`,
     );
     process.exit(1);
   }

@@ -19,7 +19,7 @@ Hits of the ESLint rules `constants/no-magic-number` and `constants/no-enum-lite
 
 ## Gate
 
-`make gates` (step `npm run constants`), repeated in `make ci`; in CI the job `app-gates` of `.github/workflows/ci.yml` runs it (`make ci-gates`) and `ci-status` requires it.
+`make gates` (step `pnpm run constants`), repeated in `make ci`; in CI the job `app-gates` of `.github/workflows/ci.yml` runs it (`make ci-gates`) and `ci-status` requires it.
 
 ## Evidence
 

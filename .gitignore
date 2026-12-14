@@ -12,6 +12,7 @@ coverage/
 .env.worktree
 .claude/settings.local.json
 .cache/
+.turbo/
 .lighthouseci/
 app/packages/e2e/test-results/
 app/packages/e2e/playwright-report/
