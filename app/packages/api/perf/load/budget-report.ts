@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 // summary. Report only (owner decision 2026-11-05): a route past its budget is listed, never fails the run, until the
 // owner switches `perf.blocking` on through its own gate PR. A measurement that is broken (no rows, a route that does not
 // answer 200, a missing budget size) always fails, so a silent gap cannot pass as green (P-10).
-// Usage: npx tsx perf/load/budget-report.ts <measure.json>   (exit 1: broken, or past a budget while blocking)
+// Usage: pnpm exec tsx perf/load/budget-report.ts <measure.json>   (exit 1: broken, or past a budget while blocking)
 
 export type Budget = { maxMedianMs: number; maxP95Ms: number; maxBodyKb: number };
 export type PerfLimits = {

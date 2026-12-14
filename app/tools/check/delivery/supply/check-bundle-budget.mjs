@@ -1,5 +1,5 @@
 // Gate QG-U6 (DS-08, FR-QG-09): budget for the initial JavaScript of the built web app, measured in gzip bytes.
-// Runs on `packages/web/dist` after `npm run build`; needs no browser. Usage:
+// Runs on `packages/web/dist` after `pnpm run build`; needs no browser. Usage:
 //   node tools/check/delivery/supply/check-bundle-budget.mjs [--report] [dist-dir]
 //   --report  print the measurement and the verdict but always exit 0 (report-only phase)
 //
@@ -94,7 +94,7 @@ function main(argv) {
   const dist = argv.find((a) => !a.startsWith("--")) ?? DEFAULT_DIST;
   if (!fs.existsSync(path.join(dist, "index.html"))) {
     console.error(
-      `bundle budget: ${dist}/index.html not found; run \`npm run build -w @pflanzendex/web\` first`,
+      `bundle budget: ${dist}/index.html not found; run \`pnpm --filter @pflanzendex/web run build\` first`,
     );
     return 1;
   }

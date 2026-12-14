@@ -19,7 +19,7 @@ Number of ESLint errors (configuration `app/eslint.config.js`, with the typescri
 
 ## Gate
 
-`make gates` (steps `npm run lint` and `npm run typecheck`), repeated in `make ci`; in CI the job `app-gates` of `.github/workflows/ci.yml` runs it (`make ci-gates`) and `ci-status` requires it. Locally: `make lint` and `make typecheck`.
+`make gates` (steps `pnpm run lint` and `pnpm run typecheck`), repeated in `make ci`; in CI the job `app-gates` of `.github/workflows/ci.yml` runs it (`make ci-gates`) and `ci-status` requires it. Locally: `make lint` and `make typecheck`.
 
 ## Evidence
 

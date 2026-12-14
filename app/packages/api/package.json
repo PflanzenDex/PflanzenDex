@@ -19,17 +19,19 @@
   "dependencies": {
     "@aws-sdk/client-s3": "3.1171.0",
     "@hono/node-server": "2.1.9",
-    "@pflanzendex/core": "*",
-    "@pflanzendex/db": "*",
+    "@pflanzendex/core": "workspace:*",
+    "@pflanzendex/db": "workspace:*",
     "hono": "4.13.19",
     "jose": "6.2.17",
-    "pg": "8.23.1",
-    "sharp": "0.35.5",
+    "pg": "catalog:",
+    "sharp": "catalog:",
     "web-push": "4.0.0"
   },
   "devDependencies": {
-    "@types/pg": "8.23.1",
+    "@types/pg": "catalog:",
     "@types/web-push": "3.6.4",
-    "tsx": "4.23.15"
+    "esbuild": "catalog:",
+    "tsx": "catalog:",
+    "vitest": "catalog:"
   }
 }

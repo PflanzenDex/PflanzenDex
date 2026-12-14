@@ -3,7 +3,7 @@
 // and the database stay on the host. The container runs `playwright run-server` from the mounted node_modules (the same
 // Playwright as the tests, so client and server never differ); the tests connect to it, and `exposeNetwork` lets the browser
 // reach the loopback ports of the host (localhost:<web port>, localhost:<api port>, Keycloak).
-// Usage (the npm scripts of packages/e2e do this): node dev-servers.gate-browser.mjs -- <command> [args]
+// Usage (the pnpm scripts of packages/e2e do this): node dev-servers.gate-browser.mjs -- <command> [args]
 // `--image` only pulls the pinned image when it is missing (make gate-browser-image). The command runs with PW_GATE_WS set to
 // the WebSocket address of the container. UI_GATES_HOST=1 runs the command without the container, with the host Chromium:
 // informational only, never the gate. The container is removed when the command ends, also on a failure or a Ctrl-C.

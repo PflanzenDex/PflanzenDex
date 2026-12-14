@@ -51,7 +51,7 @@ function repo(t) {
   return root;
 }
 
-function call(event, root, command = "npm test") {
+function call(event, root, command = "pnpm test") {
   const result = spawnSync("node", [HOOK, event], {
     input: JSON.stringify({
       tool_name: event.endsWith("bash") ? "Bash" : "Edit",

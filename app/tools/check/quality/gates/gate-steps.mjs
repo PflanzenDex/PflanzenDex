@@ -1,4 +1,4 @@
-// The steps of `npm run gates` (US-QG-01): the 23 scripts of the former `&&` chain, in that order, plus the sheet register
+// The steps of `pnpm run gates` (US-QG-01): the 23 scripts of the former `&&` chain, in that order, plus the sheet register
 // (FX-41, US-QS-32, issue 2748, a static check of the layer addresses) and the one ESLint pass that baseline, constants and
 // ui-text read (eslint-shared.mjs). `make gates` runs secrets, workflows and
 // check-deps itself, before this table. The table order is the start order: heavy steps come first. runGateSteps, the
@@ -7,41 +7,41 @@
 export const GATE_PARALLEL_LIMIT = 4;
 export const ESLINT_SHARED = "eslint-shared";
 
-const npmStep = (name, extra = {}) => ({ name, argv: ["npm", "run", name], ...extra });
+const pnpmStep = (name, extra = {}) => ({ name, argv: ["pnpm", "run", name], ...extra });
 const needsSharedPass = { needs: [ESLINT_SHARED] };
 
 export const GATE_STEPS = [
-  npmStep("typecheck"),
-  npmStep("lint"),
+  pnpmStep("typecheck"),
+  pnpmStep("lint"),
   {
     name: ESLINT_SHARED,
     argv: [process.execPath, "tools/check/quality/gates/eslint-shared-run.mjs"],
   },
-  npmStep("format:check"),
-  npmStep("layout"),
-  npmStep("boundaries"),
-  npmStep("db-indexes"),
-  npmStep("squawk"),
-  npmStep("migration-numbers"),
-  npmStep("baseline", needsSharedPass),
-  npmStep("design-system"),
-  npmStep("ui-text", needsSharedPass),
-  npmStep("scroll-markers"),
-  npmStep("constants", needsSharedPass),
-  npmStep("stories"),
-  npmStep("sheet-register"),
-  npmStep("knip"),
-  npmStep("specs"),
-  npmStep("spec-numbers"),
-  npmStep("dod-numbers"),
-  npmStep("principles"),
-  npmStep("skills"),
-  npmStep("codeowners"),
-  npmStep("reference"),
-  npmStep("duplicates"),
-  npmStep("dup"),
-  npmStep("ci-drift"),
-  npmStep("docs"),
+  pnpmStep("format:check"),
+  pnpmStep("layout"),
+  pnpmStep("boundaries"),
+  pnpmStep("db-indexes"),
+  pnpmStep("squawk"),
+  pnpmStep("migration-numbers"),
+  pnpmStep("baseline", needsSharedPass),
+  pnpmStep("design-system"),
+  pnpmStep("ui-text", needsSharedPass),
+  pnpmStep("scroll-markers"),
+  pnpmStep("constants", needsSharedPass),
+  pnpmStep("stories"),
+  pnpmStep("sheet-register"),
+  pnpmStep("knip"),
+  pnpmStep("specs"),
+  pnpmStep("spec-numbers"),
+  pnpmStep("dod-numbers"),
+  pnpmStep("principles"),
+  pnpmStep("skills"),
+  pnpmStep("codeowners"),
+  pnpmStep("reference"),
+  pnpmStep("duplicates"),
+  pnpmStep("dup"),
+  pnpmStep("ci-drift"),
+  pnpmStep("docs"),
 ];
 
 const isReady = (finished) => (step) => (step.needs ?? []).every((name) => finished.has(name));
@@ -95,7 +95,7 @@ export function runGateSteps(steps, { limit = GATE_PARALLEL_LIMIT, runStep, onDo
 
 // The parts of `make ci` (US-QG-02, issue 1636): the local run of everything CI runs, one part at a time, every part also
 // after a failure. CI runs the same commands as separate jobs (`make ci-gates`, `ci-tests-base`, `ci-tests-web`,
-// `ci-coverage`, `ci-ui`); the parts split them where a failure should name its part. A part is an npm script of
+// `ci-coverage`, `ci-ui`); the parts split them where a failure should name its part. A part is a pnpm script of
 // app/package.json or a `make` target of the repository root (`-C ..`). `needs` names the parts whose output a part reads:
 // the coverage ratchet reads both test parts, the bundle budget and the conformance run read the build. A failed part still
 // lets its dependents run. `localOnly` parts run outside CI only (CI has its own database service, see ci.yml).
@@ -103,8 +103,8 @@ export const CI_PARALLEL_LIMIT = 1;
 const ROOT_MAKE = ["make", "--no-print-directory", "-C", ".."];
 const ciNpm = (name, script, extra = {}) => ({
   name,
-  argv: ["npm", "run", script],
-  rerun: `cd app && npm run ${script}`,
+  argv: ["pnpm", "run", script],
+  rerun: `cd app && pnpm run ${script}`,
   ...extra,
 });
 const ciMake = (name, target, extra = {}) => ({

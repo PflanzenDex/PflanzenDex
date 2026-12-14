@@ -147,10 +147,11 @@ export interface SpecimenCountRows {
   readonly lastLocationId: string | null;
 }
 
-/** One location of the summary with its number of active plants (US-BES-06 "Nach Standort"); `location` is `null` when the name is unknown (P-08). */
+/** One location of the summary with its number of active plants (US-BES-06 "Nach Standort"); `location` is `null` when the name is unknown (P-08), `lightZone` the zone of the location itself, `null` while it has none (US-QS-32). */
 export interface LocationGroup {
   readonly locationId: string;
   readonly location: string | null;
+  readonly lightZone: string | null;
   readonly count: number;
 }
 

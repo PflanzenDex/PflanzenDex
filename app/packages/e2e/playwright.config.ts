@@ -44,7 +44,7 @@ if (!process.env["DEVICE_CHECK_RUN_DIR"]) {
   );
   process.env["DEVICE_CHECK_RUN_DIR"] = process.env["DEVICE_CHECK_RUN_DIR"].replace(/\/$/, "");
 }
-// US-QG-01 (issue 1680): the UI gates (E2E_WEB_BUILD=1, set by their npm scripts) run against the production build under
+// US-QG-01 (issue 1680): the UI gates (E2E_WEB_BUILD=1, set by their pnpm scripts) run against the production build under
 // `vite preview`, as users get it: the dev server serves every module on its own and shares the CPU of a CI runner with
 // the tests. The build takes about a second. `make e2e` keeps the dev server.
 const webBuild = process.env["E2E_WEB_BUILD"] === "1";
@@ -120,7 +120,7 @@ export default defineConfig({
   webServer: [
     {
       // no `tsx watch`: a restart in the middle of a run would kill the API under test
-      command: "npm exec -w @pflanzendex/api -- tsx src/main.ts",
+      command: "pnpm --filter @pflanzendex/api exec tsx src/main.ts",
       cwd: "../..",
       env: serverEnv({ PORT: API_PORT, WEB_ORIGIN: WEB }),
       url: `${API}/health`,
@@ -129,8 +129,8 @@ export default defineConfig({
     },
     {
       command: webBuild
-        ? `npm run build -w @pflanzendex/web && npm exec -w @pflanzendex/web -- vite preview --port ${WEB_PORT} --strictPort`
-        : `npm run dev -w @pflanzendex/web -- --port ${WEB_PORT} --strictPort`,
+        ? `pnpm --filter @pflanzendex/web run build && pnpm --filter @pflanzendex/web exec vite preview --port ${WEB_PORT} --strictPort`
+        : `pnpm --filter @pflanzendex/web run dev --port ${WEB_PORT} --strictPort`,
       cwd: "../..",
       env: serverEnv({ VITE_API_URL: API }),
       url: WEB,

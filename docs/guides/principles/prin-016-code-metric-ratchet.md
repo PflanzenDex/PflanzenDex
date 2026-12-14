@@ -19,7 +19,7 @@ Number of entries in `app/config/gates/baselines/quality-baseline.json` (`maxEnt
 
 ## Gate
 
-`make gates` (step `npm run baseline`), repeated in `make ci`; in CI the job `app-gates` of `.github/workflows/ci.yml` runs it (`make ci-gates`) and `ci-status` requires it.
+`make gates` (step `pnpm run baseline`), repeated in `make ci`; in CI the job `app-gates` of `.github/workflows/ci.yml` runs it (`make ci-gates`) and `ci-status` requires it.
 
 ## Evidence
 

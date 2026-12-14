@@ -9,7 +9,7 @@ import { UNKNOWN_ADDRESSES } from "./unknown";
 
 // The report of the navigation check (US-QS-32, issue 2748), as the layout-shift check has it (reporter.ts): each test saves the
 // findings of its screen or address; after the run the reporter judges the baseline itself and, with ONE_SCREEN_WRITE=1 on a
-// complete run, writes it (`npm run one-screen:write`; a partial run never writes). A baseline only shrinks: a write that grows it
+// complete run, writes it (`pnpm run one-screen:write`; a partial run never writes). A baseline only shrinks: a write that grows it
 // is stopped by the baseline-growth rule of the hook and of `make merge` (FR-QG-17).
 
 const RESULTS = new URL("../../../one-screen-report/navigation/results/", import.meta.url);

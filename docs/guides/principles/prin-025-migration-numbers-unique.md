@@ -19,7 +19,7 @@ Number of duplicate migration numbers, and number of new migrations whose number
 
 ## Gate
 
-`make gates` (step `npm run migration-numbers`), repeated in `make ci`; in CI the job `app-gates` of `.github/workflows/ci.yml` runs it (`make ci-gates`) and `ci-status` requires it. The job fetches the full history, so the base ref exists.
+`make gates` (step `pnpm run migration-numbers`), repeated in `make ci`; in CI the job `app-gates` of `.github/workflows/ci.yml` runs it (`make ci-gates`) and `ci-status` requires it. The job fetches the full history, so the base ref exists.
 
 ## Evidence
 

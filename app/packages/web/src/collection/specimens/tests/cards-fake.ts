@@ -52,7 +52,12 @@ function summaryOf(cards: readonly SpecimenCard[]) {
   return {
     total: cards.length,
     unplaced: cards.filter((c) => c.location === null).length,
-    groups: [...counts].map(([name, count]) => ({ locationId: name, location: name, count })),
+    groups: [...counts].map(([name, count]) => ({
+      locationId: name,
+      location: name,
+      lightZone: cards.find((c) => c.location === name)?.lightZone ?? null,
+      count,
+    })),
     anyMeasured: cards.some((c) => c.lastMeasurement !== null),
     lastLocation: named[0]?.location ?? null,
   };

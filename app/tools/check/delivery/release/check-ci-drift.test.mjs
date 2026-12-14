@@ -17,13 +17,13 @@ describe("US-DEV-01: CI drift checker", () => {
   test("US-DEV-01: returns empty findings for valid config", () => {
     const makefile = `
 setup: ## Install dependencies
-	npm ci
+	pnpm install --frozen-lockfile
 
 ci: ## Run all gates
-	npm run gates && npm run test
+	pnpm run gates && pnpm run test
 
 test: ## Run tests
-	npm test
+	pnpm test
 `;
 
     const workflows = {
@@ -43,10 +43,10 @@ jobs:
   test("US-DEV-01: detects undefined make target", () => {
     const makefile = `
 setup: ## Install dependencies
-	npm ci
+	pnpm install --frozen-lockfile
 
 test: ## Run tests
-	npm test
+	pnpm test
 `;
 
     const workflows = {
@@ -67,13 +67,13 @@ jobs:
   test("US-DEV-01: requires ci.yml to call make ci", () => {
     const makefile = `
 setup: ## Install dependencies
-	npm ci
+	pnpm install --frozen-lockfile
 
 ci: ## Run all gates
-	npm run gates
+	pnpm run gates
 
 gates: ## Quick gates
-	npm run lint
+	pnpm run lint
 `;
 
     const workflows = {
@@ -90,13 +90,13 @@ jobs:
     assert(result.findings.some((f) => f.includes("ci.yml must call make ci")));
   });
 
-  test("US-DEV-01: flags npm calls not in allowlist", () => {
+  test("US-DEV-01: flags pnpm calls not in allowlist", () => {
     const makefile = `
 setup: ## Install dependencies
-	npm ci
+	pnpm install --frozen-lockfile
 
 ci: ## Run all gates
-	npm run gates
+	pnpm run gates
 `;
 
     const workflows = {
@@ -105,7 +105,7 @@ jobs:
   app:
     steps:
       - run: make setup
-      - run: npm run test
+      - run: pnpm run test
       - run: make ci
 `,
     };
@@ -113,18 +113,18 @@ jobs:
     const result = findDrift({ makefile, workflows });
     assert(
       result.findings.some(
-        (f) => f.includes("direct npm/npx/node call") && f.includes("npm run test"),
+        (f) => f.includes("direct pnpm/npm/npx/node call") && f.includes("pnpm run test"),
       ),
     );
   });
 
-  test("US-DEV-01: allows npm ci in setup context", () => {
+  test("US-DEV-01: allows pnpm install --frozen-lockfile in setup context", () => {
     const makefile = `
 setup: ## Install dependencies
-	npm ci
+	pnpm install --frozen-lockfile
 
 ci: ## Run all gates
-	npm run gates
+	pnpm run gates
 `;
 
     const workflows = {
@@ -132,26 +132,26 @@ ci: ## Run all gates
 jobs:
   app:
     steps:
-      - run: npm ci
+      - run: pnpm install --frozen-lockfile
       - run: make ci
 `,
     };
 
     const result = findDrift({ makefile, workflows });
-    // npm ci is allowlisted
-    assert(!result.findings.some((f) => f.includes("npm ci")));
+    // pnpm install --frozen-lockfile is allowlisted
+    assert(!result.findings.some((f) => f.includes("pnpm install --frozen-lockfile")));
   });
 
   test("US-DEV-01: detects undocumented make targets as hints", () => {
     const makefile = `
 setup: ## Install dependencies
-	npm ci
+	pnpm install --frozen-lockfile
 
 test:
-	npm test
+	pnpm test
 
 ci: ## Run all gates
-	npm run gates
+	pnpm run gates
 `;
 
     const workflows = {
@@ -172,13 +172,13 @@ jobs:
   test("US-DEV-01: parses multiline run blocks", () => {
     const makefile = `
 setup: ## Install dependencies
-	npm ci
+	pnpm install --frozen-lockfile
 
 test: ## Run tests
-	npm test
+	pnpm test
 
 ci: ## Run all gates
-	npm run gates
+	pnpm run gates
 `;
 
     const workflows = {
@@ -232,10 +232,10 @@ jobs:
   test("US-DEV-01: handles YAML properties without breaking on run:", () => {
     const makefile = `
 setup: ## Install
-	npm ci
+	pnpm install --frozen-lockfile
 
 ci: ## Run ci
-	npm test
+	pnpm test
 `;
 
     const workflows = {
@@ -296,19 +296,19 @@ jobs:
 
 describe("US-QG-02: the drift check reads the repository and never passes on nothing", () => {
   const PARTS = `ci-gates: ## Part 1
-	npm run gates
+	pnpm run gates
 
 ci-tests-base: ## Part 2a
-	npm test
+	pnpm test
 
 ci-tests-web: ## Part 2b
-	npm test
+	pnpm test
 
 ci-coverage: ## Part 2c
-	npm run coverage
+	pnpm run coverage
 
 ci-ui: ## Part 3
-	npm run ui
+	pnpm run ui
 `;
   const ciYml = (...lines) =>
     `jobs:\n  app:\n    steps:\n${lines.map((line) => `      - run: ${line}`).join("\n")}\n`;
@@ -351,13 +351,13 @@ ci-ui: ## Part 3
     );
   });
 
-  test("US-DEV-01: a direct npm, npx or node call is flagged wherever it starts a command; an actions/ folder does not allow it", () => {
-    const makefile = "ci: ## Run ci\n\tnpm run gates\n";
+  test("US-DEV-01: a direct npm, pnpm exec or node call is flagged wherever it starts a command; an actions/ folder does not allow it", () => {
+    const makefile = "ci: ## Run ci\n\tpnpm run gates\n";
     for (const cmd of [
       "node app/tools/workflow/actions/x/x.mjs event",
-      "cd app && npm run test",
-      "echo ok; npx playwright install",
-      "npm ci && npm test",
+      "cd app && pnpm run test",
+      "echo ok; pnpm exec playwright install",
+      "pnpm install --frozen-lockfile && pnpm test",
     ]) {
       const { findings } = findDrift({ makefile, workflows: { "ci.yml": ciYml(cmd, "make ci") } });
       assert.ok(
@@ -367,7 +367,10 @@ ci-ui: ## Part 3
     }
     // The allowance is the bare setup command, and no other.
     assert.deepStrictEqual(
-      findDrift({ makefile, workflows: { "ci.yml": ciYml("npm ci", "make ci") } }).findings,
+      findDrift({
+        makefile,
+        workflows: { "ci.yml": ciYml("pnpm install --frozen-lockfile", "make ci") },
+      }).findings,
       [],
     );
   });
@@ -376,7 +379,7 @@ ci-ui: ## Part 3
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "ci-drift-root-"));
     try {
       assert.throws(() => readRepo(root), /no Makefile at /);
-      fs.writeFileSync(path.join(root, "Makefile"), "ci: ## Run ci\n\tnpm run gates\n");
+      fs.writeFileSync(path.join(root, "Makefile"), "ci: ## Run ci\n\tpnpm run gates\n");
       assert.throws(() => readRepo(root), /no workflow \(\.yml or \.yaml\) in /);
       fs.mkdirSync(path.join(root, ".github", "workflows"), { recursive: true });
       fs.writeFileSync(path.join(root, ".github", "workflows", "ci.yml"), ciYml("make ci"));
@@ -415,7 +418,7 @@ ci-ui: ## Part 3
     let result = run();
     assert.equal(result.status, 1);
     assert.match(result.stderr, /^check-ci-drift: error: no Makefile at /);
-    fs.writeFileSync(path.join(tree, "Makefile"), "ci: ## Run ci\n\tnpm run gates\n");
+    fs.writeFileSync(path.join(tree, "Makefile"), "ci: ## Run ci\n\tpnpm run gates\n");
     result = run();
     assert.equal(result.status, 1);
     assert.match(result.stderr, /^check-ci-drift: error: no workflow \(\.yml or \.yaml\) in /);

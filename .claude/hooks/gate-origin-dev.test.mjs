@@ -45,7 +45,7 @@ function devAhead(root, content = "all:\nnew:\n") {
   git(root, ["checkout", "-q", "main"]);
 }
 
-function call(event, root, command = "npm test") {
+function call(event, root, command = "pnpm test") {
   const result = spawnSync("node", [HOOK, event], {
     input: JSON.stringify({
       tool_name: "Bash",

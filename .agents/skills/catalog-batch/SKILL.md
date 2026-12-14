@@ -5,7 +5,7 @@ description: Use when the operator adds a batch of 20 to 40 species to the catal
 
 # Catalog batch
 
-The catalog grows in operator batches of proofread species (US-POK-02). A batch is the curated start list, the `TABLE` in `app/packages/api/src/catalog/load/start-species.ts`, loaded by `npm run catalog:load`. There is no batch tool: nothing creates a batch folder or counts its size, so the steps are manual. The target of 600+ species is data work (TE-12), not code.
+The catalog grows in operator batches of proofread species (US-POK-02). A batch is the curated start list, the `TABLE` in `app/packages/api/src/catalog/load/start-species.ts`, loaded by `pnpm run catalog:load`. There is no batch tool: nothing creates a batch folder or counts its size, so the steps are manual. The target of 600+ species is data work (TE-12), not code.
 
 Not built, so a batch must not rely on it:
 
@@ -20,8 +20,8 @@ Not built, so a batch must not rely on it:
 4. Research, optional and per species: attributes go into `app/packages/api/src/catalog/load/research/data/batch-<nn>/part-<n>.json` (a new batch folder per batch; `app/packages/api/src/catalog/load/research/data/batch-02/part-1.json` is an example), following `docs/guides/operations/catalog-research-howto.md` (a fixed source per value, nothing sourced means nothing written; at most 5 parts per folder, about 6 species per part). Every species must already be on the start list.
 5. Data check, no database needed: it refuses any bad value, file, host or date, so a bad value is a refusal, not a warning.
 6. Dry run and load against the target database, in the order of the runbook (`docs/guides/operations/release-and-rollback.md`, step 2). `DATABASE_URL` is required; without it the command refuses and never guesses a database.
-   - `npm run catalog:load -w @pflanzendex/api -- --dry-run` prints the new and the present species and writes nothing.
-   - `npm run catalog:load -w @pflanzendex/api -- --confirm <database name>` writes in one transaction, all or nothing. `CATALOG_LOAD_LOG` names a log file. Production runs both inside the api container.
+   - `pnpm --filter @pflanzendex/api run catalog:load --dry-run` prints the new and the present species and writes nothing.
+   - `pnpm --filter @pflanzendex/api run catalog:load --confirm <database name>` writes in one transaction, all or nothing. `CATALOG_LOAD_LOG` names a log file. Production runs both inside the api container.
 7. The taxonomy build follows on its own. The API checks at start and then hourly whether the approved names differ from the stored tree (`checkTaxonomy` in `app/packages/api/src/pokedex/taxonomy-job.ts`) and queues `pokedex.build_taxonomy`. `TAXONOMY_BUILD=off` stops the check. In development, restart the API (`make dev`) to check at once.
 8. Read the warnings. An unresolved species is a row of `taxon` with `status = 'unresolved'` and a `failure_code` (`taxonomy.no_match`, `taxonomy.not_species` or `taxonomy.lineage_missing`, see `app/packages/db/src/pokedex/taxonomy.ts`). The application role may read the table:
    ```sql
@@ -32,7 +32,7 @@ Not built, so a batch must not rely on it:
 ## Check
 
 ```bash
-cd app && npm run catalog:check-data -w @pflanzendex/api
+cd app && pnpm --filter @pflanzendex/api run catalog:check-data
 make test
 ```
 

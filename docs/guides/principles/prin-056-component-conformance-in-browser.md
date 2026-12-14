@@ -19,7 +19,7 @@ Findings per story, light and dark at 360 px: axe violations of serious or criti
 
 ## Gate
 
-`make ci-ui` in the CI job `app-ui` of `.github/workflows/ci.yml`, which runs `npm run conformance:blocking`; `ci-status` requires the job. The local target `make conformance` runs the same checks in report mode.
+`make ci-ui` in the CI job `app-ui` of `.github/workflows/ci.yml`, which runs `pnpm run conformance:blocking`; `ci-status` requires the job. The local target `make conformance` runs the same checks in report mode.
 
 ## Evidence
 

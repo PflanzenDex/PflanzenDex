@@ -483,7 +483,7 @@ test("US-QG-07: a shell command that names a gate record is refused, writes and 
     "node .claude/hooks/gate-plan.mjs",
     "git status",
     "make ci",
-    "npm run test:tools",
+    "pnpm run test:tools",
   ]) {
     assert.equal(decision(cmd), "none", cmd);
   }
@@ -671,21 +671,21 @@ test("US-DEV-02: the guard hook answers in the Claude Code PreToolUse format", (
 
 test("US-QG-07: adding dependencies needs confirmation, installing the lockfile does not", () => {
   for (const cmd of [
-    "npm install left-pad",
+    "pnpm install left-pad",
     "npm i -D vitest",
     "npm add zod -w app/packages/core",
-    "cd app && npm install --save-dev x",
+    "cd app && pnpm install --save-dev x",
     "pnpm add y",
   ]) {
     assert.equal(decision(cmd), "ask", cmd);
   }
   for (const cmd of [
-    "npm ci",
-    "npm install",
-    "npm install --no-audit",
-    "npm run test",
+    "pnpm install --frozen-lockfile",
+    "pnpm install",
+    "pnpm install --no-audit",
+    "pnpm run test",
     "npm i && make ci",
-    'git commit -m "chore: npm install foo"',
+    'git commit -m "chore: pnpm install foo"',
   ]) {
     assert.equal(decision(cmd), "none", cmd);
   }
@@ -1009,7 +1009,7 @@ test("US-QG-07: a Bash command that names a .env file without reading it passes:
     "echo 'read .env.worktree never'",
     "cat foo.env",
     "cat .envrc",
-    "npm run test:tools",
+    "pnpm run test:tools",
     "git commit -F - <<'EOF'\nfix: never read .env.worktree\nEOF",
     "gh pr create --body-file - <<'EOF'\nThe file .env.worktree stays local.\nEOF",
     `git commit -m "$(cat <<'EOF'\nfix: note .env.worktree\nEOF\n)"`,

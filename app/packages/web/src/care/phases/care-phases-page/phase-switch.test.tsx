@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { ERROR_TEXTS } from "@pflanzendex/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CarePhasesPage } from "./care-phases-page";
@@ -229,7 +230,12 @@ describe("US-PHA-03 'Umstellen' on the page of the care phases", () => {
       },
     };
     fakeServer(state);
-    render(<CarePhasesPage api="http://api" token={token} />);
+    // The empty list that follows offers a router link (US-QS-32).
+    render(
+      <MemoryRouter>
+        <CarePhasesPage api="http://api" token={token} />
+      </MemoryRouter>,
+    );
     await userEvent.click(await screen.findByRole("button", { name: "Umstellen: Bogenhanf" }));
     expect((await screen.findByRole("alert")).textContent).toContain(text);
     await vi.waitFor(() => expect(screen.queryByText("Bogenhanf")).toBeNull());

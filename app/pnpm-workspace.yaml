@@ -1,0 +1,29 @@
+# pnpm workspace of the app monorepo (issue 2864). Record exact versions on `pnpm add <pkg>`, never ^/~ ranges
+# (US-DEV-06, pinned dependencies). Strict by default: a package sees only what its own package.json declares
+# (no shamefully-hoist, no hoisting into the root); the root devDependencies serve the root tools only.
+packages:
+  - packages/*
+
+saveExact: true
+
+# Packages shared by several workspace packages take their version from this catalog (`"tsx": "catalog:"`),
+# so one upgrade changes them all. The versions are the ones the lock file had before the switch.
+catalog:
+  "@axe-core/playwright": 4.14.0
+  "@playwright/test": 1.65.1
+  "@types/pg": 8.23.1
+  esbuild: 0.28.2
+  pg: 8.23.1
+  playwright: 1.65.1
+  sharp: 0.35.5
+  tsx: 4.23.15
+  vitest: 5.1.0
+
+# Install scripts run only for the packages listed here (pnpm blocks them by default). Each one needs its build step
+# or its native binary; the list grows only with a reason written next to the entry.
+allowBuilds:
+  esbuild: true
+
+permissions:
+  fallow:
+    skills: false

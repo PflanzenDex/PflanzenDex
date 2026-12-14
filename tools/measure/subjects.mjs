@@ -3,7 +3,7 @@
 // orphaned. Reseed with the printed value; it needs no Keycloak admin password.
 //
 // Usage: node tools/measure/subjects.mjs
-//   then: DEMO_SEED_SUBJECTS="<printed>" DEMO_SEED_PROFILE=states PFLANZENDEX_ENV=local npm run seed:demo -w @pflanzendex/api
+//   then: DEMO_SEED_SUBJECTS="<printed>" DEMO_SEED_PROFILE=states PFLANZENDEX_ENV=local pnpm --filter @pflanzendex/api run seed:demo
 import { API, PASSWORD, WEB, chromium } from "./lib.mjs";
 
 const USERS = ["test", "test2", "test3"];

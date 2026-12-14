@@ -496,8 +496,8 @@ describe("US-BES-06 · FR-BES-23 cards, summary, treatment list and one card of 
       anyMeasured: false,
       lastLocation: "Süd",
       groups: [
-        { locationId: nord, location: "Nord", count: 2 },
-        { locationId: sued, location: "Süd", count: 2 },
+        { locationId: nord, location: "Nord", lightZone: `Shop-Zone ${run}`, count: 2 },
+        { locationId: sued, location: "Süd", lightZone: `Shop-Zone ${run}`, count: 2 },
       ],
     });
   });

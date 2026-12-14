@@ -21,7 +21,7 @@ export interface CliDeps {
 }
 
 const USAGE =
-  "Usage: npm run catalog:load -- [--dry-run] [--confirm <database name>]   (env DATABASE_URL; CATALOG_LOAD_CONFIRM replaces --confirm; CATALOG_LOAD_LOG sets the log file)";
+  "Usage: pnpm run catalog:load [--dry-run] [--confirm <database name>]   (env DATABASE_URL; CATALOG_LOAD_CONFIRM replaces --confirm; CATALOG_LOAD_LOG sets the log file)";
 
 /** Host and database of the URL for the summary; never the user or the password. */
 export function describeTarget(databaseUrl: string): { target: string; database: string } {
@@ -130,7 +130,7 @@ export async function runCatalogLoad(deps: CliDeps): Promise<number> {
     say,
   );
   if (data.issues.length > 0) {
-    say("Refused: fix the research data first (npm run catalog:check-data); nothing was written.");
+    say("Refused: fix the research data first (pnpm run catalog:check-data); nothing was written.");
     return finish(1);
   }
   let target: ReturnType<typeof describeTarget>;

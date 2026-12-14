@@ -13,7 +13,7 @@ const POSITIVE = /^[1-9]\d*$/;
 const REPO_PATH = /^[A-Za-z0-9._/-]+$/;
 const PACKAGES = ["core", "api", "db", "web"]; // the workspaces whose `test` script runs vitest (package.json)
 const VITEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/; // vitest's default include, as the packages use it
-const NODE_TEST_FILE = /\.(?:test|selftest)\.mjs$/; // the tool tests: `npm run test:tools` runs them with node --test
+const NODE_TEST_FILE = /\.(?:test|selftest)\.mjs$/; // the tool tests: `pnpm run test:tools` runs them with node --test
 
 /** A number that goes into a call: a positive whole number, never a text (the path of a REST call, a run or an issue). */
 export function numberOf(value, noun) {
@@ -62,7 +62,7 @@ export function requireFiles(files, root) {
 
 /**
  * The runner of a test file: vitest in its workspace package (`dir` is the package), or node --test for a tool test (`dir` is
- * app, where `npm run test:tools` runs them). Any other path, package or name is refused before a run starts.
+ * app, where `pnpm run test:tools` runs them). Any other path, package or name is refused before a run starts.
  */
 export function runnerOf(file) {
   const pkg = /^app\/packages\/([^/]+)\//.exec(file)?.[1];

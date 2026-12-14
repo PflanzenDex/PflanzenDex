@@ -40,8 +40,8 @@ fi
 rm -rf "$out"
 mkdir -p "$out"
 cd "$web"
-# setsid: the preview starts a new session and process group whose id is its pid; npx and the vite child stay in that group.
-setsid npx vite preview --port "$port" --strictPort >"$out/server.log" 2>&1 &
+# setsid: the preview starts a new session and process group whose id is its pid; pnpm exec and the vite child stay in that group.
+setsid pnpm exec vite preview --port "$port" --strictPort >"$out/server.log" 2>&1 &
 server=$!
 trap 'kill -- -"$server" 2>/dev/null || true' EXIT
 # --max-time: a listener that accepts and never answers must not stall the wait (issue 1733).
@@ -50,7 +50,7 @@ curl -sf --max-time 2 "http://localhost:$port/" >/dev/null || { echo "preview se
 # The server that answers must serve the build just made, before any Lighthouse run (issue 1733).
 node "$here/preview/served-build.mjs" "http://localhost:$port/" "$web/dist/index.html"
 for i in 1 2 3; do
-  npm run --silent lighthouse -- "http://localhost:$port/" --form-factor=mobile --quiet \
+  pnpm run --silent lighthouse "http://localhost:$port/" --form-factor=mobile --quiet \
     --only-categories=performance,accessibility,best-practices,seo \
     --chrome-flags="--no-sandbox --headless=new" --output=json --output-path="$out/run-$i.json"
 done

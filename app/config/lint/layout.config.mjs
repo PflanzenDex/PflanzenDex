@@ -53,7 +53,7 @@ export default {
         /^(package(-lock)?\.json|tsconfig[a-z0-9.-]*\.json|components\.json|[a-z0-9.-]+\.config\.(m?js|ts|cjs))$/,
     },
     { path: "app/packages/*/src", maxUnits: Infinity },
-    // The flat UI primitives (R3, issue 2509): `npx shadcn add <name>` writes `<name>.tsx` into
+    // The flat UI primitives (R3, issue 2509): `pnpm exec shadcn add <name>` writes `<name>.tsx` into
     // `src/shared/ui`, so this folder is a collection of files with no unit limit, no subfolder and no LY-4 (a flat component is
     // the layout here). A name is a component (`button.tsx`), its story or test (`button.stories.tsx`, `button.test.tsx`), its
     // message table (`button.de.json`), a part or sidecar of it (`<name>.<kind>.ts` and `<name>.<kind>.tsx`: `button.roles.ts`,

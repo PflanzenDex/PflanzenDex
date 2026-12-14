@@ -1,25 +1,30 @@
 # Fills the node_modules cache on `dev` (issue 1123). Caches are scoped to their branch: a PR reads its own and its base
 # branch's, never another PR's, and ci.yml does not run on pushes to `dev`. Without this workflow every PR's first run
 # would miss and reinstall. It installs once per lock file change on `dev`; the cache action saves on a miss.
+# Issue 2871: the job `gates` also fills the ESLint, Prettier and tsc caches of `make ci-gates` on every app change on
+# `dev`, so the first `app-gates` run of a new PR starts warm (issue 2863).
 name: Dependency cache
 
 on:
   push:
     branches: [dev]
     paths:
-      - app/package-lock.json
+      - app/**
+      - tools/**
+      - .claude/**
       - .nvmrc
       - .github/actions/setup-app/**
       - .github/workflows/deps-cache.yml
-      - tools/lint/tool.sh
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Issue 2871: no cancel. The workflow now runs on every app change on `dev`, and a cancel could stop the slow browser
+# install of a cache miss again and again. GitHub keeps at most one waiting run per group.
 concurrency:
   group: deps-cache-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   warm:
@@ -66,3 +71,34 @@ jobs:
         with:
           path: ${{ runner.temp }}/apt-debs
           key: apt-debs-${{ runner.os }}-pw${{ steps.playwright.outputs.version }}
+
+  # Issue 2871: runs `make ci-gates` on `dev` with the same steps and the same cache key as the job `app-gates` of
+  # ci.yml, so a PR restores this state through restore-keys (a PR reads the caches of its base branch). The content
+  # strategy keeps the result independent of the cache: a warm run still checks every changed file (issue 2863).
+  gates:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the secret scan of `make ci-gates` reads the full history (QG-S1)
+          persist-credentials: false
+      - uses: ./.github/actions/setup-app
+      - uses: actions/cache@v6
+        with:
+          path: .cache/tools
+          key: check-tools-${{ runner.os }}-${{ hashFiles('tools/lint/tool.sh') }}
+      - name: Pinned gitleaks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/lint/tool.sh gitleaks
+      # The same paths as in ci.yml: the cache version depends on them, and a PR restores only an entry of the same version.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            app/.cache/gates
+            app/.cache/turbo
+          key: gates-cache-${{ runner.os }}-${{ hashFiles('.nvmrc', 'app/pnpm-lock.yaml', 'app/eslint.config.js', 'app/.prettierrc.json', 'app/.prettierignore') }}-${{ github.run_id }}
+          restore-keys: |
+            gates-cache-${{ runner.os }}-${{ hashFiles('.nvmrc', 'app/pnpm-lock.yaml', 'app/eslint.config.js', 'app/.prettierrc.json', 'app/.prettierignore') }}-
+      - run: make ci-gates

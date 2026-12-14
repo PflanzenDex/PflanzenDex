@@ -156,7 +156,7 @@ export function stripText(command) {
     .replace(/"(?:[^"\\]|\\.)*"/g, '""');
 }
 
-// Adding a dependency (a package name after install/add). Bare `npm ci` and `npm install` are fine.
+// Adding a dependency (a package name after install/add). Bare `pnpm install --frozen-lockfile` and `pnpm install` are fine.
 const ADD_DEPENDENCY =
   /\b(?:npm\s+(?:install|i|add)|pnpm\s+(?:add|install|i)|yarn\s+add)(?:\s+-\S+)*\s+[^-\s|;&]/;
 const ADD_DEPENDENCY_REASON =

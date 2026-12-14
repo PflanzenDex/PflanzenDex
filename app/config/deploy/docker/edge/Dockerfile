@@ -8,12 +8,16 @@
 # Base images are pinned to an exact version and a digest (#761); Dependabot keeps them current (FR-QG-15).
 FROM node:26.15.0-alpine3.25@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS build
 WORKDIR /srv/app
-COPY --link package.json package-lock.json ./
+COPY --link package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# pnpm takes the version of the `packageManager` field of package.json (Node 26 ships no corepack).
+RUN npm install -g "pnpm@$(node -p "require('./package.json').packageManager.slice(5)")"
 COPY --link packages/core/package.json packages/core/
+COPY --link packages/db/package.json packages/db/
 COPY --link packages/api/package.json packages/api/
 COPY --link packages/web/package.json packages/web/
-# The root devDependencies stay: vite.config.ts imports `vitest/config`, which lives there.
-RUN npm ci --workspace @pflanzendex/web --include-workspace-root
+COPY --link packages/e2e/package.json packages/e2e/
+# vite.config.ts imports `vitest/config`; the web package declares vitest itself, so no root devDependencies are installed.
+RUN pnpm install --frozen-lockfile --filter @pflanzendex/web...
 COPY --link config/project/tsconfig.base.json config/project/
 # vite.config.ts imports the coverage settings of the test setup; the build fails without them.
 COPY --link tools/check/quality/coverage/coverage-config.mjs tools/check/quality/coverage/
@@ -27,7 +31,7 @@ ARG VITE_OIDC_CLIENT_ID
 ARG VITE_API_URL
 ENV VITE_APP_VERSION=$APP_VERSION
 # An empty build argument must not override the default of the app (`??` does not treat "" as missing).
-RUN for v in VITE_OIDC_AUTHORITY VITE_OIDC_CLIENT_ID VITE_API_URL; do eval "[ -n \"\$$v\" ] || unset $v"; done; npm run build -w @pflanzendex/web
+RUN for v in VITE_OIDC_AUTHORITY VITE_OIDC_CLIENT_ID VITE_API_URL; do eval "[ -n \"\$$v\" ] || unset $v"; done; pnpm --filter @pflanzendex/web run build
 
 # Unprivileged Caddy (#761), the base of the three Caddy targets below.
 # The image's binary carries the file capability cap_net_bind_service; under no-new-privileges with every capability

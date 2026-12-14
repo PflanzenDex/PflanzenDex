@@ -49,9 +49,9 @@ if (isEntryPoint(import.meta.url)) {
   ).dup;
   const out = fs.mkdtempSync(path.join(os.tmpdir(), "jscpd-"));
   const run = spawnSync(
-    "npx",
+    "pnpm",
     [
-      "--no-install",
+      "exec",
       "jscpd",
       "--config",
       ".jscpd.json",

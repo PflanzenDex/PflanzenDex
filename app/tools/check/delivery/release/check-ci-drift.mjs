@@ -4,12 +4,12 @@ import { fileURLToPath } from "node:url";
 import { isEntryPoint } from "../../shared/entry-point.mjs";
 
 // The repository root, from this file's own place: app/tools/check/delivery/release/ is five folders below it (US-QG-02). The working
-// directory does not matter: `npm run ci-drift` runs in app/ and reads the same Makefile and workflows as a run from the root.
+// directory does not matter: `pnpm run ci-drift` runs in app/ and reads the same Makefile and workflows as a run from the root.
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../..");
 
-// Allowlist of npm/npx/node commands that do not go through make. An entry is a whole command: a command that only starts with
-// it, such as `npm ci && npm test`, or that names a folder like `actions/` is not allowed.
-const ALLOWED_DIRECT_COMMANDS = [["npm ci", "setup before make"]];
+// Allowlist of pnpm/node commands that do not go through make. An entry is a whole command: a command that only starts with
+// it, such as `pnpm install --frozen-lockfile && pnpm test`, or that names a folder like `actions/` is not allowed.
+const ALLOWED_DIRECT_COMMANDS = [["pnpm install --frozen-lockfile", "setup before make"]];
 
 function extractMakeTargets(makefileText) {
   const targets = new Set();
@@ -87,8 +87,9 @@ function extractCallsFromLine(cmd, file, makeCalls, directCommands) {
       .find((word) => word && !word.startsWith("-") && !word.includes("="));
     if (target && /^[a-z][a-z0-9-]*$/.test(target)) makeCalls.push({ target, file });
   }
-  // An npm, npx or node command at the start of the line or after `&&`, `;`, `|` or `(`: `cd app && npm run x` counts too.
-  if (/(?:^|[;&|(])\s*(?:npm|npx|node)\s/.test(cmd)) directCommands.push({ cmd: cmd.trim(), file });
+  // A pnpm, npm, npx or node command at the start of the line or after `&&`, `;`, `|` or `(`: `cd app && pnpm run x` counts too.
+  if (/(?:^|[;&|(])\s*(?:pnpm|npm|npx|node)\s/.test(cmd))
+    directCommands.push({ cmd: cmd.trim(), file });
 }
 
 function isAllowedDirectCommand(cmd) {
@@ -122,7 +123,7 @@ export function findDrift({ makefile, workflows }) {
   }
   for (const { cmd, file } of directCommands) {
     if (!isAllowedDirectCommand(cmd)) {
-      findings.push(`${file}: direct npm/npx/node call (should go through make): ${cmd}`);
+      findings.push(`${file}: direct pnpm/npm/npx/node call (should go through make): ${cmd}`);
     }
   }
   for (const target of undocumented) {

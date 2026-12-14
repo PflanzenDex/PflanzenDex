@@ -1,6 +1,6 @@
 {
-  "none": "Noch keine Pflanze hat eine Phase.",
-  "addPlant": "Pflanze anlegen",
+  "none": "Keine Pflanze hat eine Pflegephase. Trage bei einer Art den Ruhezeitraum ein.",
+  "showAll": "Alle Pflanzen zeigen",
   "switch": "Umstellen",
   "switchLabel": "Umstellen: {name}",
   "switchHint": "Stelle die Pflanze an den Soll-Standort und tippe dann „Umstellen“.",
