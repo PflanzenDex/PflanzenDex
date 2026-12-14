@@ -18,6 +18,7 @@ import {
 import table from "../../../equipment.de.json";
 import type { useLampActions } from "../../lamp-actions/lamp-actions";
 import { ItemCard } from "../item-card/item-card";
+import { ItemActions } from "./item-actions/item-actions";
 
 const ITEM_PREFIX = "item-";
 const t = texts(table);
@@ -65,30 +66,73 @@ export function ItemRow(props: { item: EquipmentRow; zone: string | undefined })
   );
 }
 
-/** The layer of the record named by `?sheet=item-<id>`; it exists only while that address is open. */
-export function ItemLayer(props: {
-  data: EquipmentData;
-  lamps: ReturnType<typeof useLampActions>;
-  /** The refusal of a write in this layer (P-10, F-0160). */
-  outcome?: ReactNode;
+type Lamps = ReturnType<typeof useLampActions>;
+
+function ItemSheet(props: {
+  sheet: string;
+  item: EquipmentRow;
+  index: number;
+  zone: string | undefined;
+  lamps: Lamps;
+  outcome: ReactNode;
+  onDelete: (item: EquipmentRow, index: number) => void;
 }) {
-  const sheet = useSearchParams()[0].get("sheet") ?? "";
-  const item = sheet.startsWith(ITEM_PREFIX)
-    ? props.data.items.find((i) => ITEM_PREFIX + i.id === sheet)
-    : undefined;
-  if (!item) return null;
-  const zone = props.data.zones.zones.find((z) => z.zoneId === item.lightZoneId);
-  const { lamps } = props;
+  const { item, lamps } = props;
+  const { closeLayer } = useLayer(props.sheet);
   return (
-    <LayerSheet id={sheet} title={item.name}>
+    <LayerSheet
+      id={props.sheet}
+      title={item.name}
+      primaryAction={
+        <ItemActions
+          id={item.id}
+          onDelete={() => {
+            closeLayer();
+            props.onDelete(item, props.index);
+          }}
+        />
+      }
+    >
       {props.outcome}
       <ItemCard
         item={item}
-        zone={zone ? zoneLabel(zone.name) : undefined}
+        zone={props.zone}
         maintenance={lamps.maintenance}
         supply={lamps.supply}
         sharing={lamps.sharing}
       />
     </LayerSheet>
+  );
+}
+
+/**
+ * The layer of the record named by `?sheet=item-<id>`; it exists only while that address is open. Its bar holds "Bearbeiten"
+ * and the menu "Mehr" with "Gerät löschen" (US-QS-32). A deleted record closes the layer; its row stays in the list for the
+ * undo.
+ */
+export function ItemLayer(props: {
+  data: EquipmentData;
+  lamps: Lamps;
+  /** The refusal of a write in this layer (P-10, F-0160). */
+  outcome?: ReactNode;
+  onDelete: (item: EquipmentRow, index: number) => void;
+}) {
+  const sheet = useSearchParams()[0].get("sheet") ?? "";
+  const index = sheet.startsWith(ITEM_PREFIX)
+    ? props.data.items.findIndex((i) => ITEM_PREFIX + i.id === sheet)
+    : -1;
+  const item = props.data.items[index];
+  if (!item) return null;
+  const zone = props.data.zones.zones.find((z) => z.zoneId === item.lightZoneId);
+  return (
+    <ItemSheet
+      sheet={sheet}
+      item={item}
+      index={index}
+      zone={zone ? zoneLabel(zone.name) : undefined}
+      lamps={props.lamps}
+      outcome={props.outcome}
+      onDelete={props.onDelete}
+    />
   );
 }

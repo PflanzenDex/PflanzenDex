@@ -44,5 +44,10 @@ export function useRecord(
     setPrefill(p);
     layer.openLayer(from);
   };
-  return { write, send, prefill, fill, openLayer: layer.openLayer };
+  // The plain button opens the form blank: an earlier preset that was cancelled does not come back (US-QS-32).
+  const openBlank = (from?: HTMLElement | null) => {
+    setPrefill(null);
+    layer.openLayer(from);
+  };
+  return { write, send, prefill, fill, openLayer: openBlank };
 }

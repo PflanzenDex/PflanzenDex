@@ -67,6 +67,9 @@ const item = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
+/** One recorded device: the overview with its parts shows from the first device on (Q-74, US-QS-32). */
+const SEED = item({ id: "e0", name: "Gießkanne", type: "Other" });
+
 const lampOf = (extra: Record<string, unknown> = {}) => ({
   id: "l1",
   name: "Lampe Regal",
@@ -137,7 +140,9 @@ describe("US-EQU-01 equipment page", () => {
     fakeServer([item()]);
     view(<EquipmentPage api="http://api" token={token} />, "/?sheet=item-e1");
     const card = await screen.findByRole("dialog", { name: "Zone 3" });
-    expect(plain(card.textContent)).toContain("Lampe · Aktiv");
+    // "Aktiv" is the normal state and shows nothing; a defect is an amber badge (Q-103, US-QS-32).
+    expect(plain(card.textContent)).not.toContain("Aktiv");
+    expect(plain(card.textContent)).toContain("Lampe");
     // Unknown values fold into one line; two more in "Betrieb und Wartung" (since when it runs, lifetime; US-EQU-04).
     expect(card.textContent).toContain(
       "Noch unbekannt: Hersteller und Modell, Produkt-ID, Preis, Gekauft am",
@@ -146,18 +151,20 @@ describe("US-EQU-01 equipment page", () => {
     expect(card.textContent).toContain("Lichtzone fehlt");
   });
 
-  it("US-QS-15 SG-TYPE-05 at 360 px the type and the status of an item card are one part each, so neither breaks inside (issue 2640)", async () => {
-    fakeServer([item()]);
+  it("US-QS-15 SG-TYPE-05 at 360 px a retirement and the kind of an item card are one part each, so neither breaks inside (issue 2640, US-QS-32)", async () => {
+    fakeServer([item({ status: "retired" })]);
     view(<EquipmentPage api="http://api" token={token} />, "/?sheet=item-e1");
     const card = await screen.findByRole("dialog", { name: "Zone 3" });
     const parts = Array.from(card.querySelectorAll<HTMLElement>("[data-meta-part]"));
-    expect(parts.map((p) => plain(p.textContent))).toEqual(["Lampe ·", "Aktiv"]);
+    expect(parts.map((p) => plain(p.textContent))).toEqual(["Ausgemustert ·", "Lampe"]);
     for (const part of parts)
       expect(part.className.split(" ")).toEqual(
         expect.arrayContaining(["inline-block", "max-w-full", "align-top"]),
       );
-    expect(plain(parts[0]?.parentElement?.textContent)).toBe("Lampe · Aktiv");
-    expect(parts[0]?.parentElement?.className.split(" ")).toContain("text-muted-foreground");
+    expect(plain(parts[0]?.parentElement?.textContent)).toBe("Ausgemustert · Lampe");
+    expect(parts[0]?.parentElement?.parentElement?.className.split(" ")).toContain(
+      "text-muted-foreground",
+    );
   });
 
   it("US-QS-32 'Gekauft am' shows the date as TT.MM.JJJJ, never the stored form", async () => {
@@ -215,6 +222,8 @@ describe("US-EQU-01 equipment page", () => {
     fakeServer([], undefined, {
       zones: [
         zone({
+          // A zone whose lamps are all out of order is warned about; a zone without a lamp is a missing entry (US-QS-32).
+          lamps: [lampOf({ id: "l3", name: "Defekte Lampe", status: "defective" })],
           note: {
             kind: "no_active_lamp",
             text: "Die Lichtzone Zone 2 hat 3 Pflanzen, aber keine aktive Lampe.",
@@ -327,10 +336,12 @@ describe("US-EQU-01 equipment page", () => {
     fakeServer([], undefined, NO_ZONES, { limit: null, lamps: [lightOf()] });
     view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
     const card = (await screen.findByText("Lampe Regal")).closest("details") as HTMLElement;
-    expect(card.textContent).toContain("nicht gemessen");
-    expect(card.textContent).toContain("Wert der Zone, nicht gemessen");
-    expect(card.textContent).toContain("15.000 lx");
+    // Each fact once, the zone value named as what it is (Q-105, issue 1939).
+    expect(card.textContent).toContain("Gemessenunbekannt");
+    expect(card.textContent).toContain("Obergrenze der Zone15.000 lx");
     expect(card.textContent).toContain("Herstellerangabeunbekannt");
+    expect(card.textContent).not.toContain("Es gilt");
+    expect(card.textContent).not.toContain("nicht gemessen");
     expect(screen.getByText(/Noch keine Grenze festgelegt/)).toBeTruthy();
   });
 
@@ -365,7 +376,7 @@ describe("US-EQU-01 equipment page", () => {
     const card = alert.closest("li") as HTMLElement;
     expect(card.textContent).toContain("20.000 lx");
     expect(card.textContent).toContain("6.000 lx am 2026-10-01 (Abstand 30\u00a0cm, Luxmeter)");
-    expect(card.textContent).toContain("6.000 lx (gemessen)");
+    expect(card.textContent).toContain("Obergrenze der Zone15.000 lx");
   });
 
   it("US-EQU-03 sends a measurement with the given fields only and refuses a missing lux value", async () => {
@@ -563,7 +574,7 @@ describe("US-QS-22 the equipment fits one screen", () => {
     expect(await tile("Kosten")).toContain("unbekannt");
     expect(await tile("Bedarf")).toContain("nichts fehlt");
     expect(await tile("Sensoren")).toContain("0\u00a0Sensoren");
-    expect(await tile("Geräte-Wünsche")).toContain("0\u00a0offene Wünsche");
+    expect(await tile("Geräte-Wünsche")).toContain("0 offen");
   });
 
   it("US-QS-22 'Gerät erfassen' is the one primary action and opens the form as a layer", async () => {
@@ -706,7 +717,7 @@ describe("US-QS-22 the equipment fits one screen", () => {
     view(<EquipmentPage api="http://api" token={token} />, "/?sheet=sensors");
     const layer = await screen.findByRole("dialog", { name: "Sensoren" });
     expect(within(layer).getByText(/Noch kein Sensor erfasst/)).toBeTruthy();
-    expect(within(layer).getByText(/Gerät erfassen/)).toBeTruthy();
+    expect(within(layer).getByRole("button", { name: "Sensor erfassen" })).toBeTruthy();
   });
 
   it("US-QS-32 · F-0160 · SG-FEED-02 a write is announced once and boxed nowhere: not in its layer, not on the page behind", async () => {
@@ -735,7 +746,7 @@ describe("US-QS-22 the equipment fits one screen", () => {
   });
 
   it("US-QS-32 · F-0160 · P-10 a refusal shows in the layer where it happened, and is gone when that layer closes and another opens", async () => {
-    const fetchFn = fakeServer([], undefined, {
+    const fetchFn = fakeServer([SEED], undefined, {
       zones: [zone({ lamps: [lampOf()] }), zone({ zoneId: "z3", name: "Zone 3", lamps: [] })],
       unassigned: [],
     });
@@ -763,7 +774,7 @@ describe("US-QS-22 the equipment fits one screen", () => {
       specimens: [{ id: "p1", name: "Gummibaum – Wohnzimmer Fenster" }],
       locations: [],
     };
-    const fetchFn = fakeServer([]);
+    const fetchFn = fakeServer([SEED]);
     const base = fetchFn.getMockImplementation();
     fetchFn.mockImplementation(async (url, init) => {
       const path = new URL(String(url)).pathname;
@@ -795,7 +806,7 @@ describe("US-QS-22 the equipment fits one screen", () => {
   });
 
   it("US-QS-32 · F-0160 · P-10 a refusal is gone for good when its layer closes: opening the same layer again does not bring it back", async () => {
-    const fetchFn = fakeServer([], undefined, {
+    const fetchFn = fakeServer([SEED], undefined, {
       zones: [zone({ lamps: [lampOf()] }), zone({ zoneId: "z3", name: "Zone 3", lamps: [] })],
       unassigned: [],
     });
@@ -826,7 +837,7 @@ describe("US-QS-22 the equipment fits one screen", () => {
       zones: [zone({ lamps: [lampOf()] }), zone({ zoneId: "z3", name: "Zone 3", lamps: [] })],
       unassigned: [],
     };
-    const fetchFn = fakeServer([], undefined, zones);
+    const fetchFn = fakeServer([SEED], undefined, zones);
     const base = fetchFn.getMockImplementation();
     // A write that cannot reach the server answers with one shared error object (`NETWORK_ERROR`).
     fetchFn.mockImplementation(async (url, init) => {
@@ -974,7 +985,7 @@ describe("US-QS-32 zone names and a missing zone in equipment", () => {
     expect(value.className).not.toContain("break-all");
     const facts = card.querySelector("dl") as HTMLElement;
     expect(facts.className.split(" ")).toContain("grid-cols-1");
-    expect(facts.className).toContain("@min-[12rem]:grid-cols-[auto_minmax(0,1fr)]");
+    expect(facts.className).toContain("@min-[24rem]:grid-cols-[auto_minmax(0,1fr)]");
     expect(facts.parentElement?.className.split(" ")).toContain("@container");
   });
 
@@ -1071,7 +1082,7 @@ describe("US-QS-32 the equipment rows are flat grouped rows (FX-35, SG-LIST-03, 
       "Bedarf nichts fehlt",
       "Lampen und Zonen 0 Lampen",
       "Sensoren 0 Sensoren",
-      "Geräte-Wünsche 0 offene Wünsche",
+      "Geräte-Wünsche 0 offen",
     ];
     expect(rows.map((row) => readsAt(row, "beside"))).toEqual(names);
     expect(rows.map((row) => readsAt(row, "under"))).toEqual(names);

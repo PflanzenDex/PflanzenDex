@@ -3,11 +3,20 @@ import { useFeature } from "../../../../shared/data";
 import { dateText, withUnit } from "@/shared/lib/format";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { LAMP_TYPE, POT_TYPE, STATUS_LABELS, TYPE_LABELS } from "../../../labels";
+import { Badge } from "@/shared/ui/badge";
+import {
+  DEFECTIVE_STATUS,
+  LAMP_TYPE,
+  POT_TYPE,
+  RETIRED_STATUS,
+  STATUS_LABELS,
+  TYPE_LABELS,
+} from "../../../labels";
 import table from "../../../equipment.de.json";
 import { Maintenance, type MaintenanceActions } from "../../parts/maintenance/maintenance";
 import { Supply, type SupplyActions } from "../../parts/supply/supply";
 import { Sharing, type SharingActions } from "../../parts/sharing/sharing";
+import { keepNumbers } from "./keep-numbers";
 
 const t = texts(table);
 
@@ -50,7 +59,7 @@ export function ItemCard(props: {
 }) {
   const { item, zone } = props;
   const social = useFeature("social");
-  const maker = [item.manufacturer, item.model].filter(Boolean).join(" ");
+  const maker = keepNumbers([item.manufacturer, item.model].filter(Boolean).join(" "));
   // The euro sign is the unit of the price: no break before it (US-QS-32, SG-TYPE-07).
   const price =
     item.priceEur === null ? null : `${item.priceEur.toFixed(2).replace(".", ",")}\u00a0€`;
@@ -67,15 +76,23 @@ export function ItemCard(props: {
   const facts = [...(all.filter(([, v]) => v) as [string, string][]), ...potRows(item)];
   const unknown = all.filter(([, v]) => !v).map(([l]) => l);
   return (
-    // The facts stack, label over value, in a box narrower than 12 rem: at 200 % text the label column alone took the room
-    // of the value (the same rule as FactGrid, F-0228 and F-0105, US-QS-32).
+    // The facts stack, label over value, in a box narrower than 24 rem (a phone): beside a label column of 150 px a value like
+    // "Beispiel GmbH Grow 100" broke over three lines (the same rule as FactGrid, F-0228 and F-0105, US-QS-32).
     <div className="@container min-w-0 rounded-lg border border-border p-3">
-      <p className="text-sm text-muted-foreground">
-        {metaParts(
-          `${TYPE_LABELS[item.type]}${item.status ? ` · ${STATUS_LABELS[item.status]}` : ""}`,
-        )}
+      {/* The kind, a retirement before it as in the row, and the amber badge of a defect; "Aktiv" is the normal state and shows nothing (Q-103, SG-COLOR-04). */}
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+        <span>
+          {metaParts(
+            item.status === RETIRED_STATUS
+              ? `${STATUS_LABELS.retired} · ${TYPE_LABELS[item.type]}`
+              : TYPE_LABELS[item.type],
+          )}
+        </span>
+        {item.status === DEFECTIVE_STATUS ? (
+          <Badge variant="warning">{STATUS_LABELS.defective}</Badge>
+        ) : null}
       </p>
-      <dl className="m-0 mt-2 grid grid-cols-1 gap-x-3 gap-y-1 text-sm @min-[12rem]:grid-cols-[auto_minmax(0,1fr)]">
+      <dl className="m-0 mt-2 grid grid-cols-1 gap-x-3 gap-y-1 text-sm @min-[24rem]:grid-cols-[auto_minmax(0,1fr)]">
         {facts.map(([label, value]) => (
           <Fact key={label} label={label} value={value} />
         ))}

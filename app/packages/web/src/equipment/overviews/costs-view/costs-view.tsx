@@ -14,16 +14,14 @@ const euro = (sum: number | null) =>
 /**
  * The costs (US-EQU-09): the sum of the acquisition costs per type and in total, only over the records with a price, and
  * for how many records the price is missing. Where no price is known it reads "unbekannt", never 0 (P-08). Computed from
- * the keeper's own records on every render (P-01); no estimate of electricity or replacement costs.
+ * the keeper's own records on every render (P-01); no estimate of electricity or replacement costs. The section is as high
+ * as its content, so the layer scrolls and nothing overlaps (US-QS-32, issue 1940).
  */
 export function CostsView(props: { items: readonly EquipmentRow[] }) {
   const view = equipmentCosts(props.items);
   if (props.items.length === 0) return null;
   return (
-    <section
-      aria-labelledby="equipment-costs-title"
-      className="flex min-h-0 min-w-0 flex-1 flex-col gap-3"
-    >
+    <section aria-labelledby="equipment-costs-title" className="flex min-w-0 flex-col gap-3">
       <h2 id="equipment-costs-title" className="sr-only">
         {t("costs.title")}
       </h2>

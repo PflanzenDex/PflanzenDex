@@ -52,6 +52,15 @@ function Part(props: { id: string; name: string; info: string }) {
 }
 
 /**
+ * The need of an account without a device is unknown, not "nichts fehlt": what is missing cannot be derived from nothing
+ * (P-08, US-QS-32, issue 1911).
+ */
+function needsInfo(data: EquipmentData): string {
+  if (data.needs.length > 0) return `${data.needs.length} offen`;
+  return data.items.length === 0 ? "unbekannt" : "nichts fehlt";
+}
+
+/**
  * The parts of the equipment as one grouped list with their counts (US-QS-22, US-QS-32): what I own, the costs, what is
  * missing, the lamps with their zones and light, the sensors and the equipment wishes. Each row opens its layer. The costs
  * read "unbekannt" where no price is known, never 0 (P-08).
@@ -67,22 +76,14 @@ export function EquipmentTiles({ data }: { data: EquipmentData }) {
         name="Kosten"
         info={sum === null ? "unbekannt" : `${sum.toFixed(2).replace(".", ",")} €`}
       />
-      <Part
-        id={NEEDS_LAYER}
-        name="Bedarf"
-        info={data.needs.length === 0 ? "nichts fehlt" : `${data.needs.length} offen`}
-      />
+      <Part id={NEEDS_LAYER} name="Bedarf" info={needsInfo(data)} />
       <Part id={LAMPS_LAYER} name="Lampen und Zonen" info={count(lamps, "Lampe", "Lampen")} />
       <Part
         id={SENSORS_LAYER}
         name="Sensoren"
         info={count(data.sensors.sensors.length, "Sensor", "Sensoren")}
       />
-      <Part
-        id={WISHES_LAYER}
-        name="Geräte-Wünsche"
-        info={count(data.wishes.open.length, "offener Wunsch", "offene Wünsche")}
-      />
+      <Part id={WISHES_LAYER} name="Geräte-Wünsche" info={`${data.wishes.open.length} offen`} />
     </GroupedList>
   );
 }

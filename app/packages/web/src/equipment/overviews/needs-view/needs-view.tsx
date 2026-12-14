@@ -4,7 +4,9 @@ import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import type { EquipmentFill } from "../../equipment-form/equipment-form";
+import { kindFill } from "../../equipment-form/kind-fill";
 import table from "../../equipment.de.json";
 
 const t = texts(table);
@@ -15,15 +17,6 @@ const NEEDS_PER_PART = 2;
 /** The address of a device's record: the equipment page with its item layer open (US-QS-22). */
 const itemAddress = (id: string) =>
   `${PATHS.collection}?view=equipment&sheet=item-${encodeURIComponent(id)}`;
-
-/** The form of a new lamp with its light zone filled in; the rest stays empty (P-08). */
-const lampFill = (zoneId: string): EquipmentFill => ({
-  type: "Lamp",
-  name: "",
-  productId: null,
-  priceEur: null,
-  lightZoneId: zoneId,
-});
 
 /**
  * One need as a row (US-QS-32, SG-TOUCH-02). The title is the core's next action, so the title says the step; the target
@@ -41,7 +34,7 @@ function NeedRow(props: { need: Need; fill: (prefill: EquipmentFill, from: HTMLE
       <GroupedRow
         bare
         haspopup="dialog"
-        onClick={(event) => props.fill(lampFill(target.zoneId), event.currentTarget)}
+        onClick={(event) => props.fill(kindFill("Lamp", target.zoneId), event.currentTarget)}
         title={need.nextAction}
         meta={meta}
       />
@@ -52,10 +45,13 @@ function NeedRow(props: { need: Need; fill: (prefill: EquipmentFill, from: HTMLE
 /**
  * "Fehlt / Nachkaufen" (US-EQU-07): what is missing, one flat row per item, titled by the step and opening the place where
  * the step is done (US-QS-32). Derived, no urgency and no prices (P-08), and no advertising: recommendations are a separate,
- * later story. When nothing is missing the block says so.
+ * later story. When nothing is missing the block says so; with no device recorded it says that the need is unknown, never
+ * "nothing is missing", and offers "Gerät erfassen" (US-QS-32, issue 1911, P-08, P-09).
  */
 export function NeedsView(props: {
   needs: readonly Need[];
+  /** No device is recorded: the derivation has nothing to start from (Q-74). */
+  unknown?: boolean;
   fill: (prefill: EquipmentFill, from: HTMLElement) => void;
 }) {
   const { needs } = props;
@@ -66,7 +62,15 @@ export function NeedsView(props: {
       <h2 id="equipment-needs-title" className="text-base font-semibold">
         {t("needs.title")}
       </h2>
-      {needs.length === 0 ? (
+      {needs.length === 0 && props.unknown ? (
+        <EmptySection
+          text={t("needs.unknown")}
+          action={{
+            label: t("needs.unknown.action"),
+            onClick: (event) => props.fill(kindFill(""), event.currentTarget),
+          }}
+        />
+      ) : needs.length === 0 ? (
         <p className="m-0 text-muted-foreground">{t("needs.none")}</p>
       ) : (
         <ScrollEntries

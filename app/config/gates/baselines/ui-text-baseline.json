@@ -163,7 +163,7 @@
     },
     {
       "file": "packages/web/src/equipment/equipment-page/equipment-page.tsx",
-      "count": 7
+      "count": 5
     },
     {
       "file": "packages/web/src/equipment/equipment-page/parts/maintenance/maintenance.tsx",
@@ -183,7 +183,7 @@
     },
     {
       "file": "packages/web/src/equipment/lamp-light/lamp-light.tsx",
-      "count": 18
+      "count": 8
     },
     {
       "file": "packages/web/src/equipment/lamp-light/limit-form/limit-form.tsx",
@@ -195,7 +195,7 @@
     },
     {
       "file": "packages/web/src/equipment/overviews/needs-view/recommendations-view/recommendations-view.tsx",
-      "count": 10
+      "count": 8
     },
     {
       "file": "packages/web/src/equipment/overviews/wishes-view/wish-form/wish-form.tsx",

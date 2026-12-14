@@ -37,6 +37,28 @@ describe("US-EQU-07 what is missing", () => {
     render(<NeedsView needs={[]} fill={noop} />);
     expect(screen.getByText(/fehlt nichts/)).toBeTruthy();
   });
+
+  it("US-QS-32 · P-08 · issue 1911 a keeper without a device reads that the need is unknown, never that nothing is missing, and gets the step", async () => {
+    const fill = vi.fn();
+    render(<NeedsView needs={[]} unknown fill={fill} />);
+    expect(
+      screen.getByText("Der Bedarf ist unbekannt, solange keine Geräte erfasst sind."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/fehlt nichts/)).toBeNull();
+    const action = screen.getByRole("button", { name: "Gerät erfassen" });
+    await userEvent.click(action);
+    // The form opens without a kind: only the keeper knows what the first device is.
+    expect(fill).toHaveBeenCalledWith(
+      { type: "", name: "", productId: null, priceEur: null },
+      action,
+    );
+  });
+
+  it("US-QS-32 with a device recorded and no need the block says that nothing is missing and offers no step", () => {
+    render(<NeedsView needs={[]} unknown={false} fill={noop} />);
+    expect(screen.getByText(/fehlt nichts/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Gerät erfassen" })).toBeNull();
+  });
 });
 
 describe("US-QS-32 needs are rows titled by their next action, opening where it is done", () => {
