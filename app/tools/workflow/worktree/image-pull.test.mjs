@@ -85,6 +85,18 @@ describe("US-QG-01 image references", () => {
     assert.match(pins.keycloak, /^quay\.io\/keycloak\/keycloak:[\d.]+@sha256:[0-9a-f]{64}$/);
   });
 
+  test("US-QG-01 the pin of the workspace is the installed Playwright (the early pull runs before the install)", async () => {
+    const { installedVersion, pinnedImage } =
+      await import("./dev-servers.gate-browser.container.mjs");
+    let installed;
+    try {
+      installed = installedVersion();
+    } catch {
+      return; // no node_modules in this checkout
+    }
+    assert.equal(pinnedImages().playwright, pinnedImage(installed));
+  });
+
   test("the timeout must be a whole number of seconds", () => {
     assert.equal(pullTimeoutS({}), 240);
     assert.equal(pullTimeoutS({ GATE_IMAGE_PULL_TIMEOUT_S: "5" }), 5);
