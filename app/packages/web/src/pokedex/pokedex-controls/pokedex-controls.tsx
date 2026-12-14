@@ -67,9 +67,9 @@ export function Controls(props: {
 }
 
 /**
- * The content of the layer "Filter" (US-POK-08, US-QS-22): the filters that work, the sorting and, as text, the
- * reasons why "Fehlend" and "Artenarm" cannot be used yet (P-08, P-10). The chosen filter is marked by a check mark and
- * a thicker border, not only by `aria-pressed`. The chosen chip is an outlined chip, not a tinted button (`PRESSED_CHIP`, SG-TYPE-01, issue 2612).
+ * The content of the layer "Filter" (US-POK-08, US-QS-22): the filters that work and the sorting. A filter that cannot work
+ * yet ("Fehlend", "Artenarm") is not offered and not explained: no section "Noch nicht verfügbar" (US-QS-32, issue 1931). The
+ * chosen filter is marked by a check mark and a thicker border, not only by `aria-pressed`. The chosen chip is an outlined chip, not a tinted button (`PRESSED_CHIP`, SG-TYPE-01, issue 2612).
  */
 export function FilterPanel(props: {
   filter: PokedexFilter;
@@ -117,11 +117,6 @@ export function FilterPanel(props: {
       {props.sort === "species_count" && !poorKnown && (
         <p className={HINT}>{ui("controls.poorUnknown")}</p>
       )}
-      <div className="grid gap-1">
-        <p className="m-0 font-semibold">{ui("controls.unavailable")}</p>
-        <p className={HINT}>{ui("controls.missingNote")}</p>
-        {!poorKnown && <p className={HINT}>{ui("controls.poorNote")}</p>}
-      </div>
     </div>
   );
 }

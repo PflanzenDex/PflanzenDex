@@ -83,6 +83,7 @@ export function PokedexPage(props: {
             <Browse
               caught={ownership.caught}
               level={host ? 3 : 2}
+              plants={{ api, token }}
               {...(onOpenSpecies ? { onOpenSpecies } : {})}
             />
             <Layers api={api} token={token} ownership={ownership} />

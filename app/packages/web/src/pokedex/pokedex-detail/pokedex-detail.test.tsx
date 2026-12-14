@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import type { ReactElement } from "react";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { plain } from "@/shared/testing/plain-text";
 import { PokedexPage } from "../pokedex-page/pokedex-page";
 import { pokedexReadAnswer } from "../pokedex-page/pokedex-reads-fake";
 
@@ -40,21 +41,26 @@ const lyrata = species("Ficus lyrata", {
 });
 const aloe = species("Aloe vera", { caughtDate: { date: null, source: "unknown" } });
 const token = async () => "tok";
-/** The fetch of the Pokédex page for these caught species (the reads are in `pokedexReadAnswer`). */
-const stubPokedex = (caught: readonly { species: string }[]) =>
-  vi.stubGlobal(
-    "fetch",
-    vi.fn<typeof fetch>(async (url) =>
-      Promise.resolve(
-        new Response(
-          JSON.stringify(pokedexReadAnswer(new URL(String(url)).pathname, caught) ?? {}),
-          {
-            status: 200,
-          },
-        ),
-      ),
-    ),
-  );
+/** The plant a lookup of the cards of one species finds (US-QS-32, F-0218); the id is what the row opens. */
+const PLANT_ID = "plant-aloe";
+/** The fetch of the Pokédex page for these caught species (the reads are in `pokedexReadAnswer`), and the cards of one species. */
+const stubPokedex = (caught: readonly { species: string }[], cardsStatus = 200) => {
+  const fetchStub = vi.fn<typeof fetch>(async (url) => {
+    const address = new URL(String(url));
+    if (address.pathname === "/specimens/cards") {
+      const page =
+        cardsStatus === 200
+          ? { cards: [{ id: PLANT_ID, name: "Aloe vera" }], next: null }
+          : { error: { code: "internal.error" } };
+      return new Response(JSON.stringify(page), { status: cardsStatus });
+    }
+    return new Response(JSON.stringify(pokedexReadAnswer(address.pathname, caught) ?? {}), {
+      status: 200,
+    });
+  });
+  vi.stubGlobal("fetch", fetchStub);
+  return fetchStub;
+};
 const open = async (onOpenSpecies?: (id: string) => void) => {
   stubPokedex([lyrata, aloe]);
   view(
@@ -66,6 +72,17 @@ const open = async (onOpenSpecies?: (id: string) => void) => {
 const card = (name: string) =>
   screen.getByRole("button", { name: (accessible) => accessible.includes(name) });
 const detail = () => screen.getByRole("region", { name: /Details/ });
+/** The row of one fact in the details: its list item, found by the label (US-QS-32, F-0218). */
+const fact = (label: string) => {
+  const row = within(detail()).getByText(label).closest("li");
+  if (row === null) throw new Error(`The fact "${label}" is no list row.`);
+  return row;
+};
+/** The value of a fact: what the row says besides its label, written as one line. */
+const valueOf = (label: string) =>
+  plain(fact(label).textContent ?? "")
+    .replace(label, "")
+    .trim();
 
 afterEach(() => {
   cleanup();
@@ -73,18 +90,17 @@ afterEach(() => {
 });
 
 describe("US-POK-09 view details of a species", () => {
-  it("US-POK-09 a tap on the entry opens the details in a layer with name, genus, status, count, chips, date and source", async () => {
+  it("US-POK-09 a tap on the entry opens the details in a layer with name, genus, family, count, chips, date and source", async () => {
     await open();
     await userEvent.click(card("Ficus lyrata"));
     expect(await screen.findByRole("dialog", { name: "Geigenfeige" })).toBeTruthy();
     const d = within(detail());
     expect(d.getByText("Ficus lyrata")).toBeTruthy();
-    expect(d.getByText(/Gattung: Ficus/)).toBeTruthy();
-    expect(d.getByText(/Familie: Maulbeergewächse \(Moraceae\)/)).toBeTruthy();
-    expect(d.getByText(/Status: gefangen/)).toBeTruthy();
-    expect(d.getByText(/3 Pflanzen/)).toBeTruthy();
+    expect(valueOf("Gattung")).toBe("Ficus");
+    expect(valueOf("Familie")).toBe("Maulbeergewächse (Moraceae)");
+    expect(valueOf("Deine Pflanzen")).toBe("3");
     expect(d.getByText("'Bambino'")).toBeTruthy();
-    expect(d.getByText(/gefangen 05.03.2026/)).toBeTruthy();
+    expect(valueOf("Gefangen am")).toBe("05.03.2026");
     const link = d.getByRole("link", { name: /Quelle/ });
     expect(link.getAttribute("href")).toBe("https://de.wikipedia.org/wiki/Geigenfeige");
     expect(link.getAttribute("rel")).toContain("noopener");
@@ -96,10 +112,10 @@ describe("US-POK-09 view details of a species", () => {
     await userEvent.click(card("Aloe vera"));
     const d = within(detail());
     expect(d.getByText("Noch kein Bild vorhanden.")).toBeTruthy();
-    expect(d.getByText(/Kurztext: unbekannt/)).toBeTruthy();
     expect(d.getByText(/Quelle: unbekannt/)).toBeTruthy();
-    expect(d.getByText(/Datum unbekannt/)).toBeTruthy();
-    expect(d.getByText(/Familie: unbekannt/)).toBeTruthy();
+    expect(valueOf("Gefangen am")).toBe("unbekannt");
+    expect(valueOf("Familie")).toBe("unbekannt");
+    expect(d.queryByText(/Kurztext/)).toBeNull();
     expect(d.queryByRole("link", { name: /Quelle/ })).toBeNull();
     expect(screen.queryByText(/US-POK/)).toBeNull();
   });
@@ -192,9 +208,9 @@ describe("US-POK-09 · US-QS-22 the layer of a species is in the address", () =>
   it("US-POK-09 · US-QS-22 an address with the layer of a species opens its details", async () => {
     stubPokedex([lyrata, aloe]);
     view(<PokedexPage api="http://api" token={token} />, "/?sheet=species-Aloe vera");
-    expect((await screen.findByRole("region", { name: /Details/ })).textContent).toContain(
-      "Gattung: Aloe",
-    );
+    const region = await screen.findByRole("region", { name: /Details/ });
+    expect(within(region).getByText("Gattung")).toBeTruthy();
+    expect(within(region).getByText("Aloe")).toBeTruthy();
   });
 
   it("US-POK-09 · US-QS-32 · SG-ICON-01 every entry shows a visible tap marker (a lucide chevron icon), not only the hover state", async () => {
@@ -206,5 +222,66 @@ describe("US-POK-09 · US-QS-22 the layer of a species is in the address", () =>
     expect(marker?.getAttribute("class")).not.toContain("after:content");
     expect(marker?.textContent).toBe("");
     expect(marker?.getAttribute("aria-hidden")).toBe("true");
+  });
+});
+
+describe("US-QS-32 · F-0218 the species sheet lists its facts as one flat grouped list", () => {
+  it("US-QS-32 · F-0218 genus, family, the catch date and the plants are the rows of one list, the caught date once", async () => {
+    await open();
+    await userEvent.click(card("Ficus lyrata"));
+    const rows = ["Gattung", "Familie", "Gefangen am", "Deine Pflanzen"].map(fact);
+    expect(new Set(rows.map((r) => r.parentElement)).size).toBe(1);
+    expect(rows.map((r) => r.parentElement?.tagName)).toEqual(["UL", "UL", "UL", "UL"]);
+    expect(within(detail()).getAllByText(/gefangen/i)).toHaveLength(1);
+    expect(within(detail()).queryByText(/Status/)).toBeNull();
+    expect(within(detail()).queryByText(/Kurztext/)).toBeNull();
+  });
+
+  it("US-QS-32 · F-0218 a catch date that is the creation date keeps its approximate sign, an unknown one says unbekannt (P-08)", async () => {
+    stubPokedex([
+      species("Aloe vera", { caughtDate: { date: "2026-03-05", source: "created_at" } }),
+      species("Ficus lyrata"),
+    ]);
+    view(<PokedexPage api="http://api" token={token} />);
+    await userEvent.click(await screen.findByRole("button", { name: /^Aloe vera/ }));
+    expect(valueOf("Gefangen am")).toBe("≈ 05.03.2026");
+  });
+
+  it('US-QS-32 · F-0218 with several plants the row "Deine Pflanzen" shows the count and opens the plants, without a lookup', async () => {
+    await open();
+    const fetchStub = vi.mocked(fetch);
+    await userEvent.click(card("Ficus lyrata"));
+    const link = within(fact("Deine Pflanzen")).getByRole("link");
+    expect(link.getAttribute("href")).toBe("/collection?view=plants");
+    expect(valueOf("Deine Pflanzen")).toBe("3");
+    expect(link.querySelector("svg.lucide-chevron-right")).not.toBeNull();
+    expect(fetchStub.mock.calls.some(([url]) => String(url).includes("/specimens/cards"))).toBe(
+      false,
+    );
+  });
+
+  it('US-QS-32 · F-0218 with one plant the row "Deine Pflanzen" opens that plant', async () => {
+    await open();
+    const fetchStub = vi.mocked(fetch);
+    await userEvent.click(card("Aloe vera"));
+    expect(valueOf("Deine Pflanzen")).toBe("1");
+    await waitFor(() =>
+      expect(within(fact("Deine Pflanzen")).getByRole("link").getAttribute("href")).toBe(
+        `/collection/plant/${PLANT_ID}`,
+      ),
+    );
+    const asked = fetchStub.mock.calls.map(([url]) => new URL(String(url)));
+    const lookup = asked.find((u) => u.pathname === "/specimens/cards");
+    expect(lookup?.searchParams.get("species")).toBe("id-Aloe-vera");
+  });
+
+  it("US-QS-32 · F-0218 when the plant cannot be read the row still opens the plants, it is never a dead row (P-10)", async () => {
+    stubPokedex([aloe], 500);
+    view(<PokedexPage api="http://api" token={token} />);
+    await userEvent.click(await screen.findByRole("button", { name: /^Aloe vera/ }));
+    await waitFor(() => expect(vi.mocked(fetch).mock.calls.length).toBeGreaterThan(3));
+    expect(within(fact("Deine Pflanzen")).getByRole("link").getAttribute("href")).toBe(
+      "/collection?view=plants",
+    );
   });
 });

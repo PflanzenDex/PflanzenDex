@@ -95,9 +95,10 @@ describe("US-POK-06 page of the caught species", () => {
     fakeServer(() => response(200, { ownership: { caught, unidentified: [] } }));
     view(<PokedexPage api="http://api" token={token} />, "/?sheet=species-Opuntia microdasys");
     const layer = await screen.findByRole("dialog", { name: "Opuntia microdasys" });
-    expect(within(layer).getByText("Gattung: Opuntia")).toBeTruthy();
+    expect(within(layer).getByText("Gattung").closest("li")?.textContent).toContain("Opuntia");
     expect(within(layer).getByText("'Albispina'")).toBeTruthy();
-    expect(within(layer).getByText("2 Pflanzen")).toBeTruthy();
+    const plants = within(layer).getByText("Deine Pflanzen").closest("li");
+    expect(within(plants as HTMLElement).getByText("2")).toBeTruthy();
   });
 
   it("US-POK-06 · US-QS-22 · US-QS-32 the progress row names the rank only; the count is in the caption and the layer", async () => {

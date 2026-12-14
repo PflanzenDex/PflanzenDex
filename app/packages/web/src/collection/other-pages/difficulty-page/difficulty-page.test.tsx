@@ -76,8 +76,18 @@ describe("US-BES-05 page of the difficulty overview", () => {
     const entries = within(list).getAllByRole("listitem");
     expect(entries).toHaveLength(2);
     expect(entries[0]?.textContent).toContain("Bogenhanf");
-    expect(plain(entries[0]?.textContent)).toContain("Leicht · Zone 2");
-    expect(entries[1]?.textContent).toContain("Schwierig");
+    expect(plain(entries[0]?.textContent)).toContain("Schwierigkeit: leicht · Zone 2");
+    expect(plain(entries[1]?.textContent)).toContain("Schwierigkeit: schwierig");
+  });
+
+  it("US-QS-32 · #1934 no hint stands above the list: neither the order nor the values left out are explained (SG-STATE-06)", async () => {
+    fakeServer(() =>
+      response(200, { rows: [row({ zone: null }), row({ speciesId: "sp2", zone: null })] }),
+    );
+    view(<DifficultyPage api="http://api" token={token} />);
+    await screen.findByRole("list", { name: "Artenvergleich" });
+    expect(screen.queryByText(/die leichtesten zuerst/)).toBeNull();
+    expect(screen.queryByText(/Bei keiner Art angegeben/)).toBeNull();
   });
 
   it("US-QS-32 · SG-ICON-01 every comparison entry ends with a chevron icon, not the glyph ›, and its name stays the visible text", async () => {
@@ -264,7 +274,7 @@ describe("US-BES-05 page of the difficulty overview", () => {
 });
 
 describe("US-QS-24 the comparison folds unknown values", () => {
-  it("US-QS-24 an entry counts its unknown values in one line instead of printing unbekannt", async () => {
+  it("US-QS-32 · #1934 an entry shows its difficulty on the meta line; without one it says 'Schwierigkeit unbekannt', written out (SG-STATE-06, P-08)", async () => {
     fakeServer(() =>
       response(200, {
         rows: [
@@ -277,34 +287,13 @@ describe("US-QS-24 the comparison folds unknown values", () => {
     const entries = within(
       await screen.findByRole("list", { name: "Artenvergleich" }),
     ).getAllByRole("listitem");
-    expect(plain(entries[0]?.textContent)).toContain("Leicht · 1 Vergleichswert fehlt");
-    expect(plain(entries[1]?.textContent)).toContain("1 Vergleichswert fehlt");
-    expect(screen.queryByText(/unbekannt/)).toBeNull();
+    expect(plain(entries[0]?.textContent)).toContain("Schwierigkeit: leicht");
+    expect(plain(entries[1]?.textContent)).toContain("Schwierigkeit unbekannt · Zone 2");
+    // The unknown light zone is not counted on the row: the layer of the species folds it (US-QS-24).
+    expect(plain(entries[0]?.textContent)).not.toContain("fehlt");
   });
 
-  it("US-QS-24 a value unknown for every species is hidden from the entries", async () => {
-    fakeServer(() =>
-      response(200, {
-        rows: [
-          row({ zone: null }),
-          row({ speciesId: "sp2", speciesName: "Gummibaum", zone: null, difficulty: 3 }),
-        ],
-      }),
-    );
-    view(<DifficultyPage api="http://api" token={token} />);
-    const entries = within(
-      await screen.findByRole("list", { name: "Artenvergleich" }),
-    ).getAllByRole("listitem");
-    expect(entries[0]?.textContent).toContain("Leicht");
-    expect(entries[0]?.textContent).not.toContain("fehlt");
-    expect(entries[1]?.textContent).toContain("Schwierig");
-    expect(entries[1]?.textContent).not.toContain("fehlt");
-    expect(
-      screen.getByText("Bei keiner Art angegeben, deshalb nicht in der Liste: Lichtzone."),
-    ).toBeTruthy();
-  });
-
-  it("US-QS-24 a value unknown for every species is named once above the list, never as unbekannt", async () => {
+  it("US-QS-32 · #1934 a difficulty unknown for every species stays written out on every row, with no hint above the list", async () => {
     fakeServer(() =>
       response(200, {
         rows: [
@@ -314,13 +303,12 @@ describe("US-QS-24 the comparison folds unknown values", () => {
       }),
     );
     view(<DifficultyPage api="http://api" token={token} />);
-    await screen.findByRole("list", { name: "Artenvergleich" });
-    expect(
-      screen.getByText(
-        "Bei keiner Art angegeben, deshalb nicht in der Liste: Schwierigkeit, Lichtzone.",
-      ),
-    ).toBeTruthy();
-    expect(screen.queryByText(/unbekannt/)).toBeNull();
+    const entries = within(
+      await screen.findByRole("list", { name: "Artenvergleich" }),
+    ).getAllByRole("listitem");
+    for (const entry of entries)
+      expect(plain(entry.textContent)).toContain("Schwierigkeit unbekannt");
+    expect(screen.queryByText(/Bei keiner Art angegeben/)).toBeNull();
   });
 
   it("US-QS-24 a blank or empty value counts as unknown in the layer (P-08)", async () => {
@@ -421,7 +409,7 @@ describe("US-QS-32 the comparison names a species the SG-TYPE-08 way (F-0121)", 
     expect(latin.tagName).toBe("I");
     // The meta line is split in parts (US-QS-15): the italic name is the first one.
     expect(plain(latin.closest("[data-meta-part]")?.parentElement?.textContent)).toBe(
-      "Dracaena trifasciata · Leicht · Zone 2",
+      "Dracaena trifasciata · Schwierigkeit: leicht · Zone 2",
     );
   });
 
@@ -434,7 +422,7 @@ describe("US-QS-32 the comparison names a species the SG-TYPE-08 way (F-0121)", 
     const parts = Array.from(entry.querySelectorAll<HTMLElement>("[data-meta-part]"));
     expect(parts.map((p) => plain(p.textContent))).toEqual([
       "Dracaena trifasciata ·",
-      "Leicht ·",
+      "Schwierigkeit: leicht ·",
       "Zone 2",
     ]);
     for (const part of parts)
@@ -444,7 +432,7 @@ describe("US-QS-32 the comparison names a species the SG-TYPE-08 way (F-0121)", 
     // The botanical name stays an italic element inside its part, and the label of the button is unchanged.
     expect(parts[0]?.querySelector("i")?.textContent).toBe("Dracaena trifasciata");
     expect(entry.getAttribute("aria-label")).toBe(
-      "Vergleichswerte: Bogenhanf Dracaena trifasciata · Leicht · Zone 2",
+      "Vergleichswerte: Bogenhanf Dracaena trifasciata · Schwierigkeit: leicht · Zone 2",
     );
   });
 

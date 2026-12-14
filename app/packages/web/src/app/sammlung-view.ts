@@ -4,6 +4,7 @@ import { useFeatures } from "@/shared/data";
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import { GROUP_PARAM, MANAGE_PARAM } from "../shared/patterns/navigation/navigation/navigation";
 import { SAMMLUNG_VIEW_KEY } from "../shared/patterns/navigation/navigation/reselect-link/reselect-link";
+import { dropLayerParts } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
 
 export type SammlungView = "plants" | "species" | "wishlist" | "equipment";
 /** How the species mode is arranged: the name order, or the comparison by difficulty (US-BES-05). */
@@ -129,8 +130,13 @@ export function useSpeciesSort(): { sort: SpeciesSort; choose: (s: SpeciesSort) 
   const announce = useAnnounce();
   const sort = speciesSortOf(params);
   const choose = (next: SpeciesSort) => {
-    const query: Record<string, string> = { [VIEW_PARAM]: "species" };
-    if (next !== DEFAULT_SORT) query[SORT_PARAM] = next;
+    // The name order tapped again only closes the layer: the search, filter and sorting of the species list stay in the
+    // address (US-QS-32, F-0143). A change of the order starts from the mode alone.
+    const again = next === sort && next === DEFAULT_SORT;
+    const query = new URLSearchParams(again ? params : undefined);
+    query.set(VIEW_PARAM, "species");
+    if (again) dropLayerParts(query);
+    else if (next !== DEFAULT_SORT) query.set(SORT_PARAM, next);
     // A change of the order replaces the history entry (SG-NAV-05); the chosen one tapped again only closes the layer.
     setParams(query, { replace: true, state: { keepFocus: true } });
     if (next !== sort) announce?.announce(SPECIES_SORTS.find((o) => o.value === next)?.label ?? "");

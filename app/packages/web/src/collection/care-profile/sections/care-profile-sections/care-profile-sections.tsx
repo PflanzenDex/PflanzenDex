@@ -152,7 +152,7 @@ export function Hints(props: Shared) {
     <Row
       label={NAME.hints}
       species={name}
-      catalog="keine"
+      catalog="unbekannt"
       hasOwn={props.entry.profile.ownHints.own !== null}
       busy={props.busy}
       onReset={() => props.reset({ ownHints: null }, NAME.hints)}

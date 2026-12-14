@@ -20,8 +20,6 @@
   "sources.retrieved": "abgerufen {date}",
   "sources.noLink": "Link unbekannt",
   "chips.label": "Zusätze",
-  "plants.one": "{count} Pflanze",
-  "plants.other": "{count} Pflanzen",
   "rarity.category.lc": "nicht gefährdet",
   "rarity.category.nt": "potenziell gefährdet",
   "rarity.category.vu": "gefährdet",
