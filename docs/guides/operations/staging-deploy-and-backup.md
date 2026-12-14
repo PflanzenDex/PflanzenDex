@@ -53,7 +53,7 @@ A deploy builds the seven images for linux/arm64 in CI and pushes them to GHCR u
 - `pull`: the database volume check, then `docker compose pull`.
 - `up`: `docker compose up -d --remove-orphans` (the one-shot `migrate` runs inside `up`).
 - `wait`: `api`, `keycloak` and the realm `pflanzendex` answer in time.
-- `jobs`: the Keycloak setup jobs (`master-realm.sh`, `keycloak-mcp`).
+- `jobs`: the Keycloak setup jobs (`master-realm.sh`, `keycloak-mcp`, and the realm settings job of `keycloak/realm/`, US-QS-32, #2881).
 - `smoke`: the smoke test against `APP_URL`; it prints the version.
 - `prune`: the old images, only after a green smoke test.
 
@@ -105,31 +105,11 @@ The deployment realm is stricter than the development realm, because anyone may 
 
 A list of forbidden passwords (`passwordBlacklist`) needs a file inside the Keycloak container and is not set yet. Whether self-registration stays on is decided per installation (test: on; invitation phase: off, `invitation-phase.md`).
 
-**Existing realm.** The realm file is imported only on the first start (`IGNORE_EXISTING`), so apply the change to a running installation with `kcadm.sh` (checked on 2026-10-20 with Keycloak 26.8.0: afterwards the realm has the same values as a fresh import). Run it in the `keycloak` container (see "Commands on the host"):
+**Existing realm.** The realm file is imported only on the first start (`IGNORE_EXISTING`). On a running realm the same file is applied by the deploy (US-QS-32, #2881, no `kcadm.sh` by hand): the `jobs` phase runs the realm settings job (`app/config/deploy/keycloak/realm/job.mjs`, the one-shot `keycloak-realm`) after the master realm job and the MCP job, and the `smoke` phase reads the settings back in check mode. A difference fails the deploy, and the rollback applies the file of the version it starts. The job covers the settings of the table above, the user profile (`firstName` and `lastName` not required, edit for admins only) and the web client's base URL, redirect URIs and web origins; `WEB_BASE_URL` is `APP_URL`. Change a setting in `pflanzendex-realm.json`, never in the admin console: the next deploy resets the realm to the file. The job applies nothing while an identity client (`pflanzendex-identity` or `pflanzendex-api`) holds the role `manage-realm` (#2765): remove the role from its service account first. To apply the file without a new deploy, run the `jobs` phase of the running version (`scripts/remote-deploy.sh jobs <full-sha>`, the same way as the MCP job).
 
-```bash
-docker exec -it pflanzendex-keycloak-1 /opt/keycloak/bin/kcadm.sh config credentials \
-  --server http://localhost:8080 --realm master --user <admin>
-c="docker exec -i pflanzendex-keycloak-1 /opt/keycloak/bin/kcadm.sh"
-$c update realms/pflanzendex \
-  -s 'passwordPolicy=length(12) and maxLength(128) and notUsername and notEmail' \
-  -s ssoSessionIdleTimeout=604800 -s ssoSessionMaxLifespan=2592000 \
-  -s rememberMe=false -s registrationEmailAsUsername=true
-$c update events/config -r pflanzendex \
-  -s eventsEnabled=true -s eventsExpiration=2592000 -s adminEventsEnabled=true -s adminEventsDetailsEnabled=false
-$c get realms/pflanzendex --fields passwordPolicy,ssoSessionIdleTimeout,ssoSessionMaxLifespan,eventsEnabled
-```
+The new password policy applies to passwords set from now on; existing passwords stay valid until they are changed. Running sessions keep their old limits until they end.
 
-`config credentials` asks for the password interactively (QG-S1). The new password policy applies to passwords set from now on; existing passwords stay valid until they are changed. Running sessions keep their old limits until they end.
-
-**Sign-up with the e-mail alone, and the link of "Konto aktualisiert" (US-QS-32).** The client and the user profile of the realm are imported on the first start only too. On a running realm, set the base URL of the web client, so the page "Konto aktualisiert" can show its action "Zu PflanzenDéx", and take the user profile from the realm file:
-
-```bash
-id=$($c get clients -r pflanzendex -q clientId=pflanzendex-web --fields id --format csv --noquotes | tr -d '\r')
-$c update "clients/$id" -r pflanzendex -s baseUrl=/
-```
-
-The user profile: in the admin console, "Realm settings", "User profile", "JSON editor", give `firstName` and `lastName` no `required` entry and `"edit": ["admin"]` in their `permissions` (the same as the entry `kc.user.profile.config` in `app/config/deploy/keycloak/pflanzendex-realm.json`), so the sign-up form asks for the e-mail address only. Accounts that exist keep their user names; Keycloak sets the user name of every new account to its e-mail address, also when an admin creates it (`smoke-user.sh` does this).
+**Sign-up with the e-mail alone, and the link of "Konto aktualisiert" (US-QS-32).** The job sets the base URL of the web client, so the page "Konto aktualisiert" can show its action "Zu PflanzenDéx", and the user profile of `firstName` and `lastName` (not required), so the sign-up form asks for the e-mail address only. Accounts that exist keep their user names; Keycloak sets the user name of every new account to its e-mail address, also when an admin creates it (`smoke-user.sh` does this).
 
 ## Backup
 
@@ -212,7 +192,7 @@ How it fits together:
 
 - **One variable picks the mode.** `CADDY_SCHEME=http://` makes Caddy serve both hostnames on plain HTTP :80 without certificates (this setup). Empty makes Caddy get its own certificates (host facing the internet). Forwarded headers are believed only from `TRUSTED_PROXIES` (the upstream proxy's address); from anyone else they are overwritten. Keycloak builds its public links from them (`KC_PROXY_HEADERS=xforwarded`) and from `KC_HOSTNAME` (= `AUTH_URL`), so make the upstream proxy pass `X-Forwarded-Proto: https`.
 - **Keycloak** (`quay.io/keycloak/keycloak:26.8.1`, same as `make auth-up`) runs in production mode (`start`) with HTTP enabled inside the network. Its data lives in its own database `keycloak` with its own role in the existing `db` service (a second PostgreSQL would cost 100+ MB of the scarce memory). The one-shot `keycloak-db` creates role and database idempotently on every `up`, also on an existing volume, and revokes `CONNECT` on the app database from everyone but the cluster user: the sign-in role cannot reach tenant data (P-04). Port 8080 is published only on the host's loopback (`127.0.0.1:${KEYCLOAK_ADMIN_PORT}`, default 8180) for the admin console over an SSH tunnel (see "Admin console over an SSH tunnel"); the management port 9000 is not published.
-- **Realm** `pflanzendex` is imported on the first start from `app/config/deploy/keycloak/pflanzendex-realm.json`. It matches the development realm (clients `pflanzendex-api` and `pflanzendex-web` with S256 PKCE, audience mapper, `fullScopeAllowed: false`, access token 5 minutes (ADR 0009), login theme `pflanzendex`, email verification, self-registration) and differs in four ways: no test users, redirect addresses and web origin come from `APP_URL` (placeholder `${WEB_BASE_URL}`), SMTP comes from `SMTP_*` (placeholders `${KC_SMTP_*}`), and stronger security defaults (see "Realm security defaults" above). The import of a first start ends about 20 s after the keycloak healthcheck turns healthy, and until then every realm URL answers 503: `remote-deploy.sh` waits for the realm before it uses it (`release-and-rollback.md`, "The realm wait", TE-03 #1002). Checked on 2026-10-11 with Keycloak 26.8.0: string placeholders (also inside arrays and empty values) are resolved; for booleans they are not reliable (see `invitation-phase.md`), which is why `registrationAllowed` stays a command, not a placeholder. **A changed realm file does not touch an existing realm** (`IGNORE_EXISTING`): change a live realm in the admin console or with `kcadm.sh`; to re-import, drop the `keycloak` database (stop the `keycloak` container, then drop the database and run a deploy) and lose its accounts.
+- **Realm** `pflanzendex` is imported on the first start from `app/config/deploy/keycloak/pflanzendex-realm.json`. It matches the development realm (clients `pflanzendex-api` and `pflanzendex-web` with S256 PKCE, audience mapper, `fullScopeAllowed: false`, access token 5 minutes (ADR 0009), login theme `pflanzendex`, email verification, self-registration) and differs in four ways: no test users, redirect addresses and web origin come from `APP_URL` (placeholder `${WEB_BASE_URL}`), SMTP comes from `SMTP_*` (placeholders `${KC_SMTP_*}`), and stronger security defaults (see "Realm security defaults" above). The import of a first start ends about 20 s after the keycloak healthcheck turns healthy, and until then every realm URL answers 503: `remote-deploy.sh` waits for the realm before it uses it (`release-and-rollback.md`, "The realm wait", TE-03 #1002). Checked on 2026-10-11 with Keycloak 26.8.0: string placeholders (also inside arrays and empty values) are resolved; for booleans they are not reliable (see `invitation-phase.md`), which is why `registrationAllowed` stays a command, not a placeholder. **A changed realm file reaches an existing realm through the deploy, for the settings the realm settings job covers** (US-QS-32, #2881; see "Realm security defaults" above): the password policy, the sign-in and session settings, the events, the user profile and the URLs and origins of `pflanzendex-web`. The import itself (`IGNORE_EXISTING`) still runs only on the first start, so anything else in the file, such as the SMTP server, the themes and the other clients, changes only in the admin console or with `kcadm.sh`, as before. To re-import everything, drop the `keycloak` database (stop the `keycloak` container, then drop the database and run a deploy) and lose its accounts.
 - **API settings.** `OIDC_ISSUER` is the public issuer (`${AUTH_URL}/realms/pflanzendex`), because tokens carry it in `iss`. The API does not fetch keys through that public address (that would need the host to reach its own proxy and TLS): `OIDC_JWKS_URL=http://keycloak:8080/realms/pflanzendex/protocol/openid-connect/certs` points the key fetch inside the network, while signature, issuer and audience (`OIDC_AUDIENCE=pflanzendex-api`) are still checked as before (test `token.test.ts`, TE-03). `WEB_ORIGIN=${APP_URL}` sets CORS; `AI_RESOURCE_URL=${APP_URL}/api/mcp`.
 - **Web build.** `VITE_OIDC_AUTHORITY`, `VITE_OIDC_CLIENT_ID` and `VITE_API_URL=${APP_URL}/api` are build arguments of the `web` target of `docker/edge/Dockerfile` (Vite compiles them into the bundle). CI passes them for each environment, so changing `APP_URL` or `AUTH_URL` needs a new build, which the next deploy makes. The API is reached under `/api` on the same origin, so there is no cross-origin call; the proxy removes the `/api` prefix.
 - **Mail.** The realm requires email confirmation. `docker-compose.test.yml` adds Mailpit (no ports published) and a Caddy route to its UI at `https://auth.example.test/mail/` behind basic auth (`MAIL_UI_USER`, `MAIL_UI_HASH`, see "Settings for Funnel" below); the realm sends to it by default. It shows every email, so it must exist only in the test environment. Production sets `SMTP_*` in the GitHub environment and does not load the overlay (`COMPOSE_FILE` of `prod` is `docker-compose.yml` only).
@@ -402,18 +382,7 @@ Then register the first account and follow "First account and the operator role"
 
 `APP_URL`/`AUTH_URL` are compiled into the web bundle (a new build) and the realm is imported only once (`IGNORE_EXISTING`), so its redirect addresses still name the old host. Either:
 
-1. **Update the live realm** (keeps accounts). After setting the new values in the GitHub environment and running the deploy (it builds `web` again):
-
-   ```bash
-   docker exec -it pflanzendex-keycloak-1 /opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080 --realm master --user admin   # asks for the password
-   c="docker exec -i pflanzendex-keycloak-1 /opt/keycloak/bin/kcadm.sh"
-   id=$($c get clients -r pflanzendex -q clientId=pflanzendex-web --fields id --format csv --noquotes | tr -d '\r')
-   $c update "clients/$id" -r pflanzendex \
-     -s rootUrl=https://app.example-tailnet.ts.net \
-     -s 'redirectUris=["https://app.example-tailnet.ts.net/*"]' \
-     -s 'webOrigins=["https://app.example-tailnet.ts.net"]' \
-     -s 'attributes."post.logout.redirect.uris"=https://app.example-tailnet.ts.net/*'
-   ```
+1. **Update the live realm** (keeps accounts). After setting the new values in the GitHub environment and running the deploy (it builds `web` again), the realm settings job of that deploy sets the web client's root URL, redirect URIs, web origins and logout redirect from `APP_URL` (US-QS-32, #2881). No `kcadm.sh` step is needed; the smoke phase reads the values back and fails the deploy when they differ.
 
    Existing sessions and tokens carry the old issuer, so everyone signs in again.
 

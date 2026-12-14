@@ -255,7 +255,7 @@ flowchart LR
     api[api<br/>Node.js 26: Hono, MCP, job worker]
     kc[keycloak<br/>Keycloak 26.8.1]
     db[(db<br/>PostgreSQL 18.6<br/>databases app + keycloak)]
-    oneoff[one-off jobs<br/>db-roles, keycloak-db,<br/>migrate, keycloak-mcp]
+    oneoff[one-off jobs<br/>db-roles, keycloak-db,<br/>migrate, keycloak-mcp,<br/>keycloak-realm]
   end
   src[Open sources]
   s3[(S3 object store)]
@@ -287,6 +287,7 @@ flowchart LR
 | `db-roles`       | image `pflanzendex-db-init`                       | One-off: makes the schema owner a plain role (no superuser, no `BYPASSRLS`) and creates the application role      |
 | `migrate`        | API image                                         | One-off: applies forward-only migrations under an advisory lock before the API starts; a failure fails the deploy |
 | `keycloak-mcp`   | image `pflanzendex-api` (MCP job)                 | One-off (profile `setup`): prepares the realm for the MCP endpoint (scopes, resource client, PKCE)                |
+| `keycloak-realm` | image `pflanzendex-api` (realm job)               | One-off (profile `setup`): applies `pflanzendex-realm.json` to the realm (US-QS-32, #2881)                        |
 
 Release and rollback: `docs/guides/operations/release-and-rollback.md`; staging and backup: `docs/guides/operations/staging-deploy-and-backup.md`.
 
