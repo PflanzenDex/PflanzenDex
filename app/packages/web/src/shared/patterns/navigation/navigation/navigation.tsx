@@ -1,11 +1,23 @@
 import { DISPLAY_NAME, pageTitle } from "../nav-item";
 import { entryTitle, todaySectionTitle } from "./nav-list/nav-list";
 import { PATHS, type View } from "./paths";
+import { COLLECTION_WISH_BASE } from "./wish-address";
 import { todaySectionOf } from "./today-sections";
 
 // The destinations and the addresses of their views live in `nav-list/nav-list.tsx` and `paths.ts`; they are re-exported here, the one door.
 export { navItems, rolePages, todaySectionTitle } from "./nav-list/nav-list";
 export { PATHS, accountAddress, functionLayerId, type AccountSection, type View } from "./paths";
+export {
+  COLLECTION_WISH_BASE,
+  WISHLIST_MODE_ADDRESS,
+  WISH_LIST_PARAM,
+  legacyWishAddress,
+  wishAddress,
+  wishIdOfPath,
+  wishSubPageAddress,
+  wishSubPageOf,
+  type WishSubPage,
+} from "./wish-address";
 export {
   TODAY_SECTION,
   TODAY_SECTIONS,
@@ -120,8 +132,6 @@ export function legacyPlantAddress(pathname: string, search: string): string | n
 /** The former addresses of "Wunschliste" and "Artenvergleich": the third mode and an arrangement of the species of the Sammlung (US-QS-14). */
 export const LEGACY_WISHLIST_PATH = "/wishlist";
 export const LEGACY_DIFFICULTY_PATH = "/difficulty";
-/** Where the wishlist lives now, and where the "to the wishlist" actions lead (US-POK-09, US-WUN-01). */
-export const WISHLIST_MODE_ADDRESS = `${PATHS.collection}?view=wishlist`;
 /** The comparison of the species by difficulty (US-BES-05). */
 export const DIFFICULTY_ADDRESS = `${PATHS.collection}?view=species&sort=difficulty`;
 
@@ -174,6 +184,7 @@ export function viewTitle(pathname: string): string {
   if (pathname.startsWith(`${PATHS.friends}/`)) return pageTitle("Sammlung eines Freundes");
   if (pathname.startsWith("/unlock/")) return pageTitle("Funktion freischalten");
   if (pathname.startsWith(`${COLLECTION_PLANT_BASE}/`)) return pageTitle("Pflanze");
+  if (pathname.startsWith(`${COLLECTION_WISH_BASE}/`)) return pageTitle("Wunsch");
   const species = [PROFILE_BASE, COLLECTION_PROFILE_BASE].some((b) => pathname.startsWith(`${b}/`));
   return species ? pageTitle("Artprofil") : pageTitle();
 }

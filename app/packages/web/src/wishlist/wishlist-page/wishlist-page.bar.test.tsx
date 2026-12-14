@@ -69,13 +69,6 @@ const NONE_DISCARDED = {
     nextAction: "Tippe bei einem Kandidaten auf „Verwerfen“, wenn du ihn nicht mehr willst.",
   },
 };
-const EMPTY_WITH_NEXT = {
-  ...EMPTY_LIST,
-  hint: {
-    text: "Keine offenen Kandidaten in der Wunschliste.",
-    nextAction: "Erfasse einen Wunsch mit Ziel-Lichtzone.",
-  },
-};
 const ONE_WISH = {
   ...EMPTY_LIST,
   candidates: [
@@ -129,7 +122,7 @@ describe("US-WUN-03 · SG-HEAD-05 the bar of the wishlist carries '+' and 'Mehr'
     expect(content.queryByRole("button", { name: "Mehr" })).toBeNull();
   });
 
-  it("US-WUN-03 · SG-HEAD-05 'Gekauft' and 'Verworfen' stay in the menu while their lists are empty, and each opens its layer with what to do next (P-09)", async () => {
+  it("US-QS-32 · Q-109 'Gekauft (n)' and 'Verworfen (n)' stay in the menu while their lists are empty, and 'Gekauft' opens its page with what to do next (P-09)", async () => {
     stubWishlist(ONE_WISH);
     renderInTopBar(<WishlistPage api="http://api" token={async () => "tok"} />);
     await screen.findByRole("list", { name: "Offene Kandidaten" });
@@ -141,21 +134,24 @@ describe("US-WUN-03 · SG-HEAD-05 the bar of the wishlist carries '+' and 'Mehr'
       within(menu)
         .getAllByRole("menuitem")
         .map((i) => i.textContent),
-    ).toEqual(["Gekauft", "Verworfen"]);
-    await userEvent.click(within(menu).getByRole("menuitem", { name: "Gekauft" }));
-    const bought = await screen.findByRole("dialog", { name: "Gekauft" });
-    const line = within(bought).getByText(/Noch kein Wunsch ist als gekauft vermerkt\./);
+    ).toEqual(["Gekauft (0)", "Verworfen (0)"]);
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Gekauft (0)" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Gekauft" })).toBeTruthy();
+    const line = screen.getByText(/Noch kein Wunsch ist als gekauft vermerkt\./);
     expect(line.textContent).toContain("tippe bei ihm auf „Gekauft“");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("US-WUN-03 · SG-HEAD-05 the menu entry 'Verworfen' opens the layer of the discarded wishes, empty as well", async () => {
+  it("US-QS-32 · Q-109 the menu entry 'Verworfen (n)' opens the page of the discarded wishes, empty as well", async () => {
     stubWishlist(ONE_WISH);
     renderInTopBar(<WishlistPage api="http://api" token={async () => "tok"} />);
     await screen.findByRole("list", { name: "Offene Kandidaten" });
-    await userEvent.click(within(barOf()).getByRole("button", { name: "Mehr" }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Verworfen" }));
-    const layer = await screen.findByRole("dialog", { name: "Verworfen" });
-    expect(within(layer).getByText(/Kein Wunsch ist verworfen\./)).toBeTruthy();
+    const more = within(barOf()).getByRole("button", { name: "Mehr" });
+    await waitFor(() => expect((more as HTMLButtonElement).disabled).toBe(false));
+    await userEvent.click(more);
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Verworfen (0)" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Verworfen" })).toBeTruthy();
+    expect(screen.getByText(/Kein Wunsch ist verworfen\./)).toBeTruthy();
   });
 
   it("US-WUN-03 · SG-HEAD-05 the '+' opens the form as a layer", async () => {
@@ -166,7 +162,7 @@ describe("US-WUN-03 · SG-HEAD-05 the bar of the wishlist carries '+' and 'Mehr'
     await waitFor(() => expect((plus as HTMLButtonElement).disabled).toBe(false));
     await userEvent.click(plus);
     const layer = await screen.findByRole("dialog", { name: "Neuer Wunsch" });
-    expect(within(layer).getByLabelText("Name")).toBeTruthy();
+    expect(within(layer).getByLabelText("Art suchen")).toBeTruthy();
   });
 
   it("US-WUN-03 · SG-HEAD-05 · SG-BTN-05 while the list loads the bar actions wait inactive, so a tap opens no layer that is not there", async () => {
@@ -181,15 +177,13 @@ describe("US-WUN-03 · SG-HEAD-05 the bar of the wishlist carries '+' and 'Mehr'
     expect(plus.disabled).toBe(true);
   });
 
-  it("US-WUN-03 · P-09 an empty list names 'Wunsch erfassen' as its next action in its own text; no button of the content repeats it", async () => {
-    stubWishlist(EMPTY_WITH_NEXT);
+  it("US-QS-32 · F-0165 · P-09 an empty list is the empty state alone with its one filled action; the '+' stays in the bar", async () => {
+    stubWishlist(EMPTY_LIST);
     renderInTopBar(<WishlistPage api="http://api" token={async () => "tok"} />);
-    await screen.findByRole("heading", { name: "Keine offenen Kandidaten" });
+    await screen.findByRole("heading", { name: "Noch keine Wünsche" });
     const content = within(screen.getByRole("main"));
-    expect(content.getByText(/Erfasse einen Wunsch mit Ziel-Lichtzone\./).textContent).toContain(
-      "„Wunsch erfassen“",
-    );
-    expect(content.queryByRole("button", { name: "Wunsch erfassen" })).toBeNull();
+    expect(content.getByText("Hier steht, welche Pflanze als nächste einzieht.")).toBeTruthy();
+    expect(content.getAllByRole("button", { name: "Wunsch erfassen" })).toHaveLength(1);
     expect(within(barOf()).getByRole("button", { name: "Wunsch erfassen" })).toBeTruthy();
   });
 });

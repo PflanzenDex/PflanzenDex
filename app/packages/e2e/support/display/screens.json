@@ -200,7 +200,7 @@
     "parent": null,
     "title": "Sammlung",
     "expect": {
-      "text": "Keine offenen Kandidaten"
+      "text": "Noch keine Wünsche"
     },
     "sizes": ["360x640", "360x640@200%", "390x844"]
   },
@@ -651,36 +651,45 @@
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=wishlist",
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
+    "layerFile": "wishlist/wishlist-page/layers/wishlist-layers/wishlist-layers.tsx",
     "title": "Neuer Wunsch"
   },
   {
-    "id": "collection-view-wishlist-sheet-hints",
-    "account": "test2",
-    "path": "/collection?view=wishlist&sheet=hints",
-    "kind": "sheet",
-    "state": "many",
-    "tab": "collection",
-    "parent": "/collection?view=wishlist",
-    "layerFile": "wishlist/wishlist-page/layers/wishlist-layers/wishlist-layers.tsx",
-    "title": "Hinweise"
-  },
-  {
-    "id": "wishlist-wish-layer",
+    "id": "wishlist-wish-page",
     "account": "test2",
     "path": "/collection?view=wishlist",
-    "kind": "sheet",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=wishlist",
     "steps": [
       {
-        "css": "ul[aria-label=\"Offene Kandidaten\"] button",
+        "css": "ul[aria-label=\"Offene Kandidaten\"] a",
         "nth": 0
       }
     ],
-    "layerFile": "wishlist/wishlist-page/layers/wishlist-layers/wishlist-layers.tsx",
-    "title": "Wunsch"
+    "title": "Wunsch",
+    "route": "/collection/wish/:id"
+  },
+  {
+    "id": "wishlist-list-bought",
+    "account": "test3",
+    "path": "/collection?view=wishlist&list=bought",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=wishlist",
+    "title": "Gekauft"
+  },
+  {
+    "id": "wishlist-list-discarded",
+    "account": "test3",
+    "path": "/collection?view=wishlist&list=discarded",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=wishlist",
+    "title": "Verworfen"
   },
   {
     "id": "collection-view-equipment-sheet-new",
@@ -1131,28 +1140,6 @@
     "tab": "account",
     "parent": null,
     "title": "Betreiber"
-  },
-  {
-    "id": "collection-view-wishlist-sheet-bought",
-    "account": "test3",
-    "path": "/collection?view=wishlist&sheet=bought",
-    "kind": "sheet",
-    "state": "many",
-    "tab": "collection",
-    "parent": "/collection?view=wishlist",
-    "layerFile": "wishlist/wishlist-page/layers/wishlist-layers/wishlist-layers.tsx",
-    "title": "Gekauft"
-  },
-  {
-    "id": "collection-view-wishlist-sheet-discarded",
-    "account": "test3",
-    "path": "/collection?view=wishlist&sheet=discarded",
-    "kind": "sheet",
-    "state": "many",
-    "tab": "collection",
-    "parent": "/collection?view=wishlist",
-    "layerFile": "wishlist/wishlist-page/layers/wishlist-layers/wishlist-layers.tsx",
-    "title": "Verworfen"
   },
   {
     "id": "today-locked",

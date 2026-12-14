@@ -208,14 +208,14 @@ describe("US-QS-14 the destination Sammlung with its switch", () => {
 });
 
 describe("US-QS-14 the third mode Wunschliste", () => {
-  it("US-QS-14 · US-WUN-01 the address with view=wishlist shows the wishlist, its count line and one main heading", async () => {
+  it("US-QS-14 · US-WUN-01 the address with view=wishlist shows the wishlist, its empty state and one main heading", async () => {
     renderAt("/collection?view=wishlist");
-    expect(await screen.findByText("0 offene Wünsche")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Noch keine Wünsche" })).toBeTruthy();
     expect(checked("Wünsche")).toBe(true);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Sammlung");
     expect(screen.getByRole("heading", { level: 2, name: "Wunschliste" })).toBeTruthy();
-    expect(screen.getByText(/Erfasse einen Wunsch\./)).toBeTruthy();
+    expect(screen.getByText("Hier steht, welche Pflanze als nächste einzieht.")).toBeTruthy();
   });
 
   it("US-QS-19 the mode switch labels are Pflanzen, Arten, Wünsche, Geräte", async () => {
@@ -235,7 +235,7 @@ describe("US-QS-14 the third mode Wunschliste", () => {
     await userEvent.click(screen.getByText("Wünsche"));
     expect(screen.getByTestId("address").textContent).toBe("/collection?view=wishlist");
     expect(window.localStorage.getItem(VIEW_KEY)).toBe("wishlist");
-    expect(await screen.findByText("0 offene Wünsche")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Noch keine Wünsche" })).toBeTruthy();
     expect(document.activeElement).toBe(radio("Wünsche"));
     expect(document.querySelector("[aria-live=polite]")?.textContent).toContain("Wünsche");
   });
@@ -245,14 +245,14 @@ describe("US-QS-14 the third mode Wunschliste", () => {
     await screen.findByText("1 Art gefangen");
     radio("Wünsche").focus();
     await userEvent.keyboard("{Enter}");
-    expect(await screen.findByText("0 offene Wünsche")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Noch keine Wünsche" })).toBeTruthy();
     expect(document.activeElement).toBe(radio("Wünsche"));
   });
 
   it("US-QS-14 the stored wishlist mode is used without an address, and the address wins over it", async () => {
     window.localStorage.setItem(VIEW_KEY, "wishlist");
     renderAt("/collection");
-    expect(await screen.findByText("0 offene Wünsche")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Noch keine Wünsche" })).toBeTruthy();
     cleanup();
     renderAt("/collection?view=plants");
     expect(await screen.findByText("Noch keine Pflanze", { exact: false })).toBeTruthy();

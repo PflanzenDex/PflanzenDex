@@ -1,0 +1,104 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, useLocation } from "react-router";
+import { afterEach, describe, expect, it } from "vitest";
+import type { Replenishment } from "@pflanzendex/core";
+import { isPlain, isTinted } from "@/shared/ui/button.roles";
+import { groupsOf, Nachschub, zonesText } from "./nachschub";
+
+afterEach(cleanup);
+
+const zone = (zoneNumber: number, open: number) => ({
+  zoneId: `z${zoneNumber}`,
+  zoneNumber,
+  name: `Zone ${zoneNumber}`,
+  open,
+  text: `Zone ${zoneNumber} braucht Nachschub.`,
+});
+const replenishment = (zones: ReturnType<typeof zone>[], discover = true): Replenishment => ({
+  buffer: 2,
+  zones,
+  actions: { discover, suggestions: false },
+  nextAction: zones.length ? "Erfasse einen Wunsch." : null,
+});
+
+function Where() {
+  const { search } = useLocation();
+  return <output data-testid="where">{search}</output>;
+}
+const view = (r: Replenishment) =>
+  render(
+    <MemoryRouter initialEntries={["/collection?view=wishlist"]}>
+      <Nachschub replenishment={r} />
+      <Where />
+    </MemoryRouter>,
+  );
+
+describe("US-QS-32 F-0162 Q-110 the Nachschub row", () => {
+  it("US-QS-32 Q-110 names the zones as the owner's wording has them", () => {
+    expect(zonesText([4])).toBe("Zone 4");
+    expect(zonesText([2, 3])).toBe("Zone 2 und 3");
+    expect(zonesText([2, 3, 4])).toBe("Zone 2, 3 und 4");
+  });
+
+  it("US-QS-32 Q-110 one zone with one wish says 'Für Zone 4 ist nur 1 Wunsch da.'", () => {
+    view(replenishment([zone(4, 1)]));
+    expect(screen.getByRole("heading", { name: "Nachschub" })).toBeTruthy();
+    expect(screen.getByText("Für Zone 4 ist nur 1 Wunsch da.")).toBeTruthy();
+  });
+
+  it("US-QS-32 Q-110 three zones without a wish say it in one line", () => {
+    view(replenishment([zone(2, 0), zone(3, 0), zone(4, 0)]));
+    expect(screen.getByText("Für Zone 2, 3 und 4 ist noch kein Wunsch da.")).toBeTruthy();
+  });
+
+  it("US-QS-32 Q-110 zones with different counts get one line each, the emptiest first", () => {
+    view(replenishment([zone(2, 1), zone(4, 0)]));
+    const lines = screen.getAllByText(/Für Zone/).map((p) => p.textContent);
+    expect(lines).toEqual([
+      "Für Zone 4 ist noch kein Wunsch da.",
+      "Für Zone 2 ist nur 1 Wunsch da.",
+    ]);
+  });
+
+  it("US-QS-32 Q-110 a buffer above two counts the wishes in the plural", () => {
+    view({ ...replenishment([zone(3, 2)]), buffer: 3 });
+    expect(screen.getByText("Für Zone 3 sind nur 2 Wünsche da.")).toBeTruthy();
+  });
+
+  it("US-QS-32 Q-110 'Wunsch erfassen' opens the form with the emptiest zone prefilled", async () => {
+    view(replenishment([zone(2, 1), zone(4, 0)]));
+    await userEvent.click(screen.getByRole("button", { name: "Wunsch erfassen" }));
+    const search = new URLSearchParams(screen.getByTestId("where").textContent ?? "");
+    expect(search.get("sheet")).toBe("new-wish");
+    expect(search.get("wzone")).toBe("z4");
+  });
+
+  it("US-QS-32 SG-BTN-02 one tinted action and one plain one: 'Wunsch erfassen' and 'Entdecken'", () => {
+    view(replenishment([zone(4, 0)]));
+    expect(isTinted(screen.getByRole("button", { name: "Wunsch erfassen" }))).toBe(true);
+    const discover = screen.getByRole("link", { name: "Entdecken für Zone 4" });
+    expect(discover.getAttribute("href")).toBe("/discover?view=suggestions&zone=4");
+    expect(isPlain(discover)).toBe(true);
+    expect(discover.textContent).toBe("Entdecken");
+  });
+
+  it("US-QS-32 Q-110 'Entdecken' is offered only when the catalog offers species for the zone", () => {
+    view(replenishment([zone(4, 0)], false));
+    expect(screen.queryByRole("link", { name: /Entdecken/ })).toBeNull();
+  });
+
+  it("US-QS-32 P-09 without a shortage the row does not exist", () => {
+    const { container } = view(replenishment([]));
+    expect(container.querySelector("section")).toBeNull();
+  });
+
+  it("US-QS-32 groups zones with the same count together, thinnest group first", () => {
+    const groups = groupsOf([zone(2, 1), zone(3, 0), zone(4, 1)]);
+    expect(groups.map((g) => [g.open, g.zones.map((z) => z.zoneNumber)])).toEqual([
+      [0, [3]],
+      [1, [2, 4]],
+    ]);
+  });
+});

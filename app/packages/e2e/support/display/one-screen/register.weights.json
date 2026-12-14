@@ -85,9 +85,6 @@
       "collection-view-species-sort-difficulty": 6.5,
       "collection-view-species-sort-family": 9.9,
       "collection-view-wishlist": 17.4,
-      "collection-view-wishlist-sheet-bought": 14,
-      "collection-view-wishlist-sheet-discarded": 13.1,
-      "collection-view-wishlist-sheet-hints": 6.5,
       "collection-view-wishlist-sheet-new-wish": 6.8,
       "discover": 15.6,
       "discover-view-catalog": 17.2,
@@ -142,8 +139,7 @@
       "welcome": 5.4,
       "welcome-keycloak-anmelden": 6.6,
       "welcome-keycloak-passwort-vergessen": 8.3,
-      "welcome-keycloak-registrieren": 8,
-      "wishlist-wish-layer": 8.9
+      "welcome-keycloak-registrieren": 8
     },
     "a11y-routes": {
       "account": 13.3,
@@ -229,9 +225,6 @@
       "collection-view-species-sort-difficulty": 9.2,
       "collection-view-species-sort-family": 12.3,
       "collection-view-wishlist": 19,
-      "collection-view-wishlist-sheet-bought": 17.5,
-      "collection-view-wishlist-sheet-discarded": 17.2,
-      "collection-view-wishlist-sheet-hints": 8.6,
       "collection-view-wishlist-sheet-new-wish": 8.5,
       "discover": 13.1,
       "discover-view-catalog": 16,
@@ -286,8 +279,7 @@
       "welcome": 5.2,
       "welcome-keycloak-anmelden": 6.9,
       "welcome-keycloak-passwort-vergessen": 8.5,
-      "welcome-keycloak-registrieren": 9.4,
-      "wishlist-wish-layer": 8.9
+      "welcome-keycloak-registrieren": 9.4
     }
   }
 }
