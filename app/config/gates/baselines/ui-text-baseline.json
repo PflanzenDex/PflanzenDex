@@ -1,5 +1,5 @@
 {
-  "maxTotal": 468,
+  "maxTotal": 463,
   "entries": [
     {
       "file": "packages/web/src/account/invitation-page/invitation-page.tsx",
@@ -160,10 +160,6 @@
     {
       "file": "packages/web/src/equipment/equipment-form/fields/fields.tsx",
       "count": 14
-    },
-    {
-      "file": "packages/web/src/equipment/equipment-page/equipment-page.tsx",
-      "count": 5
     },
     {
       "file": "packages/web/src/equipment/equipment-page/parts/maintenance/maintenance.tsx",

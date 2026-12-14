@@ -10,6 +10,7 @@ import {
   row,
   said,
   showEquipment,
+  where,
 } from "./change-server/change-server.test-helpers";
 
 afterEach(() => {
@@ -29,18 +30,24 @@ const badges = (el: HTMLElement) =>
 const tile = (text: string) => screen.queryAllByText(text).length > 0;
 const openItems = () => screen.getAllByRole("button", { name: /^Geräte/ })[0] as HTMLElement;
 
+/** The page of a device: its region is named by the name of the device (US-QS-32, HIG object details). */
+const pageOf = (name: string) => screen.findByRole("region", { name });
+const edit = () => screen.getByRole("button", { name: "Bearbeiten" });
+const DEVICE_LIST = "/collection?view=equipment";
+
 const sentOf = (server: ReturnType<typeof changeServer>, method: string) =>
   server.sent.filter((s) => s.method === method);
 
 describe("US-QS-32 · issue 1988 edit one device of each kind (Q-102, F-0227)", () => {
   it.each(EVERY_KIND.map((r) => [r.type, r] as const))(
-    "US-QS-32 'Bearbeiten' opens the form of Neues Gerät prefilled for a %s and saves the change",
+    "US-QS-32 US-EQU-01 'Bearbeiten' on the page opens the form prefilled for a %s and saves the change",
     async (_type, stored) => {
       const server = changeServer(EVERY_KIND);
       const user = userEvent.setup();
-      showEquipment(`/?sheet=item-${stored.id}`);
-      const card = await screen.findByRole("dialog", { name: stored.name });
-      await user.click(within(card).getByRole("button", { name: "Bearbeiten" }));
+      showEquipment(`/collection/device/${stored.id}`);
+      await pageOf(stored.name);
+      await user.click(edit());
+      expect(where()).toBe(`/collection/device/${stored.id}?sheet=edit`);
       const form = await screen.findByRole("dialog", { name: "Gerät bearbeiten" });
       // The form holds what is stored; the kind is fixed (the hint says how to change it).
       const name = within(form).getByLabelText("Name") as HTMLInputElement;
@@ -69,21 +76,19 @@ describe("US-QS-32 · issue 1988 edit one device of each kind (Q-102, F-0227)", 
       expect(put?.body).toMatchObject({ type: stored.type, name: `${stored.name} neu` });
       expect(put?.body?.status).toBe(stored.status ?? undefined);
       await waitFor(() => expect(said()).toBe(`Gerät „${stored.name} neu“ gesichert.`));
-      // The saved form closes; the record behind it shows the change (SG-FEED-01).
-      expect(await screen.findByRole("dialog", { name: `${stored.name} neu` })).toBeTruthy();
+      // The saved form closes; the page behind it shows the change (SG-FEED-01).
+      expect(await pageOf(`${stored.name} neu`)).toBeTruthy();
       expect(screen.queryByRole("dialog", { name: "Gerät bearbeiten" })).toBeNull();
+      expect(where()).toBe(`/collection/device/${stored.id}`);
     },
   );
 
   it("US-QS-32 a pot and a lamp come back into the form with their size, drainage, zone and price", async () => {
     changeServer(EVERY_KIND);
     const user = userEvent.setup();
-    showEquipment("/?sheet=item-k-pot");
-    await user.click(
-      within(await screen.findByRole("dialog", { name: "Blauer Topf" })).getByRole("button", {
-        name: "Bearbeiten",
-      }),
-    );
+    showEquipment("/collection/device/k-pot");
+    await pageOf("Blauer Topf");
+    await user.click(edit());
     let form = await screen.findByRole("dialog", { name: "Gerät bearbeiten" });
     expect((within(form).getByLabelText("Durchmesser (optional)") as HTMLInputElement).value).toBe(
       "12,5",
@@ -92,12 +97,9 @@ describe("US-QS-32 · issue 1988 edit one device of each kind (Q-102, F-0227)", 
       "yes",
     );
     cleanup();
-    showEquipment("/?sheet=item-k-lamp");
-    await user.click(
-      within(await screen.findByRole("dialog", { name: "Stecklingslampe" })).getByRole("button", {
-        name: "Bearbeiten",
-      }),
-    );
+    showEquipment("/collection/device/k-lamp");
+    await pageOf("Stecklingslampe");
+    await user.click(edit());
     form = await screen.findByRole("dialog", { name: "Gerät bearbeiten" });
     expect((within(form).getByLabelText("Lichtzone") as HTMLSelectElement).value).toBe("z2");
     expect((within(form).getByLabelText("Preis (optional)") as HTMLInputElement).value).toBe("59");
@@ -106,15 +108,15 @@ describe("US-QS-32 · issue 1988 edit one device of each kind (Q-102, F-0227)", 
   it("US-QS-32 a changed price shows in the costs and a changed state shows in the row at once", async () => {
     changeServer([row({ id: "e1", name: "Stecklingslampe", lightZoneId: "z2", priceEur: 59 })]);
     const user = userEvent.setup();
-    showEquipment("/?sheet=item-e1");
-    const open = await screen.findByRole("dialog", { name: "Stecklingslampe" });
-    await user.click(within(open).getByRole("button", { name: "Bearbeiten" }));
+    showEquipment("/collection/device/e1");
+    await pageOf("Stecklingslampe");
+    await user.click(edit());
     const form = await screen.findByRole("dialog", { name: "Gerät bearbeiten" });
     await user.clear(within(form).getByLabelText("Preis (optional)"));
     await user.type(within(form).getByLabelText("Preis (optional)"), "49,90");
     await user.selectOptions(within(form).getByLabelText("Zustand"), "defective");
     await user.click(within(form).getByRole("button", { name: "Gerät sichern" }));
-    const item = await screen.findByRole("dialog", { name: "Stecklingslampe" });
+    const item = await pageOf("Stecklingslampe");
     await waitFor(() => expect(badges(item)).toHaveLength(1));
     expect(plain(item.textContent)).not.toContain("Aktiv");
     expect(item.textContent).toContain("49,90");
@@ -123,9 +125,9 @@ describe("US-QS-32 · issue 1988 edit one device of each kind (Q-102, F-0227)", 
   it("US-QS-32 · P-03 a name cleared in the form is refused in the form and nothing is sent", async () => {
     const server = changeServer(EVERY_KIND);
     const user = userEvent.setup();
-    showEquipment("/?sheet=item-k-timer");
-    const open = await screen.findByRole("dialog", { name: "Zeitschaltuhr" });
-    await user.click(within(open).getByRole("button", { name: "Bearbeiten" }));
+    showEquipment("/collection/device/k-timer");
+    await pageOf("Zeitschaltuhr");
+    await user.click(edit());
     const form = await screen.findByRole("dialog", { name: "Gerät bearbeiten" });
     await user.clear(within(form).getByLabelText("Name"));
     await user.click(within(form).getByRole("button", { name: "Gerät sichern" }));
@@ -135,21 +137,22 @@ describe("US-QS-32 · issue 1988 edit one device of each kind (Q-102, F-0227)", 
 });
 
 describe("US-QS-32 · issue 1988 delete with undo (Q-102, Q-122, SG-FEED-03)", () => {
-  const timerLayer = "/?sheet=item-k-timer";
+  const timerPage = "/collection/device/k-timer";
   const deleteTimer = async (user: ReturnType<typeof userEvent.setup>) => {
-    const card = await screen.findByRole("dialog", { name: "Zeitschaltuhr" });
-    await user.click(within(card).getByRole("button", { name: "Mehr" }));
+    await pageOf("Zeitschaltuhr");
+    await user.click(screen.getByRole("button", { name: "Mehr" }));
     await user.click(await screen.findByRole("menuitem", { name: "Gerät löschen" }));
   };
   const advance = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 
-  it("US-QS-32 'Gerät löschen' leaves the layer and every count at once and says 'Gelöscht · Rückgängig' for 8 s, then deletes", async () => {
+  it("US-QS-32 'Gerät löschen' leaves the page for the list and every count at once and says 'Gelöscht · Rückgängig' for 8 s, then deletes", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const server = changeServer(EVERY_KIND);
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    showEquipment(timerLayer);
+    showEquipment(timerPage);
     await deleteTimer(user);
-    expect(screen.queryByRole("dialog", { name: "Zeitschaltuhr" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Zeitschaltuhr" })).toBeNull();
+    expect(where()).toBe(DEVICE_LIST);
     // No question: the row of the page says it, and the count follows the list without a request.
     expect(await screen.findByText("Gelöscht")).toBeTruthy();
     expect(
@@ -172,7 +175,7 @@ describe("US-QS-32 · issue 1988 delete with undo (Q-102, Q-122, SG-FEED-03)", (
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const server = changeServer(EVERY_KIND);
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    showEquipment(timerLayer);
+    showEquipment(timerPage);
     await deleteTimer(user);
     await user.click(
       await screen.findByRole("button", { name: "Rückgängig: Löschen von „Zeitschaltuhr“" }),
@@ -189,12 +192,12 @@ describe("US-QS-32 · issue 1988 delete with undo (Q-102, Q-122, SG-FEED-03)", (
     vi.useFakeTimers({ shouldAdvanceTime: true });
     changeServer(EVERY_KIND);
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    showEquipment(timerLayer);
+    showEquipment(timerPage);
     await deleteTimer(user);
     await user.click(openItems());
     const list = await screen.findByRole("dialog", { name: "Geräte" });
     expect(within(list).getByText("Gelöscht")).toBeTruthy();
-    expect(within(list).queryByRole("button", { name: /^Zeitschaltuhr/ })).toBeNull();
+    expect(within(list).queryByRole("link", { name: /^Zeitschaltuhr/ })).toBeNull();
     await advance(8_500);
     await waitFor(() => expect(within(list).queryByText("Gelöscht")).toBeNull());
   });
@@ -205,9 +208,9 @@ describe("US-QS-32 · issue 1988 delete with undo (Q-102, Q-122, SG-FEED-03)", (
       refuseDelete: { status: 409, code: "equipment.in_use" },
     });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    showEquipment("/?sheet=item-k-pot");
-    const card = await screen.findByRole("dialog", { name: "Blauer Topf" });
-    await user.click(within(card).getByRole("button", { name: "Mehr" }));
+    showEquipment("/collection/device/k-pot");
+    await pageOf("Blauer Topf");
+    await user.click(screen.getByRole("button", { name: "Mehr" }));
     await user.click(await screen.findByRole("menuitem", { name: "Gerät löschen" }));
     expect(tile("9 Geräte")).toBe(true);
     await advance(8_500);
@@ -221,7 +224,7 @@ describe("US-QS-32 · issue 1988 delete with undo (Q-102, Q-122, SG-FEED-03)", (
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const server = changeServer(EVERY_KIND);
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    const view = showEquipment(timerLayer);
+    const view = showEquipment(timerPage);
     await deleteTimer(user);
     expect(sentOf(server, "DELETE")).toHaveLength(0);
     view.unmount();
@@ -234,7 +237,7 @@ describe("US-QS-32 · issue 1988 delete with undo (Q-102, Q-122, SG-FEED-03)", (
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const server = changeServer(EVERY_KIND);
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    showEquipment(timerLayer);
+    showEquipment(timerPage);
     await deleteTimer(user);
     act(() => void window.dispatchEvent(new Event("pagehide")));
     await waitFor(() => expect(sentOf(server, "DELETE")).toHaveLength(1));
@@ -247,14 +250,14 @@ describe("US-QS-32 · issue 1988 delete with undo (Q-102, Q-122, SG-FEED-03)", (
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const server = changeServer(EVERY_KIND);
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    showEquipment(timerLayer);
+    showEquipment(timerPage);
     await deleteTimer(user);
     // The reload that follows a saved change of another device must not flush the held window.
     await user.click(openItems());
     const list = await screen.findByRole("dialog", { name: "Geräte" });
-    await user.click(await within(list).findByRole("button", { name: /^Feuchtesensor/ }));
-    const card = await screen.findByRole("dialog", { name: "Feuchtesensor" });
-    await user.click(within(card).getByRole("button", { name: "Bearbeiten" }));
+    await user.click(await within(list).findByRole("link", { name: /^Feuchtesensor/ }));
+    await pageOf("Feuchtesensor");
+    await user.click(edit());
     const form = await screen.findByRole("dialog", { name: "Gerät bearbeiten" });
     await user.type(within(form).getByLabelText("Name"), " 2");
     await user.click(within(form).getByRole("button", { name: "Gerät sichern" }));
@@ -269,8 +272,8 @@ describe("US-QS-32 · issue 1988 numbers stay whole and a defect is an amber bad
   it("US-QS-32 a model 'Grow 100' at 360 px is not broken inside the number", async () => {
     setViewportWidth(360);
     changeServer([row({ manufacturer: "Beispiel GmbH", model: "Grow 100", name: "Wuchslampe" })]);
-    showEquipment("/?sheet=item-e1");
-    const card = await screen.findByRole("dialog", { name: "Wuchslampe" });
+    showEquipment("/collection/device/e1");
+    const card = await pageOf("Wuchslampe");
     const value = within(card).getByText(/Beispiel GmbH/);
     expect(value.tagName).toBe("DD");
     // A no-break space joins "Grow" and "100": the value breaks before "Grow", never inside it.
@@ -278,13 +281,13 @@ describe("US-QS-32 · issue 1988 numbers stay whole and a defect is an amber bad
     expect(value.className).toContain("[overflow-wrap:break-word]");
   });
 
-  it("US-QS-32 a defective lamp shows the amber badge in its layer and in both lists, 'Aktiv' nowhere", async () => {
+  it("US-QS-32 a defective lamp shows the amber badge on its page and in both lists, 'Aktiv' nowhere", async () => {
     changeServer([
       row({ id: "e1", name: "Stecklingslampe", status: "defective", lightZoneId: "z2" }),
       row({ id: "e2", name: "Regallampe", status: "active", lightZoneId: "z2" }),
     ]);
-    showEquipment("/?sheet=item-e1");
-    const card = await screen.findByRole("dialog", { name: "Stecklingslampe" });
+    showEquipment("/collection/device/e1");
+    const card = await pageOf("Stecklingslampe");
     expect(badges(card)).toHaveLength(1);
     expect(plain(card.textContent)).not.toContain("Aktiv");
     cleanup();
@@ -324,5 +327,72 @@ describe("US-QS-32 · issue 1988 numbers stay whole and a defect is an amber bad
     expect(plain(old?.textContent)).toContain("Ausgemustert · Lampe");
     expect(badges(old as HTMLElement)).toHaveLength(0);
     expect(plain(items.textContent)).not.toContain("Aktiv");
+  });
+});
+
+describe("US-QS-32 · US-EQU-01 the device is a pushed page with its own edit layer (HIG object details)", () => {
+  it("US-QS-32 the page holds the device under its name, with 'Bearbeiten' and 'Mehr' in the bar and the way back to the Sammlung", async () => {
+    changeServer(EVERY_KIND);
+    showEquipment("/collection/device/k-timer");
+    const page = await pageOf("Zeitschaltuhr");
+    expect(within(page).getByRole("heading", { level: 1, name: "Zeitschaltuhr" })).toBeTruthy();
+    expect(within(page).getByRole("button", { name: "Bearbeiten" })).toBeTruthy();
+    expect(within(page).getByRole("button", { name: "Mehr" })).toBeTruthy();
+    expect(within(page).getByRole("button", { name: "Zurück zur Sammlung" })).toBeTruthy();
+    // It is a page of its own, not a layer: nothing floats above the list.
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("US-QS-32 a row of the list opens the page of the device and replaces the layer, so Back leaves the list", async () => {
+    changeServer(EVERY_KIND);
+    const user = userEvent.setup();
+    showEquipment(DEVICE_LIST);
+    await user.click((await screen.findAllByRole("button", { name: /^Geräte/ }))[0] as HTMLElement);
+    const list = await screen.findByRole("dialog", { name: "Geräte" });
+    await user.click(await within(list).findByRole("link", { name: /^Feuchtesensor/ }));
+    await pageOf("Feuchtesensor");
+    expect(where()).toBe("/collection/device/k-sensor");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("US-QS-32 Back from the edit form returns to the page of the device, not to a sheet under a sheet", async () => {
+    changeServer(EVERY_KIND);
+    const user = userEvent.setup();
+    showEquipment("/collection/device/k-timer");
+    await pageOf("Zeitschaltuhr");
+    await user.click(edit());
+    await screen.findByRole("dialog", { name: "Gerät bearbeiten" });
+    expect(where()).toBe("/collection/device/k-timer?sheet=edit");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(where()).toBe("/collection/device/k-timer");
+    expect(await pageOf("Zeitschaltuhr")).toBeTruthy();
+  });
+
+  it("US-EQU-01 · P-09 a device that is not there names it and leads to the list, keeping its address", async () => {
+    changeServer(EVERY_KIND);
+    showEquipment("/collection/device/nobody");
+    const page = await pageOf("Gerät");
+    expect(within(page).getByText("Dieses Gerät gibt es nicht mehr")).toBeTruthy();
+    const action = within(page).getByRole("link", { name: "Zu den Geräten" });
+    expect(action.getAttribute("href")).toBe(DEVICE_LIST);
+    expect(where()).toBe("/collection/device/nobody");
+    expect(within(page).queryByRole("button", { name: "Bearbeiten" })).toBeNull();
+  });
+
+  it("US-EQU-01 · SG-NAV-09 an id that does not decode names no device either", async () => {
+    changeServer(EVERY_KIND);
+    showEquipment("/collection/device/%E0%A4%A");
+    const page = await pageOf("Gerät");
+    expect(within(page).getByText("Dieses Gerät gibt es nicht mehr")).toBeTruthy();
+  });
+
+  it("US-QS-32 '?sheet=new' is always the blank form of Neues Gerät, and its kind can be chosen", async () => {
+    changeServer(EVERY_KIND);
+    showEquipment("/?sheet=new");
+    const form = await screen.findByRole("dialog", { name: "Neues Gerät" });
+    expect((within(form).getByLabelText("Name") as HTMLInputElement).value).toBe("");
+    expect((within(form).getByLabelText("Art") as HTMLSelectElement).disabled).toBe(false);
+    expect(form.textContent).not.toContain("Die Art lässt sich nicht ändern.");
   });
 });

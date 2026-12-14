@@ -12,6 +12,7 @@ import { useLampActions } from "../../lamp-actions/lamp-actions";
 import { LampOutcome } from "../../lamp-actions/lamp-outcome/lamp-outcome";
 import { useWishActions } from "../../../overviews/wishes-view/use-wish-actions";
 import { useRecord } from "../use-record/use-record";
+import { DevicePage } from "../device-page/device-page";
 import { useDelete } from "../use-change/use-delete";
 import { useUpdate } from "../use-change/use-update";
 import { withoutHidden } from "../use-change/live-data";
@@ -116,6 +117,8 @@ function Opener(props: {
  * write shows at its row or control and is announced (SG-FEED-01, F-0160); only a refusal is shown, in its layer.
  * "Gekauft" on an equipment wish fills the form and opens it (US-EQU-08). Until the first device the page is its empty state
  * (Q-74, US-QS-32); a deleted device leaves every list and count at once and stays in its row for the undo (SG-FEED-03).
+ * The page of a device (`device`, US-EQU-01) replaces the screen but not its hooks, so a deletion that waits for its undo
+ * stays held when the page goes back to the list.
  */
 export function EquipmentBody(props: {
   data: EquipmentData;
@@ -123,12 +126,25 @@ export function EquipmentBody(props: {
   token: Token;
   onWritten: () => void;
   host: Host | undefined;
+  /** The id of the device whose page the address names, `null` for the screen itself. */
+  device: string | null;
 }) {
   const { record, update, del, sheet, lamps, wishes, outcome } = useEquipmentWrites(props);
   const data = withoutHidden(props.data, del.hidden);
   const wishCount =
     data.wishes.open.length + data.wishes.bought.length + data.wishes.discarded.length;
   const none = data.items.length === 0;
+  if (props.device !== null)
+    return (
+      <DevicePage
+        id={props.device}
+        data={data}
+        lamps={lamps}
+        update={update}
+        del={del}
+        outcome={outcome}
+      />
+    );
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <ReportCaption host={props.host} count={data.items.length} />
@@ -143,7 +159,6 @@ export function EquipmentBody(props: {
         record={record}
         fill={record.fill}
         outcome={outcome}
-        update={update}
         del={del}
       />
     </div>

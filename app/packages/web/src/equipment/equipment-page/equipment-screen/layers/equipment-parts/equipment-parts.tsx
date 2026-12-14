@@ -13,7 +13,7 @@ import { CostsView } from "../../../../overviews/costs-view/costs-view";
 import { SensorsView } from "../../../../overviews/sensors-view/sensors-view";
 import { ZonesView } from "../../../../overviews/zones-view/zones-view";
 import type { useLampActions } from "../../../lamp-actions/lamp-actions";
-import { ItemRow } from "../../item-layer/item-layer";
+import { ItemRow } from "../../item-row/item-row";
 import type { useDelete } from "../../use-change/use-delete";
 import table from "../../../../equipment.de.json";
 

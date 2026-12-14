@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { StrictMode, type ReactElement } from "react";
+import type { ReactElement } from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import userEvent from "@testing-library/user-event";
@@ -138,8 +138,8 @@ afterEach(() => {
 describe("US-EQU-01 equipment page", () => {
   it("US-EQU-01 shows missing values as unknown, never guessed (P-08)", async () => {
     fakeServer([item()]);
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=item-e1");
-    const card = await screen.findByRole("dialog", { name: "Zone 3" });
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/device/e1");
+    const card = await screen.findByRole("region", { name: "Zone 3" });
     // "Aktiv" is the normal state and shows nothing; a defect is an amber badge (Q-103, US-QS-32).
     expect(plain(card.textContent)).not.toContain("Aktiv");
     expect(plain(card.textContent)).toContain("Lampe");
@@ -153,8 +153,8 @@ describe("US-EQU-01 equipment page", () => {
 
   it("US-QS-15 SG-TYPE-05 at 360 px a retirement and the kind of an item card are one part each, so neither breaks inside (issue 2640, US-QS-32)", async () => {
     fakeServer([item({ status: "retired" })]);
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=item-e1");
-    const card = await screen.findByRole("dialog", { name: "Zone 3" });
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/device/e1");
+    const card = await screen.findByRole("region", { name: "Zone 3" });
     const parts = Array.from(card.querySelectorAll<HTMLElement>("[data-meta-part]"));
     expect(parts.map((p) => plain(p.textContent))).toEqual(["Ausgemustert ·", "Lampe"]);
     for (const part of parts)
@@ -169,8 +169,8 @@ describe("US-EQU-01 equipment page", () => {
 
   it("US-QS-32 'Gekauft am' shows the date as TT.MM.JJJJ, never the stored form", async () => {
     fakeServer([item({ boughtAt: "2026-10-03" })]);
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=item-e1");
-    const card = await screen.findByRole("dialog", { name: "Zone 3" });
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/device/e1");
+    const card = await screen.findByRole("region", { name: "Zone 3" });
     const value = within(card).getByText("03.10.2026");
     expect(value.tagName).toBe("DD");
     expect(value.previousElementSibling?.textContent).toBe("Gekauft am");
@@ -618,7 +618,7 @@ describe("US-QS-22 the equipment fits one screen", () => {
     expect(screen.queryByText("Zone 3")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: /^Geräte 1\u00a0Gerät/ }));
     const layer = await screen.findByRole("dialog", { name: "Geräte" });
-    expect(within(layer).getByRole("button", { name: /Zone 3/ })).toBeTruthy();
+    expect(within(layer).getByRole("link", { name: /Zone 3/ })).toBeTruthy();
   });
 
   it("US-QS-15 · US-QS-22 the list of what I own is one scroll list inside its layer: every entry, no pages, no address part", async () => {
@@ -631,17 +631,18 @@ describe("US-QS-22 the equipment fits one screen", () => {
     ]);
     view(<EquipmentPage api="http://api" token={token} />, "/?sheet=items");
     const layer = await screen.findByRole("dialog", { name: "Geräte" });
-    expect(await within(layer).findByRole("button", { name: /Teil 7/ })).toBeTruthy();
+    expect(await within(layer).findByRole("link", { name: /Teil 7/ })).toBeTruthy();
     expect(within(layer).queryByText(/Seite \d+ von \d+/)).toBeNull();
     expect(within(layer).queryByRole("button", { name: "Weiter" })).toBeNull();
   });
 
-  it("US-QS-22 a row of the list opens the record as its own layer", async () => {
+  it("US-QS-22 US-QS-32 a row of the list opens the page of the device, not a layer", async () => {
     fakeServer([item()]);
     view(<EquipmentPage api="http://api" token={token} />, "/?sheet=items");
-    await userEvent.click(await screen.findByRole("button", { name: /Zone 3/ }));
-    const layer = await screen.findByRole("dialog", { name: "Zone 3" });
-    expect(within(layer).getByText(/Noch unbekannt: Hersteller und Modell/)).toBeTruthy();
+    await userEvent.click(await screen.findByRole("link", { name: /Zone 3/ }));
+    const page = await screen.findByRole("region", { name: "Zone 3" });
+    expect(within(page).getByText(/Noch unbekannt: Hersteller und Modell/)).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("US-QS-32 · SG-COLOR-04 a defective device shows an amber 'Defekt' badge beside its name; an active one shows no 'Aktiv'; 'Ausgemustert' leads the meta line, with no badge", async () => {
@@ -651,12 +652,12 @@ describe("US-QS-22 the equipment fits one screen", () => {
       item({ id: "e3", name: "Lampe alt", status: "retired" }),
     ]);
     view(<EquipmentPage api="http://api" token={token} />, "/?sheet=items");
-    const defective = await screen.findByRole("button", { name: /Lampe defekt/ });
+    const defective = await screen.findByRole("link", { name: /Lampe defekt/ });
     expect(within(defective).getByText("Defekt").className.split(" ")).toContain("bg-warning");
-    const active = screen.getByRole("button", { name: /Lampe aktiv/ });
+    const active = screen.getByRole("link", { name: /Lampe aktiv/ });
     expect(active.textContent).not.toContain("Aktiv");
     expect(active.textContent).not.toContain("Defekt");
-    const retired = screen.getByRole("button", { name: /Lampe alt/ });
+    const retired = screen.getByRole("link", { name: /Lampe alt/ });
     // The retirement is plain muted text at the head of the meta line, so the row has no trailing badge at all.
     expect(plain(retired.querySelector("[data-row-meta]")?.textContent)).toBe(
       "Ausgemustert · Lampe · Lichtzone fehlt",
@@ -669,7 +670,7 @@ describe("US-QS-22 the equipment fits one screen", () => {
   it("US-QS-32 · P-10 'Ausgemustert' leads the meta line as plain muted text; no trailing badge is left to squeeze the name", async () => {
     fakeServer([item({ id: "e3", name: "Lampe alt", status: "retired" })]);
     view(<EquipmentPage api="http://api" token={token} />, "/?sheet=items");
-    const row = await screen.findByRole("button", { name: /Lampe alt/ });
+    const row = await screen.findByRole("link", { name: /Lampe alt/ });
     const meta = row.querySelector("[data-row-meta]") as HTMLElement;
     expect(plain(meta.textContent)).toBe("Ausgemustert · Lampe · Lichtzone fehlt");
     expect(meta.className.split(" ")).toEqual(
@@ -682,35 +683,6 @@ describe("US-QS-22 the equipment fits one screen", () => {
     expect(plain(row.textContent)).toBe("Lampe alt Ausgemustert · Lampe · Lichtzone fehlt");
     expect(row.querySelectorAll("svg")).toHaveLength(2);
   });
-
-  it.each([360, 1440])(
-    "US-QS-15 · US-QS-22 at %i px, Escape closes an item and the focus returns to the row it was opened from (WCAG 2.4.3)",
-    async (width) => {
-      setViewportWidth(width);
-      try {
-        fakeServer([item(), item({ id: "e2", name: "Timer A", type: "Timer" })]);
-        // StrictMode runs the mount effects twice in development, as the app does (issue 1363).
-        view(
-          <StrictMode>
-            <EquipmentPage api="http://api" token={token} />
-          </StrictMode>,
-        );
-        await userEvent.click(await screen.findByRole("button", { name: /^Geräte 2\u00a0Geräte/ }));
-        await userEvent.click(await screen.findByRole("button", { name: /Zone 3/ }));
-        await screen.findByRole("heading", { name: "Zone 3" });
-        await userEvent.keyboard("{Escape}");
-        // The list layer mounts again with new rows: the row of the item is the one that must hold the focus.
-        const row = await screen.findByRole("button", { name: /Zone 3/ });
-        await waitFor(() => expect(document.activeElement).toBe(row));
-        // Radix restores its own focus after a timer; the row keeps it.
-        await new Promise((resolve) => setTimeout(resolve, 100));
-        expect(document.activeElement).toBe(row);
-      } finally {
-        // The later tests of this file expect the default phone viewport of the test setup.
-        setViewportWidth(360);
-      }
-    },
-  );
 
   it("US-QS-22 · P-09 a part without records says so and names the next step", async () => {
     fakeServer([]);
@@ -912,7 +884,7 @@ describe("US-QS-22 the equipment fits one screen", () => {
         ? response(200, { ...substrate, supply: JSON.parse(String(init.body)).supply })
         : (base?.(url, init) ?? response(404, {})),
     );
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=item-s1");
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/device/s1");
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Wird knapp" }));
     const undo = await screen.findByRole("button", { name: /^Rückgängig/ });
@@ -949,10 +921,10 @@ describe("US-QS-32 zone names and a missing zone in equipment", () => {
     );
     view(<EquipmentPage api="http://api" token={token} />, "/?sheet=items");
     const layer = await screen.findByRole("dialog", { name: "Geräte" });
-    const regal = await within(layer).findByRole("button", { name: /Regal Lampe/ });
+    const regal = await within(layer).findByRole("link", { name: /Regal Lampe/ });
     expect(plain(regal.textContent)).toContain("Lampe · Zone 1 (Stecklingslicht)");
     expect(regal.textContent).not.toContain("Zone 1 · Stecklingslicht");
-    const lose = within(layer).getByRole("button", { name: /Lose Lampe/ });
+    const lose = within(layer).getByRole("link", { name: /Lose Lampe/ });
     expect(lose.textContent).toContain("Lichtzone fehlt");
     expect(lose.textContent).not.toContain("ohne Zone");
   });
@@ -962,8 +934,8 @@ describe("US-QS-32 zone names and a missing zone in equipment", () => {
       zones: [CUTTING],
       unassigned: [],
     });
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=item-e1");
-    const card = await screen.findByRole("dialog", { name: "Regal Lampe" });
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/device/e1");
+    const card = await screen.findByRole("region", { name: "Regal Lampe" });
     expect(card.textContent).toContain("Lichtzone");
     expect(card.textContent).toContain("Zone 1 · Stecklingslicht");
     expect(card.textContent).not.toContain("Zone 1 (Stecklingslicht)");
@@ -978,8 +950,8 @@ describe("US-QS-32 zone names and a missing zone in equipment", () => {
         unassigned: [],
       },
     );
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=item-e1");
-    const card = await screen.findByRole("dialog", { name: "Regal Lampe" });
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/device/e1");
+    const card = await screen.findByRole("region", { name: "Regal Lampe" });
     const value = within(card).getByText("Acme Modell X");
     expect(value.className.split(" ")).toContain("[overflow-wrap:break-word]");
     expect(value.className).not.toContain("break-all");
@@ -1117,7 +1089,7 @@ describe("US-QS-32 the equipment rows are flat grouped rows (FX-35, SG-LIST-03, 
   it("US-QS-32 an item is one object row: a drawn placeholder, its name, the facts line, and the Defekt badge as its one trailing element", async () => {
     fakeServer([item({ id: "e1", name: "Lampe defekt", status: "defective" })]);
     view(<EquipmentPage api="http://api" token={token} />, "/?sheet=items");
-    const row = await screen.findByRole("button", { name: /Lampe defekt/ });
+    const row = await screen.findByRole("link", { name: /Lampe defekt/ });
     expect(row.querySelector('[class~="size-[56px]"] svg')).not.toBeNull();
     expect(plain(row.querySelector("[data-row-meta]")?.textContent)).toBe(
       "Lampe · Lichtzone fehlt",
@@ -1125,9 +1097,11 @@ describe("US-QS-32 the equipment rows are flat grouped rows (FX-35, SG-LIST-03, 
     expect(within(row).getByText("Defekt").className).toContain("bg-warning");
     // The badge takes the place of the chevron: the placeholder is the row's only icon (SG-LIST-03).
     expect(row.querySelectorAll("svg")).toHaveLength(1);
-    expect(row.getAttribute("aria-haspopup")).toBe("dialog");
+    // A device opens as a page of its own (a link), not as a layer.
+    expect(row.getAttribute("href")).toBe("/collection/device/e1");
+    expect(row.getAttribute("aria-haspopup")).toBeNull();
     await userEvent.click(row);
-    expect(await screen.findByRole("dialog", { name: "Lampe defekt" })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "Lampe defekt" })).toBeTruthy();
   });
 });
 

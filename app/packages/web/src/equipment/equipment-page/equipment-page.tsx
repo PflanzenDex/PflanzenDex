@@ -5,45 +5,72 @@ import { loadEquipment, type EquipmentData } from "../equipment-api";
 import { EquipmentBody, type Host } from "./equipment-screen/equipment-body/equipment-body";
 import { EquipmentPageSkeleton } from "./equipment-page.skeleton";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
+import { useDevicePageId } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "../equipment.de.json";
 
+const t = texts(table);
 const KEY = ["equipment", "list"] as const;
 type Token = () => Promise<string | undefined>;
 
 /**
  * Equipment (US-EQU-01): the list of what the keeper owns and the form to record more. It works without any
- * recommendation (FR-EQU-01) and is private to the account (P-05). The destination "Sammlung" shows it below its title.
+ * recommendation (FR-EQU-01) and is private to the account (P-05). The destination "Sammlung" shows it below its title; the page
+ * of a device (`/collection/device/<id>`) replaces it there, with a heading of its own and the free height of the destination.
  */
 export function EquipmentPage(props: { api: string; token: Token; host?: Host }) {
   const { api, token, host } = props;
+  const device = useDevicePageId();
   const reload = useInvalidate(KEY);
   const social = useFeature("social");
   const recommendations = useFeature("recommendations");
   const load = useCallback(
-    (t: string) => loadEquipment(api, t, fetch, { sharing: social, recommendations }),
+    (tok: string) => loadEquipment(api, tok, fetch, { sharing: social, recommendations }),
     [api, social, recommendations],
   );
+  const page = device !== null;
+  const loading = t(page ? "device.loading" : "page.loading");
   return (
-    <div className={host ? "min-w-0" : "rounded-2xl border border-border bg-card px-4 py-6 md:p-7"}>
-      <section aria-labelledby="equipment-title" className="flex min-w-0 flex-col gap-3">
-        {host ? (
+    <div
+      className={
+        page
+          ? "flex min-h-0 min-w-0 flex-1 flex-col"
+          : host
+            ? "min-w-0"
+            : "rounded-2xl border border-border bg-card px-4 py-6 md:p-7"
+      }
+    >
+      <section
+        {...(page ? {} : { "aria-labelledby": "equipment-title" })}
+        className={
+          page ? "flex min-h-0 min-w-0 flex-1 flex-col gap-3" : "flex min-w-0 flex-col gap-3"
+        }
+      >
+        {page ? null : host ? (
           <h2 id="equipment-title" className="sr-only">
-            Geräte
+            {t("page.title")}
           </h2>
         ) : (
-          <PageHeader headingId="equipment-title" title="Geräte" />
+          <PageHeader headingId="equipment-title" title={t("page.title")} />
         )}
-        <p className="text-sm text-muted-foreground">
-          Alles für die Pflege außer den Pflanzen; Fehlendes bleibt „unbekannt“.
-        </p>
+        {page ? null : <p className="text-sm text-muted-foreground">{t("page.help")}</p>}
         <LoadFrame
           queryKey={KEY}
           token={token}
           load={load}
-          loadingText="Geräte werden geladen …"
-          loadingFallback={<EquipmentPageSkeleton label="Geräte werden geladen …" />}
+          loadingText={loading}
+          loadingFallback={<EquipmentPageSkeleton label={loading} page={page} />}
+          {...(page ? { heading: t("device.title") } : {})}
         >
           {(data: EquipmentData) => (
-            <EquipmentBody data={data} api={api} token={token} onWritten={reload} host={host} />
+            <EquipmentBody
+              data={data}
+              api={api}
+              token={token}
+              onWritten={reload}
+              host={host}
+              device={device}
+            />
           )}
         </LoadFrame>
       </section>

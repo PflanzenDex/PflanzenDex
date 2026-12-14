@@ -2,7 +2,8 @@ import type { Need } from "@pflanzendex/core";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
-import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
+import { deviceAddress } from "@/shared/patterns/navigation/navigation/navigation";
+import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import type { EquipmentFill } from "../../equipment-form/equipment-form";
@@ -14,10 +15,6 @@ const t = texts(table);
 /** `ScrollEntries` asks for a part size; the needs are all loaded and have no `paging`, so every need is on the list at once (US-QS-15). */
 const NEEDS_PER_PART = 2;
 
-/** The address of a device's record: the equipment page with its item layer open (US-QS-22). */
-const itemAddress = (id: string) =>
-  `${PATHS.collection}?view=equipment&sheet=item-${encodeURIComponent(id)}`;
-
 /**
  * One need as a row (US-QS-32, SG-TOUCH-02). The title is the core's next action, so the title says the step; the target
  * is where that step is done, and a row whose step happens outside the app (buying) is plain text with no chevron. The
@@ -28,7 +25,17 @@ function NeedRow(props: { need: Need; fill: (prefill: EquipmentFill, from: HTMLE
   const meta = t("needs.meta", { reason: need.reason, source: need.source });
   const target = need.target;
   if (target?.kind === "device")
-    return <GroupedRow bare to={itemAddress(target.id)} title={need.nextAction} meta={meta} />;
+    // The needs are a layer: the link to the page of the device replaces the layer's entry, so Back lands on the equipment (SG-NAV-05).
+    return (
+      <GroupedRow
+        bare
+        to={deviceAddress(target.id)}
+        linkState={pushedState()}
+        replace
+        title={need.nextAction}
+        meta={meta}
+      />
+    );
   if (target?.kind === "zone")
     return (
       <GroupedRow

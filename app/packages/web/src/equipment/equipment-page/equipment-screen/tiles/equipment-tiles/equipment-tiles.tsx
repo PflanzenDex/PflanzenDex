@@ -11,6 +11,8 @@ export const LAMPS_LAYER = "lamps";
 export const SENSORS_LAYER = "sensors";
 export const WISHES_LAYER = "wishes";
 export const NEW_LAYER = "new";
+/** The form of "Bearbeiten" above the page of a device (US-EQU-01, US-QS-32): its own layer, never the blank "Neues Gerät". */
+export const EDIT_LAYER = "edit";
 
 const count = (n: number, one: string, many: string) => `${n}\u00a0${n === 1 ? one : many}`;
 

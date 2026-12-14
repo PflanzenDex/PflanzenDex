@@ -7,7 +7,7 @@ import {
   changeServer,
   row,
   showEquipment,
-} from "../item-layer/change-server/change-server.test-helpers";
+} from "../device-page/change-server/change-server.test-helpers";
 
 afterEach(() => {
   cleanup();

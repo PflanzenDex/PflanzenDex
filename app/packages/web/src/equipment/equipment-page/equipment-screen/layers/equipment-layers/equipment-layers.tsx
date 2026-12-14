@@ -6,7 +6,6 @@ import { RecommendationsView } from "../../../../overviews/needs-view/recommenda
 import { NEW_WISH_LAYER, WishesView } from "../../../../overviews/wishes-view/wishes-view";
 import { WishForm } from "../../../../overviews/wishes-view/wish-form/wish-form";
 import type { useWishActions } from "../../../../overviews/wishes-view/use-wish-actions";
-import { ItemLayer } from "../../item-layer/item-layer";
 import { NewForm } from "../new-form/new-form";
 import type { useRecord } from "../../use-record/use-record";
 import {
@@ -18,7 +17,6 @@ import {
   type Fill,
   type Lamps,
 } from "../equipment-parts/equipment-parts";
-import type { useUpdate } from "../../use-change/use-update";
 import {
   COSTS_LAYER,
   ITEMS_LAYER,
@@ -65,7 +63,8 @@ function WishLayers(props: {
   return (
     <>
       <LayerSheet id={WISHES_LAYER} title={t("layers.wishes")}>
-        <div className="flex min-h-0 flex-1 flex-col gap-3">
+        {/* As high as its content, so the layer scrolls and the wishes below the first are reachable (issue 1940). */}
+        <div className="flex flex-col gap-3">
           {props.outcome}
           <WishesView wishes={props.data.wishes} actions={props.actions} />
         </div>
@@ -109,20 +108,20 @@ function PartLayers(props: { data: EquipmentData; lamps: Lamps; fill: Fill; outc
 
 /**
  * The layers of the equipment (US-QS-22): the list of what I own (paged), the costs, the needs, the lamps with their zones
- * and light, the sensors, the wishes and the form. Each mounts its content only while it is open. The record layer holds
- * "Bearbeiten", which opens the form filled in, and "Gerät löschen" (US-QS-32).
+ * and light, the sensors, the wishes and the blank form "Neues Gerät" (`?sheet=new`, US-EQU-01). Each mounts its content only
+ * while it is open. A device opens as a page of its own (`DevicePage`), not as a layer; its form "Bearbeiten" is the layer of
+ * that page.
  */
 export function EquipmentLayers(props: {
   data: EquipmentData;
   lamps: Lamps;
   wishes: Wishes;
-  /** The recording of "Neues Gerät", also the opener of the filled form of "Bearbeiten" (US-QS-32). */
+  /** The recording of "Neues Gerät" (US-QS-32). */
   record: ReturnType<typeof useRecord>;
   /** Opens the form with what a list or a need names: the kind, for a lamp its light zone (US-QS-32). */
   fill: Fill;
   /** The refusal of a write inside a layer; the screen behind it is covered (P-10). */
   outcome: ReactNode;
-  update: ReturnType<typeof useUpdate>;
   del: Delete;
 }) {
   const { data, lamps, fill } = props;
@@ -134,21 +133,10 @@ export function EquipmentLayers(props: {
           <Items data={data} del={props.del} fill={fill} />
         </div>
       </LayerSheet>
-      <ItemLayer
-        data={data}
-        lamps={lamps}
-        outcome={props.outcome}
-        onEdit={props.record.edit}
-        onDelete={props.del.remove}
-      />
       <PartLayers data={data} lamps={lamps} fill={fill} outcome={props.outcome} />
       <WishLayers data={data} actions={props.wishes.actions} outcome={props.outcome} />
-      <LayerSheet
-        id={NEW_LAYER}
-        title={t(props.record.editing ? "layers.edit" : "layers.new")}
-        editsStored={props.record.editing !== null}
-      >
-        <NewForm zones={data.zones.zones} record={props.record} update={props.update} />
+      <LayerSheet id={NEW_LAYER} title={t("layers.new")}>
+        <NewForm zones={data.zones.zones} record={props.record} />
       </LayerSheet>
     </>
   );

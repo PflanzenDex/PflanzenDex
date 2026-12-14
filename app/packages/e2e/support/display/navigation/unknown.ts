@@ -40,10 +40,10 @@ export const UNKNOWN_ADDRESSES: readonly UnknownAddress[] = [
     path: "/collection?view=species&sheet=species-Nirgendwo+nichts",
   },
   {
-    id: "unknown:item",
+    id: "unknown:device",
     home: "collection-equipment-item",
     account: "test2",
-    path: `/collection?view=equipment&sheet=item-${NOBODY}`,
+    path: `/collection/device/${NOBODY}`,
   },
   {
     id: "unknown:wish",

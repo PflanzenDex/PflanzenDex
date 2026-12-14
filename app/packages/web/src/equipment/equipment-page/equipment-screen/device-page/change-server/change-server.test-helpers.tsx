@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
-import { render } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router";
 import { vi } from "vitest";
 import { ToastProvider } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
@@ -154,13 +154,27 @@ export function changeServer(initial: readonly Row[], options: ServerOptions = {
   return { fetchFn, sent, rows: () => rows };
 }
 
-/** Renders the equipment page in the shell of the app (announcer, toasts, layers in the address); `url` opens a layer. */
-export function showEquipment(url: string): ReturnType<typeof render> {
+/** The address the router shows now, as a path with its query, for a test to read (`where()`). */
+function Where() {
+  const { pathname, search } = useLocation();
+  return <output data-testid="where">{`${pathname}${search}`}</output>;
+}
+
+/** The path and query of the address now (what the keeper would see in the bar). */
+export const where = () => screen.getByTestId("where").textContent;
+
+/**
+ * Renders the equipment page in the shell of the app (announcer, toasts, layers in the address); `url` is the address it
+ * starts at, or the entries of the history (the last one is the current one) when a test goes back.
+ */
+export function showEquipment(url: string | readonly string[]): ReturnType<typeof render> {
+  const entries = typeof url === "string" ? [url] : [...url];
   const page: ReactElement = <EquipmentPage api="http://api" token={async () => "tok"} />;
   return render(
     <ToastProvider>
       <AnnouncerProvider>
-        <MemoryRouter initialEntries={[url]}>
+        <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
+          <Where />
           <LayerHost>{page}</LayerHost>
         </MemoryRouter>
       </AnnouncerProvider>

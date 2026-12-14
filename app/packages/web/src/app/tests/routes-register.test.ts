@@ -38,6 +38,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     ...PAGE_TABS.map((tab) => pushedPagePattern(tab, "species")),
     pushedPagePattern("collection", "plant"),
     pushedPagePattern("collection", "wish"),
+    pushedPagePattern("collection", "device"),
     ...Object.values(ACCOUNT_SECTIONS).map((section) => `${PATHS.account}/${section}`),
     ...TODAY_SECTIONS.map(todayAddress),
   ].map(norm);
@@ -68,6 +69,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     'pushedPagePattern(tab, "species")',
     'pushedPagePattern("collection", "plant")',
     'pushedPagePattern("collection", "wish")',
+    'pushedPagePattern("collection", "device")',
     "todayAddress(section)",
   ];
 

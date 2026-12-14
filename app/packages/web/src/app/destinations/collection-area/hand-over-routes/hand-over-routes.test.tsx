@@ -186,3 +186,30 @@ describe("US-QS-32 · FX-41.2 the page of a plant has its own address, and the o
     expect(screen.getByTestId("where").textContent).toBe("/collection?view=plants&sheet=archive");
   });
 });
+
+describe("US-QS-32 · US-EQU-01 the page of a device has its own address, and the old address of its layer leads to it", () => {
+  it("US-QS-32 /collection/device/<id> renders the one area of the Sammlung, at every width, with no species page", async () => {
+    for (const width of [360, 1280]) {
+      setViewportWidth(width);
+      const view = render(app("/collection/device/e1"));
+      expect((await screen.findByTestId("area")).textContent).toBe("collection");
+      expect(screen.queryByTestId("page")).toBeNull();
+      expect(screen.getByTestId("where").textContent).toBe("/collection/device/e1");
+      view.unmount();
+    }
+  });
+
+  it("US-QS-32 the old layer of a device redirects to its page, and the entry is replaced", async () => {
+    setViewportWidth(360);
+    render(app("/collection?view=equipment&sheet=item-e1"));
+    await screen.findByTestId("area");
+    expect(screen.getByTestId("where").textContent).toBe("/collection/device/e1");
+  });
+
+  it("US-QS-32 the list of the devices and its layers stay as they are", async () => {
+    setViewportWidth(360);
+    render(app("/collection?view=equipment&sheet=items"));
+    await screen.findByTestId("area");
+    expect(screen.getByTestId("where").textContent).toBe("/collection?view=equipment&sheet=items");
+  });
+});

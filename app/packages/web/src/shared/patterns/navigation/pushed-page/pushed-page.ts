@@ -4,9 +4,11 @@ import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { PARAM, withoutLayer } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
 import {
   CATALOG_ADDRESS,
+  COLLECTION_DEVICE_BASE,
   COLLECTION_PLANT_BASE,
   COLLECTION_PROFILE_BASE,
   COLLECTION_WISH_BASE,
+  EQUIPMENT_MODE_ADDRESS,
   PLANTS_MODE_ADDRESS,
   PATHS,
   PROFILE_BASE,
@@ -15,7 +17,7 @@ import {
 } from "../navigation/navigation";
 import table from "./pushed-page.de.json";
 
-export { usePlantPageId, useWishPageId } from "./pushed-page.ids";
+export { useDevicePageId, usePlantPageId, useWishPageId } from "./pushed-page.ids";
 
 const t = texts(table);
 
@@ -23,13 +25,13 @@ const t = texts(table);
  * The pages that are pushed in the stack of a tab (US-QS-32, SG-NAV-04, SG-NAV-08, DS-58): the detail of an object stays in
  * the tab it was opened from, so a species opened from "Sammlung" lives at `/collection/species/<id>` and the same species
  * opened from "Entdecken" at `/discover/species/<id>`. The bottom bar keeps the tab selected, because both addresses lie
- * below the path of their tab (`isActivePath`). A later step adds its kind of page here (a plant, a wish, a device) and
- * its parent below; the helpers do not change. The plant (`/collection/plant/<id>`, FX-41.2) and the wish
- * (`/collection/wish/<id>`, F-0163) are pages of the Sammlung only: their kinds have the same base in both tabs, because
+ * below the path of their tab (`isActivePath`). A later step adds its kind of page here and its parent below; the helpers
+ * do not change. The plant (`/collection/plant/<id>`, FX-41.2), the wish (`/collection/wish/<id>`, F-0163) and the device
+ * (`/collection/device/<id>`, US-EQU-01) are pages of the Sammlung only: their kinds have the same base in both tabs, because
  * they belong to no other stack.
  */
 export type PageTab = "collection" | "discover";
-export type PageKind = "species" | "plant" | "wish";
+export type PageKind = "species" | "plant" | "wish" | "device";
 
 /** The tabs that hold pushed pages; a link from a place that belongs to no tab keeps "Entdecken" (`DEFAULT_TAB`). */
 export const PAGE_TABS: readonly PageTab[] = ["collection", "discover"];
@@ -46,6 +48,7 @@ const BASE: Record<PageKind, Record<PageTab, string>> = {
   species: { collection: COLLECTION_PROFILE_BASE, discover: PROFILE_BASE },
   plant: { collection: COLLECTION_PLANT_BASE, discover: COLLECTION_PLANT_BASE },
   wish: { collection: COLLECTION_WISH_BASE, discover: COLLECTION_WISH_BASE },
+  device: { collection: COLLECTION_DEVICE_BASE, discover: COLLECTION_DEVICE_BASE },
 };
 
 /**
@@ -57,6 +60,7 @@ const PARENT: Record<PageKind, Record<PageTab, string>> = {
   species: { collection: SPECIES_MODE_ADDRESS, discover: CATALOG_ADDRESS },
   plant: { collection: PLANTS_MODE_ADDRESS, discover: PLANTS_MODE_ADDRESS },
   wish: { collection: WISHLIST_MODE_ADDRESS, discover: WISHLIST_MODE_ADDRESS },
+  device: { collection: EQUIPMENT_MODE_ADDRESS, discover: EQUIPMENT_MODE_ADDRESS },
 };
 
 /** The route pattern of a kind of page in a tab, e.g. `/collection/species/:pageId`. */
