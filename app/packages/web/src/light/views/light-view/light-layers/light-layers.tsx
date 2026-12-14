@@ -1,5 +1,5 @@
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
-import { Banner } from "@/shared/patterns/states/banner/banner";
+import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { MoreHelp } from "@/shared/ui/more-help";
 import { useState } from "react";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
@@ -7,9 +7,10 @@ import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/l
 import { LightOverviewView } from "../../light-overview-view/light-overview-view";
 import { RulesView } from "../../rules-view";
 import { DerivationForm } from "../../../zones/derivation-view/derivation-view";
+import { locationLayerId } from "../../../zones/location-layer/location-layer";
 import { LocationForm } from "../../../zones/locations-view/locations-view";
 import { ZoneForm } from "../../../zones/zones-view/zones-view";
-import type { LightData, LightOverview, Response } from "../../../shared/light-api/light-api";
+import type { Hint, LightData, LightOverview, Response } from "../../../shared/light-api/light-api";
 import { refusalText } from "@/shared/lib/error-text";
 import type { LightActions } from "../light-view";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -55,25 +56,36 @@ export function CreateLayers(props: { data: LightData; actions: LightActions }) 
   );
 }
 
-/** Hints (US-BES-08): every hint says what to do (P-09); the layer names the unknown zones as well (P-10). */
+/** One hint: the location and what is missing, as one row; it opens the form of that location, where the zone is chosen. */
+function HintRow({ hint, name }: { hint: Hint; name: string | undefined }) {
+  const { openLayer } = useLayer(locationLayerId(hint.locationId));
+  // A hint of a location that the list does not hold (it was just deleted) stays readable, as the API worded it (P-10).
+  if (name === undefined) return <GroupedRow title={hint.text} meta={hint.nextAction} />;
+  return (
+    <GroupedRow
+      haspopup="dialog"
+      title={t("hints.row", { name })}
+      onClick={(event) => openLayer(event.currentTarget)}
+    />
+  );
+}
+
+/**
+ * Hints (US-BES-08): one neutral row per hint, "Gästezimmer: Lichtzone fehlt", with a chevron that opens the form of that
+ * location, so every hint says what to do next (P-09, P-10, issue 1954). No second text and no amber box.
+ */
 export function HintsLayer({ data }: { data: LightData }) {
-  const open = data.locations.filter((l) => l.lightZoneId === null);
   return (
     <LayerSheet id={HINTS} title={t("layers.hints")}>
-      <div className="flex flex-col gap-4">
-        {open.length > 0 && (
-          <Banner variant="warning" title={t("hints.unknownZone")}>
-            {t("hints.unknownZoneText", { names: open.map((l) => l.name).join(", ") })}
-          </Banner>
-        )}
-        <ul className="m-0 flex list-disc flex-col gap-2 pl-5">
-          {data.hints.map((h) => (
-            <li key={h.locationId}>
-              {h.text} {h.nextAction}
-            </li>
-          ))}
-        </ul>
-      </div>
+      <GroupedList>
+        {data.hints.map((h) => (
+          <HintRow
+            key={h.locationId}
+            hint={h}
+            name={data.locations.find((l) => l.id === h.locationId)?.name}
+          />
+        ))}
+      </GroupedList>
     </LayerSheet>
   );
 }

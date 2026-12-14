@@ -3,15 +3,16 @@ import { z } from "zod";
 /** Limits as the server enforces them (assumption: mirrored from the API operations, the server decides, P-03). */
 export const LUX_LIMITS = [1, 200000] as const;
 export const PPFD_LIMITS = [1, 3000] as const;
-export const ORDER_LIMITS = [0, 999] as const;
 export const NAME_MAX = 60;
 
 const whole = (text: string, [min, max]: readonly [number, number]) => {
   const n = Number(text);
   return text.trim() !== "" && Number.isInteger(n) && n >= min && n <= max;
 };
+/** The limits read as German numbers, thousands grouped: "200.000" (Q-124, SG-FMT). */
+const grouped = (n: number) => new Intl.NumberFormat("de-DE").format(n);
 const between = ([min, max]: readonly [number, number]) =>
-  `Gib eine ganze Zahl zwischen ${min} und ${max} ein.`;
+  `Gib eine ganze Zahl zwischen ${grouped(min)} und ${grouped(max)} ein.`;
 
 const name = z.string().trim().min(1, "Gib einen Namen ein.").max(NAME_MAX);
 const required = (limits: readonly [number, number]) =>
@@ -24,7 +25,6 @@ export const zoneSchema = z.object({
   name,
   luxCeiling: required(LUX_LIMITS),
   ppfd: optional(PPFD_LIMITS),
-  sortOrder: optional(ORDER_LIMITS),
 });
 export type ZoneFields = z.infer<typeof zoneSchema>;
 
@@ -48,7 +48,8 @@ export const toZoneInput = (f: ZoneFields) => ({
   name: f.name,
   luxCeiling: Number(f.luxCeiling),
   ppfd: numberOrNull(f.ppfd),
-  sortOrder: numberOrNull(f.sortOrder),
+  // The form never sets the place: the operation puts the zone by its lux ceiling (Q-123).
+  sortOrder: null,
 });
 
 export const toLocationInput = (f: LocationFields) => ({
@@ -64,6 +65,6 @@ export const toDerivationRequest = (f: DerivationFields) => ({
 });
 
 /** Fields of each form a server refusal can point at, in the order of the form. */
-export const ZONE_REFUSABLE = ["name", "luxCeiling", "ppfd", "sortOrder"] as const;
+export const ZONE_REFUSABLE = ["name", "luxCeiling", "ppfd"] as const;
 export const LOCATION_REFUSABLE = ["name", "lightZoneId", "kind"] as const;
 export const DERIVATION_REFUSABLE = ["lightDemandLux", "standardLevel"] as const;

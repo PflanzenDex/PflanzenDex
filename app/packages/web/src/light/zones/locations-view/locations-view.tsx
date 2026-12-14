@@ -1,5 +1,7 @@
 import { useId } from "react";
-import { Form, FormRoot } from "@/shared/ui/form";
+import { useWatch, type Control } from "react-hook-form";
+import { Form, FormField, FormItem, FormMessage, FormRoot } from "@/shared/ui/form";
+import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
 import type { ApiError, LightLocation, LightZone } from "../../shared/light-api/light-api";
 import {
   FORM_GRID,
@@ -29,21 +31,76 @@ export interface LocationInput {
   kind: "indoor" | "outdoor";
 }
 
-/** The hint under the zone field, and the sentence of what a change of the zone reaches when there is one (Q-139). */
-const zoneDescription = (note?: string) =>
-  [ui("location.zoneHint"), note].filter(Boolean).join(" ");
+/**
+ * The line under the zone field: what "Keine Lichtzone" costs, said only while it is chosen (issue 1953), and the sentence of
+ * what a change of the zone reaches when there is one (Q-139).
+ */
+const zoneDescription = (none: boolean, note?: string) =>
+  [none ? ui("location.zoneHint") : "", note].filter(Boolean).join(" ") || undefined;
 
-/** The choices of the zone field: no zone, then every zone of the account. */
+/** The choices of the zone field: every zone of the account, then the short "Keine Lichtzone" (issue 1953). */
 const ZoneOptions = ({ zones }: { zones: readonly LightZone[] }) => (
   <>
-    <option value="">{ui("location.zoneNone")}</option>
     {zones.map((z) => (
       <option key={z.id} value={z.id}>
         {zoneLabel(z.name)}
       </option>
     ))}
+    <option value="">{ui("location.zoneNone")}</option>
   </>
 );
+
+/**
+ * The zone a new location starts in (issue 1953): the first zone for adult plants. The first zone of the account is the
+ * cutting light, which no adult plant stands in (US-LIC-01), so the choice starts at the second; an account with fewer
+ * zones starts with none, which says what it costs.
+ */
+const startZone = (zones: readonly LightZone[]): string =>
+  [...zones].sort((a, b) => a.sortOrder - b.sortOrder)[1]?.id ?? "";
+
+/** Two choices are a segmented control (SG-CTRL-04), "Innen" first: the kind of the location, bound to the form. */
+function KindField({ control }: { control: Control<LocationFields> }) {
+  return (
+    <FormField
+      control={control}
+      name="kind"
+      render={({ field }) => (
+        <FormItem>
+          <span className="text-sm font-semibold leading-none">{ui("location.kind")}</span>
+          <SegmentedControl
+            label={ui("location.kind")}
+            options={[
+              { value: "indoor", label: ui("location.indoor") },
+              { value: "outdoor", label: ui("location.outdoor") },
+            ]}
+            value={field.value}
+            onChange={field.onChange}
+          />
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+}
+
+/** The hint of the zone field follows the choice, so the form reads the zone it holds right now. */
+function ZoneField(props: {
+  control: Control<LocationFields>;
+  zones: readonly LightZone[];
+  note: string | undefined;
+}) {
+  const none = useWatch({ control: props.control, name: "lightZoneId" }) === "";
+  return (
+    <SelectField
+      control={props.control}
+      name="lightZoneId"
+      label={ui("location.zone")}
+      description={zoneDescription(none, props.note)}
+    >
+      <ZoneOptions zones={props.zones} />
+    </SelectField>
+  );
+}
 
 /** `clearNote` removes the form's refusal: a key conflict of a new location carries a dismiss that calls it (US-QS-03). */
 type Save = (e: LocationInput, clearNote: () => void) => Promise<ApiError | null>;
@@ -59,7 +116,11 @@ export function LocationForm(props: {
   const s = props.start;
   const sent = useSaveForm<LocationFields>({
     schema: locationSchema,
-    defaults: { name: s?.name ?? "", lightZoneId: s?.lightZoneId ?? "", kind: s?.kind ?? "indoor" },
+    defaults: {
+      name: s?.name ?? "",
+      lightZoneId: s ? (s.lightZoneId ?? "") : startZone(props.zones),
+      kind: s?.kind ?? "indoor",
+    },
     save: (f, clearNote) => props.onSave(toLocationInput(f), clearNote),
     refusable: LOCATION_REFUSABLE,
     clear: !s,
@@ -83,18 +144,8 @@ export function LocationForm(props: {
           maxLength={NAME_MAX}
           autoComplete="off"
         />
-        <SelectField
-          control={control}
-          name="lightZoneId"
-          label={ui("location.zone")}
-          description={zoneDescription(props.zoneNote)}
-        >
-          <ZoneOptions zones={props.zones} />
-        </SelectField>
-        <SelectField control={control} name="kind" label={ui("location.kind")}>
-          <option value="indoor">{ui("location.indoor")}</option>
-          <option value="outdoor">{ui("location.outdoor")}</option>
-        </SelectField>
+        <ZoneField control={control} zones={props.zones} note={props.zoneNote} />
+        <KindField control={control} />
         <RefusalAlert sent={sent} />
         <SaveBar
           formId={formId}

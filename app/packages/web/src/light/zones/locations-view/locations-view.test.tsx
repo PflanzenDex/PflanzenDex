@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isPlain, isTinted } from "@/shared/ui/button.roles";
@@ -26,14 +26,64 @@ describe("US-LIC-05 location form (US-QS-32 · F-0186)", () => {
 });
 
 const zone = { id: "z1", name: "Zone 2", luxCeiling: 15000, ppfd: 300, sortOrder: 2 };
+/** The four standard zones as an account has them: the first is the cutting light, 2 to 4 are for adult plants. */
+const zones = [
+  { id: "a", name: "Zone 1", luxCeiling: 3000, ppfd: 60, sortOrder: 1 },
+  { id: "b", name: "Zone 2", luxCeiling: 15000, ppfd: 300, sortOrder: 2 },
+  { id: "c", name: "Zone 3", luxCeiling: 30000, ppfd: 600, sortOrder: 3 },
+  { id: "d", name: "Zone 4", luxCeiling: 60000, ppfd: 1200, sortOrder: 4 },
+];
 
-describe("US-QS-32 · issue 1960 the light zone of a location", () => {
-  it("US-QS-32 · issue 1960 the empty choice reads 'Keine Lichtzone', and one line under the field says what it does", () => {
+describe("US-LIC-05 · issue 1953 the light zone of a location", () => {
+  it("US-LIC-05 · issue 1953 'Keine Lichtzone' is the last choice and the line under the field appears only while it is chosen", async () => {
     render(<LocationForm zones={[zone]} onSave={vi.fn(async () => null)} />);
     const select = screen.getByRole("combobox", { name: "Lichtzone" });
-    expect(screen.getByRole("option", { name: "Keine Lichtzone" })).toBeTruthy();
-    const hint = screen.getByText("Ohne Lichtzone erscheint der Standort in den Hinweisen.");
+    const options = within(select).getAllByRole("option");
+    expect(options.at(-1)?.textContent).toBe("Keine Lichtzone");
+    // One zone only: the cutting light is the first zone, so nothing is chosen for an adult plant yet.
+    expect((select as HTMLSelectElement).value).toBe("");
+    const hint = screen.getByText("Ohne Lichtzone fehlen die Hinweise zum Licht.");
     expect((select.getAttribute("aria-describedby") ?? "").split(" ")).toContain(hint.id);
+    await userEvent.selectOptions(select, "z1");
+    expect(screen.queryByText("Ohne Lichtzone fehlen die Hinweise zum Licht.")).toBeNull();
+  });
+
+  it("US-LIC-05 · issue 1953 a new location starts in the first zone for adult plants, the second of the account", () => {
+    render(<LocationForm zones={zones} onSave={vi.fn(async () => null)} />);
+    const select = screen.getByRole("combobox", { name: "Lichtzone" }) as HTMLSelectElement;
+    expect(select.value).toBe("b");
+    expect(screen.queryByText("Ohne Lichtzone fehlen die Hinweise zum Licht.")).toBeNull();
+  });
+
+  it("US-LIC-05 · issue 1953 a location that has no zone keeps none when it is changed", () => {
+    const start = { id: "l1", name: "Fensterbank", lightZoneId: null, kind: "indoor" as const };
+    render(<LocationForm zones={zones} start={start} onSave={vi.fn(async () => null)} />);
+    expect((screen.getByRole("combobox", { name: "Lichtzone" }) as HTMLSelectElement).value).toBe(
+      "",
+    );
+    expect(screen.getByText("Ohne Lichtzone fehlen die Hinweise zum Licht.")).toBeTruthy();
+  });
+
+  it("US-LIC-05 · Q-121 'Innen oder außen' is a segmented control with 'Innen' first and chosen, and it saves the other choice", async () => {
+    const onSave = vi.fn(async () => null);
+    render(<LocationForm zones={zones} onSave={onSave} />);
+    const group = screen.getByRole("group", { name: "Innen oder außen" });
+    const buttons = within(group).getAllByRole("button");
+    expect(buttons.map((b) => b.textContent)).toEqual(["Innen", "Außen"]);
+    expect(buttons[0]?.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByRole("combobox", { name: "Innen oder außen" })).toBeNull();
+    await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "Terrasse");
+    await userEvent.click(within(group).getByRole("button", { name: "Außen" }));
+    expect(within(group).getByRole("button", { name: "Außen" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Standort anlegen" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect((onSave.mock.calls as unknown[][])[0]?.[0]).toEqual({
+      name: "Terrasse",
+      lightZoneId: "b",
+      kind: "outdoor",
+    });
   });
 });
 

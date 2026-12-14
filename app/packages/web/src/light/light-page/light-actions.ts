@@ -85,33 +85,39 @@ const saidRestored = (name: string) => ui("locationDelete.restored", { name });
 const releasedOf = (answer: unknown): readonly string[] =>
   ((answer as { released?: readonly { id: string }[] }).released ?? []).map((p) => p.id);
 
-/** The writes on the light zones; the zone leaves the list and the live region says it (SG-FEED-01, SG-FEED-04). */
+/**
+ * The writes on the light zones. A delete and its undo hand the view a `held` callback: the row stays in its place for the
+ * undo window and the hold says the result, so these writes say nothing themselves (SG-FEED-03, SG-FEED-04).
+ */
 function zoneActions(
   write: Write,
   setLastError: (f: ApiError | undefined) => void,
-): Pick<LightActions, "zoneCreate" | "zoneUpdate" | "zoneDelete" | "defaults"> {
+): Pick<LightActions, "zoneCreate" | "zoneUpdate" | "zoneDelete" | "zoneRestore" | "defaults"> {
   return {
     zoneCreate: (e, clearNote) =>
-      write("POST", "/light-zones", "Lichtzone angelegt.", {
+      write("POST", "/light-zones", ui("zone.created"), {
         body: e,
         // A create: the operation only, the zone's fields are the body (US-QS-03).
         scope: createKey("zone", "create"),
         clearNote,
       }),
     zoneUpdate: (id, e) =>
-      write("PUT", `/light-zones/${id}`, "Lichtzone gesichert.", {
+      write("PUT", `/light-zones/${id}`, ui("zone.saved"), {
         body: e,
         // Set-state on the zone form (a whole form): the operation only (US-QS-03).
         scope: entityKey("zone", id, "update"),
       }),
-    zoneDelete: (id) =>
-      write("DELETE", `/light-zones/${id}`, "Lichtzone gelöscht.", {
-        scope: entityKey("zone", id, "delete"),
+    zoneDelete: (id, held) =>
+      write("DELETE", `/light-zones/${id}`, "", { scope: entityKey("zone", id, "delete"), held }),
+    // The undo sets the zone up again with its values and a new id: only an unused zone is deleted (US-LIC-05).
+    zoneRestore: (id, e, released) =>
+      write("POST", "/light-zones", ui("zoneDelete.restored", { name: e.name }), {
+        body: e,
+        scope: entityKey("zone", id, "restore"),
+        held: () => released(),
       }),
     defaults: async () => {
-      const f = await write("POST", "/light-zones/defaults", "Standard-Zonen übernommen.", {
-        body: {},
-      });
+      const f = await write("POST", "/light-zones/defaults", ui("zone.defaultsDone"), { body: {} });
       setLastError(f ?? undefined);
       return f;
     },
@@ -128,7 +134,7 @@ function locationActions(
 ): Omit<LightActions, keyof ReturnType<typeof zoneActions> | "zoneDerive"> {
   return {
     locationCreate: (e, clearNote) =>
-      write("POST", "/locations", "Standort angelegt.", {
+      write("POST", "/locations", ui("location.created"), {
         body: e,
         // A create: the operation only, the location's fields are the body (US-QS-03).
         scope: createKey("location", "create"),

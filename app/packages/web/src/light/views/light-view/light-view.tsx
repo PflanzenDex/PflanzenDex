@@ -11,6 +11,7 @@ import { LocationLayer } from "../../zones/location-layer/location-layer";
 import { CreateLayers, HintsLayer, ReferenceLayer } from "./light-layers/light-layers";
 import { ManageLists, Notices } from "./manage-lists/manage-lists";
 import { useLocationResults } from "./location-results/use-location-results";
+import { useZoneResults } from "./zone-results/use-zone-results";
 import type { ZoneInput } from "../../zones/zones-view/zones-view";
 import type { LocationInput } from "../../zones/locations-view/locations-view";
 import type { Derive } from "../../zones/derivation-view/derivation-view";
@@ -37,7 +38,13 @@ export interface LocationBack {
 export interface LightActions {
   zoneCreate: (e: ZoneInput, clearNote: () => void) => AppError;
   zoneUpdate: (id: string, e: ZoneInput) => AppError;
-  zoneDelete: (id: string) => AppError;
+  /**
+   * `held` runs once the delete worked: the view keeps the row in its place for the undo (SG-FEED-03). A zone that anything
+   * uses is refused, with the users in the error, and `held` does not run.
+   */
+  zoneDelete: (id: string, held: () => void) => AppError;
+  /** The undo of a delete: sets the zone up again with its values (a new id); `released` ends the hold of the row. */
+  zoneRestore: (id: string, e: ZoneInput, released: () => void) => AppError;
   defaults: () => AppError;
   locationCreate: (e: LocationInput, clearNote: () => void) => AppError;
   /** With `held`, the view says the result itself (a zone change that moved plants, Q-139): the write then says nothing. */
@@ -70,12 +77,13 @@ export function LightView(props: {
 }) {
   const { data, actions } = props;
   const results = useLocationResults(data, actions);
+  const zoneResults = useZoneResults(data, actions);
   return (
     <div className="flex min-h-0 min-w-0 flex-1 gap-4">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
         {props.hosted ? null : <PageHeader title={t("view.title")} />}
         {props.error && <ErrorMessage error={props.error} />}
-        <ManageLists data={data} actions={actions} results={results} />
+        <ManageLists data={data} actions={actions} results={results} zoneResults={zoneResults} />
         <Notices data={data} />
       </div>
       {data.zones.map((z) => (
@@ -83,7 +91,7 @@ export function LightView(props: {
           key={z.id}
           zone={z}
           onUpdate={(e) => actions.zoneUpdate(z.id, e)}
-          onDelete={() => actions.zoneDelete(z.id)}
+          onDelete={() => zoneResults.remove(z)}
         />
       ))}
       {data.locations.map((s) => (
