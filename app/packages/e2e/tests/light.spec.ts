@@ -99,10 +99,10 @@ test.describe("US-LIC-01 determine the zone of a species", () => {
     // The confirmation is only announced (SG-FEED-01, US-QS-32); no toast covers the reference button.
     await expectAnnounced(page, "Standard-Lichtzonen übernommen.");
     await page.getByRole("button", { name: "Lichtbedarf und Einstufung" }).click();
-    // The layer opens on the overview "Lichtbedarf"; the zone of a species is its segment "Rechner" (US-LIC-01).
+    // The layer opens on the overview "Übersicht"; the zone of a species is its segment "Lichtbedarf" (US-LIC-01, Q-125).
     await page
       .getByRole("group", { name: "Teil der Lichtangaben" })
-      .getByRole("button", { name: "Rechner", exact: true })
+      .getByRole("button", { name: "Lichtbedarf", exact: true })
       .click();
     const form = page.getByRole("form", { name: "Zone ermitteln" });
     await form.getByLabel("Lichtbedarf der Art").fill("15000");

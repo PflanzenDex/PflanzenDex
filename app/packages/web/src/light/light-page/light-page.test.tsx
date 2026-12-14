@@ -545,7 +545,7 @@ describe("US-LIC-01 determine the zone of a species on the page", () => {
     render(<LightPage api="http://api" token={async () => "tok"} />);
     await screen.findByRole("button", { name: /^Zone 2\b/ });
     await userEvent.click(screen.getByRole("button", { name: REFERENCE }));
-    await userEvent.click(screen.getByRole("button", { name: "Rechner" }));
+    await userEvent.click(screen.getByRole("button", { name: "Lichtbedarf" }));
     await userEvent.type(screen.getByLabelText("Lichtbedarf der Art"), "15000");
     await userEvent.click(screen.getByRole("button", { name: "Zone ermitteln" }));
     expect(await screen.findByText("Lichtzone: Zone 2")).toBeTruthy();
@@ -560,7 +560,7 @@ describe("US-LIC-01 determine the zone of a species on the page", () => {
     render(<LightPage api="http://api" token={token} />);
     await screen.findByRole("button", { name: /^Zone 2\b/ });
     await userEvent.click(screen.getByRole("button", { name: REFERENCE }));
-    await userEvent.click(screen.getByRole("button", { name: "Rechner" }));
+    await userEvent.click(screen.getByRole("button", { name: "Lichtbedarf" }));
     signedIn = false;
     await userEvent.type(screen.getByLabelText("Lichtbedarf der Art"), "15000");
     await userEvent.click(screen.getByRole("button", { name: "Zone ermitteln" }));
@@ -703,7 +703,7 @@ describe("US-QS-19 management on one screen", () => {
     render(<LightPage api="http://api" token={async () => "tok"} />);
     await userEvent.click(await screen.findByRole("button", { name: REFERENCE }));
     expect(
-      (await screen.findByRole("button", { name: "Lichtbedarf" })).getAttribute("aria-pressed"),
+      (await screen.findByRole("button", { name: "Übersicht" })).getAttribute("aria-pressed"),
     ).toBe("true");
     // The species are the scroll content of the layer (US-QS-15): no page of its own, no marker of a paging list.
     const list = screen.getByRole("list", { name: "Lichtbedarf der Arten" });
