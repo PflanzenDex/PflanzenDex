@@ -123,7 +123,9 @@ describe("US-QS-32 · issue 1988 edit one device of each kind (Q-102, F-0227)", 
   it("US-QS-32 · P-03 a name cleared in the form is refused in the form and nothing is sent", async () => {
     const server = changeServer(EVERY_KIND);
     const user = userEvent.setup();
-    showEquipment("/?sheet=edit-k-timer");
+    showEquipment("/?sheet=item-k-timer");
+    const open = await screen.findByRole("dialog", { name: "Zeitschaltuhr" });
+    await user.click(within(open).getByRole("button", { name: "Bearbeiten" }));
     const form = await screen.findByRole("dialog", { name: "Gerät bearbeiten" });
     await user.clear(within(form).getByLabelText("Name"));
     await user.click(within(form).getByRole("button", { name: "Gerät sichern" }));

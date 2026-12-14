@@ -1931,7 +1931,7 @@
         "name": "Bearbeiten"
       }
     ],
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/edit-layer/edit-layer.tsx",
+    "layerFile": "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
     "title": "Gerät bearbeiten"
   },
   {

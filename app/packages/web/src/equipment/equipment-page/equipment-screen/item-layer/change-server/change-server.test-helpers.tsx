@@ -5,7 +5,7 @@ import { vi } from "vitest";
 import { ToastProvider } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { LAMP_TYPE } from "@/equipment/labels";
+import { LAMP_TYPE } from "../../../../labels";
 import { EquipmentPage } from "../../../equipment-page";
 
 // The layers are dialogs and drawers; jsdom lacks pointer capture, which they use.

@@ -17,8 +17,9 @@ let zones: ZonePostgres;
 const anna = randomUUID();
 const ben = randomUUID();
 let species = "";
-const bare = {
-  type: "Timer" as const,
+type Bare = Parameters<EquipmentPostgres["create"]>[1];
+const bare: Bare = {
+  type: "Timer",
   name: "Uhr",
   manufacturer: null,
   model: null,
@@ -53,7 +54,7 @@ afterAll(async () => {
   await pool.end();
 });
 
-const made = async (user: string, values: Partial<typeof bare> & { name: string }) => {
+const made = async (user: string, values: Partial<Bare> & { name: string }) => {
   const type = values.type ?? "Timer";
   const row = await equipment.create(
     user,

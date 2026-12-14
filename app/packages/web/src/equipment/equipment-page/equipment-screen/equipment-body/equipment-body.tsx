@@ -140,12 +140,9 @@ export function EquipmentBody(props: {
         data={data}
         lamps={lamps}
         wishes={wishes}
-        prefill={record.prefill}
+        record={record}
         fill={record.fill}
         outcome={outcome}
-        running={record.write.running}
-        error={record.write.error}
-        onSend={record.send}
         update={update}
         del={del}
       />

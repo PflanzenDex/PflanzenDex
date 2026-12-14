@@ -75,17 +75,18 @@ function ItemSheet(props: {
   zone: string | undefined;
   lamps: Lamps;
   outcome: ReactNode;
+  onEdit: (item: EquipmentRow, from: HTMLElement) => void;
   onDelete: (item: EquipmentRow, index: number) => void;
 }) {
-  const { item, lamps } = props;
-  const { closeLayer } = useLayer(props.sheet);
+  const { item, lamps, sheet } = props;
+  const { closeLayer } = useLayer(sheet);
   return (
     <LayerSheet
-      id={props.sheet}
+      id={sheet}
       title={item.name}
       primaryAction={
         <ItemActions
-          id={item.id}
+          onEdit={(from) => props.onEdit(item, from)}
           onDelete={() => {
             closeLayer();
             props.onDelete(item, props.index);
@@ -115,6 +116,8 @@ export function ItemLayer(props: {
   lamps: Lamps;
   /** The refusal of a write in this layer (P-10, F-0160). */
   outcome?: ReactNode;
+  /** Opens the form of "Neues Gerät" with this record filled in (US-QS-32). */
+  onEdit: (item: EquipmentRow, from: HTMLElement) => void;
   onDelete: (item: EquipmentRow, index: number) => void;
 }) {
   const sheet = useSearchParams()[0].get("sheet") ?? "";
@@ -132,6 +135,7 @@ export function ItemLayer(props: {
       zone={zone ? zoneLabel(zone.name) : undefined}
       lamps={props.lamps}
       outcome={props.outcome}
+      onEdit={props.onEdit}
       onDelete={props.onDelete}
     />
   );

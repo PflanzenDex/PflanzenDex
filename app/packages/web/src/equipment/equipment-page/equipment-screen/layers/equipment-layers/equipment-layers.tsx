@@ -1,17 +1,14 @@
 import type { ReactNode } from "react";
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import type { ApiError } from "../../../../../shared/data";
-import { EquipmentForm } from "../../../../equipment-form/equipment-form";
-import type { ChangeInput } from "../../../../equipment-form/row-fields";
 import type { EquipmentData } from "../../../../equipment-api";
 import { NeedsView } from "../../../../overviews/needs-view/needs-view";
 import { RecommendationsView } from "../../../../overviews/needs-view/recommendations-view/recommendations-view";
 import { NEW_WISH_LAYER, WishesView } from "../../../../overviews/wishes-view/wishes-view";
 import { WishForm } from "../../../../overviews/wishes-view/wish-form/wish-form";
-import type { EquipmentFill } from "../../../../equipment-form/equipment-form";
 import type { useWishActions } from "../../../../overviews/wishes-view/use-wish-actions";
 import { ItemLayer } from "../../item-layer/item-layer";
-import { EditLayer } from "../../item-layer/edit-layer/edit-layer";
+import { NewForm } from "../new-form/new-form";
+import type { useRecord } from "../../use-record/use-record";
 import {
   CostsPart,
   Items,
@@ -113,20 +110,18 @@ function PartLayers(props: { data: EquipmentData; lamps: Lamps; fill: Fill; outc
 /**
  * The layers of the equipment (US-QS-22): the list of what I own (paged), the costs, the needs, the lamps with their zones
  * and light, the sensors, the wishes and the form. Each mounts its content only while it is open. The record layer holds
- * "Bearbeiten" and "Gerät löschen" and the edit layer its form (US-QS-32).
+ * "Bearbeiten", which opens the form filled in, and "Gerät löschen" (US-QS-32).
  */
 export function EquipmentLayers(props: {
   data: EquipmentData;
   lamps: Lamps;
   wishes: Wishes;
-  prefill: EquipmentFill | null;
+  /** The recording of "Neues Gerät", also the opener of the filled form of "Bearbeiten" (US-QS-32). */
+  record: ReturnType<typeof useRecord>;
   /** Opens the form with what a list or a need names: the kind, for a lamp its light zone (US-QS-32). */
   fill: Fill;
   /** The refusal of a write inside a layer; the screen behind it is covered (P-10). */
   outcome: ReactNode;
-  running: boolean;
-  error: ApiError | null;
-  onSend: (input: ChangeInput) => Promise<boolean>;
   update: ReturnType<typeof useUpdate>;
   del: Delete;
 }) {
@@ -139,19 +134,21 @@ export function EquipmentLayers(props: {
           <Items data={data} del={props.del} fill={fill} />
         </div>
       </LayerSheet>
-      <ItemLayer data={data} lamps={lamps} outcome={props.outcome} onDelete={props.del.remove} />
-      <EditLayer data={data} update={props.update} />
+      <ItemLayer
+        data={data}
+        lamps={lamps}
+        outcome={props.outcome}
+        onEdit={props.record.edit}
+        onDelete={props.del.remove}
+      />
       <PartLayers data={data} lamps={lamps} fill={fill} outcome={props.outcome} />
       <WishLayers data={data} actions={props.wishes.actions} outcome={props.outcome} />
-      <LayerSheet id={NEW_LAYER} title={t("layers.new")}>
-        <EquipmentForm
-          prefill={props.prefill}
-          zones={data.zones.zones}
-          running={props.running}
-          message={null}
-          error={props.error}
-          onSend={props.onSend}
-        />
+      <LayerSheet
+        id={NEW_LAYER}
+        title={t(props.record.editing ? "layers.edit" : "layers.new")}
+        editsStored={props.record.editing !== null}
+      >
+        <NewForm zones={data.zones.zones} record={props.record} update={props.update} />
       </LayerSheet>
     </>
   );
