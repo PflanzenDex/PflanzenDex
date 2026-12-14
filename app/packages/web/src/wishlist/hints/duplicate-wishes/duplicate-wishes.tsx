@@ -3,8 +3,12 @@ import { WISH_LIMITS, type CandidateList, type DuplicateWish } from "@pflanzende
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { entityKey, useWriteAction, type Response } from "../../../shared/data";
 import { removeDuplicateWish, renameWish } from "../../wishlist-api";
+import table from "../../wishlist.de.json";
+
+const t = texts(table);
 
 type Token = () => Promise<string | undefined>;
 type Hint = { text: string; nextAction: string };
@@ -21,7 +25,7 @@ export function useRepair(api: string, token: Token, onWritten: () => void, onRu
     rename: (w: DuplicateWish, name: string) => {
       onRun();
       void write.run(
-        async (t, opts) => finish(await renameWish(api, t, { wishId: w.id, name }, opts)),
+        async (tok, opts) => finish(await renameWish(api, tok, { wishId: w.id, name }, opts)),
         "",
         // Set-state with a typed name (free text): the operation only, the name is the body (US-QS-03).
         entityKey("wish", w.id, "rename"),
@@ -30,7 +34,7 @@ export function useRepair(api: string, token: Token, onWritten: () => void, onRu
     remove: (w: DuplicateWish) => {
       onRun();
       void write.run(
-        async (t, opts) => finish(await removeDuplicateWish(api, t, w.id, opts)),
+        async (tok, opts) => finish(await removeDuplicateWish(api, tok, w.id, opts)),
         "",
         entityKey("wish", w.id, "remove"),
       );
@@ -43,22 +47,45 @@ export function useRepair(api: string, token: Token, onWritten: () => void, onRu
 
 type Repair = ReturnType<typeof useRepair>;
 
-/** One duplicate: a field for the new name, "Umbenennen", and "Löschen" that asks before it deletes (P-10). */
-function DuplicateRow({ w, repair }: { w: DuplicateWish; repair: Repair }) {
+function Confirm(props: { w: DuplicateWish; repair: Repair; onCancel: () => void }) {
+  const { w, repair } = props;
+  return (
+    <div className="grid gap-2">
+      <p className="m-0">{t("dup.confirm")}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="destructive"
+          size="touch"
+          disabled={repair.running}
+          aria-label={t("dup.deleteLabel", { title: w.title })}
+          onClick={() => repair.remove(w)}
+        >
+          {t("dup.delete")}
+        </Button>
+        <Button type="button" variant="plain" size="touch" onClick={props.onCancel}>
+          {t("dup.cancel")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** The wish itself: a field for the new name, "Umbenennen", and "Löschen" that asks before it deletes (P-10). */
+function Repairs({ w, repair }: { w: DuplicateWish; repair: Repair }) {
   const field = useId();
   const [name, setName] = useState(w.name);
   const [asking, setAsking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const send = () => {
-    if (name.trim() === "") return setProblem("Gib einen Namen ein.");
+    if (name.trim() === "") return setProblem(t("dup.problem"));
     setProblem(null);
     repair.rename(w, name.trim());
   };
   return (
-    <li className="grid min-w-0 gap-2 break-words rounded-lg border border-border p-3">
-      <p className="font-semibold">{w.title}</p>
+    <div className="grid min-w-0 gap-2">
       <div className="grid gap-1">
-        <Label htmlFor={field}>Neuer Name für {w.title}</Label>
+        <Label htmlFor={field}>{t("dup.field", { title: w.title })}</Label>
         <Input
           id={field}
           value={name}
@@ -68,7 +95,7 @@ function DuplicateRow({ w, repair }: { w: DuplicateWish; repair: Repair }) {
           onChange={(e) => setName(e.target.value)}
         />
         {problem && (
-          <p role="alert" className="text-destructive">
+          <p role="alert" className="m-0 text-destructive">
             {problem}
           </p>
         )}
@@ -76,12 +103,13 @@ function DuplicateRow({ w, repair }: { w: DuplicateWish; repair: Repair }) {
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"
+          variant="tinted"
           size="touch"
           disabled={repair.running}
-          aria-label={`Umbenennen: ${w.title}`}
+          aria-label={t("dup.renameLabel", { title: w.title })}
           onClick={send}
         >
-          Umbenennen
+          {t("dup.rename")}
         </Button>
         {asking ? (
           <Confirm w={w} repair={repair} onCancel={() => setAsking(false)} />
@@ -91,65 +119,38 @@ function DuplicateRow({ w, repair }: { w: DuplicateWish; repair: Repair }) {
             variant="destructive-plain"
             size="touch"
             disabled={repair.running}
-            aria-label={`Löschen: ${w.title}`}
+            aria-label={t("dup.deleteLabel", { title: w.title })}
             onClick={() => setAsking(true)}
           >
-            Löschen
+            {t("dup.delete")}
           </Button>
         )}
-      </div>
-    </li>
-  );
-}
-
-function Confirm(props: { w: DuplicateWish; repair: Repair; onCancel: () => void }) {
-  const { w, repair } = props;
-  return (
-    <div className="grid gap-2">
-      <p>Wirklich löschen? Der andere Wunsch mit diesem Namen bleibt erhalten.</p>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          variant="destructive"
-          size="touch"
-          disabled={repair.running}
-          aria-label={`Löschen: ${w.title}`}
-          onClick={() => repair.remove(w)}
-        >
-          Löschen
-        </Button>
-        <Button type="button" variant="plain" size="touch" onClick={props.onCancel}>
-          Abbrechen
-        </Button>
       </div>
     </div>
   );
 }
 
 /**
- * Open wishes that share a name with another wish after folding (migration 0020, FR-WUN-06, issue 303): the hint says what
- * is wrong and what to do (P-09), each wish can be renamed or deleted. Without such wishes the section does not exist.
+ * The note at a wish that shares its name with another open wish after folding (migration 0020, FR-WUN-06, issue 303, Q-110):
+ * the hint of the list says what is wrong and what to do (P-09), and the wish can be renamed or deleted right there. A wish
+ * without a duplicate has no note. The list shows the same fact as one word in the meta line of the row.
  */
-export function DuplicateWishes({ list, repair }: { list: CandidateList; repair: Repair }) {
-  if (!list.duplicateHint || list.duplicates.length === 0) return null;
+export function DuplicateNote(props: { wishId: string; list: CandidateList; repair: Repair }) {
+  const heading = useId();
+  const { list, repair } = props;
+  const w = list.duplicates.find((d) => d.id === props.wishId);
+  if (!w || !list.duplicateHint) return null;
   return (
     <section
-      aria-labelledby="duplicates-title"
-      className="flex min-w-0 flex-col gap-2 rounded-lg border border-primary p-3"
+      aria-labelledby={heading}
+      className="grid min-w-0 gap-2 break-words rounded-card bg-card p-4 text-card-foreground forced-colors:border forced-colors:border-[CanvasText]"
     >
-      <h2 id="duplicates-title" className="text-base font-semibold">
-        Doppelte Namen
+      <h2 id={heading} className="m-0 text-base font-semibold">
+        {t("wish.duplicate")}
       </h2>
-      <p>{list.duplicateHint.text}</p>
-      <p className="font-semibold">{list.duplicateHint.nextAction}</p>
-      <ul
-        className="m-0 grid list-none grid-cols-1 gap-2 p-0"
-        aria-label="Wünsche mit doppeltem Namen"
-      >
-        {list.duplicates.map((w) => (
-          <DuplicateRow key={w.id} w={w} repair={repair} />
-        ))}
-      </ul>
+      <p className="m-0">{list.duplicateHint.text}</p>
+      <p className="m-0 font-semibold">{list.duplicateHint.nextAction}</p>
+      <Repairs w={w} repair={repair} />
     </section>
   );
 }

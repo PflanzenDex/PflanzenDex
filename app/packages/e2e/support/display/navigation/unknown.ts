@@ -47,9 +47,9 @@ export const UNKNOWN_ADDRESSES: readonly UnknownAddress[] = [
   },
   {
     id: "unknown:wish",
-    home: "wishlist-wish-layer",
+    home: "wishlist-wish-page",
     account: "test2",
-    path: `/collection?view=wishlist&sheet=wish-${NOBODY}`,
+    path: `/collection/wish/${NOBODY}`,
   },
   { id: "unknown:path", home: "today", account: "test2", path: "/nirgendwo" },
   {
@@ -61,9 +61,9 @@ export const UNKNOWN_ADDRESSES: readonly UnknownAddress[] = [
   { id: "empty:news", home: "today-news", account: "test7", path: "/today/news" },
   {
     id: "empty:bought",
-    home: "collection-view-wishlist-sheet-bought",
+    home: "wishlist-list-bought",
     account: "test7",
-    path: "/collection?view=wishlist&sheet=bought",
+    path: "/collection?view=wishlist&list=bought",
   },
   { id: "empty:hints", home: "today-hints", account: "test7", path: "/today/hints" },
   {

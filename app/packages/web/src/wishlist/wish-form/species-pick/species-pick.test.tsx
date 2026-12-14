@@ -13,17 +13,19 @@ const json = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 const token = async () => "tok";
 
-function renderPick(onOwnName = vi.fn()) {
-  render(
-    <SpeciesPick
-      api="http://api"
-      token={token}
-      chosen={null}
-      onPick={vi.fn()}
-      onOwnName={onOwnName}
-    />,
-  );
-  return { onOwnName };
+function renderPick(over: Partial<Parameters<typeof SpeciesPick>[0]> = {}) {
+  const props = {
+    api: "http://api",
+    token,
+    chosen: null,
+    error: null,
+    onPick: vi.fn(),
+    onOwnName: vi.fn(),
+    onChange: vi.fn(),
+    ...over,
+  };
+  render(<SpeciesPick {...props} />);
+  return props;
 }
 
 describe("US-QS-32 · issue 1964 the species search tells no hit from a failed search", () => {
@@ -73,5 +75,75 @@ describe("US-QS-32 · issue 1964 the species search tells no hit from a failed s
     await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
     expect(await screen.findByRole("button", { name: /Epipremnum aureum/ })).toBeTruthy();
     expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("US-QS-32 · F-0171 the pick shows as the value of its field, with 'Art ändern'", () => {
+  const chosen = { latin: "Ficus lyrata", german: "Geigenfeige" };
+
+  it("US-QS-32 · F-0171 a picked species shows both names at 16 px, the scientific one in italics, and no search field", () => {
+    renderPick({ chosen });
+    const value = screen.getByText("Ficus lyrata").closest("p") as HTMLElement;
+    expect(value.textContent).toBe("Ficus lyrata (Geigenfeige)");
+    expect(value.className).toContain("text-base");
+    expect(screen.getByText("Ficus lyrata").tagName).toBe("I");
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    expect(screen.getByText("Art")).toBeTruthy();
+  });
+
+  it("US-QS-32 · F-0171 a species without a German name shows only the scientific name", () => {
+    renderPick({ chosen: { latin: "Ficus lyrata", german: null } });
+    expect(screen.getByText("Ficus lyrata").closest("p")?.textContent).toBe("Ficus lyrata");
+  });
+
+  it("US-QS-32 · F-0171 'Art ändern' is a plain button of its own and hands the change to the form", async () => {
+    const { onChange } = renderPick({ chosen });
+    const change = screen.getByRole("button", { name: "Art ändern" });
+    expect(change.className).toContain("text-primary");
+    await userEvent.click(change);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("US-QS-32 · SG-FORM-03 a refusal of the picked species stands at the pick and is named by the button", () => {
+    renderPick({ chosen, error: "Einen Wunsch mit diesem Namen gibt es schon." });
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toBe("Einen Wunsch mit diesem Namen gibt es schon.");
+    expect(
+      screen.getByRole("button", { name: "Art ändern" }).getAttribute("aria-describedby"),
+    ).toBe(alert.id);
+  });
+});
+
+describe("US-QS-32 · SG-FORM-03 the missing species is said at 'Art suchen'", () => {
+  it("US-QS-32 the search field is invalid and described by the error line", () => {
+    renderPick({ error: "Wähle eine Art oder gib einen eigenen Namen ein." });
+    const search = screen.getByRole("searchbox", { name: "Art suchen" });
+    const alert = screen.getByRole("alert");
+    expect(search.getAttribute("aria-invalid")).toBe("true");
+    expect(search.getAttribute("aria-describedby")).toBe(alert.id);
+    expect(alert.textContent).toBe("Wähle eine Art oder gib einen eigenen Namen ein.");
+  });
+
+  it("US-QS-32 without an error the field is not marked and there is no alert", () => {
+    renderPick();
+    expect(screen.getByRole("searchbox").getAttribute("aria-invalid")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("US-QS-32 a tap on a hit hands the species over and empties the search", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        json(200, {
+          species: [{ id: "sp1", latinName: "Ficus lyrata", germanName: "Geigenfeige" }],
+          more: false,
+        }),
+      ),
+    );
+    const { onPick } = renderPick();
+    await userEvent.type(screen.getByRole("searchbox"), "Ficus");
+    await userEvent.click(await screen.findByRole("button", { name: /Ficus lyrata/ }));
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ latinName: "Ficus lyrata" }));
+    expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("");
   });
 });

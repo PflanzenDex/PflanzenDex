@@ -1,12 +1,12 @@
-import { useEffect, useState } from "react";
+import { useId, useState, type Ref } from "react";
 import type { SpeciesHit } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { SearchInput } from "@/shared/ui/search-input";
 import { Label } from "@/shared/ui/label";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { CATALOG_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
-import { searchSpecies } from "../../../catalog";
 import table from "../../wishlist.de.json";
+import { statusText, useSearch, type Outcome } from "./use-species-search";
 
 const ui = texts(table);
 
@@ -15,78 +15,35 @@ type Token = () => Promise<string | undefined>;
 /** The catalog's proposal layer: `?sheet=propose` of the catalog (US-QS-21). */
 const PROPOSE_ADDRESS = `${CATALOG_ADDRESS}&sheet=propose`;
 
+/** The refusal of the pick, at the field it belongs to (SG-FORM-03). */
+function FieldError({ id, text }: { id: string; text: string | null }) {
+  if (!text) return null;
+  return (
+    <p id={id} role="alert" className="m-0 text-sm font-semibold text-destructive">
+      {text}
+    </p>
+  );
+}
+
 /**
- * What the search of the typed text found (issue 1964): nothing typed, a search for the text that runs, hits, no hit or a
- * failed request. A result counts only for the text it was asked for, so an old answer never speaks for a new text.
+ * What a search without a hit offers: the typed text as the own name, and the catalog's proposal (SG-SEARCH-02); what a
+ * failed search offers: to ask again.
  */
-type Outcome =
-  | { kind: "idle" }
-  | { kind: "searching" }
-  | { kind: "hits"; hits: readonly SpeciesHit[] }
-  | { kind: "none" }
-  | { kind: "failed" };
-
-type Result = { term: string; attempt: number; hits: readonly SpeciesHit[] | null };
-
-/** The hits of one search; `null` when the request failed or no token is there: a failure is never "no hit" (issue 1964). */
-async function searchOnce(
-  api: string,
-  token: Token,
-  term: string,
-): Promise<readonly SpeciesHit[] | null> {
-  try {
-    const t = await token();
-    const r = t ? await searchSpecies(api, t, term) : null;
-    return r?.ok ? r.value : null;
-  } catch {
-    // Shown as "Suche nicht möglich." with a retry, never as a search without hits.
-    return null;
-  }
-}
-
-/** Hits for the typed text after a short pause; an empty text asks nothing. `retry` asks the same text again. */
-function useSearch(api: string, token: Token, text: string) {
-  const term = text.trim();
-  const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<Result>({ term: "", attempt: -1, hits: null });
-  useEffect(() => {
-    if (!term) return;
-    let current = true;
-    const timer = setTimeout(() => {
-      void searchOnce(api, token, term).then((hits) => {
-        if (current) setResult({ term, attempt, hits });
-      });
-    }, 250);
-    return () => {
-      current = false;
-      clearTimeout(timer);
-    };
-  }, [api, token, term, attempt]);
-  const outcome: Outcome = !term
-    ? { kind: "idle" }
-    : result.term !== term || result.attempt !== attempt
-      ? { kind: "searching" }
-      : result.hits === null
-        ? { kind: "failed" }
-        : result.hits.length === 0
-          ? { kind: "none" }
-          : { kind: "hits", hits: result.hits };
-  // While a new text is searched, the hits of the last answer stay in place (no flicker); no-hit and failure are never
-  // shown for the new text before its answer.
-  const lastHits = outcome.kind === "searching" && result.hits ? result.hits : [];
-  return { outcome, lastHits, retry: () => setAttempt((n) => n + 1) };
-}
-
-/** The one message of the status line: the no-hit text, the failure, the choice or the instruction (issue 1964). */
-function statusText(outcome: Outcome, query: string, chosen: string | null): string {
-  if (outcome.kind === "none") return ui("pick.noHit", { query });
-  if (outcome.kind === "failed") return ui("pick.failed");
-  if (chosen) return ui("pick.chosen", { name: chosen });
-  return ui("pick.hint");
-}
-
-/** What a search without a hit offers: the typed text as the own name, and the catalog's proposal (SG-SEARCH-02). */
-function NoHitActions(props: { query: string; onOwnName: (text: string) => void }) {
+function Fallbacks(props: {
+  outcome: Outcome;
+  query: string;
+  onOwnName: (text: string) => void;
+  onRetry: () => void;
+}) {
+  if (props.outcome.kind === "failed")
+    return (
+      <div className="flex flex-col items-start gap-2">
+        <Button type="button" variant="secondary" onClick={props.onRetry}>
+          {ui("pick.retry")}
+        </Button>
+      </div>
+    );
+  if (props.outcome.kind !== "none") return null;
   return (
     <div className="flex flex-col items-start gap-2">
       <Button type="button" variant="secondary" onClick={() => props.onOwnName(props.query)}>
@@ -120,21 +77,72 @@ function HitList(props: { hits: readonly SpeciesHit[]; onPick: (hit: SpeciesHit)
   );
 }
 
+/** A species of the catalog the keeper picked: its two names, as the pick shows them. */
+export type PickedSpecies = { latin: string; german: string | null };
+
+/** The pick as the value of its field (F-0171): the names at 16 px, and "Art ändern" to search again. */
+function Chosen(props: {
+  chosen: PickedSpecies;
+  error: string | null;
+  onChange: () => void;
+  changeRef: Ref<HTMLButtonElement> | undefined;
+}) {
+  const { chosen } = props;
+  const errorId = useId();
+  return (
+    <div className="flex flex-col gap-2">
+      <Label>{ui("pick.chosenLabel")}</Label>
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <p className="m-0 min-w-0 text-base [overflow-wrap:anywhere]">
+          <i>{chosen.latin}</i>
+          {chosen.german ? ` (${chosen.german})` : ""}
+        </p>
+        <Button
+          ref={props.changeRef}
+          type="button"
+          variant="plain"
+          aria-describedby={props.error ? errorId : undefined}
+          onClick={props.onChange}
+        >
+          {ui("pick.change")}
+        </Button>
+      </div>
+      <FieldError id={errorId} text={props.error} />
+    </div>
+  );
+}
+
 /**
  * The main way to a wish (US-WUN-01): pick the species from the catalog, as with the first plant. The pick fills the
- * names of the wish; the free fields below "Mehr Angaben" stay as the fallback for a species the catalog lacks.
- * A search without a hit offers the typed text as the wish's own name and the catalog's proposal (issue 1964, SG-SEARCH-02).
+ * names of the wish and then stands as the value of the field with "Art ändern" (F-0171). A search without a hit offers the
+ * typed text as the wish's own name and the catalog's proposal (issue 1964, SG-SEARCH-02). `error` is the refusal of the
+ * pick: no species yet, or a wish for this species that exists (it stands at the field it belongs to, SG-FORM-03).
  */
 export function SpeciesPick(props: {
   api: string;
   token: Token;
-  chosen: string | null;
+  chosen: PickedSpecies | null;
+  error: string | null;
   onPick: (hit: SpeciesHit) => void;
-  /** Takes the searched text as the name of the wish; the form focuses the name field (issue 1964). */
+  /** Takes the searched text as the name of the wish; the form shows its own-name field (issue 1964). */
   onOwnName: (text: string) => void;
+  /** "Art ändern": the pick is dropped and the search starts again. */
+  onChange: () => void;
+  searchRef?: Ref<HTMLInputElement>;
+  changeRef?: Ref<HTMLButtonElement>;
 }) {
   const [text, setText] = useState("");
   const { outcome, lastHits, retry } = useSearch(props.api, props.token, text);
+  const errorId = useId();
+  if (props.chosen)
+    return (
+      <Chosen
+        chosen={props.chosen}
+        error={props.error}
+        onChange={props.onChange}
+        changeRef={props.changeRef}
+      />
+    );
   const query = text.trim();
   const hits = outcome.kind === "hits" ? outcome.hits : lastHits;
   return (
@@ -142,23 +150,20 @@ export function SpeciesPick(props: {
       <Label htmlFor="wish-species-search">{ui("pick.label")}</Label>
       <SearchInput
         id="wish-species-search"
+        ref={props.searchRef}
         autoComplete="off"
         value={text}
+        aria-invalid={props.error ? true : undefined}
+        aria-describedby={props.error ? errorId : undefined}
         onChange={(e) => setText(e.target.value)}
         onClear={() => setText("")}
       />
+      <FieldError id={errorId} text={props.error} />
       {/* The status line is the one message for the screen reader too (issue 1964). */}
       <p role="status" className="m-0 text-sm text-muted-foreground">
-        {statusText(outcome, query, props.chosen)}
+        {statusText(outcome, query)}
       </p>
-      {outcome.kind === "none" && <NoHitActions query={query} onOwnName={props.onOwnName} />}
-      {outcome.kind === "failed" && (
-        <div className="flex flex-col items-start gap-2">
-          <Button type="button" variant="secondary" onClick={retry}>
-            {ui("pick.retry")}
-          </Button>
-        </div>
-      )}
+      <Fallbacks outcome={outcome} query={query} onOwnName={props.onOwnName} onRetry={retry} />
       <HitList
         hits={hits}
         onPick={(h) => {

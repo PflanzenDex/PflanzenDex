@@ -1,0 +1,72 @@
+import { useState } from "react";
+import type { Candidate } from "@pflanzendex/core";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { entityKey, useWriteAction, type Response, type WriteOptions } from "../../shared/data";
+import table from "../wishlist.de.json";
+
+const t = texts(table);
+
+export type Token = () => Promise<string | undefined>;
+export type Hint = { text: string; nextAction: string };
+
+/** A bought wish that becomes a plant (US-WUN-05): what the app needs to find its species and to link the specimen. */
+export interface WishToPlant {
+  readonly id: string;
+  /** Latin or working name, the start of the species search. */
+  readonly name: string;
+  /** "German (name)", for texts. */
+  readonly title: string;
+}
+
+/** What a write on a candidate answered: the hint, and for a purchase the wish that can now become a plant. */
+export interface Outcome {
+  readonly hint: Hint;
+  readonly toPlant: WishToPlant | null;
+}
+
+/** What "Bild sichern" (US-WUN-04) says when the copy is stored: what happened and the next step (P-09, P-10). */
+export const imageStored = (c: Candidate): Outcome => ({
+  hint: { text: t("image.stored.text", { title: c.title }), nextAction: t("image.stored.next") },
+  toPlant: null,
+});
+
+type Action = "buy" | "discard" | "reopen";
+
+/**
+ * One write on a wish (US-WUN-03, US-WUN-05): the answer of the server becomes the outcome shown (P-09, P-10), except for a
+ * discard, whose result is its held row (SG-FEED-01). Resolves with whether the write worked, so a page can leave once it did.
+ */
+export function useWishRun(token: Token, onWritten: () => void, onRun: () => void) {
+  const write = useWriteAction(token, onWritten);
+  const [done, setDone] = useState<Outcome | null>(null);
+  const run = async (
+    c: WishToPlant,
+    send: (tok: string, opts: WriteOptions) => Promise<Response<{ hint: Hint }>>,
+    action: Action,
+    after?: () => void,
+  ): Promise<boolean> => {
+    onRun();
+    let ok = false;
+    await write.run(
+      async (tok, o) => {
+        const r = await send(tok, o);
+        ok = r.ok;
+        if (action !== "discard")
+          setDone(
+            r.ok
+              ? {
+                  hint: r.value.hint,
+                  toPlant: action === "buy" ? { id: c.id, name: c.name, title: c.title } : null,
+                }
+              : null,
+          );
+        return r;
+      },
+      "",
+      entityKey("wish", c.id, action),
+    );
+    if (ok) after?.();
+    return ok;
+  };
+  return { write, done, setDone, run };
+}

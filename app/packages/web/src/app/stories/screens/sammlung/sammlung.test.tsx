@@ -39,7 +39,8 @@ describe("US-QS-14 · page story Sammlung", () => {
     // The German name leads and the scientific name is italic on the meta line (US-QS-32, SG-TYPE-08).
     expect(await screen.findByText(/Zebra-Haworthie$/)).toBeTruthy();
     expect(screen.getByText("Haworthia fasciata").tagName).toBe("I");
-    expect(screen.getByText(/^2\. /)).toBeTruthy();
+    // The rank is no part of the title any more: the wish page says "Rang n von N" (F-0161, F-0163).
+    expect(screen.queryByText(/^\d+\. /)).toBeNull();
   });
 
   it("US-QS-14 · a new account sees no plant cards", async () => {

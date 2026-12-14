@@ -112,15 +112,15 @@ test.describe("US-QS-15 due watering rows at 200 % text (issue 1903)", () => {
   });
 });
 
-test.describe("US-QS-15 the wish card at 200 % text (issue 1903)", () => {
+test.describe("US-QS-15 · US-QS-32 the wish page at 200 % text (issue 1903, F-0163)", () => {
   for (const stored of [false, true]) {
-    test(`US-QS-15 a long picture address stays inside the card at 360 to 430 px (${stored ? "stored" : "external"} picture)`, async ({
+    test(`US-QS-15 a long picture address stays inside the page at 360 to 430 px (${stored ? "stored" : "external"} picture)`, async ({
       page,
       account,
     }, info) => {
-      const path = "/collection?view=wishlist&sheet=wish-w1";
-      await openSheet({ page, account, info }, path, wishReads(stored));
-      const card = page.getByRole("dialog").locator("li").first();
+      // The wish is a pushed page since F-0163 (address `/collection/wish/<id>`), no longer a layer.
+      await openSheet({ page, account, info }, "/collection/wish/w1", wishReads(stored));
+      const card = page.getByRole("main");
       await expect(card.getByText(/^Quelle: Anna Beispiel/)).toBeVisible();
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 800 });
@@ -130,8 +130,8 @@ test.describe("US-QS-15 the wish card at 200 % text (issue 1903)", () => {
           const right = texts.map((e) => e.getBoundingClientRect().right);
           return { overflow: el.scrollWidth - el.clientWidth, farthest: Math.max(...right) - edge };
         });
-        expect(fit.overflow, `${width} px: the card scrolls sideways`).toBeLessThanOrEqual(0);
-        expect(fit.farthest, `${width} px: a text sticks out of the card`).toBeLessThanOrEqual(1);
+        expect(fit.overflow, `${width} px: the page scrolls sideways`).toBeLessThanOrEqual(0);
+        expect(fit.farthest, `${width} px: a text sticks out of the page`).toBeLessThanOrEqual(1);
       }
     });
   }
