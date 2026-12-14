@@ -419,6 +419,12 @@ jobs:
     name: ui shard ${{ matrix.shard }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    # Issue 2896: the images come from the GHCR mirror (mirror-images.yml) when it has them; the original registry is the fallback.
+    permissions:
+      contents: read
+      packages: read
+    env:
+      GATE_IMAGE_MIRROR: ghcr.io/pflanzendex
     services:
       postgres:
         image: postgres:18.7-alpine3.25@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
@@ -435,12 +441,22 @@ jobs:
           persist-credentials: false
       # US-QG-02 (issue 1698): the throwaway database without fsync, as db-up does locally (issue 1636).
       - run: make ci-db-tune
+      # Issue 2896: the login for the mirror. A pull request from a fork has no package access: the pulls then fall back to the
+      # original registry (a failed login ends nothing; the pull that needs the mirror falls back and says so in its log).
+      - name: Log in to the image mirror
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin || echo "no mirror login, the images come from their registries"
       # US-QG-01 (issue 1667): Keycloak takes the longest of the stack (pull and boot, about 40 s), so it starts now, in the
       # background, while the job installs node_modules; `auth-up` inside `make ui-gates` waits for it on one lock.
       - run: make auth-up-background
+      # Issue 2896: the pull of the Playwright image (about 1.5 GB) starts now too, so it overlaps the install of node_modules;
+      # `gate-browser-image` inside `make ui-gates` waits for it on one lock. Own timeout and one retry; a failure says "image pull".
+      - run: make gate-browser-image-background
       - uses: ./.github/actions/setup-app
-      # US-QG-01 (issue 2429): the browser of the UI gates runs in the pinned Playwright container, which `make ui-gates` pulls
-      # next to the seed (gate-browser-image). No host Chromium and no apt packages are installed for this job.
+      # US-QG-01 (issue 2429): the browser of the UI gates runs in the pinned Playwright container, which the background pull above
+      # fetches (and `make ui-gates` pulls when it is missing). No host Chromium and no apt packages are installed for this job.
       # US-QG-02 (issue 2666): the screens are the touched ones (`ui-screens`, empty: every screen) and the sizes are the gate sizes
       # (ONE_SCREEN_SIZES=gate: the six fit and cap sizes, no 200 % text size on a pull request). The shards split the same screens.
       - name: UI gates of the shard
@@ -451,6 +467,9 @@ jobs:
       - name: Output of the background auth-up
         if: always()
         run: cat "$RUNNER_TEMP/pflanzendex-auth-up-background.log" || echo "no background auth-up log"
+      - name: Output of the background image pull
+        if: always()
+        run: cat "$RUNNER_TEMP/pflanzendex-gate-image-background.log" || echo "no background image pull log"
       # Each gate uploads its own folders: the one-screen and a11y-routes outputs of the same shard are separate artifacts.
       - uses: actions/upload-artifact@v7
         if: always()

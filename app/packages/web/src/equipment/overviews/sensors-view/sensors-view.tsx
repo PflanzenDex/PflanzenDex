@@ -37,10 +37,12 @@ export function SensorsView(props: { view: SensorView; actions: SensorActions })
     if (choice.value === valueOf(s.target)) return;
     const before = toTarget(valueOf(s.target));
     if (!(await actions.onTarget(s, toTarget(choice.value)))) return;
-    const result =
-      choice.value === "" ? ui("sensors.cleared") : ui("sensors.placed", { name: choice.name });
+    const cleared = choice.value === "";
+    const result = cleared ? ui("sensors.cleared") : ui("sensors.placed", { name: choice.name });
     // The live region says the saved assignment once, with the sensor's name; the write itself is quiet (`useLampActions`).
-    changes.hold(s.id, before, { result, said: ui("sensors.said", { name: s.name }) });
+    // A removal says "ist nicht mehr zugeordnet", not "Zuordnung gesichert" (issue 2476).
+    const said = ui(cleared ? "sensors.saidCleared" : "sensors.said", { name: s.name });
+    changes.hold(s.id, before, { result, said });
   };
   return (
     <section className="@container flex min-w-0 flex-col">

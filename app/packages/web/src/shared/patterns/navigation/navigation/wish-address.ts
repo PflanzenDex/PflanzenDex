@@ -1,4 +1,4 @@
-import { PATHS } from "./paths";
+import { PATHS, idAfterBase } from "./paths";
 
 /** Where the wishlist lives now, and where the "to the wishlist" actions lead (US-POK-09, US-WUN-01). */
 export const WISHLIST_MODE_ADDRESS = `${PATHS.collection}?view=wishlist`;
@@ -7,20 +7,9 @@ export const COLLECTION_WISH_BASE = `${PATHS.collection}/wish`;
 /** The address of one wish: its page in the stack of the Sammlung, the id URI-encoded, at every width. */
 export const wishAddress = (id: string, search = ""): string =>
   `${COLLECTION_WISH_BASE}/${encodeURIComponent(id)}${search}`;
-/**
- * The ID of the wish whose page the path names (`/collection/wish/<id>`), decoded; `null` for any other path and for an id
- * that does not decode: the page then shows its state for no wish, never a raw segment as an id (SG-NAV-09).
- */
-export function wishIdOfPath(pathname: string): string | null {
-  const prefix = `${COLLECTION_WISH_BASE}/`;
-  if (!pathname.startsWith(prefix)) return null;
-  const id = pathname.slice(prefix.length).split("/")[0] ?? "";
-  try {
-    return id === "" ? null : decodeURIComponent(id);
-  } catch {
-    return null;
-  }
-}
+/** The ID of the wish whose page the path names (`/collection/wish/<id>`), decoded; `null` for any other path (SG-NAV-09). */
+export const wishIdOfPath = (pathname: string): string | null =>
+  idAfterBase(COLLECTION_WISH_BASE, pathname);
 /** The query parameter of the sub-page of the wishlist: `list=bought` or `list=discarded` (Q-109, F-0167). */
 export const WISH_LIST_PARAM = "list";
 export type WishSubPage = "bought" | "discarded";

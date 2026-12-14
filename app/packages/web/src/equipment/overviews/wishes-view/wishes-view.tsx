@@ -73,8 +73,9 @@ function WishCard(props: { wish: EquipmentWishRow; actions?: WishActions | undef
 /**
  * The equipment wishes (US-EQU-08): wishes of type equipment next to the plant wishes, counted apart from them, so the
  * buffer and the zone hints of the plants stay as they are. "Gekauft" opens the equipment form with name, product id,
- * type and price filled in; a missing price stays unknown (P-08). On one screen (US-QS-15, issue 1154): a segment shows
- * one group, paged by the free height of the layer, and the form is a layer of its own.
+ * type and price filled in; a missing price stays unknown (P-08). A segment shows one group, in pages; the section is as
+ * high as its content, so the layer around it scrolls and the cards below the first stay reachable (US-QS-32, issue 1940). The
+ * form is a layer of its own (issue 1154).
  */
 export function WishesView(props: { wishes: EquipmentWishList; actions: WishActions }) {
   const { wishes, actions } = props;
@@ -82,10 +83,7 @@ export function WishesView(props: { wishes: EquipmentWishList; actions: WishActi
   const count = wishes.open.length;
   const items = wishes[group];
   return (
-    <section
-      aria-labelledby="equipment-wishes-title"
-      className="flex min-h-0 min-w-0 flex-1 flex-col gap-3"
-    >
+    <section aria-labelledby="equipment-wishes-title" className="flex min-w-0 flex-col gap-3">
       {/* The layer title names the part, so the heading is only for screen readers (US-QS-18, A-05). */}
       <h2 id="equipment-wishes-title" className="sr-only">
         {t("wishes.title")}

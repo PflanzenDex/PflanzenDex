@@ -1,19 +1,27 @@
 import {
+  useDevicePageId,
   usePlantPageId,
   useWishPageId,
 } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { useSammlungView, type SammlungView } from "../../../../sammlung-view";
 
 /**
- * The mode of the area: the page of a plant is a page of the plants (FX-41.2), the page of a wish one of the wishes (F-0163),
- * whatever mode the device remembers.
+ * The mode of the area: the page of a plant is a page of the plants (FX-41.2), the page of a wish one of the wishes (F-0163)
+ * and the page of a device one of the devices (US-EQU-01), whatever mode the device remembers.
  */
 export function useAreaView() {
   const mode = useSammlungView();
   const onPlant = usePlantPageId() !== null;
   const onWish = useWishPageId() !== null;
-  const view = onPlant ? ("plants" as const) : onWish ? ("wishlist" as const) : mode.view;
-  return { choose: mode.choose, view, onPlant, onWish };
+  const onDevice = useDevicePageId() !== null;
+  const view = onPlant
+    ? ("plants" as const)
+    : onWish
+      ? ("wishlist" as const)
+      : onDevice
+        ? ("equipment" as const)
+        : mode.view;
+  return { choose: mode.choose, view, onPlant, onWish, onDevice };
 }
 
 /** The modes whose full views are pages with a header of their own: the plants and the wishes. */
@@ -29,8 +37,11 @@ export function ownsHeader(p: {
   view: SammlungView;
   onPlant: boolean;
   onWish: boolean;
+  onDevice: boolean;
   fullView: boolean;
   managing: boolean;
 }): boolean {
-  return p.onPlant || p.onWish || p.managing || (p.fullView && PAGE_MODES[p.view] === true);
+  return (
+    p.onPlant || p.onWish || p.onDevice || p.managing || (p.fullView && PAGE_MODES[p.view] === true)
+  );
 }

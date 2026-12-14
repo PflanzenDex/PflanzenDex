@@ -30,7 +30,7 @@ function ZoneField(props: {
       name="lightZoneId"
       render={({ field }) => (
         <FormItem>
-          <FormLabel>Eigene Lichtzone</FormLabel>
+          <FormLabel>Lichtbedarf</FormLabel>
           <FormControl>
             <Select {...field}>
               <option value="">Aus Standort und Art ableiten</option>
@@ -91,7 +91,7 @@ export function OtherFields(props: {
             <FormLabel>Standort</FormLabel>
             <FormControl>
               <Select {...field}>
-                <option value="">Standort noch unbekannt</option>
+                <option value="">Standort unbekannt</option>
                 {props.locations.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
@@ -122,14 +122,14 @@ export function SpeciesLine({ species }: { species: Species }) {
   );
 }
 
-/** The name as it will be saved, updated while the keeper types the marker (DM-BES-03). */
+/**
+ * The name as it will be saved, updated while the keeper types the marker (DM-BES-03): a plain line, not a framed pseudo-field
+ * (F-0194, SG-SHAPE-06).
+ */
 export function NamePreview(props: { control: Control<CreateFields>; speciesName: string }) {
   const marker = useWatch({ control: props.control, name: "marker" });
   return (
-    <p
-      className="m-0 break-words rounded-lg border border-border px-3.5 py-3 font-semibold"
-      aria-live="polite"
-    >
+    <p className="m-0 break-words font-semibold" aria-live="polite">
       Name: {specimenName(props.speciesName, marker.trim() || null)}
     </p>
   );

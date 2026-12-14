@@ -1,7 +1,9 @@
 import { useLocation } from "react-router";
 import {
+  COLLECTION_DEVICE_BASE,
   COLLECTION_PLANT_BASE,
   COLLECTION_WISH_BASE,
+  deviceIdOfPath,
   plantIdOfPath,
   wishIdOfPath,
 } from "../navigation/navigation";
@@ -28,4 +30,9 @@ export function usePlantPageId(): string | null {
 /** The wish whose page the address names (`/collection/wish/<id>`, F-0163), or `null`; read like the plant's page. */
 export function useWishPageId(): string | null {
   return pageIdAt(useLocation().pathname, COLLECTION_WISH_BASE, wishIdOfPath);
+}
+
+/** The device whose page the address names (`/collection/device/<id>`, US-EQU-01), or `null`; read like the plant's page. */
+export function useDevicePageId(): string | null {
+  return pageIdAt(useLocation().pathname, COLLECTION_DEVICE_BASE, deviceIdOfPath);
 }

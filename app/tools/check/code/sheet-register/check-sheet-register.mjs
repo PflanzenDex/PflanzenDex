@@ -1,5 +1,5 @@
 // Sheet register (FX-41, US-QS-32, issue 2748, rules SG-NAV-04, SG-NAV-05, SG-SHEET-01, SG-HEAD-04, SG-STATE-01, SG-STATE-04;
-// findings F-0004, F-0045). Every `?sheet=` layer of the web app is an entry of sheet-register.json (a task: fill-in, pick,
+// findings F-0004, F-0045). Every `?sheet=` layer of the web app is an entry of config/ui/sheet-layers.json (a task: fill-in, pick,
 // filter or confirm, with the control that ends it) or of the baseline (a read layer, which only shrinks); no task sheet nests
 // another layer; no in-app photo or image opens in a new tab (F-0045). The check reads the TypeScript syntax (no browser, no
 // type checker), so it runs in seconds. Usage:
@@ -115,6 +115,30 @@ function readJson(file) {
   return JSON.parse(fs.readFileSync(file, "utf8"));
 }
 
+/**
+ * The register from its two files (issue 2893): `externalLinks` from the gate file config/gates/sheet-register.json (an exception
+ * list, F-0045), `layers` and `dynamic` from config/ui/sheet-layers.json (no gate file). A list in the wrong file is an error, so
+ * an exception cannot move out of the gate file. Pure.
+ */
+export function joinRegister(gate, layers) {
+  const errors = [];
+  for (const key of ["layers", "dynamic"])
+    if (gate && key in gate)
+      errors.push(`SR-9 sheet-register.json: ${key} belongs in config/ui/sheet-layers.json`);
+  if (layers && "externalLinks" in layers)
+    errors.push(
+      "SR-9 sheet-layers.json: externalLinks belongs in the gate file config/gates/sheet-register.json (an exception list, F-0045)",
+    );
+  return {
+    errors,
+    register: {
+      layers: layers?.layers,
+      dynamic: layers?.dynamic,
+      externalLinks: gate?.externalLinks,
+    },
+  };
+}
+
 function report(result) {
   if (result.errors.length === 0) {
     const s = result.summary;
@@ -134,8 +158,11 @@ function main(argv) {
   const at = argv.indexOf("--root");
   const root = at >= 0 ? path.resolve(argv[at + 1]) : APP_ROOT;
   const registerFile = path.join(root, "config/gates/sheet-register.json");
+  const layersFile = path.join(root, "config/ui/sheet-layers.json");
   const baselineFile = path.join(root, "config/gates/baselines/sheet-register-baseline.json");
-  const register = readJson(registerFile);
+  const joined = joinRegister(readJson(registerFile), readJson(layersFile));
+  if (joined.errors.length > 0) return report({ errors: joined.errors });
+  const register = joined.register;
   const baseline = readJson(baselineFile);
   const result = checkSheetRegister({ texts: readTexts(root), register, baseline });
   if (argv.includes("--write")) {

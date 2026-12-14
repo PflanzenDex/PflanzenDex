@@ -6,6 +6,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HINT_MAX_WORDS } from "@pflanzendex/core";
 import { useInvalidate } from "../../../../shared/data";
+import { UNDO_MS } from "@/shared/feedback/undo-row/use-undo";
 import hintTable from "./hint/hint.de.json";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import {
@@ -176,9 +177,23 @@ const tasksShown = () =>
     return el;
   });
 
+/** A tap on a suggestion is the choice: it loads the species and opens step 2 at once (F-0181). */
 async function pickSpecies() {
   await userEvent.type(await screen.findByLabelText("Art"), "Monstera");
   await userEvent.click(await screen.findByRole("button", { name: /Monstera deliciosa/ }));
+}
+
+/**
+ * "Überspringen" and then the 8 s of its undo window (SG-FEED-03, F-0333): the clock is faked from here on, and the skip is
+ * stored when the window has run out.
+ */
+async function skipGuide() {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  await userEvent.click(await screen.findByRole("button", { name: "Überspringen" }));
+  await screen.findByText("Einführung übersprungen");
+  await act(async () => {
+    vi.advanceTimersByTime(UNDO_MS);
+  });
 }
 
 beforeEach(() => {
@@ -186,6 +201,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -221,24 +237,34 @@ describe("US-ONB-01 start with the first plant on Heute", () => {
     expect(document.querySelectorAll("[hidden] h1")).toHaveLength(1);
   });
 
-  it("US-ONB-01 · NFR-13 the hits are announced politely and the disabled Weiter says why", async () => {
+  it("US-ONB-01 · NFR-13 · F-0334 the hits are announced politely, and no button waits with a reason line before a search", async () => {
     fakeServer(world());
     view();
     await screen.findByRole("heading", { name: "Schritt 1 von 2: Deine erste Pflanze" });
-    expect(screen.getByRole("button", { name: "Weiter" }).getAttribute("aria-describedby")).toBe(
-      "first-plant-next-hint",
-    );
-    expect(screen.getByText("Wähle zuerst eine Art aus den Treffern.")).toBeTruthy();
-    await pickSpecies();
+    // No disabled "Weiter" and no line about what it waits for: a tap on a suggestion goes on (F-0181, F-0334).
+    expect(screen.queryByRole("button", { name: "Weiter" })).toBeNull();
+    expect(screen.queryByText("Wähle zuerst eine Art aus den Treffern.")).toBeNull();
+    expect(document.getElementById("first-plant-next-hint")).toBeNull();
+    await userEvent.type(await screen.findByLabelText("Art"), "Monstera");
     expect(await screen.findByText(/\d+ Treffer, wähle eine Art/)).toBeTruthy();
     expect(screen.queryByText("Wähle zuerst eine Art aus den Treffern.")).toBeNull();
+  });
+
+  it("US-ONB-01 · F-0181 a tap on a suggestion opens step 2 at once, with the species of the row", async () => {
+    fakeServer(world());
+    view();
+    await pickSpecies();
+    expect(
+      await screen.findByRole("heading", { name: "Schritt 2 von 2: Pflanze sichern" }),
+    ).toBeTruthy();
+    expect(screen.queryByLabelText("Art")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Weiter" })).toBeNull();
   });
 
   it("US-ONB-01 picking a species prefills the light need from the species as a value to change", async () => {
     fakeServer(world());
     view();
     await pickSpecies();
-    await userEvent.click(screen.getByRole("button", { name: "Weiter" }));
     expect(screen.getByText("Schritt 2 von 2: Pflanze sichern")).toBeTruthy();
     const select = (await screen.findByLabelText("Lichtbedarf")) as HTMLSelectElement;
     expect(select.value).toBe("");
@@ -250,7 +276,6 @@ describe("US-ONB-01 start with the first plant on Heute", () => {
     fakeServer(w);
     view();
     await pickSpecies();
-    await userEvent.click(screen.getByRole("button", { name: "Weiter" }));
     await userEvent.click(await screen.findByRole("button", { name: "Pflanze sichern" }));
     expect(await screen.findByRole("heading", { name: /ist angelegt/ })).toBeTruthy();
     const created = w.writes.find((x) => x.path === "/specimens");
@@ -266,7 +291,6 @@ describe("US-ONB-01 start with the first plant on Heute", () => {
     fakeServer(w);
     view();
     await pickSpecies();
-    await userEvent.click(screen.getByRole("button", { name: "Weiter" }));
     await userEvent.selectOptions(await screen.findByLabelText("Lichtbedarf"), "z4");
     await userEvent.click(screen.getByRole("button", { name: "Pflanze sichern" }));
     await screen.findByRole("heading", { name: /ist angelegt/ });
@@ -278,7 +302,6 @@ describe("US-ONB-01 start with the first plant on Heute", () => {
     fakeServer(w);
     view();
     await pickSpecies();
-    await userEvent.click(screen.getByRole("button", { name: "Weiter" }));
     const select = (await screen.findByLabelText("Lichtbedarf")) as HTMLSelectElement;
     await vi.waitFor(() =>
       expect(select.selectedOptions[0]?.textContent).toBe("Zone 2 (laut Art)"),
@@ -287,18 +310,14 @@ describe("US-ONB-01 start with the first plant on Heute", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("US-ONB-01 going back keeps what was entered", async () => {
+  it("US-ONB-01 going back keeps what was entered: the search text stays and the suggestions come again, none of them marked as picked", async () => {
     fakeServer(world());
     view();
     await pickSpecies();
-    await userEvent.click(screen.getByRole("button", { name: "Weiter" }));
     await userEvent.click(await screen.findByRole("button", { name: "Zurück" }));
     expect(((await screen.findByLabelText("Art")) as HTMLInputElement).value).toBe("Monstera");
-    expect(
-      (await screen.findByRole("button", { name: /Monstera deliciosa/ })).getAttribute(
-        "aria-pressed",
-      ),
-    ).toBe("true");
+    const row = await screen.findByRole("button", { name: /Monstera deliciosa/ });
+    expect(row.getAttribute("aria-pressed")).toBeNull();
   });
 
   it("US-ONB-01 a name without a hit offers the catalog instead of a dead end", async () => {
@@ -313,7 +332,6 @@ describe("US-ONB-01 start with the first plant on Heute", () => {
     fakeServer(world());
     view();
     await pickSpecies();
-    await userEvent.click(screen.getByRole("button", { name: "Weiter" }));
     const heading = await screen.findByRole("heading", {
       name: "Schritt 2 von 2: Pflanze sichern",
     });
@@ -330,7 +348,7 @@ describe("US-ONB-01 start with the first plant on Heute", () => {
     fakeServer(world({ zones: [] }));
     view();
     expect(tasksHidden()).toBe(true);
-    await userEvent.click(await screen.findByRole("button", { name: "Überspringen" }));
+    await skipGuide();
     expect(await screen.findByRole("heading", { name: "Noch keine Pflanze" })).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByText(/Standort|Lichtzone/)).toBeNull();
@@ -344,7 +362,7 @@ describe("US-ONB-01 start with the first plant on Heute", () => {
     const w = world();
     fakeServer(w);
     view();
-    await userEvent.click(await screen.findByRole("button", { name: "Überspringen" }));
+    await skipGuide();
     await vi.waitFor(() =>
       expect(w.writes).toContainEqual({
         method: "PUT",
@@ -371,7 +389,7 @@ describe("US-ONB-01 start with the first plant on Heute", () => {
     const w = world({ failedDismissals: 1 });
     fakeServer(w);
     view();
-    await userEvent.click(await screen.findByRole("button", { name: "Überspringen" }));
+    await skipGuide();
     // the guide is left in this visit, Heute shows, and the keeper is told that the end is not stored
     expect(await screen.findByRole("heading", { name: "Noch keine Pflanze" })).toBeTruthy();
     expect(screen.queryByLabelText("Art")).toBeNull();
@@ -406,7 +424,7 @@ describe("US-QS-32 · F-0335 · SG-STATE-01 Heute without a single plant says th
   it("US-QS-32 · F-0335 after 'Überspringen' Heute is titled 'Noch keine Pflanze', says why in one line and offers 'Pflanze anlegen'", async () => {
     fakeServer(world());
     view();
-    await userEvent.click(await screen.findByRole("button", { name: "Überspringen" }));
+    await skipGuide();
     expect(await screen.findByRole("heading", { level: 1, name: "Heute" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Noch keine Pflanze" })).toBeTruthy();
     expect(screen.getByText(WORDS)).toBeTruthy();
@@ -419,7 +437,7 @@ describe("US-QS-32 · F-0335 · SG-STATE-01 Heute without a single plant says th
   it("US-QS-32 · F-0335 no tile, no summary and no task of the day show while there is no plant", async () => {
     fakeServer(world());
     view();
-    await userEvent.click(await screen.findByRole("button", { name: "Überspringen" }));
+    await skipGuide();
     await screen.findByText(WORDS);
     expect(tasksHidden()).toBe(true);
   });
@@ -439,7 +457,7 @@ describe("US-QS-32 · F-0335 · SG-STATE-01 Heute without a single plant says th
     fakeServer(world({ guideEnded: true }));
     view();
     await userEvent.click(await screen.findByRole("button", { name: "Pflanze anlegen" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Überspringen" }));
+    await skipGuide();
     expect(await screen.findByRole("heading", { name: "Noch keine Pflanze" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Pflanze anlegen" })).toBeTruthy();
   });
@@ -475,9 +493,114 @@ describe("US-QS-32 · F-0335 · SG-STATE-01 Heute without a single plant says th
   });
 });
 
+const GUIDE_END = "/onboarding/hints/first_plant_guide";
+const guideEnds = (w: World) => w.writes.filter((x) => x.path === GUIDE_END);
+
+describe("US-ONB-01 · US-QS-32 · F-0333 · SG-FEED-03 'Überspringen' is one tap and can be taken back for 8 s", () => {
+  const SKIPPED = "Einführung übersprungen";
+
+  it("US-ONB-01 · F-0333 one tap on 'Überspringen' puts the line 'Einführung übersprungen' with 'Rückgängig' in place of the introduction, and nothing is stored yet", async () => {
+    const w = world();
+    fakeServer(w);
+    view();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await userEvent.click(await screen.findByRole("button", { name: "Überspringen" }));
+    expect(await screen.findByText(SKIPPED)).toBeTruthy();
+    const undo = screen.getByRole("button", { name: "Rückgängig: Überspringen der Einführung" });
+    // The introduction is out of the view and out of the accessibility tree (hidden, still mounted for the undo); the title of Heute stays.
+    expect(screen.getByLabelText("Art").closest("[hidden]")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Überspringen" })).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "Heute" })).toBeTruthy();
+    // The undo takes the focus from the button it replaces, so it is not lost to the page (US-QS-32).
+    expect(document.activeElement).toBe(undo);
+    // Not yet stored: a close of the app inside the window leaves the account with its guide (P-10).
+    await act(async () => {
+      vi.advanceTimersByTime(UNDO_MS - 1000);
+    });
+    expect(guideEnds(w)).toEqual([]);
+    expect(w.guideEnded).toBeUndefined();
+    expect(screen.queryByRole("heading", { name: "Noch keine Pflanze" })).toBeNull();
+  });
+
+  it("US-ONB-01 · F-0333 when the 8 s have run out, the skip is stored once and Heute shows 'Noch keine Pflanze'", async () => {
+    const w = world();
+    fakeServer(w);
+    view();
+    await skipGuide();
+    expect(await screen.findByRole("heading", { name: "Noch keine Pflanze" })).toBeTruthy();
+    expect(screen.queryByText(SKIPPED)).toBeNull();
+    await vi.waitFor(() => expect(guideEnds(w)).toHaveLength(1));
+    expect(w.guideEnded).toBe(true);
+  });
+
+  it("US-ONB-01 · F-0333 'Rückgängig' gives back the step it left: the search, the suggestions and the focus on 'Überspringen', and nothing is ever stored", async () => {
+    const w = world();
+    fakeServer(w);
+    view();
+    await userEvent.type(await screen.findByLabelText("Art"), "Monstera");
+    await screen.findByRole("button", { name: /Monstera deliciosa/ });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await userEvent.click(screen.getByRole("button", { name: "Überspringen" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Rückgängig/ }));
+    expect(screen.queryByText(SKIPPED)).toBeNull();
+    expect(((await screen.findByLabelText("Art")) as HTMLInputElement).value).toBe("Monstera");
+    expect(screen.getByRole("button", { name: /Monstera deliciosa/ })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Überspringen" }));
+    await act(async () => {
+      vi.advanceTimersByTime(UNDO_MS * 2);
+    });
+    expect(guideEnds(w)).toEqual([]);
+    expect(guideShown()).toBe(true);
+    expect(tasksHidden()).toBe(true);
+  });
+
+  it("US-ONB-01 · F-0333 'Rückgängig' on step 2 returns to step 2 with its species, and the plant can still be saved", async () => {
+    const w = world();
+    fakeServer(w);
+    view();
+    await pickSpecies();
+    await screen.findByRole("heading", { name: "Schritt 2 von 2: Pflanze sichern" });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await userEvent.click(screen.getByRole("button", { name: "Überspringen" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Rückgängig/ }));
+    expect(
+      await screen.findByRole("heading", { name: "Schritt 2 von 2: Pflanze sichern" }),
+    ).toBeTruthy();
+    expect(await screen.findByLabelText("Lichtbedarf")).toBeTruthy();
+    await userEvent.click(await screen.findByRole("button", { name: "Pflanze sichern" }));
+    expect(await screen.findByRole("heading", { name: /ist angelegt/ })).toBeTruthy();
+    expect(guideEnds(w)).toEqual([]);
+  });
+
+  it("US-ONB-01 · F-0333 leaving Heute inside the window stores the skip: it is not lost with the page", async () => {
+    const w = world();
+    fakeServer(w);
+    view();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await userEvent.click(await screen.findByRole("button", { name: "Überspringen" }));
+    await screen.findByText(SKIPPED);
+    expect(guideEnds(w)).toEqual([]);
+    cleanup();
+    await vi.waitFor(() => expect(guideEnds(w)).toHaveLength(1));
+  });
+
+  it("US-ONB-01 · F-0333 the first-plant step stays reachable from Heute after the skip: 'Pflanze anlegen' opens the species step, and a tap on a suggestion goes to step 2", async () => {
+    fakeServer(world());
+    view();
+    await skipGuide();
+    await userEvent.click(await screen.findByRole("button", { name: "Pflanze anlegen" }));
+    expect(
+      await screen.findByRole("heading", { name: "Schritt 1 von 2: Deine erste Pflanze" }),
+    ).toBeTruthy();
+    await pickSpecies();
+    expect(
+      await screen.findByRole("heading", { name: "Schritt 2 von 2: Pflanze sichern" }),
+    ).toBeTruthy();
+  });
+});
+
 async function saveFirstPlant() {
   await pickSpecies();
-  await userEvent.click(screen.getByRole("button", { name: "Weiter" }));
   await userEvent.click(await screen.findByRole("button", { name: "Pflanze sichern" }));
   await screen.findByRole("heading", { name: /ist angelegt/ });
 }
@@ -488,7 +611,6 @@ describe("US-ONB-02 places and light come later, with defaults", () => {
     fakeServer(w);
     view();
     await pickSpecies();
-    await userEvent.click(screen.getByRole("button", { name: "Weiter" }));
     await screen.findByLabelText("Lichtbedarf");
     await vi.waitFor(() => expect(w.writes.map((x) => x.path)).toContain("/locations/defaults"));
 

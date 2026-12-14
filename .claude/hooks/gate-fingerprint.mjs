@@ -78,8 +78,22 @@ const gitOut = (folder, args, input) => {
 // fails; the caller then keeps the block (fail closed). Two git calls in all, whatever the number of files.
 export function originDevBlobs(folder, keep) {
   gitOut(folder, ["rev-parse", "--verify", "-q", "origin/dev^{commit}"]);
+  return treeBlobs(folder, "origin/dev", keep);
+}
+
+// The blob ids of the merge base of HEAD and origin/dev, for the paths that `keep` accepts (issue 2893). The merge base is a commit
+// of dev, so its gate files are reviewed. A worktree cut from an older dev keeps that state until it merges dev again. Throws when
+// origin/dev or the merge base is missing or git fails; the caller then keeps the block (fail closed).
+export function mergeBaseBlobs(folder, keep) {
+  gitOut(folder, ["rev-parse", "--verify", "-q", "origin/dev^{commit}"]);
+  const base = gitOut(folder, ["merge-base", "HEAD", "origin/dev"]).trim();
+  if (!/^[0-9a-f]{40,64}$/.test(base)) throw new Error("git merge-base gave no commit");
+  return treeBlobs(folder, base, keep);
+}
+
+function treeBlobs(folder, commit, keep) {
   const blobs = {};
-  const tree = gitOut(folder, ["ls-tree", "-r", "-z", "--full-tree", "origin/dev"]);
+  const tree = gitOut(folder, ["ls-tree", "-r", "-z", "--full-tree", commit]);
   for (const line of tree.split("\0")) {
     const match = /^\d+ blob ([0-9a-f]+)\t(.+)$/s.exec(line);
     if (match && keep(match[2])) blobs[match[2]] = match[1];

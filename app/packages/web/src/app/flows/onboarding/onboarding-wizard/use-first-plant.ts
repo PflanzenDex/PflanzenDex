@@ -141,11 +141,13 @@ export function useFirstPlant(api: string, token: Token) {
   }, [index, created]);
   // The held key of the first plant: a lost answer repeats the same create under it (US-QS-03).
   const keys = useRepeatKey();
+  // A tap on a suggestion is the choice and goes straight to step 2 (F-0181); the species and the typed search stay for the way back.
   const pick = (s: Species) => {
     setSpecies(s);
     setZoneId("");
     failure.reset();
     setRefusal(null);
+    setIndex(1);
   };
   const save = async () => {
     // Ruled out before anything is sent: no species or no marker rule yet (the rule comes with step 2). The save button

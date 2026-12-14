@@ -27,7 +27,7 @@ export function layerEntries(register, baseline) {
     origin: "register",
     id: e.id,
     file: e.file,
-    label: `sheet-register.json layers[${i}] ${e.id} (${e.file})`,
+    label: `sheet-layers.json layers[${i}] ${e.id} (${e.file})`,
   }));
   const fromBaseline = baseline.entries
     .filter((e) => e.kind === "layer")
@@ -42,7 +42,7 @@ export function layerEntries(register, baseline) {
 
 function notRegistered(site, v) {
   if (isSheet(site)) {
-    return `SR-1 ${where(site)}: layer \`${textOf(v)}\` has no entry for ${site.rel}: a task sheet needs an entry in sheet-register.json; a read layer may not be added, its topic is a pushed page (FX-41)`;
+    return `SR-1 ${where(site)}: layer \`${textOf(v)}\` has no entry for ${site.rel}: a task sheet needs an entry in config/ui/sheet-layers.json; a read layer may not be added, its topic is a pushed page (FX-41)`;
   }
   return `SR-1 ${where(site)}: layer \`${textOf(v)}\` is opened here, but no entry in the register or the baseline names it`;
 }
@@ -53,7 +53,7 @@ export function siteErrors(site, entries, usage) {
   for (const v of site.values) {
     if (v.t === "unk") {
       errors.push(
-        `SR-2 ${where(site)}: the id \`${site.expr}\` cannot be read statically (${v.why}); declare the ids it can take in sheet-register.json dynamic, with a reason`,
+        `SR-2 ${where(site)}: the id \`${site.expr}\` cannot be read statically (${v.why}); declare the ids it can take in sheet-layers.json dynamic, with a reason`,
       );
       continue;
     }
@@ -137,12 +137,12 @@ export function dynamicErrors(dynamic, used, entries) {
   dynamic.forEach((d, i) => {
     if (!used.has(i))
       errors.push(
-        `SR-10 sheet-register.json dynamic[${i}] (${d.file} ${d.expression}): no layer site has this expression; remove it`,
+        `SR-10 sheet-layers.json dynamic[${i}] (${d.file} ${d.expression}): no layer site has this expression; remove it`,
       );
     for (const id of d.ids) {
       if (!entries.some((e) => e.id === id))
         errors.push(
-          `SR-10 sheet-register.json dynamic[${i}]: id ${id} is in neither the register nor the baseline`,
+          `SR-10 sheet-layers.json dynamic[${i}]: id ${id} is in neither the register nor the baseline`,
         );
     }
   });

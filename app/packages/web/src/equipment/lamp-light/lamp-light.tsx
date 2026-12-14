@@ -10,6 +10,7 @@ import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta"
 import { texts } from "@/shared/lib/text-rules/texts";
 import { zoneLabel } from "@pflanzendex/core";
 import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
+import { SectionLabel } from "@/shared/patterns/elements/section-label/section-label";
 import table from "../equipment.de.json";
 
 const t = texts(table);
@@ -25,7 +26,11 @@ const UNKNOWN = "unbekannt";
 /** Lamps per page of the layer (starting value, assumption; the page size from the free height is #1029). */
 const LAMPS_PER_PAGE = 2;
 
-/** The measured value apart from the manufacturer's statement; without a measurement the zone value applies (FR-LIC-06). */
+/**
+ * Each fact of a lamp once (Q14, Q-105, issue 1939): the statement of the manufacturer, the measurement ("unbekannt" while
+ * there is none) and the ceiling of the zone named as what it is. The power stands in the line above, and "Es gilt" is gone:
+ * the measurement and the zone value say what applies (FR-LIC-06, P-08).
+ */
 function Values({ lamp }: { lamp: LampLight }) {
   const last = lamp.last;
   const detail = last
@@ -36,28 +41,20 @@ function Values({ lamp }: { lamp: LampLight }) {
     : [];
   return (
     <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm tabular-nums">
-      <dt>Herstellerangabe</dt>
+      <dt>{t("light.maker")}</dt>
       <dd className="m-0">{lamp.manufacturerLux === null ? UNKNOWN : lux(lamp.manufacturerLux)}</dd>
-      <dt>Leistung</dt>
-      <dd className="m-0">
-        {lamp.powerW === null
-          ? UNKNOWN
-          : `${lamp.powerW.toLocaleString("de-DE", { maximumFractionDigits: 1 })}\u00a0W`}
-      </dd>
-      <dt>Gemessen</dt>
+      <dt>{t("light.measured")}</dt>
       <dd className="m-0">
         {last
           ? `${lux(last.lux)} am ${last.measuredOn}${detail.length ? ` (${detail.join(", ")})` : ""}`
-          : "nicht gemessen"}
+          : UNKNOWN}
       </dd>
-      <dt>Es gilt</dt>
-      <dd className="m-0">
-        {lamp.effective === null
-          ? UNKNOWN
-          : lamp.effective.basis === "measured"
-            ? `${lux(lamp.effective.lux)} (gemessen)`
-            : `${lux(lamp.effective.lux)} (Wert der Zone, nicht gemessen)`}
-      </dd>
+      {lamp.zone ? (
+        <>
+          <dt>{t("light.ceiling")}</dt>
+          <dd className="m-0">{lux(lamp.zone.luxCeiling)}</dd>
+        </>
+      ) : null}
     </dl>
   );
 }
@@ -104,9 +101,6 @@ function LampCard({ lamp, actions }: { lamp: LampLight; actions: LampLightAction
         </span>
       </DisclosureSummary>
       <div className="flex flex-col gap-3 px-3 pb-3">
-        {lamp.zone ? (
-          <p className="text-sm text-muted-foreground">Obergrenze {lux(lamp.zone.luxCeiling)}</p>
-        ) : null}
         {lamp.check ? (
           <p
             role="alert"
@@ -153,9 +147,7 @@ export function LampLightView({
   if (view.lamps.length === 0) return null;
   return (
     <section aria-labelledby="lamp-light-title" className="flex min-w-0 flex-col gap-3">
-      <h2 id="lamp-light-title" className="sr-only">
-        Lichtstärke der Lampen
-      </h2>
+      <SectionLabel id="lamp-light-title">{t("light.heading")}</SectionLabel>
       <ScrollEntries
         items={view.lamps}
         pageSize={LAMPS_PER_PAGE}

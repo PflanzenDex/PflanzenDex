@@ -53,7 +53,7 @@ A deploy builds the seven images for linux/arm64 in CI and pushes them to GHCR u
 - `pull`: the database volume check, then `docker compose pull`.
 - `up`: `docker compose up -d --remove-orphans` (the one-shot `migrate` runs inside `up`).
 - `wait`: `api`, `keycloak` and the realm `pflanzendex` answer in time.
-- `jobs`: the Keycloak setup jobs (`master-realm.sh`, `keycloak-mcp`).
+- `jobs`: the Keycloak setup jobs (`master-realm.sh`, `keycloak-mcp`, and the realm settings job of `keycloak/realm/`, US-QS-32, #2881).
 - `smoke`: the smoke test against `APP_URL`; it prints the version.
 - `prune`: the old images, only after a green smoke test.
 
@@ -78,7 +78,7 @@ curl -k https://localhost:8443/health
 
 ## Container privileges (#761)
 
-Every service runs with `no-new-privileges` and without any Linux capability (`cap_drop: [ALL]`), and none runs as root: `db`, `keycloak-db` and `db-roles` as `postgres` (uid 70), `migrate` and `api` as `node`, `keycloak` as uid 1000, `web` and `proxy` as `caddy` (uid 10001, the `caddy` stage of `docker/edge/Dockerfile`), `mailpit` as `nobody`. The Tailscale nodes stay uid 0, but without any capability (userspace networking needs none; their registered state belongs to root). `app/packages/web/src/shared/testing/test-setup/deploy-config.test.ts` checks all of it. Check a running stack with `docker exec pflanzendex-<service>-1 grep Cap /proc/1/status` (all zero).
+Every service runs with `no-new-privileges` and without any Linux capability (`cap_drop: [ALL]`), and none runs as root: `db`, `keycloak-db` and `db-roles` as `postgres` (uid 70), `migrate` and `api` as `node`, `keycloak` as uid 1000, `web` and `proxy` as `caddy` (uid 10001, the `caddy` stage of `docker/edge/Dockerfile`), `mailpit` as `nobody`. The Tailscale nodes run as `uid 65532` (the nonroot user of the node image, #2872), without any capability (userspace networking needs none); their state volumes belong to that user. `app/packages/web/src/shared/testing/test-setup/deploy-config.test.ts` checks all of it. Check a running stack with `docker exec pflanzendex-<service>-1 grep Cap /proc/1/status` (all zero).
 
 **One-time step on a host that ran the stack before #761:** the volume `caddydata` still belongs to root, and Caddy as `caddy` cannot write it (the proxy keeps serving, but logs `permission denied` for `/data/caddy`; with `CADDY_SCHEME=` empty it could not store certificates). New volumes get the right owner from the image. Before the first deploy with #761, in `app/config/deploy`:
 
@@ -86,7 +86,7 @@ Every service runs with `no-new-privileges` and without any Linux capability (`c
 docker run --rm -v pflanzendex_caddydata:/data caddy:2.11.7-alpine chown -R 10001:10001 /data
 ```
 
-The other volumes need nothing: the PostgreSQL entrypoint already gave the data directory in `dbdata` (`18/docker`) to `postgres`, which is all `db` needs as that user (checked on a volume set up by the old root entrypoint and on a fresh one), and the Tailscale state stays with root. A rollback to an older version keeps working (root can use the files).
+The other volumes need nothing: the PostgreSQL entrypoint already gave the data directory in `dbdata` (`18/docker`) to `postgres`, which is all `db` needs as that user (checked on a volume set up by the old root entrypoint and on a fresh one), and the earlier Tailscale state volumes belong to root; since #2872 the Funnel nodes use new volumes (see "Re-registration of the Funnel nodes (#2872)"). A rollback to an older version keeps working (root can use the files).
 
 **Image scan (report only):** `make image-scan` scans every image of the deploy and dev compose files plus the `api` and `web` images built from the checkout with Grype (`tools/lint/image-scan.sh`, pinned by digest, no Docker socket, no capabilities) and writes `app/.cache/image-scan.md`. The nightly job `image-scan` runs it on `dev` and shows the report in its summary; findings never fail it, a scan that cannot run does. A critical or high finding with a fixed version is the cue for an image update PR (new exact tag and digest). The CI service containers, the test database (`make db-up`), the restore test and `remote-deploy.sh` use pinned images too; `deploy-config.test.ts` checks all of them.
 
@@ -105,31 +105,11 @@ The deployment realm is stricter than the development realm, because anyone may 
 
 A list of forbidden passwords (`passwordBlacklist`) needs a file inside the Keycloak container and is not set yet. Whether self-registration stays on is decided per installation (test: on; invitation phase: off, `invitation-phase.md`).
 
-**Existing realm.** The realm file is imported only on the first start (`IGNORE_EXISTING`), so apply the change to a running installation with `kcadm.sh` (checked on 2026-10-20 with Keycloak 26.8.0: afterwards the realm has the same values as a fresh import). Run it in the `keycloak` container (see "Commands on the host"):
+**Existing realm.** The realm file is imported only on the first start (`IGNORE_EXISTING`). On a running realm the same file is applied by the deploy (US-QS-32, #2881, no `kcadm.sh` by hand): the `jobs` phase runs the realm settings job (`app/config/deploy/keycloak/realm/job.mjs`, the one-shot `keycloak-realm`) after the master realm job and the MCP job, and the `smoke` phase reads the settings back in check mode. A difference fails the deploy, and the rollback applies the file of the version it starts. The job covers the settings of the table above, the user profile (`firstName` and `lastName` not required, edit for admins only) and the web client's base URL, redirect URIs and web origins; `WEB_BASE_URL` is `APP_URL`. Change a setting in `pflanzendex-realm.json`, never in the admin console: the next deploy resets the realm to the file. The job applies nothing while an identity client (`pflanzendex-identity` or `pflanzendex-api`) holds the role `manage-realm` (#2765): remove the role from its service account first. To apply the file without a new deploy, run the `jobs` phase of the running version (`scripts/remote-deploy.sh jobs <full-sha>`, the same way as the MCP job).
 
-```bash
-docker exec -it pflanzendex-keycloak-1 /opt/keycloak/bin/kcadm.sh config credentials \
-  --server http://localhost:8080 --realm master --user <admin>
-c="docker exec -i pflanzendex-keycloak-1 /opt/keycloak/bin/kcadm.sh"
-$c update realms/pflanzendex \
-  -s 'passwordPolicy=length(12) and maxLength(128) and notUsername and notEmail' \
-  -s ssoSessionIdleTimeout=604800 -s ssoSessionMaxLifespan=2592000 \
-  -s rememberMe=false -s registrationEmailAsUsername=true
-$c update events/config -r pflanzendex \
-  -s eventsEnabled=true -s eventsExpiration=2592000 -s adminEventsEnabled=true -s adminEventsDetailsEnabled=false
-$c get realms/pflanzendex --fields passwordPolicy,ssoSessionIdleTimeout,ssoSessionMaxLifespan,eventsEnabled
-```
+The new password policy applies to passwords set from now on; existing passwords stay valid until they are changed. Running sessions keep their old limits until they end.
 
-`config credentials` asks for the password interactively (QG-S1). The new password policy applies to passwords set from now on; existing passwords stay valid until they are changed. Running sessions keep their old limits until they end.
-
-**Sign-up with the e-mail alone, and the link of "Konto aktualisiert" (US-QS-32).** The client and the user profile of the realm are imported on the first start only too. On a running realm, set the base URL of the web client, so the page "Konto aktualisiert" can show its action "Zu PflanzenDéx", and take the user profile from the realm file:
-
-```bash
-id=$($c get clients -r pflanzendex -q clientId=pflanzendex-web --fields id --format csv --noquotes | tr -d '\r')
-$c update "clients/$id" -r pflanzendex -s baseUrl=/
-```
-
-The user profile: in the admin console, "Realm settings", "User profile", "JSON editor", give `firstName` and `lastName` no `required` entry and `"edit": ["admin"]` in their `permissions` (the same as the entry `kc.user.profile.config` in `app/config/deploy/keycloak/pflanzendex-realm.json`), so the sign-up form asks for the e-mail address only. Accounts that exist keep their user names; Keycloak sets the user name of every new account to its e-mail address, also when an admin creates it (`smoke-user.sh` does this).
+**Sign-up with the e-mail alone, and the link of "Konto aktualisiert" (US-QS-32).** The job sets the base URL of the web client, so the page "Konto aktualisiert" can show its action "Zu PflanzenDéx", and the user profile of `firstName` and `lastName` (not required), so the sign-up form asks for the e-mail address only. Accounts that exist keep their user names; Keycloak sets the user name of every new account to its e-mail address, also when an admin creates it (`smoke-user.sh` does this).
 
 ## Backup
 
@@ -212,7 +192,7 @@ How it fits together:
 
 - **One variable picks the mode.** `CADDY_SCHEME=http://` makes Caddy serve both hostnames on plain HTTP :80 without certificates (this setup). Empty makes Caddy get its own certificates (host facing the internet). Forwarded headers are believed only from `TRUSTED_PROXIES` (the upstream proxy's address); from anyone else they are overwritten. Keycloak builds its public links from them (`KC_PROXY_HEADERS=xforwarded`) and from `KC_HOSTNAME` (= `AUTH_URL`), so make the upstream proxy pass `X-Forwarded-Proto: https`.
 - **Keycloak** (`quay.io/keycloak/keycloak:26.8.1`, same as `make auth-up`) runs in production mode (`start`) with HTTP enabled inside the network. Its data lives in its own database `keycloak` with its own role in the existing `db` service (a second PostgreSQL would cost 100+ MB of the scarce memory). The one-shot `keycloak-db` creates role and database idempotently on every `up`, also on an existing volume, and revokes `CONNECT` on the app database from everyone but the cluster user: the sign-in role cannot reach tenant data (P-04). Port 8080 is published only on the host's loopback (`127.0.0.1:${KEYCLOAK_ADMIN_PORT}`, default 8180) for the admin console over an SSH tunnel (see "Admin console over an SSH tunnel"); the management port 9000 is not published.
-- **Realm** `pflanzendex` is imported on the first start from `app/config/deploy/keycloak/pflanzendex-realm.json`. It matches the development realm (clients `pflanzendex-api` and `pflanzendex-web` with S256 PKCE, audience mapper, `fullScopeAllowed: false`, access token 5 minutes (ADR 0009), login theme `pflanzendex`, email verification, self-registration) and differs in four ways: no test users, redirect addresses and web origin come from `APP_URL` (placeholder `${WEB_BASE_URL}`), SMTP comes from `SMTP_*` (placeholders `${KC_SMTP_*}`), and stronger security defaults (see "Realm security defaults" above). The import of a first start ends about 20 s after the keycloak healthcheck turns healthy, and until then every realm URL answers 503: `remote-deploy.sh` waits for the realm before it uses it (`release-and-rollback.md`, "The realm wait", TE-03 #1002). Checked on 2026-10-11 with Keycloak 26.8.0: string placeholders (also inside arrays and empty values) are resolved; for booleans they are not reliable (see `invitation-phase.md`), which is why `registrationAllowed` stays a command, not a placeholder. **A changed realm file does not touch an existing realm** (`IGNORE_EXISTING`): change a live realm in the admin console or with `kcadm.sh`; to re-import, drop the `keycloak` database (stop the `keycloak` container, then drop the database and run a deploy) and lose its accounts.
+- **Realm** `pflanzendex` is imported on the first start from `app/config/deploy/keycloak/pflanzendex-realm.json`. It matches the development realm (clients `pflanzendex-api` and `pflanzendex-web` with S256 PKCE, audience mapper, `fullScopeAllowed: false`, access token 5 minutes (ADR 0009), login theme `pflanzendex`, email verification, self-registration) and differs in four ways: no test users, redirect addresses and web origin come from `APP_URL` (placeholder `${WEB_BASE_URL}`), SMTP comes from `SMTP_*` (placeholders `${KC_SMTP_*}`), and stronger security defaults (see "Realm security defaults" above). The import of a first start ends about 20 s after the keycloak healthcheck turns healthy, and until then every realm URL answers 503: `remote-deploy.sh` waits for the realm before it uses it (`release-and-rollback.md`, "The realm wait", TE-03 #1002). Checked on 2026-10-11 with Keycloak 26.8.0: string placeholders (also inside arrays and empty values) are resolved; for booleans they are not reliable (see `invitation-phase.md`), which is why `registrationAllowed` stays a command, not a placeholder. **A changed realm file reaches an existing realm through the deploy, for the settings the realm settings job covers** (US-QS-32, #2881; see "Realm security defaults" above): the password policy, the sign-in and session settings, the events, the user profile and the URLs and origins of `pflanzendex-web`. The import itself (`IGNORE_EXISTING`) still runs only on the first start, so anything else in the file, such as the SMTP server, the themes and the other clients, changes only in the admin console or with `kcadm.sh`, as before. To re-import everything, drop the `keycloak` database (stop the `keycloak` container, then drop the database and run a deploy) and lose its accounts.
 - **API settings.** `OIDC_ISSUER` is the public issuer (`${AUTH_URL}/realms/pflanzendex`), because tokens carry it in `iss`. The API does not fetch keys through that public address (that would need the host to reach its own proxy and TLS): `OIDC_JWKS_URL=http://keycloak:8080/realms/pflanzendex/protocol/openid-connect/certs` points the key fetch inside the network, while signature, issuer and audience (`OIDC_AUDIENCE=pflanzendex-api`) are still checked as before (test `token.test.ts`, TE-03). `WEB_ORIGIN=${APP_URL}` sets CORS; `AI_RESOURCE_URL=${APP_URL}/api/mcp`.
 - **Web build.** `VITE_OIDC_AUTHORITY`, `VITE_OIDC_CLIENT_ID` and `VITE_API_URL=${APP_URL}/api` are build arguments of the `web` target of `docker/edge/Dockerfile` (Vite compiles them into the bundle). CI passes them for each environment, so changing `APP_URL` or `AUTH_URL` needs a new build, which the next deploy makes. The API is reached under `/api` on the same origin, so there is no cross-origin call; the proxy removes the `/api` prefix.
 - **Mail.** The realm requires email confirmation. `docker-compose.test.yml` adds Mailpit (no ports published) and a Caddy route to its UI at `https://auth.example.test/mail/` behind basic auth (`MAIL_UI_USER`, `MAIL_UI_HASH`, see "Settings for Funnel" below); the realm sends to it by default. It shows every email, so it must exist only in the test environment. Production sets `SMTP_*` in the GitHub environment and does not load the overlay (`COMPOSE_FILE` of `prod` is `docker-compose.yml` only).
@@ -325,7 +305,7 @@ browser --https--> Tailscale edge --relay (does not decrypt)--> ts-app / ts-auth
                                                                       |--http :80 (Docker network)--> proxy (Caddy) --> web, api, keycloak, mailpit
 ```
 
-- **Two public names, two Tailscale nodes.** `ts-app` (name `TS_APP_NAME`) serves the app, `ts-auth` (name `TS_AUTH_NAME`) serves the sign-in service. Each runs the image `pflanzendex-tailscale` (built from `docker/tailscale/Dockerfile` on the pinned `tailscale/tailscale` digest) in userspace networking (`TS_USERSPACE=true`): no tun device, no capabilities, only outbound connections. State lives in the volumes `tsstate-app` and `tsstate-auth`; without them every restart would register a new node and use up the name. The public names are `<TS_APP_NAME>.<tailnet>.ts.net` and `<TS_AUTH_NAME>.<tailnet>.ts.net` (below: `app.example-tailnet.ts.net` and `auth.example-tailnet.ts.net`).
+- **Two public names, two Tailscale nodes.** `ts-app` (name `TS_APP_NAME`) serves the app, `ts-auth` (name `TS_AUTH_NAME`) serves the sign-in service. Each runs the image `pflanzendex-tailscale` (built from `docker/tailscale/Dockerfile` on the pinned `tailscale/tailscale` digest) in userspace networking (`TS_USERSPACE=true`) as uid 65532: no tun device, no capabilities, only outbound connections. State lives in the volumes `tsstate2-app` and `tsstate2-auth` (#2872; the earlier `tsstate-app` and `tsstate-auth` belonged to root and are no longer used); without them every restart would register a new node and use up the name. The public names are `<TS_APP_NAME>.<tailnet>.ts.net` and `<TS_AUTH_NAME>.<tailnet>.ts.net` (below: `app.example-tailnet.ts.net` and `auth.example-tailnet.ts.net`).
 - **Serve config.** Both nodes load the same `serve.json`: HTTPS on 443, `AllowFunnel` for `${TS_CERT_DOMAIN}:443` (the container replaces the variable with its own name), everything proxied to `http://proxy:80`. 443 is the only Funnel port in use (Funnel also allows 8443 and 10000).
 - **Caddy stays in plain HTTP mode** (`CADDY_SCHEME=http://`) and routes by `Host`: the two site blocks are keyed by `APP_HOST` and `AUTH_HOST`, which are now the `ts.net` names. tailscaled's serve proxy forwards the original `Host` and adds `X-Forwarded-For` (the visitor), `X-Forwarded-Proto: https` and `X-Forwarded-Host`; Keycloak builds its https links from `KC_HOSTNAME` (= `AUTH_URL`) and these headers. This header behavior comes from the tailscaled source and was **not** observed on the real host yet; check it once after the first start (see "First start and verify" below).
 - **Trusted proxies.** The overlay pins the stack network to `172.29.40.0/24` and the two Tailscale nodes to `172.29.40.2` and `172.29.40.3`; `TRUSTED_PROXIES=172.29.40.2/32 172.29.40.3/32`. Only from these two addresses Caddy believes `X-Forwarded-*`; from anyone else (another container on the network) it overwrites them. If the subnet collides with another network on the host, change it in the overlay and in `TRUSTED_PROXIES` together (the test `deploy-config.test.ts` expects the documented values).
@@ -348,7 +328,7 @@ browser --https--> Tailscale edge --relay (does not decrypt)--> ts-app / ts-auth
 
    (Merge into the existing policy. `autogroup:member` gets `funnel` by default; the explicit rule keeps it to the tagged nodes if you restrict it later.) The tagged nodes need no other access rule: they accept no tailnet traffic.
 
-4. Settings, Keys, **Generate auth key**: reusable (two nodes register with it), pre-approved, **not ephemeral**, tag `tag:pflanzendex-funnel`, **expiry 1 day**. Treat the key as a secret. The key is needed only to register the nodes; later starts use the state volumes (`tsstate-app`, `tsstate-auth`). Whoever holds a valid key can register further nodes with the tag, and with it the Funnel right, in your tailnet; so after the first start, revoke the key in the admin console. A key is needed again only if a state volume is lost. TE-21 has no path for the key to the host yet: the workflow does not send `TS_AUTHKEY` (the allowlist excludes it), and the host has no `.env`. A new registration after a lost state volume needs the owner's decision (see "Open").
+4. Settings, Keys, **Generate auth key**: reusable (two nodes register with it), pre-approved, **not ephemeral**, tag `tag:pflanzendex-funnel`, **expiry 1 day**. Treat the key as a secret. The key is needed only to register the nodes; later starts use the state volumes (`tsstate2-app`, `tsstate2-auth`). Whoever holds a valid key can register further nodes with the tag, and with it the Funnel right, in your tailnet; so after the first start, revoke the key in the admin console. A key is needed again only if a state volume is lost, or once for the change to uid 65532 (see "Re-registration of the Funnel nodes (#2872)"). The key reaches the host as the GitHub secret `TS_AUTHKEY` (allowlist, #2872) and only while that secret exists: the workflow sends no key otherwise, and the host has no `.env`.
 5. After the first start check in the admin console (Machines) that both nodes carry the tag and that their key expiry is disabled (tagged nodes have none by default); otherwise they drop out after the key lifetime.
 
 ### Settings for Funnel
@@ -402,18 +382,7 @@ Then register the first account and follow "First account and the operator role"
 
 `APP_URL`/`AUTH_URL` are compiled into the web bundle (a new build) and the realm is imported only once (`IGNORE_EXISTING`), so its redirect addresses still name the old host. Either:
 
-1. **Update the live realm** (keeps accounts). After setting the new values in the GitHub environment and running the deploy (it builds `web` again):
-
-   ```bash
-   docker exec -it pflanzendex-keycloak-1 /opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080 --realm master --user admin   # asks for the password
-   c="docker exec -i pflanzendex-keycloak-1 /opt/keycloak/bin/kcadm.sh"
-   id=$($c get clients -r pflanzendex -q clientId=pflanzendex-web --fields id --format csv --noquotes | tr -d '\r')
-   $c update "clients/$id" -r pflanzendex \
-     -s rootUrl=https://app.example-tailnet.ts.net \
-     -s 'redirectUris=["https://app.example-tailnet.ts.net/*"]' \
-     -s 'webOrigins=["https://app.example-tailnet.ts.net"]' \
-     -s 'attributes."post.logout.redirect.uris"=https://app.example-tailnet.ts.net/*'
-   ```
+1. **Update the live realm** (keeps accounts). After setting the new values in the GitHub environment and running the deploy (it builds `web` again), the realm settings job of that deploy sets the web client's root URL, redirect URIs, web origins and logout redirect from `APP_URL` (US-QS-32, #2881). No `kcadm.sh` step is needed; the smoke phase reads the values back and fails the deploy when they differ.
 
    Existing sessions and tokens carry the old issuer, so everyone signs in again.
 
@@ -424,6 +393,29 @@ Then register the first account and follow "First account and the operator role"
    ```
 
    and run the deploy again: `keycloak-db` creates the empty database, and `keycloak` starts and imports the realm. (The bootstrap admin is created again from `KEYCLOAK_ADMIN_*`.) This loses all accounts and sessions.
+
+### Re-registration of the Funnel nodes (#2872)
+
+The Funnel nodes run as uid 65532 from now on, with new state volumes (`tsstate2-app`, `tsstate2-auth`). A new volume starts empty, so both nodes register again on the first deploy that brings this change. The owner does the registration. The key goes into the GitHub secret only, never into a file or a chat.
+
+Before the deploy:
+
+1. **Admin console, Machines:** remove the old machines `app` and `auth` (the nodes of the earlier volumes). A node whose name is still taken registers under a numbered name (`app-1`); the public address then changes, and `APP_URL`, `AUTH_URL` and the smoke test no longer match. The test environment is unreachable until the deploy is green.
+2. **Admin console, Settings, Keys:** generate an auth key with the settings of "One-time Tailscale steps", step 4 (reusable, pre-approved, not ephemeral, tag `tag:pflanzendex-funnel`, expiry 1 day).
+3. Store the key as the GitHub secret of the environment: `gh secret set TS_AUTHKEY --env test` (paste the key when asked). The Deploy workflow sends the secret with the other settings of the run (`TS_AUTHKEY secret` in `.github/deploy-env-allowlist.txt`) while the secret exists.
+
+Run "Deploy" for `test` (ref `dev` or a release commit, task `deploy`). Then:
+
+4. Read the Funnel log of both nodes (`docker logs pflanzendex-ts-app-1 2>&1 | tail`, `docker logs pflanzendex-ts-auth-1 2>&1 | tail`). Each reports `Funnel on: https://` with its expected name, without a number. In the admin console, Machines: both nodes carry the tag, and their key expiry is disabled. Then run the checks of "First start and verify" from outside. The first sign-in of each node fetches a new certificate.
+5. Check that the containers use the new volumes: `docker inspect -f '{{range .Mounts}}{{.Name}} {{end}}' pflanzendex-ts-app-1 pflanzendex-ts-auth-1` lists `pflanzendex_tsstate2-app` and `pflanzendex_tsstate2-auth`.
+6. Once the deploy is green: `gh secret delete TS_AUTHKEY --env test`, and revoke the key in the admin console (Settings, Keys). Keep the secret until the deploy is green: a rollback in the same run starts the nodes from the new volumes and needs the key.
+7. Remove the old volumes on the host (the owner, with a Docker account on the host), only after step 5 and with their literal names:
+
+   ```bash
+   docker volume rm pflanzendex_tsstate-app pflanzendex_tsstate-auth
+   ```
+
+   The workflow never removes them. Once they are gone, a rollback to a version before #2872 starts the nodes from empty volumes and needs a new registration as well. Do step 7 only when no such rollback is planned.
 
 ### Admin console over an SSH tunnel
 
@@ -579,7 +571,7 @@ To rotate one of these on purpose:
 The test host runs the stack from interim local images (`pflanzendex-api:latest`, `pflanzendex-migrate:latest`, `pflanzendex-object-store-bucket:latest`, `pflanzendex-proxy:latest` and `pflanzendex-web:latest`, built on the host before TE-21) and from a checkout at `/srv/pflanzendex/repo`. The compose project is `pflanzendex`. The first GHCR deploy takes over this stack:
 
 1. Set the GitHub secrets and variables of `test` to the values that the host's `.env` holds today. Compare the names with `.github/deploy-env-allowlist.txt` first. Read the values in the owner's terminal and set them with `gh secret set <NAME> --env test` or `gh variable set <NAME> --env test`. Do not write them into a file or into a chat. The values of `POSTGRES_*`, `MINIO_ROOT_PASSWORD`, `KEYCLOAK_*` and `DB_OWNER_PASSWORD` must match what the volumes were created with: a different value breaks the stack (see "Rotating a password"). A missing value is left out, and compose then uses its default.
-2. The volumes `pflanzendex_dbdata`, `pflanzendex_caddydata`, `pflanzendex_objectdata`, `pflanzendex_tsstate-app` and `pflanzendex_tsstate-auth` are reused unchanged. The workflow does not remove them.
+2. The volumes `pflanzendex_dbdata`, `pflanzendex_caddydata` and `pflanzendex_objectdata` are reused unchanged. The Funnel nodes use the new volumes `pflanzendex_tsstate2-app` and `pflanzendex_tsstate2-auth` (#2872); if this cutover runs after #2872, both nodes register again (see "Re-registration of the Funnel nodes (#2872)"). The workflow does not remove any volume.
 3. Run "Deploy" for `test` with the ref `dev` (or a release commit) and task `deploy`. The first deploy has no previous GHCR version: a failure cannot roll back to the interim images. The run ends red, with `ERROR: no previous GHCR version` in the rollback step, and the stack stays as it is. Fix forward: read the log, fix the cause, run again.
 4. After the first green deploy, the `prune` phase of `remote-deploy.sh` removes the five interim images by exact name, only those that exist and are not in use (`docker image inspect` first). The homelab session then removes the interim checkout at `/srv/pflanzendex/repo`. No other change on the host is needed.
 5. No backup is taken before this deploy (see "Backup").
@@ -774,7 +766,6 @@ None of this is done or made up:
 - **Domain and DNS:** the test environment needs two hostnames at the upstream proxy; there is no public address yet for staging/production. Needed: a domain, an A/AAAA record (dynamic DNS if the IP changes) or a tunnel, ports 80/443 forwarded to the host. Without these Caddy cannot get a public certificate. Reachability from outside over HTTPS (criterion from #40) is therefore **not** proven (R-11, spike TE-15).
 - **Security updates:** set up automatic updates on the host (e.g. `unattended-upgrades`, reboot policy) and document them here.
 - **Backup to a second location:** decide the target for `BACKUP_REMOTE` (second machine, external storage) and how the copy is encrypted. Photos are not in `make backup`, which dumps only the databases. The test environment's store (`docker-compose.store.yml`) is covered only by a backup of the whole host or of its Docker volume, crash-consistent (see "Object store of the test environment"). The backup of the photos on the target host is open (TE-05, US-WAC-06). Since TE-21 no backup runs on the host and the workflow takes none; the prod host brings its own decision.
-- **Tailscale auth key after a lost state volume:** the workflow does not send `TS_AUTHKEY` and the host has no `.env`. Decide how a new node registration reaches the host (for example a one-time setting the workflow passes for one run, or a manual step by the owner) before a state volume is lost.
 - **Monitoring and alerts:** `/health` now reports database and job queue (see "Health check"); an external monitor that polls it and alerts, and a check of the backup age, are not set up yet (DEV-09, #172).
 - **Image pins:** base images are pinned by digest where the Dockerfiles name them (`docker/*/Dockerfile`); Dependabot (FR-QG-15) keeps the pins current. The arm64 manifests of the upstream digests (Keycloak, PostgreSQL, Mailpit, MinIO) are not checked by hand.
 - **Migrations:** applied by the deploy itself (see above, #201). The deploy does not back up the database (TE-21 removed the backup step from the deploy); the test host holds no production data, and the production backup is open (see the backup item above).

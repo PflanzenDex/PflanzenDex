@@ -1,13 +1,15 @@
-import { Suspense, useRef, useState, type ReactNode } from "react";
+import { useRef, type ReactNode, type RefObject } from "react";
 import { FIRST_PLANT_STEPS } from "@pflanzendex/core";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { Button } from "@/shared/ui/button";
-import { KeeperStyleQuestion } from "../../../../account";
+import { useReturnFocus } from "@/shared/feedback/undo-row/use-undo";
+import { CreatedStep } from "./created-step/created-step";
 import { SaveButton } from "./save-step/save-button/save-button";
 import { SaveStep } from "./save-step/save-step";
+import { SkippedLine } from "./skip-window/skipped-line/skipped-line";
+import { useSkipWindow } from "./skip-window/use-skip-window";
 import { SpeciesStep, type SpeciesLookup } from "./species-step/species-step";
 import { useFirstPlant } from "./use-first-plant";
-import { WhereQuestion } from "./where-question/where-question";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./onboarding-wizard.de.json";
 
@@ -17,72 +19,15 @@ const ACTIONS = "flex flex-col gap-3 sm:flex-row";
 type Token = () => Promise<string | undefined>;
 type Flow = ReturnType<typeof useFirstPlant>;
 
-/** After saving: the plant exists and the app names one next action (P-09). */
-function Created(props: {
-  name: string;
-  specimenId: string;
-  api: string;
-  token: Token;
-  onOpen: () => void;
+function Buttons(props: {
+  f: Flow;
+  onSkip: () => void;
+  skipRef: RefObject<HTMLButtonElement | null>;
 }) {
-  const [asked, setAsked] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
-  return (
-    <section className="flex flex-col gap-3">
-      <h2 ref={heading} tabIndex={-1} className="text-base font-semibold">
-        {ui("created", { name: props.name })}
-      </h2>
-      <p className="m-0">{ui("howItGrows")}</p>
-      {!asked && (
-        <WhereQuestion
-          api={props.api}
-          token={props.token}
-          specimenId={props.specimenId}
-          onDone={(n) => {
-            setNote(n ?? null);
-            setAsked(true);
-          }}
-          focusHeading={() => heading.current?.focus()}
-        />
-      )}
-      {note && (
-        <p role="status" className="m-0">
-          {note}
-        </p>
-      )}
-      {asked && (
-        <Suspense fallback={null}>
-          <KeeperStyleQuestion api={props.api} token={props.token} />
-        </Suspense>
-      )}
-      <div className={ACTIONS}>
-        <Button type="button" onClick={props.onOpen}>
-          {ui("open")}
-        </Button>
-      </div>
-    </section>
-  );
-}
-
-function Buttons({ f, onSkip }: { f: Flow; onSkip: () => void }) {
+  const { f } = props;
   return (
     <div className={ACTIONS}>
-      {f.index === 0 ? (
-        <>
-          <Button
-            type="button"
-            disabled={f.species === null}
-            aria-describedby="first-plant-next-hint"
-            onClick={() => f.setIndex(1)}
-          >
-            {FIRST_PLANT_STEPS[0]?.actionLabel}
-          </Button>
-          <p id="first-plant-next-hint" className="m-0 self-center text-sm text-muted-foreground">
-            {f.species === null ? ui("pickFirst") : ""}
-          </p>
-        </>
-      ) : (
+      {f.index === 1 && (
         <>
           <SaveButton f={f}>{FIRST_PLANT_STEPS[1]?.actionLabel}</SaveButton>
           <Button type="button" variant="plain" onClick={() => f.setIndex(0)}>
@@ -90,7 +35,7 @@ function Buttons({ f, onSkip }: { f: Flow; onSkip: () => void }) {
           </Button>
         </>
       )}
-      <Button type="button" variant="ghost" onClick={onSkip}>
+      <Button ref={props.skipRef} type="button" variant="ghost" onClick={props.onSkip}>
         {ui("skip")}
       </Button>
     </div>
@@ -129,7 +74,6 @@ function Step(props: {
       token={props.token}
       text={f.text}
       onText={f.setText}
-      species={f.species}
       onPick={f.pick}
       onCatalog={props.onCatalog}
       stepLabel={props.stepLabel}
@@ -137,10 +81,47 @@ function Step(props: {
   );
 }
 
+/** The step of the guide: its caption, the step, the actions and the other way to the first plant (on step 1). */
+function Steps(props: {
+  f: Flow;
+  lookup: SpeciesLookup;
+  api: string;
+  token: Token;
+  onChoosePlant: () => void;
+  onSkip: () => void;
+  skipRef: RefObject<HTMLButtonElement | null>;
+  entry: ReactNode;
+}) {
+  const { f } = props;
+  return (
+    <>
+      {/* Not a live region: the focused heading of the step says "Schritt n von m" once (US-ACC-03, issue 1612). */}
+      <p className="m-0 self-start rounded-full border border-current px-2.5 py-0.5 text-sm font-semibold">
+        {ui("step", {
+          n: f.index + 1,
+          total: FIRST_PLANT_STEPS.length,
+          title: FIRST_PLANT_STEPS[f.index]?.title ?? "",
+        })}
+      </p>
+      <Step
+        f={f}
+        lookup={props.lookup}
+        api={props.api}
+        token={props.token}
+        onCatalog={props.onChoosePlant}
+        stepLabel={ui("stepOf", { n: f.index + 1, total: FIRST_PLANT_STEPS.length })}
+      />
+      <Buttons f={f} onSkip={props.onSkip} skipRef={props.skipRef} />
+      {f.index === 0 ? props.entry : null}
+    </>
+  );
+}
+
 /**
  * The start of a new account (US-ONB-01): the first plant first, in two steps (species, save). No location and no light
  * zone is asked; the light need comes from the species and can be changed. Going back keeps what was entered. The
- * guide can be skipped at any time.
+ * guide can be skipped at any time, with one tap: for 8 s a line "Einführung übersprungen" with "Rückgängig" takes the place
+ * of the guide, which stays mounted and hidden so the undo gives back the very step it left (SG-FEED-03, F-0333).
  */
 export function OnboardingWizard(props: {
   lookup: SpeciesLookup;
@@ -148,7 +129,7 @@ export function OnboardingWizard(props: {
   token: Token;
   /** Leaves for the species catalog (a species that is not found yet). */
   onChoosePlant: () => void;
-  /** Skipped: Heute shows the normal first-plant action (US-ACC-03). */
+  /** Skipped, and the undo window has run out or the keeper left: Heute shows the normal first-plant action (US-ACC-03). */
   onSkip: () => void;
   /** The first plant is saved and the keeper goes on to the collection. */
   onCreated: () => void;
@@ -156,40 +137,36 @@ export function OnboardingWizard(props: {
   entry?: ReactNode;
 }) {
   const f = useFirstPlant(props.api, props.token);
-  const stepLabel = ui("stepOf", { n: f.index + 1, total: FIRST_PLANT_STEPS.length });
+  const skipRef = useRef<HTMLButtonElement>(null);
+  const skip = useSkipWindow(props.onSkip, f.created !== null);
+  useReturnFocus(skip.pending, skipRef);
+  const waiting = skip.pending && f.created === null;
   return (
     <div className="flex flex-col gap-3" ref={f.box}>
       <PageHeader large headingId="today-title" title={ui("today")} />
-      {f.created !== null ? (
-        <Created
-          name={f.created.name}
-          specimenId={f.created.id}
-          api={props.api}
-          token={props.token}
-          onOpen={props.onCreated}
-        />
-      ) : (
-        <>
-          {/* Not a live region: the focused heading of the step says "Schritt n von m" once (US-ACC-03, issue 1612). */}
-          <p className="m-0 self-start rounded-full border border-current px-2.5 py-0.5 text-sm font-semibold">
-            {ui("step", {
-              n: f.index + 1,
-              total: FIRST_PLANT_STEPS.length,
-              title: FIRST_PLANT_STEPS[f.index]?.title ?? "",
-            })}
-          </p>
-          <Step
+      {waiting && <SkippedLine onUndo={skip.undo} from={skipRef} />}
+      <div hidden={waiting} className={waiting ? undefined : "contents"}>
+        {f.created !== null ? (
+          <CreatedStep
+            name={f.created.name}
+            specimenId={f.created.id}
+            api={props.api}
+            token={props.token}
+            onOpen={props.onCreated}
+          />
+        ) : (
+          <Steps
             f={f}
             lookup={props.lookup}
             api={props.api}
             token={props.token}
-            onCatalog={props.onChoosePlant}
-            stepLabel={stepLabel}
+            onChoosePlant={props.onChoosePlant}
+            onSkip={skip.start}
+            skipRef={skipRef}
+            entry={props.entry}
           />
-          <Buttons f={f} onSkip={props.onSkip} />
-          {f.index === 0 ? props.entry : null}
-        </>
-      )}
+        )}
+      </div>
     </div>
   );
 }

@@ -41,6 +41,7 @@ vi.mock("oidc-client-ts", () => ({
 
 import { BrowserRouter, MemoryRouter } from "react-router";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { UNDO_MS } from "@/shared/feedback/undo-row/use-undo";
 import { App } from "./app";
 import { MOTION_STORAGE_KEY, restoreMotion } from "@/shared/platform/device/motion/motion-setting";
 import { EMPTY_DISTRIBUTION } from "../../../collection/insights/distribution-test-helpers";
@@ -274,6 +275,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -507,14 +509,22 @@ describe("US-ACC-01 App", () => {
       await screen.findByRole("heading", { name: "Schritt 1 von 2: Deine erste Pflanze" }),
     ).toBeTruthy();
     expectHeute();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     await userEvent.click(screen.getByRole("button", { name: "Überspringen" }));
+    // One tap shows the result line with the way back; the skip is stored when the window has run out (F-0333).
+    // The line and the announcement of the shared live region (SG-FEED-03).
+    expect(await screen.findAllByText("Einführung übersprungen")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: /Rückgängig/ })).toBeTruthy();
+    await act(async () => {
+      vi.advanceTimersByTime(UNDO_MS);
+    });
     // Without a plant Heute names what is missing and offers the first plant (US-QS-32, F-0335); the way to Sammlung is the tab.
     expect(await screen.findByRole("heading", { name: "Noch keine Pflanze" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Pflanze anlegen" })).toBeTruthy();
     await userEvent.click(tab("Sammlung"));
     expect(await screen.findByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
     expect(tab("Sammlung").getAttribute("aria-current")).toBe("page");
-  });
+  }, 20000);
 
   it("signed in: the navigation switches between all views", async () => {
     fakeServer();
@@ -861,7 +871,10 @@ describe("US-QS-07 browser history", () => {
     // waitFor stays outside act: it switches the act environment off while it polls (#1628).
     act(() => window.history.back());
     await waitFor(() => expect(window.location.pathname).toBe("/collection"));
-    expect((await findTab("Sammlung")).getAttribute("aria-current")).toBe("page");
+    // The address changes before the bar renders again: wait for the current tab instead of reading it once.
+    await waitFor(() => expect(tab("Sammlung").getAttribute("aria-current")).toBe("page"), {
+      timeout: 4000,
+    });
     act(() => window.history.back());
     await waitFor(() => expect(window.location.pathname).toBe("/today"));
     await waitFor(() => expectHeute());

@@ -5,6 +5,5 @@
   "create": "Anlegen",
   "step": "Schritt {n} von {total}: {title}",
   "stepOf": "Schritt {n} von {total}",
-  "chooseTitle": "Welche Pflanze?",
   "title": "Pflanze anlegen"
 }
