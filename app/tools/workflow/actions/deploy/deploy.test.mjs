@@ -136,6 +136,19 @@ test("TE-21: the host name and DOCKER_HOST are never printed: an echo or printf 
   for (const line of lines) assert.match(line, /::add-mask::|GITHUB_ENV/, line);
 });
 
+test("TE-03 #2872: the Funnel auth key is a secret of the environment, mapped in the env_file step only and never printed", () => {
+  const envFile = deployStep("id: env_file");
+  assert.ok(
+    envFile.includes("SECRET_TS_AUTHKEY: ${{ secrets.TS_AUTHKEY }}"),
+    "env_file maps TS_AUTHKEY",
+  );
+  assert.equal([...workflow.matchAll(/secrets\.TS_AUTHKEY/g)].length, 1, "one mapping only");
+  const printed = workflow
+    .split("\n")
+    .filter((l) => /\b(echo|printf)\b/.test(l) && /TS_AUTHKEY/.test(l));
+  assert.deepEqual(printed, [], "TS_AUTHKEY is never echoed or printed");
+});
+
 test("TE-21: the build job runs on an arm64 runner and pushes linux/arm64 images without provenance", () => {
   assert.match(jobs.build, /^ {4}runs-on: ubuntu-24\.04-arm$/m);
   for (const name of ["target", "deploy"])

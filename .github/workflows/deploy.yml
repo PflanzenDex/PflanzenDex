@@ -315,6 +315,8 @@ jobs:
           SECRET_POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           SECRET_MINIO_ROOT_PASSWORD: ${{ secrets.MINIO_ROOT_PASSWORD }}
           SECRET_SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+          # #2872: the auth key of the Funnel nodes, for a registration only; sent while the GitHub secret exists.
+          SECRET_TS_AUTHKEY: ${{ secrets.TS_AUTHKEY }}
         run: |
           set -euo pipefail
           fail() { echo "::error::$1"; exit 1; }

@@ -20,6 +20,10 @@ import { Select } from "@/shared/ui/select";
 import { Textarea } from "@/shared/ui/textarea";
 import { TYPE_LABELS } from "../../labels";
 import type { EquipmentFields } from "../../schemas";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "../../equipment.de.json";
+
+const lockedHint = texts(table)("form.typeLocked");
 
 type FieldProps = { control: Control<EquipmentFields> };
 
@@ -88,7 +92,14 @@ export function ZoneField(props: {
   );
 }
 
-export function RequiredFields({ control }: FieldProps) {
+/**
+ * Art and name. The kind of a recorded piece stays (a change of it would move its zone, size and state between kinds): the
+ * form of a change shows it, disabled, with the reason (US-QS-32).
+ */
+export function RequiredFields({
+  control,
+  lockedType = false,
+}: FieldProps & { lockedType?: boolean }) {
   return (
     <>
       <FormField
@@ -98,7 +109,7 @@ export function RequiredFields({ control }: FieldProps) {
           <FormItem>
             <FormLabel>Art</FormLabel>
             <FormControl>
-              <Select {...field}>
+              <Select {...field} disabled={lockedType}>
                 <option value="">Bitte wählen</option>
                 {EQUIPMENT_TYPES.map((t) => (
                   <option key={t} value={t}>
@@ -107,6 +118,7 @@ export function RequiredFields({ control }: FieldProps) {
                 ))}
               </Select>
             </FormControl>
+            {lockedType ? <FormDescription>{lockedHint}</FormDescription> : null}
             <FormMessage />
           </FormItem>
         )}

@@ -34,6 +34,9 @@ MAIL_UI_HASH secret
 TS_APP_NAME var
 TS_AUTH_NAME var
 TS_TAG var
+# #2872: the auth key of the Funnel nodes for a registration (first start, or after a lost state volume). Sent only while
+# the GitHub secret exists; the runbook deletes the secret after the registration.
+TS_AUTHKEY secret
 BACKUP_RETENTION_DAYS var
 CATALOG_FILL var
 ATTRIBUTE_FILL var

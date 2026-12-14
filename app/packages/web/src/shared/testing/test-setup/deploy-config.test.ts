@@ -114,7 +114,7 @@ describe("TE-03 · public test environment through Tailscale Funnel", () => {
     ] as const) {
       const block = service(funnel, name);
       expect(block, name).toContain(`TS_HOSTNAME: \${${env}}`);
-      expect(block, name).toContain(`tsstate-${name.slice(3)}:/var/lib/tailscale`);
+      expect(block, name).toContain(`tsstate2-${name.slice(3)}:/var/lib/tailscale`);
     }
     expect(funnel).toMatch(/limits:\s+memory: \d+m/);
   });
@@ -127,6 +127,19 @@ describe("TE-03 · public test environment through Tailscale Funnel", () => {
     expect(Object.keys(serveConfig.Web)).toEqual([host]);
     expect(serveConfig.Web[host]?.Handlers["/"]?.Proxy).toBe("http://proxy:80");
     expect(funnel).toContain("TS_SERVE_CONFIG: /config/serve.json");
+  });
+
+  it("TE-03 #2872 the Funnel nodes run as the nonroot user with a new, empty state volume; the root-owned volumes are not reused", () => {
+    const anchor = funnel.slice(funnel.indexOf("x-tailscale:"), funnel.indexOf("\nservices:"));
+    expect(anchor).toMatch(/\n {2}user: "65532:65532"\n/);
+    expect(anchor).not.toMatch(/\n {2}user: "?(0|root)/);
+    // The old volumes (tsstate-app, tsstate-auth) hold state owned by root; a new name starts empty, owned by the image's user.
+    expect(funnel).not.toMatch(/tsstate-(app|auth)/);
+    expect(funnel).toContain("\nvolumes:\n  tsstate2-app:\n  tsstate2-auth:");
+    // Docker copies the owner of the image's directory into a new named volume: the node image makes it writable at build time.
+    expect(read("deploy/docker/tailscale/Dockerfile")).toContain(
+      "RUN mkdir -p /var/lib/tailscale && chown 65532:65532 /var/lib/tailscale && chmod 0700 /var/lib/tailscale",
+    );
   });
 
   it("TE-03 only the two Tailscale nodes are trusted proxies: fixed subnet and addresses", () => {
@@ -218,6 +231,11 @@ describe("TE-03 · container privileges and pinned images (#761, NFR-10)", () =>
   const keycloakImage = read("deploy/docker/keycloak/Dockerfile");
   const dbInitImage = read("deploy/docker/db-init/Dockerfile");
   const tailscaleImage = read("deploy/docker/tailscale/Dockerfile");
+  // The shared settings of the Funnel nodes (x-tailscale), which both node services merge in.
+  const tailscaleAnchor = funnel.slice(
+    funnel.indexOf("x-tailscale:"),
+    funnel.indexOf("\nservices:"),
+  );
   /**
    * Names of the services a file defines with an image of its own (not the ones it only extends). An overlay that swaps the
    * image of a base service (the test proxy, TE-21) extends it: the base file is where it is defined.
@@ -253,9 +271,9 @@ describe("TE-03 · container privileges and pinned images (#761, NFR-10)", () =>
     // US-WAC-06: the store runs as the image's own user (nonroot, named here); the bucket one-shot is the API image (USER node).
     "object-store": () => expect(service(store, "object-store")).toContain('user: "65532:65532"'),
     "object-store-bucket": () => expect(apiImage).toMatch(/\nUSER node\n(?![\s\S]*\nUSER )/),
-    // Documented exception: uid 0 for the root-owned registered state, but without any capability (funnel file).
-    "ts-app": () => expect(funnel).toContain("The nodes stay uid 0, but without any"),
-    "ts-auth": () => expect(funnel).toContain("The nodes stay uid 0, but without any"),
+    // The Funnel nodes (#2872): the shared anchor of the funnel file sets the nonroot user of the node image (uid 65532).
+    "ts-app": () => expect(tailscaleAnchor).toContain('user: "65532:65532"'),
+    "ts-auth": () => expect(tailscaleAnchor).toContain('user: "65532:65532"'),
   };
 
   it("TE-03 every service sets no-new-privileges and drops every capability; none adds one back", () => {
@@ -267,13 +285,12 @@ describe("TE-03 · container privileges and pinned images (#761, NFR-10)", () =>
         expect(block, `${file}: ${name}`).toMatch(hardened);
       }
     }
-    const anchor = funnel.slice(funnel.indexOf("x-tailscale:"), funnel.indexOf("\nservices:"));
-    expect(anchor).toMatch(
+    expect(tailscaleAnchor).toMatch(
       /\n {2}security_opt: \[no-new-privileges:true\]\n {2}cap_drop: \[ALL\]\n/,
     );
   });
 
-  it("TE-03 every service runs as a non-root user (Tailscale: uid 0 without capabilities)", () => {
+  it("TE-03 every service runs as a non-root user (#2872: the Tailscale nodes too)", () => {
     const all = Object.values(files).flatMap(ownServices);
     expect(all.sort()).toEqual(Object.keys(nonRoot).sort());
     for (const [name, check] of Object.entries(nonRoot)) {

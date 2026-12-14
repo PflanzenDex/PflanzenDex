@@ -1,5 +1,5 @@
 {
-  "maxEntries": 34,
+  "maxEntries": 12,
   "entries": [
     {
       "screen": "friends-sheet-add",
@@ -62,116 +62,6 @@
       "screen": "account-functions-fn-today",
       "rule": "sheet-confirm",
       "reason": "SG-SHEET-04: the confirming verb of the register is not in the bar of the sheet (it stands in the content, or there is none)"
-    },
-    {
-      "screen": "collection-equipment-item",
-      "rule": "back-parity",
-      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
-    },
-    {
-      "screen": "collection-equipment-item",
-      "rule": "sheet-escape",
-      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
-    },
-    {
-      "screen": "collection-equipment-item-substrate-aroid-mix",
-      "rule": "back-parity",
-      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
-    },
-    {
-      "screen": "collection-equipment-item-substrate-aroid-mix",
-      "rule": "sheet-escape",
-      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
-    },
-    {
-      "screen": "collection-equipment-item-sensor-bodenfeuchte",
-      "rule": "back-parity",
-      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
-    },
-    {
-      "screen": "collection-equipment-item-sensor-bodenfeuchte",
-      "rule": "sheet-escape",
-      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
-    },
-    {
-      "screen": "collection-equipment-item-fertilizer-fluessigduenger",
-      "rule": "back-parity",
-      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
-    },
-    {
-      "screen": "collection-equipment-item-fertilizer-fluessigduenger",
-      "rule": "sheet-escape",
-      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
-    },
-    {
-      "screen": "collection-equipment-item-lamp-growbox",
-      "rule": "back-parity",
-      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
-    },
-    {
-      "screen": "collection-equipment-item-lamp-growbox",
-      "rule": "sheet-escape",
-      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
-    },
-    {
-      "screen": "collection-equipment-item-substrate-kakteenerde",
-      "rule": "back-parity",
-      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
-    },
-    {
-      "screen": "collection-equipment-item-substrate-kakteenerde",
-      "rule": "sheet-escape",
-      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
-    },
-    {
-      "screen": "collection-equipment-item-plant-agent-neemoel",
-      "rule": "back-parity",
-      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
-    },
-    {
-      "screen": "collection-equipment-item-plant-agent-neemoel",
-      "rule": "sheet-escape",
-      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
-    },
-    {
-      "screen": "collection-equipment-item-lamp-pflanzenlampe-led",
-      "rule": "back-parity",
-      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
-    },
-    {
-      "screen": "collection-equipment-item-lamp-pflanzenlampe-led",
-      "rule": "sheet-escape",
-      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
-    },
-    {
-      "screen": "collection-equipment-item-lamp-regallampe",
-      "rule": "back-parity",
-      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
-    },
-    {
-      "screen": "collection-equipment-item-lamp-regallampe",
-      "rule": "sheet-escape",
-      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
-    },
-    {
-      "screen": "collection-equipment-item-lamp-stecklingslampe",
-      "rule": "back-parity",
-      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
-    },
-    {
-      "screen": "collection-equipment-item-lamp-stecklingslampe",
-      "rule": "sheet-escape",
-      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
-    },
-    {
-      "screen": "collection-equipment-item-timer-zeitschaltuhr",
-      "rule": "back-parity",
-      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
-    },
-    {
-      "screen": "collection-equipment-item-timer-zeitschaltuhr",
-      "rule": "sheet-escape",
-      "reason": "SG-SHEET-03, SG-NAV-04: the item is a layer that replaces the list layer, and Back and Escape return to the list (FX-41 step of the devices)"
     },
     {
       "screen": "friend-end",

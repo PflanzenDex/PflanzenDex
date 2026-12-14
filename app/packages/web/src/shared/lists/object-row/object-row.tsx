@@ -19,6 +19,8 @@ export type ObjectRowProps = {
   to?: string | undefined;
   /** The history state of the link (`to`): what the opened page may read about where it was opened from. */
   linkState?: Record<string, unknown> | undefined;
+  /** The link replaces the entry of the current address: a row in a layer that opens a page (SG-NAV-05). */
+  replace?: boolean | undefined;
   /** The row acts or opens a layer: it is a button. */
   onClick?: MouseEventHandler<HTMLButtonElement> | undefined;
   /** The row opens a layer: announced as a dialog trigger, with whether the layer is open. */
@@ -87,6 +89,7 @@ export function ObjectRow(props: ObjectRowProps) {
           id={props.id}
           to={props.to}
           linkState={props.linkState}
+          replace={props.replace}
           onClick={props.onClick}
           haspopup={props.haspopup}
           expanded={props.expanded}

@@ -52,14 +52,15 @@ describe("US-EQU-10 recommendations view", () => {
     expect(screen.queryByText(/Preis:/)).toBeNull();
   });
 
-  it("US-EQU-10 names the next step when a need has no catalog match", () => {
+  it("US-QS-32 issue 1940 says in one line that there is no recommendation yet, for a need without a catalog match", () => {
     render(<RecommendationsView data={{ recommendations: [], needs: [{}, {}] }} />);
-    expect(screen.getByText(/Nächster Schritt/)).toBeTruthy();
+    expect(screen.getByText("Noch keine Empfehlung zu deinem Bedarf.")).toBeTruthy();
   });
 
-  it("US-EQU-10 explains the empty state when nothing is missing", () => {
+  it("US-QS-32 issue 1940 makes no claim that nothing is missing when there is no need and no recommendation", () => {
     render(<RecommendationsView data={{ recommendations: [], needs: [] }} />);
-    expect(screen.getByText(/nichts fehlt/)).toBeTruthy();
+    expect(screen.getByText("Noch keine Empfehlung zu deinem Bedarf.")).toBeTruthy();
+    expect(screen.queryByText(/nichts fehlt/)).toBeNull();
   });
 });
 

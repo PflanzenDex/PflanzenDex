@@ -131,3 +131,89 @@ describe("US-EQU-01 record equipment through the API", () => {
     ).toHaveLength(1);
   });
 });
+
+describe("US-QS-32 change and delete equipment through the API", () => {
+  const keeper = `equ1-${randomUUID()}`;
+  const stranger = `equ1-${randomUUID()}`;
+  let id = "";
+  let lampId = "";
+
+  beforeAll(async () => {
+    const zones = await defaults(keeper);
+    id = (await call(keeper, "POST", "/equipment", { type: "Timer", name: "Uhr Flur" })).body[
+      "equipment"
+    ].id;
+    lampId = (
+      await call(keeper, "POST", "/equipment", {
+        type: "Lamp",
+        name: "Grow 100",
+        lightZoneId: zones["Zone 3"],
+      })
+    ).body["equipment"].id;
+    await call(stranger, "GET", "/equipment");
+  });
+  afterAll(async () => {
+    await admin.query(
+      "delete from equipment where account_id in (select id from account where subject = any($1))",
+      [[keeper, stranger]],
+    );
+    await admin.query(
+      "delete from light_zone where account_id in (select id from account where subject = any($1))",
+      [[keeper, stranger]],
+    );
+    await admin.query("delete from account where subject = any($1)", [[keeper, stranger]]);
+  });
+
+  it("US-QS-32 changes a record with PUT and answers the new row; the state is part of it", async () => {
+    const r = await call(keeper, "PUT", `/equipment/${id}`, {
+      type: "Timer",
+      name: "Uhr Küche",
+      priceEur: 7.5,
+      status: "defective",
+    });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ id, name: "Uhr Küche", priceEur: 7.5, status: "defective" });
+  });
+
+  it("US-QS-32 refuses a changed type, a duplicate name and an invalid input with a code", async () => {
+    const type = await call(keeper, "PUT", `/equipment/${id}`, { type: "Pump", name: "Uhr Küche" });
+    expect(type.status).toBe(409);
+    expect(type.body["error"].code).toBe("equipment.type_locked");
+    const taken = await call(keeper, "PUT", `/equipment/${id}`, {
+      type: "Timer",
+      name: "grow 100",
+    });
+    expect(taken.status).toBe(409);
+    expect(taken.body["error"].code).toBe("equipment.name_taken");
+    const invalid = await call(keeper, "PUT", `/equipment/${lampId}`, { type: "Lamp", name: "X" });
+    expect(invalid.status).toBe(400);
+  });
+
+  it("P-04 another account neither changes nor deletes a record: it looks missing", async () => {
+    const put = await call(stranger, "PUT", `/equipment/${id}`, { type: "Timer", name: "Fremd" });
+    expect(put.status).toBe(404);
+    expect(put.body["error"].code).toBe("equipment.not_found");
+    expect((await call(stranger, "DELETE", `/equipment/${id}`)).status).toBe(404);
+    expect((await call(keeper, "GET", "/equipment")).body["equipment"]).toHaveLength(2);
+  });
+
+  it("US-QS-32 deletes a record with DELETE; a second call finds nothing; the same key answers alike", async () => {
+    const key = randomUUID();
+    const first = await call(keeper, "DELETE", `/equipment/${lampId}`, undefined, key);
+    expect(first.status).toBe(200);
+    expect(first.body).toEqual({ id: lampId });
+    expect((await call(keeper, "DELETE", `/equipment/${lampId}`, undefined, key)).status).toBe(200);
+    const gone = await call(keeper, "DELETE", `/equipment/${lampId}`);
+    expect(gone.status).toBe(404);
+    expect(
+      (await call(keeper, "GET", "/equipment")).body["equipment"].map((e: { id: string }) => e.id),
+    ).toEqual([id]);
+  });
+
+  it("US-QS-32 needs sign-in", async () => {
+    expect((await call(null, "PUT", `/equipment/${id}`, { type: "Timer", name: "X" })).status).toBe(
+      401,
+    );
+    expect((await call(null, "DELETE", `/equipment/${id}`)).status).toBe(401);
+  });
+});

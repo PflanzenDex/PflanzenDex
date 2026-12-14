@@ -33,3 +33,19 @@ export const accountAddress = (section: AccountSection) =>
 export const functionLayerId = (id: string) => `fn-${id}`;
 export const functionLayerAddress = (id: string) =>
   `${accountAddress("functions")}?sheet=${functionLayerId(id)}`;
+
+/**
+ * The ID that the path of a pushed page names after its base (`/collection/plant/<id>`), decoded. `null` for any other path,
+ * for no id and for an id that does not decode (a broken `%` escape): the page then shows its state for no object, never a raw
+ * segment as an id (SG-NAV-09).
+ */
+export function idAfterBase(base: string, pathname: string): string | null {
+  const prefix = `${base}/`;
+  if (!pathname.startsWith(prefix)) return null;
+  const id = pathname.slice(prefix.length).split("/")[0] ?? "";
+  try {
+    return id === "" ? null : decodeURIComponent(id);
+  } catch {
+    return null;
+  }
+}

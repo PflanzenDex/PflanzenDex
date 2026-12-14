@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Badge } from "@/shared/ui/badge";
 import { plain } from "@/shared/testing/plain-text";
@@ -467,5 +467,39 @@ describe("US-QS-32 ObjectRow: the meta line breaks only between its parts and ne
     });
     expect(plain(link.textContent)).toBe("Clip Efeutute · Zone 2 Behandeln");
     expect(link.getAttribute("aria-labelledby")).toBeNull();
+  });
+});
+
+function Where() {
+  return <output data-testid="where">{useLocation().pathname}</output>;
+}
+
+function GoBack() {
+  const navigate = useNavigate();
+  return <button onClick={() => void navigate(-1)}>Zurück</button>;
+}
+
+describe("US-QS-32 ObjectRow: a row in a layer can replace the layer by the page it opens (SG-NAV-05)", () => {
+  const openFromLayer = async (replace: boolean) => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/list", "/layer"]} initialIndex={1}>
+        <ObjectRow to="/page" title="Klemmlampe" replace={replace} />
+        <GoBack />
+        <Where />
+      </MemoryRouter>,
+    );
+    await user.click(screen.getByRole("link", { name: /^Klemmlampe/ }));
+    expect(screen.getByTestId("where").textContent).toBe("/page");
+    await user.click(screen.getByRole("button", { name: "Zurück" }));
+    return screen.getByTestId("where").textContent;
+  };
+
+  it("US-QS-32 a link with replace takes the place of the layer: Back lands on the list below it", async () => {
+    expect(await openFromLayer(true)).toBe("/list");
+  });
+
+  it("US-QS-32 a link without replace adds an entry: Back lands on the layer", async () => {
+    expect(await openFromLayer(false)).toBe("/layer");
   });
 });
