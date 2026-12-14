@@ -1,0 +1,64 @@
+# Mirror of the pinned CI images in GHCR (US-QG-01, US-QG-02, issue 2896). The Playwright image of the UI gates and Keycloak are
+# copied from their registries to ghcr.io/pflanzendex/ with `docker buildx imagetools create`: the manifest is copied, not rebuilt,
+# so the digest stays the same. CI (ui-shard) pulls the copy first and falls back to the original registry when the copy is missing
+# or fails (app/tools/workflow/worktree/image-pull.mjs). The images come from the files that pin them (pnpm-workspace.yaml for the
+# Playwright version, config/dev/compose.yaml for Keycloak), so a bump of either pin starts this workflow on `dev`.
+# This is the only workflow with `packages: write`. Once after the first run: the owner makes the two packages readable for this
+# repository (package settings, "Manage Actions access", or public), else the jobs fall back to the original registries.
+name: Mirror images
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - app/pnpm-workspace.yaml
+      - app/config/dev/compose.yaml
+      - app/tools/workflow/worktree/image-pull.mjs
+      - .github/workflows/mirror-images.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mirror-images
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # docker/login-action v4.8.0 (GITHUB_TOKEN, the packages of this repository).
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # `image-pull.mjs list` prints "<source> <target>" per pinned image. A copy with the same digest is not copied again; after a
+      # copy the digest of the target must equal the digest of the source.
+      - name: Copy the pinned images by digest
+        env:
+          MIRROR: ghcr.io/pflanzendex
+        run: |
+          set -euo pipefail
+          node app/tools/workflow/worktree/image-pull.mjs list "$MIRROR" | while read -r source target; do
+            echo "::group::$source -> $target"
+            want="$(docker buildx imagetools inspect "$source" --format '{{json .Manifest.Digest}}' | tr -d '"')"
+            have="$(docker buildx imagetools inspect "$target" --format '{{json .Manifest.Digest}}' 2>/dev/null | tr -d '"' || true)"
+            if [ "$want" = "$have" ]; then
+              echo "already mirrored: $want"
+            else
+              docker buildx imagetools create --tag "$target" "$source"
+              got="$(docker buildx imagetools inspect "$target" --format '{{json .Manifest.Digest}}' | tr -d '"')"
+              echo "mirrored: source $want, copy $got"
+              [ "$got" = "$want" ] || { echo "the digest of the copy differs from the source"; exit 1; }
+            fi
+            echo "::endgroup::"
+          done

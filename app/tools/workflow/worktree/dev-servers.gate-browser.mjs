@@ -10,6 +10,7 @@
 // GATE_BROWSER_READY_S (seconds, default 60) bounds the start. The container helpers are in dev-servers.gate-browser.container.mjs.
 import { spawn, spawnSync } from "node:child_process";
 import { join } from "node:path";
+import { pinnedImages } from "./image-pull.mjs";
 import { isEntryPoint } from "../../check/shared/entry-point.mjs";
 import {
   appRoot,
@@ -38,6 +39,16 @@ export {
 } from "./dev-servers.gate-browser.container.mjs";
 
 const STOP_GRACE_MS = 5000;
+
+// The image of `--image`: from the installed Playwright, or, before `pnpm install` ran (the early pull of CI, issue 2896), from
+// the version the workspace pins (the same value: the install takes the pin).
+function imageToPull() {
+  try {
+    return pinnedImage(installedVersion());
+  } catch {
+    return pinnedImages().playwright;
+  }
+}
 
 // Runs the command; a Ctrl-C or a kill stops it first (SIGTERM, then SIGKILL after a grace period). Gives its exit code.
 function runChild(command, env, state) {
@@ -143,7 +154,7 @@ export async function main(argv, env = process.env, docker = "docker") {
   // `make gate-browser-image`: the pinned image is pulled ahead of the gate, next to the seed under `make -j` (issue 2429).
   if (argv[0] === "--image") {
     try {
-      ensureImage(docker, pinnedImage(installedVersion()));
+      ensureImage(docker, imageToPull());
       return 0;
     } catch (error) {
       console.error(`gate browser: ${error.message}`);
