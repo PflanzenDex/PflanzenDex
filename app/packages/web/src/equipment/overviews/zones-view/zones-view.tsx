@@ -6,6 +6,10 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { STATUS_LABELS } from "../../labels";
 import type { EquipmentStatus } from "../../equipment-api";
 import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
+import { SectionLabel } from "@/shared/patterns/elements/section-label/section-label";
+import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
+import type { EquipmentFill } from "../../equipment-form/equipment-form";
+import { kindFill } from "../../equipment-form/kind-fill";
 import table from "../../equipment.de.json";
 import { LampRow, type LampActions, type LampRowActions } from "./lamp-row/lamp-row";
 
@@ -16,13 +20,35 @@ const plants = (n: number) =>
 const lamps = (n: number) =>
   n === 1 ? ui("zones.lamps.one") : ui("zones.lamps.other", { count: n });
 
+type Fill = (prefill: EquipmentFill, from: HTMLElement) => void;
+
+/**
+ * A zone without a lamp is a missing entry, not a warning (Q-103, US-QS-32, issue 1939): one line and the tinted "Lampe
+ * erfassen", which opens the form with the kind and this zone set. "0 Lampen" in the row says the fact once; the amber
+ * box and badge are for a zone whose lamps are all out of order.
+ */
+function EmptyZone(props: { zone: ZoneEquipment; fill: Fill }) {
+  const { zone } = props;
+  return (
+    <EmptySection
+      text={ui("zones.none")}
+      action={{
+        label: ui("zones.add"),
+        onClick: (event) => props.fill(kindFill("Lamp", zone.zoneId), event.currentTarget),
+      }}
+    />
+  );
+}
+
 function ZoneGroup(props: {
   zone: ZoneEquipment;
   all: readonly ZoneEquipment[];
   actions: LampRowActions;
+  fill: Fill;
 }) {
   const { zone, all, actions } = props;
-  const warning = zone.note?.kind === "no_active_lamp";
+  const empty = zone.lamps.length === 0;
+  const warning = zone.note?.kind === "no_active_lamp" && !empty;
   const counted = zone.specimens === null ? ui("zones.unknownCount") : plants(zone.specimens);
   return (
     <details className="min-w-0 rounded-lg border border-border">
@@ -42,7 +68,7 @@ function ZoneGroup(props: {
       </DisclosureSummary>
       {/* The lamp rows start a few pixels under the zone row (issue 1960). */}
       <div className="flex flex-col gap-2 px-3 pb-3 pt-2">
-        {zone.note ? (
+        {zone.note && !empty ? (
           <p
             role={warning ? "alert" : "status"}
             className={
@@ -54,10 +80,8 @@ function ZoneGroup(props: {
             {zone.note.text} <strong>{zone.note.nextAction}</strong>
           </p>
         ) : null}
-        {zone.lamps.length === 0 ? (
-          zone.note ? null : (
-            <p className="text-sm">{ui("zones.none")}</p>
-          )
+        {empty ? (
+          <EmptyZone zone={zone} fill={props.fill} />
         ) : (
           <ul
             className="m-0 flex list-none flex-col gap-3 p-0"
@@ -80,7 +104,7 @@ function ZoneGroup(props: {
  * (`ChangeLine`, SG-FEED-03, US-QS-32): the live region says it once, and the undo writes the state from before through
  * the same validating operation.
  */
-export function ZonesView(props: { view: ZoneEquipmentView; actions: LampActions }) {
+export function ZonesView(props: { view: ZoneEquipmentView; actions: LampActions; fill: Fill }) {
   const { view, actions } = props;
   const changes = useChangeUndo<EquipmentStatus>();
   if (view.zones.length === 0 && view.unassigned.length === 0) return null;
@@ -106,9 +130,7 @@ export function ZonesView(props: { view: ZoneEquipmentView; actions: LampActions
   };
   return (
     <section aria-labelledby="equipment-zones-title" className="flex min-w-0 flex-col gap-3">
-      <h2 id="equipment-zones-title" className="sr-only">
-        {ui("zones.heading")}
-      </h2>
+      <SectionLabel id="equipment-zones-title">{ui("zones.heading")}</SectionLabel>
       {view.unassigned.length > 0 ? (
         <div className="rounded-lg border border-warning-border bg-warning p-3 text-warning-foreground">
           <p className="text-sm">{ui("zones.unassigned")}</p>
@@ -121,7 +143,13 @@ export function ZonesView(props: { view: ZoneEquipmentView; actions: LampActions
       ) : null}
       <div className="flex flex-col gap-1.5">
         {view.zones.map((z) => (
-          <ZoneGroup key={z.zoneId} zone={z} all={view.zones} actions={rowActions} />
+          <ZoneGroup
+            key={z.zoneId}
+            zone={z}
+            all={view.zones}
+            actions={rowActions}
+            fill={props.fill}
+          />
         ))}
       </div>
     </section>

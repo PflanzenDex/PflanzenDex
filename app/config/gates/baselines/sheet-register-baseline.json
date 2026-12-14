@@ -1,5 +1,5 @@
 {
-  "maxEntries": 48,
+  "maxEntries": 47,
   "entries": [
     {
       "kind": "layer",
@@ -150,12 +150,6 @@
       "id": "view",
       "file": "packages/web/src/collection/plants-screen/plant-layers/view-layer/view-layer.tsx",
       "step": "collection"
-    },
-    {
-      "kind": "layer",
-      "id": "item-*",
-      "file": "packages/web/src/equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
-      "step": "wishes and devices"
     },
     {
       "kind": "layer",

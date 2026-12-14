@@ -51,6 +51,8 @@ export const equipmentSchema = z
     heightCm: z.string(),
     material: z.string(),
     drainage: z.enum(["unknown", "yes", "no"]),
+    // The state of a device, set when a record is changed (US-QS-32); "" for a new record and a consumable.
+    status: z.string(),
   })
   .superRefine((f, ctx) => {
     if (f.type === LAMP_TYPE && f.lightZoneId === "")
@@ -86,6 +88,7 @@ export const EMPTY_FIELDS: EquipmentFields = {
   heightCm: "",
   material: "",
   drainage: "unknown",
+  status: "",
 };
 
 /** The API input of a checked form: empty fields stay out (unknown, P-08); the pot fields go to a pot only. */

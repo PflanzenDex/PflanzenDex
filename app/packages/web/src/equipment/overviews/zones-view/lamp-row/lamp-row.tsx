@@ -1,10 +1,11 @@
 import type { Lamp, ZoneEquipment } from "@pflanzendex/core";
 import { EQUIPMENT_STATUSES, zoneLabel } from "@pflanzendex/core";
+import { Badge } from "@/shared/ui/badge";
 import { Select } from "@/shared/ui/select";
 import { ChangeLine } from "@/shared/feedback/change-line/change-line";
 import type { ChangeResult } from "@/shared/feedback/change-line/use-change-undo";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { STATUS_LABELS } from "../../../labels";
+import { DEFECTIVE_STATUS, STATUS_LABELS } from "../../../labels";
 import type { EquipmentStatus } from "../../../equipment-api";
 import table from "../../../equipment.de.json";
 
@@ -34,7 +35,13 @@ export function LampRow(props: {
   const { lamp, zoneId, zones, actions } = props;
   return (
     <li className="flex min-w-0 flex-col gap-1">
-      <span className="break-words text-sm font-semibold">{lamp.name}</span>
+      {/* A defective lamp shows the amber badge next to its name, the state "Aktiv" no badge (SG-COLOR-04, US-QS-32). */}
+      <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="break-words text-sm font-semibold">{lamp.name}</span>
+        {lamp.status === DEFECTIVE_STATUS ? (
+          <Badge variant="warning">{STATUS_LABELS.defective}</Badge>
+        ) : null}
+      </span>
       {/* One column below 480 px, so the state and the zone never share a row too narrow for their text (issue 1960). */}
       <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2">
         <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">

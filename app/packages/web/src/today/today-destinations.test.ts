@@ -10,11 +10,11 @@ describe("US-QS-32 · F-0021 a task leads to what its button names (SG-COPY-02, 
     expect(WISHLIST_MODE_ADDRESS).toBe("/collection?view=wishlist");
   });
 
-  it("US-QS-32 · F-0021 the check of a lamp leads to that lamp's record in Geräte, so the lamp is in view", () => {
+  it("US-QS-32 · F-0021 the check of a lamp leads to the page of that lamp, so the lamp is in view", () => {
     expect(
       opensOf({ id: "equipment-check:lamp-7", kind: "equipment_check_due", target: "equipment" }),
     ).toEqual({
-      address: "/collection?view=equipment&sheet=item-lamp-7",
+      address: "/collection/device/lamp-7",
     });
   });
 

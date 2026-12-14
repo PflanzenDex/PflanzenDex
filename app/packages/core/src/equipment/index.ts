@@ -19,7 +19,7 @@ export type {
   ProductPrice,
   Recommendation,
 } from "./derived";
-export { equipmentSetStatus } from "./record";
+export { equipmentDelete, equipmentSetStatus, equipmentUpdate } from "./record";
 export {
   EQUIPMENT_KEEPER_SWITCH,
   equipmentPlacePot,
@@ -38,7 +38,11 @@ export type {
   RepotWithPotDependencies,
   RepotWithPotResult,
 } from "./record/pot";
-export type { SetStatusDependencies } from "./record";
+export type {
+  DeleteEquipmentDependencies,
+  SetStatusDependencies,
+  UpdateEquipmentDependencies,
+} from "./record";
 export {
   equipmentDescribeLamp,
   equipmentMeasure,

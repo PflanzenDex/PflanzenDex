@@ -73,7 +73,7 @@ describe("US-QS-32 a task row of Heute is one row with its whole target (SG-TOUC
     const check = screen.getByRole("link", {
       name: /^Prüfung fällig\s+Regallampe\s+40\s+W wurde noch nie geprüft\.$/,
     });
-    expect(check.getAttribute("href")).toBe("/collection?view=equipment&sheet=item-1");
+    expect(check.getAttribute("href")).toBe("/collection/device/1");
     const stock = screen.getByRole("link", {
       name: /^Nachschub\s+Zone\s+4 braucht Nachschub \(1 offener Kandidat\)\.$/,
     });

@@ -2,8 +2,10 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { EquipmentInput } from "../equipment-api";
+import type { EquipmentInput, EquipmentRow } from "../equipment-api";
 import { EquipmentForm } from "./equipment-form";
+import { kindFill } from "./kind-fill";
+import { fieldsOfRow, toChangeInput, type ChangeInput } from "./row-fields";
 
 // US-BES-19: the pot fields of the equipment form (DM-EQU-05), through the form the keeper fills in. An unknown value
 // is sent as unknown (null, P-08); the pot fields go to a pot only.
@@ -141,5 +143,101 @@ describe("US-QS-03 · P-10 the refusal of a key conflict in the equipment form",
       />,
     );
     expect(screen.queryByRole("button", { name: "Hinweis schließen" })).toBeNull();
+  });
+});
+
+const stored = (extra: Partial<EquipmentRow> = {}): EquipmentRow =>
+  ({
+    id: "e1",
+    type: "Pot",
+    name: "Blauer Topf",
+    status: "active",
+    manufacturer: "Beispiel GmbH",
+    model: "Grow 100",
+    productId: null,
+    priceEur: 12.5,
+    boughtAt: "2026-10-03",
+    note: "Im Flur",
+    lightZoneId: null,
+    diameterCm: 12.5,
+    heightCm: null,
+    material: "Terrakotta",
+    drainage: false,
+    ...extra,
+  }) as EquipmentRow;
+
+describe("US-QS-32 · issue 1988 the form of a change (Q-102)", () => {
+  it("US-QS-32 the stored record becomes the fields of the form: a decimal comma, an unknown value empty, the drainage as the select reads it", () => {
+    expect(fieldsOfRow(stored())).toMatchObject({
+      type: "Pot",
+      name: "Blauer Topf",
+      manufacturer: "Beispiel GmbH",
+      model: "Grow 100",
+      productId: "",
+      priceEur: "12,5",
+      boughtAt: "2026-10-03",
+      note: "Im Flur",
+      diameterCm: "12,5",
+      heightCm: "",
+      material: "Terrakotta",
+      drainage: "no",
+      status: "active",
+    });
+    expect(fieldsOfRow(stored({ drainage: null })).drainage).toBe("unknown");
+    expect(fieldsOfRow(stored({ drainage: true })).drainage).toBe("yes");
+  });
+
+  it("US-QS-32 a consumable has no state: the field stays empty and the change sends none", () => {
+    const fields = fieldsOfRow(stored({ type: "Substrate", status: null }));
+    expect(fields.status).toBe("");
+    expect(toChangeInput(fields)).not.toHaveProperty("status");
+  });
+
+  it("US-QS-32 a device sends the state of the form with the rest of the record", () => {
+    const input = toChangeInput(fieldsOfRow(stored({ status: "defective" })));
+    expect(input).toMatchObject({ type: "Pot", name: "Blauer Topf", status: "defective" });
+  });
+
+  it("US-QS-32 · P-08 the next step of an empty list opens the form with only the kind (and a lamp's zone) set", () => {
+    expect(kindFill("Sensor")).toEqual({
+      type: "Sensor",
+      name: "",
+      productId: null,
+      priceEur: null,
+    });
+    expect(kindFill("Lamp", "z2")).toEqual({
+      type: "Lamp",
+      name: "",
+      productId: null,
+      priceEur: null,
+      lightZoneId: "z2",
+    });
+    expect(kindFill("", undefined).type).toBe("");
+  });
+
+  it("US-QS-32 'Gerät bearbeiten' opens filled, the kind is locked with its hint, and a cleared optional field is sent as unknown", async () => {
+    const onSend = vi.fn<(input: ChangeInput) => Promise<boolean>>(async () => true);
+    render(
+      <EquipmentForm
+        zones={[]}
+        edit={stored()}
+        running={false}
+        message={null}
+        error={null}
+        onSend={onSend}
+      />,
+    );
+    expect(screen.getByRole("region", { name: "Gerät bearbeiten" })).toBeTruthy();
+    const kind = screen.getByLabelText("Art") as HTMLSelectElement;
+    expect([kind.value, kind.disabled]).toEqual(["Pot", true]);
+    expect(screen.getByText(/Die Art lässt sich nicht ändern/)).toBeTruthy();
+    expect((screen.getByLabelText("Zustand") as HTMLSelectElement).value).toBe("active");
+    await userEvent.selectOptions(screen.getByLabelText("Zustand"), "retired");
+    await userEvent.clear(screen.getByLabelText("Material (optional)"));
+    await save();
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
+    const sent = onSend.mock.calls[0]?.[0];
+    expect(sent).toMatchObject({ type: "Pot", status: "retired", material: null });
+    expect(sent?.name).toBe("Blauer Topf");
   });
 });

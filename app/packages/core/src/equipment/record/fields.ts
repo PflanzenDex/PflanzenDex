@@ -61,7 +61,8 @@ export const booleanField = (field: string) =>
     { type: "boolean" },
   );
 
-export const recordSchema = shape({
+/** The fields of a record; the update adds the id and the state (US-EQU-01, US-QS-32). */
+export const recordFields = {
   type: choiceField("type", EQUIPMENT_TYPES),
   name: textField("name", EQUIPMENT_LIMITS.name),
   manufacturer: orNull(textField("manufacturer", EQUIPMENT_LIMITS.manufacturer)),
@@ -75,4 +76,6 @@ export const recordSchema = shape({
   heightCm: orNull(sizeCmField("heightCm")),
   material: orNull(textField("material", POT_LIMITS.material)),
   drainage: orNull(booleanField("drainage")),
-});
+};
+
+export const recordSchema = shape(recordFields);

@@ -133,6 +133,8 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   "equipment.not_a_consumable": 409,
   "equipment.not_a_plant_agent": 409,
   "equipment.no_status": 409,
+  "equipment.type_locked": 409,
+  "equipment.in_use": 409,
   "wish.not_found": 404,
   "wish.image_source_unsupported": 422,
   "wish.image_not_found": 404,

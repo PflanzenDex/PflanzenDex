@@ -79,6 +79,13 @@
       "endsWith": "Notiz sichern"
     },
     {
+      "id": "edit",
+      "destination": "equipment",
+      "file": "packages/web/src/equipment/equipment-page/equipment-screen/device-page/edit-layer/edit-layer.tsx",
+      "class": "fill-in",
+      "endsWith": "Gerät sichern"
+    },
+    {
       "id": "new",
       "destination": "equipment",
       "file": "packages/web/src/equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
@@ -184,12 +191,5 @@
       "endsWith": "Wunsch sichern"
     }
   ],
-  "dynamic": [
-    {
-      "file": "packages/web/src/equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
-      "expression": "sheet",
-      "ids": ["item-*"],
-      "reason": "ItemLayer renders only when the address is item- and an item of that id exists (the early return)"
-    }
-  ]
+  "dynamic": []
 }
