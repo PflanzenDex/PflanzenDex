@@ -1,6 +1,6 @@
 // CRAP gate (QG-K3, FR-QG-18): risk = complexity x missing tests, per function, blocking on changed code.
 // CRAP = comp^2 * (1 - cov)^3 + comp. Complexity and CRAP come from `fallow health` (fixed devDependency),
-// per-function coverage from the Istanbul maps (coverage-final.json) that `npm run coverage` writes per package.
+// per-function coverage from the Istanbul maps (coverage-final.json) that `pnpm run coverage` writes per package.
 // Functions in files without coverage data are scored with fallow's conservative estimate.
 // A package named in COVERAGE_UNMEASURED (US-QG-02) is left out: its tests did not run, so its functions are not judged.
 // Usage: node tools/check/quality/check-crap.mjs [--all]   (--all: whole project instead of files changed vs. the base)
@@ -101,7 +101,7 @@ function main() {
   const base = all ? null : resolveBase(process.env, refExists);
   const coverageDir = writeMergedCoverage(root);
   if (!coverageDir) console.log("note: no coverage-final.json found; all scores are estimates");
-  const run = spawnSync("npx", ["fallow", ...fallowArgs({ coverageDir, base })], {
+  const run = spawnSync("pnpm", ["exec", "fallow", ...fallowArgs({ coverageDir, base })], {
     cwd: root,
     encoding: "utf8",
     maxBuffer: 256 * 1024 * 1024,

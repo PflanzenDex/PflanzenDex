@@ -57,9 +57,9 @@ describe("US-QG-01 gate step table", () => {
     assert.deepEqual([...names].sort(), [...CHAIN, ESLINT_SHARED].sort());
   });
 
-  it("each npm step runs its script, and the baseline, ui-text and constants checks wait for the shared pass", () => {
+  it("each pnpm step runs its script, and the baseline, ui-text and constants checks wait for the shared pass", () => {
     for (const s of GATE_STEPS.filter((x) => x.name !== ESLINT_SHARED))
-      assert.deepEqual(s.argv, ["npm", "run", s.name]);
+      assert.deepEqual(s.argv, ["pnpm", "run", s.name]);
     for (const name of ["baseline", "ui-text", "constants"])
       assert.deepEqual(GATE_STEPS.find((s) => s.name === name).needs, [ESLINT_SHARED]);
   });
@@ -204,8 +204,8 @@ describe("US-QG-01 runner output", () => {
       3,
     );
     assert.match(text, /^gates: 3 steps in 3\.0 s, at most 4 at a time, 2 failed/);
-    assert.match(text, /FAILED baseline: re-run: npm run baseline/);
-    assert.match(text, /FAILED eslint-shared: re-run: npm run gates/);
+    assert.match(text, /FAILED baseline: re-run: pnpm run baseline/);
+    assert.match(text, /FAILED eslint-shared: re-run: pnpm run gates/);
   });
 
   it("runArgv returns the output and the exit status of a real process", async () => {
@@ -245,7 +245,7 @@ describe("US-QG-01 runGates", () => {
       assert.equal(code, 1);
       assert.match(text, /--- a: ok/);
       assert.match(text, /--- b: FAILED/);
-      assert.match(text, /FAILED b: re-run: npm run b/);
+      assert.match(text, /FAILED b: re-run: pnpm run b/);
       assert.deepEqual(fs.readdirSync(cacheDir), []);
     } finally {
       fs.rmSync(cacheDir, { recursive: true, force: true });
@@ -541,8 +541,11 @@ describe("US-QG-02 the parts of make ci", () => {
     );
     assert.equal(code, 1);
     assert.match(summary, /^ci: 11 parts in [\d.]+ s, one at a time, 2 failed$/m);
-    assert.match(summary, /FAILED tests-workspaces: re-run: cd app && npm run ci:tests:workspaces/);
-    assert.match(summary, /FAILED build: re-run: cd app && npm run build/);
+    assert.match(
+      summary,
+      /FAILED tests-workspaces: re-run: cd app && pnpm run ci:tests:workspaces/,
+    );
+    assert.match(summary, /FAILED build: re-run: cd app && pnpm run build/);
     assert.doesNotMatch(summary, /FAILED (gates|coverage|conformance)/);
   });
 
@@ -579,15 +582,15 @@ describe("US-QG-02 the parts of make ci", () => {
     assert.ok(runner.log.includes("start tests-workspaces"));
   });
 
-  it("US-QG-02 the npm parts of make ci are the scripts of app/package.json, and the chains of ci:ui and ci:tests:base are split into those parts", () => {
+  it("US-QG-02 the pnpm parts of make ci are the scripts of app/package.json, and the chains of ci:ui and ci:tests:base are split into those parts", () => {
     const scripts = scriptsOfApp();
-    for (const part of CI_PARTS.filter((p) => p.argv[0] === "npm")) {
+    for (const part of CI_PARTS.filter((p) => p.argv[0] === "pnpm")) {
       assert.ok(
         scripts[part.argv[2]],
         `${part.name} runs ${part.argv[2]}, which package.json does not define`,
       );
     }
-    const commandOf = (name) => `npm run ${CI_PARTS.find((part) => part.name === name).argv[2]}`;
+    const commandOf = (name) => `pnpm run ${CI_PARTS.find((part) => part.name === name).argv[2]}`;
     assert.deepEqual(
       scripts["ci:ui"].split(" && "),
       ["build", "bundle-budget", "conformance"].map(commandOf),
@@ -598,7 +601,7 @@ describe("US-QG-02 the parts of make ci", () => {
     );
     assert.deepEqual(
       scripts["ci:tests"].split(" && "),
-      ["ci:tests:base", "ci:tests:web", "ci:coverage"].map((s) => `npm run ${s}`),
+      ["ci:tests:base", "ci:tests:web", "ci:coverage"].map((s) => `pnpm run ${s}`),
     );
     assert.equal(scripts.ci, "node tools/dev/agent/ci-parts.mjs");
   });

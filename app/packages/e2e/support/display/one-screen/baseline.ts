@@ -45,7 +45,7 @@ export function judgeScreen(
     const entry = entryOf(baseline, r);
     if (r.failures.length === 0)
       return entry && !unstable && (binaryListed(entry).length > 0 || clearlyOver(entry))
-        ? [`${label}: fits now, remove it from the baseline (npm run one-screen:write)`]
+        ? [`${label}: fits now, remove it from the baseline (pnpm run one-screen:write)`]
         : [];
     if (!entry) return [`${label}: ${r.failures.join("; ")}`];
     const listed = entry.rules ?? [];
@@ -58,7 +58,7 @@ export function judgeScreen(
     const fixed = binaryListed(entry).filter((rule) => !r.rules.includes(rule));
     if (fixed.length > 0 && !unstable)
       out.push(
-        `${label}: ${fixed.join(", ")} fits now, remove it from the baseline (npm run one-screen:write)`,
+        `${label}: ${fixed.join(", ")} fits now, remove it from the baseline (pnpm run one-screen:write)`,
       );
     return out;
   });

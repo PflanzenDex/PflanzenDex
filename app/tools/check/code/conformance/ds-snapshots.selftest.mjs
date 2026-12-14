@@ -1,6 +1,6 @@
 // Self-test of the QG-U5 visual regression (US-QS-07): with a fixture story it proves that two runs on an unchanged
 // tree produce identical pictures, and that a padding change of 4 px fails the comparison and leaves a diff image.
-// It needs Docker, so it is not part of `npm test`; `npm run ds-snapshots` runs it right after the real check.
+// It needs Docker, so it is not part of `pnpm test`; `pnpm run ds-snapshots` runs it right after the real check.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";

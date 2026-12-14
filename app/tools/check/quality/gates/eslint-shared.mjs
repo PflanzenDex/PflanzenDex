@@ -3,7 +3,7 @@
 // its switch off (QUALITY_BASELINE, CONSTANTS_BASELINE, UI_TEXT_BASELINE, see app/eslint.config.js). A rule depends
 // only on its own switch, so one pass with all three off gives each check what it would get alone (US-QG-01).
 // `make gates` runs that pass once as step eslint-shared (eslint-shared-run.mjs) and names its file in
-// GATES_ESLINT_RESULTS; the checks read that file. Run alone (`npm run baseline`), a check runs the pass itself.
+// GATES_ESLINT_RESULTS; the checks read that file. Run alone (`pnpm run baseline`), a check runs the pass itself.
 // `lint` does not share the pass: it keeps the allowances on, so its findings differ in baselined files.
 // Both use an ESLint cache whose file name is a key over every input of a result that ESLint's own cache does not see
 // (eslintCacheFile, issue 1608). The shared pass and each check that runs alone have a cache file of their own per rule
@@ -23,7 +23,7 @@ const SWITCHES = ["QUALITY_BASELINE", "CONSTANTS_BASELINE", "UI_TEXT_BASELINE"];
 // (eslint-constants.mjs), and config/gates: eslint.config.js reads the baselines and quality limits from there when it
 // loads. Every one of them is keyed here by its own content, so the key does not wait for ESLint's config hash to notice
 // a change. ESLint's own cache sees none of these, so a change in one of them must change the key.
-const KEY_FILES = ["eslint.config.js", "package-lock.json"];
+const KEY_FILES = ["eslint.config.js", "pnpm-lock.yaml"];
 const KEY_DIRS = [
   "tools/check/code",
   "tools/check/quality/gates",

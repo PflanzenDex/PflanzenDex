@@ -1,6 +1,6 @@
 // Self-test of the QG-U5 conformance run (US-QS-07): it builds the catalog together with two negative
 // fixture stories and proves the run fails on a 36 px target and on an unlabeled input. It needs a
-// browser, so it is not part of `npm test`; `npm run conformance` runs it right after the real run.
+// browser, so it is not part of `pnpm test`; `pnpm run conformance` runs it right after the real run.
 import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";

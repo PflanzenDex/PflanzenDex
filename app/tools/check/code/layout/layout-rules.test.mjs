@@ -178,7 +178,6 @@ describe("US-QG-09 LY-1 package roots", () => {
   const web = "app/packages/web";
   const toolFiles = [
     "package.json",
-    "package-lock.json",
     "tsconfig.json",
     "tsconfig.node.json",
     "vite.config.ts",

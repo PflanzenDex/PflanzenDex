@@ -232,7 +232,7 @@ test("US-QG-01 the UI gates run once per shard: one seed, then one-screen and a1
   assert.equal(run.status, 0, run.out);
   const pnpm = calls(run).filter((call) => call.tool === "pnpm");
   assert.deepEqual(
-    pnpm.map((call) => call.args[1]),
+    pnpm.map((call) => call.args[call.args.indexOf("run") + 1]),
     ["seed:demo", "ui-gates"],
     "one seed, then one run of both gates",
   );

@@ -40,8 +40,7 @@ export function describe(groups) {
   );
 }
 
-const npx = (args, stdio) =>
-  spawnSync("npx", ["--no-install", ...args], { encoding: "utf8", stdio });
+const pnpmExec = (args, stdio) => spawnSync("pnpm", ["exec", ...args], { encoding: "utf8", stdio });
 
 if (isEntryPoint(import.meta.url)) {
   const limits = JSON.parse(
@@ -56,7 +55,10 @@ if (isEntryPoint(import.meta.url)) {
     process.exit(2);
   }
   const report = (extra) =>
-    npx(fallowArgs(limits, ["--format", "json", "--no-fragments", "--quiet", ...extra]), "pipe");
+    pnpmExec(
+      fallowArgs(limits, ["--format", "json", "--no-fragments", "--quiet", ...extra]),
+      "pipe",
+    );
   const all = report([]);
   const diff = report(["--changed-since", base]);
   if (all.status !== 0 || diff.status !== 0) {

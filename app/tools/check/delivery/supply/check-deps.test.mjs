@@ -10,7 +10,7 @@ function app(t, { modules = true, lock = '{"a":1}' } = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), "deps-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   if (modules) mkdirSync(path.join(dir, "node_modules"));
-  if (lock !== null) writeFileSync(path.join(dir, "package-lock.json"), lock);
+  if (lock !== null) writeFileSync(path.join(dir, "pnpm-lock.yaml"), lock);
   return dir;
 }
 
@@ -26,7 +26,7 @@ test("US-DEV-08: a stamped install is up to date, a changed lock file makes it s
   const dir = app(t);
   stamp(dir);
   assert.deepEqual(depsFindings(dir), []);
-  writeFileSync(path.join(dir, "package-lock.json"), '{"a":2}');
+  writeFileSync(path.join(dir, "pnpm-lock.yaml"), '{"a":2}');
   assert.match(depsFindings(dir)[0], /out of date.*make setup/);
 });
 

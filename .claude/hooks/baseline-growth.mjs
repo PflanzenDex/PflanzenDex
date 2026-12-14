@@ -166,7 +166,7 @@ export const BASELINE_FORMATS = {
     },
   },
   // US-QG-01 (issue 2512): the ESLint bulk suppressions of the hooks rules, written by `eslint --suppressions-location`
-  // (`npm run lint` and lint-staged read it). The format is in suppressionsOf.
+  // (`pnpm run lint` and lint-staged read it). The format is in suppressionsOf.
   "hooks-baseline.json": { suppressions: true },
 };
 

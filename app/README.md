@@ -1,12 +1,12 @@
 ---
 topic: the app root of the monorepo: package.json, pnpm-lock.yaml, eslint.config.js, packages, tools and config
 why: one pnpm workspace; ESLint finds its config only in this folder
-expect: 7
+expect: 9
 ---
 
 # app
 
-The TypeScript monorepo: the workspace packages in `packages/`, the tools in `tools/` and the configuration in `config/`. It holds at most 6 units plus this README; the limit is in this manifest (FR-QG-21).
+The TypeScript monorepo: the workspace packages in `packages/`, the tools in `tools/` and the configuration in `config/`. It holds at most 8 units plus this README; the limit is in this manifest (FR-QG-21).
 
 ## Tooling: pnpm + Turborepo
 

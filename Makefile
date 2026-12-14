@@ -82,7 +82,7 @@ unexport UI_SCREENS ONE_SCREEN_SIZES A11Y_ROUTES_MEDIA
 export RAW_UI_SCREENS := $(value UI_SCREENS)
 export RAW_ONE_SCREEN_SIZES := $(value ONE_SCREEN_SIZES)
 export RAW_A11Y_ROUTES_MEDIA := $(value A11Y_ROUTES_MEDIA)
-# FRESH=1 reaches `npm run gates` as an environment variable (issue 1608). Unset, it stays unset: an exported empty FRESH
+# FRESH=1 reaches `pnpm run gates` as an environment variable (issue 1608). Unset, it stays unset: an exported empty FRESH
 # would count as set and never let a green result skip a run. Given (FRESH= too), it reaches the environment as typed, which
 # counts as set and runs every step: the safe side. `override export` exports the raw value (issue 1636): a plain assignment
 # is ignored for a command-line variable, and the export would then expand it.
@@ -153,12 +153,12 @@ board-item: ## Status, Typ, Epic, Priority and Release of one issue on the proje
 help: ## List all targets with a one-line description
 	@grep -hE '^[a-z0-9][a-z0-9-]*:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
 
-# node_modules that already match package-lock.json (the check-deps stamp) are kept: in CI they come from the
+# node_modules that already match pnpm-lock.yaml (the check-deps stamp) are kept: in CI they come from the
 # node_modules cache (issue 1123, measured saving 30-50 s per job). FRESH=1 always reinstalls.
-setup: ## Install dependencies (npm ci, or npm install without a lock file); skipped when node_modules matches the lock file (FRESH=1 forces)
-	cd $(APP) && if [ -z "$$FRESH" ] && [ -f package-lock.json ] && node tools/check/delivery/supply/check-deps.mjs 2>/dev/null; then \
-	  echo "setup: node_modules matches package-lock.json, npm ci skipped (FRESH=1 reinstalls)"; \
-	elif [ -f package-lock.json ]; then npm ci; else npm install; fi
+setup: ## Install dependencies (pnpm install --frozen-lockfile, or pnpm install without a lock file); skipped when node_modules matches the lock file (FRESH=1 forces)
+	cd $(APP) && if [ -z "$$FRESH" ] && [ -f pnpm-lock.yaml ] && node tools/check/delivery/supply/check-deps.mjs 2>/dev/null; then \
+	  echo "setup: node_modules matches pnpm-lock.yaml, pnpm install --frozen-lockfile skipped (FRESH=1 reinstalls)"; \
+	elif [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install; fi
 	cd $(APP) && node tools/check/delivery/supply/check-deps.mjs --stamp
 	$(if $(CI),,$(MAKE) hooks)
 
@@ -168,25 +168,25 @@ hooks: ## Enable the git hooks in .githooks/ (commit-msg, pre-commit, pre-push, 
 commitlint: ## Check a commit message or PR title (MSG="feat(pha): …"), QG-C1
 	@# MSG reaches the shell as the raw environment variable RAW_MSG, never through a make expansion of MSG: PR titles are untrusted input.
 	@test -n "$$RAW_MSG" || { echo 'usage: make commitlint MSG="feat(pha): …"' >&2; exit 2; }
-	@cd $(APP) && printf '%s\n' "$$RAW_MSG" | npx --no-install commitlint --config config/project/commitlint.config.js
+	@cd $(APP) && printf '%s\n' "$$RAW_MSG" | pnpm exec commitlint --config config/project/commitlint.config.js
 
 changelog-check: ## PR changelog gate (QG-U3); env PR_TITLE, PR_BODY, PR_BASE_SHA, PR_BASE_REF
-	@cd $(APP) && npm run --silent changelog
+	@cd $(APP) && pnpm run --silent changelog
 
 dev: ## Start API and web locally
-	cd $(APP) && npm run dev
+	cd $(APP) && pnpm run dev
 
 lint: ## ESLint (file length, complexity, type rules)
-	cd $(APP) && npm run lint
+	cd $(APP) && pnpm run lint
 
 format: ## Apply Prettier formatting
-	cd $(APP) && npm run format
+	cd $(APP) && pnpm run format
 
 typecheck: ## Strict TypeScript in all packages
-	cd $(APP) && npm run typecheck
+	cd $(APP) && pnpm run typecheck
 
 docs-check: ## Lint markdown and check relative links (QG-U2)
-	cd $(APP) && npm run docs
+	cd $(APP) && pnpm run docs
 
 # The test database is throwaway: db-reset rebuilds it, so durability does not matter. Every start runs it with fsync,
 # synchronous_commit and full_page_writes off (issue 1636, owner decision 2026-11-07). Measured on the btrfs volume of the
@@ -231,16 +231,16 @@ db-seed: ## Seed the demo accounts test, test2 and test3 into the test database 
 	$(if $(CI),,$(MAKE) db-up)
 	$(MAKE) auth-up
 	$(MAKE) migrate
-	cd $(APP) && PFLANZENDEX_ENV=local DEMO_SEED_PROFILE="$${RAW_DEMO_SEED_PROFILE:-base}" npm run seed:demo -w @pflanzendex/api
+	cd $(APP) && PFLANZENDEX_ENV=local DEMO_SEED_PROFILE="$${RAW_DEMO_SEED_PROFILE:-base}" pnpm --filter @pflanzendex/api run seed:demo
 
 pokedex-build: ## Run the taxonomy build once on the test database of this worktree (US-POK-03); DRY_RUN=1 compares with the stored tree and sends no request, otherwise it asks OpenTree, Wikidata, Wikipedia and GBIF (needs network)
 	cd $(APP) && node tools/workflow/worktree/local-database.mjs $(PFLANZENDEX_TEST_DATABASE_URL)
 	$(if $(CI),,$(MAKE) db-up)
 	$(MAKE) migrate
-	cd $(APP) && npm run taxonomy:build -w @pflanzendex/api $(if $(value DRY_RUN),-- --dry-run)
+	cd $(APP) && pnpm --filter @pflanzendex/api run taxonomy:build $(if $(value DRY_RUN),-- --dry-run)
 
 migrate: ## Apply migrations (DATABASE_URL, otherwise the test database)
-	cd $(APP) && npm run migrate -w @pflanzendex/db
+	cd $(APP) && pnpm --filter @pflanzendex/db run migrate
 
 migration: ## New migration with the next free number, seen from origin/dev and all open PRs (NAME=<module>_<short_name>, issue #831)
 	cd $(APP) && node tools/workflow/claim/migration/new-migration.mjs "$$RAW_NAME"
@@ -269,13 +269,13 @@ stop: ## Stop the local auth server, mail catcher and database containers (data 
 	-docker stop $(DB_CONTAINER)
 
 test: $(if $(CI),,db-up) ## Unit and database tests of all packages and check scripts
-	cd $(APP) && npm run test
+	cd $(APP) && pnpm run test
 
 coverage: $(if $(CI),,db-up) ## Run all tests with coverage, then the ratchet check (thresholds: app/config/gates/coverage-thresholds.json)
-	cd $(APP) && npm run coverage
+	cd $(APP) && pnpm run coverage
 
 browsers: ## Install the host Chromium that Playwright uses (e2e, lighthouse, conformance run, and the UI gates with UI_GATES_HOST=1, informational only); CI: the system packages and the download are time-limited and retried once (US-QG-01)
-	cd $(APP) && $(if $(CI),sh ../tools/lighthouse/install-browsers.sh,npx --no-install playwright install chromium)
+	cd $(APP) && $(if $(CI),sh ../tools/lighthouse/install-browsers.sh,pnpm exec playwright install chromium)
 
 # The browser of the UI gates runs in the pinned Playwright container (US-QG-01, issue 2429; ADR 0010). This target pulls its image
 # when it is missing, as a prerequisite of one-screen, a11y-routes and ui-gates: under make -j it pulls next to the seed. `--image`
@@ -287,13 +287,13 @@ playwright-version: ## Print the installed version of Playwright (the key of the
 	@cd $(APP) && node -p "require('./node_modules/@playwright/test/package.json').version"
 
 conformance: ## Component conformance over all stories: axe, 44 px targets, focus, overlays; light and dark, 360 px; 8 pages at once, CONFORMANCE_PAGES=<n> overrides (QG-U5, FR-QG-09; needs `make browsers`; report only until it is switched to blocking)
-	cd $(APP) && npm run conformance
+	cd $(APP) && pnpm run conformance
 
 ds-snapshots-check: ## Visual regression in the pinned Playwright container: components/ui stories (360 px, .storybook/snapshots) and page stories (5 sizes, .storybook/page-snapshots), light and dark; also runs its self-test (QG-U5, US-QS-07, FR-QG-27; needs Docker)
-	cd $(APP) && npm run ds-snapshots
+	cd $(APP) && pnpm run ds-snapshots
 
 ds-snapshots: ## Rewrite the baselines of the ui stories and of the page stories that changed: only pictures that fail the comparison or are missing are written, stale ones are removed (pinned Playwright container, needs Docker; issue 2641); review the images, then commit them (QG-U5, US-QS-07, FR-QG-27)
-	cd $(APP) && npm run ds-snapshots:update
+	cd $(APP) && pnpm run ds-snapshots:update
 
 # One heavy job at a time (US-DEV-08, issue 1745): the first prerequisite of every heavy target, so the lock is taken before
 # anything heavy starts. The recipe reads its values from the environment (exported at the top), so no value reaches the shell
@@ -305,7 +305,7 @@ heavy-lock: ## Take the machine-wide lock for one heavy job (UI gates, Lighthous
 # is the prerequisite, so an empty RUN is refused before the lock is taken: the $(error) guard runs when make reads the goal, as
 # the SCREEN guards of one-screen do. The recipe starts tools/lint/heavy-lock.run.sh, which runs RAW_RUN in its own process group and
 # exits with the command's exit code; make then exits with 2 and prints "Error <code>" (a failing recipe always gives 2).
-heavy: heavy-lock $(if $(filter heavy,$(MAKECMDGOALS)),$(if $(strip $(value RUN)),,$(error heavy: RUN is empty, use make heavy RUN="<command>", for example make heavy RUN="npm run test:tools"))) ## Runs RUN="<command>" under the heavy lock, released when the command ends; refused without RUN (US-DEV-08, issue 2370; CI runs the command without the lock)
+heavy: heavy-lock $(if $(filter heavy,$(MAKECMDGOALS)),$(if $(strip $(value RUN)),,$(error heavy: RUN is empty, use make heavy RUN="<command>", for example make heavy RUN="pnpm run test:tools"))) ## Runs RUN="<command>" under the heavy lock, released when the command ends; refused without RUN (US-DEV-08, issue 2370; CI runs the command without the lock)
 	tools/lint/heavy-lock.run.sh "$$PFLANZENDEX_HEAVY_OWNER"
 
 e2e-origin: $(if $(PFLANZENDEX_E2E_WEB_PORT),auth-up) ## Allow the e2e web port of this worktree as redirect origin at the shared Keycloak, after auth-up also under -j; no-op without one (US-DEV-08, issue 1745)
@@ -314,27 +314,27 @@ ifdef PFLANZENDEX_E2E_WEB_PORT
 endif
 
 e2e: heavy-lock $(if $(CI),,db-up) auth-up e2e-origin migrate browsers ## End-to-end tests with Playwright, mobile + desktop, axe blocks on serious/critical (QG-T3, QG-U1; needs Docker)
-	cd $(APP) && npm run e2e
+	cd $(APP) && pnpm run e2e
 
-one-screen: heavy-lock $(if $(and $(value SCREEN),$(value SHARD),$(filter one-screen,$(MAKECMDGOALS))),$(error one-screen: SCREEN cannot be combined with SHARD: one screen is a partial run, not a shard of the gate)) $(if $(and $(value SCREEN),$(filter 1,$(value ONE_SCREEN_WRITE)),$(filter one-screen,$(MAKECMDGOALS))),$(error one-screen: SCREEN cannot be combined with ONE_SCREEN_WRITE=1: a partial run never rewrites the baseline)) $(if $(CI),,db-up) auth-up e2e-origin migrate $(if $(UI_GATES_HOST),browsers,gate-browser-image) ## Every view and layer keeps its frame at every size (QG-U8, US-QS-15, DS-58, issue 2417): the page never scrolls and only elements marked `data-scroll-region` scroll; the title and the primary action stay in the window at load and while a region scrolls; sideways scroll only inside an element marked `data-scroll-x` (table, cards, chips, tabs; row at 200 % text); no Pager at any size; 1920 px width cap at 2560; seeds the demo (DEMO_SEED_PROFILE=states); TAXONOMY_BUILD=off keeps foreign servers out (the states seed brings a Pokédex tree fixture, issue 1164; local runs reset the taxon tree to the fixture CI uses, issue 2488); UI_SCREENS=<ids> measures the selected screens only (US-QG-02, issue 2666; empty: every screen), ONE_SCREEN_SIZES=all|gate|text200 measures the sizes of that set (default all; a write refuses any other set), ONE_SCREEN_WORKERS=<n>, SHARD=<i>/<n> runs the screens of shard i of n (the split of the register, US-QG-01), SCREEN=<id> measures one screen only (issue 1608; refused with SHARD or ONE_SCREEN_WRITE=1, before anything starts), `npm run one-screen:write` rewrites the baseline; the browser runs in the pinned Playwright container (US-QG-01, issue 2429; `UI_GATES_HOST=1` runs the host Chromium: informational, not the gate); needs Docker
-	cd $(APP) && PFLANZENDEX_ENV=local DEMO_SEED_PROFILE=states DEMO_TAXON_FIXTURE=$(if $(CI),,reset) npm run seed:demo -w @pflanzendex/api
-	cd $(APP) && TAXONOMY_BUILD=off UI_SCREENS="$$RAW_UI_SCREENS" ONE_SCREEN_SIZES="$$RAW_ONE_SCREEN_SIZES" ONE_SCREEN_SHARD="$$RAW_SHARD" npm run one-screen
+one-screen: heavy-lock $(if $(and $(value SCREEN),$(value SHARD),$(filter one-screen,$(MAKECMDGOALS))),$(error one-screen: SCREEN cannot be combined with SHARD: one screen is a partial run, not a shard of the gate)) $(if $(and $(value SCREEN),$(filter 1,$(value ONE_SCREEN_WRITE)),$(filter one-screen,$(MAKECMDGOALS))),$(error one-screen: SCREEN cannot be combined with ONE_SCREEN_WRITE=1: a partial run never rewrites the baseline)) $(if $(CI),,db-up) auth-up e2e-origin migrate $(if $(UI_GATES_HOST),browsers,gate-browser-image) ## Every view and layer keeps its frame at every size (QG-U8, US-QS-15, DS-58, issue 2417): the page never scrolls and only elements marked `data-scroll-region` scroll; the title and the primary action stay in the window at load and while a region scrolls; sideways scroll only inside an element marked `data-scroll-x` (table, cards, chips, tabs; row at 200 % text); no Pager at any size; 1920 px width cap at 2560; seeds the demo (DEMO_SEED_PROFILE=states); TAXONOMY_BUILD=off keeps foreign servers out (the states seed brings a Pokédex tree fixture, issue 1164; local runs reset the taxon tree to the fixture CI uses, issue 2488); UI_SCREENS=<ids> measures the selected screens only (US-QG-02, issue 2666; empty: every screen), ONE_SCREEN_SIZES=all|gate|text200 measures the sizes of that set (default all; a write refuses any other set), ONE_SCREEN_WORKERS=<n>, SHARD=<i>/<n> runs the screens of shard i of n (the split of the register, US-QG-01), SCREEN=<id> measures one screen only (issue 1608; refused with SHARD or ONE_SCREEN_WRITE=1, before anything starts), `pnpm run one-screen:write` rewrites the baseline; the browser runs in the pinned Playwright container (US-QG-01, issue 2429; `UI_GATES_HOST=1` runs the host Chromium: informational, not the gate); needs Docker
+	cd $(APP) && PFLANZENDEX_ENV=local DEMO_SEED_PROFILE=states DEMO_TAXON_FIXTURE=$(if $(CI),,reset) pnpm --filter @pflanzendex/api run seed:demo
+	cd $(APP) && TAXONOMY_BUILD=off UI_SCREENS="$$RAW_UI_SCREENS" ONE_SCREEN_SIZES="$$RAW_ONE_SCREEN_SIZES" ONE_SCREEN_SHARD="$$RAW_SHARD" pnpm run one-screen
 
 one-screen-report: ## The page/inner table of the last `make one-screen` run as Markdown (job summary); report only, never fails (QG-U8)
 	@cat $(APP)/packages/e2e/one-screen-report/report.md 2>/dev/null || echo "No one-screen report: run make one-screen first."
 
 one-screen-merge: ## CI only: merges the shard reports of one-screen (app/packages/e2e/one-screen-shards) into the report of the whole run; fails unless every screen and size was measured exactly once (US-QG-01)
-	cd $(APP) && UI_SCREENS="$$RAW_UI_SCREENS" ONE_SCREEN_SIZES="$$RAW_ONE_SCREEN_SIZES" npm run --silent merge-shards -w @pflanzendex/e2e -- one-screen one-screen-shards
+	cd $(APP) && UI_SCREENS="$$RAW_UI_SCREENS" ONE_SCREEN_SIZES="$$RAW_ONE_SCREEN_SIZES" pnpm --silent --filter @pflanzendex/e2e run merge-shards -- one-screen one-screen-shards
 
-a11y-routes: heavy-lock $(if $(CI),,db-up) auth-up e2e-origin migrate $(if $(UI_GATES_HOST),browsers,gate-browser-image) ## axe and keyboard walk over every view and layer at 390x844 and 1920x1080 (QG-U7, FR-QG-24); seeds the demo (DEMO_SEED_PROFILE=states); TAXONOMY_BUILD=off keeps foreign servers out; local runs reset the taxon tree to the fixture CI uses, issue 2488; UI_SCREENS=<ids> measures the selected screens only (US-QG-02, issue 2666; empty: every screen), A11Y_ROUTES_MEDIA=forced-colors|reduced-motion runs the warning run (its findings are recorded, never compared with the baseline, never written), A11Y_ROUTES_WORKERS=<n>, SHARD=<i>/<n> runs the screens of shard i of n (the split of the register, US-QG-01), `npm run a11y-routes:write` rewrites the baseline, `npm run a11y-routes:baseline -- <results.json>` builds it from a CI artifact; the browser runs in the pinned Playwright container (US-QG-01, issue 2429; `UI_GATES_HOST=1` runs the host Chromium: informational, not the gate); needs Docker
-	cd $(APP) && PFLANZENDEX_ENV=local DEMO_SEED_PROFILE=states DEMO_TAXON_FIXTURE=$(if $(CI),,reset) npm run seed:demo -w @pflanzendex/api
-	cd $(APP) && TAXONOMY_BUILD=off UI_SCREENS="$$RAW_UI_SCREENS" A11Y_ROUTES_MEDIA="$$RAW_A11Y_ROUTES_MEDIA" A11Y_ROUTES_SHARD="$$RAW_SHARD" npm run a11y-routes
+a11y-routes: heavy-lock $(if $(CI),,db-up) auth-up e2e-origin migrate $(if $(UI_GATES_HOST),browsers,gate-browser-image) ## axe and keyboard walk over every view and layer at 390x844 and 1920x1080 (QG-U7, FR-QG-24); seeds the demo (DEMO_SEED_PROFILE=states); TAXONOMY_BUILD=off keeps foreign servers out; local runs reset the taxon tree to the fixture CI uses, issue 2488; UI_SCREENS=<ids> measures the selected screens only (US-QG-02, issue 2666; empty: every screen), A11Y_ROUTES_MEDIA=forced-colors|reduced-motion runs the warning run (its findings are recorded, never compared with the baseline, never written), A11Y_ROUTES_WORKERS=<n>, SHARD=<i>/<n> runs the screens of shard i of n (the split of the register, US-QG-01), `pnpm run a11y-routes:write` rewrites the baseline, `pnpm run a11y-routes:baseline -- <results.json>` builds it from a CI artifact; the browser runs in the pinned Playwright container (US-QG-01, issue 2429; `UI_GATES_HOST=1` runs the host Chromium: informational, not the gate); needs Docker
+	cd $(APP) && PFLANZENDEX_ENV=local DEMO_SEED_PROFILE=states DEMO_TAXON_FIXTURE=$(if $(CI),,reset) pnpm --filter @pflanzendex/api run seed:demo
+	cd $(APP) && TAXONOMY_BUILD=off UI_SCREENS="$$RAW_UI_SCREENS" A11Y_ROUTES_MEDIA="$$RAW_A11Y_ROUTES_MEDIA" A11Y_ROUTES_SHARD="$$RAW_SHARD" pnpm run a11y-routes
 
 ui-gates-seed: $(if $(CI),,db-up) auth-up migrate ## CI only (US-QG-02, issue 1698): seeds the demo for make ui-gates (DEMO_SEED_PROFILE=states); a prerequisite of ui-gates, so with -j it runs while the pinned browser image is pulled (the host browsers install with UI_GATES_HOST=1); needs Keycloak and a migrated database
-	cd $(APP) && PFLANZENDEX_ENV=local DEMO_SEED_PROFILE=states npm run seed:demo -w @pflanzendex/api
+	cd $(APP) && PFLANZENDEX_ENV=local DEMO_SEED_PROFILE=states pnpm --filter @pflanzendex/api run seed:demo
 
 ui-gates: heavy-lock $(if $(and $(value SCREEN),$(filter ui-gates,$(MAKECMDGOALS))),$(error ui-gates: SCREEN measures one screen, use make one-screen SCREEN=<id>; the gates of CI run the screens of one shard, SHARD=<i>/<n>)) $(if $(CI),,db-up) auth-up e2e-origin migrate $(if $(UI_GATES_HOST),browsers,gate-browser-image) ui-gates-seed ## CI only (US-QG-01): both UI gates in one Playwright run over the screens of SHARD=<i>/<n>, the split of the register (one server start, the workers shared by both gates, issue 1698); the demo is seeded once, by its prerequisite ui-gates-seed while the browser image is pulled (issue 2429; the host browsers install with UI_GATES_HOST=1); every test of both gates runs even when one-screen tests fail, so a11y-routes is still judged; UI_SCREENS=<ids> (the touched screens of a pull request, empty: every screen) and ONE_SCREEN_SIZES=all|gate|text200 (US-QG-02, issue 2666) select what runs; UI_GATES_WORKERS=<n> (default 6); exit 1 when a test of either gate failed; needs Docker
-	cd $(APP) && TAXONOMY_BUILD=off UI_SCREENS="$$RAW_UI_SCREENS" ONE_SCREEN_SIZES="$$RAW_ONE_SCREEN_SIZES" ONE_SCREEN_SHARD="$$RAW_SHARD" A11Y_ROUTES_SHARD="$$RAW_SHARD" npm run ui-gates
+	cd $(APP) && TAXONOMY_BUILD=off UI_SCREENS="$$RAW_UI_SCREENS" ONE_SCREEN_SIZES="$$RAW_ONE_SCREEN_SIZES" ONE_SCREEN_SHARD="$$RAW_SHARD" A11Y_ROUTES_SHARD="$$RAW_SHARD" pnpm run ui-gates
 
 # device-check (US-DEV-01, issue 2504): the parametrized device check for people and agents, not a CI gate. SCREEN, FLOW, DEVICE,
 # THEME, TEXT and FORCED reach the tool raw, like ONE_SCREEN_ONLY (issue 1608), so no value passes through make's expansion.
@@ -347,17 +347,17 @@ export DEVICE_CHECK_TEXT := $(value TEXT)
 export DEVICE_CHECK_FORCED := $(value FORCED)
 
 device-check-filters: ## Refuses an unknown SCREEN, FLOW, DEVICE, THEME, TEXT or FORCED value before anything starts (US-DEV-01, issue 2504)
-	cd $(APP) && npm run --silent device-check:check -w @pflanzendex/e2e
+	cd $(APP) && pnpm --silent --filter @pflanzendex/e2e run device-check:check
 
 device-check: device-check-filters heavy-lock $(if $(CI),,db-up) auth-up e2e-origin migrate $(if $(UI_GATES_HOST),browsers,gate-browser-image) ## Parametrized device check (US-DEV-01, issue 2504): SCREEN=<id>[,…] and/or FLOW=<name>[,…]; DEVICE=iphone16,oneplus15r,large,phone (default the three emulated), THEME=light,dark (default both) and TEXT=100,200 (default 100 only, US-QG-02; TEXT=200 stays selectable), FORCED=1 for forced colors; writes packages/e2e/device-check-report/<timestamp>/ (summary.md, summary.json, screenshots); exit 1 when a check fails; needs Docker
-	cd $(APP) && PFLANZENDEX_ENV=local DEMO_SEED_PROFILE=states DEMO_TAXON_FIXTURE=$(if $(CI),,reset) npm run seed:demo -w @pflanzendex/api
-	cd $(APP) && TAXONOMY_BUILD=off npm run device-check -w @pflanzendex/e2e
+	cd $(APP) && PFLANZENDEX_ENV=local DEMO_SEED_PROFILE=states DEMO_TAXON_FIXTURE=$(if $(CI),,reset) pnpm --filter @pflanzendex/api run seed:demo
+	cd $(APP) && TAXONOMY_BUILD=off pnpm --filter @pflanzendex/e2e run device-check
 
 a11y-routes-report: ## The findings per rule and per screen of the last `make a11y-routes` run as Markdown (job summary); report only, never fails (QG-U7)
 	@cat $(APP)/packages/e2e/a11y-routes-report/report.md 2>/dev/null || echo "No a11y-routes report: run make a11y-routes first."
 
 a11y-routes-merge: ## CI only: merges the shard reports of a11y-routes (app/packages/e2e/a11y-routes-shards) into the report of the whole run; fails unless every screen and size was measured exactly once (US-QG-01)
-	cd $(APP) && UI_SCREENS="$$RAW_UI_SCREENS" npm run --silent merge-shards -w @pflanzendex/e2e -- a11y-routes a11y-routes-shards
+	cd $(APP) && UI_SCREENS="$$RAW_UI_SCREENS" pnpm --silent --filter @pflanzendex/e2e run merge-shards -- a11y-routes a11y-routes-shards
 
 ui-weights: ## Rewrites the shard weights of the UI gates (register.weights.json) as the median seconds per screen and gate of the CI runs RUNS="<id> <id> <id>" (at least 3), read from the logs of their shard jobs; needs gh (US-QG-01, issue 1667)
 	node tools/measure/ui-weights.mjs $$RAW_RUNS
@@ -366,67 +366,67 @@ crap: ## CRAP gate on functions in changed files (QG-K3; needs coverage output, 
 	cd $(APP) && node tools/check/quality/check-crap.mjs $$RAW_ARGS
 
 spec-check: ## Spec consistency and story-to-test traceability (QG-T4)
-	cd $(APP) && npm run specs
+	cd $(APP) && pnpm run specs
 
 skills-check: ## Check agent skills in .agents/skills (trigger, paths, check command, links; US-DEV-04)
-	cd $(APP) && npm run skills
+	cd $(APP) && pnpm run skills
 
 reference-check: ## API routes and core operations named in app.md, shared components in design-system.md; baseline only shrinks (QG-T5, US-QG-10)
-	cd $(APP) && npm run reference
+	cd $(APP) && pnpm run reference
 
 # FX-41 sheet register (US-QS-32, issue 2748): the static check of the ?sheet= layers and the navigation rules that a task
 # sheet keeps (SG-SHEET-01, SG-NAV-05, F-0045). It is also a step of `make gates` (gate-steps.mjs); this target runs it alone.
 sheet-register: ## FX-41 sheet register (US-QS-32, issue 2748): every ?sheet= layer is a task in the register or a read layer in the baseline (only shrinks), no task sheet holds another layer, no in-app photo opens in a new tab (F-0045); static, seconds
-	cd $(APP) && npm run sheet-register
+	cd $(APP) && pnpm run sheet-register
 
 components-check: ## Shared web components without a story or without a line in the component inventory: warnings only, exit 0 (US-DEV-05, issue 2510)
 	cd $(APP) && node tools/check/quality/check-components.mjs
 
 principles-review: ## Quarterly review of the principles register: gated and checked entries without a Caught line of the last three months; report only, exit 0 (US-QG-06)
-	cd $(APP) && npm run principles-review
+	cd $(APP) && pnpm run principles-review
 
 storybook: ## Component catalog (Storybook) on http://localhost:6006, light/dark toolbar, 360 px viewport (TE-18)
-	cd $(APP) && npm run storybook
+	cd $(APP) && pnpm run storybook
 
 build-storybook: ## Build the component catalog to app/packages/web/node_modules/.cache/storybook (TE-18)
-	cd $(APP) && npm run build-storybook
+	cd $(APP) && pnpm run build-storybook
 
 # Component docs and one story test for agents (US-DEV-05, issue 2523): Storybook's command form, with
 # no MCP server and no dev server. sb-docs only reads the catalog; sb-test runs one story in a browser under the heavy lock.
 # A quick check, not a gate: `make gates` and `make ci` stay the definition of done.
 sb-docs: ## Component docs of the catalog without a dev server (US-DEV-05, issue 2523): the list of components, or NAME=<component id> for one component with its props and stories (storybook tools docs)
-	cd $(APP)/packages/web && if [ -z "$$RAW_NAME" ]; then npx --no-install storybook tools docs list; else case "$$RAW_NAME" in -*|*[!a-z0-9-]*) echo "sb-docs: NAME is a component id such as lists-objectrow (lowercase letters, digits and -)" >&2; exit 2;; esac; npx --no-install storybook tools docs show --id "$$RAW_NAME"; fi
+	cd $(APP)/packages/web && if [ -z "$$RAW_NAME" ]; then pnpm exec storybook tools docs list; else case "$$RAW_NAME" in -*|*[!a-z0-9-]*) echo "sb-docs: NAME is a component id such as lists-objectrow (lowercase letters, digits and -)" >&2; exit 2;; esac; pnpm exec storybook tools docs show --id "$$RAW_NAME"; fi
 
 sb-test: heavy-lock $(if $(filter sb-test,$(MAKECMDGOALS)),$(if $(strip $(value STORY)),,$(error sb-test: STORY is empty, use make sb-test STORY=<story id>, for example make sb-test STORY=lists-objectrow--one-line-name))) ## One story test in a browser (addon-vitest, storybook tools test run): STORY=<story id>, for example lists-objectrow--one-line-name; a quick check, not a gate; takes the heavy lock (US-DEV-05, issue 2523)
-	cd $(APP)/packages/web && case "$$RAW_STORY" in ""|-*|*[!a-z0-9-]*) echo "sb-test: STORY is a story id such as lists-objectrow--one-line-name (lowercase letters, digits and -, then -- and the export name)" >&2; exit 2;; esac; out=$$(mktemp) && npx --no-install storybook tools test run --input "{\"stories\":[{\"storyId\":\"$$RAW_STORY\"}]}" > "$$out" 2>&1; rc=$$?; cat "$$out"; if [ $$rc -eq 0 ] && grep -q "No stor[a-z]* found" "$$out"; then echo "sb-test: no story matches $$RAW_STORY" >&2; rc=1; fi; rm -f "$$out"; exit $$rc
+	cd $(APP)/packages/web && case "$$RAW_STORY" in ""|-*|*[!a-z0-9-]*) echo "sb-test: STORY is a story id such as lists-objectrow--one-line-name (lowercase letters, digits and -, then -- and the export name)" >&2; exit 2;; esac; out=$$(mktemp) && pnpm exec storybook tools test run --input "{\"stories\":[{\"storyId\":\"$$RAW_STORY\"}]}" > "$$out" 2>&1; rc=$$?; cat "$$out"; if [ $$rc -eq 0 ] && grep -q "No stor[a-z]* found" "$$out"; then echo "sb-test: no story matches $$RAW_STORY" >&2; rc=1; fi; rm -f "$$out"; exit $$rc
 
 lighthouse: heavy-lock ## Lighthouse on the built web app, mobile, median of 3 runs against the limits in app/config/gates/quality-limits.json; fails past a limit (QG-U1, FR-QG-09), plus the initial JS budget as report (QG-U6); report in app/packages/web/.lighthouseci; the build's sign-in authority is port 9, where nothing listens, as in CI (issue 1733)
-	cd $(APP) && VITE_OIDC_AUTHORITY=http://127.0.0.1:9/realms/pflanzendex npm run build -w @pflanzendex/web
-	cd $(APP) && npm run bundle-budget -- --report
+	cd $(APP) && VITE_OIDC_AUTHORITY=http://127.0.0.1:9/realms/pflanzendex pnpm --filter @pflanzendex/web run build
+	cd $(APP) && pnpm run bundle-budget -- --report
 	tools/lighthouse/lighthouse-run.sh
 	@summary=$(APP)/packages/web/.lighthouseci/summary.md; tools/lighthouse/lighthouse-summary.sh --check > $$summary; status=$$?; cat $$summary; exit $$status
 
 lighthouse-signed: heavy-lock $(if $(CI),,db-up) auth-up e2e-origin migrate browsers ## Lighthouse on the signed-in /today and /collection, mobile, median of 3 runs; report only: scores never fail it, a run that cannot measure does (FR-QG-09, issue 1251); seeds the demo
-	cd $(APP) && PFLANZENDEX_ENV=local DEMO_SEED_PROFILE=states npm run seed:demo -w @pflanzendex/api
+	cd $(APP) && PFLANZENDEX_ENV=local DEMO_SEED_PROFILE=states pnpm --filter @pflanzendex/api run seed:demo
 	tools/lighthouse/lighthouse-signed.sh
 
 perf-nightly: $(if $(CI),,db-up) ## Load measurement of every GET route at 1,000 specimens against the budgets in app/config/gates/quality-limits.json (`perf`), plus the concurrency probe (1/4/8/16 Heute screens); report only: a budget never fails it, a broken measurement does (NFR-12, issue 1250); output in app/.cache/perf
 	@mkdir -p $(APP)/.cache/perf
-	cd $(APP) && PERF_SIZES=1000 PERF_SPECIES=100 PERF_RUNS="$${RAW_PERF_RUNS:-20}" npm run --silent perf:measure -w @pflanzendex/api > .cache/perf/measure.json
-	cd $(APP) && PERF_USERS=1,4,8,16 npm run --silent perf:concurrency -w @pflanzendex/api > .cache/perf/concurrency.txt
-	@cd $(APP)/packages/api && npx --no-install tsx perf/load/budget-report.ts ../../.cache/perf/measure.json > ../../.cache/perf/summary.md; status=$$?; \
+	cd $(APP) && PERF_SIZES=1000 PERF_SPECIES=100 PERF_RUNS="$${RAW_PERF_RUNS:-20}" pnpm --silent --filter @pflanzendex/api run perf:measure > .cache/perf/measure.json
+	cd $(APP) && PERF_USERS=1,4,8,16 pnpm --silent --filter @pflanzendex/api run perf:concurrency > .cache/perf/concurrency.txt
+	@cd $(APP)/packages/api && pnpm exec tsx perf/load/budget-report.ts ../../.cache/perf/measure.json > ../../.cache/perf/summary.md; status=$$?; \
 	  printf '\n### Concurrency, Heute screen (/today + /specimens/hints)\n\n```text\n' >> ../../.cache/perf/summary.md; \
 	  cat ../../.cache/perf/concurrency.txt >> ../../.cache/perf/summary.md; printf '```\n' >> ../../.cache/perf/summary.md; \
 	  cat ../../.cache/perf/summary.md; exit $$status
 
 bundle-report: ## Initial JS per chunk and package as Markdown against the 125 kB goal; report only, never fails (QG-U6, FR-QG-10)
-	@cd $(APP) && npm run --silent bundle-report
+	@cd $(APP) && pnpm run --silent bundle-report
 
 health-report: ## The five most complex functions (cognitive complexity) as Markdown for the CI job summary; report only (US-QG-08)
-	@cd $(APP) && npm run --silent health
+	@cd $(APP) && pnpm run --silent health
 
 release-tags-check: ## All v* tags come from the release workflow, no hand-set version (FR-DEV-05; needs gh auth)
-	cd $(APP) && npm run release-tags
+	cd $(APP) && pnpm run release-tags
 
 secrets: ## Secret scan over the full git history (gitleaks, QG-S1)
 	tools/lint/gitleaks.sh
@@ -449,36 +449,36 @@ docker-check: ## Dockerfile lint of all image Dockerfiles (api, edge, keycloak, 
 	  if [ -n "$$GITHUB_STEP_SUMMARY" ]; then { echo "### Dockerfile check: $$image (report only, exit $$status)"; echo '```text'; printf '%s\n' "$$out"; echo '```'; } >> "$$GITHUB_STEP_SUMMARY" || echo "docker-check: the job summary is not writable (report only)" >&2; fi; \
 	done
 
-audit: ## Known high-severity vulnerabilities in dependencies (npm audit, QG-S2)
-	cd $(APP) && npm run audit
+audit: ## Known high-severity vulnerabilities in dependencies (pnpm audit, QG-S2)
+	cd $(APP) && pnpm run audit
 
 unused-report: ## Code only reachable from tests and unused dependencies, report only (QG-C6, US-DEV-03); report in app/.cache/unused-report.md
-	cd $(APP) && npm run unused-report
+	cd $(APP) && pnpm run unused-report
 
 duplicates: ## Clone groups with 3+ copies in changed files block, whole project is reported (QG-K4; base DUPLICATES_BASE, default origin/dev)
-	cd $(APP) && npm run duplicates
+	cd $(APP) && pnpm run duplicates
 
 dup: ## Share of duplicated lines in the whole project (jscpd), ratchet toward 1 % (QG-K5, FR-QG-10; config app/.jscpd.json, limit in app/config/gates/quality-limits.json)
-	cd $(APP) && npm run dup
+	cd $(APP) && pnpm run dup
 
 layout: ## File layout: at most 5 units per directory, names, component folders, baseline ratchet (QG-C4, US-QG-09)
-	cd $(APP) && npm run layout
+	cd $(APP) && pnpm run layout
 
 layout-fix: ## Fix the layout of DIR=<dir> or move files: ARGS="--move <from>=<to>"; dry run, APPLY=1 applies (FR-QG-23)
 	cd $(APP) && node tools/layout-fix/layout-fix.mjs $$RAW_DIR $(if $(value APPLY),--apply) $$RAW_ARGS
 
 layout-baseline: ## Create or lower app/config/gates/baselines/layout-baseline.json, never enlarge it (FR-QG-22)
-	cd $(APP) && npm run layout -- --write-baseline
+	cd $(APP) && pnpm run layout -- --write-baseline
 
 db-indexes: ## Every foreign key and tenant column (account_id) of the migrations has an index, baseline ratchet (US-QG-07)
-	cd $(APP) && npm run db-indexes
+	cd $(APP) && pnpm run db-indexes
 
 squawk: ## Lints the migrations with squawk (rule set in app/config/lint/squawk.toml; also a step of `make gates`, issue 2512)
-	cd $(APP) && npm run squawk
+	cd $(APP) && pnpm run squawk
 
 gates: secrets workflows ## Fast gates: secrets, workflows, lint, types, boundaries, unused code, format; a green result of this exact content is skipped (FRESH=1 runs all, issue 1608)
 	cd $(APP) && node tools/check/delivery/supply/check-deps.mjs
-	cd $(APP) && npm run gates
+	cd $(APP) && pnpm run gates
 
 # Declares the gate files that a branch will change, before the first edit of them (US-QG-07). The Claude Code hook then asks
 # one question that lists the whole plan. The paths are relative to the top of the worktree. It confirms nothing.
@@ -498,18 +498,18 @@ gate-allow: ## Owner only: allows the gate files named in FILES for the rest of 
 # The local run of every part, one at a time, and every part also after a failure (US-QG-02, issue 1636). The parts, their
 # order and their dependencies are CI_PARTS in app/tools/check/quality/gates/gate-steps.mjs; the runner is app/tools/dev/agent/ci-parts.mjs.
 ci: ## All parts of the local CI in order (secrets, workflows, database, gates, tests, coverage, UI build); every part runs, every failure is listed at the end, exit 1 when one failed (US-QG-02)
-	cd $(APP) && npm run ci
+	cd $(APP) && pnpm run ci
 
 # The parts of `make ci`; CI runs them as parallel jobs (US-QG-02, #1118), locally `make ci` runs them one at a time.
 ci-gates: secrets workflows ## Part 1 of `make ci`: secrets, workflows and the fast gates
-	cd $(APP) && npm run ci:gates
+	cd $(APP) && pnpm run ci:gates
 
 # The docs and spec part of `make gates` on its own: CI job `docs-gates` runs it for a change to documentation (US-QG-02, #1389).
 ci-docs: ## Docs and spec gates (markdown lint and links, spec checks, spec numbers, principles, skills, reference); CI job docs-gates
-	cd $(APP) && npm run ci:docs
+	cd $(APP) && pnpm run ci:docs
 
 ci-tests: $(if $(CI),,db-up) ## Part 2 of `make ci`: all tests with coverage and the ratchet, then the CRAP check
-	cd $(APP) && npm run ci:tests
+	cd $(APP) && pnpm run ci:tests
 
 # Part 2 in CI as jobs (issue 1125): the web suite runs as two shard jobs whose blob reports the job `results` merges (issue 1682);
 # the ratchet and CRAP check read the coverage outputs afterwards. Together they are exactly `make ci-tests`.
@@ -517,19 +517,19 @@ ci-tests: $(if $(CI),,db-up) ## Part 2 of `make ci`: all tests with coverage and
 # run one after another, fileParallelism: false), the core suite 13-19 s and the tool tests 22-26 s. api and db share the test
 # database (db creates tables), so db starts only after api has ended; core and the tool tests need no database and run beside db.
 ci-tests-base: $(if $(CI),,db-up) ## Part 2a: api, core and db tests with coverage, plus the tool tests; the api suite first, then the db suite (its files one after another), the core suite and the tool tests at once, since api and db share the test database (US-QG-02, issue 1698); every suite runs even when another failed
-	cd $(APP) && rc=0; npm run ci:tests:api || rc=1; cd .. && $(MAKE) --no-print-directory -k -j3 -Otarget ci-tests-db ci-tests-core ci-tests-tools || rc=1; exit $$rc
+	cd $(APP) && rc=0; pnpm run ci:tests:api || rc=1; cd .. && $(MAKE) --no-print-directory -k -j3 -Otarget ci-tests-db ci-tests-core ci-tests-tools || rc=1; exit $$rc
 
 ci-tests-db: ## Part of ci-tests-base (US-QG-02, issue 1698): the db suite with coverage, its files one after another
-	cd $(APP) && npm run ci:tests:db
+	cd $(APP) && pnpm run ci:tests:db
 
 ci-tests-core: ## Part of ci-tests-base (US-QG-02, issue 1698): the core suite with coverage
-	cd $(APP) && npm run ci:tests:core
+	cd $(APP) && pnpm run ci:tests:core
 
 ci-tests-tools: ## Part of ci-tests-base (US-QG-02, issue 1698): the tool tests
-	cd $(APP) && npm run ci:tests:tools
+	cd $(APP) && pnpm run ci:tests:tools
 
 ci-tests-web: ## Part 2b: web tests with coverage; SHARD=<i>/<n> runs one part and writes its blob report (CI, US-QG-02)
-	cd $(APP) && if [ -n "$$RAW_SHARD" ]; then npm run ci:tests:web:shard -- --shard="$$RAW_SHARD"; else npm run ci:tests:web; fi
+	cd $(APP) && if [ -n "$$RAW_SHARD" ]; then pnpm run ci:tests:web:shard -- --shard="$$RAW_SHARD"; else pnpm run ci:tests:web; fi
 
 # CI only (issue 1682): the blob reports of the two web shards become the coverage of the whole suite. The shell check runs
 # first and fails on a missing, stray or mismatched report, because Vitest merges whatever it finds and does not notice a gap.
@@ -550,13 +550,13 @@ ci-tests-web-merge: ## CI only: merges the blob reports of the web shards (app/p
 	    case " $$have " in *" $$k "*) ;; *) echo "ci-tests-web-merge: shard $$k of $$n has no blob report in $$dir" >&2; exit 1 ;; esac; \
 	    k=$$((k + 1)); \
 	  done \
-	) && cd $(APP) && npm run ci:tests:web:merge
+	) && cd $(APP) && pnpm run ci:tests:web:merge
 
 ci-coverage: ## Part 2c: coverage ratchet and CRAP check over the coverage of all packages (run 2a and 2b first)
-	cd $(APP) && npm run ci:coverage
+	cd $(APP) && pnpm run ci:coverage
 
 ci-ui: ## Part 3 of `make ci`: build, initial JS budget and the blocking conformance run (needs `make browsers`)
-	cd $(APP) && npm run ci:ui
+	cd $(APP) && pnpm run ci:ui
 
 nightly-a11y-check: ## Release check (US-QG-02, issue 2666): the last commit status nightly-a11y of the dev head (the second parent of HEAD) must be green; red, pending or missing refuses; a hotfix (one parent) passes with a note (needs gh; CI: GH_TOKEN)
 	node $(APP)/tools/workflow/a11y-nightly/release-check.mjs
@@ -570,10 +570,10 @@ a11y-warning-report: ## CI only (US-QG-02, issue 2666): the rolling issue a11y-n
 release: ## Version, tag and GitHub release from the commits (CI on main only, US-DEV-06); first refuses unless the last nightly-a11y of the dev head is green (US-QG-02, issue 2666)
 	@test -n "$(CI)" || { echo "release only runs in CI; locally use: make release-dry-run" >&2; exit 2; }
 	$(MAKE) nightly-a11y-check
-	cd $(APP) && npx --no-install semantic-release
+	cd $(APP) && pnpm exec semantic-release
 
 release-dry-run: ## Show the next version and notes without publishing (BRANCH=dev)
-	cd $(APP) && GITHUB_TOKEN="$${GITHUB_TOKEN:-$$(gh auth token)}" npx --no-install semantic-release \
+	cd $(APP) && GITHUB_TOKEN="$${GITHUB_TOKEN:-$$(gh auth token)}" pnpm exec semantic-release \
 		--dry-run --no-ci --branches "$${RAW_BRANCH:-$$(git branch --show-current)}"
 
 news-release: ## Cut the unreleased news lines into version VERSION=<x.y.z> of news.de.json and delete their fragments; commit both in one commit (US-DEV-06)

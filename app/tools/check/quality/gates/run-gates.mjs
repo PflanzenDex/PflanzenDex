@@ -1,4 +1,4 @@
-// `npm run gates` (US-QG-01): runs the gate steps of gate-steps.mjs in parallel, at most GATE_PARALLEL_LIMIT at a time.
+// `pnpm run gates` (US-QG-01): runs the gate steps of gate-steps.mjs in parallel, at most GATE_PARALLEL_LIMIT at a time.
 // Every step runs, also after a failure. A step's output is buffered and printed whole when the step ends, so lines of
 // different steps never interleave. At the end every failed step is named with the command that re-runs it. A run in
 // which every step passed is recorded for its exact content (issue 1608), and the same content skips the steps next time.
@@ -51,7 +51,7 @@ export function formatBlock(result) {
   return `--- ${result.name}: ${result.ok ? "ok" : "FAILED"} in ${result.seconds.toFixed(1)} s\n${body}`;
 }
 
-const rerunCommand = (name) => (name === ESLINT_SHARED ? "npm run gates" : `npm run ${name}`);
+const rerunCommand = (name) => (name === ESLINT_SHARED ? "pnpm run gates" : `pnpm run ${name}`);
 
 // The last lines of a run: the step count and every failed step with the command that re-runs it.
 export function summarize(results, seconds) {
