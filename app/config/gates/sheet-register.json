@@ -33,8 +33,8 @@
       "id": "new-plant",
       "destination": "collection",
       "file": "packages/web/src/app/flows/add-plant/add-plant.tsx",
-      "class": "fill-in",
-      "endsWith": "Anlegen"
+      "class": "pick",
+      "endsWith": "Schließen"
     },
     {
       "id": "fn-*",
