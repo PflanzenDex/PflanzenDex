@@ -1,5 +1,5 @@
 {
-  "maxTotal": 522,
+  "maxTotal": 479,
   "entries": [
     {
       "file": "packages/web/src/account/invitation-page/invitation-page.tsx",
@@ -332,26 +332,6 @@
     {
       "file": "packages/web/src/wishlist/actions/actions.tsx",
       "count": 4
-    },
-    {
-      "file": "packages/web/src/wishlist/hints/duplicate-wishes/duplicate-wishes.tsx",
-      "count": 11
-    },
-    {
-      "file": "packages/web/src/wishlist/hints/replenish-warning/replenish-warning.tsx",
-      "count": 1
-    },
-    {
-      "file": "packages/web/src/wishlist/history/bought-list/bought-list.tsx",
-      "count": 4
-    },
-    {
-      "file": "packages/web/src/wishlist/history/discarded-list/discarded-list.tsx",
-      "count": 2
-    },
-    {
-      "file": "packages/web/src/wishlist/wish-form/wish-fields/wish-fields.tsx",
-      "count": 13
     }
   ]
 }
