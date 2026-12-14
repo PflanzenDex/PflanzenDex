@@ -105,6 +105,175 @@ describe("US-LIC-05 create and change light zone", () => {
   });
 });
 
+describe("US-LIC-05 · F-0187 · Q-123 the order of the zones follows their lux ceiling", () => {
+  const defaults = async (context = anna) => {
+    await call(lightZoneDefault(store.zoneAdapter()), {}, context);
+  };
+  const names = (userId = "anna") => store.listZones(userId).map((z) => z.name);
+  const orders = (userId = "anna") => store.listZones(userId).map((z) => z.sortOrder);
+  const make = (name: string, luxCeiling: number, extra: object = {}, context = anna) =>
+    call(create(), { name, luxCeiling, ...extra }, context);
+
+  it("US-LIC-05 · F-0187 a zone with 300 lux stands after the cutting light and before the zone with the next higher limit", async () => {
+    await defaults();
+    const r = await make("Probe Zone", 300);
+    expect(r.ok).toBe(true);
+    expect(names()).toEqual([
+      "Zone 1 · Stecklingslicht",
+      "Probe Zone",
+      "Zone 2",
+      "Zone 3",
+      "Zone 4",
+    ]);
+    expect(new Set(orders()).size).toBe(5);
+    expect(orders()).toEqual([...orders()].sort((a, b) => a - b));
+  });
+
+  it("US-LIC-05 · F-0187 a zone between two limits takes the place between them", async () => {
+    await defaults();
+    await make("Mittel", 20_000);
+    expect(names()).toEqual(["Zone 1 · Stecklingslicht", "Zone 2", "Mittel", "Zone 3", "Zone 4"]);
+  });
+
+  it("US-LIC-05 · F-0187 the highest limit goes last, and a zone with the same limit stands after the existing one", async () => {
+    await defaults();
+    await make("Sonne", 200_000);
+    await make("Gleich", 15_000);
+    expect(names()).toEqual([
+      "Zone 1 · Stecklingslicht",
+      "Zone 2",
+      "Gleich",
+      "Zone 3",
+      "Zone 4",
+      "Sonne",
+    ]);
+  });
+
+  it("US-LIC-05 · F-0187 the first zone, the cutting light, stays first by its own rule, also under a lower limit", async () => {
+    await defaults();
+    await make("Dunkel", 100);
+    expect(names()[0]).toBe("Zone 1 · Stecklingslicht");
+    expect(names()[1]).toBe("Dunkel");
+    expect(store.listZones("anna")[0]?.sortOrder).toBe(1);
+  });
+
+  it("US-LIC-05 · F-0187 the other zones keep their id, their values and their rank among themselves", async () => {
+    await defaults();
+    const before = store.listZones("anna");
+    await make("Probe Zone", 300);
+    for (const z of before) {
+      const now = store.listZones("anna").find((n) => n.id === z.id);
+      expect(now).toMatchObject({ name: z.name, luxCeiling: z.luxCeiling, ppfd: z.ppfd });
+    }
+    expect(store.listZones("anna")[0]?.sortOrder).toBe(1);
+  });
+
+  it("US-LIC-05 · F-0187 an order the caller gives (the undo of a delete) is kept as given, and nothing else moves", async () => {
+    await defaults();
+    await make("Weit hinten", 300, { sortOrder: 40 });
+    expect(names().at(-1)).toBe("Weit hinten");
+    expect(orders()).toEqual([1, 2, 3, 4, 40]);
+  });
+
+  it("US-LIC-05 · F-0187 the first zone of an account is placed as before: it has no other zone to follow", async () => {
+    const r = await make("Allein", 300);
+    expect(r.ok && r.value.sortOrder).toBe(1);
+  });
+
+  it("US-LIC-05 · F-0187 when the numbers run out the zone is appended and the create still succeeds", async () => {
+    await make("A", 1_000, { sortOrder: 1 });
+    await make("B", 50_000, { sortOrder: 998 });
+    await make("C", 60_000, { sortOrder: 999 });
+    const r = await make("Probe", 20_000);
+    expect(r.ok).toBe(true);
+    expect(names().at(-1)).toBe("Probe");
+    expect(orders().slice(0, 3)).toEqual([1, 998, 999]);
+  });
+
+  it("US-LIC-05 · F-0187 · P-04 another account keeps its own order", async () => {
+    await defaults();
+    await defaults(ben);
+    await make("Probe Zone", 300);
+    expect(names("ben")).toEqual(["Zone 1 · Stecklingslicht", "Zone 2", "Zone 3", "Zone 4"]);
+    expect(orders("ben")).toEqual([1, 2, 3, 4]);
+  });
+
+  it("US-LIC-05 · F-0187 a name that is taken is refused before any other zone moves", async () => {
+    await defaults();
+    const r = await make("zone 2", 300);
+    expect(!r.ok && r.error.code).toBe("light_zone.name_taken");
+    expect(orders()).toEqual([1, 2, 3, 4]);
+  });
+
+  describe("changing the limit of a zone", () => {
+    const change = (name: string, luxCeiling: number, extra: object = {}) => {
+      const z = store.zones.find((n) => n.name === name);
+      if (!z) throw new Error(`No zone ${name}`);
+      return call(lightZoneUpdate(store.zoneAdapter()), {
+        id: z.id,
+        name: z.name,
+        luxCeiling,
+        ppfd: z.ppfd,
+        sortOrder: null,
+        ...extra,
+      });
+    };
+
+    it("US-LIC-05 · F-0187 a zone with a limit above the others moves behind them", async () => {
+      await defaults();
+      const r = await change("Zone 2", 200_000);
+      expect(r.ok).toBe(true);
+      expect(names()).toEqual(["Zone 1 · Stecklingslicht", "Zone 3", "Zone 4", "Zone 2"]);
+      expect(orders()).toEqual([...orders()].sort((a, b) => a - b));
+      expect(new Set(orders()).size).toBe(4);
+    });
+
+    it("US-LIC-05 · F-0187 a zone with a lower limit moves forward, up to the place behind the cutting light", async () => {
+      await defaults();
+      await change("Zone 4", 200);
+      expect(names()).toEqual(["Zone 1 · Stecklingslicht", "Zone 4", "Zone 2", "Zone 3"]);
+      expect(new Set(orders()).size).toBe(4);
+    });
+
+    it("US-LIC-05 · F-0187 a change that keeps the limit or the rank writes no new order", async () => {
+      await defaults();
+      const before = store.listZones("anna").map((z) => z.sortOrder);
+      await change("Zone 3", 100_000, { name: "Zone 3 neu" });
+      await change("Zone 3 neu", 105_000);
+      expect(store.listZones("anna").map((z) => z.sortOrder)).toEqual(before);
+      expect(names()[2]).toBe("Zone 3 neu");
+    });
+
+    it("US-LIC-05 · F-0187 the cutting light stays first, also with the highest limit", async () => {
+      await defaults();
+      await change("Zone 1 · Stecklingslicht", 500_000);
+      expect(names()[0]).toBe("Zone 1 · Stecklingslicht");
+    });
+
+    it("US-LIC-05 · F-0187 an order the caller gives wins over the limit", async () => {
+      await defaults();
+      await change("Zone 4", 200, { sortOrder: 9 });
+      expect(names().at(-1)).toBe("Zone 4");
+      expect(orders().at(-1)).toBe(9);
+    });
+
+    it("US-LIC-05 · F-0187 · P-04 a foreign zone cannot be moved, and nothing in either account changes", async () => {
+      await defaults();
+      await defaults(ben);
+      const z = store.zones.find((n) => n.userId === "ben" && n.name === "Zone 4");
+      const r = await call(lightZoneUpdate(store.zoneAdapter()), {
+        id: z?.id,
+        name: "Zone 4",
+        luxCeiling: 200,
+        sortOrder: null,
+      });
+      expect(r.ok).toBe(false);
+      expect(orders("ben")).toEqual([1, 2, 3, 4]);
+      expect(orders("anna")).toEqual([1, 2, 3, 4]);
+    });
+  });
+});
+
 describe("US-LIC-05 delete light zone: no silent deletion (P-10)", () => {
   const zone = async () => {
     const r = await call(create(), { name: "Lampe 3", luxCeiling: 100000 });

@@ -6,7 +6,11 @@ import type { WishToPlant } from "@/wishlist";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { CollectionArea, DiscoverArea } from "../../area-parts/lazy-areas";
-import { PATHS, legacyPlantAddress } from "@/shared/patterns/navigation/navigation/navigation";
+import {
+  PATHS,
+  legacyPlantAddress,
+  legacyWishAddress,
+} from "@/shared/patterns/navigation/navigation/navigation";
 import {
   PAGE_ID,
   PAGE_TABS,
@@ -84,15 +88,15 @@ type Wiring = { api: string; token: Token; h: HandOver; open: (id: string) => vo
  * The route of "Sammlung", of its species page (`page`) and of the page of a plant (its address decides, `usePlantPageId`): from 1024 px the species page is
  * in the pane of the area, beside the list it was chosen in (split view, DS-59), and all routes render the same element, so the
  * list keeps its state (scroll, loaded rows, search) while the pane changes. Below 1024 px the species page is a page of its
- * own and the list is not shown (SG-NAV-04). The plant is a page of its own at every width (US-QS-32, FX-41.2): the area shows
- * it in place of the list, the loaded rows stay. An old address of a plant's layer or form redirects to its page and replaces
- * the entry (`legacyPlantAddress`).
+ * own and the list is not shown (SG-NAV-04). The plant and the wish are pages of their own at every width (US-QS-32, FX-41.2,
+ * F-0163): the area shows them in place of the list, the loaded rows stay. An old address of a plant's layer or form, or of a
+ * wish's layer, redirects to its page and replaces the entry (`legacyPlantAddress`, `legacyWishAddress`).
  */
 function CollectionRoute(props: Wiring & { page: boolean }) {
   const { api, token, h, open } = props;
   const split = useIsLg();
   const { pathname, search } = useLocation();
-  const legacy = legacyPlantAddress(pathname, search);
+  const legacy = legacyPlantAddress(pathname, search) ?? legacyWishAddress(pathname, search);
   if (legacy !== null) return <Navigate to={legacy} replace />;
   if (props.page && !split)
     return <FullSpeciesPage api={api} token={token} tab="collection" onChoose={h.choose} />;
@@ -175,6 +179,12 @@ export function handOverRoutes(api: string, token: Token, h: HandOver, open: (id
     <Route
       key="plant"
       path={pushedPagePattern("collection", "plant")}
+      element={<CollectionRoute {...wiring} page={false} />}
+    />,
+    // The page of a wish is a page of the Sammlung at every width (F-0163); it renders the area's own element like the plant.
+    <Route
+      key="wish"
+      path={pushedPagePattern("collection", "wish")}
       element={<CollectionRoute {...wiring} page={false} />}
     />,
   ];

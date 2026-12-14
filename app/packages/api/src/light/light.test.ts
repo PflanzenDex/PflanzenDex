@@ -9,6 +9,7 @@ let pool: Pool;
 let admin: Pool; // superuser fixture pool: setup, cleanup and cross-tenant observation (QG-D1)
 const subA = `licht-${randomUUID()}`;
 const subB = `licht-${randomUUID()}`;
+const subC = `licht-${randomUUID()}`;
 type TokenVerifier = NonNullable<NonNullable<Parameters<typeof createApp>[0]>["reviewer"]>;
 const reviewer: TokenVerifier = async (token) => {
   const [kind, sub] = token.split(":");
@@ -45,7 +46,7 @@ beforeAll(async () => {
   app = createApp({ reviewer, pool });
 });
 afterAll(async () => {
-  await admin.query("delete from account where subject = any($1)", [[subA, subB]]);
+  await admin.query("delete from account where subject = any($1)", [[subA, subB, subC]]);
   await pool.end();
   await admin.end();
 });
@@ -171,6 +172,89 @@ describe("US-LIC-05 manage light zones and locations", () => {
       status: 409,
       body: { error: { code: "light_zone.not_empty" } },
     });
+  });
+});
+
+describe("US-LIC-05 · F-0187 the order of the zones follows their lux ceiling", () => {
+  const names = async (sub: string) =>
+    ((await call(sub, "GET", "/light-zones")).body["zones"] as { name: string }[]).map(
+      (z) => z.name,
+    );
+
+  it("US-LIC-05 · F-0187 a zone without an order stands after the cutting light and before the next higher limit; the others keep their values", async () => {
+    await call(subC, "POST", "/light-zones/defaults");
+    const r = await call(subC, "POST", "/light-zones", { name: "Probe Zone", luxCeiling: 300 });
+    expect(r.status).toBe(201);
+    expect(await names(subC)).toEqual([
+      "Zone 1 · Stecklingslicht",
+      "Probe Zone",
+      "Zone 2",
+      "Zone 3",
+      "Zone 4",
+    ]);
+    const zones = (await call(subC, "GET", "/light-zones")).body["zones"] as {
+      name: string;
+      luxCeiling: number;
+      ppfd: number | null;
+    }[];
+    expect(zones.map((z) => [z.name, z.luxCeiling, z.ppfd])).toEqual([
+      ["Zone 1 · Stecklingslicht", 1500, 36],
+      ["Probe Zone", 300, null],
+      ["Zone 2", 15000, 300],
+      ["Zone 3", 100000, 1600],
+      ["Zone 4", 110000, 2000],
+    ]);
+  });
+
+  it("US-LIC-05 · F-0187 a change of the limit moves the zone, a change of the name does not", async () => {
+    const zones = (await call(subC, "GET", "/light-zones")).body["zones"] as {
+      id: string;
+      name: string;
+      luxCeiling: number;
+      ppfd: number | null;
+    }[];
+    const probe = zones.find((z) => z.name === "Probe Zone");
+    expect(probe).toBeDefined();
+    const put = (name: string, luxCeiling: number) =>
+      call(subC, "PUT", `/light-zones/${probe?.id}`, {
+        name,
+        luxCeiling,
+        ppfd: null,
+        sortOrder: null,
+      });
+    expect((await put("Probe Zone neu", 300)).status).toBe(200);
+    expect((await names(subC))[1]).toBe("Probe Zone neu");
+    expect((await put("Probe Zone neu", 200_000)).status).toBe(200);
+    expect(await names(subC)).toEqual([
+      "Zone 1 · Stecklingslicht",
+      "Zone 2",
+      "Zone 3",
+      "Zone 4",
+      "Probe Zone neu",
+    ]);
+  });
+
+  it("US-LIC-05 · Q-122 the undo of a delete (a create with the old order) gives the zone its place back", async () => {
+    const zones = (await call(subC, "GET", "/light-zones")).body["zones"] as {
+      id: string;
+      name: string;
+      luxCeiling: number;
+      ppfd: number | null;
+      sortOrder: number;
+    }[];
+    const before = await names(subC);
+    const gone = zones.find((z) => z.name === "Zone 3");
+    expect(gone).toBeDefined();
+    expect((await call(subC, "DELETE", `/light-zones/${gone?.id}`)).status).toBe(200);
+    expect(await names(subC)).not.toContain("Zone 3");
+    const back = await call(subC, "POST", "/light-zones", {
+      name: gone?.name,
+      luxCeiling: gone?.luxCeiling,
+      ppfd: gone?.ppfd,
+      sortOrder: gone?.sortOrder,
+    });
+    expect(back.status).toBe(201);
+    expect(await names(subC)).toEqual(before);
   });
 });
 

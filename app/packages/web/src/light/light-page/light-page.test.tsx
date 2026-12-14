@@ -90,7 +90,7 @@ const ROUTES: Record<string, Route> = {
       error: {
         code: "light_zone.in_use",
         text: "raw server text",
-        data: [{ id: "s1", name: "Balkon" }],
+        data: [{ kind: "location", id: "s1", name: "Balkon" }],
       },
     }),
   "POST /locations": async (d, body) => {
@@ -281,10 +281,12 @@ describe("US-LIC-05 page locations and light zones", () => {
       screen.getByLabelText("Name", { selector: "form[aria-label='Standort anlegen'] input" }),
       "Fensterbank",
     );
-    await userEvent.selectOptions(
-      screen.getAllByLabelText("Innen oder außen")[0] as HTMLElement,
-      "outdoor",
+    const form = screen.getByRole("form", { name: "Standort anlegen" });
+    const kind = within(form).getByRole("group", { name: "Innen oder außen" });
+    expect(within(kind).getByRole("button", { name: "Innen" }).getAttribute("aria-pressed")).toBe(
+      "true",
     );
+    await userEvent.click(within(kind).getByRole("button", { name: "Außen" }));
     await userEvent.click(screen.getByRole("button", { name: "Standort anlegen" }));
     expect(await screen.findByRole("button", { name: /^Fensterbank\b/ })).toBeTruthy();
     const post = calls.find((a) => a.method === "POST" && a.url === "/locations");
@@ -294,9 +296,11 @@ describe("US-LIC-05 page locations and light zones", () => {
   it("a rejected write shows the error text of the API and keeps offering the action", async () => {
     fakeServer();
     render(<LightPage api="http://api" token={async () => "tok"} />);
-    await userEvent.click(await screen.findByRole("button", { name: "Standard-Zonen übernehmen" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Standard-Lichtzonen übernehmen" }),
+    );
     expect((await screen.findAllByText(/Du hast schon Lichtzonen/)).length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: "Standard-Zonen übernehmen" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Standard-Lichtzonen übernehmen" })).toBeTruthy();
   });
 
   it("changes a zone: the form shows the old values, after saving the new name is there", async () => {
@@ -324,14 +328,15 @@ describe("US-LIC-05 page locations and light zones", () => {
     expect(calls.every((a) => a.method === "GET")).toBe(true);
   });
 
-  it("US-QS-19 deleting is only in the layer of the zone, asks first; a used zone stays with the error text of the API", async () => {
+  it("US-LIC-05 · Q-122 deleting is only in the layer of the zone and happens at once, without a question; a used zone stays and the refusal names its users", async () => {
     const { calls } = fakeServer({ zones: [zone] });
     render(<LightPage api="http://api" token={async () => "tok"} />);
+    expect(screen.queryByRole("button", { name: "Löschen" })).toBeNull();
     await userEvent.click(await screen.findByRole("button", { name: /^Zone 2\b/ }));
     await userEvent.click(screen.getByRole("button", { name: "Lichtzone löschen" }));
-    expect(calls.some((a) => a.method === "DELETE")).toBe(false);
-    await userEvent.click(screen.getByRole("button", { name: "„Zone 2“ löschen" }));
-    expect((await screen.findAllByText(/wird noch genutzt/)).length).toBeGreaterThan(0);
+    expect(calls.filter((a) => a.method === "DELETE")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "„Zone 2“ löschen" })).toBeNull();
+    expect((await screen.findAllByText(/nutzt „Zone 2“/)).length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: /^Zone 2\b/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Lichtzone löschen" })).toBeTruthy();
   });
@@ -348,24 +353,6 @@ describe("US-LIC-05 page locations and light zones", () => {
     expect(layer.querySelectorAll("button").item(layer.querySelectorAll("button").length - 1)).toBe(
       remove,
     );
-  });
-
-  it("US-QS-19 · SG-SHEET-05 deleting can be cancelled with 'Abbrechen', the safe default; the rows have no delete button", async () => {
-    fakeServer({ zones: [zone] });
-    render(<LightPage api="http://api" token={async () => "tok"} />);
-    expect(screen.queryByRole("button", { name: "Löschen" })).toBeNull();
-    await userEvent.click(await screen.findByRole("button", { name: /^Zone 2\b/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Lichtzone löschen" }));
-    expect(screen.queryByRole("button", { name: "Nicht löschen" })).toBeNull();
-    // The form has its own "Abbrechen" in its bar; the one of the question stands beside the destructive action, after it.
-    const confirm = screen.getByRole("button", { name: "„Zone 2“ löschen" });
-    const cancel = within(confirm.parentElement as HTMLElement).getByRole("button", {
-      name: "Abbrechen",
-    });
-    expect(confirm.compareDocumentPosition(cancel)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    await userEvent.click(cancel);
-    expect(screen.getByRole("button", { name: "Lichtzone löschen" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "„Zone 2“ löschen" })).toBeNull();
   });
 
   it("assigns a light zone to a location without zone", async () => {
@@ -479,13 +466,14 @@ describe("US-QS-14 feedback on the light page", () => {
       render(<LightPage api="http://api" token={async () => "tok"} />);
       await userEvent.click(await screen.findByRole("button", { name: /^Zone 2\b/ }));
       await userEvent.click(screen.getByRole("button", { name: "Lichtzone löschen" }));
-      await userEvent.click(screen.getByRole("button", { name: "„Zone 2“ löschen" }));
-      await waitFor(() => expect(said()).toBe("Lichtzone gelöscht."));
+      await waitFor(() => expect(said()).toBe("Lichtzone „Zone 2“ gelöscht."));
       await waitFor(() => expect(screen.queryByRole("button", { name: /^Zone 2\b/ })).toBeNull());
       expect(screen.queryByRole("dialog")).toBeNull();
       // The announcer is the one place that holds the text: no toast repeats it.
       expect(
-        screen.queryAllByText("Lichtzone gelöscht.").filter((e) => !e.hasAttribute("aria-live")),
+        screen
+          .queryAllByText("Lichtzone „Zone 2“ gelöscht.")
+          .filter((e) => !e.hasAttribute("aria-live")),
       ).toEqual([]);
     } finally {
       ROUTES["DELETE /light-zones/z1"] = refuse;
@@ -507,8 +495,7 @@ describe("US-QS-14 feedback on the light page", () => {
       );
       await userEvent.click(await screen.findByRole("button", { name: /^Zone 2\b/ }));
       await userEvent.click(screen.getByRole("button", { name: "Lichtzone löschen" }));
-      await userEvent.click(screen.getByRole("button", { name: "„Zone 2“ löschen" }));
-      await waitFor(() => expect(said()).toBe("Lichtzone gelöscht."));
+      await waitFor(() => expect(said()).toBe("Lichtzone „Zone 2“ gelöscht."));
       await waitFor(() => expect(screen.queryByRole("button", { name: /^Zone 2\b/ })).toBeNull());
       const heading = screen.getByRole("heading", { level: 1, name: "Standorte und Lichtzonen" });
       await waitFor(() => expect(document.activeElement).toBe(heading));
@@ -526,8 +513,7 @@ describe("US-QS-14 feedback on the light page", () => {
     );
     await userEvent.click(await screen.findByRole("button", { name: /^Zone 2\b/ }));
     await userEvent.click(screen.getByRole("button", { name: "Lichtzone löschen" }));
-    await userEvent.click(screen.getByRole("button", { name: "„Zone 2“ löschen" }));
-    expect((await screen.findAllByText(/wird noch genutzt/)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/nutzt „Zone 2“/)).length).toBeGreaterThan(0);
     const heading = screen.getByRole("heading", { level: 1, name: "Standorte und Lichtzonen" });
     expect(document.activeElement).not.toBe(heading);
   });
@@ -535,17 +521,21 @@ describe("US-QS-14 feedback on the light page", () => {
   it("US-QS-14 a refused write shows no success toast", async () => {
     fakeServer({ zones: [], locations: [] });
     render(<LightPage api="http://api" token={async () => "tok"} />);
-    await userEvent.click(await screen.findByRole("button", { name: "Standard-Zonen übernehmen" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Standard-Lichtzonen übernehmen" }),
+    );
     await screen.findByRole("alert");
-    expect(screen.queryByText("Standard-Zonen übernommen.")).toBeNull();
+    expect(screen.queryByText("Standard-Lichtzonen übernommen.")).toBeNull();
   });
 
-  it("US-QS-14 a location without light zone shows a banner that says what to do", async () => {
+  it("US-LIC-05 · F-0187 a location without light zone is a row in the hints layer that opens the location", async () => {
     fakeServer({ zones: [zone], locations: [location] });
     render(<LightPage api="http://api" token={async () => "tok"} />);
     await userEvent.click(await screen.findByRole("button", { name: "Hinweise (1)" }));
-    expect(await screen.findByText("Lichtzone fehlt")).toBeTruthy();
-    expect(screen.getByText(/Für Balkon fehlt die Lichtzone/)).toBeTruthy();
+    const row = await screen.findByRole("button", { name: /^Balkon: Lichtzone fehlt/ });
+    expect(screen.queryByRole("alert")).toBeNull();
+    await userEvent.click(row);
+    expect(route.search).toContain("sheet=location-s1");
   });
 });
 
@@ -555,7 +545,7 @@ describe("US-LIC-01 determine the zone of a species on the page", () => {
     render(<LightPage api="http://api" token={async () => "tok"} />);
     await screen.findByRole("button", { name: /^Zone 2\b/ });
     await userEvent.click(screen.getByRole("button", { name: REFERENCE }));
-    await userEvent.click(screen.getByRole("button", { name: "Rechner" }));
+    await userEvent.click(screen.getByRole("button", { name: "Lichtbedarf" }));
     await userEvent.type(screen.getByLabelText("Lichtbedarf der Art"), "15000");
     await userEvent.click(screen.getByRole("button", { name: "Zone ermitteln" }));
     expect(await screen.findByText("Lichtzone: Zone 2")).toBeTruthy();
@@ -570,7 +560,7 @@ describe("US-LIC-01 determine the zone of a species on the page", () => {
     render(<LightPage api="http://api" token={token} />);
     await screen.findByRole("button", { name: /^Zone 2\b/ });
     await userEvent.click(screen.getByRole("button", { name: REFERENCE }));
-    await userEvent.click(screen.getByRole("button", { name: "Rechner" }));
+    await userEvent.click(screen.getByRole("button", { name: "Lichtbedarf" }));
     signedIn = false;
     await userEvent.type(screen.getByLabelText("Lichtbedarf der Art"), "15000");
     await userEvent.click(screen.getByRole("button", { name: "Zone ermitteln" }));
@@ -713,7 +703,7 @@ describe("US-QS-19 management on one screen", () => {
     render(<LightPage api="http://api" token={async () => "tok"} />);
     await userEvent.click(await screen.findByRole("button", { name: REFERENCE }));
     expect(
-      (await screen.findByRole("button", { name: "Lichtbedarf" })).getAttribute("aria-pressed"),
+      (await screen.findByRole("button", { name: "Übersicht" })).getAttribute("aria-pressed"),
     ).toBe("true");
     // The species are the scroll content of the layer (US-QS-15): no page of its own, no marker of a paging list.
     const list = screen.getByRole("list", { name: "Lichtbedarf der Arten" });

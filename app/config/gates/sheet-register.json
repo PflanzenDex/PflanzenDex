@@ -177,13 +177,6 @@
       "endsWith": "Angebot erstellen"
     },
     {
-      "id": "hints",
-      "destination": "wishlist",
-      "file": "packages/web/src/wishlist/wishlist-page/layers/wishlist-layers/wishlist-layers.tsx",
-      "class": "fill-in",
-      "endsWith": "Umbenennen"
-    },
-    {
       "id": "new-wish",
       "destination": "wishlist",
       "file": "packages/web/src/wishlist/wishlist-page/layers/wishlist-layers/wishlist-layers.tsx",
@@ -209,8 +202,12 @@
       "reason": "the Wikipedia source of a collector card (an external source, F-0045)"
     },
     {
-      "file": "packages/web/src/wishlist/candidate-card/picture/picture.tsx",
+      "file": "packages/web/src/wishlist/wish-page/picture/picture.tsx",
       "reason": "the picture source of a candidate, https only (isPlainHttps), an external source (F-0045)"
+    },
+    {
+      "file": "packages/web/src/wishlist/wish-page/source-credit/source-credit.tsx",
+      "reason": "the host of the picture source on the wish page, https only (isPlainHttps), an external source (F-0045, F-0163)"
     }
   ],
   "dynamic": [

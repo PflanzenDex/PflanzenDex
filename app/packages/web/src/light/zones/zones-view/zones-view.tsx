@@ -1,20 +1,29 @@
 import { useId } from "react";
 import { Form, FormRoot } from "@/shared/ui/form";
+import { FormMoreFields } from "@/shared/ui/form.more-fields";
+import { Field } from "@/shared/ui/field";
 import type { ApiError, LightZone } from "../../shared/light-api/light-api";
 import { FORM_GRID, RefusalAlert, SaveBar, useSaveForm } from "../../shared/ui/form/form";
-import { TextField } from "@/shared/ui/input";
+import { Input, TextField } from "@/shared/ui/input";
 import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import {
   LUX_LIMITS,
   NAME_MAX,
-  ORDER_LIMITS,
   PPFD_LIMITS,
   ZONE_REFUSABLE,
   toZoneInput,
   zoneSchema,
   type ZoneFields,
 } from "../../shared/schemas";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "../../light.de.json";
 
+const ui = texts(table);
+
+/**
+ * What a zone is made of. The form never sends `sortOrder` (`null`): the place of a zone follows its lux ceiling, which the
+ * operation decides (Q-123). Only the undo of a delete sends the old place again.
+ */
 export interface ZoneInput {
   name: string;
   luxCeiling: number;
@@ -34,7 +43,6 @@ function zoneDefaults(z: LightZone | undefined): ZoneFields {
     name: z?.name ?? "",
     luxCeiling: z ? String(z.luxCeiling) : "",
     ppfd: z?.ppfd == null ? "" : String(z.ppfd),
-    sortOrder: z?.sortOrder == null ? "" : String(z.sortOrder),
   };
 }
 
@@ -58,41 +66,39 @@ export function ZoneForm(props: { start?: LightZone; onSave: Save; onCancel?: ()
         id={formId}
         className={FORM_GRID}
         onSubmit={sent.send}
-        aria-label={z ? `${z.name} ändern` : "Lichtzone anlegen"}
+        aria-label={z ? ui("zone.editLabel", { name: z.name }) : ui("zone.createLabel")}
       >
         <TextField
           control={control}
           name="name"
-          label="Name"
+          label={ui("zone.name")}
           maxLength={NAME_MAX}
           autoComplete="off"
         />
         <TextField
           control={control}
           name="luxCeiling"
-          label="Lux-Obergrenze"
-          suffix="lx"
+          label={ui("zone.lux")}
+          suffix={ui("zone.luxUnit")}
           {...numeric(LUX_LIMITS)}
         />
-        <TextField
-          control={control}
-          name="ppfd"
-          label="PPFD"
-          optional
-          suffix="µmol/m²/s"
-          {...numeric(PPFD_LIMITS)}
-        />
-        <TextField
-          control={control}
-          name="sortOrder"
-          label="Reihenfolge"
-          optional
-          {...numeric(ORDER_LIMITS)}
-        />
+        {/* The PPFD is a second value of the same light: it waits behind "Mehr Angaben" and says what it is for (issue 1955). */}
+        <FormMoreFields control={control} names={["ppfd"]} className="md:col-span-2">
+          <Field
+            control={control}
+            name="ppfd"
+            label={ui("zone.ppfd")}
+            optional
+            suffix={ui("zone.ppfdUnit")}
+            description={ui("zone.ppfdHelp")}
+          >
+            {(field) => <Input {...field} {...numeric(PPFD_LIMITS)} />}
+          </Field>
+        </FormMoreFields>
         <RefusalAlert sent={sent} />
         <SaveBar
           formId={formId}
-          label={z ? "Sichern" : "Lichtzone anlegen"}
+          label={z ? ui("zone.save") : ui("zone.createLabel")}
           running={sent.running}
           onCancel={props.onCancel}
         />

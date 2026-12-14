@@ -388,9 +388,10 @@ describe("US-LIC-05 · Q-139 the line under 'Lichtzone' and the result of a zone
     await waitFor(() =>
       expect(describedBy(zoneField())).toContain("Gilt für 6 Pflanzen in „Bad“."),
     );
-    expect(describedBy(zoneField())).toContain(
-      "Ohne Lichtzone erscheint der Standort in den Hinweisen.",
-    );
+    // The line about "Keine Lichtzone" appears only while that choice is made (issue 1953).
+    expect(describedBy(zoneField())).not.toContain("Ohne Lichtzone");
+    await userEvent.selectOptions(zoneField(), "");
+    expect(describedBy(zoneField())).toContain("Ohne Lichtzone fehlen die Hinweise zum Licht.");
   });
 
   it("US-LIC-05 one plant reads in the singular", async () => {

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo } from "react";
+import { useNavigate } from "react-router";
 import { Plus } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Menu } from "@/shared/patterns/display/panels/menu/menu";
@@ -7,10 +8,11 @@ import type { PageActions } from "@/shared/patterns/navigation/page-header/page-
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../wishlist.de.json";
 import {
-  BOUGHT_LAYER,
-  DISCARDED_LAYER,
-  NEW_WISH_LAYER,
-} from "../../layers/wishlist-layers/wishlist-layers";
+  wishSubPageAddress,
+  type WishSubPage,
+} from "@/shared/patterns/navigation/navigation/navigation";
+import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { NEW_WISH_LAYER } from "../../layers/wishlist-layers/wishlist-layers";
 
 const t = texts(table);
 
@@ -31,49 +33,61 @@ function NewWishAction({ ready }: { ready: boolean }) {
   );
 }
 
+/** The counts the menu "Mehr" names (Q-109): how many wishes are bought and how many are discarded. */
+export type HistoryCounts = { bought: number; discarded: number };
+
 /**
- * The menu "Mehr" of the bar (SG-HEAD-05): the two lists of the history, "Gekauft" and "Verworfen". Both entries stay
- * while their list is empty, and the layer then says so (P-09, P-10). The layer opens from the trigger of the menu, so
- * closing it returns the focus there: the entry itself is gone when the menu closes (WCAG 2.4.3).
+ * The menu "Mehr" of the bar (SG-HEAD-05, Q-109): "Gekauft (n)" and "Verworfen (n)", which lead to their own pages. Both entries
+ * stay while their list is empty, and the page then says so (P-09, P-10). The page is pushed, so Back returns to the list.
  */
-function MoreAction({ ready }: { ready: boolean }) {
-  const bought = useLayer(BOUGHT_LAYER);
-  const discarded = useLayer(DISCARDED_LAYER);
-  const wrap = useRef<HTMLSpanElement>(null);
-  const trigger = () =>
-    wrap.current?.querySelector<HTMLElement>('button[aria-haspopup="menu"]') ?? null;
+function MoreAction({ counts }: { counts: HistoryCounts | null }) {
+  const navigate = useNavigate();
+  const open = (kind: WishSubPage) => () =>
+    void navigate(wishSubPageAddress(kind), { state: pushedState() });
   return (
-    <span ref={wrap} className="contents">
-      <Menu
-        label={t("bar.more")}
-        items={[
-          { label: t("bar.bought"), disabled: !ready, onSelect: () => bought.openLayer(trigger()) },
-          {
-            label: t("bar.discarded"),
-            disabled: !ready,
-            onSelect: () => discarded.openLayer(trigger()),
-          },
-        ]}
-      />
-    </span>
+    <Menu
+      label={t("bar.more")}
+      items={[
+        {
+          label: t("bar.bought", { count: String(counts?.bought ?? 0) }),
+          disabled: counts === null,
+          onSelect: open("bought"),
+        },
+        {
+          label: t("bar.discarded", { count: String(counts?.discarded ?? 0) }),
+          disabled: counts === null,
+          onSelect: open("discarded"),
+        },
+      ]}
+    />
   );
 }
 
 /**
  * The two trailing actions of the wishlist's bar (SG-HEAD-05, US-WUN-03): "+" ("Wunsch erfassen") and "Mehr" with
- * "Gekauft" and "Verworfen". They wait inactive while the list loads, because the layers they open are part of the loaded
- * page (SG-BTN-05); the loading text beside them says why.
+ * "Gekauft (n)" and "Verworfen (n)". They wait inactive while the list loads, because the form and the counts are part of
+ * the loaded page (SG-BTN-05); the loading text beside them says why.
  */
-function wishlistBarActions(ready: boolean): PageActions {
-  return [<NewWishAction key="new" ready={ready} />, <MoreAction key="more" ready={ready} />];
+function wishlistBarActions(counts: HistoryCounts | null): PageActions {
+  return [
+    <NewWishAction key="new" ready={counts !== null} />,
+    <MoreAction key="more" counts={counts} />,
+  ];
 }
 
-/** The page is loaded, so the layers the bar opens are there (SG-BTN-05); it is not any more when the page goes away. */
-export function MarkLoaded({ onChange }: { onChange: (loaded: boolean) => void }) {
+/** Tells the page the counts of the loaded lists (the menu names them) and takes them back when the page goes away. */
+export function ReportCounts({
+  counts,
+  onChange,
+}: {
+  counts: HistoryCounts;
+  onChange: (counts: HistoryCounts | null) => void;
+}) {
+  const { bought, discarded } = counts;
   useEffect(() => {
-    onChange(true);
-    return () => onChange(false);
-  }, [onChange]);
+    onChange({ bought, discarded });
+    return () => onChange(null);
+  }, [onChange, bought, discarded]);
   return null;
 }
 
@@ -84,9 +98,10 @@ export function MarkLoaded({ onChange }: { onChange: (loaded: boolean) => void }
  */
 export function useBarActions(
   host: { onActions?: (actions: PageActions | null) => void } | undefined,
-  loaded: boolean,
+  counts: HistoryCounts | null,
 ): PageActions | undefined {
-  const actions = useMemo(() => wishlistBarActions(loaded), [loaded]);
+  // `counts` changes only with its numbers (`ReportCounts`), so the actions are built once per change.
+  const actions = useMemo(() => wishlistBarActions(counts), [counts]);
   const report = host?.onActions;
   useEffect(() => {
     if (!report) return;

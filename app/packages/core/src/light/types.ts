@@ -21,7 +21,7 @@ export interface LightZone {
   readonly sortOrder: number;
 }
 
-/** `order: null` appends the zone to the end of the existing ones. */
+/** `sortOrder: null`: the operation places the zone by its lux ceiling (`zones.ts`); the adapter appends it when the operation gives no number. */
 export interface ZoneValues {
   readonly name: string;
   readonly luxCeiling: number;

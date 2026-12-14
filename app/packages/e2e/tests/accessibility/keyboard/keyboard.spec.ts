@@ -86,7 +86,7 @@ test.describe("US-QS-08 keyboard-only everyday flows: light and measuring", () =
   }) => {
     await signInByKeyboard(page, account);
     await locationsByKeyboard(page);
-    await press(page, page.getByRole("button", { name: "Standard-Zonen übernehmen" }));
+    await press(page, page.getByRole("button", { name: "Standard-Lichtzonen übernehmen" }));
     await expect(listRow(page, "Zone 2")).toBeVisible();
     await showLocations(page);
     await press(page, page.getByRole("button", { name: "Neuer Standort" }));
@@ -187,7 +187,7 @@ test.describe("US-QS-08 focus order", () => {
   test("US-QS-08 Shift+Tab walks back in the reverse order (2.4.3)", async ({ page, account }) => {
     await signInByKeyboard(page, account);
     await locationsByKeyboard(page);
-    const first = page.getByRole("button", { name: "Standard-Zonen übernehmen" });
+    const first = page.getByRole("button", { name: "Standard-Lichtzonen übernehmen" });
     await tabTo(page, first);
     await page.keyboard.press("Tab");
     await page.keyboard.press("Shift+Tab");
