@@ -109,8 +109,8 @@ DB=$(gh variable get POSTGRES_DB --env test)
 
    ```bash
    docker exec -i pflanzendex-api-1 pnpm run catalog:check-data                       # checks the research data, needs no database
-   docker exec -i pflanzendex-api-1 pnpm run catalog:load -- --dry-run                 # summary only, writes nothing
-   docker exec -i pflanzendex-api-1 pnpm run catalog:load -- --confirm "$DB" | tee "catalog-load-$(date +%F).log"
+   docker exec -i pflanzendex-api-1 pnpm run catalog:load --dry-run                 # summary only, writes nothing
+   docker exec -i pflanzendex-api-1 pnpm run catalog:load --confirm "$DB" | tee "catalog-load-$(date +%F).log"
    ```
 
    **Research data.** One JSON file per part under `app/packages/api/src/catalog/load/research/data/batch-NN/part-N.json` (at most 5 parts per batch folder, layout rule), each a list of records, one per species of the start list:

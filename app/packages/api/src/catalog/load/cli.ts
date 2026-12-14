@@ -21,7 +21,7 @@ export interface CliDeps {
 }
 
 const USAGE =
-  "Usage: pnpm run catalog:load -- [--dry-run] [--confirm <database name>]   (env DATABASE_URL; CATALOG_LOAD_CONFIRM replaces --confirm; CATALOG_LOAD_LOG sets the log file)";
+  "Usage: pnpm run catalog:load [--dry-run] [--confirm <database name>]   (env DATABASE_URL; CATALOG_LOAD_CONFIRM replaces --confirm; CATALOG_LOAD_LOG sets the log file)";
 
 /** Host and database of the URL for the summary; never the user or the password. */
 export function describeTarget(databaseUrl: string): { target: string; database: string } {

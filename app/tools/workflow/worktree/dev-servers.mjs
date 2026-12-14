@@ -110,7 +110,7 @@ export function devPlan(ports, env = process.env) {
       ...CONCURRENTLY_BASE,
       "--kill-others-on-fail",
       API_COMMAND,
-      `${WEB_COMMAND} -- --port ${ports.web} --strictPort`,
+      `${WEB_COMMAND} --port ${ports.web} --strictPort`,
     ],
     variables,
     kept,

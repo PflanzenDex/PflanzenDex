@@ -237,7 +237,7 @@ pokedex-build: ## Run the taxonomy build once on the test database of this workt
 	cd $(APP) && node tools/workflow/worktree/local-database.mjs $(PFLANZENDEX_TEST_DATABASE_URL)
 	$(if $(CI),,$(MAKE) db-up)
 	$(MAKE) migrate
-	cd $(APP) && pnpm --filter @pflanzendex/api run taxonomy:build $(if $(value DRY_RUN),-- --dry-run)
+	cd $(APP) && pnpm --filter @pflanzendex/api run taxonomy:build $(if $(value DRY_RUN),--dry-run)
 
 migrate: ## Apply migrations (DATABASE_URL, otherwise the test database)
 	cd $(APP) && pnpm --filter @pflanzendex/db run migrate
@@ -324,9 +324,9 @@ one-screen-report: ## The page/inner table of the last `make one-screen` run as 
 	@cat $(APP)/packages/e2e/one-screen-report/report.md 2>/dev/null || echo "No one-screen report: run make one-screen first."
 
 one-screen-merge: ## CI only: merges the shard reports of one-screen (app/packages/e2e/one-screen-shards) into the report of the whole run; fails unless every screen and size was measured exactly once (US-QG-01)
-	cd $(APP) && UI_SCREENS="$$RAW_UI_SCREENS" ONE_SCREEN_SIZES="$$RAW_ONE_SCREEN_SIZES" pnpm --silent --filter @pflanzendex/e2e run merge-shards -- one-screen one-screen-shards
+	cd $(APP) && UI_SCREENS="$$RAW_UI_SCREENS" ONE_SCREEN_SIZES="$$RAW_ONE_SCREEN_SIZES" pnpm --silent --filter @pflanzendex/e2e run merge-shards one-screen one-screen-shards
 
-a11y-routes: heavy-lock $(if $(CI),,db-up) auth-up e2e-origin migrate $(if $(UI_GATES_HOST),browsers,gate-browser-image) ## axe and keyboard walk over every view and layer at 390x844 and 1920x1080 (QG-U7, FR-QG-24); seeds the demo (DEMO_SEED_PROFILE=states); TAXONOMY_BUILD=off keeps foreign servers out; local runs reset the taxon tree to the fixture CI uses, issue 2488; UI_SCREENS=<ids> measures the selected screens only (US-QG-02, issue 2666; empty: every screen), A11Y_ROUTES_MEDIA=forced-colors|reduced-motion runs the warning run (its findings are recorded, never compared with the baseline, never written), A11Y_ROUTES_WORKERS=<n>, SHARD=<i>/<n> runs the screens of shard i of n (the split of the register, US-QG-01), `pnpm run a11y-routes:write` rewrites the baseline, `pnpm run a11y-routes:baseline -- <results.json>` builds it from a CI artifact; the browser runs in the pinned Playwright container (US-QG-01, issue 2429; `UI_GATES_HOST=1` runs the host Chromium: informational, not the gate); needs Docker
+a11y-routes: heavy-lock $(if $(CI),,db-up) auth-up e2e-origin migrate $(if $(UI_GATES_HOST),browsers,gate-browser-image) ## axe and keyboard walk over every view and layer at 390x844 and 1920x1080 (QG-U7, FR-QG-24); seeds the demo (DEMO_SEED_PROFILE=states); TAXONOMY_BUILD=off keeps foreign servers out; local runs reset the taxon tree to the fixture CI uses, issue 2488; UI_SCREENS=<ids> measures the selected screens only (US-QG-02, issue 2666; empty: every screen), A11Y_ROUTES_MEDIA=forced-colors|reduced-motion runs the warning run (its findings are recorded, never compared with the baseline, never written), A11Y_ROUTES_WORKERS=<n>, SHARD=<i>/<n> runs the screens of shard i of n (the split of the register, US-QG-01), `pnpm run a11y-routes:write` rewrites the baseline, `pnpm run a11y-routes:baseline <results.json>` builds it from a CI artifact; the browser runs in the pinned Playwright container (US-QG-01, issue 2429; `UI_GATES_HOST=1` runs the host Chromium: informational, not the gate); needs Docker
 	cd $(APP) && PFLANZENDEX_ENV=local DEMO_SEED_PROFILE=states DEMO_TAXON_FIXTURE=$(if $(CI),,reset) pnpm --filter @pflanzendex/api run seed:demo
 	cd $(APP) && TAXONOMY_BUILD=off UI_SCREENS="$$RAW_UI_SCREENS" A11Y_ROUTES_MEDIA="$$RAW_A11Y_ROUTES_MEDIA" A11Y_ROUTES_SHARD="$$RAW_SHARD" pnpm run a11y-routes
 
@@ -357,7 +357,7 @@ a11y-routes-report: ## The findings per rule and per screen of the last `make a1
 	@cat $(APP)/packages/e2e/a11y-routes-report/report.md 2>/dev/null || echo "No a11y-routes report: run make a11y-routes first."
 
 a11y-routes-merge: ## CI only: merges the shard reports of a11y-routes (app/packages/e2e/a11y-routes-shards) into the report of the whole run; fails unless every screen and size was measured exactly once (US-QG-01)
-	cd $(APP) && UI_SCREENS="$$RAW_UI_SCREENS" pnpm --silent --filter @pflanzendex/e2e run merge-shards -- a11y-routes a11y-routes-shards
+	cd $(APP) && UI_SCREENS="$$RAW_UI_SCREENS" pnpm --silent --filter @pflanzendex/e2e run merge-shards a11y-routes a11y-routes-shards
 
 ui-weights: ## Rewrites the shard weights of the UI gates (register.weights.json) as the median seconds per screen and gate of the CI runs RUNS="<id> <id> <id>" (at least 3), read from the logs of their shard jobs; needs gh (US-QG-01, issue 1667)
 	node tools/measure/ui-weights.mjs $$RAW_RUNS
@@ -402,7 +402,7 @@ sb-test: heavy-lock $(if $(filter sb-test,$(MAKECMDGOALS)),$(if $(strip $(value 
 
 lighthouse: heavy-lock ## Lighthouse on the built web app, mobile, median of 3 runs against the limits in app/config/gates/quality-limits.json; fails past a limit (QG-U1, FR-QG-09), plus the initial JS budget as report (QG-U6); report in app/packages/web/.lighthouseci; the build's sign-in authority is port 9, where nothing listens, as in CI (issue 1733)
 	cd $(APP) && VITE_OIDC_AUTHORITY=http://127.0.0.1:9/realms/pflanzendex pnpm --filter @pflanzendex/web run build
-	cd $(APP) && pnpm run bundle-budget -- --report
+	cd $(APP) && pnpm run bundle-budget --report
 	tools/lighthouse/lighthouse-run.sh
 	@summary=$(APP)/packages/web/.lighthouseci/summary.md; tools/lighthouse/lighthouse-summary.sh --check > $$summary; status=$$?; cat $$summary; exit $$status
 
@@ -468,7 +468,7 @@ layout-fix: ## Fix the layout of DIR=<dir> or move files: ARGS="--move <from>=<t
 	cd $(APP) && node tools/layout-fix/layout-fix.mjs $$RAW_DIR $(if $(value APPLY),--apply) $$RAW_ARGS
 
 layout-baseline: ## Create or lower app/config/gates/baselines/layout-baseline.json, never enlarge it (FR-QG-22)
-	cd $(APP) && pnpm run layout -- --write-baseline
+	cd $(APP) && pnpm run layout --write-baseline
 
 db-indexes: ## Every foreign key and tenant column (account_id) of the migrations has an index, baseline ratchet (US-QG-07)
 	cd $(APP) && pnpm run db-indexes
@@ -529,7 +529,7 @@ ci-tests-tools: ## Part of ci-tests-base (US-QG-02, issue 1698): the tool tests
 	cd $(APP) && pnpm run ci:tests:tools
 
 ci-tests-web: ## Part 2b: web tests with coverage; SHARD=<i>/<n> runs one part and writes its blob report (CI, US-QG-02)
-	cd $(APP) && if [ -n "$$RAW_SHARD" ]; then pnpm run ci:tests:web:shard -- --shard="$$RAW_SHARD"; else pnpm run ci:tests:web; fi
+	cd $(APP) && if [ -n "$$RAW_SHARD" ]; then pnpm run ci:tests:web:shard --shard="$$RAW_SHARD"; else pnpm run ci:tests:web; fi
 
 # CI only (issue 1682): the blob reports of the two web shards become the coverage of the whole suite. The shell check runs
 # first and fails on a missing, stray or mismatched report, because Vitest merges whatever it finds and does not notice a gap.

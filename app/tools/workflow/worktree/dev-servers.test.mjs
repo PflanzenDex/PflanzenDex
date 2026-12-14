@@ -63,7 +63,7 @@ test("US-DEV-08: a worktree .env.worktree gives both servers its ports and the w
   assert.ok(plan.args.includes("--kill-others-on-fail"));
   assert.equal(
     plan.args.at(-1),
-    "pnpm --filter @pflanzendex/web run dev -- --port 55700 --strictPort",
+    "pnpm --filter @pflanzendex/web run dev --port 55700 --strictPort",
   );
 });
 

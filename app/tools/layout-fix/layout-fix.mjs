@@ -138,7 +138,7 @@ function main(argv) {
   if (!arg)
     return (
       console.error(
-        "usage: pnpm run layout-fix -- <dir> [--apply] [--kebab] [--into folder=name,prefix*] [--no-auto]\n       pnpm run layout-fix -- --move <from>=<to>... [--apply]",
+        "usage: pnpm run layout-fix <dir> [--apply] [--kebab] [--into folder=name,prefix*] [--no-auto]\n       pnpm run layout-fix --move <from>=<to>... [--apply]",
       ) ?? 2
     );
   const dir = path.relative(root, path.resolve(root, arg)).split(path.sep).join("/");

@@ -508,7 +508,9 @@ test("US-QG-02 ci-tests-base runs the api suite first, then db, core and the too
   const scripts = JSON.parse(
     readFileSync(new URL("../../../package.json", import.meta.url), "utf8"),
   ).scripts;
-  const [head, args] = scripts["ci:tests:workspaces"].split(" -- ");
+  const [head, args] = scripts["ci:tests:workspaces"]
+    .split(" run test ")
+    .map((part, i) => (i === 0 ? `${part} run test` : part));
   assert.ok(
     head.startsWith("pnpm --filter ") && head.endsWith(" run test") && args,
     scripts["ci:tests:workspaces"],
@@ -520,7 +522,7 @@ test("US-QG-02 ci-tests-base runs the api suite first, then db, core and the too
     .filter(Boolean);
   assert.deepEqual(
     workspaces.map((w) => scripts[`ci:tests:${w.replace("@pflanzendex/", "")}`]).sort(),
-    workspaces.map((w) => `pnpm --filter ${w} run test -- ${args}`).sort(),
+    workspaces.map((w) => `pnpm --filter ${w} run test ${args}`).sort(),
     "every workspace of ci:tests:workspaces has its suite script with the same arguments",
   );
   assert.deepEqual(

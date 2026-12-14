@@ -130,7 +130,7 @@ export default defineConfig({
     {
       command: webBuild
         ? `pnpm --filter @pflanzendex/web run build && pnpm --filter @pflanzendex/web exec vite preview --port ${WEB_PORT} --strictPort`
-        : `pnpm --filter @pflanzendex/web run dev -- --port ${WEB_PORT} --strictPort`,
+        : `pnpm --filter @pflanzendex/web run dev --port ${WEB_PORT} --strictPort`,
       cwd: "../..",
       env: serverEnv({ VITE_API_URL: API }),
       url: WEB,
