@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { act, renderHook } from "@testing-library/react";
+import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useLargeText } from "./use-large-text";
 
 afterEach(() => {
+  // Unmount first: removing the root style while the hook still observes it schedules a render after jsdom is gone.
+  cleanup();
   vi.restoreAllMocks();
   document.documentElement.removeAttribute("style");
 });
