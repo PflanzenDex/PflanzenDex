@@ -9,7 +9,7 @@ import {
   YearInReviewSection,
   useAchievementsVisible,
 } from "@/achievements";
-import { AccountView, MeasuredView, SettingsPage } from "@/account";
+import { AccountView, SettingsPage } from "@/account";
 import type { Account } from "@/account";
 import { Button } from "@/shared/ui/button";
 import {
@@ -71,8 +71,8 @@ function SettingsContent(props: { api: string; token: Token }) {
 
 /**
  * The content of one section of "Konto" (US-QS-17), without its heading: the view of the section names it. Every part
- * comes from its own module and is a lazy chunk (QG-U6). The section before the last says what is recorded about the
- * use (US-QS-05); the last one is the download of all own data and deleting the account (US-ACC-04).
+ * comes from its own module and is a lazy chunk (QG-U6). The last one says what is recorded about the use (US-QS-05) and
+ * holds the download of all own data and the deletion of the account (US-ACC-04, Q-151).
  */
 export function SectionContent({ section, ...p }: SectionProps & { section: AccountSection }) {
   switch (section) {
@@ -96,8 +96,6 @@ export function SectionContent({ section, ...p }: SectionProps & { section: Acco
           <AiSection api={p.api} token={p.token} />
         </>
       );
-    case "measured":
-      return <MeasuredView />;
     case "functions":
       return <>{p.overview}</>;
     case "news":

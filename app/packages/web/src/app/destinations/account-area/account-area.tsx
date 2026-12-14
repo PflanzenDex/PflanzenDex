@@ -22,7 +22,7 @@ import table from "./account-area.de.json";
 import { AccountSectionSkeleton } from "./account-area.skeleton";
 import {
   ACCOUNT_SECTIONS,
-  LEGACY_ACCOUNT_ANCHORS,
+  movedSectionOf,
   SECTIONS,
   isOff,
   sectionOf,
@@ -158,9 +158,8 @@ export function AccountArea(props: Props) {
   const layered = open === "settings" && sheet !== null && SETTINGS_LAYER_IDS.includes(sheet);
   useReturnFocus(chosen);
 
-  const legacy = LEGACY_ACCOUNT_ANCHORS[hash.slice(1)];
-  if (section === undefined && legacy)
-    return <Navigate to={`${PATHS.account}/${ACCOUNT_SECTIONS[legacy]}`} replace />;
+  const moved = movedSectionOf(pathname, hash);
+  if (moved) return <Navigate to={`${PATHS.account}/${ACCOUNT_SECTIONS[moved]}`} replace />;
   if (section === "unknown" || isOff(open, ai, achievements, props.overview !== undefined))
     return <Navigate to={PATHS.account} replace />;
 

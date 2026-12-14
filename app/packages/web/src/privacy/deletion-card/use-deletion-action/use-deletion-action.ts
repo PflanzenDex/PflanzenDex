@@ -7,16 +7,19 @@ import {
   type KeyScope,
   type WriteOptions,
 } from "../../../shared/data";
+import { errorText } from "@/shared/lib/error-text";
 import { requestDeletion, type DeletionState } from "../../privacy-api";
+import { DELETION_KEY } from "../deletion-key";
 
 type Token = () => Promise<string | undefined>;
 
-/** The query key of the deletion state (US-ACC-04). */
-export const DELETION_KEY = ["account", "deletion"] as const;
+/** The text of a refusal: the network text as it is, a code by its German text (P-10). */
+export const failureText = (e: ApiError): string =>
+  e.code === "network.not_reachable" ? e.text : errorText(e.code);
 
 /**
  * Sends one request at a time (a double tap sends one); a refusal stays visible, nothing is shown as done (P-10). The
- * state is the loaded one until a request answers; then the answer is the state.
+ * state is the loaded one until a request answers; then the answer is the state. `send` answers whether the write was done.
  */
 export function useDeletionAction(props: {
   api: string;
@@ -53,7 +56,12 @@ export function useDeletionAction(props: {
     setMessage(r.ok ? done : null);
     if (r.ok) setAnswered(r.value);
     refresh();
-    return true;
+    return r.ok;
   };
-  return { state: answered ?? props.loaded, running, message, error, send };
+  /** A refusal or result of an earlier try does not stay when the alert opens anew. */
+  const reset = () => {
+    setError(null);
+    setMessage(null);
+  };
+  return { state: answered ?? props.loaded, running, message, error, send, reset };
 }

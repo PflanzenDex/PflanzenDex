@@ -149,13 +149,6 @@
       "endsWith": "Schließen"
     },
     {
-      "id": "delete",
-      "destination": "privacy",
-      "file": "packages/web/src/privacy/deletion-card/deletion-card.tsx",
-      "class": "confirm",
-      "endsWith": "Konto in 7 Tagen löschen"
-    },
-    {
       "id": "export",
       "destination": "privacy",
       "file": "packages/web/src/privacy/export-card/export-card.tsx",

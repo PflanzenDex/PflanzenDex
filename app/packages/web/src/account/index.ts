@@ -27,9 +27,6 @@ export { AppError, Loading, Welcome } from "./views/views";
 export const AccountView = lazyPage(() =>
   import("./views/account-views/account-views").then((m) => ({ default: m.AccountView })),
 );
-export const MeasuredView = lazyPage(() =>
-  import("./views/account-views/account-views").then((m) => ({ default: m.MeasuredView })),
-);
 export { apiUrl } from "./api/account-api";
 export { likelySignedIn } from "./api/sign-in-client";
 export type { Account } from "./api/account-api";

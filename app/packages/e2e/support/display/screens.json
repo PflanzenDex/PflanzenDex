@@ -449,16 +449,6 @@
     "title": "Konto"
   },
   {
-    "id": "account-measured",
-    "account": "test2",
-    "path": "/account/measured",
-    "kind": "overview",
-    "state": "many",
-    "tab": "account",
-    "parent": "/account",
-    "title": "Nutzungsdaten"
-  },
-  {
     "id": "account-functions",
     "account": "test2",
     "path": "/account/functions",
@@ -486,24 +476,7 @@
     "state": "many",
     "tab": "account",
     "parent": "/account",
-    "title": "Meine Daten"
-  },
-  {
-    "id": "account-dialog-sign-out",
-    "account": "test2",
-    "path": "/account",
-    "kind": "sheet",
-    "state": "many",
-    "tab": "account",
-    "parent": "/account",
-    "steps": [
-      {
-        "role": "button",
-        "name": "Abmelden …",
-        "nth": 0
-      }
-    ],
-    "title": "Abmelden?"
+    "title": "Daten und Datenschutz"
   },
   {
     "id": "account-settings",

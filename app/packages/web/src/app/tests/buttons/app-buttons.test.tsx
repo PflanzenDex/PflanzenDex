@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Species, SpeciesHit } from "@pflanzendex/core";
 import { MemoryRouter } from "react-router";
@@ -15,9 +15,9 @@ import { OnboardingWizard } from "../../flows/onboarding/onboarding-wizard/onboa
 import type { SpeciesLookup } from "../../flows/onboarding/onboarding-wizard/species-step/species-step";
 import { filledIn, isFilled, isPlain, isTinted } from "./button-roles";
 
-// US-QS-32 (SG-BTN-01, SG-BTN-02), FX-39 sweep 1: the app shell. The banner's trigger, the filter's control and the second
-// action of the sign-out dialog are tinted, going back in the first-plant flow is plain, and each view keeps at most one
-// filled button.
+// US-QS-32 (SG-BTN-01, SG-BTN-02), FX-39 sweep 1: the app shell. The banner's trigger and the filter's control are
+// tinted, the sign-out rows of Konto are plain rows without a dialog (Q-154), going back in the first-plant flow is
+// plain, and each view keeps at most one filled button.
 beforeAll(() => {
   Element.prototype.setPointerCapture ??= () => undefined;
   Element.prototype.releasePointerCapture ??= () => undefined;
@@ -70,8 +70,9 @@ describe("US-QS-32 · SG-BTN-01 Heute: the banner after an update", () => {
   });
 });
 
-describe("US-QS-32 · SG-BTN-02 Konto: the sign-out confirmation has one filled button", () => {
-  it("US-QS-32 'Abmelden' is filled, 'Auf allen Geräten abmelden' is tinted, 'Abbrechen' is neither", async () => {
+describe("US-QS-32 · SG-BTN-02 Konto: the sign-out rows are plain rows, no dialog and no filled button", () => {
+  it("US-QS-32 'Abmelden' signs out at once, both rows are plain and the page has no filled button", async () => {
+    const onSignOut = vi.fn();
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(() => json(404, {})),
@@ -94,20 +95,19 @@ describe("US-QS-32 · SG-BTN-02 Konto: the sign-out confirmation has one filled 
             }}
             current={undefined}
             hasOverview
-            onSignOut={vi.fn()}
+            onSignOut={onSignOut}
             onEverywhereSignOut={vi.fn()}
           />
         </MemoryRouter>
       </FeaturesProvider>,
     );
-    await userEvent.click(await screen.findByRole("button", { name: "Abmelden …" }));
-    const dialog = await screen.findByRole("dialog", { name: "Abmelden?" });
-    expect(filledIn(dialog).map((b) => b.textContent)).toEqual(["Abmelden"]);
-    expect(
-      isTinted(within(dialog).getByRole("button", { name: "Auf allen Geräten abmelden" })),
-    ).toBe(true);
-    const cancel = within(dialog).getByRole("button", { name: "Abbrechen" });
-    expect(isFilled(cancel) || isTinted(cancel)).toBe(false);
+    const out = await screen.findByRole("button", { name: "Abmelden" });
+    const everywhere = screen.getByRole("button", { name: /^Auf allen Geräten abmelden/ });
+    expect(filledIn(document.body)).toHaveLength(0);
+    for (const row of [out, everywhere]) expect(isFilled(row) || isTinted(row)).toBe(false);
+    await userEvent.click(out);
+    expect(onSignOut).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 

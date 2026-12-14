@@ -491,12 +491,12 @@ describe("US-ACC-01 App", () => {
     ).toEqual(["Konto"]);
   });
 
-  it("US-QS-32 a plain keeper has neither row in Konto: the list is the sections and Abmelden …", async () => {
+  it("US-QS-32 a plain keeper has neither row in Konto: the list is the sections and Abmelden", async () => {
     fakeServer();
     mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/account");
     const rows = within(await screen.findByRole("navigation", { name: "Abschnitte von Konto" }));
-    await rows.findByRole("button", { name: "Abmelden …" });
+    await rows.findByRole("button", { name: "Abmelden" });
     expect(rows.queryByRole("link", { name: "Prüfliste" })).toBeNull();
     expect(rows.queryByRole("link", { name: "Betreiber" })).toBeNull();
   });

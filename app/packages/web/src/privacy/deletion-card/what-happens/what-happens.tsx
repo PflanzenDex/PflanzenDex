@@ -3,10 +3,7 @@ import table from "../deletion-card.de.json";
 
 const t = texts(table);
 
-/** The word the keeper types to confirm (US-ACC-04: deleting needs a confirmation). */
-export const CONFIRM_WORD = "LÖSCHEN";
-
-/** What goes and what stays, named before the keeper confirms (US-ACC-04). It sits in the layer of the deletion (US-QS-15). */
+/** What goes and what stays, named once, behind "Mehr erfahren" in the alert of the deletion (US-ACC-04, Q14). */
 export function WhatHappens() {
   return (
     <div className="flex flex-col gap-2 text-sm">
@@ -23,7 +20,7 @@ export function WhatHappens() {
         <li>{t("what.stays.species")}</li>
         <li>{t("what.stays.login")}</li>
       </ul>
-      <p className="m-0">{t("what.wait")}</p>
+      <p className="m-0">{t("what.final")}</p>
     </div>
   );
 }

@@ -1,9 +1,14 @@
 {
   "nav": "Abschnitte von Konto",
-  "signOut.open": "Abmelden …",
-  "signOut.title": "Abmelden?",
-  "signOut.close": "Schließen",
-  "signOut.confirm": "Abmelden",
+  "group.account": "Konto",
+  "group.data": "Daten",
+  "group.app": "App",
+  "data.due": "Löschung am {date}",
+  "signOut.open": "Abmelden",
   "signOut.everywhere": "Auf allen Geräten abmelden",
-  "signOut.cancel": "Abbrechen"
+  "signOut.everywhere.meta": "auch andere Handys und Browser",
+  "signOut.everywhere.busy": "Wird abgemeldet …",
+  "value.inbox": "im Posteingang",
+  "value.off": "aus",
+  "value.unknown": "unbekannt"
 }

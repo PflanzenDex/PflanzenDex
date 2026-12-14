@@ -14,8 +14,7 @@ const KIND: Record<Exclude<AccountSection, "settings">, "form" | "cards" | "rows
   profile: "form",
   reminders: "form",
   achievements: "cards",
-  measured: "cards",
-  data: "cards",
+  data: "rows",
   aiClients: "rows",
   functions: "rows",
   news: "rows",
@@ -36,7 +35,7 @@ function FormBlocks() {
   );
 }
 
-/** Cards of the content: achievements, what is measured, the data (DS-52). */
+/** Cards of the content: the achievements (DS-52). */
 function CardBlocks() {
   return (
     <>
