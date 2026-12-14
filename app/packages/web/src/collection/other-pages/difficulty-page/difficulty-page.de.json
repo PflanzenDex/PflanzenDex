@@ -10,6 +10,6 @@
   "empty.title": "Noch keine Art mit aktiver Pflanze",
   "empty.description": "Lege in der Sammlung eine Pflanze an, dann erscheint ihre Art hier.",
   "empty.action": "Pflanze anlegen",
-  "intro": "Deine Arten nach Schwierigkeit, die leichtesten zuerst.",
-  "hidden": "Bei keiner Art angegeben, deshalb nicht in der Liste: {list}."
+  "entry.difficulty": "Schwierigkeit: {level}",
+  "entry.difficultyUnknown": "Schwierigkeit unbekannt"
 }

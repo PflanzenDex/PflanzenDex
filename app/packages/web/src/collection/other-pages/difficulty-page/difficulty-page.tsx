@@ -11,10 +11,7 @@ import {
 } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
-import {
-  FactGrid,
-  unknownInEvery,
-} from "@/shared/patterns/responsive/responsive-table/fact-grid/fact-grid";
+import { FactGrid } from "@/shared/patterns/responsive/responsive-table/fact-grid/fact-grid";
 import { Button } from "@/shared/ui/button";
 import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { SpeciesName, germanNameOf } from "@/shared/species-name/species-name";
@@ -23,7 +20,7 @@ import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/loa
 import { loadDifficulty } from "../../insights/api/difficulty-api";
 import { DifficultyPageSkeleton } from "./difficulty-page.skeleton";
 import { PageFrame, Plain, Quiet } from "../../specimens/cards/parts/parts";
-import { ENTRY_FACTS, entryLine, factsOf, missingValuesText } from "./difficulty-page.values";
+import { entryLine, factsOf, missingValuesText } from "./difficulty-page.values";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./difficulty-page.de.json";
@@ -89,11 +86,11 @@ function UnreadableNote({ count }: { count: number }) {
   return <Quiet>{count === 1 ? t("unreadable.one") : t("unreadable.other", { count })}</Quiet>;
 }
 
-function Entry({ row, hidden }: { row: DifficultyRow; hidden: readonly string[] }) {
+function Entry({ row }: { row: DifficultyRow }) {
   const { openLayer, open } = useLayer(layerId(row));
   // The label holds the row's visible text in its order: the title, then the meta line (WCAG 2.5.3, US-QS-32).
   const german = germanNameOf(row.botanicalName, row.speciesName);
-  const line = entryLine(row, hidden);
+  const line = entryLine(row);
   const meta = [german === null ? null : row.botanicalName, line].filter(Boolean).join(" · ");
   const named = [german ?? row.botanicalName, meta].filter(Boolean).join(" ");
   return (
@@ -150,7 +147,6 @@ function DifficultyTable(props: {
   const chosen = rows.find((r) => layerId(r) === params.get("sheet"));
   // The comparison layer keeps its species while it slides out: the address has lost it at once (US-QS-15, F12).
   const shown = useExitValue(chosen);
-  const hidden = unknownInEvery(rows, ENTRY_FACTS);
   return (
     <section
       aria-labelledby="difficulty-title"
@@ -172,15 +168,13 @@ function DifficultyTable(props: {
         />
       ) : (
         <>
-          <Quiet>{t("intro")}</Quiet>
-          {hidden.length > 0 ? <Quiet>{t("hidden", { list: hidden.join(", ") })}</Quiet> : null}
           <ScrollEntries
             items={rows}
             pageSize={size}
             label={t("title")}
             getKey={(r) => r.speciesId}
             listClassName={`${ROW_GROUP} [&>li]:shrink-0`}
-            renderItem={(r) => <Entry row={r} hidden={hidden} />}
+            renderItem={(r) => <Entry row={r} />}
           />
         </>
       )}

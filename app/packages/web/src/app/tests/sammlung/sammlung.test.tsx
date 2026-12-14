@@ -307,6 +307,17 @@ describe("US-QS-14 · US-BES-05 the comparison by difficulty in the Arten mode",
     expect(await screen.findByText("1 Art gefangen")).toBeTruthy();
   });
 
+  it("US-QS-32 · F-0143 choosing the name order again closes the layer and keeps the search, filter and sorting of the species in the address", async () => {
+    renderAt("/collection?view=species&sort=family&filter=caught&q=ficus");
+    await screen.findByRole("heading", { level: 1, name: "Sammlung" });
+    expect(await arrangement()).toEqual(["Name *", "Schwierigkeit"]);
+    await userEvent.click(await screen.findByRole("button", { name: "Name" }));
+    expect(screen.getByTestId("address").textContent).toBe(
+      "/collection?view=species&sort=family&filter=caught&q=ficus",
+    );
+    expect(screen.queryByRole("group", { name: "Anordnung der Arten" })).toBeNull();
+  });
+
   it("US-QS-14 an unknown sort shows the Pokédex", async () => {
     renderAt("/collection?view=species&sort=unsinn");
     expect(await screen.findByText("1 Art gefangen")).toBeTruthy();
