@@ -307,6 +307,18 @@ describe("species catalog and review status (TE-08)", () => {
     expect(listed).not.toContain(noEpithet.latinName);
   });
 
+  it("US-BES-10 Q-164 the near-spelling candidates are approved species inside the length window, no proposals", async () => {
+    const approved = await create(anna, values(name("Aloe nahe ")));
+    await approve(approved.id);
+    const proposal = await create(anna, values(name("Aloe nahf ")));
+    const key = approved.latinName.toLowerCase();
+    const near = await species.latinCandidates(ben, key.length - 2, key.length + 2);
+    expect(near.map((c) => c.id)).toContain(approved.id);
+    expect(near.map((c) => c.id)).not.toContain(proposal.id);
+    const outside = await species.latinCandidates(ben, key.length + 50, key.length + 60);
+    expect(outside.map((c) => c.id)).not.toContain(approved.id);
+  });
+
   it("US-POK-01 gives the Pokédex cards facts of approved species only, no proposals and no cultivars", async () => {
     const approved = await create(
       anna,

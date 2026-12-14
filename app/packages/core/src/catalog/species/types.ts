@@ -81,6 +81,13 @@ export interface SpeciesHit extends Species {
 
 export type SpeciesCreation = { readonly kind: "fresh" | "duplicate"; readonly value: Species };
 
+/** An approved species with its normalized Latin name, a candidate of the near-spelling hint (Q-164). */
+export interface LatinCandidate {
+  readonly id: string;
+  readonly latinName: string;
+  readonly norm: string;
+}
+
 /**
  * The answer of a species search: the shown hits (at most the cap of the search, FR-BES-24) and whether more species
  * match. `more` counts only what the account may see (P-05).
@@ -116,4 +123,14 @@ export interface SpeciesStore {
     values: SpeciesValues,
     names: readonly SpeciesName[],
   ): Promise<SpeciesCreation>;
+  /**
+   * Approved species whose normalized Latin name is between `minLength` and `maxLength` characters long (Q-164). No
+   * cap: the candidates of the near-spelling hint are all of them. The adapter only narrows by length; the edit
+   * distance is computed by the caller (pure, `editDistanceWithin`).
+   */
+  latinCandidates(
+    userId: string,
+    minLength: number,
+    maxLength: number,
+  ): Promise<readonly LatinCandidate[]>;
 }

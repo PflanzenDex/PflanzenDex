@@ -14,7 +14,7 @@ export type {
   ApprovedTwin,
   ApprovedDuplicate,
 } from "./types";
-export type { ReviewEntry, ReviewList, SimilarSpecies } from "./review/list";
+export type { NearSpelling, ReviewEntry, ReviewList, SimilarSpecies } from "./review/list";
 export type { ApprovalIssue } from "./review/approval";
 export {
   SPECIES_LIMITS,
@@ -31,6 +31,8 @@ export {
   LATIN_NAME_RULE,
   SPECIES_NAMING_RULE,
   checkSpeciesName,
+  editDistanceWithin,
+  NEAR_SPELLING_MAX_DISTANCE,
 } from "./species";
 export type {
   Species,
@@ -41,6 +43,7 @@ export type {
   SpeciesSearch,
   SpeciesCreation,
   SpeciesValues,
+  LatinCandidate,
   LatinName,
   NameField,
   GrowthMeasure,

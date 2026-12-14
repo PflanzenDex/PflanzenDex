@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { withAccount } from "../../kernel/index.ts";
+import { latinCandidates } from "./latin-candidates.ts";
 import {
   APPROVED_FACTS,
   COLUMN,
@@ -69,6 +70,11 @@ export class SpeciesPostgres {
     const { text, values } = searchQuery(norm);
     const hits = await this.hits(userId, text, values);
     return { species: hits.slice(0, SEARCH_LIMIT), more: hits.length > SEARCH_LIMIT };
+  }
+
+  /** The near-spelling candidates of Q-164: approved species inside a length window (see `latin-candidates.ts`). */
+  latinCandidates(userId: string, minLength: number, maxLength: number) {
+    return latinCandidates(this.pool, userId, minLength, maxLength);
   }
 
   /** The visible species with a name equal to `norm` as a whole, without the cap (FR-BES-24). */
