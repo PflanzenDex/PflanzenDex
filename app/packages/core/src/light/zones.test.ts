@@ -367,7 +367,7 @@ describe("US-LIC-05 read who uses a zone before the delete (issue 1917)", () => 
     const unknown = await read("anna", "00000000-0000-4000-8000-0000000000ff");
     expect(!foreign.ok && foreign.error.code).toBe("light_zone.not_found");
     expect(!unknown.ok && unknown.error.code).toBe("light_zone.not_found");
-    expect(!foreign.ok && !unknown.ok && foreign.error).toEqual(unknown.error);
+    expect(foreign).toEqual(unknown);
   });
 
   it("the read agrees with the refusal of the delete: a zone with users is in use, a free one is not", async () => {
