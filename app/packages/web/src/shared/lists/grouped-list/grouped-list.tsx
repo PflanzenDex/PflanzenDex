@@ -109,6 +109,8 @@ export type GroupedRowProps = {
   to?: string | undefined;
   /** The history state of the link: what the opened page may read about where it was opened from (`pushedState`). */
   linkState?: Record<string, unknown> | undefined;
+  /** The link replaces the entry of the current address: a row in a layer that opens a page (SG-NAV-05). */
+  replace?: boolean | undefined;
   /** Acts: the row is a button. */
   onClick?: MouseEventHandler<HTMLButtonElement> | undefined;
   /** Opens a layer: the button says so (`aria-haspopup`) and whether the layer is open (`aria-expanded`). */
@@ -129,16 +131,9 @@ export type GroupedRowProps = {
   variant?: "list" | "object" | undefined;
   /** The row is no list item of its own: the host already wraps it in one (the list of `ScrollEntries` does); else it is an `li`. */
   bare?: boolean | undefined;
-  /**
-   * 8 px above and below instead of 12 px, for the rows of a list that has to show two whole rows on the first screen of a
-   * 360 x 640 phone (SG-LIST-01, issue 1854). The row keeps its 44 px hit area and its text size.
-   */
+  /** 8 px above and below instead of 12 px, for a list that shows two whole rows on a 360 x 640 phone (SG-LIST-01, issue 1854). */
   dense?: boolean | undefined;
-  /**
-   * An action stands beside the row (`ObjectRow` draws it, because a button cannot sit in a link or a button). The action is
-   * the row's one trailing element, so the chevron steps aside (SG-LIST-03). It is no way to hide the chevron of an opener
-   * that has nothing beside it (issue 2355).
-   */
+  /** An action stands beside the row (`ObjectRow` draws it): its one trailing element, so the chevron steps aside (SG-LIST-03, issue 2355). */
   hasAction?: boolean | undefined;
   /** A picture or an icon at the leading edge. */
   leading?: ReactNode;
@@ -177,6 +172,7 @@ export function GroupedRow(props: GroupedRowProps) {
       id={props.id}
       to={props.to}
       linkState={props.linkState}
+      replace={props.replace}
       onClick={props.onClick}
       haspopup={props.haspopup}
       expanded={props.expanded}
