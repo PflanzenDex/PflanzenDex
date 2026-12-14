@@ -181,9 +181,13 @@ jobs:
       # Issue 2863: the ESLint and Prettier caches (app/.cache/gates, content strategy, so a warm run still lints every changed
       # file) survive between runs. The key holds the hashes of both configs and the lockfile, so a change starts cold; the
       # run id makes each run save its own state, and restore-keys picks the newest one with the same config hash.
+      # Issue 2864: the Turborepo cache (app/.cache/turbo) rides along, so the typecheck of an unchanged package is a cache hit.
+      # Turborepo keys its entries by the content of the inputs, so a restored entry is only used for the same inputs.
       - uses: actions/cache@v6
         with:
-          path: app/.cache/gates
+          path: |
+            app/.cache/gates
+            app/.cache/turbo
           key: gates-cache-${{ runner.os }}-${{ hashFiles('.nvmrc', 'app/pnpm-lock.yaml', 'app/eslint.config.js', 'app/.prettierrc.json', 'app/.prettierignore') }}-${{ github.run_id }}
           restore-keys: |
             gates-cache-${{ runner.os }}-${{ hashFiles('.nvmrc', 'app/pnpm-lock.yaml', 'app/eslint.config.js', 'app/.prettierrc.json', 'app/.prettierignore') }}-
