@@ -861,7 +861,10 @@ describe("US-QS-07 browser history", () => {
     // waitFor stays outside act: it switches the act environment off while it polls (#1628).
     act(() => window.history.back());
     await waitFor(() => expect(window.location.pathname).toBe("/collection"));
-    expect((await findTab("Sammlung")).getAttribute("aria-current")).toBe("page");
+    // The address changes before the bar renders again: wait for the current tab instead of reading it once.
+    await waitFor(() => expect(tab("Sammlung").getAttribute("aria-current")).toBe("page"), {
+      timeout: 4000,
+    });
     act(() => window.history.back());
     await waitFor(() => expect(window.location.pathname).toBe("/today"));
     await waitFor(() => expectHeute());
