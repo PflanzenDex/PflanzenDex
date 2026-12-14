@@ -639,12 +639,28 @@ function judgeXargs(args, ctx, depth) {
   );
 }
 
+// Issue 2893: `git merge origin/dev` in a linked worktree brings reviewed dev work into the branch. It passes, also for a subagent:
+// the after-bash check still compares every gate file with origin/dev and blocks a file that differs (a conflict, or a gate change
+// of the branch that dev changed too). Only plain options are allowed, no other ref, no `-C` and no strategy option; the main
+// checkout (or a folder that is not known) keeps the old answer.
+const MERGE_OPTIONS = new Set(["--ff-only", "--ff", "--no-ff", "--no-edit", "-q", "--quiet"]);
+const inLinkedWorktree = (base, linked) =>
+  base !== null && linked.some((top) => base === top || base.startsWith(top + path.sep));
+function mergesOriginDev(args, ctx) {
+  if (![...ctx.bases].every((base) => inLinkedWorktree(base, ctx.linkedWorktrees))) return false;
+  const words = args.map((a) => (a.dynamic ? null : a.value));
+  if (words.includes(null)) return false;
+  const refs = words.filter((w) => !MERGE_OPTIONS.has(w));
+  return refs.length === 1 && refs[0] === "origin/dev";
+}
+
 // git: the subcommands that rewrite the tree are judged as a whole; the ones that write the paths they name judge those paths.
 function judgeGit(args, ctx) {
   let i = 0;
   while (i < args.length && args[i].value.startsWith("-"))
     i += ["-C", "-c", "--git-dir", "--work-tree"].includes(args[i].value) ? 2 : 1;
   const sub = args[i]?.value;
+  if (sub === "merge" && i === 0 && mergesOriginDev(args.slice(1), ctx)) return undefined;
   if (WHOLE_TREE_GIT.has(sub)) return ctx.found.push(askWholeTree(ctx, `git ${sub}`));
   if (GIT_PATH_OPS.has(sub))
     operands(args.slice(i + 1)).forEach((a) =>
@@ -748,7 +764,7 @@ function judgeScript(raw, ctx, depth) {
 // The verdict for a Bash command: null when it writes no gate file, else { decision, reason, file }. A deny wins over an ask.
 // `cwd` is the folder the shell is in. `isGate(absolutePath)` answers for a gate file (case-corrected, links followed). `opts`:
 // subagent (the actor), gatesIn(absolutePath) (a folder holds gate files), linked(absolutePath) (a hard link), gatePaths (the gate
-// files as absolute paths, for globs).
+// files as absolute paths, for globs), linkedWorktrees (the linked worktrees as absolute paths).
 export function bashGateWrite(raw, cwd, isGate, opts = {}) {
   const ctx = {
     bases: new Set([path.resolve(cwd)]),
@@ -758,6 +774,8 @@ export function bashGateWrite(raw, cwd, isGate, opts = {}) {
     gatesIn: opts.gatesIn ?? (() => false),
     linked: opts.linked ?? (() => false),
     gatePaths: opts.gatePaths ?? [],
+    // The linked worktrees of the repository as absolute paths (issue 2893): where `git merge origin/dev` passes.
+    linkedWorktrees: opts.linkedWorktrees ?? [],
     // The text of a script file that the command runs: undefined when it is missing, null when it cannot be read.
     readScript: opts.readScript ?? (() => undefined),
     aliases: new Map(),
