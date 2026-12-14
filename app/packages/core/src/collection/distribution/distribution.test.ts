@@ -227,6 +227,12 @@ describe("US-LIC-02 thinnest zone and tie", () => {
     expect(v.thinnest).toEqual([]);
     expect(v.hint.nextAction).toContain("Lichtzone");
   });
+
+  it("US-LIC-02 · issue 1917 the hint for fewer than two zones names only the creation of zones", async () => {
+    await zoneCreate("dora", ["Einzige Lampe"]);
+    const v = await zoneDistribution(deps(), "dora");
+    expect(v.hint.nextAction).toBe("Lege unter „Licht“ mindestens zwei Lichtzonen an.");
+  });
 });
 
 describe("US-LIC-02 tenant: only own specimens and zones", () => {
