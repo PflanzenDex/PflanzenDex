@@ -8,7 +8,7 @@ import { buyWish, discardWish, reopenWish, storeWishImage } from "../wishlist-ap
 import table from "../wishlist.de.json";
 import { imageStored, useWishRun, type Token, type WishToPlant } from "./use-wish-run";
 
-export type { Hint, Outcome, Token, WishToPlant } from "./use-wish-run";
+export type { Outcome, Token, WishToPlant } from "./use-wish-run";
 
 const t = texts(table);
 
