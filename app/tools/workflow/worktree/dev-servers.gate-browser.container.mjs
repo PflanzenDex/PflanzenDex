@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ensureImageOnce } from "./image-pull.mjs";
 
 export const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const LABEL = "pflanzendex.gate-browser";
@@ -95,13 +96,9 @@ export function removeContainer(docker, state) {
     console.error(`gate browser: could not remove ${state.name}: ${(r.stderr ?? "").trim()}`);
 }
 
-/** The pinned image is present, or it is pulled now (its time is logged: the cost of a first run). */
-export function ensureImage(docker, image) {
-  if (spawnSync(docker, ["image", "inspect", image]).status === 0) return;
-  const began = Date.now();
-  const pulled = spawnSync(docker, ["pull", image], { stdio: "inherit" });
-  if (pulled.status !== 0) throw new Error(`the pinned image ${image} could not be pulled`);
-  console.error(`gate browser: pulled ${image} in ${Math.round((Date.now() - began) / 1000)} s`);
+/** The pinned image is present, or it is pulled now: mirror first in CI, own timeout and one retry (image-pull.mjs, issue 2896). */
+export function ensureImage(docker, image, env = process.env) {
+  ensureImageOnce(docker, image, env);
 }
 
 // The label value of a checkout: the sweep and the containers of one worktree never touch another worktree's containers.
