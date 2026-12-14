@@ -408,13 +408,55 @@ describe("US-BES-09 change my deviation", () => {
     expect(sent(fetchFn)).toEqual([{ lightZoneId: null }]);
   });
 
-  it("US-BES-09 a field without deviation has nothing to reset: the button is disabled", async () => {
+  it("US-QS-32 · F-0225 · SG-BTN-05 a field without an own value renders no reset at all, not a disabled one", async () => {
     fakeServer({ entries: [entry()] });
     open();
-    const reset = await screen.findByRole("button", {
-      name: "Auf Katalog zurücksetzen: Lichtzone (Bogenhanf)",
-    });
-    expect((reset as HTMLButtonElement).disabled).toBe(true);
+    await screen.findByLabelText("Lichtzone für „Bogenhanf“");
+    expect(screen.queryAllByRole("button", { name: /Auf Katalog zurücksetzen/ })).toEqual([]);
+    expect(screen.queryByText("Auf Katalog zurücksetzen")).toBeNull();
+  });
+
+  it("US-QS-32 · F-0225 a field with an own value has one plain reset, and only that field", async () => {
+    const own = entry(
+      { lightZone: { catalog: "z3", own: "z2", effective: "z2", source: "profile" } },
+      true,
+    );
+    fakeServer({ entries: [own] });
+    open();
+    const resets = await screen.findAllByRole("button", { name: /Auf Katalog zurücksetzen/ });
+    expect(resets.map((r) => r.getAttribute("aria-label"))).toEqual([
+      "Auf Katalog zurücksetzen: Lichtzone (Bogenhanf)",
+    ]);
+    expect((resets[0] as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("US-QS-32 · F-0225 · SG-FORM-01 the label stands first, then the field, then the catalog value as hint, then the reset", async () => {
+    const own = entry(
+      { lightZone: { catalog: "z3", own: "z2", effective: "z2", source: "profile" } },
+      true,
+    );
+    fakeServer({ entries: [own] });
+    open();
+    const reset = await screen.findByRole("button", { name: /Auf Katalog zurücksetzen/ });
+    const select = screen.getByLabelText("Lichtzone für „Bogenhanf“");
+    const label = screen.getByText("Lichtzone", { selector: "label" });
+    const hint = screen.getByText("Katalog: Zone 3");
+    const follows = (a: Element, b: Element) =>
+      (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    expect(follows(label, select)).toBe(true);
+    expect(follows(select, hint)).toBe(true);
+    expect(follows(hint, reset)).toBe(true);
+    // The reset belongs to the field it stands under: both are in the same row.
+    expect(reset.closest("[data-profile-field]")).toBe(select.closest("[data-profile-field]"));
+  });
+
+  it("US-QS-32 · F-0225 the catalog value of an unknown field reads 'Katalog: unbekannt' on every page, never 'Katalog: keine'", async () => {
+    fakeServer({ entries: [entry()] });
+    open();
+    await screen.findByLabelText("Eigene Hinweise für „Bogenhanf“");
+    expect(screen.queryByText("Katalog: keine")).toBeNull();
+    // Both target locations, both watering intervals and the own hints.
+    expect(screen.getAllByText("Katalog: unbekannt")).toHaveLength(5);
   });
 
   it("US-BES-09 resetting the dormancy period resets from and until together", async () => {

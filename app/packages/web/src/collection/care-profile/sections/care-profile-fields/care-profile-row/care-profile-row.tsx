@@ -1,8 +1,16 @@
 import type { ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { Quiet } from "../../../../specimens/cards/parts/parts";
+import table from "./care-profile-row.de.json";
 
-/** One field of the care profile: the catalog value, the field and the reset to the catalog (US-BES-09). */
+const t = texts(table);
+
+/**
+ * One field of the care profile (US-BES-09): the label and the field first, then the catalog value as a hint, then,
+ * only when the keeper set an own value, a plain reset to the catalog under the field (F-0225, SG-BTN-05). A field
+ * without an own value has nothing to reset, so it shows no disabled button.
+ */
 export function Row(props: {
   label: string;
   species: string;
@@ -13,21 +21,23 @@ export function Row(props: {
   children: ReactNode;
 }) {
   return (
-    <div className="grid gap-2 border-t border-border py-1">
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        <Quiet>{`Katalog: ${props.catalog}`}</Quiet>
-        <Button
-          type="button"
-          variant="plain"
-          size="sm"
-          disabled={!props.hasOwn || props.busy}
-          aria-label={`Auf Katalog zurücksetzen: ${props.label} (${props.species})`}
-          onClick={props.onReset}
-        >
-          Auf Katalog zurücksetzen
-        </Button>
-      </div>
+    <div data-profile-field className="grid gap-1 border-t border-border py-2">
       <div className="grid gap-2">{props.children}</div>
+      <Quiet>{t("catalog", { value: props.catalog })}</Quiet>
+      {props.hasOwn && (
+        <div>
+          <Button
+            type="button"
+            variant="plain"
+            size="sm"
+            disabled={props.busy}
+            aria-label={t("resetLabel", { label: props.label, species: props.species })}
+            onClick={props.onReset}
+          >
+            {t("reset")}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { ReactElement } from "react";
-import { cleanup, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PokedexPage } from "../pokedex-page/pokedex-page";
@@ -9,9 +9,32 @@ import { pokedexReadAnswer } from "../pokedex-page/pokedex-reads-fake";
 import { plain } from "@/shared/testing/plain-text";
 import { isFilled, isPlain, isTinted } from "@/shared/ui/button.roles";
 
-/** Renders in a router, because layers and pages live in the address (US-QS-22); `url` opens a layer. */
+/** The address of the render and a button for system Back: a test reads what the page wrote into the address and how deep. */
+function Where() {
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  return (
+    <>
+      <span data-testid="address">{`${pathname}${search}`}</span>
+      <button type="button" onClick={() => void navigate(-1)}>
+        Browser zurück
+      </button>
+    </>
+  );
+}
+const address = () => screen.getByTestId("address").textContent ?? "";
+
+/**
+ * Renders in a router, because layers and pages live in the address (US-QS-22); `url` opens a layer. A page before it
+ * ("/davor") lets a test see whether the page pushed an entry: one step Back must leave the page.
+ */
 const view = (ui: ReactElement, url = "/") =>
-  render(<MemoryRouter initialEntries={[url]}>{ui}</MemoryRouter>);
+  render(
+    <MemoryRouter initialEntries={["/davor", url]} initialIndex={1}>
+      <Where />
+      {ui}
+    </MemoryRouter>,
+  );
 
 // The layers are dialogs and drawers; jsdom lacks pointer capture, which they use.
 Element.prototype.setPointerCapture ??= () => undefined;
@@ -50,7 +73,7 @@ const caught = [
   }),
 ];
 const token = async () => "tok";
-const open = async (list = caught) => {
+const open = async (list = caught, url = "/") => {
   vi.stubGlobal(
     "fetch",
     vi.fn<typeof fetch>(async (url) =>
@@ -61,7 +84,7 @@ const open = async (list = caught) => {
       ),
     ),
   );
-  view(<PokedexPage api="http://api" token={token} />);
+  view(<PokedexPage api="http://api" token={token} />, url);
   await screen.findByRole("heading", { level: 1, name: "Arten" });
 };
 const shown = () =>
@@ -140,23 +163,35 @@ describe("US-POK-08 filter in the layer 'Filter' (US-QS-22)", () => {
     expect(shown()).toHaveLength(3);
   });
 
-  it("US-POK-08 · US-QS-22 'Fehlend' is no chip; its reason stands in the layer: there is no catalog tree yet (P-08)", async () => {
-    await open();
-    const layer = await openFilters();
-    expect(screen.queryByRole("button", { name: "Fehlend" })).toBeNull();
-    expect(
-      within(layer).getByText(
-        /Fehlende Arten zeigt „Arten“ erst, wenn der Artenkatalog aufgebaut ist/,
-      ),
-    ).toBeTruthy();
-  });
-
-  it("US-POK-08 · US-QS-22 the filters that cannot be used yet show their reason as text and no internal story ID", async () => {
+  it("US-POK-08 · US-QS-32 · #1931 the layer offers no 'Fehlend' and no 'Artenarm' while they cannot be used: no section 'Noch nicht verfügbar', no hint about them (P-08, P-10)", async () => {
     await open([species("Ficus lyrata")]);
     const layer = await openFilters();
+    expect(within(layer).queryByRole("button", { name: "Fehlend" })).toBeNull();
     expect(within(layer).queryByRole("button", { name: "Artenarm" })).toBeNull();
-    expect(within(layer).getByText(/„Artenarm“: braucht die Artenzahl der Gattungen/)).toBeTruthy();
+    expect(within(layer).queryByText("Noch nicht verfügbar")).toBeNull();
+    expect(within(layer).queryByText(/„Fehlend“|„Artenarm“|braucht die Artenzahl/)).toBeNull();
     expect(screen.queryByText(/US-POK/)).toBeNull();
+    // What the layer offers stays: the filters that work and the sorting.
+    expect(within(layer).getByRole("button", { name: "Alle" })).toBeTruthy();
+    expect(within(layer).getByRole("button", { name: "Gefangen" })).toBeTruthy();
+    expect(within(layer).getByRole("combobox", { name: "Sortierung" })).toBeTruthy();
+  });
+
+  it("US-QS-32 · owner decision 2026-12-05 the layer has 'Fertig' trailing in its top bar, the one filled button; it closes the layer and the choice stays", async () => {
+    await open();
+    const layer = await openFilters();
+    await userEvent.click(within(layer).getByRole("button", { name: "Gefangen" }));
+    const filled = within(layer)
+      .getAllByRole("button")
+      .filter((b) => isFilled(b));
+    expect(filled.map((b) => b.textContent)).toEqual(["Fertig"]);
+    await userEvent.click(within(layer).getByRole("button", { name: "Fertig" }));
+    expect(screen.queryByRole("dialog", { name: "Filter" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Filter" }));
+    const again = await screen.findByRole("dialog", { name: "Filter" });
+    expect(
+      within(again).getByRole("button", { name: "Gefangen" }).getAttribute("aria-pressed"),
+    ).toBe("true");
   });
 
   it("US-POK-08 'Artenarm' is a chip only once a genus species count is known, and then it works", async () => {
@@ -164,7 +199,6 @@ describe("US-POK-08 filter in the layer 'Filter' (US-QS-22)", () => {
     const layer = await openFilters();
     await userEvent.click(within(layer).getByRole("button", { name: "Artenarm" }));
     expect(shown()).toEqual(["Aloe vera"]);
-    expect(within(layer).queryByText(/braucht die Artenzahl/)).toBeNull();
   });
 });
 
@@ -256,6 +290,107 @@ const many = [
 ];
 const strip = () => screen.queryByRole("slider", { name: "Zum Buchstaben springen" });
 
+describe("US-QS-32 · F-0143 sort, filter and search of the species are in the address (SG-NAV-02, SG-NAV-05)", () => {
+  const box = () => screen.getByRole("searchbox", { name: /Suche/ }) as HTMLInputElement;
+
+  it("US-QS-32 · F-0143 the sorting chosen in the layer is written as sort=family and replaces the entry: the choices add no entry, only the layer does", async () => {
+    await open();
+    expect(address()).toBe("/");
+    const layer = await openFilters();
+    const sorting = within(layer).getByRole("combobox", { name: "Sortierung" });
+    await userEvent.selectOptions(sorting, "Familie");
+    expect(address()).toBe("/?sheet=filters&sort=family");
+    await userEvent.selectOptions(sorting, "Fangdatum");
+    expect(address()).toBe("/?sheet=filters&sort=catch_date");
+    await userEvent.click(within(layer).getByRole("button", { name: "Fertig" }));
+    await vi.waitFor(() => expect(address()).toBe("/?sort=catch_date"));
+    // One step Back: the page before the layer (the layer was one entry, the two choices none); one more leaves the page.
+    await userEvent.click(screen.getByRole("button", { name: "Browser zurück" }));
+    expect(address()).toBe("/");
+    await userEvent.click(screen.getByRole("button", { name: "Browser zurück" }));
+    expect(address()).toBe("/davor");
+  });
+
+  it("US-QS-32 · F-0143 the other sortings are named in the address; alphabetical is the one that needs none", async () => {
+    await open();
+    await sortBy("Fangdatum");
+    expect(address()).toBe("/?sort=catch_date");
+    await sortBy("Artenzahl");
+    expect(address()).toBe("/?sort=species_count");
+    await sortBy("Alphabetisch");
+    expect(address()).toBe("/");
+  });
+
+  it("US-QS-32 · F-0143 the filter chosen in the layer is written as filter=caught, 'Alle' takes it away, and the layer stays open", async () => {
+    await open();
+    const layer = await openFilters();
+    await userEvent.click(within(layer).getByRole("button", { name: "Gefangen" }));
+    expect(address()).toBe("/?sheet=filters&filter=caught");
+    expect(screen.getByRole("dialog", { name: "Filter" })).toBeTruthy();
+    await userEvent.click(within(layer).getByRole("button", { name: "Alle" }));
+    expect(address()).toBe("/?sheet=filters");
+    await userEvent.click(within(layer).getByRole("button", { name: "Gefangen" }));
+    await userEvent.click(within(layer).getByRole("button", { name: "Fertig" }));
+    await vi.waitFor(() => expect(address()).toBe("/?filter=caught"));
+  });
+
+  it("US-QS-32 · F-0143 the search text is written as q after the pause of the typing, without a new entry per letter", async () => {
+    await open();
+    await search("ficus");
+    expect(box().value).toBe("ficus");
+    await vi.waitFor(() => expect(address()).toBe("/?q=ficus"));
+    await userEvent.clear(box());
+    await vi.waitFor(() => expect(address()).toBe("/"));
+    await userEvent.click(screen.getByRole("button", { name: "Browser zurück" }));
+    expect(address()).toBe("/davor");
+  });
+
+  it("US-QS-32 · F-0143 a reload at the address, or a stored link, shows the same list: search, filter and sorting", async () => {
+    await open(caught, "/?sort=family&filter=caught&q=ficus");
+    expect(box().value).toBe("ficus");
+    expect(shown()).toEqual(["Ficus lyrata", "Ficus elastica"]);
+    // By family: the one family of the two hits is a section.
+    expect(screen.getByRole("heading", { name: /Maulbeergewächse/ })).toBeTruthy();
+    expect(screen.getByText("2 von 3 Arten")).toBeTruthy();
+    const layer = await openFilters();
+    expect(
+      within(layer).getByRole("button", { name: "Gefangen" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(
+      (within(layer).getByRole("combobox", { name: "Sortierung" }) as HTMLSelectElement).value,
+    ).toBe("family");
+  });
+
+  it("US-QS-32 · F-0143 a value the page does not know in the address shows the defaults, never an empty list (P-10)", async () => {
+    await open(caught, "/?sort=unsinn&filter=unsinn");
+    expect(shown()).toEqual(["Aloe vera", "Ficus lyrata", "Ficus elastica"]);
+    cleanup();
+    // "Artenarm" without a known species count of any genus is not offered, so a link to it shows all.
+    await open([species("Ficus lyrata")], "/?filter=species_poor");
+    expect(shown()).toEqual(["Ficus lyrata"]);
+  });
+
+  it("US-QS-32 · F-0143 the reset of a search without a hit clears search and filter in the address too", async () => {
+    await open(caught, "/?filter=caught&q=zzz");
+    expect(screen.getByText("Keine Art gefunden")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Suche zurücksetzen" }));
+    expect(address()).toBe("/");
+    expect(shown()).toHaveLength(3);
+  });
+
+  it("US-QS-32 · F-0143 a species layer opened from the list leaves the choices in the address below it: Back shows the list as it was", async () => {
+    await open(caught, "/?sort=family&q=ficus");
+    await userEvent.click(screen.getByRole("button", { name: /Geigenfeige/ }));
+    expect(address()).toContain("sheet=");
+    expect(address()).toContain("sort=family");
+    expect(address()).toContain("q=ficus");
+    // The open layer blocks the pointer on the page: the button of the test sits behind it, so the click is sent directly.
+    fireEvent.click(screen.getByText("Browser zurück"));
+    expect(address()).toBe("/?sort=family&q=ficus");
+    expect(shown()).toEqual(["Ficus lyrata", "Ficus elastica"]);
+  });
+});
+
 describe("US-QS-15 · SG-LIST-06 the letter index of the Pokédex: over 100 species, sorted by name", () => {
   it("US-QS-15 the strip shows beside a list of more than 100 species sorted by name, and its name is German", async () => {
     await open(many);
@@ -323,7 +458,7 @@ describe("US-POK-09 · US-QS-22 the details of a species are a layer", () => {
     const entry = screen.getByRole("button", { name: /Aloe vera/ });
     await userEvent.click(entry);
     const layer = await screen.findByRole("dialog", { name: "Echte Aloe" });
-    expect(within(layer).getByText("Gattung: Aloe")).toBeTruthy();
+    expect(within(layer).getByText("Gattung").closest("li")?.textContent).toContain("Aloe");
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(entry);

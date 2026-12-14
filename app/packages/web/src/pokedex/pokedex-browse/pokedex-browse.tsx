@@ -1,10 +1,5 @@
-import {
-  browsePokedex,
-  type CaughtSpecies,
-  type PokedexFilter,
-  type PokedexSort,
-} from "@pflanzendex/core";
-import { useRef, useState } from "react";
+import { browsePokedex, type CaughtSpecies } from "@pflanzendex/core";
+import { useRef } from "react";
 import { useSearchParams } from "react-router";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { useExitValue } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
@@ -18,6 +13,8 @@ import { germanNameOf } from "@/shared/species-name/species-name";
 import { Controls } from "../pokedex-controls/pokedex-controls";
 import { familyCaption } from "./family-caption";
 import { BrowseLayers } from "./browse-layers/browse-layers";
+import type { PlantsSource } from "../pokedex-detail/pokedex-detail";
+import { useBrowseAddress } from "./use-browse-address";
 import table from "../pokedex-page/pokedex-page.de.json";
 
 const ui = texts(table);
@@ -29,20 +26,25 @@ const plural = (n: number) => ui(n === 1 ? "species.one" : "species.other", { co
 
 /**
  * Search, filter and sort of the caught species (US-POK-08) on one screen (US-QS-22): the row of search and "Filter",
- * and the species as pages of compact entries. "Fehlend" needs the catalog tree and "Artenarm" the species count of the
- * genus (both US-POK-03): while they do not exist the layer "Filter" says why instead of showing a dead chip (P-08,
- * P-10). A species opens its details in a layer.
+ * and the species as pages of compact entries. The three choices live in the address (`q`, `filter`, `sort`; US-QS-32,
+ * F-0143), so a reload or a link shows the same list. "Fehlend" needs the catalog tree and "Artenarm" the species count of
+ * the genus (both US-POK-03): while they do not exist the layer "Filter" does not offer them (P-08). A species opens its
+ * details in a layer.
  */
 export function Browse(props: {
   caught: readonly CaughtSpecies[];
   onOpenSpecies?: (id: string) => void;
+  /** Where the species layer reads the plant of "Deine Pflanzen" from (US-QS-32, F-0218). */
+  plants?: PlantsSource;
   /** The heading level of the families: one below the heading of the page or its section (SG-HEAD-03). */
   level?: 2 | 3;
 }) {
-  const { caught, onOpenSpecies } = props;
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<PokedexFilter>("all");
-  const [sort, setSort] = useState<PokedexSort>("alphabetical");
+  const { caught, onOpenSpecies, plants } = props;
+  const address = useBrowseAddress();
+  const { query, sort } = address;
+  const poorKnown = caught.some((c) => c.genusSpeciesCount !== null);
+  // A link to "Artenarm" shows all while no species count is known: the filter is not offered then (P-08).
+  const filter = address.filter === "species_poor" && !poorKnown ? "all" : address.filter;
   const search = useRef<HTMLInputElement>(null);
   const [params] = useSearchParams();
   const chosen = caught.find((c) => speciesLayerId(c.species) === params.get("sheet"));
@@ -53,14 +55,12 @@ export function Browse(props: {
   const shown =
     sort === "family" ? result.groups.reduce((n, g) => n + g.caught, 0) : result.flat.length;
   const reset = () => {
-    setQuery("");
-    setFilter("all");
+    address.reset();
     search.current?.focus();
   };
-  const poorKnown = caught.some((c) => c.genusSpeciesCount !== null);
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-      <Controls query={query} searchRef={search} onQuery={setQuery} />
+      <Controls query={query} searchRef={search} onQuery={address.onQuery} />
       {shown !== caught.length && <ShownCount shown={shown} total={caught.length} />}
       {shown === 0 ? (
         <NoHit onReset={reset} />
@@ -85,10 +85,11 @@ export function Browse(props: {
         filter={filter}
         sort={sort}
         poorKnown={poorKnown}
-        onFilter={setFilter}
-        onSort={setSort}
+        onFilter={address.onFilter}
+        onSort={address.onSort}
         chosen={shownChosen}
         onOpenSpecies={onOpenSpecies}
+        plants={plants}
       />
     </div>
   );

@@ -1,7 +1,14 @@
 import type { CaughtSpecies } from "@pflanzendex/core";
+import { loadCardPage } from "@/collection";
+import { useRequest } from "@/shared/data";
+import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import {
+  PLANTS_MODE_ADDRESS,
+  plantAddress,
+} from "@/shared/patterns/navigation/navigation/navigation";
 import { Button } from "@/shared/ui/button";
 import { germanNameOf } from "@/shared/species-name/species-name";
-import { Chips, catchText, countText } from "../pokedex-cards/pokedex-cards";
+import { Chips, catchDateText } from "../pokedex-cards/pokedex-cards";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../pokedex-page/pokedex-page.de.json";
 
@@ -48,16 +55,41 @@ const family = (c: CaughtSpecies) =>
       ? c.familyLatin
       : `${c.familyGerman} (${c.familyLatin})`;
 
+/** Where the plants of the account are read from; without it "Deine Pflanzen" opens the list of all plants (US-QS-32). */
+export type PlantsSource = { api: string; token: () => Promise<string | undefined> };
+
+/**
+ * The address "Deine Pflanzen" opens: the plant itself when the species has exactly one, else the list of the plants. The
+ * plants list has no filter by species yet, so a species with several plants opens the whole list (US-QS-32, F-0218). The one
+ * plant is read only then, and a failed or pending read leaves the list as the target: the row is never dead (P-10).
+ */
+function usePlantsAddress(c: CaughtSpecies, source: PlantsSource | undefined): string {
+  const single = source !== undefined && c.specimenCount === 1;
+  const { api, token } = source ?? { api: "", token: async () => undefined };
+  const plant = useRequest({
+    queryKey: ["collection", "species-plant", c.speciesId],
+    token,
+    load: (t) => loadCardPage(api, t, { species: c.speciesId, limit: 2 }),
+    enabled: single,
+    fresh: true,
+  });
+  const cards = plant.status === "ready" ? plant.value?.cards : undefined;
+  const only = cards?.length === 1 ? cards[0] : undefined;
+  return only ? plantAddress(only.id) : PLANTS_MODE_ADDRESS;
+}
+
 /**
  * The details of one caught species (US-POK-09), the content of its layer (US-QS-22): "Schließen" and Escape belong to
- * the layer. Image and short text come with the taxonomy build (US-POK-03): until then they are shown as unknown,
- * nothing is invented (P-08).
+ * the layer. The facts are the rows of one flat group (SG-SHAPE-03, SG-LIST-04): genus, family, the catch date once, and
+ * "Deine Pflanzen" with the count, which opens the plant (US-QS-32, F-0218). Image and short text come with the taxonomy
+ * build (US-POK-03): until then the missing image is said and nothing is invented (P-08).
  */
-export function SpeciesDetail(props: { species: CaughtSpecies }) {
+export function SpeciesDetail(props: { species: CaughtSpecies; plants?: PlantsSource }) {
   const { species: c } = props;
+  const plantsAddress = usePlantsAddress(c, props.plants);
   return (
     <section
-      className="grid min-w-0 gap-2 break-words [&_p]:m-0"
+      className="grid min-w-0 gap-3 break-words [&_p]:m-0"
       aria-label={ui("detail.label", { species: c.species })}
     >
       <div className="grid min-h-24 place-items-center rounded-xl border border-dashed border-border bg-card text-muted-foreground">
@@ -69,12 +101,15 @@ export function SpeciesDetail(props: { species: CaughtSpecies }) {
           <i>{c.species}</i>
         </p>
       )}
-      <p>{ui("detail.summary")}</p>
-      <p>{ui("detail.genus", { genus: c.genus })}</p>
-      <p>{ui("detail.family", { family: family(c) })}</p>
-      <p>{ui("detail.status")}</p>
-      <p>{countText(c.specimenCount)}</p>
-      <p className="text-sm">{catchText(c.caughtDate)}</p>
+      <GroupedList>
+        <GroupedRow title={ui("detail.genus")} trailing={c.genus} />
+        <GroupedRow title={ui("detail.family")} trailing={family(c)} />
+        <GroupedRow
+          title={ui("detail.caughtOn")}
+          trailing={catchDateText(c.caughtDate) ?? ui("detail.unknown")}
+        />
+        <GroupedRow title={ui("detail.plants")} trailing={c.specimenCount} to={plantsAddress} />
+      </GroupedList>
       <Chips chips={c.chips} />
       <Source source={c.source} />
     </section>

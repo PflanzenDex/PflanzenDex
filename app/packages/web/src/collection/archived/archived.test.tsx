@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ArchivedEntry, SpecimenCard } from "@pflanzendex/core";
 import { MemoryRouter, useLocation, useNavigate, type InitialEntry } from "react-router";
@@ -139,6 +139,8 @@ const pageIn = (entries: InitialEntry[]) => (
   </AnnouncerProvider>
 );
 const address = () => screen.getByTestId("address").textContent;
+/** The text of an element with the no-break spaces of the row's meta line read as spaces. */
+const plain = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\u00a0/g, " ");
 
 afterEach(() => {
   cleanup();
@@ -215,7 +217,7 @@ describe("US-BES-07 · #1977 one tap archives from the Mehr menu of the plant's 
     await archiveBogenhanf();
     await vi.waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]).toMatchObject({ path: "/specimens/e1/archive" });
-    // The keeper gave no reason, so none is sent: the archive shows "Grund unbekannt" (P-08).
+    // The keeper gave no reason, so none is sent: the archive row shows no reason (P-08).
     expect(posts[0]?.body).not.toHaveProperty("reason");
     expect(posts[0]?.key).toBeTruthy();
     expect(screen.queryByRole("form", { name: "Pflanze archivieren" })).toBeNull();
@@ -416,27 +418,61 @@ describe("US-BES-07 archive and restore", () => {
     await openArchive();
     const archived = await screen.findByRole("region", { name: "Archiv" });
     expect(archived.textContent).toContain("Alter Ficus");
-    expect(archived.textContent).toContain("Art: Birkenfeige");
-    expect(archived.textContent).toContain("Archiviert am 02.10.2026");
+    expect(plain(archived)).toContain("Birkenfeige · archiviert am 02.10.2026");
     expect(archived.textContent).toContain("Grund: eingegangen");
   });
 
-  it('US-BES-07 · #1977 an entry archived in one tap has no reason and says "Grund unbekannt" (P-08)', async () => {
+  it("US-QS-32 · F-0128 an archived plant is one flat row (thumbnail, name, one meta line), not a headed card with four fact lines", async () => {
+    fakeServer({ startArchived: [entry()] });
+    render(page());
+    await openArchive();
+    const archived = await screen.findByRole("region", { name: "Archiv" });
+    // The name is a row title, no h3 of a card; no line repeats a fact of the meta line ("Art:", "Fangdatum:").
+    expect(within(archived).queryByRole("heading", { level: 3 })).toBeNull();
+    expect(archived.textContent).not.toContain("Art: ");
+    expect(archived.textContent).not.toContain("Fangdatum: ");
+    const rows = archived.querySelectorAll("[data-object-row]");
+    expect(rows).toHaveLength(1);
+    // The row has the thumbnail box (the drawn placeholder) before the name.
+    expect(rows[0]?.querySelector("svg, img")).not.toBeNull();
+    // The species stands once.
+    expect(archived.textContent?.split("Birkenfeige")).toHaveLength(2);
+  });
+
+  it("US-QS-32 · F-0128 a plant with its own name shows that name as the title and the species in the meta line, once (owner answer Q-68)", async () => {
+    fakeServer({
+      startArchived: [
+        entry({ name: "Birkenfeige – Schlafzimmerecke", archivedReason: "" }),
+        entry({ id: "e8", name: "Gummibaum", speciesName: null, archivedReason: "" }),
+      ],
+    });
+    render(page());
+    await openArchive();
+    const archived = await screen.findByRole("region", { name: "Archiv" });
+    const [own, unnamed] = Array.from(archived.querySelectorAll("[data-object-row]"));
+    expect(own?.textContent).toContain("Schlafzimmerecke");
+    expect(own?.textContent).not.toContain("Birkenfeige – ");
+    expect(plain(own)).toContain("Birkenfeige · archiviert am 02.10.2026");
+    // A plant whose species is unknown keeps its name and does not invent a species (P-08).
+    expect(unnamed?.textContent).toContain("Gummibaum");
+    expect(plain(unnamed)).toContain("Art unbekannt · archiviert am 02.10.2026");
+  });
+
+  it("US-BES-07 · #1977 · US-QS-32 an entry archived in one tap has no reason: the row shows none and invents none (P-08)", async () => {
     fakeServer({ startArchived: [entry({ archivedReason: "" })] });
     render(page());
     await openArchive();
     const archived = await screen.findByRole("region", { name: "Archiv" });
-    expect(archived.textContent).toContain("Grund unbekannt");
-    expect(archived.textContent).not.toContain("Grund: ");
+    expect(plain(archived)).toContain("archiviert am 02.10.2026");
+    expect(archived.textContent).not.toContain("Grund");
   });
 
-  it('US-BES-07 · #1977 an entry whose reason is only blanks says "Grund unbekannt" too (P-08)', async () => {
+  it("US-BES-07 · #1977 · US-QS-32 an entry whose reason is only blanks shows no reason either (P-08)", async () => {
     fakeServer({ startArchived: [entry({ archivedReason: "   " })] });
     render(page());
     await openArchive();
     const archived = await screen.findByRole("region", { name: "Archiv" });
-    expect(archived.textContent).toContain("Grund unbekannt");
-    expect(archived.textContent).not.toContain("Grund: ");
+    expect(archived.textContent).not.toContain("Grund");
   });
 
   it("US-BES-11 an archive entry offers the catch date correction; it posts the new date and says what changed (P-09)", async () => {

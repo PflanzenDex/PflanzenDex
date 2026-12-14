@@ -425,6 +425,39 @@ describe("US-QS-32 the catch-date form opened from the Archiv names the Archiv a
     expect(saves).toHaveLength(0);
   }, 15_000);
 
+  it("US-QS-32 · F-0129 Abbrechen, Back and a save keep the view and the grouping the keeper came from (SG-NAV-02, SG-NAV-05)", async () => {
+    const saves: string[] = [];
+    stubPlantApi(saves, [ARCHIVED]);
+    renderAt("/collection?view=plants&group=location");
+    await openCatchDateFromArchive();
+    expect(route.search).toContain("group=location");
+    await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+    await expectArchiveLayer();
+    expect(route.search).toContain("view=plants");
+    expect(route.search).toContain("group=location");
+    expect(route.search).not.toContain("group=phase");
+    // The other two ways back land on the same grouping.
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Fangdatum ändern: Alter Ficus" }),
+    );
+    await screen.findByRole("heading", { name: "Fangdatum korrigieren" }, { timeout: 5_000 });
+    back();
+    await expectArchiveLayer();
+    expect(route.search).toContain("group=location");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Fangdatum ändern: Alter Ficus" }),
+    );
+    await screen.findByRole("heading", { name: "Fangdatum korrigieren" }, { timeout: 5_000 });
+    await userEvent.click(screen.getByRole("button", { name: "Fangdatum sichern" }));
+    await waitFor(() => expect(saves).toEqual(["/specimens/e9/catch-date"]), { timeout: 5_000 });
+    await expectArchiveLayer();
+    expect(route.search).toContain("group=location");
+    // Closing the layer leaves the list as the keeper chose it.
+    back();
+    await waitFor(() => expect(route.search).not.toContain("sheet="));
+    expect(route.search).toContain("group=location");
+  }, 25_000);
+
   it("US-QS-32 · Q-32 a save returns to the Archiv layer", async () => {
     const saves: string[] = [];
     stubPlantApi(saves, [ARCHIVED]);

@@ -1,16 +1,14 @@
 /** The comparison values as cells, pure helpers without rendering: `null` = unknown (P-08, US-BES-05, US-QS-24). */
 import type { DifficultyRow } from "@pflanzendex/core";
 import { zoneLabel } from "@pflanzendex/core";
-import {
-  isUnknown,
-  type Fact,
-} from "@/shared/patterns/responsive/responsive-table/fact-grid/fact-grid";
+import type { Fact } from "@/shared/patterns/responsive/responsive-table/fact-grid/fact-grid";
 import { DIFFICULTY } from "@/catalog";
 import { keepTogether } from "@/shared/lib/format";
-import { plurals } from "@/shared/lib/text-rules/texts";
+import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import table from "./difficulty-page.de.json";
 
 const plural = plurals(table);
+const t = texts(table);
 
 /** The fold of the comparison values that are missing: "1 Vergleichswert fehlt" (not the profile's "Angaben", US-QS-32). */
 export const missingValuesText = (count: number): string => plural.counted("missing", count);
@@ -49,16 +47,16 @@ const FACTS: { header: string; value: (r: DifficultyRow) => string | null }[] = 
 export const factsOf = (r: DifficultyRow): Fact[] =>
   FACTS.map((c) => ({ label: c.header, value: c.value(r) }));
 
-/** The two values of the entry; a value unknown for every species is hidden there (US-QS-24). */
-export const ENTRY_FACTS = (r: DifficultyRow): Fact[] => [
-  { label: "Schwierigkeit", value: level(r.difficulty) },
-  { label: "Lichtzone", value: zoneText(r) },
-];
-
-/** The entry line: the known values, the unknown ones as one count (US-QS-24, P-08). */
-export function entryLine(r: DifficultyRow, hidden: readonly string[]): string {
-  const shown = ENTRY_FACTS(r).filter((f) => !hidden.includes(f.label));
-  const known = shown.filter((f) => !isUnknown(f.value)).map((f) => f.value);
-  const missing = shown.length - known.length;
-  return [...known, missing > 0 ? missingValuesText(missing) : null].filter(Boolean).join(" · ");
+/**
+ * The entry line: the difficulty the list is ordered by, always, written out as "Schwierigkeit: leicht" or "Schwierigkeit
+ * unbekannt" (SG-STATE-06, P-08, #1934); the light zone only where it is known. A zone that is not known is not counted
+ * here: the layer of the species folds it with its next step (US-QS-24).
+ */
+export function entryLine(r: DifficultyRow): string {
+  const difficulty = level(r.difficulty);
+  const own =
+    difficulty === null
+      ? t("entry.difficultyUnknown")
+      : t("entry.difficulty", { level: difficulty.toLocaleLowerCase("de") });
+  return [own, zoneText(r)].filter(Boolean).join(" · ");
 }
