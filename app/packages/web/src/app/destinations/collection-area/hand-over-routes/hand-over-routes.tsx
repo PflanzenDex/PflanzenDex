@@ -111,7 +111,6 @@ function CollectionRoute(props: Wiring & { page: boolean }) {
       onAdd={h.toAddPlant}
       addPlant={{
         lookup: SPECIES_LOOKUP,
-        onMore: h.choose,
         species: h.newSpecies,
         onCreated: h.onCreated,
         onDismiss: () => h.setNewSpecies(null),

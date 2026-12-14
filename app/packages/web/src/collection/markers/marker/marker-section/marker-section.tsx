@@ -23,7 +23,7 @@ export type MarkerSectionProps = {
 
 /**
  * The marker of a further plant on step 2 (US-BES-03, issue 1638): its own chunk, loaded with the step. It reads the
- * plants of the chosen species, reports the rule to the flow (which presets the form and enables the save with a known
+ * plants of the chosen species, reports the rule to the flow (which starts the form and enables the save with a known
  * rule) and shows the field for an owned species or after a refused marker.
  */
 export function MarkerSection(props: MarkerSectionProps) {

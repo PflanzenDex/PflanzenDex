@@ -122,7 +122,7 @@ describe('US-BES-02 form "Create specimen"', () => {
         failed: false,
       },
     });
-    expect(h).toContain("Lichtbedarf");
+    expect(h).toContain("Lichtzone");
     expect(h).toContain("Aus Standort und Art ableiten");
     expect(h).toContain("Zone 3");
     expect(h).toContain("Stecklingslicht");

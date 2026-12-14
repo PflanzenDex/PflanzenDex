@@ -148,7 +148,6 @@ function AddPlantLayer(props: AreaProps & { addPlant: NonNullable<AreaProps["add
         api={props.api}
         token={props.token}
         onCatalog={props.onSpeciesChoose}
-        onMore={props.addPlant.onMore}
         species={props.addPlant.species}
         onCreated={props.addPlant.onCreated}
         onDismiss={props.addPlant.onDismiss}

@@ -37,6 +37,8 @@ const LOCATIONS = [
 ];
 const HIT = { id: "sp1", latinName: "Monstera deliciosa", germanName: "Fensterblatt" };
 const SPECIES = { ...HIT, lightDemandLux: 12000, standardLevel: 2, softLeaf: false };
+/** A species that names no light need (P-08): the catalog has no lux value and no default level for it (Q-119). */
+const NO_NEED = { ...HIT, lightDemandLux: null, standardLevel: null, softLeaf: null };
 const CARDS = [
   { id: "e0", name: "A", speciesId: "x", location: "Zuhause", caughtAt: "2026-01-01" },
   { id: "e9", name: "B", speciesId: "y", location: "Balkon", caughtAt: "2026-05-01" },
@@ -51,6 +53,7 @@ function server(
   zones: unknown[] = ZONES,
   locations: unknown[] = LOCATIONS,
   refuse: Refuse = () => null,
+  species: unknown = SPECIES,
 ) {
   writes.length = 0;
   vi.stubGlobal(
@@ -77,7 +80,7 @@ function server(
       if (path === "/specimens/archived") return response(200, { archived: [] });
       if (path === "/specimens/distribution") return response(200, EMPTY_DISTRIBUTION);
       if (path === "/species") return response(200, { species: [HIT] });
-      if (path === "/species/sp1") return response(200, SPECIES);
+      if (path === "/species/sp1") return response(200, species);
       return response(404, {});
     }),
   );
@@ -95,7 +98,6 @@ const LOOKUP = {
   },
   load: (api: string, _t: string, id: string) => get(`${api}/species/${id}`),
 };
-const onMore = vi.fn();
 let address = "";
 /** The address the app shows: the sheet "Pflanze anlegen" is `?sheet=new-plant` of the plants (US-QS-32, SG-SHEET-09). */
 function Probe() {
@@ -113,7 +115,6 @@ const props = {
   api: "http://api",
   token,
   onCatalog: () => {},
-  onMore,
 };
 /** The sheet at its address, above the list of the plants, around `content` (the default is the sheet itself). */
 const hosted = (content: ReactNode) =>
@@ -138,7 +139,6 @@ beforeEach(() => setViewportWidth(360));
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  onMore.mockClear();
 });
 
 describe("US-ONB-01 a further plant uses the two steps of the first plant (#896)", () => {
@@ -192,14 +192,6 @@ describe("US-ONB-01 a further plant uses the two steps of the first plant (#896)
     const place = (await screen.findByLabelText("Standort")) as HTMLSelectElement;
     expect(place.value).toBe("");
   });
-
-  it("US-ONB-01 Mehr Angaben opens the long form for the chosen species", async () => {
-    server();
-    view();
-    await toSave();
-    await userEvent.click(await screen.findByRole("button", { name: "Mehr Angaben" }));
-    expect(onMore).toHaveBeenCalledWith(expect.objectContaining({ id: "sp1" }));
-  });
 });
 
 describe("US-ONB-01 · US-BES-04 the first-plant steps (issue 1045)", () => {
@@ -249,6 +241,195 @@ describe("US-ONB-01 · US-BES-04 the first-plant steps (issue 1045)", () => {
       "Monstera",
     );
     expect(screen.queryByRole("button", { name: "Anlegen" })).toBeNull();
+  });
+});
+
+/** The disclosure "Mehr Angaben" of step 2: the native `details` around the further fields (DS-66). */
+const moreGroup = () => screen.getByText("Mehr Angaben").closest("details") as HTMLDetailsElement;
+const openMore = async () => {
+  await userEvent.click(await screen.findByText("Mehr Angaben"));
+  await waitFor(() => expect(moreGroup().open).toBe(true));
+};
+
+describe("US-QS-32 · F-0194 the further fields of step 2 unfold in place, under the words of the long form", () => {
+  it("US-QS-32 · F-0194 'Mehr Angaben' is a disclosure in step 2: it opens in place and shows Steckling and Fangdatum, the step and the sheet stay", async () => {
+    server();
+    view();
+    await toSave();
+    await screen.findByText("Mehr Angaben");
+    expect(moreGroup().open).toBe(false);
+    await openMore();
+    const group = within(moreGroup());
+    expect(group.getByLabelText("Das ist ein Steckling")).toBeTruthy();
+    expect(group.getByLabelText("Fangdatum")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Schritt 2 von 2: Pflanze sichern" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Anlegen" })).toBeTruthy();
+    // No second form and no swap to the long form: the sheet holds the one step (the place stays above the group).
+    expect(screen.queryByRole("form", { name: "Pflanze anlegen" })).toBeNull();
+    expect(address).toBe(ADD_PLANT_ADDRESS);
+    expect(moreGroup().contains(screen.getByLabelText("Standort"))).toBe(false);
+  });
+
+  it("US-QS-32 · F-0194 the place is not behind 'Mehr Angaben': it stays in step 2 where the keeper sets it", async () => {
+    server();
+    view();
+    await toSave();
+    const place = await screen.findByLabelText("Standort");
+    expect(place.closest("details")).toBeNull();
+  });
+
+  it("US-QS-32 · F-0194 nothing from the group is sent while it is closed: no cutting, no catch date", async () => {
+    server();
+    view();
+    await toSave();
+    await untilSaveEnabled();
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
+    await landed();
+    const body = writes.find((w) => w.path === "/specimens")?.body;
+    expect(body).not.toHaveProperty("status");
+    expect(body).not.toHaveProperty("catchDate");
+  });
+
+  it("US-QS-32 · F-0194 a cutting ticked in the group is saved as a cutting, and the group stays open while it is ticked (P-10)", async () => {
+    server();
+    view();
+    await toSave();
+    await openMore();
+    await userEvent.click(within(moreGroup()).getByLabelText("Das ist ein Steckling"));
+    // A filled field cannot be hidden: its summary does not close the group any more (DS-66).
+    await userEvent.click(screen.getByText("Mehr Angaben"));
+    expect(moreGroup().open).toBe(true);
+    await untilSaveEnabled();
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
+    await landed();
+    expect(writes.find((w) => w.path === "/specimens")?.body).toMatchObject({
+      speciesId: "sp1",
+      status: "cutting",
+    });
+  });
+
+  it("US-QS-32 · F-0194 a back-dated catch date is saved, an untouched one sends nothing (the server uses the local today)", async () => {
+    server();
+    view();
+    await toSave();
+    await openMore();
+    fireEvent.change(within(moreGroup()).getByLabelText("Fangdatum"), {
+      target: { value: "2026-01-15" },
+    });
+    await untilSaveEnabled();
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
+    await landed();
+    expect(writes.find((w) => w.path === "/specimens")?.body).toMatchObject({
+      catchDate: "2026-01-15",
+    });
+    cleanup();
+    server();
+    view();
+    await toSave();
+    await openMore();
+    await untilSaveEnabled();
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
+    await landed();
+    expect(writes.find((w) => w.path === "/specimens")?.body).not.toHaveProperty("catchDate");
+  });
+
+  it("US-QS-32 · F-0194 what the group holds survives Zurück: the cutting and the open group are still there", async () => {
+    server();
+    view();
+    await toSave();
+    await openMore();
+    await userEvent.click(within(moreGroup()).getByLabelText("Das ist ein Steckling"));
+    await userEvent.click(screen.getByRole("button", { name: "Zurück" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Monstera deliciosa/ }));
+    await screen.findByText("Mehr Angaben");
+    expect(moreGroup().open).toBe(true);
+    expect((screen.getByLabelText("Das ist ein Steckling") as HTMLInputElement).checked).toBe(true);
+  });
+
+  it("US-QS-32 · F-0194 there is one confirming action and its label is Anlegen, with no Weiter, no Speichern and no 'Mehr Angaben' button", async () => {
+    server();
+    view();
+    await toSave();
+    await screen.findByText("Mehr Angaben");
+    expect(screen.getAllByRole("button", { name: "Anlegen" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: /Weiter|Speichern|Sichern/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Mehr Angaben" })).toBeNull();
+  });
+});
+
+describe("US-QS-32 · Q-119 the light need shows in step 2 only when the species names no value", () => {
+  it("US-QS-32 · Q-119 a species with a value: no Lichtbedarf in step 2, it sits behind 'Mehr Angaben' with the hint 'Von der Art übernommen.'", async () => {
+    server();
+    view();
+    await toSave();
+    await screen.findByText("Mehr Angaben");
+    await untilSaveEnabled();
+    const group = moreGroup();
+    expect(group.open).toBe(false);
+    // The select is inside the closed group, nowhere above it.
+    const select = screen.getByLabelText("Lichtbedarf");
+    expect(group.contains(select)).toBe(true);
+    await openMore();
+    const field = within(moreGroup()).getByRole("combobox", { name: "Lichtbedarf" });
+    expect(within(field).getByRole("option", { name: /^Zone \d \(laut Art\)$/ })).toBeTruthy();
+    expect(within(moreGroup()).getByText("Von der Art übernommen.")).toBeTruthy();
+    expect(
+      screen.queryByText("Die Art nennt keinen Lichtbedarf. Trage ihn ein, wenn du ihn kennst."),
+    ).toBeNull();
+    expect(
+      screen.queryByText("Der Lichtbedarf kommt von der Art. Du kannst ihn ändern."),
+    ).toBeNull();
+  });
+
+  it("US-QS-32 · Q-119 · P-08 a species without a value: the field stands in step 2 itself, empty, with the hint to enter it when known", async () => {
+    server(CARDS, ZONES, LOCATIONS, () => null, NO_NEED);
+    view();
+    await toSave();
+    const field = (await screen.findByRole("combobox", {
+      name: "Lichtbedarf",
+    })) as HTMLSelectElement;
+    expect(field.closest("details")).toBeNull();
+    expect(field.value).toBe("");
+    expect(
+      within(field).getByRole("option", { name: "Unbekannt, die Art nennt keinen Wert" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("Die Art nennt keinen Lichtbedarf. Trage ihn ein, wenn du ihn kennst."),
+    ).toBeTruthy();
+    expect(screen.queryByText("Von der Art übernommen.")).toBeNull();
+    // Steckling and Fangdatum are still in the group, which holds no Lichtbedarf then.
+    expect(within(moreGroup()).queryByLabelText("Lichtbedarf")).toBeNull();
+  });
+
+  it("US-QS-32 · Q-119 a light need entered for a species without a value is sent as the zone", async () => {
+    server(CARDS, ZONES, LOCATIONS, () => null, NO_NEED);
+    view();
+    await toSave();
+    await userEvent.selectOptions(
+      await screen.findByRole("combobox", { name: "Lichtbedarf" }),
+      "z4",
+    );
+    await untilSaveEnabled();
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
+    await landed();
+    expect(writes.find((w) => w.path === "/specimens")?.body).toMatchObject({ lightZoneId: "z4" });
+  });
+
+  it("US-QS-32 · Q-119 a zone the keeper chose behind 'Mehr Angaben' is sent and keeps the group open", async () => {
+    server();
+    view();
+    await toSave();
+    await openMore();
+    await userEvent.selectOptions(
+      within(moreGroup()).getByRole("combobox", { name: "Lichtbedarf" }),
+      "z4",
+    );
+    await userEvent.click(screen.getByText("Mehr Angaben"));
+    expect(moreGroup().open).toBe(true);
+    await untilSaveEnabled();
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
+    await landed();
+    expect(writes.find((w) => w.path === "/specimens")?.body).toMatchObject({ lightZoneId: "z4" });
   });
 });
 
@@ -432,17 +613,15 @@ describe("US-QS-32 · SG-SHEET-09 Pflanze anlegen is a modal sheet at full heigh
     await waitFor(() => expect(address).toBe(ADD_PLANT_ADDRESS));
   });
 
-  it("US-QS-32 · SG-BTN-01 the step's back is a plain button, and 'Mehr Angaben' a ghost button, no filled grey one (ADR 0017)", async () => {
+  it("US-QS-32 · SG-BTN-01 the step's back is a plain button, and 'Mehr Angaben' is no button at all but the disclosure of the step (ADR 0017, F-0194)", async () => {
     server();
     view();
     await toSave();
     const back = screen.getByRole("button", { name: "Zurück" }).className.split(/\s+/);
     expect(back).toContain("text-primary");
     expect(back.some((c) => /^(border|bg)(-|$)/.test(c))).toBe(false);
-    const more = screen.getByRole("button", { name: "Mehr Angaben" }).className;
-    expect(more).toContain("hover:bg-accent");
-    expect(more).not.toContain("border-primary");
-    expect(more).not.toContain("bg-secondary");
+    expect(screen.queryByRole("button", { name: "Mehr Angaben" })).toBeNull();
+    expect(screen.getByText("Mehr Angaben").closest("summary")).not.toBeNull();
   });
 
   it("US-QS-32 · F-0068 · Q-118 step 1 asks no question above the field (its heading is for the screen reader), step 2 has a 16 px section label under the title of the sheet", async () => {
@@ -564,79 +743,6 @@ describe("US-BES-02 · US-QS-32 · SG-SHEET-09 a species handed over turns the s
     expect(onDrop).toHaveBeenCalledOnce();
   });
 
-  it("US-ONB-01 · US-QS-32 Mehr Angaben of the quick flow hands the species over, and the app gives it back as the long form", async () => {
-    server();
-    const onMoreCalls: unknown[] = [];
-    const Wrapper = () => {
-      const [species, setSpecies] = React.useState<typeof LONG_SPECIES | null>(null);
-      return (
-        <AddPlant
-          {...props}
-          onMore={(s) => {
-            onMoreCalls.push(s);
-            setSpecies({ ...s, hit: null } as never);
-          }}
-          species={species}
-          onDismiss={() => setSpecies(null)}
-        />
-      );
-    };
-    hosted(<Wrapper />);
-    await toSave();
-    await userEvent.click(await screen.findByRole("button", { name: "Mehr Angaben" }));
-    const form = await screen.findByRole("form", { name: "Pflanze anlegen" });
-    expect(onMoreCalls).toHaveLength(1);
-    expect(within(form).getByLabelText("Fangdatum")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Weiter" })).toBeNull();
-    expect(address).toBe(ADD_PLANT_ADDRESS);
-  });
-
-  /** The quick flow with the app's hand-over: "Mehr Angaben" gives the species back as `species`. */
-  function Handover() {
-    const [species, setSpecies] = React.useState<typeof LONG_SPECIES | null>(null);
-    return (
-      <AddPlant
-        {...props}
-        onMore={(s) => setSpecies({ ...s, hit: null } as never)}
-        species={species}
-        onDismiss={() => setSpecies(null)}
-      />
-    );
-  }
-
-  it("US-QS-32 · SG-FORM-06 what step 2 holds (the marker, the place) goes with the species into the long form, and its Abbrechen asks as step 2 did", async () => {
-    // The keeper owns a plant of the species, so step 2 asks for a marker (US-BES-03).
-    server([
-      {
-        id: "e0",
-        name: "Fensterblatt",
-        speciesId: "sp1",
-        location: "Zuhause",
-        caughtAt: "2026-01-01",
-      },
-    ]);
-    hosted(<Handover />);
-    await toSave();
-    const marker = await screen.findByLabelText(/^Kennzeichen/);
-    await userEvent.clear(marker);
-    await userEvent.type(marker, "Fenster");
-    await userEvent.selectOptions(await screen.findByLabelText("Standort"), "l1");
-    await userEvent.click(await screen.findByRole("button", { name: "Mehr Angaben" }));
-    const form = await screen.findByRole("form", { name: "Pflanze anlegen" });
-    expect((within(form).getByLabelText(/^Kennzeichen/) as HTMLInputElement).value).toBe("Fenster");
-    expect((within(form).getByLabelText("Standort") as HTMLSelectElement).value).toBe("l1");
-    // The form was not touched, but it holds what the keeper entered: the close asks, as it did in step 2.
-    await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
-    const question = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
-    await userEvent.click(within(question).getByRole("button", { name: "Weiter bearbeiten" }));
-    // The focus is back in the form, not on the page (WCAG 2.4.3).
-    await waitFor(() =>
-      expect(
-        screen.getByRole("dialog", { name: "Pflanze anlegen" }).contains(document.activeElement),
-      ).toBe(true),
-    );
-  });
-
   it("US-QS-32 · SG-SHEET-07 the long form is for new input: its first field takes the focus when it comes in", async () => {
     server();
     long();
@@ -669,6 +775,7 @@ describe("US-ONB-01 the derived light need names its zone the plain way (US-QS-2
     server(CARDS, LEGACY_ZONES);
     view();
     await toSave();
+    await openMore();
     const field = await screen.findByRole("combobox", { name: "Lichtbedarf" });
     expect(within(field).getByRole("option", { name: /^Zone \d \(laut Art\)$/ })).toBeTruthy();
     expect(within(field).queryByText(/Lampe/)).toBeNull();
@@ -734,16 +841,33 @@ const CLIENT_MARKER_TEXT =
 const MISSING_ANSWERS_TEXT = "Vergib zuerst alle fehlenden Kennzeichen, bevor du sicherst.";
 
 describe("US-BES-03 · US-QS-15 the marker of a further plant in the short form (issue 1638)", () => {
-  it("US-BES-03 · US-ONB-01 an owned species waits for the lazily loaded marker field, preset as in the long form, and saves with it (issue 1638)", async () => {
+  it("US-BES-03 · US-ONB-01 · US-QS-32 · Q-120 an owned species waits for the lazily loaded marker field, which starts empty with the example and one hint, and saves with the typed marker (issue 1638)", async () => {
     server(OWNED);
     view();
     await toSave();
     const marker = (await screen.findByLabelText("Kennzeichen")) as HTMLInputElement;
-    expect(marker.value).toBe("Klammer");
+    expect(marker.value).toBe("");
+    expect(marker.required).toBe(true);
+    expect(marker.placeholder).toBe("z. B. Klammer oder rot");
+    expect(screen.getAllByText("Unterscheidet deine Töpfe dieser Art.")).toHaveLength(1);
+    expect(screen.queryByText(/Voreinstellung/)).toBeNull();
     await untilSaveEnabled();
+    await userEvent.type(marker, "Fenster");
     await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     await landed();
-    expect(writes.find((w) => w.path === "/specimens")?.body).toMatchObject({ marker: "Klammer" });
+    expect(writes.find((w) => w.path === "/specimens")?.body).toMatchObject({ marker: "Fenster" });
+  });
+
+  it("US-QS-32 · Q-120 no marker is preset, also when no plant of the species carries 'Klammer': the field stays empty and an unfilled field blocks the save", async () => {
+    server([{ ...OWNED[0], marker: "Rot" }]);
+    view();
+    await toSave();
+    const marker = (await screen.findByLabelText("Kennzeichen")) as HTMLInputElement;
+    expect(marker.value).toBe("");
+    await untilSaveEnabled();
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
+    expect(await screen.findByText(CLIENT_MARKER_TEXT)).toBeTruthy();
+    expect(writes).toEqual([]);
   });
 
   it("US-BES-03 · US-ONB-01 a species the keeper does not own shows no marker field", async () => {
@@ -755,12 +879,11 @@ describe("US-BES-03 · US-QS-15 the marker of a further plant in the short form 
     expect(screen.queryByLabelText(/Kennzeichen/)).toBeNull();
   });
 
-  it("US-QS-32 · US-BES-03 a cleared marker is checked on send: the field shows its message and takes the focus, nothing is sent", async () => {
+  it("US-QS-32 · US-BES-03 an empty marker is checked on send: the field shows its message and takes the focus, nothing is sent", async () => {
     server(OWNED, ZONES, LOCATIONS, noMarkerWhenOwned);
     view();
     await toSave();
     const marker = await screen.findByLabelText("Kennzeichen");
-    await userEvent.clear(marker);
     await untilSaveEnabled();
     await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     expect(await screen.findByText(CLIENT_MARKER_TEXT)).toBeTruthy();
@@ -770,13 +893,13 @@ describe("US-BES-03 · US-QS-15 the marker of a further plant in the short form 
     expect(address).not.toContain("sheet=plant-");
   });
 
-  it("US-QS-32 · US-BES-03 a tap on save while the cleared marker is focused: the marker takes the message and the focus, nothing is sent (issue 2216)", async () => {
+  it("US-QS-32 · US-BES-03 a tap on save while the empty marker is focused: the marker takes the message and the focus, nothing is sent (issue 2216)", async () => {
     server(OWNED, ZONES, LOCATIONS, noMarkerWhenOwned);
     view();
     await toSave();
     const user = userEvent.setup();
     const marker = await screen.findByLabelText("Kennzeichen");
-    await user.clear(marker);
+    await user.click(marker);
     await untilSaveEnabled();
     const save = screen.getByRole("button", { name: "Anlegen" });
     // The button stands in the top bar, above the fields: the message of the marker moves nothing under the finger (SG-SHEET-04).
@@ -809,6 +932,7 @@ describe("US-BES-03 · US-QS-15 the marker of a further plant in the short form 
     view();
     await toSave();
     const answer = await screen.findByLabelText("Kennzeichen für „Alt“");
+    await userEvent.type(screen.getByLabelText("Kennzeichen"), "Blau");
     await untilSaveEnabled();
     await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     expect(await screen.findByText(MISSING_ANSWERS_TEXT)).toBeTruthy();
@@ -880,11 +1004,12 @@ describe("US-BES-03 · US-QS-15 the marker of a further plant in the short form 
     view();
     await toSave();
     await userEvent.type(await screen.findByLabelText("Kennzeichen für „Alt“"), "Gelb");
+    await userEvent.type(screen.getByLabelText("Kennzeichen"), "Blau");
     await untilSaveEnabled();
     await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     await landed();
     expect(writes.find((w) => w.path === "/specimens")?.body).toMatchObject({
-      marker: "Klammer",
+      marker: "Blau",
       markers: [{ specimenId: "e5", marker: "Gelb" }],
     });
   });
@@ -943,7 +1068,6 @@ describe("US-BES-03 · US-QS-15 the marker of a further plant in the short form 
     view();
     await toSave();
     const marker = (await screen.findByLabelText("Kennzeichen")) as HTMLInputElement;
-    await userEvent.clear(marker);
     await userEvent.type(marker, "Blau");
     await userEvent.click(screen.getByRole("button", { name: "Zurück" }));
     await userEvent.click(await screen.findByRole("button", { name: /Monstera deliciosa/ }));
@@ -1025,6 +1149,7 @@ describe("US-ONB-01 · issue 2098 the zones of a further plant when the device i
     pending.push(...ZONES);
     link.mockReturnValue(true);
     await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
+    await openMore();
     const select = await screen.findByRole("combobox", { name: "Lichtbedarf" });
     expect(within(select).getByRole("option", { name: "Zone 4" })).toBeTruthy();
     expect(writes.filter((w) => w.path === "/light-zones/defaults")).toHaveLength(1);
@@ -1037,11 +1162,11 @@ describe("US-ONB-01 · issue 2098 the zones of a further plant when the device i
     await toSave();
     await screen.findByText(REASON);
     const marker = (await screen.findByLabelText("Kennzeichen")) as HTMLInputElement;
-    await userEvent.clear(marker);
     await userEvent.type(marker, "Blau");
     pending.push(...ZONES);
     link.mockReturnValue(true);
     await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
+    await openMore();
     await screen.findByRole("combobox", { name: "Lichtbedarf" });
     expect(((await screen.findByLabelText("Kennzeichen")) as HTMLInputElement).value).toBe("Blau");
     expect(screen.getByText("Monstera deliciosa", { selector: "i" })).toBeTruthy();

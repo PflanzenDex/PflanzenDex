@@ -1,7 +1,6 @@
 {
   "created": "{name} ist angelegt",
   "back": "Zurück",
-  "more": "Mehr Angaben",
   "create": "Anlegen",
   "step": "Schritt {n} von {total}: {title}",
   "stepOf": "Schritt {n} von {total}",

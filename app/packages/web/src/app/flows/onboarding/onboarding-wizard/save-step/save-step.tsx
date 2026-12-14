@@ -1,88 +1,32 @@
 import { Suspense, useRef, type ReactNode } from "react";
+import type { UseFormReturn } from "react-hook-form";
 import {
+  lightNeedUnknown,
   speciesDisplayName,
-  zoneDerive,
   type LightZone,
   type Species,
-  zoneLabel,
 } from "@pflanzendex/core";
-import { Select } from "@/shared/ui/select";
-import { Label } from "@/shared/ui/label";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Skeleton } from "@/shared/ui/skeleton";
-import { MarkerSection, type MarkerSectionProps } from "@/collection";
+import {
+  CreateMore,
+  MarkerSection,
+  type CreateFields,
+  type MarkerSectionProps,
+} from "@/collection";
 import { RefusalClose } from "@/shared/patterns/states/banner/banner";
-import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { ZoneField, derivedZone } from "./zone-field/zone-field";
 import table from "./save-step.de.json";
 
 const ui = texts(table);
 
 /** A block of the field's size while the section's chunk arrives; it shows after the delay (DS-57, issue 1726). */
-function FieldSkeleton() {
+function FieldSkeleton(props: { className?: string }) {
   return (
     <DelayedSkeleton>
-      <Skeleton className="h-20 w-full" />
+      <Skeleton className={props.className ?? "h-20 w-full"} />
     </DelayedSkeleton>
-  );
-}
-
-/** The zone the species needs, derived live from its light demand (FR-BES-10); `null` = unknown (P-08). */
-export const derivedZone = (species: Species, zones: readonly LightZone[]): LightZone | null => {
-  const d = zoneDerive(
-    {
-      lightDemandLux: species.lightDemandLux,
-      standardLevel: species.standardLevel,
-      softLeaf: species.softLeaf,
-    },
-    zones,
-  );
-  return d.kind === "zone" ? d.zone : null;
-};
-
-/**
- * The light need field: the select with the derived value first. While the zones are missing, the reason and a retry
- * replace the whole block, so no empty list looks like a choice (US-ONB-01, issue 2098, P-10).
- */
-function ZoneField(props: {
-  zones: readonly LightZone[] | null;
-  derived: LightZone | null;
-  zoneId: string;
-  onZone: (id: string) => void;
-  zonesError: string | null | undefined;
-  onRetryZones: (() => void) | undefined;
-}) {
-  // The zones load again by themselves when the device is back online (useOwnZones, issue 2098): `ownOffline` keeps
-  // RequestState from loading them a second time (US-QS-32).
-  if (props.zonesError)
-    return (
-      <RequestState
-        status="error"
-        errorText={props.zonesError}
-        onRetry={props.onRetryZones ?? (() => undefined)}
-        ownOffline
-      />
-    );
-  return (
-    <>
-      <Label htmlFor="first-plant-zone">{ui("zoneLabel")}</Label>
-      <Select
-        id="first-plant-zone"
-        value={props.zoneId}
-        disabled={props.zones === null}
-        onChange={(e) => props.onZone(e.target.value)}
-      >
-        <option value="">
-          {props.derived ? ui("derived", { name: zoneLabel(props.derived.name) }) : ui("unknown")}
-        </option>
-        {(props.zones ?? []).map((z) => (
-          <option key={z.id} value={z.id}>
-            {zoneLabel(z.name)}
-          </option>
-        ))}
-      </Select>
-      <p className="m-0 text-sm text-muted-foreground">{ui("hint")}</p>
-    </>
   );
 }
 
@@ -96,11 +40,30 @@ function SaveRefusal(props: { text: string; dismiss: (() => void) | undefined })
   );
 }
 
-/**
- * Step 2 of the first plant (US-ONB-01): the light need is prefilled from the species as a value to change, never as
- * a question. Empty value = derived, so nothing derived is stored (P-01).
- */
-export function SaveStep(props: {
+/** The marker section arrives with its own chunk (issue 1638): a block of the field's size meanwhile. */
+function MarkerPart(props: {
+  species: Species;
+  marker: Omit<MarkerSectionProps, "speciesId" | "speciesName">;
+}) {
+  const { species, marker } = props;
+  return (
+    <Suspense fallback={<FieldSkeleton />}>
+      <MarkerSection
+        key={species.id}
+        form={marker.form}
+        api={marker.api}
+        token={marker.token}
+        refusal={marker.refusal}
+        report={marker.report}
+        speciesId={species.id}
+        speciesName={speciesDisplayName(species)}
+      />
+    </Suspense>
+  );
+}
+
+/** What step 2 takes from the flow. */
+interface SaveStepProps {
   species: Species;
   zones: readonly LightZone[] | null;
   /** The German reason the zones could not be read or made: the zone block shows it with a retry (issue 2098). */
@@ -120,9 +83,22 @@ export function SaveStep(props: {
   marker?: Omit<MarkerSectionProps, "speciesId" | "speciesName">;
   /** More fields of the step, e.g. the suggested place of a further plant. */
   children?: ReactNode;
+  /**
+   * The further fields of a further plant unfold in place behind "Mehr Angaben" (F-0194, SG-FORM-04): the cutting, the
+   * catch date and, for a species that names a light need, the light need itself (Q-119). It takes the form of the flow,
+   * which keeps what the keeper entered. Without it the step is the one of the first plant: the light need always shows.
+   */
+  further?: { form: UseFormReturn<CreateFields> };
   /** "Schritt n von m": said once, by the focused heading (US-ACC-03, issue 1612). */
   stepLabel?: string;
-}) {
+}
+
+/**
+ * Step 2 of the first plant (US-ONB-01): the light need is prefilled from the species as a value to change, never as
+ * a question. Empty value = derived, so nothing derived is stored (P-01). With `further` (a further plant, US-QS-32)
+ * the step shows the light need only when the species names no value (Q-119); the other fields unfold in place.
+ */
+export function SaveStep(props: SaveStepProps) {
   const { species, zones } = props;
   const derived = zones ? derivedZone(species, zones) : null;
   const heading = useRef<HTMLHeadingElement>(null);
@@ -131,6 +107,21 @@ export function SaveStep(props: {
     heading.current?.focus();
     props.onRetryZones?.();
   };
+  // A value of the species is taken over and sits behind "Mehr Angaben"; a species without one, the reason of a failed
+  // read of the zones (it must not hide, P-10) and the first plant keep the field on the step (Q-119).
+  const named = !lightNeedUnknown(species);
+  const inGroup = props.further !== undefined && named && !props.zonesError;
+  const zoneBlock = (
+    <ZoneField
+      zones={zones}
+      derived={derived}
+      zoneId={props.zoneId}
+      onZone={props.onZone}
+      zonesError={props.zonesError}
+      onRetryZones={retry}
+      hint={ui(!props.further ? "hint" : named ? "hintTaken" : "hintNone")}
+    />
+  );
   return (
     <section className="flex flex-col gap-3">
       <h2 ref={heading} tabIndex={-1} className="text-base font-semibold">
@@ -142,30 +133,19 @@ export function SaveStep(props: {
         <i>{species.latinName}</i>
         {species.germanName ? ` (${species.germanName})` : ""}
       </p>
-      {props.marker && (
-        // The section arrives with its own chunk (issue 1638): a block of the field's size meanwhile.
-        <Suspense fallback={<FieldSkeleton />}>
-          <MarkerSection
-            key={species.id}
-            form={props.marker.form}
-            api={props.marker.api}
-            token={props.marker.token}
-            refusal={props.marker.refusal}
-            report={props.marker.report}
-            speciesId={species.id}
-            speciesName={speciesDisplayName(species)}
+      {props.marker && <MarkerPart species={species} marker={props.marker} />}
+      {!inGroup && zoneBlock}
+      {props.children}
+      {props.further && (
+        // The group arrives with its own chunk: a block of a closed group's size meanwhile.
+        <Suspense fallback={<FieldSkeleton className="h-11 w-full" />}>
+          <CreateMore
+            form={props.further.form}
+            light={inGroup ? <div className="flex flex-col gap-3">{zoneBlock}</div> : null}
+            forced={props.zoneId !== ""}
           />
         </Suspense>
       )}
-      <ZoneField
-        zones={zones}
-        derived={derived}
-        zoneId={props.zoneId}
-        onZone={props.onZone}
-        zonesError={props.zonesError}
-        onRetryZones={retry}
-      />
-      {props.children}
       {props.error && <SaveRefusal text={props.error} dismiss={props.dismiss} />}
     </section>
   );

@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import type { Species, LightLocation, LightZone } from "@pflanzendex/core";
-import type { CreateFields } from "../../model/schemas";
 import { FormBar } from "@/shared/ui/form-bar";
 import { Form, FormRoot } from "@/shared/ui/form";
 import { isKeyConflict, type ApiError } from "../../../../shared/data";
@@ -65,8 +64,8 @@ function useFocusFirstField(id: string) {
 
 /**
  * Create specimen (US-BES-02, US-BES-03): only the species is required for the first specimen. The name is fixed
- * before saving and is already shown here (DM-BES-03). From the second specimen on the marker is required (preset
- * "Klammer"); from the third on the form asks for the markers that existing specimens still miss, before it saves.
+ * before saving and is already shown here (DM-BES-03). From the second specimen on the marker is required (it starts
+ * empty, with an example, Q-120); from the third on the form asks for the markers that existing specimens still miss, before it saves.
  * The location is unknown until the keeper chooses one, since a target location is supplied only by the care phase
  * (PHA); none of it is invented (P-08). It is the content of the sheet "Pflanze anlegen" (US-QS-32, SG-SHEET-09): the species
  * is its first line, "Abbrechen" and "Anlegen" are in the top bar, and typed input is asked about before a close.
@@ -82,8 +81,6 @@ export function CreateForm(props: {
   errorStart?: ApiError;
   /** Frees the key of the create when the keeper dismisses a key conflict (US-QS-03). */
   onDismissRefusal?: () => void;
-  /** The input of the quick flow that "Mehr Angaben" carried over (see `useCreateFormState`). */
-  start?: CreateFields;
 }) {
   const { form, rule, error, alertText, dismiss, speciesName, submit, today } =
     useCreateFormState(props);

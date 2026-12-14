@@ -129,14 +129,33 @@ describe("US-BES-03 form: the marker of the 2nd and 3rd specimen", () => {
     expect((field as HTMLInputElement).value).toBe("");
   });
 
-  it('2nd specimen: the marker is required and preset to "Klammer", freely changeable', async () => {
+  it("US-QS-32 · Q-120 the marker starts empty in the long form: the example 'z. B. Klammer oder rot' and one hint, for the 1st and the 2nd specimen alike", async () => {
+    fakeServer([]);
+    const first = render(createPage(species));
+    const field = (await screen.findByLabelText("Kennzeichen (optional)")) as HTMLInputElement;
+    expect(field.value).toBe("");
+    expect(field.placeholder).toBe("z. B. Klammer oder rot");
+    expect(screen.getAllByText("Unterscheidet deine Töpfe dieser Art.")).toHaveLength(1);
+    expect(screen.queryByText(/Voreinstellung/)).toBeNull();
+    expect(screen.queryByText(/Nur nötig, wenn du schon eine Pflanze/)).toBeNull();
+    first.unmount();
+    cleanup();
+    fakeServer([card("e1", null)]);
+    render(createPage(species));
+    const second = (await screen.findByLabelText("Kennzeichen")) as HTMLInputElement;
+    expect(second.value).toBe("");
+    expect(second.placeholder).toBe("z. B. Klammer oder rot");
+    expect(screen.getAllByText("Unterscheidet deine Töpfe dieser Art.")).toHaveLength(1);
+    expect(screen.queryByText(/Voreinstellung/)).toBeNull();
+  });
+
+  it("2nd specimen: the marker is required and starts empty, freely typed (Q-120)", async () => {
     const posts = fakeServer([card("e1", null)]);
     render(createPage(species));
     const field = (await screen.findByLabelText("Kennzeichen")) as HTMLInputElement;
-    expect(field.value).toBe("Klammer");
+    expect(field.value).toBe("");
     expect(field.required).toBe(true);
-    expect(screen.getByText("Name: Bogenhanf – Klammer")).toBeTruthy();
-    await userEvent.clear(field);
+    expect(screen.getByText("Name: Bogenhanf")).toBeTruthy();
     await userEvent.type(field, "rot");
     expect(screen.getByText("Name: Bogenhanf – rot")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
@@ -148,13 +167,13 @@ describe("US-BES-03 form: the marker of the 2nd and 3rd specimen", () => {
   it("2nd specimen with an empty marker: not sent, the form says why (P-10)", async () => {
     const posts = fakeServer([card("e1", null)]);
     render(createPage(species));
-    await userEvent.clear(await screen.findByLabelText("Kennzeichen"));
+    await screen.findByLabelText("Kennzeichen");
     await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Kennzeichen");
     expect(posts).toHaveLength(0);
   });
 
-  it("the preset is not offered when a specimen already carries it", async () => {
+  it("US-QS-32 · Q-120 no preset is offered, whether or not a specimen already carries 'Klammer'", async () => {
     fakeServer([card("e1", null), card("e2", "Klammer")]);
     render(createPage(species));
     const field = (await screen.findByLabelText("Kennzeichen")) as HTMLInputElement;
@@ -189,6 +208,7 @@ describe("US-BES-03 form: the marker of the 2nd and 3rd specimen", () => {
       apiError("specimen.marker_taken", "Dieses Kennzeichen gibt es bei dieser Art schon."),
     );
     render(createPage(species));
+    await userEvent.type(await screen.findByLabelText("Kennzeichen"), "Klammer");
     await userEvent.click(await screen.findByRole("button", { name: "Anlegen" }));
     expect((await screen.findByRole("alert")).textContent).toContain(
       "gibt es bei dieser Art schon",

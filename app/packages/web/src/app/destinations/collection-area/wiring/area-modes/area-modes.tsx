@@ -41,12 +41,11 @@ export type AreaProps = {
   onAdd?: () => void;
   /**
    * What the sheet "Pflanze anlegen" needs from the app (US-QS-32, SG-SHEET-09); without it the area has no such sheet. It is the
-   * quick flow, or the long form for `species` (from "Mehr Angaben", the catalog or a bought wish); `onCreated` hands the new
+   * quick flow, or the long form for `species` (from the catalog or a bought wish); `onCreated` hands the new
    * specimen over (US-WUN-05) and `onDismiss` drops the species when the sheet is left without a plant.
    */
   addPlant?: {
     lookup: SpeciesLookup;
-    onMore: (species: Species) => void;
     species: Species | null;
     onCreated: (specimen: Specimen) => void;
     onDismiss: () => void;
