@@ -191,7 +191,7 @@ describe("US-POK-08 sort", () => {
     expect(within(layer).getByText(/Artenzahl der Gattungen ist noch unbekannt/)).toBeTruthy();
   });
 
-  it("US-POK-08 · US-QS-15 · SG-LIST-06 · SG-LIST-08 by family: every family is a section with its count, the chips only jump, 'n / unbekannt' is named", async () => {
+  it("US-POK-08 · US-QS-15 · SG-LIST-06 · SG-LIST-08 by family: every family is a section with its count, the chips only jump (US-QS-32, F-0142)", async () => {
     await open();
     await sortBy("Familie");
     const jump = screen.getByRole("group", { name: "Zur Familie springen" });
@@ -205,13 +205,17 @@ describe("US-POK-08 sort", () => {
           b.querySelector("svg") !== null,
         ]),
     ).toEqual([
-      ["Asphodelaceae · 1 / unbekannt", false, false],
-      ["Moraceae · 2 / unbekannt", false, false],
+      ["Asphodelaceae · 1 Art", false, false],
+      ["Moraceae · 2 Arten", false, false],
     ]);
     // Every family is on the page: no chooser hides one (owner decision 2026-11-22).
     expect(shown()).toEqual(["Aloe vera", "Ficus lyrata", "Ficus elastica"]);
-    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toContain(
-      "Moraceae (Maulbeergewächse) · 2 / unbekannt",
+    // The caption names its nouns and says why there is no total: "n Arten gefangen · Artenzahl unbekannt" (SG-STATE-06, SG-FMT-03, P-08).
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(
+      expect.arrayContaining([
+        "Asphodelaceae · 1 Art gefangen · Artenzahl unbekannt",
+        "Moraceae (Maulbeergewächse) · 2 Arten gefangen · Artenzahl unbekannt",
+      ]),
     );
     const moraceae = screen.getByRole("region", { name: /^Moraceae/ });
     expect(

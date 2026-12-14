@@ -54,9 +54,25 @@ describe("US-LIC-01 the distribution names the species without lux need (P-08, P
     );
     const link = screen.getByRole("link", { name: "Lichtbedarf eintragen für „Bogenhanf“" });
     expect(link.getAttribute("href")).toBe("/collection/species/s9?sheet=care");
-    expect(screen.getByText(/Nicht mitgezählt: 1 mit unbekannter Zone/).textContent).toContain(
-      "Lichtbedarf eintragen",
+    expect(screen.getByText(/Nicht mitgezählt: 1 mit unbekannter Zone/)).toBeTruthy();
+  });
+
+  it("US-QS-32 · SG-TOUCH-01 · F-0130 the next step is a tinted button of full size, not a 17 px link inside a footnote", () => {
+    render(
+      <MemoryRouter>
+        <DistributionView
+          distribution={distribution({
+            lightNeedUnknown: [{ speciesId: "s9", speciesName: "Bogenhanf" }],
+            notCounted: { cuttingLight: 0, archived: 0, zoneUnknown: 1 },
+          })}
+        />
+      </MemoryRouter>,
     );
+    const link = screen.getByRole("link", { name: "Lichtbedarf eintragen für „Bogenhanf“" });
+    const tokens = link.className.split(/\s+/);
+    expect(tokens).toContain("min-h-[44px]");
+    expect(tokens).toContain("bg-accent");
+    expect(link.closest("p")).toBeNull();
   });
 });
 
@@ -112,7 +128,7 @@ describe("US-LIC-02 view of the distribution", () => {
     expect(screen.getByText(/auf die Wunschliste/)).toBeTruthy();
   });
 
-  it("explains that cutting light does not count and names the specimens that were not counted (P-10)", () => {
+  it("names the specimens that were not counted, one line, archived ones need no mention (P-10, F-0130)", () => {
     render(
       <DistributionView
         distribution={distribution({
@@ -122,8 +138,29 @@ describe("US-LIC-02 view of the distribution", () => {
     );
     const rest = screen.getByText(/Nicht mitgezählt/);
     expect(rest.textContent).toContain("2 unter Stecklingslicht");
-    expect(rest.textContent).toContain("1 archiviert");
     expect(rest.textContent).toContain("3 mit unbekannter Zone");
+    expect(rest.textContent).not.toContain("archiviert");
+  });
+
+  it("US-QS-32 · SG-COPY-05 the rule of precedence is behind 'Mehr erfahren', the line itself names only the counts", () => {
+    render(
+      <DistributionView
+        distribution={distribution({
+          notCounted: { cuttingLight: 2, archived: 0, zoneUnknown: 0 },
+        })}
+      />,
+    );
+    const rule = screen.getByText(/Stecklingslicht zählt nicht; es zählt die Zone der Pflanze/);
+    const details = rule.closest("details");
+    expect(details).not.toBeNull();
+    expect(within(details as HTMLElement).getByText("Mehr erfahren")).toBeTruthy();
+    expect(screen.getByText(/Nicht mitgezählt/).closest("details")).toBeNull();
+  });
+
+  it("US-QS-32 · SG-HEAD-03 the distribution has no heading of its own below the title of its sheet", () => {
+    render(<DistributionView distribution={distribution()} />);
+    expect(screen.queryByRole("heading")).toBeNull();
+    expect(screen.getByRole("region", { name: "Verteilung auf die Lichtzonen" })).toBeTruthy();
   });
 
   it("US-BES-08 the note about unknown zones says where the incomplete specimens are named (P-09, P-10)", () => {
@@ -173,6 +210,81 @@ describe("US-LIC-02 view of the distribution", () => {
   });
 });
 
+describe("US-QS-32 · SG-STATE-01 · SG-LIST-05 · F-0132 the sheet while no plant stands in a zone fits the account", () => {
+  const noneCounted = (notCounted: Distribution["notCounted"]) =>
+    distribution({
+      zones: [
+        { zone: zone(2), count: 0 },
+        { zone: zone(3), count: 0 },
+        { zone: zone(4), count: 0 },
+      ],
+      thinnest: [],
+      notCounted,
+      hint: {
+        text: "Noch keine Pflanze steht in einer Zone für erwachsene Pflanzen.",
+        nextAction: "Lege eine Pflanze an und ordne ihrem Standort eine Lichtzone zu.",
+      },
+    });
+  const show = (d: Distribution) =>
+    render(
+      <MemoryRouter>
+        <DistributionView distribution={d} />
+      </MemoryRouter>,
+    );
+
+  it("a plant without a zone: it says so and offers 'Standort setzen'; no advice to create a plant, no zero rows", () => {
+    show(noneCounted({ cuttingLight: 0, archived: 0, zoneUnknown: 1 }));
+    expect(screen.getByText("1 Pflanze ohne Lichtzone.")).toBeTruthy();
+    const action = screen.getByRole("link", { name: "Standort setzen" });
+    expect(action.getAttribute("href")).toBe("/today/hints");
+    expect(action.className.split(/\s+/)).toContain("bg-accent");
+    expect(screen.queryByText(/Lege eine Pflanze an/)).toBeNull();
+    expect(screen.queryByRole("list", { name: "Pflanzen je Lichtzone" })).toBeNull();
+    expect(screen.queryByText(/Zone 2: 0 Pflanzen/)).toBeNull();
+  });
+
+  it("several plants without a zone are counted in the plural", () => {
+    show(noneCounted({ cuttingLight: 0, archived: 0, zoneUnknown: 3 }));
+    expect(screen.getByText("3 Pflanzen ohne Lichtzone.")).toBeTruthy();
+  });
+
+  it("no plant at all: 'Noch keine Pflanze.' and 'Pflanze anlegen', nothing else", () => {
+    const { container } = show(noneCounted({ cuttingLight: 0, archived: 0, zoneUnknown: 0 }));
+    expect(screen.getByText("Noch keine Pflanze.")).toBeTruthy();
+    const action = screen.getByRole("link", { name: "Pflanze anlegen" });
+    expect(action.getAttribute("href")).toBe("/collection?view=plants&sheet=new-plant");
+    expect(screen.queryByRole("list", { name: "Pflanzen je Lichtzone" })).toBeNull();
+    expect(container.querySelectorAll("[data-bar]")).toHaveLength(0);
+    expect(screen.queryByText(/Nicht mitgezählt/)).toBeNull();
+  });
+
+  it("only plants under cutting light: the core's one line and the count, no advice to create a plant", () => {
+    show(noneCounted({ cuttingLight: 2, archived: 0, zoneUnknown: 0 }));
+    expect(
+      screen.getByText("Noch keine Pflanze steht in einer Zone für erwachsene Pflanzen."),
+    ).toBeTruthy();
+    expect(screen.getByText(/Nicht mitgezählt: 2 unter Stecklingslicht/)).toBeTruthy();
+    expect(screen.queryByText(/Lege eine Pflanze an/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Pflanze anlegen" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Pflanzen je Lichtzone" })).toBeNull();
+  });
+
+  it("while one zone holds a plant the zone rows stay, with the zero rows of the others (nothing disappears)", () => {
+    show(
+      distribution({
+        zones: [
+          { zone: zone(2), count: 1 },
+          { zone: zone(3), count: 0 },
+        ],
+        thinnest: [zone(3)],
+      }),
+    );
+    expect(
+      within(screen.getByRole("list", { name: "Pflanzen je Lichtzone" })).getAllByRole("listitem"),
+    ).toHaveLength(2);
+  });
+});
+
 describe("US-QS-07 · DS-32 distribution bars", () => {
   const bars = (container: HTMLElement) =>
     Array.from(container.querySelectorAll<HTMLElement>("[data-bar]"));
@@ -200,15 +312,17 @@ describe("US-QS-07 · DS-32 distribution bars", () => {
     expect(bars(container).map((b) => b.style.getPropertyValue("--value"))).toEqual(["0", "100"]);
   });
 
-  it("US-QS-07 · DS-32 with all counts 0 no bar is filled", () => {
+  it("US-QS-07 · DS-32 · SG-LIST-05 with all counts 0 no bar is drawn: the rows of zero are hidden (US-QS-32)", () => {
     const { container } = render(
-      <DistributionView
-        distribution={distribution({
-          zones: [{ zone: zone(2), count: 0 }],
-        })}
-      />,
+      <MemoryRouter>
+        <DistributionView
+          distribution={distribution({
+            zones: [{ zone: zone(2), count: 0 }],
+          })}
+        />
+      </MemoryRouter>,
     );
-    expect(bars(container).map((b) => b.style.getPropertyValue("--value"))).toEqual(["0"]);
+    expect(bars(container)).toHaveLength(0);
   });
 
   it("US-QS-32 · SG-COLOR-04 issue 2166 every zone bar is neutral, also the bars of the other zones; the thinnest zones keep their words only", () => {
@@ -248,7 +362,7 @@ describe("US-LIC-02 collection page shows the distribution", () => {
       await screen.findByRole("button", { name: /^Lichtzonen Zone 3, Zone 4 am leersten/ }),
     );
     expect(
-      await screen.findByRole("heading", { name: "Verteilung auf die Lichtzonen" }),
+      await screen.findByRole("region", { name: "Verteilung auf die Lichtzonen" }),
     ).toBeTruthy();
     expect(screen.getByText(/Zone 3 und Zone 4 sind gleich wenig besetzt/)).toBeTruthy();
   });

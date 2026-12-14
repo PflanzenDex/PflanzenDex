@@ -2,7 +2,7 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { SpecimenCard } from "@pflanzendex/core";
-import { MemoryRouter, useLocation } from "react-router";
+import { MemoryRouter, useLocation, useNavigationType } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { renderInTopBar } from "@/shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot.test-helpers";
@@ -90,7 +90,11 @@ function stubServer(list: readonly ReturnType<typeof card>[] = cards, record?: (
 
 function Probe() {
   const l = useLocation();
-  return <p data-testid="address">{l.pathname + l.search}</p>;
+  return (
+    <p data-testid="address" data-navigation={useNavigationType()}>
+      {l.pathname + l.search}
+    </p>
+  );
 }
 
 const renderAt = (path: string) =>
@@ -195,13 +199,13 @@ describe("US-QS-19 the plants can be grouped by care phase or by location", () =
     ]);
     // Every place stands in the one list, in the order of the summary; no chooser hides one.
     // The default text matcher turns the no-break space into a plain one, so the first heading is awaited by its place (SG-TYPE-07).
-    await screen.findByRole("heading", { level: 3, name: /^Flur · Zone unbekannt/ });
+    await screen.findByRole("heading", { level: 3, name: /^Flur · Lichtzone unbekannt/ });
     // The heading level follows the page: the area's title is the h1 and "Pflanzen" its h2 (SG-HEAD-03), so the places are h3.
     const headings = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
     expect(headings).toEqual([
-      "Flur · Zone unbekannt · 1\u00a0Pflanze",
+      "Flur · Lichtzone unbekannt · 1\u00a0Pflanze",
       "Wohnzimmer · Zone 2 · 2\u00a0Pflanzen",
-      "Standort unbekannt · Zone unbekannt · 1\u00a0Pflanze",
+      "Standort unbekannt · 1\u00a0Pflanze",
     ]);
     const sections = screen
       .getAllByRole("region")
@@ -292,6 +296,37 @@ describe("US-QS-19 the plants can be grouped by care phase or by location", () =
     await openView();
     await userEvent.click(screen.getByRole("button", { name: "Alle" }));
     expect(screen.getByTestId("address").textContent).toBe("/collection?view=plants");
+  });
+
+  it("US-QS-32 · SG-COLOR-03 · SG-NAV-05 the chosen grouping is a pressed chip with the check mark of the icon set, and choosing replaces the history entry", async () => {
+    renderAt("/collection?view=plants");
+    await screen.findByText("4 Pflanzen");
+    await openView();
+    const chosen = screen.getByRole("button", { name: "Alle" });
+    expect(chosen.textContent).toBe("Alle");
+    expect(chosen.querySelector("svg")).not.toBeNull();
+    expect(chosen.className).toContain("border-primary");
+    expect(chosen.className).toContain("font-semibold");
+    const other = screen.getByRole("button", { name: "Nach Standort" });
+    expect(other.querySelector("svg")).toBeNull();
+    expect(other.className).not.toContain("border-primary");
+    expect(screen.getByTestId("address").getAttribute("data-navigation")).toBe("PUSH");
+    await userEvent.click(other);
+    expect(screen.getByTestId("address").getAttribute("data-navigation")).toBe("REPLACE");
+  });
+
+  it("US-QS-32 tapping the chosen grouping again closes the layer and keeps the address of the list", async () => {
+    renderAt("/collection?view=plants&group=location");
+    await screen.findByText("4 Pflanzen");
+    await openView();
+    expect(screen.getByTestId("address").textContent).toBe(
+      "/collection?view=plants&group=location&sheet=view",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Nach Standort" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Ansicht" })).toBeNull());
+    expect(screen.getByTestId("address").textContent).toBe(
+      "/collection?view=plants&group=location",
+    );
   });
 
   it("US-QS-19 an unknown group in the address shows all plants; the species mode opens its own Ansicht (issue 1096)", async () => {

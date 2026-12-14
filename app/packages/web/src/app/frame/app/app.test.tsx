@@ -579,7 +579,7 @@ describe("US-ACC-01 App", () => {
     fakeServer();
     mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/care-phases");
-    expect(await screen.findByText("Noch keine Pflanze hat eine Phase.")).toBeTruthy();
+    expect(await screen.findByText(/^Keine Pflanze hat eine Pflegephase\./)).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Ansicht" }));
     expect(

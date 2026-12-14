@@ -226,7 +226,8 @@ describe("US-QS-19 the layers of the plants", () => {
     expect(screen.getByTestId("address").textContent).toBe("?sheet=zones");
     expect(within(layer).getByText(/Zone 3: 1 Pflanze/)).toBeTruthy();
     expect(within(layer).getByText(/am leersten/)).toBeTruthy();
-    expect(within(layer).getByText(/Stecklingslicht zählt nicht/)).toBeTruthy();
+    // Every plant counts here, so the layer has no line about plants that are left out and no rule behind it (US-QS-32).
+    expect(within(layer).queryByText(/Stecklingslicht zählt nicht/)).toBeNull();
     await userEvent.click(
       within(layer).getByRole("button", { name: "Standorte und Lichtzonen verwalten" }),
     );

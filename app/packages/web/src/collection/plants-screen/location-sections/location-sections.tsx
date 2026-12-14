@@ -38,21 +38,21 @@ function SetLocation() {
 
 /**
  * One location as a section (US-QS-14): its plants load with the location filter, part by part (FR-BES-23). The heading names
- * the place, its zone and the number of plants of the server's summary; the zone is the first plant's, as before, and is left
- * out until the first part is loaded (P-08). The plants without a place carry the one action that sets it.
+ * the place, its zone and the number of plants of the server's summary; the zone is the one of the location itself, so it
+ * stands at once and is the same for every plant of the section (US-QS-32, issue 1913). The plants without a place carry
+ * the one action that sets it, and no zone.
  */
 function LocationSection(props: { choice: Choice; photoAccess: PhotoAccess; end: number | false }) {
   const { choice: c, photoAccess } = props;
   const list = useCardPages(photoAccess.api, photoAccess.token, {
     location: c.key === UNPLACED_KEY ? "none" : c.key,
   });
-  const zone = list.status === "ready" ? (list.cards[0]?.lightZone ?? null) : undefined;
   const group: SectionGroup<SpecimenCard> = {
     key: c.key,
     label: c.label,
     count: c.count,
     items: list.cards,
-    heading: groupTitle(c.label, zone, c.count),
+    heading: groupTitle(c.label, c.zone, c.count),
     paging: pagingOf(list, c.count),
     ...(c.key === UNPLACED_KEY ? { action: <SetLocation /> } : {}),
   };

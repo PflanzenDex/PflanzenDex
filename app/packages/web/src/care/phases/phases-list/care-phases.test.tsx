@@ -75,10 +75,14 @@ describe("US-PHA-01 list of the care phases", () => {
     expect(h).toContain("Standort: unbekannt");
   });
 
-  it("US-PHA-01 empty list says what to do (P-09)", () => {
-    const h = renderToString(<PhasesList rows={[]} locations={[]} />);
-    expect(h).toContain("Noch keine Pflanze hat eine Phase.");
-    expect(h).toContain("Pflanze anlegen");
+  it("US-QS-32 · SG-STATE-01 the empty list says why it is empty and offers one way on that does not lead back to where the keeper came from (P-09)", () => {
+    const h = inRouter(<PhasesList rows={[]} locations={[]} />);
+    expect(h).toContain("Keine Pflanze hat eine Pflegephase.");
+    expect(h).toContain("Trage bei einer Art den Ruhezeitraum ein.");
+    expect(h).toContain("Alle Pflanzen zeigen");
+    expect(h).toContain('href="/collection?view=plants"');
+    expect(h).not.toContain("Zur Sammlung");
+    expect((h.match(/<a /g) ?? []).length).toBe(1);
   });
 });
 

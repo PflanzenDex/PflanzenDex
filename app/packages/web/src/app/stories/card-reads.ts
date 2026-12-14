@@ -12,6 +12,7 @@ export const cardReads = (list: SpecimenCard[]) => {
       groups: places.map((name) => ({
         locationId: name,
         location: name,
+        lightZone: named.find((c) => c.location === name)?.lightZone ?? null,
         count: named.filter((c) => c.location === name).length,
       })),
       lastLocation: places[0] ?? null,
