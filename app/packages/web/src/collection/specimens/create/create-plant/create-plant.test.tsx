@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Species, Specimen, SpecimenCard } from "@pflanzendex/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -78,6 +78,17 @@ describe("US-BES-02 · US-QS-32 the long form in the create sheet", () => {
       "Art: Dracaena trifasciata (Bogenhanf)",
     );
     expect(screen.getByRole("form", { name: "Pflanze anlegen" })).toBeTruthy();
+  });
+
+  it("US-QS-32 · F-0194 the composed name is a plain line, not a framed pseudo-field, and the place and the light need use the words of step 2", async () => {
+    fakeServer();
+    render(createPage(species));
+    const name = await screen.findByText("Name: Bogenhanf");
+    expect(name.className).not.toContain("border");
+    expect(name.className).not.toContain("rounded");
+    const place = screen.getByLabelText("Standort");
+    expect(within(place).getByRole("option", { name: "Standort unbekannt" })).toBeTruthy();
+    expect(screen.getByLabelText("Lichtbedarf")).toBeTruthy();
   });
 
   it("US-BES-02 creates the specimen with marker and location and hands the new specimen to its caller", async () => {

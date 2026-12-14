@@ -31,22 +31,14 @@ type Plant = ReturnType<typeof useFirstPlant>;
 type PlaceChoices = ReturnType<typeof usePlaces>;
 
 /**
- * The actions of the two steps in the top bar of the sheet (US-QS-32, SG-SHEET-04, SG-SHEET-09): "Weiter" while a species is
- * chosen, then "Anlegen". The confirming action is inactive, not disabled, while it waits for the species, the zones or the
- * marker rule: it keeps the keyboard focus (PF-045) and shows the wait (P-10). "Abbrechen" is the sheet's close, which asks
- * "Eingabe verwerfen?" while input is unsaved (SG-FORM-06).
+ * The action of the second step in the top bar of the sheet (US-QS-32, SG-SHEET-04, SG-SHEET-09): "Anlegen". Step 1 has no
+ * action: a tap on a suggestion is the choice and goes on (F-0181), so the sheet's own close stands in its bar. The confirming
+ * action is inactive, not disabled, while it waits for the zones or the marker rule: it keeps the keyboard focus (PF-045) and
+ * shows the wait (P-10). "Abbrechen" is the sheet's close, which asks "Eingabe verwerfen?" while input is unsaved (SG-FORM-06).
  */
 function StepBar(props: { f: Plant; species: Species | null }) {
   const { f } = props;
-  if (f.index === 0 || !props.species)
-    return (
-      <FormBar
-        onConfirm={() => (f.species ? f.setIndex(1) : undefined)}
-        inactive={f.species === null}
-      >
-        {FIRST_PLANT_STEPS[0]?.actionLabel}
-      </FormBar>
-    );
+  if (f.index === 0 || !props.species) return null;
   const blocked = f.saving || f.zones === null || f.marker.rule === null;
   return (
     <FormBar
@@ -82,13 +74,13 @@ function StepBody(props: FlowProps & { f: Plant; species: Species | null; places
   if (!species)
     return (
       <SpeciesStep
-        title={ui("chooseTitle")}
+        title={FIRST_PLANT_STEPS[0]?.title}
+        headingHidden
         lookup={props.lookup}
         api={props.api}
         token={props.token}
         text={f.text}
         onText={f.setText}
-        species={f.species}
         onPick={f.pick}
         onCatalog={props.onCatalog}
         stepLabel={stepLabel}

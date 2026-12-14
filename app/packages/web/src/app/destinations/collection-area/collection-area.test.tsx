@@ -857,7 +857,7 @@ describe("US-QS-32 · SG-SHEET-09 the plants of the Sammlung carry the sheet 'Pf
       </MemoryRouter>,
     );
 
-  it("US-QS-32 · SG-SHEET-09 the address ?sheet=new-plant opens the sheet above the plants, with Abbrechen and Weiter in its bar", async () => {
+  it("US-QS-32 · SG-SHEET-09 the address ?sheet=new-plant opens the sheet above the plants, with the close in its bar and no Weiter", async () => {
     stubCollection();
     at("/collection?view=plants&sheet=new-plant");
     const sheet = await screen.findByRole(
@@ -865,8 +865,8 @@ describe("US-QS-32 · SG-SHEET-09 the plants of the Sammlung carry the sheet 'Pf
       { name: "Pflanze anlegen" },
       { timeout: 5_000 },
     );
-    expect(within(sheet).getByRole("button", { name: "Abbrechen" })).toBeTruthy();
-    expect(within(sheet).getByRole("button", { name: "Weiter" })).toBeTruthy();
+    expect(within(sheet).getByRole("button", { name: "Schließen" })).toBeTruthy();
+    expect(within(sheet).queryByRole("button", { name: "Weiter" })).toBeNull();
     // The page behind the modal sheet is hidden from assistive technology, and still there.
     expect(
       await screen.findByRole("heading", { name: "Sammlung", hidden: true }, { timeout: 5_000 }),

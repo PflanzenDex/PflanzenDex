@@ -34,7 +34,12 @@ after(() => {
 });
 
 // A fixture tree: the sources, the register and the baseline in the places the check reads them.
-function tree(name, { files = CLEAN, register = REGISTER, baseline = BASELINE } = {}) {
+// The register is split as in the repo (issue 2893): `layers` and `dynamic` go to config/ui/sheet-layers.json, the rest
+// (`externalLinks`) to the gate file; `gate` and `ui` add keys to one file, to test a list in the wrong file.
+function tree(
+  name,
+  { files = CLEAN, register = REGISTER, baseline = BASELINE, gate = {}, ui = {} } = {},
+) {
   const root = path.join(scratch, name);
   for (const [rel, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
@@ -42,7 +47,16 @@ function tree(name, { files = CLEAN, register = REGISTER, baseline = BASELINE } 
   }
   const gates = path.join(root, "config/gates");
   fs.mkdirSync(path.join(gates, "baselines"), { recursive: true });
-  fs.writeFileSync(path.join(gates, "sheet-register.json"), JSON.stringify(register, null, 2));
+  const { layers, dynamic, ...rest } = register;
+  fs.writeFileSync(
+    path.join(gates, "sheet-register.json"),
+    JSON.stringify({ ...rest, ...gate }, null, 2),
+  );
+  fs.mkdirSync(path.join(root, "config/ui"), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, "config/ui/sheet-layers.json"),
+    JSON.stringify({ layers, dynamic, ...ui }, null, 2),
+  );
   fs.writeFileSync(
     path.join(gates, "baselines/sheet-register-baseline.json"),
     JSON.stringify(baseline, null, 2),
@@ -133,6 +147,11 @@ describe("US-QS-32 sheet register self-test: the check as a command, the lists a
   it("US-QS-32 SR-9 a read layer in the register fails: read layers belong in the baseline", () => {
     const register = { ...REGISTER, layers: [{ ...REGISTER.layers[0], class: "read" }] };
     failsWith("sr9", "SR-9", { register });
+  });
+
+  it("US-QG-07 SR-9 a list in the wrong file fails: externalLinks stays in the gate file (issue 2893)", () => {
+    failsWith("sr9-links-in-ui", "SR-9", { ui: { externalLinks: [] } });
+    failsWith("sr9-layers-in-gate", "SR-9", { gate: { layers: [] } });
   });
 
   it("US-QS-32 SR-10 an entry listed twice fails", () => {

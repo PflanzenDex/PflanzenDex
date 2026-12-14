@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { Check } from "lucide-react";
 import type { Species, SpeciesHit } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
+import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
+import { ObjectRow } from "@/shared/lists/object-row/object-row";
+import { SCIENTIFIC, germanNameOf } from "@/shared/species-name/species-name";
 import { SearchInput } from "@/shared/ui/search-input";
 import { Label } from "@/shared/ui/label";
 import { errorText } from "@/shared/lib/error-text";
@@ -58,40 +60,43 @@ function useHits(lookup: SpeciesLookup, api: string, token: Token, text: string)
   };
 }
 
-function HitList(props: {
-  hits: readonly SpeciesHit[];
-  chosen: string | undefined;
-  onPick: (id: string) => void;
-}) {
+/**
+ * The suggestions: one flat group of rows (SG-SHAPE-03, SG-LIST-03). The German name is the title and the scientific name
+ * stands in italics on the meta line; a species without a German name has its scientific name alone, in italics, as the title
+ * (Q-76, SG-TYPE-06). A tap on a row is the choice: it goes straight on, so a row has no picked state (SG-BTN-02, F-0181).
+ */
+function HitList(props: { hits: readonly SpeciesHit[]; onPick: (id: string) => void }) {
   if (props.hits.length === 0) return null;
   return (
-    <ul className="m-0 grid list-none gap-2 p-0" aria-label={ui("hitsLabel")}>
-      {props.hits.slice(0, 8).map((h) => (
-        <li key={h.id}>
-          <Button
-            type="button"
-            variant={props.chosen === h.id ? "default" : "secondary"}
-            className="h-auto min-h-12 w-full justify-start whitespace-normal text-left"
-            aria-pressed={props.chosen === h.id}
-            onClick={() => props.onPick(h.id)}
-          >
-            {/* The chosen hit says so in words and a mark, not by its colour alone (issue 1045). */}
-            {props.chosen === h.id ? (
-              <Check aria-hidden="true" className="size-4 shrink-0" />
-            ) : null}
-            <i>{h.latinName}</i>
-            {h.germanName ? ` (${h.germanName})` : ""}
-          </Button>
-        </li>
-      ))}
+    <ul className={OBJECT_GROUP} aria-label={ui("hitsLabel")}>
+      {props.hits.slice(0, 8).map((h) => {
+        const german = germanNameOf(h.latinName, h.germanName);
+        const scientific = <i className={SCIENTIFIC}>{h.latinName}</i>;
+        return (
+          <li key={h.id}>
+            <ObjectRow
+              title={german ?? scientific}
+              meta={german ? scientific : undefined}
+              onClick={() => props.onPick(h.id)}
+            />
+          </li>
+        );
+      })}
     </ul>
   );
 }
 
-/** The step's heading: "Schritt n von m" is said once, by the focused heading (US-ACC-03, issue 1612). */
-function StepHeading(props: { title?: string | undefined; stepLabel?: string | undefined }) {
+/**
+ * The step's heading: "Schritt n von m" is said once, by the focused heading (US-ACC-03, issue 1612). `hidden` keeps it for
+ * the screen reader and the focus only: the sheet shows the step in its own line and asks no question above the field (Q-118).
+ */
+function StepHeading(props: {
+  title?: string | undefined;
+  stepLabel?: string | undefined;
+  hidden?: boolean | undefined;
+}) {
   return (
-    <h2 tabIndex={-1} className="text-base font-semibold">
+    <h2 tabIndex={-1} className={props.hidden ? "sr-only" : "text-base font-semibold"}>
       {props.stepLabel && <span className="sr-only">{`${props.stepLabel}:`}</span>}
       {props.stepLabel && " "}
       {props.title ?? ui("title")}
@@ -136,14 +141,16 @@ export function SpeciesStep(props: {
   token: Token;
   text: string;
   onText: (text: string) => void;
-  species: Species | null;
+  /** A tap on a suggestion loaded its species: the flow goes on to step 2 with it (F-0181). */
   onPick: (species: Species) => void;
   onCatalog: () => void;
-  title?: string;
+  title?: string | undefined;
+  /** The heading is for the screen reader and the focus only (the sheet names the step in its caption, Q-118). */
+  headingHidden?: boolean;
   /** "Schritt n von m": said once, by the focused heading (US-ACC-03, issue 1612). */
   stepLabel?: string;
 }) {
-  const { api, token, text, species } = props;
+  const { api, token, text } = props;
   const { hits, failed, answered } = useHits(props.lookup, api, token, text);
   const [refused, setRefused] = useState<string | null>(null);
   // Only the answer for the text typed now counts: no no-hit line and no failure for an older text (issue 1964).
@@ -162,7 +169,7 @@ export function SpeciesStep(props: {
   };
   return (
     <section className="flex flex-col gap-3">
-      <StepHeading title={props.title} stepLabel={props.stepLabel} />
+      <StepHeading title={props.title} stepLabel={props.stepLabel} hidden={props.headingHidden} />
       <Label htmlFor="first-plant-search">{ui("label")}</Label>
       <SearchInput
         id="first-plant-search"
@@ -180,7 +187,7 @@ export function SpeciesStep(props: {
         hits={hits.length}
         onCatalog={props.onCatalog}
       />
-      <HitList hits={hits} chosen={species?.id} onPick={(id) => void pick(id)} />
+      <HitList hits={hits} onPick={(id) => void pick(id)} />
     </section>
   );
 }

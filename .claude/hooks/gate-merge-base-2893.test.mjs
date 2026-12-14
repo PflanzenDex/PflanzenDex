@@ -1,0 +1,140 @@
+// Tests of issue 2893 (US-QG-07). First: a fresh worktree cut from an older dev (dev moved after the claim) is verified when every
+// gate file equals its blob in the merge base of HEAD and origin/dev. A dirty gate file or a gate change of the branch still blocks.
+// Second: `git merge origin/dev` in a linked worktree passes the Bash guard, also for a subagent; any other merge keeps the old answer.
+// Real git and temporary repositories for the first part, pure functions for the second.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { bashGateWrite } from "./bash-writes.mjs";
+
+const HOOK = fileURLToPath(new URL("./run.mjs", import.meta.url));
+const ENV = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")),
+);
+
+const git = (root, args) =>
+  execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@x.invalid", ...args], {
+    cwd: root,
+    env: ENV,
+    stdio: "ignore",
+  });
+
+function repo(t) {
+  const root = mkdtempSync(join(tmpdir(), "gate-merge-base-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  git(root, ["init", "-q", "-b", "main"]);
+  writeFileSync(join(root, "Makefile"), "all:\n");
+  writeFileSync(join(root, ".gitignore"), ".worktrees/\n");
+  mkdirSync(join(root, ".claude/hooks"), { recursive: true });
+  writeFileSync(join(root, ".claude/hooks/rules.test.mjs"), "// test\n");
+  git(root, ["add", "-A"]);
+  git(root, ["commit", "-q", "-m", "init"]);
+  git(root, ["update-ref", "refs/remotes/origin/dev", "HEAD"]);
+  return root;
+}
+
+function call(root) {
+  const result = spawnSync("node", [HOOK, "guard-bash"], {
+    input: JSON.stringify({
+      tool_name: "Bash",
+      cwd: root,
+      tool_input: { command: "pnpm test" },
+      transcript_path: "/x/projects/p/main.jsonl",
+    }),
+    env: { ...ENV, CLAUDE_PROJECT_DIR: root },
+    encoding: "utf8",
+  });
+  assert.equal(result.stderr, "");
+  return result.stdout === "" ? null : JSON.parse(result.stdout).hookSpecificOutput;
+}
+
+// The first call of a repository stores its state; the second must pass.
+const baseline = (root) => {
+  call(root);
+  assert.equal(call(root), null, "the stored state of the main checkout");
+};
+
+// A fresh worktree from origin/dev with a claim commit (no gate file); then dev moves on and changes the Makefile.
+function claimedThenDevMoves(root, name) {
+  const folder = join(root, ".worktrees", name);
+  git(root, ["worktree", "add", "-q", "-b", `fix/${name}`, folder, "origin/dev"]);
+  writeFileSync(join(folder, "handoff.md"), "claim\n");
+  git(folder, ["add", "-A"]);
+  git(folder, ["commit", "-q", "-m", "claim"]);
+  const side = join(root, ".worktrees", `dev-${name}`);
+  git(root, ["worktree", "add", "-q", "-b", `side-${name}`, side, "origin/dev"]);
+  writeFileSync(join(side, "Makefile"), `all:\n${name}:\n`);
+  git(side, ["commit", "-q", "-am", "dev change"]);
+  git(root, ["update-ref", "refs/remotes/origin/dev", `side-${name}`]);
+  git(root, ["worktree", "remove", "--force", side]);
+  return folder;
+}
+
+test("US-QG-07, issue 2893: a fresh worktree cut from an older dev passes on its first Bash call", (t) => {
+  const root = repo(t);
+  baseline(root);
+  claimedThenDevMoves(root, "a");
+  assert.equal(call(root), null, "the gate files equal the merge base with origin/dev");
+});
+
+test("US-QG-07, issue 2893: a fresh worktree from an older dev with an uncommitted gate change blocks", (t) => {
+  const root = repo(t);
+  baseline(root);
+  const folder = claimedThenDevMoves(root, "b");
+  writeFileSync(join(folder, "Makefile"), "all:\nevil:\n");
+  assert.equal(call(root)?.permissionDecision, "deny");
+});
+
+test("US-QG-07, issue 2893: a fresh worktree whose branch commits a gate change blocks", (t) => {
+  const root = repo(t);
+  baseline(root);
+  const folder = claimedThenDevMoves(root, "c");
+  writeFileSync(join(folder, "Makefile"), "all:\nbranch:\n");
+  git(folder, ["commit", "-q", "-am", "gate change"]);
+  assert.equal(call(root)?.permissionDecision, "deny");
+});
+
+// The Bash guard, pure: a main checkout at /repo and one linked worktree at /repo/.worktrees/x.
+const isGate = (p) => p === "/repo/Makefile" || p === "/repo/.worktrees/x/Makefile";
+const LINKED = ["/repo/.worktrees/x"];
+const verdict = (command, cwd, subagent = true) =>
+  bashGateWrite(command, cwd, isGate, {
+    subagent,
+    linkedWorktrees: LINKED,
+    readScript: () => "",
+  });
+
+test("US-QG-07, issue 2893: git merge origin/dev in a linked worktree passes, also for a subagent", () => {
+  for (const command of [
+    "git merge origin/dev",
+    "git merge --no-edit origin/dev",
+    "git merge --ff-only origin/dev",
+    "git merge -q --no-ff --no-edit origin/dev",
+    "git fetch origin dev && git merge --no-edit origin/dev",
+    "cd /repo/.worktrees/x && git merge origin/dev",
+  ])
+    assert.equal(verdict(command, "/repo/.worktrees/x"), null, command);
+  assert.equal(verdict("git merge origin/dev", "/repo/.worktrees/x/app"), null, "a subfolder");
+});
+
+test("US-QG-07, issue 2893: every other merge keeps the old answer (a subagent is refused)", () => {
+  for (const [command, cwd] of [
+    ["git merge origin/dev", "/repo"],
+    ["git merge origin/main", "/repo/.worktrees/x"],
+    ["git merge fix/other", "/repo/.worktrees/x"],
+    ["git merge origin/dev fix/other", "/repo/.worktrees/x"],
+    ["git merge -s ours origin/dev", "/repo/.worktrees/x"],
+    ["git merge -X theirs origin/dev", "/repo/.worktrees/x"],
+    ["git merge $REF", "/repo/.worktrees/x"],
+    ["git -C /repo merge origin/dev", "/repo/.worktrees/x"],
+    ["cd /repo && git merge origin/dev", "/repo/.worktrees/x"],
+    ["git merge origin/dev", "/elsewhere"],
+    ["git pull origin dev", "/repo/.worktrees/x"],
+  ])
+    assert.equal(verdict(command, cwd)?.decision, "deny", command);
+  assert.equal(verdict("git merge origin/main", "/repo/.worktrees/x", false)?.decision, "ask");
+});

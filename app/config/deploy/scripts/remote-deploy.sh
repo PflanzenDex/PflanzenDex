@@ -15,8 +15,10 @@
 #   scripts/remote-deploy.sh pull <full-sha>                 the database volume check, then the pull of the images of <sha>
 #   scripts/remote-deploy.sh up <full-sha>                   compose up -d --remove-orphans (the one-shot migrate runs inside)
 #   scripts/remote-deploy.sh wait <full-sha>                 api and keycloak healthy, the realm pflanzendex answers 200
-#   scripts/remote-deploy.sh jobs <full-sha>                 the master realm job (brute-force protection, #758), the keycloak-mcp job
-#   scripts/remote-deploy.sh smoke <full-sha>                the smoke test through the public names; prints the version and
+#   scripts/remote-deploy.sh jobs <full-sha>                 the master realm job (brute-force protection, #758), the keycloak-mcp
+#                                                            job, the realm settings of pflanzendex-realm.json (US-QS-32, #2881)
+#   scripts/remote-deploy.sh smoke <full-sha>                the smoke test through the public names, then the realm settings read
+#                                                            back in check mode (a difference fails); prints the version and
 #                                                            appends version=<v> to GITHUB_OUTPUT when set
 #   scripts/remote-deploy.sh prune <full-sha> [previous]     only after a green smoke test: keeps <sha> and previous, retires the
 #                                                            interim images of the first host; never fails
@@ -299,20 +301,37 @@ run_keycloak_mcp() {
   docker compose run --rm keycloak-mcp || { echo "ERROR: keycloak-mcp failed; see its output above" >&2; return 1; }
 }
 
-# Phase jobs: the master realm job (brute-force protection, #758; idempotent after the admin handover), then the MCP job.
+# The realm settings job of the running stack (US-QS-32, #2881): applies pflanzendex-realm.json to the realm; idempotent.
+run_realm_settings() {
+  docker compose run --rm keycloak-realm || { echo "ERROR: realm settings failed; see its output above" >&2; return 1; }
+}
+
+# The read back of the realm settings after the smoke test (US-QS-32, #2881): the check mode of the same job; any difference fails.
+check_realm_settings() {
+  docker compose run --rm keycloak-realm node /realm/job.mjs check || {
+    echo "ERROR: realm settings differ from pflanzendex-realm.json; see the output above" >&2
+    return 1
+  }
+}
+
+# Phase jobs: the master realm job (brute-force protection, #758; idempotent after the admin handover), the MCP job, then the
+# realm settings job (US-QS-32, #2881).
 jobs_phase() {
   export IMAGE_TAG="$1"
   part "master realm (brute-force protection, #758)" ./keycloak/master-realm.sh || return 1
   part "keycloak-mcp (MCP readiness, US-KI-07)" run_keycloak_mcp || return 1
+  part "realm settings (pflanzendex-realm.json, US-QS-32, #2881)" run_realm_settings || return 1
 }
 
-# Phase smoke: the smoke test through the public names. Prints the version it checked and appends version=<v> to GITHUB_OUTPUT.
+# Phase smoke: the smoke test through the public names, then the read back of the realm settings (US-QS-32, #2881). Prints the
+# version it checked and appends version=<v> to GITHUB_OUTPUT.
 smoke_phase() {
   export IMAGE_TAG="$1"
   if ! smoke "$1"; then
     echo "ERROR: smoke: the smoke test of $1 failed" >&2
     return 1
   fi
+  part "realm settings read back (US-QS-32, #2881)" check_realm_settings || return 1
   echo "Smoke ok: $deployed_version"
   if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "version=$deployed_version" >> "$GITHUB_OUTPUT"; fi
 }

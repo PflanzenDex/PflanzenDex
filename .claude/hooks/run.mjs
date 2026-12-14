@@ -20,6 +20,7 @@ import {
   changedPaths,
   loadFingerprint,
   matchingOriginDev,
+  mergeBaseBlobs,
   originDevBlobs,
   storeFingerprint,
   takeFingerprint,
@@ -340,6 +341,10 @@ function fingerprintStates() {
         if (fromDev?.all) {
           unverified = false;
           applied.push("(the stored state)");
+        } else if (matchFromBase(folder)) {
+          // Issue 2893: a worktree cut from an older dev (dev moved after the claim) holds the gate files of that dev commit.
+          unverified = false;
+          applied.push("(the stored state, from the merge base with origin/dev)");
         }
       } else if (fromDev) {
         applied.push(...changedRel.filter((rel) => fromDev.equal.has(rel)).map(named));
@@ -361,6 +366,19 @@ function matchFromDev(folder, rels) {
     return { equal, all: equal.size === list.length };
   } catch {
     return null;
+  }
+}
+
+// Whether every gate file of `folder` equals its blob in the merge base of HEAD and origin/dev (issue 2893): the files of the worktree
+// and those of the merge base, so a gate file that was added or removed counts too. An uncommitted change makes a file differ. False
+// when origin/dev or the merge base is missing or git fails (fail closed).
+function matchFromBase(folder) {
+  try {
+    const blobs = mergeBaseBlobs(folder, asksBeforeEdit);
+    const list = [...new Set([...gatePathsRel(folder), ...Object.keys(blobs)])];
+    return matchingOriginDev(folder, list, blobs).size === list.length;
+  } catch {
+    return false;
   }
 }
 
@@ -507,7 +525,7 @@ const requester = () => ({
 });
 
 // The verdict of a Bash command for the gate files (issue 2554). A check that cannot finish asks the owner and never passes.
-function bashGateVerdict(command) {
+function bashGateVerdict(command, where = {}) {
   const subagent = isSubagent(input);
   try {
     const repo = repoAt(root);
@@ -521,6 +539,7 @@ function bashGateVerdict(command) {
       linked,
       gatePaths,
       readScript,
+      linkedWorktrees: where.linked ?? [],
     });
   } catch {
     return {
@@ -806,7 +825,7 @@ const handlers = {
     const verdict = judgeCommand(command, where);
     // A Bash write to a gate file is judged too (issue 2554). Its deny wins over an ask of judgeCommand; a deny of judgeCommand
     // stands. Every decision of the gate check is logged, also one that an ask of judgeCommand outranks.
-    const gate = verdict?.decision === "deny" ? null : bashGateVerdict(command);
+    const gate = verdict?.decision === "deny" ? null : bashGateVerdict(command, where);
     if (gate)
       logGate(input.cwd ?? root, {
         file: gate.file ?? "(not known)",

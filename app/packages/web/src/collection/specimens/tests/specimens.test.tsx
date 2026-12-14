@@ -108,7 +108,7 @@ describe('US-BES-02 form "Create specimen"', () => {
 
   it("only the species is required: location and marker are free, location can be chosen from the own ones", () => {
     const h = html();
-    expect(h).toContain("Standort noch unbekannt");
+    expect(h).toContain("Standort unbekannt");
     expect(h).toContain("Regal Süd");
     expect(h).toContain("Balkon");
     expect(h).toContain("Kennzeichen (optional)");
@@ -122,7 +122,7 @@ describe('US-BES-02 form "Create specimen"', () => {
         failed: false,
       },
     });
-    expect(h).toContain("Eigene Lichtzone");
+    expect(h).toContain("Lichtbedarf");
     expect(h).toContain("Aus Standort und Art ableiten");
     expect(h).toContain("Zone 3");
     expect(h).toContain("Stecklingslicht");
@@ -137,7 +137,7 @@ describe('US-BES-02 form "Create specimen"', () => {
   it("offers the catch date (default today, FR-BES-04) and names no invented location", () => {
     const h = html();
     expect(h).toContain("Fangdatum");
-    expect(h).toContain("Standort noch unbekannt");
+    expect(h).toContain("Standort unbekannt");
   });
 
   it("with a taken name: error with the existing specimens and the prompt for a marker (P-09)", () => {
