@@ -840,7 +840,6 @@ describe("US-QS-32 · SG-SHEET-09 the plants of the Sammlung carry the sheet 'Pf
   };
   const handOver = {
     lookup,
-    onMore: () => {},
     species: null,
     onCreated: () => {},
     onDismiss: () => {},

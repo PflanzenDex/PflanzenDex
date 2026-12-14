@@ -10,6 +10,7 @@ import {
   markerFormStart,
   markerInputOf,
   createStart,
+  furtherInputOf,
   markerRefusalFields,
   refusesMarker,
   type CreateFields,
@@ -39,7 +40,8 @@ async function markerChecked(form: UseFormReturn<CreateFields>): Promise<boolean
 
 /**
  * What the first plant sends (US-ONB-01): the marker as it is typed (the server refuses a missing one and names its field,
- * US-BES-03), and a zone or a place only when the keeper changed it, so the derived zone is never stored (P-01).
+ * US-BES-03), a zone or a place only when the keeper changed it, so the derived zone is never stored (P-01), and the
+ * further fields of a further plant: a cutting, and a catch date only when the keeper changed it (F-0194, FR-BES-04).
  */
 async function createPlant(args: {
   api: string;
@@ -65,6 +67,10 @@ async function createPlant(args: {
         {
           speciesId: species.id,
           ...markerInputOf(marker.form.getValues(), rule.missing),
+          ...furtherInputOf(
+            marker.form.getValues(),
+            marker.form.getFieldState("catchDate").isDirty,
+          ),
           ...(zoneId ? { lightZoneId: zoneId } : {}),
           ...(locationId ? { locationId } : {}),
         },
@@ -96,18 +102,24 @@ function useMarkerPart(
   );
   const form = useFieldForm<CreateFields>({ resolver, defaultValues: markerFormStart(today) });
   useServerRefusal(refusal, form.setError, markerRefusalFields);
-  // The form takes the preset of the long form once per species and rule. A step that comes back for the same species
-  // keeps the marker the keeper typed (US-ONB-01), so the preset is not set again on every visit.
-  const presetOf = useRef<string | null>(null);
+  // The form takes the start of the long form (the answers of the siblings) once per species and rule. A step that comes
+  // back for the same species keeps what the keeper entered (US-ONB-01), so the start is not set again on every visit;
+  // the rule of the same species that arrives late (its siblings) keeps the marker, a cutting and a date already
+  // entered, and another species starts over (F-0194).
+  const startOf = useRef<{ species: string | null; key: string } | null>(null);
   const report = useCallback(
     (r: MarkerRule | null) => {
       ruleNow.current = r;
       setRule(r);
       if (!r) return;
-      const key = [speciesId, r.required, r.preset, r.missing.map((s) => s.id).join(",")].join("|");
-      if (presetOf.current === key) return;
-      presetOf.current = key;
-      form.reset(createStart(r, today));
+      const key = [r.required, r.missing.map((s) => s.id).join(",")].join("|");
+      const was = startOf.current;
+      if (was?.species === speciesId && was.key === key) return;
+      startOf.current = { species: speciesId, key };
+      form.reset(
+        createStart(r, today),
+        was?.species === speciesId ? { keepDirtyValues: true } : undefined,
+      );
     },
     [form, today, speciesId],
   );

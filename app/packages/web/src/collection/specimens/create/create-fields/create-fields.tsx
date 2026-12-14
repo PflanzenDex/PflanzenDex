@@ -18,8 +18,15 @@ import {
 import { Select } from "@/shared/ui/select";
 import { CatchDateField } from "../../../markers/catch-date/catch-date-field/catch-date-field";
 import type { CreateFields } from "../../model/schemas";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./create-fields.de.json";
 
-/** The own light zone of the specimen, chosen from the own zones (US-LIC-02); empty = derived (P-08). */
+const ui = texts(table);
+
+/**
+ * The own light zone of the specimen, chosen from the own zones (US-LIC-02); empty = derived (P-08). It is "Lichtzone", not
+ * "Lichtbedarf": the need is the species' value that step 2 shows (Q-119), the zone is the place's light (owner decision 2026-12-14).
+ */
 function ZoneField(props: {
   control: Control<CreateFields>;
   zones: { items: readonly LightZone[]; failed: boolean };
@@ -30,10 +37,10 @@ function ZoneField(props: {
       name="lightZoneId"
       render={({ field }) => (
         <FormItem>
-          <FormLabel>Lichtbedarf</FormLabel>
+          <FormLabel>{ui("zoneLabel")}</FormLabel>
           <FormControl>
             <Select {...field}>
-              <option value="">Aus Standort und Art ableiten</option>
+              <option value="">{ui("zoneDerived")}</option>
               {props.zones.items.map((z) => (
                 <option key={z.id} value={z.id}>
                   {zoneLabel(z.name)}
@@ -42,11 +49,35 @@ function ZoneField(props: {
             </Select>
           </FormControl>
           <FormDescription>
-            {props.zones.failed
-              ? "Die Lichtzonen konnten nicht geladen werden. Du kannst die Zone später setzen."
-              : "Ohne Auswahl wird die Zone abgeleitet."}
+            {props.zones.failed ? ui("zoneFailed") : ui("zoneHint")}
           </FormDescription>
           <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+}
+
+/** "Das ist ein Steckling" with its hint: the long form and the group "Mehr Angaben" of step 2 use the same words (F-0194). */
+export function CuttingField(props: { control: Control<CreateFields> }) {
+  return (
+    <FormField
+      control={props.control}
+      name="cutting"
+      render={({ field }) => (
+        <FormItem>
+          <FormControl>
+            <Checkbox
+              name={field.name}
+              ref={field.ref}
+              onBlur={field.onBlur}
+              checked={field.value}
+              onChange={(e) => field.onChange(e.target.checked)}
+            >
+              {ui("cutting")}
+            </Checkbox>
+          </FormControl>
+          <FormDescription>{ui("cuttingHint")}</FormDescription>
         </FormItem>
       )}
     />
@@ -61,37 +92,16 @@ export function OtherFields(props: {
 }) {
   return (
     <>
-      <FormField
-        control={props.control}
-        name="cutting"
-        render={({ field }) => (
-          <FormItem>
-            <FormControl>
-              <Checkbox
-                name={field.name}
-                ref={field.ref}
-                onBlur={field.onBlur}
-                checked={field.value}
-                onChange={(e) => field.onChange(e.target.checked)}
-              >
-                Das ist ein Steckling
-              </Checkbox>
-            </FormControl>
-            <FormDescription>
-              Ein Steckling steht unter Stecklingslicht und fehlt in Phasen und Lichtverteilung.
-            </FormDescription>
-          </FormItem>
-        )}
-      />
+      <CuttingField control={props.control} />
       <FormField
         control={props.control}
         name="locationId"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Standort</FormLabel>
+            <FormLabel>{ui("placeLabel")}</FormLabel>
             <FormControl>
               <Select {...field}>
-                <option value="">Standort unbekannt</option>
+                <option value="">{ui("placeUnknown")}</option>
                 {props.locations.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
@@ -116,7 +126,7 @@ export function OtherFields(props: {
 export function SpeciesLine({ species }: { species: Species }) {
   return (
     <>
-      Art: <i>{species.latinName}</i>
+      {ui("species")} <i>{species.latinName}</i>
       {species.germanName ? ` (${species.germanName})` : ""}
     </>
   );
@@ -130,7 +140,7 @@ export function NamePreview(props: { control: Control<CreateFields>; speciesName
   const marker = useWatch({ control: props.control, name: "marker" });
   return (
     <p className="m-0 break-words font-semibold" aria-live="polite">
-      Name: {specimenName(props.speciesName, marker.trim() || null)}
+      {ui("name", { name: specimenName(props.speciesName, marker.trim() || null) })}
     </p>
   );
 }

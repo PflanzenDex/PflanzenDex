@@ -64,7 +64,7 @@ function useViews() {
 }
 
 /**
- * The chosen species travels from the catalog, the quick flow ("Mehr Angaben") or a bought wish to the sheet "Pflanze anlegen",
+ * The chosen species travels from the catalog or a bought wish to the sheet "Pflanze anlegen",
  * which shows the long form for it: the app wires the modules (US-BES-02, US-QS-32, SG-SHEET-09). From the open sheet the form
  * replaces its entry, so Back leaves the sheet in one step.
  */

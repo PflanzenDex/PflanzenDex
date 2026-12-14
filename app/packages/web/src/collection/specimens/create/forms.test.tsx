@@ -76,7 +76,6 @@ describe("US-BES-03 DS-48 invalid submission of the marker", () => {
     const posts = fakeServer([card("e1", null)]);
     render(createPage(species));
     const marker = await screen.findByLabelText("Kennzeichen");
-    await userEvent.clear(marker);
     await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     await waitFor(() => expect(document.activeElement).toBe(marker));
     expect(marker.getAttribute("aria-invalid")).toBe("true");
