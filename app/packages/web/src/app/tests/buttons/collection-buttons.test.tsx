@@ -22,7 +22,15 @@ import { QuickActions } from "../../../collection/plants-screen/plant-layers/pla
 import { PlantsScreen } from "../../../collection/plants-screen/plants-screen";
 import { ViewLayer } from "../../../collection/plants-screen/plant-layers/view-layer/view-layer";
 import { pagesOf, summaryOf } from "../../../collection/specimens/tests/plants-test-helpers";
-import { filledIn, hasOwnBorder, isFilled, isNeutral, isPlain, isTinted } from "./button-roles";
+import {
+  classesOf,
+  filledIn,
+  hasOwnBorder,
+  isFilled,
+  isNeutral,
+  isPlain,
+  isTinted,
+} from "./button-roles";
 
 // US-QS-32 (SG-BTN-01, SG-BTN-02, SG-COLOR-02), FX-39 sweep 1: the buttons of "Sammlung" are filled, tinted or plain, a row
 // that opens a view or a layer is neutral, and a view has at most one filled button. The outline look is the tinted look, so
@@ -241,7 +249,7 @@ describe("US-QS-32 · SG-BTN-01 the plant layer: one tinted action, plain opener
   });
 });
 
-describe("US-QS-32 · SG-COLOR-02 the layer 'Ansicht': choices neutral until chosen, ways on as neutral rows", () => {
+describe("US-QS-32 · SG-COLOR-02 the layer 'Ansicht': choices are outlined chips until chosen, ways on as neutral rows", () => {
   const options = [
     { value: "all", label: "Alle" },
     { value: "location", label: "Nach Standort" },
@@ -261,16 +269,20 @@ describe("US-QS-32 · SG-COLOR-02 the layer 'Ansicht': choices neutral until cho
       "/?sheet=view",
     );
 
-  it("US-QS-32 the chosen choice is tinted with its check mark, the other is neutral, and none draws a border", async () => {
+  it("US-QS-32 the chosen choice is a pressed chip with its check mark, the other an outlined chip, and none is tinted (SG-COLOR-03)", async () => {
     show("location");
     const group = await screen.findByRole("group", { name: "Gruppierung der Pflanzen" });
     const chosen = within(group).getByRole("button", { name: "Nach Standort" });
     const other = within(group).getByRole("button", { name: "Alle" });
-    expect(isTinted(chosen)).toBe(true);
+    expect(chosen.getAttribute("aria-pressed")).toBe("true");
+    expect(other.getAttribute("aria-pressed")).toBe("false");
     expect(chosen.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
     expect(other.querySelector("svg")).toBeNull();
+    expect(classesOf(chosen)).toEqual(expect.arrayContaining(["border-2", "border-primary"]));
+    expect(classesOf(other)).toContain("border-input");
     expect(isNeutral(other)).toBe(true);
-    expect(hasOwnBorder(chosen) || hasOwnBorder(other)).toBe(false);
+    expect(isTinted(chosen) || isTinted(other)).toBe(false);
+    expect(isFilled(chosen) || isFilled(other)).toBe(false);
   });
 
   it("US-QS-32 the management and the print are neutral rows with a chevron, and the layer has no filled button", async () => {

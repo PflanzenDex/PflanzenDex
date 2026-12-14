@@ -6,7 +6,11 @@
   "specimens.one": "{count} Pflanze",
   "specimens.other": "{count} Pflanzen",
   "not.cutting": "{count} unter Stecklingslicht",
-  "not.archived": "{count} archiviert",
   "not.zone": "{count} mit unbekannter Zone (siehe Hinweise)",
-  "not.line": "Nicht mitgezählt: {list}."
+  "not.line": "Nicht mitgezählt: {list}.",
+  "empty.zone.one": "{count} Pflanze ohne Lichtzone.",
+  "empty.zone.other": "{count} Pflanzen ohne Lichtzone.",
+  "empty.locate": "Standort setzen",
+  "empty.none": "Noch keine Pflanze.",
+  "empty.add": "Pflanze anlegen"
 }

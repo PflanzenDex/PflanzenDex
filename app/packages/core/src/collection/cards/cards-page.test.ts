@@ -332,7 +332,7 @@ describe("US-BES-06 · FR-BES-23 one card and the summary", () => {
     expect(summary).toEqual({
       total: 1000,
       unplaced: 3,
-      groups: [{ locationId: shelf, location: "Regal Süd", count: 999 }],
+      groups: [{ locationId: shelf, location: "Regal Süd", lightZone: null, count: 999 }],
       lastLocation: "Regal Süd",
       anyMeasured: true,
     });
@@ -377,11 +377,39 @@ describe("US-BES-06 · FR-BES-23 one card and the summary", () => {
       "anna",
     );
     expect(summary.groups).toEqual([
-      { locationId: unknown, location: null, count: 1 },
-      { locationId: box, location: "Kiste", count: 1 },
-      { locationId: shelf, location: "Regal Süd", count: 2 },
+      { locationId: unknown, location: null, lightZone: null, count: 1 },
+      { locationId: box, location: "Kiste", lightZone: null, count: 1 },
+      { locationId: shelf, location: "Regal Süd", lightZone: null, count: 2 },
     ]);
     expect(summary.lastLocation).toBeNull();
+  });
+
+  it("US-QS-32 a group of the summary names the light zone of its place, null while the place has none or its zone is unknown (P-08)", async () => {
+    const zone = await light
+      .zoneAdapter()
+      .create("anna", { name: "Zone 2", luxCeiling: 8000, ppfd: null, sortOrder: null });
+    if (typeof zone === "string") throw new Error(zone);
+    const placed = await light
+      .locationAdapter()
+      .create("anna", { name: "Fensterbank", lightZoneId: zone.id, kind: "indoor" });
+    if (typeof placed === "string") throw new Error(placed);
+    const counts: SpecimenCountRows = {
+      total: 3,
+      unplaced: 0,
+      groups: [
+        { locationId: shelf, count: 1 },
+        { locationId: placed.id, count: 2 },
+      ],
+      lastLocationId: null,
+    };
+    const summary = await specimenSummary(
+      cardDeps({ pages: memoryPages(specimens, counts) }),
+      "anna",
+    );
+    expect(summary.groups).toEqual([
+      { locationId: placed.id, location: "Fensterbank", lightZone: "Zone 2", count: 2 },
+      { locationId: shelf, location: "Regal Süd", lightZone: null, count: 1 },
+    ]);
   });
 
   it("US-BES-06 treatment list: every active plant with its place name, null without a place, cuttings included, archived ones left out", async () => {

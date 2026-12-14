@@ -16,6 +16,7 @@ import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { SpeciesList, SpeciesRow, speciesLayerId } from "../pokedex-cards/pokedex-cards";
 import { germanNameOf } from "@/shared/species-name/species-name";
 import { Controls } from "../pokedex-controls/pokedex-controls";
+import { familyCaption } from "./family-caption";
 import { BrowseLayers } from "./browse-layers/browse-layers";
 import table from "../pokedex-page/pokedex-page.de.json";
 
@@ -124,24 +125,22 @@ function NoHit(props: { onReset: () => void }) {
 
 /**
  * The species by family (SG-LIST-06): every family is a section of one scrolling list, in the order of the sort, the species
- * without a known family last. "n / m" keeps m "unbekannt" without the catalog tree (US-POK-03), never guessed (P-08). The
- * chips jump to a family.
+ * without a known family last. The caption says "Artenzahl unbekannt" without the catalog tree (US-POK-03), never guessed
+ * (P-08). The chips jump to a family.
  */
 function Families(props: { result: ReturnType<typeof browsePokedex>; level: 2 | 3 }) {
   const groups: SectionGroup<CaughtSpecies>[] = props.result.groups.map((g) => {
     const name = g.family === null ? ui("browse.noFamily") : g.family;
     const german = g.familyGerman === null ? "" : ` (${g.familyGerman})`;
-    // Without a family there is no family total to compare with: "1 Art", not "1 / unbekannt" (P-08).
-    const count =
-      g.family === null
-        ? plural(g.caught)
-        : ui("browse.familyCount", { caught: g.caught, total: g.total ?? ui("browse.unknown") });
+    // Without a family there is no family total to compare with: "1 Art" (P-08). The chip to jump carries the short count,
+    // the caption of the section names its nouns (F-0142).
+    const caption = g.family === null ? plural(g.caught) : familyCaption(g.caught, g.total);
     return {
       key: g.family ?? "none",
       label: name,
       count: g.caught,
-      countText: count,
-      heading: `${name}${german} · ${count}`,
+      countText: plural(g.caught),
+      heading: `${name}${german} · ${caption}`,
       items: g.species,
     };
   });

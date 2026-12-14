@@ -129,11 +129,11 @@ export function useSpeciesSort(): { sort: SpeciesSort; choose: (s: SpeciesSort) 
   const announce = useAnnounce();
   const sort = speciesSortOf(params);
   const choose = (next: SpeciesSort) => {
-    if (next === sort) return;
     const query: Record<string, string> = { [VIEW_PARAM]: "species" };
     if (next !== DEFAULT_SORT) query[SORT_PARAM] = next;
-    setParams(query, { state: { keepFocus: true } });
-    announce?.announce(SPECIES_SORTS.find((o) => o.value === next)?.label ?? "");
+    // A change of the order replaces the history entry (SG-NAV-05); the chosen one tapped again only closes the layer.
+    setParams(query, { replace: true, state: { keepFocus: true } });
+    if (next !== sort) announce?.announce(SPECIES_SORTS.find((o) => o.value === next)?.label ?? "");
   };
   return { sort, choose };
 }
@@ -148,18 +148,19 @@ export const PLANT_GROUPS: readonly { value: PlantGroup; label: string }[] = [
 
 /**
  * The grouping of the plants (US-QS-14): only the address decides, `group=phase` or `group=location`, anything else
- * shows all plants. Choosing keeps the mode and the focus on the control.
+ * shows all plants. Choosing keeps the mode and the focus on the control, replaces the history entry and closes the layer
+ * "Ansicht", also when the chosen grouping is chosen again (US-QS-32, SG-NAV-05).
  */
 export function usePlantGroup(): { group: PlantGroup; choose: (g: PlantGroup) => void } {
   const [params, setParams] = useSearchParams();
   const announce = useAnnounce();
   const group = plantGroupOf(params);
   const choose = (next: PlantGroup) => {
-    if (next === group) return;
     const query: Record<string, string> = { [VIEW_PARAM]: "plants" };
     if (next !== "all") query[GROUP_PARAM] = next;
-    setParams(query, { state: { keepFocus: true } });
-    announce?.announce(PLANT_GROUPS.find((o) => o.value === next)?.label ?? "");
+    // A change of the grouping replaces the history entry (SG-NAV-05); the chosen one tapped again only closes the layer.
+    setParams(query, { replace: true, state: { keepFocus: true } });
+    if (next !== group) announce?.announce(PLANT_GROUPS.find((o) => o.value === next)?.label ?? "");
   };
   return { group, choose };
 }
