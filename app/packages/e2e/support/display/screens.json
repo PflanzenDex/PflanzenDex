@@ -1914,27 +1914,6 @@
     "title": "Geräte-Eintrag"
   },
   {
-    "id": "collection-equipment-item-edit",
-    "account": "test2",
-    "path": "/collection?view=equipment&sheet=items",
-    "kind": "sheet",
-    "state": "many",
-    "tab": "collection",
-    "parent": "/collection?view=equipment",
-    "steps": [
-      {
-        "css": "[role=dialog] ul button, [data-layer-pane] ul button",
-        "nth": 0
-      },
-      {
-        "role": "button",
-        "name": "Bearbeiten"
-      }
-    ],
-    "layerFile": "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
-    "title": "Gerät bearbeiten"
-  },
-  {
     "id": "collection-equipment-item-substrate-aroid-mix",
     "account": "test2",
     "path": "/collection?view=equipment&sheet=items",
