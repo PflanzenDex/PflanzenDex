@@ -17,7 +17,7 @@ import { specimenByKeyboard } from "../keyboard/keyboard";
 /** Gives the account light zones and a location with a long name, so lists and cards are measured, not only empty states. */
 async function withSomeData(page: Page): Promise<void> {
   await openView(page, "/light");
-  await page.getByRole("button", { name: "Standard-Zonen übernehmen" }).click();
+  await page.getByRole("button", { name: "Standard-Lichtzonen übernehmen" }).click();
   // The zones are paged by the free height (US-QS-19): on a short window the first page may end before Zone 2, so the
   // check names the first zone, which is always on the first page.
   await expect(listRow(page, "Zone 1")).toBeVisible();

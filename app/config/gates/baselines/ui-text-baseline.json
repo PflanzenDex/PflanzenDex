@@ -1,5 +1,5 @@
 {
-  "maxTotal": 479,
+  "maxTotal": 468,
   "entries": [
     {
       "file": "packages/web/src/account/invitation-page/invitation-page.tsx",
@@ -211,10 +211,6 @@
     },
     {
       "file": "packages/web/src/light/zones/derivation-view/derivation-view.tsx",
-      "count": 8
-    },
-    {
-      "file": "packages/web/src/light/zones/zones-view/zones-view.tsx",
       "count": 8
     },
     {

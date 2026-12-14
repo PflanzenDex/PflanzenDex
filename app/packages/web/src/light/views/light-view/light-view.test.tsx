@@ -20,6 +20,7 @@ const actions: LightActions = {
   zoneCreate: nothing,
   zoneUpdate: nothing,
   zoneDelete: nothing,
+  zoneRestore: nothing,
   defaults: nothing,
   locationCreate: nothing,
   locationUpdate: nothing,
@@ -52,7 +53,7 @@ describe("US-LIC-05 view locations and light zones", () => {
   it("empty account: says what to do (P-09), and offers the default", () => {
     const h = html(empty);
     expect(h).toContain("Noch keine Lichtzonen");
-    expect(h).toContain("Standard-Zonen übernehmen");
+    expect(h).toContain("Standard-Lichtzonen übernehmen");
     expect(h).toContain("Noch keine Standorte");
   });
 

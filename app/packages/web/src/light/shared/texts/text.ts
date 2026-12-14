@@ -41,7 +41,10 @@ const ZONE_USER_KIND: Record<ZoneUser["kind"], string> = {
   equipment: "Lampe",
 };
 
-export const userText = (n: ZoneUser) => `${ZONE_USER_KIND[n.kind]}: ${n.name}`;
+/** What kind of entry uses a zone or a location, in the words of the UI: "Standort", "Pflanze", "Lampe". */
+export const userKind = (n: ZoneUser) => ZONE_USER_KIND[n.kind];
+
+export const userText = (n: ZoneUser) => `${userKind(n)}: ${n.name}`;
 
 /** Fields the server complained about, in the words of the UI. */
 export function fieldNames(f: ApiError): string[] {
