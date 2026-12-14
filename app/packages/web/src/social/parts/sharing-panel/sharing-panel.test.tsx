@@ -3,9 +3,9 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import type { SharedSpecimen } from "@pflanzendex/core";
 import { filledIn, hasOwnBorder, isFilled, isPlain } from "@/shared/ui/button.roles";
 import table from "../../social.de.json";
+import { sharedFieldsText } from "../shared-fields/shared-fields";
 import { SharingPanel, hasSwitches, sharingChoice } from "./sharing-panel";
 
 afterEach(cleanup);
@@ -44,33 +44,7 @@ describe("US-SOZ-04 PV-6 whether the panel has a switch to lead to", () => {
   });
 });
 
-/**
- * The word for every field of the whitelist a friend sees of a shared plant (QG-D2, P-05). A new field in
- * `SharedSpecimen` fails the type check here until its word is in the text. Left out: the id, the photo flag and the
- * photo version (a photo leaves only with the switch of its plant, `Share_Photos`, US-SOZ-14), and the species id (core
- * keeps it for the row of a friend's collection, the routes of the shared lists strip it, US-SOZ-07). The repot day
- * reaches friends as the feed event "Eingetopft" (US-SOZ-05).
- */
-const FIELD_WORDS: Record<
-  Exclude<keyof SharedSpecimen, "id" | "photoShared" | "photo" | "speciesId">,
-  string
-> = {
-  speciesLatin: "Art",
-  speciesGerman: "Art",
-  name: "Name",
-  caughtAt: "Fangdatum",
-  isCutting: "Steckling",
-  repottedAt: "eingetopft",
-};
-
 describe("US-QS-32 · US-SOZ-04 one list of shared fields, true to the whitelist (F-0256, F-0249)", () => {
-  it("US-SOZ-04 the key shared.fields names every whitelisted field and nothing the whitelist leaves out", () => {
-    const fields = table["shared.fields"];
-    for (const word of Object.values(FIELD_WORDS)) expect(fields).toContain(word);
-    expect(fields).not.toMatch(/Anzahl|Standort|Messwert|Behandlung|Preis/);
-    expect(table["help.sharing"]).toContain("{fields}");
-  });
-
   it("US-SOZ-04 the question of 'Alle teilen' tells the same list", async () => {
     const specimens = [{ id: "a", speciesId: "s", name: "Aloe – A", status: "plant" as const }];
     render(
@@ -88,7 +62,7 @@ describe("US-QS-32 · US-SOZ-04 one list of shared fields, true to the whitelist
     await userEvent.click(screen.getByRole("button", { name: /Alle teilen/ }));
     expect(
       screen.getByText(
-        `Alle 1 Pflanzen für Freunde freigeben? Freunde sehen dann nur ${table["shared.fields"]}.`,
+        `Alle 1 Pflanzen für Freunde freigeben? Freunde sehen dann nur ${sharedFieldsText()}.`,
       ),
     ).toBeTruthy();
   });

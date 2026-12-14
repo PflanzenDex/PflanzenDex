@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { errorText } from "@/shared/lib/error-text";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
@@ -14,6 +14,11 @@ import {
   keepFriendLink,
   keptFriendCode,
 } from "@/shared/platform/browser/friend-link";
+import { FriendRequestsPage } from "../friend-requests-page/friend-requests-page";
+import { FriendsHelpPage } from "../friends-help-page/friends-help-page";
+import { FriendsNewsListPage } from "../friends-news-page/friends-news-page";
+import { SharingPage } from "../sharing-page/sharing-page";
+import { neverSharedNames, sharedFieldNames } from "../../parts/shared-fields/shared-fields";
 import { FriendsPage } from "./friends-page";
 
 beforeAll(() => {
@@ -245,13 +250,42 @@ function fakeServer(initial: Initial = {}) {
 
 type Options = { calm?: boolean; swapMark?: string; token?: () => Promise<string | undefined> };
 
-/** Renders the page at its address; `sheet` opens that layer as a reload or a copied link would (US-QS-15). */
+/** The pages below "Freunde" (US-QS-32, HIG: a list is a pushed page), by the name in their address. */
+const SUBPAGES = ["requests", "news", "sharing", "help"];
+
+/**
+ * Renders the page at its address: a name of a page below Freunde opens that page as a link or a reload would, `add` opens the
+ * layer of the friends page (US-QS-15).
+ */
 function show(sheet?: string, options: Options = {}, from = "") {
-  const query = [sheet && `sheet=${sheet}`, from && `from=${from}`].filter(Boolean).join("&");
+  const sub = sheet !== undefined && SUBPAGES.includes(sheet) ? sheet : undefined;
+  const query = [!sub && sheet && `sheet=${sheet}`, from && `from=${from}`]
+    .filter(Boolean)
+    .join("&");
+  return showAt(sub ? `/friends/${sub}` : `/friends${query ? `?${query}` : ""}`, options);
+}
+
+/** Renders the pages of Freunde at an address, as a link, a reload or an old bookmark would open them. */
+function showAt(address: string, options: Options = {}) {
   return render(
     <AnnouncerProvider>
-      <MemoryRouter initialEntries={[`/friends${query ? `?${query}` : ""}`]}>
-        <FriendsPage api="http://api" token={token} {...options} />
+      <MemoryRouter initialEntries={[address]}>
+        <Routes>
+          <Route
+            path="/friends"
+            element={<FriendsPage api="http://api" token={token} {...options} />}
+          />
+          <Route
+            path="/friends/requests"
+            element={<FriendRequestsPage api="http://api" token={token} />}
+          />
+          <Route
+            path="/friends/news"
+            element={<FriendsNewsListPage api="http://api" token={token} />}
+          />
+          <Route path="/friends/sharing" element={<SharingPage api="http://api" token={token} />} />
+          <Route path="/friends/help" element={<FriendsHelpPage />} />
+        </Routes>
       </MemoryRouter>
     </AnnouncerProvider>,
   );
@@ -281,7 +315,12 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     fakeServer();
     show("requests");
     expect(await screen.findByText(/Keine offene Anfrage\./)).toBeTruthy();
-    expect(screen.getByText(/Noch keine Freunde/)).toBeTruthy();
+    // The requests are a page of their own: the way back to Freunde is its chevron (SG-NAV-04).
+    expect(screen.getByRole("heading", { level: 1, name: "Anfragen" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Zurück zu Freunde" }).getAttribute("href")).toBe(
+      "/friends",
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("US-SOZ-02 accepting a request makes the person a friend and says so", async () => {
@@ -291,9 +330,8 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     expect(await screen.findByText(/Du bist jetzt mit Ben befreundet/)).toBeTruthy();
     expect(calls[0]).toEqual({ path: "/friends/requests/r1/answer", body: { decision: "accept" } });
     expect(screen.queryByRole("button", { name: /annehmen/ })).toBeNull();
-    // The requests layer is still open over the page: its content is found by text, not by role.
-    expect(await screen.findByText("Meine Freunde · 1")).toBeTruthy();
-    expect(await screen.findByText("Ben")).toBeTruthy();
+    // The answer reloads the page: nothing waits for an answer any more (P-10).
+    expect(await screen.findByText("Keine offene Anfrage.")).toBeTruthy();
   });
 
   it("US-SOZ-02 declining sends the answer and tells the receiver what the other side learns", async () => {
@@ -312,8 +350,7 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     expect(isTinted(accept)).toBe(true);
     expect(isPlain(decline)).toBe(true);
     expect(hasOwnBorder(accept) || hasOwnBorder(decline)).toBe(false);
-    const layer = screen.getByRole("dialog");
-    expect(filledIn(layer)).toHaveLength(0);
+    expect(filledIn(document.body)).toHaveLength(0);
   });
 
   it("US-SOZ-02 a request I sent that was declined shows only 'Nicht angenommen'", async () => {
@@ -350,7 +387,7 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     expect(await screen.findByRole("button", { name: "Rückgängig: Anfrage an Anna" })).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(calls[0]).toEqual({ path: "/friends/requests", body: { code: "ABCD-EFGH" } });
-    await userEvent.click(screen.getByRole("button", { name: /^Anfragen/ }));
+    await userEvent.click(screen.getByRole("link", { name: /^Anfragen/ }));
     const list = await screen.findByRole("list", { name: "Anfragen" });
     expect(within(list).getByText("Anfrage an Anna")).toBeTruthy();
   });
@@ -473,9 +510,7 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     });
     show("friends");
     const list = await screen.findByRole("list", { name: "Freunde" });
-    expect(plain(list.textContent)).toBe(
-      "BBen befreundet seit 06.10.2026 · Gemeinsame Arten: unbekannt (noch nichts freigegeben)",
-    );
+    expect(plain(list.textContent)).toBe("BBen seit 06.10.2026 · gemeinsame Arten unbekannt");
   });
 
   it("US-QS-32 each friend is one link to the friend's collection, named by its visible text, with a chevron", async () => {
@@ -483,9 +518,9 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
       friends: [{ id: "f1", name: "Ben", since: "2026-10-06T12:00:00.000Z", sharedSpecies: 7 }],
     });
     show("friends");
-    const row = await screen.findByRole("link", { name: /Ben befreundet seit 06\.10\.2026/ });
+    const row = await screen.findByRole("link", { name: /Ben seit 06\.10\.2026/ });
     expect(row.getAttribute("href")).toBe("/friends/f1");
-    expect(plain(row.textContent)).toBe("BBen befreundet seit 06.10.2026 · Gemeinsame Arten: 7");
+    expect(plain(row.textContent)).toBe("BBen seit 06.10.2026 · 7 gemeinsame Arten");
     expect(row.querySelector("svg.lucide-chevron-right")).not.toBeNull();
     // The row is the only control: no second link or button stands in it (US-QS-32, SG-TOUCH-02).
     expect(row.querySelectorAll("a, button")).toHaveLength(0);
@@ -518,23 +553,24 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
       friends: [{ id: "f1", name: "Ben", since: "2026-10-06T12:00:00.000Z", sharedSpecies: null }],
     });
     show("friends");
-    await screen.findByRole("link", { name: /Ben befreundet seit/ });
+    await screen.findByRole("link", { name: /Ben seit/ });
     expect(screen.queryByRole("button", { name: /Freundschaft beenden/ })).toBeNull();
     expect(screen.queryByText(/alle Freigaben gelten dann nicht mehr/)).toBeNull();
     expect(calls).toEqual([]);
   });
 
-  it("US-SOZ-01 · P-09 US-QS-20 the next action comes first: 'Freund hinzufügen' stands before the rows, the friends and the help line", async () => {
+  it("US-SOZ-01 · P-09 US-QS-20 the next action comes first: 'Freund hinzufügen' stands before the rows, the friends, the exchange and the help", async () => {
     fakeServer({ friends: [friend(1)] });
     show();
     const add = await screen.findByRole("button", { name: "Freund hinzufügen" });
     const order = [
       add,
-      screen.getByRole("button", { name: /^Anfragen/ }),
-      screen.getByRole("button", { name: /^Neu bei Freunden/ }),
-      await screen.findByRole("link", { name: /^Freund1 befreundet seit/ }),
+      screen.getByRole("link", { name: /^Anfragen/ }),
+      screen.getByRole("link", { name: /^Neu bei Freunden/ }),
+      await screen.findByRole("link", { name: /^Freund1 seit/ }),
       screen.getByRole("link", { name: /^Tauschbörse/ }),
-      screen.getByRole("button", { name: "Mehr erfahren" }),
+      screen.getByRole("link", { name: /^Was Freunde sehen/ }),
+      screen.getByRole("link", { name: "Freunde und Freigaben" }),
     ];
     for (let i = 1; i < order.length; i += 1)
       expect(order[i - 1]?.compareDocumentPosition(order[i] as Node)).toBe(
@@ -676,8 +712,8 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
       ],
     });
     show("friends");
-    expect(await screen.findByText(/Gemeinsame Arten: 2$/)).toBeTruthy();
-    expect(screen.getByText(/Gemeinsame Arten: 0$/)).toBeTruthy();
+    expect(await screen.findByText(/^2 gemeinsame Arten$/)).toBeTruthy();
+    expect(screen.getByText(/^0 gemeinsame Arten$/)).toBeTruthy();
   });
 
   it("US-QS-32 a friend is one flat row of the group: a row height of 44 px or more, the meta line is one line of text", async () => {
@@ -690,7 +726,7 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     const link = within(item).getByRole("link", { name: /Ben/ });
     expect(link.className).toContain("min-h-11");
     expect(plain(link.querySelector("span.text-muted-foreground")?.textContent)).toBe(
-      "befreundet seit 06.10.2026 · Gemeinsame Arten: unbekannt (noch nichts freigegeben)",
+      "seit 06.10.2026 · gemeinsame Arten unbekannt",
     );
     // The group is one flat list: the rows touch and a hairline separates them (no card per row).
     expect(list.className).toContain("[&>li:first-child]:rounded-t-card");
@@ -702,15 +738,15 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
       friends: [{ id: "f1", name: "Ben", since: "2026-10-06T12:00:00.000Z", sharedSpecies: 7 }],
     });
     show("friends");
-    const link = await screen.findByRole("link", { name: /Ben befreundet seit 06\.10\.2026/ });
+    const link = await screen.findByRole("link", { name: /Ben seit 06\.10\.2026/ });
     const parts = Array.from(link.querySelectorAll<HTMLElement>("[data-meta-part]"));
     expect(parts.map((p) => plain(p.textContent))).toEqual([
-      "befreundet seit 06.10.2026 ·",
-      "Gemeinsame Arten: 7",
+      "seit 06.10.2026 ·",
+      "7 gemeinsame Arten",
     ]);
     // The text and the name of the link keep their order (WCAG 2.5.3).
     expect(plain(parts[0]?.parentElement?.textContent)).toBe(
-      "befreundet seit 06.10.2026 · Gemeinsame Arten: 7",
+      "seit 06.10.2026 · 7 gemeinsame Arten",
     );
   });
 
@@ -721,7 +757,7 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     expect((container.firstElementChild as HTMLElement).className).not.toContain("bg-card");
   });
 
-  it("US-QS-20 · US-QS-15 the first screen: heading, one filled action, two counted rows, the friends, the exchange tiles, what friends see and one line of help", async () => {
+  it("US-QS-20 · US-QS-15 · F-0247 the first screen: heading, one filled action, the counted rows, the friends, the exchange, what friends see and one line of help", async () => {
     fakeServer({
       incoming: [req(), req({ id: "r2", otherName: "Cleo" })],
       friends: [friend(1)],
@@ -734,84 +770,91 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     expect((await screen.findByRole("button", { name: "Freund hinzufügen" })).className).toContain(
       "bg-primary",
     );
-    // The counted rows say what the count counts (the no-break space keeps the number with its word, SG-TYPE-07).
-    expect(read(screen.getByRole("button", { name: /^Anfragen/ }))).toBe(
+    // The counts are there from the first frame, one read with the page: no row moves when a count arrives (F-0247).
+    expect(read(await screen.findByRole("link", { name: /^Anfragen/ }))).toBe(
       "Anfragen 2 warten auf deine Antwort",
     );
-    await waitFor(() =>
-      expect(read(screen.getByRole("button", { name: /^Neu bei Freunden/ }))).toBe(
-        "Neu bei Freunden 3 neue Pflanzen",
-      ),
+    expect(read(screen.getByRole("link", { name: /^Neu bei Freunden/ }))).toBe(
+      "Neu bei Freunden 3 neue Pflanzen",
     );
     expect(
       await screen.findByRole("heading", { name: "Meine Freunde · 1", level: 2 }),
     ).toBeTruthy();
+    expect(read(screen.getByRole("link", { name: /^Tauschbörse/ }))).toBe("Tauschbörse 4 Angebote");
     expect(screen.getByRole("link", { name: /^Tauschbörse/ }).getAttribute("href")).toBe(
       "/friends/exchange",
+    );
+    expect(read(screen.getByRole("link", { name: /^Passende Angebote/ }))).toBe(
+      "Passende Angebote 2 passende Angebote",
     );
     expect(screen.getByRole("link", { name: /^Passende Angebote/ }).getAttribute("href")).toBe(
       "/friends/match",
     );
-    await waitFor(() => {
-      expect(screen.getByRole("link", { name: /^Tauschbörse/ }).textContent).toBe("Tauschbörse4");
-      expect(screen.getByRole("link", { name: /^Passende Angebote/ }).textContent).toBe(
-        "Passende Angebote2",
-      );
-    });
-    // "Meine Freunde" is no row that opens a layer any more: the friends are the page.
+    // "Meine Freunde" is no row that opens a layer: the friends are the page.
     expect(screen.queryByRole("button", { name: /^Meine Freunde/ })).toBeNull();
-    expect(screen.getByRole("button", { name: /^Was Freunde sehen/ }).textContent).toBe(
-      "Was Freunde sehen0 von 2 Pflanzen geteilt",
-    );
+    const sharing = screen.getByRole("link", { name: /^Was Freunde sehen/ });
+    expect(read(sharing)).toBe("Was Freunde sehen 0 von 2 Pflanzen geteilt");
+    expect(sharing.getAttribute("href")).toBe("/friends/sharing");
     expect(screen.getByText(/Ohne deine Freigabe sieht niemand etwas\./)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Mehr erfahren" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Freunde und Freigaben" }).getAttribute("href")).toBe(
+      "/friends/help",
+    );
     expect(screen.queryByRole("dialog")).toBeNull();
-    // Only the one action is filled: the rows and tiles are neutral (DS-58).
+    // Only the one action is filled: the rows are neutral (DS-58).
     const filled = screen.getAllByRole("button").filter((b) => b.className.includes("bg-primary "));
     // The action is the icon button "+" of the page header (SG-HEAD-05): its name is its aria-label, it has no text.
     expect(filled.map((b) => b.getAttribute("aria-label"))).toEqual(["Freund hinzufügen"]);
   });
 
-  it("US-QS-20 the two counted rows form one group of rows, and the exchange tiles stand two in a row while the labels fit (issue 1019)", async () => {
+  it("US-QS-32 · F-0247 every row of the page is a row of a group that opens a page, and the rows are no buttons that open a layer", async () => {
     fakeServer({ incoming: [], friends: [friend(1)], news: 0, offers: 0, matching: 0 });
     show();
-    const requests = await screen.findByRole("button", { name: /^Anfragen/ });
-    const news = screen.getByRole("button", { name: /^Neu bei Freunden/ });
+    const requests = await screen.findByRole("link", { name: /^Anfragen/ });
+    const news = screen.getByRole("link", { name: /^Neu bei Freunden/ });
     expect(requests.closest("ul")).toBe(news.closest("ul"));
     expect(requests.closest("ul")?.children).toHaveLength(2);
-    const tile = screen.getByRole("link", { name: /^Tauschbörse/ });
-    expect(tile.parentElement?.className).toContain("minmax(9rem,1fr)");
+    const exchange = screen.getByRole("link", { name: /^Tauschbörse/ });
+    const match = screen.getByRole("link", { name: /^Passende Angebote/ });
+    expect(exchange.closest("ul")).toBe(match.closest("ul"));
+    expect(
+      screen.queryByRole("button", { name: /^(Anfragen|Neu bei Freunden|Tauschbörse)/ }),
+    ).toBeNull();
+    expect(read(exchange)).toBe("Tauschbörse Keine Angebote");
   });
 
-  it("US-QS-20 · issue 2419 a count of 0 reads as a quiet line, 1 as the singular, and the rows open their layers", async () => {
+  it("US-QS-20 · issue 2419 a count of 0 reads as a quiet line, 1 as the singular, and the rows open their pages", async () => {
     fakeServer({ incoming: [], friends: [friend(1)], news: 0 });
     show();
-    expect(read(await screen.findByRole("button", { name: /^Anfragen/ }))).toBe(
+    expect(read(await screen.findByRole("link", { name: /^Anfragen/ }))).toBe(
       "Anfragen Nichts zu beantworten",
     );
-    await waitFor(() =>
-      expect(read(screen.getByRole("button", { name: /^Neu bei Freunden/ }))).toBe(
-        "Neu bei Freunden Nichts Neues",
-      ),
+    expect(read(screen.getByRole("link", { name: /^Neu bei Freunden/ }))).toBe(
+      "Neu bei Freunden Nichts Neues",
     );
     cleanup();
     fakeServer({ incoming: [req()], friends: [friend(1)], news: 1 });
     show();
-    expect(read(await screen.findByRole("button", { name: /^Anfragen/ }))).toBe(
+    expect(read(await screen.findByRole("link", { name: /^Anfragen/ }))).toBe(
       "Anfragen 1 wartet auf deine Antwort",
     );
-    await waitFor(() =>
-      expect(read(screen.getByRole("button", { name: /^Neu bei Freunden/ }))).toBe(
-        "Neu bei Freunden 1 neue Pflanze",
-      ),
+    expect(read(screen.getByRole("link", { name: /^Neu bei Freunden/ }))).toBe(
+      "Neu bei Freunden 1 neue Pflanze",
     );
+    await userEvent.click(screen.getByRole("link", { name: /^Anfragen/ }));
+    expect(await screen.findByRole("heading", { name: "Anfragen", level: 1 })).toBeTruthy();
   });
 
-  it("US-QS-20 calm mode shows the tiles with their names but no counts, and asks for no offers", async () => {
-    const { fetchFn } = fakeServer({ incoming: [req()], news: 3, offers: 4, matching: 2 });
+  it("US-QS-20 calm mode shows the rows with their names but no counts, and asks for no offers", async () => {
+    const { fetchFn } = fakeServer({
+      friends: [friend(1)],
+      incoming: [req()],
+      news: 3,
+      offers: 4,
+      matching: 2,
+    });
     show(undefined, { calm: true });
-    expect((await screen.findByRole("button", { name: /^Anfragen/ })).textContent).toBe("Anfragen");
-    expect(screen.getByRole("button", { name: /^Neu bei Freunden/ }).textContent).toBe(
+    expect((await screen.findByRole("link", { name: /^Anfragen/ })).textContent).toBe("Anfragen");
+    expect(screen.getByRole("link", { name: /^Neu bei Freunden/ }).textContent).toBe(
       "Neu bei Freunden",
     );
     expect(screen.getByRole("link", { name: "Tauschbörse" }).textContent).toBe("Tauschbörse");
@@ -819,44 +862,66 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
       "Passende Angebote",
     );
     expect(fetchFn.mock.calls.some(([u]) => String(u).includes("/exchange/"))).toBe(false);
+    expect(fetchFn.mock.calls.some(([u]) => String(u).includes("/feed/banner"))).toBe(false);
   });
 
-  it("US-QS-20 · US-ONB-05 locked exchange tiles show the text mark, no count, and still lead to the lock page", async () => {
+  it("US-QS-20 · US-ONB-05 locked exchange rows show the text mark, no count, and still lead to the lock page", async () => {
     const { fetchFn } = fakeServer({ friends: [friend(1)], offers: 4, matching: 2 });
     show(undefined, { swapMark: "Noch gesperrt" });
     const exchange = await screen.findByRole("link", { name: /^Tauschbörse/ });
-    expect(exchange.textContent).toBe("Tauschbörse, Noch gesperrt");
+    expect(read(exchange)).toBe("Tauschbörse , Noch gesperrt");
     expect(exchange.getAttribute("href")).toBe("/friends/exchange");
-    expect(screen.getByRole("link", { name: /^Passende Angebote/ }).textContent).toBe(
-      "Passende Angebote, Noch gesperrt",
+    expect(read(screen.getByRole("link", { name: /^Passende Angebote/ }))).toBe(
+      "Passende Angebote , Noch gesperrt",
     );
     expect(fetchFn.mock.calls.some(([u]) => String(u).includes("/exchange/"))).toBe(false);
   });
 
-  it("US-QS-20 a count of the exchange that cannot load says so instead of showing a number (P-10)", async () => {
-    const { fetchFn } = fakeServer({});
+  it("US-QS-32 · F-0247 · P-10 a count of the exchange that cannot load reads unbekannt instead of a number", async () => {
+    const { fetchFn } = fakeServer({ friends: [friend(1)] });
     vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
       new URL(String(url)).pathname.startsWith("/exchange/")
         ? response(500, {})
         : fetchFn(url, init),
     );
     show();
-    await waitFor(() =>
-      expect(screen.getByRole("link", { name: /^Tauschbörse/ }).textContent).toBe(
-        "Tauschbörsenicht geladen",
-      ),
+    expect(read(await screen.findByRole("link", { name: /^Tauschbörse/ }))).toBe(
+      "Tauschbörse unbekannt",
+    );
+    expect(read(screen.getByRole("link", { name: /^Passende Angebote/ }))).toBe(
+      "Passende Angebote unbekannt",
     );
   });
 
-  it("US-QS-20 without a friend the screen says so and 'Freund hinzufügen' is the next step (P-09)", async () => {
+  it("US-QS-32 · F-0248 · P-09 without a friend and without a request the page is the empty state with its one filled action, and the row of sharing", async () => {
     fakeServer();
     show();
     expect(await screen.findByRole("heading", { name: "Noch keine Freunde" })).toBeTruthy();
-    expect(screen.getByText("Lade jemanden ein oder gib einen Code ein.")).toBeTruthy();
-    // The action of an empty state shows once on the view (SG-STATE-01), and the request row stays reachable above it.
-    expect(screen.getAllByRole("button", { name: "Freund hinzufügen" })).toHaveLength(1);
-    expect(screen.getByRole("button", { name: /^Anfragen/ })).toBeTruthy();
+    expect(
+      screen.getByText("Freunde findest du über einen Code, den ihr austauscht."),
+    ).toBeTruthy();
+    // The action of an empty state shows once on the view (SG-STATE-01).
+    const add = screen.getAllByRole("button", { name: "Freund hinzufügen" });
+    expect(add).toHaveLength(1);
+    expect(add[0]?.className).toContain("bg-primary");
+    // The rows of the requests and the exchange come with the first friend or the first request (F-0248).
+    expect(screen.queryByRole("link", { name: /^Anfragen/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Neu bei Freunden/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Tauschbörse/ })).toBeNull();
     expect(screen.queryByRole("heading", { name: /^Meine Freunde/ })).toBeNull();
+    // The one row below the empty state shows its count in every state (F-0249).
+    expect(read(screen.getByRole("link", { name: /^Was Freunde sehen/ }))).toBe(
+      "Was Freunde sehen 0 von 2 Pflanzen geteilt",
+    );
+  });
+
+  it("US-QS-32 · F-0248 the first request brings the rows of the page even before the first friend", async () => {
+    fakeServer({ outgoing: [req({ direction: "sent", otherName: "Anna" })] });
+    show();
+    expect(read(await screen.findByRole("link", { name: /^Anfragen/ }))).toBe(
+      "Anfragen 1 gesendet",
+    );
+    expect(screen.getByRole("link", { name: /^Tauschbörse/ })).toBeTruthy();
   });
 
   it("US-QS-20 · issue 2419 the empty state's 'Freund hinzufügen' opens the layer, and with a friend the page shows the action once too", async () => {
@@ -870,45 +935,48 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     expect(await screen.findAllByRole("button", { name: "Freund hinzufügen" })).toHaveLength(1);
   });
 
-  it("US-QS-20 a news count that cannot load says so instead of showing a number (P-10)", async () => {
-    fakeServer({ news: "fail" });
+  it("US-QS-32 · F-0247 · P-10 a news count that cannot load reads unbekannt instead of a number", async () => {
+    fakeServer({ friends: [friend(1)], news: "fail" });
     show();
-    await waitFor(() =>
-      expect(read(screen.getByRole("button", { name: /^Neu bei Freunden/ }))).toBe(
-        "Neu bei Freunden nicht geladen",
-      ),
+    expect(read(await screen.findByRole("link", { name: /^Neu bei Freunden/ }))).toBe(
+      "Neu bei Freunden unbekannt",
     );
   });
 
-  it("US-QS-20 each layer opens from its address and from its tile, and the address names it", async () => {
+  it("US-QS-32 · HIG each page below Freunde opens from its row and from its address, as a page with the way back, not as a sheet", async () => {
     fakeServer({ friends: [friend(1)] });
     for (const [sheet, title] of [
-      ["add", "Freund hinzufügen"],
       ["requests", "Anfragen"],
       ["news", "Neu bei Freunden"],
       ["sharing", "Was Freunde sehen"],
       ["help", "Freunde und Freigaben"],
     ] as const) {
       show(sheet);
-      expect(await screen.findByRole("dialog", { name: title }), sheet).toBeTruthy();
+      expect(await screen.findByRole("heading", { level: 1, name: title }), sheet).toBeTruthy();
+      expect(screen.getByRole("link", { name: "Zurück zu Freunde" }).getAttribute("href")).toBe(
+        "/friends",
+      );
+      expect(screen.queryByRole("dialog")).toBeNull();
       cleanup();
     }
     show();
-    await userEvent.click(await screen.findByRole("button", { name: /^Anfragen/ }));
-    expect(await screen.findByRole("dialog", { name: "Anfragen" })).toBeTruthy();
+    await userEvent.click(await screen.findByRole("link", { name: /^Anfragen/ }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Anfragen" })).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("US-QS-15 · US-QS-20 · issue 2418 the layer 'Neu bei Freunden' opens at half height below 768 px, as a sheet with two heights, and the other layers keep the height of their content", async () => {
-    setViewportWidth(360);
+  it("US-QS-32 · P-10 the old addresses ?sheet=requests, news, sharing and help lead to the pages that replaced them", async () => {
     fakeServer({ friends: [friend(1)] });
-    show("news");
-    const news = await screen.findByRole("dialog", { name: "Neu bei Freunden" });
-    expect(news.getAttribute("data-sheet-height")).toBe("two");
-    expect(await within(news).findByRole("separator", { name: "Höhe ändern" })).toBeTruthy();
-    cleanup();
-    show("help");
-    const help = await screen.findByRole("dialog", { name: "Freunde und Freigaben" });
-    expect(help.getAttribute("data-sheet-height")).toBe("fit");
+    for (const [sheet, title] of [
+      ["requests", "Anfragen"],
+      ["news", "Neu bei Freunden"],
+      ["sharing", "Was Freunde sehen"],
+      ["help", "Freunde und Freigaben"],
+    ] as const) {
+      showAt(`/friends?sheet=${sheet}`);
+      expect(await screen.findByRole("heading", { level: 1, name: title }), sheet).toBeTruthy();
+      cleanup();
+    }
   });
 
   it("US-QS-20 the layer 'Freund hinzufügen' has the two tabs 'Einladen' and 'Code eingeben'", async () => {
@@ -924,17 +992,38 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     expect(screen.queryByRole("button", { name: "Link erstellen" })).toBeNull();
   });
 
-  it("US-QS-20 the help layer holds the full explanation that the screen keeps to one line; it names the link and the code, and the photo has no line of its own (US-SOZ-01 IL-1)", async () => {
+  it("US-QS-32 · F-0254 · F-0256 the help page tells the way to a friend, and what friends see and never see, from the one list of shared fields (QG-D2, P-05)", async () => {
     fakeServer();
     show("help");
-    expect(await screen.findByText(/nie Standort, Messwerte, Behandlungen/)).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Freunde und Freigaben" }),
+    ).toBeTruthy();
     expect(
       screen.getByText(
-        "Freunde findest du nur über einen Link oder Code, den du außerhalb der App weitergibst. Wer ihn nutzt, schickt dir eine Anfrage; erst wenn du sie annimmst, seid ihr befreundet.",
+        "Freunde findest du nur über einen Link oder Code, den du außerhalb der App weitergibst. Wer ihn nutzt, schickt dir eine Anfrage. Erst wenn du sie annimmst, seid ihr befreundet.",
       ),
     ).toBeTruthy();
+    const sees = screen.getByRole("region", { name: "Freunde sehen" });
+    expect(
+      within(sees)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(sharedFieldNames());
+    const never = screen.getByRole("region", { name: "Freunde sehen nie" });
+    expect(
+      within(never)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(neverSharedNames());
     expect(screen.queryByText(/Das neueste Foto einer Pflanze/)).toBeNull();
-    expect(screen.getByText(/Ein Zurückziehen gilt ab dem nächsten Abruf/)).toBeTruthy();
+    expect(
+      screen.getByText("Ein Zurückziehen gilt, sobald dein Freund die Seite neu lädt."),
+    ).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/Abruf|;/);
+    // "Alles privat" is a link to the setting, not a word to find (F-0254).
+    expect(screen.getByRole("link", { name: "Alles privat" }).getAttribute("href")).toBe(
+      "/account/settings",
+    );
   });
 
   it("US-QS-20 · US-QS-15 the friends are one scrolling list: every friend, a counted heading, no pages at a tablet width either", async () => {
@@ -1092,11 +1181,11 @@ describe("US-SOZ-14 the keeper shares a plant's photo with friends, plant by pla
     expect(checked(PHOTO)).toBe(false);
   });
 
-  it("US-SOZ-14 SP-6 · P-05 the help layer says what a withdrawal cannot undo", async () => {
+  it("US-SOZ-14 SP-6 · P-05 the help page says when a withdrawal takes effect, in one sentence without the word Abruf", async () => {
     fakeServer();
     show("help");
     expect(
-      await screen.findByText(/was schon angezeigt wurde, lässt sich nicht zurückholen/),
+      await screen.findByText("Ein Zurückziehen gilt, sobald dein Freund die Seite neu lädt."),
     ).toBeTruthy();
   });
 
@@ -1179,10 +1268,10 @@ describe("US-SOZ-01 IL-6 IL-7 a link opens the layer at 'Code eingeben' once the
     expect(keptFriendCode()).toBe("ABCD-EFGH-JKMN-PQRS-TVWX-YZ01");
   });
 
-  it("US-SOZ-01 IL-6 a link that arrives while another layer is open replaces it with 'Freund hinzufügen' once", async () => {
+  it("US-SOZ-01 IL-6 a link that arrives while the keeper is on the page gets the layer 'Freund hinzufügen' once", async () => {
     fakeServer();
-    show("requests");
-    await screen.findByText("Keine offene Anfrage.");
+    show();
+    await screen.findByText("Noch keine Freunde");
     act(() => link());
     const field = (await screen.findByLabelText("Freundescode")) as HTMLInputElement;
     expect(field.value).toBe("ABCD-EFGH-JKMN-PQRS-TVWX-YZ01");
@@ -1223,7 +1312,7 @@ describe("US-SOZ-02 withdraw of a sent request on the page", () => {
   it("US-SOZ-02 SR-8 the requests row counts the sent requests that wait for an answer", async () => {
     fakeServer({ outgoing: [sent()] });
     show();
-    expect(read(await screen.findByRole("button", { name: /^Anfragen/ }))).toBe(
+    expect(read(await screen.findByRole("link", { name: /^Anfragen/ }))).toBe(
       "Anfragen 1 gesendet",
     );
   });
@@ -1231,7 +1320,7 @@ describe("US-SOZ-02 withdraw of a sent request on the page", () => {
   it("US-SOZ-02 SR-8 the requests row shows both counts when a request waits for my answer and another one is sent", async () => {
     fakeServer({ incoming: [req()], outgoing: [sent()] });
     show();
-    expect(read(await screen.findByRole("button", { name: /^Anfragen/ }))).toBe(
+    expect(read(await screen.findByRole("link", { name: /^Anfragen/ }))).toBe(
       "Anfragen 1 wartet auf deine Antwort · 1 gesendet",
     );
   });
@@ -1239,7 +1328,7 @@ describe("US-SOZ-02 withdraw of a sent request on the page", () => {
   it("US-SOZ-02 SR-8 a declined request is not counted as sent: the row says there is nothing to answer", async () => {
     fakeServer({ outgoing: [sent({ status: "declined" })] });
     show();
-    expect(read(await screen.findByRole("button", { name: /^Anfragen/ }))).toBe(
+    expect(read(await screen.findByRole("link", { name: /^Anfragen/ }))).toBe(
       "Anfragen Nichts zu beantworten",
     );
   });

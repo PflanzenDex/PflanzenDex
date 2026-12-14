@@ -1,5 +1,5 @@
 {
-  "maxEntries": 47,
+  "maxEntries": 43,
   "entries": [
     {
       "kind": "layer",
@@ -245,30 +245,6 @@
       "kind": "layer",
       "id": "equipment",
       "file": "packages/web/src/social/pages/friend-collection/friend-collection.tsx",
-      "step": "friends"
-    },
-    {
-      "kind": "layer",
-      "id": "help",
-      "file": "packages/web/src/social/pages/friends-page/friend-layers/layer/layer.tsx",
-      "step": "friends"
-    },
-    {
-      "kind": "layer",
-      "id": "news",
-      "file": "packages/web/src/social/pages/friends-page/friend-layers/layer/layer.tsx",
-      "step": "friends"
-    },
-    {
-      "kind": "layer",
-      "id": "requests",
-      "file": "packages/web/src/social/pages/friends-page/friend-layers/layer/layer.tsx",
-      "step": "friends"
-    },
-    {
-      "kind": "layer",
-      "id": "sharing",
-      "file": "packages/web/src/social/pages/friends-page/friend-layers/layer/layer.tsx",
       "step": "friends"
     },
     {

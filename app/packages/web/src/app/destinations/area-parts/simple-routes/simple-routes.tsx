@@ -2,16 +2,26 @@ import type { ComponentType, ReactElement, ReactNode } from "react";
 import { Navigate, Route, useParams } from "react-router";
 import { OperatorPage } from "@/account";
 import { ReviewPage } from "@/catalog";
-import { FriendCollectionPage, FriendsPage } from "@/social";
+import {
+  FriendCollectionPage,
+  FriendRequestsPage,
+  FriendsHelpPage,
+  FriendsNewsListPage,
+  FriendsPage,
+  SharingPage,
+} from "@/social";
 import { ExchangePage, MatchPage } from "@/swap";
 import { DeckNoteHost } from "@/app/flows";
 import type { DeckNoteHost as NoteHost } from "@/shared/patterns/elements/swipe-card/deck-note";
 import {
   EXCHANGE_PATH,
+  FRIENDS_PAGES,
   MATCH_PATH,
   PATHS,
   TODAY_SECTIONS,
+  friendsPageAddress,
   todayAddress,
+  type FriendsPage as FriendsPageName,
   type View,
 } from "@/shared/patterns/navigation/navigation/navigation";
 import { CalmGate } from "../lazy-areas";
@@ -77,8 +87,16 @@ function FriendCollectionRoute(props: { api: string; token: Token }) {
   return <FriendCollectionPage {...props} friendId={friendId ?? ""} />;
 }
 
+/** The page below "Freunde" that an address names (US-QS-32): the requests, the news, what friends see and the help. */
+function friendsPageOf(name: FriendsPageName, api: string, token: Token) {
+  if (name === "requests") return <FriendRequestsPage api={api} token={token} />;
+  if (name === "news") return <FriendsNewsListPage api={api} token={token} />;
+  if (name === "sharing") return <SharingPage api={api} token={token} />;
+  return <FriendsHelpPage />;
+}
+
 /**
- * "Freunde", the exchange and a friend's collection (US-QS-20, US-SOZ-07, US-SOZ-08); while their function is not open yet the address
+ * "Freunde", the pages below it, the exchange and a friend's collection (US-QS-20, US-SOZ-07, US-SOZ-08); while their function is not open yet the address
  * shows its lock page instead (US-ONB-05, FR-ONB-02).
  */
 export function socialRoutes(
@@ -104,6 +122,13 @@ export function socialRoutes(
         <CalmGate page={MatchPage} api={api} token={token} noteHost={matchNoteHost(api, token)} />,
       )}
     />,
+    ...FRIENDS_PAGES.map((name) => (
+      <Route
+        key={`friends-${name}`}
+        path={friendsPageAddress(name)}
+        element={page("friends", friendsPageOf(name, api, token))}
+      />
+    )),
     <Route key="friends" path={PATHS.friends}>
       <Route
         index

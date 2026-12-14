@@ -11,7 +11,7 @@ import type { SharedSpecimen } from "@pflanzendex/core";
 import { createQueryClient } from "../../../shared/data";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { collectionTitle, FriendCollectionPage } from "./friend-collection";
-import table from "../../social.de.json";
+import { sharedFieldsText } from "../../parts/shared-fields/shared-fields";
 
 /**
  * The word of each whitelisted field the friend's collection rows show (QG-D2, P-05). A new field in `SharedSpecimen`
@@ -26,7 +26,7 @@ const COLLECTION_WORDS: Record<
   speciesGerman: "Art",
   name: "Name",
   caughtAt: "Fangdatum",
-  isCutting: "Stecklinge",
+  isCutting: "Steckling",
 };
 
 const response = (status: number, body: unknown) =>
@@ -91,9 +91,9 @@ afterEach(async () => {
   await drainOutbox();
 });
 
-describe("US-QS-32 F-0265 the line names only whitelisted fields, each by its word (QG-D2, P-05)", () => {
-  it("US-QS-32 F-0265 every word of the line is one of the fields the friend shares, and no field outside the whitelist", () => {
-    const line = table["collection.shares"];
+describe("US-QS-32 F-0265 F-0256 the line is the one shared-fields text of the friends area (QG-D2, P-05)", () => {
+  it("US-QS-32 F-0265 the line of the collection tells the fields of sharedFieldsText, the source of help and bulk question too", () => {
+    const line = sharedFieldsText();
     for (const word of Object.values(COLLECTION_WORDS)) expect(line).toContain(word);
     expect(line).not.toMatch(/Anzahl|Standort|Messwert|Behandlung|Preis|Wertung|Vergleich/);
   });
@@ -287,9 +287,9 @@ describe("US-SOZ-07 a friend's shared collection", () => {
     cleanup();
     show({ friend: { name: "Anna" }, cards: [] });
     expect(await screen.findByText(/Anna teilt noch nichts\./)).toBeTruthy();
-    // The one step: the sharing layer of the friends page (US-QS-32, SG-STATE-01).
+    // The one step: the sharing page of the friends area (US-QS-32, SG-STATE-01).
     expect(screen.getByRole("link", { name: "Selbst etwas teilen" }).getAttribute("href")).toBe(
-      "/friends?sheet=sharing",
+      "/friends/sharing",
     );
     expect(screen.queryByRole("list", { name: /Sammlung von/ })).toBeNull();
     // A friend who shares nothing gets no line about what is shared (US-QS-32, F-0265): only "Anna teilt noch nichts."
@@ -299,7 +299,7 @@ describe("US-SOZ-07 a friend's shared collection", () => {
   it("US-QS-32 F-0265 the line names the friend and only the fields the friend shares, with no word about rating or comparison", async () => {
     show({ friend: { name: "Anna" }, cards: [card()] });
     await screen.findByRole("list", { name: "Sammlung von Anna" });
-    expect(screen.getByText("Anna teilt Art, Name, Fangdatum und Stecklinge.")).toBeTruthy();
+    expect(screen.getByText(`Anna teilt ${sharedFieldsText()}.`)).toBeTruthy();
     expect(document.body.textContent).not.toContain("Geteilt:");
     expect(document.body.textContent).not.toMatch(/Wertung|Vergleich(?! unbekannt)/);
   });
@@ -308,7 +308,7 @@ describe("US-SOZ-07 a friend's shared collection", () => {
     const name = "Maximiliane-Friederike von Hohenzollern";
     show({ friend: { name }, cards: [card()] });
     await screen.findByRole("list", { name: `Sammlung von ${name}` });
-    const line = screen.getByText(`${name} teilt Art, Name, Fangdatum und Stecklinge.`);
+    const line = screen.getByText(`${name} teilt ${sharedFieldsText()}.`);
     expect(line.tagName).toBe("P");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(collectionTitle(name));
   });
@@ -317,9 +317,7 @@ describe("US-SOZ-07 a friend's shared collection", () => {
     show({ friend: { name: null }, cards: CARDS });
     await screen.findByRole("list", { name: "Sammlung von Name unbekannt" });
     // One line naming the friend and only what the friend shares (US-QS-32, F-0265); no rank, no comparison.
-    expect(
-      screen.getByText("Name unbekannt teilt Art, Name, Fangdatum und Stecklinge."),
-    ).toBeTruthy();
+    expect(screen.getByText(`Name unbekannt teilt ${sharedFieldsText()}.`)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Zurück zu Freunde" }).getAttribute("href")).toBe(
       "/friends",
     );

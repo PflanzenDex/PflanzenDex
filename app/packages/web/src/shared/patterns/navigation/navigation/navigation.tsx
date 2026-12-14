@@ -7,7 +7,16 @@ import { todaySectionOf } from "./today-sections";
 
 // The destinations and the addresses of their views live in `nav-list/nav-list.tsx` and `paths.ts`; they are re-exported here, the one door.
 export { navItems, rolePages, todaySectionTitle } from "./nav-list/nav-list";
-export { PATHS, accountAddress, functionLayerId, type AccountSection, type View } from "./paths";
+export {
+  FRIENDS_PAGES,
+  PATHS,
+  accountAddress,
+  friendsPageAddress,
+  functionLayerId,
+  type AccountSection,
+  type FriendsPage,
+  type View,
+} from "./paths";
 export {
   COLLECTION_DEVICE_BASE,
   EQUIPMENT_MODE_ADDRESS,

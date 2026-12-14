@@ -13,6 +13,14 @@ export const PATHS: Record<View, string> = {
   account: "/account",
 };
 
+/**
+ * The pages below "Freunde" that its rows open (US-QS-32, SG-NAV-04, HIG: a list of people and a read topic are pushed pages):
+ * `/friends/<page>`. They stand before a friend's id in the router, so no friendship can take their address.
+ */
+export const FRIENDS_PAGES = ["requests", "news", "sharing", "help"] as const;
+export type FriendsPage = (typeof FRIENDS_PAGES)[number];
+export const friendsPageAddress = (page: FriendsPage) => `${PATHS.friends}/${page}`;
+
 /** The sections of "Konto", each with its own address `/account/<segment>`, e.g. `/account/settings` (US-QS-17). */
 export type AccountSection =
   | "profile"

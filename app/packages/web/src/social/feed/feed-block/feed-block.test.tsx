@@ -184,7 +184,7 @@ describe("US-SOZ-05 block 'Neu bei Freunden'", () => {
     expect(screen.queryByRole("button", { name: "Selbst etwas teilen" })).toBeNull();
   });
 
-  it("US-QS-32 P-09 no friend yet: the line and 'Freund hinzufügen', which opens the add-friend layer", async () => {
+  it("US-QS-32 P-09 no friend yet: the line and 'Freund hinzufügen', which leads to the add-friend layer", async () => {
     server(
       feed([], {
         kind: "no_friends",
@@ -202,11 +202,14 @@ describe("US-SOZ-05 block 'Neu bei Freunden'", () => {
     expect(hint.textContent).toBe("Noch keine Freunde.");
     expect(screen.queryByText("Lade jemanden ein.")).toBeNull();
     expect(screen.queryByRole("list", { name: "Neuigkeiten" })).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Freund hinzufügen" }));
+    // The next step is a link to the layer "Freund hinzufügen" of the friends page (SG-STATE-01, no button that opens a sheet here).
+    const add = screen.getByRole("link", { name: "Freund hinzufügen" });
+    expect(add.getAttribute("href")).toBe("/friends?sheet=add");
+    await userEvent.click(add);
     expect(screen.getByTestId("where").textContent).toBe("?sheet=add");
   });
 
-  it("US-QS-32 P-09 a friend shares nothing yet: 'Selbst etwas teilen' opens what friends see", async () => {
+  it("US-QS-32 P-09 a friend shares nothing yet: 'Selbst etwas teilen' leads to what friends see", async () => {
     server(
       feed([], {
         kind: "nothing_shared",
@@ -221,8 +224,11 @@ describe("US-SOZ-05 block 'Neu bei Freunden'", () => {
       </MemoryRouter>,
     );
     expect(await screen.findByText("Deine Freunde teilen noch nichts.")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Selbst etwas teilen" }));
-    expect(screen.getByTestId("where").textContent).toBe("?sheet=sharing");
+    // What friends see is a page of its own now (US-QS-32, HIG): the action is a link to it.
+    const share = screen.getByRole("link", { name: "Selbst etwas teilen" });
+    expect(share.getAttribute("href")).toBe("/friends/sharing");
+    await userEvent.click(share);
+    expect(screen.getByTestId("where").textContent).toBe("");
   });
 
   it("US-QS-32 P-09 nothing new in the period offers no button; the filter above is the way on", async () => {

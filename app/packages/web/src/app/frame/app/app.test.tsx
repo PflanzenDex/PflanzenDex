@@ -895,7 +895,6 @@ const LAYER_ADDRESSES: readonly (readonly [string, string, string])[] = [
   ["Sammlung: Geräte", "/collection?view=equipment&sheet=items", "Sammlung"],
   ["Entdecken: Filter", "/discover?view=catalog&sheet=filters", "Entdecken"],
   ["Entdecken: Art vorschlagen", "/discover?view=catalog&sheet=propose", "Entdecken"],
-  ["Freunde: Neu bei Freunden", "/friends?sheet=news", "Freunde"],
   ["Einstellungen: Profil", "/account/settings?sheet=profile", "Benachrichtigungen"],
 ];
 

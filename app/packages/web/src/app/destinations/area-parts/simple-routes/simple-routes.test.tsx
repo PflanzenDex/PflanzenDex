@@ -35,7 +35,15 @@ describe("US-DEV-06 routes of the function group social", () => {
       "fetch",
       vi.fn(async () => new Response("{}", { status: 404 })),
     );
-    for (const path of ["/friends", "/friends/exchange", "/friends/match", "/friends/abc"]) {
+    for (const path of [
+      "/friends",
+      "/friends/exchange",
+      "/friends/match",
+      "/friends/requests",
+      "/friends/news",
+      "/friends/help",
+      "/friends/abc",
+    ]) {
       renderAt(path, { social: false });
       expect(
         await screen.findByRole("heading", { level: 2, name: "Diese Seite gibt es nicht" }),
@@ -45,10 +53,10 @@ describe("US-DEV-06 routes of the function group social", () => {
     }
   });
 
-  it("US-SOZ-14 SP-10 while social is off, the layer 'Was Freunde sehen' and its photo switches are not offered", async () => {
+  it("US-SOZ-14 SP-10 while social is off, the page 'Was Freunde sehen' and its photo switches are not offered", async () => {
     const fetchFn = vi.fn<typeof fetch>(async () => new Response("{}", { status: 404 }));
     vi.stubGlobal("fetch", fetchFn);
-    renderAt("/friends?sheet=sharing", { social: false });
+    renderAt("/friends/sharing", { social: false });
     expect(
       await screen.findByRole("heading", { level: 2, name: "Diese Seite gibt es nicht" }),
     ).toBeTruthy();

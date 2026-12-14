@@ -5,5 +5,9 @@
   "today.hints": "Fehlt noch",
   "today.anniversaries": "Jubiläen",
   "today.news": "Neu bei Freunden",
-  "today.locked": "Weitere Funktionen"
+  "today.locked": "Weitere Funktionen",
+  "friends.requests": "Anfragen",
+  "friends.news": "Neu bei Freunden",
+  "friends.sharing": "Was Freunde sehen",
+  "friends.help": "Freunde und Freigaben"
 }

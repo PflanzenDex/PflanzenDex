@@ -6,12 +6,13 @@ import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/sc
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
-import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
+import { friendsPageAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { errorText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { createKey, useWriteAction } from "../../../../../../shared/data";
 import { addToWishlist } from "../../../../../api/friends-api";
 import { FriendSpeciesRow } from "../friend-species-row/friend-species-row";
+import { sharedFieldsText } from "../../../../../parts/shared-fields/shared-fields";
 import table from "../../../../../social.de.json";
 
 const tx = texts(table);
@@ -32,7 +33,7 @@ function Next(props: { total: number; shown: number; filter: Filter; name: strin
     return (
       <EmptySection
         text={tx("friendCollection.none", { name: props.name })}
-        action={{ label: tx("friendCollection.share"), href: `${PATHS.friends}?sheet=sharing` }}
+        action={{ label: tx("friendCollection.share"), href: friendsPageAddress("sharing") }}
       />
     );
   if (props.shown === 0)
@@ -95,7 +96,7 @@ export function FriendCards(props: {
         <p className="text-sm text-muted-foreground">
           {tx("friendCollection.sharedLine", {
             name: props.name,
-            fields: tx("collection.shares"),
+            fields: sharedFieldsText(),
           })}
         </p>
       ) : null}

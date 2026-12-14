@@ -8,6 +8,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { ADD_PLANT_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
 import table from "../../social.de.json";
+import { sharedFieldsText } from "../shared-fields/shared-fields";
 import { PlantRows, type Photos, type Specimen } from "./sharing-panel.row";
 
 const tx = texts(table);
@@ -26,10 +27,10 @@ export function sharingChoice(
   shared: readonly SharingRow[],
 ): string {
   const active = specimens.filter((s) => s.status !== SPECIMEN_STATUS_ARCHIVED);
-  if (active.length === 0) return "Noch keine Pflanzen";
+  if (active.length === 0) return tx("sharing.choice.none");
   const ids = new Set(shared.map((r) => r.specimenId));
   const count = active.filter((s) => ids.has(s.id)).length;
-  return `${count} von ${active.length} Pflanzen geteilt`;
+  return tx("sharing.choice.count", { count, total: active.length });
 }
 
 /** The active specimens grouped by species, in the order of the list (the species stays no heading, SG-LIST-03). */
@@ -59,7 +60,7 @@ function BulkBar(props: { count: number; busy: boolean; onSetAll: (share: boolea
       >
         <p>
           {ask
-            ? `Alle ${props.count} Pflanzen für Freunde freigeben? Freunde sehen dann nur ${tx("shared.fields")}.`
+            ? `Alle ${props.count} Pflanzen für Freunde freigeben? Freunde sehen dann nur ${sharedFieldsText()}.`
             : `Die Freigabe aller ${props.count} Pflanzen zurückziehen?`}
         </p>
         <span className="flex flex-wrap gap-2">

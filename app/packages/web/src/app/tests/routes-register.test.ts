@@ -5,11 +5,13 @@ import { describe, expect, it } from "vitest";
 import { ACCOUNT_SECTIONS } from "@/app/destinations/account-area/account-model/account-model";
 import {
   EXCHANGE_PATH,
+  FRIENDS_PAGES,
   IMPORT_PATH,
   LABELS_PATH,
   MATCH_PATH,
   PATHS,
   TODAY_SECTIONS,
+  friendsPageAddress,
   todayAddress,
 } from "@/shared/patterns/navigation/navigation/navigation";
 import { PAGE_TABS, pushedPagePattern } from "@/shared/patterns/navigation/pushed-page/pushed-page";
@@ -34,6 +36,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     IMPORT_PATH,
     EXCHANGE_PATH,
     MATCH_PATH,
+    ...FRIENDS_PAGES.map(friendsPageAddress),
     `${PATHS.friends}/:friendId`,
     ...PAGE_TABS.map((tab) => pushedPagePattern(tab, "species")),
     pushedPagePattern("collection", "plant"),
@@ -71,6 +74,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     'pushedPagePattern("collection", "wish")',
     'pushedPagePattern("collection", "device")',
     "todayAddress(section)",
+    "friendsPageAddress(name)",
   ];
 
   /** The expression after each `path=`: a quoted string, or the text between the braces (template strings may hold braces). */

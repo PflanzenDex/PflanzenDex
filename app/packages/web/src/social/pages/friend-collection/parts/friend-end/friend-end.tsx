@@ -16,7 +16,7 @@ import {
   type ApiError,
 } from "../../../../../shared/data";
 import { endFriendship } from "../../../../api/friends-api";
-import { FRIENDS_KEY } from "../../../friends-page/friends-page";
+import { FRIENDS_KEY } from "../../../friends-subpage/friends-subpage";
 import table from "../../../../social.de.json";
 
 const tx = texts(table);

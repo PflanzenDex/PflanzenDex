@@ -1,7 +1,13 @@
 import { CalendarCheck, Compass, Users, Package, User, type LucideIcon } from "lucide-react";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { OPERATOR_HEADING, type NavItem } from "../../nav-item";
-import { PATHS, functionLayerAddress, type View } from "../paths";
+import {
+  FRIENDS_PAGES,
+  PATHS,
+  friendsPageAddress,
+  functionLayerAddress,
+  type View,
+} from "../paths";
 import type { TodaySection } from "../today-sections";
 import { START_MODES } from "../reselect-link/reselect-link";
 import table from "./nav-list.de.json";
@@ -72,14 +78,24 @@ export function navItems(who: Who): NavItem[] {
   });
 }
 
-/** The title of the navigation entry or role page at `pathname` (and of the pages below "Konto"), or `undefined` (US-QS-09). */
+/** The title of the navigation entry or role page at `pathname` (and of the pages below "Konto" and "Freunde"), or `undefined` (US-QS-09). */
 export function entryTitle(pathname: string): string | undefined {
   const entry = ENTRIES.find(
     (e) =>
       PATHS[e.id] === pathname ||
       (e.id === ACCOUNT_VIEW && pathname.startsWith(`${PATHS.account}/`)),
   );
-  return entry?.text ?? ROLE_PAGES.find((page) => PATHS[page.id] === pathname)?.text;
+  return (
+    entry?.text ??
+    ROLE_PAGES.find((page) => PATHS[page.id] === pathname)?.text ??
+    friendsPageTitle(pathname)
+  );
+}
+
+/** The title of a page below "Freunde" (the name of its row): "Anfragen", "Neu bei Freunden", "Was Freunde sehen", the help (US-QS-32). */
+function friendsPageTitle(pathname: string): string | undefined {
+  const page = FRIENDS_PAGES.find((name) => friendsPageAddress(name) === pathname);
+  return page === undefined ? undefined : t(`friends.${page}`);
 }
 
 /**

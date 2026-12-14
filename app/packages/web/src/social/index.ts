@@ -3,6 +3,25 @@ import { lazyPage } from "@/shared/platform/routing/lazy-page/lazy-page";
 export const FriendsPage = lazyPage(() =>
   import("./pages/friends-page/friends-page").then((m) => ({ default: m.FriendsPage })),
 );
+// The pages below "Freunde": the requests, the news, what friends see and the help (US-QS-32, HIG: a list is a pushed page).
+export const FriendRequestsPage = lazyPage(() =>
+  import("./pages/friend-requests-page/friend-requests-page").then((m) => ({
+    default: m.FriendRequestsPage,
+  })),
+);
+export const FriendsNewsListPage = lazyPage(() =>
+  import("./pages/friends-news-page/friends-news-page").then((m) => ({
+    default: m.FriendsNewsListPage,
+  })),
+);
+export const SharingPage = lazyPage(() =>
+  import("./pages/sharing-page/sharing-page").then((m) => ({ default: m.SharingPage })),
+);
+export const FriendsHelpPage = lazyPage(() =>
+  import("./pages/friends-help-page/friends-help-page").then((m) => ({
+    default: m.FriendsHelpPage,
+  })),
+);
 export const FriendCollectionPage = lazyPage(() =>
   import("./pages/friend-collection/friend-collection").then((m) => ({
     default: m.FriendCollectionPage,

@@ -152,7 +152,7 @@ function unknownTests(): void {
     const noticed = page({ address: "/today?sheet=anniversaries", dialogs: [], notice: true });
     expect(judgeUnknown("/today?sheet=anniversaries", noticed)).toEqual([]);
     const registered = judgeNavigation(subject({ tab: "friends", parent: "/friends" }), {
-      page: page({ address: "/friends?sheet=news", dialogs: [] }),
+      page: page({ address: "/friends?sheet=add", dialogs: [] }),
       moves: moves(),
     });
     expect(rulesOf(registered)).toEqual(["empty-address"]);

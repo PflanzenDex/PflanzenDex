@@ -315,14 +315,13 @@
     "title": "Freund hinzufügen"
   },
   {
-    "id": "friends-sheet-help",
+    "id": "friends-help",
     "account": "test2",
-    "path": "/friends?sheet=help",
-    "kind": "sheet",
+    "path": "/friends/help",
+    "kind": "overview",
     "state": "many",
     "tab": "friends",
     "parent": "/friends",
-    "layerFile": "social/pages/friends-page/friend-layers/layer/layer.tsx",
     "title": "Freunde und Freigaben"
   },
   {
@@ -1172,25 +1171,23 @@
     "title": "Jubiläen"
   },
   {
-    "id": "friends-sheet-requests",
+    "id": "friends-requests",
     "account": "test",
-    "path": "/friends?sheet=requests",
-    "kind": "sheet",
+    "path": "/friends/requests",
+    "kind": "list",
     "state": "many",
     "tab": "friends",
     "parent": "/friends",
-    "layerFile": "social/pages/friends-page/friend-layers/layer/layer.tsx",
     "title": "Anfragen"
   },
   {
-    "id": "friends-sheet-news",
+    "id": "friends-news",
     "account": "test",
-    "path": "/friends?sheet=news",
-    "kind": "sheet",
+    "path": "/friends/news",
+    "kind": "list",
     "state": "many",
     "tab": "friends",
     "parent": "/friends",
-    "layerFile": "social/pages/friends-page/friend-layers/layer/layer.tsx",
     "title": "Neu bei Freunden"
   },
   {
@@ -1296,14 +1293,13 @@
     "sizes": ["360x640", "360x640@200%", "390x844"]
   },
   {
-    "id": "friends-sheet-sharing",
+    "id": "friends-sharing",
     "account": "test2",
-    "path": "/friends?sheet=sharing",
-    "kind": "sheet",
+    "path": "/friends/sharing",
+    "kind": "list",
     "state": "many",
     "tab": "friends",
     "parent": "/friends",
-    "layerFile": "social/pages/friends-page/friend-layers/layer/layer.tsx",
     "title": "Was Freunde sehen"
   },
   {
