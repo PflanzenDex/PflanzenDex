@@ -32,7 +32,7 @@ There is one source: the git tag. No version is written into versioned files.
 
 A deploy starts from the Deploy workflow (Actions, "Deploy"): environment `test` or `prod`, a ref, a task. A prod release is a stable tag `vX.Y.Z` on `main` (section "Deploying with GitHub Actions (TE-19)" in `staging-deploy-and-backup.md`). No command runs on the host.
 
-Steps: the target job resolves the ref to a full SHA and checks the rules of the environment; the build job builds the seven images for arm64 and pushes them to GHCR under that SHA; the deploy job writes the settings of the run and runs `app/config/deploy/scripts/remote-deploy.sh deploy <sha>` on the runner. The script checks the free disk space, pulls the images, starts the stack (the one-shot `migrate` runs inside the start), waits for the api and keycloak healthchecks and for the realm `pflanzendex`, runs the master realm and MCP steps, and runs the smoke test. After a green run it prunes the images of older SHAs and removes the interim images of the first host.
+Steps: the target job resolves the ref to a full SHA and checks the rules of the environment; the build job builds the seven images for arm64 and pushes them to GHCR under that SHA; the deploy job writes the settings of the run and runs the phases of `app/config/deploy/scripts/remote-deploy.sh <sha>` on the runner, one workflow step per phase, each with its own log group: `preflight` (the free disk space, and the version the host runs now), `pull` (the database volume check, then the images), `up` (the stack starts; the one-shot `migrate` runs inside the start), `wait` (the api and keycloak healthchecks, and the realm `pflanzendex` answers 200), `jobs` (the master realm job and the MCP realm job), `smoke` (the smoke test through the public names) and `prune` (after a green smoke test: the images of older SHAs and the interim images of the first host). A failed phase fails its step and stops the run; the rollback step then runs (see below).
 
 **The keycloak theme (#2161, TE-21).** Keycloak keeps gzip copies of the theme files in the container (`data/tmp/kc-gzip-cache`, one folder per resources version in the URL), and a restart keeps them: clients that accept gzip kept getting the old stylesheet after a deploy that changed only the theme (measured on a probe container with Keycloak 26.8.1: a plain request had the new file, a gzip request the old one, and `docker restart` changed neither). Since TE-21 the theme is baked into the keycloak image (`app/config/deploy/docker/keycloak/Dockerfile`), not mounted. Every deploy starts a new keycloak container with a new image tag, so the gzip copies go with it. The step that recreated keycloak on a theme change (`refresh_keycloak_theme`) is gone.
 
@@ -85,16 +85,18 @@ It retries (`SMOKE_RETRIES`, default 15, every `SMOKE_DELAY`, default 2 s) becau
 
 ## Automatic rollback
 
-If the api does not become healthy, the realm `pflanzendex` does not answer 200 in time, or the smoke test fails, `remote-deploy.sh` starts the previous SHA again (the image the host runs now, with the same steps: start, health, realm, smoke test) and exits non-zero with a clear message:
+If a phase after `preflight` fails (`pull`, `up`, `wait`, `jobs` or `smoke`; for example the api does not become healthy, the realm `pflanzendex` does not answer 200 in time, or the smoke test fails), the rollback step runs `remote-deploy.sh rollback <sha> <previous>`. `previous` is the version the host ran before the deploy, read by the `preflight` step. The rollback starts that version again with the phases `pull`, `up`, `wait`, `jobs` and `smoke`, and prunes down to it. The run stays red, because the failed step is red, so the failed deploy is not mistaken for a success. The rollback step is green only when the previous version is live again, and it prints:
 
-- `ROLLBACK ok ...`: the previous version is live again, the new one is not. Exit code is still 1, so the failed deploy is not mistaken for a success.
-- `ROLLBACK FAILED`: intervene manually (below).
+- `ROLLBACK ok ...`: the previous version is live again, the new one is not.
+- `ROLLBACK FAILED ...`: the previous version did not come up; intervene manually (below).
+
+A failed `preflight` step changes nothing, so the rollback step does not run. On the first deploy the host has no previous GHCR version: the rollback step is red with `ERROR: no previous GHCR version`, and the interim local images are not restored.
 
 Limits: database migrations are not reverted. Migrations must be expand/contract so the previous version still works (US-DEV-07). If data was damaged, restore the pre-deploy backup with `app/config/deploy/scripts/restore/restore.sh`.
 
 ## Manual rollback
 
-Run the Deploy workflow with the last good tag (`v0.1.0`, environment `prod` or `test`). It deploys that tag's images as a new deploy: the same steps, the same smoke test. The deploy takes no database backup (TE-21; see "Backup" in `staging-deploy-and-backup.md`). The free-space check runs before any change, and a failed check stops the run with an `ERROR:` line. Check afterwards with `curl -s https://<host>/health` (status) and `docker exec pflanzendex-api-1 wget -qO- http://127.0.0.1:3000/health/details` (version), run on a machine that reaches the host's daemon.
+Run the Deploy workflow with the last good tag (`v0.1.0`, environment `prod` or `test`). It deploys that tag's images as a new deploy: the same steps, the same smoke test. The deploy takes no database backup (TE-21; see "Backup" in `staging-deploy-and-backup.md`). The free-space check runs in the `preflight` step, before any change, and a failed check stops the run with an `ERROR:` line. Check afterwards with `curl -s https://<host>/health` (status) and `docker exec pflanzendex-api-1 wget -qO- http://127.0.0.1:3000/health/details` (version), run on a machine that reaches the host's daemon.
 
 ## Filling the catalog (first release, #991)
 

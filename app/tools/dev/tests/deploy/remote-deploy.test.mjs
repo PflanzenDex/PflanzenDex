@@ -1,10 +1,12 @@
-// Tests for deploy/scripts/remote-deploy.sh (TE-21, #2832): the deploy of one environment from the CI runner against the host's
-// Docker daemon. A fake docker on the PATH logs every call as "IMAGE_TAG=<tag> <args>" and answers from FAKE_* variables; the
-// smoke test is a stub (REMOTE_SMOKE_CMD). No Docker and no network: the script runs as it is, only its tools are replaced.
+// Tests for deploy/scripts/remote-deploy.sh (TE-21, #2832; the phases as subcommands, #2855): the deploy of one environment from
+// the CI runner against the host's Docker daemon. A fake docker on the PATH logs every call as "IMAGE_TAG=<tag> <args>" and
+// answers from FAKE_* variables; the smoke test is a stub (REMOTE_SMOKE_CMD); a sleep stub makes the waits run at once. No
+// Docker and no network: the script runs as it is, only its tools are replaced.
 // Covered: the free-space check before any pull, the database volume check (US-DEV-07), the rollback to the running version,
 // the prune after a deploy and after a rollback, the running version that counts (a full SHA of a GHCR api image only), the
 // first deploy without one (interim images of the first host), the interim images retired after a green deploy, the
-// keycloak-mcp and reset-db tasks, and the settings file (DEPLOY_ENV_FILE).
+// keycloak-mcp and reset-db tasks, the settings file (DEPLOY_ENV_FILE), and (#2855) every phase subcommand alone, the rollback
+// subcommand, the workflow's chain of steps (preflight, pull, up, wait, jobs, smoke, prune) and the log groups of GitHub Actions.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -40,11 +42,13 @@ case "$1" in
     case "$1" in
       ps)
         if [ "$2" = -q ]; then [ -n "$FAKE_RUNNING" ] && echo cid-api; exit 0; fi
+        if listed "$IMAGE_TAG" "$FAKE_UNHEALTHY"; then printf 'api starting\\nkeycloak healthy\\n'; exit 0; fi
         printf 'api healthy\\nkeycloak healthy\\n'; exit 0 ;;
       config) printf 'postgres:%s.6-alpine3.24@sha256:abc\\n' "$FAKE_PG_MAJOR"; exit 0 ;;
       pull) listed "$IMAGE_TAG" "$FAKE_FAIL_PULL" && exit 1; exit 0 ;;
       up) listed "$IMAGE_TAG" "$FAKE_FAIL_UP" && { echo "up failed" >&2; exit 1; }; exit 0 ;;
       run) listed "$IMAGE_TAG" "$FAKE_FAIL_MCP" && exit 1; exit 0 ;;
+      exec) exit \${FAKE_EXEC_FAIL:-0} ;;
       *) exit 0 ;;
     esac ;;
   inspect) echo "$FAKE_RUNNING"; exit 0 ;;
@@ -83,19 +87,29 @@ exit 0
 `,
 );
 chmodSync(join(bin, "smoke"), 0o755);
+// The sleep stub: the waits of the phases (every 2 s) run at once, so a failing wait takes a fraction of a second.
+writeFileSync(join(bin, "sleep"), "#!/usr/bin/env bash\nexit 0\n");
+chmodSync(join(bin, "sleep"), 0o755);
 
 const SHA_OLD = "a".repeat(40);
 const SHA_NEW = "b".repeat(40);
 const SHA_OLDER = "c".repeat(40);
 const GHCR = "ghcr.io/pflanzendex/pflanzendex-";
 
-// Runs remote-deploy.sh with the given arguments and environment; `images` is the list `docker images` prints.
-function run(args, { env = {}, images = [] } = {}) {
+// A folder for one run or for a chain of runs: the call log, the list `docker images` prints and the GITHUB_OUTPUT file.
+function newRunDir(images = []) {
   const dir = tempDir("remote-deploy-run-");
+  writeFileSync(join(dir, "calls"), "");
+  writeFileSync(join(dir, "images"), images.map((ref) => `${ref}\n`).join(""));
+  writeFileSync(join(dir, "output"), "");
+  return dir;
+}
+
+// Runs remote-deploy.sh with the given arguments and environment; `images` is the list `docker images` prints. `dir` continues a
+// chain of runs: the calls and the GITHUB_OUTPUT file are shared, as the steps of the Deploy workflow share them.
+function run(args, { env = {}, images = [], dir = newRunDir(images) } = {}) {
   const log = join(dir, "calls");
-  const imagesFile = join(dir, "images");
-  writeFileSync(log, "");
-  writeFileSync(imagesFile, images.map((ref) => `${ref}\n`).join(""));
+  const output = join(dir, "output");
   const r = spawnSync("bash", [script, ...args], {
     encoding: "utf8",
     cwd: deployDir,
@@ -105,7 +119,7 @@ function run(args, { env = {}, images = [] } = {}) {
       DEPLOY_ENV: "test",
       APP_URL: "https://app.example.test",
       FAKE_LOG: log,
-      FAKE_IMAGES_FILE: imagesFile,
+      FAKE_IMAGES_FILE: join(dir, "images"),
       FAKE_RUNNING: "",
       FAKE_VOLUME: "",
       FAKE_VOLUME_STATE: "empty",
@@ -115,14 +129,22 @@ function run(args, { env = {}, images = [] } = {}) {
       FAKE_FAIL_UP: "",
       FAKE_FAIL_MCP: "",
       FAKE_FAIL_SMOKE: "",
+      FAKE_UNHEALTHY: "",
+      FAKE_EXEC_FAIL: "",
       FAKE_IN_USE: "",
       REMOTE_SMOKE_CMD: join(bin, "smoke"),
       MIN_FREE_MB: "",
       DEPLOY_ENV_FILE: "",
+      GITHUB_ACTIONS: "",
+      GITHUB_OUTPUT: output,
       ...env,
     },
   });
-  return { ...r, calls: readFileSync(log, "utf8").trim().split("\n").filter(Boolean) };
+  return {
+    ...r,
+    calls: readFileSync(log, "utf8").trim().split("\n").filter(Boolean),
+    githubOutput: readFileSync(output, "utf8"),
+  };
 }
 
 // Position of the first call that contains the text, -1 when none does.
@@ -463,4 +485,354 @@ test("TE-21 after a green first deploy the interim images go by exact name, only
     at(r.calls, "image prune -f") < at(r.calls, "image rm pflanzendex-api:latest"),
     r.calls.join("\n"),
   );
+});
+
+// TE-21 #2855: the phases are subcommands. The Deploy workflow runs each one as a step; here each runs alone, then the chain of
+// the steps (preflight, pull, up, wait, jobs, smoke, prune, and rollback after a failed step) runs in one shared folder.
+
+test("TE-21 #2855 preflight alone prints the running version as previous, writes it to GITHUB_OUTPUT and changes nothing on the host", () => {
+  const r = run(["preflight", SHA_NEW], { env: { FAKE_RUNNING: running(SHA_OLD) } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(r.stdout.includes(`previous=${SHA_OLD}`), r.stdout);
+  assert.equal(r.githubOutput, `previous=${SHA_OLD}\n`);
+  assert.ok(at(r.calls, "df -Pk") >= 0, r.calls.join("\n"));
+  for (const change of ["compose pull", "compose up", "compose stop", "image rm"]) {
+    assert.equal(at(r.calls, change), -1, change);
+  }
+});
+
+test("TE-21 #2855 preflight on a first host writes an empty previous, because no version runs", () => {
+  const r = run(["preflight", SHA_NEW]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.githubOutput, "previous=\n");
+  assert.match(r.stdout, /^previous=$/m);
+});
+
+test("TE-21 #2855 preflight refusing the free space writes no previous and changes nothing", () => {
+  const r = run(["preflight", SHA_NEW], {
+    env: { FAKE_RUNNING: running(SHA_OLD), FAKE_FREE_KB: "1000000" },
+  });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /nothing was changed/);
+  assert.equal(r.githubOutput, "");
+  assert.doesNotMatch(r.stdout, /previous=/);
+  assert.equal(at(r.calls, "compose pull"), -1);
+});
+
+test("TE-21 #2855 preflight refusing the database volume of another major writes no previous and changes nothing (US-DEV-07)", () => {
+  const r = run(["preflight", SHA_NEW], {
+    env: {
+      FAKE_RUNNING: running(SHA_OLD),
+      FAKE_VOLUME: "present",
+      FAKE_VOLUME_STATE: "old 16",
+      FAKE_PG_MAJOR: "18",
+    },
+  });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /holds old 16 data, but this deploy starts postgres:18/);
+  assert.equal(r.githubOutput, "");
+  assert.equal(at(r.calls, "compose pull"), -1);
+  assert.equal(at(r.calls, "compose up"), -1);
+});
+
+test("TE-21 #2855 pull alone checks the database volume first, then pulls the tag and starts nothing", () => {
+  const r = run(["pull", SHA_NEW], {
+    env: { FAKE_VOLUME: "present", FAKE_VOLUME_STATE: "new 18", FAKE_PG_MAJOR: "18" },
+  });
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(r.stdout.includes(`remote-deploy: starting ${SHA_NEW}`), r.stdout);
+  const check = at(r.calls, "run --rm -v pflanzendex_dbdata:/v:ro");
+  const pull = at(r.calls, `IMAGE_TAG=${SHA_NEW} compose pull`);
+  assert.ok(check >= 0 && check < pull, r.calls.join("\n"));
+  assert.equal(at(r.calls, "compose up"), -1);
+});
+
+test("TE-21 #2855 pull alone refusing the database volume pulls nothing", () => {
+  const r = run(["pull", SHA_NEW], {
+    env: { FAKE_VOLUME: "present", FAKE_VOLUME_STATE: "old 16", FAKE_PG_MAJOR: "18" },
+  });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /holds old 16 data/);
+  assert.equal(at(r.calls, "compose pull"), -1);
+});
+
+test("TE-21 #2855 pull alone that fails names the phase and starts nothing", () => {
+  const r = run(["pull", SHA_NEW], { env: { FAKE_FAIL_PULL: SHA_NEW } });
+  assert.equal(r.status, 1);
+  assert.ok(r.stderr.includes(`ERROR: pull: docker compose pull failed for ${SHA_NEW}`), r.stderr);
+  assert.equal(at(r.calls, "compose up"), -1);
+});
+
+test("TE-21 #2855 up alone starts the stack of the tag with --remove-orphans and pulls nothing", () => {
+  const r = run(["up", SHA_NEW]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(
+    r.calls.includes(`IMAGE_TAG=${SHA_NEW} compose up -d --remove-orphans`),
+    r.calls.join("\n"),
+  );
+  assert.equal(at(r.calls, "compose pull"), -1);
+  assert.equal(at(r.calls, "df -Pk"), -1);
+});
+
+test("TE-21 #2855 up alone that fails names the phase", () => {
+  const r = run(["up", SHA_NEW], { env: { FAKE_FAIL_UP: SHA_NEW } });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /ERROR: up: compose up failed/);
+});
+
+test("TE-21 #2855 wait alone passes when api, keycloak and the realm pflanzendex answer, one part each", () => {
+  const r = run(["wait", SHA_NEW]);
+  assert.equal(r.status, 0, r.stderr);
+  for (const part of ["api healthy", "keycloak healthy", "realm pflanzendex answers 200"]) {
+    assert.ok(r.stdout.includes(`== ${part} ==`), `${part}: ${r.stdout}`);
+  }
+  assert.ok(at(r.calls, "compose exec -T keycloak") >= 0, r.calls.join("\n"));
+});
+
+test("TE-21 #2855 wait alone that finds api unhealthy fails and does not reach the realm check", () => {
+  const r = run(["wait", SHA_NEW], { env: { FAKE_UNHEALTHY: SHA_NEW } });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /wait: api did not become healthy/);
+  assert.ok(!r.stdout.includes("== keycloak healthy =="), r.stdout);
+  assert.equal(at(r.calls, "compose exec -T keycloak"), -1);
+});
+
+test("TE-21 #2855 wait alone that finds the realm unanswered names the realm after its tries", () => {
+  const r = run(["wait", SHA_NEW], { env: { FAKE_EXEC_FAIL: "1" } });
+  assert.equal(r.status, 1);
+  assert.match(
+    r.stderr,
+    /wait: realm pflanzendex did not answer 200 inside keycloak after 60 tries/,
+  );
+});
+
+test("TE-21 #2855 jobs alone runs the master realm job and the keycloak-mcp job on the tag, and nothing else", () => {
+  const r = run(["jobs", SHA_NEW]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(r.stdout.includes("== master realm (brute-force protection, #758) =="), r.stdout);
+  assert.ok(r.stdout.includes("== keycloak-mcp (MCP readiness, US-KI-07) =="), r.stdout);
+  assert.ok(
+    r.calls.includes(`IMAGE_TAG=${SHA_NEW} compose run --rm keycloak-mcp`),
+    r.calls.join("\n"),
+  );
+  assert.equal(at(r.calls, "compose pull"), -1);
+  assert.equal(at(r.calls, "compose up"), -1);
+});
+
+test("TE-21 #2855 jobs alone whose keycloak-mcp job fails names the job and exits 1", () => {
+  const r = run(["jobs", SHA_NEW], { env: { FAKE_FAIL_MCP: SHA_NEW } });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /ERROR: keycloak-mcp failed/);
+});
+
+test("TE-21 #2855 smoke alone prints the version it checked and writes version to GITHUB_OUTPUT", () => {
+  const r = run(["smoke", SHA_NEW]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(r.stdout.includes(`Smoke ok: version-${SHA_NEW}`), r.stdout);
+  assert.equal(r.githubOutput, `version=version-${SHA_NEW}\n`);
+  assert.equal(at(r.calls, "compose pull"), -1);
+});
+
+test("TE-21 #2855 smoke alone that fails names the phase and writes no version", () => {
+  const r = run(["smoke", SHA_NEW], { env: { FAKE_FAIL_SMOKE: `version-${SHA_NEW}` } });
+  assert.equal(r.status, 1);
+  assert.ok(r.stderr.includes(`ERROR: smoke: the smoke test of ${SHA_NEW} failed`), r.stderr);
+  assert.equal(r.githubOutput, "");
+});
+
+test("TE-21 #2855 prune alone keeps the new and the previous tag, retires the interim images and reports the deploy ok", () => {
+  const images = [running(SHA_NEW), running(SHA_OLD), running(SHA_OLDER), "pflanzendex-api:latest"];
+  const r = run(["prune", SHA_NEW, SHA_OLD], { images });
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(r.stdout.includes(`Deploy ok: version-${SHA_NEW} (${SHA_NEW})`), r.stdout);
+  assert.ok(r.calls.some((c) => c.endsWith(` image rm ${running(SHA_OLDER)}`)));
+  assert.ok(r.calls.some((c) => c.endsWith(" image rm pflanzendex-api:latest")));
+  for (const kept of [running(SHA_NEW), running(SHA_OLD)]) {
+    assert.ok(!r.calls.some((c) => c.endsWith(` image rm ${kept}`)), `removed ${kept}`);
+  }
+  assert.equal(at(r.calls, "compose pull"), -1);
+  assert.equal(at(r.calls, "compose up"), -1);
+});
+
+test("TE-21 #2855 prune with an empty previous keeps only the new tag", () => {
+  const r = run(["prune", SHA_NEW, ""], { images: [running(SHA_NEW), running(SHA_OLD)] });
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(r.calls.some((c) => c.endsWith(` image rm ${running(SHA_OLD)}`)));
+  assert.ok(!r.calls.some((c) => c.endsWith(` image rm ${running(SHA_NEW)}`)));
+});
+
+test("TE-21 #2855 prune alone keeps an image in use, names it and still exits 0", () => {
+  const r = run(["prune", SHA_NEW], {
+    env: { FAKE_IN_USE: running(SHA_OLD) },
+    images: [running(SHA_NEW), running(SHA_OLD)],
+  });
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(r.stderr.includes(`kept image ${running(SHA_OLD)}`), r.stderr);
+});
+
+test("TE-21 #2855 rollback alone starts the previous tag to smoke, prunes down to it and exits 0", () => {
+  const r = run(["rollback", SHA_NEW, SHA_OLD], {
+    images: [running(SHA_NEW), running(SHA_OLD)],
+  });
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(r.stderr.includes(`ROLLBACK ok: back to version-${SHA_OLD} (${SHA_OLD})`), r.stderr);
+  assert.ok(r.calls.includes(`IMAGE_TAG=${SHA_OLD} compose up -d --remove-orphans`));
+  assert.equal(at(r.calls, `IMAGE_TAG=${SHA_NEW} compose up`), -1);
+  assert.ok(r.calls.some((c) => c.endsWith(` image rm ${running(SHA_NEW)}`)));
+  assert.ok(!r.calls.some((c) => c.endsWith(` image rm ${running(SHA_OLD)}`)));
+});
+
+test("TE-21 #2855 rollback without a previous version fails and touches nothing", () => {
+  const r = run(["rollback", SHA_NEW], { images: [running(SHA_NEW)] });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /no previous GHCR version; the interim local images are not restored/);
+  assert.equal(at(r.calls, "compose pull"), -1);
+  assert.equal(at(r.calls, "image rm"), -1);
+});
+
+test("TE-21 #2855 rollback alone whose old version does not come up prints ROLLBACK FAILED, exits 1 and removes no image", () => {
+  const r = run(["rollback", SHA_NEW, SHA_OLD], {
+    env: { FAKE_FAIL_UP: SHA_OLD },
+    images: [running(SHA_NEW), running(SHA_OLD)],
+  });
+  assert.equal(r.status, 1);
+  assert.ok(
+    r.stderr.includes(`ROLLBACK FAILED: back to ${SHA_OLD} did not come up (phase up)`),
+    r.stderr,
+  );
+  assert.equal(at(r.calls, "image rm"), -1);
+});
+
+test("TE-21 #2855 the steps of the workflow in order, all green, end with the prune that reports the deploy ok", () => {
+  const images = [running(SHA_NEW), running(SHA_OLD), running(SHA_OLDER)];
+  const dir = newRunDir(images);
+  const env = { FAKE_RUNNING: running(SHA_OLD) };
+  for (const args of [
+    ["preflight", SHA_NEW],
+    ["pull", SHA_NEW],
+    ["up", SHA_NEW],
+    ["wait", SHA_NEW],
+    ["jobs", SHA_NEW],
+    ["smoke", SHA_NEW],
+  ]) {
+    const r = run(args, { env, dir });
+    assert.equal(r.status, 0, `${args[0]}: ${r.stderr}`);
+  }
+  const last = run(["prune", SHA_NEW, SHA_OLD], { env, dir });
+  assert.equal(last.status, 0, last.stderr);
+  assert.ok(last.stdout.includes(`Deploy ok: version-${SHA_NEW} (${SHA_NEW})`), last.stdout);
+  assert.equal(last.githubOutput, `previous=${SHA_OLD}\nversion=version-${SHA_NEW}\n`);
+  assert.ok(last.calls.some((c) => c.endsWith(` image rm ${running(SHA_OLDER)}`)));
+});
+
+test("TE-21 #2855 the steps of a workflow run whose up fails: the rollback takes previous from preflight, and nothing is pruned before it", () => {
+  const dir = newRunDir([running(SHA_NEW), running(SHA_OLD)]);
+  const env = { FAKE_RUNNING: running(SHA_OLD), FAKE_FAIL_UP: SHA_NEW };
+  const pre = run(["preflight", SHA_NEW], { env, dir });
+  assert.equal(pre.status, 0, pre.stderr);
+  const previous = /^previous=(.*)$/m.exec(pre.githubOutput)[1];
+  assert.equal(previous, SHA_OLD);
+  assert.equal(run(["pull", SHA_NEW], { env, dir }).status, 0);
+  const up = run(["up", SHA_NEW], { env, dir });
+  assert.equal(up.status, 1);
+  assert.equal(at(up.calls, "image rm"), -1, up.calls.join("\n"));
+  assert.equal(at(up.calls, "image prune"), -1, up.calls.join("\n"));
+  const rollback = run(["rollback", SHA_NEW, previous], { env, dir });
+  assert.equal(rollback.status, 0, rollback.stderr);
+  assert.ok(
+    rollback.stderr.includes(`ROLLBACK ok: back to version-${SHA_OLD} (${SHA_OLD})`),
+    rollback.stderr,
+  );
+});
+
+test("TE-21 #2855 a failed step of deploy names its phase and rolls back: pull, up, wait, jobs and smoke", () => {
+  const failures = {
+    pull: { FAKE_FAIL_PULL: SHA_NEW },
+    up: { FAKE_FAIL_UP: SHA_NEW },
+    wait: { FAKE_UNHEALTHY: SHA_NEW },
+    jobs: { FAKE_FAIL_MCP: SHA_NEW },
+    smoke: { FAKE_FAIL_SMOKE: `version-${SHA_NEW}` },
+  };
+  for (const [phase, failure] of Object.entries(failures)) {
+    const r = run(["deploy", SHA_NEW], { env: { FAKE_RUNNING: running(SHA_OLD), ...failure } });
+    assert.equal(r.status, 1, phase);
+    assert.ok(
+      r.stderr.includes(`ERROR: deploy of ${SHA_NEW} failed (phase ${phase})`),
+      `${phase}: ${r.stderr}`,
+    );
+    assert.ok(r.stderr.includes("ROLLBACK ok"), `${phase}: ${r.stderr}`);
+  }
+});
+
+test("TE-21 #2855 a failed preflight in deploy names its phase, changes nothing and rolls back to nothing", () => {
+  const r = run(["deploy", SHA_NEW], {
+    env: { FAKE_RUNNING: running(SHA_OLD), FAKE_FREE_KB: "1000" },
+  });
+  assert.equal(r.status, 1);
+  assert.ok(
+    r.stderr.includes(`ERROR: deploy of ${SHA_NEW} failed (phase preflight); nothing was changed`),
+    r.stderr,
+  );
+  assert.equal(at(r.calls, "compose up"), -1);
+  assert.equal(at(r.calls, "image rm"), -1);
+  assert.ok(!r.stderr.includes("ROLLBACK"), r.stderr);
+});
+
+test("TE-21 #2855 reset alone stops the api and drops and creates the app database, without a free-space check or a pull", () => {
+  const r = run(["reset"]);
+  assert.equal(r.status, 0, r.stderr);
+  const stop = at(r.calls, "compose stop api");
+  const drop = at(r.calls, "compose exec -T db");
+  assert.ok(stop >= 0 && stop < drop, r.calls.join("\n"));
+  assert.equal(at(r.calls, "df -Pk"), -1);
+  assert.equal(at(r.calls, "compose pull"), -1);
+});
+
+test("TE-21 #2855 reset alone whose drop fails names the phase", () => {
+  const r = run(["reset"], { env: { FAKE_EXEC_FAIL: "1" } });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /ERROR: reset: dropping and creating the app database failed/);
+});
+
+test("TE-21 #2855 the phase subcommands take exactly their arguments: a usage error (exit 2) changes nothing", () => {
+  const cases = [
+    ["preflight"],
+    ["preflight", SHA_NEW, "extra"],
+    ["pull", "abc"],
+    ["up"],
+    ["wait", SHA_NEW.toUpperCase()],
+    ["jobs", SHA_NEW, "extra"],
+    ["smoke"],
+    ["prune"],
+    ["prune", "abc"],
+    ["prune", SHA_NEW, "abc"],
+    ["prune", SHA_NEW, SHA_OLD, "extra"],
+    ["rollback"],
+    ["rollback", SHA_NEW, "abc"],
+    ["reset", SHA_NEW],
+  ];
+  for (const args of cases) {
+    const r = run(args, { env: { FAKE_RUNNING: running(SHA_OLD) } });
+    assert.equal(r.status, 2, JSON.stringify(args));
+    assert.deepEqual(r.calls, [], JSON.stringify(args));
+  }
+});
+
+test("TE-21 #2855 in GitHub Actions each part of a phase is a log group that closes even when it fails; elsewhere it is a plain line", () => {
+  const actions = run(["preflight", SHA_NEW], { env: { GITHUB_ACTIONS: "true" } });
+  assert.equal(actions.status, 0, actions.stderr);
+  assert.ok(actions.stdout.includes("::group::free space"), actions.stdout);
+  assert.ok(actions.stdout.includes("::group::database volume"), actions.stdout);
+  assert.equal(actions.stdout.split("::endgroup::").length - 1, 2, actions.stdout);
+  assert.ok(!actions.stdout.includes("== free space =="), actions.stdout);
+  const failing = run(["wait", SHA_NEW], {
+    env: { GITHUB_ACTIONS: "true", FAKE_UNHEALTHY: SHA_NEW },
+  });
+  assert.equal(failing.status, 1);
+  assert.ok(failing.stdout.includes("::group::api healthy"), failing.stdout);
+  assert.ok(failing.stdout.includes("::endgroup::"), failing.stdout);
+  const plain = run(["preflight", SHA_NEW]);
+  assert.ok(plain.stdout.includes("== free space =="), plain.stdout);
+  assert.ok(!plain.stdout.includes("::group::"), plain.stdout);
+  assert.ok(!plain.stdout.includes("::endgroup::"), plain.stdout);
 });

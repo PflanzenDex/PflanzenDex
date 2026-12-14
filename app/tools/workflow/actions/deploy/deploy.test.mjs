@@ -20,6 +20,15 @@ const jobs = Object.fromEntries(
     .map((block) => [block.match(/^ {2}([a-z-]+):\n/)[1], block]),
 );
 
+// The steps of the deploy job: the ids of its `- id:` steps in order, and the block of one step (from its dash line to the next step).
+const deployStepIds = [...jobs.deploy.matchAll(/^ {6}- id: (\S+)$/gm)].map((m) => m[1]);
+const deployStep = (line) => {
+  const start = jobs.deploy.indexOf(`\n      - ${line}\n`);
+  assert.ok(start >= 0, `the deploy job has no step "${line}"`);
+  const next = jobs.deploy.indexOf("\n      - ", start + 1);
+  return jobs.deploy.slice(start, next < 0 ? undefined : next);
+};
+
 test("TE-21 the Deploy workflow is the TE-21 one: no apply-env.sh, no deploy.sh (fails until it is in place)", () => {
   assert.ok(
     !workflow.includes("apply-env"),
@@ -184,21 +193,43 @@ test("TE-21: every image is tagged with the full commit SHA, and with the releas
   assert.match(jobs.build, /docker image inspect --format '\{\{\.Size\}\}'/);
 });
 
-test("TE-21: the deploy runs remote-deploy.sh with the three tasks, from app/config/deploy, and keeps its exit code", () => {
-  assert.match(jobs.deploy, /working-directory: app\/config\/deploy/);
-  assert.match(jobs.deploy, /^\s+deploy\) args=\(deploy "\$SHA"\)/m);
-  assert.match(jobs.deploy, /^\s+keycloak-mcp\) args=\(keycloak-mcp\)/m);
-  assert.match(jobs.deploy, /^\s+reset-db\)$/m);
-  assert.match(jobs.deploy, /scripts\/remote-deploy\.sh "\$\{args\[@\]\}"/);
-  assert.match(jobs.deploy, /DEPLOY_ENV_FILE: \$\{\{ runner\.temp \}\}\/deploy\.env/);
-  assert.match(jobs.deploy, /IMAGE_TAG: \$\{\{ needs\.target\.outputs\.sha \}\}/);
-  assert.match(jobs.deploy, /DEPLOY_ENV: \$\{\{ inputs\.environment \}\}/);
-  assert.match(
-    jobs.deploy,
-    /app\/config\/deploy\/scripts\/compose-env\.sh "\$RUNNER_TEMP\/deploy\.env"/,
+test("TE-21 #2855: the deploy job runs each phase of remote-deploy.sh in its own step, in order, from app/config/deploy, with no log file", () => {
+  const phases = ["preflight", "pull", "up", "wait", "jobs", "smoke", "prune"];
+  assert.deepEqual(
+    deployStepIds.filter((id) => phases.includes(id)),
+    phases,
   );
-  assert.match(jobs.deploy, /reset-db runs on test only/);
-  assert.match(jobs.deploy, /^\s+exit "\$status"$/m);
+  for (const phase of phases) {
+    const step = deployStep(`id: ${phase}`);
+    const args = phase === "prune" ? ' "$SHA" "$PREVIOUS"' : ' "$SHA"';
+    assert.ok(step.includes("\n        working-directory: app/config/deploy\n"), phase);
+    assert.ok(step.includes("\n        if: ${{ inputs.task != 'keycloak-mcp' }}\n"), phase);
+    assert.ok(step.includes(`\n        run: scripts/remote-deploy.sh ${phase}${args}\n`), phase);
+  }
+  assert.doesNotMatch(jobs.deploy, /remote-deploy\.log|\btee\b/);
+});
+
+test("TE-21 #2855: reset-db resets the database after preflight, the rollback step runs after a failed phase with the previous version, keycloak-mcp runs alone", () => {
+  const reset = deployStep("id: reset");
+  assert.ok(reset.includes("\n        if: ${{ inputs.task == 'reset-db' }}\n"));
+  assert.ok(reset.includes("\n        run: scripts/remote-deploy.sh reset\n"));
+  assert.ok(deployStepIds.indexOf("preflight") < deployStepIds.indexOf("reset"));
+  assert.ok(deployStepIds.indexOf("reset") < deployStepIds.indexOf("pull"));
+
+  const rollback = deployStep("id: rollback");
+  assert.ok(
+    rollback.includes(
+      "if: ${{ failure() && inputs.task != 'keycloak-mcp' && steps.preflight.outcome == 'success' && steps.smoke.outcome != 'success' }}",
+    ),
+  );
+  assert.ok(rollback.includes("\n          PREVIOUS: ${{ steps.preflight.outputs.previous }}\n"));
+  assert.ok(
+    rollback.includes('\n        run: scripts/remote-deploy.sh rollback "$SHA" "$PREVIOUS"\n'),
+  );
+
+  const mcp = deployStep("id: keycloak_mcp");
+  assert.ok(mcp.includes("\n        if: ${{ inputs.task == 'keycloak-mcp' }}\n"));
+  assert.ok(mcp.includes("\n        run: scripts/remote-deploy.sh keycloak-mcp\n"));
 });
 
 test("TE-21: the deploy job needs a successful target job, so a failed ref or host check stops keycloak-mcp too", () => {
@@ -211,11 +242,11 @@ test("TE-21: the deploy job needs a successful target job, so a failed ref or ho
   assert.match(jobs.deploy, /^ {4}needs: \[target, build\]$/m);
 });
 
-test("TE-21: the deploy step sets COMPOSE_FILE by environment (test: four files, prod: the base file), before remote-deploy.sh runs", () => {
-  const step = jobs.deploy.slice(jobs.deploy.indexOf("- id: deploy"));
-  const testOverlays = step.match(/^\s+test\) COMPOSE_FILE="([^"]+)"/m);
-  const prodOverlays = step.match(/^\s+prod\) COMPOSE_FILE="([^"]+)"/m);
-  assert.ok(testOverlays && prodOverlays, "the step has no COMPOSE_FILE case for test and prod");
+test("TE-21 #2855: the environment step sets COMPOSE_FILE by environment (test: four files, prod: the base file) and the settings of the phases in GITHUB_ENV, before the first phase", () => {
+  const step = deployStep("name: Set the environment of the phases");
+  const testOverlays = step.match(/^ +test\) compose_file="([^"]+)"/m);
+  const prodOverlays = step.match(/^ +prod\) compose_file="([^"]+)"/m);
+  assert.ok(testOverlays && prodOverlays, "the step has no compose_file case for test and prod");
   assert.deepEqual(testOverlays[1].split(":"), [
     "docker-compose.yml",
     "docker-compose.test.yml",
@@ -225,8 +256,23 @@ test("TE-21: the deploy step sets COMPOSE_FILE by environment (test: four files,
   assert.deepEqual(prodOverlays[1].split(":"), ["docker-compose.yml"]);
   for (const file of [...testOverlays[1].split(":"), ...prodOverlays[1].split(":")])
     assert.ok(existsSync(join(root, "app/config/deploy", file)), `${file} does not exist`);
-  assert.match(step, /^\s+export COMPOSE_FILE$/m);
-  assert.ok(step.indexOf("export COMPOSE_FILE") < step.indexOf("scripts/remote-deploy.sh"));
+  for (const line of [
+    'echo "COMPOSE_FILE=$compose_file"',
+    'echo "DEPLOY_ENV=$DEPLOY_ENV"',
+    'echo "IMAGE_TAG=$SHA"',
+    'echo "DEPLOY_ENV_FILE=$RUNNER_TEMP/deploy.env"',
+  ])
+    assert.ok(step.includes(line), line);
+  assert.match(step, /^ +\} >> "\$GITHUB_ENV"$/m);
+  assert.match(step, /reset-db runs on test only/);
+  assert.ok(
+    jobs.deploy.indexOf("name: Set the environment of the phases") <
+      jobs.deploy.indexOf("- id: preflight"),
+  );
+  assert.match(
+    deployStep("id: env_file"),
+    /app\/config\/deploy\/scripts\/compose-env\.sh "\$RUNNER_TEMP\/deploy\.env"/,
+  );
 });
 
 test("TE-21: COMPOSE_FILE is never a setting of the GitHub environment: no vars or secrets context, no env key", () => {

@@ -7,10 +7,11 @@
 #           only write scope of this workflow, and the variables of the environment (the web image bakes in the sign-in and
 #           API addresses).
 #   deploy  joins the owner's tailnet as a short-lived node (`tag:ci`), writes the allowlisted settings of the environment
-#           to a file on the runner (compose-env.sh) and runs app/config/deploy/scripts/remote-deploy.sh on the runner.
+#           to a file on the runner (compose-env.sh) and runs app/config/deploy/scripts/remote-deploy.sh on the runner, one
+#           subcommand per step (preflight, pull, up, wait, jobs, smoke, prune; #2855), so the run page shows each phase live.
 #           `docker compose` talks to the host's Docker daemon over Tailscale SSH (DOCKER_HOST). The host has no checkout;
-#           it pulls the images from GHCR. The script pulls, starts, migrates and smoke-tests, and rolls back to the running
-#           version by itself; a non-zero exit turns this run red.
+#           it pulls the images from GHCR. A failed phase turns the run red and the step `rollback` (if: failure()) starts
+#           the version that ran before; `remote-deploy.sh all <sha>` does the same in one call, by hand.
 #   test: any branch, tag or commit of this repository; snapshot versions (`git describe` = vX.Y.Z-N-g<sha>) are fine.
 #   prod: only a commit on `main` that carries a stable release tag `vX.Y.Z` (no suffix, not the seed tag v0.0.0).
 # Secrets and variables live in the GitHub environments `test` and `prod` (same names in both), never in the repo.
@@ -349,60 +350,166 @@ jobs:
           printf '%s' "$payload" | app/config/deploy/scripts/compose-env.sh "$RUNNER_TEMP/deploy.env"
           echo "Settings written for the run: $count keys (values not shown)."
 
+      # The settings of the phase steps below, kept in GITHUB_ENV (never in the settings file). The Compose overlays of the
+      # environment are set here. Assumption (TE-21): prod runs the base stack only (no test mail, Funnel or store overlay);
+      # a prod overlay is a later decision, the prod host does not exist yet. The image tag of every start is the full SHA
+      # of the run; the settings of the stack come from the file of the step above.
+      - name: Set the environment of the phases
+        env:
+          DEPLOY_ENV: ${{ inputs.environment }}
+          TASK: ${{ inputs.task }}
+          SHA: ${{ needs.target.outputs.sha }}
+        run: |
+          set -euo pipefail
+          case "$DEPLOY_ENV" in
+            test) compose_file="docker-compose.yml:docker-compose.test.yml:docker-compose.funnel.yml:docker-compose.store.yml" ;;
+            prod) compose_file="docker-compose.yml" ;;
+            *) echo "::error::Unknown environment."; exit 1 ;;
+          esac
+          if [ "$TASK" = reset-db ] && [ "$DEPLOY_ENV" != test ]; then
+            echo "::error::reset-db runs on test only."
+            exit 1
+          fi
+          {
+            echo "COMPOSE_FILE=$compose_file"
+            echo "DEPLOY_ENV=$DEPLOY_ENV"
+            echo "IMAGE_TAG=$SHA"
+            echo "DEPLOY_ENV_FILE=$RUNNER_TEMP/deploy.env"
+          } >> "$GITHUB_ENV"
+
+      # The phases of remote-deploy.sh (TE-21, #2855), one step each, so the run page shows the phase, its duration and its
+      # result while it runs. The output goes live to the log (no redirect); the script opens a `::group::` per part.
       # remote-deploy.sh runs on the runner (working directory app/config/deploy) against the host's Docker daemon.
-      # The image tag of every start is the full SHA of the run; the settings come from the file of the step above.
-      - id: deploy
-        name: Deploy with remote-deploy.sh
+      # Nothing on the host changes before `preflight` has passed (free space, database volume), so its failure needs no
+      # rollback. The version that runs now travels as the output `previous` of `preflight`.
+      - id: preflight
+        name: "1 Preflight: running version, free space, database volume"
+        if: ${{ inputs.task != 'keycloak-mcp' }}
         working-directory: app/config/deploy
+        env:
+          SHA: ${{ needs.target.outputs.sha }}
+        run: scripts/remote-deploy.sh preflight "$SHA"
+
+      # Task reset-db (test only, issue 2519): after the preflight, before any pull.
+      - id: reset
+        name: Empty the app database (reset-db)
+        if: ${{ inputs.task == 'reset-db' }}
+        working-directory: app/config/deploy
+        run: scripts/remote-deploy.sh reset
+
+      - id: pull
+        name: "2 Pull the images"
+        if: ${{ inputs.task != 'keycloak-mcp' }}
+        working-directory: app/config/deploy
+        env:
+          SHA: ${{ needs.target.outputs.sha }}
+        run: scripts/remote-deploy.sh pull "$SHA"
+
+      - id: up
+        name: "3 Start the stack (migrations run inside)"
+        if: ${{ inputs.task != 'keycloak-mcp' }}
+        working-directory: app/config/deploy
+        env:
+          SHA: ${{ needs.target.outputs.sha }}
+        run: scripts/remote-deploy.sh up "$SHA"
+
+      - id: wait
+        name: "4 Wait for api, keycloak and the realm"
+        if: ${{ inputs.task != 'keycloak-mcp' }}
+        working-directory: app/config/deploy
+        env:
+          SHA: ${{ needs.target.outputs.sha }}
+        run: scripts/remote-deploy.sh wait "$SHA"
+
+      - id: jobs
+        name: "5 Keycloak setup jobs (master realm, MCP)"
+        if: ${{ inputs.task != 'keycloak-mcp' }}
+        working-directory: app/config/deploy
+        env:
+          SHA: ${{ needs.target.outputs.sha }}
+        run: scripts/remote-deploy.sh jobs "$SHA"
+
+      - id: smoke
+        name: "6 Smoke test"
+        if: ${{ inputs.task != 'keycloak-mcp' }}
+        working-directory: app/config/deploy
+        env:
+          SHA: ${{ needs.target.outputs.sha }}
+        run: scripts/remote-deploy.sh smoke "$SHA"
+
+      # Only after a green smoke test: the images of older SHAs and the interim images of the first host go. It never fails.
+      - id: prune
+        name: "7 Prune old images"
+        if: ${{ inputs.task != 'keycloak-mcp' }}
+        working-directory: app/config/deploy
+        env:
+          SHA: ${{ needs.target.outputs.sha }}
+          PREVIOUS: ${{ steps.preflight.outputs.previous }}
+        run: scripts/remote-deploy.sh prune "$SHA" "$PREVIOUS"
+
+      # The automatic rollback: runs when a phase after the preflight failed and the smoke test did not pass. It starts the
+      # version that ran before (the same phases) and prunes down to it. Forward-only migrations are not undone. The step is
+      # green when the old version is live again (the run is red by the failed phase); red on ROLLBACK FAILED, and when
+      # the host had no GHCR version to go back to.
+      - id: rollback
+        name: Roll back to the running version
+        if: ${{ failure() && inputs.task != 'keycloak-mcp' && steps.preflight.outcome == 'success' && steps.smoke.outcome != 'success' }}
+        working-directory: app/config/deploy
+        env:
+          SHA: ${{ needs.target.outputs.sha }}
+          PREVIOUS: ${{ steps.preflight.outputs.previous }}
+        run: scripts/remote-deploy.sh rollback "$SHA" "$PREVIOUS"
+
+      # Task keycloak-mcp: the realm job on the version the host runs now, nothing else.
+      - id: keycloak_mcp
+        name: Run keycloak-mcp on the running version
+        if: ${{ inputs.task == 'keycloak-mcp' }}
+        working-directory: app/config/deploy
+        run: scripts/remote-deploy.sh keycloak-mcp
+
+      # The job summary: one line per phase with its result. No log text: the log is live in the steps above.
+      - name: Summary
+        if: ${{ always() && !cancelled() }}
         env:
           TASK: ${{ inputs.task }}
           DEPLOY_ENV: ${{ inputs.environment }}
           SHA: ${{ needs.target.outputs.sha }}
           VERSION: ${{ needs.target.outputs.version }}
-          IMAGE_TAG: ${{ needs.target.outputs.sha }}
-          DEPLOY_ENV_FILE: ${{ runner.temp }}/deploy.env
+          RESULTS: >-
+            preflight=${{ steps.preflight.outcome }}
+            reset=${{ steps.reset.outcome }}
+            pull=${{ steps.pull.outcome }}
+            up=${{ steps.up.outcome }}
+            wait=${{ steps.wait.outcome }}
+            jobs=${{ steps.jobs.outcome }}
+            smoke=${{ steps.smoke.outcome }}
+            prune=${{ steps.prune.outcome }}
+            rollback=${{ steps.rollback.outcome }}
+            keycloak-mcp=${{ steps.keycloak_mcp.outcome }}
+          DEPLOYED: ${{ steps.smoke.outputs.version }}
         run: |
           set -euo pipefail
-          # The Compose overlays of the environment, set in this step's shell (not in the GitHub environment, so the settings
-          # file never carries them). Assumption (TE-21): prod runs the base stack only (no test mail, Funnel or store
-          # overlay); a prod overlay is a later decision, the prod host does not exist yet.
-          case "$DEPLOY_ENV" in
-            test) COMPOSE_FILE="docker-compose.yml:docker-compose.test.yml:docker-compose.funnel.yml:docker-compose.store.yml" ;;
-            prod) COMPOSE_FILE="docker-compose.yml" ;;
-            *) echo "::error::Unknown environment."; exit 1 ;;
-          esac
-          export COMPOSE_FILE
-          log="$RUNNER_TEMP/remote-deploy.log"
-          case "$TASK" in
-            deploy) args=(deploy "$SHA") ;;
-            keycloak-mcp) args=(keycloak-mcp) ;;
-            reset-db)
-              [ "$DEPLOY_ENV" = test ] || { echo "::error::reset-db runs on test only."; exit 1; }
-              args=(reset-db "$SHA")
-              ;;
-            *) echo "::error::Unknown task."; exit 1 ;;
-          esac
-          status=0
-          scripts/remote-deploy.sh "${args[@]}" > "$log" 2>&1 || status=$?
-          host="${DOCKER_HOST#ssh://deploy@}"
-          echo "--- last 60 lines of the remote-deploy output ---"
-          tail -n 60 "$log"
-          result="FAILED (exit $status); remote-deploy.sh rolls back to the running version by itself; see the log."
-          if [ "$status" -eq 0 ]; then
-            result="ok. $(grep -E '^(Deploy ok|keycloak-mcp ok)' "$log" | tail -n 1 || true)"
+          failed=""
+          for pair in $RESULTS; do
+            if [ "${pair#*=}" = failure ]; then failed="${pair%%=*}"; break; fi
+          done
+          result="ok"
+          if [ -n "$failed" ]; then
+            result="FAILED in phase \`$failed\`"
+            case " $RESULTS " in
+              *" rollback=success "*) result="$result; rolled back to the running version, which is live again" ;;
+              *" rollback=failure "*) result="$result; ROLLBACK FAILED or no previous GHCR version, see the step log" ;;
+            esac
           fi
-          text="$(tail -n 30 "$log")"
-          # The host name stays out of the summary, whatever the Docker CLI printed.
-          if [ -n "$host" ]; then text="${text//"$host"/<deploy host>}"; fi
           {
             echo "### ${TASK} on ${DEPLOY_ENV}"
             echo
             echo "Commit: \`$SHA\` (version: $VERSION)"
             echo
             echo "Result: $result"
+            if [ -n "$DEPLOYED" ]; then echo; echo "Deployed version: $DEPLOYED"; fi
             echo
             echo '```text'
-            echo "$text"
+            for pair in $RESULTS; do echo "${pair%%=*}: ${pair#*=}"; done
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          exit "$status"
