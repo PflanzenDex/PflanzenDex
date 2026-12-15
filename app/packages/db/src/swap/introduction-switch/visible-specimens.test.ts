@@ -56,15 +56,21 @@ describe("US-ONB-08 · P-04 the figures of the introduction expose no foreign sp
     expect(await visibleSpecimenIds(single, ben, SWITCH)).not.toContain(annaSpecimen);
   });
 
-  it("US-ONB-08 · P-04 the figures run inside the function: the caller's account is back and no rule opens `specimen`", async () => {
+  it("US-ONB-08 · P-04 the figures run inside the function: the caller's account is back and no rule but the scoped take-back count opens `specimen`", async () => {
     const after = await withAccount(single, operator, async (c) => {
       await c.query("select * from operator_introduction(90, 7)");
       return c.query("select current_setting('app.account_id') as id");
     });
     expect(after.rows[0].id).toBe(operator);
+    // The scoped take-back count (US-BES-10, owner decision 2026-12-15) is the one rule that opens `specimen` to the owner:
+    // it binds the owner role only and reads one species through a transaction setting.
     const rules = await admin.query(
-      "select polname from pg_policy where polrelid = 'specimen'::regclass",
+      `select p.polname, p.polroles = array[c.relowner] as owner_only
+         from pg_policy p join pg_class c on c.oid = p.polrelid
+        where p.polrelid = 'specimen'::regclass`,
     );
-    expect(rules.rows.map((r) => r.polname)).toEqual(["tenant"]);
+    expect(rules.rows.map((r) => r.polname)).toContain("tenant");
+    const opened = rules.rows.filter((r) => r.polname !== "tenant");
+    expect(opened.every((r) => r.polname === "take_back_count" && r.owner_only)).toBe(true);
   });
 });
