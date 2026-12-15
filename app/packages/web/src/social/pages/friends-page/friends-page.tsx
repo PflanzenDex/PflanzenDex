@@ -10,7 +10,7 @@ import {
   type CountScope,
   type FriendsPageData,
 } from "./friends-page-data/friends-page-data";
-import { FriendsPageSkeleton } from "./friends-page-body/friends-page-body";
+import { FriendsPageSkeleton } from "@/shared/patterns/skeletons/friends-page-body/friends-page-body";
 import { FriendsPageContent, type Options } from "./friends-page-content/friends-page-content";
 import { FRIENDS_KEY, type Token } from "../friends-subpage/friends-subpage";
 import { FRIENDS_PAGE } from "./friends-rows/friends-rows";

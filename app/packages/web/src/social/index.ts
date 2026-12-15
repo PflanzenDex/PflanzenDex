@@ -45,9 +45,9 @@ export const FriendEquipmentPage = lazyPage(() =>
     default: m.FriendEquipmentPage,
   })),
 );
-// The bodies of the skeletons of "Freunde" and of a friend's collection (US-QS-14, issue 1727, issue 2243): the route's
-// fallbacks in the app draw them under the heading, the start frame draws the body of "Freunde" alone.
-export { FriendsPageBody } from "./pages/friends-page/friends-page-body/friends-page-body";
+// The skeleton of a friend's collection (US-QS-14, issue 1727, issue 2243): the route's fallback in the app draws it under
+// the heading. The body of "Freunde" is a shared pattern (`shared/patterns/skeletons`): the start frame draws it, and a
+// barrel the start frame reaches would put every lazy page of this module into the first load (DS-08).
 export { FriendCollectionSkeleton } from "./pages/friend-collection/friend-collection.skeleton";
 // The one list of what a friend sees, in words (US-QS-32, F-0256): the offer form of the exchange tells it too. It loads on its
 // own: a plain re-export of `sharedLine` would put the table of the field names into the first load (DS-08). Render it

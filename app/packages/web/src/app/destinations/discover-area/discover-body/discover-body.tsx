@@ -1,10 +1,10 @@
-import { SpeciesPageSkeleton } from "@/catalog";
 import { DiscoverPageSkeleton } from "@/discover";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Skeleton } from "@/shared/ui/skeleton";
 import type { DiscoverView } from "../discover-mode";
 import table from "../discover-area.de.json";
+import { SpeciesPageSkeleton } from "./species-page/species-page.skeleton";
 
 const t = texts(table);
 
@@ -22,9 +22,9 @@ export function DiscoverModeSkeleton({ view }: { view: DiscoverView }) {
 
 /**
  * The body of "Entdecken" below its title (issue 2243): the switch and the mode's body, after the delay (DS-57). The route's
- * fallback and the start frame draw this body; it imports no header and no link, so the start chunk can carry it. The two
- * skeletons are imported by their module paths, not through the barrels of `@/catalog` and `@/discover`: the barrel of
- * `@/social` measured about 10 kB of initial JS when the start frame imported it (issue 2243).
+ * fallback and the start frame draw this body; it imports no header and no link, so the start chunk can carry it. The skeleton
+ * of the catalog is a file of this folder, not an export of `@/catalog`: a barrel that the start frame reaches puts the lazy
+ * pages of its module into the first load (DS-08; the barrel of `@/social` measured about 10 kB, issue 2243).
  */
 export function DiscoverBody({ view }: { view: DiscoverView }) {
   return (

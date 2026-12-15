@@ -4,7 +4,7 @@ import { SkeletonGroup } from "@/shared/ui/skeleton";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./today-skeleton.de.json";
-import { TodaySkeletonBody } from "./today-skeleton-body/today-skeleton-body";
+import { TodaySkeletonBody } from "@/shared/patterns/skeletons/today-skeleton-body/today-skeleton-body";
 
 const t = texts(table);
 

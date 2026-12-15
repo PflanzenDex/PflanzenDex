@@ -6,7 +6,8 @@ import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Skeleton } from "@/shared/ui/skeleton";
-import { FriendCollectionSkeleton, FriendsPageBody } from "@/social";
+import { FriendsPageBody } from "@/shared/patterns/skeletons/friends-page-body/friends-page-body";
+import { FriendCollectionSkeleton } from "@/social";
 import { PROFILE_CARD, ProfileSkeleton } from "@/catalog";
 import table from "./route-skeletons.de.json";
 
