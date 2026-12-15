@@ -5,10 +5,10 @@ import { withAccount } from "../kernel/index.ts";
 import {
   assignRole,
   createAccountWithName,
+  createFixtureSpecimenOf,
   createSuperuserOwnerDatabase,
   type SuperuserOwnerDatabase,
 } from "../fixtures.ts";
-import { SpecimenPostgres } from "../collection/index.ts";
 import { ReviewPostgres, SpeciesPostgres } from "./index.ts";
 import type { SpeciesValues } from "./species/species.ts";
 
@@ -136,14 +136,7 @@ describe("US-BES-10 take back an approval, superuser owner (Q-165, #907)", () =>
 
   it("the creator's own specimen does not block the take-back", async () => {
     const p = await approved(`Take ${run} own`);
-    const own = await new SpecimenPostgres(pool).create(keeper, {
-      speciesId: p.speciesId,
-      name: "Eigene",
-      marker: null,
-      locationId: null,
-      caughtAt: "2026-10-03",
-    });
-    expect(typeof own === "string").toBe(false);
+    await createFixtureSpecimenOf(pool, keeper, p.speciesId, "Eigene");
     const r = await store.takeBack(operator, p.caseId, "Quelle fehlt");
     expect(r).not.toBe("unavailable");
     expect(r && typeof r === "object" && "inUse" in r).toBe(false);
@@ -151,13 +144,7 @@ describe("US-BES-10 take back an approval, superuser owner (Q-165, #907)", () =>
 
   it("another keeper's specimen refers to the species: refused with the counts, nothing changes", async () => {
     const p = await approved(`Take ${run} used`);
-    await new SpecimenPostgres(pool).create(foreign, {
-      speciesId: p.speciesId,
-      name: "Fremde Pflanze",
-      marker: null,
-      locationId: null,
-      caughtAt: "2026-10-03",
-    });
+    await createFixtureSpecimenOf(pool, foreign, p.speciesId, "Fremde Pflanze");
     const r = await store.takeBack(operator, p.caseId, "Quelle fehlt");
     expect(r).toEqual({ inUse: { specimens: 1, careProfiles: 0 } });
     expect((await store.find(keeper, p.caseId))?.status).toBe("reviewed");
