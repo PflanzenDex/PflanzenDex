@@ -1,5 +1,5 @@
 import type { SuggestionDeck } from "@pflanzendex/core";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
 import { CATALOG_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
@@ -8,7 +8,7 @@ import table from "../discover.de.json";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { cn } from "@/shared/lib/utils";
 import { useDecisions, type Decision, type OnDecide, type OnUndo } from "./use-decisions";
-import { useDeckPosition } from "./use-deck-position";
+import { firstCard, useDeckPosition } from "./use-deck-position";
 import { useDeckKeys } from "./use-deck-keys";
 import { Actions, DeckEmpty, DeckEnd } from "./deck-states/deck-states";
 import { DecisionLine } from "./decision-line/decision-line";
@@ -78,6 +78,10 @@ interface DeckProps {
   note?: ReactNode;
   /** A card was decided by swipe, button or key: the note counts as dismissed (US-ENT-01). */
   onDecided?: () => void;
+  /** The deck starts at the card of this species: the card a keeper returns to from the page of its details (US-QS-32). */
+  startAt?: string;
+  /** "Mehr" of the card in front is pressed, with its species: the page of the card replaces the deck below 1024 px (US-QS-32). */
+  onLeave?: (species: string) => void;
 }
 
 /**
@@ -86,8 +90,14 @@ interface DeckProps {
  * "Rückgängig" (US-ENT-04).
  */
 function Cards(props: DeckProps) {
-  const { deck, takeFocus, onDecided } = props;
-  const { position, moves, endTitle, frontTitle } = useDeckPosition(takeFocus === true, onDecided);
+  const { deck, takeFocus, onDecided, startAt, onLeave } = props;
+  // Only the first render counts: the card to come back to, or the first card when it is gone from the deck.
+  const [start] = useState(() => firstCard(deck.suggestions, startAt));
+  const { position, moves, endTitle, frontTitle } = useDeckPosition(
+    takeFocus === true,
+    onDecided,
+    start,
+  );
   const { saved, error, result, canUndo, decide, exit, returned, fly, takeBack } = useDecisions(
     props.onDecide,
     props.onUndo,
@@ -132,6 +142,7 @@ function Cards(props: DeckProps) {
           frontTitle={frontTitle}
           onSwipe={fly}
           onExited={(d) => void decide(current, DECISION[d])}
+          onMore={onLeave && (() => onLeave(current.species))}
           large={large}
         />
         {error !== null && <Banner variant="error">{error}</Banner>}

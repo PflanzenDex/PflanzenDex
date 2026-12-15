@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import type { Suggestion, SuggestionDeck } from "@pflanzendex/core";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { UNDO_MS } from "@/shared/feedback/undo-row/use-undo";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { plain } from "@/shared/testing/plain-text";
 import { hasOwnBorder, isPlain } from "@/shared/ui/button.roles";
+import { renderInRouter as render } from "@/shared/testing/render-in-router/render-in-router";
 import { DeckView } from "./deck-view";
 
 // US-ENT-04, US-ENT-10, US-QS-32 (F-0231, F-0237): after a decision one result line stands under the card for the undo window,

@@ -2,9 +2,13 @@
 import type { CollectorCard } from "@pflanzendex/core";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
+import { layerOpenerId, useLayer } from "@/shared/patterns/responsive/layer-sheet/use-layer";
+import { RouteFocus } from "@/shared/platform/routing/route-focus/route-focus";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { CollectorCardPage } from "../collector-card-page/collector-card-page";
 import { CollectorCardsLayer } from "./collector-cards-layer";
 
 beforeAll(() => {
@@ -12,6 +16,9 @@ beforeAll(() => {
   Element.prototype.setPointerCapture ??= () => undefined;
   Element.prototype.releasePointerCapture ??= () => undefined;
 });
+
+// Below 1024 px the page of a card replaces the list; the layer is the phone's way to the cards.
+beforeEach(() => setViewportWidth(360));
 
 afterEach(() => {
   cleanup();
@@ -43,7 +50,24 @@ const card = (extra: Partial<CollectorCard>): CollectorCard => ({
   ...extra,
 });
 
-function show(url = "/?sheet=cards") {
+/** The page that holds the opener of the layer, as the Sammlung does: a button that pushes the entry of the layer. */
+function CollectionStub(props: { token: () => Promise<string | undefined> }) {
+  const layer = useLayer("cards");
+  return (
+    <>
+      <button
+        type="button"
+        id={layerOpenerId("cards")}
+        onClick={(event) => layer.openLayer(event.currentTarget)}
+      >
+        Sammlerkarten öffnen
+      </button>
+      <CollectorCardsLayer id="cards" title="Sammlerkarten" api="http://api" token={props.token} />
+    </>
+  );
+}
+
+function show(url = "/collection?view=species") {
   vi.stubGlobal(
     "fetch",
     vi.fn<typeof fetch>(async () =>
@@ -52,84 +76,106 @@ function show(url = "/?sheet=cards") {
       }),
     ),
   );
+  const token = async () => "t";
   return render(
-    <MemoryRouter initialEntries={[url]}>
-      <CollectorCardsLayer
-        id="cards"
-        title="Sammlerkarten"
-        api="http://api"
-        token={async () => "t"}
-      />
-    </MemoryRouter>,
+    <AnnouncerProvider>
+      <MemoryRouter initialEntries={[url]}>
+        <RouteFocus titleOf={(pathname) => pathname} />
+        <main id="inhalt">
+          <Routes>
+            <Route path="/collection" element={<CollectionStub token={token} />} />
+            <Route
+              path="/collection/card/:pageId"
+              element={<CollectorCardPage api="http://api" token={token} embedded={false} />}
+            />
+          </Routes>
+        </main>
+      </MemoryRouter>
+    </AnnouncerProvider>,
   );
 }
+
+/** Opens the layer with its opener button, then waits for the layer. */
+const openLayer = async () => {
+  await userEvent.click(await screen.findByRole("button", { name: "Sammlerkarten öffnen" }));
+  await screen.findByRole("dialog", { name: "Sammlerkarten" });
+};
 
 const open = async (name: string) => {
   await userEvent.click(await screen.findByRole("button", { name: `Mehr: ${name}` }));
 };
 
-describe("US-QS-15 · SG-SHEET-03 Mehr in the layer Sammlerkarten replaces its content, it opens no second sheet", () => {
-  it("US-QS-15 · SG-SHEET-03 the layer shows the cards on a card row, titled Sammlerkarten", async () => {
+describe("US-QS-15 · US-QS-32 Mehr in the layer Sammlerkarten pushes the page of the card above the layer", () => {
+  it("US-QS-15 the layer shows the cards on a card row, titled Sammlerkarten", async () => {
     show();
-    const layer = await screen.findByRole("dialog", { name: "Sammlerkarten" });
+    await openLayer();
+    const layer = screen.getByRole("dialog", { name: "Sammlerkarten" });
     expect(within(layer).getAllByRole("button", { name: /^Mehr: / })).toHaveLength(2);
   });
 
-  it("US-QS-15 · SG-SHEET-03 'Mehr' puts the card details into the same sheet: one dialog, titled with the card name, with its sections", async () => {
+  it("US-QS-32 'Mehr' opens a page, not a sheet: no dialog is left, the page is titled with the card name and holds the sections", async () => {
     show();
+    await openLayer();
     await open("Birkenfeige");
-    const layer = await screen.findByRole("dialog", { name: "Birkenfeige" });
-    expect(screen.getAllByRole("dialog")).toHaveLength(1);
-    const names = within(layer)
-      .getAllByRole("heading", { level: 3 })
-      .map((h) => h.textContent);
-    expect(names).toEqual(["Beschreibung", "Merkmale", "Quellen"]);
-    // The cards are gone from the sheet, not hidden behind it.
-    expect(within(layer).queryByRole("region", { name: "Sammlerkarten nebeneinander" })).toBeNull();
+    expect(await screen.findByRole("heading", { name: "Birkenfeige", level: 1 })).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const names = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(names).toContain("Beschreibung");
+    expect(names).toContain("Merkmale");
+    // The cards are not on the page, and the page has no card around its details.
+    expect(screen.queryByRole("region", { name: "Sammlerkarten nebeneinander" })).toBeNull();
+    expect(screen.queryByRole("article")).toBeNull();
   });
 
-  it("US-QS-15 · SG-SHEET-03 the sheet has a back button 'Zurück zu den Karten' and the focus moves to it", async () => {
+  it("US-QS-32 the page has one way back, the chevron of its header, named after the Sammlung, and the focus moves to the page", async () => {
     show();
+    await openLayer();
     await open("Birkenfeige");
-    const back = await screen.findByRole("button", { name: "Zurück zu den Karten" });
-    await waitFor(() => expect(document.activeElement).toBe(back));
+    const heading = await screen.findByRole("heading", { name: "Birkenfeige", level: 1 });
+    expect(screen.getAllByRole("button", { name: /^Zurück/ })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Zurück zur Sammlung" })).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(heading));
   });
 
-  it("US-QS-15 · SG-SHEET-03 · US-QS-08 back shows the cards again, the focus returns to the Mehr button of that card", async () => {
+  it("US-QS-32 · US-QS-08 Back reopens the layer with the cards, and the focus returns to the Mehr button of that card", async () => {
     show();
+    await openLayer();
     await open("Geigenfeige");
-    await userEvent.click(await screen.findByRole("button", { name: "Zurück zu den Karten" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Zurück zur Sammlung" }));
     expect(await screen.findByRole("dialog", { name: "Sammlerkarten" })).toBeTruthy();
     const more = await screen.findByRole("button", { name: "Mehr: Geigenfeige" });
     await waitFor(() => expect(document.activeElement).toBe(more));
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
   });
 
-  it("US-QS-15 · SG-SHEET-02 Escape closes the whole sheet, not only the details", async () => {
+  it("US-QS-32 a direct address of the page of a card shows its details, with the chevron that leads to the Sammlung", async () => {
+    show("/collection/card/Ficus%20lyrata");
+    expect(await screen.findByRole("heading", { name: "Geigenfeige", level: 1 })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Zurück zur Sammlung" })).toBeTruthy();
+  });
+
+  it("US-QS-32 · SG-NAV-09 · P-10 a species without a card says so and keeps its address, with the way back", async () => {
+    show("/collection/card/Nicht%20da");
+    expect(await screen.findByText("Diese Karte gibt es nicht")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Nicht da", level: 1 })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Zurück zur Sammlung" })).toBeTruthy();
+  });
+
+  it("US-QS-15 · SG-SHEET-02 Escape closes the layer and the focus returns to its opener", async () => {
     show();
-    await open("Birkenfeige");
-    await screen.findByRole("dialog", { name: "Birkenfeige" });
+    await openLayer();
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const opener = screen.getByRole("button", { name: "Sammlerkarten öffnen" });
+    await waitFor(() => expect(document.activeElement).toBe(opener));
   });
 
-  it("US-QS-15 · SG-SHEET-02 'Schließen' closes the whole sheet, and a reopened layer shows the cards again, not the details", async () => {
-    const { unmount } = show();
-    await open("Birkenfeige");
-    const layer = await screen.findByRole("dialog", { name: "Birkenfeige" });
-    await userEvent.click(within(layer).getByRole("button", { name: "Schließen" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    unmount();
-    cleanup();
-    show();
-    expect(await screen.findByRole("dialog", { name: "Sammlerkarten" })).toBeTruthy();
-  });
-
-  it("US-QS-15 · SG-SHEET-03 from 768 px the details replace the content of the dialog as well", async () => {
+  it("US-QS-32 from 768 px 'Mehr' still pushes the page, no second dialog", async () => {
     setViewportWidth(800);
     show();
+    await openLayer();
     await open("Birkenfeige");
-    expect(await screen.findByRole("dialog", { name: "Birkenfeige" })).toBeTruthy();
-    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(await screen.findByRole("heading", { name: "Birkenfeige", level: 1 })).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

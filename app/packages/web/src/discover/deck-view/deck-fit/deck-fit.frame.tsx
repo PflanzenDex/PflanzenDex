@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Suggestion, SuggestionDeck } from "@pflanzendex/core";
+import { MemoryRouter } from "react-router";
 import { DeckView } from "../deck-view";
 
 // The Entdecken deck in the frame of the page, for the story that judges the result line in the browser (US-ENT-04, US-QS-15,
@@ -86,19 +87,24 @@ function PageFrame(props: { children: ReactNode; width?: number | undefined }) {
   );
 }
 
-/** The deck of three cards in the frame of the page; a decision is saved at once and can be taken back. */
+/**
+ * The deck of three cards in the frame of the page; a decision is saved at once and can be taken back. It stands in a router,
+ * because "Mehr" of a card pushes a page (US-QS-32).
+ */
 export function FramedDeck(props: { names?: readonly [string, string, string]; width?: number }) {
   return (
-    <PageFrame width={props.width}>
-      <DeckView
-        deck={deckOf(props.names)}
-        onDecide={async (_species, decision) => ({
-          ok: true as const,
-          value: { decision, saved: true },
-        })}
-        onUndo={async () => ({ ok: true as const, value: { undone: true } })}
-        onNewDeck={() => undefined}
-      />
-    </PageFrame>
+    <MemoryRouter initialEntries={["/discover?view=suggestions"]}>
+      <PageFrame width={props.width}>
+        <DeckView
+          deck={deckOf(props.names)}
+          onDecide={async (_species, decision) => ({
+            ok: true as const,
+            value: { decision, saved: true },
+          })}
+          onUndo={async () => ({ ok: true as const, value: { undone: true } })}
+          onNewDeck={() => undefined}
+        />
+      </PageFrame>
+    </MemoryRouter>
   );
 }

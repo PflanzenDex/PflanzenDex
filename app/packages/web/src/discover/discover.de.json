@@ -23,6 +23,8 @@
   "page.suggestions": "Vorschläge",
   "page.loading": "Vorschläge werden geladen …",
   "page.title": "Entdecken",
+  "cardPage.gone.title": "Diese Karte liegt nicht im Stapel",
+  "cardPage.gone.description": "Die Art kommt in den Vorschlägen nicht vor, oder die Adresse stimmt nicht. Entdecken zeigt neue Vorschläge.",
   "card.imageAlt": "Bild von {species}",
   "card.noSummary": "Keine Beschreibung vorhanden.",
   "card.pictureCredit": "Bild",

@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DeckNoteHost } from "@/shared/patterns/elements/swipe-card/deck-note";
+import { renderInRouter as render } from "@/shared/testing/render-in-router/render-in-router";
 import { DiscoverPage } from "./discover-page";
 
 // US-ENT-01 · US-ONB-07: the calm gesture note above the card stack of "Entdecken". The host is the app's wiring (`DeckNoteHost`,

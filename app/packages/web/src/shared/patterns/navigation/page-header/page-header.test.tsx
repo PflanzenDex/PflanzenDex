@@ -77,12 +77,71 @@ describe("US-QS-14 · US-QS-15 PageHeader, the one header of a sub-page", () => 
     expect(onBack).toHaveBeenCalledOnce();
   });
 
-  it("US-QS-14 · DS-15 the back control is a 44 px icon target, not a text pill", () => {
+  it("US-QS-14 · DS-15 the back control is a 44 px target, a chevron with the title of its parent, not a text pill", () => {
     inRouter(<PageHeader title="Profil" back={{ label: "Zurück zu Konto", to: "/account" }} />);
     const back = screen.getByRole("link", { name: "Zurück zu Konto" });
     expect(back.className).toContain("min-h-[44px]");
     expect(back.className).toContain("min-w-[44px]");
+    expect(back.className).toContain("shrink-0");
+  });
+
+  it("US-QS-32 · SG-HEAD-04 the back control shows the chevron and the title of its parent as text, and its name stays the whole label", () => {
+    inRouter(<PageHeader title="Profil" back={{ label: "Zurück zu Konto", to: "/account" }} />);
+    const back = screen.getByRole("link", { name: "Zurück zu Konto" });
+    // The visible text is the parent's title; "Zurück zu" is in the name (WCAG 2.5.3: the visible words are in the name).
+    expect(back.textContent).toBe("Konto");
+    expect(back.getAttribute("aria-label")).toContain(back.textContent ?? "");
+    expect(back.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    // The title is hidden from the accessible tree, so a screen reader hears the label once.
+    expect(within(back).queryByText("Konto")?.closest("[aria-hidden='true']")).not.toBeNull();
+  });
+
+  it("US-QS-32 · SG-HEAD-04 a way back inside a view shows the parent title on a button, too", () => {
+    render(
+      <PageHeader
+        title="Aloe vera"
+        back={{ label: "Zurück zur Sammlung", onBack: () => undefined }}
+      />,
+    );
+    const back = screen.getByRole("button", { name: "Zurück zur Sammlung" });
+    expect(back.textContent).toBe("Sammlung");
+  });
+
+  it("US-QS-32 · SG-HEAD-04 an article after 'zu' is no part of the title: 'Zurück zu den Karten' shows 'Karten'", () => {
+    render(
+      <PageHeader title="Aloe" back={{ label: "Zurück zu den Karten", onBack: () => undefined }} />,
+    );
+    expect(screen.getByRole("button", { name: "Zurück zu den Karten" }).textContent).toBe("Karten");
+  });
+
+  it("US-QS-32 · SG-HEAD-04 a way back with no parent in its name ('Zurück') is the chevron alone", () => {
+    render(<PageHeader title="Konto" back={{ label: "Zurück", onBack: () => undefined }} />);
+    const back = screen.getByRole("button", { name: "Zurück" });
     expect(back.textContent).toBe("");
+    expect(back.className).toContain("min-w-[44px]");
+  });
+
+  it("US-QS-32 · SG-HEAD-04 the title is all or nothing: it measures itself by its length against the row, never gets cut by an ellipsis", () => {
+    const long =
+      "Eine sehr lange Überschrift der übergeordneten Seite, die nie neben das Zeichen passt";
+    inRouter(<PageHeader title="Profil" back={{ label: `Zurück zu ${long}`, to: "/account" }} />);
+    const back = screen.getByRole("link", { name: `Zurück zu ${long}` });
+    expect(back.style.getPropertyValue("--back-chars")).toBe(String([...long].length));
+    const shown = within(back).getByText(long).parentElement;
+    // The width is a max-width of the row's share minus the title's length, 0 when it does not fit; no truncation, no wrap.
+    expect(shown?.className).toContain("max-width:clamp(0px,calc((45cqi");
+    expect(shown?.className).toContain("overflow-hidden");
+    expect(shown?.className).toContain("whitespace-nowrap");
+    expect(shown?.className).not.toContain("truncate");
+    expect(shown?.className).not.toContain("text-ellipsis");
+    // The row is the size container the share is measured by; the name still carries the whole label.
+    expect(back.closest("[data-page-header]")?.className).toContain("container-type:inline-size");
+  });
+
+  it("US-QS-32 · SG-HEAD-04 the length of a title is counted in characters, not in UTF-16 units", () => {
+    inRouter(<PageHeader title="Profil" back={{ label: "Zurück zu Äste 🌿", to: "/account" }} />);
+    const back = screen.getByRole("link", { name: "Zurück zu Äste 🌿" });
+    expect(back.style.getPropertyValue("--back-chars")).toBe("6");
   });
 
   it("US-QS-14 the optional action renders beside the title", () => {
@@ -411,11 +470,28 @@ describe("US-QS-32 PageHeader in the top bar below md (SG-HEAD-01, SG-HEAD-04, S
 });
 
 describe("US-QS-32 the catalog stories of PageHeader render (TE-18, DS-64)", () => {
-  const { Default, WithAction, WithoutBack, SectionHeading, WithSubject, InTopBar } =
-    composeStories(stories);
+  const {
+    Default,
+    WithAction,
+    WithoutBack,
+    SectionHeading,
+    WithSubject,
+    InTopBar,
+    BackWithParentTitle,
+    BackWithLongParentTitle,
+    InTopBarWithParentTitle,
+  } = composeStories(stories);
 
   it("US-QS-32 every story renders its heading, and InTopBar puts the h1 into the bar", () => {
-    for (const Story of [Default, WithAction, WithoutBack, SectionHeading, WithSubject]) {
+    for (const Story of [
+      Default,
+      WithAction,
+      WithoutBack,
+      SectionHeading,
+      WithSubject,
+      BackWithParentTitle,
+      BackWithLongParentTitle,
+    ]) {
       const { unmount } = render(<Story />);
       expect(screen.getAllByRole("heading").length).toBeGreaterThan(0);
       unmount();
@@ -423,6 +499,21 @@ describe("US-QS-32 the catalog stories of PageHeader render (TE-18, DS-64)", () 
     render(<InTopBar />);
     const bar = document.querySelector("[data-app-bar-slot]") as HTMLElement;
     expect(within(bar).getByRole("heading", { level: 1, name: "Tauschbörse" })).toBeTruthy();
+  });
+
+  it("US-QS-32 · SG-HEAD-04 the stories of the back control show the parent title, the long one keeps its whole name, and the bar one is in the bar", () => {
+    const { unmount } = render(<BackWithParentTitle />);
+    expect(screen.getByRole("link", { name: "Zurück zur Sammlung" }).textContent).toBe("Sammlung");
+    unmount();
+    render(<BackWithLongParentTitle />);
+    const long = screen.getByRole("link", { name: /^Zurück zu Eine sehr lange/ });
+    expect(long.getAttribute("aria-label")).toBe(
+      "Zurück zu Eine sehr lange Überschrift der übergeordneten Seite",
+    );
+    cleanup();
+    render(<InTopBarWithParentTitle />);
+    const bar = document.querySelector("[data-app-bar-slot]") as HTMLElement;
+    expect(within(bar).getByRole("link", { name: "Zurück zur Sammlung" })).toBeTruthy();
   });
 });
 

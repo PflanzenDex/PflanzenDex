@@ -33,6 +33,19 @@ vi.mock("@/catalog", async (importOriginal) => ({
   ),
 }));
 
+vi.mock("@/pokedex", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/pokedex")>()),
+  CollectorCardPage: (props: { embedded: boolean }) => (
+    <h2 data-testid="card">{`collector ${props.embedded ? "embedded" : "page"}`}</h2>
+  ),
+}));
+vi.mock("@/discover", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/discover")>()),
+  SuggestionCardPage: (props: { embedded: boolean }) => (
+    <h2 data-testid="card">{`suggestion ${props.embedded ? "embedded" : "page"}`}</h2>
+  ),
+}));
+
 const handOver: HandOver = {
   newSpecies: null,
   setNewSpecies: () => undefined,
@@ -122,6 +135,42 @@ describe("US-QS-32 · DS-59 · SG-NAV-04 a pushed species page is a page below 1
     await userEvent.click(screen.getByRole("link", { name: "zweite" }));
     expect(pane()?.textContent).toBe("collection a2 embedded");
     expect(mounts.collection).toBe(1);
+  });
+});
+
+describe("US-QS-32 · HIG object details the details of a card ('Mehr') are a page of the tab of the card", () => {
+  it.each([
+    ["collection", "/collection/card/Ficus%20benjamina?view=species", "collector"],
+    ["discover", "/discover/card/Aloe%20vera?view=suggestions", "suggestion"],
+  ])(
+    "US-QS-32 below 1024 px the card page of %s is the page of its own: no area beside it, no pane",
+    async (_tab, at, page) => {
+      setViewportWidth(360);
+      render(app(at));
+      expect((await screen.findByTestId("card")).textContent).toBe(`${page} page`);
+      expect(screen.queryByTestId("area")).toBeNull();
+      expect(pane()).toBeNull();
+    },
+  );
+
+  it.each([
+    ["collection", "/collection/card/Ficus%20benjamina?view=species", "collector"],
+    ["discover", "/discover/card/Aloe%20vera?view=suggestions", "suggestion"],
+  ])(
+    "US-QS-32 from 1024 px the card page of %s stands in the pane beside the list of its tab",
+    async (tab, at, page) => {
+      setViewportWidth(1280);
+      render(app(at));
+      expect((await screen.findByTestId("area")).textContent).toBe(tab);
+      expect(pane()?.textContent).toBe(`${page} embedded`);
+    },
+  );
+
+  it("US-QS-32 each tab shows only the card page of its own kind, and the card page is no species page", async () => {
+    setViewportWidth(360);
+    render(app("/discover/card/Aloe%20vera?view=suggestions"));
+    expect((await screen.findByTestId("card")).textContent).toBe("suggestion page");
+    expect(screen.queryByTestId("page")).toBeNull();
   });
 });
 
