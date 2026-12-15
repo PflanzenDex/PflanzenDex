@@ -42,8 +42,11 @@ function scrollToTop(): void {
 /** What a link says about itself to its class and its children: whether it is the current destination (SG-NAV-01). */
 type ReselectState = { isActive: boolean };
 
-/** Whether a destination is the current one: its own path, the pages below it and the addresses it also holds (`NavItem.alsoOn`). */
-const isCurrent = (pathname: string, item: NavItem): boolean =>
+/**
+ * Whether a destination is the current one: its own path, the pages below it and the addresses it also holds (`NavItem.alsoOn`).
+ * The route transition asks it too, to tell a switch between tabs from a step inside one (US-QS-14).
+ */
+export const isCurrent = (pathname: string, item: NavItem): boolean =>
   isActivePath(pathname, item.href) ||
   (item.alsoOn ?? []).some((address) => isActivePath(pathname, address));
 

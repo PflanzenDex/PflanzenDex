@@ -1,18 +1,22 @@
 // @vitest-environment jsdom
 import type { Suggestion } from "@pflanzendex/core";
 import { createRef } from "react";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { cleanup, render as renderInTree, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { SuggestionCard } from "./suggestion-card";
+import { SuggestionDetails } from "./suggestion-details/suggestion-details";
 
 beforeAll(() => {
-  // jsdom has no pointer capture; Vaul calls it on pointerdown inside the sheet.
-  Element.prototype.setPointerCapture ??= () => undefined;
-  Element.prototype.releasePointerCapture ??= () => undefined;
   setViewportWidth(360);
 });
+
+/** Renders in a router: "Mehr" pushes a page, so the card needs the address (US-QS-32). */
+const render = (ui: ReactElement) =>
+  renderInTree(<MemoryRouter initialEntries={["/discover?view=suggestions"]}>{ui}</MemoryRouter>);
 
 afterEach(cleanup);
 
@@ -37,12 +41,40 @@ const suggestion = (extra: Partial<Suggestion> = {}): Suggestion => ({
   exploration: false,
   ...extra,
 });
-const show = (s: Suggestion) => render(<SuggestionCard suggestion={s} />);
 
-/** Opens the sheet of "Mehr" of the one card on the page and returns it (US-QS-15). */
+/** The address of the router, so a test sees where "Mehr" leads. */
+function Where() {
+  const { pathname, search } = useLocation();
+  return <output data-testid="where">{pathname + search}</output>;
+}
+
+/**
+ * The card and the page that "Mehr" pushes (US-QS-32): at `/discover/card/<species>` the route shows the details of the
+ * card in a region, as the page does (the page itself is tested in its own file).
+ */
+const show = (s: Suggestion) =>
+  render(
+    <>
+      <SuggestionCard suggestion={s} />
+      <Where />
+      <Routes>
+        <Route
+          path="/discover/card/*"
+          element={
+            <section aria-label="Details">
+              <SuggestionDetails s={s} />
+            </section>
+          }
+        />
+        <Route path="*" element={null} />
+      </Routes>
+    </>,
+  );
+
+/** Presses "Mehr" of the one card on the page and returns the details of the page it pushes (US-QS-32). */
 async function openMore(name = "Aglaonema commutatum") {
   await userEvent.click(screen.getByRole("button", { name: `Mehr: ${name}` }));
-  return screen.findByRole("dialog", { name });
+  return screen.findByRole("region", { name: "Details" });
 }
 
 describe("US-QS-21 the German name scales with the text size (issue 1019)", () => {
@@ -251,16 +283,20 @@ describe("US-ENT-09 attributes show their source", () => {
   });
 });
 
-describe("US-QS-15 · US-QS-32 the card opens its details in a sheet behind Mehr", () => {
-  it("US-QS-15 · US-QS-32 'Mehr' is named 'Mehr: {name}' and opens a sheet titled with the card name", async () => {
+describe("US-QS-15 · US-QS-32 the card opens its details on a page behind Mehr", () => {
+  it("US-QS-15 · US-QS-32 'Mehr' is named 'Mehr: {name}' and pushes the page of the card, with no dialog", async () => {
     show(suggestion());
     const button = screen.getByRole("button", { name: "Mehr: Aglaonema commutatum" });
     expect(button.textContent).toBe("Mehr");
-    const sheet = await openMore();
-    expect(sheet).toBeTruthy();
+    expect(button.hasAttribute("aria-haspopup")).toBe(false);
+    expect(screen.getByTestId("where").textContent).toBe("/discover?view=suggestions");
+    const page = await openMore();
+    expect(page).toBeTruthy();
+    expect(screen.getByTestId("where").textContent).toBe("/discover/card/Aglaonema%20commutatum");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("US-QS-15 the sheet holds Beschreibung, Merkmale and Gründe, and Quellen only when a source exists", async () => {
+  it("US-QS-15 the details hold Beschreibung, Merkmale and Gründe, and Quellen only when a source exists", async () => {
     show(suggestion());
     const sheet = await openMore();
     const names = within(sheet)
@@ -270,13 +306,18 @@ describe("US-QS-15 · US-QS-32 the card opens its details in a sheet behind Mehr
     expect(within(sheet).getByText("Diese Art hast du noch nicht gefangen.")).toBeTruthy();
   });
 
-  it("US-QS-15 · US-QS-08 closing the sheet returns the focus to 'Mehr'", async () => {
+  it("US-QS-32 · WCAG 2.4.3 the focus is on 'Mehr' when the page opens, so Back finds the button again (Safari)", async () => {
     show(suggestion());
     const button = screen.getByRole("button", { name: "Mehr: Aglaonema commutatum" });
-    const sheet = await openMore();
-    await userEvent.click(within(sheet).getByRole("button", { name: "Schließen" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
+    await openMore();
     expect(document.activeElement).toBe(button);
+  });
+
+  it("US-QS-32 'Mehr' tells the deck before the page opens, so Back returns to this card", async () => {
+    const asked: string[] = [];
+    render(<SuggestionCard suggestion={suggestion()} onMore={() => asked.push("more")} />);
+    await userEvent.click(screen.getByRole("button", { name: "Mehr: Aglaonema commutatum" }));
+    expect(asked).toEqual(["more"]);
   });
 
   it("US-QS-15 · US-QS-32 the old toggle 'Mehr erfahren' and its clamp of three lines are gone from the card", () => {
@@ -287,18 +328,23 @@ describe("US-QS-15 · US-QS-32 the card opens its details in a sheet behind Mehr
 });
 
 describe("US-QS-15 · DS-40 the card underneath is a preview: it keeps the room of Mehr but opens nothing", () => {
-  it("US-QS-15 a preview shows the word Mehr without a dialog trigger, and the front card keeps its trigger", () => {
-    const { container } = render(
+  it("US-QS-15 · US-QS-32 a preview shows the word Mehr and opens nothing, and the front card keeps its button", async () => {
+    render(
       <>
         <SuggestionCard suggestion={suggestion({ species: "Aloe vera" })} />
         <SuggestionCard suggestion={suggestion({ species: "Ficus lyrata" })} preview />
+        <Where />
       </>,
     );
     const [front, under] = screen.getAllByRole("article", { hidden: true });
-    expect(front?.querySelector('[aria-haspopup="dialog"]')).not.toBeNull();
-    expect(under?.querySelector('[aria-haspopup="dialog"]')).toBeNull();
+    expect(front?.querySelector("button")?.textContent).toBe("Mehr");
     expect(under?.textContent).toContain("Mehr");
-    expect(container.querySelectorAll('[aria-haspopup="dialog"]')).toHaveLength(1);
+    // The preview is inert: its Mehr takes no tap and no focus, and the page is not pushed.
+    const previewMore = under?.querySelector("button") as HTMLElement;
+    previewMore.click();
+    expect(screen.getByTestId("where").textContent).toBe("/discover?view=suggestions");
+    await userEvent.click(screen.getByRole("button", { name: "Mehr: Aloe vera" }));
+    expect(screen.getByTestId("where").textContent).toBe("/discover/card/Aloe%20vera");
   });
 });
 

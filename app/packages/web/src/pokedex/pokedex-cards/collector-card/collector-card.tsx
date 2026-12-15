@@ -2,7 +2,8 @@ import { useId } from "react";
 import type { CollectorCard as Card } from "@pflanzendex/core";
 import { CardPicture } from "@/shared/patterns/display/card/card-picture/card-picture";
 import { CardFacts } from "@/shared/patterns/display/card/card-facts/card-facts";
-import { CardMore, MoreButton } from "@/shared/patterns/display/card/card-more/card-more";
+import { MoreButton } from "@/shared/patterns/display/card/card-more/card-more";
+import { useOpenPage } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { Badge } from "@/shared/ui/badge";
 import { SpeciesName } from "@/shared/species-name/species-name";
 import { dateText } from "@/shared/lib/format";
@@ -11,7 +12,6 @@ import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta"
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./collector-card.de.json";
 import { cardName } from "./card-name";
-import { CollectorDetails } from "./collector-details/collector-details";
 import { WikipediaSource } from "./wikipedia-source/wikipedia-source";
 
 const t = texts(table);
@@ -63,20 +63,15 @@ function stateText(c: Card): string {
 /**
  * Collector card of one species as a two-level card (US-POK-01, US-QS-32): the front shows the
  * picture with its credit, the number and the catch in one badge, the name, the two facts (light zone, difficulty) and "Mehr";
- * the text, the genus count, the rarity lines, the number of plants and "Quellen" are in the sheet that "Mehr" opens. Caught is
- * colored, missing keeps name and facts visible and shows the picture in grey. A caught species of a species-poor genus gets
- * a rarity frame. The card never scrolls; it is one card of a card row (`CardRow`).
+ * the text, the genus count, the rarity lines, the number of plants and "Quellen" are on the page that "Mehr" pushes
+ * (`/collection/card/<species>`, `CollectorCardPage`), a page in the stack of the Sammlung, no sheet. The step keeps the entry
+ * of the layer "Sammlerkarten" below it (`replace: false`), so Back reopens the cards and the focus returns to this "Mehr"
+ * (`RouteFocus`). Caught is colored, missing keeps name and facts visible and shows the picture in grey. A caught species of a
+ * species-poor genus gets a rarity frame. The card never scrolls; it is one card of a card row (`CardRow`).
  */
-export function CollectorCard(props: {
-  card: Card;
-  /**
-   * The card stands in a sheet (the layer "Sammlerkarten"): "Mehr" tells the sheet to show the details of this card in its own
-   * place, because a sheet never opens a second sheet (SG-SHEET-03). Without it "Mehr" opens a sheet of
-   * its own.
-   */
-  onMore?: (card: Card) => void;
-}) {
+export function CollectorCard(props: { card: Card }) {
   const c = props.card;
+  const openPage = useOpenPage();
   const titleId = useId();
   const caught = c.state === "caught";
   const rare = caught && c.speciesPoor;
@@ -105,13 +100,14 @@ export function CollectorCard(props: {
       </div>
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2">
         <CardFacts lightZone={c.lightZone} difficulty={c.difficulty} />
-        {props.onMore ? (
-          <MoreButton name={name} onClick={() => props.onMore?.(c)} />
-        ) : (
-          <CardMore name={name}>
-            <CollectorDetails card={c} />
-          </CardMore>
-        )}
+        <MoreButton
+          name={name}
+          onClick={(event) => {
+            // A tap focuses no button in Safari: the button takes the focus first, so Back finds it again (WCAG 2.4.3).
+            event.currentTarget.focus();
+            openPage("collection", "card", c.species, { replace: false });
+          }}
+        />
       </div>
     </article>
   );

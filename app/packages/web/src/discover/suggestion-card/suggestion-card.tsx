@@ -3,10 +3,10 @@ import { useId, type Ref } from "react";
 import { Badge } from "@/shared/ui/badge";
 import { CardPicture } from "@/shared/patterns/display/card/card-picture/card-picture";
 import { CardFacts } from "@/shared/patterns/display/card/card-facts/card-facts";
-import { CardMore, MoreButton } from "@/shared/patterns/display/card/card-more/card-more";
+import { MoreButton } from "@/shared/patterns/display/card/card-more/card-more";
+import { useOpenPage } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { cn } from "@/shared/lib/utils";
 import { WikipediaSource } from "@/pokedex";
-import { SuggestionDetails } from "./suggestion-details/suggestion-details";
 import table from "../discover.de.json";
 import { texts } from "@/shared/lib/text-rules/texts";
 
@@ -15,7 +15,7 @@ const t = texts(table);
 /**
  * The picture with its credit directly under it (US-QS-32, SG-PHOTO-03): the image is a link to its source, not a copy
  * (P-05); without a picture the drawn placeholder of the family stands in (SG-PHOTO-02), never an emoji, and nothing is
- * credited. The credit of the text is in the sheet of "Mehr".
+ * credited. The credit of the text is on the page of "Mehr".
  */
 function Picture({ s }: { s: Suggestion }) {
   const shown = s.imageUrl !== null;
@@ -45,7 +45,7 @@ function Picture({ s }: { s: Suggestion }) {
 /**
  * One suggestion as a two-level card (US-ENT-01, US-QS-32): the front shows the picture
  * with its credit, the name, the two facts that decide the swipe (light zone, difficulty) and "Mehr"; the description, the
- * attributes of DM-ENT-01, the sources and the reasons are in the sheet that "Mehr" opens. The gesture and its stamps are the
+ * attributes of DM-ENT-01, the sources and the reasons are on the page that "Mehr" pushes (`/discover/card/<species>`, US-QS-32). The gesture and its stamps are the
  * shared `SwipeCard` around it; the buttons stay the way without a gesture (NFR-13). No percentage and no "match"
  * (FR-ENT-06). Its heading id is made per card (`useId`), so the next card can be rendered underneath without a duplicate id
  * on the page. The card never scrolls (US-QS-15) and takes the height its content needs: the page scrolls as one view.
@@ -61,13 +61,15 @@ export function SuggestionCard(props: {
   fill?: boolean;
   /**
    * The card underneath the front card in the stack (US-ENT-10): hidden from assistive technology and inert. It keeps the room
-   * of "Mehr" but opens no sheet and holds no dialog trigger, so nothing on the page is a trigger that cannot take the focus
-   * (DS-40, QG-U5).
+   * of "Mehr" but opens no page, so nothing on the page is a button that cannot take the focus (DS-40, QG-U5).
    */
   preview?: boolean;
+  /** "Mehr" is pressed, just before the page opens: the deck notes where it stands, so Back returns to this card (US-QS-32). */
+  onMore?: () => void;
 }) {
   const s = props.suggestion;
   const titleId = useId();
+  const openPage = useOpenPage();
   const fill = props.fill ?? true;
   return (
     <article
@@ -96,9 +98,16 @@ export function SuggestionCard(props: {
         {props.preview ? (
           <MoreButton name={s.species} />
         ) : (
-          <CardMore name={s.species}>
-            <SuggestionDetails s={s} />
-          </CardMore>
+          <MoreButton
+            name={s.species}
+            onClick={(event) => {
+              // A tap does not focus a button in every browser (Safari): the focus is on this button when the page opens, so
+              // Back returns it here (RouteFocus, SG-NAV-08).
+              event.currentTarget.focus();
+              props.onMore?.();
+              openPage("discover", "card", s.species);
+            }}
+          />
         )}
       </div>
       <CardFacts lightZone={s.lightZone} difficulty={s.difficulty} />

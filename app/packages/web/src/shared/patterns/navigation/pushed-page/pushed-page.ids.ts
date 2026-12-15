@@ -1,9 +1,11 @@
 import { useLocation } from "react-router";
 import {
+  cardIdOfPath,
   COLLECTION_DEVICE_BASE,
   COLLECTION_PLANT_BASE,
   COLLECTION_WISH_BASE,
   deviceIdOfPath,
+  isCardPath,
   plantIdOfPath,
   wishIdOfPath,
 } from "../navigation/navigation";
@@ -35,4 +37,13 @@ export function useWishPageId(): string | null {
 /** The device whose page the address names (`/collection/device/<id>`, US-EQU-01), or `null`; read like the plant's page. */
 export function useDevicePageId(): string | null {
   return pageIdAt(useLocation().pathname, COLLECTION_DEVICE_BASE, deviceIdOfPath);
+}
+
+/**
+ * The species whose card page the address names (`/collection/card/<species>` or `/discover/card/<species>`, US-QS-32), or `null`;
+ * read like the plant's page. A card page of either tab names its card the same way, so the route needs no tab here.
+ */
+export function useCardPageId(): string | null {
+  const { pathname } = useLocation();
+  return cardIdOfPath(pathname) ?? (isCardPath(pathname) ? "" : null);
 }

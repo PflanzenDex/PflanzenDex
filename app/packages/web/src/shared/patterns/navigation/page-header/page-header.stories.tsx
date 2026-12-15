@@ -28,6 +28,20 @@ export const WithAction: Story = {
   },
 };
 export const WithoutBack: Story = {};
+/** The way back is the chevron and the title of its parent (SG-HEAD-04); the name stays "Zurück zur Sammlung". */
+export const BackWithParentTitle: Story = {
+  args: { back: { label: "Zurück zur Sammlung", to: "/collection" }, title: "Birkenfeige" },
+};
+/** A parent title that does not fit beside the chevron is not cut: the chevron stands alone, the name stays whole. */
+export const BackWithLongParentTitle: Story = {
+  args: {
+    back: {
+      label: "Zurück zu Eine sehr lange Überschrift der übergeordneten Seite",
+      to: "/friends",
+    },
+    title: "Tauschbörse",
+  },
+};
 export const SectionHeading: Story = { args: { heading: "h2", title: "Profil" } };
 export const WithSubject: Story = {
   args: {
@@ -77,4 +91,10 @@ export const InTopBar: Story = {
       </AppBarSlotProvider>
     ),
   ],
+};
+
+/** The same in the bar: a long parent title leaves the chevron alone, and the bar does not grow (SG-HEAD-04, SG-HEAD-01). */
+export const InTopBarWithParentTitle: Story = {
+  args: { back: { label: "Zurück zur Sammlung", to: "/collection" }, title: "Birkenfeige" },
+  decorators: InTopBar.decorators ?? [],
 };

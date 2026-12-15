@@ -1,4 +1,13 @@
-import { useId, useRef, useState, type MouseEventHandler, type ReactNode, type Ref } from "react";
+import {
+  createContext,
+  useContext,
+  useId,
+  useRef,
+  useState,
+  type MouseEventHandler,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ResponsiveModal } from "@/shared/patterns/responsive/responsive-modal/responsive-modal";
 import { Button } from "@/shared/ui/button";
@@ -61,14 +70,21 @@ export function CardMore(props: { name: string; children: ReactNode }) {
   );
 }
 
-/** One section of the details: a region named by its heading, a level below the title of the sheet (SG-HEAD-03). */
+/**
+ * The level of the headings of the sections: 3 under the title of a sheet and under the level-2 title of a page in the pane, 2
+ * under the h1 of a page of its own (SG-HEAD-03). The page of a card sets it (`CardPage`); a sheet keeps the default.
+ */
+export const CardSectionLevel = createContext<2 | 3>(3);
+
+/** One section of the details: a region named by its heading, a level below the title of the sheet or the page (SG-HEAD-03). */
 export function CardSection(props: { title: string; children: ReactNode }) {
   const id = useId();
+  const Heading = useContext(CardSectionLevel) === 2 ? "h2" : "h3";
   return (
     <section aria-labelledby={id} className="grid min-w-0 gap-1 break-words">
-      <h3 id={id} className="m-0 text-base font-semibold">
+      <Heading id={id} className="m-0 text-base font-semibold">
         {props.title}
-      </h3>
+      </Heading>
       {props.children}
     </section>
   );

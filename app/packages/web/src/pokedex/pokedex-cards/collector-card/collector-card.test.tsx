@@ -2,16 +2,15 @@
 import type { CollectorCard as Card } from "@pflanzendex/core";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { CollectorCard } from "./collector-card";
+import { CollectorDetails } from "./collector-details/collector-details";
 
 beforeAll(() => {
-  // jsdom has no pointer capture; Vaul calls it on pointerdown inside the sheet.
-  Element.prototype.setPointerCapture ??= () => undefined;
-  Element.prototype.releasePointerCapture ??= () => undefined;
   setViewportWidth(360);
 });
 
@@ -46,14 +45,35 @@ const card = (extra: Partial<Card> = {}): Card => ({
   appRarity: null,
   ...extra,
 });
-const show = (c: Card) => render(<CollectorCard card={c} />);
+/** The card in a router: "Mehr" pushes a page, so the card needs the address (US-QS-32). */
+const ui = (c: Card) => (
+  <MemoryRouter>
+    <CollectorCard card={c} />
+  </MemoryRouter>
+);
+const show = (c: Card) => render(ui(c));
 
-/** Opens the sheet of "Mehr" and returns it (US-QS-15); the name of the card is the German name, else the scientific one. */
-async function showMore(c: Card = card()) {
-  const view = show(c);
-  const name = c.germanName ?? c.species;
-  await userEvent.click(screen.getByRole("button", { name: `Mehr: ${name}` }));
-  return { ...view, sheet: within(await screen.findByRole("dialog", { name })) };
+/**
+ * The card and, beside it, the details that "Mehr" shows on its page (US-QS-32): the page is tested in its own file, here
+ * the details are tested as they are, in a region the test can name. The name of the card is the German name, else the
+ * scientific one.
+ */
+function showMore(c: Card = card()) {
+  const view = render(
+    <MemoryRouter>
+      <CollectorCard card={c} />
+      <section aria-label="Details">
+        <CollectorDetails card={c} />
+      </section>
+    </MemoryRouter>,
+  );
+  return { ...view, sheet: within(screen.getByRole("region", { name: "Details" })) };
+}
+
+/** The address of the router, so a test sees where "Mehr" leads. */
+function Where() {
+  const { pathname, search } = useLocation();
+  return <output data-testid="where">{pathname + search}</output>;
 }
 
 describe("US-POK-01 collector card", () => {
@@ -87,15 +107,15 @@ describe("US-POK-01 collector card", () => {
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Mehr"]);
   });
 
-  it("US-POK-01 the sheet shows the short text, the genus count and the scientific name above the sections", async () => {
-    const { sheet } = await showMore();
+  it("US-POK-01 the details shows the short text, the genus count and the scientific name above the sections", () => {
+    const { sheet } = showMore();
     expect(sheet.getByText("Ein Baum.")).toBeTruthy();
     expect(sheet.getByText("Gattung: 800 Arten")).toBeTruthy();
     expect(sheet.getByText("Ficus benjamina").className).toContain("italic");
   });
 
-  it("US-POK-01 · P-08 unknown values read 'unbekannt' instead of a number, on the front and in the sheet", async () => {
-    const { sheet } = await showMore(
+  it("US-POK-01 · P-08 unknown values read 'unbekannt' instead of a number, on the front and in the details", () => {
+    const { sheet } = showMore(
       card({ genusSpeciesCount: null, difficulty: null, lightZone: null, germanName: null }),
     );
     expect(screen.getByText("Lichtzone unbekannt")).toBeTruthy();
@@ -112,19 +132,17 @@ describe("US-POK-01 collector card", () => {
     expect(screen.queryByText(/^\d+ Pflanzen$/)).toBeNull();
   });
 
-  it("US-POK-01 a caught card shows the number with the date as TT.MM.JJJJ (SG-FMT-01), the number of specimens only above 1 and in the sheet", async () => {
+  it("US-POK-01 a caught card shows the number with the date as TT.MM.JJJJ (SG-FMT-01), the number of specimens only above 1 and in the details", () => {
     const caught = {
       state: "caught",
       caughtDate: { date: "2026-03-12", source: "caught_at" },
     } as const;
-    const { rerender } = show(card({ ...caught, specimenCount: 1 }));
+    const one = showMore(card({ ...caught, specimenCount: 1 }));
     expect(badgeLine("#007 · gefangen 12.03.2026")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Mehr: Birkenfeige" }));
-    expect(within(await screen.findByRole("dialog")).queryByText(/^\d+ Pflanzen?$/)).toBeNull();
-    await userEvent.keyboard("{Escape}");
-    rerender(<CollectorCard card={card({ ...caught, specimenCount: 3 })} />);
-    await userEvent.click(screen.getByRole("button", { name: "Mehr: Birkenfeige" }));
-    expect(within(await screen.findByRole("dialog")).getByText("3 Pflanzen")).toBeTruthy();
+    expect(one.sheet.queryByText(/^\d+ Pflanzen?$/)).toBeNull();
+    cleanup();
+    const three = showMore(card({ ...caught, specimenCount: 3 }));
+    expect(three.sheet.getByText("3 Pflanzen")).toBeTruthy();
   });
 
   it("US-POK-07 a creation date reads 'gefangen ≈ …', and a caught card without a date still says it is caught (P-08)", () => {
@@ -132,16 +150,12 @@ describe("US-POK-01 collector card", () => {
       card({ state: "caught", caughtDate: { date: "2026-03-05", source: "created_at" } }),
     );
     expect(badgeLine("#007 · gefangen ≈ 05.03.2026")).toBeTruthy();
-    rerender(
-      <CollectorCard
-        card={card({ state: "caught", caughtDate: { date: null, source: "unknown" } })}
-      />,
-    );
+    rerender(ui(card({ state: "caught", caughtDate: { date: null, source: "unknown" } })));
     expect(badgeLine("#007 · gefangen, Datum unbekannt")).toBeTruthy();
   });
 
-  it("US-POK-01 without text the sheet says that no description is available", async () => {
-    const { sheet } = await showMore(card({ summary: null }));
+  it("US-POK-01 without text the details says that no description is available", () => {
+    const { sheet } = showMore(card({ summary: null }));
     expect(sheet.getByText("Keine Beschreibung vorhanden.")).toBeTruthy();
   });
 
@@ -159,51 +173,80 @@ describe("US-POK-01 collector card", () => {
     expect(screen.queryByRole("link")).toBeNull();
   });
 
-  it("US-POK-01 a species-poor genus gets the badge in the sheet, a caught one also the rarity frame on the card", async () => {
-    const { container, sheet, rerender } = await showMore(
+  it("US-POK-01 a species-poor genus gets the badge in the details, a caught one also the rarity frame on the card", () => {
+    const { container, sheet, rerender } = showMore(
       card({ speciesPoor: true, genusSpeciesCount: 4 }),
     );
     expect(sheet.getByText("Artenarm")).toBeTruthy();
     expect(container.querySelector("[data-rarity]")).toBeNull();
-    await userEvent.keyboard("{Escape}");
-    rerender(
-      <CollectorCard card={card({ speciesPoor: true, genusSpeciesCount: 4, state: "caught" })} />,
-    );
+    rerender(ui(card({ speciesPoor: true, genusSpeciesCount: 4, state: "caught" })));
     expect(container.querySelector("[data-rarity]")).not.toBeNull();
   });
 });
 
 describe("US-QS-15 · US-QS-32 the collector card opens its details behind Mehr", () => {
-  it("US-QS-15 · US-QS-32 'Mehr' is named 'Mehr: {name}' and opens a sheet titled with the card name", async () => {
+  /** The card in a router that shows its address and a way back, the way the layer "Sammlerkarten" stands in the history. */
+  function at(url: string, c: Card = card()) {
+    function Back() {
+      const navigate = useNavigate();
+      return (
+        <button type="button" onClick={() => void navigate(-1)}>
+          Zurückgehen
+        </button>
+      );
+    }
+    return render(
+      <MemoryRouter initialEntries={["/collection", url]} initialIndex={1}>
+        <CollectorCard card={c} />
+        <Where />
+        <Back />
+      </MemoryRouter>,
+    );
+  }
+
+  it("US-QS-15 · US-QS-32 'Mehr' is named 'Mehr: {name}' and is a button of 44 px", () => {
     show(card());
     const button = screen.getByRole("button", { name: "Mehr: Birkenfeige" });
     expect(button.textContent).toBe("Mehr");
+    expect(button.className).toContain("min-h-[44px]");
+    expect(button.hasAttribute("aria-haspopup")).toBe(false);
+  });
+
+  it("US-QS-32 'Mehr' pushes the page of the card in the stack of the Sammlung and opens no dialog", async () => {
+    at("/collection?view=species");
+    await userEvent.click(screen.getByRole("button", { name: "Mehr: Birkenfeige" }));
+    expect(screen.getByTestId("where").textContent).toBe("/collection/card/Ficus%20benjamina");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("US-QS-32 from the layer Sammlerkarten the page is pushed above the layer, so Back reopens the layer", async () => {
+    at("/collection?view=species&sheet=cards");
+    await userEvent.click(screen.getByRole("button", { name: "Mehr: Birkenfeige" }));
+    expect(screen.getByTestId("where").textContent).toBe("/collection/card/Ficus%20benjamina");
+    await userEvent.click(screen.getByRole("button", { name: "Zurückgehen" }));
+    expect(screen.getByTestId("where").textContent).toBe("/collection?view=species&sheet=cards");
+  });
+
+  it("US-QS-32 · WCAG 2.4.3 the button takes the focus on a tap, so Back can find it again (Safari)", async () => {
+    at("/collection?view=species");
+    const button = screen.getByRole("button", { name: "Mehr: Birkenfeige" });
     await userEvent.click(button);
-    expect(await screen.findByRole("dialog", { name: "Birkenfeige" })).toBeTruthy();
+    expect(document.activeElement).toBe(button);
   });
 
-  it("US-QS-15 without a German name the sheet is titled with the scientific name", async () => {
-    const { sheet } = await showMore(card({ germanName: null, germanNameFull: null }));
-    expect(sheet.getByRole("heading", { name: "Ficus benjamina", level: 2 })).toBeTruthy();
+  it("US-QS-32 the page of a card without a German name is named with the scientific name", async () => {
+    at("/collection?view=species", card({ germanName: null, germanNameFull: null }));
+    await userEvent.click(screen.getByRole("button", { name: "Mehr: Ficus benjamina" }));
+    expect(screen.getByTestId("where").textContent).toBe("/collection/card/Ficus%20benjamina");
   });
 
-  it("US-QS-15 the sections of the sheet are Beschreibung, Merkmale and Quellen", async () => {
-    const { sheet } = await showMore();
+  it("US-QS-15 · US-QS-32 the details have three sections, Beschreibung, Merkmale and Quellen, as level-3 headings (a sheet or a pane title is above them)", () => {
+    const { sheet } = showMore();
     expect(sheet.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
       "Beschreibung",
       "Merkmale",
       "Quellen",
     ]);
-  });
-
-  it("US-QS-15 · US-QS-08 closing the sheet returns the focus to 'Mehr'", async () => {
-    show(card());
-    const button = screen.getByRole("button", { name: "Mehr: Birkenfeige" });
-    await userEvent.click(button);
-    const sheet = within(await screen.findByRole("dialog", { name: "Birkenfeige" }));
-    await userEvent.click(sheet.getByRole("button", { name: "Schließen" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(button);
   });
 
   it("US-QS-15 · US-QS-32 the card has no scroll region of its own: the deck never scrolls", () => {
@@ -214,18 +257,11 @@ describe("US-QS-15 · US-QS-32 the collector card opens its details behind Mehr"
       ),
     ).toHaveLength(0);
   });
-});
 
-describe("US-QS-15 · SG-SHEET-03 a card inside a sheet hands Mehr to the sheet", () => {
-  it("US-QS-15 · SG-SHEET-03 with onMore the button opens no sheet of its own and tells the card", async () => {
-    const asked: string[] = [];
-    render(<CollectorCard card={card()} onMore={(c) => asked.push(c.species)} />);
-    const button = screen.getByRole("button", { name: "Mehr: Birkenfeige" });
-    expect(button.textContent).toBe("Mehr");
-    expect(button.hasAttribute("aria-haspopup")).toBe(false);
-    await userEvent.click(button);
-    expect(asked).toEqual(["Ficus benjamina"]);
-    expect(screen.queryByRole("dialog")).toBeNull();
+  it("US-QS-32 the front shows no details of the page: no text, no sections", () => {
+    show(card());
+    expect(screen.queryByRole("heading")).toBeNull();
+    expect(screen.queryByText("Ein Baum.")).toBeNull();
   });
 
   it("US-QS-15 the card names its species for the way back (data-species)", () => {
@@ -235,8 +271,8 @@ describe("US-QS-15 · SG-SHEET-03 a card inside a sheet hands Mehr to the sheet"
 });
 
 describe("US-QS-06 sources and licenses on the collector card (FR-POK-07)", () => {
-  it("US-QS-06 Wikipedia text without a known source link still names source and license in the sheet, without a link", async () => {
-    const { sheet } = await showMore(card({ imageUrl: null, sourceUrl: null }));
+  it("US-QS-06 Wikipedia text without a known source link still names source and license in the details, without a link", () => {
+    const { sheet } = showMore(card({ imageUrl: null, sourceUrl: null }));
     expect(sheet.getByText("Wikipedia (CC BY-SA)")).toBeTruthy();
     expect(sheet.getByText("Link unbekannt")).toBeTruthy();
     expect(sheet.queryByRole("link")).toBeNull();
@@ -247,8 +283,8 @@ describe("US-QS-06 sources and licenses on the collector card (FR-POK-07)", () =
     expect(screen.getByText("Bild: Wikipedia (CC BY-SA), Link unbekannt")).toBeTruthy();
   });
 
-  it("US-QS-06 nothing from Wikipedia on the card: no attribution", async () => {
-    const { sheet } = await showMore(card({ summary: null, imageUrl: null, sourceUrl: null }));
+  it("US-QS-06 nothing from Wikipedia on the card: no attribution", () => {
+    const { sheet } = showMore(card({ summary: null, imageUrl: null, sourceUrl: null }));
     expect(screen.queryByText(/Wikipedia/)).toBeNull();
     expect(sheet.queryByText(/Wikipedia/)).toBeNull();
   });
@@ -260,16 +296,16 @@ describe("US-POK-13 rarity in nature on the card", () => {
     retrievedAt: "2026-10-16T10:00:00.000Z",
   };
 
-  it("US-POK-13 says unknown when no source gave a value (P-08)", async () => {
-    const { sheet } = await showMore();
+  it("US-POK-13 says unknown when no source gave a value (P-08)", () => {
+    const { sheet } = showMore();
     const fold = sheet.getByText(/Angaben fehlen/).closest("details") as HTMLElement;
     expect(fold.textContent).toContain("In der Natur: Gefährdung unbekannt");
     expect(fold.textContent).toContain("In der Natur: Fundmeldungen unbekannt");
     expect(sheet.queryByText(/Hinweis/)).toBeNull();
   });
 
-  it("US-POK-13 labels category and occurrence count 'in der Natur'; their source and retrieval date are in the sources section", async () => {
-    const { sheet } = await showMore(
+  it("US-POK-13 labels category and occurrence count 'in der Natur'; their source and retrieval date are in the sources section", () => {
+    const { sheet } = showMore(
       card({
         natureRarity: {
           iucn: { category: "VU", ...src },
@@ -289,8 +325,8 @@ describe("US-POK-13 rarity in nature on the card", () => {
     expect(row.textContent).toContain("abgerufen 16.10.2026");
   });
 
-  it("US-POK-13 shows a neutral note for a threatened species and none for a safe one", async () => {
-    const safe = await showMore(
+  it("US-POK-13 shows a neutral note for a threatened species and none for a safe one", () => {
+    const safe = showMore(
       card({
         natureRarity: { iucn: { category: "LC", ...src }, occurrences: null, threatened: false },
       }),
@@ -298,7 +334,7 @@ describe("US-POK-13 rarity in nature on the card", () => {
     expect(safe.sheet.getByText("In der Natur: nicht gefährdet (LC)")).toBeTruthy();
     expect(safe.sheet.queryByText(/Hinweis/)).toBeNull();
     cleanup();
-    const threatened = await showMore(
+    const threatened = showMore(
       card({
         natureRarity: { iucn: { category: "EN", ...src }, occurrences: null, threatened: true },
       }),
@@ -308,8 +344,8 @@ describe("US-POK-13 rarity in nature on the card", () => {
     ).toBeTruthy();
   });
 
-  it("US-POK-13 does not link a source that is not https: the sources section names it as text with its date", async () => {
-    const { sheet } = await showMore(
+  it("US-POK-13 does not link a source that is not https: the sources section names it as text with its date", () => {
+    const { sheet } = showMore(
       card({
         natureRarity: {
           iucn: { category: "LC", ...src, url: "javascript:alert(1)" },
@@ -326,20 +362,18 @@ describe("US-POK-13 rarity in nature on the card", () => {
 });
 
 describe("US-POK-14 rarity in PflanzenDex on the card", () => {
-  it("US-POK-14 says unknown when no account takes part", async () => {
-    const { sheet } = await showMore();
+  it("US-POK-14 says unknown when no account takes part", () => {
+    const { sheet } = showMore();
     const fold = sheet.getByText(/Angaben fehlen/).closest("details") as HTMLElement;
     expect(fold.textContent).toContain("In PflanzenDéx: unbekannt (noch kein Konto nimmt teil)");
   });
 
-  it("US-POK-14 shows the share with its basis, labelled 'in PflanzenDex'", async () => {
-    const { sheet } = await showMore(
-      card({ appRarity: { owners: 2, participants: 5, percent: 40 } }),
-    );
+  it("US-POK-14 shows the share with its basis, labelled 'in PflanzenDex'", () => {
+    const { sheet } = showMore(card({ appRarity: { owners: 2, participants: 5, percent: 40 } }));
     expect(sheet.getByText("In PflanzenDéx: 40 % (2 von 5 Konten)")).toBeTruthy();
   });
 
-  it("US-POK-14 rounds honestly at the edges and uses the singular for one account", async () => {
+  it("US-POK-14 rounds honestly at the edges and uses the singular for one account", () => {
     const texts = [
       [
         { owners: 1, participants: 300, percent: 0 },
@@ -353,7 +387,7 @@ describe("US-POK-14 rarity in PflanzenDex on the card", () => {
       [{ owners: 1, participants: 1, percent: 100 }, "In PflanzenDéx: 100 % (1 von 1 Konto)"],
     ] as const;
     for (const [appRarity, text] of texts) {
-      const { sheet } = await showMore(card({ appRarity }));
+      const { sheet } = showMore(card({ appRarity }));
       expect(sheet.getByText(text)).toBeTruthy();
       cleanup();
     }
@@ -442,9 +476,7 @@ describe("US-QS-32 · SG-PHOTO-01 the collector card shows its picture in a 4:3 
     const { container, rerender } = show(card());
     expect(figureOf(container).parentElement?.className).toContain("[&_img]:grayscale");
     rerender(
-      <CollectorCard
-        card={card({ state: "caught", caughtDate: { date: "2026-03-05", source: "caught_at" } })}
-      />,
+      ui(card({ state: "caught", caughtDate: { date: "2026-03-05", source: "caught_at" } })),
     );
     expect(figureOf(container).parentElement?.className ?? "").not.toContain("grayscale");
   });
@@ -491,19 +523,19 @@ describe("US-QS-32 · SG-PHOTO-03 the picture credit sits directly under the pic
   });
 });
 
-describe("US-QS-32 · SG-TOUCH-01 the sources are a section of the sheet, each source once (F-0135)", () => {
+describe("US-QS-32 · SG-TOUCH-01 the sources are a section of the details, each source once (F-0135)", () => {
   const withGbif = () => card({ natureRarity: GBIF });
   const sourcesOf = (sheet: ReturnType<typeof within>) =>
     sheet.getByRole("group", { name: "Quellen" });
 
-  it("US-QS-15 · US-QS-32 there is exactly one sources section, and it is the last section of the sheet", async () => {
-    const { sheet } = await showMore(withGbif());
+  it("US-QS-15 · US-QS-32 there is exactly one sources section, and it is the last section of the details", () => {
+    const { sheet } = showMore(withGbif());
     expect(sheet.getAllByRole("group", { name: "Quellen" })).toHaveLength(1);
     expect(sheet.getAllByRole("heading", { level: 3 }).at(-1)?.textContent).toBe("Quellen");
   });
 
-  it("US-QS-32 each source appears once in the section, GBIF with its page and Wikipedia with the article", async () => {
-    const { sheet } = await showMore(withGbif());
+  it("US-QS-32 each source appears once in the section, GBIF with its page and Wikipedia with the article", () => {
+    const { sheet } = showMore(withGbif());
     const links = within(sourcesOf(sheet)).getAllByRole("link");
     expect(links.map((l) => l.textContent)).toEqual(["GBIF", "Wikipedia (CC BY-SA)"]);
     // Both GBIF values name one link; without a species key in the card the address stays the one the card carries.
@@ -513,19 +545,19 @@ describe("US-QS-32 · SG-TOUCH-01 the sources are a section of the sheet, each s
     expect(links.every((l) => l.getAttribute("rel") === "noopener noreferrer")).toBe(true);
   });
 
-  it("US-QS-32 the facts carry no link: the only links of the card are the picture credit and the sources section", async () => {
-    const { sheet } = await showMore(withGbif());
+  it("US-QS-32 the facts carry no link: the only links of the card are the picture credit and the sources section", () => {
+    const { sheet } = showMore(withGbif());
     expect(screen.getAllByRole("link", { hidden: true })).toHaveLength(3);
     expect(within(sourcesOf(sheet)).getAllByRole("link")).toHaveLength(2);
   });
 
-  it("US-QS-32 the retrieval date of the GBIF numbers stays visible in the section", async () => {
-    const { sheet } = await showMore(withGbif());
+  it("US-QS-32 the retrieval date of the GBIF numbers stays visible in the section", () => {
+    const { sheet } = showMore(withGbif());
     expect(sourcesOf(sheet).textContent).toContain("abgerufen 16.10.2026");
   });
 
-  it("US-QS-32 two GBIF values from different days show the older day, never a fresher one than a number has", async () => {
-    const { sheet } = await showMore(
+  it("US-QS-32 two GBIF values from different days show the older day, never a fresher one than a number has", () => {
+    const { sheet } = showMore(
       card({
         natureRarity: {
           ...GBIF,
@@ -541,8 +573,8 @@ describe("US-QS-32 · SG-TOUCH-01 the sources are a section of the sheet, each s
     expect(sourcesOf(sheet).textContent).not.toContain("20.10.2026");
   });
 
-  it("US-QS-32 · SG-TOUCH-01 the row of links is at least 44 px high and each link target is at least 44 px", async () => {
-    const { sheet } = await showMore(withGbif());
+  it("US-QS-32 · SG-TOUCH-01 the row of links is at least 44 px high and each link target is at least 44 px", () => {
+    const { sheet } = showMore(withGbif());
     expect((sourcesOf(sheet).lastElementChild as HTMLElement).className).toContain("min-h-11");
     for (const link of within(sourcesOf(sheet)).getAllByRole("link")) {
       expect(link.className).toContain("min-h-11");
@@ -550,8 +582,8 @@ describe("US-QS-32 · SG-TOUCH-01 the sources are a section of the sheet, each s
     }
   });
 
-  it("US-QS-32 · SG-ICON-01 the section is secondary text, its links carry the lucide external-link icon, hidden from assistive technology", async () => {
-    const { sheet } = await showMore(withGbif());
+  it("US-QS-32 · SG-ICON-01 the section is secondary text, its links carry the lucide external-link icon, hidden from assistive technology", () => {
+    const { sheet } = showMore(withGbif());
     expect(sourcesOf(sheet).className).toContain("text-muted-foreground");
     for (const link of within(sourcesOf(sheet)).getAllByRole("link")) {
       const icon = link.querySelector("svg.lucide-external-link");
@@ -559,13 +591,13 @@ describe("US-QS-32 · SG-TOUCH-01 the sources are a section of the sheet, each s
     }
   });
 
-  it("US-QS-32 the sources are separated by space, not by a dot that would hang at the end of a line or stand alone once the row wraps", async () => {
-    const { sheet } = await showMore(withGbif());
+  it("US-QS-32 the sources are separated by space, not by a dot that would hang at the end of a line or stand alone once the row wraps", () => {
+    const { sheet } = showMore(withGbif());
     expect(sourcesOf(sheet).textContent).not.toContain("·");
   });
 
-  it("US-QS-32 the icon follows the last word of its link inside one text run, so it wraps with the text at large text size", async () => {
-    const { sheet } = await showMore(withGbif());
+  it("US-QS-32 the icon follows the last word of its link inside one text run, so it wraps with the text at large text size", () => {
+    const { sheet } = showMore(withGbif());
     for (const link of within(sourcesOf(sheet)).getAllByRole("link")) {
       const run = link.firstElementChild as HTMLElement;
       expect(run.tagName).toBe("SPAN");
@@ -578,8 +610,8 @@ describe("US-QS-32 · SG-TOUCH-01 the sources are a section of the sheet, each s
     }
   });
 
-  it("US-QS-32 the section is named 'Quellen' and a species with only a Wikipedia text shows that source alone", async () => {
-    const { sheet } = await showMore();
+  it("US-QS-32 the section is named 'Quellen' and a species with only a Wikipedia text shows that source alone", () => {
+    const { sheet } = showMore();
     expect(
       within(sourcesOf(sheet))
         .getAllByRole("link")
@@ -587,23 +619,23 @@ describe("US-QS-32 · SG-TOUCH-01 the sources are a section of the sheet, each s
     ).toEqual(["Wikipedia (CC BY-SA)"]);
   });
 
-  it("US-QS-32 a species with GBIF values but no Wikipedia text has a section with GBIF only", async () => {
-    const { sheet } = await showMore(
+  it("US-QS-32 a species with GBIF values but no Wikipedia text has a section with GBIF only", () => {
+    const { sheet } = showMore(
       card({ summary: null, imageUrl: null, sourceUrl: null, natureRarity: GBIF }),
     );
     expect(sourcesOf(sheet).textContent).toContain("GBIF");
     expect(sourcesOf(sheet).textContent).not.toContain("Wikipedia");
   });
 
-  it("US-QS-32 · P-10 a Wikipedia text with an address that is not https is named without a link", async () => {
-    const { sheet } = await showMore(card({ imageUrl: null, sourceUrl: "javascript:alert(1)" }));
+  it("US-QS-32 · P-10 a Wikipedia text with an address that is not https is named without a link", () => {
+    const { sheet } = showMore(card({ imageUrl: null, sourceUrl: "javascript:alert(1)" }));
     expect(within(sourcesOf(sheet)).queryByRole("link")).toBeNull();
     expect(sourcesOf(sheet).textContent).toContain("Wikipedia (CC BY-SA)");
     expect(sourcesOf(sheet).textContent).toContain("Link unbekannt");
   });
 
-  it("US-QS-32 a card with neither GBIF values nor Wikipedia text has no sources section", async () => {
-    const { sheet } = await showMore(card({ summary: null, imageUrl: null, sourceUrl: null }));
+  it("US-QS-32 a card with neither GBIF values nor Wikipedia text has no sources section", () => {
+    const { sheet } = showMore(card({ summary: null, imageUrl: null, sourceUrl: null }));
     expect(sheet.queryByRole("group", { name: "Quellen" })).toBeNull();
   });
 });
@@ -625,19 +657,13 @@ describe("US-QS-15 SG-TYPE-05 the catch badge breaks only between its parts (iss
     const { rerender } = show(card());
     expectWholeParts(badgeLine("#007 · noch nicht gefangen"), ["#007 ·", "noch nicht gefangen"]);
     rerender(
-      <CollectorCard
-        card={card({ state: "caught", caughtDate: { date: "2026-03-05", source: "created_at" } })}
-      />,
+      ui(card({ state: "caught", caughtDate: { date: "2026-03-05", source: "created_at" } })),
     );
     expectWholeParts(badgeLine("#007 · gefangen ≈ 05.03.2026"), [
       "#007 ·",
       "gefangen ≈ 05.03.2026",
     ]);
-    rerender(
-      <CollectorCard
-        card={card({ state: "caught", caughtDate: { date: null, source: "unknown" } })}
-      />,
-    );
+    rerender(ui(card({ state: "caught", caughtDate: { date: null, source: "unknown" } })));
     expectWholeParts(badgeLine("#007 · gefangen, Datum unbekannt"), [
       "#007 ·",
       "gefangen, Datum unbekannt",

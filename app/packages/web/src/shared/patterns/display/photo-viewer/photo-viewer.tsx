@@ -4,9 +4,12 @@ import { X } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./photo-viewer.de.json";
+import { PHOTO_PICTURE_ATTR } from "./photo-viewer.names";
 import { useSwipeDown } from "./photo-viewer.swipe";
 
 const t = texts(table);
+/** Marks the picture as the shared element that the thumbnail grows into (US-QS-14, SG-MOTION-04). */
+const PICTURE = { [PHOTO_PICTURE_ATTR]: "" };
 
 type PhotoViewerProps = {
   open: boolean;
@@ -35,6 +38,7 @@ function Picture(props: {
     return <div className="max-w-full text-center [overflow-wrap:anywhere]">{props.message}</div>;
   return (
     <img
+      {...PICTURE}
       src={props.src}
       alt={props.alt}
       draggable={false}

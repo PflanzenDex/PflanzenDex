@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import type { Suggestion, SuggestionDeck } from "@pflanzendex/core";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ShortcutOverview } from "@/shared/platform/device/keyboard/shortcut-overview/shortcut-overview";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { REDUCED_STAMP_MS } from "@/shared/patterns/elements/swipe-card/swipe-gesture";
+import { renderInRouter as render } from "@/shared/testing/render-in-router/render-in-router";
 import { DeckView } from "./deck-view";
 
 afterEach(cleanup);

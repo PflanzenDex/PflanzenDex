@@ -28,6 +28,8 @@ export function Stack(props: {
   frontTitle: RefObject<HTMLHeadingElement | null>;
   onSwipe: (d: SwipeDirection) => void;
   onExited: (d: SwipeDirection) => void;
+  /** "Mehr" of the card in front is pressed (US-QS-32). */
+  onMore: (() => void) | undefined;
   /** Large text: the card takes its own height and the deck scrolls as a whole (US-QS-32). */
   large: boolean;
 }) {
@@ -51,7 +53,12 @@ export function Stack(props: {
         onExited={props.onExited}
         className="mx-auto flex w-full max-w-md flex-none"
       >
-        <SuggestionCard suggestion={current} titleRef={props.frontTitle} fill={!props.large} />
+        <SuggestionCard
+          suggestion={current}
+          titleRef={props.frontTitle}
+          fill={!props.large}
+          {...(props.onMore ? { onMore: props.onMore } : {})}
+        />
       </SwipeCard>
     </>
   );

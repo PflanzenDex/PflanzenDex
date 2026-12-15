@@ -886,6 +886,9 @@ describe("US-QS-07 browser history", () => {
 const PAGE_ADDRESSES: readonly (readonly [string, string, string])[] = [
   ["Heute: Behandlungen", "/today/treatments", "Heute"],
   ["Heute: Fehlt noch", "/today/hints", "Heute"],
+  // The details of a card ("Mehr") of each tab: a page of the tab, beside its list from 1024 px (US-QS-32).
+  ["Sammlung: Karte", "/collection/card/Ficus%20benjamina?view=species", "Sammlung"],
+  ["Entdecken: Karte", "/discover/card/Aloe%20vera?view=suggestions", "Entdecken"],
 ];
 
 /**
