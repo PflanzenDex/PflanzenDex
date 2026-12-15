@@ -36,7 +36,10 @@ const sections = (
       </p>
     </CardSection>
     <CardSection title="Quellen">
-      <a href="https://de.wikipedia.org/wiki/Monstera_deliciosa" className="text-sm underline">
+      <a
+        href="https://de.wikipedia.org/wiki/Monstera_deliciosa"
+        className="inline-flex min-h-11 items-center text-sm underline"
+      >
         Wikipedia (CC BY-SA)
       </a>
     </CardSection>

@@ -11,7 +11,7 @@ const AREA = "app/destinations";
 const COLLECTION = `${AREA}/collection-area/collection-area.tsx`;
 const DISCOVER = `${AREA}/discover-area/discover-area.tsx`;
 const TODAY = `${AREA}/today-area/today-area.tsx`;
-const PROFILE = `${AREA}/collection-area/hand-over-routes/hand-over-routes.tsx`;
+const PROFILE = `${AREA}/collection-area/hand-over-routes/shown-page/shown-page.tsx`;
 const ACCOUNT = `${AREA}/account-area/account-area.tsx`;
 
 /**
