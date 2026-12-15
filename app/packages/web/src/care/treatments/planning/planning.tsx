@@ -88,7 +88,6 @@ export function Planning(props: {
           action={{ label: ui("empty.action"), href: ADD_PLANT_ADDRESS }}
         />
       }
-      offline={request.offline}
     >
       {planning.message && <StatusNote>{planning.message}</StatusNote>}
       {planning.error && <RefusalAlert error={planning.error} />}

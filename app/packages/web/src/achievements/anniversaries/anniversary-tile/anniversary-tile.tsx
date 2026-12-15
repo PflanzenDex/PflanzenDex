@@ -44,7 +44,6 @@ export function AnniversaryPage(props: { api: string; token: Token }) {
       status={status}
       {...(request.error ? { errorText: request.error.text } : {})}
       onRetry={request.retry}
-      offline={request.offline}
       skeleton={<AnniversarySkeleton label={t("page.loading")} />}
       empty={
         <EmptySection

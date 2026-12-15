@@ -73,7 +73,6 @@ export function CollectionPage(props: Props) {
         }}
         {...(props.host ? {} : { heading: "Sammlung" })}
         skeleton={<CollectionPageSkeleton label="Sammlung wird geladen …" />}
-        offline={request.offline}
       >
         {request.value && (
           <Views

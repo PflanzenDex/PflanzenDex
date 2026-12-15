@@ -86,19 +86,19 @@ describe("US-QS-14 · RequestState waits the delay before its skeleton (DS-57, i
     expect(container.querySelectorAll(".animate-pulse").length).toBeGreaterThan(0);
   });
 
-  it("US-QS-14 an error or an offline note shows at once, without the delay (issue 1726)", () => {
+  it("US-QS-14 an error or the content shows at once, without the delay (issue 1726)", () => {
     const { unmount } = render(
       <RequestState {...props} status="error" errorText="Nicht erreichbar." />,
     );
     expect(screen.getByRole("alert").textContent).toContain("Nicht erreichbar.");
     unmount();
     render(
-      <RequestState {...props} status="ready" offline>
+      <RequestState {...props} status="ready">
         <p>Inhalt</p>
       </RequestState>,
     );
-    expect(screen.getByRole("status").textContent).toBe("Offline - zuletzt geladene Daten");
     expect(screen.getByText("Inhalt")).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
   });
 });
 

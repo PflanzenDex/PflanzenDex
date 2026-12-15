@@ -66,7 +66,6 @@ export function FeedBlock(props: {
         {...(r.error ? { errorText: r.error.text } : {})}
         onRetry={r.retry}
         skeleton={<FeedSkeleton label={t("feed.loading")} />}
-        offline={r.offline}
       >
         {feed && listed ? (
           listed.fresh.length + listed.seen.length === 0 ? (

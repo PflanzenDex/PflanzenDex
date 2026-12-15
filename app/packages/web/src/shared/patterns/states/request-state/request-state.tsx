@@ -30,8 +30,6 @@ export type RequestStateProps = {
   loader?: ReactNode;
   /** Shown for `empty`: an `EmptyState` with a next action (P-09). */
   empty?: ReactNode;
-  /** The data on screen is the last loaded copy because the network is down (US-QS-07). */
-  offline?: boolean;
   /** Page level only: the main heading shown above the error, because a failed page has no content that carries it (US-QS-09). */
   heading?: string;
   /**
@@ -43,8 +41,6 @@ export type RequestStateProps = {
   ownOffline?: boolean;
   children?: ReactNode;
 };
-
-export const OFFLINE_NOTE = "Offline - zuletzt geladene Daten";
 
 /**
  * The one pattern for the four states of a request (DS-09, DS-26): pending shows the skeleton (or the loader) after the
@@ -58,18 +54,8 @@ export const OFFLINE_NOTE = "Offline - zuletzt geladene Daten";
  * counts, so a failure that arrives online waits for the press. `ownOffline` leaves both to the caller.
  */
 export function RequestState(props: RequestStateProps) {
-  const {
-    status,
-    errorText,
-    onRetry,
-    skeleton,
-    loader,
-    empty,
-    offline,
-    heading,
-    ownOffline,
-    children,
-  } = props;
+  const { status, errorText, onRetry, skeleton, loader, empty, heading, ownOffline, children } =
+    props;
   const shaped = skeleton !== undefined && skeleton !== null;
   const held = useHeldLoader(status === "pending" && !shaped);
   const online = useOnline();
@@ -100,14 +86,5 @@ export function RequestState(props: RequestStateProps) {
       </>
     );
   if (status === REQUEST_EMPTY) return <>{empty}</>;
-  return (
-    <>
-      {offline ? (
-        <p role="status" className="text-sm text-muted-foreground">
-          {OFFLINE_NOTE}
-        </p>
-      ) : null}
-      {children}
-    </>
-  );
+  return <>{children}</>;
 }
