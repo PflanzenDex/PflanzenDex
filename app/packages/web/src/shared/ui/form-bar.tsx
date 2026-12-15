@@ -100,7 +100,7 @@ function PageBar(props: FormBarProps & { slot: HTMLElement }) {
 /**
  * The actions of a form (US-QS-32, SG-SHEET-04): "Abbrechen" at the leading edge, the
  * confirming action at the trailing edge, the one filled button of the view (SG-BTN-02). There is no sticky footer inside the
- * content. Render it last in the form region, after the last field: in a sheet, a dialog and a pane the container draws the pair
+ * content. Render it last in the form region, after the last field: in a sheet and a dialog the container draws the pair
  * into its own top bar outside the scroll region ("Abbrechen" leading, the title, the confirming action trailing), so
  * the confirming action is always in view; a page form (its content in a `FormBarRegion`) sticks it at the top of the form
  * below `md` and keeps a plain row after the last field from `md`. The confirming button names its form with `form`, so it

@@ -31,8 +31,8 @@ export function LayerOpenRow({
 }
 
 /**
- * A row and its layer (US-QS-17): the row sits in the list; the layer opens in the pane of the surrounding `LayerHost`
- * from 1024 px and above the screen below that. A closed layer renders nothing and loads nothing. `opener` replaces the
+ * A row and its layer (US-QS-17): the row sits in the list; the layer opens as a centred dialog from 768 px and as a bottom
+ * sheet below that. A closed layer renders nothing and loads nothing. `opener` replaces the
  * row with the caller's own control that opens the layer (it calls `openLayer` of `useLayer(id)`), for a control whose
  * look is not a row (SG-BTN-03).
  */

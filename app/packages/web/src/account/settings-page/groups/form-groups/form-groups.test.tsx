@@ -107,7 +107,7 @@ afterEach(() => {
 const QUESTION = { name: "Eingabe verwerfen?" };
 
 describe("US-QS-32 a settings group with its own save asks before it discards typed input", () => {
-  it("US-QS-32 Profil: typing in Anzeigename and Escape asks; Weiter bearbeiten keeps the name in the pane", async () => {
+  it("US-QS-32 Profil: typing in Anzeigename and Escape asks; Weiter bearbeiten keeps the name in the dialog", async () => {
     fakeServer();
     renderSettings("profile");
     const name = await screen.findByLabelText<HTMLInputElement>("Anzeigename");
@@ -116,7 +116,7 @@ describe("US-QS-32 a settings group with its own save asks before it discards ty
     const question = await screen.findByRole("dialog", QUESTION);
     await userEvent.click(within(question).getByRole("button", { name: "Weiter bearbeiten" }));
     await waitFor(() => expect(screen.queryByRole("dialog", QUESTION)).toBeNull());
-    expect(screen.getByRole("complementary", { name: "Profil" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Profil" })).toBeTruthy();
     expect(screen.getByLabelText<HTMLInputElement>("Anzeigename").value).toBe("Anna Beispiel");
     expect(address).toContain("sheet=profile");
   });

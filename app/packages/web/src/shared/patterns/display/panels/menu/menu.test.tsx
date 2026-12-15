@@ -2,7 +2,6 @@
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { LayerPane } from "@/shared/patterns/responsive/layer-sheet/layer-host/layer-pane/layer-pane";
 import { Dialog, DialogContent } from "@/shared/ui/dialog";
 import { Sheet, SheetContent } from "@/shared/ui/sheet";
 import { Popover } from "../popover/popover";
@@ -278,29 +277,6 @@ describe("Menu inside a layer, sheet or dialog (US-QS-32, F-0356)", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("US-QS-32 a press on the page behind an open layer pane reaches its target; the pane stays open and the menu closes", async () => {
-    const user = userEvent.setup();
-    const onPointerDown = vi.fn();
-    const onClose = vi.fn();
-    render(
-      <>
-        <LayerPane id="pflanze" title="Pflanze" returning={false} onClose={onClose}>
-          <Menu label="Weitere Aktionen" items={items} />
-        </LayerPane>
-        <button type="button" onPointerDown={onPointerDown}>
-          Hinter der Seite
-        </button>
-      </>,
-    );
-    await user.click(menuTrigger());
-    expect(screen.getByRole("menu")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Hinter der Seite" }));
-    expect(onPointerDown).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole("menu")).toBeNull();
-    expect(screen.getByRole("heading", { name: "Pflanze" })).toBeTruthy();
-    expect(onClose).not.toHaveBeenCalled();
-  });
-
   it("US-QS-32 Escape with a menu open inside a popover closes the menu only; a second Escape closes the popover", async () => {
     const user = userEvent.setup();
     render(
@@ -322,31 +298,19 @@ describe("Menu inside a layer, sheet or dialog (US-QS-32, F-0356)", () => {
     expect(document.activeElement).toBe(popoverTrigger);
   });
 
-  it("US-QS-32 Escape in an open menu inside the layer pane does not close the pane", async () => {
+  it("US-QS-32 Escape with the menu closed still closes the dialog around it", async () => {
     const user = userEvent.setup();
-    const onClose = vi.fn();
+    const onOpenChange = vi.fn();
     render(
-      <LayerPane id="pflanze" title="Pflanze" returning={false} onClose={onClose}>
-        <Menu label="Weitere Aktionen" items={items} />
-      </LayerPane>,
+      <Dialog defaultOpen onOpenChange={onOpenChange}>
+        <DialogContent title="Pflanze">
+          <Menu label="Weitere Aktionen" items={items} />
+        </DialogContent>
+      </Dialog>,
     );
-    await user.click(menuTrigger());
-    expect(screen.getByRole("menu")).toBeTruthy();
+    await settle();
     await user.keyboard("{Escape}");
-    expect(screen.queryByRole("menu")).toBeNull();
-    expect(onClose).not.toHaveBeenCalled();
-  });
-
-  it("US-QS-32 Escape with the menu closed still closes the layer pane", async () => {
-    const user = userEvent.setup();
-    const onClose = vi.fn();
-    render(
-      <LayerPane id="pflanze" title="Pflanze" returning={false} onClose={onClose}>
-        <Menu label="Weitere Aktionen" items={items} />
-      </LayerPane>,
-    );
-    await user.keyboard("{Escape}");
-    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
   it("US-QS-32 an open menu that sticks out at the left window edge moves in until 16 px separate it from the edge", async () => {

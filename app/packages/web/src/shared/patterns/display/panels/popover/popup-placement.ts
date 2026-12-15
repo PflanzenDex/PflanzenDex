@@ -32,7 +32,7 @@ function visibleWindow(): Span {
 
 /**
  * The lowest point `bottom` that the panel may reach: cut to every ancestor of the panel that scrolls or clips. The scroll
- * region of a sheet, a dialog or a pane cuts a panel that sticks out of it, so a panel that leaves the region is not inside
+ * region of a sheet or a dialog cuts a panel that sticks out of it, so a panel that leaves the region is not inside
  * the window for the person (issue 2700).
  */
 function clippedBottom(panel: HTMLElement, bottom: number): number {

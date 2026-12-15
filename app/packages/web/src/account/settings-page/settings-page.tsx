@@ -79,9 +79,9 @@ export function SettingsPage(props: {
   return (
     // The layers beside the list, not inside it (US-QS-15).
     // A hosted page sits in the frame of "Konto", which has a given height: from 1024 px the host may be lower than its content
-    // (`lg:min-h-0`), so a layer pane beside the list takes the height that is left and scrolls inside (US-QS-15, DS-59), and it
-    // does not grow (no `flex-1`). Without it a long layer (seven switch rows with a line each) grows the frame. Below 1024 px
-    // there is no pane: the host keeps the height of its list, so at 200 % text the frame scrolls (US-QS-15, issue 2691).
+    // (`lg:min-h-0`), so a pushed page in the pane beside the list takes the height that is left and scrolls inside (US-QS-15, DS-59), and it
+    // does not grow (no `flex-1`). Below 1024 px there is no pane: the host keeps the height of its list, so at 200 % text the
+    // frame scrolls (US-QS-15, issue 2691). A layer is a centred dialog and takes no room here (US-QS-32).
     <LayerHost className={props.host === true ? "lg:min-h-0" : undefined}>
       <div
         className={

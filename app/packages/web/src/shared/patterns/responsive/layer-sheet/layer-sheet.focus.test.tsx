@@ -36,7 +36,7 @@ function Layer(props: { editsStored?: boolean }) {
 const WIDTHS = [
   ["a phone sheet", 360, "dialog"],
   ["a dialog", 800, "dialog"],
-  ["a pane", 1440, "complementary"],
+  ["a centred dialog from 1024 px", 1440, "dialog"],
 ] as const;
 
 describe("US-QS-32 · SG-SHEET-07 a sheet or dialog that edits stored values opens on its title on a touch device", () => {

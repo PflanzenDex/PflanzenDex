@@ -19,7 +19,7 @@ test.describe("US-QS-32 the Bedarf sheet at 200 % text (issue 2272)", () => {
   }, info) => {
     test.skip(
       info.project.name !== "mobil",
-      "a phone width: from 1024 px the sheet is a pane, the desktop project checks that",
+      "a phone width: from 768 px the sheet is a dialog, the desktop project checks that",
     );
     await routeNeeds(page);
     await signInToApp(page, account);
@@ -34,13 +34,13 @@ test.describe("US-QS-32 the Bedarf sheet at 200 % text (issue 2272)", () => {
     }
   });
 
-  test("US-QS-32 the Bedarf pane from 1024 px at 200 % text: every need is a row that keeps its height, and the recommendations start below the last row with no pager (issues 2272, 2280, 2535)", async ({
+  test("US-QS-32 the Bedarf dialog from 1024 px at 200 % text: every need is a row that keeps its height, and the recommendations start below the last row with no pager (issues 2272, 2280, 2535)", async ({
     page,
     account,
   }, info) => {
     test.skip(
       info.project.name !== "desktop",
-      "the pane of a layer from 1024 px: the desktop project checks it, the phone project the sheet",
+      "the dialog of a layer from 1024 px: the desktop project checks it, the phone project the sheet",
     );
     await routeNeeds(page);
     await page.setViewportSize({ width: 1280, height: 800 });

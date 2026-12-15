@@ -22,8 +22,8 @@ export type PopoverProps = {
  * US-QS-32 (F-0209, F-0356, SG-SHEET-02, issue 2700): the panel is moved sideways to stay 16 px inside both window edges
  * and is at most 100vw minus 32 px wide. It stays inside the visible window vertically too: when it does not fit below the
  * trigger it opens above it, and when it fits in neither place it takes the side with more room, is cut to that room and
- * scrolls; it leaves a scroll region around it (a sheet, a dialog, a pane) for that (`placeInWindow`). Escape and a press
- * outside close the popover only, not a dialog, sheet or layer pane around it (`usePopup`).
+ * scrolls; it leaves a scroll region around it (a sheet, a dialog) for that (`placeInWindow`). Escape and a press
+ * outside close the popover only, not a dialog or sheet around it (`usePopup`).
  */
 export function Popover(props: PopoverProps) {
   const { open, setOpen, rootRef, triggerRef, panelRef } = usePopup();

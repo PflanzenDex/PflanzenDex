@@ -9,7 +9,7 @@ import { heightOf, layout, setWindowHeight, stubSheetLayout } from "@/shared/ui/
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { LayerHost, LayerOpener, LayerSheet, useUnsavedInput } from "./layer-sheet";
 
-// US-QS-15, the heights of a layer as a sheet and its scroll region as a sheet, a dialog and a pane (owner decision 4 of
+// US-QS-15, the heights of a layer as a sheet and its scroll region as a sheet and a dialog (owner decision 4 of
 // 2026-11-21, issue 2412; owner answers 2026-11-21, issue 2415). jsdom has no layout: `stubSheetLayout` gives the sheet one.
 // The window is 800 px high: half is 400 px, full is 800 px.
 
@@ -195,7 +195,7 @@ describe("US-QS-15 · issue 2424 the actions of a layer under its title stay in 
   it.each([
     ["a phone sheet", 360, "dialog"],
     ["a dialog", 800, "dialog"],
-    ["a pane", 1280, "complementary"],
+    ["a centred dialog from 1024 px", 1280, "dialog"],
   ] as const)(
     "US-QS-32 · DS-62 in %s the top action stands before the scroll region and outside it, the primary action is the trailing item of the top bar above both",
     async (_name, width, role) => {
@@ -342,21 +342,18 @@ describe("US-QS-15 · Escape, Schließen and Back close a layer at half height",
   });
 });
 
-describe("US-QS-15 · the content of a layer is the scroll region of sheet, dialog and pane", () => {
+describe("US-QS-15 · the content of a layer is the scroll region of sheet and dialog", () => {
   it.each([
     ["a sheet", 360],
     ["a dialog", 800],
-    ["a pane", 1280],
+    ["a dialog from 1024 px", 1280],
   ])(
     "US-QS-15 as %s the content scrolls inside the layer, and the top bar with the title and the primary action stays",
     async (_, width) => {
       setViewportWidth(width);
       render(<Example />);
       await userEvent.click(screen.getByRole("button", { name: "Notiz" }));
-      const layer =
-        width >= 1024
-          ? await screen.findByRole("complementary", { name: "Notiz" })
-          : await screen.findByRole("dialog", { name: "Notiz" });
+      const layer = await screen.findByRole("dialog", { name: "Notiz" });
       const region = layer.querySelector<HTMLElement>("[data-layer-body] > [data-scroll-region]");
       expect(region).not.toBeNull();
       expect(region?.className).toContain("overflow-y-auto");

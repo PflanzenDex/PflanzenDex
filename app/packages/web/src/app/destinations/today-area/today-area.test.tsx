@@ -851,14 +851,11 @@ describe("US-QS-18 the pages keep the actions of their items", () => {
     expect(within(sheet).getByRole("button", { name: "Abbrechen" })).toBeTruthy();
     cleanup();
     // From 768 px the plan keeps no primary action of its own: the same pair stands in the top bar above the scroll region.
-    for (const [width, container] of [
-      [768, "dialog"],
-      [1280, "complementary"],
-    ] as const) {
+    for (const width of [768, 1280]) {
       setViewportWidth(width);
       show("/today/treatments");
       await user.click(await screen.findByRole("button", { name: "Behandlung planen" }));
-      const layer = await screen.findByRole(container, { name: "Behandlung planen" });
+      const layer = await screen.findByRole("dialog", { name: "Behandlung planen" });
       const pinned = await within(layer).findByRole("button", { name: "Behandlung sichern" });
       expect(pinned.closest("[data-sheet-pinned]")).toBeNull();
       expect(pinned.closest("[data-form-bar]")).not.toBeNull();
@@ -1123,8 +1120,8 @@ describe("US-QS-18 SG-FEED-01 a write in a sheet of Heute changes the first card
     expect(empty).toBeTruthy();
     // The one "Behandlung planen" of the layer; the empty line does not repeat it (SG-STATE-01, issue 2233).
     await user.click(await within(layer).findByRole("button", { name: "Behandlung planen" }));
-    // From 1024 px the sheet is a pane beside the page.
-    const form = await screen.findByRole("complementary", { name: "Behandlung planen" });
+    // From 1024 px the sheet is a centred dialog over the page, which keeps the pane.
+    const form = await screen.findByRole("dialog", { name: "Behandlung planen" });
     // The only plant is chosen already (F-0101).
     expect(
       ((await within(form).findByRole("checkbox", { name: /^Aloe/ })) as HTMLInputElement).checked,

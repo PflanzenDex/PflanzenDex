@@ -883,12 +883,19 @@ describe("US-QS-07 browser history", () => {
 });
 
 /**
- * A layer of each destination, opened by its address at 1440 px, with the heading of the destination's own content
- * (or, in the settings list, the title of its first group, because the section heading sits above the frame).
+ * A page of Heute, pushed in the stack of the destination and opened by its address at 1440 px: it stands in the second
+ * column from 1024 px (`PageSlot`), with the heading of the destination's own content in the first.
  */
-const LAYER_ADDRESSES: readonly (readonly [string, string, string])[] = [
+const PAGE_ADDRESSES: readonly (readonly [string, string, string])[] = [
   ["Heute: Behandlungen", "/today/treatments", "Heute"],
   ["Heute: Fehlt noch", "/today/hints", "Heute"],
+];
+
+/**
+ * A layer of each destination, opened by its address at 1440 px, with the heading of the destination's own content
+ * (in Konto the heading of the section that holds the layer).
+ */
+const LAYER_ADDRESSES: readonly (readonly [string, string, string])[] = [
   ["Sammlung: Ansicht", "/collection?view=plants&sheet=view", "Sammlung"],
   ["Sammlung: Lichtzonen", "/collection?view=plants&sheet=zones", "Sammlung"],
   ["Sammlung: Arten, Sammlerkarten", "/collection?view=species&sheet=cards", "Sammlung"],
@@ -896,12 +903,12 @@ const LAYER_ADDRESSES: readonly (readonly [string, string, string])[] = [
   ["Sammlung: Geräte", "/collection?view=equipment&sheet=items", "Sammlung"],
   ["Entdecken: Filter", "/discover?view=catalog&sheet=filters", "Entdecken"],
   ["Entdecken: Art vorschlagen", "/discover?view=catalog&sheet=propose", "Entdecken"],
-  ["Einstellungen: Wunschliste", "/account/settings?sheet=wishlist", "Benachrichtigungen"],
+  ["Einstellungen: Wunschliste", "/account/settings?sheet=wishlist", "Einstellungen"],
   ["Profil: Bearbeiten", "/account/profile?sheet=profile", "Profil"],
 ];
 
-/** The pane of a layer, or of a page pushed in the stack of Heute (`PageSlot`): both stand in the second column from 1024 px. */
-const PANE = "[data-layer-pane], [data-page-pane]";
+/** The pane of a page pushed in the stack of Heute (`PageSlot`): it stands in the second column from 1024 px. */
+const PANE = "[data-page-pane]";
 
 /** The content column holds the destination's own content: its heading, or else the text of its list. */
 function expectOwnContent(content: HTMLElement, expected: string) {
@@ -910,11 +917,11 @@ function expectOwnContent(content: HTMLElement, expected: string) {
   else expect(content.textContent).toContain(expected);
 }
 
-describe("US-QS-15 a layer opens beside the content from 1024 px", () => {
+describe("US-QS-32 from 1024 px a page opens beside the content and a layer opens as a centred dialog", () => {
   beforeEach(() => setViewportWidth(1440));
   afterEach(() => setViewportWidth(360));
 
-  it("US-QS-15 · US-QS-18 the shell does not cap a destination with layers: its frame takes the main column, so a pane fits beside the content (#1027)", async () => {
+  it("US-QS-15 · US-QS-18 the shell does not cap a destination with pages: its frame takes the main column, so a pane fits beside the content (#1027)", async () => {
     fakeServer(200, 1);
     mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/today/treatments");
@@ -929,33 +936,45 @@ describe("US-QS-15 a layer opens beside the content from 1024 px", () => {
     expect(wrapper.className).toContain("has-[[data-layer-host]]:max-w-none");
   }, 20000);
 
-  it.each(LAYER_ADDRESSES)(
+  it.each(PAGE_ADDRESSES)(
     "US-QS-15 %s: the pane is the second column of its destination's frame, the content is the first",
     async (_name, address, expected) => {
       fakeServer(200, 1);
       mgr.getUser.mockResolvedValue(KEEPER);
-      const warn = vi.spyOn(console, "warn");
-      try {
-        renderApp(address);
-        // The destinations are lazy parts: the first open of one may take a while on a cold import.
-        await waitFor(() => expect(document.querySelector(PANE)).not.toBeNull(), {
-          timeout: 15000,
-        });
-        const pane = document.querySelector(PANE) as HTMLElement;
-        const slot = pane.parentElement as HTMLElement;
-        const frame = slot.parentElement as HTMLElement;
-        expect(pane.closest("main")).not.toBeNull();
-        expect(frame.hasAttribute("data-layer-host")).toBe(true);
-        expect(frame.lastElementChild).toBe(slot);
-        expect(slot.previousElementSibling).toBe(frame.firstElementChild);
-        expectOwnContent(frame.firstElementChild as HTMLElement, expected);
-        // A layer outside a frame would stack below the list: the dev warning must not fire (US-QS-15).
-        expect(warn).not.toHaveBeenCalledWith(
-          expect.stringContaining("renders outside a LayerHost"),
-        );
-      } finally {
-        warn.mockRestore();
-      }
+      renderApp(address);
+      // The destinations are lazy parts: the first open of one may take a while on a cold import.
+      await waitFor(() => expect(document.querySelector(PANE)).not.toBeNull(), {
+        timeout: 15000,
+      });
+      const pane = document.querySelector(PANE) as HTMLElement;
+      const slot = pane.parentElement as HTMLElement;
+      const frame = slot.parentElement as HTMLElement;
+      expect(pane.closest("main")).not.toBeNull();
+      expect(frame.hasAttribute("data-layer-host")).toBe(true);
+      expect(frame.lastElementChild).toBe(slot);
+      expect(slot.previousElementSibling).toBe(frame.firstElementChild);
+      expectOwnContent(frame.firstElementChild as HTMLElement, expected);
+    },
+    20000,
+  );
+
+  it.each(LAYER_ADDRESSES)(
+    "US-QS-32 %s: the layer is a centred dialog over its destination's frame, the content stays the first column and the pane column holds no layer",
+    async (_name, address, expected) => {
+      fakeServer(200, 1);
+      mgr.getUser.mockResolvedValue(KEEPER);
+      renderApp(address);
+      // The destinations are lazy parts: the first open of one may take a while on a cold import.
+      await waitFor(() => expect(document.querySelector("[role='dialog']")).not.toBeNull(), {
+        timeout: 15000,
+      });
+      const dialog = document.querySelector("[role='dialog']") as HTMLElement;
+      const frame = document.querySelector("[data-layer-host]") as HTMLElement;
+      expect(dialog.className).toContain("-translate-x-1/2");
+      expect(frame.contains(dialog)).toBe(false);
+      expect(frame.querySelector(PANE)).toBeNull();
+      expect((frame.lastElementChild as HTMLElement).childElementCount).toBe(0);
+      expectOwnContent(frame.firstElementChild as HTMLElement, expected);
     },
     20000,
   );

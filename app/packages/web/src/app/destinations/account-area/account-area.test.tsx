@@ -490,27 +490,29 @@ describe("US-QS-15 · US-QS-17 Konto opens Einstellungen in the pane on a wide s
   });
 });
 
-describe("US-QS-15 the index yields while a settings layer is open, from 1280 px", () => {
+describe("US-QS-32 the index stays beside the section while a layer is open, from 1280 px", () => {
   beforeEach(() => setViewportWidth(1280));
   afterEach(() => setViewportWidth(390));
 
-  /** The column of the index: the wrapper of its navigation; it is shown beside the section with `xl:block`. */
+  /** The column of the index: the wrapper of its navigation; it is shown beside the section with `xl:block`. An open layer makes the page behind it inert. */
   const indexColumn = () =>
-    screen.getByRole("navigation", { name: "Abschnitte von Konto" }).parentElement as HTMLElement;
+    screen.getByRole("navigation", { name: "Abschnitte von Konto", hidden: true })
+      .parentElement as HTMLElement;
   const shownBesideSection = () => indexColumn().className.includes("xl:block");
 
-  it("US-QS-15 an open settings layer hides the index beside the section", async () => {
+  it("US-QS-32 an open settings layer is a centred dialog and the index stays beside the section", async () => {
     fakeServer();
     show("/account/settings?sheet=wishlist");
-    await screen.findByRole("complementary", { name: "Wunschliste" });
-    expect(shownBesideSection()).toBe(false);
+    await screen.findByRole("dialog", { name: "Wunschliste" });
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(shownBesideSection()).toBe(true);
   });
 
-  it("US-QS-15 · issue 2014 the form of the Profil, open beside its page, hides the index too", async () => {
+  it("US-QS-32 · issue 2014 the form of the Profil is a centred dialog over its page and the index stays", async () => {
     fakeServer();
     show("/account/profile?sheet=profile");
-    await screen.findByRole("complementary", { name: "Profil" });
-    expect(shownBesideSection()).toBe(false);
+    await screen.findByRole("dialog", { name: "Profil" });
+    expect(shownBesideSection()).toBe(true);
   });
 
   it("US-QS-15 an address with an unknown sheet keeps the index beside the section", async () => {
@@ -525,14 +527,6 @@ describe("US-QS-15 the index yields while a settings layer is open, from 1280 px
     show("/account/reminders?sheet=wishlist");
     await screen.findByRole("heading", { level: 1 });
     expect(shownBesideSection()).toBe(true);
-  });
-
-  it("US-QS-15 closing the settings layer brings the index back beside the section", async () => {
-    fakeServer();
-    show("/account/profile?sheet=profile");
-    const pane = await screen.findByRole("complementary", { name: "Profil" });
-    await userEvent.click(within(pane).getByRole("button", { name: "Abbrechen" }));
-    await waitFor(() => expect(shownBesideSection()).toBe(true));
   });
 });
 
@@ -718,10 +712,11 @@ describe("US-QS-15 Erfolge beside a pane (issue 1640)", () => {
   beforeEach(() => setViewportWidth(1024));
   afterEach(() => setViewportWidth(390));
 
-  it("US-QS-15 with a pane open at 1024 px the rows of Erfolge follow the width of their column, not the window", async () => {
+  it("US-QS-15 with a layer open at 1024 px the rows of Erfolge follow the width of their column, not the window", async () => {
     fakeServer();
     show("/account/achievements?sheet=earned");
-    const row = await screen.findByRole("button", { name: /^Erfolge/ });
+    // The layer is a centred dialog, so the page behind it is hidden from assistive technology.
+    const row = await screen.findByRole("button", { name: /^Erfolge/, hidden: true });
     const grid = row.closest(".grid") as HTMLElement;
     expect(grid.parentElement?.className.split(" ")).toContain("@container");
     expect(grid.className.split(" ")).toContain("@lg:grid-cols-2");

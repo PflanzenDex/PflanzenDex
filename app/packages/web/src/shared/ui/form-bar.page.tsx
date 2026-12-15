@@ -68,7 +68,7 @@ export function useFormBarRegion(): { slot: HTMLElement | null } | null {
  * bar. Below `md` the bar of the form sticks at the top of the form; from `md` it is a plain row after the last field. The
  * `FormBar` stands last in the region, as the DOM order of the md position; below `md` it draws itself into the slot this
  * region keeps at the top, so there is one pair at a time, and the order of the DOM is the order of the picture in both.
- * The slot is `display: contents`, so the sticky bar sticks within the form itself. A form in a sheet, dialog or pane needs no
+ * The slot is `display: contents`, so the sticky bar sticks within the form itself. A form in a sheet or dialog needs no
  * region: its container tells the bar where to go (`form-bar.host.ts`).
  */
 export function FormBarRegion({ children }: { children: React.ReactNode }) {

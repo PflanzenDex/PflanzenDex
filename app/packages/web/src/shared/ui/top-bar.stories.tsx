@@ -6,7 +6,7 @@ import { FormBar } from "./form-bar";
 import { FormBarHostContext, useBarHost } from "./form-bar.host";
 import { TITLE_LOOK, TopBar } from "./top-bar";
 
-// Catalog of the top bar of a sheet, a dialog and a pane (US-QS-32, SG-SHEET-04, DS-62, DS-66): the close control or "Abbrechen"
+// Catalog of the top bar of a sheet and a dialog (US-QS-32, SG-SHEET-04, DS-62, DS-66): the close control or "Abbrechen"
 // at the leading edge, the title between, the confirming action at the trailing edge, the status line right under the bar.
 // The title stays between the controls while it fits, and takes a row of its own under them when it does not (200 % text, 360 px).
 function Bar(props: {

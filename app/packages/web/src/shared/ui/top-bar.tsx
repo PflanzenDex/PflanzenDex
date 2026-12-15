@@ -59,7 +59,7 @@ const titleCell = cva(TITLE_CELL, {
 });
 
 /**
- * The top bar of a sheet, a dialog and a pane (US-QS-32, SG-SHEET-04, DS-62, DS-66): "Abbrechen" or the close control at the
+ * The top bar of a sheet and a dialog (US-QS-32, SG-SHEET-04, DS-62, DS-66): "Abbrechen" or the close control at the
  * leading edge, the title between, the confirming action at the trailing edge, and the status line of the action right
  * under them. It is outside the scroll region, so the confirming action is always in view; there is no footer. The three
  * places a form draws into are `bar.refs` (`useBarHost`); an empty place takes no room.

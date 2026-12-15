@@ -104,7 +104,7 @@ const rowsOf = (page: Page) =>
   page.getByRole("list", { name: "Fehlt / Nachkaufen" }).getByRole("listitem");
 
 /**
- * The list of the needs at the current window (a sheet below 1024 px, a pane from it): the list is the plain content of its
+ * The list of the needs at the current window (a sheet below 768 px, a centred dialog from it): the list is the plain content of its
  * layer, which scrolls (owner decision 2026-11-23, issue 2418), so there is no pager at all. Every need is a row, and every row is
  * at least as high as its content (a row that shrinks cuts its text, issue 2272). The recommendations start below the last row
  * and at most one gap below it, so no blank band lies between them (issue 2280), and nothing lies on a row or on the heading

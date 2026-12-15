@@ -6,11 +6,11 @@ import { hasLayout, pressEscape, waitUntil } from "./story-play";
  * the measures, and the browser run of the conformance judges them at 360 x 640 px.
  */
 
-/** The dialog of the open layer: a sheet, a dialog or (not in a story window) a pane. */
+/** The dialog of the open layer: a sheet or a centred dialog. */
 export const layerOf = (): HTMLElement | null =>
   document.querySelector<HTMLElement>('[role="dialog"]');
 
-/** The sheet of the open layer, `null` where the layer is a dialog or a pane. */
+/** The sheet of the open layer, `null` where the layer is a dialog. */
 export const sheetOf = (): HTMLElement | null =>
   document.querySelector<HTMLElement>("[data-sheet-height]");
 

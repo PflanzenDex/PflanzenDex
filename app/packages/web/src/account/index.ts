@@ -13,7 +13,6 @@ export const SETTINGS_LAYER = {
   wishlist: "wishlist",
   light: "light",
 } as const;
-export const SETTINGS_LAYER_IDS: readonly string[] = Object.values(SETTINGS_LAYER);
 /** The `?sheet=` id of the form that "Bearbeiten" opens on the page "Profil" (US-ACC-02, issue 2014). */
 export const PROFILE_LAYER = "profile";
 export const SettingsPage = lazyPage(() =>

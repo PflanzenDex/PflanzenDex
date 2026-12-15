@@ -161,8 +161,8 @@ describe("routeFallbackOf: the species page beside its list from 1024 px (US-QS-
   );
 });
 
-describe("routeFallbackOf: the loading shape of 'Sammlung' keeps the room of the pane of its layer (US-QS-32, DS-52)", () => {
-  it("US-QS-32 from 1024 px a layer in the address reserves the pane column in the shape too, so nothing moves when the page replaces it", async () => {
+describe("routeFallbackOf: the loading shape of 'Sammlung' keeps no pane room for a layer (US-QS-32, DS-52)", () => {
+  it("US-QS-32 from 1024 px a layer in the address reserves no pane column in the shape: the layer is a centred dialog, so nothing moves when the page replaces the shape", async () => {
     setViewportWidth(1280);
     await expectOneLoadingStatus(
       <MemoryRouter initialEntries={["/collection?view=species&sheet=species-Adiantum"]}>
@@ -170,6 +170,7 @@ describe("routeFallbackOf: the loading shape of 'Sammlung' keeps the room of the
       </MemoryRouter>,
       "Arten werden geladen …",
     );
-    expect(document.querySelector("[data-pane-reserve]")).not.toBeNull();
+    expect(document.querySelector("[data-pane-reserve]")).toBeNull();
+    expect(document.querySelector("[data-page-pane]")).toBeNull();
   });
 });

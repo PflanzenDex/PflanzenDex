@@ -15,7 +15,7 @@ function needsAccess(region: HTMLElement): boolean {
 /**
  * Keyboard access to a scroll region (WCAG 2.1.1, axe `scrollable-region-focusable`; US-QS-15): while the region scrolls and
  * holds no control, it is a tab stop that the arrow keys scroll, named as the layer around it is (the nearest element with an
- * `aria-labelledby`: the dialog, the sheet or the pane). A region with a control in it, or one that does not scroll, is no
+ * `aria-labelledby`: the dialog or the sheet). A region with a control in it, or one that does not scroll, is no
  * extra tab stop: the controls give the access, and a keeper does not tab over a box that has nothing to scroll. The attributes
  * are the hook's, written to the element and not by React, so the region must not set them itself. A region follows its own size,
  * its content and the window.
