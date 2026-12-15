@@ -2,6 +2,7 @@ import { DISPLAY_NAME, pageTitle } from "../nav-item";
 import { entryTitle, todaySectionTitle } from "./nav-list/nav-list";
 import { PATHS, type View } from "./paths";
 import { MATCH_HELP_PATH, isExchangePath } from "./friends-address";
+import { COLLECTION_CARD_BASE, DISCOVER_CARD_BASE } from "./card-address";
 import { COLLECTION_DEVICE_BASE } from "./device-address";
 import { COLLECTION_WISH_BASE } from "./wish-address";
 import { COLLECTION_PLANT_BASE } from "./plant-address";
@@ -11,6 +12,13 @@ import { todaySectionOf } from "./today-sections";
 export { navItems, rolePages, todaySectionTitle } from "./nav-list/nav-list";
 export { PATHS, accountAddress, functionLayerId, type AccountSection, type View } from "./paths";
 export { FRIENDS_PAGES, friendsPageAddress, type FriendsPage } from "./friends-address";
+export {
+  COLLECTION_CARD_BASE,
+  DISCOVER_CARD_BASE,
+  SUGGESTIONS_ADDRESS,
+  cardIdOfPath,
+  isCardPath,
+} from "./card-address";
 export {
   COLLECTION_DEVICE_BASE,
   EQUIPMENT_MODE_ADDRESS,
@@ -140,6 +148,8 @@ export function viewTitle(pathname: string): string {
   if (pathname.startsWith(`${COLLECTION_PLANT_BASE}/`)) return pageTitle("Pflanze");
   if (pathname.startsWith(`${COLLECTION_WISH_BASE}/`)) return pageTitle("Wunsch");
   if (pathname.startsWith(`${COLLECTION_DEVICE_BASE}/`)) return pageTitle("Gerät");
+  if ([COLLECTION_CARD_BASE, DISCOVER_CARD_BASE].some((b) => pathname.startsWith(`${b}/`)))
+    return pageTitle("Karte");
   const species = [PROFILE_BASE, COLLECTION_PROFILE_BASE].some((b) => pathname.startsWith(`${b}/`));
   return species ? pageTitle("Artprofil") : pageTitle();
 }

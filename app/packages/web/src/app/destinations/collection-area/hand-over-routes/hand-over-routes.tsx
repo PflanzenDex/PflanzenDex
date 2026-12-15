@@ -1,9 +1,8 @@
 import type { ReactElement } from "react";
-import { Navigate, Route, useLocation, useParams } from "react-router";
+import { Navigate, Route, useLocation } from "react-router";
 import type { Species, Specimen } from "@pflanzendex/core";
-import { loadSpecies, searchSpecies, SpeciesPage } from "@/catalog";
+import { loadSpecies, searchSpecies } from "@/catalog";
 import type { WishToPlant } from "@/wishlist";
-import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { CollectionArea, DiscoverArea } from "../../area-parts/lazy-areas";
 import {
@@ -13,57 +12,15 @@ import {
   legacyWishAddress,
 } from "@/shared/patterns/navigation/navigation/navigation";
 import {
-  PAGE_ID,
   PAGE_TABS,
   pushedPagePattern,
   type PageTab,
 } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { careProfile } from "./care-profile/care-profile";
+import { FullPage, PageContent, type ShownPage, type Token } from "./shown-page/shown-page";
 
 /** The start page and the further-plant flow find species through the catalog without importing it (ADR 0003). */
 export const SPECIES_LOOKUP = { search: searchSpecies, load: loadSpecies };
-type Token = () => Promise<string | undefined>;
-
-/** The species page of the address, as a page of its own or, from 1024 px, in the pane beside the list of its tab (`embedded`). */
-function SpeciesProfile(props: {
-  api: string;
-  token: Token;
-  tab: PageTab;
-  onChoose: (s: Species) => void;
-  embedded: boolean;
-}) {
-  const id = useParams()[PAGE_ID];
-  const { tab, embedded, ...page } = props;
-  return (
-    <SpeciesPage
-      {...page}
-      key={id}
-      openId={id ?? null}
-      tab={tab}
-      embedded={embedded}
-      profileSection={careProfile(props.api, props.token)}
-    />
-  );
-}
-
-/**
- * The species page below 1024 px, pushed in the stack of the tab it was opened from (US-QS-32, SG-NAV-08): a page of its own,
- * the one thing in its frame. The id comes from the address (US-POK-09); the tab names the chevron.
- */
-function FullSpeciesPage(props: {
-  api: string;
-  token: Token;
-  tab: PageTab;
-  onChoose: (s: Species) => void;
-}) {
-  // The profile has layers of its own (the catalog's "Art vorschlagen"), so it has a frame too (US-QS-15). It is one
-  // screen like "Entdecken" (US-QS-21): the frame takes the viewport and the facts scroll inside themselves at most.
-  return (
-    <LayerHost className="min-h-0">
-      <SpeciesProfile {...props} embedded={false} />
-    </LayerHost>
-  );
-}
 
 export type HandOver = {
   newSpecies: Species | null;
@@ -93,7 +50,7 @@ type Wiring = { api: string; token: Token; h: HandOver; open: (id: string) => vo
  * F-0163, US-EQU-01): the area shows them in place of the list, the loaded rows stay. An old address of their layers redirects
  * to the page and replaces the entry (`legacyPlantAddress`, `legacyWishAddress`, `legacyDeviceAddress`).
  */
-function CollectionRoute(props: Wiring & { page: boolean }) {
+function CollectionRoute(props: Wiring & { page: ShownPage | null }) {
   const { api, token, h, open } = props;
   const split = useIsLg();
   const { pathname, search } = useLocation();
@@ -103,9 +60,18 @@ function CollectionRoute(props: Wiring & { page: boolean }) {
     legacyDeviceAddress(pathname, search);
   if (legacy !== null) return <Navigate to={legacy} replace />;
   if (props.page && !split)
-    return <FullSpeciesPage api={api} token={token} tab="collection" onChoose={h.choose} />;
+    return (
+      <FullPage api={api} token={token} tab="collection" kind={props.page} onChoose={h.choose} />
+    );
   const page = props.page ? (
-    <SpeciesProfile api={api} token={token} tab="collection" onChoose={h.choose} embedded />
+    <PageContent
+      api={api}
+      token={token}
+      tab="collection"
+      kind={props.page}
+      onChoose={h.choose}
+      embedded
+    />
   ) : undefined;
   return (
     <CollectionArea
@@ -128,13 +94,22 @@ function CollectionRoute(props: Wiring & { page: boolean }) {
 }
 
 /** The route of "Entdecken" and of its species page, wired like `CollectionRoute`. */
-function DiscoverRoute(props: Wiring & { page: boolean }) {
+function DiscoverRoute(props: Wiring & { page: ShownPage | null }) {
   const { api, token, h } = props;
   const split = useIsLg();
   if (props.page && !split)
-    return <FullSpeciesPage api={api} token={token} tab="discover" onChoose={h.choose} />;
+    return (
+      <FullPage api={api} token={token} tab="discover" kind={props.page} onChoose={h.choose} />
+    );
   const page = props.page ? (
-    <SpeciesProfile api={api} token={token} tab="discover" onChoose={h.choose} embedded />
+    <PageContent
+      api={api}
+      token={token}
+      tab="discover"
+      kind={props.page}
+      onChoose={h.choose}
+      embedded
+    />
   ) : undefined;
   return (
     <DiscoverArea
@@ -149,7 +124,7 @@ function DiscoverRoute(props: Wiring & { page: boolean }) {
 }
 
 /** The route of the species page of each tab: the area of that tab, with the page beside its list. */
-const TAB_ROUTE: Record<PageTab, (props: Wiring & { page: boolean }) => ReactElement> = {
+const TAB_ROUTE: Record<PageTab, (props: Wiring & { page: ShownPage | null }) => ReactElement> = {
   collection: CollectionRoute,
   discover: DiscoverRoute,
 };
@@ -161,39 +136,41 @@ export function handOverRoutes(api: string, token: Token, h: HandOver, open: (id
     <Route
       key="collection"
       path={PATHS.collection}
-      element={<CollectionRoute {...wiring} page={false} />}
+      element={<CollectionRoute {...wiring} page={null} />}
     />,
     <Route
       key="discover"
       path={PATHS.discover}
-      element={<DiscoverRoute {...wiring} page={false} />}
+      element={<DiscoverRoute {...wiring} page={null} />}
     />,
-    ...PAGE_TABS.map((tab) => {
+    ...PAGE_TABS.flatMap((tab) => {
       const Area = TAB_ROUTE[tab];
-      return (
+      // The species page and the details of a card ("Mehr") are pages of their tab: below 1024 px a page of their own, from
+      // 1024 px the pane beside the list (US-QS-32, DS-59).
+      return (["species", "card"] as const).map((kind) => (
         <Route
-          key={`species-${tab}`}
-          path={pushedPagePattern(tab, "species")}
-          element={<Area {...wiring} page />}
+          key={`${kind}-${tab}`}
+          path={pushedPagePattern(tab, kind)}
+          element={<Area {...wiring} page={kind} />}
         />
-      );
+      ));
     }),
     // The page of a plant is a page of the Sammlung at every width (FX-41.2); it renders the area's own element like the list.
     <Route
       key="plant"
       path={pushedPagePattern("collection", "plant")}
-      element={<CollectionRoute {...wiring} page={false} />}
+      element={<CollectionRoute {...wiring} page={null} />}
     />,
     // The page of a wish is a page of the Sammlung at every width (F-0163); it renders the area's own element like the plant.
     <Route
       key="wish"
       path={pushedPagePattern("collection", "wish")}
-      element={<CollectionRoute {...wiring} page={false} />}
+      element={<CollectionRoute {...wiring} page={null} />}
     />,
     <Route
       key="device"
       path={pushedPagePattern("collection", "device")}
-      element={<CollectionRoute {...wiring} page={false} />}
+      element={<CollectionRoute {...wiring} page={null} />}
     />,
   ];
 }

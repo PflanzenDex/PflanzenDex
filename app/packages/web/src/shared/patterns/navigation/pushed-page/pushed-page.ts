@@ -4,20 +4,23 @@ import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { PARAM, withoutLayer } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
 import {
   CATALOG_ADDRESS,
+  COLLECTION_CARD_BASE,
   COLLECTION_DEVICE_BASE,
   COLLECTION_PLANT_BASE,
   COLLECTION_PROFILE_BASE,
   COLLECTION_WISH_BASE,
+  DISCOVER_CARD_BASE,
   EQUIPMENT_MODE_ADDRESS,
   PLANTS_MODE_ADDRESS,
   PATHS,
   PROFILE_BASE,
   SPECIES_MODE_ADDRESS,
+  SUGGESTIONS_ADDRESS,
   WISHLIST_MODE_ADDRESS,
 } from "../navigation/navigation";
 import table from "./pushed-page.de.json";
 
-export { useDevicePageId, usePlantPageId, useWishPageId } from "./pushed-page.ids";
+export { useCardPageId, useDevicePageId, usePlantPageId, useWishPageId } from "./pushed-page.ids";
 
 const t = texts(table);
 
@@ -28,10 +31,10 @@ const t = texts(table);
  * below the path of their tab (`isActivePath`). A later step adds its kind of page here and its parent below; the helpers
  * do not change. The plant (`/collection/plant/<id>`, FX-41.2), the wish (`/collection/wish/<id>`, F-0163) and the device
  * (`/collection/device/<id>`, US-EQU-01) are pages of the Sammlung only: their kinds have the same base in both tabs, because
- * they belong to no other stack.
+ * they belong to no other stack. The details of a card ("Mehr") are the `card` kind, one per tab (US-QS-32).
  */
 export type PageTab = "collection" | "discover";
-export type PageKind = "species" | "plant" | "wish" | "device";
+export type PageKind = "species" | "plant" | "wish" | "device" | "card";
 
 /** The tabs that hold pushed pages; a link from a place that belongs to no tab keeps "Entdecken" (`DEFAULT_TAB`). */
 export const PAGE_TABS: readonly PageTab[] = ["collection", "discover"];
@@ -49,6 +52,7 @@ const BASE: Record<PageKind, Record<PageTab, string>> = {
   plant: { collection: COLLECTION_PLANT_BASE, discover: COLLECTION_PLANT_BASE },
   wish: { collection: COLLECTION_WISH_BASE, discover: COLLECTION_WISH_BASE },
   device: { collection: COLLECTION_DEVICE_BASE, discover: COLLECTION_DEVICE_BASE },
+  card: { collection: COLLECTION_CARD_BASE, discover: DISCOVER_CARD_BASE },
 };
 
 /**
@@ -61,6 +65,7 @@ const PARENT: Record<PageKind, Record<PageTab, string>> = {
   plant: { collection: PLANTS_MODE_ADDRESS, discover: PLANTS_MODE_ADDRESS },
   wish: { collection: WISHLIST_MODE_ADDRESS, discover: WISHLIST_MODE_ADDRESS },
   device: { collection: EQUIPMENT_MODE_ADDRESS, discover: EQUIPMENT_MODE_ADDRESS },
+  card: { collection: SPECIES_MODE_ADDRESS, discover: SUGGESTIONS_ADDRESS },
 };
 
 /** The route pattern of a kind of page in a tab, e.g. `/collection/species/:pageId`. */
@@ -165,17 +170,8 @@ export function useParentBack(
   tab: PageTab,
   kind: PageKind,
 ): { label: string; onBack: () => void; parent: string } {
-  const navigate = useNavigate();
-  const { state } = useLocation();
   const parent = PARENT[kind][tab];
-  return {
-    label: t(`back.${tab}`),
-    parent,
-    onBack: () => {
-      if (inAppBelow(state)) void navigate(-1);
-      else void navigate(parent, { replace: true });
-    },
-  };
+  return { ...usePlaceBack(t(`back.${tab}`), parent), parent };
 }
 
 /**

@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
 import { ERROR_TEXTS } from "@pflanzendex/core";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useLocation } from "react-router";
+import { renderInRouter as render } from "@/shared/testing/render-in-router/render-in-router";
+import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { forgetDeckPlace } from "../deck-view/deck-memory";
 import { DiscoverPage } from "./discover-page";
 
 const response = (status: number, body: unknown) =>
@@ -64,6 +68,12 @@ function fakeServer(
 const token = async () => "tok";
 const card = () => screen.findByRole("article");
 
+/** The address of the router, so a test sees where "Mehr" leads (US-QS-32). */
+function Where() {
+  const { pathname, search } = useLocation();
+  return <output data-testid="where">{pathname + search}</output>;
+}
+
 /** Cards are 300 px wide in jsdom (no layout): the threshold is 120 px (starting value, assumption). */
 beforeEach(() => {
   Object.defineProperty(HTMLElement.prototype, "clientWidth", {
@@ -74,16 +84,25 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  setViewportWidth(1024);
+  forgetDeckPlace("default");
   vi.unstubAllGlobals();
   delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
 });
 
 describe("US-ENT-01 suggestions as a card", () => {
-  it("US-ENT-01 · US-QS-32 shows one card with the name, the picture with its credit and the two facts; the rest is in the sheet of Mehr", async () => {
+  it("US-ENT-01 · US-QS-32 shows one card with the name, the picture with its credit and the two facts; the rest is on the page of Mehr", async () => {
     fakeServer(async () =>
       response(200, deckOf(suggestion("Aspidistra elatior"), suggestion("Ficus lyrata"))),
     );
-    render(<DiscoverPage api="http://api" token={token} />);
+    setViewportWidth(360);
+    render(
+      <>
+        <DiscoverPage api="http://api" token={token} />
+        <Where />
+      </>,
+      { url: "/discover?view=suggestions" },
+    );
     const c = within(await card());
     expect(c.getByRole("heading", { name: "Aspidistra elatior" })).toBeTruthy();
     expect(c.getByText("Schusterpalme")).toBeTruthy();
@@ -97,13 +116,10 @@ describe("US-ENT-01 suggestions as a card", () => {
     expect(c.queryByText("Eine robuste Zimmerpflanze.")).toBeNull();
     expect(screen.getByText("Karte 1 von 2")).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/%|Match/);
-    // The sheet holds the text, the attributes as "unbekannt" and the reasons (US-QS-15).
+    // The text, the attributes and the reasons are on the page that Mehr pushes (US-QS-32), no sheet.
     await userEvent.click(c.getByRole("button", { name: "Mehr: Aspidistra elatior" }));
-    const sheet = within(await screen.findByRole("dialog", { name: "Aspidistra elatior" }));
-    expect(sheet.getByText("Eine robuste Zimmerpflanze.")).toBeTruthy();
-    for (const name of ["Luftfeuchte", "Mindesttemperatur", "Haustiere", "Wuchsgröße"])
-      expect(sheet.getByText(name).nextElementSibling?.textContent).toBe("unbekannt");
-    expect(sheet.getByText("Diese Art hast du noch nicht gefangen.")).toBeTruthy();
+    expect(screen.getByTestId("where").textContent).toBe("/discover/card/Aspidistra%20elatior");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("US-ENT-01 reads every unknown value as unbekannt, never a number", async () => {
@@ -128,9 +144,6 @@ describe("US-ENT-01 suggestions as a card", () => {
     expect(c.getByText("Lichtzone unbekannt")).toBeTruthy();
     expect(c.getByText("Schwierigkeit unbekannt")).toBeTruthy();
     expect(c.queryByRole("link")).toBeNull();
-    await userEvent.click(c.getByRole("button", { name: "Mehr: Aloe vera" }));
-    const sheet = within(await screen.findByRole("dialog", { name: "Aloe vera" }));
-    expect(sheet.getByText("Keine Beschreibung vorhanden.")).toBeTruthy();
   });
 
   it("US-ENT-01 offers Kein Interesse, Später and Wünschen as buttons and moves to the next card", async () => {

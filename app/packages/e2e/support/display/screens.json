@@ -699,6 +699,33 @@
     "route": "/collection/wish/:id"
   },
   {
+    "id": "collection-card-page",
+    "account": "test2",
+    "path": "/collection/card/Ficus%20benjamina",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=species",
+    "route": "/collection/card/:id"
+  },
+  {
+    "id": "discover-card-page",
+    "account": "test2",
+    "path": "/discover?view=suggestions",
+    "kind": "overview",
+    "state": "many",
+    "tab": "discover",
+    "parent": "/discover?view=suggestions",
+    "steps": [
+      {
+        "role": "button",
+        "re": "^Mehr: ",
+        "nth": 0
+      }
+    ],
+    "route": "/discover/card/:id"
+  },
+  {
     "id": "wishlist-list-bought",
     "account": "test3",
     "path": "/collection?view=wishlist&list=bought",

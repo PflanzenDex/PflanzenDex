@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import type { Suggestion, SuggestionDeck } from "@pflanzendex/core";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GENERIC_ERROR_TEXT } from "@/shared/lib/error-text";
+import { renderInRouter as render } from "@/shared/testing/render-in-router/render-in-router";
 import { DeckView } from "./deck-view";
 import { filledIn, hasOwnBorder, isPlain, isTinted } from "@/shared/ui/button.roles";
 
@@ -344,7 +345,7 @@ describe("US-QS-32 · SG-TYPE-04 at 200 % text the deck scrolls as a whole", () 
     expect(under?.className).not.toContain("flex-1");
   });
 
-  it("US-QS-15 · DS-40 only the front card opens a sheet: the card underneath has no dialog trigger, so a probe never finds a button that cannot take the focus (QG-U5)", () => {
+  it("US-QS-15 · US-QS-32 · DS-40 only the front card opens a page: the card underneath is hidden and its Mehr is inert, so a probe never finds a button that cannot take the focus (QG-U5)", () => {
     const { container } = render(
       <DeckView
         deck={{ ...deck, suggestions: [suggestion("Ficus lyrata"), suggestion("Aloe vera")] }}
@@ -353,11 +354,14 @@ describe("US-QS-32 · SG-TYPE-04 at 200 % text the deck scrolls as a whole", () 
         onNewDeck={() => undefined}
       />,
     );
-    expect(container.querySelectorAll('[aria-haspopup="dialog"]')).toHaveLength(1);
     const under = container.querySelector<HTMLElement>('[data-level="1"] article');
-    expect(under?.querySelector('[aria-haspopup="dialog"]')).toBeNull();
+    expect(under?.closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(under?.closest("[inert]")).not.toBeNull();
     // The card underneath still has the room of the button, so it does not change size when it comes to the front.
     expect(under?.textContent).toContain("Mehr");
+    // The one Mehr that a keeper reaches is the one of the front card.
+    expect(screen.getAllByRole("button", { name: /^Mehr:/ })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Mehr: Ficus lyrata" })).toBeTruthy();
   });
 
   it("US-QS-32 · US-QS-15 · SG-TYPE-04 at the normal size the card underneath fills its frame like the front card, and does not scroll either", () => {
@@ -419,5 +423,69 @@ describe("US-QS-32 · SG-BTN-01 the deck: no outline button (FX-39 sweep 4)", ()
     const propose = screen.getByRole("link", { name: "Art vorschlagen" });
     expect(isTinted(propose)).toBe(true);
     expect(hasOwnBorder(propose)).toBe(false);
+  });
+});
+
+describe("US-QS-32 the deck comes back to the card whose page it opened", () => {
+  const three: SuggestionDeck = {
+    ...deck,
+    suggestions: [suggestion("Ficus lyrata"), suggestion("Aloe vera"), suggestion("Hoya carnosa")],
+  };
+
+  it("US-QS-32 'Mehr' tells the page of the deck, with the species of the card in front, before it opens", async () => {
+    const left: string[] = [];
+    render(
+      <DeckView
+        deck={three}
+        onDecide={saveOk}
+        onUndo={undoOk}
+        onNewDeck={() => undefined}
+        onLeave={(species) => left.push(species)}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Mehr: Ficus lyrata" }));
+    expect(left).toEqual(["Ficus lyrata"]);
+  });
+
+  it("US-QS-32 a deck that starts at a species shows that card in front, with its place in the count", () => {
+    render(
+      <DeckView
+        deck={three}
+        onDecide={saveOk}
+        onUndo={undoOk}
+        onNewDeck={() => undefined}
+        startAt="Aloe vera"
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Aloe vera" })).toBeTruthy();
+    expect(screen.getByText("Karte 2 von 3")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Mehr: Aloe vera" })).toBeTruthy();
+  });
+
+  it("US-QS-32 a species that is not in the deck any more starts at the first card, not at a blank", () => {
+    render(
+      <DeckView
+        deck={three}
+        onDecide={saveOk}
+        onUndo={undoOk}
+        onNewDeck={() => undefined}
+        startAt="Monstera deliciosa"
+      />,
+    );
+    expect(screen.getByText("Karte 1 von 3")).toBeTruthy();
+  });
+
+  it("US-QS-32 a decision after the return counts on from the card the deck started at", async () => {
+    render(
+      <DeckView
+        deck={three}
+        onDecide={saveOk}
+        onUndo={undoOk}
+        onNewDeck={() => undefined}
+        startAt="Aloe vera"
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Wünschen" }));
+    expect(await screen.findByText("Karte 3 von 3")).toBeTruthy();
   });
 });
