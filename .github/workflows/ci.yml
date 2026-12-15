@@ -471,23 +471,28 @@ jobs:
         if: always()
         run: cat "$RUNNER_TEMP/pflanzendex-gate-image-background.log" || echo "no background image pull log"
       # Each gate uploads its own folders: the one-screen and a11y-routes outputs of the same shard are separate artifacts.
+      # Issue 2899: a cancelled shard uploads no partial report, and a rerun's report replaces the one of an earlier
+      # attempt (`overwrite`), so a failed-jobs rerun merges only the new reports. A failed shard still uploads, and a
+      # missing report still fails the merge.
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: ${{ !cancelled() }}
         with:
           name: one-screen-shard-${{ matrix.shard }}
           path: |
             app/packages/e2e/one-screen-report
             app/packages/e2e/test-results/one-screen
           if-no-files-found: ignore
+          overwrite: true
           retention-days: 14
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: ${{ !cancelled() }}
         with:
           name: a11y-routes-shard-${{ matrix.shard }}
           path: |
             app/packages/e2e/a11y-routes-report
             app/packages/e2e/test-results/a11y-routes
           if-no-files-found: ignore
+          overwrite: true
           retention-days: 14
 
   # The end of the app suite in one job (issue 1608). The coverage ratchet (`make ci-coverage`, once both test jobs passed),
