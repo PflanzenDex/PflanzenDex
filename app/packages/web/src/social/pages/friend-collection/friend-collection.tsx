@@ -49,6 +49,9 @@ export function FriendCollectionPage(props: {
         <FriendEquipmentOpener key="equipment" friendId={friendId} />,
         <FriendEnd
           key="more"
+          api={api}
+          token={props.token}
+          friendId={friendId}
           name={name}
           disabled={loaded.value === undefined}
           busy={ending.running}

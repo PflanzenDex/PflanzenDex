@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { CircleAlert, Sprout, type LucideIcon } from "lucide-react";
 import { Button } from "@/shared/ui/button";
@@ -21,6 +22,8 @@ export type EmptyStateAction = { label: string } & (
 
 export type EmptyStateProps = {
   title: string;
+  /** One short line between the title and the description, built by the caller, for example the counts of a deck (US-TAU-02, `metaParts`). */
+  meta?: ReactNode;
   description?: string;
   /** The next step (P-09). Required in practice: every empty or error view offers one. */
   action?: EmptyStateAction;
@@ -87,9 +90,23 @@ function ActionControl({ action, variant }: { action: EmptyStateAction; variant:
 
 type ButtonVariant = "default" | "tinted" | "plain";
 
+/** The lines under the title: the meta line, then the description; each only when the caller gives it. */
+function Copy(props: { meta: ReactNode; description: string | undefined }) {
+  const { meta, description } = props;
+  return (
+    <>
+      {meta ? <p className="text-sm">{meta}</p> : null}
+      {description ? (
+        <p className="max-w-prose break-words text-sm text-muted-foreground">{description}</p>
+      ) : null}
+    </>
+  );
+}
+
 /** Empty or error state of a list, table or detail view (US-QS-07, DS-26, P-09): says what happened and what to do next. */
 export function EmptyState({
   title,
+  meta,
   description,
   action,
   secondary,
@@ -119,9 +136,7 @@ export function EmptyState({
       >
         {title}
       </Title>
-      {description ? (
-        <p className="max-w-prose break-words text-sm text-muted-foreground">{description}</p>
-      ) : null}
+      <Copy meta={meta} description={description} />
       {action ? (
         <ActionControl action={action} variant={variant === "error" ? "tinted" : "default"} />
       ) : null}

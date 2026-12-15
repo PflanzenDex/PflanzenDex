@@ -2,6 +2,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { check, hasLayout, must, waitUntil } from "@/shared/testing/story-frame/story-play";
 import { boxOf, settle, type Box } from "@/shared/testing/story-frame/table-measure";
 import table from "../../discover.de.json";
+import { judgeRoomToButtons, judgeUndoButton, TOLERANCE } from "./deck-fit.measure";
 
 const t = texts(table);
 
@@ -13,12 +14,6 @@ const t = texts(table);
 
 export type TextSize = "normal" | "large";
 
-/** The size of a touch target (SG-TOUCH-01, DS-15). */
-const TARGET = 44;
-/** Sub-pixel rounding of a box is no overlap. */
-const TOLERANCE = 1;
-/** How far the focus ring of a button reaches past its box, in px: the ring of 2 px and its offset of 2 px (`Button`, DS-37). */
-const RING = 4;
 /** The font size of the card at 200 % text: the root size is twice the normal 16 px (the card has no size container, issue 2777). */
 const LARGE_FONT_PX = 24;
 
@@ -43,42 +38,22 @@ async function waitForTextSize(canvas: HTMLElement, size: TextSize): Promise<voi
   );
 }
 
-/** The window of an element that shows: the viewport cut by every ancestor that clips on an axis (`overflow` is not `visible`). */
-function windowOf(element: Element): Box {
-  const shown: Box = { top: 0, left: 0, right: window.innerWidth, bottom: window.innerHeight };
-  for (
-    let at = element.parentElement;
-    at && at !== document.documentElement;
-    at = at.parentElement
-  ) {
-    const style = getComputedStyle(at);
-    const box = boxOf(at);
-    if (style.overflowY !== "visible") {
-      shown.top = Math.max(shown.top, box.top);
-      shown.bottom = Math.min(shown.bottom, box.bottom);
-    }
-    if (style.overflowX !== "visible") {
-      shown.left = Math.max(shown.left, box.left);
-      shown.right = Math.min(shown.right, box.right);
-    }
-  }
-  return shown;
-}
-
-/** Whether `button` is the topmost element at the middle of its box: nothing lies over it. */
-function onTop(button: Element, box: Box): boolean {
-  const hit = document.elementFromPoint((box.left + box.right) / 2, (box.top + box.bottom) / 2);
-  return hit !== null && button.contains(hit);
-}
-
 /**
  * Decides the first card with "Wünschen" and judges the result line: the decision row keeps its place in the window (it does not
  * jump when the result comes), the line stands under the card, and its button is whole, 44 px and on top. At the normal size the
- * line also lies above the row and the frame does not scroll.
+ * line also lies above the row, the hit area of "Rückgängig" keeps 8 px from the decision buttons (SG-TOUCH-01) and the frame does
+ * not scroll. The decision row moves only as far as the card above it changes its height, whatever the length of the name: the
+ * result adds nothing to it (SG-FEED-05, issue 2769 item 3). `width` is the width of the phone the story asks for (360 or 393 px);
+ * the play fails when the page frame has another one.
  */
-export async function judgeResultLine(canvas: HTMLElement, size: TextSize): Promise<void> {
+export async function judgeResultLine(
+  canvas: HTMLElement,
+  size: TextSize,
+  options: { width?: number } = {},
+): Promise<void> {
   const first = frontCard(canvas);
   if (!hasLayout(first)) return;
+  if (options.width !== undefined) judgeFrameWidth(canvas, options.width);
   await waitForTextSize(canvas, size);
   await settle();
   const wish = must(
@@ -91,6 +66,7 @@ export async function judgeResultLine(canvas: HTMLElement, size: TextSize): Prom
   // at normal text the row moves with that card in the flow, at 200 % text it is pinned above the tab bar.
   const lineBefore = boxOf(must(canvas.querySelector("[data-decision-line]"), "the result line"));
   const rowTopBefore = boxOf(row).top;
+  const cardBefore = heightOf(boxOf(first));
   wish.click();
   const undo = await waitForUndo(canvas);
   await settle();
@@ -104,6 +80,7 @@ export async function judgeResultLine(canvas: HTMLElement, size: TextSize): Prom
       `the pinned decision row does not move: it starts at ${rowTopBefore} px before the result and at ${rowBox.top} px with it (text ${size})`,
     );
   if (size === "normal") {
+    judgeRowFollowsCard(canvas, { card: cardBefore, row: rowTopBefore }, rowBox.top);
     check(
       heightOf(lineBox) <= heightOf(lineBefore) + TOLERANCE,
       `the result line moves nothing: it is ${heightOf(lineBefore)} px high without the result and ${heightOf(lineBox)} px with it (text ${size})`,
@@ -122,6 +99,8 @@ export async function judgeResultLine(canvas: HTMLElement, size: TextSize): Prom
   // Scrolled to the middle of the frame, not to its edge: the ring of a button that sits flush with the edge is cut by the edge of every scroll box.
   undo.scrollIntoView({ block: "center" });
   judgeUndoButton(undo, boxOf(undo), size);
+  // The row is pinned over the line at 200 % text (owner decision 2026-12-04), so the room to the buttons is judged at the normal size.
+  if (size === "normal") judgeRoomToButtons(boxOf(undo), row, size);
   // The page is the one scroll view (US-QS-32, DS-58): the deck is no box of its own that scrolls at the normal size.
   if (size === "normal")
     check(
@@ -130,25 +109,31 @@ export async function judgeResultLine(canvas: HTMLElement, size: TextSize): Prom
     );
 }
 
-/** The button "Rückgängig" itself: a 44 px target, on top at its centre, and its keyboard ring whole inside the window that shows. */
-function judgeUndoButton(undo: Element, button: Box, size: TextSize): void {
-  const [width, height] = [button.right - button.left, button.bottom - button.top];
+/**
+ * A story that names its width must run at it: the page frame has the width of the phone, whatever the window is (the conformance
+ * opens every story in a window of 360 px), so a story that forgot its width would pass a measure at the wrong size.
+ */
+function judgeFrameWidth(canvas: HTMLElement, width: number): void {
+  const box = boxOf(must(canvas.querySelector("[data-page-frame]"), "the page frame"));
   check(
-    width >= TARGET - TOLERANCE && height >= TARGET - TOLERANCE,
-    `Rückgängig is a ${TARGET} px target: it is ${width} x ${height} px (text ${size})`,
+    Math.abs(box.right - box.left - width) <= TOLERANCE,
+    `the story runs at ${width} px wide, the page frame is ${box.right - box.left} px wide`,
   );
+}
+
+/**
+ * The decision row moves with the card above it in the flow and with nothing else: the result line adds no height of its own, so
+ * the row's move equals the change of the card's height (a longer name may wrap the next card on another line, issue 2769 item 3).
+ */
+function judgeRowFollowsCard(
+  canvas: HTMLElement,
+  before: { card: number; row: number },
+  rowTop: number,
+): void {
+  const cardAfter = heightOf(boxOf(frontCard(canvas)));
   check(
-    onTop(undo, button),
-    `Rückgängig is not covered: another element is on top of its centre (text ${size})`,
-  );
-  // The keyboard ring of the focused button stands whole in the window that shows (SC 2.4.7, 2.4.11): no box of the page clips it.
-  const shown = windowOf(undo);
-  check(
-    button.top - RING >= shown.top - TOLERANCE &&
-      button.bottom + RING <= shown.bottom + TOLERANCE &&
-      button.left - RING >= shown.left - TOLERANCE &&
-      button.right + RING <= shown.right + TOLERANCE,
-    `the focus ring of Rückgängig is cut off: the button spans ${button.top} to ${button.bottom} px and ${button.left} to ${button.right} px, the window ${shown.top} to ${shown.bottom} px and ${shown.left} to ${shown.right} px (text ${size})`,
+    Math.abs(rowTop - before.row - (cardAfter - before.card)) <= TOLERANCE,
+    `the decision row moves only with the card: the card is ${before.card} px high before the decision and ${cardAfter} px after it, the row starts at ${before.row} px and then at ${rowTop} px (text normal)`,
   );
 }
 
