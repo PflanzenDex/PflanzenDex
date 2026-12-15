@@ -114,10 +114,12 @@ export async function zoneDistribution(
   const thinnest = thinnestZones(counted);
   const lowest = cuttingLight(zones);
   const cutting = sorted(placed.cutting);
-  const uncounted: UncountedPlant[] = [
-    ...cutting.map((p) => ({ ...p, reason: "cuttingLight" as const })),
+  // A plant stands behind one count only (FX-41.7): the plants of the cutting light are listed with its row, so the uncounted
+  // ones are the plants whose zone is unknown. Without a cutting light zone there is no such row, and a cutting is named here (P-10).
+  const uncounted: UncountedPlant[] = sorted([
+    ...(lowest ? [] : cutting.map((p) => ({ ...p, reason: "cuttingLight" as const }))),
     ...placed.unknown.map((p) => ({ ...p, reason: "zoneUnknown" as const })),
-  ].sort(byName);
+  ]);
   return {
     zones: counted,
     thinnest,

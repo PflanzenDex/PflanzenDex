@@ -179,12 +179,11 @@ describe("US-LIC-02 distribution: count and thinnest zone", () => {
       [],
     ]);
     expect(marker(d.cuttingLight.plants)).toEqual([`A1 ${run}`, `A4 ${run}`]);
+    // FX-41.7: a plant stands behind one count, so the cutting light plants are not listed again as uncounted.
+    expect(d.notCounted.cuttingLight).toBe(2);
     expect(
       d.uncounted.map((p: { name: string; reason: string }) => [marker([p])[0], p.reason]),
-    ).toEqual([
-      [`A1 ${run}`, "cuttingLight"],
-      [`A4 ${run}`, "cuttingLight"],
-    ]);
+    ).toEqual([]);
     // An archived plant is named nowhere: it has its own list (P-10).
     expect(JSON.stringify(d)).not.toContain(`A3 ${run}`);
   });
