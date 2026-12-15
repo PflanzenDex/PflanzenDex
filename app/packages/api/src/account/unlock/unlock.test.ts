@@ -176,7 +176,7 @@ describe("US-ONB-03 keeper style through the API", () => {
       timeZone: "Europe/Berlin",
     });
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ style: "few", chosenOn: "2026-10-18" });
+    expect(r.body).toEqual({ style: "few", chosenOn: "2026-10-18", opened: [] });
     expect((await call(plain(), subC, "GET", "/onboarding/style")).body).toEqual({
       style: "few",
       chosen: true,
@@ -184,11 +184,17 @@ describe("US-ONB-03 keeper style through the API", () => {
   });
 
   it("US-ONB-03 many opens every function at once, the unlock date is the switch date", async () => {
-    await call(plain(), subC, "PUT", "/onboarding/style", {
+    const locked = Object.entries(await states(subC))
+      .filter(([, state]) => state === "locked")
+      .map(([id]) => id);
+    const r = await call(plain(), subC, "PUT", "/onboarding/style", {
       style: "many",
       timeZone: "Europe/Berlin",
     });
     expect(Object.values(await states(subC)).every((s) => s === "open")).toBe(true);
+    // F-0313: the answer names the functions this switch opened, so the web can offer the undo.
+    expect(locked.length).toBeGreaterThan(0);
+    expect([...r.body["opened"]].sort()).toEqual([...locked].sort());
   });
 
   it("US-ONB-03 back to few: what was opened stays open (P-10)", async () => {
@@ -228,6 +234,115 @@ describe("US-ONB-03 keeper style through the API", () => {
       id: string;
     }[];
     expect(list.map((f) => f.id)).not.toContain("friends");
+  });
+});
+
+// US-ONB-03, F-0313, SG-FEED-03: the undo of the switch to many through the API.
+describe("US-ONB-03 · F-0313 undo of the switch to many through the API", () => {
+  const plain = () => createApp({ reviewer, pool, clock: () => NOW });
+  const subE = `onb03-${randomUUID()}`;
+  const subF = `onb03-${randomUUID()}`;
+  const UNDO = "/onboarding/style/undo";
+  const switchTo = (sub: string, style: string) =>
+    call(plain(), sub, "PUT", "/onboarding/style", { style, timeZone: "Europe/Berlin" });
+  const states = async (sub: string) =>
+    Object.fromEntries(
+      (
+        (await call(plain(), sub, "GET", `/onboarding/unlocks${TZ}`)).body["functions"] as {
+          id: string;
+          state: string;
+        }[]
+      ).map((f) => [f.id, f.state]),
+    );
+  afterAll(async () => {
+    await admin.query("delete from account where subject = any($1)", [[subE, subF]]);
+  });
+
+  it("US-ONB-03 · F-0313 without a token: 401; without an Idempotency-Key: 400 and nothing is undone", async () => {
+    expect((await call(plain(), null, "POST", UNDO, {})).status).toBe(401);
+    await switchTo(subE, "many");
+    const res = await plain().request(UNDO, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer valid:${subE}` },
+      body: JSON.stringify({ ids: ["wishlist"], timeZone: "Europe/Berlin" }),
+    });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe(
+      "idempotency.key_missing",
+    );
+    expect((await call(plain(), subE, "GET", "/onboarding/style")).body["style"]).toBe("many");
+  });
+
+  it("US-ONB-03 · F-0313 the undo locks again what the switch opened and stores few; the next undo is refused (409)", async () => {
+    const before = await states(subF);
+    const lockedBefore = Object.keys(before).filter((id) => before[id] === "locked");
+    const opened = (await switchTo(subF, "many")).body["opened"] as string[];
+    expect([...opened].sort()).toEqual([...lockedBefore].sort());
+    const r = await call(plain(), subF, "POST", UNDO, { ids: opened, timeZone: "Europe/Berlin" });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ style: "few", chosenOn: "2026-10-18" });
+    expect([...r.body["removed"]].sort()).toEqual([...opened].sort());
+    expect(await states(subF)).toEqual(before);
+    expect((await call(plain(), subF, "GET", "/onboarding/style")).body["style"]).toBe("few");
+    const again = await call(plain(), subF, "POST", UNDO, {
+      ids: opened,
+      timeZone: "Europe/Berlin",
+    });
+    expect(again.status).toBe(409);
+    expect(again.body["error"].code).toBe("onboarding.style_not_many");
+  });
+
+  it("US-ONB-03 · F-0313 · P-10 a function the keeper opened by tap stays open, whatever ids the undo names", async () => {
+    const sub = `onb03-${randomUUID()}`;
+    try {
+      const tap = await call(plain(), sub, "POST", "/onboarding/unlocks/year_in_review", {
+        timeZone: "Europe/Berlin",
+      });
+      expect(tap.status).toBe(200);
+      const opened = (await switchTo(sub, "many")).body["opened"] as string[];
+      expect(opened).not.toContain("year_in_review");
+      const r = await call(plain(), sub, "POST", UNDO, {
+        ids: [...opened, "year_in_review"],
+        timeZone: "Europe/Berlin",
+      });
+      expect(r.status).toBe(200);
+      expect(r.body["removed"]).not.toContain("year_in_review");
+      expect((await states(sub))["year_in_review"]).toBe("open");
+    } finally {
+      await admin.query("delete from account where subject = $1", [sub]);
+    }
+  });
+
+  it("US-ONB-03 · F-0313 · P-04 the undo of one account never reaches another", async () => {
+    const mine = `onb03-${randomUUID()}`;
+    const other = `onb03-${randomUUID()}`;
+    try {
+      const mineIds = (await switchTo(mine, "many")).body["opened"] as string[];
+      expect((await switchTo(other, "many")).body["opened"].length).toBeGreaterThan(0);
+      await call(plain(), mine, "POST", UNDO, { ids: mineIds, timeZone: "Europe/Berlin" });
+      // Back to few, the other account keeps every function open through its own rows; the undone one does not.
+      await switchTo(other, "few");
+      expect(Object.values(await states(other)).every((s) => s === "open")).toBe(true);
+      expect((await states(mine))["year_in_review"]).toBe("locked");
+    } finally {
+      await admin.query("delete from account where subject = any($1)", [[mine, other]]);
+    }
+  });
+
+  it("US-ONB-03 · F-0313 an unknown or empty id list or a bad time zone is refused with input.invalid and nothing is undone", async () => {
+    await switchTo(subE, "many");
+    for (const input of [
+      { ids: [], timeZone: "Europe/Berlin" },
+      { ids: ["teleport"], timeZone: "Europe/Berlin" },
+      { timeZone: "Europe/Berlin" },
+      { ids: ["wishlist"], timeZone: "x" },
+      { ids: ["wishlist"] },
+    ]) {
+      const r = await call(plain(), subE, "POST", UNDO, input);
+      expect(r.status).toBe(400);
+      expect(r.body["error"].code).toBe("input.invalid");
+    }
+    expect((await call(plain(), subE, "GET", "/onboarding/style")).body["style"]).toBe("many");
   });
 });
 
