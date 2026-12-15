@@ -20,13 +20,12 @@ const saved = new Map<string, Offsets>();
 /**
  * The boxes of the view that scroll in their own box, by the name of the box (its label, and its place among equal labels).
  * They are the marked regions of a page (`data-scroll-region`, DS-61): the side pane of a pushed page, a table, a list in a
- * sheet. The pane of a layer is left out: it closes with the layer, and a sheet or a dialog sits outside `main`.
+ * sheet. A layer is left out: it closes with its address, and a sheet or a dialog sits outside `main`.
  */
 function regionsOf(): Map<string, HTMLElement> {
   const boxes = new Map<string, HTMLElement>();
   const seen = new Map<string, number>();
   for (const box of document.querySelectorAll<HTMLElement>("main [data-scroll-region]")) {
-    if (box.closest("[data-layer-pane]")) continue;
     const name = box.getAttribute("aria-label") ?? box.tagName.toLowerCase();
     const n = seen.get(name) ?? 0;
     seen.set(name, n + 1);

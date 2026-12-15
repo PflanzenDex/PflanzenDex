@@ -19,12 +19,11 @@ export function useRequestsIdle(): boolean {
 }
 
 /**
- * What the address says about the layers of a frame (US-QS-32): the layer it names (`sheet`), whether the frame has none with
- * that id (`unknown`), and whether the hold is over (`held`). The hold is over once the address has stood unknown for `ms`
- * while no request ran, or, at the latest, after `capMs`, so a page that keeps fetching still says so. Once it is over it stays
- * over until the address changes or a layer of that id mounts: a request of another part of the page that starts later neither
- * withdraws the notice nor takes back the room that the frame gave back. The notice shows then, and the room that the frame
- * reserved for a layer on its way is given back.
+ * What the address says about the layers of a frame (US-QS-32): the layer it names (`sheet`) and whether the hold is over
+ * (`held`). The hold is over once the address has stood unknown, that is, no layer of the frame has that id, for `ms` while no
+ * request ran, or, at the latest, after `capMs`, so a page that keeps fetching still says so. Once it is over it stays over
+ * until the address changes or a layer of that id mounts: a request of another part of the page that starts later does not
+ * withdraw the notice. The notice shows then.
  */
 export function useSheetHold(known: ReadonlySet<string>, ms: number, capMs: number) {
   const sheet = useSearchParams()[0].get(PARAM);
@@ -46,5 +45,5 @@ export function useSheetHold(known: ReadonlySet<string>, ms: number, capMs: numb
     const timer = setTimeout(() => setOver(sheet), ms);
     return () => clearTimeout(timer);
   }, [unknown, idle, sheet, ms]);
-  return { sheet, unknown, held: unknown && over === sheet };
+  return { sheet, held: unknown && over === sheet };
 }

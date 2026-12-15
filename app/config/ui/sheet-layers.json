@@ -79,6 +79,13 @@
       "endsWith": "Vorschlag sichern"
     },
     {
+      "id": "repropose",
+      "destination": "catalog",
+      "file": "packages/web/src/catalog/species-page/repropose/repropose.tsx",
+      "class": "fill-in",
+      "endsWith": "Vorschlag sichern"
+    },
+    {
       "id": "notes-*",
       "destination": "collection",
       "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-notes/plant-notes.tsx",

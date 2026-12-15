@@ -112,13 +112,12 @@ export async function openPlant(page: Page, name: string): Promise<void> {
 }
 
 /**
- * A layer by its name: the bottom sheet or the dialog (below 1024 px), the pane (from 1024 px). The actions of a form are in
- * the bar of the layer, outside the `<form>` element on a phone (US-QS-32, SG-SHEET-04), so they are found in the layer.
+ * A layer by its name: the bottom sheet (below 768 px) or the centred dialog (from 768 px, over the split view from
+ * 1024 px), both with the role dialog. The actions of a form are in the bar of the layer, outside the `<form>` element on
+ * a phone (US-QS-32, SG-SHEET-04), so they are found in the layer.
  */
 export function layerOf(page: Page, name: string): Locator {
-  return page
-    .getByRole("dialog", { name, exact: true })
-    .or(page.getByRole("complementary", { name, exact: true }));
+  return page.getByRole("dialog", { name, exact: true });
 }
 
 /**

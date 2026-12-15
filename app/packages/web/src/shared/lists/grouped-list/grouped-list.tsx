@@ -48,7 +48,7 @@ export type GroupedListProps = {
   className?: string;
   /**
    * The label stays at the top of the scroll region while its group passes (SG-LIST-06): `page` on the page's surface, `layer`
-   * on the surface of a sheet, a dialog or a pane.
+   * on the surface of a sheet or a dialog.
    */
   sticky?: keyof typeof SURFACE;
   /**

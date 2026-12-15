@@ -20,8 +20,8 @@ import { RESULTS_ENV } from "./eslint-shared.mjs";
 const pause = () => new Promise((resolve) => setTimeout(resolve, 5));
 const step = (name, extra = {}) => ({ name, argv: ["unused"], ...extra });
 const ok = (name) => ({ name, ok: true, output: `${name} output\n`, seconds: 0 });
+// The former chain without `lint`: the shared ESLint pass gives its verdict since issue 2921.
 const CHAIN = [
-  "lint",
   "typecheck",
   "layout",
   "boundaries",
@@ -64,12 +64,19 @@ describe("US-QG-01 gate step table", () => {
       assert.deepEqual(GATE_STEPS.find((s) => s.name === name).needs, [ESLINT_SHARED]);
   });
 
-  it("starts the heavy steps first: typecheck, lint, the shared pass and format-check", () => {
+  it("starts the heavy steps first: typecheck, the one ESLint pass and format-check", () => {
     assert.deepEqual(
-      GATE_STEPS.slice(0, 4)
+      GATE_STEPS.slice(0, 3)
         .map((s) => s.name)
         .sort(),
-      ["eslint-shared", "format:check", "lint", "typecheck"],
+      ["eslint-shared", "format:check", "typecheck"],
+    );
+  });
+
+  it("US-QG-01: lint is no step of its own; the one ESLint pass gives its verdict (issue 2921)", () => {
+    assert.equal(
+      GATE_STEPS.some((s) => s.name === "lint"),
+      false,
     );
   });
 
@@ -159,12 +166,7 @@ describe("US-QG-01 runGateSteps", () => {
         return ok(s.name);
       },
     });
-    assert.deepEqual(started.slice(0, 4).sort(), [
-      "eslint-shared",
-      "format:check",
-      "lint",
-      "typecheck",
-    ]);
+    assert.deepEqual(started.slice(0, 3).sort(), ["eslint-shared", "format:check", "typecheck"]);
   });
 
   it("refuses a step that needs an unknown step, and duplicate step names", () => {
@@ -616,5 +618,71 @@ describe("US-QG-02 the parts of make ci", () => {
       );
       assert.deepEqual(part.argv.slice(0, 4), ["make", "--no-print-directory", "-C", ".."]);
     }
+  });
+});
+
+// US-QG-01 (issue 2919): the pre-push scope in the runner. The step format:check gets the changed files; the one ESLint
+// pass stays full (issue 2921).
+const ESLINT_ARGV = ["node", "tools/check/quality/gates/eslint-shared-run.mjs"];
+async function scopedRun(repo, gateEnv) {
+  const argvs = {};
+  const written = [];
+  const code = await runGates({
+    steps: [
+      { name: ESLINT_SHARED, argv: ESLINT_ARGV },
+      { name: "format:check", argv: ["pnpm", "run", "format:check"] },
+    ],
+    runOne: async (s) => {
+      argvs[s.name] = s.argv;
+      return ok(s.name);
+    },
+    write: (text) => written.push(text),
+    cacheDir: repo.cacheDir,
+    appDir: repo.appDir,
+    gateEnv,
+  });
+  return { code, argvs, out: written.join("") };
+}
+
+describe("US-QG-01 pre-push scope in the runner (issue 2919)", () => {
+  const scoped = { GATES_SCOPE: "changed" };
+
+  it("US-QG-01: GATES_SCOPE=changed runs format:check on the changed files and says so; ESLint stays full", async (t) => {
+    const repo = greenRepo(t);
+    fs.appendFileSync(path.join(repo.appDir, "tracked.txt"), "more\n");
+    const run = await scopedRun(repo, scoped);
+    assert.equal(run.code, 0);
+    assert.deepEqual(run.argvs[ESLINT_SHARED], ESLINT_ARGV);
+    assert.deepEqual(run.argvs["format:check"], ["pnpm", "run", "format:files", "tracked.txt"]);
+    assert.match(run.out, /gates: format:check checks the 1 file\(s\) changed since origin\/dev/);
+  });
+
+  it("US-QG-01: without GATES_SCOPE and in CI the steps check everything", async (t) => {
+    const repo = greenRepo(t);
+    fs.appendFileSync(path.join(repo.appDir, "tracked.txt"), "more\n");
+    for (const env of [{}, { ...scoped, CI: "true" }]) {
+      const run = await scopedRun(repo, { ...env, FRESH: "1" });
+      assert.deepEqual(run.argvs[ESLINT_SHARED], ESLINT_ARGV);
+      assert.deepEqual(run.argvs["format:check"], ["pnpm", "run", "format:check"]);
+      assert.doesNotMatch(run.out, /pre-push scope/);
+    }
+  });
+
+  it("US-QG-01: a scoped pass never skips a full run, and a full pass also skips a scoped run", async (t) => {
+    const repo = greenRepo(t);
+    await scopedRun(repo, scoped);
+    assert.match((await scopedRun(repo, scoped)).out, /^gates: skipped/);
+    const full = await scopedRun(repo, {});
+    assert.deepEqual(full.argvs[ESLINT_SHARED], ESLINT_ARGV);
+    assert.match((await scopedRun(repo, scoped)).out, /^gates: skipped/);
+  });
+
+  it("US-QG-01: a folder outside any repository checks everything and says why", async (t) => {
+    const repo = greenRepo(t);
+    const loose = fs.mkdtempSync(path.join(os.tmpdir(), "gates-loose-"));
+    t.after(() => fs.rmSync(loose, { recursive: true, force: true }));
+    const run = await scopedRun({ ...repo, appDir: loose }, scoped);
+    assert.deepEqual(run.argvs[ESLINT_SHARED], ESLINT_ARGV);
+    assert.match(run.out, /gates: format:check checks everything \(/);
   });
 });

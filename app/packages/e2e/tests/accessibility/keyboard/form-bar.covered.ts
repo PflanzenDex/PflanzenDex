@@ -3,7 +3,7 @@ import { expect } from "../../../support/fixtures";
 import { barOf, expectBarUsable } from "./form-bar.checks";
 
 // "No fixed or sticky part lies on a control of the form" (US-QS-32, SG-SHEET-04, issue 1941), for form-bar.spec.ts: the top bar
-// of a sheet, a dialog and a pane, which stands above the scroll region and never floats over a control.
+// of a sheet and a dialog, which stands above the scroll region and never floats over a control.
 
 /**
  * Every control of the form, one after the other: scrolled into the middle of its scroll area, the browser must hit the
@@ -72,7 +72,7 @@ export async function expectNoControlCovered(page: Page, what: string): Promise<
 }
 
 /**
- * The pair of a sheet, a dialog and a pane is the top bar of the layer (US-QS-32, SG-SHEET-04, DS-66): one pair is in the page, in
+ * The pair of a sheet and a dialog is the top bar of the layer (US-QS-32, SG-SHEET-04, DS-66): one pair is in the page, in
  * `[data-top-bar]`, outside the scroll region and above it in the picture, inside the window and usable; and it holds its place
  * when the region scrolls to its end, so the confirming action is always in view. There is no bar under the region.
  */
@@ -86,7 +86,7 @@ export async function expectBarOnTop(page: Page, what: string): Promise<void> {
     });
   const before = await box();
   const placed = await barOf(page).bar.evaluate((el) => {
-    const layer = el.closest("[role='dialog'], [data-layer-pane]");
+    const layer = el.closest("[role='dialog']");
     const region = layer?.querySelector("[data-scroll-region]") ?? null;
     return {
       outsideRegion: region !== null && !region.contains(el),
@@ -101,7 +101,7 @@ export async function expectBarOnTop(page: Page, what: string): Promise<void> {
   expect(placed.noFooter, `${what}: no bar is pinned under the content`).toBe(true);
   // The region scrolls to its end: the bar stays where it is and stays usable.
   await page
-    .locator("[role='dialog'] [data-scroll-region], [data-layer-pane] [data-scroll-region]")
+    .locator("[role='dialog'] [data-scroll-region]")
     .first()
     .evaluate((region) => {
       region.scrollTop = region.scrollHeight;

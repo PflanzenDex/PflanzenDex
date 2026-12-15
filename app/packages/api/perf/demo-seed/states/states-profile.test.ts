@@ -12,6 +12,7 @@ import { seedAll } from "../accounts/seed-all.ts";
 import { daysAgo, TZ } from "../accounts/common/shared.ts";
 import { seedEmptyAccount } from "../accounts/common/empty-account.ts";
 import { seedStates } from "./profile.ts";
+import { REJECTION_REASON } from "./steps/people.ts";
 
 // US-DEV-01 / #1072: the states profile makes every feature state of the inventory reachable (states/states-map.md). The test runs
 // the base seed and the profile on a scratch database, twice, and checks each state through the API of its account or a
@@ -149,6 +150,25 @@ describe("US-DEV-01 states profile makes every inventory state reachable (#1072)
       (e) => (e["species"] as { latinName?: string } | null)?.latinName === "Hoya kerri",
     );
     expect(JSON.stringify(kerri?.["similar"])).toContain("Hoya kerrii");
+    // Ben's rejected proposal (US-BES-10, Q-166): decided with its reason, out of the open queue, and Ben may propose it again.
+    expect(
+      review.some(
+        (e) => (e["species"] as { latinName?: string } | null)?.latinName === "Hoya lacunosa",
+      ),
+    ).toBe(false);
+    const decided = list(await get(subjectOf.clara, "/review/decided"), "entries");
+    expect(decided.find((e) => e["latinName"] === "Hoya lacunosa")).toMatchObject({
+      decision: "rejected",
+      reason: REJECTION_REASON,
+    });
+    const lacunosa = list(await get(subjectOf.ben, "/species?q=Hoya%20lacunosa"), "species").find(
+      (s) => s["latinName"] === "Hoya lacunosa",
+    );
+    expect(lacunosa).toBeDefined();
+    expect(await get(subjectOf.ben, `/species/${String(lacunosa?.["id"])}`)).toMatchObject({
+      reviewStatus: "rejected",
+      reproposeAvailable: true,
+    });
     expect(
       await count("select count(*) n from review_case where status = 'reviewed'"),
     ).toBeGreaterThan(0);
@@ -350,7 +370,7 @@ describe("US-DEV-01 states profile makes every inventory state reachable (#1072)
     expect(await due(HINT_MEASURE_SUBJECT, both)).toBe("first_measurement");
     expect(await due(HINT_MEASURE_SUBJECT, "function_unlocked")).toBe("function_unlocked");
     expect(await rowsOf(HINT_MEASURE_SUBJECT)).toBe(1);
-  });
+  }, 60_000);
 
   it("US-DEV-01 a run after a check makes Ben's first-handover new again and Anna's request to Ben open before the states profile declines it (issue 2477)", async () => {
     type Request = { id: string; otherName: string; status: string };

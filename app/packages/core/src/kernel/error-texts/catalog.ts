@@ -3,6 +3,9 @@
 export const REVIEW_ERROR_TEXTS = {
   "review.already_exists": "Für dieses Objekt läuft schon eine Prüfung.",
   "review.not_found": "Diesen Prüfvorgang gibt es nicht.",
+  "review.not_rejected":
+    "Diese Art ist nicht zurückgewiesen. Nur eine zurückgewiesene Art lässt sich erneut einreichen; es wurde nichts geändert.",
+  "review.not_yours": "Diese Art gehört nicht zu deinem Konto. Es wurde nichts geändert.",
   "review.status_invalid": "Dieser Vorgang ist schon entschieden.",
   "review.reason_missing": "Zum Zurückweisen gehört ein Grund, den der Ersteller sehen kann.",
   "review.approval_in_use":

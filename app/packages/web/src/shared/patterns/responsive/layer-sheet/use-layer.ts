@@ -92,7 +92,7 @@ export function useLayer(id: string): LayerControl {
       opener = from ?? (document.activeElement as HTMLElement | null);
       returnTo = null;
       // A layer that opens from the page starts afresh: what a form held belongs to a layer that is gone.
-      if (!opener?.closest("[role='dialog'], [data-layer-pane]")) held = null;
+      if (!opener?.closest("[role='dialog']")) held = null;
       const next = new URLSearchParams(params);
       for (const [key, value] of Object.entries(extra ?? {}))
         if (value === null) next.delete(key);
@@ -161,10 +161,7 @@ export function focusLayer(returnTo: HTMLElement | null): void {
     return;
   }
   const body = document.querySelector<HTMLElement>("[data-layer-body]");
-  body
-    ?.closest<HTMLElement>("[data-layer-pane], [role='dialog']")
-    ?.querySelector<HTMLElement>("h2")
-    ?.focus();
+  body?.closest<HTMLElement>("[role='dialog']")?.querySelector<HTMLElement>("h2")?.focus();
 }
 
 /**

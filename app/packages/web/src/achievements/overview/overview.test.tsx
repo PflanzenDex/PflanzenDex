@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
@@ -8,7 +7,7 @@ import { AchievementsOverviewSection } from "./overview";
 import { hasOwnBorder, isTinted } from "@/shared/ui/button.roles";
 
 beforeAll(() => {
-  // jsdom has no matchMedia; a wide screen shows the layer as a pane beside the list (US-QS-15), not as a modal.
+  // jsdom has no matchMedia; a wide screen shows the layer as a centred dialog over the list (US-QS-15, SG-SHEET-02).
   window.matchMedia = ((query: string) => ({
     matches: true,
     media: query,
@@ -46,7 +45,7 @@ function serve(body: unknown, at = "/?sheet=earned") {
     "fetch",
     vi.fn<typeof fetch>(async () => response(200, body)),
   );
-  // The section sits in the frame of the account area (US-QS-15), so the layer opens in its pane.
+  // The section sits in the frame of the account area (US-QS-15); the open layer is a dialog, so the notice of the page is behind it.
   render(
     <MemoryRouter initialEntries={[at]}>
       <LayerHost>
@@ -388,7 +387,8 @@ describe("US-ACH-03 new achievements in the overview", () => {
     serve(withNew(true));
     expect((await screen.findAllByText(/\(neu\)/)).length).toBe(1);
     expect(screen.getByText(/1 neuer Erfolg/)).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Als gesehen markieren" }));
+    // The notice sits on the page behind the open dialog: inert and hidden from the tree, so the click goes straight to it.
+    fireEvent.click(screen.getByRole("button", { name: "Als gesehen markieren", hidden: true }));
     await waitFor(() => {
       const post = vi
         .mocked(fetch)
@@ -403,7 +403,9 @@ describe("US-ACH-03 new achievements in the overview", () => {
     serve(withNew(false));
     await screen.findByText("Steckling bewurzelt");
     expect(screen.queryByText(/\(neu\)/)).toBeNull();
-    expect(screen.queryByRole("button", { name: "Als gesehen markieren" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Als gesehen markieren", hidden: true }),
+    ).toBeNull();
   });
 });
 
@@ -421,7 +423,7 @@ describe("US-QS-32 · SG-BTN-01 the achievements overview: no outline button (FX
         empty("collecting"),
       ],
     });
-    const mark = await screen.findByRole("button", { name: "Als gesehen markieren" });
+    const mark = await screen.findByRole("button", { name: "Als gesehen markieren", hidden: true });
     expect(isTinted(mark)).toBe(true);
     expect(hasOwnBorder(mark)).toBe(false);
   });

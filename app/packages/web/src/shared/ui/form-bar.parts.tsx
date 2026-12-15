@@ -31,7 +31,7 @@ export type FormBarProps = {
   /** The action writes at once and cannot wait for the network (US-QS-30). */
   needsNetwork?: boolean;
   /**
-   * The way out of a page form: the same as Back. Inside a sheet, dialog or pane the container's close is used, so the
+   * The way out of a page form: the same as Back. Inside a sheet or dialog the container's close is used, so the
    * layer's guard still asks for typed input ("Eingabe verwerfen?"). Without either, no "Abbrechen" is drawn.
    */
   onCancel?: () => void;
@@ -39,7 +39,7 @@ export type FormBarProps = {
   className?: string;
   /**
    * The status line of the action ("Foto wird gespeichert …", US-WAC-06): it stands right under the pair, wherever the bar is
-   * drawn: inside the bar of a sheet, a dialog or a pane, under the sticky bar at the top of a page form, under the row from `md`. Given
+   * drawn: inside the bar of a sheet or a dialog, under the sticky bar at the top of a page form, under the row from `md`. Given
    * (also as `null`), the line is always in the DOM, so a status that appears is announced, and empty it takes no room; left
    * out, there is none.
    */

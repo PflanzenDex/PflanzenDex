@@ -33,7 +33,7 @@ function LocksHere(props: { locks: Locks | undefined; ids: readonly string[] }) 
 
 /**
  * The game parts of the achievements (US-ACH-02, US-ACH-04, US-ACH-07) as rows with their layers. Two columns once the
- * column they sit in is 32 rem wide (a container query: a pane beside them narrows it, US-QS-15, issue 1640); the two
+ * column they sit in is 32 rem wide (a container query: a pane beside them can narrow it, US-QS-15, issue 1640); the two
  * tracks are equal, so a wide part cannot squeeze the rows. Calm mode shows none of them (US-ACH-08).
  */
 function AchievementsParts(props: { api: string; token: Token }) {

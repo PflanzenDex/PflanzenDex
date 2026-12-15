@@ -78,7 +78,7 @@ function plantForms(plant: string): Form[] {
   ];
 }
 
-/** The forms in a layer: "Neues Gerät" and the form of the page "Profil" (a sheet on a phone, a dialog from 768 px, a pane from 1024 px). */
+/** The forms in a layer: "Neues Gerät" and the form of the page "Profil" (a sheet on a phone, a centred dialog from 768 px). */
 function layerForms(): Form[] {
   return [
     {
@@ -100,13 +100,10 @@ function layerForms(): Form[] {
 
 /** A phone rule: below 768 px the pair is in the top bar of the sheet. */
 function skipUnlessPhone(project: string): void {
-  test.skip(
-    project !== "mobil",
-    "a phone rule: the desktop project has the dialog, the pane and the row",
-  );
+  test.skip(project !== "mobil", "a phone rule: the desktop project has the dialog and the row");
 }
 
-/** A rule from md: the pair of a dialog and a pane is the top bar of the layer. */
+/** A rule from md: the pair of a dialog is the top bar of the layer. */
 function skipUnlessDesktop(project: string): void {
   test.skip(project !== "desktop", "a rule from md: the phone project has the bar of the sheet");
 }
@@ -155,8 +152,8 @@ test.describe("US-QS-32 the bar of a form on a phone (SG-SHEET-04, SG-FORM-02)",
   });
 });
 
-test.describe("US-QS-32 from 768 px the form actions sit in the top bar of a dialog or a pane (SG-SHEET-04)", () => {
-  test("US-QS-32 the dialog or pane 'Neues Gerät' and 'Profil' have the pair above their scroll region, and it holds its place", async ({
+test.describe("US-QS-32 from 768 px the form actions sit in the top bar of a dialog (SG-SHEET-04)", () => {
+  test("US-QS-32 the dialog 'Neues Gerät' and 'Profil' have the pair above their scroll region, and it holds its place", async ({
     page,
     account,
   }, info) => {

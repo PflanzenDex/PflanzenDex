@@ -26,7 +26,6 @@ import {
   SECTIONS,
   indexClass,
   isOff,
-  layerOpen,
   sectionOf,
 } from "./account-model/account-model";
 import { SectionContent, type Locks } from "./account-sections/account-sections";
@@ -150,9 +149,6 @@ export function AccountArea(props: Props) {
   const chosen = section === "unknown" ? undefined : section;
   const byDefault = chosen === undefined && isLg;
   const open = chosen ?? (byDefault ? "settings" : undefined);
-  // A settings layer beside its list needs the room of the index: on a wide screen the index yields while one is open
-  // (US-QS-15). Only a real settings layer counts; any other `?sheet` leaves the index where it is.
-  const layered = layerOpen(open, sheet);
   useReturnFocus(chosen);
 
   // The form of the profile was a layer of Einstellungen: the old address leads to the page that holds it now (issue 2014).
@@ -168,13 +164,12 @@ export function AccountArea(props: Props) {
   if (section === "unknown" || isOff(open, ai, achievements, props.overview !== undefined))
     return <Navigate to={PATHS.account} replace />;
 
-  // The section's frame widens from 1024 px: a settings layer inside it needs the room beside its list (US-QS-15, #1027).
   // Konto is one scroll view like every page (US-QS-17, SG-LIST-02): the page scrolls, and only the sheets inside it scroll.
   return (
     <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:gap-6">
       <KontoTitle open={open} byDefault={byDefault} />
       <div className="flex min-h-0 min-w-0 flex-1 gap-8">
-        <div className={indexClass(open, layered, byDefault)}>
+        <div className={indexClass(open, byDefault)}>
           <AccountIndex
             api={props.api}
             token={props.token}

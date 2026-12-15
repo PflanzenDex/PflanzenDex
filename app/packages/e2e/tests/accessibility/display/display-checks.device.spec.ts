@@ -42,6 +42,7 @@ const PHONE_PORTS = [
 const FLOWS = await loadFlows();
 const FILTERS = parseFilters(
   {
+    DEVICE_CHECK_ENGINE: process.env["DEVICE_CHECK_ENGINE"],
     DEVICE_CHECK_SCREEN: process.env["DEVICE_CHECK_SCREEN"],
     DEVICE_CHECK_FLOW: process.env["DEVICE_CHECK_FLOW"],
     DEVICE_CHECK_DEVICE: process.env["DEVICE_CHECK_DEVICE"],
@@ -70,6 +71,8 @@ test.describe("US-DEV-01 device check: the emulated devices", () => {
       { annotation: cellNotes([cell]) },
       async ({ browser, states }) => {
         const { screen, flow } = planOf(cell);
+        // The browser of the run is the engine of ENGINE (issue 2911): a project set to another engine fails here, not silently.
+        expect(browser.browserType().name()).toBe(FILTERS.engine);
         const state = await states(screen.account);
         const { context, page, device } = await openEmulated(browser, cell, state);
         let record: CellRecord;

@@ -144,7 +144,7 @@ test.describe("US-QS-15 · US-QS-32 the layer Neu bei Freunden on Heute: every f
     }, info) => {
       test.skip(
         info.project.name !== "mobil",
-        "a phone width: from 1024 px the layer is a pane, the desktop project checks that",
+        "a phone width: from 768 px the layer is a dialog, the desktop project checks that",
       );
       await fixtureBanner(page);
       await page.setViewportSize({ width: size.width, height: size.height });
@@ -155,19 +155,19 @@ test.describe("US-QS-15 · US-QS-32 the layer Neu bei Freunden on Heute: every f
     });
   }
 
-  test("US-QS-32 the layer as a pane from 1024 px at 200 % text: every friend is a section and every row keeps its height (issue 2293)", async ({
+  test("US-QS-32 the layer as a centred dialog from 1024 px at 200 % text: every friend is a section and every row keeps its height (issue 2293)", async ({
     page,
     account,
   }, info) => {
     test.skip(
       info.project.name !== "desktop",
-      "the pane of a layer from 1024 px: the desktop project checks it, the phone project the sheet",
+      "the dialog of a layer from 1024 px: the desktop project checks it, the phone project the sheet",
     );
     await fixtureBanner(page);
     await page.setViewportSize({ width: 1280, height: 800 });
     await signInToApp(page, account);
     await textAt200(page);
     await openView(page, LAYER);
-    await expectRowsApart(page, "1280x800 pane at 200 %");
+    await expectRowsApart(page, "1280x800 dialog at 200 %");
   });
 });

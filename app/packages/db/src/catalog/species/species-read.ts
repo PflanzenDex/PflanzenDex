@@ -1,4 +1,5 @@
-import type { SpeciesValues } from "@pflanzendex/core";
+import type { PoolClient } from "pg";
+import type { Species, SpeciesValues } from "@pflanzendex/core";
 
 // The read model of the species catalog (NFR-12, #1235): the columns, the rows a caller may see and the species search.
 // The row rules themselves live in the database (migration 0102: plain predicates on the stored review status and creator).
@@ -107,4 +108,18 @@ export function exactQuery(norm: string): { text: string; values: unknown[] } {
               order by array_position(array['latin','german','english','synonym'], n.field) limit 1) t on true
           where ${VISIBLE} and a.id in (select n.species_id from species_name n where n.norm = $1::text)`;
   return { text: withSelection(page), values: [norm] };
+}
+
+/** The species with `id` if the caller can see it (`where` is `VISIBLE` or `NOT_MERGED`); `null` otherwise. */
+export async function load(
+  c: PoolClient,
+  id: string | undefined,
+  where: string,
+): Promise<Species | null> {
+  if (!id) return null;
+  const r = await c.query<Species>(
+    `select ${SELECTION} from species a where a.id = $1 and ${where}`,
+    [id],
+  );
+  return r.rows[0] ?? null;
 }

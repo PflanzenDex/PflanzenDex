@@ -11,9 +11,11 @@
   "scripts": {
     "dev": "node tools/workflow/worktree/dev-servers.mjs",
     "bundle:api": "node config/deploy/docker/api/bundle.mjs",
-    "lint": "eslint . --cache --cache-strategy content --cache-location \"$(node tools/check/quality/gates/eslint-shared.mjs --cache-file lint)\" --suppressions-location config/gates/baselines/hooks-baseline.json",
+    "lint": "pnpm run lint:files .",
+    "lint:files": "eslint --cache --cache-strategy content --cache-location \"$(node tools/check/quality/gates/eslint-shared.mjs --cache-file lint)\" --suppressions-location config/gates/baselines/hooks-baseline.json --no-warn-ignored",
     "format": "prettier --write . \"../tools/**/*.{ts,tsx,js,mjs,json,css,html,yml,yaml}\" \"../.claude/**/*.{ts,tsx,js,mjs,json,css,html,yml,yaml}\" \"!../.claude/settings.local.json\" --config .prettierrc.json",
-    "format:check": "prettier --check . \"../tools/**/*.{ts,tsx,js,mjs,json,css,html,yml,yaml}\" \"../.claude/**/*.{ts,tsx,js,mjs,json,css,html,yml,yaml}\" \"!../.claude/settings.local.json\" --config .prettierrc.json --cache --cache-strategy content --cache-location .cache/gates/prettier",
+    "format:check": "pnpm run format:files . \"../tools/**/*.{ts,tsx,js,mjs,json,css,html,yml,yaml}\" \"../.claude/**/*.{ts,tsx,js,mjs,json,css,html,yml,yaml}\" \"!../.claude/settings.local.json\"",
+    "format:files": "prettier --check --config .prettierrc.json --cache --cache-strategy content --cache-location .cache/gates/prettier --ignore-unknown",
     "typecheck": "turbo run typecheck --cache-dir=.cache/turbo",
     "boundaries": "node tools/check/code/check-boundaries.mjs",
     "layout": "node tools/check/code/layout/check-layout.mjs",

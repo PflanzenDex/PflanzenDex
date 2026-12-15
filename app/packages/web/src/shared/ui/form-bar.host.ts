@@ -19,8 +19,7 @@ export type BarState = { refs: BarSlotRefs; active: boolean };
 
 /**
  * What the container of a form tells its `FormBar` (US-QS-32, SG-SHEET-04): where the bar goes and how the form is left.
- * Every container of a layer has a top bar of its own outside its scroll region (the sheet below `md`, the dialog from `md`
- * and the pane from 1024 px), so the confirming action is always in view and there is no footer button. Without a host (a
+ * Every container of a layer has a top bar of its own outside its scroll region (the sheet below `md`, the dialog from `md`), so the confirming action is always in view and there is no footer button. Without a host (a
  * page) the form's `FormBarRegion` decides: the bar sticks at the top of the form below `md` and is a plain row after the
  * last field from `md`.
  */
@@ -76,8 +75,8 @@ export function useBarSlots() {
 }
 
 /**
- * The host a container gives its forms (US-QS-32, SG-SHEET-04): the top bar of the sheet below `md`, of the dialog from
- * `md` and of the pane from 1024 px. A sheet and a dialog are never mounted at once, and both hand their elements to the
+ * The host a container gives its forms (US-QS-32, SG-SHEET-04): the top bar of the sheet below `md` and of the dialog
+ * from `md`. A sheet and a dialog are never mounted at once, and both hand their elements to the
  * same places, so the pair moves with the window and the form keeps its input. `close` is the container's own close, so
  * "Abbrechen" goes the way of the close control and the scrim, and a guarded layer asks for typed input first. `bar` is what
  * the container's `TopBar` is given.

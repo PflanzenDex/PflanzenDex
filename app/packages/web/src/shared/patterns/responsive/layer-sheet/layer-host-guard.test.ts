@@ -15,9 +15,9 @@ const PROFILE = `${AREA}/collection-area/hand-over-routes/hand-over-routes.tsx`;
 const ACCOUNT = `${AREA}/account-area/account-area.tsx`;
 
 /**
- * Every file that renders a `LayerSheet`, with the frames (files that render a `LayerHost`) its panes land in. A layer in
+ * Every file that renders a `LayerSheet`, with the frames (files that render a `LayerHost`) it opens in. A layer in
  * a new file must name its frames here, and every named frame must render a `LayerHost` (US-QS-15, DS-59): a layer
- * outside a frame would stack below the list from 1024 px. The runtime check is the test "US-QS-15 every destination opens
+ * outside a frame is unknown to the registry that answers an address naming a layer that does not exist (US-QS-32). The runtime check is the test "US-QS-15 every destination opens
  * its layer in its frame" in app.test.tsx.
  */
 const PANE_FRAMES: Record<string, readonly string[]> = {
@@ -34,6 +34,7 @@ const PANE_FRAMES: Record<string, readonly string[]> = {
   "app/flows/onboarding/function-overview/function-layer/function-layer.tsx": [ACCOUNT],
   "catalog/search-view/search-filters/search-filters.tsx": [DISCOVER],
   "catalog/species-page/species-page.tsx": [DISCOVER, COLLECTION, PROFILE],
+  "catalog/species-page/repropose/repropose.tsx": [DISCOVER, COLLECTION, PROFILE],
   "collection/other-pages/difficulty-page/difficulty-page.tsx": [COLLECTION],
   "collection/plants-screen/plant-layers/plant-layer/plant-care-tab/plant-care-tab.tsx": [
     COLLECTION,

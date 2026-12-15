@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-/** Tailwind `lg` (1024 px): from this width a layer is a pane beside the list (US-QS-15). */
+/** Tailwind `lg` (1024 px): from this width a pushed page is a pane beside the list and a layer is a centred dialog over the split view (US-QS-15, US-QS-32). */
 const LG_QUERY = "(min-width: 1024px)";
 
 function subscribeLg(onChange: () => void): () => void {

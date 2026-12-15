@@ -10,6 +10,7 @@ import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/loa
 import { loadReviewList } from "../review-api";
 import { isBatch } from "../review-text";
 import { CaseDecide } from "./case-decide/case-decide";
+import { CaseHistory } from "./case-history/case-history";
 import { DecidedCase } from "./case-decided/case-decided";
 import { CaseName, CaseNotes, CaseSections } from "./case-sections/case-sections";
 import { CaseSkeleton } from "./case-skeleton/case-skeleton";
@@ -32,8 +33,8 @@ function CaseNotFound() {
 }
 
 /**
- * An open case or an operator batch on one page (US-BES-10): the name, the kind and age, the facts, the texts, then the
- * decision. A proposal ends in "Entscheiden" with its three buttons; a batch is approved already, so only an operator has a
+ * An open case or an operator batch on one page (US-BES-10): the name, the kind and age, the facts, the texts, the earlier
+ * versions of a proposal that was proposed again (Q-166), then the decision. A proposal ends in "Entscheiden" with its three buttons; a batch is approved already, so only an operator has a
  * decision left, the take-back.
  */
 function OpenCase(props: {
@@ -48,6 +49,7 @@ function OpenCase(props: {
       <CaseName name={entry.species?.latinName} />
       <CaseNotes entry={entry} now={now} />
       <CaseSections species={entry.species} />
+      <CaseHistory history={entry.history} />
       {!isBatch(entry) && <CaseDecide entry={entry} actions={actions} />}
       {isBatch(entry) && operator && (
         <TakeBackSection caseId={entry.reviewCase.id} actions={actions} />

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { useState } from "react";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -55,7 +55,7 @@ describe("US-QS-32 · DS-59 · SG-NAV-04 a pushed page shows in the side pane of
     const pane = slot();
     expect(pane).not.toBeNull();
     expect(pane?.contains(screen.getByRole("heading", { name: "Bogenhanf" }))).toBe(true);
-    // The pane column is the one the layers use: the frame's second column, after the content (DS-59).
+    // The pane column is the frame's second column, after the content (DS-59).
     expect(
       pane?.parentElement?.previousElementSibling?.contains(
         screen.getByText("Die Liste der Arten"),
@@ -71,7 +71,7 @@ describe("US-QS-32 · DS-59 · SG-NAV-04 a pushed page shows in the side pane of
     expect(screen.queryByRole("heading", { name: "Bogenhanf" })).toBeNull();
   });
 
-  it("US-QS-32 the pushed page is the scroll region of the side pane: it scrolls inside itself, like the pane of a layer (DS-61)", () => {
+  it("US-QS-32 the pushed page is the scroll region of the side pane: it scrolls inside itself (DS-61)", () => {
     setViewportWidth(1280);
     render(app());
     const classes = (slot()?.className ?? "").split(" ");
@@ -89,26 +89,36 @@ describe("US-QS-32 · DS-59 · SG-NAV-04 a pushed page shows in the side pane of
     expect(slot()?.hasAttribute("data-scroll-region")).toBe(true);
   });
 
-  it("US-QS-32 a layer of the page opens in the same pane and takes its place while it is open; the page is back, with its input, when it closes", async () => {
+  it("US-QS-32 · SG-SHEET-02 a layer of the page opens as a centred dialog over the split view and never takes the pane: the page stays on screen with its input, before, while and after the layer", async () => {
     setViewportWidth(1280);
     render(app());
     await userEvent.type(screen.getByRole("textbox", { name: "Notiz" }), "Licht prüfen", {
       advanceTimers: vi.advanceTimersByTime,
     });
+    const pane = slot();
     await userEvent.click(screen.getByRole("button", { name: "Pflegeprofil" }), {
       advanceTimers: vi.advanceTimersByTime,
     });
     expect(screen.getByTestId("where").textContent).toBe(
       "/collection/species/a1?view=species&sheet=care",
     );
-    const layer = await screen.findByRole("complementary", { name: "Mein Pflegeprofil" });
-    expect(layer.parentElement).toBe(slot()?.parentElement);
-    expect(slot()?.className.split(" ")).toContain("hidden");
-    // Closing the layer shows the page as it was: it stayed mounted, so nothing typed is lost.
-    await userEvent.click(screen.getByRole("button", { name: "Schließen" }), {
+    const layer = await screen.findByRole("dialog", { name: "Mein Pflegeprofil" });
+    expect(layer.className).toContain("-translate-x-1/2");
+    expect(screen.queryByRole("complementary")).toBeNull();
+    // The pane column holds the page and nothing else, and the page is not hidden, not remounted.
+    expect(slot()).toBe(pane);
+    expect(pane?.parentElement?.contains(layer)).toBe(false);
+    expect(pane?.parentElement?.childElementCount).toBe(1);
+    expect(pane?.className.split(" ")).not.toContain("hidden");
+    // Closing the layer leaves the page as it was: it never left, so nothing typed is lost.
+    // The dialog takes the pointer from the page when its layer settles; the fake timers run that on request.
+    await act(async () => void vi.advanceTimersByTime(100));
+    await userEvent.click(within(layer).getByRole("button", { name: "Schließen" }), {
       advanceTimers: vi.advanceTimersByTime,
     });
-    expect(slot()?.className.split(" ")).not.toContain("hidden");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(slot()).toBe(pane);
+    expect(pane?.className.split(" ")).not.toContain("hidden");
     expect((screen.getByRole("textbox", { name: "Notiz" }) as HTMLInputElement).value).toBe(
       "Licht prüfen",
     );

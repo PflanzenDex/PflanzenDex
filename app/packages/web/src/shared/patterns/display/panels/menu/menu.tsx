@@ -51,8 +51,8 @@ function moveFocus(event: React.KeyboardEvent<HTMLElement>) {
  * its width is at most 100vw minus 32 px and its entries wrap instead of being cut. It stays inside the visible window
  * vertically too: when it does not fit below the trigger (the "Mehr" menu of a plant in a layer at half height) it opens
  * above it, and when it fits in neither place it takes the side with more room, is cut to that room and scrolls, so
- * every entry stays reachable (`placeInWindow`). Escape and a press outside close the menu only, not a dialog, sheet
- * or layer pane around it (`usePopup`).
+ * every entry stays reachable (`placeInWindow`). Escape and a press outside close the menu only, not a dialog or sheet
+ * around it (`usePopup`).
  */
 export function Menu(props: MenuProps) {
   const { open, setOpen, close, rootRef, triggerRef, panelRef } = usePopup();

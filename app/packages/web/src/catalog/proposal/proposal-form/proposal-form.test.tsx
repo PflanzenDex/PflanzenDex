@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { EMPTY_PROPOSAL } from "../../shared/schemas";
 import { ProposalForm } from "./proposal-form";
 
 // US-QS-32 · SG-FORM-01 (issue 1993, F-0245): an optional field says "(optional)", a required one says nothing, and the
@@ -63,5 +64,37 @@ describe("US-QS-32 · SG-FORM-01 the species proposal marks its fields", () => {
         .map((id) => document.getElementById(id)?.textContent);
     expect(hintOf(etiolation)).toContain("Wie zeigt deine Pflanze Lichtmangel?");
     expect(hintOf(success)).toContain("Woran erkennst du, dass es deiner Pflanze gut geht?");
+  });
+});
+
+describe("US-BES-10 · Q-166 the form of a proposal that is proposed again", () => {
+  const initial = {
+    ...EMPTY_PROPOSAL,
+    latinName: "Echeveria elegans",
+    growthMeasure: "rosette_diameter",
+    etiolationSigns: "Rosette streckt sich.",
+    successCriteria: "Dichte Rosette.",
+  };
+
+  it("US-BES-10 · Q-166 it starts with the given values, not the empty form, and shows the reason above the fields", () => {
+    render(
+      <ProposalForm
+        initial={initial}
+        reason="Quelle fehlt."
+        onSend={vi.fn(async () => null)}
+        onExisting={vi.fn()}
+      />,
+    );
+    const name = screen.getByLabelText(/Lateinischer Name/) as HTMLInputElement;
+    expect(name.value).toBe("Echeveria elegans");
+    const reason = screen.getByText("Quelle fehlt.");
+    expect(reason.closest("dl")?.textContent).toContain("Grund der Zurückweisung");
+    expect(reason.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+  });
+
+  it("US-BES-10 · Q-166 a new proposal has no reason block", () => {
+    render(<ProposalForm onSend={vi.fn(async () => null)} onExisting={vi.fn()} />);
+    expect(screen.queryByText("Grund der Zurückweisung")).toBeNull();
+    expect((screen.getByLabelText(/Lateinischer Name/) as HTMLInputElement).value).toBe("");
   });
 });

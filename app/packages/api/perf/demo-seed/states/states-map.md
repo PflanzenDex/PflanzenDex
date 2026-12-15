@@ -38,6 +38,9 @@ stay manual with the reason given in their row. Tracked in #1072 (US-DEV-01).
   the profile, so a second base run does not clash with a handed-over row.
 - Clara's Hoya cutting: Ben's request is accepted and Clara confirms her side only (one-sided handover).
 - Clara has the reviewer and the operator role. Anna's deck gets two decisions (Yes, No).
+- Ben's proposal „Hoya lacunosa“ (no source) is rejected by Clara with the reason „Lichtbedarf nicht belegt: bitte eine Quelle
+  nennen.“. It is out of the open queue and in Clara's decided list, and Ben's species read offers „Erneut vorschlagen“
+  (`reproposeAvailable`; one-screen: `species-profile-repropose`, US-BES-10, Q-166).
 - Demo values are assumptions, not measured data: prices, the Hoya kerrii light need, the proposal source
   "Demo-Quelle (Annahme)", the lux reading. They are marked as such in the code and in the UI texts they feed.
 

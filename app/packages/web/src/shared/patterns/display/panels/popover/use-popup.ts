@@ -14,11 +14,9 @@ const openPopups: object[] = [];
  * resize of the window or the visual viewport and on every scroll. Listeners exist only while open, so closed popups cost nothing.
  *
  * Escape and a press outside are caught on `window` in the capture phase (US-QS-32, F-0356). A Radix dialog or a Vaul
- * sheet around the popup listens on `document` and would close with it, and a layer pane would take the Escape in its
- * React handler. The topmost popup stops the Escape there. A press outside stops there only when it lands on the backdrop
+ * sheet around the popup listens on `document` and would close with it. The topmost popup stops the Escape there. A press outside stops there only when it lands on the backdrop
  * of the dialog or sheet around the popup (the `role="dialog"` ancestor, which is modal and closes on that press); a press
- * on another control of that dialog or sheet, a press on the page behind an open layer pane (not modal, it does not close
- * on a press), or a press with no dialog around the popup reaches its target, because that control may act on
+ * on another control of that dialog or sheet, or a press with no dialog around the popup, reaches its target, because that control may act on
  * `pointerdown`. Focus leaving the root still closes the popup on `document`, as before.
  */
 export function usePopup() {

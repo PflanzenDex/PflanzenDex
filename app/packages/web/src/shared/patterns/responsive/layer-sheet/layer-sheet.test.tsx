@@ -195,7 +195,7 @@ describe("LayerSheet (US-QS-15)", () => {
   });
 
   // The app runs under StrictMode, which mounts and unmounts each effect once more: the layer keeps the focus while open.
-  const mountedOnlyEscape = async (width: number, role: "dialog" | "complementary") => {
+  const mountedOnlyEscape = async (width: number) => {
     setViewportWidth(width);
     render(
       <StrictMode>
@@ -208,7 +208,7 @@ describe("LayerSheet (US-QS-15)", () => {
     );
     const opener = screen.getByRole("button", { name: "Karte" });
     await userEvent.click(opener);
-    const layer = await screen.findByRole(role, { name: "Karte" });
+    const layer = await screen.findByRole("dialog", { name: "Karte" });
     await waitFor(() => expect(layer.contains(document.activeElement)).toBe(true));
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(layer.isConnected).toBe(false));
@@ -216,11 +216,11 @@ describe("LayerSheet (US-QS-15)", () => {
   };
 
   it("US-QS-15 a layer mounted only while its address names it returns the focus to its opener, as a sheet (issue 1661)", async () => {
-    await mountedOnlyEscape(360, "dialog");
+    await mountedOnlyEscape(360);
   });
 
-  it("US-QS-15 a layer mounted only while its address names it returns the focus to its opener, as a pane (issue 1661)", async () => {
-    await mountedOnlyEscape(1100, "complementary");
+  it("US-QS-15 · US-QS-32 a layer mounted only while its address names it returns the focus to its opener, as a centred dialog from 1024 px (issue 1661)", async () => {
+    await mountedOnlyEscape(1100);
   });
 
   it("US-QS-15 Escape closes the layer", async () => {
@@ -232,26 +232,31 @@ describe("LayerSheet (US-QS-15)", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("US-QS-15 from 1024 px it is a pane with a heading that takes the focus, Escape closes it", async () => {
+  it("US-QS-32 · SG-SHEET-02 from 1024 px it is a centred dialog with a heading that takes the focus, Escape closes it and the opener has the focus again", async () => {
     setViewportWidth(1024);
     render(<Example />);
     const opener = screen.getByRole("button", { name: "Licht" });
     await userEvent.click(opener);
-    const pane = screen.getByRole("complementary", { name: "Lichtzonen" });
-    expect(pane).toBeTruthy();
-    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Lichtzonen" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
-    await userEvent.keyboard("{Escape}");
+    const dialog = await screen.findByRole("dialog", { name: "Lichtzonen" });
+    expect(dialog.className).toContain("-translate-x-1/2");
     expect(screen.queryByRole("complementary")).toBeNull();
-    expect(document.activeElement).toBe(opener);
+    expect(document.querySelector("[data-layer-pane]")).toBeNull();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Lichtzonen" })),
+    );
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(opener));
   });
 
-  it("US-QS-15 the pane has a close button and shows the one primary action", async () => {
+  it("US-QS-32 · SG-SHEET-04 from 1024 px the dialog has a close button and shows the one primary action in its top bar", async () => {
     setViewportWidth(1280);
     render(<Example at="/?sheet=licht" />);
-    expect(screen.getByRole("button", { name: "Sichern" })).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Schließen" }));
-    expect(screen.queryByRole("complementary")).toBeNull();
+    const dialog = await screen.findByRole("dialog", { name: "Lichtzonen" });
+    const trailing = dialog.querySelector("[data-top-bar-trailing]") as HTMLElement;
+    expect(within(trailing).getByRole("button", { name: "Sichern" })).toBeTruthy();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Schließen" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("US-QS-15 below 768 px it is a sheet, from 768 px a dialog", async () => {
@@ -265,7 +270,7 @@ describe("LayerSheet (US-QS-15)", () => {
     );
   });
 
-  it("US-QS-15 a layer holds no list that pages by a free height: sheet, dialog and pane keep no class for it, and a list in any of them is scroll content", async () => {
+  it("US-QS-15 a layer holds no list that pages by a free height: sheet and dialog keep no class for it, and a list in either is scroll content", async () => {
     setViewportWidth(360);
     render(<Example at="/?sheet=licht" />);
     const sheet = await screen.findByRole("dialog", { name: "Lichtzonen" });
@@ -274,45 +279,46 @@ describe("LayerSheet (US-QS-15)", () => {
     act(() => setViewportWidth(800));
     expect(screen.getByRole("dialog", { name: "Lichtzonen" }).className).not.toContain("page-fit");
     act(() => setViewportWidth(1280));
-    const pane = screen.getByRole("complementary", { name: "Lichtzonen" });
-    expect(pane.className).not.toContain("page-fit");
-    // The pane is a layer too: what it holds is in the layer scope, so a list there does not page.
-    expect(pane.querySelector("[data-layer-body] > [data-scroll-region]")).not.toBeNull();
+    // From 1024 px it is the same dialog: what it holds is in the layer scope, so a list there does not page.
+    const wide = screen.getByRole("dialog", { name: "Lichtzonen" });
+    expect(wide.className).not.toContain("page-fit");
+    expect(wide.querySelector("[data-layer-body] > [data-scroll-region]")).not.toBeNull();
   });
 
-  it("US-QS-15 from 1024 px the pane takes the frame's second column, beside the content and top-aligned with it", () => {
+  it("US-QS-32 · DS-59 from 1024 px a layer never takes the frame's second column: the pane column stays empty and the layer is a centred dialog outside the frame", () => {
     setViewportWidth(1440);
     const warn = vi.spyOn(console, "warn");
     render(<Example at="/?sheet=licht" />);
-    const pane = screen.getByRole("complementary", { name: "Lichtzonen" });
-    expect(pane.hasAttribute("data-layer-pane")).toBe(true);
-    // A layer inside a frame never triggers the dev warning, so a regression fails here (US-QS-15).
+    const dialog = screen.getByRole("dialog", { name: "Lichtzonen" });
+    expect(dialog.className).toContain("-translate-x-1/2");
+    // A layer inside a frame never triggers a dev warning, so a regression fails here (US-QS-15).
     expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
-    const slot = pane.parentElement;
-    const frame = slot?.parentElement;
-    expect(frame).toBeTruthy();
-    // The frame's first child is the content column (the opener sits in it), the slot is the second one.
-    expect(frame?.firstElementChild?.contains(screen.getByRole("button", { name: "Licht" }))).toBe(
-      true,
-    );
-    expect(slot?.previousElementSibling).toBe(frame?.firstElementChild);
+    const frame = document.querySelector("[data-layer-host]") as HTMLElement;
+    expect(frame.contains(dialog)).toBe(false);
+    // The frame's first child is the content column (the opener sits in it), the slot is the second one and holds no layer.
+    const slot = frame.lastElementChild as HTMLElement;
+    expect(
+      frame.firstElementChild?.contains(screen.getByText("Licht", { selector: "button" })),
+    ).toBe(true);
+    expect(slot).not.toBe(frame.firstElementChild);
+    expect(slot.childElementCount).toBe(0);
   });
 
-  it("US-QS-15 · US-QS-18 the content column is at most 720 px and centred, so the pane beside it takes the rest of the frame", () => {
+  it("US-QS-15 · US-QS-18 · US-QS-32 the content column is at most 720 px and centred while a layer is open, and no pane takes the rest of the frame", () => {
     setViewportWidth(1440);
     render(<Example at="/?sheet=licht" />);
-    const pane = screen.getByRole("complementary", { name: "Lichtzonen" });
-    const content = pane.parentElement?.previousElementSibling as HTMLElement;
-    expect(content.contains(screen.getByRole("button", { name: "Licht" }))).toBe(true);
-    // The cap is the content's own (DS-59): a pane never shrinks the frame below the content (US-QS-15, #1027).
+    const content = (document.querySelector("[data-layer-host]") as HTMLElement)
+      .firstElementChild as HTMLElement;
+    expect(content.contains(screen.getByText("Licht", { selector: "button" }))).toBe(true);
+    // The cap is the content's own (DS-59).
     expect(content.className).toContain("max-w-180");
     expect(content.className).toContain("mx-auto");
     // The column takes the frame's width: a centred box without it shrinks to its widest content (issue 1019).
     expect(content.className).toContain("w-full");
   });
 
-  it("US-QS-15 a layer in a component deep inside the frame still opens in the frame's pane, not in its own place", () => {
+  it("US-QS-32 a layer in a component deep inside the frame is a dialog too, not in the pane column and not in its own place", () => {
     setViewportWidth(1440);
     const warn = vi.spyOn(console, "warn");
     function Deep() {
@@ -334,10 +340,11 @@ describe("LayerSheet (US-QS-15)", () => {
         </LayerHost>
       </MemoryRouter>,
     );
-    const pane = screen.getByRole("complementary", { name: "Lichtzonen" });
-    const frame = pane.parentElement?.parentElement;
-    expect(frame?.firstElementChild?.contains(screen.getByText("Tiefe Liste"))).toBe(true);
-    expect(frame?.lastElementChild).toBe(pane.parentElement);
+    const dialog = screen.getByRole("dialog", { name: "Lichtzonen" });
+    const frame = document.querySelector("[data-layer-host]") as HTMLElement;
+    expect(frame.firstElementChild?.contains(screen.getByText("Tiefe Liste"))).toBe(true);
+    expect(frame.contains(dialog)).toBe(false);
+    expect((frame.lastElementChild as HTMLElement).childElementCount).toBe(0);
     expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
   });
@@ -387,7 +394,7 @@ describe("LayerSheet (US-QS-15)", () => {
     expect(ungatedRing(title.className)).toEqual([]);
   });
 
-  it("US-QS-15: a layer that starts with a text field keeps the focus in it, also in the desktop pane", async () => {
+  it("US-QS-15: a layer that starts with a text field keeps the focus in it, also in the dialog from 1024 px", async () => {
     // Owner decision of 31.10. (issue 1104): the wish form starts in its species search on every width.
     for (const width of [360, 800, 1440]) {
       setViewportWidth(width);
@@ -410,7 +417,7 @@ describe("LayerSheet (US-QS-15)", () => {
     }
   });
 
-  it("US-QS-15 a LayerSheet outside a LayerHost warns in dev when it opens beside the content", () => {
+  it("US-QS-32 a LayerSheet outside a LayerHost is a centred dialog from 1024 px as well, and says nothing in dev: the dialog needs no frame", async () => {
     setViewportWidth(1440);
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     try {
@@ -421,10 +428,9 @@ describe("LayerSheet (US-QS-15)", () => {
           </LayerSheet>
         </MemoryRouter>,
       );
-      expect(screen.getByRole("complementary", { name: "Lichtzonen" })).toBeTruthy();
-      expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining('"licht" renders outside a LayerHost'),
-      );
+      expect(await screen.findByRole("dialog", { name: "Lichtzonen" })).toBeTruthy();
+      expect(screen.queryByRole("complementary")).toBeNull();
+      expect(warn).not.toHaveBeenCalled();
     } finally {
       warn.mockRestore();
     }
@@ -522,10 +528,10 @@ function renderTyping(entries: string[], index: number, save = false) {
 
 const QUESTION = { name: "Eingabe verwerfen?" };
 
-/** Opens the layer from its opener and types into its field; from 1024 px the layer is a pane, not a dialog. */
-async function openAndType(text: string, role: "dialog" | "complementary" = "dialog") {
+/** Opens the layer from its opener and types into its field; the layer is a sheet or a dialog at every width. */
+async function openAndType(text: string) {
   await userEvent.click(screen.getByRole("button", { name: "Notiz" }));
-  const layer = await screen.findByRole(role, { name: "Notiz" });
+  const layer = await screen.findByRole("dialog", { name: "Notiz" });
   await userEvent.type(within(layer).getByLabelText("Text"), text);
   return layer;
 }
@@ -580,10 +586,10 @@ describe("US-QS-32 a layer asks before it discards typed input (SG-FORM-06, SG-S
     expect(seen.search).toBe("");
   });
 
-  it("US-QS-32 from 1024 px the pane asks as well: Escape and its close control, Weiter bearbeiten keeps the pane", async () => {
+  it("US-QS-32 from 1024 px the centred dialog asks as well: Escape and its close control, Weiter bearbeiten keeps the dialog and its input", async () => {
     setViewportWidth(1280);
     renderTyping(["/start"], 0);
-    const pane = await openAndType("Basilikum", "complementary");
+    const dialog = await openAndType("Basilikum");
     await userEvent.keyboard("{Escape}");
     await userEvent.click(
       within(await screen.findByRole("dialog", QUESTION)).getByRole("button", {
@@ -591,12 +597,14 @@ describe("US-QS-32 a layer asks before it discards typed input (SG-FORM-06, SG-S
       }),
     );
     await waitFor(() => expect(screen.queryByRole("dialog", QUESTION)).toBeNull());
-    await userEvent.click(within(pane).getByRole("button", { name: "Schließen" }));
+    expect((within(dialog).getByLabelText("Text") as HTMLInputElement).value).toBe("Basilikum");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Schließen" }));
     const question = await screen.findByRole("dialog", QUESTION);
     // While the question is open, the layer behind it is hidden from assistive technology, but it is still there.
-    expect(screen.getByRole("complementary", { name: "Notiz", hidden: true })).toBeTruthy();
+    expect(dialog.isConnected).toBe(true);
+    expect(dialog.getAttribute("aria-hidden")).toBe("true");
     await userEvent.click(within(question).getByRole("button", { name: "Eingabe verwerfen" }));
-    await waitFor(() => expect(screen.queryByRole("complementary", { name: "Notiz" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Notiz" })).toBeNull());
   });
 
   it("US-QS-32 the close control of a dialog from md asks while input is unsaved", async () => {
