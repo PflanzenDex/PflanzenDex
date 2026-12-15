@@ -10,6 +10,9 @@ export const THEMES = ["light", "dark"] as const;
 export type Theme = (typeof THEMES)[number];
 export const TEXT_SIZES = ["100", "200"] as const;
 export type TextSize = (typeof TEXT_SIZES)[number];
+// The browser engine of a run (ENGINE, issue 2911): Chromium (the default) or Playwright's WebKit build.
+export const ENGINES = ["chromium", "webkit"] as const;
+export type Engine = (typeof ENGINES)[number];
 
 /** A device of the matrix: an emulated context, or the real phone (`phone: true`). */
 export interface Device {
@@ -57,6 +60,15 @@ export const EMULATED_DEVICES: readonly Device[] = [
 
 /** Every device id of the matrix, the emulated ones first. The real phone has no size of its own: it reports its own. */
 export const DEFAULT_DEVICES: readonly DeviceId[] = EMULATED_DEVICES.map((d) => d.id);
+
+/** The devices each engine runs (issue 2911): Chromium the whole matrix, WebKit the iPhone 16 size only. `defaults` is a blank DEVICE. */
+export const ENGINE_DEVICES: Record<
+  Engine,
+  { allowed: readonly DeviceId[]; defaults: readonly DeviceId[] }
+> = {
+  chromium: { allowed: DEVICE_IDS, defaults: DEFAULT_DEVICES },
+  webkit: { allowed: ["iphone16"], defaults: ["iphone16"] },
+};
 
 /** The emulated device of an id, or undefined for `phone` (which the spec connects to). */
 export function emulatedOf(id: DeviceId): Device | undefined {

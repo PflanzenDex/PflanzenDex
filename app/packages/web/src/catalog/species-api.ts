@@ -4,6 +4,12 @@ import { call, createWrite, type Response, type WriteOptions } from "../shared/d
 type FetchFn = typeof fetch;
 
 /**
+ * A species as the profile loads it: `reproposeAvailable` is true only for the creator's own rejected proposal, which
+ * may be proposed again (US-BES-10). Older answers carry no flag.
+ */
+export type SpeciesView = Species & { readonly reproposeAvailable?: boolean };
+
+/**
  * The page of a search (FR-BES-24): the shown hits and whether more species match. Species the account may see
  * (approved and own proposals); an empty text lists all.
  */
@@ -31,8 +37,8 @@ export const loadSpecies = (
   token: string,
   id: string,
   fetchFn: FetchFn = fetch,
-): Promise<Response<Species>> =>
-  call<Species>(fetchFn, `${api}/species/${encodeURIComponent(id)}`, token);
+): Promise<Response<SpeciesView>> =>
+  call<SpeciesView>(fetchFn, `${api}/species/${encodeURIComponent(id)}`, token);
 
 /** Creates the proposal; the repeat-guard key is the caller's (`options.key`, US-QS-03). */
 export async function propose(
@@ -42,5 +48,23 @@ export async function propose(
   options: WriteOptions,
 ): Promise<Response<Species>> {
   const r = await createWrite(api, token, options)("POST", "/species", input);
+  return r.ok ? { ok: true, value: r.value as Species } : r;
+}
+
+/**
+ * Proposes the rejected species `target.id` again with the values in `target.input` (US-BES-10): the species keeps its id and
+ * is a proposal again. The repeat-guard key is the caller's (`options.key`, US-QS-03).
+ */
+export async function reproposeSpecies(
+  api: string,
+  token: string,
+  target: { id: string; input: Record<string, unknown> },
+  options: WriteOptions,
+): Promise<Response<Species>> {
+  const r = await createWrite(api, token, options)(
+    "POST",
+    `/species/${encodeURIComponent(target.id)}/repropose`,
+    target.input,
+  );
   return r.ok ? { ok: true, value: r.value as Species } : r;
 }

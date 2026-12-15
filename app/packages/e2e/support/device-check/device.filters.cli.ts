@@ -7,6 +7,7 @@ import { loadFlows } from "./flow";
 // no database, Keycloak, server or browser is started for a wrong filter.
 
 const raw: RawFilters = {
+  DEVICE_CHECK_ENGINE: process.env["DEVICE_CHECK_ENGINE"],
   DEVICE_CHECK_SCREEN: process.env["DEVICE_CHECK_SCREEN"],
   DEVICE_CHECK_FLOW: process.env["DEVICE_CHECK_FLOW"],
   DEVICE_CHECK_DEVICE: process.env["DEVICE_CHECK_DEVICE"],
@@ -22,7 +23,7 @@ try {
     flows: flows.map((f) => f.name),
   });
   console.log(
-    `device-check: ${cellCount(filters)} cells (${filters.screens.length} screens, ${filters.flows.length} flows)`,
+    `device-check: ${cellCount(filters)} cells (${filters.screens.length} screens, ${filters.flows.length} flows), engine ${filters.engine}`,
   );
 } catch (error) {
   console.error((error as Error).message);

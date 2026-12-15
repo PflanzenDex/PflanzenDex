@@ -11,6 +11,7 @@ import {
 } from "./report.cells";
 import type { Cell } from "./device";
 import { cellName } from "./device";
+import { engineOf } from "./device.filters";
 import { countsOf, rowOf, summaryJson, summaryMarkdown, type RunMeta } from "./report.render";
 
 // Playwright reporter of the device check (US-DEV-01, issue 2504): after the run it reads the cell records of the run folder,
@@ -18,6 +19,7 @@ import { countsOf, rowOf, summaryJson, summaryMarkdown, type RunMeta } from "./r
 // gates, which share the config), so `make one-screen` and `make a11y-routes` print nothing from here.
 
 const FILTER_VARS = [
+  "DEVICE_CHECK_ENGINE",
   "DEVICE_CHECK_SCREEN",
   "DEVICE_CHECK_FLOW",
   "DEVICE_CHECK_DEVICE",
@@ -52,16 +54,22 @@ const NOTES = [
   "The emulated devices run in the pinned browser container with a 1-pixel tolerance; a difference of one rendering to another is not a finding.",
 ];
 
+/** The limit of the WebKit engine (issue 2911): Playwright's WebKit build, not Safari on an iPhone. */
+const WEBKIT_NOTE =
+  "WebKit is Playwright's WebKit build, not Safari on an iPhone: the keyboard, the system UI and other iOS behaviour are not checked.";
+
 /** Writes the summary of a run folder and prints its table; returns the summary path (empty when the run wrote no cell). */
 export function writeSummary(runDir: string, startedAt: string): string {
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- the run folder of this tool
   if (!existsSync(cellsDirOf(runDir))) return "";
   const records = readCells(runDir);
+  const engine = engineOf(process.env["DEVICE_CHECK_ENGINE"]);
   const meta: RunMeta = {
     startedAt,
+    engine,
     filters: filtersLine(),
     phone: phoneLineOf(records),
-    notes: NOTES,
+    notes: engine === "webkit" ? [...NOTES, WEBKIT_NOTE] : NOTES,
   };
   const json = join(runDir, "summary.json");
   const md = join(runDir, "summary.md");
@@ -73,6 +81,7 @@ export function writeSummary(runDir: string, startedAt: string): string {
   const lines = [
     "",
     `device-check: ${records.length} cells, pass ${counts.pass}, fail ${counts.fail}, error ${counts.error}, skipped ${counts.skipped}`,
+    `device-check: engine ${meta.engine}`,
     `device-check: phone: ${meta.phone}`,
     ...records.map((r) => `device-check: ${rowOf(r)}`),
     `device-check: summary ${md}`,

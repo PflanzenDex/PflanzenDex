@@ -493,13 +493,29 @@ describe("US-BES-10 take back an approval over HTTP (Q-165)", () => {
     expect(await statusOfSpecies(p.speciesId)).toBe("reviewed");
   });
 
-  it("US-BES-10 the operator's take-back is refused on a host whose owner bypasses no row security: 503 review.take_back_unavailable, nothing changes (#907)", async () => {
+  it("US-BES-10 the operator's take-back of an approval no other keeper uses: 200, the case is a proposal again (the owner bypasses no row security, #907)", async () => {
     const p = await approve(subKeeper);
     expect(
       await takeBack(subOperator, p.caseId, { reason: "Lichtbedarf nicht geprüft" }),
+    ).toMatchObject({ status: 200 });
+    expect(await statusOfSpecies(p.speciesId)).toBe("proposal");
+  });
+
+  it("US-BES-10 the operator's take-back is refused while another keeper's specimen uses the species: 409 review.approval_in_use with the count, nothing changes", async () => {
+    const p = await approve(subKeeper);
+    expect(
+      (
+        await call(subOther, "POST", "/specimens", {
+          speciesId: p.speciesId,
+          timeZone: "Europe/Berlin",
+        })
+      ).status,
+    ).toBe(201);
+    expect(
+      await takeBack(subOperator, p.caseId, { reason: "Lichtbedarf nicht geprüft" }),
     ).toMatchObject({
-      status: 503,
-      body: { error: { code: "review.take_back_unavailable" } },
+      status: 409,
+      body: { error: { code: "review.approval_in_use", data: { specimens: 1, careProfiles: 0 } } },
     });
     expect(await statusOfSpecies(p.speciesId)).toBe("reviewed");
   });

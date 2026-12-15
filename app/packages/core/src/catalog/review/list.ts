@@ -7,6 +7,7 @@ import {
   OPEN,
   PROPOSAL_STATUS_AI_UNREVIEWED,
   type ApprovedDuplicate,
+  type Reproposal,
   type ReviewCase,
   type ReviewStore,
 } from "../types";
@@ -39,6 +40,8 @@ export interface ReviewEntry {
   readonly similar: readonly SimilarSpecies[];
   /** Near-spelling duplicates (Q-164); the merge target of the reviewer's "Mit … zusammenführen" (US-BES-10). */
   readonly nearSpelling: readonly NearSpelling[];
+  /** Earlier rejections of this case that the creator proposed again, oldest first (US-BES-10, Q-166). */
+  readonly history: readonly Reproposal[];
 }
 
 export interface ReviewList {
@@ -112,6 +115,10 @@ export async function catalogList(
   if (userId === null) return failed(appError("access.not_signed_in"));
   if ((await store.roles(userId)).length === 0) return failed(appError("access.denied"));
   const cases = await store.listForReview(userId);
+  const history = await store.reproposals(
+    userId,
+    cases.map((c) => c.id),
+  );
   const entries = await Promise.all(
     cases.map(async (reviewCase): Promise<ReviewEntry> => {
       const content =
@@ -131,6 +138,7 @@ export async function catalogList(
             : [],
         similar,
         nearSpelling,
+        history: history.filter((h) => h.caseId === reviewCase.id),
       };
     }),
   );

@@ -19,6 +19,7 @@ export type {
   ReviewDecision,
   ApprovalUse,
   DecidedRow,
+  Reproposal,
 } from "./types";
 export type { NearSpelling, ReviewEntry, ReviewList, SimilarSpecies } from "./review/list";
 export type { ApprovalIssue } from "./review/approval";
@@ -31,6 +32,7 @@ export {
   speciesExact,
   speciesExisting,
   speciesPropose,
+  speciesRepropose,
   speciesSchema,
   normalize,
   parseLatin,

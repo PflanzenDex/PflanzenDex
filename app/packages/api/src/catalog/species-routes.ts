@@ -1,4 +1,10 @@
-import { speciesLoad, speciesSearch, speciesPropose, appError } from "@pflanzendex/core";
+import {
+  speciesLoad,
+  speciesSearch,
+  speciesPropose,
+  speciesRepropose,
+  appError,
+} from "@pflanzendex/core";
 import { SpeciesPostgres, IdempotencyPostgres } from "@pflanzendex/db";
 import { Hono } from "hono";
 import type { Pool } from "pg";
@@ -9,8 +15,8 @@ export const SPECIES_PATHS = ["/species"] as const;
 
 /**
  * Species catalog (US-BES-01). Reading returns what the account may see: approved species and its own
- * proposals (FR-BES-11). Writing goes only through `species.propose` (review status `proposal`, P-03).
- * A foreign or unknown species looks the same: 404.
+ * proposals (FR-BES-11). Writing goes only through `species.propose` and `catalog.repropose` (review status `proposal`,
+ * P-03; a rejected proposal goes back to the queue in place, US-BES-10). A foreign or unknown species looks the same: 404.
  */
 export function speciesRoutes(pool: Pool): Hono<AuthEnv> {
   const species = new SpeciesPostgres(pool);
@@ -27,6 +33,13 @@ export function speciesRoutes(pool: Pool): Hono<AuthEnv> {
   });
   routes.post("/species", async (c) =>
     write(c, deps, speciesPropose(species), { input: await body(c), success: 201 }),
+  );
+  // Proposes a rejected proposal of the caller again, in place (US-BES-10, Q-166); the id comes from the path.
+  routes.post("/species/:id/repropose", async (c) =>
+    write(c, deps, speciesRepropose(species), {
+      input: { ...(await body(c)), id: c.req.param("id") },
+      success: 200,
+    }),
   );
   return routes;
 }

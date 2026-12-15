@@ -66,6 +66,7 @@ export const entry = (
     issues: [],
     similar: [],
     nearSpelling: [],
+    history: [],
     ...over,
   }) as ReviewEntry;
 

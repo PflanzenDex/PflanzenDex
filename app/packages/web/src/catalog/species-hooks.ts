@@ -1,17 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import type { Species, SpeciesSearch } from "@pflanzendex/core";
+import type { SpeciesSearch } from "@pflanzendex/core";
 import {
   createKey,
+  entityKey,
   SIGN_IN,
   useInvalidate,
+  useReload,
   useRequest,
   type ApiError,
   type Request,
   useRepeatKey,
   withConflictDismiss,
 } from "../shared/data";
-import { loadSpecies, propose, searchSpeciesPage } from "./species-api";
+import { REVIEW_KEY } from "./review/review-case/use-case-actions";
+import {
+  loadSpecies,
+  propose,
+  reproposeSpecies,
+  searchSpeciesPage,
+  type SpeciesView,
+} from "./species-api";
 
 type Token = () => Promise<string | undefined>;
 export const SEARCH_KEY = ["catalog", "search"] as const;
@@ -83,7 +92,7 @@ export function useSearch(api: string, token: Token, searchText: string) {
 }
 
 /** Loads the profile of a species once one is chosen; an error (also "not visible") is shown, never swallowed. */
-export function useProfile(api: string, token: Token, id: string | null): Request<Species> {
+export function useProfile(api: string, token: Token, id: string | null): Request<SpeciesView> {
   const load = useCallback((t: string) => loadSpecies(api, t, id ?? ""), [api, id]);
   return useRequest({ queryKey: ["catalog", "species", id], token, load, enabled: id !== null });
 }
@@ -104,6 +113,36 @@ export function useSend(api: string, token: Token, onSaved: (id: string) => void
     if (!r.ok) return withConflictDismiss(r.error, PROPOSE, clear);
     searchChanged();
     onSaved(r.value.id);
+    return null;
+  };
+}
+
+/**
+ * Proposes the rejected species of `id` again (US-BES-10): the form is the body, the key belongs to the species. The profile
+ * loads again before the answer returns, so the page behind the layer shows "Vorschlag" when `onSaved` runs; the search and
+ * the review list forget their cached state too. A refusal comes back to the form (`review.not_rejected`, a duplicate);
+ * for `review.not_rejected` the profile loads again, because the page behind shows a state the server no longer has (P-10).
+ */
+export function useRepropose(api: string, token: Token, id: string, onSaved: () => void) {
+  const searchChanged = useInvalidate(SEARCH_KEY);
+  const reviewChanged = useInvalidate(REVIEW_KEY);
+  const profileKey = ["catalog", "species", id] as const;
+  const reload = useReload(profileKey);
+  const keys = useRepeatKey();
+  const scope = entityKey("species", id, "repropose");
+  return async (input: Record<string, unknown>, clear: () => void): Promise<ApiError | null> => {
+    const t = await token();
+    const r = t
+      ? await keys.run((key) => reproposeSpecies(api, t, { id, input }, { key }), scope)
+      : { ok: false as const, error: SIGN_IN };
+    if (!r.ok) {
+      if (r.error.code === "review.not_rejected") await reload();
+      return withConflictDismiss(r.error, scope, clear);
+    }
+    searchChanged();
+    reviewChanged();
+    await reload();
+    onSaved();
     return null;
   };
 }

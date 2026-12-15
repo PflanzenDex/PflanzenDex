@@ -35,6 +35,11 @@ const PROPOSALS: readonly Proposal[] = [
   { latin: "Pilea glauca", german: "Blaugrüne Pilea", lux: 4000 },
 ];
 
+// Ben's proposal without a source, which Clara rejects with a reason (US-BES-10, Q-166): it leaves the queue, and Ben
+// may propose it again (one-screen `species-profile-repropose`). Demo values, like the others above.
+const REJECTED: Proposal = { latin: "Hoya lacunosa", german: "Lacunosa-Hoya", lux: 3000 };
+export const REJECTION_REASON = "Lichtbedarf nicht belegt: bitte eine Quelle nennen.";
+
 const proposalBody = (p: { latin: string; german: string; lux: number; source?: string }) => ({
   latinName: p.latin,
   germanName: p.german,
@@ -57,9 +62,10 @@ const listedNames = async (ctx: Ctx, q: string): Promise<string[]> =>
  * Ben proposes two species (US-BES-10): one with a source (approvable), one without (blocked: "Freigabe noch nicht
  * möglich"). Clara approves the first one, so the catalog gets an approved species, and the second stays open.
  * Then Ben proposes "Hoya kerri" next to the approved "Hoya kerrii": the similar-species hint (Dublette) shows.
+ * Ben's "Hoya lacunosa" is rejected with a reason (US-BES-10, Q-166), so the rejected case shows in Clara's decided list.
  */
 export async function reviewCases(ben: Ctx, clara: Ctx): Promise<void> {
-  for (const p of PROPOSALS) {
+  for (const p of [...PROPOSALS, REJECTED]) {
     if ((await listedNames(ben, p.latin)).includes(p.latin)) continue;
     await ben.api.ok(ben.sub, "POST", "/species", proposalBody(p));
   }
@@ -72,6 +78,13 @@ export async function reviewCases(ben: Ctx, clara: Ctx): Promise<void> {
   if (kerrii)
     await clara.api.ok(clara.sub, "POST", `/review/${kerrii.reviewCase.id}/decide`, {
       status: "reviewed",
+    });
+  // Idempotent: a second run finds the case already decided, so it is not in the open queue any more.
+  const rejected = open.find((e) => e.species?.latinName === REJECTED.latin);
+  if (rejected)
+    await clara.api.ok(clara.sub, "POST", `/review/${rejected.reviewCase.id}/decide`, {
+      status: "rejected",
+      reason: REJECTION_REASON,
     });
   if (!(await listedNames(ben, "Hoya kerri")).includes("Hoya kerri"))
     await ben.api.ok(

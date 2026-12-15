@@ -39,7 +39,6 @@
     "GET /reminders",
     "GET /reminders/settings",
     "GET /reminders/subscriptions",
-    "GET /review",
     "GET /specimens/count",
     "GET /specimens/difficulty",
     "GET /wishes/visible-to-friends",

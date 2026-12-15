@@ -1,6 +1,5 @@
-import type { ReactNode } from "react";
+import { useState } from "react";
 import { useLocation } from "react-router";
-import type { Species } from "@pflanzendex/core";
 import {
   LayerOpener,
   LayerSheet,
@@ -8,21 +7,18 @@ import {
 } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { OFFLINE_NOTE } from "@/shared/patterns/states/request-state/request-state";
-import {
-  useOpenPage,
-  useParentBack,
-  type PageTab,
-} from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { useOpenPage, useParentBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { refusalText } from "@/shared/lib/error-text";
 import type { ApiError } from "../../shared/data";
 import { useProfile, useSearch, useSearchText, useSend } from "../species-hooks";
 import { SpeciesProfile } from "../profile-view/profile-view";
 import { SpeciesSearch } from "../search-view/search-view";
-import type { QuickFilters } from "../search-view/search-filters/search-filters";
 import { ProposalForm } from "../proposal/proposal-form/proposal-form";
 import { ProfileSkeleton } from "../profile-view/profile-view.skeleton";
 import { PROFILE_CARD } from "../profile-view/profile-card";
+import { ReproposeLayer, SavedNotes, profileActions } from "./repropose/repropose";
+import type { SpeciesPageProps } from "./species-page.props";
 import table from "./species-page.de.json";
 
 const t = texts(table);
@@ -39,34 +35,6 @@ const PROPOSAL_SAVED = "proposalSaved";
  * fits the button at 200 % text (issue 1217).
  */
 const CARE_OPENER = "h-auto min-h-12 px-[20px] py-0";
-
-type SpeciesPageProps = {
-  api: string;
-  token: () => Promise<string | undefined>;
-  onChoose: (species: Species) => void;
-  /**
-   * The species page of a tab (US-QS-32): the page shows the profile of this species, the one the address names (a link
-   * from another area, e.g. the Pokédex, US-POK-09). Without it the page is the search of the catalog.
-   */
-  openId?: string | null;
-  /** The tab whose stack holds the species page; "Entdecken" for a link that belongs to no tab. */
-  tab?: PageTab;
-  /** Start the search with this text (a bought wish whose species is not in the catalog yet, US-WUN-05). */
-  initialSearch?: string;
-  /**
-   * A section below the profile of a species that another module provides, e.g. my care profile (US-BES-09, US-QS-14);
-   * the app wires it (`catalog` does not know `collection`).
-   */
-  profileSection?: (species: Species) => ReactNode;
-  /** Shown below the title of a destination (Entdecken, mode Katalog): the headings are h2 (US-QS-14). */
-  embedded?: boolean;
-  /**
-   * The chips "Leicht" and "Noch nicht gefangen" under the search field, with the ids of the caught species that the app
-   * reads from `pokedex` (`null` while unknown); only "Entdecken" sets it, so the collection's hand-over has no chips
-   * (US-QS-15, US-QS-21, issue 2587).
-   */
-  quickFilters?: QuickFilters;
-};
 
 function SearchFailure(props: { error: ApiError; onRetry: () => void }) {
   return (
@@ -125,14 +93,11 @@ function ProfilePage(props: SpeciesPageProps & { openId: string }) {
   const profile = useProfile(props.api, props.token, props.openId);
   const { onBack, label, parent } = useParentBack(props.tab ?? "discover", "species");
   const fresh = (useLocation().state as Record<string, unknown> | null)?.[PROPOSAL_SAVED] === true;
+  const [again, setAgain] = useState<"sent" | "left" | null>(null);
+  const species = profile.status === "ready" ? profile.value : undefined;
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-      {/* A saved proposal is a success: the neutral status look of StatusNote, no amber (F-0246, SG-COLOR-04). */}
-      {fresh && (
-        <p role="status" className="rounded-lg border border-border p-3">
-          {t("proposalSaved")}
-        </p>
-      )}
+      <SavedNotes saved={fresh ? t("proposalSaved") : null} again={again} />
       {profile.status === "pending" && <ProfileSkeleton />}
       {profile.status === "error" && profile.error && (
         <EmptyState
@@ -144,7 +109,7 @@ function ProfilePage(props: SpeciesPageProps & { openId: string }) {
           action={{ label, to: parent, replace: true }}
         />
       )}
-      {profile.status === "ready" && profile.value && (
+      {species && (
         <>
           {profile.offline && (
             <p role="status" className="text-sm text-muted-foreground">
@@ -152,8 +117,8 @@ function ProfilePage(props: SpeciesPageProps & { openId: string }) {
             </p>
           )}
           <SpeciesProfile
-            species={profile.value}
-            onChoose={() => props.onChoose(profile.value as Species)}
+            species={species}
+            {...profileActions(species, props.onChoose)}
             back={{ label, onBack }}
             embedded={props.embedded}
             extra={
@@ -164,9 +129,17 @@ function ProfilePage(props: SpeciesPageProps & { openId: string }) {
               )
             }
           />
+          <ReproposeLayer
+            api={props.api}
+            token={props.token}
+            species={species}
+            tab={props.tab ?? "discover"}
+            onSaved={() => setAgain("sent")}
+            onLeft={() => setAgain("left")}
+          />
           {props.profileSection && (
             <LayerSheet id={CARE_LAYER} title={t("care.layer")}>
-              {props.profileSection(profile.value)}
+              {props.profileSection(species)}
             </LayerSheet>
           )}
         </>

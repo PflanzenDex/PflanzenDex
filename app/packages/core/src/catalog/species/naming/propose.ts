@@ -4,7 +4,7 @@ import { normalize } from "./name";
 import { withExactBeyondCap } from "../lookup/search";
 import type { Species, SpeciesName, SpeciesStore, SpeciesValues, NameField } from "../types";
 
-function valueFrom(e: SpeciesInput): SpeciesValues {
+export function valueFrom(e: SpeciesInput): SpeciesValues {
   const { latinName: name, ...rest } = e;
   return {
     ...rest,
