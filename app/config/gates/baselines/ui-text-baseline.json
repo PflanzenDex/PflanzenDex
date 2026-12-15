@@ -1,5 +1,5 @@
 {
-  "maxTotal": 426,
+  "maxTotal": 415,
   "entries": [
     {
       "file": "packages/web/src/account/invitation-page/invitation-page.tsx",
@@ -52,10 +52,6 @@
     {
       "file": "packages/web/src/achievements/news-banner/news-banner.tsx",
       "count": 4
-    },
-    {
-      "file": "packages/web/src/achievements/overview/overview.tsx",
-      "count": 11
     },
     {
       "file": "packages/web/src/app/flows/unlock/unlock-page/unlock-page.tsx",

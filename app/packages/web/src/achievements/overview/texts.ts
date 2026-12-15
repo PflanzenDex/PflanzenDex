@@ -44,6 +44,7 @@ export const MISSING_TEXTS: Record<string, string> = {
   too_few_measurements: "Es sind noch nicht genug Messungen da (mindestens vier an einer Pflanze).",
   no_treatment: "Es gibt noch keine Behandlung.",
   no_catch_date: "Bei keiner Pflanze ist ein Fangdatum bekannt.",
+  no_specimen: "Du hast noch keine Pflanze.",
   no_dormancy_period: "Für keine deiner Pflanzen ist eine Ruhephase bekannt.",
 };
 

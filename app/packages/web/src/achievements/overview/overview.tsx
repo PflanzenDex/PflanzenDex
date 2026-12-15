@@ -12,7 +12,8 @@ import { errorText } from "@/shared/lib/error-text";
 import { useInvalidate, useWriteAction } from "../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { loadAchievements, markSeen, type AchievementsOverview } from "../achievements-api";
-import { GROUP_TITLES, nextStepText } from "./texts";
+import { GROUP_TITLES } from "./texts";
+import { FirstStep } from "./first-step/first-step";
 import { StateSection, type AchievementSection } from "./state-section/state-section";
 import { CARDS } from "./achievement-cards/achievement-cards";
 import table from "./overview.de.json";
@@ -31,17 +32,16 @@ function NewNotice(props: { api: string; token: Token; ids: string[] }) {
       className="flex flex-wrap items-center gap-2 rounded-lg border border-primary p-3"
     >
       <p className="m-0">
-        {ids.length === 1 ? "1 neuer Erfolg." : `${ids.length} neue Erfolge.`} Sie stehen in den
-        Erfolgen mit „neu“ markiert.
+        {ids.length === 1 ? text("new.one") : text("new.many", { count: ids.length })}
       </p>
       <Button
         variant="tinted"
         pending={write.running}
-        pendingLabel="Sichert …"
+        pendingLabel={text("new.pending")}
         // A seen mark: a background write with its own key, it frees no held key (US-QS-03).
         onClick={() => void write.runSilent((t, opts) => markSeen(api, t, ids, opts), "")}
       >
-        Als gesehen markieren
+        {text("new.mark")}
       </Button>
       {write.error && (
         <p role="alert" className="m-0 text-destructive">
@@ -72,6 +72,10 @@ function sectionGroups(overview: Shown): SectionGroup<AchievementSection>[] {
     }));
 }
 
+/** The account has no plant: the achievement that reads the plants says so (`no_specimen`, issue 2017). */
+const noPlant = (overview: Shown) =>
+  overview.groups.some((g) => g.open.some((i) => i.missing === "no_specimen"));
+
 function Groups({ overview, api, token }: { overview: Shown; api: string; token: Token }) {
   const newIds = overview.groups.flatMap((g) => g.earned.filter((i) => i.isNew).map((i) => i.id));
   const allEarned = overview.groups.every((g) => g.open.length === 0);
@@ -80,20 +84,15 @@ function Groups({ overview, api, token }: { overview: Shown; api: string; token:
   return (
     <>
       {newIds.length > 0 && <NewNotice api={api} token={token} ids={newIds} />}
-      {overview.firstStep && (
-        <p className="m-0 min-w-0 rounded-lg border border-border p-3">
-          Dein erster Schritt:{" "}
-          {nextStepText(overview.firstStep.key, overview.firstStep.specimenName)}
-        </p>
-      )}
+      {overview.firstStep && <FirstStep step={overview.firstStep} noPlant={noPlant(overview)} />}
       <LayerPart
         id="earned"
-        title="Erfolge"
-        value={earned === 0 ? "Noch keiner erreicht" : `${earned} erreicht`}
+        title={text("title")}
+        value={earned === 0 ? text("value.none") : text("value.some", { count: earned })}
       >
         <div className="flex min-w-0 flex-col gap-2">
           <GroupSections
-            label="Erfolge"
+            label={text("title")}
             jumpLabel={text("jump")}
             in="layer"
             level={3}
@@ -101,25 +100,20 @@ function Groups({ overview, api, token }: { overview: Shown; api: string; token:
             endMarker={false}
             groups={groups}
             list={{
-              listLabel: "Erfolge",
+              listLabel: text("title"),
               pageSize: groups.length,
               getKey: (s) => s.kind,
               renderItem: (s) => <StateSection section={s} card={CARDS[s.kind]} />,
             }}
           />
           <p className="m-0 text-sm">
-            Rang und Meilensteine stehen im{" "}
+            {text("pokedex.before")}{" "}
             <Link to={SPECIES_MODE_ADDRESS} className="underline">
-              Pokédex
+              {text("pokedex.link")}
             </Link>
             .
           </p>
-          {allEarned && (
-            <p className="m-0 text-sm text-muted-foreground">
-              Du hast alle Erfolge dieser Liste erreicht. Pflege einfach weiter; neue Erfolge
-              erscheinen hier.
-            </p>
-          )}
+          {allEarned && <p className="m-0 text-sm text-muted-foreground">{text("allEarned")}</p>}
         </div>
       </LayerPart>
     </>
@@ -135,7 +129,7 @@ function Groups({ overview, api, token }: { overview: Shown; api: string; token:
  */
 export function AchievementsOverviewSection(props: { api: string; token: Token }) {
   const load = useCallback((t: string) => loadAchievements(props.api, t), [props.api]);
-  const loading = "Erfolge werden geladen …";
+  const loading = text("loading");
   return (
     <LoadFrame
       queryKey={["achievements", "overview"]}

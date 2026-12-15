@@ -5,6 +5,9 @@ import { API, token } from "../../harness/fake-api.fixtures";
 import { pageParameters, screenStory, variants } from "../../harness/screen-story/screen-story";
 
 // Page stories of "Konto" (US-QS-17): the index with the profile row and the values, at 360 and 1280 px, light and dark.
+// `Phone` and its variants have no mock for the achievements and the AI clients, so the rows "Erfolge und Rückblick" and
+// "KI-Clients" are the state of a summary that failed to load: no value, no dash and no retry line under the row, the rows still
+// open their pages (issue 2800, SG-STATE-03). `PhoneRoles` has the complete mocks and shows every value.
 const meta = {
   title: "Seiten/Konto",
   component: AccountArea,

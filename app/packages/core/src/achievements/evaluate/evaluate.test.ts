@@ -70,6 +70,8 @@ describe("US-ACH-01 earn achievements", () => {
       status(facts({ measurements: [m("2026-01-01")] }), "first-measurement-photo").missing,
     ).toBe("no_photo");
     expect(status(facts(), "through-dormancy").missing).toBe("no_catch_date");
+    // Without any plant the gap is the plant, not a catch date nobody could have entered (US-QS-32, issue 2018).
+    expect(status(facts({ specimens: [] }), "through-dormancy").missing).toBe("no_specimen");
     expect(status(facts(), "treatment-completed").missing).toBe("no_treatment");
   });
 
