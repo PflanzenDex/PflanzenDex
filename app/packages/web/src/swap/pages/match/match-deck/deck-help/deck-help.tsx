@@ -1,7 +1,7 @@
 import { Info } from "lucide-react";
 import { Link } from "react-router";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { MATCH_HELP_PATH } from "@/shared/patterns/navigation/navigation/paths";
+import { MATCH_HELP_PATH } from "@/shared/patterns/navigation/navigation/friends-address";
 import { Button } from "@/shared/ui/button";
 import table from "../../../../swap.de.json";
 

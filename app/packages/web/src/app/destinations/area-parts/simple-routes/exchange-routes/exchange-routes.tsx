@@ -16,7 +16,7 @@ import {
   MATCH_HELP_PATH,
   exchangeEntryPattern,
   type ExchangeEntry,
-} from "@/shared/patterns/navigation/navigation/paths";
+} from "@/shared/patterns/navigation/navigation/friends-address";
 import { CalmGate } from "../../lazy-areas";
 
 type Token = () => Promise<string | undefined>;

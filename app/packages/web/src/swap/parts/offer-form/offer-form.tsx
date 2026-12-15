@@ -1,6 +1,5 @@
 import { useCallback, useState } from "react";
 import { SPECIMEN_STATUS_ARCHIVED } from "@pflanzendex/core";
-import { sharedLine } from "@/social";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { ADD_PLANT_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -15,6 +14,7 @@ import {
   useWriteAction,
 } from "../../../shared/data";
 import { createOffer, loadPreview, shareSpecimen, type OwnSpecimenRow } from "../../api/offers-api";
+import { OfferFriendsLine } from "./friends-line/friends-line";
 import { OfferFields, type OfferFieldValues } from "./offer-fields/offer-fields";
 import { OfferNotices } from "./offer-notices/offer-notices";
 import table from "../../swap.de.json";
@@ -152,10 +152,7 @@ export function OfferForm(props: {
             {t("offerForm.previewFailed")}
           </p>
         )}
-        {s.fields.specimenId !== "" && (
-          // What a friend reads of the offer: the one list of the page "Was Freunde sehen", the same as the payload (QG-D2, F-0268).
-          <p className="text-sm text-muted-foreground">{sharedLine("offers")}</p>
-        )}
+        {s.fields.specimenId !== "" && <OfferFriendsLine />}
         {s.p && (
           <OfferNotices
             preview={s.p}

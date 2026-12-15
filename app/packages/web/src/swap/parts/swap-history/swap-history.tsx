@@ -7,7 +7,7 @@ import { currentTimeZone } from "../../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { loadHistory } from "../../api/swaps-api";
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
-import { exchangeEntryAddress } from "@/shared/patterns/navigation/navigation/paths";
+import { exchangeEntryAddress } from "@/shared/patterns/navigation/navigation/friends-address";
 import { ExchangeRow } from "../exchange-row/exchange-row";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../swap.de.json";

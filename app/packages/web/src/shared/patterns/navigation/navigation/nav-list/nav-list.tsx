@@ -1,13 +1,8 @@
 import { CalendarCheck, Compass, Users, Package, User, type LucideIcon } from "lucide-react";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { OPERATOR_HEADING, type NavItem } from "../../nav-item";
-import {
-  FRIENDS_PAGES,
-  PATHS,
-  friendsPageAddress,
-  functionLayerAddress,
-  type View,
-} from "../paths";
+import { PATHS, functionLayerAddress, type View } from "../paths";
+import { FRIENDS_PAGES, friendsPageAddress } from "../friends-address";
 import type { TodaySection } from "../today-sections";
 import { START_MODES } from "../reselect-link/reselect-link";
 import table from "./nav-list.de.json";

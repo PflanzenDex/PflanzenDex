@@ -1,22 +1,15 @@
 import { DISPLAY_NAME, pageTitle } from "../nav-item";
 import { entryTitle, todaySectionTitle } from "./nav-list/nav-list";
-import { MATCH_HELP_PATH, PATHS, idAfterBase, isExchangePath, type View } from "./paths";
+import { PATHS, idAfterBase, type View } from "./paths";
+import { MATCH_HELP_PATH, isExchangePath } from "./friends-address";
 import { COLLECTION_DEVICE_BASE } from "./device-address";
 import { COLLECTION_WISH_BASE } from "./wish-address";
 import { todaySectionOf } from "./today-sections";
 
 // The destinations and the addresses of their views live in `nav-list/nav-list.tsx` and `paths.ts`; they are re-exported here, the one door.
 export { navItems, rolePages, todaySectionTitle } from "./nav-list/nav-list";
-export {
-  FRIENDS_PAGES,
-  PATHS,
-  accountAddress,
-  friendsPageAddress,
-  functionLayerId,
-  type AccountSection,
-  type FriendsPage,
-  type View,
-} from "./paths";
+export { PATHS, accountAddress, functionLayerId, type AccountSection, type View } from "./paths";
+export { FRIENDS_PAGES, friendsPageAddress, type FriendsPage } from "./friends-address";
 export {
   COLLECTION_DEVICE_BASE,
   EQUIPMENT_MODE_ADDRESS,

@@ -4,7 +4,10 @@ import {
   MATCH_PATH,
   PATHS,
 } from "@/shared/patterns/navigation/navigation/navigation";
-import { MATCH_HELP_PATH, isExchangePath } from "@/shared/patterns/navigation/navigation/paths";
+import {
+  MATCH_HELP_PATH,
+  isExchangePath,
+} from "@/shared/patterns/navigation/navigation/friends-address";
 import { pushedPageKindOf } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { readStored } from "@/shared/platform/browser/storage";
 import { TodaySkeleton } from "@/today";

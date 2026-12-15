@@ -49,5 +49,9 @@ export const FriendEquipmentPage = lazyPage(() =>
 // fallbacks in the app draw them under the heading, the start frame draws the body of "Freunde" alone.
 export { FriendsPageBody } from "./pages/friends-page/friends-page-body/friends-page-body";
 export { FriendCollectionSkeleton } from "./pages/friend-collection/friend-collection.skeleton";
-// The one list of what a friend sees, in words (US-QS-32, F-0256): the offer form of the exchange tells it too.
-export { sharedLine } from "./parts/shared-fields/shared-fields";
+// The one list of what a friend sees, in words (US-QS-32, F-0256): the offer form of the exchange tells it too. It loads on its
+// own: a plain re-export of `sharedLine` would put the table of the field names into the first load (DS-08). Render it
+// inside a `Suspense` with a fallback of one line.
+export const SharedLineText = lazyPage(() =>
+  import("./parts/shared-line-text/shared-line-text").then((m) => ({ default: m.SharedLineText })),
+);

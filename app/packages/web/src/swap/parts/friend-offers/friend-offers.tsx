@@ -6,7 +6,7 @@ import { Badge } from "@/shared/ui/badge";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
 import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
-import { exchangeEntryAddress } from "@/shared/patterns/navigation/navigation/paths";
+import { exchangeEntryAddress } from "@/shared/patterns/navigation/navigation/friends-address";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import {
   friendOffersKey,

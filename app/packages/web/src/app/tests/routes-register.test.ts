@@ -18,7 +18,7 @@ import {
   EXCHANGE_ENTRIES,
   MATCH_HELP_PATH,
   exchangeEntryPattern,
-} from "@/shared/patterns/navigation/navigation/paths";
+} from "@/shared/patterns/navigation/navigation/friends-address";
 import { PAGE_TABS, pushedPagePattern } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 
 // US-QS-15 (issue 1137): the one-screen gate (QG-U8) measures every route; a route missing from its register fails here.

@@ -3,7 +3,7 @@ import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
-import { exchangeEntryAddress } from "@/shared/patterns/navigation/navigation/paths";
+import { exchangeEntryAddress } from "@/shared/patterns/navigation/navigation/friends-address";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { useRequest } from "../../../shared/data";
 import { loadOfferPhotos } from "../../api/own-photos-api";
