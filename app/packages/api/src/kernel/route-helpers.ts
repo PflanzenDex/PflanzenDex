@@ -8,7 +8,14 @@ import {
 import { isDatabaseUnavailable } from "@pflanzendex/db";
 import type { Context } from "hono";
 import type { AuthEnv } from "./auth-env";
-import { errorBody, runningVersion, statusFor } from "./error-http";
+import { errorBody, statusFor } from "./error-http";
+
+/**
+ * The version of the running API: `APP_VERSION`, the tag the deploy builds from (`deploy.sh`), the same variable the
+ * health endpoint reports. `unknown` when none is set (P-08). Error logs name it, so an error report says which build
+ * failed (US-DEV-06).
+ */
+export const runningVersion = (): string => process.env["APP_VERSION"] || "unknown";
 
 export type Ctx = Context<AuthEnv>;
 
