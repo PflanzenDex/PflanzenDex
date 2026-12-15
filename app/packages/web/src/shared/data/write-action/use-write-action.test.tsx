@@ -57,8 +57,8 @@ describe("US-QS-32 · a refusal of a write is never a toast (SG-FEED-01, P-10)",
       "Das hat nicht geklappt. Bitte versuche es noch einmal.",
       "error",
     );
-    // The toast viewport of the test wrapper stays empty.
-    expect(document.querySelector('[aria-live="assertive"]')?.textContent ?? "").toBe("");
+    // No toast: no assertive region exists.
+    expect(document.querySelector('[aria-live="assertive"]')).toBeNull();
     expect(screen.queryByRole("button", { name: "Meldung schließen" })).toBeNull();
   });
 

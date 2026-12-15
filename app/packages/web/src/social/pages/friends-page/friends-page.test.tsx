@@ -17,6 +17,7 @@ import {
   keepFriendLink,
   keptFriendCode,
 } from "@/shared/platform/browser/friend-link";
+import { setMarkFailure } from "../../feed/friends-banner/mark-failure";
 import { FriendRequestsPage } from "../friend-requests-page/friend-requests-page";
 import { FriendsHelpPage } from "../friends-help-page/friends-help-page";
 import { FriendsNewsListPage } from "../friends-news-page/friends-news-page";
@@ -315,6 +316,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   setViewportWidth(360);
+  setMarkFailure(null);
 });
 
 describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
@@ -408,11 +410,11 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     const result = "Anfrage gesendet. Sobald die Person sie annimmt, seid ihr befreundet.";
     await screen.findByRole("button", { name: "Rückgängig: Anfrage an Anna" });
     await waitFor(() => expect(said()).toBe(result));
-    // The live region says it; no other element repeats the sentence, and the assertive region stays empty.
+    // The live region says it; no other element repeats the sentence, and there is no assertive region (no toast, SG-FEED-01).
     expect(
       screen.queryAllByText(result).filter((e) => e.closest("[aria-live]") === null),
     ).toHaveLength(0);
-    expect(document.querySelector("[aria-live=assertive]")?.textContent).toBe("");
+    expect(document.querySelector("[aria-live=assertive]")).toBeNull();
     expect(screen.getByText("Gesendet")).toBeTruthy();
   });
 
@@ -768,6 +770,18 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     const { container } = show();
     await screen.findByText("Noch keine Freunde");
     expect((container.firstElementChild as HTMLElement).className).not.toContain("bg-card");
+  });
+
+  it("US-QS-32 · SG-FEED-01 · P-10 a failed mark of the news shows as an alert at the top of the page, no toast, and its close removes it", async () => {
+    fakeServer({ friends: [friend(1)], news: 3 });
+    act(() => setMarkFailure("Die Neuigkeiten sind nicht als gelesen markiert, sie bleiben neu."));
+    show();
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("sind nicht als gelesen markiert");
+    expect(alert.closest(".fixed")).toBeNull();
+    expect(document.querySelector("[aria-live=assertive]")).toBeNull();
+    await userEvent.click(within(alert).getByRole("button", { name: "Hinweis schließen" }));
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("US-QS-20 · US-QS-15 · F-0247 the first screen: heading, one filled action, the counted rows, the friends, the exchange, what friends see and one line of help", async () => {

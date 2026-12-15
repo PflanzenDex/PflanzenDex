@@ -4,6 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient, setProfileTimeZone } from "@/shared/data";
 import { FriendsBanner } from "./friends-banner";
+import { setMarkFailure } from "./mark-failure";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -48,6 +49,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
   setProfileTimeZone(null);
+  setMarkFailure(null);
 });
 
 /** Freezes the clock (Date only) at the given instant, so "Stand" is relative to a known day (US-QS-32). */
@@ -133,7 +135,7 @@ describe("US-SOZ-06 banner 'Friends have N new plants'", () => {
     await vi.waitFor(() => expect(container.textContent).toBe(""));
   });
 
-  it("US-QS-32 SG-COPY-06 a refused mark on close says the German text of its error code in a toast, not a generic sentence", async () => {
+  it("US-QS-32 SG-COPY-06 SG-FEED-01 a refused mark on close says the German text of its error code as an alert at the news, not a generic sentence and no toast", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(async (url, init) => {
@@ -145,9 +147,16 @@ describe("US-SOZ-06 banner 'Friends have N new plants'", () => {
     );
     const view = render(<FriendsBanner api="http://api" token={token} />);
     await screen.findByRole("region", { name: /Neu bei Freunden/ });
+    // The banner closes with its host and the mark fails after it: the news show the alert when they show again.
     view.rerender(<div />);
-    expect(await screen.findByText(/Darauf hast du keinen Zugriff\./)).toBeTruthy();
+    await vi.waitFor(() => expect(screen.queryByRole("region")).toBeNull());
+    view.rerender(<FriendsBanner api="http://api" token={token} />);
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Die Neuigkeiten sind nicht als gelesen markiert");
+    expect(alert.textContent).toContain("Darauf hast du keinen Zugriff.");
+    expect(alert.closest(".fixed")).toBeNull();
     expect(screen.queryByText(/raw server text/)).toBeNull();
+    expect(document.querySelector('[aria-live="assertive"]')).toBeNull();
   });
 });
 

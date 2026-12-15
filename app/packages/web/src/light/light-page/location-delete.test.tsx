@@ -5,7 +5,6 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
-import { ToastProvider } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { LightPage } from "./light-page";
@@ -14,11 +13,9 @@ import { LightPage } from "./light-page";
 const render = (ui: React.ReactElement) =>
   plainRender(
     <MemoryRouter>
-      <ToastProvider>
-        <AnnouncerProvider>
-          <LayerHost>{ui}</LayerHost>
-        </AnnouncerProvider>
-      </ToastProvider>
+      <AnnouncerProvider>
+        <LayerHost>{ui}</LayerHost>
+      </AnnouncerProvider>
     </MemoryRouter>,
   );
 const page = () => (

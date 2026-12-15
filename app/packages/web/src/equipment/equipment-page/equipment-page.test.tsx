@@ -5,7 +5,6 @@ import { MemoryRouter } from "react-router";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FeaturesProvider } from "@/shared/data";
-import { ToastProvider } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { plain } from "@/shared/testing/plain-text";
@@ -15,20 +14,18 @@ import { EquipmentPage } from "./equipment-page";
 import { EquipmentPageSkeleton } from "./equipment-page.skeleton";
 
 /** Renders in a router, because layers and pages live in the address (US-QS-22); `url` opens a layer. */
-// The page sits in the announcer and the toast provider of the app shell (US-QS-07, US-QS-32) and in the frame of the
+// The page sits in the announcer of the app shell (US-QS-07, US-QS-32) and in the frame of the
 // collection area (US-QS-15), so a layer opens in its pane.
 const view = (ui: ReactElement, url = "/") =>
   render(
-    <ToastProvider>
-      <AnnouncerProvider>
-        <MemoryRouter initialEntries={[url]}>
-          <LayerHost>{ui}</LayerHost>
-        </MemoryRouter>
-      </AnnouncerProvider>
-    </ToastProvider>,
+    <AnnouncerProvider>
+      <MemoryRouter initialEntries={[url]}>
+        <LayerHost>{ui}</LayerHost>
+      </MemoryRouter>
+    </AnnouncerProvider>,
   );
 
-/** What the shared live region says (DS-69); the toast regions beside it are no part of it. */
+/** What the shared live region says (DS-69). */
 const said = () => document.querySelector(".sr-only[aria-live=polite]")?.textContent?.trim() ?? "";
 
 // The layers are dialogs and drawers; jsdom lacks pointer capture, which they use.

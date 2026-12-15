@@ -4,7 +4,6 @@ import { MemoryRouter } from "react-router";
 import { cleanup, render as mount, screen, within } from "@testing-library/react";
 import { createQueryClient, deviceTimeZone, setProfileTimeZone } from "../../shared/data";
 import { renderToString as render } from "react-dom/server";
-import { ToastProvider } from "../../shared/patterns/states/toast/toast-provider/toast-provider";
 import { localToday, type MeasurementView, type MeasurementRow } from "@pflanzendex/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { measurementSchema, toMeasurementInput } from "../shared/schemas";
@@ -14,9 +13,7 @@ import { MeasurePage } from "./measure-page/measure-page";
 import { recordMeasurement, loadMeasurementView } from "../shared/api/measurements-api";
 
 // React separates adjacent text parts with comments in server rendering; for text checks we remove them.
-// The toast provider is mounted as the app shell mounts it for every page (the results of the writes are toasts).
-const renderToString = (e: Parameters<typeof render>[0]) =>
-  render(<ToastProvider>{e}</ToastProvider>).replaceAll("<!-- -->", "");
+const renderToString = (e: Parameters<typeof render>[0]) => render(e).replaceAll("<!-- -->", "");
 /** The fact line and the hint together, as the measure sheet shows them. */
 function Both({ view }: { view: MeasurementView }) {
   return (

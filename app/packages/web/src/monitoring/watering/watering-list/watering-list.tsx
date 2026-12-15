@@ -128,7 +128,6 @@ function DuePage(props: { api: string; token: Token; frame?: WateringFrame }) {
         {...(request.error ? { errorText: request.error.text } : {})}
         onRetry={request.retry}
         skeleton={<WateringListSkeleton label={ui("loading")} />}
-        offline={request.offline}
       >
         {shown.length === 0 ? (
           <NothingToWater />

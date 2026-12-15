@@ -27,11 +27,11 @@ const MOMENT_NOTE = /Wachstumsmoment: 3 cm seit/;
 
 /**
  * A refused photo is an alert at its place, in the form or under the field of the entry, never a toast: the list or form
- * keeps its place (US-QS-32, DS-54). The toast region of the test wrapper stays empty.
+ * keeps its place (US-QS-32, DS-54). No assertive region exists.
  */
 async function refusalAlert(): Promise<HTMLElement> {
   const alert = await screen.findByRole("alert");
-  expect(document.querySelector('[aria-live="assertive"]')?.textContent ?? "").toBe("");
+  expect(document.querySelector('[aria-live="assertive"]')).toBeNull();
   return alert;
 }
 
