@@ -28,7 +28,6 @@ const PANE_FRAMES: Record<string, readonly string[]> = {
   "shared/patterns/responsive/layer-sheet/layer-part/layer-part.tsx": [ACCOUNT],
   "app/flows/add-plant/add-plant.tsx": [COLLECTION],
   "app/flows/onboarding/function-overview/function-layer/function-layer.tsx": [ACCOUNT],
-  "catalog/review/review-layer/review-layer.tsx": ["catalog/review/review-page/review-page.tsx"],
   "catalog/search-view/search-filters/search-filters.tsx": [DISCOVER],
   "catalog/species-page/species-page.tsx": [DISCOVER, COLLECTION, PROFILE],
   "collection/other-pages/difficulty-page/difficulty-page.tsx": [COLLECTION],

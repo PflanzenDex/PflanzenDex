@@ -143,8 +143,8 @@ export async function proposeSpecies(
   await proposal.getByLabel("Erfolgskriterien").fill("Dichte, flache Rosette.");
   if (dormancy) {
     await proposal.getByText("Mehr Angaben", { exact: true }).click();
-    await proposal.getByLabel("Ruhephase von (Monat-Tag)").fill(dormancy.from);
-    await proposal.getByLabel("Ruhephase bis (Monat-Tag)").fill(dormancy.until);
+    await proposal.getByLabel("Ruhephase von").fill(dormancy.from);
+    await proposal.getByLabel("Ruhephase bis").fill(dormancy.until);
   }
   await proposal.getByRole("button", { name: "Vorschlag sichern" }).click();
   await page.getByRole("button", { name: "Diese Art wählen" }).click();

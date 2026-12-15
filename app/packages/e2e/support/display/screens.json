@@ -1122,9 +1122,9 @@
     "title": "Prüfliste"
   },
   {
-    "id": "review-show-approved",
+    "id": "review-show-decided",
     "account": "test3",
-    "path": "/review?show=approved",
+    "path": "/review?show=decided",
     "kind": "overview",
     "state": "many",
     "tab": "account",
@@ -2095,56 +2095,17 @@
     "id": "review-case",
     "account": "test3",
     "path": "/review",
-    "kind": "sheet",
+    "kind": "overview",
     "state": "many",
     "tab": "account",
     "parent": "/review",
     "steps": [
       {
-        "css": "main ul button"
+        "css": "main a[href^=\"/review/\"]",
+        "nth": 0
       }
     ],
-    "layerFile": "catalog/review/review-layer/review-layer.tsx",
-    "title": "Prüffall"
-  },
-  {
-    "id": "review-case-texts",
-    "account": "test3",
-    "path": "/review",
-    "kind": "sheet",
-    "state": "many",
-    "tab": "account",
-    "parent": "/review",
-    "steps": [
-      {
-        "css": "main ul button"
-      },
-      {
-        "role": "tab",
-        "name": "Beschreibung"
-      }
-    ],
-    "layerFile": "catalog/review/review-layer/review-layer.tsx",
-    "title": "Prüffall"
-  },
-  {
-    "id": "review-case-decide",
-    "account": "test3",
-    "path": "/review",
-    "kind": "sheet",
-    "state": "many",
-    "tab": "account",
-    "parent": "/review",
-    "steps": [
-      {
-        "css": "main ul button"
-      },
-      {
-        "role": "tab",
-        "name": "Entscheiden"
-      }
-    ],
-    "layerFile": "catalog/review/review-layer/review-layer.tsx",
+    "route": "/review/:id",
     "title": "Prüffall"
   },
   {

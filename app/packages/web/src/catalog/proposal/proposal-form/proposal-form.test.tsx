@@ -36,7 +36,7 @@ describe("US-QS-32 · SG-FORM-01 the species proposal marks its fields", () => {
       "Deutscher Name (optional)",
       "Familie (deutsch) (optional)",
       "Quelle (optional)",
-      "Synonyme (eins pro Zeile) (optional)",
+      "Synonyme (optional)",
       "Botanische Story (optional)",
     ])
       expect(screen.getByLabelText(label)).toBeTruthy();
@@ -44,7 +44,7 @@ describe("US-QS-32 · SG-FORM-01 the species proposal marks its fields", () => {
 
   it("US-QS-32 · SG-FORM-01 the light demand is labelled without its unit, with the suffix 'lx' in the field", () => {
     renderStep(2);
-    const lux = screen.getByLabelText("Lichtbedarf für maximales Wachstum (optional)");
+    const lux = screen.getByLabelText("Lichtbedarf (optional)");
     expect(lux).toBeTruthy();
     expect(screen.queryByLabelText(/\(Lux\)/)).toBeNull();
     expect(screen.getByText("lx")).toBeTruthy();

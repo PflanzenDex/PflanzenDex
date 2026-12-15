@@ -1,7 +1,7 @@
 import type { ComponentType, ReactElement, ReactNode } from "react";
 import { Navigate, Route, useParams } from "react-router";
 import { OperatorPage } from "@/account";
-import { ReviewPage } from "@/catalog";
+import { ReviewCasePage, ReviewPage } from "@/catalog";
 import { FriendCollectionPage, FriendsPage } from "@/social";
 import { ExchangePage, MatchPage } from "@/swap";
 import { DeckNoteHost } from "@/app/flows";
@@ -20,7 +20,6 @@ type Token = () => Promise<string | undefined>;
 
 /** The views that need nothing but the API address and the token. */
 const SIMPLE_VIEWS: Partial<Record<View, ComponentType<{ api: string; token: Token }>>> = {
-  review: ReviewPage,
   operator: OperatorPage,
 };
 
@@ -40,23 +39,35 @@ export function todaySectionRoutes(today: ReactElement) {
   ));
 }
 
-/** One route per page that needs only the API address and the token; role-bound ones redirect without the role (P-10). */
+/**
+ * One route per page that needs only the API address and the token; role-bound ones redirect without the role (P-10). The review
+ * list has its cases as pages below it (US-BES-10): `/review/<id>`; only the operator may take an approval back there.
+ */
 export function simpleRoutes(api: string, token: Token, roles: Partial<Record<View, boolean>>) {
-  return (
+  const gated = (v: View, page: ReactElement) =>
+    roles[v] === false ? (
+      <Navigate to={PATHS.today} replace state={{ hint: NO_ACCESS[v] }} />
+    ) : (
+      page
+    );
+  const simple = (
     Object.entries(SIMPLE_VIEWS) as [View, ComponentType<{ api: string; token: Token }>][]
   ).map(([v, Simple]) => (
-    <Route
-      key={v}
-      path={PATHS[v]}
-      element={
-        roles[v] === false ? (
-          <Navigate to={PATHS.today} replace state={{ hint: NO_ACCESS[v] }} />
-        ) : (
-          <Simple api={api} token={token} />
-        )
-      }
-    />
+    <Route key={v} path={PATHS[v]} element={gated(v, <Simple api={api} token={token} />)} />
   ));
+  return [
+    <Route key="review" path={PATHS.review}>
+      <Route index element={gated("review", <ReviewPage api={api} token={token} />)} />
+      <Route
+        path=":caseId"
+        element={gated(
+          "review",
+          <ReviewCasePage api={api} token={token} operator={roles.operator === true} />,
+        )}
+      />
+    </Route>,
+    ...simple,
+  ];
 }
 
 /**
