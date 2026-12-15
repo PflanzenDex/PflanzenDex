@@ -58,16 +58,18 @@ function doneText(s: SwapSide, a: AnswerInput): string {
 }
 
 /**
- * What the keeper reads after confirming the handover: waiting for the other side, or done (P-09, P-10). The archive fact of
- * a plant is not repeated here: the giver's card names it once, while the plant is archived (US-SOZ-11, Q-149). A cutting or
- * offshoot stays in the collection, and the text says so.
+ * What the keeper reads after confirming the handover: waiting for the other side, or done and where the giver's plant is now
+ * (P-09, P-10): a plant is in the archive, a cutting or offshoot stays in the collection (US-SOZ-11, Q-149). The name is the
+ * plant's own; without one the text still says it (P-08).
  */
 function handoverText(s: SwapSide, status: "waiting" | "handed_over"): string {
   if (status === "waiting")
     return t("handover.waiting", { who: s.otherName ?? t("swap.friendFallbackNom") });
   if (s.role === "recipient") return t("handover.doneRecipient");
-  if (s.type === PLANT_TYPE) return t("handover.done");
-  return t("handover.doneKept");
+  const name = s.specimenName;
+  if (s.type === PLANT_TYPE)
+    return name ? t("handover.doneArchived", { name }) : t("handover.doneArchivedUnnamed");
+  return name ? t("handover.doneKept", { name }) : t("handover.doneKeptUnnamed");
 }
 
 function RequestBody(props: { s: SwapSide; api: string; token: Token; onWritten: () => void }) {
