@@ -124,6 +124,17 @@ export interface SpeciesStore {
     names: readonly SpeciesName[],
   ): Promise<SpeciesCreation>;
   /**
+   * Puts a rejected proposal of the caller back into the review queue, in place: same id, new values and names, the
+   * rejected values kept as history (US-BES-10, Q-166). A duplicate of another visible species is `duplicate` and
+   * nothing changes. `not_found`, `not_rejected` and `not_yours` refuse with nothing written.
+   */
+  repropose(
+    userId: string,
+    id: string,
+    values: SpeciesValues,
+    names: readonly SpeciesName[],
+  ): Promise<SpeciesCreation | "not_found" | "not_rejected" | "not_yours">;
+  /**
    * Approved species whose normalized Latin name is between `minLength` and `maxLength` characters long (Q-164). No
    * cap: the candidates of the near-spelling hint are all of them. The adapter only narrows by length; the edit
    * distance is computed by the caller (pure, `editDistanceWithin`).

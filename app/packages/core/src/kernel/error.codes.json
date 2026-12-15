@@ -131,6 +131,8 @@
   "review.merge_target_invalid",
   "review.name_approved",
   "review.not_found",
+  "review.not_rejected",
+  "review.not_yours",
   "review.reason_missing",
   "review.status_invalid",
   "review.take_back_unavailable",

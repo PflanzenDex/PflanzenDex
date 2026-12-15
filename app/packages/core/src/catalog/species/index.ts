@@ -1,4 +1,5 @@
 export { speciesExisting, speciesPropose } from "./naming/propose";
+export { speciesRepropose } from "./naming/repropose";
 export { speciesSchema } from "./naming/fields";
 export { speciesExact, speciesLoad, speciesSearch, withExactBeyondCap } from "./lookup/search";
 export { speciesHints } from "./lookup/hints";

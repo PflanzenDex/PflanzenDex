@@ -1,4 +1,5 @@
 // Roles and review status of the shared catalog (TE-08, FR-BES-02, FR-BES-06, FR-BES-14, E-02).
+import type { SpeciesValues } from "./species/types";
 
 /** Roles of an account. The operator is initially the only reviewer; further reviewers are a separate role. */
 export type Role = "operator" | "reviewer";
@@ -60,6 +61,20 @@ export interface ReviewDecision {
   readonly accountId: string;
   /** ISO timestamp (UTC) of the decision. */
   readonly decidedAt: string;
+}
+
+/**
+ * An earlier rejection of a proposal that the creator proposed again (US-BES-10, Q-166): the rejected values and the
+ * reason, kept as history (P-10). The decider is never part of it (P-05).
+ */
+export interface Reproposal {
+  readonly caseId: string;
+  /** The reason the reviewer gave for the rejection. */
+  readonly reason: string;
+  /** ISO timestamp (UTC) of the repropose that took the proposal back to the queue. */
+  readonly decidedAt: string;
+  /** The values as they were when they were rejected. */
+  readonly previous: SpeciesValues;
 }
 
 /** What a merge did to the references of one kind (P-10: nothing is lost silently). */
@@ -166,4 +181,9 @@ export interface ReviewStore {
     id: string,
     reason: string,
   ): Promise<ReviewCase | { inUse: ApprovalUse } | "unavailable" | "creator_missing" | null>;
+  /**
+   * The earlier rejections of the given cases, oldest first (US-BES-10, Q-166). Read under the row rules: the creator
+   * reads its own cases, a reviewer the queue. Nothing for cases the caller cannot read.
+   */
+  reproposals(userId: string, caseIds: readonly string[]): Promise<readonly Reproposal[]>;
 }
