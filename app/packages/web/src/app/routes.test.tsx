@@ -202,7 +202,7 @@ describe("US-QS-16 · issue 2230 the root address has no empty frame", () => {
   it("US-QS-16 · issue 2230 the root address holds the skeleton of Heute while it redirects, its title in place", () => {
     render(
       <MemoryRouter initialEntries={["/"]}>
-        <HomeRedirect />
+        <HomeRedirect accountId="a1" />
       </MemoryRouter>,
     );
     const title = screen.getByRole("heading", { level: 1, name: "Heute" });
@@ -214,7 +214,7 @@ describe("US-QS-16 · issue 2230 the root address has no empty frame", () => {
       render(
         <MemoryRouter initialEntries={["/"]}>
           <Routes>
-            <Route path="/" element={<HomeRedirect />} />
+            <Route path="/" element={<HomeRedirect accountId="a1" />} />
             <Route path="/friends" element={<p>Freunde-Seite</p>} />
             <Route path="/today" element={<p>Heute-Seite</p>} />
           </Routes>

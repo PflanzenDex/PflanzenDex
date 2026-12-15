@@ -7,10 +7,15 @@ import type { ReactNode } from "react";
 import { afterEach, vi } from "vitest";
 import { createQueryClient } from "../../data";
 import { clearPhotoCache } from "../../platform/browser/use-stored-photo";
+import { forgetPlace } from "../../platform/routing/place-memory/place-store";
 import { setViewportWidth } from "../viewport-mock";
 
 // Loaded photos are cached by their request address (NFR-12): a test must not get the picture of an earlier test.
 afterEach(() => clearPhotoCache());
+
+// A start from "/" restores the place the keeper left (US-QS-32): a test must not start where an earlier test of the file ended.
+// A test of the restore stores its own place first.
+afterEach(() => forgetPlace());
 
 vi.mock("@testing-library/react", async (importOriginal) => {
   const rtl = await importOriginal<typeof import("@testing-library/react")>();

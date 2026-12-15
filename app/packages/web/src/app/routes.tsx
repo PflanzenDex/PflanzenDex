@@ -178,7 +178,7 @@ export function AppRoutes(props: {
             }
           />
           {/* "Heute" is the home screen: the root address, old bookmarks and the brand lead there (US-QS-16). */}
-          <Route path="/" element={<HomeRedirect />} />
+          <Route path="/" element={<HomeRedirect accountId={account.id} />} />
           <Route path="/unlock/:id" element={<UnlockPage api={api} token={s.token} />} />
           {/* A scanned pot label opens its plant (US-BES-17); the id is opaque and the page asks the server as the keeper. */}
           <Route path="/label/:id" element={<PotLabelPage api={api} token={s.token} />} />
