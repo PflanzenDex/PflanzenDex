@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { RefusalClose } from "@/shared/patterns/states/banner/banner";
 import { Link, useSearchParams } from "react-router";
+import { Plus } from "lucide-react";
 import type { OfferView } from "@pflanzendex/core";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
 import {
@@ -54,19 +55,21 @@ function usePart(): [Part, (value: Part) => void] {
   return [part, choose];
 }
 
-/** "Zum Tausch anbieten" next to the heading: it opens the layer `?sheet=offer` that the loaded page holds. */
-function OfferOpener() {
+/**
+ * The "+" in the bar (SG-HEAD-05, Q-71): named after what it does, "Zum Tausch anbieten". It opens the layer `?sheet=offer` that
+ * the loaded page holds, and it is the same step as the one of the empty list.
+ */
+function OfferAction() {
   const layer = useLayer(OFFER_LAYER);
   return (
     <Button
       type="button"
-      variant="tinted"
-      size="touch"
-      className="w-auto"
+      size="icon"
+      aria-label={t("exchange.offer")}
       aria-haspopup="dialog"
       onClick={(event) => layer.openLayer(event.currentTarget)}
     >
-      {t("exchange.offer")}
+      <Plus aria-hidden="true" className="size-5" />
     </Button>
   );
 }
@@ -103,6 +106,7 @@ function Body(props: { data: ExchangeData; api: string; token: Token; onWritten:
         <OfferList
           offers={props.data.offers}
           busy={withdraw.running}
+          onOffer={(button) => layer.openLayer(button)}
           onWithdraw={(o: OfferView) =>
             void withdraw.run(
               (t, opts) => withdrawOffer(api, t, o.id, opts),
@@ -148,14 +152,14 @@ export function ExchangePage(props: { api: string; token: Token }) {
         headingId="exchange-title"
         title={t("exchange.title")}
         back={{ label: t("exchange.back"), to: "/friends" }}
-        action={<OfferOpener />}
+        actions={[<OfferAction key="offer" />]}
       >
         <div>
           <Button asChild variant="plain" size="touch" className="w-auto">
             <Link to="/friends/match">{t("exchange.match")}</Link>
           </Button>
         </div>
-        <p className="hidden text-muted-foreground md:block">{t("exchange.privacy")}</p>
+        <p className="text-sm text-muted-foreground">{t("exchange.privacy")}</p>
         <LoadFrame
           queryKey={KEY}
           token={token}

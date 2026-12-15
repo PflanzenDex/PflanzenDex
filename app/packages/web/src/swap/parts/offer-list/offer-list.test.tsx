@@ -29,7 +29,12 @@ describe("US-QS-32 · SG-LIST-01 an offer card on a phone is dense enough for tw
     setViewportWidth(360);
     render(
       <MemoryRouter>
-        <OfferList offers={[offer({ status: "handed_over" })]} busy={false} onWithdraw={vi.fn()} />
+        <OfferList
+          offers={[offer({ status: "handed_over" })]}
+          busy={false}
+          onWithdraw={vi.fn()}
+          onOffer={vi.fn()}
+        />
       </MemoryRouter>,
     );
     const name = screen.getByText("Haworthia");
@@ -41,7 +46,7 @@ describe("US-QS-32 · SG-LIST-01 an offer card on a phone is dense enough for tw
     setViewportWidth(360);
     render(
       <MemoryRouter>
-        <OfferList offers={[offer()]} busy={false} onWithdraw={vi.fn()} />
+        <OfferList offers={[offer()]} busy={false} onWithdraw={vi.fn()} onOffer={vi.fn()} />
       </MemoryRouter>,
     );
     const button = screen.getByRole("button", { name: /Haworthia/ });
@@ -55,7 +60,7 @@ describe("US-QS-32 · SG-LIST-01 an offer card on a phone is dense enough for tw
     setViewportWidth(360);
     render(
       <MemoryRouter>
-        <OfferList offers={[offer()]} busy={false} onWithdraw={vi.fn()} />
+        <OfferList offers={[offer()]} busy={false} onWithdraw={vi.fn()} onOffer={vi.fn()} />
       </MemoryRouter>,
     );
     const row = screen.getByText("Offen").parentElement as HTMLElement;
@@ -69,7 +74,7 @@ describe("US-QS-15 SG-TYPE-05 the line 'type · mode' of an offer card breaks on
     setViewportWidth(360);
     render(
       <MemoryRouter>
-        <OfferList offers={[offer()]} busy={false} onWithdraw={vi.fn()} />
+        <OfferList offers={[offer()]} busy={false} onWithdraw={vi.fn()} onOffer={vi.fn()} />
       </MemoryRouter>,
     );
     const parts = Array.from(document.querySelectorAll<HTMLElement>("[data-meta-part]"));

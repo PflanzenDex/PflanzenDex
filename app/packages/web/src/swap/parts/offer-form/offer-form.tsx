@@ -1,4 +1,9 @@
 import { useCallback, useState } from "react";
+import { SPECIMEN_STATUS_ARCHIVED } from "@pflanzendex/core";
+import { sharedLine } from "@/social";
+import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
+import { ADD_PLANT_PATH } from "@/shared/patterns/navigation/navigation/navigation";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { RefusalClose } from "@/shared/patterns/states/banner/banner";
 import { FormBar } from "@/shared/ui/form-bar";
 import { errorText } from "@/shared/lib/error-text";
@@ -12,9 +17,11 @@ import {
 import { createOffer, loadPreview, shareSpecimen, type OwnSpecimenRow } from "../../api/offers-api";
 import { OfferFields, type OfferFieldValues } from "./offer-fields/offer-fields";
 import { OfferNotices } from "./offer-notices/offer-notices";
+import table from "../../swap.de.json";
+
+const t = texts(table);
 
 type Token = () => Promise<string | undefined>;
-const CREATED = "Das Angebot ist erstellt. Deine Freunde sehen es in der Tauschbörse.";
 const EMPTY: OfferFieldValues = {
   specimenId: "",
   type: "cutting",
@@ -70,15 +77,15 @@ function useOfferForm(
       return r;
     };
     // A create: the operation only, the offer's fields are the body (US-QS-03).
-    await write.run(send, CREATED, createKey("offer", "create"));
+    await write.run(send, t("offerForm.created"), createKey("offer", "create"));
     setConfirm(false);
     // A form in a layer ends on success: the host closes the layer and says the result (issue 1696, D10, US-QS-32).
-    if (created) onCreated?.(CREATED);
+    if (created) onCreated?.(t("offerForm.created"));
   };
   const share = () =>
     void write.run(
       (t, opts) => shareSpecimen(api, t, fields.specimenId, opts),
-      "Freigegeben: Freunde sehen diese Pflanze ab jetzt.",
+      t("offerForm.shared"),
       entityKey("specimen", fields.specimenId, "share"),
     );
   return {
@@ -113,9 +120,17 @@ export function OfferForm(props: {
   onCreated?: (message: string) => void;
 }) {
   const s = useOfferForm(props.api, props.token, props.onChanged, props.onCreated);
+  if (!props.specimens.some((x) => x.status !== SPECIMEN_STATUS_ARCHIVED))
+    // Nothing to offer yet: say so and name the one step, instead of a form with an empty choice (SG-STATE-01, F-0275).
+    return (
+      <EmptySection
+        text={t("offerForm.noPlant")}
+        action={{ label: t("offerForm.createPlant"), to: ADD_PLANT_PATH }}
+      />
+    );
   return (
     // The layer "Zum Tausch anbieten" already names the form, so the section has no heading of its own (US-QS-24, issue 1032).
-    <section aria-label="Zum Tausch anbieten" className="flex min-w-0 flex-col gap-3">
+    <section aria-label={t("exchange.offer")} className="flex min-w-0 flex-col gap-3">
       {s.write.message && (
         <p role="status" className="rounded-lg border border-border p-3">
           {s.write.message}
@@ -130,14 +145,16 @@ export function OfferForm(props: {
       <div className="flex max-w-xl flex-col gap-3">
         <OfferFields specimens={props.specimens} value={s.fields} onChange={s.setFields} />
         {s.fields.specimenId === "" && (
-          <p className="text-muted-foreground">
-            Wähle eine Pflanze, dann siehst du, was Freunde über sie erfahren.
-          </p>
+          <p className="text-muted-foreground">{t("offerForm.pick")}</p>
         )}
         {s.preview.status === "error" && (
           <p role="alert" className="text-destructive">
-            Die Angaben zur Pflanze konnten nicht geladen werden.
+            {t("offerForm.previewFailed")}
           </p>
+        )}
+        {s.fields.specimenId !== "" && (
+          // What a friend reads of the offer: the one list of the page "Was Freunde sehen", the same as the payload (QG-D2, F-0268).
+          <p className="text-sm text-muted-foreground">{sharedLine("offers")}</p>
         )}
         {s.p && (
           <OfferNotices
@@ -150,7 +167,7 @@ export function OfferForm(props: {
         )}
         {/* The offer stands after the last field with "Abbrechen", in the bar of a phone sheet, never in a sticky footer (US-QS-32, SG-SHEET-04). */}
         <FormBar onConfirm={() => void s.submit()} disabled={!s.ready || s.write.running}>
-          Angebot erstellen
+          {t("offerForm.submit")}
         </FormBar>
       </div>
     </section>

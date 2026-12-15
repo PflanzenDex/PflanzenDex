@@ -27,6 +27,8 @@ export function OfferList(props: {
   offers: readonly OfferView[];
   busy: boolean;
   onWithdraw: (o: OfferView) => void;
+  /** Opens the layer to offer a plant; the empty list carries it as its one step (P-09, #2012). */
+  onOffer: (opener: HTMLElement) => void;
 }) {
   const size = useCardPageSize();
   return (
@@ -38,8 +40,14 @@ export function OfferList(props: {
         {t("offers.title")}
       </h2>
       {props.offers.length === 0 ? (
-        // One line only: "Zum Tausch anbieten" stands in the page's title bar (SG-STATE-01, issue 2233).
-        <EmptySection text={t("offers.none")} />
+        // One line and the one step (SG-STATE-01, #2012); the "+" of the bar opens the same layer.
+        <EmptySection
+          text={t("offers.none")}
+          action={{
+            label: t("exchange.offerAction"),
+            onClick: (e) => props.onOffer(e.currentTarget),
+          }}
+        />
       ) : (
         <ScrollEntries
           items={props.offers}

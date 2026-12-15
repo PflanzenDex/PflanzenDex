@@ -95,9 +95,9 @@ describe("US-SOZ-08 US-QS-20 exchange page: my offers and the dialog", () => {
     server();
     view();
     expect(await screen.findByText(/Noch kein Angebot\./)).toBeTruthy();
-    // The step is "Zum Tausch anbieten" in the title bar; the empty line does not repeat it (SG-STATE-01, issue 2233).
+    // The "+" in the bar is named after the page's step; the empty list carries the same step as its one action (#2012, Q-71).
     expect(screen.getAllByRole("button", { name: "Zum Tausch anbieten" })).toHaveLength(1);
-    expect(screen.queryByRole("button", { name: "Pflanze anbieten" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Pflanze anbieten" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Zurück zu Freunde" }).getAttribute("href")).toBe(
       "/friends",
     );
@@ -247,13 +247,15 @@ describe("US-SOZ-08 US-QS-20 exchange page: my offers and the dialog", () => {
     });
   });
 
-  it("US-QS-32 · SG-BTN-01 the offer in the title row is tinted, and the match link is a plain button", async () => {
+  it("US-QS-32 · Q-71 · F-0268 the offer is the + in the bar, named after its step, and the match link is a plain button", async () => {
     server();
     view();
     await screen.findByText(/Noch kein Angebot\./);
-    expect(
-      screen.getByRole("button", { name: "Zum Tausch anbieten" }).className.split(/\s+/),
-    ).toContain("bg-accent");
+    const plus = screen.getByRole("button", { name: "Zum Tausch anbieten" });
+    expect(plus.textContent).toBe("");
+    expect(plus.closest("[data-page-header]")).not.toBeNull();
+    // The empty list's own step is tinted (SG-BTN-01).
+    expect(isTinted(screen.getByRole("button", { name: "Pflanze anbieten" }))).toBe(true);
     const match = screen.getByRole("link", { name: "Passende Angebote" }).className.split(/\s+/);
     expect(match).toContain("text-primary");
     expect(match.some((c) => /^bg-/.test(c))).toBe(false);
@@ -282,6 +284,73 @@ describe("US-SOZ-08 US-QS-20 exchange page: my offers and the dialog", () => {
     expect(
       (screen.getByRole("button", { name: "Angebot erstellen" }) as HTMLButtonElement).disabled,
     ).toBe(true);
+  });
+});
+
+describe("US-QS-32 the offer form tells what friends see and who reads the texts", () => {
+  it("US-QS-32 · F-0268 one visibility line stands on the page at every width", async () => {
+    setViewportWidth(360);
+    server();
+    view();
+    expect(await screen.findByText("Nur deine Freunde sehen deine Angebote.")).toBeTruthy();
+  });
+
+  it("US-QS-32 · F-0268 once a plant is picked the form says what friends see, from the list of the page 'Was Freunde sehen'", async () => {
+    server();
+    view("/?sheet=offer");
+    const select = await screen.findByLabelText("Pflanze");
+    expect(screen.queryByText(/^Freunde sehen:/)).toBeNull();
+    await userEvent.selectOptions(select, "s1");
+    expect(
+      await screen.findByText(
+        "Freunde sehen: Art, Angebotsform, Tausch oder Abgabe, Wunsch und Hinweis.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("US-QS-32 · F-0268 the wish and the note say that friends read them", async () => {
+    server();
+    view("/?sheet=offer");
+    await screen.findByLabelText("Pflanze");
+    const wish = screen.getByLabelText("Wunsch (optional)");
+    const note = screen.getByLabelText("Hinweis (optional)");
+    expect(wish.getAttribute("aria-describedby")).toBeTruthy();
+    expect(document.getElementById(wish.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
+      "Freunde lesen das.",
+    );
+    expect(document.getElementById(note.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
+      "Freunde lesen das.",
+    );
+  });
+
+  it("US-QS-32 · F-0271 the offer kind is named Angebotsform and no option contains 'Art'", async () => {
+    server();
+    view("/?sheet=offer");
+    const kind = await screen.findByLabelText("Angebotsform");
+    const options = within(kind)
+      .getAllByRole("option")
+      .map((o) => o.textContent);
+    expect(options).toEqual(["Steckling", "Pflanze", "Ableger"]);
+    expect(options.some((o) => /Art/.test(o ?? ""))).toBe(false);
+  });
+
+  it("US-QS-32 · F-0275 without a plant the layer says so and offers 'Pflanze anlegen' instead of the form", async () => {
+    server();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (url) => {
+        const u = new URL(String(url));
+        if (u.pathname === "/specimens") return response(200, { specimens: [] });
+        if (u.pathname === "/offers") return response(200, { offers: [] });
+        return response(200, {});
+      }),
+    );
+    view("/?sheet=offer");
+    expect(await screen.findByText("Noch keine Pflanze zum Anbieten.")).toBeTruthy();
+    const create = screen.getByRole("link", { name: "Pflanze anlegen" });
+    expect(create.getAttribute("href")).toBe("/collection/new");
+    expect(screen.queryByLabelText("Pflanze", { selector: "select" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Angebot erstellen" })).toBeNull();
   });
 });
 
