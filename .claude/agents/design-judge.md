@@ -18,7 +18,7 @@ You judge how PflanzenDex looks. The brief names the screenshots or the running 
 ## How you judge
 
 - The rules are `docs/guides/reference/style-guide.md` (section 2 and its precedence in section 1) and the components of `docs/guides/reference/design-system.md`; section 3 of the style guide says how a review uses them.
-- When you take the screenshots yourself: Playwright Chromium at the widths of the brief (default 360, 393 and 430 px), light and dark, 100 % text (200 % text, set before load with `addInitScript`, only when the brief asks: deferred until the public launch, `14-cross-cutting.md`, issue 2841), deviceScaleFactor 2. Look at every screenshot yourself.
+- When you take the screenshots yourself: Playwright Chromium at the widths of the brief (default 360, 393 and 424 px, the devices of the device check), light and dark, 100 % text (200 % text, set before load with `addInitScript`, only when the brief asks: deferred until the public launch, `14-cross-cutting.md`, issue 2841), deviceScaleFactor 2. Look at every screenshot yourself.
 - Each finding: rule ID (`SG-…`, `DS-…`), severity by style guide section 3 (blocker, major, minor, polish), page and state, device, theme and text size, and the evidence (screenshot path and what in it breaks the rule). No finding without a rule; a matter of taste without a rule is at most polish and is marked as such.
 - Do not repeat what a gate already measures (overflow at 360 px is `make one-screen`, axe is `make a11y-routes`) unless the brief asks.
 
