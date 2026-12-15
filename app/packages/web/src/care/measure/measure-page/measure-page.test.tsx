@@ -135,10 +135,24 @@ afterEach(() => {
 describe("US-WAC-01 Seite Messen", () => {
   it('US-WAC-01 shows "Was messen?" after loading, and an empty plant says "noch keine Messung" above the form (P-09)', async () => {
     fakeServer();
-    delayLoads();
+    // The load waits for a gate that the test opens once it has seen the skeleton. A timer for the load raced the timer of
+    // the skeleton (200 ms): on a busy machine both fired in one burst and the skeleton never showed (issue 2900).
+    const answer = globalThis.fetch;
+    let openGate: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      openGate = resolve;
+    });
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      await gate;
+      return answer(input, init);
+    });
     show();
     const sheet = await screen.findByRole("dialog", { name: "Messen" });
-    expect((await within(sheet).findByRole("status")).textContent).toContain("werden geladen");
+    // The sheet holds an empty live region of its own from the start, so "the status" alone is not the skeleton: wait for the
+    // loading text, and check it sits in a status.
+    const loading = await within(sheet).findByText(/werden geladen/);
+    expect(loading.closest('[role="status"]')).not.toBeNull();
+    openGate();
     expect((await screen.findAllByText("noch keine Messung")).length).toBeGreaterThan(0);
     expect(screen.getByText("Was messen?")).toBeTruthy();
     expect(screen.getByText(/Höhe\./)).toBeTruthy();
