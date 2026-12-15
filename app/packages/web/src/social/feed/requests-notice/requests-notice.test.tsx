@@ -35,17 +35,17 @@ describe("US-SOZ-12 notice about open friendship requests", () => {
   it("US-SOZ-12 names the people and leads to the answer (P-09)", async () => {
     show({ incoming: [request("r1", "Anna"), request("r2", null)], outgoing: [] });
     const region = await screen.findByRole("region", { name: "Offene Freundschaftsanfragen" });
-    expect(region.textContent).toContain("Du hast 2 offene Freundschaftsanfragen:");
+    expect(region.textContent).toContain("Du hast 2\u00a0offene Freundschaftsanfragen:");
     expect(region.textContent).toContain("Anna, Name unbekannt");
     expect(screen.getByRole("link", { name: "Anfragen ansehen" }).getAttribute("href")).toBe(
       "/friends",
     );
   });
 
-  it("US-SOZ-12 one request is singular", async () => {
+  it("US-SOZ-12 US-QS-32 one request is singular, and the number stays with its word (SG-TYPE-07)", async () => {
     show({ incoming: [request("r1", "Anna")], outgoing: [] });
     expect((await screen.findByRole("region")).textContent).toContain(
-      "Du hast 1 offene Freundschaftsanfrage:",
+      "Du hast 1\u00a0offene Freundschaftsanfrage:",
     );
   });
 

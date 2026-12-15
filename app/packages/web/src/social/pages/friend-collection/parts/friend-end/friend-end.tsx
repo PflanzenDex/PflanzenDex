@@ -17,15 +17,20 @@ import {
 import { endFriendship } from "../../../../api/friends-api";
 import { FRIENDS_KEY } from "../../../friends-subpage/friends-subpage";
 import table from "../../../../social.de.json";
+import { useEndLine } from "./friend-end.line";
 
 const tx = texts(table);
 
 /**
  * "Mehr" in the top bar of a friend's collection (US-QS-32): the rarer actions of a friend, here the end of the friendship
- * as a red action. Choosing it opens the alert, which asks first (P-10, SG-SHEET-05); the menu itself ends nothing. The alert
- * returns the focus to the "Mehr" trigger, because the menu item unmounts when the menu closes (WCAG 2.4.3).
+ * as a red action. Choosing it opens the alert, which asks first (P-10, SG-SHEET-05) and names the open swaps the end cancels
+ * (F-0261); the menu itself ends nothing. The alert returns the focus to the "Mehr" trigger, because the menu item unmounts
+ * when the menu closes (WCAG 2.4.3).
  */
 export function FriendEnd(props: {
+  api: string;
+  token: () => Promise<string | undefined>;
+  friendId: string;
   name: string;
   disabled: boolean;
   busy: boolean;
@@ -34,6 +39,7 @@ export function FriendEnd(props: {
 }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLSpanElement>(null);
+  const line = useEndLine({ api: props.api, token: props.token, friendId: props.friendId, open });
   return (
     <span ref={wrap} className="contents">
       <Menu
@@ -51,7 +57,7 @@ export function FriendEnd(props: {
         open={open}
         destructive
         title={tx("friendEnd.titleNamed", { name: props.name })}
-        text={tx("friendEnd.line")}
+        text={line}
         confirmLabel={tx("friendEnd.title")}
         busy={props.busy}
         onConfirm={props.onYes}
@@ -90,6 +96,7 @@ export function useEndFriendship(props: {
     if (ending.message === null) return;
     client.removeQueries({ queryKey: ["social", "friend-collection", friendId] });
     client.removeQueries({ queryKey: ["social", "friend-equipment", friendId] });
+    client.removeQueries({ queryKey: ["social", "friend-open-swaps", friendId] });
     navigate(PATHS.friends, { replace: true, state: { hint: ending.message } });
   }, [client, ending.message, friendId, navigate]);
   const onYes = () => {

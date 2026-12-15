@@ -404,7 +404,7 @@ describe("US-SOZ-11 confirming the handover", () => {
     },
   );
 
-  it("US-QS-32 the giver of a plant is told the handover is done in one line; the archive fact is on the refreshed page, once", async () => {
+  it("US-QS-32 US-SOZ-11 Q-149 F-0275 · the giver of a plant is told the handover is done and that the named plant is in the archive; the card keeps its row to the archive, once", async () => {
     const data = { received: [accepted({ type: "plant", specimenName: "Probe Pflanze A" })] };
     server(data, async () => {
       data.received = [
@@ -423,10 +423,26 @@ describe("US-SOZ-11 confirming the handover", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Übergabe bestätigen: Echte Aloe" }),
     );
-    expect(await screen.findByText("Die Übergabe ist abgeschlossen.")).toBeTruthy();
+    expect(
+      await screen.findByText(
+        "Die Übergabe ist abgeschlossen. „Probe Pflanze A“ ist jetzt im Archiv.",
+      ),
+    ).toBeTruthy();
     expect(await screen.findByText("„Probe Pflanze A“ ist im Archiv.")).toBeTruthy();
-    expect(screen.getAllByText(/im Archiv\./)).toHaveLength(1);
     expect(screen.getAllByRole("link", { name: "Im Archiv ansehen" })).toHaveLength(1);
+  });
+
+  it("US-QS-32 US-SOZ-11 Q-149 F-0275 · a plant without a name still reads correctly after the handover (P-08: no invented name)", async () => {
+    server({ received: [accepted({ type: "plant", specimenName: null })] }, () =>
+      response(200, { status: "handed_over" }),
+    );
+    show();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Übergabe bestätigen: Echte Aloe" }),
+    );
+    expect(
+      await screen.findByText("Die Übergabe ist abgeschlossen. Die Pflanze ist jetzt im Archiv."),
+    ).toBeTruthy();
   });
 
   it("a refusal (marker needed) shows the German text of its code and keeps the form (P-10)", async () => {
@@ -548,11 +564,29 @@ describe("US-SOZ-11 the giver's plant goes into the archive; a cutting or offsho
     await userEvent.click(screen.getByRole("button", { name: "Übergabe bestätigen: Echte Aloe" }));
     expect(
       await screen.findByText(
-        "Die Übergabe ist abgeschlossen. Deine Pflanze bleibt in deiner Sammlung.",
+        "Die Übergabe ist abgeschlossen. „Probe Pflanze A“ bleibt in deiner Sammlung.",
       ),
     ).toBeTruthy();
     expect(screen.queryByText(/Archiv/)).toBeNull();
   });
+
+  it.each(["cutting", "offshoot"])(
+    "US-QS-32 US-SOZ-11 Q-149 F-0275 · a %s without a name says that the plant stays in the collection (P-08)",
+    async (type) => {
+      server({ received: [accepted({ type, specimenName: null })] }, () =>
+        response(200, { status: "handed_over" }),
+      );
+      show();
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Übergabe bestätigen: Echte Aloe" }),
+      );
+      expect(
+        await screen.findByText(
+          "Die Übergabe ist abgeschlossen. Deine Pflanze bleibt in deiner Sammlung.",
+        ),
+      ).toBeTruthy();
+    },
+  );
 
   it("an offshoot handed over shows no archive wording and no archive row", async () => {
     server({

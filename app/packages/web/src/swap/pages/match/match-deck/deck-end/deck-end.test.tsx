@@ -51,13 +51,34 @@ function show(props: { requested?: number; later?: number; declined?: number; ca
 
 /** The meta line under the title: the paragraph whose parts are the counts. */
 const metaLine = (container: HTMLElement) =>
-  container.querySelector("p[data-end-counts]") as HTMLElement | null;
+  container.querySelector("[data-end-counts]") as HTMLElement | null;
 
 describe("US-TAU-02 · F-0283 the end card: title, one meta line, one action, one line of description", () => {
   it("US-TAU-02 the title is 'Für jetzt durch' and the description says that new offers come by themselves", () => {
     show({ requested: 1 });
     expect(screen.getByRole("heading", { name: "Für jetzt durch" })).toBeTruthy();
     expect(screen.getByText("Neue Angebote erscheinen hier von selbst.")).toBeTruthy();
+  });
+
+  it("US-QS-32 issue 2769 item 6 the card is the shared compact EmptyState: one card holds title, counts line, description and the action, in this order", () => {
+    const { container } = show({ requested: 1, declined: 2 });
+    // The hand-built <section> is gone; the shared state is a plain card with the one heading of the end.
+    expect(container.querySelector("section")).toBeNull();
+    const cards = container.querySelectorAll(".rounded-card");
+    expect(cards).toHaveLength(1);
+    const card = cards[0] as HTMLElement;
+    const title = screen.getByRole("heading", { name: "Für jetzt durch" });
+    const counts = metaLine(container) as HTMLElement;
+    const description = screen.getByText("Neue Angebote erscheinen hier von selbst.");
+    const action = screen.getByRole("link", { name: "Anfragen ansehen" });
+    for (const part of [title, counts, description, action]) expect(card.contains(part)).toBe(true);
+    const follows = (a: Element, b: Element) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(
+      follows(title, counts) && follows(counts, description) && follows(description, action),
+    ).toBe(true);
+    // The compact state has no icon tile (issue 1343): the card holds no decorative mark.
+    expect(card.querySelector('[aria-hidden="true"]')).toBeNull();
   });
 
   it("US-TAU-02 the meta line shows only the counts above zero, joined by a dot: '1 angefragt · 2 abgelehnt'", () => {
