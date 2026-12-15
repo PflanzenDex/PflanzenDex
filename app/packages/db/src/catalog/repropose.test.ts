@@ -124,6 +124,35 @@ describe("US-BES-10 repropose a rejected proposal, against the database (Q-166)"
     ).rejects.toThrow(/permission denied/);
   });
 
+  it("US-BES-10 · Q-166 the history keeps the synonyms the rejection saw", async () => {
+    const latin = `Repro ${run} synonym`;
+    const syn = { field: "synonym" as const, display: `Syn ${run}`, norm: `syn ${run}` };
+    const created = await species.create(keeper, { ...values(latin), synonyms: [syn.display] }, [
+      ...names(latin),
+      syn,
+    ]);
+    if (created.kind !== "fresh") throw new Error(`duplicate: ${latin}`);
+    const cases = await withAccount(pool, reviewer, (c) =>
+      c.query<{ id: string }>("select id from review_case where object_id = $1", [
+        created.value.id,
+      ]),
+    );
+    const caseId = cases.rows[0]?.id ?? "";
+    await review.decide(reviewer, caseId, "rejected", "Quelle fehlt");
+    await species.repropose(
+      keeper,
+      created.value.id,
+      values(`Repro ${run} synonym two`),
+      names(`Repro ${run} synonym two`),
+    );
+    expect(await review.reproposals(keeper, [caseId])).toEqual([
+      expect.objectContaining({
+        caseId,
+        previous: expect.objectContaining({ synonyms: [syn.display] }),
+      }),
+    ]);
+  });
+
   it("US-BES-10 · Q-166 an open proposal or an approved species cannot be reproposed: the database refuses, nothing changes", async () => {
     const open = await proposal(`Repro ${run} open`);
     expect(
