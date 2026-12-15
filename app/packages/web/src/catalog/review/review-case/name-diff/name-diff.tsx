@@ -50,7 +50,7 @@ export function differingParts(own: string, other: string): NamePart[] {
 }
 
 /**
- * The name of a similar species with its difference to the proposal's name (US-BES-10): the letters that differ are bold and
+ * The name of a similar species with its difference to the proposal's name (US-BES-10): the letters that differ are emphasised and
  * underlined, and the number of them stands in words, so the sign is not weight or colour alone (SG-COLOR-05).
  */
 export function NearName(props: { own: string; other: string; distance: number }) {
@@ -59,7 +59,7 @@ export function NearName(props: { own: string; other: string; distance: number }
       <i className={SCIENTIFIC}>
         {differingParts(props.own, props.other).map((part, index) =>
           part.differs ? (
-            <strong key={index} className="font-bold underline decoration-2 underline-offset-2">
+            <strong key={index} className="underline decoration-2 underline-offset-2">
               {part.text}
             </strong>
           ) : (

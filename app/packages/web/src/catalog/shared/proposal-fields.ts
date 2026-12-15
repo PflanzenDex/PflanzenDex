@@ -2,7 +2,7 @@ import type { Species } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { ProposalFields } from "./schemas";
 import { FIELDS, UNKNOWN, difficultyText, dormancyPhase, growthText, levelText, lux } from "./text";
-import table from "./proposal-fields.de.json";
+import table from "./shared.de.json";
 
 const t = texts(table);
 

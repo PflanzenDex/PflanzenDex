@@ -10,7 +10,7 @@ import { dateText } from "@/shared/lib/format";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import { currentTimeZone } from "../../shared/data";
 import { FIELDS } from "../shared/text";
-import table from "./review-text.de.json";
+import table from "./review.de.json";
 
 const t = texts(table);
 const plural = plurals(table);
@@ -95,7 +95,11 @@ export const nameOrUnknown = (latinName: string | null | undefined): string =>
   latinName === null || latinName === undefined || latinName === "" ? t("name.unknown") : latinName;
 
 const noun = (kind: string, n: number): string =>
-  kind === "specimen" || kind === "care_profile" ? plural.word(`moved.${kind}`, n) : kind;
+  kind === "specimen"
+    ? plural.word("moved.specimen", n)
+    : kind === "care_profile"
+      ? plural.word("moved.careProfile", n)
+      : kind;
 
 /** What a merge did: every moved and every kept reference is named (P-10, nothing is lost silently). */
 export function movedText(outcome: MergeOutcome): string {

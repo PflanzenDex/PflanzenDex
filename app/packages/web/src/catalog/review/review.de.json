@@ -23,8 +23,8 @@
   "name.unknown": "Name unbekannt",
   "moved.specimen.one": "Pflanze",
   "moved.specimen.other": "Pflanzen",
-  "moved.care_profile.one": "Pflegeprofil",
-  "moved.care_profile.other": "Pflegeprofile",
+  "moved.careProfile.one": "Pflegeprofil",
+  "moved.careProfile.other": "Pflegeprofile",
   "moved.part": "{count} {noun} übernommen",
   "kept.part": "{count} {noun} nicht übernommen, weil der Ersteller dafür schon einen Eintrag bei der Zielart hat",
   "moved.nothing": "Beim Ersteller hing noch nichts an diesem Vorschlag."
