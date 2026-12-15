@@ -173,7 +173,7 @@ describe("US-BES-05 page of the difficulty overview", () => {
       within(layer)
         .getByRole("link", { name: "Lichtbedarf eintragen für „Bogenhanf“" })
         .getAttribute("href"),
-    ).toBe("/collection/species/sp1?sheet=care");
+    ).toBe("/collection/species/sp1?sheet=care&field=lichtbedarf");
     expect(within(layer).queryByRole("link", { name: "Artprofil öffnen" })).toBeNull();
   });
 
