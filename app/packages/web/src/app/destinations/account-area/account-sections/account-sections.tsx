@@ -1,5 +1,4 @@
 import { Suspense, type ReactNode } from "react";
-import { Link } from "react-router";
 import { RemindersSection } from "@/monitoring";
 import { AiSection } from "@/ai";
 import { PrivacySection } from "@/privacy";
@@ -11,7 +10,8 @@ import {
 } from "@/achievements";
 import { ProfilePage, SettingsPage } from "@/account";
 import type { Account } from "@/account";
-import { Button } from "@/shared/ui/button";
+import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { texts } from "@/shared/lib/text-rules/texts";
 import {
   MANAGE_ADDRESS,
   type AccountSection,
@@ -19,6 +19,9 @@ import {
 // "Neu in PflanzenDéx" (US-DEV-06) is a section like the others: static here, in the lazy Konto area. A dynamic import
 // would move shared modules into the first load (+1.5 kB gzip measured), so it stays in this chunk.
 import { WhatsNewPage } from "../whats-new/whats-new-page/whats-new-page";
+import table from "./account-sections.de.json";
+
+const t = texts(table);
 
 type Token = () => Promise<string | undefined>;
 /** Renders the locked rows of some functions inside a section (US-ONB-05); wired by the app. */
@@ -57,15 +60,22 @@ export type SectionProps = {
   locks?: Locks | undefined;
 };
 
-/** The settings with the link to the management of the locations and light zones, which lives in the Sammlung. */
+/**
+ * The settings with the way to the management of the locations and light zones, which lives in the Sammlung: the last
+ * group of the list, a row with a chevron that leaves the page (US-QS-32, SG-SHAPE-07), not a button below it.
+ */
 function SettingsContent(props: { api: string; token: Token }) {
   return (
-    <>
-      <SettingsPage api={props.api} token={props.token} host />
-      <Button asChild variant="secondary" className="self-start">
-        <Link to={MANAGE_ADDRESS}>Standorte und Lichtzonen verwalten</Link>
-      </Button>
-    </>
+    <SettingsPage
+      api={props.api}
+      token={props.token}
+      host
+      after={
+        <GroupedList>
+          <GroupedRow to={MANAGE_ADDRESS} title={t("manage")} />
+        </GroupedList>
+      }
+    />
   );
 }
 

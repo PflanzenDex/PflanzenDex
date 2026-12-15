@@ -76,6 +76,8 @@ const show = (sheet?: string) =>
 const announced = () =>
   document.querySelector<HTMLElement>('.sr-only[aria-live="polite"]')?.textContent ?? "";
 const isOn = (toggle: HTMLElement) => toggle.getAttribute("aria-checked") === "true";
+/** The text of an element with the no-break space before a dot read as a space (the meta line, issue 2606). */
+const flat = (el: HTMLElement) => (el.textContent ?? "").replace(/\u00a0/g, " ").trim();
 
 beforeAll(() => setViewportWidth(1024));
 
@@ -395,15 +397,23 @@ describe("US-ACH-08 calm mode on the settings page", () => {
 });
 
 describe("US-QS-15 · US-QS-32 the settings list has seven rows and does not scroll in a region of its own (DS-58)", () => {
-  it("US-QS-15 six rows open a layer and the calm mode is the one switch row; the list has no scroll region of its own", async () => {
+  it("US-QS-15 · US-QS-32 six rows open a layer and the calm mode is the one switch row, in the list between the style and the control; no list scrolls in a region of its own", async () => {
     fakeServer();
     show();
     const calm = await screen.findByRole("switch", { name: "Ruhemodus" });
-    // The switch sits in the row's box, in the row's root, in the list.
-    const list = calm.parentElement?.parentElement?.parentElement;
-    if (!list) throw new Error("the list is missing");
-    expect(list.querySelectorAll("button[aria-haspopup='dialog']")).toHaveLength(6);
-    expect(list.closest("[data-scroll-region]")).toBeNull();
+    // The switch sits in the row's box, in the row's root (an `li`), in the group of "Wie nutzt du die App?" and "Bedienung".
+    const group = calm.closest("li")?.parentElement;
+    if (!group) throw new Error("the group is missing");
+    expect(group.tagName).toBe("UL");
+    expect(group.closest("[data-scroll-region]")).toBeNull();
+    expect([...group.children].map((li) => (li.textContent ?? "").replace(/\u00a0/g, " "))).toEqual(
+      [
+        expect.stringMatching(/^Wie nutzt du die App\?/),
+        expect.stringMatching(/^Ruhemodus/),
+        expect.stringMatching(/^Bedienung/),
+      ],
+    );
+    expect(document.querySelectorAll("button[aria-haspopup='dialog']")).toHaveLength(6);
     // "Tastenkürzel" and "Bewegung" are in the layer "Bedienung", not rows of the list.
     expect(screen.queryByRole("combobox", { name: "Tastenkürzel" })).toBeNull();
     expect(screen.queryByRole("combobox", { name: "Bewegung" })).toBeNull();
@@ -430,7 +440,7 @@ describe("US-QS-15 · US-QS-32 the settings list has seven rows and does not scr
     const user = userEvent.setup();
     show();
     const row = await screen.findByRole("button", { name: /^Bedienung/ });
-    expect(row.textContent).toContain("Einzeltasten · Bewegung wie Gerät");
+    expect(flat(row)).toContain("Einzeltasten · Bewegung wie Gerät");
     await user.click(row);
     expect(await screen.findByRole("combobox", { name: "Tastenkürzel" })).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "Bewegung" })).toBeTruthy();
@@ -440,7 +450,81 @@ describe("US-QS-15 · US-QS-32 the settings list has seven rows and does not scr
     fakeServer({ ...PROFILE, keyboardShortcuts: "modifier", motion: "reduced" });
     show();
     const row = await screen.findByRole("button", { name: /^Bedienung/ });
-    expect(row.textContent).toContain("Alt und Umschalt · Bewegung aus");
+    expect(flat(row)).toContain("Alt und Umschalt · Bewegung aus");
+  });
+});
+
+describe("US-QS-11 · Q16 the row and the layer 'Bedienung' on a phone without a keyboard", () => {
+  const touchPhone = () => {
+    setCoarsePointer(true);
+    setViewportWidth(360);
+  };
+
+  it("US-QS-11 · Q16 · F-0311 on a touch-only device the row says only 'Bewegung …' and the layer has no 'Tastenkürzel' select", async () => {
+    fakeServer();
+    touchPhone();
+    const user = userEvent.setup();
+    show();
+    const row = await screen.findByRole("button", { name: /^Bedienung/ });
+    expect(flat(row)).toBe("Bedienung Bewegung wie Gerät");
+    await user.click(row);
+    expect(await screen.findByRole("combobox", { name: "Bewegung" })).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: "Tastenkürzel" })).toBeNull();
+    expect(screen.queryByText("Tastenkürzel")).toBeNull();
+  });
+
+  it("US-QS-11 · Q16 a device with a mouse keeps the 'Tastenkürzel' select, whatever the screen width", async () => {
+    fakeServer();
+    setViewportWidth(360);
+    const user = userEvent.setup();
+    show();
+    await user.click(await screen.findByRole("button", { name: /^Bedienung/ }));
+    expect(await screen.findByRole("combobox", { name: "Tastenkürzel" })).toBeTruthy();
+  });
+});
+
+describe("US-QS-32 · SG-SHAPE-07 the settings are three flat groups, 24 px apart, without a card around them", () => {
+  it("US-QS-32 the groups are the lists of notifications and privacy, of the style, the calm mode and the control, and of the wishlist and the light", async () => {
+    fakeServer();
+    show();
+    await screen.findByRole("switch", { name: "Ruhemodus" });
+    const lists = screen.getAllByRole("list");
+    expect(lists).toHaveLength(3);
+    expect(lists.map((l) => within(l).getAllByRole("listitem").length)).toEqual([2, 3, 2]);
+    // No card and no shadow around the groups: the page is the background of the groups (SG-SHAPE-07).
+    const column = lists[0]?.closest("section")?.parentElement;
+    expect(column?.className).toContain("gap-6");
+    expect(column?.closest("[class*='shadow']")).toBeNull();
+    expect(column?.className).not.toMatch(/\bshadow|rounded-card|bg-card/);
+  });
+
+  it("US-QS-32 · issue 2231 on its own the page names itself in a heading; as a section of Konto the bar names it and the page has no heading of its own", async () => {
+    fakeServer();
+    show();
+    expect(await screen.findByRole("heading", { level: 1, name: "Einstellungen" })).toBeTruthy();
+    cleanup();
+    render(
+      <AnnouncerProvider>
+        <MemoryRouter>
+          <SettingsPage api="http://api" token={token} host />
+        </MemoryRouter>
+      </AnnouncerProvider>,
+    );
+    await screen.findByRole("switch", { name: "Ruhemodus" });
+    expect(screen.queryByRole("heading", { name: "Einstellungen" })).toBeNull();
+  });
+
+  it("US-QS-32 a last group of the host follows the three groups (the way to the locations)", async () => {
+    fakeServer();
+    render(
+      <AnnouncerProvider>
+        <MemoryRouter>
+          <SettingsPage api="http://api" token={token} host after={<p>Weiter</p>} />
+        </MemoryRouter>
+      </AnnouncerProvider>,
+    );
+    await screen.findByRole("switch", { name: "Ruhemodus" });
+    expect(screen.getByText("Weiter").previousElementSibling?.querySelector("ul")).not.toBeNull();
   });
 });
 
@@ -482,7 +566,7 @@ describe("US-QS-17 settings as a list of groups", () => {
     expect((await row("Benachrichtigungen")).textContent).toContain("noch nicht eingerichtet");
     expect((await row("Datenschutz und Empfehlungen")).textContent).toContain("Standard");
     expect((await row("Wie nutzt du die App?")).textContent).toContain("ein paar Pflanzen");
-    expect((await row("Bedienung")).textContent).toContain("Einzeltasten · Bewegung wie Gerät");
+    expect(flat(await row("Bedienung"))).toContain("Einzeltasten · Bewegung wie Gerät");
     expect((await row("Wunschliste")).textContent).toContain("mind. 2 je Zone");
     expect((await row("Licht")).textContent).toContain("Standard-Schwellen");
     expect(screen.queryByLabelText("Anzeigename")).toBeNull();
@@ -497,7 +581,7 @@ describe("US-QS-17 settings as a list of groups", () => {
       notifications: { ...PROFILE.notifications, swap: false },
     });
     show();
-    expect((await row("Datenschutz und Empfehlungen")).textContent).toContain(
+    expect(flat(await row("Datenschutz und Empfehlungen"))).toContain(
       "alles privat · Seltenheit zählt mit",
     );
     expect((await row("Licht")).textContent).toContain("eigene Schwellen");
@@ -523,35 +607,39 @@ describe("US-QS-17 settings as a list of groups", () => {
     expect(text).not.toMatch(/von \d+ an/);
   });
 
-  it("US-QS-32 · P-08 a failing style load reads Nicht geladen beside its row, with a retry that loads it again, never unbekannt", async () => {
+  it("US-QS-32 · P-08 · issue 2800 a failing style load shows no value and no retry under its row; the layer behind the row shows the failure with 'Erneut versuchen'", async () => {
     fakeServer();
     const ok = globalThis.fetch;
     let failing = true;
+    let asked = 0;
     vi.stubGlobal(
       "fetch",
-      vi.fn<typeof fetch>(async (url, init) =>
-        new URL(String(url)).pathname === "/onboarding/style" && failing
-          ? response(500, {})
-          : ok(url, init),
-      ),
+      vi.fn<typeof fetch>(async (url, init) => {
+        const failed = new URL(String(url)).pathname === "/onboarding/style" && failing;
+        if (failed) asked += 1;
+        return failed ? response(500, {}) : ok(url, init);
+      }),
     );
+    const user = userEvent.setup();
     show();
-    const retry = await screen.findByRole("button", {
-      name: "Erneut versuchen: Wie nutzt du die App?",
-    });
-    const rowText = screen.getByRole("button", { name: /^Wie nutzt/ }).textContent ?? "";
-    expect(rowText).toContain("Nicht geladen");
-    expect(rowText).not.toContain("unbekannt");
+    const styleRow = await screen.findByRole("button", { name: /^Wie nutzt/ });
+    await vi.waitFor(() => expect(asked).toBeGreaterThan(0));
+    // The row carries its title and nothing else: no dash, no "Nicht geladen", no "unbekannt", no retry (q-215).
+    await vi.waitFor(() => expect(flat(styleRow)).toBe("Wie nutzt du die App?"));
+    expect(screen.queryByText(/Nicht geladen|unbekannt|–/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Erneut versuchen/ })).toBeNull();
+    await user.click(styleRow);
+    const retry = await screen.findByRole("button", { name: /Erneut versuchen/ });
+    // The failure is in the layer behind the row, with its own text.
+    expect(screen.getByRole("heading", { name: /nicht erreichbar/ })).toBeTruthy();
     failing = false;
-    await userEvent.click(retry);
+    await user.click(retry);
+    expect(await screen.findByRole("combobox", { name: "Wie nutzt du die App?" })).toBeTruthy();
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: /^Wie nutzt/ }).textContent).toContain(
+      expect(flat(screen.getByRole("button", { name: /^Wie nutzt/, hidden: true }))).toContain(
         "ein paar Pflanzen",
       ),
     );
-    expect(
-      screen.queryByRole("button", { name: "Erneut versuchen: Wie nutzt du die App?" }),
-    ).toBeNull();
   });
 
   it.each([
@@ -783,11 +871,12 @@ describe("US-QS-32 settings: one line of hint, the rest behind Mehr erfahren (SG
 });
 
 describe("US-QS-12 · SG-SHAPE-02 settings page: the rows in forced colors", () => {
-  it("US-QS-12 · issue 2692 the rows of the groups have a gap in forced colors, so their borders do not touch", async () => {
+  it("US-QS-12 · issue 2692 the groups keep their edge in forced colors, and no row reaches out of its group", async () => {
     fakeServer();
     show();
     const row = await screen.findByRole("button", { name: /^Benachrichtigungen/ });
-    expect(row.parentElement?.className).toContain("forced-colors:gap-1");
-    expect(row.parentElement?.className).not.toContain("-mx-");
+    const group = row.closest("ul");
+    expect(group?.className).toContain("forced-colors:border-[CanvasText]");
+    expect(row.closest("li")?.className).not.toContain("-mx-");
   });
 });

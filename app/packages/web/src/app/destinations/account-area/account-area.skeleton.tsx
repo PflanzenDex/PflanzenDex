@@ -57,8 +57,8 @@ function RowBlocks() {
 }
 
 /**
- * The skeleton of one section of "Konto" while its content loads (US-QS-14, DS-52, DS-53): the settings keep their six
- * rows, the other sections the shape of their content. It shows after the delay (DS-57) and carries the one status.
+ * The skeleton of one section of "Konto" while its content loads (US-QS-14, DS-52, DS-53): the settings keep their seven
+ * rows in three groups, the other sections the shape of their content. It shows after the delay (DS-57) and carries the one status.
  */
 export function AccountSectionSkeleton({
   section,

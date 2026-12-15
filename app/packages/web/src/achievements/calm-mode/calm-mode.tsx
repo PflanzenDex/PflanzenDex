@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { SwitchRow } from "@/shared/lists/switch-row/switch-row";
+import { HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -59,8 +60,6 @@ function CalmModeSwitch(props: { api: string; token: Token; settings: Achievemen
 
   return (
     <SwitchRow
-      bare
-      compact
       name="calmMode"
       label={t("label")}
       help={t("help")}
@@ -73,10 +72,15 @@ function CalmModeSwitch(props: { api: string; token: Token; settings: Achievemen
   );
 }
 
+/** A row of the settings list that is not a switch: the `li` takes the hairline and the 16 px sides of its neighbours. */
+const ROW = `${HAIRLINE} flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-x-3 px-4 py-1`;
+
 /**
- * Calm mode (US-ACH-08), a switch row on the settings page (US-ACC-02, US-QS-32): hides every game element of epic ACH.
- * Off by default. It saves on its own. While it loads a row-shaped skeleton stands in its place, and a failed load reads
- * "Nicht geladen" with its retry in one row, so a failure never grows into a card inside the list (P-10, SG-STATE-03).
+ * Calm mode (US-ACH-08), a switch row of the settings list (US-ACC-02, US-QS-32): hides every game element of epic ACH. It is
+ * an `li` of the list that holds it. Off by default. It saves on its own. While it loads a row-shaped skeleton stands in its
+ * place, and a failed load reads "Nicht geladen" with its retry in the same row, so a failure never grows into a card inside
+ * the list (P-10, SG-STATE-03). A switch row has no page behind it that could show the failure (q-215, issue 2800), so the
+ * retry stays in the row.
  */
 export function CalmModeSection(props: { api: string; token: Token }) {
   const settings = useRequest({
@@ -87,16 +91,18 @@ export function CalmModeSection(props: { api: string; token: Token }) {
   });
   if (settings.status === "error")
     return (
-      <div className="flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-x-3 px-3 py-1">
+      <li className={ROW}>
         <span>{t("label")}</span>
         <FailedValue name={t("label")} onRetry={settings.retry} />
-      </div>
+      </li>
     );
   if (settings.value === undefined)
     return (
-      <SkeletonGroup label={t("loading")} className="flex min-w-0 flex-col px-3 py-2">
-        <Skeleton className="h-8 w-full" />
-      </SkeletonGroup>
+      <li className={`${HAIRLINE} min-w-0 px-4 py-3`}>
+        <SkeletonGroup label={t("loading")} className="flex min-w-0 flex-col">
+          <Skeleton className="h-6 w-full" />
+        </SkeletonGroup>
+      </li>
     );
   return <CalmModeSwitch api={props.api} token={props.token} settings={settings.value} />;
 }
