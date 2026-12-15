@@ -19,7 +19,10 @@ export interface ManualUnlock {
   readonly unlockedOn: string;
 }
 
-/** Port for persistence; the adapter lives in `db` and runs as the account of the caller (P-04). Rows are never deleted. */
+/**
+ * Port for persistence; the adapter lives in `db` and runs as the account of the caller (P-04). A row is deleted only by
+ * `remove`, the undo of a switch to style `many` (P-10): never a tap, never on a switch back.
+ */
 export interface ManualUnlockStore {
   list(userId: string): Promise<readonly ManualUnlock[]>;
   /** Stores the unlock once; a function that is already open keeps its first date. Returns the stored row. */
@@ -29,6 +32,11 @@ export interface ManualUnlockStore {
     unlockedOn: string,
     source?: "tap" | "style_many",
   ): Promise<ManualUnlock>;
+  /**
+   * Deletes the rows of the functions `ids` that carry exactly this `source`, and no other row (a tap stays whatever the
+   * ids say). Answers the ids it deleted.
+   */
+  remove(userId: string, ids: readonly string[], source: "style_many"): Promise<readonly string[]>;
 }
 
 const schema = shape({ id: textField("id", { min: 1, max: 40 }), on: calendarDateField("on") });
