@@ -1,26 +1,6 @@
 {
-  "maxEntries": 27,
+  "maxEntries": 23,
   "entries": [
-    {
-      "screen": "account-achievements-year",
-      "size": "360x640",
-      "cls": 0.529
-    },
-    {
-      "screen": "account-achievements-year",
-      "size": "390x844",
-      "cls": 0.297
-    },
-    {
-      "screen": "account-settings-sheet-light",
-      "size": "1280x800",
-      "cls": 0.084
-    },
-    {
-      "screen": "account-settings-sheet-style",
-      "size": "360x640",
-      "cls": 0.115
-    },
     {
       "screen": "collection-plant-care",
       "size": "360x640",
