@@ -3,13 +3,7 @@ import { Leaf } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { PaneRegion } from "@/shared/patterns/responsive/layer-sheet/layer-host/layer-pane/pane-region/pane-region";
-import {
-  DISPLAY_NAME,
-  stackedItem,
-  stackedLabel,
-  stackedPill,
-  type NavItem,
-} from "../../../shared/patterns/navigation/nav-item";
+import { DISPLAY_NAME, type NavItem } from "../../../shared/patterns/navigation/nav-item";
 import { BRAND_LINK_LABEL, PATHS } from "../../../shared/patterns/navigation/navigation/navigation";
 import { NavNote, ShortcutKeyNote } from "../../../shared/patterns/navigation/nav-note/nav-note";
 import { ReselectLink } from "../../../shared/patterns/navigation/navigation/reselect-link/reselect-link";
@@ -19,55 +13,6 @@ import { HomeLink } from "../home-link/home-link";
 import table from "./side-nav.de.json";
 
 const t = texts(table);
-
-/**
- * Navigation rail from `md` to below `xl` (US-QS-14, ADR 0011 decision 6, DS-25): about 80 px wide (assumption),
- * icon with the label under it, all destinations from the one `items` list (DS-44). The brand mark on top links home,
- * so the way back to the start stays when the header is hidden. The active item has the accent pill, a semibold
- * label and `aria-current`, not colour alone (DS-19).
- */
-function NavRail({ items, className }: { items: NavItem[]; className?: string }) {
-  const { hint } = useShortcuts();
-  return (
-    <nav
-      aria-label={t("rail")}
-      data-side-nav="rail"
-      className={cn(
-        "sticky top-0 hidden h-dvh w-20 shrink-0 flex-col items-stretch overflow-hidden border-r border-border bg-card px-1 pt-3 md:flex xl:hidden",
-        className,
-      )}
-    >
-      <HomeLink
-        aria-label={BRAND_LINK_LABEL}
-        className="mx-auto mb-2 flex size-11 shrink-0 items-center justify-center rounded-control bg-primary text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <Leaf aria-hidden="true" className="size-5" />
-      </HomeLink>
-      <PaneRegion className="flex min-h-0 flex-1 scroll-py-3 flex-col gap-1 pb-3">
-        {items.map((item) => {
-          const key = navigationHint(hint, item.href);
-          return (
-            <ReselectLink
-              key={item.href}
-              item={item}
-              aria-keyshortcuts={key?.aria}
-              className={({ isActive }) => cn(stackedItem, "w-full", stackedLabel(isActive))}
-            >
-              {({ isActive }) => (
-                <>
-                  <span className={stackedPill(isActive)}>{item.icon}</span>
-                  <span className="max-w-full whitespace-nowrap">{item.label}</span>
-                  <ShortcutKeyNote hint={key} />
-                  <NavNote text={item.note} />
-                </>
-              )}
-            </ReselectLink>
-          );
-        })}
-      </PaneRegion>
-    </nav>
-  );
-}
 
 /** One entry of the sidebar; a hairline stands before "Konto" (found by its address), whichever destinations come before it. */
 function SidebarLink({ item }: { item: NavItem }) {
@@ -98,9 +43,10 @@ function SidebarLink({ item }: { item: NavItem }) {
 }
 
 /**
- * Labelled sidebar from `xl` (1280 px, US-QS-14, ADR 0011 decision 6, DS-25): 248 px wide, product name on top,
+ * Labelled sidebar from `lg` (1024 px, US-QS-32, US-QS-14, ADR 0011 decision 6, DS-25): 248 px wide, product name on top,
  * the five destinations of the tab bar from the one `items` list (DS-44, SG-NAV-01). The active item has the accent fill, a semibold label and
- * `aria-current`; in forced colours it also gets a border (DS-19, DS-37).
+ * `aria-current`; in forced colours it also gets a border (DS-19, DS-37). Below 1024 px the tab bar is the navigation;
+ * there is no rail between the two (HIG: a sidebar in the regular width, a tab bar in the compact width).
  */
 function NavSidebar({ items, className }: { items: NavItem[]; className?: string }) {
   return (
@@ -108,7 +54,7 @@ function NavSidebar({ items, className }: { items: NavItem[]; className?: string
       aria-label={t("sidebar")}
       data-side-nav="sidebar"
       className={cn(
-        "sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col overflow-hidden border-r border-border bg-card px-3 pt-3 xl:flex",
+        "sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col overflow-hidden border-r border-border bg-card px-3 pt-3 lg:flex",
         className,
       )}
     >
@@ -131,26 +77,10 @@ function NavSidebar({ items, className }: { items: NavItem[]; className?: string
 }
 
 /**
- * Side navigation (US-QS-14, ADR 0011 decision 6, DS-25): the rail from `md`, the labelled sidebar from `xl`, both
- * rendered from the one `items` list (DS-44). `show` forces one form visible; stories and tests use it, the app keeps "auto".
+ * Side navigation (US-QS-32, US-QS-14, ADR 0011 decision 6, DS-25): the labelled sidebar from `lg`, rendered from the
+ * one `items` list (DS-44); below `lg` the tab bar (`MobileNavBar`) is the navigation and there is no rail. `show`
+ * forces the sidebar visible at any width; stories and tests use it, the app keeps "auto".
  */
-export function SideNav({
-  items,
-  show = "auto",
-}: {
-  items: NavItem[];
-  show?: "auto" | "rail" | "sidebar";
-}) {
-  return (
-    <>
-      <NavRail
-        items={items}
-        className={show === "rail" ? "flex" : show === "sidebar" ? "hidden" : ""}
-      />
-      <NavSidebar
-        items={items}
-        className={show === "sidebar" ? "flex" : show === "rail" ? "hidden" : ""}
-      />
-    </>
-  );
+export function SideNav({ items, show = "auto" }: { items: NavItem[]; show?: "auto" | "sidebar" }) {
+  return <NavSidebar items={items} className={show === "sidebar" ? "flex" : ""} />;
 }

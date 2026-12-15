@@ -467,7 +467,7 @@
 :root:is([data-route-transition="push"], [data-route-transition="pop"])::view-transition-new(root) {
   mix-blend-mode: normal;
 }
-/* The page slides inside the box of the main region: beside the rail it never paints over the navigation. */
+/* The page slides inside the box of the main region: beside the sidebar it never paints over the navigation. */
 ::view-transition-group(page) {
   overflow: clip;
 }

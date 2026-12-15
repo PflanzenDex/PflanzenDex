@@ -87,7 +87,7 @@ describe("US-QS-14 · motion in tokens.css", () => {
     const pages = ruleOf("::view-transition-old(page),\n::view-transition-new(page) {");
     expect(pages).toMatch(/background: var\(--background\);/);
     expect(pages).toMatch(/mix-blend-mode: normal;/);
-    // The page slides inside the box of the main region: beside the rail it never paints over the navigation.
+    // The page slides inside the box of the main region: beside the sidebar it never paints over the navigation.
     expect(css).toMatch(/::view-transition-group\(page\) \{\s*overflow: clip;/);
   });
 

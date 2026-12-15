@@ -312,7 +312,7 @@ describe("US-QS-16 · the brand leads to Heute", () => {
         </AppShell>
       </MemoryRouter>,
     );
-    for (const name of ["Navigation unten", "Navigation seitlich", "Hauptnavigation"]) {
+    for (const name of ["Navigation unten", "Hauptnavigation"]) {
       const nav = within(screen.getByRole("navigation", { name }));
       for (const link of nav.getAllByRole("link"))
         expect(link.getAttribute("aria-current") === "page", link.textContent ?? "").toBe(
@@ -638,7 +638,7 @@ describe("US-BES-17 print of the shell", () => {
     );
     // The skip link is the first child of the shell root (app-shell.tsx).
     const root = screen.getByRole("link", { name: "Zum Inhalt springen" }).parentElement;
-    expect(root?.className).toContain("md:flex-row");
+    expect(root?.className).toContain("lg:flex-row");
     expect(root?.className).not.toContain("print:hidden");
   });
 

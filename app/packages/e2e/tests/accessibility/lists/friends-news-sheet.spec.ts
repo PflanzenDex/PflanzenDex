@@ -155,13 +155,13 @@ test.describe("US-QS-15 · US-QS-32 the layer Neu bei Freunden on Heute: every f
     });
   }
 
-  test("US-QS-32 the layer as a centred dialog from 1024 px at 200 % text: every friend is a section and every row keeps its height (issue 2293)", async ({
+  test("US-QS-32 the layer as a centred dialog from 768 px at 200 % text: every friend is a section and every row keeps its height (issue 2293)", async ({
     page,
     account,
   }, info) => {
     test.skip(
       info.project.name !== "desktop",
-      "the dialog of a layer from 1024 px: the desktop project checks it, the phone project the sheet",
+      "the dialog of a layer from 768 px: the desktop project (1280 px) checks it, the phone project the sheet",
     );
     await fixtureBanner(page);
     await page.setViewportSize({ width: 1280, height: 800 });

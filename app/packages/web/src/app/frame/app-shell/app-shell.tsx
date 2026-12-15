@@ -26,7 +26,7 @@ const t = texts(table);
 /** Room kept beyond a bar for the focus ring (2 px ring plus 2 px offset, doubled for sub-pixel rounding), US-QS-14. */
 const FOCUS_RING_ROOM = 8;
 
-/** The bar's real height plus the ring room; 0 while the bar is hidden (`display: none`), so rail and sidebar add none. */
+/** The bar's real height plus the ring room; 0 while the bar is hidden (`display: none`), so the sidebar adds none. */
 function clearance(bar: Element | null | undefined): string {
   const height = bar?.getBoundingClientRect().height ?? 0;
   return `${height > 0 ? height + FOCUS_RING_ROOM : 0}px`;
@@ -63,7 +63,7 @@ function useStickyScrollPadding(shell: RefObject<HTMLDivElement | null>) {
     const header = root.querySelector("header");
     const bar = root.querySelector("nav[data-bottom-bar]");
     const main = root.querySelector<HTMLElement>("main");
-    // From `md` the header and the bar are `display: none` and measure 0, so rail and sidebar add no padding.
+    // The header is `display: none` from `md` and the bar from `lg`: they measure 0 there, so the sidebar adds no padding.
     const html = document.documentElement.style;
     const update = () => {
       html.setProperty("--header-clearance", clearance(header));
@@ -96,11 +96,13 @@ function skipToContent(event: MouseEvent<HTMLAnchorElement>) {
 }
 
 /**
- * Page frame (US-QS-07, US-QS-14, DS-21, DS-22, DS-25): below `md` the brand header, the content and the bottom bar;
- * from `md` a navigation rail, from `xl` a labelled sidebar next to the content. `min-h-dvh`, no horizontal scroll,
- * and `main` keeps bottom padding for the bar (below `md`) plus the safe area. Gutters 16, 24 and 40 px. Above 1920 px
- * (`max-w-480`) the frame keeps its 1920 px layout and is centred; the page colour fills the sides (US-QS-14, issue 1160).
- * One `items` list is the single source of destinations for bar, rail and sidebar. The skip link comes first (US-QS-08).
+ * Page frame (US-QS-07, US-QS-14, US-QS-32, DS-21, DS-22, DS-25): below `md` the brand header, the content and the bottom
+ * bar; from `md` the header is gone and the page head stays in the content, the bottom bar stays until `lg`; from `lg`
+ * (1024 px) a labelled sidebar stands next to the content and the bar is gone. There is no rail (HIG: a tab bar in the
+ * compact width, a sidebar in the regular width). `min-h-dvh`, no horizontal scroll, and `main` keeps bottom padding for
+ * the bar (below `lg`) plus the safe area. Gutters 16, 24 and 40 px. Above 1920 px (`max-w-480`) the frame keeps its
+ * 1920 px layout and is centred; the page colour fills the sides (US-QS-14, issue 1160). One `items` list is the single
+ * source of destinations for bar and sidebar. The skip link comes first (US-QS-08).
  */
 /** The overview of the shortcuts, opened by `?` and by the help entry; it reads the state of the shortcut provider (US-QS-11). */
 function ShortcutOverviewLayer() {
@@ -139,7 +141,7 @@ export function AppShell({
         <AppBarSlotProvider>
           <div
             ref={shell}
-            className="mx-auto flex min-h-dvh w-full max-w-480 flex-col overflow-x-clip bg-background text-foreground md:flex-row"
+            className="mx-auto flex min-h-dvh w-full max-w-480 flex-col overflow-x-clip bg-background text-foreground lg:flex-row"
           >
             <a
               href={`#${MAIN_ID}`}
@@ -155,7 +157,7 @@ export function AppShell({
               <main
                 id={MAIN_ID}
                 tabIndex={-1}
-                className="flex-1 px-4 pb-4 md:pb-6 tall-window:pb-[var(--bar-reserve,calc(4rem+env(safe-area-inset-bottom)))] tall-window:md:pb-6 pt-4 md:px-6 md:pt-6 xl:px-10"
+                className="flex-1 px-4 pb-4 md:pb-6 tall-window:pb-[var(--bar-reserve,calc(4rem+env(safe-area-inset-bottom)))] tall-window:lg:pb-6 pt-4 md:px-6 md:pt-6 xl:px-10"
               >
                 {titleOf ? <RouteFocus titleOf={titleOf} /> : null}
                 <ScrollMemory />

@@ -20,8 +20,8 @@ export type TableProps = React.TableHTMLAttributes<HTMLTableElement> & {
  * scrolls. A focused control stays clear of everything that stays (WCAG 2.4.11), because the region keeps the room of the
  * sticky parts as scroll padding on each side: the width of the first column on the left (`scroll-pl-(--table-first-col)`,
  * measured, see `useFirstColumn`), the height of the header row at the top (`scroll-pt-11`, the same length as its `h-11`),
- * the room of a focus ring on the right (`scroll-pr-2`, more than ring and offset) and below 768 px the room of the bottom
- * bar at the bottom (`--bar-clearance`, SG-LIST-02; from `md` there is none, DS-12). The first column sticks only while it
+ * the room of a focus ring on the right (`scroll-pr-2`, more than ring and offset) and below 1024 px the room of the bottom
+ * bar at the bottom (`--bar-clearance`, SG-LIST-02; from `lg` there is none, DS-12, US-QS-32). The first column sticks only while it
  * takes at most half of the region (`data-first-col="sticky"`); a wider one, as at 200 % text on a phone, is loose
  * (`data-first-col="loose"`): its cells scroll with the others, only the header row and the corner stay at the top, and the
  * scroll padding on the left is 0 (issue 2601). `isolate` keeps the layers of the sticky cells inside the region. The lines
@@ -43,7 +43,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
         tabIndex={0}
         onFocus={keepFocusClear}
         className={cn(
-          "group/table isolate min-h-24 w-full min-w-0 flex-1 scroll-pl-(--table-first-col) scroll-pr-2 scroll-pt-11 overflow-auto overscroll-contain rounded-card border border-border bg-card text-card-foreground scroll-pb-(--bar-clearance) md:scroll-pb-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+          "group/table isolate min-h-24 w-full min-w-0 flex-1 scroll-pl-(--table-first-col) scroll-pr-2 scroll-pt-11 overflow-auto overscroll-contain rounded-card border border-border bg-card text-card-foreground scroll-pb-(--bar-clearance) lg:scroll-pb-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
           containerClassName,
         )}
       >
