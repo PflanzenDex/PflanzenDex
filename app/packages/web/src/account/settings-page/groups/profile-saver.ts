@@ -4,11 +4,15 @@ import {
   SIGN_IN,
   setProfileTimeZone,
   type ApiError,
+  useInvalidate,
   useRepeatKey,
 } from "../../../shared/data";
 import { saveProfile, type AccountProfile } from "../../api/account-api";
 
 type Token = () => Promise<string | undefined>;
+
+/** The key of the stored profile: the pages that read it (the index of "Konto", "Profil") load it again after a save. */
+const PROFILE_KEY = ["account", "profile"];
 
 export type SaveResult = { ok: true; value: AccountProfile } | { ok: false; error: ApiError };
 
@@ -25,6 +29,7 @@ export function useProfileSaver(api: string, token: Token, initial: AccountProfi
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
   const keys = useRepeatKey();
+  const refresh = useInvalidate(PROFILE_KEY);
   const save = useCallback(
     async (next: AccountProfile): Promise<SaveResult | null> => {
       if (busy.current) return null;
@@ -43,10 +48,11 @@ export function useProfileSaver(api: string, token: Token, initial: AccountProfi
       if (r.ok) {
         setSaved(r.value);
         setProfileTimeZone(r.value.timeZone);
+        refresh();
       }
       return r;
     },
-    [api, token],
+    [api, token, refresh],
   );
   return { saved, saving, save };
 }

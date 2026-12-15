@@ -82,6 +82,8 @@ const show = (
     ai?: boolean;
     achievements?: boolean;
     current?: "settings";
+    /** The display name of the account (`null`: none is set, the row falls back to the e-mail). */
+    name?: string | null;
     error?: string;
     everywhereError?: string;
     /** The role of the account: it decides whether the rows Prüfliste and Betreiber stand in the list (US-QS-32). */
@@ -101,7 +103,11 @@ const show = (
         <AccountIndex
           api="http://api"
           token={async () => "tok"}
-          account={{ ...account, ...props.roles }}
+          account={{
+            ...account,
+            ...(props.name !== undefined ? { displayName: props.name } : {}),
+            ...props.roles,
+          }}
           current={props.current}
           hasOverview
           onSignOut={props.signOut ?? (() => undefined)}
@@ -195,7 +201,11 @@ describe("US-QS-32 · SG-SHAPE-03 · issue 2053 the index of Konto is a set of g
       waitFor(() =>
         expect(within(index()).getByRole("link", { name }).textContent).toContain(text),
       );
-    await value(/^Einstellungen/, "Lena · Europe/Berlin");
+    // The profile has its own row on top (name and e-mail); the row Einstellungen carries the time zone only (issue 2014).
+    await value(/^Einstellungen/, "Europe/Berlin");
+    expect(within(index()).getByRole("link", { name: /^Einstellungen/ }).textContent).not.toContain(
+      "Lena",
+    );
     await value(/^Erinnerungen/, "im Posteingang");
     await value(/^Erfolge/, "3");
     await value(/^KI-Clients/, "1");
@@ -261,7 +271,7 @@ describe("US-QS-32 · issue 2800 · SG-STATE-03 a row whose summary failed shows
     show();
     await waitFor(() =>
       expect(screen.getByRole("link", { name: /^Einstellungen/ }).textContent).toContain(
-        "Lena · Europe/Berlin",
+        "Europe/Berlin",
       ),
     );
   });
@@ -277,7 +287,7 @@ describe("US-QS-32 · issue 2800 · SG-STATE-03 a row whose summary failed shows
       show();
       await waitFor(() =>
         expect(screen.getByRole("link", { name: /^Einstellungen/ }).textContent).toContain(
-          "Lena · Zeitzone vom Gerät",
+          "Zeitzone vom Gerät",
         ),
       );
     } finally {
@@ -296,7 +306,7 @@ describe("US-QS-32 · issue 2800 · SG-STATE-03 a row whose summary failed shows
       show();
       await waitFor(() =>
         expect(screen.getByRole("link", { name: /^Einstellungen/ }).textContent).toContain(
-          "Lena · Zeitzone unbekannt",
+          "Zeitzone unbekannt",
         ),
       );
     } finally {
@@ -304,20 +314,23 @@ describe("US-QS-32 · issue 2800 · SG-STATE-03 a row whose summary failed shows
     }
   });
 
-  it("US-QS-32 · F-0315 an unknown name is named as such, never a bare unbekannt", async () => {
-    fakeServer({ profile: { displayName: null, timeZone: "Europe/Berlin", notifications: {} } });
+  it("US-QS-32 · issue 2014 the profile row shows the display name as stored, and the e-mail when none is stored", async () => {
+    fakeServer({
+      profile: { displayName: "Lena Neu", timeZone: "Europe/Berlin", notifications: {} },
+    });
     show();
-    await waitFor(() =>
-      expect(screen.getByRole("link", { name: /^Einstellungen/ }).textContent).toContain(
-        "Name unbekannt · Europe/Berlin",
-      ),
-    );
+    await screen.findByRole("link", { name: /Lena Neu.*lena@example\.test/ });
+    cleanup();
+    fakeServer({ profile: { displayName: null, timeZone: "Europe/Berlin", notifications: {} } });
+    show({ name: null });
+    const row = await screen.findByRole("link", { name: /lena@example\.test/ });
+    expect(row.getAttribute("href")).toBe("/account/profile");
   });
 
   it("US-QS-17 · US-ACH-08 calm mode hides the row Erfolge, the function ai hides KI-Clients", async () => {
     fakeServer({ achievements: { calmMode: true } });
     show({ ai: false });
-    await screen.findByRole("link", { name: /^Einstellungen.*Lena/ });
+    await screen.findByRole("link", { name: /^Einstellungen.*Europe\/Berlin/ });
     expect(screen.queryByRole("link", { name: /^Erfolge/ })).toBeNull();
     expect(screen.queryByRole("link", { name: /^KI-Clients/ })).toBeNull();
   });

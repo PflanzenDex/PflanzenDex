@@ -1,4 +1,5 @@
 import { texts } from "@/shared/lib/text-rules/texts";
+import { PROFILE_LAYER, SETTINGS_LAYER_IDS } from "@/account";
 import { PATHS, type AccountSection } from "@/shared/patterns/navigation/navigation/navigation";
 import table from "../whats-new/whats-new.de.json";
 
@@ -100,4 +101,29 @@ export function isOff(
     (open === "achievements" && !achievements) ||
     (open === "functions" && !hasOverview)
   );
+}
+
+/** A layer of the open section is open: the settings layers in Einstellungen, the form in Profil (US-QS-15). */
+export function layerOpen(open: AccountSection | undefined, sheet: string | null): boolean {
+  if (sheet === null) return false;
+  return (
+    (open === "settings" && SETTINGS_LAYER_IDS.includes(sheet)) ||
+    (open === "profile" && sheet === PROFILE_LAYER)
+  );
+}
+
+/**
+ * The column of the index: beside an open section it shows from 1280 px, and it yields then while a layer of the section
+ * is open, so the section keeps the room a layer needs beside its list (US-QS-15). Beside the section that opens by
+ * itself (`byDefault`, from 1024 px) it stays, because it is the way to the other sections (US-QS-17).
+ */
+export function indexClass(
+  open: AccountSection | undefined,
+  layered: boolean,
+  byDefault: boolean,
+): string {
+  if (open === undefined) return "min-w-0 flex-1 xl:w-[300px] xl:flex-none";
+  if (layered) return "hidden w-[300px] flex-none";
+  if (byDefault) return "w-[300px] flex-none";
+  return "hidden w-[300px] flex-none xl:block";
 }

@@ -78,7 +78,7 @@ function plantForms(plant: string): Form[] {
   ];
 }
 
-/** The forms in a layer: "Neues Gerät" and the settings group "Profil" (a sheet on a phone, a dialog from 768 px, a pane from 1024 px). */
+/** The forms in a layer: "Neues Gerät" and the form of the page "Profil" (a sheet on a phone, a dialog from 768 px, a pane from 1024 px). */
 function layerForms(): Form[] {
   return [
     {
@@ -91,7 +91,7 @@ function layerForms(): Form[] {
     {
       name: "Profil",
       open: async (p) => {
-        await p.goto("/account/settings?sheet=profile");
+        await p.goto("/account/profile?sheet=profile");
         await expect(layerOf(p, "Profil")).toBeVisible();
       },
     },

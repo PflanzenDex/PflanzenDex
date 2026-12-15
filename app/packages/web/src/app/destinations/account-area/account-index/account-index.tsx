@@ -78,7 +78,11 @@ export function AccountIndex(props: IndexProps) {
   return (
     <nav aria-label={t("nav")} className="flex flex-col gap-6">
       <GroupedList>
-        <ProfileRow account={props.account} current={props.current === "profile"} />
+        <ProfileRow
+          account={props.account}
+          name={values.profileName}
+          current={props.current === "profile"}
+        />
       </GroupedList>
       <GroupedList label={t("group.account")}>
         <GroupRows group="account" {...rows} />

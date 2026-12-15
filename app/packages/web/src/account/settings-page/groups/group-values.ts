@@ -23,10 +23,6 @@ export function timeZoneValue(saved: string | null | undefined): string {
   return device ? ui("row.zoneFromDevice") : ui("row.zoneUnknown");
 }
 
-/** Row "Profil": display name and time zone, which may break after its slash at 200 % text (issue 1315). */
-export const profileValue = (p: AccountProfile) =>
-  `${nameValue(p.displayName)} · ${timeZoneValue(p.timeZone).replaceAll("/", "/\u200b")}`;
-
 /**
  * Row "Benachrichtigungen": reminders are not sent yet, push is not set up (issue 2028, US-QS-32), so the row says so
  * instead of counting the switches that are on. It counts again once push exists.

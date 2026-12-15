@@ -896,7 +896,8 @@ const LAYER_ADDRESSES: readonly (readonly [string, string, string])[] = [
   ["Entdecken: Filter", "/discover?view=catalog&sheet=filters", "Entdecken"],
   ["Entdecken: Art vorschlagen", "/discover?view=catalog&sheet=propose", "Entdecken"],
   ["Freunde: Neu bei Freunden", "/friends?sheet=news", "Freunde"],
-  ["Einstellungen: Profil", "/account/settings?sheet=profile", "Benachrichtigungen"],
+  ["Einstellungen: Wunschliste", "/account/settings?sheet=wishlist", "Benachrichtigungen"],
+  ["Profil: Bearbeiten", "/account/profile?sheet=profile", "Profil"],
 ];
 
 /** The pane of a layer, or of a page pushed in the stack of Heute (`PageSlot`): both stand in the second column from 1024 px. */

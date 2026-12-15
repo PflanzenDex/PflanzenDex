@@ -1337,15 +1337,15 @@
     "title": "KI-Clients"
   },
   {
-    "id": "account-settings-sheet-profile",
+    "id": "account-profile-sheet",
     "account": "test2",
-    "path": "/account/settings?sheet=profile",
+    "path": "/account/profile?sheet=profile",
     "kind": "sheet",
     "state": "many",
     "tab": "account",
-    "parent": "/account/settings",
-    "layerFile": "account/settings-page/settings-page.tsx",
-    "title": "Einstellungen: Profil"
+    "parent": "/account/profile",
+    "layerFile": "account/profile-page/profile-page.tsx",
+    "title": "Profil: Bearbeiten"
   },
   {
     "id": "account-settings-sheet-notifications",

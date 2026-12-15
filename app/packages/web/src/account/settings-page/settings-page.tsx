@@ -6,14 +6,13 @@ import { CalmModeSection } from "../../achievements";
 import { useRequest } from "../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { loadProfile, type AccountProfile } from "../api/account-api";
-import { LightGroup, ProfileGroup, WishlistGroup } from "./groups/form-groups/form-groups";
+import { LightGroup, WishlistGroup } from "./groups/form-groups/form-groups";
 import { SETTINGS_LAYER } from "../index";
 import {
   UNKNOWN,
   lightValue,
   notificationsValue,
   privacyValue,
-  profileValue,
   styleValue,
   wishlistValue,
 } from "./groups/group-values";
@@ -67,12 +66,6 @@ function Groups(props: { api: string; token: Token; profile: AccountProfile }) {
   const p = saver.saved;
   const ids = SETTINGS_LAYER;
   const layers: readonly SettingsLayer[] = [
-    {
-      id: ids.profile,
-      title: "Profil",
-      value: profileValue(p),
-      body: <ProfileGroup saver={saver} />,
-    },
     {
       id: ids.notifications,
       title: "Benachrichtigungen",
@@ -160,8 +153,9 @@ function SettingsLayers(props: { layers: readonly SettingsLayer[]; children?: Re
 }
 
 /**
- * Profile and settings (US-ACC-02) as a list of seven groups with their current values (US-QS-17): each opens as a
- * layer (`?sheet=<group>`). Switches save at once; Profil, Wunschliste and Licht have their own "Sichern". With
+ * The settings (US-ACC-02) as a list of six groups with their current values (US-QS-17): each opens as a layer
+ * (`?sheet=<group>`). Switches save at once; Wunschliste and Licht have their own "Sichern". The profile is a page of its
+ * own (`ProfilePage`, issue 2014). With
  * `host` (a section of "Konto", US-QS-14) the page has no title of its own and sits in a card: the destination names
  * the section.
  */

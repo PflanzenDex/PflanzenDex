@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { loadProfile, nameValue, timeZoneValue } from "@/account";
+import { loadProfile, timeZoneValue } from "@/account";
 import { loadAchievements } from "@/achievements";
 import { loadConnections } from "@/ai";
 import { useFeature, useRequest } from "@/shared/data";
@@ -18,6 +18,8 @@ type Token = () => Promise<string | undefined>;
  */
 export type Values = Partial<Record<AccountSection, string | null | undefined>> & {
   achievementsShown: boolean;
+  /** The display name as stored, `null` while it loads, when none is stored or when the load failed (the row shows the e-mail). */
+  profileName: string | null;
 };
 
 /** The groups of the index in their order (US-QS-32, issue 2053): the keys of the rows each group holds. */
@@ -87,7 +89,9 @@ export function useAccountValues(api: string, token: Token): Values {
   return {
     achievementsShown:
       achievementsOn && (achievements.status === "error" || achievements.value?.calmMode === false),
-    settings: loaded(profile, (p) => `${nameValue(p.displayName)} · ${timeZoneValue(p.timeZone)}`),
+    // The time zone only: the name is the row "Profil" above (issue 2014), and the zone says "vom Gerät" until it is saved (issue 2013).
+    settings: loaded(profile, (p) => timeZoneValue(p.timeZone)),
+    profileName: profile.status === "ready" ? (profile.value?.displayName ?? null) : null,
     reminders: loaded(profile, (p) =>
       Object.values(p.notifications).some(Boolean) ? t("value.inbox") : t("value.off"),
     ),

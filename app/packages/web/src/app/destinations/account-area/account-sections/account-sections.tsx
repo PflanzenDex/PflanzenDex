@@ -9,7 +9,7 @@ import {
   YearInReviewSection,
   useAchievementsVisible,
 } from "@/achievements";
-import { AccountView, SettingsPage } from "@/account";
+import { ProfilePage, SettingsPage } from "@/account";
 import type { Account } from "@/account";
 import { Button } from "@/shared/ui/button";
 import {
@@ -77,7 +77,14 @@ function SettingsContent(props: { api: string; token: Token }) {
 export function SectionContent({ section, ...p }: SectionProps & { section: AccountSection }) {
   switch (section) {
     case "profile":
-      return <AccountView account={p.account} {...(p.error ? { error: p.error } : {})} />;
+      return (
+        <ProfilePage
+          api={p.api}
+          token={p.token}
+          account={p.account}
+          {...(p.error ? { error: p.error } : {})}
+        />
+      );
     case "settings":
       return <SettingsContent api={p.api} token={p.token} />;
     case "achievements":

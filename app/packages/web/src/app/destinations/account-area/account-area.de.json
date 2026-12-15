@@ -2,5 +2,6 @@
   "title": "Konto",
   "index.loading": "Konto wird geladen …",
   "index.retry": "Erneut versuchen",
-  "back": "Zurück zu Konto"
+  "back": "Zurück zu Konto",
+  "edit": "Bearbeiten"
 }

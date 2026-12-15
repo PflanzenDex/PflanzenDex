@@ -11,7 +11,7 @@ const t = texts(table);
 
 /** The kind of content a section shows, so each section's skeleton has the shape of that content (US-QS-14, DS-52). */
 const KIND: Record<Exclude<AccountSection, "settings">, "form" | "cards" | "rows"> = {
-  profile: "form",
+  profile: "rows",
   reminders: "form",
   achievements: "cards",
   data: "rows",

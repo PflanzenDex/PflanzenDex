@@ -16,6 +16,13 @@
       "endsWith": "Kosten sichern"
     },
     {
+      "id": "profile",
+      "destination": "account",
+      "file": "packages/web/src/account/profile-page/profile-page.tsx",
+      "class": "fill-in",
+      "endsWith": "Sichern"
+    },
+    {
       "id": "pause",
       "destination": "achievements",
       "file": "packages/web/src/achievements/care-rhythm/care-rhythm.tsx",

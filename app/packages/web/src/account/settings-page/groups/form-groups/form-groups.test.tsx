@@ -5,8 +5,10 @@ import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
+import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { setProfileTimeZone } from "../../../../shared/data";
-import type { AccountProfile } from "../../../api/account-api";
+import type { Account, AccountProfile } from "../../../api/account-api";
+import { ProfilePage } from "../../../profile-page/profile-page";
 import { SettingsPage } from "../../settings-page";
 
 const response = (status: number, body: unknown) =>
@@ -69,11 +71,27 @@ function Address() {
   return null;
 }
 
+const ACCOUNT: Account = {
+  id: "1",
+  email: "anna@example.test",
+  displayName: "Anna",
+  timeZone: null,
+  emailConfirmed: true,
+  mayShareWithFriends: true,
+};
+
+/** The settings; the form of "Profil" lives on the page "Profil" of the account area, in its layer host (issue 2014). */
 function renderSettings(sheet: string) {
   render(
     <MemoryRouter initialEntries={[`/?sheet=${sheet}`]}>
       <Address />
-      <SettingsPage api="http://api" token={token} />
+      {sheet === "profile" ? (
+        <LayerHost>
+          <ProfilePage api="http://api" token={token} account={ACCOUNT} />
+        </LayerHost>
+      ) : (
+        <SettingsPage api="http://api" token={token} />
+      )}
     </MemoryRouter>,
   );
 }
@@ -200,13 +218,7 @@ const announced = () =>
 describe("US-QS-32 · F-0048 a saved group is its own result", () => {
   it("US-QS-32 · F-0048 after a save no status box is in the page and the announcer says 'Einstellungen gesichert.'", async () => {
     fakeServer();
-    render(
-      <MemoryRouter initialEntries={["/?sheet=profile"]}>
-        <AnnouncerProvider>
-          <SettingsPage api="http://api" token={token} />
-        </AnnouncerProvider>
-      </MemoryRouter>,
-    );
+    renderWithAnnouncer("profile");
     const name = await screen.findByLabelText("Anzeigename");
     await userEvent.clear(name);
     await userEvent.type(name, "Lena L");
@@ -214,6 +226,29 @@ describe("US-QS-32 · F-0048 a saved group is its own result", () => {
     await waitFor(() => expect(announced()).toBe("Einstellungen gesichert."));
     expect(screen.queryByRole("status")).toBeNull();
   });
+
+  it.each([
+    ["profile", "Anzeigename"],
+    ["wishlist", "Mindestzahl offener Wünsche je Zone"],
+    ["light", "Sehr nah ab"],
+  ])(
+    "US-QS-32 · F-0086 after a save the sheet %s closes and its address loses the layer",
+    async (sheet, field) => {
+      const user = userEvent.setup();
+      fakeServer();
+      renderWithAnnouncer(sheet);
+      const input = await screen.findByLabelText(field);
+      if (sheet === "profile") await user.type(input, " Beispiel");
+      else if (sheet === "light") {
+        await user.clear(input);
+        await user.type(input, "16000");
+      } else await user.click(within(input).getByRole("button", { name: "Mehr" }));
+      await user.click(screen.getByRole("button", { name: "Sichern" }));
+      await waitFor(() => expect(announced()).toBe("Einstellungen gesichert."));
+      await waitFor(() => expect(screen.queryByLabelText(field)).toBeNull());
+      expect(address).not.toContain("sheet=");
+    },
+  );
 });
 
 /** One rendering update of the browser: a control that turns disabled loses the focus at the next one (PF-045). */
@@ -223,8 +258,15 @@ const renderingUpdate = () => new Promise<void>((done) => setTimeout(done, 50));
 function renderWithAnnouncer(sheet: string) {
   render(
     <MemoryRouter initialEntries={[`/?sheet=${sheet}`]}>
+      <Address />
       <AnnouncerProvider>
-        <SettingsPage api="http://api" token={token} />
+        {sheet === "profile" ? (
+          <LayerHost>
+            <ProfilePage api="http://api" token={token} account={ACCOUNT} />
+          </LayerHost>
+        ) : (
+          <SettingsPage api="http://api" token={token} />
+        )}
       </AnnouncerProvider>
     </MemoryRouter>,
   );
@@ -306,7 +348,7 @@ const GROUP_EDITS: readonly GroupEdit[] = [
 
 describe("US-QS-32 · a group's Sichern keeps the keyboard focus while it saves (PF-045)", () => {
   it.each(GROUP_EDITS)(
-    "US-QS-32 · $group: Sichern keeps the focus while the save is held and after it is saved",
+    "US-QS-32 · $group: Sichern keeps the focus while the save is held, and the sheet closes after it is saved",
     async ({ sheet, field, edit, sent, expected }) => {
       const api = heldProfileApi();
       const user = userEvent.setup();
@@ -323,8 +365,8 @@ describe("US-QS-32 · a group's Sichern keeps the keyboard focus while it saves 
 
       await api.answerNext();
       await vi.waitFor(() => expect(announced()).toBe("Einstellungen gesichert."));
-      await renderingUpdate();
-      expect(document.activeElement).toBe(save);
+      // The sheet closes after the save (F-0086); its focus goes back to what opened it, not to the page's top.
+      await waitFor(() => expect(screen.queryByLabelText(field)).toBeNull());
       expect(api.puts.map(sent)).toEqual([expected]);
     },
   );
@@ -367,8 +409,9 @@ describe("US-QS-32 · a group's Sichern keeps the keyboard focus while it saves 
       sheet: "wishlist",
       field: "Mindestzahl offener Wünsche je Zone",
     },
+    { group: "Licht", sheet: "light", field: "Sehr nah ab" },
   ])(
-    "US-QS-32 · $group: Enter on Sichern with nothing changed sends nothing and says nothing",
+    "US-QS-32 · Q-42 $group: Sichern is inactive until something changed; Enter on it sends nothing and says nothing",
     async ({ sheet, field }) => {
       const api = heldProfileApi();
       const user = userEvent.setup();
@@ -378,27 +421,13 @@ describe("US-QS-32 · a group's Sichern keeps the keyboard focus while it saves 
 
       save.focus();
       expect(document.activeElement).toBe(save);
+      expect(save.getAttribute("aria-disabled")).toBe("true");
       await user.keyboard("{Enter}");
       await renderingUpdate();
       expect(api.puts).toHaveLength(0);
       expect(announced()).toBe("");
     },
   );
-
-  it("US-QS-32 · Licht: Enter on Sichern with nothing changed still answers that nothing changed, and sends nothing", async () => {
-    const api = heldProfileApi();
-    const user = userEvent.setup();
-    renderWithAnnouncer("light");
-    await screen.findByLabelText("Sehr nah ab");
-    const save = screen.getByRole("button", { name: "Sichern" });
-
-    save.focus();
-    await user.keyboard("{Enter}");
-    await vi.waitFor(() =>
-      expect(announced()).toBe("Keine Änderung: Die Werte sind schon gesichert."),
-    );
-    expect(api.puts).toHaveLength(0);
-  });
 
   it("US-QS-32 · Profil without a stored time zone: Enter on Sichern with the device's zone sends the save", async () => {
     const api = heldProfileApi({ ...PROFILE, timeZone: null });
