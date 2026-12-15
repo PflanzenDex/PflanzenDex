@@ -54,7 +54,7 @@ jobs:
       - uses: ./.github/actions/setup-app
       # WebKit is not in the image of the gates: the host browser is installed here (with its system libraries).
       - name: Install the WebKit browser
-        run: cd app/packages/e2e && pnpm exec playwright install --with-deps webkit
+        run: make browsers-webkit
       # One screen of each area and the water-plant flow, on the iPhone 16 size (the default DEVICE of the webkit engine).
       - name: Device check in WebKit
         run: make device-check ENGINE=webkit UI_GATES_HOST=1 SCREEN=today,collection-view-plants,collection-plant-overview,collection-view-plants-sheet-new-plant FLOW=water-plant
