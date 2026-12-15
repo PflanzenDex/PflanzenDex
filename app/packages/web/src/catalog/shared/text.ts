@@ -11,8 +11,6 @@ export { DIFFICULTY, UNKNOWN };
 
 const numberFormat = new Intl.NumberFormat("de-DE");
 
-export const orUnknown = (value: string | null) => value ?? UNKNOWN;
-
 export const GROWTH: Record<GrowthMeasure, string> = {
   height: "Höhe",
   rosette_diameter: "Rosettendurchmesser",

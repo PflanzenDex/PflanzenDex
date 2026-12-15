@@ -1,5 +1,6 @@
 import type { DecidedEntry, DecidedList } from "@pflanzendex/core";
 import { useCallback, type ReactNode } from "react";
+import { cn } from "@/shared/lib/utils";
 import { GROUP, HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -19,7 +20,7 @@ export const DECIDED_KEY = ["catalog", "review", "decided"] as const;
 
 function Row(props: { label: string; children: ReactNode }) {
   return (
-    <div className={`${HAIRLINE} flex min-w-0 flex-col gap-0.5 px-4 py-3`}>
+    <div className={cn(HAIRLINE, "flex min-w-0 flex-col gap-0.5 px-4 py-3")}>
       <dt className="text-sm text-muted-foreground">{props.label}</dt>
       <dd className="m-0 whitespace-pre-line text-base [overflow-wrap:anywhere]">
         {props.children}

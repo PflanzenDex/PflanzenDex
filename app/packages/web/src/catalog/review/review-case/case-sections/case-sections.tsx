@@ -1,4 +1,5 @@
 import type { ReviewEntry, Species } from "@pflanzendex/core";
+import { cn } from "@/shared/lib/utils";
 import { GROUP, HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
@@ -23,7 +24,7 @@ function FieldSectionView(props: { species: Species; section: FieldSection; labe
     <GroupedList label={props.label} free>
       <dl className={GROUP}>
         {rows.map(({ row, value }) => (
-          <div key={row.id} className={`${HAIRLINE} flex min-w-0 flex-col gap-0.5 px-4 py-3`}>
+          <div key={row.id} className={cn(HAIRLINE, "flex min-w-0 flex-col gap-0.5 px-4 py-3")}>
             <dt className="text-sm text-muted-foreground">{row.label}</dt>
             <dd className="m-0 whitespace-pre-line text-base [overflow-wrap:anywhere]">{value}</dd>
           </div>

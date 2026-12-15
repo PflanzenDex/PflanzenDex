@@ -83,7 +83,7 @@ function ReviewBody(props: {
 /**
  * The Prüfliste for operators and reviewers (US-BES-10): the open proposals first, "Entschieden" behind its choice with every
  * decided case. A row opens the page of its case (`/review/<id>`). After a decision the page of the case leads back here and
- * its words stand above the list (P-10). The chevron leads to Konto, where the Prüfliste is opened from (#2798).
+ * its words stand above the list (P-10). The chevron leads to Konto, where the Prüfliste is opened from.
  */
 export function ReviewPage(props: {
   api: string;
@@ -100,7 +100,7 @@ export function ReviewPage(props: {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <FullView headingId="review-title" title={t("title")} back={back}>
-        {notice && <p className="m-0 rounded-lg border border-border p-3 text-sm">{notice}</p>}
+        {notice && <p className="m-0 rounded-card border border-border p-3 text-sm">{notice}</p>}
         <LoadFrame
           queryKey={REVIEW_KEY}
           token={token}
