@@ -1,8 +1,6 @@
 import { useLocation, useNavigate } from "react-router";
 import { PAGE_PUSHED, inAppBelow } from "@/shared/patterns/navigation/pushed-page/pushed-page";
-
-/** The history state that says which photo is open: the entry of the viewer holds it, the entry below does not (US-QS-32). */
-const VIEWER = "photoViewer";
+import { PHOTO_THUMB_ATTR, PHOTO_VIEWER_STATE as VIEWER } from "./photo-viewer.names";
 
 /**
  * The open state of the viewer of one photo, `key` (US-QS-32, SG-PHOTO-05): opening pushes an entry at the same address with
@@ -10,6 +8,8 @@ const VIEWER = "photoViewer";
  * so a reload keeps the viewer open on the same photo; the address names no photo (the bytes are private, P-05). The entry
  * keeps the state of the entry below (a layer's flags), and `keepFocus` makes the push no view change (RouteFocus). Closing
  * goes one step back; without an entry of the app below it (a test router without history) it replaces the entry instead.
+ * `thumb` goes on the thumbnail that opens the viewer: the router names it to grow the photo from it and back into it
+ * (US-QS-14, SG-MOTION-04).
  */
 export function usePhotoViewer(key: string) {
   const location = useLocation();
@@ -19,6 +19,7 @@ export function usePhotoViewer(key: string) {
   const here = { pathname: location.pathname, search: location.search, hash: location.hash };
   return {
     open,
+    thumb: { [PHOTO_THUMB_ATTR]: key },
     show: () =>
       void navigate(here, {
         state: { ...state, [VIEWER]: key, keepFocus: true, [PAGE_PUSHED]: true },

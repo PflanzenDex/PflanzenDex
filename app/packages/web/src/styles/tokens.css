@@ -446,28 +446,106 @@
 }
 
 /*
- * Route transition (US-QS-14, ADR 0011 decision 5): while a view change runs (the marker is set by the router for its
- * duration only), the main content cross-fades over `--motion-slow`; the app bar and navigation stay still. The page
- * snapshot does not animate, and the main group does not morph, so the content never stretches. Under reduced
- * motion the router starts no transition; the zero duration is the second line of defence.
+ * Route transition (US-QS-14, SG-MOTION-09, ADR 0011 decision 5): while a view change runs (the marker is set by the router
+ * for its duration only), the main content slides over `--motion-slow`; the app bar and navigation stay still. The marker
+ * is `push` (a page opens below a tab), `pop` (Back leaves it) or `photo` (the viewer grows from its thumbnail). A switch
+ * between tabs cuts: the router sets no marker, so no rule below runs. The page snapshot does not morph, so the content
+ * never stretches; only `transform` and `opacity` move (SG-MOTION-01). Under reduced motion the router starts no
+ * transition; the zero duration at the end of this block is the second line of defence.
  */
-:root[data-route-transition] main {
+:root {
+  --route-dir: 1;
+}
+/* Right to left: the trailing edge is the left one, so every offset of the slides flips its sign. */
+:root:dir(rtl) {
+  --route-dir: -1;
+}
+:root:is([data-route-transition="push"], [data-route-transition="pop"]) main {
   view-transition-name: page;
 }
-:root[data-route-transition]::view-transition-old(root),
-:root[data-route-transition]::view-transition-new(root),
-::view-transition-group(page) {
+:root:is([data-route-transition="push"], [data-route-transition="pop"])::view-transition-old(root),
+:root:is([data-route-transition="push"], [data-route-transition="pop"])::view-transition-new(root),
+:root:is([data-route-transition="push"], [data-route-transition="pop"])::view-transition-group(
+    page
+  ) {
   animation: none;
+}
+/* The bar and the navigation do not animate, so the old snapshot of them must not add to the new one (UA `plus-lighter`). */
+:root:is([data-route-transition="push"], [data-route-transition="pop"])::view-transition-old(root),
+:root:is([data-route-transition="push"], [data-route-transition="pop"])::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+/* The page slides inside the box of the main region: beside the rail it never paints over the navigation. */
+::view-transition-group(page) {
+  overflow: clip;
 }
 /*
  * `animation: none` on the group also resets the fill mode that old and new inherit, so without `both` they snap back to
- * their start for one frame before the transition ends: the old page flashed at full opacity (issue 1641).
+ * their start for one frame before the transition ends: the old page flashed at full opacity (issue 1641). Both pages are
+ * opaque and do not blend: one slides over the other and the old text never shows through the new page.
  */
 ::view-transition-old(page),
 ::view-transition-new(page) {
   animation-duration: var(--motion-slow);
   animation-timing-function: var(--ease-enter);
   animation-fill-mode: both;
+  background: var(--background);
+  mix-blend-mode: normal;
+}
+/* Push: the new page comes from the trailing edge; the old one moves a quarter of its width to the leading edge and dims. */
+:root[data-route-transition="push"]::view-transition-new(page) {
+  animation-name: route-in-trailing;
+}
+:root[data-route-transition="push"]::view-transition-old(page) {
+  animation-name: route-out-leading;
+}
+/* Pop: the reverse. The page that leaves lies above the one that comes back. */
+:root[data-route-transition="pop"]::view-transition-new(page) {
+  animation-name: route-in-leading;
+}
+:root[data-route-transition="pop"]::view-transition-old(page) {
+  animation-name: route-out-trailing;
+  z-index: 1;
+}
+@keyframes route-in-trailing {
+  from {
+    transform: translateX(calc(var(--route-dir) * 100%));
+  }
+}
+@keyframes route-out-leading {
+  to {
+    opacity: 0.5;
+    transform: translateX(calc(var(--route-dir) * -25%));
+  }
+}
+@keyframes route-in-leading {
+  from {
+    opacity: 0.5;
+    transform: translateX(calc(var(--route-dir) * -25%));
+  }
+}
+@keyframes route-out-trailing {
+  to {
+    transform: translateX(calc(var(--route-dir) * 100%));
+  }
+}
+
+/*
+ * Photo (SG-MOTION-04): the viewer opens from its thumbnail and closes back into it. The router names the thumbnail and then
+ * the viewer's picture the same (`view-transition-name`), so the browser morphs the group of the named element between the
+ * two boxes. The rest of the page and the viewer's backdrop cross-fade over the same time. The snapshots fill the group and
+ * keep the crop of the thumbnail (`cover`).
+ */
+:root[data-route-transition="photo"]::view-transition-group(*),
+:root[data-route-transition="photo"]::view-transition-old(root),
+:root[data-route-transition="photo"]::view-transition-new(root) {
+  animation-duration: var(--motion-slow);
+  animation-timing-function: var(--ease-enter);
+}
+:root[data-route-transition="photo"]::view-transition-old(*),
+:root[data-route-transition="photo"]::view-transition-new(*) {
+  height: 100%;
+  object-fit: cover;
 }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
