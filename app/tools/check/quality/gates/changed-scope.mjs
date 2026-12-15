@@ -1,8 +1,9 @@
 // The pre-push scope of `make gates` (US-QG-01, issue 2919). With GATES_SCOPE=changed (the pre-push hook sets it), the
-// steps `lint` and `format:check` check only the files that changed since the branch left origin/dev: committed,
-// uncommitted and untracked files that still exist. The full run reads the whole app, and on the devbox it took most of
-// the time of a push. `make gates` by hand and CI (CI is set) keep the full run. When the scope cannot be read, the full
-// run applies and the output says why.
+// step `format:check` checks only the files that changed since the branch left origin/dev: committed, uncommitted and
+// untracked files that still exist. The full run reads the whole app, and on the devbox it took much of the time of a
+// push. `make gates` by hand and CI (CI is set) keep the full run. When the scope cannot be read, the full run applies
+// and the output says why. ESLint is not scoped: since issue 2921 its one pass also feeds the baseline, constants and
+// ui-text checks, which need every file.
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -45,10 +46,6 @@ export function changedFiles(top, run = git) {
 
 const inApp = (files) => files.filter((f) => f.startsWith("app/")).map((f) => f.slice(4));
 
-// The arguments for `lint:files`: the changed files in app/, relative to app/. ESLint skips a file that its config
-// ignores or does not match (--no-warn-ignored in the script).
-export const lintTargets = (files) => inApp(files);
-
 // The arguments for `format:files`: the changed files in app/, and the files under tools/ and .claude/ that the
 // format:check script reads, relative to app/. Prettier skips ignored and unknown files (--ignore-unknown).
 export function formatTargets(files) {
@@ -59,11 +56,10 @@ export function formatTargets(files) {
 }
 
 const SCOPED = {
-  lint: ["lint:files", lintTargets],
   "format:check": ["format:files", formatTargets],
 };
 
-// The steps with `lint` and `format:check` on `files` only. A step without a target passes at once and says so.
+// The steps with `format:check` on `files` only. A step without a target passes at once and says so.
 export function scopeSteps(steps, files) {
   return steps.map((step) => {
     const scoped = SCOPED[step.name];
@@ -87,11 +83,11 @@ export function stepsForScope(steps, { env, top, run = git }) {
     files = changedFiles(top, run);
   } catch (error) {
     const reason = String(error.message).split("\n")[0];
-    return { steps, line: `gates: lint and format:check check everything (${reason})\n` };
+    return { steps, line: `gates: format:check checks everything (${reason})\n` };
   }
   return {
     steps: scopeSteps(steps, files),
-    line: `gates: lint and format:check check the ${files.length} file(s) changed since origin/dev (pre-push scope; make gates checks everything)\n`,
+    line: `gates: format:check checks the ${files.length} file(s) changed since origin/dev (pre-push scope; make gates checks everything)\n`,
   };
 }
 
@@ -100,7 +96,7 @@ export function stepsForScope(steps, { env, top, run = git }) {
 export function scopeForRun(steps, { env, top, run = git, write }) {
   if (!wantsScope(env)) return steps;
   if (top === undefined) {
-    write("gates: lint and format:check check everything (the top of the worktree is unknown)\n");
+    write("gates: format:check checks everything (the top of the worktree is unknown)\n");
     return steps;
   }
   const scope = stepsForScope(steps, { env, top, run });

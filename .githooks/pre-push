@@ -5,8 +5,8 @@
 # equals origin/dev's (the empty commit of `make claim`) runs only the secret scan, because gitleaks reads the history, which
 # the tree does not show: a branch that adds and removes a secret still stops here. Any other push runs `make gates`.
 # When origin/dev cannot be read, the gates run.
-# Issue 2919: here lint and format:check check only the files changed since origin/dev (GATES_SCOPE=changed); every other
-# step stays full. `make gates` by hand and CI check everything.
+# Issue 2919: here format:check checks only the files changed since origin/dev (GATES_SCOPE=changed); every other step,
+# the one ESLint pass included (issue 2921), stays full. `make gates` by hand and CI check everything.
 . "$(dirname "$0")/_lib.sh"
 
 # Read stdin once, before anything else: the gates must not see these lines.
