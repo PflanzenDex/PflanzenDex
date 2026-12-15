@@ -344,18 +344,19 @@ ui-gates: heavy-lock $(if $(and $(value SCREEN),$(filter ui-gates,$(MAKECMDGOALS
 
 # device-check (US-DEV-01, issue 2504): the parametrized device check for people and agents, not a CI gate. SCREEN, FLOW, DEVICE,
 # THEME, TEXT and FORCED reach the tool raw, like ONE_SCREEN_ONLY (issue 1608), so no value passes through make's expansion.
-unexport FLOW DEVICE THEME TEXT FORCED
+unexport FLOW DEVICE THEME TEXT FORCED ENGINE
 export DEVICE_CHECK_SCREEN := $(value SCREEN)
 export DEVICE_CHECK_FLOW := $(value FLOW)
 export DEVICE_CHECK_DEVICE := $(value DEVICE)
 export DEVICE_CHECK_THEME := $(value THEME)
 export DEVICE_CHECK_TEXT := $(value TEXT)
 export DEVICE_CHECK_FORCED := $(value FORCED)
+export DEVICE_CHECK_ENGINE := $(value ENGINE)
 
-device-check-filters: ## Refuses an unknown SCREEN, FLOW, DEVICE, THEME, TEXT or FORCED value before anything starts (US-DEV-01, issue 2504)
+device-check-filters: ## Refuses an unknown SCREEN, FLOW, DEVICE, ENGINE, THEME, TEXT or FORCED value before anything starts (US-DEV-01, issue 2504, issue 2911)
 	cd $(APP) && pnpm --silent --filter @pflanzendex/e2e run device-check:check
 
-device-check: device-check-filters heavy-lock $(if $(CI),,db-up) auth-up e2e-origin migrate $(if $(UI_GATES_HOST),browsers,gate-browser-image) ## Parametrized device check (US-DEV-01, issue 2504): SCREEN=<id>[,…] and/or FLOW=<name>[,…]; DEVICE=iphone16,oneplus15r,large,phone (default the three emulated), THEME=light,dark (default both) and TEXT=100,200 (default 100 only, US-QG-02; TEXT=200 stays selectable), FORCED=1 for forced colors; writes packages/e2e/device-check-report/<timestamp>/ (summary.md, summary.json, screenshots); exit 1 when a check fails; needs Docker
+device-check: device-check-filters heavy-lock $(if $(CI),,db-up) auth-up e2e-origin migrate $(if $(UI_GATES_HOST),browsers,gate-browser-image) ## Parametrized device check (US-DEV-01, issue 2504): SCREEN=<id>[,…] and/or FLOW=<name>[,…]; DEVICE=iphone16,oneplus15r,small-android,phone (default the three emulated); ENGINE=chromium|webkit (default chromium; webkit = Playwright's WebKit build, DEVICE=iphone16 only, needs UI_GATES_HOST=1 and `pnpm exec playwright install webkit`, issue 2911), THEME=light,dark (default both) and TEXT=100,200 (default 100 only, US-QG-02; TEXT=200 stays selectable), FORCED=1 for forced colors; writes packages/e2e/device-check-report/<timestamp>/ (summary.md, summary.json, screenshots); exit 1 when a check fails; needs Docker
 	cd $(APP) && PFLANZENDEX_ENV=local DEMO_SEED_PROFILE=states DEMO_TAXON_FIXTURE=$(if $(CI),,reset) pnpm --filter @pflanzendex/api run seed:demo
 	cd $(APP) && TAXONOMY_BUILD=off pnpm --filter @pflanzendex/e2e run device-check
 
