@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -665,7 +665,8 @@ describe("US-QS-17 settings as a list of groups", () => {
     await user.click(await row("Wunschliste"));
     expect(screen.getByTestId("where").textContent).toBe("?sheet=wishlist");
     expect(await screen.findByRole("group", { name: /Mindestzahl offener Wünsche/ })).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Browser zurück" }));
+    // The layer is a modal dialog from 1024 px too: the control of the test frame behind it takes no pointer.
+    fireEvent.click(screen.getByText("Browser zurück"));
     await waitFor(() => expect(screen.queryByRole("group", { name: /Mindestzahl/ })).toBeNull());
     expect(screen.getByTestId("where").textContent).toBe("");
     expect(await row("Wunschliste")).toBeTruthy();

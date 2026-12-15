@@ -1,9 +1,7 @@
 import * as React from "react";
-import { createPortal } from "react-dom";
 import { useLocation, useNavigationType } from "react-router";
 import { Button } from "@/shared/ui/button";
 import { ResponsiveModal } from "@/shared/patterns/responsive/responsive-modal/responsive-modal";
-import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { UnsavedQuestion } from "@/shared/patterns/responsive/unsaved-input-dialog/unsaved-question/unsaved-question";
 import { layerOpenerId, useLayer } from "./use-layer";
 import { LayerGuardContext } from "./use-layer.unsaved";
@@ -15,7 +13,7 @@ import {
   useLayerFrame,
   useLeavingBody,
 } from "./layer-sheet.leave";
-import { LayerBody, LayerPane } from "./layer-host/layer-pane/layer-pane";
+import { LayerBody } from "./layer-host/layer-pane/layer-pane";
 
 export { useExitValue, useLayer } from "./use-layer";
 export { useUnsavedInput } from "./use-layer.unsaved";
@@ -51,7 +49,7 @@ export function LayerOpener({
   );
 }
 
-/** Provides the guard to the forms of a layer; the question sits beside the layer, not inside its pane or sheet. */
+/** Provides the guard to the forms of a layer; the question sits beside the layer, not inside its sheet or dialog. */
 export function LayerGuarded(props: { guard: LayerGuard; children: React.ReactNode }) {
   const { guard } = props;
   return (
@@ -83,12 +81,12 @@ export type LayerSheetProps = {
   /**
    * The layer opens at half height at least below 768 px, also while its content is short (US-QS-15, owner decision 2026-11-22, issue 2424): for
    * a layer with a list of unknown length, such as the news, so it does not grow from a small sheet to half height while the
-   * list loads. A dialog and a pane are not affected.
+   * list loads. A dialog is not affected.
    */
   halfHeight?: boolean;
   /**
    * The layer opens at full height below 768 px and keeps both heights (US-QS-32, SG-SHEET-02): "Messen" and the forms of a
-   * plant (creating and editing a plant). A dialog and a pane are not affected.
+   * plant (creating and editing a plant). A dialog is not affected.
    */
   fullHeight?: boolean;
   /**
@@ -100,12 +98,12 @@ export type LayerSheetProps = {
 };
 
 /**
- * Layer above an overview (US-QS-15, DS-58): open while the address holds `?sheet=<id>`, so Back closes it and a
- * reload or copied link reopens it. Below 768 px a bottom sheet, from 768 px a dialog, from 1024 px a pane beside the
- * content of its `LayerHost`, which is as tall as the viewport less the frame's padding and scrolls inside itself.
- * Focus moves to the layer and returns to the opener; Escape closes; scrolling stays inside the layer. What stays in place
- * around the content is outside its scroll region: the quick actions above it (`topAction`) and the primary action in the
- * top bar (US-QS-32, DS-62).
+ * Layer above an overview (US-QS-15, DS-58, DS-59): open while the address holds `?sheet=<id>`, so Back closes it and a
+ * reload or copied link reopens it. Below 768 px a bottom sheet, from 768 px a centred form sheet over the dimmed page, and
+ * from 1024 px the same sheet over the dimmed split view: the side pane of its `LayerHost` holds pushed pages only, never a
+ * task (US-QS-32, SG-SHEET-01, SG-SHEET-02). Focus moves to the layer and returns to the opener; Escape closes; scrolling
+ * stays inside the layer. What stays in place around the content is outside its scroll region: the quick actions above it
+ * (`topAction`) and the primary action in the top bar (US-QS-32, DS-62).
  */
 export function LayerSheet({
   id,
@@ -123,34 +121,13 @@ export function LayerSheet({
   // A layer that a second Back passed with unsaved input stays on screen, with its body, until its question is answered
   // (issue 2145): the address alone would close it in this render.
   const shown = open || guard.held;
-  const isLg = useIsLg();
-  const host = useLayerFrame(id, open && isLg);
+  useLayerFrame(id);
   // A layer that mounts on Back (a POP) is one that was left for a layer above it: its opener may be back (issue 1363).
   const returning = useNavigationType() === "POP";
-  const { showBody, onExited } = useLeavingBody(shown, replaced, isLg);
+  const { showBody, onExited } = useLeavingBody(shown, replaced);
   useFocusOnLeave(shown, layerTakenOver(useLocation().search));
   const actions = { primaryAction, topAction };
 
-  if (isLg) {
-    if (!shown) return null;
-    const layer = (
-      <LayerPane
-        id={id}
-        title={title}
-        {...actions}
-        closeLabel={closeLabel}
-        onClose={guard.requestClose}
-        returning={returning}
-        editsStored={editsStored}
-      >
-        {children}
-      </LayerPane>
-    );
-    // Without a frame the pane stays where it is (the dev warning above says so); inside one it goes to its pane column.
-    if (!host) return <LayerGuarded guard={guard}>{layer}</LayerGuarded>;
-    const pane = host.pane;
-    return pane ? <LayerGuarded guard={guard}>{createPortal(layer, pane)}</LayerGuarded> : null;
-  }
   return (
     <LayerGuarded guard={guard}>
       <ResponsiveModal

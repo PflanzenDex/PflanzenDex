@@ -111,10 +111,11 @@ describe("US-QS-32 · DS-59 Entdecken with a pushed species page beside the cata
     expect(document.querySelector("[data-page-pane]")).toBeNull();
   });
 
-  it("US-QS-32 · DS-52 the frame keeps the room of the pane while the address names a layer that is not there yet", async () => {
+  it("US-QS-32 · DS-52 the frame keeps no room for a layer that is not there yet: a layer is a centred dialog, the list does not move when it comes", async () => {
     setViewportWidth(1280);
     renderAt("/discover?view=catalog&sheet=propose-spaeter", false);
     await screen.findByRole("searchbox");
-    expect(document.querySelector("[data-pane-reserve]")).not.toBeNull();
+    expect(document.querySelector("[data-pane-reserve]")).toBeNull();
+    expect(document.querySelector("[data-page-pane]")).toBeNull();
   });
 });

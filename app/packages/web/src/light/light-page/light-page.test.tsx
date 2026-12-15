@@ -163,7 +163,7 @@ describe("US-LIC-05 page locations and light zones", () => {
     fakeServer({ zones: [zone], locations: [] });
     render(<LightPage api="http://api" token={async () => "tok"} />);
     await userEvent.click(await screen.findByRole("button", { name: REFERENCE }));
-    await userEvent.click(screen.getByRole("button", { name: "Regeln" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Regeln" }));
     expect(await screen.findByRole("heading", { name: "Einstufungsregeln" })).toBeTruthy();
     // US-QS-32: the zones are one grouped list, a labelled region with one row per zone.
     expect(screen.getByRole("region", { name: "Deine Lichtzonen" })).toBeTruthy();
@@ -231,7 +231,8 @@ describe("US-LIC-05 page locations and light zones", () => {
     expect((await screen.findByRole("alert")).textContent).toContain(
       "Es ist ein Fehler aufgetreten",
     );
-    expect(screen.getByRole("button", { name: /^Zone 2\b/ })).toBeTruthy();
+    // The lists stay on the page; the open layer is a dialog from 1024 px, so they are behind it and out of the tree (SG-SHEET-02).
+    expect(screen.getByRole("button", { name: /^Zone 2\b/, hidden: true })).toBeTruthy();
     fetchFn.mockImplementation(normal);
     await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
     expect(await screen.findByText(/Noch keine Art: lege zuerst eine Pflanze an\./)).toBeTruthy();
@@ -337,7 +338,8 @@ describe("US-LIC-05 page locations and light zones", () => {
     expect(calls.filter((a) => a.method === "DELETE")).toHaveLength(1);
     expect(screen.queryByRole("button", { name: "„Zone 2“ löschen" })).toBeNull();
     expect((await screen.findAllByText(/nutzt „Zone 2“/)).length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: /^Zone 2\b/ })).toBeTruthy();
+    // The row of the zone is behind the open dialog (SG-SHEET-02): in the page, out of the accessibility tree.
+    expect(screen.getByRole("button", { name: /^Zone 2\b/, hidden: true })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Lichtzone löschen" })).toBeTruthy();
   });
 
@@ -514,7 +516,11 @@ describe("US-QS-14 feedback on the light page", () => {
     await userEvent.click(await screen.findByRole("button", { name: /^Zone 2\b/ }));
     await userEvent.click(screen.getByRole("button", { name: "Lichtzone löschen" }));
     expect((await screen.findAllByText(/nutzt „Zone 2“/)).length).toBeGreaterThan(0);
-    const heading = screen.getByRole("heading", { level: 1, name: "Standorte und Lichtzonen" });
+    const heading = screen.getByRole("heading", {
+      level: 1,
+      name: "Standorte und Lichtzonen",
+      hidden: true,
+    });
     expect(document.activeElement).not.toBe(heading);
   });
 

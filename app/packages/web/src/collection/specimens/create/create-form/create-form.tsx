@@ -47,7 +47,7 @@ function ErrorBox({
 const FIELD =
   "input:not([type='hidden']):not([disabled]), select:not([disabled]), textarea:not([disabled])";
 /** The focus rests on the layer itself or its title: nothing the keeper chose. */
-const AT_REST = "[role='dialog'], [data-layer-pane], h1, h2";
+const AT_REST = "[role='dialog'], h1, h2";
 
 /**
  * The form is for new input, so its first field takes the focus when it comes in (SG-SHEET-07). It comes in after its data (the

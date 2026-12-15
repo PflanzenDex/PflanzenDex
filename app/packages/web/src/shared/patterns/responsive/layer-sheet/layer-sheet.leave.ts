@@ -17,14 +17,15 @@ export function focusLayerStart(event: Event, returning: boolean, editsStored = 
 
 /**
  * The body of a layer stays while a sheet that closes slides out, so it leaves as it came (US-QS-15, F7). A layer that
- * another one replaces, and a pane at a desktop width, have no exit to keep content for: they leave at once.
+ * another one replaces has no exit to keep content for: it leaves at once. The sheet and the dialog share this at every
+ * width, from 1024 px too (US-QS-32, DS-59): the layer is never a pane, so no width leaves at once on its own.
  */
-export function useLeavingBody(open: boolean, replaced: boolean, isLg: boolean) {
+export function useLeavingBody(open: boolean, replaced: boolean) {
   const [leaving, setLeaving] = React.useState(false);
   const [shownOpen, setShownOpen] = React.useState(open);
   if (open !== shownOpen) {
     setShownOpen(open);
-    if (!open && !isLg && !replaced) setLeaving(true);
+    if (!open && !replaced) setLeaving(true);
   }
   const onExited = React.useCallback(() => setLeaving(false), []);
   return { showBody: open || (leaving && !replaced), onExited };
@@ -74,20 +75,11 @@ export function useFocusOnLeave(open: boolean, away = false): void {
 }
 
 /**
- * The frame of a layer (US-QS-15, DS-59), or `null` outside one. A layer reports itself to its frame while it is mounted, open
- * or not: an address that names a layer nobody mounted gets the notice of the frame (US-QS-32, SG-NAV-09). A pane that renders
- * outside a `LayerHost` would stack below the list: the dev build says so (US-QS-15).
+ * Reports a layer to its frame while it is mounted, open or not: an address that names a layer nobody mounted gets the notice
+ * of the frame (US-QS-32, SG-NAV-09). A layer outside a `LayerHost` still renders, because the sheet and the dialog need no
+ * frame; it only has no frame to report to.
  */
-export function useLayerFrame(id: string, paneOpen: boolean) {
-  const host = React.useContext(LayerHostContext);
-  const register = host?.register;
+export function useLayerFrame(id: string): void {
+  const register = React.useContext(LayerHostContext)?.register;
   React.useEffect(() => register?.(id), [register, id]);
-  React.useEffect(() => {
-    if (import.meta.env.DEV && paneOpen && !host) {
-      console.warn(
-        `LayerSheet "${id}" renders outside a LayerHost: its pane would stack below the list (US-QS-15).`,
-      );
-    }
-  }, [host, id, paneOpen]);
-  return host;
 }

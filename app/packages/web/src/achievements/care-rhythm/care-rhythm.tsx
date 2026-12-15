@@ -61,7 +61,7 @@ function RhythmText(props: {
 }
 
 /**
- * The last 12 weeks, six per row (US-ACH-04), twelve once the layer is 28 rem wide: a pane beside the list keeps six
+ * The last 12 weeks, six per row (US-ACH-04), twelve once the layer is 28 rem wide: a narrow layer keeps six
  * (a container query, issue 1640). Each week shows its state as an icon, and a legend line under the grid names the
  * icons; the week's name for screen readers says the state in words too.
  */

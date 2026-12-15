@@ -135,7 +135,7 @@ type SpeciesSearchProps = {
 /**
  * Catalog search by Latin or German name and synonyms (US-QS-21): the field, a page of compact results, the filters in
  * a layer with the chosen ones as chips. Without hits "Propose species" follows (P-09). `children` are further layers
- * of the page (the proposal), rendered beside the list so that a pane can take its own column.
+ * of the page (the proposal), rendered beside the list, in the frame of the page.
  */
 export function SpeciesSearch(props: SpeciesSearchProps) {
   const Heading = props.embedded ? "h2" : "h1";

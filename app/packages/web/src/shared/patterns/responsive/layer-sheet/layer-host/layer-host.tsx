@@ -11,9 +11,10 @@ import table from "./layer-host.de.json";
 const t = texts(table);
 
 /**
- * The pane column of a `LayerHost`: hidden while empty, so it adds no gap (US-QS-15, US-QS-18). The page is the one scroll view
- * (SG-LIST-02), so the pane sticks beside the content under the top bar and is as tall as its content up to the height of the
- * window: then its own region (the layer's body, the pushed page) scrolls inside (DS-61, side pane).
+ * The pane column of a `LayerHost`: it holds pushed pages only, never a layer (US-QS-32, DS-59); hidden while empty, so it adds
+ * no gap (US-QS-15, US-QS-18). The page is the one scroll view (SG-LIST-02), so the pane sticks beside the content under the top
+ * bar and is as tall as its content up to the height of the window: then its own region (the pushed page) scrolls inside
+ * (DS-61, side pane).
  */
 const PANE_SLOT =
   "hidden lg:sticky lg:top-[calc(var(--header-clearance,0px)+0.75rem)] lg:flex lg:max-h-[calc(100dvh-var(--header-clearance,0px)-1.5rem)] lg:min-h-0 lg:max-w-1/2 lg:shrink-0 lg:flex-col lg:self-start lg:empty:hidden";
@@ -109,7 +110,7 @@ function UnknownSheet({ sheet }: { sheet: string }) {
   );
 }
 
-type LayerHostState = { pane: HTMLDivElement | null; register: LayerRegistry["register"] } | null;
+type LayerHostState = { register: LayerRegistry["register"] } | null;
 export const LayerHostContext = React.createContext<LayerHostState>(null);
 
 export type LayerHostProps = Omit<React.HTMLAttributes<HTMLDivElement>, "children"> & {
@@ -126,25 +127,20 @@ export type LayerHostProps = Omit<React.HTMLAttributes<HTMLDivElement>, "childre
   placeholder?: boolean;
   /**
    * The pushed page of this frame (US-QS-32, DS-59): from 1024 px it shows in the pane column beside the content, like the detail
-   * of a split view, and a layer that opens above it takes its place while it is open. Below 1024 px the frame draws no pane:
-   * the caller shows the page as the content instead (see `PageSlot`).
+   * of a split view. A layer that opens above it is a centred form sheet over the dimmed split view and never takes the pane, so
+   * the page stays where it is. Below 1024 px the frame draws no pane: the caller shows the page as the content instead (see
+   * `PageSlot`).
    */
   page?: React.ReactNode;
-  /**
-   * Keeps the room of the pane while the address names a layer that is not on screen yet, from 1024 px (US-QS-32, DS-52): the
-   * content column then has the width it keeps when the layer comes, so a layer that mounts once its data is there moves
-   * nothing. The room goes back to the content when the notice of an unknown address shows. For the frame of a destination
-   * whose layers open in its own pane, and its loading shape.
-   */
-  reservePane?: boolean;
 };
 
 /**
  * The frame of a destination with layers (US-QS-15, DS-59): the content in one column of at most 720 px, centred in the
- * frame (US-QS-18, issue 1027); from 1024 px the pane of an open layer takes the second column beside it and the content gives
- * it its room (a pushed page takes that column too, `page`). Every `LayerSheet` inside renders its pane here, in whatever component it sits, so a layer never stacks
- * below the list. Render one frame at the top of each destination: the pane then starts where the content starts and
- * reaches to the bottom of the viewport.
+ * frame (US-QS-18, issue 1027); from 1024 px a pushed page takes the second column beside it (`page`) and the content gives
+ * it its room. Every `LayerSheet` inside reports itself to this frame, in whatever component it sits, so an address that
+ * names no layer gets the notice of the frame; a layer itself is a sheet or a dialog over the frame and never takes its pane
+ * (US-QS-32). Render one frame at the top of each destination: the pane then starts where the content starts and reaches to
+ * the bottom of the viewport.
  */
 export function LayerHost({
   children,
@@ -152,19 +148,15 @@ export function LayerHost({
   contentClassName,
   placeholder,
   page,
-  reservePane,
   ...rest
 }: LayerHostProps) {
-  const [pane, setPane] = React.useState<HTMLDivElement | null>(null);
   const outer = React.useContext(LayerHostContext);
   // Every `LayerSheet` inside reports itself, and a frame inside a frame reports to the one around it: an address that names
   // none of them gets the notice of the outermost frame (US-QS-32, SG-NAV-09).
   const { known, register } = useLayerRegistry(outer?.register);
-  const value = React.useMemo(() => ({ pane, register }), [pane, register]);
+  const value = React.useMemo(() => ({ register }), [register]);
   // The hold counts only while no request runs: a layer that waits for its data is not unknown (SG-STATE-02).
-  const { sheet, unknown, held } = useSheetHold(known, UNKNOWN_SHEET_HOLD_MS, UNKNOWN_SHEET_CAP_MS);
-  // A loading shape keeps the room until its page replaces it: the page decides whether the address is unknown.
-  const reserve = reservePane === true && unknown && (placeholder === true || !held);
+  const { sheet, held } = useSheetHold(known, UNKNOWN_SHEET_HOLD_MS, UNKNOWN_SHEET_CAP_MS);
   const frame = cn("flex min-w-0 flex-col lg:flex-row lg:gap-4", className);
   return (
     <LayerHostContext.Provider value={value}>
@@ -175,17 +167,7 @@ export function LayerHost({
           ) : null}
           {children}
         </div>
-        <div ref={setPane} className={PANE_SLOT}>
-          {page ? <PageSlot known={known}>{page}</PageSlot> : null}
-          {/* Hides itself as soon as a layer or the page is in the column too, in the same paint (`not-only`). */}
-          {reserve ? (
-            <div
-              data-pane-reserve=""
-              aria-hidden="true"
-              className="w-96 max-w-full shrink-0 not-only:hidden"
-            />
-          ) : null}
-        </div>
+        <div className={PANE_SLOT}>{page ? <PageSlot>{page}</PageSlot> : null}</div>
       </div>
     </LayerHostContext.Provider>
   );

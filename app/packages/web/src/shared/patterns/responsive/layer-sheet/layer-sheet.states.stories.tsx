@@ -157,12 +157,12 @@ export const UnsavedInputAsks: Story = {
   },
 };
 
-// The content of the layer is its scroll region, whatever the layer is (sheet, dialog or pane); title and primary action stay.
+// The content of the layer is its scroll region, whatever the layer is (sheet or dialog); title and primary action stay.
 export const ScrollRegion: Story = {
   render: () => <Layer long />,
   play: async ({ canvasElement }) => {
     const layer = await openLayer(canvasElement);
-    // The region of the layer's own content, which the sheet's body, the dialog's body and the pane all hold.
+    // The region of the layer's own content, which the sheet's body and the dialog's body hold.
     const region = layer.querySelector<HTMLElement>("[data-layer-body] > [data-scroll-region]");
     if (!region) throw new Error("play: the layer has no scroll region");
     const title = layer.querySelector("h2");

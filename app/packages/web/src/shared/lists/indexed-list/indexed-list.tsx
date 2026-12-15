@@ -27,7 +27,7 @@ export function IndexedList<T>(props: {
   if (!props.byName || items.length <= MIN_ROWS) return <>{props.children}</>;
   const jump = (letter: string) => {
     const index = first.get(letter);
-    // A list in a page flows in it: the page scrolls (SG-LIST-02). In a sheet or a pane the marked region scrolls.
+    // A list in a page flows in it: the page scrolls (SG-LIST-02). In a sheet or a dialog the marked region scrolls.
     const scroller = box.current?.querySelector<HTMLElement>("[data-scroll-region]");
     const list = scroller?.matches("ul")
       ? scroller

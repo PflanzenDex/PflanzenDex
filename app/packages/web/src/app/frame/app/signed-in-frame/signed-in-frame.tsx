@@ -155,7 +155,7 @@ export function SignedInFrame({
           </Suspense>
         </ChunkErrorBoundary>
         <SignedInShell account={account}>
-          {/* The width cap of the page is lifted for a destination with layers: its frame takes the main column and caps only its content, so a pane fits beside it (US-QS-15, #1027). */}
+          {/* The width cap of the page is lifted for a destination with layers: its frame takes the main column and caps only its content, so a pushed page fits beside it in the pane (US-QS-15, #1027). */}
           <div className="mx-auto w-full max-w-180 has-[[data-layer-host]]:max-w-none">
             <div className="mx-auto w-full max-w-180">
               {/* Another account signed in in another tab: this tab's writes are refused, the notice says so (US-QS-07). */}

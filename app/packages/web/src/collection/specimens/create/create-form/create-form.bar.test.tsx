@@ -48,11 +48,8 @@ function show(
   return { onSend };
 }
 
-/** The container of the form: a sheet below 1024 px (a dialog), a pane beside the list from 1024 px. */
-const sheet = (width = 360) =>
-  width >= 1024
-    ? screen.findByRole("complementary", { name: "Pflanze anlegen" })
-    : screen.findByRole("dialog", { name: "Pflanze anlegen" });
+/** The container of the form: a sheet below 768 px, a centred dialog from 768 px; both have the role dialog. */
+const sheet = () => screen.findByRole("dialog", { name: "Pflanze anlegen" });
 const follows = (a: Element, b: Element) =>
   (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
@@ -62,7 +59,7 @@ describe("US-QS-32 · SG-SHEET-04 the create form shows Abbrechen and Anlegen in
     async (width) => {
       setViewportWidth(width);
       const { onSend } = show();
-      const dialog = await sheet(width);
+      const dialog = await sheet();
       const bar = dialog.querySelector("[data-top-bar]") as HTMLElement;
       const cancel = await within(bar).findByRole("button", { name: "Abbrechen" });
       const save = within(bar).getByRole("button", { name: "Anlegen" });

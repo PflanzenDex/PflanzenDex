@@ -4,7 +4,7 @@ import { pressEscape, waitUntil } from "@/shared/testing/story-frame/story-play"
 import { Button } from "@/shared/ui/button";
 import { LayerHost, LayerOpener, LayerSheet } from "./layer-sheet";
 
-// Catalog of the LayerSheet (US-QS-15, DS-58): bottom sheet at 360 px, dialog at tablet width, pane from 1024 px.
+// Catalog of the LayerSheet (US-QS-15, DS-58): bottom sheet at 360 px, centred dialog from 768 px, the same dialog over the dimmed split view from 1024 px.
 const meta = {
   title: "shared/LayerSheet",
   component: LayerSheet,
@@ -20,7 +20,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// The opener sits in the frame's content; from 1024 px the layer is the pane beside it (LayerHost, DS-59).
+// The opener sits in the frame's content; from 1024 px the layer is a centred dialog over it (LayerHost, DS-59).
 const render: Story["render"] = (args) => (
   <LayerHost>
     <LayerOpener id="licht">Lichtzonen ansehen</LayerOpener>
