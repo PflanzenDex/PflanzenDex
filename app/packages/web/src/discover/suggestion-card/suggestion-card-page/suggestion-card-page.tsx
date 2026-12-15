@@ -54,7 +54,6 @@ export function SuggestionCardPage(props: {
       title={found?.species ?? (species || t("cardPage.gone.title"))}
       status={cached === undefined ? first.status : "ready"}
       errorText={first.error?.text}
-      offline={first.offline}
       onRetry={first.retry}
       loadingText={t("page.loading")}
       gone={{ title: t("cardPage.gone.title"), description: t("cardPage.gone.description") }}

@@ -33,7 +33,6 @@ export function CollectorCardPage(props: {
       title={card ? cardName(card) : species || t("gone.title")}
       status={cards.status}
       errorText={cards.error?.text}
-      offline={cards.offline}
       onRetry={cards.retry}
       loadingText={t("loading")}
       gone={{ title: t("gone.title"), description: t("gone.description") }}

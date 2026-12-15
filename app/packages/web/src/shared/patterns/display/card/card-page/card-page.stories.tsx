@@ -15,7 +15,6 @@ const meta = {
     title: "Monstera deliciosa",
     status: "ready",
     errorText: undefined,
-    offline: false,
     onRetry: () => undefined,
     loadingText: "Sammlerkarte wird geladen …",
     gone: {

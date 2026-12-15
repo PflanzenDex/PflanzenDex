@@ -28,8 +28,6 @@ export function CardPage(props: {
   title: string;
   status: Exclude<RequestStatus, "empty">;
   errorText: string | undefined;
-  /** The last loaded copy is on screen because the network is down (US-QS-07). */
-  offline: boolean;
   onRetry: () => void;
   loadingText: string;
   /** What the page says when the species has no card (SG-NAV-09); the way back is the chevron's own label. */
@@ -51,7 +49,6 @@ export function CardPage(props: {
         {...(props.errorText === undefined ? {} : { errorText: props.errorText })}
         onRetry={props.onRetry}
         loader={<PlantLoader label={props.loadingText} size="lg" className="mx-auto my-8 flex" />}
-        offline={props.offline}
       >
         {found ? (
           <CardSectionLevel value={props.embedded ? 3 : 2}>{props.children}</CardSectionLevel>
