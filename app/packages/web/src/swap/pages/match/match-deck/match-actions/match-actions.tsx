@@ -17,7 +17,8 @@ import { decisionRowClass } from "./decision-row";
 const t = texts(table);
 export type Answer = "no" | "later" | "yes";
 const LATER = MATCH_ANSWERS[1];
-export const SIGN = (c: Card) => `${title(c)} von ${c.ownerName ?? "einem Freund"}`;
+export const SIGN = (c: Card) =>
+  t("match.sign", { title: title(c), name: c.ownerName ?? t("match.someone") });
 /** "Ablehnen · Später · Anfragen" as buttons with text; the buttons are the way without a swipe (NFR-13, FR-TAU-08). */
 export function Actions(props: { card: Card; onAnswer: (a: Answer) => void; busy: boolean }) {
   const { card: c, busy } = props;
@@ -32,10 +33,10 @@ export function Actions(props: { card: Card; onAnswer: (a: Answer) => void; busy
             className="min-w-24 flex-1"
             disabled={busy}
             needsNetwork
-            aria-label={`Ablehnen: ${who}`}
+            aria-label={t("match.action.aria", { action: t("match.action.no"), who })}
             onClick={() => props.onAnswer("no")}
           >
-            Ablehnen
+            {t("match.action.no")}
           </Button>
           <Button
             variant="tinted"
@@ -43,20 +44,20 @@ export function Actions(props: { card: Card; onAnswer: (a: Answer) => void; busy
             className="min-w-24 flex-1"
             disabled={busy}
             needsNetwork
-            aria-label={`Später: ${who}`}
+            aria-label={t("match.action.aria", { action: t("match.action.later"), who })}
             onClick={() => props.onAnswer(LATER)}
           >
-            Später
+            {t("match.action.later")}
           </Button>
           <Button
             size="touch"
             className="min-w-24 flex-1"
             disabled={busy}
             needsNetwork
-            aria-label={`Anfragen: ${who}`}
+            aria-label={t("match.action.aria", { action: t("match.action.yes"), who })}
             onClick={() => props.onAnswer("yes")}
           >
-            Anfragen
+            {t("match.action.yes")}
           </Button>
         </NetworkSlot>
       </div>
@@ -66,32 +67,30 @@ export function Actions(props: { card: Card; onAnswer: (a: Answer) => void; busy
 /** The text and the one filled action (label and href) of each empty reason (US-TAU-07, P-09); the texts of the two reasons of US-TAU-03 come from the message table. */
 type EmptyText = { title: string; description: string; action: string; href: string };
 const EMPTY_TEXT: Record<EmptyReason, EmptyText> = {
-  // F-0281: the title says the state, the description the reason in one line; the button stays "Freund einladen" and its link.
+  // F-0281: the title says the state, the description the reason in one line. The action is the one that names its goal: the
+  // sheet "Freund hinzufügen" of the friends page, as in every other view that asks for a friend (issue 2769 item 1).
   no_friends: {
     title: t("match.empty.noFriends.title"),
     description: t("match.empty.noFriends.description"),
     action: t("match.empty.noFriends.action"),
-    href: PATHS.friends,
+    href: `${PATHS.friends}?sheet=add`,
   },
   no_wishes: {
-    title: "Deine Wunschliste ist leer",
-    description:
-      "Hier erscheinen Angebote deiner Freunde, deren Art auf deiner Wunschliste steht. Lege einen Wunsch an oder entdecke Arten, die dir gefallen könnten.",
-    action: "Wunsch hinzufügen",
+    title: t("match.empty.noWishes.title"),
+    description: t("match.empty.noWishes.description"),
+    action: t("match.empty.noWishes.action"),
     href: WISHLIST_MODE_ADDRESS,
   },
   no_offers: {
-    title: "Deine Freunde bieten gerade nichts an",
-    description:
-      "Sobald ein Freund etwas anbietet, das auf deiner Wunschliste steht, erscheint es hier. In der Tauschbörse siehst du alle Angebote.",
-    action: "Tauschbörse öffnen",
+    title: t("match.empty.noOffers.title"),
+    description: t("match.empty.noOffers.description"),
+    action: t("match.empty.noOffers.action"),
     href: EXCHANGE_PATH,
   },
   no_match: {
-    title: "Zurzeit passt kein Angebot zu deiner Wunschliste",
-    description:
-      "Hier erscheinen offene Angebote deiner Freunde, deren Art auf deiner Wunschliste steht.",
-    action: "Tauschbörse öffnen",
+    title: t("match.empty.noMatch.title"),
+    description: t("match.empty.noMatch.description"),
+    action: t("match.empty.noMatch.action"),
     href: EXCHANGE_PATH,
   },
   // US-TAU-03: every offer that matches a wish has my open request; the next step is Requests (P-09).
@@ -125,17 +124,17 @@ export function Empty(props: { reason?: EmptyReason | null }) {
       <div className="flex flex-wrap justify-center gap-x-4">
         {reason === "no_wishes" && (
           <Button asChild variant="link" size="touch">
-            <Link to={PATHS.discover}>Arten entdecken</Link>
+            <Link to={PATHS.discover}>{t("match.empty.discover")}</Link>
           </Button>
         )}
         {!invite && reason !== "no_wishes" && (
           <Button asChild variant="link" size="touch">
-            <Link to={WISHLIST_MODE_ADDRESS}>Wunsch hinzufügen</Link>
+            <Link to={WISHLIST_MODE_ADDRESS}>{t("match.empty.addWish")}</Link>
           </Button>
         )}
         {!invite && (
           <Button asChild variant="link" size="touch">
-            <Link to={PATHS.friends}>Freunde einladen</Link>
+            <Link to={PATHS.friends}>{t("match.empty.inviteFriends")}</Link>
           </Button>
         )}
       </div>
@@ -146,7 +145,7 @@ export function UndoButton(props: { onClick: () => void }) {
   return (
     <div className="text-center">
       <Button variant="plain" size="touch" onClick={props.onClick}>
-        Rückgängig
+        {t("match.undo")}
       </Button>
     </div>
   );
@@ -161,20 +160,25 @@ export function Confirm(props: {
 }) {
   const { c } = props;
   const both = c.reasons.find((r) => r.kind === "both_ways");
-  const mine = both ? (both.speciesGerman ?? both.speciesLatin ?? "dein Angebot") : null;
+  const mine = both
+    ? (both.speciesGerman ?? both.speciesLatin ?? t("match.confirm.mineFallback"))
+    : "";
   return (
     <Banner variant="info">
-      <p className="m-0">{`Bei ${c.ownerName ?? "dem Freund"} anfragen: ${title(c)}?`}</p>
-      {both && (
-        <p className="m-0 mt-1">{`Als Gegengabe schlagen wir dein Angebot vor: ${mine}. Du kannst auch ohne Gegengabe anfragen.`}</p>
-      )}
+      <p className="m-0">
+        {t("match.confirm.question", {
+          name: c.ownerName ?? t("swap.friendFallback"),
+          title: title(c),
+        })}
+      </p>
+      {both && <p className="m-0 mt-1">{t("match.confirm.counter", { mine })}</p>}
       <div className="mt-2 flex flex-wrap gap-2">
         <Button
           size="touch"
           disabled={props.busy}
           onClick={() => props.onYes(both ? both.specimenId : null)}
         >
-          {both ? `Mit ${mine} anfragen` : "Anfragen"}
+          {both ? t("match.confirm.withMine", { mine }) : t("match.action.yes")}
         </Button>
         {both && (
           <Button
@@ -183,11 +187,11 @@ export function Confirm(props: {
             disabled={props.busy}
             onClick={() => props.onYes(null)}
           >
-            Ohne Gegengabe anfragen
+            {t("match.confirm.without")}
           </Button>
         )}
         <Button variant="plain" size="touch" onClick={props.onCancel}>
-          Abbrechen
+          {t("match.confirm.cancel")}
         </Button>
       </div>
     </Banner>

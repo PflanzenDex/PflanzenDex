@@ -12,14 +12,16 @@ const plural = plurals(table);
 
 const germanDate = (d: string) => d.split("-").reverse().join(".");
 const entryName = (e: MatchEntry) =>
-  `${e.speciesGerman ?? e.speciesLatin ?? "Art unbekannt"} von ${e.giverName ?? "einem Freund"}`;
+  t("match.sign", {
+    title: e.speciesGerman ?? e.speciesLatin ?? t("swap.speciesUnknown"),
+    name: e.giverName ?? t("match.someone"),
+  });
 
 /** What became of the offer, in words (US-TAU-06): nothing is conveyed by color alone (NFR-13). */
 const STATE_TEXT: Record<Exclude<MatchEntry["state"], "open">, string> = {
-  requested: "Schon angefragt, du findest sie unter Anfragen.",
-  wish_done: "Wunsch erledigt: Das Angebot kommt nicht mehr in den Stapel.",
-  unavailable:
-    "Nicht mehr verfügbar: Das Angebot wurde zurückgezogen oder vergeben, oder die Freundschaft endete.",
+  requested: t("match.entry.state.requested"),
+  wish_done: t("match.entry.state.wish_done"),
+  unavailable: t("match.entry.state.unavailable"),
 };
 
 function EntryRow(props: {
@@ -30,6 +32,7 @@ function EntryRow(props: {
 }) {
   const { e, busy } = props;
   const closed = e.state !== "open";
+  const act = closed ? t("match.entry.remove") : props.label;
   return (
     <li className="grid gap-1 border-b border-border py-2 last:border-b-0">
       <span>{metaParts(`${entryName(e)} · ${germanDate(e.answeredOn)}`)}</span>
@@ -49,10 +52,10 @@ function EntryRow(props: {
           variant="plain"
           size="touch"
           disabled={busy}
-          aria-label={`${closed ? "Aus der Liste entfernen" : props.label}: ${entryName(e)}`}
+          aria-label={t("match.entry.act.aria", { action: act, name: entryName(e) })}
           onClick={() => props.onAct(e)}
         >
-          {closed ? "Aus der Liste entfernen" : props.label}
+          {act}
         </Button>
       )}
     </li>
@@ -61,11 +64,13 @@ function EntryRow(props: {
 
 const BOX = "grid gap-2 rounded-lg border border-border p-3";
 
-/** The id of the heading of the list "Abgelehnt": the end card scrolls to it and moves the focus there (F-0283). */
-export const DECLINED_TITLE = "declined-title";
-
 interface Handlers {
   readonly busy: boolean;
+  /**
+   * Whether the list carries the action "Diese Karten jetzt ansehen". The end card carries that one action itself while nothing
+   * is requested, so it is left out here and no second button has the same job (issue 2769 item 7); the default is to show it.
+   */
+  readonly laterAction?: boolean;
   readonly onShowLater: () => void;
   readonly onReconsider: (offerId: string) => void;
   readonly onRemove: (offerId: string) => void;
@@ -86,9 +91,9 @@ function LaterList(props: Handlers & { rows: readonly MatchEntry[] }) {
           <EntryRow key={e.offerId} e={e} busy={props.busy} label="" onAct={act} />
         ))}
       </ul>
-      {rows.some((e) => e.card) && (
+      {(props.laterAction ?? true) && rows.some((e) => e.card) && (
         <Button variant="tinted" size="touch" onClick={props.onShowLater}>
-          Diese Karten jetzt ansehen
+          {t("match.later.showNow")}
         </Button>
       )}
     </section>
@@ -101,18 +106,19 @@ function DeclinedList(props: Handlers & { rows: readonly MatchEntry[] }) {
     e.state === "open" ? props.onReconsider(e.offerId) : props.onRemove(e.offerId);
   if (rows.length === 0) return <EmptySection text={t("match.declined.empty")} />;
   return (
-    <section aria-labelledby={DECLINED_TITLE} className={BOX}>
-      {/* The end card moves the focus here when it opens the list (`tabIndex`, SC 2.4.3). */}
-      <h2
-        id={DECLINED_TITLE}
-        tabIndex={-1}
-        className="m-0 text-base font-semibold focus:outline-none"
-      >
+    <section aria-labelledby="declined-title" className={BOX}>
+      <h2 id="declined-title" className="m-0 text-base font-semibold">
         {metaParts(plural.counted("match.declined.heading", rows.length))}
       </h2>
       <ul className="m-0 list-none p-0 text-sm">
         {rows.map((e) => (
-          <EntryRow key={e.offerId} e={e} busy={props.busy} label="Wieder ansehen" onAct={act} />
+          <EntryRow
+            key={e.offerId}
+            e={e}
+            busy={props.busy}
+            label={t("match.declined.again")}
+            onAct={act}
+          />
         ))}
       </ul>
     </section>
@@ -121,8 +127,9 @@ function DeclinedList(props: Handlers & { rows: readonly MatchEntry[] }) {
 
 /**
  * The private lists "Später ansehen" and "Abgelehnt" (US-TAU-06, P-10): every answer stays findable with its date, an
- * offer that ended is marked and removed only by the keeper, and an empty list is one quiet line (F-0280); the help of the deck says what "Später" and "Ablehnen" do (P-09). The giver
- * sees none of it (FR-TAU-02).
+ * offer that ended is marked and removed only by the keeper, and an empty list is one quiet line (F-0280); the help page of the deck
+ * says what "Später" and "Ablehnen" do (P-09). The giver sees none of it (FR-TAU-02). The end card has no button that leads to
+ * "Abgelehnt": the list is in view below it (issue 2769 item 2).
  */
 export function AnswerLists(props: Handlers & { entries: readonly MatchEntry[] }) {
   return (

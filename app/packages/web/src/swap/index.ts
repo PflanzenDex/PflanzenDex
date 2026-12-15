@@ -6,6 +6,9 @@ export const ExchangePage = lazyPage(() =>
 export const MatchPage = lazyPage(() =>
   import("./pages/match/match").then((m) => ({ default: m.MatchPage })),
 );
+export const MatchHelpPage = lazyPage(() =>
+  import("./pages/match-help/match-help").then((m) => ({ default: m.MatchHelpPage })),
+);
 // One page for each offer or request of the exchange (US-QS-32, HIG: a list row opens a pushed page).
 export const OfferPage = lazyPage(() =>
   import("./pages/offer-page/offer-page").then((m) => ({ default: m.OfferPage })),

@@ -408,6 +408,16 @@
     "sizes": ["360x640", "360x640@200%", "390x844"]
   },
   {
+    "id": "friends-match-help",
+    "account": "test2",
+    "path": "/friends/match/help",
+    "kind": "overview",
+    "state": "many",
+    "tab": "friends",
+    "parent": "/friends/match",
+    "title": "So funktionieren Anfragen"
+  },
+  {
     "id": "friends-exchange-part-friends",
     "account": "test2",
     "path": "/friends/exchange?part=friends",

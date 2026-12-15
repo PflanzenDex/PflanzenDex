@@ -16,6 +16,7 @@ import {
 } from "@/shared/patterns/navigation/navigation/navigation";
 import {
   EXCHANGE_ENTRIES,
+  MATCH_HELP_PATH,
   exchangeEntryPattern,
 } from "@/shared/patterns/navigation/navigation/paths";
 import { PAGE_TABS, pushedPagePattern } from "@/shared/patterns/navigation/pushed-page/pushed-page";
@@ -40,6 +41,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     IMPORT_PATH,
     EXCHANGE_PATH,
     MATCH_PATH,
+    MATCH_HELP_PATH,
     ...EXCHANGE_ENTRIES.map(exchangeEntryPattern),
     ...FRIENDS_PAGES.map(friendsPageAddress),
     `${PATHS.friends}/:friendId`,
@@ -57,6 +59,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
   const FILES = [
     "app/routes.tsx",
     "app/destinations/area-parts/simple-routes/simple-routes.tsx",
+    "app/destinations/area-parts/simple-routes/exchange-routes/exchange-routes.tsx",
     "app/destinations/collection-area/hand-over-routes/hand-over-routes.tsx",
   ];
   const KNOWN_EXPRESSIONS = [
@@ -70,6 +73,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     "IMPORT_PATH",
     "EXCHANGE_PATH",
     "MATCH_PATH",
+    "MATCH_HELP_PATH",
     "PATHS.discover",
     "PATHS.friends",
     "PATHS.collection",

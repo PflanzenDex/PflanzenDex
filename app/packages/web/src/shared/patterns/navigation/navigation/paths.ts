@@ -28,6 +28,12 @@ export const isExchangePath = (pathname: string) =>
   pathname === EXCHANGE_BASE || pathname.startsWith(`${EXCHANGE_BASE}/`);
 
 /**
+ * The help of the match deck (`MATCH_PATH` of `navigation.tsx`, `/friends/match`) is a read topic, so it is a page below the deck
+ * (US-QS-32, issue 2769 item 8, HIG), no sheet.
+ */
+export const MATCH_HELP_PATH = `${PATHS.friends}/match/help`;
+
+/**
  * The entries of the exchange are pushed pages below it (US-QS-32, #2050, SG-NAV-04): one of my offers, one offer of a friend
  * and one request; the history opens the request page too. The row of a list opens its page, the chevron leads back to the list.
  */

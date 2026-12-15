@@ -11,13 +11,8 @@ import {
   FriendsPage,
   SharingPage,
 } from "@/social";
-import { ExchangePage, FriendOfferPage, MatchPage, OfferPage, RequestPage } from "@/swap";
-import { DeckNoteHost } from "@/app/flows";
-import type { DeckNoteHost as NoteHost } from "@/shared/patterns/elements/swipe-card/deck-note";
 import {
-  EXCHANGE_PATH,
   FRIENDS_PAGES,
-  MATCH_PATH,
   PATHS,
   TODAY_SECTIONS,
   friendsPageAddress,
@@ -25,12 +20,8 @@ import {
   type FriendsPage as FriendsPageName,
   type View,
 } from "@/shared/patterns/navigation/navigation/navigation";
-import {
-  EXCHANGE_ENTRIES,
-  exchangeEntryPattern,
-  type ExchangeEntry,
-} from "@/shared/patterns/navigation/navigation/paths";
 import { CalmGate } from "../lazy-areas";
+import { exchangeRoutes } from "./exchange-routes/exchange-routes";
 
 type Token = () => Promise<string | undefined>;
 
@@ -75,18 +66,6 @@ export function simpleRoutes(api: string, token: Token, roles: Partial<Record<Vi
   ));
 }
 
-/**
- * The gesture note of the first match deck (US-TAU-02, US-ONB-07): `swap` does not know the onboarding flows, so the app hands it
- * the host. The match deck asks only for its own occasion, `match_gestures`, so a dismissal on "Entdecken" does not hide it.
- */
-const matchNoteHost =
-  (api: string, token: Token): NoteHost =>
-  (children) => (
-    <DeckNoteHost api={api} token={token} occasion="match_gestures">
-      {children}
-    </DeckNoteHost>
-  );
-
 /** A friend's shared collection has its own address; the friendship id comes from it (US-SOZ-07). */
 function FriendCollectionRoute(props: { api: string; token: Token }) {
   const { friendId } = useParams();
@@ -97,15 +76,6 @@ function FriendCollectionRoute(props: { api: string; token: Token }) {
 function FriendDevicesRoute(props: { api: string; token: Token }) {
   const { friendId } = useParams();
   return <FriendEquipmentPage {...props} friendId={friendId ?? ""} />;
-}
-
-/** One offer or request of the exchange has its own address; the id comes from it (US-QS-32, HIG). */
-function ExchangeEntryRoute(props: { api: string; token: Token; entry: ExchangeEntry }) {
-  const { entryId } = useParams();
-  const page = { api: props.api, token: props.token };
-  if (props.entry === "offers") return <OfferPage {...page} offerId={entryId ?? ""} />;
-  if (props.entry === "friend-offers") return <FriendOfferPage {...page} offerId={entryId ?? ""} />;
-  return <RequestPage {...page} swapId={entryId ?? ""} />;
 }
 
 /** The page below "Freunde" that an address names (US-QS-32): the requests, the news, what friends see and the help. */
@@ -130,26 +100,7 @@ export function socialRoutes(
   const swapMark = lockMarkOf("swapping");
   const page = (id: string, open: ReactNode) => lockPage(id) ?? open;
   return [
-    <Route
-      key="exchange"
-      path={EXCHANGE_PATH}
-      element={page("swapping", <ExchangePage api={api} token={token} />)}
-    />,
-    ...EXCHANGE_ENTRIES.map((entry) => (
-      <Route
-        key={`exchange-${entry}`}
-        path={exchangeEntryPattern(entry)}
-        element={page("swapping", <ExchangeEntryRoute api={api} token={token} entry={entry} />)}
-      />
-    )),
-    <Route
-      key="match"
-      path={MATCH_PATH}
-      element={page(
-        "swapping",
-        <CalmGate page={MatchPage} api={api} token={token} noteHost={matchNoteHost(api, token)} />,
-      )}
-    />,
+    ...exchangeRoutes(api, token, page),
     ...FRIENDS_PAGES.map((name) => (
       <Route
         key={`friends-${name}`}

@@ -1,6 +1,6 @@
 import { DISPLAY_NAME, pageTitle } from "../nav-item";
 import { entryTitle, todaySectionTitle } from "./nav-list/nav-list";
-import { PATHS, idAfterBase, isExchangePath, type View } from "./paths";
+import { MATCH_HELP_PATH, PATHS, idAfterBase, isExchangePath, type View } from "./paths";
 import { COLLECTION_DEVICE_BASE } from "./device-address";
 import { COLLECTION_WISH_BASE } from "./wish-address";
 import { todaySectionOf } from "./today-sections";
@@ -93,7 +93,6 @@ export const plantIdOfPath = (pathname: string): string | null =>
 export const PLANTS_MODE_ADDRESS = `${PATHS.collection}?view=plants`;
 /** The query parameter that turns the page of a plant into one of its own sub-pages: `?page=notes`, `?page=signs` or `?page=verlauf`. */
 export const PLANT_SUBPAGE_PARAM = "page";
-
 /** The query parameter of the tab on the page of a plant (US-QS-23, FX-41.2). */
 export const PLANT_TAB_PARAM = "tab";
 /**
@@ -190,6 +189,7 @@ export function viewTitle(pathname: string): string {
   if (section !== null) return pageTitle(todaySectionTitle(section));
   if (isExchangePath(pathname)) return pageTitle("Tauschbörse");
   if (pathname === MATCH_PATH) return pageTitle("Passende Angebote");
+  if (pathname === MATCH_HELP_PATH) return pageTitle("So funktionieren Anfragen");
   if (pathname.startsWith(`${PATHS.friends}/`)) return pageTitle("Sammlung eines Freundes");
   if (pathname.startsWith("/unlock/")) return pageTitle("Funktion freischalten");
   if (pathname.startsWith(`${COLLECTION_PLANT_BASE}/`)) return pageTitle("Pflanze");
