@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Navigate } from "react-router";
 import type { SpecimenCard } from "@pflanzendex/core";
+import { CheckRow } from "@/shared/lists/check-row/check-row";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { ADD_PLANT_ADDRESS, PATHS } from "@/shared/patterns/navigation/navigation/navigation";
@@ -11,7 +12,6 @@ import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
 import { Button } from "@/shared/ui/button";
-import { Checkbox } from "@/shared/ui/checkbox";
 import { errorText } from "@/shared/lib/error-text";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import { useFeature } from "@/shared/data";
@@ -115,7 +115,7 @@ function LabelsView(props: { api: string; token: Token } & LabelFormatProps) {
   );
 }
 
-/** The choice: the format, the plants in pages with a checkbox each, and the print button with the next step (P-09). */
+/** The choice: the format, the plants in pages as check rows (SG-CTRL-02), and the print button with the next step (P-09). */
 function ChoicePanel(props: {
   list: CardPages;
   rows: number;
@@ -151,17 +151,14 @@ function ChoicePanel(props: {
         getKey={(card) => card.id}
         paging={pagingOf(list)}
         renderItem={(card) => (
-          <Checkbox
+          <CheckRow
+            bare
+            plain
+            title={card.name}
+            meta={card.location ?? ui("unknownLocation")}
             checked={chosen.some((c) => c.id === card.id)}
             onChange={() => onToggle(card)}
-            // The text breaks inside the row: at 200 % text a long name or place would widen the list sideways (SG-LIST-01).
-            rowClassName="min-w-0 flex-1 [&>span]:min-w-0 [&>span]:break-words"
-          >
-            {card.name}
-            <span className="block text-sm text-muted-foreground">
-              {card.location ?? ui("unknownLocation")}
-            </span>
-          </Checkbox>
+          />
         )}
       />
       <PrintAction

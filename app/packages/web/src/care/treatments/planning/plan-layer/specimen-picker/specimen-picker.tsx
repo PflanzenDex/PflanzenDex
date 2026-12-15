@@ -4,12 +4,12 @@ import { FormField, FormItem, FormMessage } from "@/shared/ui/form";
 import { SearchInput } from "@/shared/ui/search-input";
 import { Select } from "@/shared/ui/select";
 import { Label } from "@/shared/ui/label";
+import { CheckRow } from "@/shared/lists/check-row/check-row";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { TreatableSpecimen } from "../../../../shared/api/treatments-api";
 import type { TreatmentFields } from "../../../../shared/schemas";
-import { PickRow } from "./pick-row/pick-row";
 import table from "../plan-layer.de.json";
 
 const ui = texts(table);
@@ -117,13 +117,14 @@ function PickList(props: {
       resetKey={props.resetKey}
       getKey={(s) => s.id}
       renderItem={(s, index) => (
-        <PickRow
-          field={field.name}
+        <CheckRow
+          bare
+          name={field.name}
           ref={(el) => {
             if (index === 0 && props.focusRef) props.focusRef.current = el;
           }}
-          name={s.name}
-          place={s.location ?? ui("pick.unknownPlace")}
+          title={s.name}
+          meta={s.location ?? ui("pick.unknownPlace")}
           invalid={props.invalid}
           checked={field.value.includes(s.id)}
           onChange={() => toggle(s.id)}
