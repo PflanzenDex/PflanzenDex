@@ -1,0 +1,105 @@
+// @vitest-environment jsdom
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// The sign-in service is a foreign system: UserManager is replaced, the session logic of the app runs for real.
+const mgr = vi.hoisted(() => ({
+  getUser: vi.fn(),
+  removeUser: vi.fn(async () => undefined),
+  signinCallback: vi.fn(),
+  signinRedirect: vi.fn(async () => undefined),
+  signinSilent: vi.fn<() => Promise<unknown>>(async () => undefined),
+  signoutRedirect: vi.fn(async () => undefined),
+}));
+vi.mock("oidc-client-ts", () => ({
+  WebStorageStateStore: vi.fn(),
+  UserManager: class {
+    settings = { authority: "http://auth/realm" };
+    events = {
+      addUserSignedOut: () => undefined,
+      removeUserSignedOut: () => undefined,
+      addSilentRenewError: () => undefined,
+      removeSilentRenewError: () => undefined,
+    };
+    getUser = mgr.getUser;
+    removeUser = mgr.removeUser;
+    signinCallback = mgr.signinCallback;
+    signinRedirect = mgr.signinRedirect;
+    signinSilent = mgr.signinSilent;
+    signoutRedirect = mgr.signoutRedirect;
+  },
+}));
+
+import {
+  PLACE_KEY,
+  rememberPlace,
+  storedPlace,
+} from "@/shared/platform/routing/place-memory/place-store";
+import { useSession } from "./session";
+
+const account = {
+  id: "1",
+  email: "lena@example.test",
+  displayName: "Lena",
+  emailConfirmed: true,
+  mayShareWithFriends: true,
+};
+// A signed-in keeper: the sign-in library keeps the user with its profile, so the writes of the tab are allowed (US-QS-07).
+const KEEPER_KEY = "oidc.user:http://auth/realm:pflanzendex-web";
+const user = { access_token: "tok", expired: false, profile: { sub: "keeper" } };
+const response = (status: number, body: unknown = {}) =>
+  Promise.resolve(new Response(JSON.stringify(body), { status }));
+
+async function signedIn() {
+  window.localStorage.setItem(KEEPER_KEY, JSON.stringify(user));
+  mgr.getUser.mockResolvedValue(user);
+  const session = renderHook(() => useSession());
+  await waitFor(() => expect(session.result.current.state.kind).toBe("signedIn"));
+  rememberPlace("1", "/collection/plant/p7", Date.now());
+  expect(storedPlace("1", Date.now())).toBe("/collection/plant/p7");
+  return session;
+}
+
+beforeEach(() => {
+  mgr.getUser.mockReset();
+  mgr.removeUser.mockClear();
+  mgr.signoutRedirect.mockClear();
+  window.sessionStorage.clear();
+  window.sessionStorage.setItem("pflanzendex.silent_tried", "1");
+  window.history.replaceState({}, "", "/");
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<typeof fetch>(async () => response(200, account)),
+  );
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  window.localStorage.clear();
+});
+
+describe("US-QS-32 · SG-SYS-02 the stored place goes with the session", () => {
+  it("US-QS-32 signing out removes the place the next start would restore", async () => {
+    const { result } = await signedIn();
+    act(() => result.current.signOut());
+    await waitFor(() => expect(mgr.signoutRedirect).toHaveBeenCalledOnce());
+    expect(window.localStorage.getItem(PLACE_KEY)).toBeNull();
+  });
+
+  it("US-QS-32 the detour to another account removes the place as well", async () => {
+    const { result } = await signedIn();
+    act(() => result.current.switchAccount());
+    await waitFor(() => expect(mgr.signoutRedirect).toHaveBeenCalledOnce());
+    expect(window.localStorage.getItem(PLACE_KEY)).toBeNull();
+  });
+
+  it("US-QS-32 signing out on all devices removes the place", async () => {
+    const { result } = await signedIn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () => response(200, { ended: true })),
+    );
+    await act(() => result.current.everywhereSignOut());
+    expect(window.localStorage.getItem(PLACE_KEY)).toBeNull();
+  });
+});

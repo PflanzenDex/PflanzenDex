@@ -1,11 +1,6 @@
-import { Link } from "react-router";
-import {
-  BRAND_HREF,
-  DISPLAY_NAME,
-  brandLink,
-  topBar,
-} from "../../../shared/patterns/navigation/nav-item";
+import { DISPLAY_NAME, brandLink, topBar } from "../../../shared/patterns/navigation/nav-item";
 import { BRAND_LINK_LABEL } from "../../../shared/patterns/navigation/navigation/navigation";
+import { HomeLink } from "../home-link/home-link";
 import { useAppBarSlot } from "../../../shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot";
 
 /**
@@ -20,9 +15,9 @@ export function GlobalHeader() {
   return (
     <header className={topBar}>
       {bar?.claimed ? null : (
-        <Link to={BRAND_HREF} aria-label={BRAND_LINK_LABEL} className={brandLink}>
+        <HomeLink aria-label={BRAND_LINK_LABEL} className={brandLink}>
           {DISPLAY_NAME}
-        </Link>
+        </HomeLink>
       )}
       <div
         data-app-bar-slot=""

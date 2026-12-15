@@ -1,7 +1,8 @@
-import type { MouseEvent, ReactNode } from "react";
-import { Link, useLocation, useNavigate, type LinkProps } from "react-router";
+import type { ReactNode } from "react";
+import { Link, useLocation, type LinkProps } from "react-router";
 import { writeStored } from "@/shared/platform/browser/storage";
 import { motionReduced } from "@/shared/platform/device/motion/motion-setting";
+import { isPlainClick, useTabSwitch } from "@/shared/platform/routing/tab-stack/tab-stack";
 import { DISCOVER_VIEW_KEY, type NavItem } from "../../nav-item";
 
 /**
@@ -30,10 +31,6 @@ export const START_MODES: Partial<Record<string, Pick<NavItem, "start" | "rememb
 export const isActivePath = (pathname: string, href: string) =>
   href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/");
 
-/** A plain click: the primary button without a modifier. A modified click (a new tab) is left to the link. */
-const plainClick = (event: MouseEvent) =>
-  event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
-
 /**
  * Scrolls the page to its top: the page is the one scroll view (SG-LIST-02), so the window moves. Smooth, unless the person
  * asked for reduced motion (US-QS-33).
@@ -58,7 +55,9 @@ export const isCurrent = (pathname: string, item: NavItem): boolean =>
  * does not follow the link: away from its start page it goes there, and the mode it remembers on this device is set (the
  * plants of "Sammlung", the suggestions of "Entdecken"); on the start page the page scrolls to the top. The focus stays on
  * the link (the state `keepFocus`, RouteFocus moves nothing). Other destinations and modified clicks follow the link. The
- * address is the destination's `href` (`leadsTo` while it is switched off); `onClick` runs first, as on a link. The destination is current on its own pages and on
+ * address is the destination's `href` (`leadsTo` while it is switched off); `onClick` runs first, as on a link. A tab that is chosen
+ * takes the place directly above "Heute" in the history, so Back at its start page goes to "Heute" (`useTabSwitch`, SG-NAV-05).
+ * The destination is current on its own pages and on
  * the addresses it also holds (`isCurrent`): "Konto" on "Prüfliste" and "Betreiber" (SG-NAV-01); the link then says so with
  * `aria-current` and to its class and children. Shared by the bottom bar and the side navigation.
  */
@@ -74,7 +73,7 @@ export function ReselectLink({
   children: ReactNode | ((state: ReselectState) => ReactNode);
 }) {
   const { pathname, search } = useLocation();
-  const navigate = useNavigate();
+  const switchTab = useTabSwitch();
   const state: ReselectState = { isActive: isCurrent(pathname, item) };
   // A destination that is switched off leads where it can be switched on; `href` still decides which tab is current.
   const target = item.leadsTo ?? item.href;
@@ -86,12 +85,16 @@ export function ReselectLink({
       className={className(state)}
       onClick={(event) => {
         onClick?.(event);
-        if (!plainClick(event) || !state.isActive) return;
+        if (event.defaultPrevented || !isPlainClick(event)) return;
         event.preventDefault();
+        if (!state.isActive) {
+          switchTab(target);
+          return;
+        }
         if (item.remember) writeStored(item.remember.key, item.remember.value);
         const start = item.start ?? target;
         if (pathname + search === start) scrollToTop();
-        else navigate(start, { state: { keepFocus: true } });
+        else switchTab(start, { keepFocus: true });
       }}
     >
       {typeof children === "function" ? children(state) : children}
