@@ -62,6 +62,32 @@ describe("EmptyState (US-QS-07, DS-26, P-09)", () => {
     expect(screen.getByRole("link", { name: "Weiter" })).toBeTruthy();
   });
 
+  it("US-QS-32 issue 2769 item 6 a meta line sits between the title and the description, in the text size of the description", () => {
+    const { container } = render(
+      <EmptyState
+        compact
+        title="Für jetzt durch"
+        meta={<span data-testid="meta">1 angefragt · 2 abgelehnt</span>}
+        description="Neue Angebote erscheinen hier von selbst."
+      />,
+    );
+    const meta = screen.getByTestId("meta");
+    const description = screen.getByText("Neue Angebote erscheinen hier von selbst.");
+    const title = screen.getByRole("heading", { name: "Für jetzt durch" });
+    expect(meta.closest("p")?.className).toContain("text-sm");
+    // Title, meta line, description: in this order inside the one card.
+    expect(title.compareDocumentPosition(meta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      meta.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(container.querySelectorAll("p")).toHaveLength(2);
+  });
+
+  it("US-QS-32 issue 2769 item 6 without a meta line the state has no empty paragraph", () => {
+    const { container } = render(<EmptyState title="Leer" description="Nichts da." />);
+    expect(container.querySelectorAll("p")).toHaveLength(1);
+  });
+
   it("US-QS-07 · DS-26 an action can be a link", () => {
     render(<EmptyState title="Leer" action={{ label: "Zum Pokédex", href: "/pokedex" }} />);
     expect(screen.getByRole("link", { name: "Zum Pokédex" }).getAttribute("href")).toBe("/pokedex");
