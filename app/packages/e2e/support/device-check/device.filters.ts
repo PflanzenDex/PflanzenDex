@@ -1,19 +1,22 @@
 import {
-  DEFAULT_DEVICES,
   DEVICE_IDS,
+  ENGINES,
+  ENGINE_DEVICES,
   TEXT_SIZES,
   THEMES,
   type Cell,
   type DeviceId,
+  type Engine,
   type TextSize,
   type Theme,
 } from "./device";
 
-// The filters of `make device-check` (US-DEV-01, issue 2504): SCREEN, FLOW, DEVICE, THEME, TEXT and FORCED as comma lists. A value
-// that names nothing known is refused here, before a browser or a server starts. Pure: no browser, no file system.
+// The filters of `make device-check` (US-DEV-01, issue 2504; ENGINE issue 2911): ENGINE, SCREEN, FLOW, DEVICE, THEME, TEXT and
+// FORCED, the lists as comma lists. A value that names nothing known is refused here, before a browser starts. Pure.
 
 /** The raw settings as the environment holds them (DEVICE_CHECK_*); an unset or blank value means "all". */
 export type RawFilters = {
+  DEVICE_CHECK_ENGINE?: string | undefined;
   DEVICE_CHECK_SCREEN?: string | undefined;
   DEVICE_CHECK_FLOW?: string | undefined;
   DEVICE_CHECK_DEVICE?: string | undefined;
@@ -30,6 +33,7 @@ export interface Known {
 
 /** The parsed filters: the ids to run, and the axes of the matrix (every axis holds at least one value). */
 export interface Filters {
+  engine: Engine;
   screens: string[];
   flows: string[];
   devices: DeviceId[];
@@ -104,12 +108,34 @@ function axisOf<T extends string>(
   return allowed.filter((v) => given.includes(v));
 }
 
+/** The engine of the run (issue 2911): blank means Chromium; one value only, so a list is refused by name. */
+export function engineOf(raw: string | undefined): Engine {
+  const value = (raw ?? "").trim() || "chromium";
+  const hint = `the valid values are: ${ENGINES.join(", ")}`;
+  refuse("engine", unknownOf([value], ENGINES), ENGINES, hint);
+  return value as Engine;
+}
+
+/** The devices of the run (issue 2911): the engine's default when blank; a device the engine does not run is refused by name. */
+function devicesOf(engine: Engine, raw: string | undefined): DeviceId[] {
+  const { allowed, defaults } = ENGINE_DEVICES[engine];
+  const devices = axisOf<DeviceId>("device", raw, DEVICE_IDS, defaults);
+  const outside = unknownOf(devices, allowed);
+  if (outside.length)
+    throw new Error(
+      `device-check: engine ${engine} runs only ${allowed.join(", ")}; DEVICE "${outside.join('", "')}" is refused with ${engine}`,
+    );
+  return devices;
+}
+
 /**
- * Parses and checks the filters (US-DEV-01): SCREEN and FLOW select what runs (at least one of them is needed: a run over the
- * whole register is refused), DEVICE, THEME and TEXT select the matrix (default: the emulated devices, both themes, 100 % text;
- * TEXT=200 stays selectable). Throws an Error that names every unknown value and the valid ones; nothing starts before this has passed.
+ * Parses and checks the filters (US-DEV-01): ENGINE picks the browser (chromium, or webkit at the iPhone 16 size, issue 2911), SCREEN
+ * and FLOW select what runs (at least one of them is needed: a run over the whole register is refused), DEVICE, THEME and TEXT
+ * select the matrix (default: the emulated devices, both themes, 100 % text; TEXT=200 stays selectable). Throws an Error that names
+ * every unknown value and the valid ones; nothing starts before this has passed.
  */
 export function parseFilters(raw: RawFilters, known: Known): Filters {
+  const engine = engineOf(raw.DEVICE_CHECK_ENGINE);
   const screens = listOf(raw.DEVICE_CHECK_SCREEN);
   const flows = listOf(raw.DEVICE_CHECK_FLOW);
   if (screens.length === 0 && flows.length === 0)
@@ -134,9 +160,10 @@ export function parseFilters(raw: RawFilters, known: Known): Filters {
       `device-check: FORCED "${forcedRaw}" must be 1 (forced colors) or 0 (the default)`,
     );
   return {
+    engine,
     screens,
     flows,
-    devices: axisOf<DeviceId>("device", raw.DEVICE_CHECK_DEVICE, DEVICE_IDS, DEFAULT_DEVICES),
+    devices: devicesOf(engine, raw.DEVICE_CHECK_DEVICE),
     themes: axisOf<Theme>("theme", raw.DEVICE_CHECK_THEME, THEMES, THEMES),
     texts: axisOf<TextSize>("text size", raw.DEVICE_CHECK_TEXT, TEXT_SIZES, ["100"]),
     forced: forcedRaw === "1",
