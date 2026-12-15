@@ -1,0 +1,10 @@
+{
+  "visible": "Nur du siehst die Art, bis sie geprüft ist.",
+  "step.one": "Schritt 1 von 2",
+  "step.two": "Schritt 2 von 2",
+  "existing": "Vorhandene Art ansehen: {name}",
+  "next": "Weiter",
+  "send": "Vorschlag sichern",
+  "sending": "Sichert …",
+  "back": "Zurück"
+}

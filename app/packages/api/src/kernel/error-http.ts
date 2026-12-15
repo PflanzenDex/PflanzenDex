@@ -35,6 +35,8 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   "light_zone.not_found": 404,
   "location.not_found": 404,
   "review.not_found": 404,
+  "review.not_rejected": 409,
+  "review.not_yours": 404,
   "species.not_found": 404,
   "specimen.caught_in_future": 400,
   "specimen.repotted_in_future": 400,
@@ -191,10 +193,3 @@ export const errorBody = (f: AppError) => ({
     ...(f.data !== undefined ? { data: f.data } : {}),
   },
 });
-
-/**
- * The version of the running API: `APP_VERSION`, the tag the deploy builds from (`deploy.sh`), the same variable the
- * health endpoint reports. `unknown` when none is set (P-08). Error logs name it, so an error report says which build
- * failed (US-DEV-06).
- */
-export const runningVersion = (): string => process.env["APP_VERSION"] || "unknown";

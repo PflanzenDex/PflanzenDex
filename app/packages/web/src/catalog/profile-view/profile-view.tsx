@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Leaf } from "lucide-react";
-import { speciesHints, type Species } from "@pflanzendex/core";
+import { DECISION_STATUS_REJECTED, type Species } from "@pflanzendex/core";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -10,6 +10,8 @@ import {
   type Fact,
 } from "@/shared/patterns/responsive/responsive-table/fact-grid/fact-grid";
 import { Tabs } from "@/shared/patterns/display/panels/tabs/tabs";
+import { profileHints } from "./profile-hints";
+import { RejectionReason } from "../shared/rejection-reason/rejection-reason";
 import {
   STATUS,
   UNKNOWN,
@@ -129,6 +131,11 @@ export function SpeciesProfile(props: {
   embedded?: boolean | undefined;
   /** A further action beside the primary one, e.g. the opener of "Mein Pflegeprofil" (US-BES-09), wired by the app. */
   extra?: ReactNode;
+  /**
+   * The filled action of the creator's own rejected proposal, "Erneut vorschlagen" (US-BES-10): it takes the place of
+   * `onChoose`, because a rejected species is not one to choose (SG-BTN-02, P-09). The page builds it, because it opens a layer.
+   */
+  repropose?: ReactNode;
 }) {
   const { species } = props;
   return (
@@ -153,10 +160,14 @@ export function SpeciesProfile(props: {
             {STATUS[species.reviewStatus]}
           </Badge>
         </div>
+        {species.reviewStatus === DECISION_STATUS_REJECTED && species.reviewReason ? (
+          <RejectionReason reason={species.reviewReason} />
+        ) : null}
       </div>
       {/* Each action takes at least the width of its longest word, so the row stacks when the words no longer fit side by side (issue 1217). */}
-      {(props.onChoose || props.extra) && (
+      {(props.onChoose || props.repropose || props.extra) && (
         <div className="flex shrink-0 flex-wrap gap-2 bg-background [&>*]:min-w-min [&>*]:flex-1">
+          {props.repropose}
           {props.onChoose && (
             <Button type="button" size="touch" onClick={props.onChoose}>
               {t("choose")}
@@ -166,7 +177,7 @@ export function SpeciesProfile(props: {
         </div>
       )}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-        {speciesHints(species).map((h) => (
+        {profileHints(species).map((h) => (
           <p
             key={h.text}
             className="rounded-lg border border-warning-border bg-warning p-3 text-warning-foreground"

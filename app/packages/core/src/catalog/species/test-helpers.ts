@@ -155,4 +155,31 @@ export class InMemorySpecies implements SpeciesStore {
     this.rows.push(row);
     return { kind: "fresh", value: this.asValue(userId, row) };
   }
+
+  /** As the database (US-BES-10, Q-166): a duplicate first, then the refusals; the row keeps its id, takes the new values. */
+  async repropose(
+    userId: string,
+    id: string,
+    w: SpeciesValues,
+    names: readonly SpeciesName[],
+  ): Promise<SpeciesCreation | "not_found" | "not_rejected" | "not_yours"> {
+    const key = names.filter((n) => n.field === "latin" || n.field === "synonym");
+    const dup = this.visible(userId).find(
+      (z) =>
+        z.id !== id &&
+        z.names.some(
+          (n) =>
+            (n.field === "latin" || n.field === "synonym") && key.some((k) => k.norm === n.norm),
+        ),
+    );
+    if (dup) return { kind: "duplicate", value: this.asValue(userId, dup) };
+    const i = this.rows.findIndex((x) => x.id === id);
+    const z = this.rows[i];
+    if (!z) return "not_found";
+    if (z.creator !== userId) return "not_yours";
+    if (z.reviewStatus !== "rejected") return "not_rejected";
+    const row: Row = { ...z, ...w, reviewStatus: "proposal", reviewReason: null, names };
+    this.rows[i] = row;
+    return { kind: "fresh", value: this.asValue(userId, row) };
+  }
 }

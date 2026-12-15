@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
-import type { Pool, PoolClient } from "pg";
+import type { Pool } from "pg";
 import { withAccount } from "../../kernel/index.ts";
 import { latinCandidates } from "./latin-candidates.ts";
+import { reproposeSpecies } from "./species-repropose.ts";
 import {
   APPROVED_FACTS,
   COLUMN,
@@ -11,6 +12,7 @@ import {
   SELECTION,
   VISIBLE,
   exactQuery,
+  load,
   searchQuery,
 } from "./species-read.ts";
 
@@ -175,13 +177,9 @@ export class SpeciesPostgres {
       return { kind: "fresh", value: (await load(c, id, VISIBLE)) as Species };
     });
   }
-}
 
-async function load(c: PoolClient, id: string | undefined, where: string): Promise<Species | null> {
-  if (!id) return null;
-  const r = await c.query<Species>(
-    `select ${SELECTION} from species a where a.id = $1 and ${where}`,
-    [id],
-  );
-  return r.rows[0] ?? null;
+  /** Puts a rejected proposal of the caller back into the review queue, in place (US-BES-10, Q-166): `reproposeSpecies`. */
+  repropose(userId: string, id: string, w: SpeciesValues, names: readonly SpeciesName[]) {
+    return reproposeSpecies(this.pool, userId, id, { values: w, names });
+  }
 }

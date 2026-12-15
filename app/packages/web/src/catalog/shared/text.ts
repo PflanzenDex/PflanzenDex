@@ -2,6 +2,7 @@ import {
   DECISION_STATUS_REJECTED,
   PROPOSAL_STATUS_PROPOSAL,
   type Species,
+  type SpeciesValues,
   type GrowthMeasure,
 } from "@pflanzendex/core";
 import { UNKNOWN } from "@/shared/lib/format";
@@ -37,7 +38,7 @@ export const growthText = (m: GrowthMeasure | null) => (m === null ? UNKNOWN : G
 /** `MM-DD` as "15.11.". */
 const tag = (monthTag: string) => `${monthTag.slice(3)}.${monthTag.slice(0, 2)}.`;
 
-export function dormancyPhase(species: Species): string {
+export function dormancyPhase(species: SpeciesValues): string {
   return species.dormancyFrom && species.dormancyUntil
     ? `${tag(species.dormancyFrom)} bis ${tag(species.dormancyUntil)}`
     : UNKNOWN;

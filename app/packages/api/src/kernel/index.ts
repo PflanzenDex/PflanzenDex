@@ -1,6 +1,7 @@
 // Public interface of the `kernel` module (ADR 0003): mapping errors to HTTP, route helpers, sources, and the sign-in
 // service's admin interface (US-ACC-04, US-ACC-01: identity config and the shared admin client).
-export { errorBody, runningVersion, statusFor } from "./error-http";
+export { errorBody, statusFor } from "./error-http";
+export { runningVersion } from "./route-helpers";
 export type { AuthEnv } from "./auth-env";
 export { body, imageBody, keyMissing, withoutKey, write } from "./route-helpers";
 export type { ResponseShape, Ctx } from "./route-helpers";

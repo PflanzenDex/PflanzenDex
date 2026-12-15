@@ -1,5 +1,5 @@
 {
-  "maxTotal": 275,
+  "maxTotal": 266,
   "entries": [
     {
       "file": "packages/web/src/account/invitation-page/invitation-page.tsx",
@@ -84,10 +84,6 @@
     {
       "file": "packages/web/src/catalog/proposal/more-details/more-details.tsx",
       "count": 3
-    },
-    {
-      "file": "packages/web/src/catalog/proposal/proposal-form/proposal-form.tsx",
-      "count": 9
     },
     {
       "file": "packages/web/src/catalog/proposal/required-fields/required-fields.tsx",
