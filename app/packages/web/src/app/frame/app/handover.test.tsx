@@ -132,6 +132,18 @@ const barTitles = () =>
     (h) => h.textContent,
   );
 
+/**
+ * Waits until the shell's bottom navigation is in the document, then for the end of the task that mounted it. React commits
+ * the shell, and its layout effects (the bar's element, the title's claim) re-render the frame in the microtasks of that same
+ * task; a browser paints only after them, so the bar never shows the navigation without the title (issue 2923). `findByRole`
+ * answers from a DOM mutation, between those microtasks, and could read the frame one step early under load; one task later
+ * is the first state a keeper can see, and the title assert after it stays as strict as at every other stage.
+ */
+async function shellMounted() {
+  await screen.findByRole("navigation", { name: "Navigation unten" });
+  await new Promise((done) => setTimeout(done, 0));
+}
+
 /** The page's own body holds the main column: its status carries the page's loading text (issue 2243, not the generic skeleton). */
 function expectPageBody(stage: string, label: string) {
   const main = document.querySelector("main") as HTMLElement;
@@ -199,7 +211,7 @@ describe("US-QS-32 the start hands over to Freunde and Entdecken in one picture 
 
         // 3. The shell is mounted; its route table is still on its way.
         gates.shell.open();
-        await screen.findByRole("navigation", { name: "Navigation unten" });
+        await shellMounted();
         expect(barTitles()).toEqual([title]);
         expectPageBody("routes loading", label);
 
@@ -244,7 +256,7 @@ describe("US-QS-32 the start hands over to Heute in one picture (SG-STATE-02, is
 
       // 3. The shell is mounted; its route table is still on its way: the route's fallback holds the title and the body.
       gates.shell.open();
-      await screen.findByRole("navigation", { name: "Navigation unten" });
+      await shellMounted();
       expect(barTitles()).toEqual(["Heute"]);
       expectMainHoldsSomething("routes loading");
 
@@ -316,7 +328,7 @@ describe("US-QS-32 the start hands over to Heute in one picture (SG-STATE-02, is
 
       // 3. The shell is mounted; its route table is still on its way: the route's fallback holds the title and the body.
       gates.shell.open();
-      await screen.findByRole("navigation", { name: "Navigation unten" });
+      await shellMounted();
       expect(barTitles()).toEqual(["Heute"]);
       expectMainHoldsSomething("routes loading");
 
