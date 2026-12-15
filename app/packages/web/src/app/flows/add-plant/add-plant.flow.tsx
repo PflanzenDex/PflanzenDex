@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 import { FIRST_PLANT_STEPS, type Species } from "@pflanzendex/core";
-import { ImportEntry, type CreateFields } from "@/collection";
+import { ImportEntry } from "@/collection";
 import { Button } from "@/shared/ui/button";
 import { FormBar } from "@/shared/ui/form-bar";
 import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
@@ -23,8 +23,6 @@ export type FlowProps = {
   token: () => Promise<string | undefined>;
   /** A species that is not found yet: leaves for the catalog. */
   onCatalog: () => void;
-  /** "Mehr Angaben": the long form for the chosen species, in this sheet (the app hands the species back as `species`). */
-  onMore: (species: Species) => void;
 };
 
 type Plant = ReturnType<typeof useFirstPlant>;
@@ -51,8 +49,11 @@ function StepBar(props: { f: Plant; species: Species | null }) {
   );
 }
 
-/** What the second step offers besides the bar: back to the species, and the long form for it (plain and ghost, SG-BTN-01). */
-function StepLinks(props: { f: Plant; species: Species | null; onMore: (s: Species) => void }) {
+/**
+ * What the second step offers besides the bar: back to the species (plain, SG-BTN-01). The further fields unfold in place
+ * behind "Mehr Angaben" in the step itself, there is no second form to leave for (F-0194, SG-FORM-04).
+ */
+function StepLinks(props: { f: Plant; species: Species | null }) {
   const { f, species } = props;
   if (f.index === 0 || !species) return null;
   return (
@@ -60,14 +61,11 @@ function StepLinks(props: { f: Plant; species: Species | null; onMore: (s: Speci
       <Button type="button" variant="plain" onClick={() => f.setIndex(0)}>
         {ui("back")}
       </Button>
-      <Button type="button" variant="ghost" onClick={() => props.onMore(species)}>
-        {ui("more")}
-      </Button>
     </div>
   );
 }
 
-/** The step that shows: the species search, or the save step with the place, the light need and the marker. */
+/** The step that shows: the species search, or the save step with the marker, the place and the further fields. */
 function StepBody(props: FlowProps & { f: Plant; species: Species | null; places: PlaceChoices }) {
   const { f, species } = props;
   const stepLabel = ui("stepOf", { n: f.index + 1, total: FIRST_PLANT_STEPS.length });
@@ -97,6 +95,7 @@ function StepBody(props: FlowProps & { f: Plant; species: Species | null; places
       error={f.error}
       dismiss={f.dismissError}
       marker={f.marker}
+      further={{ form: f.marker.form }}
       stepLabel={stepLabel}
     >
       <PlaceField places={props.places} value={f.locationId} onChange={f.setLocationId} />
@@ -106,11 +105,7 @@ function StepBody(props: FlowProps & { f: Plant; species: Species | null; places
 
 /** The content of the sheet: the step caption, the step, its links, and the bar (it draws into the top of the sheet). */
 export function Flow(
-  props: FlowProps & {
-    onCreated: (plant: { id: string; name: string }) => void;
-    /** "Mehr Angaben": what step 2 holds goes to the long form with the species. */
-    onCarry: (speciesId: string, start: CreateFields) => void;
-  },
+  props: FlowProps & { onCreated: (plant: { id: string; name: string }) => void },
 ) {
   const { api, token, onCreated } = props;
   const f = useFirstPlant(api, token);
@@ -141,18 +136,7 @@ export function Flow(
         })}
       </p>
       <StepBody {...props} f={f} species={species} places={places} />
-      <StepLinks
-        f={f}
-        species={species}
-        onMore={(chosen) => {
-          props.onCarry(chosen.id, {
-            ...f.marker.form.getValues(),
-            locationId: f.locationId,
-            lightZoneId: f.zoneId,
-          });
-          props.onMore(chosen);
-        }}
-      />
+      <StepLinks f={f} species={species} />
       <StepBar f={f} species={species} />
       {species ? null : <ImportEntry />}
     </div>

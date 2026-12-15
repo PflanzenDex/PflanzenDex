@@ -56,6 +56,14 @@ export const MarkerSection = lazyPage(() =>
   })),
 );
 export type { MarkerSectionProps } from "./markers/marker/marker-section/marker-section";
+/**
+ * The further fields of step 2 behind "Mehr Angaben" (US-QS-32, F-0194): the cutting, the catch date and the light need of a
+ * species with a value. Its own chunk, loaded with step 2 like the marker; lazy like the pages.
+ */
+export const CreateMore = lazyPage(() =>
+  import("./specimens/create/create-more/create-more").then((m) => ({ default: m.CreateMore })),
+);
+export { furtherInputOf } from "./specimens/create/create-input";
 export {
   markerFormStart,
   markerInputOf,

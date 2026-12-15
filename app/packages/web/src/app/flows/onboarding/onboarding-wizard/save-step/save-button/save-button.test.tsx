@@ -7,7 +7,7 @@ import { SaveButton } from "./save-button";
 
 afterEach(cleanup);
 
-const RULE: MarkerRule = { required: false, missing: [], preset: "" };
+const RULE: MarkerRule = { required: false, missing: [] };
 
 /** The part of the first-plant flow the button reads: the zones, the rule, the save and whether it runs (US-QS-03). */
 function flow(over: {

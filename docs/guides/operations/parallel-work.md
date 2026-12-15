@@ -209,7 +209,7 @@ node app/tools/dev/agent/quiet.mjs --tail 30 --log /tmp/gates.log -- make gates
 node app/tools/dev/agent/pr-status.mjs 775                    # "N green, M open, K red" plus the names of non-green jobs
 ```
 
-The exit code of the command is passed through. The wrapper only shortens what is printed; read the log file when the digest is not enough. Agent rule files (`AGENTS.md`) are gate files: a human adds the reference there.
+The exit code of the command is passed through. The wrapper only shortens what is printed; read the log file when the digest is not enough. Agent rule files are gate files: `AGENTS.md`, the root `CLAUDE.md` and the root `CONTRIBUTING.md` (issue 2400). A human adds the reference there. A `CLAUDE.md` inside a package is no gate file.
 
 ## Open
 

@@ -62,7 +62,7 @@ describe("US-QS-32 the species of the long form stays while the sheet leaves", (
       { initialProps: { species: null as Species | null, open: true } },
     );
     expect(view.result.current).toBeNull();
-    // "Mehr Angaben" hands a species over.
+    // The catalog hands a species over.
     view.rerender({ species: species("a"), open: true });
     expect(view.result.current?.id).toBe("a");
     // The save: the app drops it while the sheet is still open and leaving.

@@ -3,7 +3,6 @@ import { RequestState } from "@/shared/patterns/states/request-state/request-sta
 import { CreateForm } from "../../specimens/create/create-form/create-form";
 import { useSiblings } from "../../specimens/cards/use-card-pages";
 import type { Token } from "../../specimens/hooks/use-collection";
-import type { CreateFields } from "../../specimens/model/schemas";
 import type { useCreate } from "../../specimens/create/use-create";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./create-with-siblings.de.json";
@@ -21,8 +20,6 @@ export function CreateWithSiblings(p: {
   token: Token;
   locations: readonly LightLocation[];
   create: ReturnType<typeof useCreate>;
-  /** What the quick flow already holds, from "Mehr Angaben". */
-  start?: CreateFields | undefined;
 }) {
   const siblings = useSiblings(p.api, p.token, p.species.id);
   return (
@@ -40,7 +37,6 @@ export function CreateWithSiblings(p: {
           zones={p.create.zones}
           onSend={p.create.send}
           onDismissRefusal={p.create.dismissRefusal}
-          {...(p.start ? { start: p.start } : {})}
         />
       )}
     </RequestState>
