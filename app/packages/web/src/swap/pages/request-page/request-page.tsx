@@ -26,7 +26,7 @@ const t = texts(table);
 
 type Token = () => Promise<string | undefined>;
 
-/** The server wants a marker for the new plant: the recipient already holds the species (DM-BES-03, #2005). */
+/** The server wants a marker for the new plant: the recipient already holds the species (DM-BES-03, issue 2005). */
 const MARKER_REQUIRED = "specimen.marker_required";
 
 /** Every list of the exchange changes with an answer or a handover: the requests, the history and my offers. */
@@ -105,7 +105,7 @@ function RequestBody(props: { s: SwapSide; api: string; token: Token; onWritten:
 }
 
 /**
- * One request as a pushed page below the exchange (`/friends/exchange/requests/<id>`, US-SOZ-10, US-SOZ-11, US-QS-32, #2050):
+ * One request as a pushed page below the exchange (`/friends/exchange/requests/<id>`, US-SOZ-10, US-SOZ-11, US-QS-32, issue 2050):
  * "Anfragen" and "Verlauf" open it. It shows the state, the facts and the actions that are possible now: accept, decline
  * (optionally with a reason), propose something else, withdraw, and the handover. Both sides see the same state; a finished
  * swap stays with the reason or the cause (P-10). The chevron leads back to the list that holds the request: "Anfragen" while

@@ -140,14 +140,14 @@ function GiverActions(props: { s: SwapSide; busy: boolean; onAnswer: (a: AnswerI
 }
 
 /**
- * One swap as its owner sees it, as the body of its page (US-QS-32, #2050): the state in words, the facts and the actions that
- * are possible now. The page's heading names the plant, so the body does not repeat it. At most one button is filled (#2051):
+ * One swap as its owner sees it, as the body of its page (US-QS-32, issue 2050): the state in words, the facts and the actions that
+ * are possible now. The page's heading names the plant, so the body does not repeat it. At most one button is filled (issue 2051):
  * the next step of the waiting request.
  */
 export function SwapCard(props: {
   s: SwapSide;
   busy: boolean;
-  /** The server asked for a marker of the new plant: the field of the handover shows (#2005). */
+  /** The server asked for a marker of the new plant: the field of the handover shows (issue 2005). */
   markerNeeded?: boolean;
   onAnswer: (a: AnswerInput) => void;
   onHandover: (marker: string | null) => void;

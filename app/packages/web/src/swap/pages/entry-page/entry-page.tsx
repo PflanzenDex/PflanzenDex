@@ -17,7 +17,7 @@ export const listAddress = (part: "friends" | "requests" | "history" | null): st
   part === null ? EXCHANGE_PATH : `${EXCHANGE_PATH}?part=${part}`;
 
 /**
- * The frame of a page of the exchange that shows one entry (US-QS-32, #2050, HIG: a row opens a pushed page): the chevron back
+ * The frame of a page of the exchange that shows one entry (US-QS-32, issue 2050, HIG: a row opens a pushed page): the chevron back
  * to the list it was opened from, named after the exchange (SG-HEAD-04), the heading that names the plant once the data is
  * there, and below it the states of the load. An entry that is gone says so and offers the way back (P-09, P-10). The heading and
  * the body read one request, so the page asks the server once.

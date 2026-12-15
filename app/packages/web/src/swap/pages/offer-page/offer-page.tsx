@@ -52,7 +52,7 @@ function OfferBody(props: { offer: OfferView; api: string; token: Token; onWritt
 }
 
 /**
- * One of my offers as a pushed page below the exchange (`/friends/exchange/offers/<id>`, US-SOZ-08, US-QS-32, #2050): its state,
+ * One of my offers as a pushed page below the exchange (`/friends/exchange/offers/<id>`, US-SOZ-08, US-QS-32, issue 2050): its state,
  * kind and mode, the wish, the note, the health details and, while it is open or reserved, the one step "Angebot zurückziehen".
  * Withdrawn and handed-over offers stay readable (P-10).
  */

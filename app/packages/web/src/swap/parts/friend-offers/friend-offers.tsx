@@ -31,7 +31,7 @@ export const offerTitle = (o: ExchangeOffer): string =>
   o.speciesGerman ?? o.speciesLatin ?? t("card.unknownSpecies");
 
 /**
- * The one reason the offer concerns the keeper (#2050): "Auf deiner Wunschliste" implies "Fehlt dir", so it stands alone; the
+ * The one reason the offer concerns the keeper (issue 2050): "Auf deiner Wunschliste" implies "Fehlt dir", so it stands alone; the
  * plain "Fehlt dir" stays for a species the keeper lacks without wishing for it. `null` when the offer concerns neither.
  */
 export const offerReason = (o: Pick<ExchangeOffer, "onWishlist" | "lack">): string | null =>

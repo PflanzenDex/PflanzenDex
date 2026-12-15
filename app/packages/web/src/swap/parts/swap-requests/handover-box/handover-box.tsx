@@ -47,7 +47,7 @@ function ArchiveNote({ s }: { s: SwapSide }) {
 /**
  * The handover of an accepted swap (US-SOZ-11): each side confirms once, it counts only when both did. The recipient names
  * a marker for the new specimen only when the species is in the collection already (DM-BES-03): the field shows once the
- * server asks for it (`markerNeeded`, #2005); a refusal is
+ * server asks for it (`markerNeeded`, issue 2005); a refusal is
  * shown by the parent by its error code and the form stays. After my confirmation the card says who is awaited (P-09).
  * The giver of a plant is told before the confirmation that the plant goes into the archive, and after the handover where
  * it is, as long as it is archived (US-SOZ-11, Q-149).
@@ -55,7 +55,7 @@ function ArchiveNote({ s }: { s: SwapSide }) {
 export function HandoverBox(props: {
   s: SwapSide;
   busy: boolean;
-  /** The server refused the handover for a missing marker: the recipient already holds the species (DM-BES-03, #2005). */
+  /** The server refused the handover for a missing marker: the recipient already holds the species (DM-BES-03, issue 2005). */
   markerNeeded: boolean;
   onConfirm: (marker: string | null) => void;
 }) {
@@ -80,7 +80,7 @@ export function HandoverBox(props: {
     <div className="grid gap-2">
       {!recipient && s.type === PLANT_TYPE && <p className="text-sm">{archiveSentence(s)}</p>}
       {recipient && props.markerNeeded && (
-        // The field shows only for a recipient who holds the species already: the server says so by its refusal (P-03, #2005).
+        // The field shows only for a recipient who holds the species already: the server says so by its refusal (P-03, issue 2005).
         <div className="grid gap-1">
           <label htmlFor={`${id}-marker`} className="text-sm font-semibold">
             {t("handover.markerLabel")}

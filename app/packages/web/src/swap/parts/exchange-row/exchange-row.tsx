@@ -7,7 +7,7 @@ import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 export type RowPhoto = { readonly access: PhotoAccess; readonly path: string | undefined };
 
 /**
- * One row of the exchange (US-QS-32, #2050, SG-LIST-03): a thumbnail, one title, one meta line and at most one trailing
+ * One row of the exchange (US-QS-32, issue 2050, SG-LIST-03): a thumbnail, one title, one meta line and at most one trailing
  * element; the whole row opens the page of the offer or of the request. It is the same row for my offers, the offers of
  * friends, the requests and the history, so the four lists look alike.
  */

@@ -137,7 +137,7 @@ function FriendOfferBody(props: {
 }
 
 /**
- * One offer of a friend as a pushed page below the exchange (`/friends/exchange/friend-offers/<id>`, US-SOZ-09, US-QS-32, #2050):
+ * One offer of a friend as a pushed page below the exchange (`/friends/exchange/friend-offers/<id>`, US-SOZ-09, US-QS-32, issue 2050):
  * species, giver, kind, mode, the reasons it concerns the keeper, the wish, the note and the health details; "Pflanze anfragen"
  * opens the request in place and a requested offer says "Angefragt". The page reads the unfiltered list, so a filter of the
  * list never hides the offer the keeper opened.
