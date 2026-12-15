@@ -6,7 +6,6 @@
     "DELETE /light-zones/:id",
     "DELETE /reminders/subscriptions",
     "GET /account/deletion",
-    "GET /account/export",
     "GET /achievements/anniversaries",
     "GET /achievements/news",
     "GET /achievements/rhythm",
