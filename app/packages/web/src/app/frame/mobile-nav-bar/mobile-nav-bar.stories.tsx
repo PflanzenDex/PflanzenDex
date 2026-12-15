@@ -3,7 +3,7 @@ import { MobileNavBar } from "./mobile-nav-bar";
 import { navItems } from "../../../shared/patterns/navigation/navigation/navigation";
 import { items, withRouter } from "../../stories/shell/shell.fixtures";
 
-// Catalog of the tab bar (TE-18): the five fixed tabs, shown below `md`, so the viewport stays on the phone preset (360 px).
+// Catalog of the tab bar (TE-18): the five fixed tabs, shown below `lg` (US-QS-32), so the viewport stays on the phone preset (360 px).
 const meta = {
   title: "shared/MobileNavBar",
   component: MobileNavBar,

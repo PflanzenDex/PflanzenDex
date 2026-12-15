@@ -72,7 +72,7 @@ function PageFrame(props: { children: ReactNode; width?: number | undefined }) {
     <div
       data-page-frame=""
       style={props.width === undefined ? undefined : { width: props.width }}
-      className="mx-auto flex min-h-dvh w-full max-w-480 flex-col overflow-x-clip bg-background text-foreground md:flex-row"
+      className="mx-auto flex min-h-dvh w-full max-w-480 flex-col overflow-x-clip bg-background text-foreground lg:flex-row"
     >
       <div className="flex min-w-0 flex-1 flex-col">
         <main className="flex-1 px-4 pb-4 pt-4 md:px-6 md:pb-6 md:pt-6 xl:px-10 tall-window:pb-[var(--bar-reserve,calc(4rem+env(safe-area-inset-bottom)))]">

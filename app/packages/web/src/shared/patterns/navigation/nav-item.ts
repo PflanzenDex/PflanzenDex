@@ -26,7 +26,7 @@ export type NavItem = {
   remember?: { key: string; value: string };
 };
 
-/** Same look for the bottom bar and the rail: a 56x30 px pill behind a 24 px icon, the label under it (ADR 0011 decision 6). */
+/** The look of an item of the bottom bar: a 56x30 px pill behind a 24 px icon, the label under it (ADR 0011 decision 6). */
 export const stackedItem =
   "group flex min-h-[44px] shrink-0 min-w-[44px] flex-col items-center justify-center gap-1 px-0.5 py-1 text-center text-xs " +
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -88,11 +88,11 @@ export const topBar =
   // card fill; the hairline and the fill come when the title moves into the bar (SG-HEAD-01).
   "has-[[data-bar-title][data-large=true]]:border-transparent has-[[data-bar-title][data-large=true]]:bg-background";
 /**
- * The spacings of the bottom bar are px, not rem: at 100 % text they are the same, and at a larger text they stay, so the five
- * slots keep their room for the labels (issue 2249, SG-NAV-07).
+ * The bottom bar stands below `lg` (1024 px, US-QS-32); from `lg` the sidebar takes over, with no rail between. Its spacings
+ * are px, not rem: at a larger text they stay, so the five slots keep their room for the labels (issue 2249, SG-NAV-07).
  */
 export const bottomBar =
-  "inset-x-0 bottom-0 z-40 flex items-stretch gap-[2px] border-t border-border bg-card px-[4px] pb-[env(safe-area-inset-bottom)] tall-window:fixed md:hidden";
+  "inset-x-0 bottom-0 z-40 flex items-stretch gap-[2px] border-t border-border bg-card px-[4px] pb-[env(safe-area-inset-bottom)] tall-window:fixed lg:hidden";
 export const brandLink =
   "flex min-h-[44px] items-center text-base font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 export const barRow = "flex min-h-[44px] w-full min-w-0 flex-wrap items-center gap-2";
@@ -115,9 +115,9 @@ export const stickyHead = "md:sticky md:top-0 md:z-20 md:bg-background";
 export const barWords =
   "block max-w-full overflow-hidden text-center text-ellipsis hyphens-manual [font-size:max(12px,min(var(--text-xs),calc(100cqi/(var(--bar-word)*0.66))))]";
 /**
- * The slots of the bottom bar and of the start frame's bar are size containers, so their words size by the slot (not the side
- * rail), and they keep 1 px of side room in px (issue 2249, `bottomBar`): the 2 px of before left a slot of a 320 px bar 56.8 px
- * for a word, 1.3 px less than "Entdecken" needs at the 12 px floor (issue 2778).
+ * The slots of the bottom bar and of the start frame's bar are size containers, so their words size by the slot, and they
+ * keep 1 px of side room in px (issue 2249, `bottomBar`): the 2 px of before left a slot of a 320 px bar 56.8 px for a word,
+ * 1.3 px less than "Entdecken" needs at the 12 px floor (issue 2778).
  */
 export const barSlot = "[container-type:inline-size] px-px";
 const words = (label: string) => label.split(/\s+/).map((word) => [...word].length);

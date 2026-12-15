@@ -111,8 +111,8 @@ export function StartPageSkeleton() {
 }
 
 /**
- * The frame of the signed-in app while it starts (SG-STATE-02, owner answer Q-27, issue 1876): the brand header and the
- * bottom bar below `md`, the rail from `md` and the sidebar from `xl`, with the page skeleton in the main column. It has
+ * The frame of the signed-in app while it starts (SG-STATE-02, owner answer Q-27, issue 1876): the brand header below `md`,
+ * the bottom bar below `lg` and the sidebar from `lg` (US-QS-32, no rail), with the page skeleton in the main column. It has
  * the boxes of `AppShell` (the same classes for frame, header, main and bar), so nothing moves when the shell replaces it,
  * and it shows through the session check and while the code of the shell loads. It is drawn, not operable: the bars have
  * no links yet, so it holds no control and no landmark for them. The top bar carries the title of the address where the
@@ -132,16 +132,10 @@ export function StartFrame({ body }: { body?: ReactNode }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const gone = useTitleGone(heading, slot, large && inBar);
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-480 flex-col overflow-x-clip bg-background text-foreground md:flex-row">
+    <div className="mx-auto flex min-h-dvh w-full max-w-480 flex-col overflow-x-clip bg-background text-foreground lg:flex-row">
       <div
         aria-hidden="true"
-        className="sticky top-0 hidden h-dvh w-20 shrink-0 border-r border-border bg-card px-1 pt-3 md:block xl:hidden"
-      >
-        <Skeleton className="mx-auto size-11" />
-      </div>
-      <div
-        aria-hidden="true"
-        className="sticky top-0 hidden h-dvh w-[248px] shrink-0 border-r border-border bg-card px-3 pt-3 xl:block"
+        className="sticky top-0 hidden h-dvh w-[248px] shrink-0 border-r border-border bg-card px-3 pt-3 lg:block"
       >
         <Skeleton className="h-11 w-40" />
       </div>
@@ -155,7 +149,7 @@ export function StartFrame({ body }: { body?: ReactNode }) {
             <span className={brandLink}>{DISPLAY_NAME}</span>
           )}
         </div>
-        <main className="flex-1 px-4 pb-4 md:pb-6 tall-window:pb-[calc(4rem+env(safe-area-inset-bottom))] tall-window:md:pb-6 pt-4 md:px-6 md:pt-6 xl:px-10">
+        <main className="flex-1 px-4 pb-4 md:pb-6 tall-window:pb-[calc(4rem+env(safe-area-inset-bottom))] tall-window:lg:pb-6 pt-4 md:px-6 md:pt-6 xl:px-10">
           <div className="mx-auto flex w-full min-w-0 max-w-180 flex-col gap-2">
             {title !== null && (!inBar || large) ? (
               <TitleRow title={title} inBar={false} large={large} headingRef={heading} />

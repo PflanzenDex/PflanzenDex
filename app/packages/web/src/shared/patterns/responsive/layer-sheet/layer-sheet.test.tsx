@@ -219,7 +219,7 @@ describe("LayerSheet (US-QS-15)", () => {
     await mountedOnlyEscape(360);
   });
 
-  it("US-QS-15 · US-QS-32 a layer mounted only while its address names it returns the focus to its opener, as a centred dialog from 1024 px (issue 1661)", async () => {
+  it("US-QS-15 · US-QS-32 a layer mounted only while its address names it returns the focus to its opener, as a centred dialog from 768 px (issue 1661)", async () => {
     await mountedOnlyEscape(1100);
   });
 
@@ -232,7 +232,7 @@ describe("LayerSheet (US-QS-15)", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("US-QS-32 · SG-SHEET-02 from 1024 px it is a centred dialog with a heading that takes the focus, Escape closes it and the opener has the focus again", async () => {
+  it("US-QS-32 · SG-SHEET-02 from 768 px it is a centred dialog (at 1024 px as well) with a heading that takes the focus, Escape closes it and the opener has the focus again", async () => {
     setViewportWidth(1024);
     render(<Example />);
     const opener = screen.getByRole("button", { name: "Licht" });
@@ -249,7 +249,7 @@ describe("LayerSheet (US-QS-15)", () => {
     await waitFor(() => expect(document.activeElement).toBe(opener));
   });
 
-  it("US-QS-32 · SG-SHEET-04 from 1024 px the dialog has a close button and shows the one primary action in its top bar", async () => {
+  it("US-QS-32 · SG-SHEET-04 from 768 px (1280 px here) the dialog has a close button and shows the one primary action in its top bar", async () => {
     setViewportWidth(1280);
     render(<Example at="/?sheet=licht" />);
     const dialog = await screen.findByRole("dialog", { name: "Lichtzonen" });
@@ -257,6 +257,24 @@ describe("LayerSheet (US-QS-15)", () => {
     expect(within(trailing).getByRole("button", { name: "Sichern" })).toBeTruthy();
     await userEvent.click(within(dialog).getByRole("button", { name: "Schließen" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("US-QS-32 · SG-SHEET-02 a layer is a centred form sheet at 768 px and a bottom sheet at 767 px (HIG: regular width from 768 px)", async () => {
+    setViewportWidth(767);
+    render(<Example at="/?sheet=licht" />);
+    const compact = await screen.findByRole("dialog", { name: "Lichtzonen" });
+    expect(compact.className).toContain("inset-x-0");
+    expect(compact.className).not.toContain("-translate-x-1/2");
+    expect(compact.querySelector("[data-sheet-handle]")).not.toBeNull();
+    act(() => setViewportWidth(768));
+    const regular = screen.getByRole("dialog", { name: "Lichtzonen" });
+    expect(regular.className).toContain("-translate-x-1/2");
+    expect(regular.className).not.toContain("inset-x-0");
+    // No grabber and no sheet height at 768 px: those belong to the bottom sheet of the compact width.
+    expect(regular.querySelector("[data-sheet-handle]")).toBeNull();
+    expect(document.querySelector("[data-layer-pane]")).toBeNull();
+    act(() => setViewportWidth(767));
+    expect(screen.getByRole("dialog", { name: "Lichtzonen" }).className).toContain("inset-x-0");
   });
 
   it("US-QS-15 below 768 px it is a sheet, from 768 px a dialog", async () => {
@@ -394,7 +412,7 @@ describe("LayerSheet (US-QS-15)", () => {
     expect(ungatedRing(title.className)).toEqual([]);
   });
 
-  it("US-QS-15: a layer that starts with a text field keeps the focus in it, also in the dialog from 1024 px", async () => {
+  it("US-QS-15: a layer that starts with a text field keeps the focus in it, also in the dialog from 768 px", async () => {
     // Owner decision of 31.10. (issue 1104): the wish form starts in its species search on every width.
     for (const width of [360, 800, 1440]) {
       setViewportWidth(width);
@@ -417,7 +435,7 @@ describe("LayerSheet (US-QS-15)", () => {
     }
   });
 
-  it("US-QS-32 a LayerSheet outside a LayerHost is a centred dialog from 1024 px as well, and says nothing in dev: the dialog needs no frame", async () => {
+  it("US-QS-32 a LayerSheet outside a LayerHost is a centred dialog from 768 px as well, and says nothing in dev: the dialog needs no frame", async () => {
     setViewportWidth(1440);
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     try {
@@ -586,7 +604,7 @@ describe("US-QS-32 a layer asks before it discards typed input (SG-FORM-06, SG-S
     expect(seen.search).toBe("");
   });
 
-  it("US-QS-32 from 1024 px the centred dialog asks as well: Escape and its close control, Weiter bearbeiten keeps the dialog and its input", async () => {
+  it("US-QS-32 from 768 px (1024 px too) the centred dialog asks as well: Escape and its close control, Weiter bearbeiten keeps the dialog and its input", async () => {
     setViewportWidth(1280);
     renderTyping(["/start"], 0);
     const dialog = await openAndType("Basilikum");

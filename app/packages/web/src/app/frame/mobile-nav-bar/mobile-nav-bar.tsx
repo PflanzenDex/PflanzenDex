@@ -67,7 +67,7 @@ function LockMark({ note }: { note: string | undefined }) {
 }
 
 /**
- * The tab bar, fixed at the bottom below `md` (US-QS-07, DS-25, DS-22, SG-NAV-01). Takes plain items, never modules (DS-44):
+ * The tab bar, fixed at the bottom below `lg` (US-QS-07, US-QS-32, DS-25, DS-22, SG-NAV-01). Takes plain items, never modules (DS-44):
  * the five tabs "Heute", "Sammlung", "Entdecken", "Freunde" and "Konto", in this order, at every width and text size. None moves,
  * hides or goes into an overflow tab; the labels wrap and shrink instead, all five to one size, set by the longest word of the bar
  * (`barWords`, SG-NAV-07, issue 2806). The selected one has the

@@ -89,11 +89,11 @@ describe("Table keeps its header row and first column (US-QS-15, DS-58, DS-61, D
     expect(classes).toContain("min-w-0");
   });
 
-  it("US-QS-15 · SG-LIST-02 below 768 px the region keeps the room of the bottom bar as scroll padding, and the header's height at the top", () => {
+  it("US-QS-15 · US-QS-32 · SG-LIST-02 below 1024 px the region keeps the room of the bottom bar as scroll padding, and the header's height at the top", () => {
     render(framed());
     const classes = classesOf(screen.getByRole("region", { name: "Tabelle" }));
     expect(classes).toContain("scroll-pb-(--bar-clearance)");
-    expect(classes).toContain("md:scroll-pb-0");
+    expect(classes).toContain("lg:scroll-pb-0");
     expect(classes).toContain("scroll-pt-11");
   });
 
@@ -256,7 +256,7 @@ describe("Table keeps a focused control clear of its first column (US-QS-15, WCA
     expect(classes).toContain(`scroll-pl-(${FIRST_COLUMN})`);
     expect(classes).toContain("scroll-pt-11");
     expect(classes).toContain("scroll-pb-(--bar-clearance)");
-    expect(classes).toContain("md:scroll-pb-0");
+    expect(classes).toContain("lg:scroll-pb-0");
   });
 
   it("US-QS-15 · 2.4.11 the scroll padding on top is as high as the header row, and both follow the same size", () => {
