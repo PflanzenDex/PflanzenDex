@@ -1,7 +1,7 @@
-import type { ComponentType, ReactElement, ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { Navigate, Route, useParams } from "react-router";
-import { OperatorPage } from "@/account";
-import { ReviewPage } from "@/catalog";
+import { OperatorPage, OperatorSectionPage } from "@/account";
+import { ReviewCasePage, ReviewPage } from "@/catalog";
 import { FriendCollectionPage, FriendsPage } from "@/social";
 import { ExchangePage, MatchPage } from "@/swap";
 import { DeckNoteHost } from "@/app/flows";
@@ -17,12 +17,6 @@ import {
 import { CalmGate } from "../lazy-areas";
 
 type Token = () => Promise<string | undefined>;
-
-/** The views that need nothing but the API address and the token. */
-const SIMPLE_VIEWS: Partial<Record<View, ComponentType<{ api: string; token: Token }>>> = {
-  review: ReviewPage,
-  operator: OperatorPage,
-};
 
 /** Shown on "Heute" when a role-bound address is opened without the role (P-10). */
 const NO_ACCESS: Partial<Record<View, string>> = {
@@ -40,23 +34,37 @@ export function todaySectionRoutes(today: ReactElement) {
   ));
 }
 
-/** One route per page that needs only the API address and the token; role-bound ones redirect without the role (P-10). */
+/**
+ * The role-bound pages: they redirect without the role (P-10). The review list has its cases as pages below it (US-BES-10):
+ * `/review/<id>`; only the operator may take an approval back there. "Betreiber" has its figures, its introduction and its
+ * deadlines as pages below it (US-ACC-05): `/operator/<section>`.
+ */
 export function simpleRoutes(api: string, token: Token, roles: Partial<Record<View, boolean>>) {
-  return (
-    Object.entries(SIMPLE_VIEWS) as [View, ComponentType<{ api: string; token: Token }>][]
-  ).map(([v, Simple]) => (
-    <Route
-      key={v}
-      path={PATHS[v]}
-      element={
-        roles[v] === false ? (
-          <Navigate to={PATHS.today} replace state={{ hint: NO_ACCESS[v] }} />
-        ) : (
-          <Simple api={api} token={token} />
-        )
-      }
-    />
-  ));
+  const gated = (v: View, page: ReactElement) =>
+    roles[v] === false ? (
+      <Navigate to={PATHS.today} replace state={{ hint: NO_ACCESS[v] }} />
+    ) : (
+      page
+    );
+  return [
+    <Route key="review" path={PATHS.review}>
+      <Route index element={gated("review", <ReviewPage api={api} token={token} />)} />
+      <Route
+        path=":caseId"
+        element={gated(
+          "review",
+          <ReviewCasePage api={api} token={token} operator={roles.operator === true} />,
+        )}
+      />
+    </Route>,
+    <Route key="operator" path={PATHS.operator}>
+      <Route index element={gated("operator", <OperatorPage api={api} token={token} />)} />
+      <Route
+        path=":section"
+        element={gated("operator", <OperatorSectionPage api={api} token={token} />)}
+      />
+    </Route>,
+  ];
 }
 
 /**

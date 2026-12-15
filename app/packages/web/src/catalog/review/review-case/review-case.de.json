@@ -1,0 +1,12 @@
+{
+  "title": "Prüffall",
+  "back": "Zurück zur Prüfliste",
+  "loading": "Prüffall wird geladen …",
+  "notFound.title": "Prüffall nicht gefunden",
+  "notFound.text": "Diesen Prüffall gibt es nicht mehr, oder er ist für dich nicht sichtbar.",
+  "notFound.action": "Zur Prüfliste",
+  "done.approved": "Vorschlag freigegeben. Die Art ist jetzt für alle sichtbar. Der Fall steht unter „Entschieden“.",
+  "done.rejected": "Vorschlag zurückgewiesen. Der Ersteller sieht deinen Grund. Der Fall steht unter „Entschieden“.",
+  "done.merged": "Vorschlag zusammengeführt.",
+  "done.takenBack": "Freigabe zurückgenommen. Der Vorschlag ist wieder unter „Offen“."
+}

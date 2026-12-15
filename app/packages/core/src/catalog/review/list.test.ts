@@ -180,3 +180,42 @@ describe("US-BES-10 approved Latin names in the review list", () => {
     expect(r.ok && r.value.duplicates).toEqual([]);
   });
 });
+
+describe("US-BES-10 Q-164 near-spelling duplicates", () => {
+  it("US-BES-10 Q-164 a proposal one edit away from an approved Latin name gets the hint, and approval stays possible", async () => {
+    const w = new ReviewWorld();
+    const aloe = await w.approvedSpecies({ ...FULL, latinName: "Aloe vera", synonyms: [] });
+    const p = await w.proposeSpecies("keeper", { ...FULL, latinName: "Aloe verra", synonyms: [] });
+    const r = await catalogList(w.reviews, w.species, "reviewer");
+    if (!r.ok) throw new Error(r.error.code);
+    const entry = r.value.entries.find((e) => e.reviewCase.id === p.caseId);
+    expect(entry?.nearSpelling).toEqual([
+      { id: aloe.speciesId, latinName: "Aloe vera", distance: 1 },
+    ]);
+    expect(entry?.issues).toEqual([]);
+  });
+
+  it("US-BES-10 Q-164 an equal normalized name is no near-spelling hint; it stays a name issue", async () => {
+    const w = new ReviewWorld();
+    const p = await w.proposeSpecies("keeper", { ...FULL, latinName: "aloe  VERA", synonyms: [] });
+    await w.approvedSpecies({ ...FULL, latinName: "Aloe vera", synonyms: [] });
+    const r = await catalogList(w.reviews, w.species, "reviewer");
+    if (!r.ok) throw new Error(r.error.code);
+    const entry = r.value.entries.find((e) => e.reviewCase.id === p.caseId);
+    expect(entry?.nearSpelling).toEqual([]);
+    expect(entry?.issues.map((i) => i.reason)).toEqual(["name_approved"]);
+  });
+
+  it("US-BES-10 Q-164 Latin names at distance 3 get no hint; open proposals are no candidates", async () => {
+    const w = new ReviewWorld();
+    await w.approvedSpecies({ ...FULL, latinName: "Aloe vera", synonyms: [] });
+    await w.proposeSpecies("other", { ...FULL, latinName: "Aloe vrrrr", synonyms: [] });
+    const p = await w.proposeSpecies("keeper", { ...FULL, latinName: "Aloe verra", synonyms: [] });
+    const r = await catalogList(w.reviews, w.species, "reviewer");
+    if (!r.ok) throw new Error(r.error.code);
+    const entry = r.value.entries.find((e) => e.reviewCase.id === p.caseId);
+    expect(entry?.nearSpelling.map((n) => n.latinName)).toEqual(["Aloe vera"]);
+    const far = r.value.entries.find((e) => e.species?.latinName === "Aloe vrrrr");
+    expect(far?.nearSpelling).toEqual([]);
+  });
+});

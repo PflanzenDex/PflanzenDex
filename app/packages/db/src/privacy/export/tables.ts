@@ -26,9 +26,13 @@ export const NOT_EXPORTED: Record<string, string> = {
     "Single-use friend codes (hash only, closed to the application role); the friendship is exported",
 };
 
-/** Columns that are credentials or access tokens, never exported even though the row is (P-05). */
+/**
+ * Columns that are credentials or access tokens, or that name another person, never exported even though the row is
+ * (P-05). `decided_by` is the operator who took a decision (US-BES-10); the creator reads the row by the tenant rule.
+ */
 export const SECRET_COLUMNS: Record<string, readonly string[]> = {
   delivery_channel: ["endpoint", "p256dh", "auth"],
+  review_decision: ["decided_by"],
 };
 
 /** Columns that hold the name of a stored photo, as `<account id>/<name>` in the object store (US-WAC-06). */

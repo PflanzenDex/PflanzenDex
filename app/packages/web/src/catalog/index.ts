@@ -6,6 +6,10 @@ export const SpeciesPage = lazyPage(() =>
 export const ReviewPage = lazyPage(() =>
   import("./review/review-page/review-page").then((m) => ({ default: m.ReviewPage })),
 );
+// One review case is a page of its own below the list (US-BES-10, HIG: not a sheet).
+export const ReviewCasePage = lazyPage(() =>
+  import("./review/review-case/review-case").then((m) => ({ default: m.ReviewCasePage })),
+);
 // The app finds the species of a bought wish (US-WUN-05); the calls load when the way is used (DS-08).
 export const searchSpecies = async (
   ...args: Parameters<typeof import("./species-api").searchSpecies>

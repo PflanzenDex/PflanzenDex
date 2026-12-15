@@ -4,6 +4,7 @@ export { speciesExact, speciesLoad, speciesSearch, withExactBeyondCap } from "./
 export { speciesHints } from "./lookup/hints";
 export type { SpeciesHint } from "./lookup/hints";
 export { LATIN_NAME_RULE, normalize, parseLatin } from "./naming/name";
+export { editDistanceWithin, NEAR_SPELLING_MAX_DISTANCE } from "./naming/distance";
 export { SPECIES_NAMING_RULE, checkSpeciesName } from "./naming/rule";
 export type { NameExample, SpeciesNameCheck } from "./naming/rule";
 export type { LatinName } from "./naming/name";
@@ -18,4 +19,5 @@ export type {
   SpeciesValues,
   NameField,
   GrowthMeasure,
+  LatinCandidate,
 } from "./types";

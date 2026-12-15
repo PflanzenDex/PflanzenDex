@@ -217,6 +217,7 @@ describe("US-ACC-05 · the operator sees counts and no content", () => {
         "cost",
         "costPerUser",
         "invitationOnly",
+        "invitationTotal",
         "invitations",
       ].sort(),
     );
@@ -227,6 +228,7 @@ describe("US-ACC-05 · the operator sees counts and no content", () => {
         "id",
         "redeemedAt",
         "status",
+        "withdrawnAt",
       ]);
   });
 

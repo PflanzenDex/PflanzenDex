@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { ERROR_TEXTS, execute } from "../../kernel";
 import { InMemoryIdempotencyStore } from "../../kernel/test-helpers";
-import { costPerUser, operatorCostSet, operatorOverview } from "../index";
+import { costPerUser, operatorCostClear, operatorCostSet, operatorOverview } from "../index";
 import { InMemoryAccess } from "../test-helpers";
 
 const NOW = new Date("2026-10-04T10:00:00.000Z");
@@ -92,4 +92,47 @@ describe("US-ACC-05 · only the operator enters the monthly cost", () => {
     expect(!r.ok && r.error.details).toEqual([{ field, code: "input.invalid" }]);
     expect(access.cost).toBeNull();
   });
+});
+
+describe("US-ACC-05 · the operator removes the monthly cost and puts it back (issue 2066)", () => {
+  const clear = (userId: string | null = "olga", key = `c${++counter}`) =>
+    execute(
+      operatorCostClear({ access }),
+      { idempotency: idem },
+      { context: { userId }, input: {}, idempotencyKey: key },
+    );
+
+  it("US-ACC-05 the operator removes the figure; the answer is the removed figure, so an undo can put it back", async () => {
+    access.cost = FIGURE;
+    const r = await clear();
+    expect(r.ok && r.value).toEqual(FIGURE);
+    expect(access.cost).toBeNull();
+    const undo = await setCost(FIGURE);
+    expect(undo.ok).toBe(true);
+    expect(access.cost).toEqual(FIGURE);
+  });
+
+  it("US-ACC-05 after the removal the overview shows no figure and the cost per user unknown (P-08)", async () => {
+    access.cost = FIGURE;
+    await clear();
+    const r = await operatorOverview({ access }, "olga");
+    expect(r.ok && r.value.cost).toBeNull();
+    expect(r.ok && r.value.costPerUser).toEqual({ known: false, reason: "no_figure" });
+  });
+
+  it("US-ACC-05 with no figure entered, removing answers operator_cost.not_set and changes nothing", async () => {
+    const r = await clear();
+    expect(!r.ok && r.error.code).toBe("operator_cost.not_set");
+    expect(access.cost).toBeNull();
+  });
+
+  it.each([["kai"], ["rita"]])(
+    "US-ACC-05 %s may not remove the cost (access.denied) and the figure stays",
+    async (who) => {
+      access.cost = FIGURE;
+      const r = await clear(who);
+      expect(!r.ok && r.error.code).toBe("access.denied");
+      expect(access.cost).toEqual(FIGURE);
+    },
+  );
 });

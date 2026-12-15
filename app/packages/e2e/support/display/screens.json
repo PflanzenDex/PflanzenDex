@@ -1138,9 +1138,9 @@
     "title": "Prüfliste"
   },
   {
-    "id": "review-show-approved",
+    "id": "review-show-decided",
     "account": "test3",
-    "path": "/review?show=approved",
+    "path": "/review?show=decided",
     "kind": "overview",
     "state": "many",
     "tab": "account",
@@ -1156,6 +1156,39 @@
     "tab": "account",
     "parent": null,
     "title": "Betreiber"
+  },
+  {
+    "id": "operator-zahlen",
+    "account": "test3",
+    "path": "/operator/zahlen",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/operator",
+    "route": "/operator/:id",
+    "title": "Zahlen"
+  },
+  {
+    "id": "operator-einstieg",
+    "account": "test3",
+    "path": "/operator/einstieg",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/operator",
+    "route": "/operator/:id",
+    "title": "Einstieg"
+  },
+  {
+    "id": "operator-fristen",
+    "account": "test3",
+    "path": "/operator/fristen",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/operator",
+    "route": "/operator/:id",
+    "title": "Löschfristen"
   },
   {
     "id": "today-locked",
@@ -1583,48 +1616,16 @@
     "title": "Etikett ohne Pflanze"
   },
   {
-    "id": "operator-sheet-zahlen",
-    "account": "test3",
-    "path": "/operator?sheet=zahlen",
-    "kind": "sheet",
-    "state": "many",
-    "tab": "account",
-    "parent": "/operator",
-    "layerFile": "account/operator/operator-page/operator-page.tsx",
-    "title": "Betreiber: Zahlen"
-  },
-  {
-    "id": "operator-sheet-einstieg",
-    "account": "test3",
-    "path": "/operator?sheet=einstieg",
-    "kind": "sheet",
-    "state": "many",
-    "tab": "account",
-    "parent": "/operator",
-    "layerFile": "account/operator/operator-page/operator-page.tsx",
-    "title": "Betreiber: Einstieg"
-  },
-  {
     "id": "operator-sheet-kosten",
     "account": "test3",
-    "path": "/operator?sheet=kosten",
+    "path": "/operator/zahlen?sheet=kosten",
     "kind": "sheet",
     "state": "many",
     "tab": "account",
-    "parent": "/operator",
-    "layerFile": "account/operator/operator-page/operator-page.tsx",
-    "title": "Betreiber: Monatliche Kosten"
-  },
-  {
-    "id": "operator-sheet-fristen",
-    "account": "test3",
-    "path": "/operator?sheet=fristen",
-    "kind": "sheet",
-    "state": "many",
-    "tab": "account",
-    "parent": "/operator",
-    "layerFile": "account/operator/operator-page/operator-page.tsx",
-    "title": "Betreiber: Löschfristen"
+    "parent": "/operator/zahlen",
+    "route": "/operator/:id",
+    "layerFile": "account/operator/operator-numbers/operator-numbers.tsx",
+    "title": "Zahlen: Monatliche Kosten"
   },
   {
     "id": "operator-sheet-einladungscodes",
@@ -2111,56 +2112,17 @@
     "id": "review-case",
     "account": "test3",
     "path": "/review",
-    "kind": "sheet",
+    "kind": "overview",
     "state": "many",
     "tab": "account",
     "parent": "/review",
     "steps": [
       {
-        "css": "main ul button"
+        "css": "main a[href^=\"/review/\"]",
+        "nth": 0
       }
     ],
-    "layerFile": "catalog/review/review-layer/review-layer.tsx",
-    "title": "Prüffall"
-  },
-  {
-    "id": "review-case-texts",
-    "account": "test3",
-    "path": "/review",
-    "kind": "sheet",
-    "state": "many",
-    "tab": "account",
-    "parent": "/review",
-    "steps": [
-      {
-        "css": "main ul button"
-      },
-      {
-        "role": "tab",
-        "name": "Beschreibung"
-      }
-    ],
-    "layerFile": "catalog/review/review-layer/review-layer.tsx",
-    "title": "Prüffall"
-  },
-  {
-    "id": "review-case-decide",
-    "account": "test3",
-    "path": "/review",
-    "kind": "sheet",
-    "state": "many",
-    "tab": "account",
-    "parent": "/review",
-    "steps": [
-      {
-        "css": "main ul button"
-      },
-      {
-        "role": "tab",
-        "name": "Entscheiden"
-      }
-    ],
-    "layerFile": "catalog/review/review-layer/review-layer.tsx",
+    "route": "/review/:id",
     "title": "Prüffall"
   },
   {

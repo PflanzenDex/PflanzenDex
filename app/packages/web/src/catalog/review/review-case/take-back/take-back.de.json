@@ -1,0 +1,14 @@
+{
+  "section": "Entscheiden",
+  "label": "Grund für die Rücknahme",
+  "help": "Die Art ist danach wieder ein Vorschlag, den nur ihr Ersteller sieht.",
+  "action": "Freigabe zurücknehmen",
+  "inUse.specimens.one": "1 Pflanze",
+  "inUse.specimens.other": "{count} Pflanzen",
+  "inUse.careProfiles.one": "1 Pflegeprofil",
+  "inUse.careProfiles.other": "{count} Pflegeprofile",
+  "inUse.counted": "{parts} anderer Halter nutzen diese Art.",
+  "inUse.both": "{specimens} und {careProfiles} anderer Halter nutzen diese Art.",
+  "inUse.unknown": "Andere Halter nutzen diese Art.",
+  "inUse.kept": "Die Freigabe bleibt bestehen; nichts wurde geändert."
+}
