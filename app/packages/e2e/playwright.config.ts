@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
 // @ts-expect-error TS7016: clean-ports.checkout.mjs has no declaration file; its exports are typed by E2eGuard below (US-DEV-08).
 import * as guard from "../../tools/workflow/worktree/clean-ports.checkout.mjs";
+import { engineOf } from "./support/device-check/device.filters";
 
 // The checkout check of the e2e ports (US-DEV-08, issue 2390) is plain Node code of the tools. A .d.mts beside it would be an
 // unused file for knip, and config/lint/knip.json is a gate file, so its exports are typed here.
@@ -50,7 +51,7 @@ if (!process.env["DEVICE_CHECK_RUN_DIR"]) {
 const webBuild = process.env["E2E_WEB_BUILD"] === "1";
 /** The specs of the read-only gates and of the device check have their own projects and are not part of `make e2e` (anchored on the file name). */
 const GATE_SPECS =
-  /(one-screen|merge-shards|touched-screens|selection|a11y-routes(-self-test)?|display-checks\.device(\.self|\.self-checks|\.self-summary|\.self-phone)?)\.spec\.ts$/;
+  /(one-screen|merge-shards|touched-screens|selection|a11y-routes(-self-test)?|display-checks\.device(\.self|\.self-checks|\.self-summary|\.self-phone|\.self-engine)?)\.spec\.ts$/;
 // US-QG-01 (issue 2429): the browser of the two UI gates runs in the pinned Playwright container. dev-servers.gate-browser.mjs
 // starts it and sets PW_GATE_WS to its WebSocket address; `exposeNetwork` lets that browser reach the web and API ports of this
 // machine on the loopback (localhost:<port>). Without PW_GATE_WS (UI_GATES_HOST=1, the host Chromium: informational) the
@@ -63,6 +64,13 @@ const GATE_CONNECT = process.env["PW_GATE_WS"]
       },
     }
   : {};
+// US-DEV-01 (issue 2911): the browser of `make device-check`, chromium (the default) or webkit, which runs the iPhone 16 size only
+// (device.filters.ts). The Chromium gate container cannot serve WebKit, so a WebKit run needs the host browsers (UI_GATES_HOST=1).
+const DEVICE_CHECK_ENGINE = engineOf(process.env["DEVICE_CHECK_ENGINE"]);
+if (DEVICE_CHECK_ENGINE === "webkit" && process.env["PW_GATE_WS"])
+  throw new Error(
+    "device-check: ENGINE=webkit needs the host browsers (UI_GATES_HOST=1); the gate browser container runs Chromium only",
+  );
 
 /** The environment of a server: the current one plus these variables (a given `env` replaces the whole environment). */
 const serverEnv = (extra: Record<string, string>): Record<string, string> =>
@@ -112,9 +120,13 @@ export default defineConfig({
     {
       name: "device-check",
       testMatch:
-        /display-checks\.device(\.self|\.self-checks|\.self-summary|\.self-phone)?\.spec\.ts$/,
+        /display-checks\.device(\.self|\.self-checks|\.self-summary|\.self-phone|\.self-engine)?\.spec\.ts$/,
       outputDir: "test-results/device-check",
-      use: { ...devices["Desktop Chrome"], ...GATE_CONNECT },
+      use: {
+        ...devices["Desktop Chrome"],
+        defaultBrowserType: DEVICE_CHECK_ENGINE,
+        ...GATE_CONNECT,
+      },
     },
   ],
   webServer: [

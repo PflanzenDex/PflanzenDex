@@ -1,5 +1,6 @@
 import { failing } from "./check";
 import type { CellRecord } from "./report.cells";
+import type { Engine } from "./device";
 
 // The summary of a run (US-DEV-01, issue 2504): summary.json for the agents and the tools, summary.md for the reader. Pure: the
 // records in, the text out. The table has one row per cell and names every failing check with its measured value.
@@ -7,6 +8,8 @@ import type { CellRecord } from "./report.cells";
 /** What the run was asked for and what the phone reported (null when no phone was attached or asked for). */
 export interface RunMeta {
   startedAt: string;
+  /** The browser engine of the run (ENGINE, issue 2911): chromium, or webkit at the iPhone 16 size. */
+  engine: Engine;
   /** The filters as the user wrote them, one line. */
   filters: string;
   /** "no phone attached" or the phone's model and viewport, one line. */
@@ -46,6 +49,7 @@ export function summaryMarkdown(records: readonly CellRecord[], meta: RunMeta): 
     "",
     `Run ${meta.startedAt}. Filters: ${meta.filters}.`,
     `Phone: ${meta.phone}.`,
+    `Engine: ${meta.engine}.`,
     "",
     `Cells: ${records.length}; pass ${counts.pass}, fail ${counts.fail}, error ${counts.error}, skipped ${counts.skipped}.`,
     "",
