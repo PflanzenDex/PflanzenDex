@@ -6,6 +6,9 @@ import { errorText } from "@/shared/lib/error-text";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { EXCHANGE_PATH, accountAddress } from "@/shared/patterns/navigation/navigation/navigation";
+import { EQUIPMENT_MODE_ADDRESS } from "@/shared/patterns/navigation/navigation/device-address";
+import { WISHLIST_MODE_ADDRESS } from "@/shared/patterns/navigation/navigation/wish-address";
 import { filledIn, hasOwnBorder, isPlain, isTinted } from "@/shared/ui/button.roles";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import {
@@ -59,6 +62,8 @@ type Initial = {
   failSpecies?: string;
   /** Makes the photo choice of a plant refuse (US-SOZ-14 SP-8). */
   failPhotos?: boolean;
+  /** "Alles privat" is on: the preview says everything is private (F-0373). */
+  everythingPrivate?: boolean;
   /** The email address is not confirmed: the friend routes answer 403 `account.email_unconfirmed` until `confirm()` (US-ACC-01). */
   unconfirmed?: boolean;
 };
@@ -70,6 +75,7 @@ type State = {
   specimens: { id: string; speciesId: string; name: string; status: string }[];
   failSpecies?: string;
   failPhotos?: boolean;
+  everythingPrivate?: boolean;
 };
 const SPECIMENS = [
   { id: "s1", speciesId: "sp1", name: "Zebra – M1", status: "plant" },
@@ -81,7 +87,7 @@ const SPECIMENS = [
 function previewOf(state: State) {
   const shared = new Map(state.shared.map((r) => [r.specimenId, r.photos]));
   return {
-    everythingPrivate: false,
+    everythingPrivate: state.everythingPrivate === true,
     specimens: state.specimens
       .filter((s) => shared.has(s.id))
       .map((s) => ({
@@ -205,6 +211,7 @@ function fakeServer(initial: Initial = {}) {
     specimens: initial.specimens ?? SPECIMENS,
     ...(initial.failSpecies ? { failSpecies: initial.failSpecies } : {}),
     ...(initial.failPhotos ? { failPhotos: true } : {}),
+    ...(initial.everythingPrivate ? { everythingPrivate: true } : {}),
   };
   const calls: { path: string; body: unknown }[] = [];
   const fetchFn = vi.fn<typeof fetch>(async (url, init) => {
@@ -528,13 +535,17 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     expect(screen.queryByRole("link", { name: /Sammlung ansehen/ })).toBeNull();
   });
 
-  it("US-QS-08 · WCAG 2.5.3 the bulk buttons' accessible names contain their visible text", async () => {
+  it("US-QS-08 · WCAG 2.5.3 the bulk buttons' accessible names contain their visible text, each shows only while it can change something", async () => {
     fakeServer();
     show("sharing");
-    for (const text of ["Alle teilen", "Alle zurückziehen"]) {
-      const b = await screen.findByRole("button", { name: text });
-      expect(b.textContent).toBe(text);
-    }
+    const share = await screen.findByRole("button", { name: "Alle teilen" });
+    expect(share.textContent).toBe("Alle teilen");
+    expect(screen.queryByRole("button", { name: "Alle zurückziehen" })).toBeNull();
+    await userEvent.click(
+      await screen.findByRole("switch", { name: "Zebra – M1 mit Freunden teilen" }),
+    );
+    const withdraw = await screen.findByRole("button", { name: "Alle zurückziehen" });
+    expect(withdraw.textContent).toBe("Alle zurückziehen");
   });
 
   it("US-QS-07 shows each friend with a decorative initials avatar, the name stays the text", async () => {
@@ -639,7 +650,7 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     fakeServer({ failSpecies: "sp1" });
     show("sharing");
     await userEvent.click(await screen.findByRole("button", { name: "Alle teilen" }));
-    await userEvent.click(screen.getByRole("button", { name: "Alle teilen" }));
+    await userEvent.click(screen.getByRole("button", { name: /^2\s+Pflanzen teilen$/ }));
     expect((await screen.findByRole("alert")).textContent).toBe(errorText("internal"));
     const card = screen.getByRole("region", { name: "So sehen Freunde dich" });
     expect(
@@ -664,23 +675,25 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     ).toBeTruthy();
   });
 
-  it("US-SOZ-04 · US-QS-20 archived specimens are not offered; one bulk action asks first and never widens without 'Ja'", async () => {
+  it("US-SOZ-04 · US-QS-20 · US-QS-32 archived specimens are not offered; 'Alle teilen' asks first with a verb button and never widens without it, 'Alle zurückziehen' acts at once", async () => {
     const { calls } = fakeServer();
     show("sharing");
     await screen.findByRole("switch", { name: "Zebra – M2 mit Freunden teilen" });
     expect(screen.queryByRole("switch", { name: /M3/ })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Alle teilen" }));
-    expect(screen.getByText(/Alle 2 Pflanzen für Freunde freigeben/)).toBeTruthy();
+    const alert = screen.getByRole("dialog", { name: /^2\s+Pflanzen mit Freunden teilen\?$/ });
+    expect(within(alert).getByText(/Freunde sehen: /)).toBeTruthy();
+    expect(within(alert).queryByRole("button", { name: /^Ja/ })).toBeNull();
     expect(calls).toEqual([]);
-    await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+    await userEvent.click(within(alert).getByRole("button", { name: "Abbrechen" }));
     expect(calls).toEqual([]);
     await userEvent.click(screen.getByRole("button", { name: "Alle teilen" }));
-    await userEvent.click(screen.getByRole("button", { name: "Alle teilen" }));
+    await userEvent.click(screen.getByRole("button", { name: /^2\s+Pflanzen teilen$/ }));
     expect(await screen.findByText(/Alle Pflanzen sind für Freunde freigegeben/)).toBeTruthy();
     expect(calls[0]).toEqual({ path: "/sharing/species/sp1", body: { share: "friends" } });
-    await userEvent.click(screen.getByRole("button", { name: "Alle zurückziehen" }));
-    await userEvent.click(screen.getByRole("button", { name: "Alle zurückziehen" }));
-    expect(await screen.findByText(/Alle Pflanzen sind zurückgezogen/)).toBeTruthy();
+    await userEvent.click(await screen.findByRole("button", { name: "Alle zurückziehen" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect((await screen.findAllByText("Alle zurückgezogen")).length).toBeGreaterThan(0);
   });
 
   it("US-SOZ-04 · US-QS-20 · P-10 a bulk action refused on the 2nd of 3 species says how far it got and the switches show the real state", async () => {
@@ -693,7 +706,7 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     const { calls } = fakeServer({ specimens, failSpecies: "sp2" });
     show("sharing");
     await userEvent.click(await screen.findByRole("button", { name: "Alle teilen" }));
-    await userEvent.click(screen.getByRole("button", { name: "Alle teilen" }));
+    await userEvent.click(screen.getByRole("button", { name: /^3\s+Pflanzen teilen$/ }));
     expect(await screen.findByText("1 von 3 Arten geändert, 2 nicht.")).toBeTruthy();
     expect(screen.getByRole("alert").textContent).toBe(errorText("internal"));
     expect(calls.map((c) => c.path)).toEqual(["/sharing/species/sp1", "/sharing/species/sp2"]);
@@ -1196,12 +1209,51 @@ describe("US-SOZ-14 the keeper shares a plant's photo with friends, plant by pla
     await userEvent.click(screen.getByRole("switch", { name: PHOTO }));
     await vi.waitFor(() => expect(checked(PHOTO)).toBe(true));
     await userEvent.click(screen.getByRole("button", { name: "Alle teilen" }));
-    await userEvent.click(screen.getByRole("button", { name: "Alle teilen" }));
+    await userEvent.click(screen.getByRole("button", { name: /^2\s+Pflanzen teilen$/ }));
     expect(await screen.findByText(/Alle Pflanzen sind für Freunde freigegeben/)).toBeTruthy();
     expect(calls[2]).toEqual({ path: "/sharing/species/sp1", body: { share: "friends" } });
     await vi.waitFor(() => expect(checked("Foto von Zebra – M2 teilen")).toBe(false));
     expect(checked("Zebra – M2 mit Freunden teilen")).toBe(true);
     expect(checked(PHOTO)).toBe(true);
+  });
+});
+
+describe("US-QS-32 the page 'Was Freunde sehen' lists the plants, the other shares and says when everything is private", () => {
+  it("US-QS-32 F-0259 a plant is one row: its own name as title and a switch named by the plant, counted in the section title", async () => {
+    fakeServer();
+    show("sharing");
+    const box = await screen.findByRole("switch", { name: "Zebra – M1 mit Freunden teilen" });
+    const row = box.closest("li") as HTMLElement;
+    expect(read(row)).toContain("Zebra – M1");
+    expect(screen.getByRole("heading", { name: /^Pflanzen\s+0 von 2$/ })).toBeTruthy();
+  });
+
+  it("US-QS-32 F-0261 the other shares (devices, wishes, offers) are rows to their setting, each says what friends see of it", async () => {
+    fakeServer();
+    show("sharing");
+    const names = [
+      [/^Geräte/, EQUIPMENT_MODE_ADDRESS, /Typ, Name, Modell/],
+      [/^Gesuchte Wünsche/, WISHLIST_MODE_ADDRESS, /Art\./],
+      [/^Angebote/, EXCHANGE_PATH, /Art, Angebotsform/],
+    ] as const;
+    for (const [name, to, line] of names) {
+      const link = await screen.findByRole("link", { name });
+      expect(link.getAttribute("href")).toBe(to);
+      expect(read(link)).toMatch(line);
+      expect(link.querySelector("svg.lucide-chevron-right")).not.toBeNull();
+    }
+  });
+
+  it("US-QS-32 F-0373 while 'Alles privat' is on the page says so with the way to the setting, and the plants stay switchable but dimmed", async () => {
+    fakeServer({ everythingPrivate: true });
+    show("sharing");
+    const note = await screen.findAllByText(/Alles privat/);
+    expect(note.length).toBeGreaterThan(0);
+    const link = screen.getAllByRole("link", { name: /Zu den Einstellungen/ })[0] as HTMLElement;
+    expect(link.getAttribute("href")).toBe(accountAddress("settings"));
+    const box = await screen.findByRole("switch", { name: "Zebra – M1 mit Freunden teilen" });
+    expect(box.getAttribute("aria-disabled")).not.toBe("true");
+    expect(box.closest("li")?.querySelector(".opacity-50")).not.toBeNull();
   });
 });
 

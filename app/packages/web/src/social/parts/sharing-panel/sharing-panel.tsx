@@ -1,22 +1,14 @@
-import { useState } from "react";
+import type { ReactNode } from "react";
 import { SPECIMEN_STATUS_ARCHIVED, type SharingRow } from "@pflanzendex/core";
-import { useIsShort } from "@/shared/patterns/responsive/entry-list/card-page-size";
-import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
-import { Button } from "@/shared/ui/button";
-import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
+import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { ADD_PLANT_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
 import table from "../../social.de.json";
-import { sharedFieldsText } from "../shared-fields/shared-fields";
+import { BulkActions } from "./sharing-panel.bulk";
 import { PlantRows, type Photos, type Specimen } from "./sharing-panel.row";
 
 const tx = texts(table);
-
-/** Switches per page in the layer (starting value, assumption; the page size from the free height is #1029; US-QS-20). */
-const PAGE_SIZE = 5;
-/** On a short phone (at most 700 px high) a page holds fewer switches. */
-const SHORT_PAGE_SIZE = 3;
 
 /**
  * What the row "Was Freunde sehen" shows as the current choice: how many specimens are shared, "0 von 2" included.
@@ -48,86 +40,46 @@ export function hasSwitches(specimens: readonly Specimen[]): boolean {
   return ordered(specimens).length > 0;
 }
 
-/** The one bulk action on top: both directions ask first, and nothing widens without the confirming verb ("Alle teilen", not "Ja", SG-SHEET-05; P-05). */
-function BulkBar(props: { count: number; busy: boolean; onSetAll: (share: boolean) => void }) {
-  const [ask, setAsk] = useState<boolean | null>(null);
-  if (ask !== null)
-    return (
-      <div
-        role="group"
-        aria-label="Bestätigen"
-        className="flex flex-col gap-2 rounded-lg border border-border p-3"
-      >
-        <p>
-          {ask
-            ? `Alle ${props.count} Pflanzen für Freunde freigeben? Freunde sehen dann nur ${sharedFieldsText()}.`
-            : `Die Freigabe aller ${props.count} Pflanzen zurückziehen?`}
-        </p>
-        <span className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            size="touch"
-            disabled={props.busy}
-            onClick={() => {
-              props.onSetAll(ask);
-              setAsk(null);
-            }}
-          >
-            {ask ? "Alle teilen" : "Alle zurückziehen"}
-          </Button>
-          <Button type="button" size="touch" variant="plain" onClick={() => setAsk(null)}>
-            Abbrechen
-          </Button>
-        </span>
-      </div>
-    );
+/** "Pflanzen" with how many of them are shared, in the muted weight of a count ("34 von 48"). */
+function SectionTitle(props: { shared: number; total: number }) {
   return (
-    <span className="flex flex-wrap gap-2">
-      <Button
-        type="button"
-        size="touch"
-        variant="plain"
-        disabled={props.busy}
-        onClick={() => setAsk(true)}
-      >
-        Alle teilen
-      </Button>
-      <Button
-        type="button"
-        size="touch"
-        variant="plain"
-        disabled={props.busy}
-        onClick={() => setAsk(false)}
-      >
-        Alle zurückziehen
-      </Button>
-    </span>
+    <>
+      {tx("sharing.section.plants")}{" "}
+      <span className="font-normal text-muted-foreground">
+        {tx("sharing.section.count", { shared: props.shared, total: props.total })}
+      </span>
+    </>
   );
 }
 
 /**
- * The content of the layer "Was Freunde sehen" (US-SOZ-04, US-QS-20): a switch per specimen (off by default: everything is
- * private, P-05), one bulk action on top that asks first, and pages. The full explanation of what a
+ * The plants of the page "Was Freunde sehen" (US-SOZ-04, US-QS-20, US-QS-32, Q-147): the section "Pflanzen" with how many of
+ * them are shared ("34 von 48"), the two bulk actions on top and one row per plant with its switch (off by default:
+ * everything is private, P-05). The page scrolls as one view, so the rows are not paged. The full explanation of what a
  * friend can see and what never leaves the account (FR-SOZ-01), and that withdrawing works from the next retrieval on
- * (P-10), is the help layer; here one line stays.
+ * (P-10), is the help page; here one line stays.
  */
 export function SharingPanel(props: {
   specimens: readonly Specimen[];
   shared: readonly SharingRow[];
   busy: boolean;
-  /** The keeper's own photos for the thumbnails; without them every row shows the placeholder. */
-  photos?: Photos;
+  /** "Alles privat" is on: the rows are dimmed, the choices stay stored (F-0373). */
+  paused?: boolean;
+  /** The keeper's own photos and facts for the rows; without them every row shows the placeholder and no second line. */
+  photos?: Photos | undefined;
+  /** A line under the bulk actions: the result of "Alle zurückziehen" with its undo. */
+  note?: ReactNode;
   onSet: (specimenId: string, share: boolean) => void;
   /** The photo choice of one shared plant (US-SOZ-14); the share stays as it is. */
   onSetPhotos: (specimenId: string, photos: boolean) => void;
   onSetAll: (share: boolean) => void;
 }) {
-  const size = useIsShort() ? SHORT_PAGE_SIZE : PAGE_SIZE;
   const shared = new Map(props.shared.map((r) => [r.specimenId, r.photos]));
   const rows = ordered(props.specimens);
+  const sharedCount = rows.filter((r) => shared.has(r.id)).length;
   return (
-    <section aria-label="Was Freunde sehen" className="flex min-w-0 flex-col gap-3">
-      <p className="text-muted-foreground">Alles ist privat, bis du es freigibst.</p>
+    <div className="flex min-w-0 flex-col gap-3">
+      <p className="text-muted-foreground">{tx("sharing.intro")}</p>
       {rows.length === 0 ? (
         <EmptySection
           text={tx("sharing.none")}
@@ -135,27 +87,30 @@ export function SharingPanel(props: {
         />
       ) : (
         <>
-          <BulkBar count={rows.length} busy={props.busy} onSetAll={props.onSetAll} />
-          <ScrollEntries
-            items={rows}
-            pageSize={size}
-            label="Pflanzen zum Teilen"
-            getKey={(r) => r.id}
-            listClassName={OBJECT_GROUP}
-            renderItem={(r) => (
+          <BulkActions
+            count={rows.length}
+            shared={sharedCount}
+            busy={props.busy}
+            onSetAll={props.onSetAll}
+          />
+          {props.note}
+          <GroupedList level={2} label={<SectionTitle shared={sharedCount} total={rows.length} />}>
+            {rows.map((r) => (
               <PlantRows
+                key={r.id}
                 row={r}
                 shared={shared.has(r.id)}
                 photoShared={shared.get(r.id) === true}
                 busy={props.busy}
+                paused={props.paused === true}
                 photos={props.photos}
                 onSet={props.onSet}
                 onSetPhotos={props.onSetPhotos}
               />
-            )}
-          />
+            ))}
+          </GroupedList>
         </>
       )}
-    </section>
+    </div>
   );
 }

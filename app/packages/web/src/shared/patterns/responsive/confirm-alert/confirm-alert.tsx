@@ -1,0 +1,80 @@
+import * as React from "react";
+import { Button } from "@/shared/ui/button";
+import { Dialog, DialogContent } from "@/shared/ui/dialog";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./confirm-alert.de.json";
+
+const t = texts(table);
+
+/** The control that has the focus while the alert is not up, read in the render that opens it (before the dialog takes it). */
+function useFocusBefore(open: boolean) {
+  const before = React.useRef<HTMLElement | null>(null);
+  const was = React.useRef(false);
+  if (open && !was.current) before.current = document.activeElement as HTMLElement | null;
+  was.current = open;
+  return before;
+}
+
+/**
+ * The alert before a step that is hard to take back or touches several things at once (US-QS-32, SG-SHEET-05, SG-BTN-03):
+ * a title that is the question with its object ("Freundschaft mit Anna beenden?"), one line of what follows, and two verbs,
+ * never "Ja" or "Nein". "Abbrechen" comes first and takes the focus, so Enter on open does no harm; Escape cancels. The
+ * confirming verb names the step ("5 Pflanzen teilen"): filled for a step the keeper wants, red and plain for a step that
+ * ends something (`destructive`). After a cancel the focus returns to the control that opened the alert, when it is still there.
+ */
+export function ConfirmAlert(props: {
+  open: boolean;
+  title: string;
+  /** What follows from the step, in one line. */
+  text: string;
+  /** The verb of the step, with its object where there is one. */
+  confirmLabel: string;
+  /** The step ends something (a friendship): the verb is red and plain, "Abbrechen" is the filled button. */
+  destructive?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const before = useFocusBefore(props.open);
+  const cancelled = React.useRef(false);
+  const cancel = () => {
+    cancelled.current = true;
+    props.onCancel();
+  };
+  const back = (event: Event) => {
+    if (!cancelled.current) return;
+    cancelled.current = false;
+    const control = before.current;
+    if (!control?.isConnected) return;
+    event.preventDefault();
+    control.focus();
+  };
+  return (
+    <Dialog
+      open={props.open}
+      onOpenChange={(next) => {
+        if (!next) cancel();
+      }}
+    >
+      <DialogContent title={props.title} description={props.text} onCloseAutoFocus={back}>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Button
+            type="button"
+            size="touch"
+            variant={props.destructive ? "default" : "tinted"}
+            onClick={cancel}
+          >
+            {t("cancel")}
+          </Button>
+          <Button
+            type="button"
+            size="touch"
+            variant={props.destructive ? "destructive-plain" : "default"}
+            onClick={props.onConfirm}
+          >
+            {props.confirmLabel}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

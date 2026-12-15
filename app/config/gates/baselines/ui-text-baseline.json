@@ -1,5 +1,5 @@
 {
-  "maxTotal": 447,
+  "maxTotal": 436,
   "entries": [
     {
       "file": "packages/web/src/account/invitation-page/invitation-page.tsx",
@@ -268,10 +268,6 @@
     {
       "file": "packages/web/src/social/parts/code-form/code-form.tsx",
       "count": 4
-    },
-    {
-      "file": "packages/web/src/social/parts/sharing-panel/sharing-panel.tsx",
-      "count": 11
     },
     {
       "file": "packages/web/src/swap/pages/match/match-deck/answer-lists/answer-lists.tsx",

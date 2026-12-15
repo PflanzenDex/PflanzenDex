@@ -311,13 +311,13 @@ describe("US-ACC-02 settings page: notifications and global switches", () => {
       expect(await screen.findByRole("switch", { name })).toBeTruthy();
   });
 
-  it("US-ACC-02 · US-QS-17 · SG-CTRL-05 'Alles privat' and 'Empfehlungen zeigen' save at once; switching the second off stores 'no recommendations'", async () => {
+  it("US-ACC-02 · US-QS-17 · SG-CTRL-05 'Alles privat' and 'Gerätevorschläge zeigen' save at once; switching the second off stores 'no recommendations'", async () => {
     const puts = fakeServer();
     const user = userEvent.setup();
     show("privacy");
     await user.click(await screen.findByRole("switch", { name: "Alles privat" }));
     await waitFor(() => expect(puts).toHaveLength(1));
-    await user.click(screen.getByRole("switch", { name: "Empfehlungen zeigen" }));
+    await user.click(screen.getByRole("switch", { name: "Gerätevorschläge zeigen" }));
     await waitFor(() => expect(puts).toHaveLength(2));
     expect(puts[1]?.body).toMatchObject({ everythingPrivate: true, noRecommendations: true });
   });
@@ -327,7 +327,7 @@ describe("US-ACC-02 settings page: notifications and global switches", () => {
     const user = userEvent.setup();
     show("privacy");
     const box = await screen.findByRole("switch", {
-      name: "Meine Sammlung in die Seltenheit in PflanzenDéx einrechnen",
+      name: "In die Seltenheit einrechnen",
     });
     expect(isOn(box)).toBe(false);
     await user.click(box);
@@ -335,11 +335,11 @@ describe("US-ACC-02 settings page: notifications and global switches", () => {
     expect(puts[0]?.body).toMatchObject({ rarityConsent: true });
   });
 
-  it("US-ACC-02 a default account shows 'Alles privat' off and 'Empfehlungen zeigen' on", async () => {
+  it("US-ACC-02 a default account shows 'Alles privat' off and 'Gerätevorschläge zeigen' on", async () => {
     fakeServer();
     show("privacy");
     expect(isOn(await screen.findByRole("switch", { name: "Alles privat" }))).toBe(false);
-    expect(isOn(screen.getByRole("switch", { name: "Empfehlungen zeigen" }))).toBe(true);
+    expect(isOn(screen.getByRole("switch", { name: "Gerätevorschläge zeigen" }))).toBe(true);
   });
 
   it("US-QS-32 · SG-CTRL-02 the privacy layer is three switch rows with one line each and no checkbox or 'Mehr erfahren'", async () => {
@@ -581,7 +581,9 @@ describe("US-LIC-03 settings page: thresholds of the position recommendation", (
     const user = userEvent.setup();
     show("privacy");
     await user.click(await screen.findByRole("switch", { name: "Alles privat" }));
-    await vi.waitFor(() => expect(announced()).toBe("Gesichert."));
+    await vi.waitFor(() =>
+      expect(announced()).toBe("Alles privat ist an. Freunde sehen nichts mehr von dir."),
+    );
     expect(puts[0]?.body["positionThresholds"]).toBeNull();
   });
 

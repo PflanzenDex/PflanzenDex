@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { SharedSpecimen } from "@pflanzendex/core";
+import type { FriendOffer, SharedDevice, SharedSpecimen } from "@pflanzendex/core";
 import {
   neverSharedNames,
+  plantsLine,
   SHARED_FIELDS,
+  SHARED_OTHER,
   sharedFieldNames,
   sharedFieldsText,
+  sharedLine,
 } from "./shared-fields";
 
 /**
@@ -41,5 +44,57 @@ describe("US-QS-32 · F-0256 · US-QG-05 QG-D2 the shared fields of the friends 
     const never = neverSharedNames();
     expect(never).toEqual(["Standort", "Messwerte", "Behandlungen", "Kennzeichen", "Preise"]);
     expect(never.filter((n) => sharedFieldNames().includes(n))).toEqual([]);
+  });
+});
+
+/**
+ * The same contract for the other shares (Q-147, #2049): a key of `SharedDevice` or `FriendOffer` that a friend can read stands
+ * for a field of its line, or for `null` when it names no readable fact (an id, a technical value, the owner's own name for the
+ * friend). A new key of either type breaks its table at compile time.
+ */
+const DEVICE_FIELD: Record<keyof SharedDevice, (typeof SHARED_OTHER.equipment)[number] | null> = {
+  id: null,
+  type: "type",
+  name: "name",
+  model: "model",
+  luxCeiling: "lightLevel",
+  note: "note",
+};
+const OFFER_FIELD: Record<keyof FriendOffer, (typeof SHARED_OTHER.offers)[number] | null> = {
+  ownerId: null,
+  ownerName: null,
+  offerId: null,
+  specimenId: null,
+  type: "kind",
+  mode: "mode",
+  wish: "wish",
+  note: "note",
+  offeredAt: null,
+  photosShared: null,
+};
+
+describe("US-QS-32 · F-0259 · Q-147 · QG-D2 the lines of equipment, wishes and offers are the whitelists of core", () => {
+  it("US-QS-32 · F-0256 every field of the equipment line stands for a key of SharedDevice, and every readable key has a field", () => {
+    const named = new Set(Object.values(DEVICE_FIELD).filter((f) => f !== null));
+    expect([...named].sort()).toEqual([...SHARED_OTHER.equipment].sort());
+  });
+
+  it("US-QS-32 · F-0256 the offer line names the readable keys of FriendOffer, plus the species the list of offers groups by", () => {
+    const named = new Set(Object.values(OFFER_FIELD).filter((f) => f !== null));
+    expect([...named, "species"].sort()).toEqual([...SHARED_OTHER.offers].sort());
+  });
+
+  it("US-QS-32 · F-0256 each kind says in one line what friends see of it, with the same words as the help", () => {
+    expect(sharedLine("equipment")).toBe(
+      "Freunde sehen: Typ, Name, Modell, Lichtstufe der Zone und Notiz.",
+    );
+    expect(sharedLine("wishes")).toBe("Freunde sehen: Art.");
+    expect(sharedLine("offers")).toBe(
+      "Freunde sehen: Art, Angebotsform, Tausch oder Abgabe, Wunsch und Hinweis.",
+    );
+  });
+
+  it("US-QS-32 · F-0256 the line of the plants is the same fields as the help lists, in one sentence", () => {
+    expect(plantsLine()).toBe(`Freunde sehen: ${sharedFieldsText()}.`);
   });
 });

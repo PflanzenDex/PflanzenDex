@@ -1,21 +1,47 @@
 import { useRef } from "react";
+import { Link } from "react-router";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { accountAddress } from "@/shared/patterns/navigation/navigation/navigation";
+import { buttonVariants } from "@/shared/ui/button";
 import { hasSwitches } from "../../parts/sharing-panel/sharing-panel";
 import { FriendsSubPage, type Token } from "../friends-subpage/friends-subpage";
-import { SharingPreview } from "../friends-page/friend-layers/sharing-preview/sharing-preview";
+import {
+  SharingPreviewCard,
+  useSharingPreview,
+} from "../friends-page/friend-layers/sharing-preview/sharing-preview";
 import { SharingWithPhotos } from "../friends-page/friend-layers/sharing-with-photos/sharing-with-photos";
+import { OtherShares } from "./other-shares/other-shares";
 import table from "../../social.de.json";
 
 const tx = texts(table);
 
+/** While "Alles privat" is on: what it means for this page, and the way to the switch (P-09, F-0373). */
+function PausedNote() {
+  return (
+    <p role="status" className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+      {tx("preview.everythingPrivate")}
+      <Link
+        to={accountAddress("settings")}
+        className={buttonVariants({ variant: "plain", size: "sm" })}
+      >
+        {tx("preview.toSettings")}
+      </Link>
+    </p>
+  );
+}
+
 /**
- * The page "Was Freunde sehen" below "Freunde" (US-SOZ-04, US-QS-20, US-QS-32, HIG: a list is a pushed page): a switch for each
- * plant, the bulk actions and the preview of what friends see. Everything is private until the keeper shares it (P-05).
+ * The page "Was Freunde sehen" below "Freunde" (US-SOZ-04, US-QS-20, US-QS-32, Q-147, HIG: a list is a pushed page): the plants
+ * with a switch each and the bulk actions, the other shares (devices, wishes, offers) with the way to their setting, and the
+ * preview of what friends see. Everything is private until the keeper shares it (P-05); while "Alles privat" is on the page
+ * says so and dims the plants, and the choices stay stored.
  */
 export function SharingPage(props: { api: string; token: Token }) {
   const { api, token } = props;
   // "Pflanzen teilen" of the empty preview leads to the first switch above it (P-09); a keeper without plants has none.
   const switches = useRef<HTMLDivElement>(null);
+  const preview = useSharingPreview(api, token);
+  const paused = preview.value?.everythingPrivate === true;
   return (
     <FriendsSubPage
       title={tx("layers.sharing")}
@@ -29,10 +55,23 @@ export function SharingPage(props: { api: string; token: Token }) {
           : undefined;
         return (
           <div className="flex min-w-0 flex-col gap-6">
+            {paused && <PausedNote />}
             <div ref={switches}>
-              <SharingWithPhotos data={data} api={api} token={token} onWritten={reload} />
+              <SharingWithPhotos
+                data={data}
+                api={api}
+                token={token}
+                paused={paused}
+                onWritten={reload}
+              />
             </div>
-            <SharingPreview api={api} token={token} {...(onShare ? { onShare } : {})} />
+            <OtherShares />
+            <SharingPreviewCard
+              api={api}
+              token={token}
+              preview={preview}
+              {...(onShare ? { onShare } : {})}
+            />
           </div>
         );
       }}

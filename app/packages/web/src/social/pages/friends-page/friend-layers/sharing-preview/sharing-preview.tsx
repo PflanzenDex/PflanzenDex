@@ -13,7 +13,7 @@ import { OFFLINE_NOTE } from "@/shared/patterns/states/request-state/request-sta
 import { Badge } from "@/shared/ui/badge";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
-import { useRequest } from "../../../../../shared/data";
+import { useRequest, type Request } from "../../../../../shared/data";
 import {
   loadSharingPreview,
   type PreviewSpecimen,
@@ -30,6 +30,12 @@ type Token = () => Promise<string | undefined>;
  * page after a write (invalidation by prefix) reads the preview again and shows the stored state (US-SOZ-04 PV-8).
  */
 export const PREVIEW_KEY = ["social", "friends", "sharing-preview"] as const;
+
+/** The preview as one cached read: the page reads it for "Alles privat" and the preview below for what friends see. */
+export function useSharingPreview(api: string, token: Token) {
+  const load = useCallback((t: string) => loadSharingPreview(api, t), [api]);
+  return useRequest({ queryKey: PREVIEW_KEY, token, load });
+}
 
 /** The specimens of one species, in the order the preview lists them; both names unknown share one group (P-08). */
 type Group = { key: string; label: string; rows: PreviewSpecimen[] };
@@ -130,9 +136,18 @@ function Answer(props: {
  * is nothing to switch, so the state shows no action.
  */
 export function SharingPreview(props: { api: string; token: Token; onShare?: () => void }) {
-  const { api } = props;
-  const load = useCallback((t: string) => loadSharingPreview(api, t), [api]);
-  const preview = useRequest({ queryKey: PREVIEW_KEY, token: props.token, load });
+  const preview = useSharingPreview(props.api, props.token);
+  return <SharingPreviewCard {...props} preview={preview} />;
+}
+
+/** The card of `SharingPreview` for a page that already holds the cached read (one request for the page and the card). */
+export function SharingPreviewCard(props: {
+  api: string;
+  token: Token;
+  preview: Request<Preview>;
+  onShare?: () => void;
+}) {
+  const { api, preview } = props;
   const heading = useId();
   const access = { api, token: props.token };
   return (

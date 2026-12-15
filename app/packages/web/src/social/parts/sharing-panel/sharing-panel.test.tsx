@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { filledIn, hasOwnBorder, isFilled, isPlain } from "@/shared/ui/button.roles";
 import table from "../../social.de.json";
-import { sharedFieldsText } from "../shared-fields/shared-fields";
+import { plantsLine } from "../shared-fields/shared-fields";
 import { SharingPanel, hasSwitches, sharingChoice } from "./sharing-panel";
 
 afterEach(cleanup);
@@ -45,7 +45,7 @@ describe("US-SOZ-04 PV-6 whether the panel has a switch to lead to", () => {
 });
 
 describe("US-QS-32 · US-SOZ-04 one list of shared fields, true to the whitelist (F-0256, F-0249)", () => {
-  it("US-SOZ-04 the question of 'Alle teilen' tells the same list", async () => {
+  it("US-SOZ-04 · US-QS-32 the alert of 'Alle teilen' tells the same list as the help, the plants line", async () => {
     const specimens = [{ id: "a", speciesId: "s", name: "Aloe – A", status: "plant" as const }];
     render(
       <MemoryRouter>
@@ -60,11 +60,8 @@ describe("US-QS-32 · US-SOZ-04 one list of shared fields, true to the whitelist
       </MemoryRouter>,
     );
     await userEvent.click(screen.getByRole("button", { name: /Alle teilen/ }));
-    expect(
-      screen.getByText(
-        `Alle 1 Pflanzen für Freunde freigeben? Freunde sehen dann nur ${sharedFieldsText()}.`,
-      ),
-    ).toBeTruthy();
+    const alert = screen.getByRole("dialog", { name: /^1\s+Pflanze mit Freunden teilen\?$/ });
+    expect(within(alert).getByText(plantsLine())).toBeTruthy();
   });
 
   it("US-SOZ-04 the row Was Freunde sehen shows the count in every state, never Alles privat", () => {
@@ -76,21 +73,26 @@ describe("US-QS-32 · US-SOZ-04 one list of shared fields, true to the whitelist
   });
 });
 
-describe("US-QS-32 · SG-BTN-01 the bulk actions of the sharing layer are plain, its question has one filled button", () => {
-  const specimens = [{ id: "a", speciesId: "s", name: "Aloe – A", status: "plant" as const }];
-  const show = () =>
+describe("US-QS-32 · SG-BTN-01 the bulk actions of the sharing page are plain, its alert has one filled button", () => {
+  const specimens = [
+    { id: "a", speciesId: "s", name: "Aloe – A", status: "plant" as const },
+    { id: "b", speciesId: "s", name: "Aloe – B", status: "plant" as const },
+  ];
+  const show = (onSetAll = vi.fn()) => {
     render(
       <MemoryRouter>
         <SharingPanel
           specimens={specimens}
-          shared={[]}
+          shared={[{ specimenId: "a", photos: false }]}
           busy={false}
           onSet={vi.fn()}
           onSetPhotos={vi.fn()}
-          onSetAll={vi.fn()}
+          onSetAll={onSetAll}
         />
       </MemoryRouter>,
     );
+    return onSetAll;
+  };
 
   it("US-QS-32 · SG-BTN-01 'Alle teilen' and 'Alle zurückziehen' are plain buttons without a border", () => {
     show();
@@ -102,12 +104,120 @@ describe("US-QS-32 · SG-BTN-01 the bulk actions of the sharing layer are plain,
     expect(filledIn(document.body)).toHaveLength(0);
   });
 
-  it("US-QS-32 · SG-BTN-02 the question holds the one filled 'Alle teilen' and a plain 'Abbrechen'", async () => {
+  it("US-QS-32 · SG-BTN-02 the alert holds one filled verb button, '2 Pflanzen teilen', and a tinted 'Abbrechen' that has the focus", async () => {
     show();
     await userEvent.click(screen.getByRole("button", { name: "Alle teilen" }));
-    expect(isFilled(screen.getByRole("button", { name: "Alle teilen" }))).toBe(true);
-    expect(isPlain(screen.getByRole("button", { name: "Abbrechen" }))).toBe(true);
+    const verb = screen.getByRole("button", { name: /^2\s+Pflanzen teilen$/ });
+    expect(isFilled(verb)).toBe(true);
+    const cancel = screen.getByRole("button", { name: "Abbrechen" });
+    expect(isPlain(cancel)).toBe(false);
     expect(filledIn(document.body)).toHaveLength(1);
+    await waitFor(() => expect(document.activeElement).toBe(cancel));
+  });
+
+  it("US-QS-32 · SG-SHEET-05 no button reads Ja, and 'Abbrechen' leaves the sharing as it is", async () => {
+    const onSetAll = show();
+    await userEvent.click(screen.getByRole("button", { name: "Alle teilen" }));
+    expect(screen.queryByRole("button", { name: /^Ja/ })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+    expect(onSetAll).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("US-QS-32 · F-0259 the verb button shares at once and 'Alle zurückziehen' asks nothing", async () => {
+    const onSetAll = show();
+    await userEvent.click(screen.getByRole("button", { name: "Alle zurückziehen" }));
+    expect(onSetAll).toHaveBeenCalledExactlyOnceWith(false);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Alle teilen" }));
+    await userEvent.click(screen.getByRole("button", { name: /^2\s+Pflanzen teilen$/ }));
+    expect(onSetAll).toHaveBeenLastCalledWith(true);
+  });
+
+  it("US-QS-32 · P-09 an action that would change nothing is not offered: no 'Alle zurückziehen' while nothing is shared, no 'Alle teilen' once all are", () => {
+    const { unmount } = render(
+      <MemoryRouter>
+        <SharingPanel
+          specimens={specimens}
+          shared={[]}
+          busy={false}
+          onSet={vi.fn()}
+          onSetPhotos={vi.fn()}
+          onSetAll={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("button", { name: "Alle zurückziehen" })).toBeNull();
+    unmount();
+    render(
+      <MemoryRouter>
+        <SharingPanel
+          specimens={specimens}
+          shared={specimens.map((r) => ({ specimenId: r.id, photos: false }))}
+          busy={false}
+          onSet={vi.fn()}
+          onSetPhotos={vi.fn()}
+          onSetAll={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("button", { name: "Alle teilen" })).toBeNull();
+  });
+});
+
+describe("US-QS-32 · Q-147 the rows of the plants: own name, species and place, count in the heading (F-0261, F-0310)", () => {
+  const specimens = [
+    { id: "a", speciesId: "s", name: "Aloe – A", status: "plant" as const },
+    { id: "b", speciesId: "t", name: "Farn", status: "plant" as const },
+  ];
+  const photos = {
+    access: { api: "http://api", token: async () => "tok" },
+    byPlant: {},
+    facts: {
+      a: { speciesName: "Aloe vera", location: "Fensterbank" },
+      b: { speciesName: null, location: null },
+    },
+  };
+  const show = (paused = false) =>
+    render(
+      <MemoryRouter>
+        <SharingPanel
+          specimens={specimens}
+          shared={[{ specimenId: "a", photos: false }]}
+          busy={false}
+          paused={paused}
+          photos={photos}
+          onSet={vi.fn()}
+          onSetPhotos={vi.fn()}
+          onSetAll={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+  it("US-QS-32 · F-0261 the section 'Pflanzen' counts the shared plants as '1 von 2'", () => {
+    show();
+    const heading = screen.getByRole("heading", { name: /Pflanzen/ });
+    expect(heading.textContent).toContain("1 von 2");
+  });
+
+  it("US-QS-32 · F-0310 a row shows the plant's own name, then its species and place, and its switch is named '<Name> mit Freunden teilen'", () => {
+    show();
+    const share = screen.getByRole("switch", { name: "Aloe – A mit Freunden teilen" });
+    expect(share.getAttribute("aria-checked")).toBe("true");
+    const meta = screen.getByText("Aloe vera · Fensterbank");
+    expect(share.getAttribute("aria-describedby")).toContain(meta.id);
+    // What is not known reads "unbekannt", never a guess (P-08).
+    expect(screen.getByText(/Standort unbekannt/).textContent).toMatch(/unbekannt/);
+  });
+
+  it("US-QS-32 · F-0373 while Alles privat is on the thumbnails are dimmed and every switch still works", () => {
+    const { container } = show(true);
+    expect(container.querySelectorAll(".opacity-50").length).toBeGreaterThan(0);
+    expect(
+      screen
+        .getByRole("switch", { name: "Farn mit Freunden teilen" })
+        .getAttribute("aria-disabled"),
+    ).toBeNull();
   });
 });
 

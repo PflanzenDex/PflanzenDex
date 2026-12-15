@@ -12,6 +12,33 @@ const tx = texts(table);
 export const SHARED_FIELDS = ["species", "name", "caughtAt", "cutting", "repotted"] as const;
 export type SharedField = (typeof SHARED_FIELDS)[number];
 
+/**
+ * What a friend sees of the other things the keeper shares, by field (US-QS-32, Q-147, F-0256): one line each on the page "Was
+ * Freunde sehen". `equipment` stands for `SharedDevice` and `offers` for `FriendOffer`; a wish tells a friend the species only
+ * (`FriendWishes`: the asked names, never the list). Contract tests compare each list with its type of core (QG-D2).
+ */
+export const SHARED_OTHER = {
+  equipment: ["type", "name", "model", "lightLevel", "note"],
+  wishes: ["species"],
+  offers: ["species", "kind", "mode", "wish", "note"],
+} as const;
+export type SharedKind = keyof typeof SHARED_OTHER;
+
+/** The field names of each kind of share, in the order of its list. */
+const NAMES: Record<SharedKind, () => string[]> = {
+  equipment: () => SHARED_OTHER.equipment.map((id) => tx(`shared.equipment.${id}`)),
+  wishes: () => SHARED_OTHER.wishes.map((id) => tx(`shared.wishes.${id}`)),
+  offers: () => SHARED_OTHER.offers.map((id) => tx(`shared.offers.${id}`)),
+};
+
+/** The line of one kind of share: "Freunde sehen: Typ, Name, Modell, Lichtstufe der Zone und Notiz." */
+export function sharedLine(kind: SharedKind): string {
+  const names = NAMES[kind]();
+  const last = names.pop() ?? "";
+  const phrase = names.length === 0 ? last : `${names.join(", ")} ${tx("shared.and")} ${last}`;
+  return tx("shared.line", { fields: phrase });
+}
+
 /** What a friend never sees of a plant (US-SOZ-04): the second list of the help. */
 export const NEVER_SHARED = [
   "location",
@@ -35,3 +62,6 @@ export function sharedFieldsText(): string {
   const last = names.pop() ?? "";
   return `${names.join(", ")} ${tx("shared.and")} ${last}`;
 }
+
+/** The line of the plants: "Freunde sehen: Art, Name, Fangdatum, Steckling (ja oder nein) und Eintopfdatum." */
+export const plantsLine = (): string => tx("shared.line", { fields: sharedFieldsText() });

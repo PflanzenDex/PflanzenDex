@@ -6,7 +6,17 @@ import { refusalText } from "@/shared/lib/error-text";
 import type { AccountProfile } from "../../../api/account-api";
 import { useProfileSaver, type ProfileSaver } from "../profile-saver";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
+import { MemoryRouter } from "react-router";
 import { NotificationsGroup, PrivacyGroup } from "./switch-groups";
+
+/** The privacy group holds a link row to a page, so it stands in a router like in the app. */
+function Privacy(props: { saver: ProfileSaver }) {
+  return (
+    <MemoryRouter>
+      <PrivacyGroup saver={props.saver} />
+    </MemoryRouter>
+  );
+}
 
 const PROFILE: AccountProfile = {
   displayName: "Anna",
@@ -35,8 +45,8 @@ const isOn = (toggle: HTMLElement) => toggle.getAttribute("aria-checked") === "t
 const announced = () =>
   document.querySelector<HTMLElement>('.sr-only[aria-live="polite"]')?.textContent ?? "";
 
-function saverWith(save: ProfileSaver["save"]): ProfileSaver {
-  return { saved: PROFILE, saving: false, save };
+function saverWith(save: ProfileSaver["save"], saved: Partial<AccountProfile> = {}): ProfileSaver {
+  return { saved: { ...PROFILE, ...saved }, saving: false, save };
 }
 
 afterEach(() => {
@@ -46,17 +56,19 @@ afterEach(() => {
 });
 
 describe("US-QS-32 · F-0048 a switch is its own result", () => {
-  it("US-QS-32 · F-0048 after a switch save no status box is in the DOM and the announcer says 'Gesichert.'", async () => {
+  it("US-QS-32 · F-0048 · F-0310 after a switch save no status box is in the DOM and the announcer says what changed for friends", async () => {
     const save = vi.fn<ProfileSaver["save"]>(async (next) => ({ ok: true, value: next }));
     const user = userEvent.setup();
     render(
       <AnnouncerProvider>
-        <PrivacyGroup saver={saverWith(save)} />
+        <Privacy saver={saverWith(save)} />
       </AnnouncerProvider>,
     );
     await user.click(screen.getByRole("switch", { name: "Alles privat" }));
     await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-    await vi.waitFor(() => expect(announced()).toBe("Gesichert."));
+    await vi.waitFor(() =>
+      expect(announced()).toBe("Alles privat ist an. Freunde sehen nichts mehr von dir."),
+    );
     expect(screen.queryByRole("status")).toBeNull();
     expect(save.mock.calls[0]?.[0]).toMatchObject({ everythingPrivate: true });
   });
@@ -67,7 +79,7 @@ describe("US-QS-32 · F-0048 a switch is its own result", () => {
     const user = userEvent.setup();
     render(
       <AnnouncerProvider>
-        <PrivacyGroup saver={saverWith(save)} />
+        <Privacy saver={saverWith(save)} />
       </AnnouncerProvider>,
     );
     const toggle = screen.getByRole("switch", { name: "Alles privat" });
@@ -96,7 +108,7 @@ const renderingUpdate = () => new Promise<void>((done) => setTimeout(done, 50));
 function LiveGroup(props: { group: "privacy" | "notifications" }) {
   const saver = useProfileSaver("http://api", TOKEN, PROFILE);
   return props.group === "privacy" ? (
-    <PrivacyGroup saver={saver} />
+    <Privacy saver={saver} />
   ) : (
     <NotificationsGroup saver={saver} />
   );
@@ -129,6 +141,13 @@ function heldProfileApi() {
 }
 
 /** Every switch of the two groups that save at once, with the stored value it writes. */
+const ALL_PRIVATE_ON = "Alles privat ist an. Freunde sehen nichts mehr von dir.";
+const ALL_PRIVATE_OFF = "Alles privat ist aus. Freunde sehen wieder, was du teilst.";
+
+/** What the announcer says after the save of a switch: "Alles privat" says what friends see, the others "Gesichert." (F-0310). */
+const saidAfter = (label: string, on: boolean) =>
+  label === "Alles privat" ? (on ? ALL_PRIVATE_ON : ALL_PRIVATE_OFF) : "Gesichert.";
+
 const SWITCHES: readonly {
   group: "privacy" | "notifications";
   label: string;
@@ -136,10 +155,10 @@ const SWITCHES: readonly {
 }[] = [
   { group: "privacy", label: "Alles privat", value: (p) => p.everythingPrivate },
   // Worded positively (SG-CTRL-05): on shows recommendations, so the stored flag is its opposite.
-  { group: "privacy", label: "Empfehlungen zeigen", value: (p) => !p.noRecommendations },
+  { group: "privacy", label: "Gerätevorschläge zeigen", value: (p) => !p.noRecommendations },
   {
     group: "privacy",
-    label: "Meine Sammlung in die Seltenheit in PflanzenDéx einrechnen",
+    label: "In die Seltenheit einrechnen",
     value: (p) => p.rarityConsent,
   },
   { group: "notifications", label: "Pflegephasen", value: (p) => p.notifications.phase },
@@ -167,7 +186,7 @@ describe("US-QS-32 · F-0048 a switch keeps its focus while it saves", () => {
       expect(document.activeElement).toBe(box);
 
       await api.answerNext();
-      await vi.waitFor(() => expect(announced()).toBe("Gesichert."));
+      await vi.waitFor(() => expect(announced()).toBe(saidAfter(label, !before)));
       await renderingUpdate();
       expect(isOn(box)).toBe(!before);
       expect(document.activeElement).toBe(box);
@@ -191,7 +210,9 @@ describe("US-QS-32 · F-0048 a switch keeps its focus while it saves", () => {
       </AnnouncerProvider>,
     );
     const first = screen.getByRole<HTMLButtonElement>("switch", { name: "Alles privat" });
-    const second = screen.getByRole<HTMLButtonElement>("switch", { name: "Empfehlungen zeigen" });
+    const second = screen.getByRole<HTMLButtonElement>("switch", {
+      name: "Gerätevorschläge zeigen",
+    });
 
     first.focus();
     await user.keyboard(" ");
@@ -203,21 +224,21 @@ describe("US-QS-32 · F-0048 a switch keeps its focus while it saves", () => {
     expect(isOn(second)).toBe(true);
 
     await api.answerNext();
-    await vi.waitFor(() => expect(announced()).toBe("Gesichert."));
+    await vi.waitFor(() => expect(announced()).toBe(ALL_PRIVATE_ON));
     expect(isOn(first)).toBe(true);
     expect(isOn(second)).toBe(true);
   });
 });
 
 describe("US-QS-32 · SG-CTRL-02 the switches of the groups are switch rows (SG-CTRL-05)", () => {
-  it("US-QS-32 · SG-CTRL-05 the privacy group has three switch rows worded so that on means it happens, each with one line", () => {
-    render(<PrivacyGroup saver={saverWith(vi.fn())} />);
-    const rows = within(screen.getByRole("list")).getAllByRole("listitem");
+  it("US-QS-32 · F-0310 · SG-CTRL-05 every privacy row is a switch with one line that names who sees what; no label is a negation except 'Alles privat'", () => {
+    render(<Privacy saver={saverWith(vi.fn())} />);
+    const rows = within(screen.getAllByRole("list")[0] as HTMLElement).getAllByRole("listitem");
     expect(rows).toHaveLength(3);
     for (const [label, help] of [
-      ["Alles privat", /Freigaben/],
-      ["Empfehlungen zeigen", /Nur du/],
-      ["Meine Sammlung in die Seltenheit in PflanzenDéx einrechnen", /nie wer/],
+      ["Alles privat", "Freunde sehen nichts von dir. Deine Freigaben bleiben gespeichert."],
+      ["Gerätevorschläge zeigen", "Nur für dich, aus deinem Bedarf."],
+      ["In die Seltenheit einrechnen", "Andere sehen nur eine Zahl pro Art, nie deinen Namen."],
     ] as const) {
       const toggle = screen.getByRole("switch", { name: label });
       const described = toggle
@@ -225,18 +246,48 @@ describe("US-QS-32 · SG-CTRL-02 the switches of the groups are switch rows (SG-
         ?.split(" ")
         .map((id) => document.getElementById(id)?.textContent ?? "")
         .join(" ");
-      expect(described).toMatch(help);
+      expect(described).toBe(help);
     }
-    // No switch is worded as a negation, apart from the one exception "Alles privat".
-    expect(screen.queryByRole("switch", { name: /^Keine / })).toBeNull();
+    for (const row of screen.getAllByRole("switch")) {
+      const name = row.getAttribute("aria-labelledby");
+      const label = name ? document.getElementById(name)?.textContent : null;
+      if (label !== "Alles privat") expect(label).not.toMatch(/^(Keine?|Nicht|Ohne)\b/);
+    }
+    // The shared line that said nothing about any row is gone (F-0310).
+    expect(screen.queryByText("Du entscheidest, was geteilt und empfohlen wird.")).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
-  it("US-QS-32 · SG-CTRL-05 'Empfehlungen zeigen' is on when recommendations are not switched off and saves the opposite", async () => {
+  it("US-QS-32 · F-0310 a row leads from the privacy settings to the page 'Was Freunde sehen'", () => {
+    render(<Privacy saver={saverWith(vi.fn())} />);
+    const link = screen.getByRole("link", { name: "Was Freunde sehen" });
+    expect(link.getAttribute("href")).toBe("/friends/sharing");
+  });
+
+  it("US-QS-32 · F-0310 switching 'Alles privat' says what friends see from now on, switching it off says so too", async () => {
     const save = vi.fn<ProfileSaver["save"]>(async (next) => ({ ok: true, value: next }));
     const user = userEvent.setup();
-    render(<PrivacyGroup saver={saverWith(save)} />);
-    const toggle = screen.getByRole("switch", { name: "Empfehlungen zeigen" });
+    const { rerender } = render(
+      <AnnouncerProvider>
+        <Privacy saver={saverWith(save)} />
+      </AnnouncerProvider>,
+    );
+    await user.click(screen.getByRole("switch", { name: "Alles privat" }));
+    await vi.waitFor(() => expect(announced()).toBe(ALL_PRIVATE_ON));
+    rerender(
+      <AnnouncerProvider>
+        <Privacy saver={saverWith(save, { everythingPrivate: true })} />
+      </AnnouncerProvider>,
+    );
+    await user.click(screen.getByRole("switch", { name: "Alles privat" }));
+    await vi.waitFor(() => expect(announced()).toBe(ALL_PRIVATE_OFF));
+  });
+
+  it("US-QS-32 · SG-CTRL-05 'Gerätevorschläge zeigen' is on when recommendations are not switched off and saves the opposite", async () => {
+    const save = vi.fn<ProfileSaver["save"]>(async (next) => ({ ok: true, value: next }));
+    const user = userEvent.setup();
+    render(<Privacy saver={saverWith(save)} />);
+    const toggle = screen.getByRole("switch", { name: "Gerätevorschläge zeigen" });
     expect(isOn(toggle)).toBe(true);
     await user.click(toggle);
     expect(save.mock.calls[0]?.[0]).toMatchObject({ noRecommendations: true });
@@ -256,7 +307,7 @@ describe("US-QS-32 · SG-CTRL-02 the switches of the groups are switch rows (SG-
     vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
     const save = vi.fn<ProfileSaver["save"]>(async (next) => ({ ok: true, value: next }));
     const user = userEvent.setup();
-    render(<PrivacyGroup saver={saverWith(save)} />);
+    render(<Privacy saver={saverWith(save)} />);
     await user.click(screen.getByRole("switch", { name: "Alles privat" }));
     expect(save).not.toHaveBeenCalled();
     expect(
