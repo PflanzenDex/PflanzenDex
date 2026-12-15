@@ -21,6 +21,9 @@ const ACCOUNT = `${AREA}/account-area/account-area.tsx`;
  * its layer in its frame" in app.test.tsx.
  */
 const PANE_FRAMES: Record<string, readonly string[]> = {
+  "account/operator/operator-numbers/operator-numbers.tsx": [
+    "account/operator/operator-numbers/operator-numbers.tsx",
+  ],
   "account/operator/operator-page/operator-page.tsx": [
     "account/operator/operator-page/operator-page.tsx",
   ],

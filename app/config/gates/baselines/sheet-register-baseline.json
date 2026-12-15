@@ -1,24 +1,6 @@
 {
-  "maxEntries": 46,
+  "maxEntries": 43,
   "entries": [
-    {
-      "kind": "layer",
-      "id": "einstieg",
-      "file": "packages/web/src/account/operator/operator-page/operator-page.tsx",
-      "step": "operator and review"
-    },
-    {
-      "kind": "layer",
-      "id": "fristen",
-      "file": "packages/web/src/account/operator/operator-page/operator-page.tsx",
-      "step": "operator and review"
-    },
-    {
-      "kind": "layer",
-      "id": "zahlen",
-      "file": "packages/web/src/account/operator/operator-page/operator-page.tsx",
-      "step": "operator and review"
-    },
     {
       "kind": "layer",
       "id": "control",

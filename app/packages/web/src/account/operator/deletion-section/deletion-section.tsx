@@ -5,7 +5,8 @@ import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { useRequest, type Request } from "../../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { loadDeletions, type DeletionEntry, type DeletionsView } from "../../api/access-api";
-import { OperatorRow } from "../operator-parts/operator-parts";
+import { OperatorLinkRow } from "../operator-parts/operator-parts";
+import { sectionPath } from "../operator-parts/operator-sections";
 import { OPERATOR_KEY, type Token } from "../operator-page/operator-actions";
 import { DeletionLine, IdentityList } from "./deletion-parts/deletion-parts";
 import table from "./deletion-section.de.json";
@@ -157,12 +158,15 @@ function deadlineValue(r: Request<DeletionsView>): ReactNode {
 }
 
 /**
- * The row "Löschfristen" on the overview, loaded with the same query as the card. It is one button in every state: only its
- * value waits for the counts, so a press that starts on the row while they load ends on that same row (issue 1722).
+ * The row "Löschfristen" on the overview, loaded with the same query as the card. It is one link in every state: only its
+ * value waits for the counts, so a press that starts on the row while they load ends on that same row (issue 1722). It leads to
+ * the page of the deadlines (HIG: a read view is a page).
  */
 export function DeadlineRow(props: { api: string; token: Token }) {
   const { api, token } = props;
   const load = useCallback((sessionToken: string) => loadDeletions(api, sessionToken), [api]);
   const r = useRequest({ queryKey: [...OPERATOR_KEY, "deletions"], token, load });
-  return <OperatorRow id="fristen" title={t("row.title")} value={deadlineValue(r)} />;
+  return (
+    <OperatorLinkRow to={sectionPath("fristen")} title={t("row.title")} value={deadlineValue(r)} />
+  );
 }
