@@ -6,7 +6,6 @@ import {
   renderInTopBar,
 } from "@/shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot.test-helpers";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { ToastProvider } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
 import { LightPage } from "./light-page";
 
 afterEach(() => {
@@ -32,11 +31,9 @@ describe("US-QS-32 · SG-HEAD-01 the locations page on its own puts its title in
       }),
     );
     renderInTopBar(
-      <ToastProvider>
-        <LayerHost>
-          <LightPage api="http://api" token={async () => "tok"} />
-        </LayerHost>
-      </ToastProvider>,
+      <LayerHost>
+        <LightPage api="http://api" token={async () => "tok"} />
+      </LayerHost>,
     );
     await screen.findByRole("heading", { level: 1 });
     expectTitleInBar("Standorte und Lichtzonen");

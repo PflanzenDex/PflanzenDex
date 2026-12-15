@@ -3,6 +3,7 @@ import { RequestState } from "@/shared/patterns/states/request-state/request-sta
 import { useRequest } from "@/shared/request/use-request";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { loadFeed, type FeedFilter } from "../../api/feed-api";
+import { MarkFailureNotice } from "../friends-banner/mark-failure-notice/mark-failure-notice";
 import { useMarkRead, useMarkReadOnClose } from "../friends-banner/use-mark-read";
 import { useNewPlants, type Token } from "../friends-banner/use-new-plants";
 import table from "../../social.de.json";
@@ -56,6 +57,7 @@ export function FeedBlock(props: {
       aria-busy={r.placeholder || undefined}
       className="flex min-h-0 min-w-0 flex-1 flex-col gap-3"
     >
+      <MarkFailureNotice />
       {feed && (filtered || !emptyForWant) ? (
         <FilterToggle friends={props.friends} value={filter} onChange={setFilter} />
       ) : null}

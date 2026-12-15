@@ -4,6 +4,7 @@ import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { useKeptFriendCode } from "@/shared/platform/browser/use-kept-friend-code";
 import { takeOpenRequest } from "@/shared/platform/browser/friend-link";
+import { MarkFailureNotice } from "../../../feed/friends-banner/mark-failure-notice/mark-failure-notice";
 import { sharingChoice } from "../../../parts/sharing-panel/sharing-panel";
 import { FriendList } from "../../../parts/friend-list/friend-list";
 import type { Token } from "../../friends-subpage/friends-subpage";
@@ -82,6 +83,7 @@ export function FriendsPageContent(props: {
       {/* The action "Freund hinzufügen" is the "+" of the bar; without a friend the empty state below carries it, so it shows once (SG-HEAD-05, SG-STATE-01). */}
       {/* The page scrolls as one view: the list of friends is its main part, and the rows before and after it scroll with it (US-QS-32, SG-LIST-01, SG-LIST-02). */}
       <section aria-label={tx("friendsPage.region")} className="flex min-w-0 flex-col gap-6">
+        <MarkFailureNotice />
         {started ? (
           <CountedRows
             requests={options.calm ? undefined : incoming.length}

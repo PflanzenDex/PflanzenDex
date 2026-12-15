@@ -15,7 +15,6 @@ import { MemoryRouter, useLocation, useNavigate, type NavigateFunction } from "r
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
-import { ToastProvider } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { LAYER_GUARD, stateFlag } from "@/shared/patterns/responsive/layer-sheet/use-layer";
@@ -46,16 +45,14 @@ const metaLine = (text: string) =>
     (_, el) => !!el?.querySelector(":scope > [data-meta-part]") && plain(el.textContent) === text,
   );
 
-/** The page lives inside the app shell, which owns the toast provider (US-QS-14), and inside the frame of its destination (US-QS-15). */
+/** The page lives inside the app shell, which owns the announcer (US-QS-14), and inside the frame of its destination (US-QS-15). */
 const render = (ui: React.ReactElement) =>
   plainRender(
     <MemoryRouter>
       <Address />
-      <ToastProvider>
-        <AnnouncerProvider>
-          <LayerHost>{ui}</LayerHost>
-        </AnnouncerProvider>
-      </ToastProvider>
+      <AnnouncerProvider>
+        <LayerHost>{ui}</LayerHost>
+      </AnnouncerProvider>
     </MemoryRouter>,
   );
 
@@ -449,7 +446,7 @@ describe("US-QS-03 · P-10 a key conflict of a new zone or location can be dismi
 });
 
 describe("US-QS-14 feedback on the light page", () => {
-  it("US-QS-14 a saved location is confirmed with a toast", async () => {
+  it("US-QS-14 a saved location is confirmed in the page, no toast", async () => {
     fakeServer({ zones: [zone], locations: [location] });
     render(<LightPage api="http://api" token={async () => "tok"} />);
     await userEvent.click(await screen.findByRole("button", { name: /^Balkon\b/ }));
@@ -524,7 +521,7 @@ describe("US-QS-14 feedback on the light page", () => {
     expect(document.activeElement).not.toBe(heading);
   });
 
-  it("US-QS-14 a refused write shows no success toast", async () => {
+  it("US-QS-14 a refused write shows no success text", async () => {
     fakeServer({ zones: [], locations: [] });
     render(<LightPage api="http://api" token={async () => "tok"} />);
     await userEvent.click(

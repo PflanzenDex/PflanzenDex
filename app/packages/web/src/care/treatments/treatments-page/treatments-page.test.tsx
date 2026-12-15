@@ -5,6 +5,7 @@ import { ERROR_TEXTS } from "@pflanzendex/core";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
+import { useAnnounce } from "@/shared/platform/announcer/context";
 import { plain } from "@/shared/testing/plain-text";
 import { drainOutbox } from "@/shared/testing/test-setup/drain-outbox";
 import { TreatmentsPage } from "./treatments-page";
@@ -557,10 +558,13 @@ describe("US-BEH-03 Verlauf aller Pflanzen", () => {
 describe("US-QS-10 Behandlung abhaken wird angesagt", () => {
   const tickButton = () =>
     screen.findByRole("button", { name: "Grund a bei Aloe als erledigt abhaken" });
+  // The shell shows the note in its banner (`navigation.test.tsx`); here a probe reads it from the announcer's context.
+  const NoteProbe = () => <p data-testid="note">{useAnnounce()?.note}</p>;
   const withAnnouncer = () =>
     render(
       <MemoryRouter>
         <AnnouncerProvider>
+          <NoteProbe />
           <TreatmentsPage api="http://api" token={token} />
         </AnnouncerProvider>
       </MemoryRouter>,
@@ -593,7 +597,7 @@ describe("US-QS-10 Behandlung abhaken wird angesagt", () => {
     await waitFor(() =>
       expect(heard()).toMatch(/^Du bist offline\. Wird gesendet, sobald du wieder online bist: /),
     );
-    expect(screen.getAllByText(/Du bist offline/).length).toBeGreaterThan(1);
+    expect(screen.getByTestId("note").textContent).toMatch(/^Du bist offline\. Wird gesendet, /);
     expect(
       screen.queryByRole("button", { name: "Grund a bei Aloe als erledigt abhaken" }),
     ).toBeNull();

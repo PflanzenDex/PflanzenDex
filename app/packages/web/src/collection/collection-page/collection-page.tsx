@@ -24,7 +24,7 @@ function pageStatus(summary: string, first: string): "ready" | "pending" | "erro
 
 /**
  * Collection, create (US-BES-02), markers (US-BES-03), archive (US-BES-07): the form with a chosen species, otherwise the
- * list with the archive below (the archive itself is one tap with an undo toast, no form). The species comes from the catalog; the app wires the two. The forms of a plant are full
+ * list with the archive below (the archive itself is one tap with an undo row, no form). The species comes from the catalog; the app wires the two. The forms of a plant are full
  * views with an address (US-QS-15): the address opens them, Back closes them, and their state follows the address.
  * Shown inside the Sammlung (`host`) the page is flat like the other arrangements of it (US-QS-32): the destination's
  * gutter is the only one, so the list and its skeleton start at the same x as the grouped lists.

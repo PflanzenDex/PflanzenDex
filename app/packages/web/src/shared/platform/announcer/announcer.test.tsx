@@ -22,25 +22,31 @@ function Save() {
   );
 }
 
-// The announcer's own region (`sr-only`); the toast viewport of the test wrapper has its regions of its own.
+// The announcer's own region (`sr-only`).
 const region = () => document.querySelector<HTMLElement>(".sr-only[aria-live=polite]");
 
 function Offline() {
   const announcer = useAnnounce();
   return (
-    <button
-      type="button"
-      onClick={() =>
-        announcer?.announce("Du bist offline.", "Die Änderung wartet, bis du wieder online bist.")
-      }
-    >
-      Offline melden
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() =>
+          announcer?.announce("Du bist offline.", "Die Änderung wartet, bis du wieder online bist.")
+        }
+      >
+        Offline melden
+      </button>
+      <button type="button" onClick={() => announcer?.announce("", null)}>
+        Note zurücknehmen
+      </button>
+      <p data-testid="note">{announcer?.note ?? "keine Note"}</p>
+    </>
   );
 }
 
-describe("US-QS-07 · a note on screen is an overlay that never moves the page (DS-54)", () => {
-  it("US-QS-07 · the note lies in an overlay outside the page's flow and is announced once (issue 1644, F8)", async () => {
+describe("US-QS-32 · a note is text in the context and no overlay: the shell shows it in its banner (SG-FEED-05, SG-FEED-02)", () => {
+  it("US-QS-32 · SG-FEED-05 the provider covers nothing: the note is in the context, announced once, and no element floats over the page", async () => {
     render(
       <AnnouncerProvider>
         <p>Inhalt</p>
@@ -48,10 +54,16 @@ describe("US-QS-07 · a note on screen is an overlay that never moves the page (
       </AnnouncerProvider>,
     );
     await userEvent.click(screen.getByRole("button", { name: "Offline melden" }));
-    const note = screen.getByText("Die Änderung wartet, bis du wieder online bist.");
-    expect(note.closest(".fixed")).not.toBeNull();
-    expect(note.closest(".pointer-events-none")).not.toBeNull();
+    expect(screen.getByTestId("note").textContent).toBe(
+      "Die Änderung wartet, bis du wieder online bist.",
+    );
+    // The text is on screen once (the context's reader), and the provider adds no overlay of its own.
+    expect(screen.getAllByText("Die Änderung wartet, bis du wieder online bist.")).toHaveLength(1);
+    expect(document.querySelector(".fixed")).toBeNull();
+    expect(document.querySelector(".pointer-events-none")).toBeNull();
     expect(region()?.textContent).toBe("Du bist offline.");
+    await userEvent.click(screen.getByRole("button", { name: "Note zurücknehmen" }));
+    expect(screen.getByTestId("note").textContent).toBe("keine Note");
   });
 });
 

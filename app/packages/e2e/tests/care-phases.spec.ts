@@ -75,7 +75,7 @@ async function setProfile(
   await closeCareProfile(page, species);
 }
 
-/** Archives a plant from its menu "Mehr" in one tap (US-BES-07, issue 2436): no form, a toast says it with its undo. */
+/** Archives a plant from its menu "Mehr" in one tap (US-BES-07, issue 2436): no form, the undo row says it with its undo. */
 async function archivePlant(page: Page, plant: string): Promise<void> {
   await openPlant(page, plant);
   await page.getByRole("button", { name: "Mehr" }).click();

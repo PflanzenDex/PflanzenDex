@@ -48,7 +48,7 @@ type Post = { path: string; body: Record<string, unknown>; key: string | undefin
 function fakeServer(
   opts: {
     archivedError?: Response;
-    /** Refuses the restore only: the archive itself works (the undo of the archive toast). */
+    /** Refuses the restore only: the archive itself works (the undo of the archive). */
     restoreError?: Response;
     startArchived?: ArchivedEntry[];
     /** Only these plants exist (the archive of the last plant leaves an empty list). */
@@ -107,7 +107,7 @@ function fakeServer(
   vi.stubGlobal("fetch", fetchFn);
   return { fetchFn, posts };
 }
-// The result of a write is said to the shared live region of the app shell (US-QS-32); the archive keeps its toast.
+// The result of a write is said to the shared live region of the app shell (US-QS-32); the archive keeps no toast.
 const page = (entry = "/") => (
   <AnnouncerProvider>
     <MemoryRouter initialEntries={[entry]}>
@@ -316,13 +316,17 @@ describe("US-BES-07 · #1977 one tap archives from the Mehr menu of the plant's 
     expect(await plantPage("Bogenhanf")).toBeTruthy();
   });
 
-  it("US-BES-07 a refused undo shows the German text of its code as a toast (P-10)", async () => {
+  it("US-BES-07 · US-QS-32 · SG-FEED-01 a refused undo shows the German text of its code as an alert in the page, no toast (P-10)", async () => {
     fakeServer({ restoreError: refused("specimen.not_archived", "Nicht archiviert.") });
     render(page());
     await archiveBogenhanf();
     await userEvent.click(await undoButton());
-    const text = await screen.findByText(/ist nicht archiviert/);
-    expect(text.closest('[aria-live="assertive"]')).not.toBeNull();
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("ist nicht archiviert");
+    // The alert is part of the page, not an inserted box over it; the undo row stays for another try.
+    expect(alert.closest(".fixed")).toBeNull();
+    expect(document.querySelector('[aria-live="assertive"]')).toBeNull();
+    expect(screen.getByRole("button", { name: /^Rückgängig/ })).toBeTruthy();
   });
 
   it("US-BES-07 an old address ?form=archive-plant opens the list like an unknown form: no form, no error", async () => {
@@ -527,11 +531,18 @@ describe("US-BES-07 archive and restore", () => {
     );
     await vi.waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]?.path).toBe("/specimens/e1/restore");
-    expect(await screen.findByText(/ist wiederhergestellt/)).toBeTruthy();
+    // US-QS-32 · SG-FEED-01: the plant shows in its place, the shared live region says it once; no toast, no status of its own.
+    expect(await screen.findByRole("link", { name: /^Bogenhanf(\s(?!–)|$)/ })).toBeTruthy();
+    await waitFor(() =>
+      expect(document.querySelector('[aria-live="polite"]')?.textContent).toContain(
+        "ist wiederhergestellt",
+      ),
+    );
+    expect(screen.queryByRole("status")).toBeNull();
     expect(screen.queryByRole("region", { name: "Archiv" })).toBeNull();
   });
 
-  it("if restoring fails, the error is shown and the specimen stays in the archive (P-10)", async () => {
+  it("US-QS-32 · SG-FEED-01 · P-10 if restoring fails, an alert in the page shows the text of its code and the specimen stays in the archive", async () => {
     fakeServer({
       startArchived: [entry()],
       archivedError: new Response(
@@ -546,9 +557,13 @@ describe("US-BES-07 archive and restore", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Wiederherstellen: Alter Ficus" }),
     );
-    // A refusal is an assertive toast (US-QS-07), the specimen stays in the archive.
-    const refusal = await screen.findByText(/ist nicht archiviert/);
-    expect(refusal.closest('[aria-live="assertive"]')).not.toBeNull();
+    // A refusal is an alert in the page (P-10), no toast (SG-FEED-01): the layer has closed, the page holds the alert.
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("ist nicht archiviert");
+    expect(alert.closest(".fixed")).toBeNull();
+    expect(document.querySelector('[aria-live="assertive"]')).toBeNull();
+    expect(screen.queryByRole("region", { name: "Archiv" })).toBeNull();
+    // The specimen stays in the archive.
     await openArchive();
     expect(await screen.findByRole("region", { name: "Archiv" })).toBeTruthy();
   });
