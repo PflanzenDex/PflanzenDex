@@ -12,9 +12,11 @@ import { Router, UNSAFE_createBrowserHistory as createBrowserHistory } from "rea
 const load = () => import("../view-transitions").then((m) => m.createTransitions());
 
 /**
- * The browser router with a calm cross-fade of the main content on a view change (US-QS-14, progressive enhancement).
+ * The browser router with a slide of the main content on a view change (US-QS-14, progressive enhancement). A page pushed
+ * below a tab slides in and out again on Back, a switch between tabs cuts, and a photo viewer grows from its thumbnail.
  * It behaves like `BrowserRouter` (history, transition state) and only wraps the update in a view transition where
- * the browser has one and the person has not asked for less motion. Focus and announcements stay with `RouteFocus`.
+ * the browser has one and the person has not asked for less motion. It hands the action and the step of the history to
+ * the transition logic, which picks the direction. Focus and announcements stay with `RouteFocus`.
  */
 export function TransitionRouter({ children }: { children: ReactNode }) {
   const history = useRef<ReturnType<typeof createBrowserHistory>>(null);
@@ -43,7 +45,8 @@ export function TransitionRouter({ children }: { children: ReactNode }) {
       h.listen((next) => {
         latest.current = next;
         const apply = () => startTransition(() => setState(latest.current));
-        if (!transitions.current?.run(shown.current, next.location, apply)) apply();
+        const how = { action: next.action, delta: next.delta };
+        if (!transitions.current?.run(shown.current, next.location, apply, how)) apply();
       }),
     [h],
   );

@@ -31,7 +31,7 @@ function Page() {
   const viewer = usePhotoViewer("plant-1");
   return (
     <>
-      <button ref={opener} type="button" onClick={viewer.show}>
+      <button ref={opener} {...viewer.thumb} type="button" onClick={viewer.show}>
         Foto groß öffnen
       </button>
       <PhotoViewer open={viewer.open} src={SRC} alt={ALT} opener={opener} onClose={viewer.close} />
@@ -206,6 +206,17 @@ describe("US-QS-32 · SG-PHOTO-05 a photo opens in a full-screen viewer inside t
     // The flags of the entry stay (a layer below the viewer keeps its own), only the viewer goes.
     expect(where()).toContain('"layerFromApp":true');
     expect(where()).not.toContain("photoViewer");
+  });
+
+  it("US-QS-14 SG-MOTION-04 the thumbnail carries the key of its photo and the open viewer marks its picture, so the router can grow one into the other", async () => {
+    render(app());
+    const thumb = screen.getByRole("button", { name: "Foto groß öffnen" });
+    expect(thumb.getAttribute("data-photo-thumb")).toBe("plant-1");
+    expect(document.querySelector("[data-photo-picture]")).toBeNull();
+    await userEvent.click(thumb);
+    const picture = screen.getByRole("img", { name: ALT });
+    expect(picture.hasAttribute("data-photo-picture")).toBe(true);
+    expect(document.querySelectorAll("[data-photo-picture]")).toHaveLength(1);
   });
 
   it("US-QS-32 a viewer of another photo is not opened by the state of this one", () => {

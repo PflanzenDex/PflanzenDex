@@ -4,19 +4,105 @@ import { describe, expect, it } from "vitest";
 
 const css = readFileSync(new URL("../../../styles/tokens.css", import.meta.url), "utf8");
 
+/** The body of the first rule that starts with `selector` (the text up to its closing brace). */
+const ruleOf = (selector: string): string => {
+  const start = css.indexOf(selector);
+  expect(start, selector).toBeGreaterThan(-1);
+  return css.slice(start, css.indexOf("}", start));
+};
+const SLIDES = ["route-in-trailing", "route-out-leading", "route-in-leading", "route-out-trailing"];
+/** The properties that the keyframes of `name` set (`from` and `to` blocks). */
+const keyframeProps = (name: string): string[] => {
+  const start = css.indexOf(`@keyframes ${name} {`);
+  expect(start, name).toBeGreaterThan(-1);
+  const body = css.slice(start, css.indexOf("\n}\n", start));
+  return [...body.matchAll(/^\s+([a-z-]+):/gm)].map((m) => m[1] as string);
+};
+
 describe("US-QS-14 · motion in tokens.css", () => {
-  it("US-QS-14 the cross-fade is limited to the main content and uses the slow motion token", () => {
-    expect(css).toMatch(/:root\[data-route-transition\] main \{\s*view-transition-name: page;/);
+  it("US-QS-14 the page is limited to the main content and slides over the slow motion token, for a push and a pop only", () => {
     expect(css).toMatch(
-      /::view-transition-old\(page\),\s*::view-transition-new\(page\) \{\s*animation-duration: var\(--motion-slow\);/,
+      /:root:is\(\[data-route-transition="push"\], \[data-route-transition="pop"\]\) main \{\s*view-transition-name: page;/,
+    );
+    expect(css).toMatch(
+      /::view-transition-old\(page\),\s*::view-transition-new\(page\) \{[^}]*animation-duration: var\(--motion-slow\);/,
+    );
+    // A tab switch cuts and the photo has its own marker: neither names `main`, so the page never covers the viewer's backdrop.
+    expect(css).not.toMatch(/data-route-transition="(tab|photo)"\] main/);
+  });
+
+  it("US-QS-14 SG-MOTION-09 push: the new page comes from the trailing edge, the old one moves a little to the leading edge and dims", () => {
+    expect(ruleOf(':root[data-route-transition="push"]::view-transition-new(page)')).toMatch(
+      /animation-name: route-in-trailing;/,
+    );
+    expect(ruleOf(':root[data-route-transition="push"]::view-transition-old(page)')).toMatch(
+      /animation-name: route-out-leading;/,
+    );
+    expect(css).toMatch(
+      /@keyframes route-in-trailing \{\s*from \{\s*transform: translateX\(calc\(var\(--route-dir\) \* 100%\)\);/,
+    );
+    expect(css).toMatch(
+      /@keyframes route-out-leading \{\s*to \{\s*opacity: [\d.]+;\s*transform: translateX\(calc\(var\(--route-dir\) \* -[\d.]+%\)\);/,
     );
   });
 
-  it("US-QS-14 the old and the new page keep their end state until the cross-fade ends, so the old page never flashes back (issue 1641)", () => {
-    const rule = css.slice(
-      css.indexOf("::view-transition-old(page),\n::view-transition-new(page) {"),
+  it("US-QS-14 SG-MOTION-09 pop: the reverse, and the leaving page lies above the page that comes back", () => {
+    expect(ruleOf(':root[data-route-transition="pop"]::view-transition-new(page)')).toMatch(
+      /animation-name: route-in-leading;/,
     );
-    const body = rule.slice(0, rule.indexOf("}"));
+    const old = ruleOf(':root[data-route-transition="pop"]::view-transition-old(page)');
+    expect(old).toMatch(/animation-name: route-out-trailing;/);
+    expect(old).toMatch(/z-index: 1;/);
+    expect(css).toMatch(
+      /@keyframes route-out-trailing \{\s*to \{\s*transform: translateX\(calc\(var\(--route-dir\) \* 100%\)\);/,
+    );
+  });
+
+  it("US-QS-14 the slides move only transform and opacity, so nothing shifts (SG-MOTION-01)", () => {
+    for (const name of SLIDES) {
+      const props = keyframeProps(name).filter((p) => p !== "from" && p !== "to");
+      expect(props, name).toContain("transform");
+      expect(
+        props.every((p) => p === "transform" || p === "opacity"),
+        name,
+      ).toBe(true);
+    }
+  });
+
+  it("US-QS-14 right-to-left mirrors the direction: --route-dir is 1, and -1 where the writing direction is rtl", () => {
+    expect(css).toMatch(/:root \{\s*--route-dir: 1;/);
+    expect(css).toMatch(/:root:dir\(rtl\) \{\s*--route-dir: -1;/);
+    // Every offset of the slides runs through the property, never a fixed sign.
+    for (const name of SLIDES) {
+      const start = css.indexOf(`@keyframes ${name} {`);
+      const body = css.slice(start, css.indexOf("\n}\n", start));
+      const offsets = [...body.matchAll(/translateX\(([^;]+)\);/g)].map((m) => m[1]);
+      expect(offsets.length, name).toBeGreaterThan(0);
+      for (const offset of offsets)
+        expect(offset, name).toMatch(/^calc\(var\(--route-dir\) \* -?[\d.]+%\)$/);
+    }
+  });
+
+  it("US-QS-14 the pages are opaque and do not blend, so the old text never shows through the new page", () => {
+    const pages = ruleOf("::view-transition-old(page),\n::view-transition-new(page) {");
+    expect(pages).toMatch(/background: var\(--background\);/);
+    expect(pages).toMatch(/mix-blend-mode: normal;/);
+    // The page slides inside the box of the main region: beside the rail it never paints over the navigation.
+    expect(css).toMatch(/::view-transition-group\(page\) \{\s*overflow: clip;/);
+  });
+
+  it("US-QS-14 SG-MOTION-04 the photo group morphs over the slow token, and the page behind it fades with it", () => {
+    const rule = ruleOf(':root[data-route-transition="photo"]::view-transition-group(*)');
+    expect(rule).toMatch(/animation-duration: var\(--motion-slow\);/);
+    expect(rule).toContain(':root[data-route-transition="photo"]::view-transition-old(root)');
+    expect(rule).toContain(':root[data-route-transition="photo"]::view-transition-new(root)');
+    const fit = ruleOf(':root[data-route-transition="photo"]::view-transition-old(*)');
+    expect(fit).toMatch(/object-fit: cover;/);
+    expect(fit).toMatch(/height: 100%;/);
+  });
+
+  it("US-QS-14 the old and the new page keep their end state until the slide ends, so the old page never flashes back (issue 1641)", () => {
+    const body = ruleOf("::view-transition-old(page),\n::view-transition-new(page) {");
     expect(body).toMatch(/animation-fill-mode: both;/);
   });
 
