@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { FriendOffer, SharedDevice, SharedSpecimen } from "@pflanzendex/core";
+import type { ExchangeOffer, SharedDevice, SharedSpecimen } from "@pflanzendex/core";
 import {
   neverSharedNames,
   plantsLine,
@@ -42,13 +42,13 @@ describe("US-QS-32 · F-0256 · US-QG-05 QG-D2 the shared fields of the friends 
 
   it("US-QS-32 · P-05 what a friend never sees names none of what they see", () => {
     const never = neverSharedNames();
-    expect(never).toEqual(["Standort", "Messwerte", "Behandlungen", "Kennzeichen", "Preise"]);
+    expect(never).toEqual(["Standort", "Messwerte", "Behandlungsverlauf", "Kennzeichen", "Preise"]);
     expect(never.filter((n) => sharedFieldNames().includes(n))).toEqual([]);
   });
 });
 
 /**
- * The same contract for the other shares (Q-147, #2049): a key of `SharedDevice` or `FriendOffer` that a friend can read stands
+ * The same contract for the other shares (Q-147, #2049): a key of `SharedDevice` or of an offer that a friend can read stands
  * for a field of its line, or for `null` when it names no readable fact (an id, a technical value, the owner's own name for the
  * friend). A new key of either type breaks its table at compile time.
  */
@@ -60,7 +60,13 @@ const DEVICE_FIELD: Record<keyof SharedDevice, (typeof SHARED_OTHER.equipment)[n
   luxCeiling: "lightLevel",
   note: "note",
 };
-const OFFER_FIELD: Record<keyof FriendOffer, (typeof SHARED_OTHER.offers)[number] | null> = {
+/**
+ * What a friend receives of an offer is `ExchangeOffer` (`GET /exchange`), not only `FriendOffer`: the plant's name, the health
+ * derived from its treatments, the rest phase and the species come with it (P-05). The three keys that only the caller's own
+ * view adds (`lack`, `onWishlist`, `requested`) are left out: they say what the keeper has, not what the friend shares.
+ */
+type FriendVisibleOfferKey = Exclude<keyof ExchangeOffer, "lack" | "onWishlist" | "requested">;
+const OFFER_FIELD: Record<FriendVisibleOfferKey, (typeof SHARED_OTHER.offers)[number] | null> = {
   ownerId: null,
   ownerName: null,
   offerId: null,
@@ -69,8 +75,14 @@ const OFFER_FIELD: Record<keyof FriendOffer, (typeof SHARED_OTHER.offers)[number
   mode: "mode",
   wish: "wish",
   note: "note",
+  // The time stamp orders the list; no view shows it to the friend.
   offeredAt: null,
-  photosShared: null,
+  photosShared: "photo",
+  specimenName: "name",
+  speciesLatin: "species",
+  speciesGerman: "species",
+  health: "health",
+  phase: "phase",
 };
 
 describe("US-QS-32 · F-0259 · Q-147 · QG-D2 the lines of equipment, wishes and offers are the whitelists of core", () => {
@@ -79,9 +91,15 @@ describe("US-QS-32 · F-0259 · Q-147 · QG-D2 the lines of equipment, wishes an
     expect([...named].sort()).toEqual([...SHARED_OTHER.equipment].sort());
   });
 
-  it("US-QS-32 · F-0256 the offer line names the readable keys of FriendOffer, plus the species the list of offers groups by", () => {
+  it("US-QS-32 · F-0256 · P-05 the offer line names every readable key of what a friend receives (ExchangeOffer): name, health, phase and photo too", () => {
     const named = new Set(Object.values(OFFER_FIELD).filter((f) => f !== null));
-    expect([...named, "species"].sort()).toEqual([...SHARED_OTHER.offers].sort());
+    expect([...named].sort()).toEqual([...SHARED_OTHER.offers].sort());
+  });
+
+  it("US-QS-32 · P-05 the health of an offer is derived from treatments, so the 'never' list says the history, not every treatment", () => {
+    expect(neverSharedNames()).not.toContain("Behandlungen");
+    expect(neverSharedNames()).toContain("Behandlungsverlauf");
+    expect(sharedLine("offers")).toContain("offene oder letzte Behandlung");
   });
 
   it("US-QS-32 · F-0256 each kind says in one line what friends see of it, with the same words as the help", () => {
@@ -90,7 +108,7 @@ describe("US-QS-32 · F-0259 · Q-147 · QG-D2 the lines of equipment, wishes an
     );
     expect(sharedLine("wishes")).toBe("Freunde sehen: Art.");
     expect(sharedLine("offers")).toBe(
-      "Freunde sehen: Art, Angebotsform, Tausch oder Abgabe, Wunsch und Hinweis.",
+      "Freunde sehen: Art, Name der Pflanze, Angebotsform, Tausch oder Abgabe, Wunsch, Hinweis, offene oder letzte Behandlung, Ruhephase und Fotos (wenn geteilt).",
     );
   });
 

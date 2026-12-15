@@ -26,8 +26,15 @@ const t = texts(table);
 
 type Token = () => Promise<string | undefined>;
 
-/** The server wants a marker for the new plant: the recipient already holds the species (DM-BES-03, issue 2005). */
-const MARKER_REQUIRED = "specimen.marker_required";
+/**
+ * The refusals that mean the new plant needs a marker of its own: the recipient already holds the species, and the marker or the
+ * name derived from it is taken (DM-BES-03, issue 2005). Once one of them came back, the field stays until the handover is done.
+ */
+const MARKER_CODES: readonly string[] = [
+  "specimen.marker_required",
+  "specimen.marker_taken",
+  "specimen.name_taken",
+];
 
 /** Every list of the exchange changes with an answer or a handover: the requests, the history and my offers. */
 const ALL_SWAP = ["swap"] as const;
@@ -68,6 +75,9 @@ function RequestBody(props: { s: SwapSide; api: string; token: Token; onWritten:
   const write = useWriteAction(props.token, props.onWritten);
   // The handover answers `waiting` or `handed_over`, so its message depends on the answer (P-09).
   const [handed, setHanded] = useState<string | null>(null);
+  // The field of the marker shows from the first refusal that asks for one; a later refusal of the marker keeps it, so the keeper
+  // can change what was typed (issue 2005).
+  const [askMarker, setAskMarker] = useState(false);
   const answer = (a: AnswerInput) => {
     setHanded(null);
     void write.run(
@@ -84,6 +94,7 @@ function RequestBody(props: { s: SwapSide; api: string; token: Token; onWritten:
       async (tk, opts) => {
         const r = await confirmHandover({ api, token: tk }, s.swapId, marker, opts);
         if (r.ok) setHanded(handoverText(s, r.value.status));
+        else if (MARKER_CODES.includes(r.error.code)) setAskMarker(true);
         return r;
       },
       "",
@@ -96,7 +107,7 @@ function RequestBody(props: { s: SwapSide; api: string; token: Token; onWritten:
       <SwapCard
         s={s}
         busy={write.running}
-        markerNeeded={write.error?.code === MARKER_REQUIRED}
+        markerNeeded={askMarker}
         onAnswer={answer}
         onHandover={handover}
       />

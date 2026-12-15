@@ -1234,7 +1234,7 @@ describe("US-QS-32 the page 'Was Freunde sehen' lists the plants, the other shar
     const names = [
       [/^Geräte/, EQUIPMENT_MODE_ADDRESS, /Typ, Name, Modell/],
       [/^Gesuchte Wünsche/, WISHLIST_MODE_ADDRESS, /Art\./],
-      [/^Angebote/, EXCHANGE_PATH, /Art, Angebotsform/],
+      [/^Angebote/, EXCHANGE_PATH, /Art, Name der Pflanze, Angebotsform.*Ruhephase und Fotos/],
     ] as const;
     for (const [name, to, line] of names) {
       const link = await screen.findByRole("link", { name });

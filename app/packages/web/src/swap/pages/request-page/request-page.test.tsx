@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -369,6 +369,40 @@ describe("US-SOZ-11 confirming the handover", () => {
     expect(await screen.findByText(/Die Übergabe ist abgeschlossen/)).toBeTruthy();
     expect(posts[1]?.body).toMatchObject({ marker: "rot" });
   });
+
+  it.each(["specimen.marker_taken", "specimen.name_taken"])(
+    "US-QS-32 Q-120 F-0274 · after marker_required the refusal %s keeps the field Kennzeichen: the recipient changes the marker and the next confirmation sends the new one",
+    async (code) => {
+      const answers = [
+        () => response(409, { error: { code: "specimen.marker_required", text: "raw" } }),
+        () => response(409, { error: { code, text: "raw" } }),
+        () => response(200, { status: "handed_over", receivedSpecimenId: "r1" }),
+      ];
+      const posts = server({ sent: [accepted({ role: "recipient", otherName: "Anna" })] }, () => {
+        const next = answers.shift();
+        return next ? next() : response(500, {});
+      });
+      show();
+      const confirm = async () =>
+        userEvent.click(
+          await screen.findByRole("button", { name: "Erhalt bestätigen: Echte Aloe" }),
+        );
+      await confirm();
+      const field = (await screen.findByLabelText(/Kennzeichen/)) as HTMLInputElement;
+      await userEvent.type(field, "rot");
+      await confirm();
+      await waitFor(() => expect(posts).toHaveLength(2));
+      const again = screen.getByLabelText("Kennzeichen") as HTMLInputElement;
+      expect(again.value).toBe("rot");
+      expect(again.disabled).toBe(false);
+      await userEvent.clear(again);
+      await userEvent.type(again, "blau");
+      await confirm();
+      expect(await screen.findByText(/Die Übergabe ist abgeschlossen/)).toBeTruthy();
+      expect(posts[1]?.body).toMatchObject({ marker: "rot" });
+      expect(posts[2]?.body).toMatchObject({ marker: "blau" });
+    },
+  );
 
   it("US-QS-32 the giver of a plant is told the handover is done in one line; the archive fact is on the refreshed page, once", async () => {
     const data = { received: [accepted({ type: "plant", specimenName: "Probe Pflanze A" })] };

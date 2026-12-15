@@ -14,13 +14,15 @@ export type SharedField = (typeof SHARED_FIELDS)[number];
 
 /**
  * What a friend sees of the other things the keeper shares, by field (US-QS-32, Q-147, F-0256): one line each on the page "Was
- * Freunde sehen". `equipment` stands for `SharedDevice` and `offers` for `FriendOffer`; a wish tells a friend the species only
- * (`FriendWishes`: the asked names, never the list). Contract tests compare each list with its type of core (QG-D2).
+ * Freunde sehen". `equipment` stands for `SharedDevice`; `offers` stands for `ExchangeOffer`, what a friend receives: the
+ * species and the name of the plant, kind, mode, wish and note, the health (derived from its treatments: the open or the last
+ * one), the rest phase and the photos when shared. A wish tells a friend the species only (`FriendWishes`: the asked names,
+ * never the list). Contract tests compare each list with its type of core (QG-D2).
  */
 export const SHARED_OTHER = {
   equipment: ["type", "name", "model", "lightLevel", "note"],
   wishes: ["species"],
-  offers: ["species", "kind", "mode", "wish", "note"],
+  offers: ["species", "name", "kind", "mode", "wish", "note", "health", "phase", "photo"],
 } as const;
 export type SharedKind = keyof typeof SHARED_OTHER;
 

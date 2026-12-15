@@ -283,7 +283,7 @@ describe("US-QS-32 the offer form tells what friends see and who reads the texts
     await userEvent.selectOptions(select, "s1");
     expect(
       await screen.findByText(
-        "Freunde sehen: Art, Angebotsform, Tausch oder Abgabe, Wunsch und Hinweis.",
+        "Freunde sehen: Art, Name der Pflanze, Angebotsform, Tausch oder Abgabe, Wunsch, Hinweis, offene oder letzte Behandlung, Ruhephase und Fotos (wenn geteilt).",
       ),
     ).toBeTruthy();
   });
