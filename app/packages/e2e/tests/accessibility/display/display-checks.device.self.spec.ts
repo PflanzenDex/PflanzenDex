@@ -36,7 +36,7 @@ test.describe("US-DEV-01 self-test: the filters refuse unknown values and defaul
   test("US-DEV-01 the defaults are the three emulated devices, both themes and 100 % text", () => {
     const f = filtersOf({ DEVICE_CHECK_SCREEN: "today" });
     expect(f.devices).toEqual(DEFAULT_DEVICES);
-    expect(DEFAULT_DEVICES).toEqual(["iphone16", "oneplus15r", "large"]);
+    expect(DEFAULT_DEVICES).toEqual(["iphone16", "oneplus15r", "small-android"]);
     expect(f.themes).toEqual(["light", "dark"]);
     expect(f.texts).toEqual(["100"]);
     expect(f.forced).toBe(false);
@@ -56,7 +56,7 @@ test.describe("US-DEV-01 self-test: the filters refuse unknown values and defaul
 
   test("US-DEV-01 an unknown device, theme or text size is refused with the valid values", () => {
     expect(refusalOf({ DEVICE_CHECK_SCREEN: "today", DEVICE_CHECK_DEVICE: "pixel9" })).toContain(
-      "iphone16, oneplus15r, large, phone",
+      "iphone16, oneplus15r, small-android, phone",
     );
     expect(refusalOf({ DEVICE_CHECK_SCREEN: "today", DEVICE_CHECK_THEME: "sepia" })).toContain(
       "light, dark",
@@ -125,13 +125,13 @@ test.describe("US-DEV-01 self-test: the matrix and the flows", () => {
       kind: "screen",
       id: "today",
       screen: "today",
-      device: "large",
+      device: "small-android",
       theme: "dark",
       text: "200",
       forced: true,
     };
-    expect(cellName(cell)).toBe("today-large-dark-200-forced");
-    expect(cellName({ ...cell, forced: false })).toBe("today-large-dark-200");
+    expect(cellName(cell)).toBe("today-small-android-dark-200-forced");
+    expect(cellName({ ...cell, forced: false })).toBe("today-small-android-dark-200");
   });
 
   test("US-DEV-01 the flows folder loads: every flow has a kebab name and a screen of the register", async () => {
@@ -154,8 +154,8 @@ test.describe("US-DEV-01 self-test: the matrix and the flows", () => {
     ).toThrow("kebab");
   });
 
-  test("US-DEV-01 the emulated devices are 393, 424 and 430 px wide", () => {
-    expect(EMULATED_DEVICES.map((d) => d.width)).toEqual([393, 424, 430]);
+  test("US-DEV-01 the emulated devices are 393, 424 and 360 px wide (issue 2908)", () => {
+    expect(EMULATED_DEVICES.map((d) => d.width)).toEqual([393, 424, 360]);
   });
 });
 
