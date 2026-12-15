@@ -26,10 +26,16 @@ const INTERACTIVE = `hover:bg-muted hover:text-foreground ${FOCUS}`;
 /**
  * The heading of a group that stays at the top of its scroll region while the group passes (SG-LIST-06): an opaque surface, so
  * the rows do not show through, and a rest position under the next group's heading. `group-data-[sticky=off]/sections` is the
- * region's switch (`useStickyFit`). On a page the heading sticks below the top bar (SG-LIST-02).
+ * region's switch (`useStickyFit`). On a page the heading sticks below the top bar (SG-LIST-02) and, from `md`, below the
+ * sticky title row (issue 2797): the shell writes both heights (`--header-clearance`, `--title-clearance`), 0 where there is none.
  */
-const STICKY = "sticky top-0 z-10 py-1 group-data-[sticky=off]/sections:static";
+const STICKY = "sticky z-10 py-1 group-data-[sticky=off]/sections:static";
 const SURFACE = { page: "bg-background", layer: "bg-card" } as const;
+/** Where the heading sticks: a page below its bars, a layer at the top of its own region. */
+const TOP = {
+  page: "top-[var(--title-clearance,0px)] tall-window:top-[calc(var(--header-clearance,0px)+var(--title-clearance,0px))]",
+  layer: "top-0",
+} as const;
 
 export type GroupedListProps = {
   /** The name of the section; the section is labelled by it. Without a label the group has no name (the sign-out row). */
@@ -52,7 +58,7 @@ export type GroupedListProps = {
   action?: ReactNode;
   /** The caller brings the group's list (a `ScrollEntries`, an empty line): the children are not wrapped in a group `ul`. */
   free?: boolean;
-  /** The key a jump finds the section by (`data-group-key`, the chips of `GroupSections`). */
+  /** The key that names the section in the DOM (`data-group-key`); a scroll to a row of the page reads it (`scrollPageTo`). */
   groupKey?: string;
   ref?: Ref<HTMLElement>;
 };
@@ -75,9 +81,7 @@ export function GroupedList(props: GroupedListProps) {
         data-group-heading=""
         className={cn(
           "flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1",
-          props.sticky && STICKY,
-          props.sticky === "page" && "tall-window:top-[var(--header-clearance,0px)]",
-          props.sticky && SURFACE[props.sticky],
+          props.sticky && [STICKY, TOP[props.sticky], SURFACE[props.sticky]],
         )}
       >
         <Heading

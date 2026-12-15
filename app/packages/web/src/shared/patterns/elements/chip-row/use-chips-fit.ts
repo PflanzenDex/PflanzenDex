@@ -15,7 +15,7 @@ function subscribeWide(onChange: () => void): () => void {
 }
 
 /** True from 768 px up; without `matchMedia` (jsdom) the row counts as narrow. Follows a change of the width live. */
-export function useWideRow(): boolean {
+function useWideRow(): boolean {
   return useSyncExternalStore(
     subscribeWide,
     () =>

@@ -17,22 +17,17 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// Every group is a section of one list with a heading and its count; the chips jump and no chooser hides a group.
+// Every group is a section of one list with a heading and its count; no chips stand above it and no chooser hides a group
+// (SG-LIST-06, issue 2784).
 export const Default: Story = {
   play: ({ canvasElement }) => {
     const sections = sectionsOf(canvasElement);
     check(sections.length === GROUPS.length, "a group is missing");
     const first = sections[0]?.querySelector("h2")?.textContent;
     check(first === "Flur · 3 Pflanzen", `the heading says "${first}"`);
-    // The chips only jump: none is pressed. Where they do not fit the row the same names stand in a selection field, which
-    // rests on its own name and hides nothing either.
     check(canvasElement.querySelector("[aria-pressed]") === null, "a pressed chip hides groups");
-    const select = canvasElement.querySelector("select");
-    const chips = canvasElement.querySelectorAll('[role="group"] button');
-    check(
-      select !== null ? select.value === "" : chips.length === GROUPS.length,
-      "a chip is missing",
-    );
+    check(canvasElement.querySelector('[role="group"]') === null, "a row of chips stands above");
+    check(canvasElement.querySelector("select") === null, "a chooser hides the groups");
     return Promise.resolve();
   },
 };

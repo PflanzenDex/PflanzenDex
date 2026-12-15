@@ -45,7 +45,6 @@ export const LIST = {
 /** The arguments every story starts from. */
 export const ARGS = {
   label: "Pflanzen",
-  jumpLabel: "Zum Standort springen",
   groups: GROUPS,
   list: LIST,
 };

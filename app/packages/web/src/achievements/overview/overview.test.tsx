@@ -140,7 +140,7 @@ describe("US-ACH-02 achievements overview", () => {
     expect(earned.querySelector("h4 svg")?.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("US-ACH-02 the group choice counts earned of all, e.g. Pflege · 2 von 3", async () => {
+  it("US-ACH-02 the group heading counts earned of all, e.g. Pflege · 2 von 3", async () => {
     serve({
       calmMode: false,
       earnedCount: 2,
@@ -171,18 +171,15 @@ describe("US-ACH-02 achievements overview", () => {
         empty("collecting"),
       ],
     });
-    // The chip jumps to the group and is no filter (SG-LIST-06): it holds no pressed state.
-    const chip = await screen.findByRole("button", { name: "Pflege · 2 von 3" });
-    expect(chip.hasAttribute("aria-pressed")).toBe(false);
-    expect(screen.getByRole("button", { name: "Wachstum · 0 von 2" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Tauschen · 0 von 1" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /\(\d+\)/ })).toBeNull();
     // Every group has its section with the same count in its heading (SG-LIST-08).
     for (const name of ["Pflege · 2 von 3", "Wachstum · 0 von 2", "Tauschen · 0 von 1"])
-      expect(screen.getByRole("heading", { level: 3, name })).toBeTruthy();
+      expect(await screen.findByRole("heading", { level: 3, name })).toBeTruthy();
+    // No chips stand above the sections (SG-LIST-06, issue 2784): the groups are headings, not buttons.
+    expect(screen.queryByRole("group", { name: "Zur Gruppe springen" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /\d+ von \d+/ })).toBeNull();
   });
 
-  it("US-ACH-02 a new account's group choice reads 0 von 3 and shows no section Erreicht, only the open ones", async () => {
+  it("US-ACH-02 a new account's group heading reads 0 von 3 and shows no section Erreicht, only the open ones", async () => {
     const open = (ids: string[]) => ids.map((id) => item(id, { nextStep: step(`${id}.next`) }));
     serve({
       calmMode: false,
@@ -204,8 +201,8 @@ describe("US-ACH-02 achievements overview", () => {
         empty("collecting"),
       ],
     });
-    // The choice carries the fact (SG-LIST-07): no empty "Erreicht" section, no line that repeats the count.
-    expect(await screen.findByRole("button", { name: "Pflege · 0 von 3" })).toBeTruthy();
+    // The heading carries the fact (SG-LIST-07): no empty "Erreicht" section, no line that repeats the count.
+    expect(await screen.findByRole("heading", { level: 3, name: "Pflege · 0 von 3" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: /Erreicht/ })).toBeNull();
     expect(screen.queryByRole("heading", { name: /Erreicht/ })).toBeNull();
     expect(

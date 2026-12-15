@@ -181,22 +181,10 @@ describe("US-QS-19 the plants can be grouped by care phase or by location", () =
     expect(screen.getByTestId("address").textContent).toBe("/collection?view=plants&sheet=view");
   });
 
-  it("US-QS-15 · US-QS-19 · SG-LIST-06 · SG-LIST-08 grouped by location every place is a section with its count; the unknown place stands last with its one action; the chips only jump", async () => {
+  it("US-QS-15 · US-QS-19 · SG-LIST-06 · SG-LIST-08 grouped by location every place is a section with its count; the unknown place stands last with its one action; no chips stand above", async () => {
     renderAt("/collection?view=plants&group=location");
-    const row = await screen.findByRole("group", { name: "Zum Standort springen" });
-    expect(
-      within(row)
-        .getAllByRole("button")
-        .map((b) => [
-          b.textContent,
-          b.hasAttribute("aria-pressed"),
-          b.querySelector("svg") !== null,
-        ]),
-    ).toEqual([
-      ["Flur (1)", false, false],
-      ["Wohnzimmer (2)", false, false],
-      ["Standort unbekannt (1)", false, false],
-    ]);
+    // No row of chips stands above the sections (SG-LIST-06, issue 2784): the sticky headings are the way through the list.
+    expect(screen.queryByRole("group", { name: "Zum Standort springen" })).toBeNull();
     // Every place stands in the one list, in the order of the summary; no chooser hides one.
     // The default text matcher turns the no-break space into a plain one, so the first heading is awaited by its place (SG-TYPE-07).
     await screen.findByRole("heading", { level: 3, name: /^Flur · Lichtzone unbekannt/ });
@@ -215,8 +203,9 @@ describe("US-QS-19 the plants can be grouped by care phase or by location", () =
       "Wohnzimmer",
       "unplaced",
     ]);
-    expect(within(sections[1]).getAllByRole("listitem")).toHaveLength(2);
-    expect(within(sections[0]).getAllByRole("listitem")).toHaveLength(1);
+    // Every group loads its own plants, so the rows arrive after the headings.
+    expect(await within(sections[1]).findAllByRole("listitem")).toHaveLength(2);
+    expect(await within(sections[0]).findAllByRole("listitem")).toHaveLength(1);
     // The group of the unknown value carries one plain action that sets it (SG-LIST-06), and no other group does.
     const unknown = within(sections[2]);
     // The plants of the group are links to their pages (FX-41.2); the one action is the only link that is no plant.
@@ -229,8 +218,7 @@ describe("US-QS-19 the plants can be grouped by care phase or by location", () =
       "/today/hints",
     );
     expect(within(sections[0]).queryByRole("link", { name: "Standort setzen" })).toBeNull();
-    // A jump writes nothing into the address (SG-NAV-02).
-    await userEvent.click(within(row).getByRole("button", { name: /Wohnzimmer/ }));
+    // The sections write nothing into the address (SG-NAV-02).
     expect(screen.getByTestId("address").textContent).toBe(
       "/collection?view=plants&group=location",
     );
@@ -250,8 +238,8 @@ describe("US-QS-19 the plants can be grouped by care phase or by location", () =
       (u) => seen.push(u),
     );
     renderAt("/collection?view=plants&group=location");
-    const row = await screen.findByRole("group", { name: "Zum Standort springen" });
-    expect(within(row).getByRole("button", { name: /^Wohnzimmer \(120\)$/ })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: /^Wohnzimmer · Zone 2 · 120/ })).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Zum Standort springen" })).toBeNull();
     expect(await screen.findAllByRole("list", { name: "Pflanzen" })).toHaveLength(2);
     expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
     const groupCalls = seen.filter((u) => u.pathname === "/specimens/cards");

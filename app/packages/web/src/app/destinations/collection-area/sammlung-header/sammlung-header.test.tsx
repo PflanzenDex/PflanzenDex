@@ -1,13 +1,18 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import {
   expectLargeTitle,
   renderInTopBar,
 } from "@/shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot.test-helpers";
 import { SammlungHeader } from "./sammlung-header";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 describe("US-QS-15 the title area at a larger text size (issue 1019)", () => {
   it("US-QS-15 the header action goes below the heading when there is no room beside it: the row wraps and the title block may shrink", () => {
@@ -123,4 +128,82 @@ describe("US-QS-32 · SG-HEAD-01 the title of a destination with modes is its la
       expect(screen.getByRole("group", { name: "Ansicht der Sammlung" })).toBeTruthy();
     },
   );
+});
+
+describe("US-QS-32 · #2797 the stuck title row keeps room below it and tells the group headings how tall it is", () => {
+  const observers: (() => void)[] = [];
+  let height = 72;
+  const clearance = () => document.documentElement.style.getPropertyValue("--title-clearance");
+  const header = () =>
+    render(
+      <SammlungHeader
+        view="plants"
+        options={[{ value: "plants", label: "Pflanzen" }]}
+        onChoose={vi.fn()}
+        caption="3 Pflanzen"
+      />,
+    );
+
+  beforeEach(() => {
+    observers.length = 0;
+    height = 72;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private readonly callback: () => void) {
+          observers.push(callback);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {
+          observers.splice(observers.indexOf(this.callback), 1);
+        }
+      },
+    );
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return { height: this.hasAttribute("data-title-row") ? height : 0 } as DOMRect;
+    });
+  });
+
+  it("US-QS-32 · #2797 the stuck title row has room below its text (padding, so the surface covers the gap), not outside it as a margin", () => {
+    setViewportWidth(1024);
+    header();
+    const row = screen.getByRole("heading", { level: 1 }).closest("[data-title-row]");
+    expect(row?.className).toContain("md:sticky");
+    expect(row?.className).toContain("md:pb-1.5");
+    expect(row?.className).not.toContain("md:mb-1.5");
+  });
+
+  it("US-QS-32 · #2797 from md the height of the title row is written as `--title-clearance`, and it follows the row when the row changes", () => {
+    setViewportWidth(1024);
+    header();
+    expect(clearance()).toBe("72px");
+    height = 96;
+    act(() => observers.forEach((callback) => callback()));
+    expect(clearance()).toBe("96px");
+  });
+
+  it("US-QS-32 · #2797 the value goes when the page does: no stale room for the next page", () => {
+    setViewportWidth(1024);
+    const view = header();
+    expect(clearance()).toBe("72px");
+    view.unmount();
+    expect(clearance()).toBe("");
+  });
+
+  it("US-QS-32 · #2797 below md the row is in the top bar and nothing sticks under it: no clearance", () => {
+    setViewportWidth(360);
+    header();
+    expect(clearance()).toBe("");
+  });
+
+  it("US-QS-32 · #2797 crossing md writes and removes the value, so a turned tablet does not keep a stale height", () => {
+    setViewportWidth(1024);
+    header();
+    expect(clearance()).toBe("72px");
+    act(() => setViewportWidth(360));
+    expect(clearance()).toBe("");
+  });
 });

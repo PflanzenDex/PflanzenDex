@@ -127,14 +127,14 @@ function NoHit(props: { onReset: () => void }) {
 /**
  * The species by family (SG-LIST-06): every family is a section of one scrolling list, in the order of the sort, the species
  * without a known family last. The caption says "Artenzahl unbekannt" without the catalog tree (US-POK-03), never guessed
- * (P-08). The chips jump to a family.
+ * (P-08).
  */
 function Families(props: { result: ReturnType<typeof browsePokedex>; level: 2 | 3 }) {
   const groups: SectionGroup<CaughtSpecies>[] = props.result.groups.map((g) => {
     const name = g.family === null ? ui("browse.noFamily") : g.family;
     const german = g.familyGerman === null ? "" : ` (${g.familyGerman})`;
-    // Without a family there is no family total to compare with: "1 Art" (P-08). The chip to jump carries the short count,
-    // the caption of the section names its nouns (F-0142).
+    // Without a family there is no family total to compare with: "1 Art" (P-08). The heading names the short count and its nouns
+    // (F-0142).
     const caption = g.family === null ? plural(g.caught) : familyCaption(g.caught, g.total);
     return {
       key: g.family ?? "none",
@@ -148,7 +148,6 @@ function Families(props: { result: ReturnType<typeof browsePokedex>; level: 2 | 
   return (
     <GroupSections
       label={ui("browse.label")}
-      jumpLabel={ui("familyJump")}
       level={props.level}
       groups={groups}
       list={{

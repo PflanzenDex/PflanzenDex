@@ -59,7 +59,6 @@ export function FriendsNewsPage(props: { api: string; token: Token }) {
         <NewPlantsCloseNote news={banner} offline={offline} />
         <GroupSections
           label={t("feed.list")}
-          jumpLabel={t("news.groups")}
           in="page"
           level={2}
           groups={groupsOf(banner)}

@@ -6,16 +6,16 @@ import { GroupedList } from "../../grouped-list";
 /** One group of a grouped list: its entries, its count and what stands in its section (SG-LIST-06, SG-LIST-08). */
 export type SectionGroup<T> = {
   key: string;
-  /** The name of the group: the chip that jumps to it, and the start of its heading. */
+  /** The name of the group: the start of its heading. */
   label: string;
   /** The heading when it is not "<label> · <count>", for example with a zone or a total that is not loaded yet. */
   heading?: ReactNode;
   items: readonly T[];
-  /** All entries of the group on the server, when they are not all loaded (FR-BES-23); the heading and the chip show it. */
+  /** All entries of the group on the server, when they are not all loaded (FR-BES-23); the heading shows it. */
   count?: number;
   /**
-   * What the count says in words, "5 Pflanzen" or "2 von 3" (US-ACH-02): the heading reads "Zone 3 · 5 Pflanzen" and the chip
-   * "Zone 3 · 5 Pflanzen" instead of "Zone 3 (5)". Without it the count is a bare number.
+   * What the count says in words, "5 Pflanzen" or "2 von 3" (US-ACH-02): the heading reads "Zone 3 · 5 Pflanzen"
+   * instead of "Zone 3 · 5". Without it the count is a bare number.
    */
   countText?: string;
   /** The server paging of the group's entries (see `EntriesPaging`): each group loads and ends on its own. */

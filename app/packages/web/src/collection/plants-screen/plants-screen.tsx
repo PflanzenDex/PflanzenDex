@@ -29,7 +29,7 @@ type Props = LayerProps & {
   embedded?: boolean;
   /** The bar of the destination takes the action "+" (SG-HEAD-05); without it the screen's own header carries it. */
   onBarActions?: ReportActions;
-  /** Groups the plants by location and zone: one section per location, chips jump to it (SG-LIST-06). */
+  /** Groups the plants by location and zone: one section per location (SG-LIST-06). */
   groupBy?: "location";
   /** The plants as the server pages them (FR-BES-23): `cards` of the layer props are the loaded ones of this list. */
   plants: CardPages;

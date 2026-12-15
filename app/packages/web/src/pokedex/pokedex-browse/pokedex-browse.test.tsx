@@ -225,23 +225,11 @@ describe("US-POK-08 sort", () => {
     expect(within(layer).getByText(/Artenzahl der Gattungen ist noch unbekannt/)).toBeTruthy();
   });
 
-  it("US-POK-08 · US-QS-15 · SG-LIST-06 · SG-LIST-08 by family: every family is a section with its count, the chips only jump (US-QS-32, F-0142)", async () => {
+  it("US-POK-08 · US-QS-15 · SG-LIST-06 · SG-LIST-08 by family: every family is a section with its count, no chips stand above (US-QS-32, F-0142)", async () => {
     await open();
     await sortBy("Familie");
-    const jump = screen.getByRole("group", { name: "Zur Familie springen" });
-    // The chips are no filter: none is pressed and none carries a check icon (SG-LIST-06).
-    expect(
-      within(jump)
-        .getAllByRole("button")
-        .map((b) => [
-          b.textContent,
-          b.hasAttribute("aria-pressed"),
-          b.querySelector("svg") !== null,
-        ]),
-    ).toEqual([
-      ["Asphodelaceae · 1 Art", false, false],
-      ["Moraceae · 2 Arten", false, false],
-    ]);
+    // No row of chips stands above the sections (SG-LIST-06, issue 2784): the sticky family headings are the way through the list.
+    expect(screen.queryByRole("group", { name: "Zur Familie springen" })).toBeNull();
     // Every family is on the page: no chooser hides one (owner decision 2026-11-22).
     expect(shown()).toEqual(["Aloe vera", "Ficus lyrata", "Ficus elastica"]);
     // The caption names its nouns and says why there is no total: "n Arten gefangen · Artenzahl unbekannt" (SG-STATE-06, SG-FMT-03, P-08).
@@ -260,11 +248,6 @@ describe("US-POK-08 sort", () => {
   it("US-POK-08 · SG-LIST-06 a species without a known family is grouped under 'Ohne bekannte Familie', last", async () => {
     await open([species("Citrus limon"), ...caught]);
     await sortBy("Familie");
-    const jump = screen.getByRole("group", { name: "Zur Familie springen" });
-    const labels = within(jump)
-      .getAllByRole("button")
-      .map((b) => b.textContent);
-    expect(labels.at(-1)).toContain("Ohne bekannte Familie");
     const sections = screen.getAllByRole("region").filter((r) => r.hasAttribute("data-group-key"));
     const last = sections.at(-1) as HTMLElement;
     expect(last.querySelector("h2")?.textContent).toContain("Ohne bekannte Familie");

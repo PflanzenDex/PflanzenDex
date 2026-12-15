@@ -447,13 +447,8 @@ describe("US-QS-32 the page on Heute is flat grouped rows: one section per frien
     render(<Today />);
     await userEvent.click(await screen.findByRole("link", { name: "4 Neu bei Freunden" }));
     const layer = await page();
-    // The chips jump to a section, in the same order (SG-LIST-06).
-    const chips = within(layer).getByRole("group", { name: "Zur Gruppe springen" });
-    expect(
-      within(chips)
-        .getAllByRole("button")
-        .map((b) => b.textContent),
-    ).toEqual(["Clara · 3\u00a0Pflanzen", "Lars · 1\u00a0Pflanze", "Gelesen · 1\u00a0Pflanze"]);
+    // There are no chips above the sections (SG-LIST-06, issue 2784): the headings are the way through the list.
+    expect(within(layer).queryByRole("group", { name: "Zur Gruppe springen" })).toBeNull();
     expect(
       within(layer)
         .getAllByRole("heading", { level: 2 })
@@ -464,12 +459,12 @@ describe("US-QS-32 the page on Heute is flat grouped rows: one section per frien
     expect(within(read).queryByRole("link", { name: /Glücksfeder/ })).toBeNull();
   });
 
-  it("US-QS-15 · US-QS-32 a jump writes nothing into the address, and leaving the page marks what it showed, so the next visit starts at the first section", async () => {
+  it("US-QS-15 · US-QS-32 the address stays on the page, and leaving it marks what it showed, so the next visit starts at the first section", async () => {
     const { posts } = server(twoFriends());
     render(<Today />);
     await userEvent.click(await screen.findByRole("link", { name: "4 Neu bei Freunden" }));
     const layer = await page();
-    await userEvent.click(within(layer).getByRole("button", { name: "Lars · 1\u00a0Pflanze" }));
+    expect(within(layer).getByRole("heading", { name: "Lars · 1\u00a0Pflanze" })).toBeTruthy();
     expect(screen.getByLabelText("Adresse").textContent).toBe("/today/news");
     await leave();
     await vi.waitFor(() => expect(posts).toHaveLength(1));

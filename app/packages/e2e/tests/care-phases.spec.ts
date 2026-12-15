@@ -94,7 +94,7 @@ async function openPhaseGrouping(page: Page): Promise<void> {
 
 /**
  * The grouping shows each plant with the phase of today, its target location and what the view says next: the groups are
- * sections of one list with a count each, and the chips only jump to them (US-QS-15, SG-LIST-06; US-PHA-01, P-08, P-09).
+ * sections of one list with a count each, and no chips stand above them (US-QS-15, SG-LIST-06; US-PHA-01, P-08, P-09).
  */
 async function expectPhases(
   page: Page,
@@ -108,15 +108,10 @@ async function expectPhases(
   const [DORMANCY, GROWTH] = ["Ruhephase · 2 Pflanzen", "Wachstumsphase · 1 Pflanze"] as const;
   const dormancy = page.getByRole("region", { name: DORMANCY, exact: true });
   const growth = page.getByRole("region", { name: GROWTH, exact: true });
-  const chips = page.getByRole("group", { name: "Zur Pflegephase springen" }); // from 768 px, else a select
-  const select = page.getByRole("combobox", { name: "Zur Pflegephase springen" });
-  await expect(chips.or(select)).toBeVisible();
-  const onPhone = await select.isVisible();
-  const labels = ["Zur Pflegephase springen", DORMANCY, GROWTH];
-  if (onPhone) await expect(select.getByRole("option")).toHaveText(labels);
-  else
-    for (const group of labels.slice(1))
-      await expect(chips.getByRole("button", { name: group, exact: true })).toBeVisible();
+  // No chips stand above the sections (SG-LIST-06, issue 2784): each phase is a section with its heading and its count.
+  await expect(dormancy.getByRole("heading", { level: 3 })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Zur Pflegephase springen" })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Zur Pflegephase springen" })).toHaveCount(0);
   // Dormancy today: the plant at Fensterbank stands off its target Keller, so the row carries the one action that moves it
   // (US-QS-32, SG-LIST-03). The row is named by the plant's title and names the target it has to move to.
   await expect(row(ruhe)).toContainText("Soll-Standort: Keller");
@@ -127,9 +122,8 @@ async function expectPhases(
   await expect(row(profil)).not.toContainText("Standort");
   await expect(dormancy.getByRole("listitem")).toHaveCount(2);
   await axeReport(page, info, "carePhases-list", { blocking: true });
-  // Growth today: no target location, so it is unknown and the view says what to do (P-08, P-09); the jump leads to its section.
-  if (onPhone) await select.selectOption({ label: GROWTH });
-  else await chips.getByRole("button", { name: GROWTH, exact: true }).click();
+  // Growth today: no target location, so it is unknown and the view says what to do (P-08, P-09); the keeper scrolls to its section.
+  await growth.getByRole("heading", { level: 3 }).scrollIntoViewIfNeeded();
   await expect(growth.getByRole("heading", { level: 3 })).toBeInViewport();
   await expect(growth.getByRole("listitem")).toHaveCount(1);
   await expect(row(wachs)).toContainText("Nächster Wechsel zur Ruhephase:");
