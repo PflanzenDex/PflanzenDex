@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { SwitchRow } from "@/shared/lists/switch-row/switch-row";
 import { HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
+import { cn } from "@/shared/lib/utils";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -73,7 +74,10 @@ function CalmModeSwitch(props: { api: string; token: Token; settings: Achievemen
 }
 
 /** A row of the settings list that is not a switch: the `li` takes the hairline and the 16 px sides of its neighbours. */
-const ROW = `${HAIRLINE} flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-x-3 px-4 py-1`;
+const ROW = cn(
+  HAIRLINE,
+  "flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-x-3 px-4 py-1",
+);
 
 /**
  * Calm mode (US-ACH-08), a switch row of the settings list (US-ACC-02, US-QS-32): hides every game element of epic ACH. It is
@@ -98,7 +102,7 @@ export function CalmModeSection(props: { api: string; token: Token }) {
     );
   if (settings.value === undefined)
     return (
-      <li className={`${HAIRLINE} min-w-0 px-4 py-3`}>
+      <li className={cn(HAIRLINE, "min-w-0 px-4 py-3")}>
         <SkeletonGroup label={t("loading")} className="flex min-w-0 flex-col">
           <Skeleton className="h-6 w-full" />
         </SkeletonGroup>

@@ -5,9 +5,6 @@ import table from "../../views/views.de.json";
 
 const ui = texts(table);
 
-/** What a row shows when a value cannot be read (P-08). */
-export const UNKNOWN = "unbekannt";
-
 /** The display name of a row: "Name unbekannt" while none is saved, so the label says what is unknown (SG-STATE-06, F-0315). */
 export const nameValue = (name: string | null | undefined): string =>
   name ? name : ui("row.nameUnknown");

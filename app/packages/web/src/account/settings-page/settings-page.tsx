@@ -7,9 +7,20 @@ import { loadProfile, type AccountProfile } from "../api/account-api";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { SettingsRow } from "./groups/settings-row/settings-row";
 import { SettingsPageSkeleton } from "./settings-page.skeleton";
+import { SETTINGS_LAYER } from "../index";
 import { useSettingsLayers, type SettingsLayer } from "./use-settings-layers/use-settings-layers";
 
 type Token = () => Promise<string | undefined>;
+
+/** The layers of the groups, in the order of their rows; the sheet register reads the ids from this list (SR-2). */
+const LAYER_IDS = [
+  SETTINGS_LAYER.notifications,
+  SETTINGS_LAYER.privacy,
+  SETTINGS_LAYER.style,
+  SETTINGS_LAYER.control,
+  SETTINGS_LAYER.wishlist,
+  SETTINGS_LAYER.light,
+] as const;
 
 const row = (l: SettingsLayer) => (
   <SettingsRow key={l.id} id={l.id} title={l.title} value={l.value} />
@@ -41,9 +52,9 @@ function Groups(props: { api: string; token: Token; profile: AccountProfile; aft
         </GroupedList>
         {props.after}
       </div>
-      {Object.values(layers).map((l) => (
-        <LayerSheet key={l.id} id={l.id} title={l.title} editsStored>
-          {l.body}
+      {LAYER_IDS.map((id) => (
+        <LayerSheet key={id} id={id} title={layers[id].title} editsStored>
+          {layers[id].body}
         </LayerSheet>
       ))}
     </>
