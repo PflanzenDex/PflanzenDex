@@ -8,7 +8,7 @@ import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { useRequest } from "../../../shared/data";
 import { loadOfferPhotos } from "../../api/own-photos-api";
 import { ExchangeRow } from "../exchange-row/exchange-row";
-import { MODE_TEXT, TYPE_TEXT } from "../offer-form/health-text";
+import { MODE_TEXT, OFFER_STATUS_TEXT, TYPE_TEXT } from "../offer-form/health-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../swap.de.json";
 
@@ -18,7 +18,7 @@ const PHOTOS_KEY = ["swap", "offer-photos"] as const;
 
 /** The state of an offer as the meta line says it (US-SOZ-08): "Steckling · Tauschen · Offen" (#2050). */
 export const ownOfferMeta = (o: Pick<OfferView, "type" | "mode" | "status">): string =>
-  `${TYPE_TEXT[o.type]} · ${MODE_TEXT[o.mode]} · ${t(`offers.status.${o.status}`)}`;
+  `${TYPE_TEXT[o.type]} · ${MODE_TEXT[o.mode]} · ${OFFER_STATUS_TEXT[o.status]}`;
 
 /**
  * My offers (US-SOZ-08, US-QS-32): one flat row for each, the newest own photo of the plant, the plant's name, one meta line

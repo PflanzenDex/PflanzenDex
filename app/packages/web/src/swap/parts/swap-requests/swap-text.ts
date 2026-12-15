@@ -10,7 +10,7 @@ export const PLANT_TYPE: SwapSide["type"] = "plant";
 export const STATUS_TEXT: Record<SwapSide["status"], string> = {
   requested: t("swap.status.requested"),
   accepted: t("swap.status.accepted"),
-  handed_over: t("swap.status.handed_over"),
+  handed_over: t("swap.status.handedOver"),
   declined: t("swap.status.declined"),
   canceled: t("swap.status.canceled"),
   withdrawn: t("swap.status.withdrawn"),
@@ -18,9 +18,9 @@ export const STATUS_TEXT: Record<SwapSide["status"], string> = {
 
 /** Why the system ended a swap on its own (P-10: nothing disappears without a reason). */
 export const CAUSE_TEXT = {
-  already_given: t("swap.cause.already_given"),
-  friendship_ended: t("swap.cause.friendship_ended"),
-  offer_withdrawn: t("swap.cause.offer_withdrawn"),
+  already_given: t("swap.cause.alreadyGiven"),
+  friendship_ended: t("swap.cause.friendshipEnded"),
+  offer_withdrawn: t("swap.cause.offerWithdrawn"),
 } as const;
 
 export const swapTitle = (s: SwapSide): string =>

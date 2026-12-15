@@ -20,7 +20,7 @@ const entryName = (e: MatchEntry) =>
 /** What became of the offer, in words (US-TAU-06): nothing is conveyed by color alone (NFR-13). */
 const STATE_TEXT: Record<Exclude<MatchEntry["state"], "open">, string> = {
   requested: t("match.entry.state.requested"),
-  wish_done: t("match.entry.state.wish_done"),
+  wish_done: t("match.entry.state.wishDone"),
   unavailable: t("match.entry.state.unavailable"),
 };
 

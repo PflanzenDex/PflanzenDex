@@ -6,7 +6,7 @@ import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta"
 import { texts } from "@/shared/lib/text-rules/texts";
 import { entityKey, useInvalidate, useWriteAction } from "../../../shared/data";
 import { loadExchange, OFFERS_KEY, withdrawOffer } from "../../api/offers-api";
-import { MODE_TEXT, TYPE_TEXT } from "../../parts/offer-form/health-text";
+import { MODE_TEXT, OFFER_STATUS_TEXT, TYPE_TEXT } from "../../parts/offer-form/health-text";
 import { OfferFacts } from "../../parts/offer-facts/offer-facts";
 import { WriteNotice } from "../../parts/write-notice/write-notice";
 import { EntryPage, listAddress } from "../entry-page/entry-page";
@@ -24,7 +24,7 @@ function OfferBody(props: { offer: OfferView; api: string; token: Token; onWritt
     <div className="grid min-w-0 gap-2 break-words">
       <WriteNotice message={write.message} error={write.error} />
       <span className="flex">
-        <Badge variant={active ? "default" : "outline"}>{t(`offers.status.${o.status}`)}</Badge>
+        <Badge variant={active ? "default" : "outline"}>{OFFER_STATUS_TEXT[o.status]}</Badge>
       </span>
       <span className="text-sm">{metaParts(`${TYPE_TEXT[o.type]} · ${MODE_TEXT[o.mode]}`)}</span>
       <OfferFacts offer={o} />
