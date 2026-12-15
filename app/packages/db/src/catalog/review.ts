@@ -3,6 +3,7 @@ import { withAccount } from "../kernel/index.ts";
 import type { SpeciesRepointer } from "./references/repointer.ts";
 import { lockedTwin } from "./species/latin-twin.ts";
 import { COLUMNS } from "./review-columns.ts";
+import { listDecidedCases } from "./review-decided.ts";
 import { takeBackApproval } from "./review-take-back.ts";
 
 // The shapes are the types of `core` (type-only import through its public entry, AB-2).
@@ -10,6 +11,7 @@ import type {
   ApprovalUse,
   ApprovedDuplicate,
   ApprovedTwin,
+  DecidedRow,
   MergeOutcome,
   ReviewCase,
   ReviewStatus,
@@ -178,6 +180,11 @@ export class ReviewPostgres {
       if ((e as { code?: string }).code === UNIQUE_VIOLATION) return "conflict";
       throw e;
     }
+  }
+
+  /** "Entschieden" (US-BES-10, Q-160): decided species cases, newest first (see `listDecidedCases`). */
+  listDecided(userId: string, limit: number): Promise<readonly DecidedRow[]> {
+    return listDecidedCases(this.pool, userId, limit);
   }
 
   /** Takes an approval back (US-BES-10, Q-165): the function `take_back_approval`, see `takeBackApproval`. */

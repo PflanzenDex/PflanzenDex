@@ -1,4 +1,10 @@
-import { catalogList, catalogMerge, catalogReview, catalogTakeBack } from "@pflanzendex/core";
+import {
+  catalogDecided,
+  catalogList,
+  catalogMerge,
+  catalogReview,
+  catalogTakeBack,
+} from "@pflanzendex/core";
 import {
   IdempotencyPostgres,
   ReviewPostgres,
@@ -32,6 +38,10 @@ export function reviewRoutes(
 
   routes.get("/review", async (c) => {
     const r = await catalogList(review, species, c.get("account").id);
+    return r.ok ? c.json(r.value) : c.json(errorBody(r.error), statusFor(r.error));
+  });
+  routes.get("/review/decided", async (c) => {
+    const r = await catalogDecided(review, c.get("account").id);
     return r.ok ? c.json(r.value) : c.json(errorBody(r.error), statusFor(r.error));
   });
   routes.post("/review/:id/decide", async (c) =>

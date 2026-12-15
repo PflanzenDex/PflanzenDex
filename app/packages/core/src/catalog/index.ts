@@ -3,6 +3,8 @@ export { catalogCurate, catalogPropose } from "./propose";
 export { catalogList } from "./review/list";
 export { catalogMerge } from "./review/merge";
 export { catalogTakeBack } from "./review/take-back";
+export { catalogDecided, DECIDED_LIMIT } from "./review/decided";
+export type { DecidedDecision, DecidedEntry, DecidedList } from "./review/decided";
 export { checkApprovalReadiness } from "./review/approval";
 export { DECISION_STATUS_REJECTED, PROPOSAL_STATUS_PROPOSAL, isApprovedSpecies } from "./types";
 export type {
@@ -16,6 +18,7 @@ export type {
   ApprovedDuplicate,
   ReviewDecision,
   ApprovalUse,
+  DecidedRow,
 } from "./types";
 export type { NearSpelling, ReviewEntry, ReviewList, SimilarSpecies } from "./review/list";
 export type { ApprovalIssue } from "./review/approval";

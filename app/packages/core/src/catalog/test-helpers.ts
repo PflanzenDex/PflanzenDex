@@ -4,11 +4,16 @@ import { speciesPropose } from "./species/naming/propose";
 import { InMemorySpecies } from "./species/test-helpers";
 import { catalogPropose } from "./propose";
 import { takeBackFake } from "./review/take-back-fake";
+import { decidedFake } from "./review/decided-fake";
+import { FULL } from "./review/review-sample";
+
+export { FULL };
 import {
   OPEN,
   type ApprovalUse,
   type ApprovedDuplicate,
   type ApprovedTwin,
+  type DecidedRow,
   type MergeMoved,
   type ReviewDecision,
   type MergeOutcome,
@@ -65,6 +70,10 @@ export class InMemoryReview implements ReviewStore {
           (z) => z.status !== "rejected" && z.status !== "reviewed" && z.status !== "merged",
         )
       : [];
+  }
+
+  async listDecided(userId: string, limit: number): Promise<readonly DecidedRow[]> {
+    return decidedFake(this.rows, await this.roles(userId), limit);
   }
 
   async decide(
@@ -135,21 +144,6 @@ export class InMemoryReview implements ReviewStore {
     return { reviewCase: merged, moved: this.moved };
   }
 }
-
-/** Two plant keepers, an operator and a reviewer share one catalog; used by the review tests (US-BES-10). */
-export const FULL = {
-  latinName: "Dracaena trifasciata",
-  germanName: "Bogenhanf",
-  synonyms: ["Sansevieria trifasciata"],
-  difficulty: 1,
-  standardLevel: 2,
-  lightDemandLux: 15000,
-  softLeaf: false,
-  growthMeasure: "height",
-  etiolationSigns: "Blätter werden schmal und kippen zur Seite.",
-  successCriteria: "Neue Blätter wachsen aufrecht und kräftig gefärbt.",
-  source: "RHS",
-};
 
 export class ReviewWorld {
   readonly species: InMemorySpecies;

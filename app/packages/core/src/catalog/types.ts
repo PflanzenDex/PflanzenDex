@@ -97,6 +97,18 @@ export interface ApprovalUse {
   readonly careProfiles: number;
 }
 
+/** A decided species case as the adapter reads it (US-BES-10 "Entschieden"); the operation cuts it to its fields. */
+export interface DecidedRow {
+  readonly id: string;
+  readonly status: "reviewed" | "rejected" | "merged";
+  readonly reason: string | null;
+  /** ISO timestamp (UTC) of the decision (the guard trigger sets it on each decision). */
+  readonly decidedAt: string;
+  readonly latinName: string | null;
+  /** Latin name of the species a merged proposal was folded into. */
+  readonly mergedIntoLatinName: string | null;
+}
+
 /** Persistence port (adapter in `db`). The adapter additionally enforces the rights via row rule and trigger. */
 export interface ReviewStore {
   /** Roles of the signed-in account (empty = plant keeper). */
@@ -110,6 +122,8 @@ export interface ReviewStore {
   find(userId: string, id: string): Promise<ReviewCase | null>;
   /** Open cases (all) and the latest operator batches, for reviewers only (the adapter enforces it, P-04). */
   listForReview(userId: string): Promise<readonly ReviewCase[]>;
+  /** Decided species cases, newest decision first, at most `limit` (US-BES-10 "Entschieden"); reviewers only. */
+  listDecided(userId: string, limit: number): Promise<readonly DecidedRow[]>;
   decide(
     userId: string,
     id: string,

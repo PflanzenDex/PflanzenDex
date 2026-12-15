@@ -505,3 +505,45 @@ describe("US-BES-10 take back an approval over HTTP (Q-165)", () => {
     expect(await statusOfSpecies(p.speciesId)).toBe("reviewed");
   });
 });
+
+describe("US-BES-10 Entschieden over HTTP (Q-160)", () => {
+  it("US-BES-10 Entschieden needs a token; a plant keeper gets access.denied and reads no decision", async () => {
+    expect((await call(null, "GET", "/review/decided")).status).toBe(401);
+    expect(await call(subKeeper, "GET", "/review/decided")).toMatchObject({
+      status: 403,
+      body: { error: { code: "access.denied" } },
+    });
+  });
+
+  it("US-BES-10 the reviewer reads the decided cases newest decision first, with decision, date and reason, and no other field", async () => {
+    const approved = await approve(subKeeper);
+    const rejected = await propose(subKeeper);
+    const refused = await call(subOperator, "POST", `/review/${rejected.caseId}/decide`, {
+      status: "rejected",
+      reason: "Quelle fehlt",
+    });
+    expect(refused.status).toBe(200);
+
+    const list = await call(subOperator, "GET", "/review/decided");
+    expect(list.status).toBe(200);
+    expect(Object.keys(list.body).sort()).toEqual(["entries", "more"]);
+    expect(typeof list.body["more"]).toBe("boolean");
+    const entries = list.body["entries"] as Array<Record<string, unknown>>;
+    const ids = entries.map((e) => e["id"]);
+    expect(ids.indexOf(rejected.caseId)).toBeGreaterThanOrEqual(0);
+    expect(ids.indexOf(rejected.caseId)).toBeLessThan(ids.indexOf(approved.caseId));
+    const byId = (id: string) => entries.find((e) => e["id"] === id);
+    expect(byId(approved.caseId)).toMatchObject({ decision: "approved", mergedInto: null });
+    expect(byId(approved.caseId)?.["latinName"]).toEqual(expect.stringContaining(run));
+    // A rejected keeper species is hidden from reviewers by its row rule, so its name stays null (P-05; the Q-160
+    // privacy assumption waits for the owner's decision, see review-decided.test.ts in packages/db).
+    expect(byId(rejected.caseId)).toEqual({
+      id: rejected.caseId,
+      decision: "rejected",
+      decidedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/),
+      latinName: null,
+      reason: "Quelle fehlt",
+      mergedInto: null,
+    });
+  });
+});
