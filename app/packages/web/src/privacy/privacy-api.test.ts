@@ -15,7 +15,11 @@ const signInAs = (sub: string) =>
 
 const archive = () =>
   vi.fn<typeof fetch>(
-    async () => new Response("zip", { status: 200, headers: { "x-missing-photos": "2" } }),
+    async () =>
+      new Response("zip", {
+        status: 200,
+        headers: { "x-missing-photos": "2", "x-photo-count": "7" },
+      }),
   );
 
 afterEach(() => {
@@ -33,12 +37,13 @@ describe("US-QS-07 · the export of a stale tab (P-04, P-05)", () => {
     expect(!r.ok && r.error.code).toBe("access.account_in_other_tab");
   });
 
-  it("US-QS-07 the device still signed in as the tab's account A: the archive comes with its count of missing photos", async () => {
+  it("US-QS-07 the device still signed in as the tab's account A: the archive comes with its count of photos and of missing photos", async () => {
     tabAccount.sub = "A";
     signInAs("A");
     const fetchFn = archive();
     const r = await fetchExport("http://api", "token-of-A", fetchFn);
     expect(fetchFn).toHaveBeenCalledTimes(1);
     expect(r.ok && r.value.missingPhotos).toBe(2);
+    expect(r.ok && r.value.photos).toBe(7);
   });
 });

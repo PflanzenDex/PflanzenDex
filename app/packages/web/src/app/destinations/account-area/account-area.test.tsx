@@ -44,6 +44,16 @@ const profile = {
   motion: "system",
 };
 
+/** The answers of the parts that only have to load quietly: no subscriptions, no deletion, no AI connections. */
+const QUIET: Record<string, unknown> = {
+  "/reminders/subscriptions": { subscriptions: [] },
+  "/account/deletion": { requested: false },
+  "/ai/connections": { connections: [] },
+  "/ai/drafts": { drafts: [] },
+  "/ai/tasks": { clientConnected: false, tasks: [] },
+  "/ai/log": { log: [] },
+};
+
 /** A server for the settings section; `status` is the answer to loading the profile, PUT returns what is sent. */
 function fakeServer(status = 200, calmMode = false) {
   const puts: Record<string, unknown>[] = [];
@@ -73,7 +83,7 @@ function fakeServer(status = 200, calmMode = false) {
           paused: {},
           measurementDays: 30,
         });
-      if (path === "/reminders/subscriptions") return response(200, { subscriptions: [] });
+      if (path in QUIET) return response(200, QUIET[path]);
       if (path === "/achievements/settings") return response(200, { calmMode });
       if (path === "/onboarding/style") return response(200, { style: "few", chosen: true });
       if (path === "/achievements")
@@ -83,10 +93,6 @@ function fakeServer(status = 200, calmMode = false) {
           firstStep: { key: "first-measurement-photo.next", specimenId: null, specimenName: null },
           groups: [],
         });
-      if (path === "/ai/connections") return response(200, { connections: [] });
-      if (path === "/ai/drafts") return response(200, { drafts: [] });
-      if (path === "/ai/tasks") return response(200, { clientConnected: false, tasks: [] });
-      if (path === "/ai/log") return response(200, { log: [] });
       if (path !== "/account/profile") return response(404, {});
       if (init?.method === "PUT") {
         const body = JSON.parse(String(init.body)) as Record<string, unknown>;
@@ -113,8 +119,13 @@ function TestBar() {
 }
 
 function Address() {
-  const { pathname, hash } = useLocation();
-  return <p data-testid="address">{pathname + hash}</p>;
+  const { pathname, hash, search } = useLocation();
+  return (
+    <>
+      <p data-testid="address">{pathname + hash}</p>
+      <p data-testid="search">{search}</p>
+    </>
+  );
 }
 
 const show = (
@@ -205,17 +216,20 @@ describe("US-QS-17 Konto with its sections as views", () => {
     expect(await screen.findByText(/Beide Zeiten leer: keine Ruhezeit\./)).toBeTruthy();
   });
 
-  it("US-QS-17 · US-ACC-01 the section Profil shows name and e-mail and no sign-out that skips the confirmation (issue 1098)", async () => {
+  it("US-QS-17 · US-ACC-01 · issue 2014 the section Profil is one page of facts (name, e-mail, zone), with Bearbeiten and no greeting card or sign-out row", async () => {
     fakeServer();
     const signOut = vi.fn();
     show("/account/profile", { signOut });
     const profileSection = screen.getByRole("region", { name: "Profil" });
-    expect(await within(profileSection).findByText("Hallo, Lena")).toBeTruthy();
+    expect(await within(profileSection).findByText("Lena")).toBeTruthy();
     expect(within(profileSection).getByText("lena@example.test")).toBeTruthy();
-    // The one way out is "Abmelden …" in the index, which asks first; nothing signs out with a single tap.
+    expect(within(profileSection).getByText("Europe/\u200bBerlin")).toBeTruthy();
+    expect(screen.queryByText(/Hallo/)).toBeNull();
+    // One "Profil": the settings hold no second row of that name, and the form is not open until "Bearbeiten" opens it.
+    expect(screen.queryByLabelText("Anzeigename")).toBeNull();
+    expect(screen.getByRole("button", { name: "Bearbeiten" })).toBeTruthy();
+    // The way out is the row "Abmelden" in the index (Q-154: no dialog); a page of a section holds none.
     expect(within(profileSection).queryByRole("button", { name: /abmelden/i })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Abmelden" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Auf allen Geräten abmelden" })).toBeNull();
     expect(signOut).not.toHaveBeenCalled();
   });
 
@@ -228,38 +242,66 @@ describe("US-QS-17 Konto with its sections as views", () => {
     ).toContain("Abmeldung ist fehlgeschlagen");
   });
 
-  it("US-ACC-01 a failed sign-out shows its error in the sign-out dialog, which stays open for another try", async () => {
+  it("US-ACC-01 · Q-154 a failed sign-out shows its error above the rows, and the row Abmelden tries again", async () => {
     fakeServer();
     const signOut = vi.fn();
     show("/account", { signOut, error: "Abmelden hat nicht geklappt: Prüfe deine Verbindung." });
-    await userEvent.click(screen.getByRole("button", { name: "Abmelden …" }));
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByRole("alert").textContent).toContain("Abmelden hat nicht geklappt");
-    expect(within(dialog).getByRole("button", { name: "Abmelden" })).toBeTruthy();
-    expect(signOut).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toContain("Abmelden hat nicht geklappt");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Abmelden" }));
+    expect(signOut).toHaveBeenCalledTimes(1);
   });
 
-  it("US-QS-17 · US-ACC-02 settings still save through the section Einstellungen", async () => {
+  it("US-QS-17 · US-ACC-02 · issue 2014 Bearbeiten opens the form in one step, Sichern saves, the sheet closes and the page shows the new name", async () => {
     const puts = fakeServer();
-    show("/account/settings?sheet=profile");
+    show("/account/profile");
+    await screen.findByText("Europe/\u200bBerlin");
+    await userEvent.click(screen.getByRole("button", { name: "Bearbeiten" }));
+    expect(screen.getByTestId("search").textContent).toBe("?sheet=profile");
     const name = await screen.findByLabelText("Anzeigename");
     await userEvent.clear(name);
     await userEvent.type(name, "Lena L");
     await userEvent.click(screen.getByRole("button", { name: "Sichern" }));
     await waitFor(() => expect(puts).toHaveLength(1));
-    expect(screen.queryByRole("status")).toBeNull();
     expect(puts[0]?.["displayName"]).toBe("Lena L");
+    await waitFor(() => expect(screen.queryByLabelText("Anzeigename")).toBeNull());
+    expect(screen.getByTestId("search").textContent).toBe("");
+    expect(within(screen.getByRole("region", { name: "Profil" })).getByText("Lena L")).toBeTruthy();
+  });
+
+  it("US-QS-17 · issue 2014 the old address of the Profil sheet in the settings leads to the page Profil with its form open", async () => {
+    fakeServer();
+    show("/account/settings?sheet=profile");
+    expect(screen.getByTestId("address").textContent).toBe("/account/profile");
+    expect(screen.getByTestId("search").textContent).toBe("?sheet=profile");
+    expect(await screen.findByLabelText("Anzeigename")).toBeTruthy();
   });
 
   it("US-QS-08 closing a layer of a section gives the focus back to its row, not to the heading (issue 1315)", async () => {
     fakeServer();
     show("/account/settings");
-    const row = await screen.findByRole("button", { name: /^Profil/ });
+    const row = await screen.findByRole("button", { name: /^Benachrichtigungen/ });
     await userEvent.click(row);
+    await screen.findByRole("switch", { name: "Behandlungen" });
+    await userEvent.keyboard("{Escape}");
+    await vi.waitFor(() =>
+      expect(screen.queryByRole("switch", { name: "Behandlungen" })).toBeNull(),
+    );
+    await vi.waitFor(() =>
+      expect(document.activeElement?.textContent).toContain("Benachrichtigungen"),
+    );
+  });
+
+  it("US-QS-08 · issue 2014 closing the form of the Profil gives the focus back to Bearbeiten", async () => {
+    fakeServer();
+    show("/account/profile");
+    await screen.findByText("Europe/\u200bBerlin");
+    const edit = screen.getByRole("button", { name: "Bearbeiten" });
+    await userEvent.click(edit);
     await screen.findByLabelText("Anzeigename");
     await userEvent.keyboard("{Escape}");
     await vi.waitFor(() => expect(screen.queryByLabelText("Anzeigename")).toBeNull());
-    await vi.waitFor(() => expect(document.activeElement?.textContent).toContain("Profil"));
+    await vi.waitFor(() => expect(document.activeElement).toBe(edit));
   });
 
   it("US-QS-17 · P-09 the section Einstellungen shows a skeleton with one status while loading", async () => {
@@ -282,20 +324,28 @@ describe("US-QS-17 Konto with its sections as views", () => {
   it("US-QS-17 · US-LIC-01 the section Einstellungen has a link to Standorte und Lichtzonen in the Sammlung", async () => {
     fakeServer();
     show("/account/settings");
-    await screen.findByRole("button", { name: /^Profil/ });
+    await screen.findByRole("button", { name: /^Benachrichtigungen/ });
     const link = screen.getByRole("link", { name: "Standorte und Lichtzonen verwalten" });
     expect(link.getAttribute("href")).toBe("/collection?view=plants&manage=locations");
   });
 
-  it("US-QS-17 · US-QS-05 the section Nutzungsdaten names what is recorded about the use", async () => {
+  it("US-QS-17 · US-QS-05 · Q-151 the section Daten und Datenschutz names what is recorded about the use and holds the rows to download and delete", async () => {
     fakeServer();
-    show("/account/measured");
-    const section = within(screen.getByRole("region", { name: "Nutzungsdaten" }));
-    expect(await section.findByText(/Keine Klickzählung und keine Nutzungsanalyse/)).toBeTruthy();
+    show("/account/data");
+    const section = within(screen.getByRole("region", { name: "Daten und Datenschutz" }));
+    expect(await section.findByText("Nutzungsanalyse: keine")).toBeTruthy();
     expect(section.getByText(/wann du zuletzt aktiv warst/)).toBeTruthy();
     expect(section.getByText(/nur die Zahl der aktiven Konten/)).toBeTruthy();
     expect(section.getByText(/Ort- und Kameradaten/)).toBeTruthy();
     expect(section.getByText(/Standort, Notizen, Behandlungen/)).toBeTruthy();
+    expect(await section.findByRole("button", { name: /^Meine Daten herunterladen/ })).toBeTruthy();
+    expect(await section.findByRole("button", { name: /^Konto löschen/ })).toBeTruthy();
+  });
+
+  it("US-QS-17 · Q-151 the old address of Nutzungsdaten leads to Daten und Datenschutz", () => {
+    fakeServer();
+    show("/account/measured");
+    expect(screen.getByTestId("address").textContent).toBe("/account/data");
   });
 
   it("US-QS-17 · US-ONB-05 the app hands the locked rows of AI access and the achievement parts to their sections", async () => {
@@ -340,7 +390,7 @@ describe("US-QS-17 the address names a section", () => {
   it.each([
     ["profile", "Profil"],
     ["settings", "Einstellungen"],
-    ["data", "Meine Daten"],
+    ["data", "Daten und Datenschutz"],
   ])("US-QS-17 /account/%s focuses the heading %s", async (segment, name) => {
     fakeServer();
     show(`/account/${segment}`);
@@ -354,7 +404,7 @@ describe("US-QS-17 the address names a section", () => {
     ["#erfolge", "/account/achievements"],
     ["#erinnerungen", "/account/reminders"],
     ["#ki-clients", "/account/ai-clients"],
-    ["#gemessen", "/account/measured"],
+    ["#gemessen", "/account/data"],
     ["#daten", "/account/data"],
   ])(
     "US-QS-17 the former address /account%s opens %s and replaces the address",
@@ -451,7 +501,14 @@ describe("US-QS-15 the index yields while a settings layer is open, from 1280 px
 
   it("US-QS-15 an open settings layer hides the index beside the section", async () => {
     fakeServer();
-    show("/account/settings?sheet=profile");
+    show("/account/settings?sheet=wishlist");
+    await screen.findByRole("complementary", { name: "Wunschliste" });
+    expect(shownBesideSection()).toBe(false);
+  });
+
+  it("US-QS-15 · issue 2014 the form of the Profil, open beside its page, hides the index too", async () => {
+    fakeServer();
+    show("/account/profile?sheet=profile");
     await screen.findByRole("complementary", { name: "Profil" });
     expect(shownBesideSection()).toBe(false);
   });
@@ -465,14 +522,14 @@ describe("US-QS-15 the index yields while a settings layer is open, from 1280 px
 
   it("US-QS-15 a settings layer address of another section keeps the index beside it", async () => {
     fakeServer();
-    show("/account/profile?sheet=profile");
+    show("/account/reminders?sheet=wishlist");
     await screen.findByRole("heading", { level: 1 });
     expect(shownBesideSection()).toBe(true);
   });
 
   it("US-QS-15 closing the settings layer brings the index back beside the section", async () => {
     fakeServer();
-    show("/account/settings?sheet=profile");
+    show("/account/profile?sheet=profile");
     const pane = await screen.findByRole("complementary", { name: "Profil" });
     await userEvent.click(within(pane).getByRole("button", { name: "Abbrechen" }));
     await waitFor(() => expect(shownBesideSection()).toBe(true));

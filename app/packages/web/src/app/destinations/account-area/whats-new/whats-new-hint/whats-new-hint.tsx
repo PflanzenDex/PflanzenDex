@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type Ref } from "react";
 import { useCalmMode } from "@/achievements";
+import { useDeletionPending } from "@/privacy";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
@@ -58,10 +59,13 @@ function BatchBanner(props: {
  * end it at once, on this visit and for every later one. Closing the dialog returns the focus to the start of the view
  * (`returnFocus`), as the banner is gone. Calm mode switches the hint off and not the information (US-ONB-07, US-ACH-08): no
  * banner, and the lines count as seen at once, so a later switch of calm mode shows no catch-up banner. While the setting is
- * not known, nothing shows and nothing is counted. A first visit shows nothing. The banner is the shared banner (DS-34).
+ * not known, nothing shows and nothing is counted. A first visit shows nothing. While a requested account deletion stands, its
+ * notice is the one banner of every page: the news wait, uncounted, and show on the next visit after the deletion is
+ * withdrawn (SG-SYS-02, issue 2056). The banner is the shared banner (DS-34).
  */
 export function WhatsNewHint(props: { api: string; token: Token }) {
   const calm = useCalmMode(props.api, props.token);
+  const deletion = useDeletionPending(props);
   const [batch, setBatch] = useState<readonly NewsEntry[]>([]);
   const [closed, setClosed] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -69,14 +73,14 @@ export function WhatsNewHint(props: { api: string; token: Token }) {
   const decided = useRef(false);
   const opener = useRef<HTMLButtonElement>(null);
 
-  // Decided once, when the calm setting is known: calm mode counts the lines as seen at once (US-ACH-08); otherwise the
-  // banner takes its batch (US-QS-27).
+  // Decided once, when the calm setting and the deletion state are known: calm mode counts the lines as seen at once
+  // (US-ACH-08); otherwise the banner takes its batch (US-QS-27), unless a deletion notice stands (SG-SYS-02).
   useEffect(() => {
-    if (calm === undefined || decided.current) return;
+    if (calm === undefined || deletion === undefined || decided.current) return;
     decided.current = true;
     if (calm) markAllNewsSeen();
-    else setBatch(bannerBatch());
-  }, [calm]);
+    else if (!deletion) setBatch(bannerBatch());
+  }, [calm, deletion]);
 
   const version = appVersion() ?? t("version.unknown");
   const end = () => {

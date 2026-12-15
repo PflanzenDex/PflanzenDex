@@ -34,3 +34,23 @@ export async function saveKeeperStyle(
     ? { ok: true, value: { style: (r.value as { style: KeeperStyle }).style, chosen: true } }
     : r;
 }
+
+/**
+ * How many functions are still locked, read from the lock state of the account (US-ONB-05): what the keeper can still wait
+ * for after a change of the style. A function that is open, switched off or switched off by the keeper does not count.
+ */
+export async function loadLockedCount(
+  api: string,
+  token: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<Response<number>> {
+  const zone = encodeURIComponent(currentTimeZone());
+  const r = await call<{ functions: { state: string }[] }>(
+    fetchFn,
+    `${api}/onboarding/unlocks?timeZone=${zone}`,
+    token,
+  );
+  return r.ok
+    ? { ok: true, value: r.value.functions.filter((f) => f.state === "locked").length }
+    : r;
+}

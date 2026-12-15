@@ -1,0 +1,17 @@
+{
+  "facts.label": "Was PflanzenDéx über dich weiß",
+  "facts.analytics.title": "Nutzungsanalyse: keine",
+  "facts.analytics.meta": "PflanzenDéx zählt nicht, was du antippst oder wie lange du die App nutzt, und bindet keine Werbe- oder Analysedienste ein.",
+  "facts.activity.title": "Letzte Aktivität",
+  "facts.activity.meta": "Bei jeder Anmeldung speichern wir, wann du zuletzt aktiv warst. Der Betreiber sieht davon nur die Zahl der aktiven Konten der letzten 30 Tage, nie deinen Zeitpunkt.",
+  "facts.photos.title": "Fotos",
+  "facts.photos.meta": "Wir speichern deine Fotos ohne Ort- und Kameradaten (EXIF/GPS) und verkleinert; nur du kannst sie sehen.",
+  "facts.friends.title": "Was Freunde nie sehen",
+  "facts.friends.meta": "Standort, Notizen, Behandlungen und Preise deiner Pflanzen sehen Freunde nie, auch nicht bei geteilten Pflanzen.",
+  "facts.wikipedia.title": "Bilder von Wikipedia",
+  "facts.wikipedia.meta": "Bilder auf Sammlerkarten und Vorschlägen lädt dein Gerät direkt von Wikipedia (Wikimedia).",
+  "actions.label": "Deine Daten",
+  "privacy.title": "Datenschutz und Empfehlungen",
+  "failed": "Der Stand der Löschung konnte nicht geladen werden.",
+  "retry": "Erneut versuchen"
+}

@@ -13,7 +13,7 @@ import {
 } from "@/shared/patterns/navigation/nav-item";
 import { ShortcutHelpButton } from "@/shared/platform/device/keyboard/shortcut-overview/shortcut-overview";
 import { headingId } from "@/app/destinations/area-parts/area-section/use-section-anchor";
-import { SETTINGS_LAYER_IDS, type Account } from "@/account";
+import { PROFILE_LAYER, type Account } from "@/account";
 import { PATHS, type AccountSection } from "@/shared/patterns/navigation/navigation/navigation";
 import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -22,13 +22,16 @@ import table from "./account-area.de.json";
 import { AccountSectionSkeleton } from "./account-area.skeleton";
 import {
   ACCOUNT_SECTIONS,
-  LEGACY_ACCOUNT_ANCHORS,
+  movedSectionOf,
   SECTIONS,
+  indexClass,
   isOff,
+  layerOpen,
   sectionOf,
 } from "./account-model/account-model";
 import { SectionContent, type Locks } from "./account-sections/account-sections";
 import { useReturnFocus } from "./account-model/use-return-focus";
+import { ProfileEdit } from "./profile-edit/profile-edit";
 
 const t = texts(table);
 
@@ -50,6 +53,16 @@ type Props = {
   /** The locked rows inside the sections (US-ONB-05): AI access and the achievements; the app wires it. */
   locks?: Locks;
 };
+
+/**
+ * What sits beside the title: the help entry of the keyboard shortcuts in the row the way back already takes
+ * (US-QS-11), and "Bearbeiten" that opens the form of the profile in its layer (issue 2014).
+ */
+function actionOf(section: AccountSection): { action?: ReactNode } {
+  if (section === "functions") return { action: <ShortcutHelpButton /> };
+  if (section === "profile") return { action: <ProfileEdit /> };
+  return {};
+}
 
 /**
  * One section as a view of its own (US-QS-17): its name is the main heading and gets the focus, "Konto" leads back.
@@ -76,13 +89,13 @@ function SectionView(props: Props & { section: AccountSection; byDefault?: boole
         title={info.title}
         skeleton={<AccountSectionSkeleton section={rest.section} label={info.loading} />}
         heading={
-          // The section's name is the one h1, "Zurück zu Konto" its way back (issue 1031); only Einstellungen's are in the bar (#2231).
+          // The section's name is the one h1, "Zurück zu Konto" its way back (issue 1031); only the title and the way back of
+          // Einstellungen and Profil are in the bar (#2231, issue 2014).
           <PageHeader
             headingId={id}
             title={info.title}
-            inContent={rest.section !== "settings"}
-            // The help entry of the keyboard shortcuts sits beside the title, in the row the way back already takes (US-QS-11).
-            {...(rest.section === "functions" ? { action: <ShortcutHelpButton /> } : {})}
+            inContent={rest.section !== "settings" && rest.section !== "profile"}
+            {...actionOf(rest.section)}
             {...(byDefault
               ? {}
               : {
@@ -100,22 +113,6 @@ function SectionView(props: Props & { section: AccountSection; byDefault?: boole
       </AreaSection>
     </div>
   );
-}
-
-/**
- * The column of the index: beside an open section it shows from 1280 px, and it yields then while a layer of the section
- * is open, so the section keeps the room a layer needs beside its list (US-QS-15). Beside the section that opens by
- * itself (`byDefault`, from 1024 px) it stays, because it is the way to the other sections (US-QS-17).
- */
-function indexClass(
-  open: AccountSection | undefined,
-  layered: boolean,
-  byDefault: boolean,
-): string {
-  if (open === undefined) return "min-w-0 flex-1 xl:w-[300px] xl:flex-none";
-  if (layered) return "hidden w-[300px] flex-none";
-  if (byDefault) return "w-[300px] flex-none";
-  return "hidden w-[300px] flex-none xl:block";
 }
 
 /** The page title: "Konto" is the h1 of the index; beside a section it is a paragraph, shown from 1280 px or 1024 px. */
@@ -155,12 +152,19 @@ export function AccountArea(props: Props) {
   const open = chosen ?? (byDefault ? "settings" : undefined);
   // A settings layer beside its list needs the room of the index: on a wide screen the index yields while one is open
   // (US-QS-15). Only a real settings layer counts; any other `?sheet` leaves the index where it is.
-  const layered = open === "settings" && sheet !== null && SETTINGS_LAYER_IDS.includes(sheet);
+  const layered = layerOpen(open, sheet);
   useReturnFocus(chosen);
 
-  const legacy = LEGACY_ACCOUNT_ANCHORS[hash.slice(1)];
-  if (section === undefined && legacy)
-    return <Navigate to={`${PATHS.account}/${ACCOUNT_SECTIONS[legacy]}`} replace />;
+  // The form of the profile was a layer of Einstellungen: the old address leads to the page that holds it now (issue 2014).
+  if (open === "settings" && sheet === PROFILE_LAYER)
+    return (
+      <Navigate
+        to={`${PATHS.account}/${ACCOUNT_SECTIONS.profile}?sheet=${PROFILE_LAYER}`}
+        replace
+      />
+    );
+  const moved = movedSectionOf(pathname, hash);
+  if (moved) return <Navigate to={`${PATHS.account}/${ACCOUNT_SECTIONS[moved]}`} replace />;
   if (section === "unknown" || isOff(open, ai, achievements, props.overview !== undefined))
     return <Navigate to={PATHS.account} replace />;
 

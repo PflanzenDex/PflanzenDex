@@ -5,9 +5,6 @@ import table from "../../views/views.de.json";
 
 const ui = texts(table);
 
-/** What a row shows when a value cannot be read (P-08). */
-export const UNKNOWN = "unbekannt";
-
 /** The display name of a row: "Name unbekannt" while none is saved, so the label says what is unknown (SG-STATE-06, F-0315). */
 export const nameValue = (name: string | null | undefined): string =>
   name ? name : ui("row.nameUnknown");
@@ -22,10 +19,6 @@ export function timeZoneValue(saved: string | null | undefined): string {
   const device: string | undefined = deviceTimeZone();
   return device ? ui("row.zoneFromDevice") : ui("row.zoneUnknown");
 }
-
-/** Row "Profil": display name and time zone, which may break after its slash at 200 % text (issue 1315). */
-export const profileValue = (p: AccountProfile) =>
-  `${nameValue(p.displayName)} · ${timeZoneValue(p.timeZone).replaceAll("/", "/\u200b")}`;
 
 /**
  * Row "Benachrichtigungen": reminders are not sent yet, push is not set up (issue 2028, US-QS-32), so the row says so

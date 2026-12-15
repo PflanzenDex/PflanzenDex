@@ -1,57 +1,35 @@
 // US-QS-28 · The row of the Konto index that installs the app, or the short guide for Safari on an iPhone or iPad (issue
-// 1690). It is one row of the list like the others, above "Abmelden …", so that the list still fits 360 × 640 px (DS-58). The
-// offer comes from the install store (shared/platform/device/service-worker/install-prompt.ts); nothing shows when the
-// browser offers no installation or the app is installed.
+// 1690). It is a row of the group "App", above "Abmelden" (issue 2053). The offer comes from the install store
+// (shared/platform/device/service-worker/install-prompt.ts); nothing shows when the browser offers no installation or the app
+// is installed.
 import { texts } from "@/shared/lib/text-rules/texts";
-import { cn } from "@/shared/lib/utils";
-import { Button } from "@/shared/ui/button";
+import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import {
   promptInstall,
   useInstallOffer,
   useInstallRefused,
 } from "@/shared/platform/device/service-worker/install-prompt";
-import { ROW_BASE as BASE } from "../account-index.row";
 import table from "./install-row.de.json";
 
 const t = texts(table);
 
-const LABELLED = "flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3";
-const VALUE = "text-sm font-normal text-muted-foreground";
-
-/** The install row, or the guide on Safari (a text row without an action), as an item of the index list. */
+/** The install row, or the guide on Safari (a text row without an action), as the rows of a group; the refusal in text below. */
 export function InstallRow() {
   const offer = useInstallOffer();
   const refused = useInstallRefused();
-  if (offer === "ios-guide") {
-    return (
-      <li className={BASE}>
-        <span className={LABELLED}>
-          <span className="font-semibold [overflow-wrap:anywhere]">{t("iosTitle")}</span>
-          <span className={VALUE}>{t("iosSteps")}</span>
-        </span>
-      </li>
-    );
-  }
-  if (offer !== "promptable" && !refused) return null;
   return (
-    <li>
+    <>
+      {offer === "ios-guide" && <GroupedRow title={t("iosTitle")} meta={t("iosSteps")} />}
       {offer === "promptable" && (
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={() => void promptInstall()}
-          className={cn(BASE, "h-auto justify-start font-normal hover:bg-muted")}
-        >
-          <span className={LABELLED}>
-            <span>{t("install")}</span>
-          </span>
-        </Button>
+        <GroupedRow onClick={() => void promptInstall()} title={t("install")} />
       )}
       {refused && (
-        <p role="status" className="mt-1 rounded-lg border border-border p-3 text-sm">
-          {t("failed")}
-        </p>
+        <li className="px-4 py-3 text-sm text-muted-foreground">
+          <p role="status" className="m-0">
+            {t("failed")}
+          </p>
+        </li>
       )}
-    </li>
+    </>
   );
 }

@@ -186,7 +186,7 @@ export function createApp(opt: AppOptions = {}): Hono {
       cors({
         origin: opt.webOrigin,
         allowHeaders: ["Authorization", "Content-Type", "Idempotency-Key"],
-        exposeHeaders: ["Content-Disposition", "X-Missing-Photos"],
+        exposeHeaders: ["Content-Disposition", "X-Missing-Photos", "X-Photo-Count"],
       }),
     );
   if (opt.writeLimit) app.use("*", writeLimit(opt.writeLimit));

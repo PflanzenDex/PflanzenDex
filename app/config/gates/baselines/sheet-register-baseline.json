@@ -1,5 +1,5 @@
 {
-  "maxEntries": 38,
+  "maxEntries": 37,
   "entries": [
     {
       "kind": "layer",
@@ -22,12 +22,6 @@
     {
       "kind": "layer",
       "id": "privacy",
-      "file": "packages/web/src/account/settings-page/settings-page.tsx",
-      "step": "account"
-    },
-    {
-      "kind": "layer",
-      "id": "profile",
       "file": "packages/web/src/account/settings-page/settings-page.tsx",
       "step": "account"
     },

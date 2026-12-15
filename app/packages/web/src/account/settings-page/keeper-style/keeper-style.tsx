@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { FieldLegend, FieldSet } from "@/shared/ui/field.set";
 import { MoreHelp } from "@/shared/ui/more-help";
@@ -6,7 +6,13 @@ import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { useInvalidate } from "../../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
-import { loadKeeperStyle, type KeeperStyleState } from "./keeper-style-api";
+import { useAnnounce } from "@/shared/platform/announcer/context";
+import {
+  loadKeeperStyle,
+  loadLockedCount,
+  type KeeperStyle,
+  type KeeperStyleState,
+} from "./keeper-style-api";
 import {
   KEEPER_STYLE_CHOICES,
   Refusal,
@@ -23,14 +29,38 @@ type Token = () => Promise<string | undefined>;
 const styleMessage = (style: string) =>
   style === "many" ? "Alles ist jetzt offen." : "Neue Funktionen zeigt dir die App nach und nach.";
 
+/**
+ * What the change really did, from the lock state of the account (F-0313, SG-FEED-01): "many" opens everything. A switch back
+ * locks nothing again (P-10), so the line says so when nothing is left to wait for; where some function is still locked the
+ * select already says "nach und nach", and the announcer says it once, with no second box. A lock state that did not load
+ * says only what is always true.
+ */
+async function describeChange(props: { api: string; token: Token }, style: KeeperStyle) {
+  if (style === "many") return { line: ui("result.many"), quiet: null };
+  const tok = await props.token();
+  const locked = tok ? await loadLockedCount(props.api, tok) : null;
+  if (locked === null || !locked.ok) return { line: ui("result.fewUnknown"), quiet: null };
+  return locked.value > 0
+    ? { line: null, quiet: ui("result.fewLocked") }
+    : { line: ui("result.fewOpen"), quiet: null };
+}
+
 function StyleFieldset(props: { api: string; token: Token; state: KeeperStyleState }) {
   const [style, setStyle] = useState(props.state.style);
   const [message, setMessage] = useState<string | null>(null);
   const refresh = useInvalidate(["onboarding"]);
+  const announce = useAnnounce();
+  const latest = useRef(0);
   const { save, saving, error } = useSaveStyle(props, (s) => {
     setStyle(s.style);
-    setMessage(styleMessage(s.style));
+    setMessage(null);
     refresh();
+    const mine = (latest.current += 1);
+    void describeChange(props, s.style).then((result) => {
+      if (mine !== latest.current) return;
+      setMessage(result.line);
+      if (result.quiet) announce?.announce(result.quiet);
+    });
   });
   return (
     <FieldSet className="gap-0 rounded-lg border-2 border-border px-3 pb-2 pt-1">

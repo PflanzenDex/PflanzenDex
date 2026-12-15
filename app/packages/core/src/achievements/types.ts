@@ -24,6 +24,7 @@ export type MissingData =
   | "too_few_measurements"
   | "no_treatment"
   | "no_catch_date"
+  | "no_specimen"
   | "no_dormancy_period";
 
 /** Starting values (assumptions): 4 measurements and 12 months for "healthy for a year" (US-ACH-01). */

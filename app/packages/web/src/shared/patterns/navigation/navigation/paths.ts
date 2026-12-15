@@ -20,7 +20,6 @@ export type AccountSection =
   | "achievements"
   | "reminders"
   | "aiClients"
-  | "measured"
   | "functions"
   | "news"
   | "data";

@@ -37,20 +37,12 @@ afterEach(() => {
 });
 
 describe("US-QS-28 the install row of Konto", () => {
-  it("US-QS-32 with the install on offer the index has the row App installieren, a button without a chevron: it acts in place (F-0098)", () => {
+  it("US-QS-32 · issue 2053 with the install on offer the group App has the row App installieren, a button row of the grouped list", () => {
     install.offer = "promptable";
     render(list());
     const row = screen.getByRole("button", { name: "App installieren" });
-    expect(row.querySelector("svg")).toBeNull();
-  });
-
-  it("US-QS-12 · issue 2692 the guide for Safari is a row like the others: in forced colors it has the whole border and the row radius, no 4 px bar", () => {
-    install.offer = "ios-guide";
-    render(list());
-    const row = screen.getByText("App auf den Home-Bildschirm legen").closest("li");
-    expect(row?.className).toContain("forced-colors:rounded-xl");
-    expect(row?.className).toContain("forced-colors:border");
-    expect(row?.className).toContain("forced-colors:border-[color:ButtonText]");
+    expect(row.closest("li")?.className).toContain("before:bg-border");
+    expect(row.className).toContain("min-h-11");
   });
 
   it("US-QS-28 choosing the row asks the browser for the install", async () => {

@@ -6,17 +6,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { filledIn, hasOwnBorder, isFilled, isTinted } from "@/shared/ui/button.roles";
 import { forgetFriendCode, keepFriendLink } from "@/shared/platform/browser/friend-link";
 import { AppError, Loading, Welcome } from "./views";
-import { AccountView } from "./account-views/account-views";
-import type { Account } from "../api/account-api";
-
-const account: Account = {
-  id: "1",
-  email: "lena@example.test",
-  displayName: "Lena",
-  timeZone: null,
-  emailConfirmed: true,
-  mayShareWithFriends: true,
-};
 const nothing = () => undefined;
 
 describe("welcome (US-ACC-01)", () => {
@@ -174,46 +163,6 @@ describe("welcome in the sign-in frame (US-QS-14)", () => {
       <Welcome onRegister={nothing} onSignIn={nothing} onSwitchAccount={nothing} />,
     );
     expect(html).not.toMatch(/<select|lang=|Sprache|language/i);
-  });
-});
-
-describe("signed-in view (US-ACC-01)", () => {
-  it("US-ACC-01 shows name and email and no sign-out of its own: signing out always asks first, in the index", () => {
-    const html = renderToString(<AccountView account={account} />);
-    expect(html).toContain("Lena");
-    expect(html).toContain("lena@example.test");
-    expect(html).not.toContain("Abmelden");
-    expect(html).not.toContain("<button");
-  });
-
-  it("for an unconfirmed email points out what to do", () => {
-    const html = renderToString(
-      <AccountView account={{ ...account, emailConfirmed: false, mayShareWithFriends: false }} />,
-    );
-    expect(html).toContain("E-Mail-Adresse bestätigen");
-    expect(html).toContain("Teilen mit Freunden");
-  });
-
-  it("shows no warning for a confirmed email", () => {
-    const html = renderToString(<AccountView account={account} />);
-    expect(html).not.toContain("bestätigen");
-  });
-
-  it("US-QS-32 · SG-COLOR-04 the error of the last sign-in step is drawn in the error tone, the unconfirmed e-mail stays amber (a deviation)", () => {
-    const html = renderToString(
-      <AccountView
-        account={{ ...account, emailConfirmed: false, mayShareWithFriends: false }}
-        error="Die Anmeldung ist gerade nicht erreichbar."
-      />,
-    );
-    const tags = [...html.matchAll(/<[^>]*role="alert"[^>]*>/g)].map((m) => m[0]);
-    expect(tags).toHaveLength(2);
-    const [unconfirmed, failed] = tags;
-    expect(unconfirmed).toContain("bg-warning");
-    expect(unconfirmed).not.toContain("border-destructive");
-    expect(failed).toContain("border-destructive");
-    expect(failed).not.toContain("bg-warning");
-    expect(html).toContain("Die Anmeldung ist gerade nicht erreichbar.");
   });
 });
 

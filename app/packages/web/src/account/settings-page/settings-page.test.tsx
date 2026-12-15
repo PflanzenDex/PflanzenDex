@@ -5,13 +5,12 @@ import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { setCoarsePointer, setViewportWidth } from "@/shared/testing/viewport-mock";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
-import { currentTimeZone, setProfileTimeZone } from "../../shared/data";
+import { setProfileTimeZone } from "../../shared/data";
 import {
   ShortcutProvider,
   useShortcuts,
 } from "@/shared/platform/device/keyboard/shortcut-provider/shortcut-provider";
 import { SettingsPage } from "./settings-page";
-import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -77,6 +76,8 @@ const show = (sheet?: string) =>
 const announced = () =>
   document.querySelector<HTMLElement>('.sr-only[aria-live="polite"]')?.textContent ?? "";
 const isOn = (toggle: HTMLElement) => toggle.getAttribute("aria-checked") === "true";
+/** The text of an element with the no-break space before a dot read as a space (the meta line, issue 2606). */
+const flat = (el: HTMLElement) => (el.textContent ?? "").replace(/\u00a0/g, " ").trim();
 
 beforeAll(() => setViewportWidth(1024));
 
@@ -86,196 +87,6 @@ afterEach(() => {
   setViewportWidth(1024);
   vi.unstubAllGlobals();
   setProfileTimeZone(null);
-});
-
-describe("US-ACC-02 settings page: display name", () => {
-  it("US-QS-32 · SG-SHEET-07 on a touch device the Profil sheet opens with the focus on its title and no text selected", async () => {
-    // The Profil sheet edits stored values: a focused field would open the keyboard and select the name.
-    setCoarsePointer(true);
-    setViewportWidth(1024);
-    fakeServer();
-    show("profile");
-    const name = await screen.findByLabelText<HTMLInputElement>("Anzeigename");
-    await waitFor(() => expect(document.activeElement?.tagName).toMatch(/^H[1-3]$/));
-    expect(document.activeElement).not.toBe(name);
-    expect(name.selectionStart).toBe(name.selectionEnd);
-  });
-
-  it("US-ACC-02 shows the saved profile and keeps Save inactive until something changes", async () => {
-    fakeServer();
-    delayLoads();
-    show("profile");
-    expect((await screen.findByRole("status")).textContent).toContain("werden geladen");
-    expect((await screen.findByLabelText<HTMLInputElement>("Anzeigename")).value).toBe("Anna");
-    // Inactive, not disabled: a focused button that turns disabled loses the focus (US-QS-32, PF-045).
-    const save = screen.getByRole("button", { name: "Sichern" });
-    expect(save.hasAttribute("disabled")).toBe(false);
-    expect(save.getAttribute("aria-disabled")).toBe("true");
-  });
-
-  it("US-ACC-02 saves a free display name with an Idempotency-Key and confirms it", async () => {
-    const puts = fakeServer();
-    const user = userEvent.setup();
-    show("profile");
-    const name = await screen.findByLabelText("Anzeigename");
-    await user.clear(name);
-    await user.type(name, "Anna Beispiel");
-    await user.click(screen.getByRole("button", { name: "Sichern" }));
-    await waitFor(() => expect(announced()).toBe("Einstellungen gesichert."));
-    expect(puts).toHaveLength(1);
-    expect(puts[0]?.key).toBeTruthy();
-    expect(puts[0]?.body["displayName"]).toBe("Anna Beispiel");
-  });
-
-  it("US-QS-32 · F-0085 a cleared display name is refused on the client: its message shows at the field and nothing is sent", async () => {
-    const puts = fakeServer(PROFILE, () =>
-      response(400, {
-        error: {
-          code: "input.invalid",
-          text: "Die Eingabe ist ungültig. Bitte prüfe die markierten Felder.",
-          details: [{ field: "displayName", code: "input.invalid" }],
-        },
-      }),
-    );
-    const user = userEvent.setup();
-    show("profile");
-    const name = await screen.findByLabelText("Anzeigename");
-    await user.clear(name);
-    await user.click(screen.getByRole("button", { name: "Sichern" }));
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toBe("Gib einen Namen ein.");
-    expect(name.getAttribute("aria-invalid")).toBe("true");
-    expect(name.getAttribute("aria-describedby")).toContain(alert.id);
-    expect(puts).toEqual([]);
-  });
-});
-
-describe("US-ACC-02 settings page: time zone", () => {
-  it("US-ACC-02 prefills the time zone from the device when none is chosen and says so", async () => {
-    fakeServer({ ...PROFILE, timeZone: null });
-    vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({
-      timeZone: "Asia/Tokyo",
-    } as Intl.ResolvedDateTimeFormatOptions);
-    show("profile");
-    expect((await screen.findByLabelText<HTMLInputElement>("Zeitzone")).value).toBe("Asia/Tokyo");
-    expect(screen.getByText(/Vom Gerät übernommen/)).toBeTruthy();
-    vi.restoreAllMocks();
-  });
-
-  it("US-QS-32 · SG-FORM-03 Zeitzone is the last field of the Profil sheet and says done, Anzeigename before it says next", async () => {
-    fakeServer();
-    const user = userEvent.setup();
-    show("profile");
-    const zone = await screen.findByLabelText("Zeitzone");
-    await user.click(screen.getByLabelText("Anzeigename"));
-    expect(screen.getByLabelText("Anzeigename").getAttribute("enterkeyhint")).toBe("next");
-    await user.click(zone);
-    expect(zone.getAttribute("enterkeyhint")).toBe("done");
-  });
-
-  it("US-ACC-02 saving a time zone makes it the zone of all later dates (NFR-08)", async () => {
-    fakeServer();
-    const user = userEvent.setup();
-    show("profile");
-    const zone = await screen.findByLabelText("Zeitzone");
-    await user.clear(zone);
-    await user.type(zone, "America/New_York");
-    await user.click(screen.getByRole("button", { name: "Sichern" }));
-    await waitFor(() => expect(announced()).toBe("Einstellungen gesichert."));
-    expect(currentTimeZone()).toBe("America/New_York");
-  });
-
-  it("US-ACC-02 an empty time zone is sent as none", async () => {
-    const puts = fakeServer();
-    const user = userEvent.setup();
-    show("profile");
-    await user.clear(await screen.findByLabelText("Zeitzone"));
-    await user.click(screen.getByRole("button", { name: "Sichern" }));
-    await waitFor(() => expect(puts).toHaveLength(1));
-    expect(puts[0]?.body["timeZone"]).toBeNull();
-  });
-
-  it("US-ACC-02 a refused time zone stays visible with the German text, marks the field and keeps the input", async () => {
-    fakeServer(PROFILE, () =>
-      response(400, {
-        error: {
-          code: "input.invalid",
-          text: "Die Eingabe ist ungültig. Bitte prüfe die markierten Felder.",
-          details: [{ field: "timeZone", code: "input.invalid" }],
-        },
-      }),
-    );
-    const user = userEvent.setup();
-    show("profile");
-    const zone = await screen.findByLabelText("Zeitzone");
-    await user.clear(zone);
-    await user.type(zone, "Mars/Olympus");
-    await user.click(screen.getByRole("button", { name: "Sichern" }));
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      "Wähle eine Zeitzone aus der Liste.",
-    );
-    expect(zone.getAttribute("aria-invalid")).toBe("true");
-    expect(screen.getByLabelText("Anzeigename").getAttribute("aria-invalid")).not.toBe("true");
-    expect((zone as HTMLInputElement).value).toBe("Mars/Olympus");
-    expect(currentTimeZone()).not.toBe("Mars/Olympus");
-  });
-
-  const refuse = (field?: string) =>
-    response(400, {
-      error: {
-        code: "input.invalid",
-        text: "Die Eingabe ist ungültig. Bitte prüfe die markierten Felder.",
-        ...(field ? { details: [{ field, code: "input.invalid" }] } : {}),
-      },
-    });
-
-  it("US-ACC-02 a refused field points at the error text (aria-describedby) and gets the focus", async () => {
-    fakeServer(PROFILE, () => refuse("timeZone"));
-    const user = userEvent.setup();
-    show("profile");
-    const zone = await screen.findByLabelText("Zeitzone");
-    await user.clear(zone);
-    await user.type(zone, "Mars/Olympus");
-    await user.click(screen.getByRole("button", { name: "Sichern" }));
-    const alert = await screen.findByRole("alert");
-    expect(alert.id).not.toBe("");
-    expect(zone.getAttribute("aria-describedby")).toContain(alert.id);
-    expect(
-      screen.getByLabelText("Anzeigename").getAttribute("aria-describedby") ?? "",
-    ).not.toContain(alert.id);
-    expect(document.activeElement).toBe(zone);
-  });
-
-  it("US-ACC-02 with two refused fields the first one in the form gets the focus", async () => {
-    fakeServer(PROFILE, () =>
-      response(400, {
-        error: {
-          code: "input.invalid",
-          text: "Die Eingabe ist ungültig. Bitte prüfe die markierten Felder.",
-          details: [
-            { field: "timeZone", code: "input.invalid" },
-            { field: "displayName", code: "input.invalid" },
-          ],
-        },
-      }),
-    );
-    const user = userEvent.setup();
-    show("profile");
-    const name = await screen.findByLabelText("Anzeigename");
-    await user.type(name, "x");
-    await user.click(screen.getByRole("button", { name: "Sichern" }));
-    await screen.findAllByRole("alert");
-    expect(document.activeElement).toBe(name);
-  });
-
-  it("US-ACC-02 a refusal without a field moves the focus to the error text", async () => {
-    fakeServer(PROFILE, () => refuse());
-    const user = userEvent.setup();
-    show("profile");
-    await user.type(await screen.findByLabelText("Anzeigename"), "x");
-    await user.click(screen.getByRole("button", { name: "Sichern" }));
-    expect(document.activeElement).toBe(await screen.findByRole("alert"));
-  });
 });
 
 describe("US-ACC-02 settings page: notifications and global switches", () => {
@@ -390,79 +201,6 @@ describe("US-ACC-02 settings page: errors", () => {
     expect(calls).not.toHaveBeenCalled();
     expect(puts).toHaveLength(0);
   });
-
-  it("US-ACC-02 a token that vanishes before saving keeps the input and asks to sign in", async () => {
-    fakeServer();
-    const user = userEvent.setup();
-    let available = true;
-    render(
-      <MemoryRouter initialEntries={[at("profile")]}>
-        <SettingsPage api="http://api" token={async () => (available ? "tok" : undefined)} />
-      </MemoryRouter>,
-    );
-    const name = await screen.findByLabelText("Anzeigename");
-    await user.type(name, "x");
-    available = false;
-    await user.click(screen.getByRole("button", { name: "Sichern" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("melde dich an");
-    expect((name as HTMLInputElement).value).toBe("Annax");
-  });
-});
-
-describe("US-ACC-02 · DS-48 states and primitives", () => {
-  it("US-ACC-02 · DS-52 while loading, a skeleton of the form stands in with one status and hidden blocks", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(() => new Promise<Response>(() => {})),
-    );
-    delayLoads();
-    const { container } = show("profile");
-    expect((await screen.findByRole("status")).textContent).toContain(
-      "Einstellungen werden geladen",
-    );
-    expect(container.querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThan(3);
-    expect(screen.queryByRole("form")).toBeNull();
-  });
-
-  it("US-ACC-02 · DS-49 a refusal shows the German text of its error code, never the raw server text", async () => {
-    fakeServer(PROFILE, () =>
-      response(400, {
-        error: {
-          code: "input.invalid",
-          text: "RAW SERVER TEXT",
-          details: [{ field: "displayName", code: "input.invalid" }],
-        },
-      }),
-    );
-    const user = userEvent.setup();
-    show("profile");
-    await user.type(await screen.findByLabelText("Anzeigename"), "x");
-    await user.click(screen.getByRole("button", { name: "Sichern" }));
-    await screen.findAllByRole("alert");
-    expect(document.body.textContent).not.toContain("RAW SERVER TEXT");
-    expect(document.body.textContent).toContain("Gib einen Namen ein, höchstens 80 Zeichen.");
-    expect(document.body.textContent).not.toContain("Die Eingabe ist ungültig");
-  });
-
-  it("US-ACC-02 · DS-48 editing a refused field takes its error away", async () => {
-    fakeServer(PROFILE, () =>
-      response(400, {
-        error: {
-          code: "input.invalid",
-          text: "x",
-          details: [{ field: "displayName", code: "input.invalid" }],
-        },
-      }),
-    );
-    const user = userEvent.setup();
-    show("profile");
-    const name = await screen.findByLabelText("Anzeigename");
-    await user.type(name, "x");
-    await user.click(screen.getByRole("button", { name: "Sichern" }));
-    await screen.findAllByRole("alert");
-    await user.type(name, "y");
-    expect(screen.queryByRole("alert")).toBeNull();
-  });
 });
 
 describe("US-WUN-02 settings page: buffer of the wishlist warning", () => {
@@ -545,18 +283,18 @@ describe("US-LIC-03 settings page: thresholds of the position recommendation", (
     expect(screen.getByText(/eine Annahme/)).toBeTruthy();
   });
 
-  it("US-LIC-03 'Sichern' is enabled before anything changed; an unchanged save answers with a message and sends nothing", async () => {
+  it("US-LIC-03 · Q-42 'Sichern' of Licht is inactive until a value changed, and an unchanged press sends nothing", async () => {
     const puts = fakeServer();
     const user = userEvent.setup();
     show("light");
     await fields();
     const save = screen.getByRole("button", { name: "Sichern" });
+    // Inactive, not disabled: a focused button that turns disabled loses the focus (PF-045); no "Keine Änderung" message.
     expect(save.hasAttribute("disabled")).toBe(false);
+    expect(save.getAttribute("aria-disabled")).toBe("true");
     await user.click(save);
-    await waitFor(() =>
-      expect(announced()).toBe("Keine Änderung: Die Werte sind schon gesichert."),
-    );
     expect(puts).toHaveLength(0);
+    expect(announced()).not.toContain("Keine Änderung");
   });
 
   it("US-LIC-03 saves four whole values as numbers with the profile, typed with or without grouping", async () => {
@@ -573,6 +311,12 @@ describe("US-LIC-03 settings page: thresholds of the position recommendation", (
     await user.click(screen.getByRole("button", { name: "Sichern" }));
     await waitFor(() => expect(announced()).toBe("Einstellungen gesichert."));
     expect(puts[0]?.body["positionThresholds"]).toEqual([50000, 16000, 8000, 3000]);
+    // The sheet closes after the save (F-0086); the row of the list carries the result, the stored values show on reopening.
+    await waitFor(() => expect(screen.queryByLabelText("Sehr nah ab")).toBeNull());
+    expect(
+      (await screen.findByRole("button", { name: (name) => name.startsWith("Licht") })).textContent,
+    ).toContain("eigene Schwellen");
+    await user.click(screen.getByRole("button", { name: (name) => name.startsWith("Licht") }));
     expect(await values()).toEqual(["50.000", "16.000", "8.000", "3.000"]);
   });
 
@@ -654,16 +398,24 @@ describe("US-ACH-08 calm mode on the settings page", () => {
   });
 });
 
-describe("US-QS-15 · US-QS-32 the settings list has eight rows and does not scroll in a region of its own (DS-58)", () => {
-  it("US-QS-15 seven rows open a layer and the calm mode is the one switch row; the list has no scroll region of its own", async () => {
+describe("US-QS-15 · US-QS-32 the settings list has seven rows and does not scroll in a region of its own (DS-58)", () => {
+  it("US-QS-15 · US-QS-32 six rows open a layer and the calm mode is the one switch row, in the list between the style and the control; no list scrolls in a region of its own", async () => {
     fakeServer();
     show();
     const calm = await screen.findByRole("switch", { name: "Ruhemodus" });
-    // The switch sits in the row's box, in the row's root, in the list.
-    const list = calm.parentElement?.parentElement?.parentElement;
-    if (!list) throw new Error("the list is missing");
-    expect(list.querySelectorAll("button[aria-haspopup='dialog']")).toHaveLength(7);
-    expect(list.closest("[data-scroll-region]")).toBeNull();
+    // The switch sits in the row's box, in the row's root (an `li`), in the group of "Wie nutzt du die App?" and "Bedienung".
+    const group = calm.closest("li")?.parentElement;
+    if (!group) throw new Error("the group is missing");
+    expect(group.tagName).toBe("UL");
+    expect(group.closest("[data-scroll-region]")).toBeNull();
+    expect([...group.children].map((li) => (li.textContent ?? "").replace(/\u00a0/g, " "))).toEqual(
+      [
+        expect.stringMatching(/^Wie nutzt du die App\?/),
+        expect.stringMatching(/^Ruhemodus/),
+        expect.stringMatching(/^Bedienung/),
+      ],
+    );
+    expect(document.querySelectorAll("button[aria-haspopup='dialog']")).toHaveLength(6);
     // "Tastenkürzel" and "Bewegung" are in the layer "Bedienung", not rows of the list.
     expect(screen.queryByRole("combobox", { name: "Tastenkürzel" })).toBeNull();
     expect(screen.queryByRole("combobox", { name: "Bewegung" })).toBeNull();
@@ -690,7 +442,7 @@ describe("US-QS-15 · US-QS-32 the settings list has eight rows and does not scr
     const user = userEvent.setup();
     show();
     const row = await screen.findByRole("button", { name: /^Bedienung/ });
-    expect(row.textContent).toContain("Einzeltasten · Bewegung wie Gerät");
+    expect(flat(row)).toContain("Einzeltasten · Bewegung wie Gerät");
     await user.click(row);
     expect(await screen.findByRole("combobox", { name: "Tastenkürzel" })).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "Bewegung" })).toBeTruthy();
@@ -700,7 +452,81 @@ describe("US-QS-15 · US-QS-32 the settings list has eight rows and does not scr
     fakeServer({ ...PROFILE, keyboardShortcuts: "modifier", motion: "reduced" });
     show();
     const row = await screen.findByRole("button", { name: /^Bedienung/ });
-    expect(row.textContent).toContain("Alt und Umschalt · Bewegung aus");
+    expect(flat(row)).toContain("Alt und Umschalt · Bewegung aus");
+  });
+});
+
+describe("US-QS-11 · Q16 the row and the layer 'Bedienung' on a phone without a keyboard", () => {
+  const touchPhone = () => {
+    setCoarsePointer(true);
+    setViewportWidth(360);
+  };
+
+  it("US-QS-11 · Q16 · F-0311 on a touch-only device the row says only 'Bewegung …' and the layer has no 'Tastenkürzel' select", async () => {
+    fakeServer();
+    touchPhone();
+    const user = userEvent.setup();
+    show();
+    const row = await screen.findByRole("button", { name: /^Bedienung/ });
+    expect(flat(row)).toBe("Bedienung Bewegung wie Gerät");
+    await user.click(row);
+    expect(await screen.findByRole("combobox", { name: "Bewegung" })).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: "Tastenkürzel" })).toBeNull();
+    expect(screen.queryByText("Tastenkürzel")).toBeNull();
+  });
+
+  it("US-QS-11 · Q16 a device with a mouse keeps the 'Tastenkürzel' select, whatever the screen width", async () => {
+    fakeServer();
+    setViewportWidth(360);
+    const user = userEvent.setup();
+    show();
+    await user.click(await screen.findByRole("button", { name: /^Bedienung/ }));
+    expect(await screen.findByRole("combobox", { name: "Tastenkürzel" })).toBeTruthy();
+  });
+});
+
+describe("US-QS-32 · SG-SHAPE-07 the settings are three flat groups, 24 px apart, without a card around them", () => {
+  it("US-QS-32 the groups are the lists of notifications and privacy, of the style, the calm mode and the control, and of the wishlist and the light", async () => {
+    fakeServer();
+    show();
+    await screen.findByRole("switch", { name: "Ruhemodus" });
+    const lists = screen.getAllByRole("list");
+    expect(lists).toHaveLength(3);
+    expect(lists.map((l) => within(l).getAllByRole("listitem").length)).toEqual([2, 3, 2]);
+    // No card and no shadow around the groups: the page is the background of the groups (SG-SHAPE-07).
+    const column = lists[0]?.closest("section")?.parentElement;
+    expect(column?.className).toContain("gap-6");
+    expect(column?.closest("[class*='shadow']")).toBeNull();
+    expect(column?.className).not.toMatch(/\bshadow|rounded-card|bg-card/);
+  });
+
+  it("US-QS-32 · issue 2231 on its own the page names itself in a heading; as a section of Konto the bar names it and the page has no heading of its own", async () => {
+    fakeServer();
+    show();
+    expect(await screen.findByRole("heading", { level: 1, name: "Einstellungen" })).toBeTruthy();
+    cleanup();
+    render(
+      <AnnouncerProvider>
+        <MemoryRouter>
+          <SettingsPage api="http://api" token={token} host />
+        </MemoryRouter>
+      </AnnouncerProvider>,
+    );
+    await screen.findByRole("switch", { name: "Ruhemodus" });
+    expect(screen.queryByRole("heading", { name: "Einstellungen" })).toBeNull();
+  });
+
+  it("US-QS-32 a last group of the host follows the three groups (the way to the locations)", async () => {
+    fakeServer();
+    render(
+      <AnnouncerProvider>
+        <MemoryRouter>
+          <SettingsPage api="http://api" token={token} host after={<p>Weiter</p>} />
+        </MemoryRouter>
+      </AnnouncerProvider>,
+    );
+    await screen.findByRole("switch", { name: "Ruhemodus" });
+    expect(screen.getByText("Weiter").previousElementSibling?.querySelector("ul")).not.toBeNull();
   });
 });
 
@@ -736,45 +562,16 @@ describe("US-QS-17 settings as a list of groups", () => {
   const row = (title: string) =>
     screen.findByRole("button", { name: (name) => name.startsWith(title) });
 
-  it("US-QS-17 lists the seven groups, each with its current value", async () => {
+  it("US-QS-17 lists the six groups, each with its current value (the profile is a page of its own)", async () => {
     fakeServer();
     show();
-    expect((await row("Profil")).textContent).toContain("Anna · Europe/\u200bBerlin");
     expect((await row("Benachrichtigungen")).textContent).toContain("noch nicht eingerichtet");
     expect((await row("Datenschutz und Empfehlungen")).textContent).toContain("Standard");
     expect((await row("Wie nutzt du die App?")).textContent).toContain("ein paar Pflanzen");
-    expect((await row("Bedienung")).textContent).toContain("Einzeltasten · Bewegung wie Gerät");
+    expect(flat(await row("Bedienung"))).toContain("Einzeltasten · Bewegung wie Gerät");
     expect((await row("Wunschliste")).textContent).toContain("mind. 2 je Zone");
     expect((await row("Licht")).textContent).toContain("Standard-Schwellen");
     expect(screen.queryByLabelText("Anzeigename")).toBeNull();
-  });
-
-  it("US-QS-32 · F-0315 an unknown name and an unsaved zone read Name unbekannt and Zeitzone vom Gerät, never a bare unbekannt", async () => {
-    fakeServer({ ...PROFILE, displayName: null, timeZone: null });
-    vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({
-      timeZone: "Europe/Berlin",
-    } as Intl.ResolvedDateTimeFormatOptions);
-    try {
-      show();
-      const text = (await row("Profil")).textContent ?? "";
-      expect(text).toContain("Name unbekannt · Zeitzone vom Gerät");
-      expect(text).not.toMatch(/(^|[^ ])unbekannt · /);
-    } finally {
-      vi.restoreAllMocks();
-    }
-  });
-
-  it("US-QS-32 · F-0315 without a saved zone and without a device zone the row reads Zeitzone unbekannt", async () => {
-    fakeServer({ ...PROFILE, timeZone: null });
-    vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({
-      timeZone: undefined,
-    } as unknown as Intl.ResolvedDateTimeFormatOptions);
-    try {
-      show();
-      expect((await row("Profil")).textContent).toContain("Anna · Zeitzone unbekannt");
-    } finally {
-      vi.restoreAllMocks();
-    }
   });
 
   it("US-QS-17 summarises what is on in the privacy group and own light thresholds", async () => {
@@ -786,7 +583,7 @@ describe("US-QS-17 settings as a list of groups", () => {
       notifications: { ...PROFILE.notifications, swap: false },
     });
     show();
-    expect((await row("Datenschutz und Empfehlungen")).textContent).toContain(
+    expect(flat(await row("Datenschutz und Empfehlungen"))).toContain(
       "alles privat · Seltenheit zählt mit",
     );
     expect((await row("Licht")).textContent).toContain("eigene Schwellen");
@@ -812,40 +609,42 @@ describe("US-QS-17 settings as a list of groups", () => {
     expect(text).not.toMatch(/von \d+ an/);
   });
 
-  it("US-QS-32 · P-08 a failing style load reads Nicht geladen beside its row, with a retry that loads it again, never unbekannt", async () => {
+  it("US-QS-32 · P-08 · issue 2800 a failing style load shows no value and no retry under its row; the layer behind the row shows the failure with 'Erneut versuchen'", async () => {
     fakeServer();
     const ok = globalThis.fetch;
     let failing = true;
+    let asked = 0;
     vi.stubGlobal(
       "fetch",
-      vi.fn<typeof fetch>(async (url, init) =>
-        new URL(String(url)).pathname === "/onboarding/style" && failing
-          ? response(500, {})
-          : ok(url, init),
-      ),
+      vi.fn<typeof fetch>(async (url, init) => {
+        const failed = new URL(String(url)).pathname === "/onboarding/style" && failing;
+        if (failed) asked += 1;
+        return failed ? response(500, {}) : ok(url, init);
+      }),
     );
+    const user = userEvent.setup();
     show();
-    const retry = await screen.findByRole("button", {
-      name: "Erneut versuchen: Wie nutzt du die App?",
-    });
-    const rowText = screen.getByRole("button", { name: /^Wie nutzt/ }).textContent ?? "";
-    expect(rowText).toContain("Nicht geladen");
-    expect(rowText).not.toContain("unbekannt");
-    expect((await row("Profil")).textContent).toContain("Anna");
+    const styleRow = await screen.findByRole("button", { name: /^Wie nutzt/ });
+    await vi.waitFor(() => expect(asked).toBeGreaterThan(0));
+    // The row carries its title and nothing else: no dash, no "Nicht geladen", no "unbekannt", no retry (q-215).
+    await vi.waitFor(() => expect(flat(styleRow)).toBe("Wie nutzt du die App?"));
+    expect(screen.queryByText(/Nicht geladen|unbekannt|–/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Erneut versuchen/ })).toBeNull();
+    await user.click(styleRow);
+    const retry = await screen.findByRole("button", { name: /Erneut versuchen/ });
+    // The failure is in the layer behind the row, with its own text.
+    expect(screen.getByRole("heading", { name: /nicht erreichbar/ })).toBeTruthy();
     failing = false;
-    await userEvent.click(retry);
+    await user.click(retry);
+    expect(await screen.findByRole("combobox", { name: "Wie nutzt du die App?" })).toBeTruthy();
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: /^Wie nutzt/ }).textContent).toContain(
+      expect(flat(screen.getByRole("button", { name: /^Wie nutzt/, hidden: true }))).toContain(
         "ein paar Pflanzen",
       ),
     );
-    expect(
-      screen.queryByRole("button", { name: "Erneut versuchen: Wie nutzt du die App?" }),
-    ).toBeNull();
   });
 
   it.each([
-    ["profile", "Profil", /Anzeigename/],
     ["notifications", "Benachrichtigungen", /Gießen/],
     ["privacy", "Datenschutz und Empfehlungen", /Alles privat/],
     ["style", "Wie nutzt du die App?", /Wie nutzt du die App\?/],
@@ -881,20 +680,6 @@ describe("US-QS-17 settings as a list of groups", () => {
     expect(await screen.findByRole("dialog")).toBeTruthy();
     expect(screen.getByLabelText("Direkt unter der Lampe ab")).toBeTruthy();
     setViewportWidth(1024);
-  });
-
-  it("US-QS-17 Profil saves only with 'Sichern' and the row shows the new value afterwards", async () => {
-    const puts = fakeServer();
-    const user = userEvent.setup();
-    show("profile");
-    const name = await screen.findByLabelText("Anzeigename");
-    await user.clear(name);
-    await user.type(name, "Berta");
-    expect(puts).toHaveLength(0);
-    await user.click(screen.getByRole("button", { name: "Sichern" }));
-    await waitFor(() => expect(announced()).toBe("Einstellungen gesichert."));
-    expect(puts).toHaveLength(1);
-    expect((await row("Profil")).textContent).toContain("Berta · Europe/\u200bBerlin");
   });
 
   it("US-QS-17 Wunschliste and Licht save only their own field with the rest of the stored profile", async () => {
@@ -1088,11 +873,12 @@ describe("US-QS-32 settings: one line of hint, the rest behind Mehr erfahren (SG
 });
 
 describe("US-QS-12 · SG-SHAPE-02 settings page: the rows in forced colors", () => {
-  it("US-QS-12 · issue 2692 the rows of the groups have a gap in forced colors, so their borders do not touch", async () => {
+  it("US-QS-12 · issue 2692 the groups keep their edge in forced colors, and no row reaches out of its group", async () => {
     fakeServer();
     show();
-    const row = await screen.findByRole("button", { name: /^Profil/ });
-    expect(row.parentElement?.className).toContain("forced-colors:gap-1");
-    expect(row.parentElement?.className).not.toContain("-mx-");
+    const row = await screen.findByRole("button", { name: /^Benachrichtigungen/ });
+    const group = row.closest("ul");
+    expect(group?.className).toContain("forced-colors:border-[CanvasText]");
+    expect(row.closest("li")?.className).not.toContain("-mx-");
   });
 });

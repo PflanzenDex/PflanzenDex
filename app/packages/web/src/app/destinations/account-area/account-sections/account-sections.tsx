@@ -1,5 +1,4 @@
 import { Suspense, type ReactNode } from "react";
-import { Link } from "react-router";
 import { RemindersSection } from "@/monitoring";
 import { AiSection } from "@/ai";
 import { PrivacySection } from "@/privacy";
@@ -9,9 +8,10 @@ import {
   YearInReviewSection,
   useAchievementsVisible,
 } from "@/achievements";
-import { AccountView, MeasuredView, SettingsPage } from "@/account";
+import { ProfilePage, SettingsPage } from "@/account";
 import type { Account } from "@/account";
-import { Button } from "@/shared/ui/button";
+import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { texts } from "@/shared/lib/text-rules/texts";
 import {
   MANAGE_ADDRESS,
   type AccountSection,
@@ -19,6 +19,9 @@ import {
 // "Neu in PflanzenDéx" (US-DEV-06) is a section like the others: static here, in the lazy Konto area. A dynamic import
 // would move shared modules into the first load (+1.5 kB gzip measured), so it stays in this chunk.
 import { WhatsNewPage } from "../whats-new/whats-new-page/whats-new-page";
+import table from "./account-sections.de.json";
+
+const t = texts(table);
 
 type Token = () => Promise<string | undefined>;
 /** Renders the locked rows of some functions inside a section (US-ONB-05); wired by the app. */
@@ -57,27 +60,41 @@ export type SectionProps = {
   locks?: Locks | undefined;
 };
 
-/** The settings with the link to the management of the locations and light zones, which lives in the Sammlung. */
+/**
+ * The settings with the way to the management of the locations and light zones, which lives in the Sammlung: the last
+ * group of the list, a row with a chevron that leaves the page (US-QS-32, SG-SHAPE-07), not a button below it.
+ */
 function SettingsContent(props: { api: string; token: Token }) {
   return (
-    <>
-      <SettingsPage api={props.api} token={props.token} host />
-      <Button asChild variant="secondary" className="self-start">
-        <Link to={MANAGE_ADDRESS}>Standorte und Lichtzonen verwalten</Link>
-      </Button>
-    </>
+    <SettingsPage
+      api={props.api}
+      token={props.token}
+      host
+      after={
+        <GroupedList>
+          <GroupedRow to={MANAGE_ADDRESS} title={t("manage")} />
+        </GroupedList>
+      }
+    />
   );
 }
 
 /**
  * The content of one section of "Konto" (US-QS-17), without its heading: the view of the section names it. Every part
- * comes from its own module and is a lazy chunk (QG-U6). The section before the last says what is recorded about the
- * use (US-QS-05); the last one is the download of all own data and deleting the account (US-ACC-04).
+ * comes from its own module and is a lazy chunk (QG-U6). The last one says what is recorded about the use (US-QS-05) and
+ * holds the download of all own data and the deletion of the account (US-ACC-04, Q-151).
  */
 export function SectionContent({ section, ...p }: SectionProps & { section: AccountSection }) {
   switch (section) {
     case "profile":
-      return <AccountView account={p.account} {...(p.error ? { error: p.error } : {})} />;
+      return (
+        <ProfilePage
+          api={p.api}
+          token={p.token}
+          account={p.account}
+          {...(p.error ? { error: p.error } : {})}
+        />
+      );
     case "settings":
       return <SettingsContent api={p.api} token={p.token} />;
     case "achievements":
@@ -96,8 +113,6 @@ export function SectionContent({ section, ...p }: SectionProps & { section: Acco
           <AiSection api={p.api} token={p.token} />
         </>
       );
-    case "measured":
-      return <MeasuredView />;
     case "functions":
       return <>{p.overview}</>;
     case "news":

@@ -26,6 +26,7 @@
   "motion.reduced": "Bewegung aus",
   "motion.help": "Aus: Ansichten, Karten und Ebenen wechseln ohne Animation. Alles bleibt erreichbar.",
   "control.value": "{shortcuts} · Bewegung {motion}",
+  "control.valueTouch": "Bewegung {motion}",
   "control.shortcuts.plain": "Einzeltasten",
   "control.shortcuts.modifier": "Alt und Umschalt",
   "control.shortcuts.disabled": "Tastenkürzel aus",

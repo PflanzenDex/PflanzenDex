@@ -11,11 +11,10 @@ const t = texts(table);
 
 /** The kind of content a section shows, so each section's skeleton has the shape of that content (US-QS-14, DS-52). */
 const KIND: Record<Exclude<AccountSection, "settings">, "form" | "cards" | "rows"> = {
-  profile: "form",
+  profile: "rows",
   reminders: "form",
   achievements: "cards",
-  measured: "cards",
-  data: "cards",
+  data: "rows",
   aiClients: "rows",
   functions: "rows",
   news: "rows",
@@ -36,7 +35,7 @@ function FormBlocks() {
   );
 }
 
-/** Cards of the content: achievements, what is measured, the data (DS-52). */
+/** Cards of the content: the achievements (DS-52). */
 function CardBlocks() {
   return (
     <>
@@ -58,8 +57,8 @@ function RowBlocks() {
 }
 
 /**
- * The skeleton of one section of "Konto" while its content loads (US-QS-14, DS-52, DS-53): the settings keep their six
- * rows, the other sections the shape of their content. It shows after the delay (DS-57) and carries the one status.
+ * The skeleton of one section of "Konto" while its content loads (US-QS-14, DS-52, DS-53): the settings keep their seven
+ * rows in three groups, the other sections the shape of their content. It shows after the delay (DS-57) and carries the one status.
  */
 export function AccountSectionSkeleton({
   section,
