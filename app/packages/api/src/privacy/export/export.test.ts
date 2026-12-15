@@ -50,6 +50,7 @@ describe("US-ACC-04 export through the API", () => {
     expect(res.headers.get("content-type")).toBe("application/zip");
     expect(res.headers.get("content-disposition")).toContain("pflanzendex-export.zip");
     expect(res.headers.get("x-missing-photos")).toBe("0");
+    expect(res.headers.get("x-photo-count")).toBe("0");
     const zip = Buffer.from(await res.arrayBuffer());
     expect(zip.readUInt32LE(0)).toBe(0x04034b50);
     const text = zip.toString("utf8");
@@ -151,6 +152,7 @@ describe("NFR-12 US-ACC-04 the photos in the export are the stored WebP files", 
     const res = await req("GET", "/account/export");
     expect(res.status).toBe(200);
     expect(res.headers.get("x-missing-photos")).toBe("0");
+    expect(res.headers.get("x-photo-count")).toBe("1");
     const entries = zipEntries(Buffer.from(await res.arrayBuffer()));
     const photoEntries = [...entries.keys()].filter((name) => name.startsWith("photos/"));
     expect(photoEntries).toHaveLength(1);

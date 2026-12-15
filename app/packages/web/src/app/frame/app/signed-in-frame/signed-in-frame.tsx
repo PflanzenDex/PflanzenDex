@@ -19,6 +19,7 @@ import {
 } from "@/shared/patterns/navigation/navigation/navigation";
 import { useOpenPage } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { PathNotes } from "@/wishlist";
+import { DeletionNotice } from "@/privacy";
 import { useWishHandOver } from "@/app/flows/add-plant/wish-to-specimen";
 import { UnlocksProvider, isShownLocked, lockMark, useUnlocks } from "@/app/flows/unlock";
 import { SignedInFeatures } from "@/app/flows/unlock/model/keeper-switches/keeper-switches";
@@ -37,6 +38,15 @@ const OtherTabSlot = () => (
   <ChunkErrorBoundary resetKey="other-tab-notice" errorView={() => null}>
     <Suspense fallback={null}>
       <OtherTabNotice />
+    </Suspense>
+  </ChunkErrorBoundary>
+);
+
+/** The notice of a requested account deletion (US-ACC-04, issue 2056), in its own chunk: it draws nothing while no deletion is requested. A failed chunk shows nothing, "Daten und Datenschutz" still names the state (P-10). */
+const DeletionSlot = (props: { token: Session["token"] }) => (
+  <ChunkErrorBoundary resetKey="deletion-notice" errorView={() => null}>
+    <Suspense fallback={null}>
+      <DeletionNotice api={api} token={props.token} />
     </Suspense>
   </ChunkErrorBoundary>
 );
@@ -150,6 +160,7 @@ export function SignedInFrame({
             <div className="mx-auto w-full max-w-180">
               {/* Another account signed in in another tab: this tab's writes are refused, the notice says so (US-QS-07). */}
               <OtherTabSlot />
+              <DeletionSlot token={s.token} />
               {navState?.hint && (
                 <p role="alert" className="mb-3 rounded-lg border border-border p-3">
                   {navState.hint}

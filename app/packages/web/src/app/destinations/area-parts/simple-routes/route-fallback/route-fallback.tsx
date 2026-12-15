@@ -4,6 +4,10 @@ import {
   MATCH_PATH,
   PATHS,
 } from "@/shared/patterns/navigation/navigation/navigation";
+import {
+  MATCH_HELP_PATH,
+  isExchangePath,
+} from "@/shared/patterns/navigation/navigation/friends-address";
 import { pushedPageKindOf } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { readStored } from "@/shared/platform/browser/storage";
 import { TodaySkeleton } from "@/today";
@@ -38,6 +42,9 @@ export function useRouteFallback(pathname: string, search: string): ReactNode | 
   return routeFallbackOf(pathname, search, { suggestionsOn, offered });
 }
 
+/** An offer or a request of the exchange and the help of the match deck are pages of their own (US-QS-32). */
+const hasOwnPage = (pathname: string) => isExchangePath(pathname) || pathname === MATCH_HELP_PATH;
+
 /**
  * The fallback of a route's Suspense boundary (US-QS-14, issues 1697 and 1727): "Heute", "Entdecken", "Sammlung", "Freunde",
  * the exchange, the match deck, a friend's collection, the species profile, and "Konto" show the shape of their page before
@@ -68,6 +75,8 @@ export function routeFallbackOf(
   // The exchange and the match deck are addresses of their own below "Freunde": they come before the friend's collection.
   if (pathname === EXCHANGE_PATH) return <ExchangeRouteSkeleton />;
   if (pathname === MATCH_PATH) return <MatchRouteSkeleton />;
+  // The generic page skeleton of the boundary (US-QS-32).
+  if (hasOwnPage(pathname)) return undefined;
   if (pathname.startsWith(`${PATHS.friends}/`)) return <FriendCollectionRouteSkeleton />;
   if (pushedPageKindOf(pathname) === "species") return <ProfileRouteSkeleton />;
   if (pathname.startsWith(PATHS.account))

@@ -35,15 +35,14 @@ export function NewPlantsHeadline(props: { news: Banner }) {
 
 /**
  * "Stand" of a copy (US-QS-32, FR-SOZ-03): only for a copy older than today, in calendar days of the keeper's zone; without
- * a network it always shows, with the note about the missing connection, so an old copy stays recognizable. `compact` leaves
- * it out while online, for a place that says "Stand" itself (issue 1157).
+ * a network it always shows, with the note about the missing connection, so an old copy stays recognizable.
  */
-export function NewPlantsAsOf(props: { news: Banner; offline: boolean; compact?: boolean }) {
-  const { news, offline, compact } = props;
+export function NewPlantsAsOf(props: { news: Banner; offline: boolean }) {
+  const { news, offline } = props;
   const zone = currentTimeZone();
   const copyDay = localToday(new Date(news.asOf), zone);
   const today = localToday(new Date(), zone);
-  if (!(offline || (!compact && copyDay < today))) return null;
+  if (!(offline || copyDay < today)) return null;
   return (
     <p className="text-sm text-muted-foreground">
       {t("news.asOf", { date: summaryDate(copyDay, today) })}
@@ -73,7 +72,7 @@ export function NewPlantsCloseNote(props: { news: Banner; offline: boolean }) {
  * (FR-SOZ-03, US-QS-32). Without news (and on the very first visit) nothing is shown. `quiet` keeps a failed load from adding
  * a second error.
  */
-function NewPlantsBanner(props: { api: string; token: Token; quiet?: boolean; compact?: boolean }) {
+function NewPlantsBanner(props: { api: string; token: Token; quiet?: boolean }) {
   const { status, offline, banner, news, reload } = useNewPlants(props.api, props.token);
   const mark = useMarkRead({ api: props.api, token: props.token, reload });
   useMarkReadOnClose(mark, true, banner, offline);
@@ -87,7 +86,7 @@ function NewPlantsBanner(props: { api: string; token: Token; quiet?: boolean; co
   return (
     <section aria-label={t("news.label")} className="flex min-w-0 flex-col gap-1">
       <NewPlantsHeadline news={news} />
-      <NewPlantsAsOf news={news} offline={offline} {...(props.compact ? { compact: true } : {})} />
+      <NewPlantsAsOf news={news} offline={offline} />
       <NewPlantsCloseNote news={news} offline={offline} />
     </section>
   );
@@ -105,8 +104,6 @@ export function FriendsBanner(props: {
   requests?: boolean;
   /** `false` leaves the banner about new plants out (issue 1156). */
   news?: boolean;
-  /** The layer "Neu bei Freunden" of "Freunde": no "Stand" while online, the feed below says it (issue 1157). */
-  compact?: boolean;
 }) {
   return (
     <>
@@ -116,7 +113,6 @@ export function FriendsBanner(props: {
           api={props.api}
           token={props.token}
           {...(props.quiet ? { quiet: true } : {})}
-          {...(props.compact ? { compact: true } : {})}
         />
       )}
     </>

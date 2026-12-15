@@ -3,14 +3,17 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { MemoryRouter } from "react-router";
-import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { setCoarsePointer, setViewportWidth } from "@/shared/testing/viewport-mock";
 import {
   ShortcutProvider,
   useShortcuts,
 } from "@/shared/platform/device/keyboard/shortcut-provider/shortcut-provider";
 import { ShortcutHelpButton, ShortcutOverview } from "./shortcut-overview";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  setCoarsePointer(false);
+});
 
 const TARGETS = {
   search: "/discover",
@@ -65,6 +68,21 @@ describe("US-QS-11 · the help entry opens the overview of the shortcuts", () =>
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("Heute öffnen")).toBeTruthy();
     expect(within(dialog).getByText("h")).toBeTruthy();
+  });
+});
+
+describe("US-QS-11 · Q16 the help entry shows only where there is a keyboard", () => {
+  it("US-QS-11 · Q16 a touch-only phone has no 'Tastenkürzel anzeigen' button", () => {
+    setCoarsePointer(true);
+    setViewportWidth(360);
+    render(<Screen help />);
+    expect(screen.queryByRole("button", { name: "Tastenkürzel anzeigen" })).toBeNull();
+  });
+
+  it("US-QS-11 · Q16 a device with a mouse or a trackpad keeps the button, also on a narrow screen", () => {
+    setViewportWidth(360);
+    render(<Screen help />);
+    expect(screen.getByRole("button", { name: "Tastenkürzel anzeigen" })).toBeTruthy();
   });
 });
 

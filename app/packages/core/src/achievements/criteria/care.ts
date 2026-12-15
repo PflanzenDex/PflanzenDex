@@ -64,6 +64,8 @@ export const throughDormancy: Criterion = (facts, today) => {
     }),
   );
   if (first) return { earned: first };
+  // No plant at all: the gap is the plant, not a catch date nobody could have entered (US-QS-32, issue 2018).
+  if (facts.specimens.length === 0) return { open: { missing: "no_specimen", specimenId: null } };
   if (!facts.specimens.some((s) => s.caughtOn)) {
     return { open: { missing: "no_catch_date", specimenId: null } };
   }

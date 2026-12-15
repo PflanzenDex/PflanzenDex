@@ -244,7 +244,7 @@ describe("US-ACH-02 achievements overview", () => {
     expect(screen.queryByRole("button", { name: /^Sammeln/ })).toBeNull();
   });
 
-  it("US-ACH-02 without data the overview names the first step instead of an empty list", async () => {
+  it("US-QS-32 issue 2017 an account with plants and no achievement sees its first step as one row that opens the plants", async () => {
     serve(
       {
         calmMode: false,
@@ -254,11 +254,105 @@ describe("US-ACH-02 achievements overview", () => {
       },
       "/",
     );
-    expect(
-      await screen.findByText(
-        "Dein erster Schritt: Miss eine Pflanze und füge der Messung ein Foto hinzu.",
-      ),
-    ).toBeTruthy();
+    const row = await screen.findByRole("link", {
+      name: /Miss eine Pflanze und füge der Messung ein Foto hinzu\./,
+    });
+    expect(row.getAttribute("href")).toBe("/collection?view=plants");
+    expect(row.querySelector("svg.lucide-chevron-right")).not.toBeNull();
+    expect(screen.getByRole("heading", { name: "Dein erster Schritt" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Pflanze anlegen" })).toBeNull();
+  });
+
+  it("US-QS-32 issue 2017 an account without a plant sees one hint and the action that creates the first plant, and no measuring step", async () => {
+    serve(
+      {
+        calmMode: false,
+        earnedCount: 0,
+        firstStep: step("first-measurement-photo.next"),
+        groups: [
+          {
+            group: "care",
+            earned: [],
+            open: [item("through-dormancy", { missing: "no_specimen", nextStep: step("x.next") })],
+          },
+        ],
+      },
+      "/",
+    );
+    expect(await screen.findByText("Lege deine erste Pflanze an.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Pflanze anlegen" }).getAttribute("href")).toBe(
+      "/collection?view=plants&sheet=new-plant",
+    );
+    expect(document.body.textContent).not.toContain("Miss eine Pflanze");
+    expect(screen.queryByText(/Dein erster Schritt/)).toBeNull();
+  });
+
+  it("US-QS-32 issue 2018 the plant of an earned achievement opens that plant's own page, the whole row is the target", async () => {
+    serve({
+      calmMode: false,
+      earnedCount: 2,
+      newCount: 0,
+      firstStep: null,
+      groups: [
+        {
+          group: "care",
+          earned: [
+            item("cutting-rooted", {
+              earnedOn: "2026-05-04",
+              specimenId: "p 7",
+              specimenName: "Porzellanblume – Steckling",
+            }),
+            item("first-handover", { earnedOn: "2026-04-01" }),
+          ],
+          open: [],
+        },
+        empty("growth"),
+        empty("swapping"),
+        empty("collecting"),
+      ],
+    });
+    const link = await screen.findByRole("link", { name: /Steckling bewurzelt/ });
+    expect(link.getAttribute("href")).toBe("/collection/plant/p%207");
+    expect(link.textContent).toContain("Erreicht am 04.05.2026 mit Porzellanblume – Steckling");
+    expect(link.querySelector("svg.lucide-chevron-right")).not.toBeNull();
+    // An achievement without a plant has no link (US-QS-32): nothing to open.
+    expect(screen.queryByRole("link", { name: /Erste Übergabe/ })).toBeNull();
+    expect(screen.getByText("Erste Übergabe")).toBeTruthy();
+  });
+
+  it("US-QS-32 issue 2018 an account without a plant reads Du hast noch keine Pflanze. under the rest phase, and one noun for the treatment", async () => {
+    serve({
+      calmMode: false,
+      earnedCount: 0,
+      newCount: 0,
+      firstStep: null,
+      groups: [
+        {
+          group: "care",
+          earned: [],
+          open: [
+            item("treatment-completed", {
+              nextStep: step("treatment-completed.next"),
+              missing: "no_treatment",
+            }),
+            item("through-dormancy", {
+              nextStep: step("through-dormancy.next"),
+              missing: "no_specimen",
+            }),
+          ],
+        },
+        empty("growth"),
+        empty("swapping"),
+        empty("collecting"),
+      ],
+    });
+    await screen.findByText("Eine Ruhephase gemeinsam überstanden");
+    expect(document.body.textContent).toContain("Du hast noch keine Pflanze.");
+    expect(document.body.textContent).not.toContain("Fangdatum");
+    // Title, step and reason of the treatment name one thing: Behandlung, never Kur (SG-COPY-03).
+    expect(document.body.textContent).toContain("Behandlung abgeschlossen");
+    expect(document.body.textContent).toContain("Es gibt noch keine Behandlung.");
+    expect(document.body.textContent).not.toMatch(/\bKur\b/);
   });
 
   it("US-ACH-02 no percentage, no score, no comparison with others is shown", async () => {

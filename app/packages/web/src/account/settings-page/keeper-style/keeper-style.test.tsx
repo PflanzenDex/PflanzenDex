@@ -2,18 +2,24 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { KeeperStyleSection } from "./keeper-style";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 const token = async () => "tok";
 
-function fakeServer(initial: { style: string; chosen: boolean }, put?: () => Promise<Response>) {
+function fakeServer(
+  initial: { style: string; chosen: boolean },
+  put?: () => Promise<Response>,
+  unlocks: () => Promise<Response> = () => response(200, { functions: [] }),
+) {
   const puts: { body: Record<string, unknown>; key: string | undefined }[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn<typeof fetch>(async (url, init) => {
       const path = new URL(String(url)).pathname;
+      if (path === "/onboarding/unlocks") return unlocks();
       if (path !== "/onboarding/style") return response(404, {});
       if (init?.method !== "PUT") return response(200, initial);
       const body = JSON.parse(String(init.body)) as Record<string, unknown>;
@@ -23,7 +29,15 @@ function fakeServer(initial: { style: string; chosen: boolean }, put?: () => Pro
   );
   return puts;
 }
-const show = () => render(<KeeperStyleSection api="http://api" token={token} />);
+const show = () =>
+  render(
+    <AnnouncerProvider>
+      <KeeperStyleSection api="http://api" token={token} />
+    </AnnouncerProvider>,
+  );
+/** What the announcer says (its polite live region, `sr-only`). */
+const announced = () =>
+  document.querySelector<HTMLElement>('.sr-only[aria-live="polite"]')?.textContent ?? "";
 
 afterEach(() => {
   cleanup();
@@ -90,6 +104,49 @@ describe("US-ONB-03 keeper style in the profile", () => {
     await user.selectOptions(await screen.findByRole("combobox"), "many");
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.getByRole<HTMLSelectElement>("combobox").value).toBe("few");
+  });
+});
+
+describe("US-ONB-03 · F-0313 the result line says what the change really did", () => {
+  it("US-ONB-03 · F-0313 back to 'nach und nach' with everything open: nothing locks again, and the line says so (SG-FEED-01, P-10)", async () => {
+    const open = () => response(200, { functions: [{ id: "wishlist", state: "open" }] });
+    fakeServer({ style: "many", chosen: true }, undefined, open);
+    const user = userEvent.setup();
+    show();
+    await user.selectOptions(await screen.findByRole("combobox"), "few");
+    expect((await screen.findByRole("status")).textContent).toBe(
+      "Was offen ist, bleibt offen. Weitere Hinweise kommen nicht mehr.",
+    );
+    expect(screen.queryByText("Neue Funktionen zeigt dir die App nach und nach.")).toBeNull();
+  });
+
+  it("US-ONB-03 · F-0313 back to 'nach und nach' with a function still locked: no second box, the hint is not repeated, the announcer says it once", async () => {
+    const locked = () =>
+      response(200, {
+        functions: [
+          { id: "wishlist", state: "open" },
+          { id: "friends", state: "locked" },
+        ],
+      });
+    const puts = fakeServer({ style: "many", chosen: true }, undefined, locked);
+    const user = userEvent.setup();
+    show();
+    await user.selectOptions(await screen.findByRole("combobox"), "few");
+    await vi.waitFor(() =>
+      expect(announced()).toBe("Neue Funktionen zeigt dir die App nach und nach."),
+    );
+    expect(puts).toHaveLength(1);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole<HTMLSelectElement>("combobox").value).toBe("few");
+  });
+
+  it("US-ONB-03 · F-0313 · P-10 when the lock state does not load, the line says only what is always true", async () => {
+    const down = () => response(500, { error: { code: "internal", text: "x" } });
+    fakeServer({ style: "many", chosen: true }, undefined, down);
+    const user = userEvent.setup();
+    show();
+    await user.selectOptions(await screen.findByRole("combobox"), "few");
+    expect((await screen.findByRole("status")).textContent).toBe("Was offen ist, bleibt offen.");
   });
 });
 

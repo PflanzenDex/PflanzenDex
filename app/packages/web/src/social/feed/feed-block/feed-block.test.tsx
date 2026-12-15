@@ -15,7 +15,7 @@ import { setViewportWidth } from "@/shared/testing/viewport-mock";
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 const token = async () => "tok";
-/** The address of the page, so a test sees which layer a button opens (US-QS-32). */
+/** The address of the page, so a test sees which page a link opens (US-QS-32). */
 const Where = () => <span data-testid="where">{useLocation().search}</span>;
 const friends = [
   { id: "f1", name: "Anna" },
@@ -33,20 +33,49 @@ const event = (extra: Record<string, unknown> = {}) => ({
 });
 const feed = (
   events: unknown[],
-  hint = { kind: "new", text: "Das ist neu.", nextAction: "Schau in die Sammlung." },
-) => ({
-  events,
+  hint = { kind: "new", text: "Das ist neu bei deinen Freunden.", nextAction: "Schau." },
+) => ({ events, asOf: "2026-10-06T10:00:00.000Z", hint });
+const item = (extra: Record<string, unknown> = {}) => ({
+  friendId: "f1",
+  friendName: "Anna",
+  speciesLatin: "Haworthia fasciata",
+  speciesGerman: "Zebra-Haworthie",
+  count: 1,
+  ...extra,
+});
+const banner = (items: unknown[] = [], extra: Record<string, unknown> = {}) => ({
+  firstVisit: false,
+  count: items.length,
+  items,
+  read: [],
   asOf: "2026-10-06T10:00:00.000Z",
-  hint,
+  ...extra,
 });
 
-function server(body: unknown) {
-  const fetchFn = vi.fn<typeof fetch>(async () => response(200, body));
+/** One fake API: the feed, the banner and the mark; the calls are kept for the asserts. */
+function server(feedBody: unknown, bannerBody: unknown = banner()) {
+  const fetchFn = vi.fn<typeof fetch>(async (input, init) => {
+    const path = new URL(String(input)).pathname;
+    if (path === "/feed/seen") return response(200, { seenAt: "2026-10-06T10:00:00.000Z" });
+    if (path === "/feed/banner") return response(200, bannerBody);
+    void init;
+    return response(200, feedBody);
+  });
   vi.stubGlobal("fetch", fetchFn);
   return fetchFn;
 }
-const last = (fetchFn: ReturnType<typeof server>) =>
-  new URL(String(fetchFn.mock.calls.at(-1)?.[0]));
+const feedCall = (fetchFn: ReturnType<typeof server>) =>
+  fetchFn.mock.calls
+    .map(([u]) => new URL(String(u)))
+    .filter((u) => u.pathname === "/feed")
+    .at(-1) as URL;
+
+const view = (props: { friends?: typeof friends } = {}) => (
+  <MemoryRouter>
+    <Where />
+    <FeedBlock api="http://api" token={token} friends={props.friends ?? friends} />
+  </MemoryRouter>
+);
 
 afterEach(() => {
   cleanup();
@@ -54,159 +83,144 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("US-SOZ-05 block 'Neu bei Freunden'", () => {
-  it("US-SOZ-05 shows friend, species, date and type per event, with the hint (P-09)", async () => {
+describe("US-QS-32 F-0257 the news are one list, what is new is marked in it", () => {
+  it("US-QS-32 F-0257 an event stands once: no banner above it, the new row is in 'Neu seit deinem letzten Besuch'", async () => {
     server(
       feed([
         event(),
         event({
-          type: "new_cutting",
-          count: 3,
-          date: null,
-          friendName: null,
-          speciesGerman: null,
-          speciesLatin: null,
+          friendId: "f2",
+          friendName: "Ben",
+          speciesLatin: "Aloe vera",
+          speciesGerman: "Aloe",
         }),
       ]),
+      banner([item()]),
     );
-    render(
-      <MemoryRouter>
-        <FeedBlock api="http://api" token={token} friends={friends} />
-      </MemoryRouter>,
-    );
-    const list = await screen.findByRole("list", { name: "Neuigkeiten" });
-    const [first, second] = within(list).getAllByRole("listitem");
-    expect(first?.textContent).toContain("Anna: 1 Pflanze Zebra-Haworthie (Haworthia fasciata)");
-    expect(plain(first?.textContent)).toContain("Neue Art gefangen · 04.10.2026");
-    expect(second?.textContent).toContain("Name unbekannt: 3 Pflanzen Art unbekannt");
-    expect(plain(second?.textContent)).toContain("Neuer Steckling · Datum unbekannt");
-    // The hint is one plain line; its instruction has no link and is not shown (US-QS-32, F-0258).
-    expect(screen.queryByText("Schau in die Sammlung.")).toBeNull();
+    render(view());
+    const heading = await screen.findByRole("heading", { name: /^Neu seit deinem letzten Besuch/ });
+    const section = heading.closest("[data-group-key]") as HTMLElement;
+    expect(within(section).getAllByRole("link")).toHaveLength(1);
+    expect(within(section).getByRole("link", { name: /Zebra-Haworthie/ })).toBeTruthy();
+    // The same plant is not told a second time, and the banner sentence is gone.
+    expect(screen.getAllByText(/Zebra-Haworthie/)).toHaveLength(1);
+    expect(screen.queryByText(/Freunde haben/)).toBeNull();
+    expect(
+      screen.queryByRole("region", { name: "Neu bei Freunden seit deinem letzten Besuch" }),
+    ).toBeNull();
+    // What was seen before stands in its own section.
+    const read = screen.getByRole("heading", { name: /^Gelesen/ }).closest("[data-group-key]");
+    expect(within(read as HTMLElement).getByRole("link", { name: /Aloe/ })).toBeTruthy();
   });
 
-  it("US-SOZ-05 loads the last 30 days by default and sends the filters to the server", async () => {
-    const fetchFn = server(feed([]));
-    render(
-      <MemoryRouter>
-        <FeedBlock api="http://api" token={token} friends={friends} />
-      </MemoryRouter>,
+  it("US-QS-32 Q-60 a row names the species, the friend and a relative date, and opens the friend's collection with a chevron", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-06T10:05:00Z"));
+    server(feed([event()]), banner([item()]));
+    render(view());
+    const row = await screen.findByRole("link", { name: /Zebra-Haworthie/ });
+    expect(row.getAttribute("href")).toBe("/friends/f1");
+    expect(plain(row.textContent)).toContain("Zebra-Haworthie");
+    // "vor 2 Tagen", not "04.10.2026" (SG-FMT-01, F-0017).
+    expect(plain(row.textContent)).toContain("Anna · Neue Art gefangen · vor 2 Tagen");
+    expect(row.textContent).not.toContain("04.10.2026");
+    expect(row.querySelector("svg")).not.toBeNull();
+  });
+
+  it("US-QS-32 Q-60 one row per friend and species, the newest event leads", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-06T10:05:00Z"));
+    server(
+      feed([
+        event({ type: "potted", date: "2026-10-05" }),
+        event({ type: "new_species", date: "2026-09-30" }),
+      ]),
     );
-    await screen.findByText("Das ist neu.");
-    expect(last(fetchFn).searchParams.get("days")).toBe("30");
-    expect(last(fetchFn).searchParams.get("timeZone")).toBeTruthy();
-    // The filters open behind "Filter (n)" (issue 1157); n counts the ones that differ from the default.
+    render(view());
+    const links = await screen.findAllByRole("link", { name: /Zebra-Haworthie/ });
+    expect(links).toHaveLength(1);
+    expect(plain(links[0]?.textContent)).toContain("Eingetopft · gestern");
+  });
+
+  it("US-QS-32 F-0257 a new plant with no event of the period still has its row (P-10); a count from two plants on", async () => {
+    server(
+      feed([]),
+      banner([item({ speciesLatin: "Alocasia", speciesGerman: "Pfeilblatt", count: 2 })]),
+    );
+    render(view());
+    const row = await screen.findByRole("link", { name: /Pfeilblatt/ });
+    expect(plain(row.textContent)).toContain("2 ×");
+    expect(plain(row.textContent)).toContain("Anna");
+  });
+
+  it("US-QS-32 Q-59 the list is of the last 14 days, and the filters send their choice to the server", async () => {
+    const fetchFn = server(feed([event()]));
+    render(view());
+    await screen.findByRole("link", { name: /Zebra-Haworthie/ });
+    expect(feedCall(fetchFn).searchParams.get("days")).toBe("14");
+    expect(feedCall(fetchFn).searchParams.get("timeZone")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Filter (0)" }));
     await userEvent.selectOptions(screen.getByLabelText("Freund"), "f1");
     await userEvent.click(screen.getByRole("checkbox", { name: "Nur neue Arten" }));
     await userEvent.selectOptions(screen.getByLabelText("Zeitraum"), "7");
-    await screen.findByText("Das ist neu.");
-    const q = last(fetchFn).searchParams;
+    await screen.findByRole("link", { name: /Zebra-Haworthie/ });
+    const q = feedCall(fetchFn).searchParams;
     expect([q.get("friend"), q.get("onlyNewSpecies"), q.get("days")]).toEqual(["f1", "true", "7"]);
     expect(screen.getByRole("button", { name: "Filter (3)" }).getAttribute("aria-expanded")).toBe(
       "true",
     );
   });
 
-  it("US-SOZ-05 · US-QS-15 · issue 1157 the filters are closed at first, and the events page by the free height", async () => {
+  it("US-QS-32 F-0257 the filters stay in place while another choice loads, so the focus is not lost", async () => {
     server(feed([event()]));
-    render(
-      <MemoryRouter>
-        <FeedBlock api="http://api" token={token} friends={friends} />
-      </MemoryRouter>,
-    );
-    await screen.findByText("Das ist neu.");
-    expect(screen.queryByLabelText("Freund")).toBeNull();
-    expect(screen.getByRole("button", { name: "Filter (0)" }).getAttribute("aria-expanded")).toBe(
-      "false",
-    );
-    expect(screen.getByRole("list", { name: "Neuigkeiten" }).hasAttribute("data-page-fit")).toBe(
-      false,
-    );
+    render(view());
+    await screen.findByRole("link", { name: /Zebra-Haworthie/ });
+    await userEvent.click(screen.getByRole("button", { name: "Filter (0)" }));
+    const select = screen.getByLabelText("Zeitraum");
+    await userEvent.selectOptions(select, "30");
+    expect(screen.getByLabelText("Zeitraum")).toBe(select);
   });
 
-  it("US-QS-32 FR-SOZ-03 a copy read today has no 'Stand' line; the hint above stays one plain line", async () => {
+  it("US-QS-32 Q-59 leaving the page marks what it showed as read, up to the instant of its copy", async () => {
+    const fetchFn = server(feed([event()]), banner([item()]));
+    const { unmount } = render(view());
+    await screen.findByRole("link", { name: /Zebra-Haworthie/ });
+    const marks = () => fetchFn.mock.calls.filter(([u]) => String(u).endsWith("/feed/seen"));
+    expect(marks()).toHaveLength(0);
+    unmount();
+    await vi.waitFor(() => expect(marks()).toHaveLength(1));
+    expect(JSON.parse(String(marks()[0]?.[1]?.body))).toEqual({ upTo: "2026-10-06T10:00:00.000Z" });
+  });
+
+  it("US-QS-32 F-0258 there is no hint, no instruction and no 'Stand', also for an old copy", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-06T10:05:00Z"));
-    server(feed([event()]));
-    render(
-      <MemoryRouter>
-        <FeedBlock api="http://api" token={token} friends={friends} />
-      </MemoryRouter>,
-    );
-    const hint = (await screen.findByText("Das ist neu.")).closest("p") as HTMLElement;
-    expect(hint.textContent).toBe("Das ist neu.");
-    expect(hint.querySelector("strong")).toBeNull();
-    expect(screen.queryByText(/^Stand: /)).toBeNull();
-    vi.useRealTimers();
+    server({ ...feed([event()]), asOf: "2026-10-01T10:00:00.000Z" }, banner([item()]));
+    render(view());
+    await screen.findByRole("link", { name: /Zebra-Haworthie/ });
+    expect(screen.queryByText(/Stand/)).toBeNull();
+    expect(screen.queryByText("Das ist neu bei deinen Freunden.")).toBeNull();
+    expect(screen.queryByText("Schau.")).toBeNull();
+    expect(screen.queryByText(/Beim Schließen/)).toBeNull();
   });
+});
 
-  it("US-QS-32 FR-SOZ-03 an older copy says so in its own muted line: 'Stand: gestern' for yesterday's copy", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-10-06T10:05:00Z"));
-    server({ ...feed([event()]), asOf: "2026-10-05T10:00:00.000Z" });
-    render(
-      <MemoryRouter>
-        <FeedBlock api="http://api" token={token} friends={friends} />
-      </MemoryRouter>,
-    );
-    const asOf = await screen.findByText("Stand: gestern");
-    expect(asOf.tagName).toBe("P");
-    expect(asOf.className).toContain("text-muted-foreground");
-    expect(asOf.className).not.toContain("font-semibold");
-    expect(document.body.textContent).not.toContain("05.10.2026");
-    vi.useRealTimers();
-  });
-
-  it("US-QS-32 FR-SOZ-03 a copy from days back shows its age in the summary form, 'Stand: vor 3 Tagen'", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-10-06T10:05:00Z"));
-    server({ ...feed([event()]), asOf: "2026-10-03T10:00:00.000Z" });
-    render(
-      <MemoryRouter>
-        <FeedBlock api="http://api" token={token} friends={friends} />
-      </MemoryRouter>,
-    );
-    expect(await screen.findByText("Stand: vor 3 Tagen")).toBeTruthy();
-    vi.useRealTimers();
-    vi.useRealTimers();
-  });
-
-  it("US-QS-32 F-0258 the instruction without a link is not shown; a state with no action shows the line alone", async () => {
-    server(feed([event()]));
-    render(
-      <MemoryRouter>
-        <FeedBlock api="http://api" token={token} friends={friends} />
-      </MemoryRouter>,
-    );
-    await screen.findByText("Das ist neu.");
-    expect(screen.queryByText("Schau in die Sammlung.")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Freund hinzufügen" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Selbst etwas teilen" })).toBeNull();
-  });
-
-  it("US-QS-32 P-09 no friend yet: the line and 'Freund hinzufügen', which opens the add-friend layer", async () => {
-    server(
-      feed([], {
-        kind: "no_friends",
-        text: "Noch keine Freunde.",
-        nextAction: "Lade jemanden ein.",
-      }),
-    );
-    render(
-      <MemoryRouter>
-        <Where />
-        <FeedBlock api="http://api" token={token} friends={[]} />
-      </MemoryRouter>,
-    );
-    const hint = (await screen.findByText("Noch keine Freunde.")).closest("p") as HTMLElement;
-    expect(hint.textContent).toBe("Noch keine Freunde.");
-    expect(screen.queryByText("Lade jemanden ein.")).toBeNull();
-    expect(screen.queryByRole("list", { name: "Neuigkeiten" })).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Freund hinzufügen" }));
+describe("US-QS-32 F-0258 · Q12 an empty list is one line and one tinted action, with no filter over it", () => {
+  it("US-QS-32 F-0258 P-09 no friend yet: 'Noch keine Freunde.' and 'Freund hinzufügen', no filter, no list", async () => {
+    server(feed([], { kind: "no_friends", text: "Noch keine Freunde.", nextAction: "Lade ein." }));
+    render(view({ friends: [] }));
+    expect(await screen.findByText("Noch keine Freunde.")).toBeTruthy();
+    const add = screen.getByRole("link", { name: "Freund hinzufügen" });
+    expect(add.getAttribute("href")).toBe("/friends?sheet=add");
+    expect(isTinted(add)).toBe(true);
+    await userEvent.click(add);
     expect(screen.getByTestId("where").textContent).toBe("?sheet=add");
+    expect(screen.queryByRole("button", { name: /^Filter/ })).toBeNull();
+    expect(screen.queryByText("Lade ein.")).toBeNull();
+    expect(screen.queryByRole("list")).toBeNull();
   });
 
-  it("US-QS-32 P-09 a friend shares nothing yet: 'Selbst etwas teilen' opens what friends see", async () => {
+  it("US-QS-32 F-0258 P-09 friends share nothing: 'Selbst etwas teilen' leads to what friends see, no filter", async () => {
     server(
       feed([], {
         kind: "nothing_shared",
@@ -214,18 +228,16 @@ describe("US-SOZ-05 block 'Neu bei Freunden'", () => {
         nextAction: "Bitte sie.",
       }),
     );
-    render(
-      <MemoryRouter>
-        <Where />
-        <FeedBlock api="http://api" token={token} friends={friends} />
-      </MemoryRouter>,
-    );
+    render(view());
     expect(await screen.findByText("Deine Freunde teilen noch nichts.")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Selbst etwas teilen" }));
-    expect(screen.getByTestId("where").textContent).toBe("?sheet=sharing");
+    const share = screen.getByRole("link", { name: "Selbst etwas teilen" });
+    expect(share.getAttribute("href")).toBe("/friends/sharing");
+    expect(isTinted(share)).toBe(true);
+    expect(screen.queryByRole("button", { name: /^Filter/ })).toBeNull();
+    expect(screen.queryByText("Bitte sie.")).toBeNull();
   });
 
-  it("US-QS-32 P-09 nothing new in the period offers no button; the filter above is the way on", async () => {
+  it("US-QS-32 P-09 nothing new in the period: the line stays and the filter is the way on", async () => {
     server(
       feed([], {
         kind: "nothing_new",
@@ -233,30 +245,22 @@ describe("US-SOZ-05 block 'Neu bei Freunden'", () => {
         nextAction: "Filter.",
       }),
     );
-    render(
-      <MemoryRouter>
-        <FeedBlock api="http://api" token={token} friends={friends} />
-      </MemoryRouter>,
-    );
+    render(view());
     expect(await screen.findByText("Nichts Neues in diesem Zeitraum.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Filter (0)" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Freund hinzufügen" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Selbst etwas teilen" })).toBeNull();
   });
 });
 
-describe("US-QS-14 issue 1697 · the feed show their shaped skeleton once", () => {
+describe("US-QS-14 issue 1697 · the feed shows its shaped skeleton once", () => {
   it("US-QS-14 issue 1697 · a slow load shows one status with the loading text, and nothing before the delay", () =>
     expectOneLoadingStatus(<FeedSkeleton label={table["feed.loading"]} />, table["feed.loading"]));
 });
 
 describe("US-QS-32 · SG-BTN-01 the feed's actions are tinted, not outlined (owner decision 2026-11-16)", () => {
-  it("US-QS-32 · SG-BTN-01 'Filter (n)' is a tinted button without a border, and the block has no filled button", async () => {
+  it("US-QS-32 · SG-BTN-01 'Filter (n)' is a tinted button without a border, and the list has no filled button", async () => {
     server(feed([event()]));
-    render(
-      <MemoryRouter>
-        <FeedBlock api="http://api" token={token} friends={friends} />
-      </MemoryRouter>,
-    );
+    render(view());
     const filter = await screen.findByRole("button", { name: "Filter (0)" });
     expect(isTinted(filter)).toBe(true);
     expect(hasOwnBorder(filter)).toBe(false);
@@ -264,18 +268,33 @@ describe("US-QS-32 · SG-BTN-01 the feed's actions are tinted, not outlined (own
   });
 });
 
-describe("US-QS-15 SG-TYPE-05 the line under an event breaks only between its parts (issue 2675)", () => {
-  it("US-QS-15 at 360 px the kind of the event and its date are one part each", async () => {
+describe("US-QS-15 SG-TYPE-05 the line under a row breaks only between its parts (issue 2675)", () => {
+  it("US-QS-15 at 360 px the friend, the kind and the date are one part each", async () => {
     setViewportWidth(360);
-    server(feed([event(), event({ type: "new_cutting", date: null })]));
-    render(
-      <MemoryRouter>
-        <FeedBlock api="http://api" token={token} friends={friends} />
-      </MemoryRouter>,
+    server(
+      feed([
+        event(),
+        event({
+          friendId: "f2",
+          friendName: null,
+          type: "new_cutting",
+          date: null,
+          speciesLatin: "Aloe vera",
+          speciesGerman: "Aloe",
+        }),
+      ]),
     );
-    const list = await screen.findByRole("list", { name: "Neuigkeiten" });
-    const [first, second] = within(list).getAllByRole("listitem");
-    expectWholeParts(first as HTMLElement, ["Neue Art gefangen ·", "04.10.2026"]);
-    expectWholeParts(second as HTMLElement, ["Neuer Steckling ·", "Datum unbekannt"]);
+    render(view());
+    const rows = await screen.findAllByRole("link", { name: /Haworthie|Aloe/ });
+    expectWholeParts(rows[0] as HTMLElement, [
+      /^Anna ·$/,
+      "Neue Art gefangen ·",
+      /^vor \d+ Tagen$|^\d\d\.\d\d\.\d{4}$/,
+    ]);
+    expectWholeParts(rows[1] as HTMLElement, [
+      "Name unbekannt ·",
+      "Neuer Steckling ·",
+      "Datum unbekannt",
+    ]);
   });
 });

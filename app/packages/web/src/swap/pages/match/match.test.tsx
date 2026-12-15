@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { filledIn, hasOwnBorder, isFilled, isPlain, isTinted } from "@/shared/ui/button.roles";
 import { plain } from "@/shared/testing/plain-text";
@@ -283,7 +283,7 @@ describe("US-TAU-02 answering with buttons and swipe, stored privately", () => {
     expect(endCounts()).toBe("1 für später · 1 abgelehnt");
     expect([...posts]).toEqual([]);
     expect(posts.answers).toEqual(["PUT o1 no", "PUT o2 later"]);
-    await press("Später ansehen");
+    await press("Diese Karten jetzt ansehen");
     expect(await screen.findByRole("heading", { name: "Echte Aloe 2" })).toBeTruthy();
   });
 
@@ -324,7 +324,25 @@ describe("US-TAU-02 answering with buttons and swipe, stored privately", () => {
     open();
     expect(await screen.findByRole("heading", { name: "Für jetzt durch" })).toBeTruthy();
     expect(endCounts()).toBe("1 für später");
-    expect(screen.getByRole("button", { name: "Später ansehen" })).toBeTruthy();
+    // One action under one name (issue 2769 item 7, SG-COPY-03): the end card carries it, the list below leaves its copy out, and
+    // no button reads like the heading of the list.
+    expect(screen.getAllByRole("button", { name: "Diese Karten jetzt ansehen" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Später ansehen" })).toBeNull();
+    expect(screen.getByRole("region", { name: listName("Später ansehen", 1) })).toBeTruthy();
+  });
+
+  it("US-QS-32 issue 2769 item 2 with only declined answers the end card has no button that changes nothing: the list is below it and offers 'Wieder ansehen'", async () => {
+    server([], undefined, [entry(1, "no"), entry(2, "no")]);
+    open();
+    expect(await screen.findByRole("heading", { name: "Für jetzt durch" })).toBeTruthy();
+    expect(endCounts()).toBe("2 abgelehnt");
+    expect(screen.queryByRole("button", { name: "Abgelehnte ansehen" })).toBeNull();
+    const declined = within(screen.getByRole("region", { name: listName("Abgelehnt", 2) }));
+    expect(declined.getAllByRole("button", { name: /^Wieder ansehen/ })).toHaveLength(2);
+    await userEvent.click(
+      declined.getAllByRole("button", { name: /^Wieder ansehen/ })[0] as HTMLElement,
+    );
+    expect(await screen.findByRole("heading", { name: "Echte Aloe 1" })).toBeTruthy();
   });
 
   it("US-TAU-06 the lists show Später and Abgelehnt with dates; Wieder ansehen puts a declined card back into the deck", async () => {
@@ -512,7 +530,7 @@ describe("US-TAU-05 fits both ways in the web app", () => {
 
 describe("US-TAU-07 empty states and calm mode", () => {
   it.each([
-    ["no_friends", /Noch keine Freunde/, "Freund einladen", "/friends"],
+    ["no_friends", /Noch keine Freunde/, "Freund hinzufügen", "/friends?sheet=add"],
     ["no_wishes", /Wunschliste ist leer/, "Wunsch hinzufügen", "/collection?view=wishlist"],
     ["no_offers", /bieten gerade nichts an/, "Tauschbörse öffnen", "/friends/exchange"],
     ["no_match", /passt kein Angebot/, "Tauschbörse öffnen", "/friends/exchange"],
@@ -531,15 +549,16 @@ describe("US-TAU-07 empty states and calm mode", () => {
     },
   );
 
-  it("US-TAU-07 F-0281 the deck of a keeper without friends says 'Noch keine Freunde' and, in one line, where offers come from; the button stays 'Freund einladen'", async () => {
+  it("US-TAU-07 F-0281 the deck of a keeper without friends says 'Noch keine Freunde' and, in one line, where offers come from; the link opens the step it names, 'Freund hinzufügen' (issue 2769 item 1, SG-COPY-03)", async () => {
     emptyReason = "no_friends";
     server([]);
     open();
     expect(await screen.findByRole("heading", { name: "Noch keine Freunde" })).toBeTruthy();
     expect(screen.getByText("Passende Angebote kommen von Freunden.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Freund einladen" }).getAttribute("href")).toBe(
-      "/friends",
+    expect(screen.getByRole("link", { name: "Freund hinzufügen" }).getAttribute("href")).toBe(
+      "/friends?sheet=add",
     );
+    expect(screen.queryByRole("link", { name: "Freund einladen" })).toBeNull();
     // The long explanation and the first person of the old title are gone.
     expect(document.body.textContent).not.toMatch(
       /Du hast noch keine Freunde|Lade zuerst einen Freund ein/,
@@ -640,9 +659,9 @@ describe("US-TAU-02 the summary counts the open requests the server holds", () =
   });
 });
 
-describe("US-QS-32 · US-QS-15 the match deck: no intro under the title, the help of requests in a sheet behind an info button (F-0279)", () => {
-  /** The info button in the row of the counter "Karte n von m". */
-  const helpButton = () => screen.getByRole("button", { name: "Hilfe zu Anfragen" });
+describe("US-QS-32 · US-QS-15 the match deck: no intro under the title, the help of requests is a page behind an info link (F-0279, issue 2769 item 8)", () => {
+  /** The info link in the row of the counter "Karte n von m": a link, because it opens a page (SG-NAV-04). */
+  const helpLink = () => screen.getByRole("link", { name: "Hilfe zu Anfragen" });
 
   it("US-QS-32 F-0279 no intro under the title", async () => {
     server([card(1)]);
@@ -651,7 +670,7 @@ describe("US-QS-32 · US-QS-15 the match deck: no intro under the title, the hel
     expect(screen.queryByText(/Angebote deiner Freunde, deren Art/)).toBeNull();
   });
 
-  it("US-QS-15 no help block under the card: the line and 'Mehr erfahren' appear only in the sheet", async () => {
+  it("US-QS-15 no help block under the card: the line and 'Mehr erfahren' appear only on the help page", async () => {
     server([card(1)]);
     open();
     await current();
@@ -661,103 +680,68 @@ describe("US-QS-32 · US-QS-15 the match deck: no intro under the title, the hel
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("US-QS-15 the info button stands in the row of the counter, which keeps its live text", async () => {
+  it("US-QS-15 the info link stands in the row of the counter, which keeps its live text", async () => {
     server([card(1), card(2)]);
     open();
     await current();
     const counter = screen.getByText("Karte 1 von 2");
     expect(counter.getAttribute("aria-live")).toBe("polite");
-    expect(counter.parentElement?.contains(helpButton())).toBe(true);
-    // The live region holds the counter only: the button is not announced with every card.
-    expect(counter.contains(helpButton())).toBe(false);
+    expect(counter.parentElement?.contains(helpLink())).toBe(true);
+    // The live region holds the counter only: the link is not announced with every card.
+    expect(counter.contains(helpLink())).toBe(false);
   });
 
-  it("US-QS-15 · SG-TOUCH-01 · SG-ICON-02 the info button is an icon with a German name, a target of 44 px, and its icon is hidden", async () => {
+  it("US-QS-15 · SG-TOUCH-01 · SG-ICON-02 the info link is an icon with a German name, a target of 44 px, and its icon is hidden", async () => {
     server([card(1)]);
     open();
     await current();
-    const button = helpButton();
-    expect(button.className).toContain("min-h-[44px]");
-    expect(button.className).toContain("min-w-[44px]");
-    expect(button.textContent).toBe("");
-    expect(button.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    const link = helpLink();
+    expect(link.className).toContain("min-h-[44px]");
+    expect(link.className).toContain("min-w-[44px]");
+    expect(link.textContent).toBe("");
+    expect(link.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("US-QS-15 the button opens a sheet titled 'So funktionieren Anfragen' with the friend's name line and the rest of the help", async () => {
+  it("US-QS-32 issue 2769 item 8 SG-SHEET-01 the info link opens the read topic as a page of its own, not as a sheet", async () => {
     server([card(1)]);
-    open();
+    const where = vi.fn();
+    const Where = () => {
+      where(useLocation().pathname);
+      return null;
+    };
+    render(
+      <MemoryRouter initialEntries={["/friends/match"]}>
+        <MatchPage api="http://api" token={token} />
+        <Where />
+      </MemoryRouter>,
+    );
     await current();
-    await userEvent.click(helpButton());
-    const sheet = within(await screen.findByRole("dialog", { name: "So funktionieren Anfragen" }));
-    expect(sheet.getByText("Ben1 erfährt nur von einer Anfrage.")).toBeTruthy();
-    expect(sheet.getByText(/„Anfragen“ fragt das Angebot an/)).toBeTruthy();
-    expect(
-      sheet.getByText(/Bei Tauschangeboten ergänzt du die Gegengabe unter Anfragen\./),
-    ).toBeTruthy();
-    expect(sheet.queryByText(/Der Freund erfährt davon nichts/)).toBeNull();
-  });
-
-  it("US-TAU-06 F-0280 the help says what Später and Ablehnen do and where the cards are found again: the text the empty lists no longer carry", async () => {
-    server([card(1)]);
-    open();
-    await current();
-    await userEvent.click(helpButton());
-    const sheet = within(await screen.findByRole("dialog", { name: "So funktionieren Anfragen" }));
-    expect(
-      sheet.getByText(
-        "Mit „Später“ legst du eine Karte unter „Später ansehen“ ab; sie kommt am nächsten Tag wieder in den Stapel.",
-      ),
-    ).toBeTruthy();
-    expect(
-      sheet.getByText(
-        "Mit „Ablehnen“ sortierst du eine Karte aus; unter „Abgelehnt“ findest du sie wieder und kannst sie dir noch einmal überlegen.",
-      ),
-    ).toBeTruthy();
-  });
-
-  it("US-QS-32 F-0279 a card without its giver's name says 'Ein Freund' in the sheet", async () => {
-    server([card(1, { ownerName: null })]);
-    open();
-    await current();
-    await userEvent.click(helpButton());
-    const sheet = within(await screen.findByRole("dialog", { name: "So funktionieren Anfragen" }));
-    expect(sheet.getByText("Ein Freund erfährt nur von einer Anfrage.")).toBeTruthy();
-  });
-
-  it("US-QS-15 · US-QS-08 Escape closes the sheet and the focus returns to the info button", async () => {
-    server([card(1)]);
-    open();
-    await current();
-    const button = helpButton();
-    await userEvent.click(button);
-    await screen.findByRole("dialog", { name: "So funktionieren Anfragen" });
-    await userEvent.keyboard("{Escape}");
+    expect(helpLink().getAttribute("href")).toBe("/friends/match/help");
+    await userEvent.click(helpLink());
+    expect(where).toHaveBeenLastCalledWith("/friends/match/help");
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(button);
   });
 
-  it("US-QS-15 · SG-SHEET-02 'Schließen' closes the sheet and the focus returns to the info button", async () => {
+  it("US-QS-15 the keyboard follows the link: Enter on the info link", async () => {
     server([card(1)]);
-    open();
+    const where = vi.fn();
+    const Where = () => {
+      where(useLocation().pathname);
+      return null;
+    };
+    render(
+      <MemoryRouter initialEntries={["/friends/match"]}>
+        <MatchPage api="http://api" token={token} />
+        <Where />
+      </MemoryRouter>,
+    );
     await current();
-    const button = helpButton();
-    await userEvent.click(button);
-    const sheet = await screen.findByRole("dialog", { name: "So funktionieren Anfragen" });
-    await userEvent.click(within(sheet).getByRole("button", { name: "Schließen" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(button);
-  });
-
-  it("US-QS-15 the keyboard opens the sheet: Enter on the info button", async () => {
-    server([card(1)]);
-    open();
-    await current();
-    helpButton().focus();
+    helpLink().focus();
     await userEvent.keyboard("{Enter}");
-    expect(await screen.findByRole("dialog", { name: "So funktionieren Anfragen" })).toBeTruthy();
+    expect(where).toHaveBeenLastCalledWith("/friends/match/help");
   });
 
-  it("US-QS-15 at 200 % text the button stays in the row of the counter", async () => {
+  it("US-QS-15 at 200 % text the link stays in the row of the counter", async () => {
     server([card(1)]);
     const size = vi
       .spyOn(window, "getComputedStyle")
@@ -765,7 +749,7 @@ describe("US-QS-32 · US-QS-15 the match deck: no intro under the title, the hel
     open();
     await current();
     size.mockRestore();
-    expect(screen.getByText("Karte 1 von 1").parentElement?.contains(helpButton())).toBe(true);
+    expect(screen.getByText("Karte 1 von 1").parentElement?.contains(helpLink())).toBe(true);
   });
 });
 

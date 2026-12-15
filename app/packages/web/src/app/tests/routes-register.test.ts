@@ -5,13 +5,20 @@ import { describe, expect, it } from "vitest";
 import { ACCOUNT_SECTIONS } from "@/app/destinations/account-area/account-model/account-model";
 import {
   EXCHANGE_PATH,
+  FRIENDS_PAGES,
   IMPORT_PATH,
   LABELS_PATH,
   MATCH_PATH,
   PATHS,
   TODAY_SECTIONS,
+  friendsPageAddress,
   todayAddress,
 } from "@/shared/patterns/navigation/navigation/navigation";
+import {
+  EXCHANGE_ENTRIES,
+  MATCH_HELP_PATH,
+  exchangeEntryPattern,
+} from "@/shared/patterns/navigation/navigation/friends-address";
 import { PAGE_TABS, pushedPagePattern } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 
 // US-QS-15 (issue 1137): the one-screen gate (QG-U8) measures every route; a route missing from its register fails here.
@@ -34,7 +41,11 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     IMPORT_PATH,
     EXCHANGE_PATH,
     MATCH_PATH,
+    MATCH_HELP_PATH,
+    ...EXCHANGE_ENTRIES.map(exchangeEntryPattern),
+    ...FRIENDS_PAGES.map(friendsPageAddress),
     `${PATHS.friends}/:friendId`,
+    `${PATHS.friends}/:friendId/devices`,
     `${PATHS.review}/:caseId`,
     `${PATHS.operator}/:section`,
     ...PAGE_TABS.map((tab) => pushedPagePattern(tab, "species")),
@@ -50,6 +61,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
   const FILES = [
     "app/routes.tsx",
     "app/destinations/area-parts/simple-routes/simple-routes.tsx",
+    "app/destinations/area-parts/simple-routes/exchange-routes/exchange-routes.tsx",
     "app/destinations/collection-area/hand-over-routes/hand-over-routes.tsx",
   ];
   const KNOWN_EXPRESSIONS = [
@@ -58,12 +70,14 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     '"/unlock/:id"',
     '"/label/:id"',
     '":friendId"',
+    '":friendId/devices"',
     '":caseId"',
     '":section"',
     "LABELS_PATH",
     "IMPORT_PATH",
     "EXCHANGE_PATH",
     "MATCH_PATH",
+    "MATCH_HELP_PATH",
     "PATHS.discover",
     "PATHS.friends",
     "PATHS.review",
@@ -76,6 +90,8 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     'pushedPagePattern("collection", "wish")',
     'pushedPagePattern("collection", "device")',
     "todayAddress(section)",
+    "friendsPageAddress(name)",
+    "exchangeEntryPattern(entry)",
   ];
 
   /** The expression after each `path=`: a quoted string, or the text between the braces (template strings may hold braces). */

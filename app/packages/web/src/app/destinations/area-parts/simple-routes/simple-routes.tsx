@@ -2,19 +2,26 @@ import type { ReactElement, ReactNode } from "react";
 import { Navigate, Route, useParams } from "react-router";
 import { OperatorPage, OperatorSectionPage } from "@/account";
 import { ReviewCasePage, ReviewPage } from "@/catalog";
-import { FriendCollectionPage, FriendsPage } from "@/social";
-import { ExchangePage, MatchPage } from "@/swap";
-import { DeckNoteHost } from "@/app/flows";
-import type { DeckNoteHost as NoteHost } from "@/shared/patterns/elements/swipe-card/deck-note";
 import {
-  EXCHANGE_PATH,
-  MATCH_PATH,
+  FriendCollectionPage,
+  FriendEquipmentPage,
+  FriendRequestsPage,
+  FriendsHelpPage,
+  FriendsNewsListPage,
+  FriendsPage,
+  SharingPage,
+} from "@/social";
+import {
+  FRIENDS_PAGES,
   PATHS,
   TODAY_SECTIONS,
+  friendsPageAddress,
   todayAddress,
+  type FriendsPage as FriendsPageName,
   type View,
 } from "@/shared/patterns/navigation/navigation/navigation";
 import { CalmGate } from "../lazy-areas";
+import { exchangeRoutes } from "./exchange-routes/exchange-routes";
 
 type Token = () => Promise<string | undefined>;
 
@@ -67,26 +74,28 @@ export function simpleRoutes(api: string, token: Token, roles: Partial<Record<Vi
   ];
 }
 
-/**
- * The gesture note of the first match deck (US-TAU-02, US-ONB-07): `swap` does not know the onboarding flows, so the app hands it
- * the host. The match deck asks only for its own occasion, `match_gestures`, so a dismissal on "Entdecken" does not hide it.
- */
-const matchNoteHost =
-  (api: string, token: Token): NoteHost =>
-  (children) => (
-    <DeckNoteHost api={api} token={token} occasion="match_gestures">
-      {children}
-    </DeckNoteHost>
-  );
-
 /** A friend's shared collection has its own address; the friendship id comes from it (US-SOZ-07). */
 function FriendCollectionRoute(props: { api: string; token: Token }) {
   const { friendId } = useParams();
   return <FriendCollectionPage {...props} friendId={friendId ?? ""} />;
 }
 
+/** The devices of a friend have their own address below the friend's collection (US-EQU-12, US-QS-32). */
+function FriendDevicesRoute(props: { api: string; token: Token }) {
+  const { friendId } = useParams();
+  return <FriendEquipmentPage {...props} friendId={friendId ?? ""} />;
+}
+
+/** The page below "Freunde" that an address names (US-QS-32): the requests, the news, what friends see and the help. */
+function friendsPageOf(name: FriendsPageName, api: string, token: Token) {
+  if (name === "requests") return <FriendRequestsPage api={api} token={token} />;
+  if (name === "news") return <FriendsNewsListPage api={api} token={token} />;
+  if (name === "sharing") return <SharingPage api={api} token={token} />;
+  return <FriendsHelpPage />;
+}
+
 /**
- * "Freunde", the exchange and a friend's collection (US-QS-20, US-SOZ-07, US-SOZ-08); while their function is not open yet the address
+ * "Freunde", the pages below it, the exchange and a friend's collection (US-QS-20, US-SOZ-07, US-SOZ-08); while their function is not open yet the address
  * shows its lock page instead (US-ONB-05, FR-ONB-02).
  */
 export function socialRoutes(
@@ -99,19 +108,14 @@ export function socialRoutes(
   const swapMark = lockMarkOf("swapping");
   const page = (id: string, open: ReactNode) => lockPage(id) ?? open;
   return [
-    <Route
-      key="exchange"
-      path={EXCHANGE_PATH}
-      element={page("swapping", <ExchangePage api={api} token={token} />)}
-    />,
-    <Route
-      key="match"
-      path={MATCH_PATH}
-      element={page(
-        "swapping",
-        <CalmGate page={MatchPage} api={api} token={token} noteHost={matchNoteHost(api, token)} />,
-      )}
-    />,
+    ...exchangeRoutes(api, token, page),
+    ...FRIENDS_PAGES.map((name) => (
+      <Route
+        key={`friends-${name}`}
+        path={friendsPageAddress(name)}
+        element={page("friends", friendsPageOf(name, api, token))}
+      />
+    )),
     <Route key="friends" path={PATHS.friends}>
       <Route
         index
@@ -128,6 +132,10 @@ export function socialRoutes(
       <Route
         path=":friendId"
         element={page("friends", <FriendCollectionRoute api={api} token={token} />)}
+      />
+      <Route
+        path=":friendId/devices"
+        element={page("friends", <FriendDevicesRoute api={api} token={token} />)}
       />
     </Route>,
   ];

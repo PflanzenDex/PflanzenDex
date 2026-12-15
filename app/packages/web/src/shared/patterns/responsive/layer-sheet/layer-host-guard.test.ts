@@ -27,6 +27,7 @@ const PANE_FRAMES: Record<string, readonly string[]> = {
   "account/operator/operator-page/operator-page.tsx": [
     "account/operator/operator-page/operator-page.tsx",
   ],
+  "account/profile-page/profile-page.tsx": [ACCOUNT],
   "account/settings-page/settings-page.tsx": ["account/settings-page/settings-page.tsx"],
   "shared/patterns/responsive/layer-sheet/layer-part/layer-part.tsx": [ACCOUNT],
   "app/flows/add-plant/add-plant.tsx": [COLLECTION],
@@ -57,12 +58,6 @@ const PANE_FRAMES: Record<string, readonly string[]> = {
     "social/pages/friends-page/friends-page.tsx",
   ],
   "today/today-page/today-page.tsx": [TODAY],
-  "social/pages/friend-collection/friend-collection.tsx": [
-    "social/pages/friend-collection/friend-collection.tsx",
-  ],
-  "social/pages/friend-collection/parts/friend-end/friend-end.tsx": [
-    "social/pages/friend-collection/friend-collection.tsx",
-  ],
   "swap/pages/exchange/exchange.tsx": ["swap/pages/exchange/exchange.tsx"],
   "wishlist/wishlist-page/layers/wishlist-layers/wishlist-layers.tsx": [COLLECTION],
 };

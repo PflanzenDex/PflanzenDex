@@ -2,10 +2,10 @@
 import { lazyPage } from "@/shared/platform/routing/lazy-page/lazy-page";
 /**
  * The `?sheet=` ids of the settings layers, one per group (US-QS-17, US-QS-15). Defined here, a light public constant,
- * so the Konto area reads them without loading the settings page (the page is a lazy part).
+ * so the Konto area reads them without loading the settings page (the page is a lazy part). The form of the profile is no
+ * settings group: it is the layer of the page "Profil" (`PROFILE_LAYER`, issue 2014).
  */
 export const SETTINGS_LAYER = {
-  profile: "profile",
   notifications: "notifications",
   privacy: "privacy",
   style: "style",
@@ -14,6 +14,8 @@ export const SETTINGS_LAYER = {
   light: "light",
 } as const;
 export const SETTINGS_LAYER_IDS: readonly string[] = Object.values(SETTINGS_LAYER);
+/** The `?sheet=` id of the form that "Bearbeiten" opens on the page "Profil" (US-ACC-02, issue 2014). */
+export const PROFILE_LAYER = "profile";
 export const SettingsPage = lazyPage(() =>
   import("./settings-page/settings-page").then((m) => ({ default: m.SettingsPage })),
 );
@@ -30,11 +32,8 @@ export const OperatorSectionPage = lazyPage(() =>
 );
 export { AppError, Loading, Welcome } from "./views/views";
 /** Parts of "Konto" only: they load with their section (DS-08, QG-U6). */
-export const AccountView = lazyPage(() =>
-  import("./views/account-views/account-views").then((m) => ({ default: m.AccountView })),
-);
-export const MeasuredView = lazyPage(() =>
-  import("./views/account-views/account-views").then((m) => ({ default: m.MeasuredView })),
+export const ProfilePage = lazyPage(() =>
+  import("./profile-page/profile-page").then((m) => ({ default: m.ProfilePage })),
 );
 export { apiUrl } from "./api/account-api";
 export { likelySignedIn } from "./api/sign-in-client";
@@ -52,6 +51,6 @@ export const InvitationPage = lazyPage(() =>
   import("./invitation-page/invitation-page").then((m) => ({ default: m.InvitationPage })),
 );
 export { loadProfile } from "./api/account-api";
-export { nameValue, timeZoneValue } from "./settings-page/groups/group-values";
+export { timeZoneValue } from "./settings-page/groups/group-values";
 // The skeleton of the settings in the shape of their six rows, the section's skeleton of "Konto" (US-QS-14, issue 1697).
 export { SettingsPageSkeleton } from "./settings-page/settings-page.skeleton";

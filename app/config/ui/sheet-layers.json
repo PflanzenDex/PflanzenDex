@@ -16,6 +16,13 @@
       "endsWith": "Kosten sichern"
     },
     {
+      "id": "profile",
+      "destination": "account",
+      "file": "packages/web/src/account/profile-page/profile-page.tsx",
+      "class": "fill-in",
+      "endsWith": "Sichern"
+    },
+    {
       "id": "pause",
       "destination": "achievements",
       "file": "packages/web/src/achievements/care-rhythm/care-rhythm.tsx",
@@ -156,25 +163,11 @@
       "endsWith": "Schließen"
     },
     {
-      "id": "delete",
-      "destination": "privacy",
-      "file": "packages/web/src/privacy/deletion-card/deletion-card.tsx",
-      "class": "confirm",
-      "endsWith": "Konto in 7 Tagen löschen"
-    },
-    {
       "id": "export",
       "destination": "privacy",
       "file": "packages/web/src/privacy/export-card/export-card.tsx",
       "class": "confirm",
       "endsWith": "Daten herunterladen"
-    },
-    {
-      "id": "end-friendship",
-      "destination": "social",
-      "file": "packages/web/src/social/pages/friend-collection/parts/friend-end/friend-end.tsx",
-      "class": "confirm",
-      "endsWith": "Beenden"
     },
     {
       "id": "add",

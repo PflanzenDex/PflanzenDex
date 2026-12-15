@@ -9,6 +9,9 @@ import {
 
 type FetchFn = typeof fetch;
 
+/** The request of "Anfragen" and of the request page: one cached copy for both (US-QS-32). */
+export const SWAPS_KEY = ["swap", "swaps"] as const;
+
 /** Loads my side of every swap (US-SOZ-10); a swap behind an ended friendship is already canceled by the server. */
 export function loadSwaps(
   api: string,

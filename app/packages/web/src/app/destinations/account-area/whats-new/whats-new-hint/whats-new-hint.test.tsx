@@ -86,6 +86,30 @@ describe("US-QS-27 the banner on Heute after an update (US-DEV-06)", () => {
     expect(summary(3)).toBeTruthy();
   });
 
+  it("US-ACC-04 US-QS-27 SG-SYS-02 while a deletion is requested the news wait: no banner, and the lines stay unseen", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (input) =>
+        String(input).endsWith("/account/deletion")
+          ? new Response(
+              JSON.stringify({
+                requested: true,
+                requestedAt: "2026-11-14T08:00:00.000Z",
+                dueAt: "2026-11-21T08:00:00.000Z",
+              }),
+              { status: 200 },
+            )
+          : new Response(JSON.stringify({ calmMode: false }), { status: 200 }),
+      ),
+    );
+    unseenAt([0, 1, 2]);
+    renderHint();
+    await settle();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(bannerTitle()).toBeNull();
+    expect(unseenEntries()).toHaveLength(3);
+  });
+
   it("US-QS-27 says one Neuerung in the singular", async () => {
     unseenAt([0]);
     renderHint();

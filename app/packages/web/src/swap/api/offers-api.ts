@@ -18,6 +18,9 @@ type FetchFn = typeof fetch;
 
 export type OwnSpecimenRow = Pick<SpecimenRow, "id" | "name" | "status">;
 
+/** The request of the exchange page and of the pages of my offers: one cached copy for both (US-QS-32). */
+export const OFFERS_KEY = ["swap", "offers"] as const;
+
 /** What the exchange page shows: my offers and my specimens to offer, loaded together (P-10). */
 export interface ExchangeData {
   readonly offers: readonly OfferView[];

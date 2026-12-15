@@ -35,14 +35,14 @@ export async function cancelDeletion(
   return r.ok ? { ok: true, value: r.value as DeletionState } : r;
 }
 
-export type ExportFile = { blob: Blob; missingPhotos: number };
+export type ExportFile = { blob: Blob; missingPhotos: number; photos: number };
 
 const UNREACHABLE: ApiError = {
   code: "network.not_reachable",
   text: "Der Server ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.",
 };
 
-/** Fetches the ZIP archive with all own data (US-ACC-04); the count of photos the store no longer holds comes along. */
+/** Fetches the ZIP archive with all own data (US-ACC-04); the count of photos in it and of those the store no longer holds comes along. */
 export async function fetchExport(
   api: string,
   token: string,
@@ -65,6 +65,7 @@ export async function fetchExport(
       value: {
         blob: await res.blob(),
         missingPhotos: Number(res.headers.get("x-missing-photos") ?? 0) || 0,
+        photos: Number(res.headers.get("x-photo-count") ?? 0) || 0,
       },
     };
   } catch {

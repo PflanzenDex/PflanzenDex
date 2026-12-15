@@ -315,14 +315,13 @@
     "title": "Freund hinzufügen"
   },
   {
-    "id": "friends-sheet-help",
+    "id": "friends-help",
     "account": "test2",
-    "path": "/friends?sheet=help",
-    "kind": "sheet",
+    "path": "/friends/help",
+    "kind": "overview",
     "state": "many",
     "tab": "friends",
     "parent": "/friends",
-    "layerFile": "social/pages/friends-page/friend-layers/layer/layer.tsx",
     "title": "Freunde und Freigaben"
   },
   {
@@ -409,6 +408,16 @@
     "sizes": ["360x640", "360x640@200%", "390x844"]
   },
   {
+    "id": "friends-match-help",
+    "account": "test2",
+    "path": "/friends/match/help",
+    "kind": "overview",
+    "state": "many",
+    "tab": "friends",
+    "parent": "/friends/match",
+    "title": "So funktionieren Anfragen"
+  },
+  {
     "id": "friends-exchange-part-friends",
     "account": "test2",
     "path": "/friends/exchange?part=friends",
@@ -439,6 +448,57 @@
     "title": "Tauschbörse"
   },
   {
+    "id": "friends-exchange-offer-page",
+    "account": "test2",
+    "path": "/friends/exchange",
+    "kind": "overview",
+    "state": "many",
+    "tab": "friends",
+    "parent": "/friends/exchange",
+    "steps": [
+      {
+        "css": "main a[href^=\"/friends/exchange/offers/\"]",
+        "nth": 0
+      }
+    ],
+    "route": "/friends/exchange/offers/:id",
+    "title": "Angebot"
+  },
+  {
+    "id": "friends-exchange-friend-offer-page",
+    "account": "test2",
+    "path": "/friends/exchange?part=friends",
+    "kind": "overview",
+    "state": "many",
+    "tab": "friends",
+    "parent": "/friends/exchange?part=friends",
+    "steps": [
+      {
+        "css": "main a[href^=\"/friends/exchange/friend-offers/\"]",
+        "nth": 0
+      }
+    ],
+    "route": "/friends/exchange/friend-offers/:id",
+    "title": "Angebot eines Freundes"
+  },
+  {
+    "id": "friends-exchange-request-page",
+    "account": "test2",
+    "path": "/friends/exchange?part=requests",
+    "kind": "overview",
+    "state": "many",
+    "tab": "friends",
+    "parent": "/friends/exchange?part=requests",
+    "steps": [
+      {
+        "css": "main a[href^=\"/friends/exchange/requests/\"]",
+        "nth": 0
+      }
+    ],
+    "route": "/friends/exchange/requests/:id",
+    "title": "Anfrage"
+  },
+  {
     "id": "account",
     "account": "test2",
     "path": "/account",
@@ -447,16 +507,6 @@
     "tab": "account",
     "parent": null,
     "title": "Konto"
-  },
-  {
-    "id": "account-measured",
-    "account": "test2",
-    "path": "/account/measured",
-    "kind": "overview",
-    "state": "many",
-    "tab": "account",
-    "parent": "/account",
-    "title": "Nutzungsdaten"
   },
   {
     "id": "account-functions",
@@ -486,24 +536,7 @@
     "state": "many",
     "tab": "account",
     "parent": "/account",
-    "title": "Meine Daten"
-  },
-  {
-    "id": "account-dialog-sign-out",
-    "account": "test2",
-    "path": "/account",
-    "kind": "sheet",
-    "state": "many",
-    "tab": "account",
-    "parent": "/account",
-    "steps": [
-      {
-        "role": "button",
-        "name": "Abmelden …",
-        "nth": 0
-      }
-    ],
-    "title": "Abmelden?"
+    "title": "Daten und Datenschutz"
   },
   {
     "id": "account-settings",
@@ -1221,25 +1254,23 @@
     "title": "Jubiläen"
   },
   {
-    "id": "friends-sheet-requests",
+    "id": "friends-requests",
     "account": "test",
-    "path": "/friends?sheet=requests",
-    "kind": "sheet",
+    "path": "/friends/requests",
+    "kind": "list",
     "state": "many",
     "tab": "friends",
     "parent": "/friends",
-    "layerFile": "social/pages/friends-page/friend-layers/layer/layer.tsx",
     "title": "Anfragen"
   },
   {
-    "id": "friends-sheet-news",
+    "id": "friends-news",
     "account": "test",
-    "path": "/friends?sheet=news",
-    "kind": "sheet",
+    "path": "/friends/news",
+    "kind": "list",
     "state": "many",
     "tab": "friends",
     "parent": "/friends",
-    "layerFile": "social/pages/friends-page/friend-layers/layer/layer.tsx",
     "title": "Neu bei Freunden"
   },
   {
@@ -1345,14 +1376,13 @@
     "sizes": ["360x640", "360x640@200%", "390x844"]
   },
   {
-    "id": "friends-sheet-sharing",
+    "id": "friends-sharing",
     "account": "test2",
-    "path": "/friends?sheet=sharing",
-    "kind": "sheet",
+    "path": "/friends/sharing",
+    "kind": "list",
     "state": "many",
     "tab": "friends",
     "parent": "/friends",
-    "layerFile": "social/pages/friends-page/friend-layers/layer/layer.tsx",
     "title": "Was Freunde sehen"
   },
   {
@@ -1365,7 +1395,7 @@
     "parent": "/friends",
     "steps": [
       {
-        "css": "main a[href^=\"/friends/\"]:not([href*=exchange]):not([href*=match])"
+        "css": "main a[href^=\"/friends/\"]:not([href*=exchange]):not([href*=match]):not([href$=requests]):not([href$=news]):not([href$=sharing]):not([href$=help])"
       }
     ],
     "route": "/friends/:friendId",
@@ -1413,15 +1443,15 @@
     "title": "KI-Clients"
   },
   {
-    "id": "account-settings-sheet-profile",
+    "id": "account-profile-sheet",
     "account": "test2",
-    "path": "/account/settings?sheet=profile",
+    "path": "/account/profile?sheet=profile",
     "kind": "sheet",
     "state": "many",
     "tab": "account",
-    "parent": "/account/settings",
-    "layerFile": "account/settings-page/settings-page.tsx",
-    "title": "Einstellungen: Profil"
+    "parent": "/account/profile",
+    "layerFile": "account/profile-page/profile-page.tsx",
+    "title": "Profil: Bearbeiten"
   },
   {
     "id": "account-settings-sheet-notifications",
@@ -2151,50 +2181,24 @@
     "title": "Prüffall"
   },
   {
-    "id": "friend-equipment",
+    "id": "friend-devices",
     "account": "test2",
     "path": "/friends",
-    "kind": "sheet",
+    "kind": "list",
     "state": "many",
     "tab": "friends",
     "parent": "/friends/*",
     "steps": [
       {
-        "css": "main a[href^=\"/friends/\"]:not([href*=exchange]):not([href*=match])"
+        "css": "main a[href^=\"/friends/\"]:not([href*=exchange]):not([href*=match]):not([href$=requests]):not([href$=news]):not([href$=sharing]):not([href$=help])"
       },
       {
-        "role": "button",
+        "role": "link",
         "re": "^Geräte"
       }
     ],
-    "route": "/friends/:friendId",
-    "layerFile": "social/pages/friend-collection/friend-collection.tsx",
+    "route": "/friends/:friendId/devices",
     "title": "Geräte von Clara"
-  },
-  {
-    "id": "friend-end",
-    "account": "test2",
-    "path": "/friends",
-    "kind": "sheet",
-    "state": "many",
-    "tab": "friends",
-    "parent": "/friends/*",
-    "steps": [
-      {
-        "css": "main a[href^=\"/friends/\"]:not([href*=exchange]):not([href*=match])"
-      },
-      {
-        "role": "button",
-        "name": "Mehr"
-      },
-      {
-        "role": "menuitem",
-        "name": "Freundschaft beenden"
-      }
-    ],
-    "route": "/friends/:friendId",
-    "layerFile": "social/pages/friend-collection/parts/friend-end/friend-end.tsx",
-    "title": "Freundschaft beenden"
   },
   {
     "id": "collection",

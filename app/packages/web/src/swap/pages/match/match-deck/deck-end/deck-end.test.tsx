@@ -40,11 +40,7 @@ function show(props: { requested?: number; later?: number; declined?: number; ca
         calm={props.calm ?? false}
         s={s}
         undo={vi.fn()}
-        lists={
-          <h2 id="declined-title" tabIndex={-1}>
-            Abgelehnt · {props.declined ?? 0} Angebote
-          </h2>
-        }
+        lists={<h2>Abgelehnt · {props.declined ?? 0} Angebote</h2>}
         dispatch={dispatch}
         heading={null}
       />
@@ -113,40 +109,31 @@ describe("US-TAU-02 · F-0283 the one filled action follows the counts", () => {
     const action = screen.getByRole("link", { name: "Anfragen ansehen" });
     expect(action.getAttribute("href")).toBe("/friends/exchange?part=requests");
     expect(filledIn(container)).toEqual([action]);
-    expect(screen.queryByRole("button", { name: "Später ansehen" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Diese Karten jetzt ansehen" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Abgelehnte ansehen" })).toBeNull();
   });
 
-  it("US-TAU-02 without a request but with cards for later the action is 'Später ansehen' and shows those cards again", async () => {
+  it("US-TAU-02 US-QS-32 issue 2769 item 7 without a request but with cards for later the action is 'Diese Karten jetzt ansehen', the name of the list's button, and shows those cards again", async () => {
     const { container, dispatch } = show({ later: 2, declined: 1 });
-    const action = screen.getByRole("button", { name: "Später ansehen" });
+    const action = screen.getByRole("button", { name: "Diese Karten jetzt ansehen" });
     expect(filledIn(container)).toEqual([action]);
+    // The name "Später ansehen" is the heading of the list; no button carries it (SG-COPY-03).
+    expect(screen.queryByRole("button", { name: "Später ansehen" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Anfragen ansehen" })).toBeNull();
     await userEvent.click(action);
     expect(dispatch).toHaveBeenCalledExactlyOnceWith({ type: "again" });
   });
 
-  it("US-TAU-02 with only declined offers the action is 'Abgelehnte ansehen': it scrolls to the declined list and moves the focus to its heading", async () => {
-    const scroll = vi.fn();
-    Element.prototype.scrollIntoView = scroll;
-    try {
-      const { container } = show({ declined: 2 });
-      const action = screen.getByRole("button", { name: "Abgelehnte ansehen" });
-      expect(filledIn(container)).toEqual([action]);
-      await userEvent.click(action);
-      const heading = document.getElementById("declined-title");
-      expect(scroll).toHaveBeenCalledWith({ block: "start" });
-      expect(scroll.mock.instances).toEqual([heading]);
-      expect(document.activeElement).toBe(heading);
-    } finally {
-      Reflect.deleteProperty(Element.prototype, "scrollIntoView");
-    }
-  });
-
-  it("US-TAU-02 without scrollIntoView (jsdom) the focus still moves to the declined list", async () => {
-    show({ declined: 1 });
-    await userEvent.click(screen.getByRole("button", { name: "Abgelehnte ansehen" }));
-    expect(document.activeElement).toBe(document.getElementById("declined-title"));
+  it("US-QS-32 issue 2769 item 2 with only declined offers the card has no button: the list is below it and holds the next step (P-09)", () => {
+    const { container } = show({ declined: 2 });
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(filledIn(container)).toEqual([]);
+    expect(screen.queryByRole("button", { name: "Abgelehnte ansehen" })).toBeNull();
+    // What the card says stays: the title, the count and the line that new offers come by themselves.
+    expect(screen.getByRole("heading", { name: "Für jetzt durch" })).toBeTruthy();
+    expect(plain(metaLine(container)?.textContent)).toBe("2 abgelehnt");
+    expect(screen.getByText("Neue Angebote erscheinen hier von selbst.")).toBeTruthy();
   });
 
   it("US-TAU-02 P-09 with nothing at all the card still says what to do next: the link to the requests", () => {

@@ -1,5 +1,6 @@
 import { useId, type ComponentType } from "react";
 import { CircleCheck, CircleDashed } from "lucide-react";
+import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { AchievementItem } from "../../achievements-api";
 import table from "../overview.de.json";
@@ -30,9 +31,11 @@ export function StateSection({
         <Icon aria-hidden="true" className="size-5 shrink-0" />
         <span>{t(earned ? "earned" : "open")}</span>
       </h4>
-      {section.items.map((item) => (
-        <Card key={item.id} item={item} />
-      ))}
+      <GroupedList>
+        {section.items.map((item) => (
+          <Card key={item.id} item={item} />
+        ))}
+      </GroupedList>
     </section>
   );
 }

@@ -15,15 +15,33 @@ describe("US-QS-17 · page story Konto", () => {
   it("US-QS-17 · the story shows the index with profile row and values from fixture data and no loading state", async () => {
     await Phone.run();
     expect((await screen.findAllByText("mara.beispiel@example.org")).length).toBeGreaterThan(0);
-    expect(await screen.findByText("Mara · Europe/Berlin")).toBeTruthy();
+    // The profile row names the keeper and the e-mail; the row Einstellungen shows the time zone (issue 2053).
+    expect(await screen.findByText("Europe/Berlin")).toBeTruthy();
     expect(screen.queryByText(/wird geladen/)).toBeNull();
+  });
+
+  it("US-QS-32 · issue 2800 · SG-STATE-03 the story with failed summaries shows the rows without a value, a dash or a retry line, and they still open their pages", async () => {
+    await Phone.run();
+    await screen.findByText("Europe/Berlin");
+    const index = screen.getByRole("navigation", { name: "Abschnitte von Konto" });
+    await waitFor(() => {
+      for (const name of [/^Erfolge und Rückblick/, /^KI-Clients/]) {
+        const row = within(index).getByRole("link", { name });
+        // The row's text is its title alone: no value, no "Nicht geladen", no dash (P-08).
+        expect(row.textContent?.replace(/\u00a0/g, " ").trim()).toMatch(
+          /^(Erfolge und Rückblick|KI-Clients)$/,
+        );
+      }
+    });
+    expect(index.textContent).not.toContain("Nicht geladen");
+    expect(within(index).queryByRole("button", { name: /Erneut versuchen/ })).toBeNull();
   });
 
   it("US-QS-32 · the story of an account with both roles shows the rows Prüfliste and Betreiber, the plain story neither (SG-NAV-01)", async () => {
     await PhoneRoles.run();
-    const group = await screen.findByRole("group", { name: "Verwaltung" });
+    const group = await screen.findByRole("region", { name: "Verwaltung" });
     // Every row shows its real value, none the failed-load state (P-10): 4 achievements, one connected AI client.
-    expect(await screen.findByText("Mara · Europe/Berlin")).toBeTruthy();
+    expect(await screen.findByText("Europe/Berlin")).toBeTruthy();
     const index = screen.getByRole("navigation", { name: "Abschnitte von Konto" });
     await waitFor(() => {
       expect(within(index).getByRole("link", { name: /^Erfolge/ }).textContent).toContain("4");
@@ -37,7 +55,7 @@ describe("US-QS-17 · page story Konto", () => {
     ]);
     unmountStoryRuns();
     await Phone.run();
-    await screen.findByText("Mara · Europe/Berlin");
+    await screen.findByText("Europe/Berlin");
     expect(screen.queryByRole("link", { name: "Prüfliste" })).toBeNull();
   });
 
