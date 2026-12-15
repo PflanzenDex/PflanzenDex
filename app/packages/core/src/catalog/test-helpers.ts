@@ -15,6 +15,7 @@ import {
   type ApprovedTwin,
   type DecidedRow,
   type MergeMoved,
+  type Reproposal,
   type ReviewDecision,
   type MergeOutcome,
   type ReviewStatus,
@@ -115,6 +116,10 @@ export class InMemoryReview implements ReviewStore {
   /** References of other keepers per species (the object id); the adapter counts them across all accounts. */
   readonly usage: Record<string, ApprovalUse> = {};
   readonly decisions: ReviewDecision[] = [];
+  /** The earlier rejections the list shows (US-BES-10, Q-166); tests fill it. */
+  readonly history: Reproposal[] = [];
+  reproposals = async (_userId: string, caseIds: readonly string[]) =>
+    this.history.filter((h) => caseIds.includes(h.caseId));
 
   async takeBack(
     userId: string,

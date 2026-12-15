@@ -1,4 +1,5 @@
 // Roles and review status of the shared catalog (TE-08, FR-BES-02, FR-BES-06, FR-BES-14, E-02).
+import type { SpeciesValues } from "./species/types";
 
 /** Roles of an account. The operator is initially the only reviewer; further reviewers are a separate role. */
 export type Role = "operator" | "reviewer";
@@ -60,6 +61,20 @@ export interface ReviewDecision {
   readonly accountId: string;
   /** ISO timestamp (UTC) of the decision. */
   readonly decidedAt: string;
+}
+
+/**
+ * An earlier rejection of a proposal that the creator proposed again (US-BES-10, Q-166): the rejected values and the
+ * reason, kept as history (P-10). The decider is never part of it (P-05).
+ */
+export interface Reproposal {
+  readonly caseId: string;
+  /** The reason the reviewer gave for the rejection. */
+  readonly reason: string;
+  /** ISO timestamp (UTC) of the repropose that took the proposal back to the queue. */
+  readonly decidedAt: string;
+  /** The values as they were when they were rejected. */
+  readonly previous: SpeciesValues;
 }
 
 /** What a merge did to the references of one kind (P-10: nothing is lost silently). */
@@ -156,13 +171,19 @@ export interface ReviewStore {
   /**
    * Takes an approved case (`curated` or `reviewed`) back to `proposal` with the reason, and logs the decision, in one
    * step (US-BES-10, Q-165). `{ inUse }`: other keepers' specimens or care profiles refer to the species; nothing
-   * changes then. `null`: the case does not exist. `"creator_missing"`: the case has no creator (its account is erased), nothing changes. `"unavailable"`: the adapter cannot count the references on this host
-   * (the database owner bypasses no row security, #907); nothing changes then. The adapter counts the references itself,
-   * across all accounts.
+   * changes then. `null`: the case does not exist. `"creator_missing"`: the case has no creator (its account is erased), nothing changes.
+   * `"unavailable"`: a host that cannot count the references (fail closed, nothing changes). The Postgres adapter does not
+   * return it since migrations 0011 and 0012 (the scoped count works with the NOBYPASSRLS owner, #907). The adapter counts the
+   * references itself, across all accounts.
    */
   takeBack(
     userId: string,
     id: string,
     reason: string,
   ): Promise<ReviewCase | { inUse: ApprovalUse } | "unavailable" | "creator_missing" | null>;
+  /**
+   * The earlier rejections of the given cases, oldest first (US-BES-10, Q-166). Read under the row rules: the creator
+   * reads its own cases, a reviewer the queue. Nothing for cases the caller cannot read.
+   */
+  reproposals(userId: string, caseIds: readonly string[]): Promise<readonly Reproposal[]>;
 }

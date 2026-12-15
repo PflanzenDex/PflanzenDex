@@ -1,14 +1,13 @@
-import { useEffect, useId, useRef, useState, type RefObject } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { type UseFormReturn, type UseFormSetError } from "react-hook-form";
-import { Button } from "@/shared/ui/button";
-import { FormBar } from "@/shared/ui/form-bar";
-import { Banner } from "@/shared/patterns/states/banner/banner";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
 import type { ApiError } from "../../../shared/data";
 import { duplicate } from "../form";
 import { MoreDetails } from "../more-details/more-details";
-import { refusalText } from "@/shared/lib/error-text";
+import { RefusalNotice, StepActions, StepNotice } from "../step-parts/step-parts";
+import { RejectionReason } from "../../shared/rejection-reason/rejection-reason";
 import { NameStepFields, REQUIRED_STEP, TextStepFields } from "../required-fields/required-fields";
 import {
   EMPTY_PROPOSAL,
@@ -17,6 +16,9 @@ import {
   toProposalInput,
   type ProposalFields,
 } from "../../shared/schemas";
+import table from "./proposal-form.de.json";
+
+const t = texts(table);
 
 /** Hands a server refusal to the form: the fields it names take its message and the focus, otherwise the alert does. */
 function useRefusal(error: ApiError | null, refuse: UseFormSetError<ProposalFields>) {
@@ -31,79 +33,6 @@ function useRefusal(error: ApiError | null, refuse: UseFormSetError<ProposalFiel
     if (named.length === 0) alertRef.current?.focus();
   }, [error, refuse]);
   return { alertRef, namesField, existing: error ? duplicate(error) : null };
-}
-
-/**
- * The visibility line (one neutral line, US-QS-21, F-0246: a plain fact is not a warning) and the step counter.
- */
-function StepNotice({ step }: { step: 1 | 2 }) {
-  return (
-    <>
-      <p className="text-sm text-muted-foreground">Nur du siehst die Art, bis sie geprüft ist.</p>
-      <p className="text-sm text-muted-foreground">
-        {step === 1 ? "Schritt 1 von 2" : "Schritt 2 von 2"}
-      </p>
-    </>
-  );
-}
-
-/** What a refusal without a field of its own says, and the way to the species that already exists (P-10). */
-function RefusalNotice(props: {
-  error: ApiError | null;
-  namesField: boolean;
-  alertRef: RefObject<HTMLDivElement | null>;
-  existing: { id: string; latinName: string } | null;
-  onExisting: (id: string) => void;
-}) {
-  const { error, existing } = props;
-  return (
-    <>
-      {error && !props.namesField && (
-        <Banner
-          variant="error"
-          tabIndex={-1}
-          ref={props.alertRef}
-          className="md:col-span-2"
-          {...(error.dismiss ? { onDismiss: error.dismiss } : {})}
-        >
-          {refusalText(error)}
-        </Banner>
-      )}
-      {existing && (
-        <div className="md:col-span-2">
-          <Button type="button" variant="secondary" onClick={() => props.onExisting(existing.id)}>
-            Vorhandene Art ansehen: {existing.latinName}
-          </Button>
-        </div>
-      )}
-    </>
-  );
-}
-
-/**
- * The actions of each step (US-QS-15, US-QS-21, SG-SHEET-04): "Abbrechen" leads, "Weiter" on step 1 and "Vorschlag sichern"
- * on step 2 trail. They stand last in the form, in the bar of a phone sheet or, from md, as a row after the last field. On
- * step 2 "Zurück" goes back to step 1; it is a plain button under the fields, not part of the bar, and nothing is sticky.
- */
-function StepActions(props: { step: 1 | 2; formId: string; pending: boolean; onNext: () => void }) {
-  // `md:col-span-2`: from md the bar is a row of the dialog and spans both columns of the form.
-  if (props.step === 1)
-    return (
-      <FormBar onConfirm={props.onNext} className="md:col-span-2">
-        Weiter
-      </FormBar>
-    );
-  return (
-    <FormBar
-      formId={props.formId}
-      pending={props.pending}
-      pendingText="Sichert …"
-      needsNetwork
-      className="md:col-span-2"
-    >
-      Vorschlag sichern
-    </FormBar>
-  );
 }
 
 /** The step, the refusal of the last send and the actions of the steps: "Weiter" checks step 1, the send brings step 1 back on a refusal of its fields. */
@@ -139,6 +68,13 @@ function useProposalSteps(
  */
 export function ProposalForm(props: {
   start?: string;
+  /**
+   * The values the form starts with: those of a rejected proposal that the keeper proposes again (US-BES-10). The Latin name
+   * is among them, so `start` is not used with it.
+   */
+  initial?: ProposalFields;
+  /** The reason of the rejection, above the form, while the keeper changes what it names (US-BES-10). */
+  reason?: string | null;
   onSend: (input: Record<string, unknown>, clear: () => void) => Promise<ApiError | null>;
   onExisting: (id: string) => void;
   /** The step to start on (tests and stories); the form starts on step 1. */
@@ -147,18 +83,19 @@ export function ProposalForm(props: {
   const formId = useId();
   const form = useFieldForm<ProposalFields>({
     resolver: zodResolver(proposalSchema),
-    defaultValues: { ...EMPTY_PROPOSAL, latinName: props.start ?? "" },
+    defaultValues: props.initial ?? { ...EMPTY_PROPOSAL, latinName: props.start ?? "" },
   });
   const { error, step, setStep, submit, next } = useProposalSteps(form, props);
   const { alertRef, namesField, existing } = useRefusal(error, form.setError);
   return (
     <section className="flex min-w-0 flex-col gap-3">
+      {props.reason ? <RejectionReason reason={props.reason} /> : null}
       <StepNotice step={step} />
       <Form {...form}>
         <FormRoot
           id={formId}
           onSubmit={submit}
-          aria-label="Art vorschlagen"
+          aria-label={t("label")}
           className="grid gap-4 md:grid-cols-2"
         >
           {step === 1 ? (
@@ -176,18 +113,12 @@ export function ProposalForm(props: {
             existing={existing}
             onExisting={props.onExisting}
           />
-          {step === 2 ? (
-            <div className="md:col-span-2">
-              <Button type="button" variant="plain" onClick={() => setStep(1)}>
-                Zurück
-              </Button>
-            </div>
-          ) : null}
           <StepActions
             step={step}
             formId={formId}
             pending={form.formState.isSubmitting}
             onNext={next}
+            onBack={() => setStep(1)}
           />
         </FormRoot>
       </Form>

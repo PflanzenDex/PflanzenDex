@@ -35,7 +35,7 @@ AUTH_DIR := $(dir $(abspath $(shell git rev-parse --git-common-dir)))$(APP)/conf
 AUTH_COMPOSE := docker compose -f $(AUTH_DIR)/compose.yaml --env-file $(AUTH_DIR)/.env
 
 .DEFAULT_GOAL := help
-.PHONY: device-check device-check-filters help setup dev lint format typecheck test coverage gates ci ci-gates ci-docs ci-tests ci-tests-base ci-tests-db ci-tests-core ci-tests-tools ci-tests-web ci-tests-web-merge ci-coverage ci-ui worktree claim board issue issue-check issue-sync status-check retro ci-reuse ci-wait merge auto-merge gate-review migration clean clean-ports auth-up-background repo-stats pr db-up ci-db-tune db-down db-prune db-reset db-seed pokedex-build migrate auth-up auth-down start stop backup restore-test hooks commitlint secrets workflows image-scan docker-check audit release release-dry-run news-release skills-check reference-check components-check principles-review spec-check docs-check release-tags-check changelog-check lighthouse lighthouse-signed perf-nightly browsers gate-browser-image gate-browser-image-background conformance e2e e2e-origin one-screen one-screen-report a11y-routes a11y-routes-report crap duplicates dup layout layout-baseline layout-fix db-indexes squawk unused-report storybook build-storybook sb-docs sb-test ds-snapshots ds-snapshots-check bundle-report health-report playwright-version one-screen-merge a11y-routes-merge ui-gates ui-gates-seed ui-weights pr-state issue-read pr-text issue-comment owner-merge-label gate-plan gate-log gate-allow project-status project-status-close run-jobs conflicts test-files format-check board-item heavy-lock heavy quarantine ci-quarantine ci-quarantine-ui nightly-a11y-check touched-screens a11y-warning-report sheet-register
+.PHONY: device-check device-check-filters help setup dev lint format typecheck test coverage gates ci ci-gates ci-docs ci-tests ci-tests-base ci-tests-db ci-tests-core ci-tests-tools ci-tests-web ci-tests-web-merge ci-coverage ci-ui worktree claim board issue issue-check issue-sync status-check retro ci-reuse ci-wait merge auto-merge gate-review migration clean clean-ports auth-up-background repo-stats pr db-up ci-db-tune db-down db-prune db-reset db-seed pokedex-build migrate auth-up auth-down start stop backup restore-test hooks commitlint secrets workflows image-scan docker-check audit release release-dry-run news-release skills-check reference-check components-check principles-review spec-check docs-check release-tags-check changelog-check lighthouse lighthouse-signed perf-nightly browsers browsers-webkit gate-browser-image gate-browser-image-background conformance e2e e2e-origin one-screen one-screen-report a11y-routes a11y-routes-report crap duplicates dup layout layout-baseline layout-fix db-indexes squawk unused-report storybook build-storybook sb-docs sb-test ds-snapshots ds-snapshots-check bundle-report health-report playwright-version one-screen-merge a11y-routes-merge ui-gates ui-gates-seed ui-weights pr-state issue-read pr-text issue-comment owner-merge-label gate-plan gate-log gate-allow project-status project-status-close run-jobs conflicts test-files format-check board-item heavy-lock heavy quarantine ci-quarantine ci-quarantine-ui nightly-a11y-check touched-screens a11y-warning-report sheet-register
 
 # Pull request and issue reads and writes over REST (US-DEV-13): plain targets, so the permission rules can allow them without
 # `gh api`, which stays out of the allow list. Code: app/tools/workflow/actions/issue/rest-cli.mjs.
@@ -277,6 +277,9 @@ coverage: $(if $(CI),,db-up) ## Run all tests with coverage, then the ratchet ch
 browsers: ## Install the host Chromium that Playwright uses (e2e, lighthouse, conformance run, and the UI gates with UI_GATES_HOST=1, informational only); CI: the system packages and the download are time-limited and retried once (US-QG-01)
 	cd $(APP) && $(if $(CI),sh ../tools/lighthouse/install-browsers.sh,pnpm exec playwright install chromium)
 
+browsers-webkit: ## Install Playwright's WebKit build for the device check with ENGINE=webkit (US-DEV-01, issue 2911); in CI also its system libraries
+	cd $(APP)/packages/e2e && pnpm exec playwright install $(if $(CI),--with-deps,) webkit
+
 # The browser of the UI gates runs in the pinned Playwright container (US-QG-01, issue 2429; ADR 0010). This target pulls its image
 # when it is missing, as a prerequisite of one-screen, a11y-routes and ui-gates: under make -j it pulls next to the seed. `--image`
 # starts no container; UI_GATES_HOST=1 (the host Chromium) needs no image and gets `browsers` instead.
@@ -344,18 +347,19 @@ ui-gates: heavy-lock $(if $(and $(value SCREEN),$(filter ui-gates,$(MAKECMDGOALS
 
 # device-check (US-DEV-01, issue 2504): the parametrized device check for people and agents, not a CI gate. SCREEN, FLOW, DEVICE,
 # THEME, TEXT and FORCED reach the tool raw, like ONE_SCREEN_ONLY (issue 1608), so no value passes through make's expansion.
-unexport FLOW DEVICE THEME TEXT FORCED
+unexport FLOW DEVICE THEME TEXT FORCED ENGINE
 export DEVICE_CHECK_SCREEN := $(value SCREEN)
 export DEVICE_CHECK_FLOW := $(value FLOW)
 export DEVICE_CHECK_DEVICE := $(value DEVICE)
 export DEVICE_CHECK_THEME := $(value THEME)
 export DEVICE_CHECK_TEXT := $(value TEXT)
 export DEVICE_CHECK_FORCED := $(value FORCED)
+export DEVICE_CHECK_ENGINE := $(value ENGINE)
 
-device-check-filters: ## Refuses an unknown SCREEN, FLOW, DEVICE, THEME, TEXT or FORCED value before anything starts (US-DEV-01, issue 2504)
+device-check-filters: ## Refuses an unknown SCREEN, FLOW, DEVICE, ENGINE, THEME, TEXT or FORCED value before anything starts (US-DEV-01, issue 2504, issue 2911)
 	cd $(APP) && pnpm --silent --filter @pflanzendex/e2e run device-check:check
 
-device-check: device-check-filters heavy-lock $(if $(CI),,db-up) auth-up e2e-origin migrate $(if $(UI_GATES_HOST),browsers,gate-browser-image) ## Parametrized device check (US-DEV-01, issue 2504): SCREEN=<id>[,…] and/or FLOW=<name>[,…]; DEVICE=iphone16,oneplus15r,large,phone (default the three emulated), THEME=light,dark (default both) and TEXT=100,200 (default 100 only, US-QG-02; TEXT=200 stays selectable), FORCED=1 for forced colors; writes packages/e2e/device-check-report/<timestamp>/ (summary.md, summary.json, screenshots); exit 1 when a check fails; needs Docker
+device-check: device-check-filters heavy-lock $(if $(CI),,db-up) auth-up e2e-origin migrate $(if $(UI_GATES_HOST),browsers,gate-browser-image) ## Parametrized device check (US-DEV-01, issue 2504): SCREEN=<id>[,…] and/or FLOW=<name>[,…]; DEVICE=iphone16,oneplus15r,small-android,phone (default the three emulated); ENGINE=chromium|webkit (default chromium; webkit = Playwright's WebKit build, DEVICE=iphone16 only, needs UI_GATES_HOST=1 and `pnpm exec playwright install webkit`, issue 2911), THEME=light,dark (default both) and TEXT=100,200 (default 100 only, US-QG-02; TEXT=200 stays selectable), FORCED=1 for forced colors; writes packages/e2e/device-check-report/<timestamp>/ (summary.md, summary.json, screenshots); exit 1 when a check fails; needs Docker
 	cd $(APP) && PFLANZENDEX_ENV=local DEMO_SEED_PROFILE=states DEMO_TAXON_FIXTURE=$(if $(CI),,reset) pnpm --filter @pflanzendex/api run seed:demo
 	cd $(APP) && TAXONOMY_BUILD=off pnpm --filter @pflanzendex/e2e run device-check
 

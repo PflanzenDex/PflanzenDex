@@ -34,6 +34,7 @@ const PANE_FRAMES: Record<string, readonly string[]> = {
   "app/flows/onboarding/function-overview/function-layer/function-layer.tsx": [ACCOUNT],
   "catalog/search-view/search-filters/search-filters.tsx": [DISCOVER],
   "catalog/species-page/species-page.tsx": [DISCOVER, COLLECTION, PROFILE],
+  "catalog/species-page/repropose/repropose.tsx": [DISCOVER, COLLECTION, PROFILE],
   "collection/other-pages/difficulty-page/difficulty-page.tsx": [COLLECTION],
   "collection/plants-screen/plant-layers/plant-layer/plant-care-tab/plant-care-tab.tsx": [
     COLLECTION,

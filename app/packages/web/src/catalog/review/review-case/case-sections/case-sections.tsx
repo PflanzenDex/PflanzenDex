@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { ReviewEntry, Species } from "@pflanzendex/core";
 import { cn } from "@/shared/lib/utils";
 import { GROUP, HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
@@ -13,6 +14,18 @@ import table from "./case-sections.de.json";
 
 const t = texts(table);
 
+/** One row of the values of a case: its label above the value, which keeps its line breaks and breaks a long word (US-BES-10). */
+export function ValueRow(props: { label: string; children: ReactNode }) {
+  return (
+    <div className={cn(HAIRLINE, "flex min-w-0 flex-col gap-0.5 px-4 py-3")}>
+      <dt className="text-sm text-muted-foreground">{props.label}</dt>
+      <dd className="m-0 whitespace-pre-line text-base [overflow-wrap:anywhere]">
+        {props.children}
+      </dd>
+    </div>
+  );
+}
+
 /** One section of the fields of the proposal: a label above each value, an empty optional field left out (US-BES-10, P-08). */
 function FieldSectionView(props: { species: Species; section: FieldSection; label: string }) {
   const rows = FIELD_ROWS.flatMap((row) => {
@@ -24,10 +37,9 @@ function FieldSectionView(props: { species: Species; section: FieldSection; labe
     <GroupedList label={props.label} free>
       <dl className={GROUP}>
         {rows.map(({ row, value }) => (
-          <div key={row.id} className={cn(HAIRLINE, "flex min-w-0 flex-col gap-0.5 px-4 py-3")}>
-            <dt className="text-sm text-muted-foreground">{row.label}</dt>
-            <dd className="m-0 whitespace-pre-line text-base [overflow-wrap:anywhere]">{value}</dd>
-          </div>
+          <ValueRow key={row.id} label={row.label}>
+            {value}
+          </ValueRow>
         ))}
       </dl>
     </GroupedList>

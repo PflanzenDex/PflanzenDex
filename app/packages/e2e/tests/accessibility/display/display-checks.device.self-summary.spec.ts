@@ -12,6 +12,7 @@ import {
 test.describe("US-DEV-01 self-test: the Markdown and JSON summaries", () => {
   const meta: RunMeta = {
     startedAt: "2026-11-26T10-00-00",
+    engine: "chromium",
     filters: "FLOW=water-plant",
     phone: "not asked",
     notes: ["TalkBack by hand."],

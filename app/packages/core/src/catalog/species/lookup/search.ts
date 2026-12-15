@@ -1,6 +1,7 @@
 import { isId } from "../../../kernel";
 import { normalize } from "../naming/name";
 import type { Species, SpeciesHit, SpeciesSearch, SpeciesStore } from "../types";
+import { DECISION_STATUS_REJECTED } from "../../types";
 
 /**
  * Searches by Latin, German, English name or synonym (a partial word suffices, case and
@@ -43,11 +44,21 @@ export async function withExactBeyondCap<T extends { readonly id: string }>(
   return [...shown.species, ...beyond];
 }
 
-/** `null` if the species does not exist or is not visible to the user (both look the same, P-04). */
+/**
+ * `null` if the species does not exist or is not visible to the user (both look the same, P-04). `reproposeAvailable`
+ * is derived, never stored: the creator's own rejected proposal can be proposed again (US-BES-10, Q-166).
+ */
 export async function speciesLoad(
   store: SpeciesStore,
   userId: string,
   id: string,
-): Promise<Species | null> {
-  return isId(id) ? store.find(userId, id.toLowerCase()) : null;
+): Promise<(Species & { reproposeAvailable: boolean }) | null> {
+  if (!isId(id)) return null;
+  const found = await store.find(userId, id.toLowerCase());
+  return (
+    found && {
+      ...found,
+      reproposeAvailable: found.own && found.reviewStatus === DECISION_STATUS_REJECTED,
+    }
+  );
 }
