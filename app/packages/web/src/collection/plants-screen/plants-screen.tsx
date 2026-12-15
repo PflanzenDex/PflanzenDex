@@ -1,19 +1,20 @@
 import type { SpecimenCard, SpecimenSummary } from "@pflanzendex/core";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
-import { Button } from "@/shared/ui/button";
 import type { CardPages } from "../specimens/cards/use-card-pages";
-import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { PlantTile } from "./rows/plant-tile/plant-tile";
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { texts } from "@/shared/lib/text-rules/texts";
+import type { ApiError } from "@/shared/data";
+import { Banner } from "@/shared/patterns/states/banner/banner";
+import { refusalText } from "@/shared/lib/error-text";
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
 import { placeHeld } from "@/shared/feedback/undo-row/use-undo";
 import { PlantLayers } from "./plant-layers/plant-layers";
 import { PlantPage } from "./plant-page/plant-page";
 import { useHintPrefetch } from "./plant-layers/plant-layers.hint";
 import table from "./plants-screen.de.json";
-import { ARCHIVE_LAYER, plantHintOccasionsOf, type LayerProps } from "./plant-layers/layer-ids";
+import { plantHintOccasionsOf, type LayerProps } from "./plant-layers/layer-ids";
 import { LocationSections } from "./location-sections/location-sections";
 import { pagingOf, usePageSize } from "./plants-parts/plants-paging/plants-paging";
 import { ZoneInsightRow } from "./rows/zone-insight/zone-insight";
@@ -29,7 +30,7 @@ type Props = LayerProps & {
   embedded?: boolean;
   /** The bar of the destination takes the action "+" (SG-HEAD-05); without it the screen's own header carries it. */
   onBarActions?: ReportActions;
-  /** Groups the plants by location and zone: one section per location, chips jump to it (SG-LIST-06). */
+  /** Groups the plants by location and zone: one section per location (SG-LIST-06). */
   groupBy?: "location";
   /** The plants as the server pages them (FR-BES-23): `cards` of the layer props are the loaded ones of this list. */
   plants: CardPages;
@@ -50,15 +51,28 @@ const TILES = OBJECT_GROUP;
  * has no padding of its own, so the row brings the inset of a list row (16 px sideways, 12 px above and below) and keeps the
  * 44 px of a row: first, in the middle or alone, its text stays clear of the rounded corners and the hairline (SG-SHAPE-07).
  */
-function ArchivedRow(props: { card: SpecimenCard; result: string; onUndo: () => void }) {
+function ArchivedRow(props: {
+  card: SpecimenCard;
+  result: string;
+  onUndo: () => void;
+  /** The refusal of the undo: an alert under the row, which keeps its undo (SG-FEED-01, P-10). */
+  refusal?: ApiError | undefined;
+}) {
   return (
-    <div className="flex min-h-11 items-center px-4 py-3">
-      <UndoRow
-        result={props.result}
-        subject={t("undo.subject", { name: props.card.name })}
-        onUndo={props.onUndo}
-      />
-    </div>
+    <>
+      <div className="flex min-h-11 items-center px-4 py-3">
+        <UndoRow
+          result={props.result}
+          subject={t("undo.subject", { name: props.card.name })}
+          onUndo={props.onUndo}
+        />
+      </div>
+      {props.refusal && (
+        <Banner variant="error" className="mx-4 mb-3">
+          {refusalText(props.refusal)}
+        </Banner>
+      )}
+    </>
   );
 }
 
@@ -82,6 +96,7 @@ function Tiles(props: Props & { items: readonly SpecimenCard[]; resetKey: string
             card={card}
             result={hold.result}
             onUndo={() => props.onUndoArchive?.(card)}
+            refusal={props.refusals?.[card.id]}
           />
         ) : (
           <PlantTile card={card} access={props.photoAccess} holdsUndo />
@@ -91,32 +106,9 @@ function Tiles(props: Props & { items: readonly SpecimenCard[]; resetKey: string
   );
 }
 
-function Row(props: Props) {
-  const archive = useLayer(ARCHIVE_LAYER);
-  return (
-    // The light-zone row is a row of its own above the button (F-0114, US-QS-32). The add action is in the bar (SG-HEAD-05).
-    <div className="flex flex-col gap-2">
-      <ZoneInsightRow distribution={props.distribution} />
-      {props.archived.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="plain"
-            size="sm"
-            aria-haspopup="dialog"
-            onClick={(event) => archive.openLayer(event.currentTarget)}
-          >
-            {t("archive.open", { count: props.archived.length })}
-          </Button>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 /**
  * The plants of the Sammlung on one screen (US-QS-19): one insight row about the light zones and a page of compact
- * tiles. The grouping is chosen in the layer "Ansicht", the group from a row; the layers hold the zones, the archive
+ * tiles. The grouping is chosen in the menu "Ansicht" of the bar, which also opens the archive; the layers hold the zones, the archive
  * and the plant with its card and actions. Every view says what to do next (P-09).
  */
 function PlantsList(props: Props) {
@@ -157,7 +149,8 @@ function PlantsList(props: Props) {
             {...(ownActions ? { actions: ownActions } : {})}
           />
         )}
-        <Row {...props} />
+        {/* The light-zone row stands above the list (F-0114, US-QS-32); the add action and the archive are in the bar (SG-HEAD-05). */}
+        <ZoneInsightRow distribution={props.distribution} />
         {body}
       </div>
       {props.formOpen ? null : (

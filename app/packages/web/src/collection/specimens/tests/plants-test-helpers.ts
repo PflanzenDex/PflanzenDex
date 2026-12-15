@@ -89,7 +89,16 @@ export async function findCardButton(label: string): Promise<HTMLElement> {
   return screen.findByRole("button", { name: label });
 }
 
-/** Opens the layer with the archive (US-QS-19); it exists only while something is archived. */
+/**
+ * Opens the layer with the archive (US-QS-19, SG-HEAD-05): through the menu "Ansicht" of the area when it is there, else
+ * through the button "Archiv" that a test renders in its place.
+ */
 export async function openArchive(): Promise<void> {
-  await userEvent.click(await screen.findByRole("button", { name: /^Archiv \(\d+\)$/ }));
+  const view = screen.queryByRole("button", { name: "Ansicht" });
+  if (view) {
+    await userEvent.click(view);
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Archiv" }));
+    return;
+  }
+  await userEvent.click(await screen.findByRole("button", { name: "Archiv" }));
 }

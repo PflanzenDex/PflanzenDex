@@ -88,12 +88,13 @@ const radio = (name: string) => screen.getByRole("button", { name });
 const checked = (name: string) => radio(name).getAttribute("aria-pressed") === "true";
 const openView = async () =>
   userEvent.click(await screen.findByRole("button", { name: "Ansicht" }));
+/** The entries of the menu "Ansicht" of the species with a star on the checked one (SG-CTRL-02). */
 const arrangement = async () => {
   await openView();
-  const group = await screen.findByRole("group", { name: "Anordnung der Arten" });
-  return within(group)
-    .getAllByRole("button")
-    .map((b) => `${b.textContent}${b.getAttribute("aria-pressed") === "true" ? " *" : ""}`);
+  const menu = await screen.findByRole("menu", { name: "Ansicht" });
+  return within(menu)
+    .getAllByRole("menuitemradio")
+    .map((b) => `${b.textContent}${b.getAttribute("aria-checked") === "true" ? " *" : ""}`);
 };
 
 beforeAll(async () => {
@@ -270,29 +271,31 @@ describe("US-QS-14 · US-BES-05 the comparison by difficulty in the Arten mode",
     expect(await arrangement()).toEqual(["Name", "Schwierigkeit *"]);
   });
 
-  it("US-QS-32 · SG-ICON-01 the chosen arrangement in the layer Ansicht is marked by a check icon, not a glyph", async () => {
+  it("US-QS-32 · SG-ICON-01 the chosen arrangement in the menu Ansicht is marked by a check icon, not a glyph", async () => {
     renderAt("/collection?view=species");
     expect(await screen.findByText("1 Art gefangen")).toBeTruthy();
     await openView();
-    const group = await screen.findByRole("group", { name: "Anordnung der Arten" });
-    const [pokedex, difficulty] = within(group).getAllByRole("button");
-    expect(pokedex?.querySelector("svg.lucide-check")?.getAttribute("aria-hidden")).toBe("true");
-    expect(difficulty?.querySelector("svg")).toBeNull();
+    const menu = await screen.findByRole("menu", { name: "Ansicht" });
+    const [pokedex, difficulty] = within(menu).getAllByRole("menuitemradio");
+    const mark = (el: HTMLElement | undefined) => el?.querySelector("svg.lucide-check");
+    expect(mark(pokedex)?.getAttribute("aria-hidden")).toBe("true");
+    expect(mark(pokedex)?.getAttribute("class")).toContain("opacity-100");
+    expect(mark(difficulty)?.getAttribute("class")).toContain("opacity-0");
     expect(pokedex?.textContent).not.toContain("✓");
   });
 
-  it("US-QS-14 · issue 1096 the species mode offers the arrangement Pokédex and Schwierigkeit in the layer Ansicht beside the title; the Pokédex is the default", async () => {
+  it("US-QS-14 · US-QS-32 · issue 1096 the species mode offers the arrangement Name and Schwierigkeit in the menu Ansicht beside the title; the Pokédex is the default and opening the menu leaves the address alone", async () => {
     renderAt("/collection?view=species");
     expect(await screen.findByText("1 Art gefangen")).toBeTruthy();
     expect(await arrangement()).toEqual(["Name *", "Schwierigkeit"]);
-    expect(screen.getByTestId("address").textContent).toBe("/collection?view=species&sheet=view");
+    expect(screen.getByTestId("address").textContent).toBe("/collection?view=species");
   });
 
   it("US-QS-14 · issue 1096 choosing Schwierigkeit keeps the species mode, changes the address, announces it and returns the focus to Ansicht", async () => {
     renderAt("/collection?view=species");
     await screen.findByText("1 Art gefangen");
     await openView();
-    await userEvent.click(await screen.findByRole("button", { name: "Schwierigkeit" }));
+    await userEvent.click(await screen.findByRole("menuitemradio", { name: "Schwierigkeit" }));
     expect(screen.getByTestId("address").textContent).toBe(
       "/collection?view=species&sort=difficulty",
     );
@@ -302,20 +305,20 @@ describe("US-QS-14 · US-BES-05 the comparison by difficulty in the Arten mode",
       expect(document.activeElement).toBe(screen.getByRole("button", { name: "Ansicht" })),
     );
     await openView();
-    await userEvent.click(await screen.findByRole("button", { name: "Name" }));
+    await userEvent.click(await screen.findByRole("menuitemradio", { name: "Name" }));
     expect(screen.getByTestId("address").textContent).toBe("/collection?view=species");
     expect(await screen.findByText("1 Art gefangen")).toBeTruthy();
   });
 
-  it("US-QS-32 · F-0143 choosing the name order again closes the layer and keeps the search, filter and sorting of the species in the address", async () => {
+  it("US-QS-32 · F-0143 choosing the name order again closes the menu and keeps the search, filter and sorting of the species in the address", async () => {
     renderAt("/collection?view=species&sort=family&filter=caught&q=ficus");
     await screen.findByRole("heading", { level: 1, name: "Sammlung" });
     expect(await arrangement()).toEqual(["Name *", "Schwierigkeit"]);
-    await userEvent.click(await screen.findByRole("button", { name: "Name" }));
+    await userEvent.click(await screen.findByRole("menuitemradio", { name: "Name" }));
     expect(screen.getByTestId("address").textContent).toBe(
       "/collection?view=species&sort=family&filter=caught&q=ficus",
     );
-    expect(screen.queryByRole("group", { name: "Anordnung der Arten" })).toBeNull();
+    expect(screen.queryByRole("menu", { name: "Ansicht" })).toBeNull();
   });
 
   it("US-QS-14 an unknown sort shows the Pokédex", async () => {

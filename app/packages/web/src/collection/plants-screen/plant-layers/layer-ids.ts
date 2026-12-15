@@ -9,7 +9,7 @@ import type {
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import type { ApiError } from "@/shared/data";
 import type { Held } from "@/shared/feedback/undo-row/use-undo";
-import type { ArchiveResult } from "../../specimens/hooks/use-archive";
+import type { ArchiveResult, Refusals } from "../../specimens/hooks/use-archive";
 
 export const ARCHIVE_LAYER = "archive";
 
@@ -130,7 +130,17 @@ export type LayerProps = Handlers & {
   held?: readonly Held<SpecimenCard>[] | undefined;
   /** Takes the archive back: the plant returns through the restore operation (P-03). */
   onUndoArchive?: ((card: SpecimenCard) => void) | undefined;
+  /**
+   * The archived plants that were restored and keep their place in the archive for the undo window (SG-FEED-03, US-QS-32):
+   * the archive shows "„Name“ wiederhergestellt · Rückgängig" in their place.
+   */
+  restoredHeld?: readonly Held<ArchivedEntry>[] | undefined;
+  /** Takes a restore back: the plant is archived again (P-03). */
+  onUndoRestore?: ((e: ArchivedEntry) => void) | undefined;
+  /** The refusal of the latest write on a plant, by its id: the row of the plant shows it as an alert, no toast (SG-FEED-01, P-10). */
+  refusals?: Refusals | undefined;
   onManage: () => void;
-  onRestore: (e: { id: string; name: string }) => void;
+  /** Restores an archived plant; `index` is the place of its row in the archive, where its undo row stands (US-QS-32). */
+  onRestore: (e: ArchivedEntry, index: number) => void;
   onArchivedCatchDate: (e: { id: string; name: string; caughtAt: string | null }) => void;
 };

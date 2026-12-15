@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, useLocation } from "react-router";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { SETTLE_MS } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/use-scroll-overflow";
@@ -12,26 +12,10 @@ import { GroupSection, GroupSections, type SectionGroup } from "./grouped-sectio
 let layout = { region: 400, heading: 32 };
 // A page without a region is as tall as the window: its room for the headings is the layout of the test (SG-LIST-06).
 Object.defineProperty(window, "innerHeight", { configurable: true, get: () => layout.region });
-/** jsdom has no scrolling: a test stubs the window's scrollTo and reads the calls (the page scrolls to a section, SG-LIST-02). */
-function stubPageScroll() {
-  const scrollTo = vi.fn();
-  window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
-  return scrollTo;
-}
 const observers: (() => void)[] = [];
-
-/** The device does not ask for reduced motion (the viewport mock answers every other query by the width only). */
-function motionAllowed() {
-  const base = window.matchMedia;
-  window.matchMedia = ((query: string) => ({
-    ...base(query),
-    matches: /reduced-motion/.test(query) ? false : base(query).matches,
-  })) as typeof window.matchMedia;
-}
 
 beforeEach(() => {
   setViewportWidth(360);
-  motionAllowed();
   layout = { region: 400, heading: 32 };
   observers.length = 0;
   vi.stubGlobal(
@@ -63,7 +47,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-  delete document.documentElement.dataset["motion"];
+  document.documentElement.style.removeProperty("--title-clearance");
 });
 
 const group = (
@@ -87,25 +71,13 @@ const LIST = {
   renderItem: (item: string) => <GroupedRow bare title={item} />,
 };
 
-function Address() {
-  const { pathname, search } = useLocation();
-  return <p data-testid="address">{pathname + search}</p>;
-}
-
 function show(
   groups: SectionGroup<string>[],
   more: Partial<Parameters<typeof GroupSections<string>>[0]> = {},
 ) {
   return render(
     <MemoryRouter initialEntries={["/sammlung"]}>
-      <GroupSections
-        label="Pflanzen"
-        jumpLabel="Zum Standort springen"
-        groups={groups}
-        list={LIST}
-        {...more}
-      />
-      <Address />
+      <GroupSections label="Pflanzen" groups={groups} list={LIST} {...more} />
     </MemoryRouter>,
   );
 }
@@ -220,78 +192,46 @@ describe("US-QS-15 · SG-LIST-06 · SG-LIST-08 every group is a section of one s
   });
 });
 
-describe("US-QS-15 · SG-LIST-06 the chips jump, they do not filter", () => {
-  it("US-QS-32 · SG-LIST-02 a page puts its sections in a named section under the chips: the page scrolls, no region of its own", () => {
+describe("US-QS-32 · SG-LIST-06 there are no jump chips: the sections are the list, the sticky heading names the group", () => {
+  it("US-QS-32 · SG-LIST-06 a list of several groups has no row of chips above it and no button: its first child is the first section", () => {
+    show(THREE);
+    expect(screen.queryByRole("group")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    const region = screen.getByRole("region", { name: "Pflanzen" });
+    // The page's list holds the sections only: nothing stands above the first heading.
+    expect(region.querySelector("[data-group-key]")).toBe(nth(sections(), 0));
+    expect(region.firstElementChild?.firstElementChild).toBe(nth(sections(), 0));
+    expect(sections()).toHaveLength(3);
+  });
+
+  it("US-QS-32 · SG-LIST-02 a page puts its sections in a named section: the page scrolls, no region of its own", () => {
     show(THREE);
     const region = screen.getByRole("region", { name: "Pflanzen" });
     expect(region.closest("[data-scroll-region]")).toBeNull();
     expect(region.getAttribute("tabindex")).toBeNull();
-    const chips = screen.getByRole("group", { name: "Zum Standort springen" });
-    expect(
-      chips.compareDocumentPosition(nth(sections(), 0)) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
   });
 
-  it("US-QS-32 · SG-LIST-06 a tap on a page scrolls that section to the top, moves the focus to its heading and writes nothing into the address", async () => {
-    show(THREE);
-    const scrollTo = stubPageScroll();
-    const target = nth(sections(), 1);
-    await userEvent.click(screen.getByRole("button", { name: "Küche · 2 Pflanzen" }));
-    // The page scrolls: the section is brought to the top below the bar (scroll padding of html).
-    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: "smooth" }));
-    expect(document.activeElement).toBe(target.querySelector("h2"));
-    expect(screen.getByTestId("address").textContent).toBe("/sammlung");
-    // The other sections are still there: the jump hid nothing.
-    expect(sections()).toHaveLength(3);
-  });
-
-  it("US-QS-12 · US-QS-33 with reduced motion the jump is at once, not smooth", async () => {
-    document.documentElement.dataset["motion"] = "reduced";
-    show(THREE);
-    const scrollTo = stubPageScroll();
-    await userEvent.click(screen.getByRole("button", { name: "Flur · 1 Pflanzen" }));
-    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: "auto" }));
-  });
-
-  it("US-QS-15 a jump in a layer scrolls the layer's own region, which is the nearest marked one", async () => {
+  it("US-QS-32 · SG-LIST-06 in a layer there is no chip row either: the layer's body holds the sections only", () => {
     render(
       <MemoryRouter>
         <div data-scroll-region="" data-testid="layer-body">
-          <GroupSections
-            label="Pflanzen"
-            jumpLabel="Zur Gruppe springen"
-            in="layer"
-            level={3}
-            groups={THREE}
-            list={LIST}
-          />
+          <GroupSections label="Pflanzen" in="layer" level={3} groups={THREE} list={LIST} />
         </div>
       </MemoryRouter>,
     );
     const body = screen.getByTestId("layer-body");
-    const scrollTo = vi.fn();
-    body.scrollTo = scrollTo as unknown as typeof body.scrollTo;
-    // No second region of its own inside the layer: the layer's body scrolls.
     expect(screen.queryByRole("region", { name: "Pflanzen" })).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Küche · 2 Pflanzen" }));
-    expect(scrollTo).toHaveBeenCalledOnce();
+    expect(within(body).queryByRole("button")).toBeNull();
+    expect(within(body).queryByRole("group")).toBeNull();
+    expect(sections()).toHaveLength(3);
   });
 
-  it("US-QS-15 one group has nothing to jump to: no chip row", () => {
+  it("US-QS-32 one group shows its one section and nothing else", () => {
     show([group("a", "Flur", ["Ficus"])]);
-    expect(screen.queryByRole("group", { name: "Zum Standort springen" })).toBeNull();
+    expect(screen.queryByRole("group")).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
     expect(sections()).toHaveLength(1);
-  });
-
-  it("US-QS-15 a chip of a group that is not there (a stale key) jumps nowhere and breaks nothing", async () => {
-    show(THREE);
-    const region = screen.getByRole("region", { name: "Pflanzen" });
-    const scrollTo = vi.fn();
-    region.scrollTo = scrollTo as unknown as typeof region.scrollTo;
-    for (const section of sections()) section.removeAttribute("data-group-key");
-    await userEvent.click(screen.getByRole("button", { name: "Flur · 1 Pflanzen" }));
-    expect(scrollTo).not.toHaveBeenCalled();
   });
 });
 
@@ -301,7 +241,7 @@ describe("US-QS-15 · SG-LIST-06 the headings are sticky, one at a time, on an o
     for (const heading of document.querySelectorAll("[data-group-heading]")) {
       const classes = heading.className.split(/\s+/);
       expect(classes).toContain("sticky");
-      expect(classes).toContain("top-0");
+      expect(classes).toContain("top-[var(--title-clearance,0px)]");
       expect(classes).toContain("bg-background");
     }
     // Sticky stays inside the section: each heading is a child of its own section, so the next heading pushes it out.
@@ -341,6 +281,18 @@ describe("US-QS-15 · SG-LIST-06 the headings are sticky, one at a time, on an o
     layout = { region: 500, heading: 32 };
     act(() => observers.forEach((callback) => callback()));
     expect(wrapper.getAttribute("data-sticky")).toBe("on");
+  });
+
+  it("US-QS-32 · #2797 on a page the sticky title row takes room from the headings: the third of the window counts without it", () => {
+    layout = { region: 400, heading: 120 };
+    show(THREE);
+    const wrapper = document.querySelector("[data-sticky]") as HTMLElement;
+    // 3 x 120 = 360 of 400 px: the heading may stick.
+    expect(wrapper.getAttribute("data-sticky")).toBe("on");
+    // The title row (`--title-clearance`, from md) is 60 px of the window: 3 x 120 of 340 px is too much.
+    document.documentElement.style.setProperty("--title-clearance", "60px");
+    act(() => observers.forEach((callback) => callback()));
+    expect(wrapper.getAttribute("data-sticky")).toBe("off");
   });
 
   it("US-QS-15 without a layout (no ResizeObserver, no measure) the headings stay sticky", () => {

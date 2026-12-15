@@ -250,7 +250,7 @@ describe("US-QS-19 the layers of the plants", () => {
     expect(onMeasure).toHaveBeenCalledOnce();
   });
 
-  it("US-QS-19 · P-10 archived plants stay reachable through the archive layer", async () => {
+  it("US-QS-19 · P-10 · SG-HEAD-05 archived plants stay reachable through the archive layer, whose entry is the menu Ansicht of the bar, no button in the list", async () => {
     const archived = [
       {
         id: "x1",
@@ -261,8 +261,8 @@ describe("US-QS-19 the layers of the plants", () => {
         archivedReason: "eingegangen",
       },
     ];
-    screenWith(many(1), { archived });
-    await userEvent.click(screen.getByRole("button", { name: "Archiv (1)" }));
+    screenWith(many(1), { archived }, "/?sheet=archive");
+    expect(screen.queryByRole("button", { name: /^Archiv/ })).toBeNull();
     const layer = await screen.findByRole("dialog", { name: "Archiv" });
     expect(within(layer).getByText("Alter Ficus")).toBeTruthy();
   });

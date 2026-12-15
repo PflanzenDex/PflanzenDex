@@ -9,6 +9,7 @@ import {
   tabTo,
   typeInto,
 } from "./keyboard";
+import { chooseMenuItem } from "./keyboard.menu";
 import type { Page } from "@playwright/test";
 import { VIEWS, openView } from "../../../support/display/display";
 
@@ -19,7 +20,10 @@ import { VIEWS, openView } from "../../../support/display/display";
 async function locationsByKeyboard(page: Page): Promise<void> {
   await openByKeyboard(page, "Sammlung");
   await press(page, page.getByRole("button", { name: "Ansicht" }));
-  await press(page, page.getByRole("button", { name: "Standorte und Lichtzonen verwalten" }));
+  await chooseMenuItem(
+    page,
+    page.getByRole("menuitem", { name: "Standorte und Lichtzonen verwalten" }),
+  );
   await expect(
     page.getByRole("heading", { level: 1, name: /Standorte und Lichtzonen/ }),
   ).toBeVisible();

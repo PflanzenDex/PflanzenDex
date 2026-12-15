@@ -1,4 +1,5 @@
 {
   "archived": "„{name}“ archiviert",
-  "restored": "„{name}“ ist wiederhergestellt und steht wieder in der Sammlung."
+  "restored": "„{name}“ ist wiederhergestellt und steht wieder in der Sammlung.",
+  "restoredRow": "„{name}“ wiederhergestellt"
 }

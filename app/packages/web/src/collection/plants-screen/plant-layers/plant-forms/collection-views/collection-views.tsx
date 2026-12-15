@@ -12,8 +12,6 @@ import type { FormAddress } from "../address/form-address";
 import { usePlantPageId } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { ZonePlantsPage } from "../../../../insights/zone-plants-page/zone-plants-page";
 import { useZoneList } from "../../../../insights/zone-plants-page/use-zone-list";
-import { ErrorNotice } from "../../../../specimens/cards/parts/parts";
-import { refusalText } from "@/shared/lib/error-text";
 
 /**
  * A close of a form by its own control goes through the address: with unsaved input it asks first (US-QS-15). The state
@@ -127,15 +125,8 @@ function List(p: {
   const zoneList = useZoneList();
   if (zoneList !== null && plantId === null)
     return <ZonePlantsPage id={zoneList} distribution={data.distribution} />;
-  const { refusal, dismissRefusal } = p.actions.archived;
   return (
     <>
-      {/* A refused restore (from the archive or its undo) is an alert in the content, no toast (SG-FEED-01, P-10). */}
-      {refusal && plantId === null ? (
-        <ErrorNotice onDismiss={dismissRefusal}>
-          <p>{refusalText(refusal)}</p>
-        </ErrorNotice>
-      ) : null}
       <PlantsScreen
         cards={plants.cards}
         plants={plants}
@@ -154,6 +145,8 @@ function List(p: {
         locations={data.locations}
         held={p.actions.archived.held}
         onUndoArchive={(card) => void p.actions.archived.undo(card)}
+        restoredHeld={p.actions.archived.restoredHeld}
+        refusals={p.actions.archived.refusals}
         {...handlers}
         {...(p.props.onMeasure ? { onMeasure: p.props.onMeasure } : {})}
       />

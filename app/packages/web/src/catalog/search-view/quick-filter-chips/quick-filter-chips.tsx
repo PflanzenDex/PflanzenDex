@@ -3,7 +3,7 @@ import { Check } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { ChipRow } from "@/shared/patterns/elements/chip-row/chip-row";
 import { PRESSED_CHIP } from "@/shared/patterns/elements/chip-row/pressed-chip";
-import { useChipsFit } from "@/shared/lists/grouped-list/grouped-sections/group-jump/use-chips-fit";
+import { useChipsFit } from "@/shared/patterns/elements/chip-row/use-chips-fit";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { cn } from "@/shared/lib/utils";
 import { DIFFICULTY } from "../../shared/difficulty";
@@ -65,7 +65,7 @@ function ToggleChip(props: { chip: Chip; describedBy?: string | undefined; measu
 
 /**
  * The width of every chip in its widest (pressed) form, for the decision of `useChipsFit`: invisible, inert and out of the
- * accessibility tree, exactly as the measuring row of the group jump is.
+ * accessibility tree.
  */
 function MeasureRow(props: { chips: readonly Chip[]; measure: RefObject<HTMLDivElement | null> }) {
   return (
@@ -87,7 +87,7 @@ function MeasureRow(props: { chips: readonly Chip[]; measure: RefObject<HTMLDivE
  * The quick filters of "Entdecken", mode Katalog (US-QS-15, US-QS-21, issue 2587): "Leicht" and "Noch
  * nicht gefangen" as toggle chips in one chip row under the search field. They are the same filters as the layer "Filter"
  * holds (difficulty 1 and uncaught), so chips and layer are one state. The row wraps while the chips fit and scrolls sideways
- * inside itself when they do not (`ChipRow`, `useChipsFit`, the same logic as the group jump, SG-LIST-06), with one change: on
+ * inside itself when they do not (`ChipRow`, `useChipsFit`, SG-LIST-06), with one change: on
  * a phone it may take two lines (`MAX_LINES`), so at 360 px both pressed chips are whole in two lines and none stands half out
  * of the row (issue 2612). The form never depends on the chosen chips: the decision reads the widest (pressed) form. While the caught
  * species are not known (`caughtKnown` false) "Noch nicht gefangen" is disabled, never filtering on a guess (P-08, P-10). When
