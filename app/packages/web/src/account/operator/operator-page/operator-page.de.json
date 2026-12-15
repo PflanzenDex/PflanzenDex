@@ -1,3 +1,23 @@
 {
-  "operator.loading": "Zahlen werden geladen …"
+  "operator.loading": "Zahlen werden geladen …",
+  "mode.invitationOnly": "Registrierung: ab jetzt nur mit Einladungscode.",
+  "mode.open": "Registrierung: ab jetzt offen für alle.",
+  "cost.saved": "Monatliche Kosten gesichert.",
+  "codes.created": "Einladungscode erstellt.",
+  "cost.removed": "Entfernt",
+  "cost.restored": "Betrag wieder eingetragen.",
+  "codes.withdrawn": "Zurückgezogen",
+  "codes.restored": "Code wieder offen.",
+  "title": "Betreiber",
+  "accounts.one": "{count} Konto",
+  "accounts.other": "{count} Konten",
+  "row.numbers.title": "Zahlen",
+  "row.numbers.value": "{accounts} · {active} aktiv",
+  "row.intro.title": "Einstieg",
+  "row.intro.value": "Dauer und Schritte beim Einstieg neuer Konten",
+  "row.codes.title": "Einladungscodes",
+  "row.codes.none": "noch keine",
+  "row.codes.counts": "{open} offen · {total} insgesamt",
+  "row.codes.total": "{total} insgesamt",
+  "codes.title": "Einladungscodes"
 }

@@ -32,9 +32,12 @@ export type {
   AccessCounts,
   AccessRole,
   AccessStore,
+  InvitationPage,
   InvitationRecord,
   InvitationStatus,
   RegisterOutcome,
+  InvitationRestoreOutcome,
+  InvitationWithdrawOutcome,
 } from "./access";
 export {
   INVITATION_VALIDITY_DAYS,
@@ -42,10 +45,23 @@ export {
   normalizeInvitationCode,
 } from "./invitation-code";
 export { invitationCreate } from "./invitation";
+export {
+  INVITATION_PAGE,
+  INVITATION_UNDO_SECONDS,
+  invitationRestore,
+  invitationWithdraw,
+  operatorInvitations,
+} from "./invitation-withdraw";
+export type { InvitationListPage, InvitationState } from "./invitation-withdraw";
 export type { CreatedInvitation, InvitationDependencies } from "./invitation";
 export { registrationSetMode, registerWithInvitation } from "./registration";
 export { ACTIVE_WINDOW_DAYS, operatorOverview } from "./operator/operator-overview";
-export { costPerUser, OPERATOR_COST_CENTS, operatorCostSet } from "./operator/operator-cost";
+export {
+  costPerUser,
+  OPERATOR_COST_CENTS,
+  operatorCostClear,
+  operatorCostSet,
+} from "./operator/operator-cost";
 export type { CostPerUser, OperatorCostFigure } from "./operator/operator-cost";
 export type { OperatorOverview } from "./operator/operator-overview";
 export {

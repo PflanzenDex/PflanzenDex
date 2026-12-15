@@ -1,9 +1,0 @@
-{
-  "facts.unavailable": "Der Inhalt dieses Vorschlags ist nicht verfügbar.",
-  "label.dormancy": "Ruhephase",
-  "label.source": "Quelle",
-  "status.batch": "Betreiber-Charge, bereits freigegeben",
-  "status.proposal": "Nutzervorschlag",
-  "status.aiCreated": "KI-erstellt, noch nicht geprüft",
-  "blocked": "Freigabe noch nicht möglich: {issues}."
-}

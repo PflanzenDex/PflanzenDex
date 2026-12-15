@@ -1,5 +1,5 @@
 {
-  "maxEntries": 31,
+  "maxEntries": 27,
   "entries": [
     {
       "screen": "account-achievements-year",
@@ -80,26 +80,6 @@
       "screen": "collection-plants-care-profile",
       "size": "390x844",
       "cls": 0.245
-    },
-    {
-      "screen": "operator-sheet-einstieg",
-      "size": "360x640",
-      "cls": 0.296
-    },
-    {
-      "screen": "operator-sheet-einstieg",
-      "size": "390x844",
-      "cls": 0.17
-    },
-    {
-      "screen": "operator-sheet-fristen",
-      "size": "360x640",
-      "cls": 0.243
-    },
-    {
-      "screen": "operator-sheet-fristen",
-      "size": "390x844",
-      "cls": 0.158
     },
     {
       "screen": "plant-menu-more",

@@ -1,0 +1,14 @@
+{
+  "loading": "Zahlen werden geladen …",
+  "accounts": "Konten",
+  "active": "Aktive Konten (letzte {days} Tage)",
+  "cost": "Monatliche Kosten",
+  "perUser": "Kosten pro aktivem Konto",
+  "note": "Du siehst nur Zahlen, nie Inhalte einzelner Konten.",
+  "cost.enter": "Kosten eintragen",
+  "cost.change": "Kosten ändern",
+  "sheet.title": "Monatliche Kosten",
+  "sheet.help": "Trage die echten Hosting-Kosten eines Monats ein.",
+  "sheet.more": "Die Kosten pro aktivem Konto sind dieser Betrag geteilt durch die aktiven Konten.",
+  "remove": "Betrag entfernen"
+}

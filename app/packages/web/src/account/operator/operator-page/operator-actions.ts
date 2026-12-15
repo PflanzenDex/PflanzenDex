@@ -19,8 +19,10 @@ import {
 } from "../../api/access-api";
 import { texts } from "@/shared/lib/text-rules/texts";
 import deletionTable from "../deletion-section/deletion-section.de.json";
+import table from "./operator-page.de.json";
 
 const deletionText = texts(deletionTable);
+const ui = texts(table);
 /** The outcome of marking an identity removal (US-ACC-04): repeating it is a success too. */
 const markDone = (v: { outcome: "marked" | "already" }) =>
   deletionText(v.outcome === "marked" ? "identity.marked" : "identity.already");
@@ -39,11 +41,12 @@ export type Notice = { scope: Scope; message: string | null; error: ApiError | n
 const OPERATOR = "operator";
 
 /**
- * The key of an operator write (US-QS-03): the invitation codes are a create (their own target, `new:invite`), the other
- * writes set state on the page. The input is a discrete value or empty: never the body.
+ * The key of an operator write (US-QS-03): a new invitation code is a create (its own target, `new:invite`: the input is
+ * empty, the days are the body), every other write sets state on the page. The input is a discrete value, an id or empty:
+ * never the body.
  */
 const keyOf = (scope: Scope, input: string): KeyScope =>
-  scope === "codes"
+  scope === "codes" && input === ""
     ? createKey("invite", "codes")
     : { target: OPERATOR, action: `${scope}:${input}` };
 
@@ -57,10 +60,17 @@ function sendHeld<T>(
   return keys.run((key) => send(t, { key }), scope);
 }
 
+/** What a write left: the words of its success (`null` when the result shows in place), or its refusal. */
+type Outcome = { said: string | null } | { error: ApiError };
+
+/** The notice of a finished write: none when its result shows in place (SG-FEED-03), else its words or its refusal (P-10). */
+const noticeOf = (scope: Scope, outcome: Outcome): Notice | null => {
+  if ("error" in outcome) return { scope, message: null, error: outcome.error };
+  return outcome.said === null ? null : { scope, message: outcome.said, error: null };
+};
+
 const modeText = (v: { invitationOnly: boolean }) =>
-  v.invitationOnly
-    ? "Registrierung: ab jetzt nur mit Einladungscode."
-    : "Registrierung: ab jetzt offen für alle.";
+  ui(v.invitationOnly ? "mode.invitationOnly" : "mode.open");
 
 /** One write at a time (a double tap sends one); a refusal stays visible (P-10), the page reloads afterwards. */
 export function useOperatorActions(api: string, token: Token) {
@@ -75,12 +85,14 @@ export function useOperatorActions(api: string, token: Token) {
    * Resolves true when the write was saved; false when it was refused or skipped because another write runs (US-QS-32).
    * `input` is the discrete value of the action (a chosen value, an id), never the body of a create or of a whole form:
    * the key names the operation, the server refuses a changed body under it (US-QS-03). Empty for a whole form.
+   * `done` gives the words of the success, or `null` when the result shows in place (the undo row of a withdrawn code or
+   * a removed amount, SG-FEED-03).
    */
   const run = async <T>(
     scope: Scope,
     input: string,
     send: (t: string, opts: WriteOptions) => Promise<Response<T>>,
-    done: (value: T) => string,
+    done: (value: T) => string | null,
   ): Promise<boolean> => {
     if (busy.current) return false;
     busy.current = true;
@@ -92,13 +104,12 @@ export function useOperatorActions(api: string, token: Token) {
     setRunning(false);
     // A key conflict of the codes holds its key: "Hinweis schließen" frees it and clears the notice (US-QS-03, P-10).
     setNotice(
-      r.ok
-        ? { scope, message: done(r.value), error: null }
-        : {
-            scope,
-            message: null,
-            error: withConflictDismiss(r.error, held, () => setNotice(null)),
-          },
+      noticeOf(
+        scope,
+        r.ok
+          ? { said: done(r.value) }
+          : { error: withConflictDismiss(r.error, held, () => setNotice(null)) },
+      ),
     );
     if (r.ok) invalidate();
     return r.ok;
@@ -108,6 +119,7 @@ export function useOperatorActions(api: string, token: Token) {
     running,
     notice,
     created,
+    run,
     setMode: (on: boolean) =>
       run("mode", String(on), (t, opts) => setRegistrationMode(api, t, on, opts), modeText),
     setCost: (figure: OperatorCostFigure) =>
@@ -116,7 +128,7 @@ export function useOperatorActions(api: string, token: Token) {
         // A whole form: the operation only, the figure is the body (US-QS-03).
         "",
         (t, opts) => setOperatorCost(api, t, figure, opts),
-        () => "Monatliche Kosten gesichert.",
+        () => ui("cost.saved"),
       ),
     /** Closes an identity removal done by hand (US-ACC-04); the card and its row reload afterwards. */
     markIdentity: (entryId: string) =>
@@ -129,7 +141,7 @@ export function useOperatorActions(api: string, token: Token) {
         (t, opts) => createInvitation(api, t, days, opts),
         (v) => {
           setCreated(v);
-          return "Einladungscode erstellt.";
+          return ui("codes.created");
         },
       ),
   };

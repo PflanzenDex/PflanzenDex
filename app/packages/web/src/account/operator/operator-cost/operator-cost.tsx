@@ -1,6 +1,6 @@
 import type { CostPerUser, OperatorCostFigure } from "@pflanzendex/core";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useId } from "react";
+import { useEffect, useId, useMemo } from "react";
 import { type Control } from "react-hook-form";
 import { FormBar } from "@/shared/ui/form-bar";
 import {
@@ -16,7 +16,11 @@ import {
 import { TextField } from "@/shared/ui/input";
 import { MonthField } from "@/shared/ui/input.month-field";
 import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { costSchema, parseAmount, type CostFields } from "../../schemas";
+import table from "./operator-cost.de.json";
+
+const t = texts(table);
 
 /** An amount in cents as money in German notation, e.g. `1.234,50 €`. */
 export const moneyText = (cents: number, currency: string): string =>
@@ -33,14 +37,22 @@ export function monthText(month: string): string {
 }
 
 /**
- * The cost per active account with its source, or "unbekannt" with the reason (P-08). Without a figure the value is "unbekannt"
- * alone: the sheet shows the button that enters the figure (US-QS-15, operator-parts).
+ * The cost per active account with its source, or "unbekannt" with the reason (P-08). The month of the figure is named once, with
+ * the monthly cost on the same page, so it is not said again here (SG-BASE, each fact once per view).
  */
 export function costPerUserText(c: CostPerUser): string {
-  if (c.known)
-    return `${moneyText(c.amountCents, c.currency)} (${monthText(c.month)}, manuell eingetragen)`;
-  return c.reason === "no_figure" ? "unbekannt" : "unbekannt: es gibt noch keine aktiven Konten";
+  if (c.known) return t("perUser.known", { amount: moneyText(c.amountCents, c.currency) });
+  return t(c.reason === "no_figure" ? "perUser.noFigure" : "perUser.noAccounts");
 }
+
+/** The monthly cost as the operator entered it with its month, or "nicht eingetragen" (P-08). */
+export const costText = (cost: OperatorCostFigure | null): string =>
+  cost
+    ? t("cost.known", {
+        amount: moneyText(cost.amountCents, cost.currency),
+        month: monthText(cost.month),
+      })
+    : t("cost.none");
 
 /** The current month as `YYYY-MM` (UTC, like the rule on the server). */
 const thisMonth = () => new Date().toISOString().slice(0, 7);
@@ -53,7 +65,7 @@ function MonthRow(props: { control: Control<CostFields>; max: string }) {
       name="month"
       render={({ field }) => (
         <FormItem>
-          <FormLabel>Monat</FormLabel>
+          <FormLabel>{t("month.label")}</FormLabel>
           <FormControl>
             <MonthField {...field} max={props.max} />
           </FormControl>
@@ -72,14 +84,25 @@ export function CostForm(props: {
   onSave: (figure: OperatorCostFigure) => Promise<boolean>;
 }) {
   const formId = useId();
+  const cents = props.cost?.amountCents;
+  const currency = props.cost?.currency ?? "EUR";
+  const month = props.cost?.month ?? thisMonth();
+  const stored = useMemo<CostFields>(
+    () => ({
+      amount: cents === undefined ? "" : (cents / 100).toFixed(2).replace(".", ","),
+      currency,
+      month,
+    }),
+    [cents, currency, month],
+  );
   const form = useFieldForm<CostFields>({
     resolver: zodResolver(costSchema),
-    defaultValues: {
-      amount: props.cost ? (props.cost.amountCents / 100).toFixed(2).replace(".", ",") : "",
-      currency: props.cost?.currency ?? "EUR",
-      month: props.cost?.month ?? thisMonth(),
-    },
+    defaultValues: stored,
   });
+  // The stored figure changed (saved, removed, or put back by the undo): the fields show it without a remount, so the focus
+  // stays where it is. A reload that brings the same figure leaves what the operator typed alone.
+  const { reset } = form;
+  useEffect(() => reset(stored), [reset, stored]);
   // Typed input that is not saved asks before the layer closes (US-QS-32).
   useUnsavedInput(form.formState.isDirty);
   const submit = form.handleSubmit(async (v) => {
@@ -94,12 +117,22 @@ export function CostForm(props: {
   return (
     <Form {...form}>
       <FormRoot id={formId} onSubmit={submit} className="flex max-w-xl flex-col gap-4">
-        <TextField control={form.control} name="amount" label="Betrag" inputMode="decimal" />
-        <TextField control={form.control} name="currency" label="Währung" maxLength={3} />
+        <TextField
+          control={form.control}
+          name="amount"
+          label={t("amount.label")}
+          inputMode="decimal"
+        />
+        <TextField
+          control={form.control}
+          name="currency"
+          label={t("currency.label")}
+          maxLength={3}
+        />
         <MonthRow control={form.control} max={thisMonth()} />
         {/* The save stands after the last field with "Abbrechen", in the bar of the layer "Monatliche Kosten", never in a sticky footer (US-QS-32, SG-SHEET-04). */}
         <FormBar formId={formId} inactive={props.running} busy={props.running} needsNetwork>
-          Kosten sichern
+          {t("save")}
         </FormBar>
       </FormRoot>
     </Form>

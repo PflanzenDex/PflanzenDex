@@ -1,0 +1,13 @@
+{
+  "section": "Entscheiden",
+  "ready": "Alle Pflichtangaben sind da. Du kannst freigeben.",
+  "blocked": "Freigabe noch nicht möglich. Es fehlt:",
+  "hint.similar": "Mögliche Dublette:",
+  "hint.matched": "(gefunden über „{name}“)",
+  "hint.near": "Ähnlich:",
+  "reject.label": "Grund für die Zurückweisung",
+  "reject.help": "Der Ersteller sieht diesen Grund.",
+  "approve": "Freigeben",
+  "reject": "Zurückweisen",
+  "merge": "Mit „{name}“ zusammenführen"
+}

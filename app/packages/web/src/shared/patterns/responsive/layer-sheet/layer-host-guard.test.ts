@@ -21,6 +21,9 @@ const ACCOUNT = `${AREA}/account-area/account-area.tsx`;
  * its layer in its frame" in app.test.tsx.
  */
 const PANE_FRAMES: Record<string, readonly string[]> = {
+  "account/operator/operator-numbers/operator-numbers.tsx": [
+    "account/operator/operator-numbers/operator-numbers.tsx",
+  ],
   "account/operator/operator-page/operator-page.tsx": [
     "account/operator/operator-page/operator-page.tsx",
   ],
@@ -28,7 +31,6 @@ const PANE_FRAMES: Record<string, readonly string[]> = {
   "shared/patterns/responsive/layer-sheet/layer-part/layer-part.tsx": [ACCOUNT],
   "app/flows/add-plant/add-plant.tsx": [COLLECTION],
   "app/flows/onboarding/function-overview/function-layer/function-layer.tsx": [ACCOUNT],
-  "catalog/review/review-layer/review-layer.tsx": ["catalog/review/review-page/review-page.tsx"],
   "catalog/search-view/search-filters/search-filters.tsx": [DISCOVER],
   "catalog/species-page/species-page.tsx": [DISCOVER, COLLECTION, PROFILE],
   "collection/other-pages/difficulty-page/difficulty-page.tsx": [COLLECTION],

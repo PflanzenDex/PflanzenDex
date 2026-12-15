@@ -2,6 +2,7 @@
 import { ONBOARDING_ERROR_TEXTS } from "./error-texts/onboarding";
 import { WUN_ERROR_TEXTS } from "./error-texts/wun";
 import { IMPORT_ERROR_TEXTS, REVIEW_ERROR_TEXTS } from "./error-texts/catalog";
+import { ACCOUNT_ERROR_TEXTS } from "./error-texts/account";
 export const ERROR_TEXTS = {
   "input.invalid": "Die Eingabe ist ungültig. Bitte prüfe die markierten Felder.",
   "idempotency.key_missing": "Der Wiederholungsschutz-Schlüssel fehlt.",
@@ -14,10 +15,6 @@ export const ERROR_TEXTS = {
     "Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es später erneut.",
   "system.database_unavailable":
     "Die Datenbank antwortet gerade nicht rechtzeitig. Lade die Seite neu und versuche es in einer Minute erneut.",
-  "invitation.invalid":
-    "Dieser Einladungscode ist ungültig, abgelaufen oder schon benutzt. Prüfe die Eingabe oder bitte um einen neuen Code.",
-  "invitation.required":
-    "Die Registrierung ist im Moment nur mit Einladungscode möglich. Gib den Code ein, den du bekommen hast.",
   "species.duplicate":
     "Diese Art gibt es schon (gleicher Name oder Synonym). Wähle die vorhandene Art, statt eine zweite anzulegen.",
   "species.not_found": "Diese Art gibt es nicht.",
@@ -121,6 +118,7 @@ export const ERROR_TEXTS = {
     "Der Wunsch wurde seit der Entscheidung geändert, zum Beispiel gekauft oder verworfen. Deshalb lässt er sich nicht mehr zurücknehmen; ändere ihn in der Wunschliste.",
   "discover.not_a_decision":
     "Diese Art hast du nicht auf einer Entdecken-Karte entschieden. Es wurde nichts zurückgenommen; ändere sie in der Wunschliste.",
+  ...ACCOUNT_ERROR_TEXTS,
   ...ONBOARDING_ERROR_TEXTS,
   ...WUN_ERROR_TEXTS,
   ...REVIEW_ERROR_TEXTS,
@@ -165,8 +163,6 @@ export const ERROR_TEXTS = {
     "Die Datei lässt sich nicht als Bild lesen. Wähle ein anderes Foto; es wurde nichts gespeichert.",
   "media.storage_unavailable":
     "Der Bildspeicher antwortet gerade nicht. Deine Daten sind nicht betroffen; versuche es später erneut.",
-  "operator_cost.month_in_future":
-    "Dieser Monat liegt in der Zukunft. Trage die Kosten eines Monats ein, der schon begonnen hat.",
   "privacy.entry_not_found":
     "Diesen Eintrag im Löschprotokoll gibt es nicht. Lade die Seite neu, um die offenen Entfernungen zu sehen.",
   "privacy.identity_removal_failed":

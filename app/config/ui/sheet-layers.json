@@ -11,7 +11,7 @@
     {
       "id": "kosten",
       "destination": "account",
-      "file": "packages/web/src/account/operator/operator-page/operator-page.tsx",
+      "file": "packages/web/src/account/operator/operator-numbers/operator-numbers.tsx",
       "class": "fill-in",
       "endsWith": "Kosten sichern"
     },

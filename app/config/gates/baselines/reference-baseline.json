@@ -90,7 +90,6 @@
     "PUT /exchange/match/:offerId/answer",
     "PUT /light-zones/:id",
     "PUT /onboarding/style",
-    "PUT /operator/cost",
     "PUT /reminders/settings"
   ],
   "operations": [
@@ -138,7 +137,6 @@
     "onboarding.dismiss_hint",
     "onboarding.set_style",
     "onboarding.show_hint",
-    "operator_cost.set",
     "privacy.cancel_deletion",
     "privacy.request_deletion",
     "species.propose",

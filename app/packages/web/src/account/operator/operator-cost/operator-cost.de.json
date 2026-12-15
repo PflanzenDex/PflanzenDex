@@ -1,0 +1,11 @@
+{
+  "amount.label": "Betrag",
+  "currency.label": "Währung",
+  "month.label": "Monat",
+  "save": "Kosten sichern",
+  "perUser.known": "{amount} (manuell eingetragen)",
+  "perUser.noFigure": "unbekannt",
+  "perUser.noAccounts": "unbekannt: es gibt noch keine aktiven Konten",
+  "cost.none": "nicht eingetragen",
+  "cost.known": "{amount} ({month})"
+}

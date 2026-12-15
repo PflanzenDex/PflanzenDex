@@ -10,7 +10,7 @@ import {
   MOTION_SETTINGS,
   REPLENISH_BUFFER_LIMITS,
 } from "./index";
-import { InMemoryProfiles } from "./test-helpers";
+import { InMemoryProfiles } from "./profile-test-helpers";
 
 let profiles: InMemoryProfiles;
 let idem: InMemoryIdempotencyStore;

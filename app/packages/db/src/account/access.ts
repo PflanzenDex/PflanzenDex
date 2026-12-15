@@ -6,32 +6,28 @@ import {
   withAccount,
   type Settled,
 } from "../kernel/index.ts";
+import {
+  costFigure,
+  INSTANT,
+  invitationPage,
+  invitationTotal,
+  type CostRow,
+  type InvitationRecord,
+  type OperatorCostFigure,
+} from "./access-queries.ts";
 
 // Same shapes as the interface AccessStore in `core` (structurally equal; `db` does not import `core`).
 type Role = "operator" | "reviewer";
-type Status = "open" | "redeemed" | "expired";
-interface InvitationRecord {
-  readonly id: string;
-  readonly createdAt: string;
-  readonly expiresAt: string;
-  readonly redeemedAt: string | null;
-  readonly status: Status;
-}
-interface OperatorCostFigure {
-  readonly amountCents: number;
-  readonly currency: string;
-  readonly month: string;
-}
 interface AccessCounts {
   readonly accounts: number;
   readonly activeAccounts: number;
   readonly invitationOnly: boolean;
   readonly invitations: readonly InvitationRecord[];
+  readonly invitationTotal: number;
 }
 
-/** UTC instants as ISO strings, independent of the session time zone of the connection. */
-const INSTANT = (column: string) =>
-  `to_char(${column} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
+/** The first page of the operator overview; the rest is paged (issue 1613). */
+const OVERVIEW_PAGE = 20;
 
 /**
  * Adapter for access control (US-ACC-05). The operator functions run under the account of the caller and check the
@@ -72,40 +68,71 @@ export class AccessPostgres {
            from operator_overview($1)`,
         [activeWindowDays],
       );
-      const list = await c.query<InvitationRecord>(
-        `select id, ${INSTANT("created_at")} as "createdAt", ${INSTANT("expires_at")} as "expiresAt",
-                ${INSTANT("redeemed_at")} as "redeemedAt", status
-           from list_invitations()`,
-      );
       const row = counts.rows[0] as { accounts: number; active: number; invitationOnly: boolean };
       return {
         accounts: row.accounts,
         activeAccounts: row.active,
         invitationOnly: row.invitationOnly,
-        invitations: list.rows,
+        invitations: await invitationPage(c, 0, OVERVIEW_PAGE),
+        invitationTotal: await invitationTotal(c),
       };
     });
+  }
+
+  /** One page of the invitations, newest first; the bounds are checked by core and again by the database. */
+  async invitationsPage(userId: string, page: { readonly offset: number; readonly limit: number }) {
+    return withAccount(this.pool, userId, async (c) => ({
+      invitations: await invitationPage(c, page.offset, page.limit),
+      total: await invitationTotal(c),
+    }));
+  }
+
+  /** Withdraws an open code (Q-162); the database answers withdrawn, not_found or not_open. */
+  async withdrawInvitation(userId: string, id: string) {
+    const r = await withAccount(this.pool, userId, (c) =>
+      c.query<{ outcome: string }>("select withdraw_invitation($1) as outcome", [id]),
+    );
+    return r.rows[0]?.outcome as "withdrawn" | "not_found" | "not_open";
+  }
+
+  /** Takes a withdrawal back within `withinSeconds` of it (database clock, Q-162). */
+  async restoreInvitation(userId: string, id: string, withinSeconds: number) {
+    const r = await withAccount(this.pool, userId, (c) =>
+      c.query<{ outcome: string }>("select restore_invitation($1, $2) as outcome", [
+        id,
+        withinSeconds,
+      ]),
+    );
+    return r.rows[0]?.outcome as
+      "restored" | "not_found" | "not_withdrawn" | "too_late" | "not_open";
   }
 
   /** The monthly cost figure (US-ACC-05, NFR-16), `null` while none was entered; the database checks the operator. */
   async operatorCost(userId: string): Promise<OperatorCostFigure | null> {
     const r = await withAccount(this.pool, userId, (c) =>
-      c.query<{ amountCents: string | null; currency: string | null; month: string | null }>(
+      c.query<CostRow>(
         `select amount_cents as "amountCents", currency, to_char(month, 'YYYY-MM') as month
            from operator_cost()`,
       ),
     );
-    const row = r.rows[0];
-    if (!row || row.amountCents === null || row.currency === null || row.month === null)
-      return null;
-    // bigint arrives as text; the column is limited to 100,000,000, far inside the safe integer range.
-    return { amountCents: Number(row.amountCents), currency: row.currency, month: row.month };
+    return costFigure(r.rows[0]);
   }
 
   async setOperatorCost(userId: string, f: OperatorCostFigure): Promise<void> {
     await withAccount(this.pool, userId, (c) =>
       c.query("select set_operator_cost($1, $2, $3)", [f.amountCents, f.currency, `${f.month}-01`]),
     );
+  }
+
+  /** Removes the figure and returns the removed one (`null` when none was entered); the database checks the operator. */
+  async clearOperatorCost(userId: string): Promise<OperatorCostFigure | null> {
+    const r = await withAccount(this.pool, userId, (c) =>
+      c.query<CostRow>(
+        `select amount_cents as "amountCents", currency, to_char(month, 'YYYY-MM') as month
+           from clear_operator_cost()`,
+      ),
+    );
+    return costFigure(r.rows[0]);
   }
 
   /**

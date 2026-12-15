@@ -10,6 +10,19 @@ import {
   openPool,
 } from "@pflanzendex/db";
 import { createApp, type AppOptions } from "../app";
+import { expectExactKeys, type KeyShape } from "../exact-keys-test-helpers.ts";
+
+/** The exact fields of one Entschieden entry (US-BES-10, Q-160): no other field leaves the server (QG-D2). */
+const DECIDED_ENTRY: KeyShape = {
+  id: true,
+  decision: true,
+  decidedAt: true,
+  latinName: true,
+  latinNameState: true,
+  reason: true,
+  mergedInto: true,
+};
+const DECIDED_LIST: KeyShape = { entries: [DECIDED_ENTRY], more: true };
 
 type TokenVerifier = NonNullable<AppOptions["reviewer"]>;
 
@@ -462,5 +475,89 @@ describe("US-QG-02 rows that an earlier run left (issue 1659)", () => {
     } finally {
       await removeLeftover(leftover);
     }
+  });
+});
+
+describe("US-BES-10 take back an approval over HTTP (Q-165)", () => {
+  const takeBack = (sub: string, caseId: string, input: unknown) =>
+    call(sub, "POST", `/review/${caseId}/take-back`, input);
+  const statusOfSpecies = async (speciesId: string) =>
+    (await call(subKeeper, "GET", `/species/${speciesId}`)).body["reviewStatus"];
+
+  it("US-BES-10 a plant keeper cannot take an approval back: access.denied, the approval stays", async () => {
+    const p = await approve(subKeeper);
+    expect(await takeBack(subKeeper, p.caseId, { reason: "Quelle fehlt" })).toMatchObject({
+      status: 403,
+      body: { error: { code: "access.denied" } },
+    });
+    expect(await statusOfSpecies(p.speciesId)).toBe("reviewed");
+  });
+
+  it("US-BES-10 the operator's take-back is refused on a host whose owner bypasses no row security: 503 review.take_back_unavailable, nothing changes (#907)", async () => {
+    const p = await approve(subKeeper);
+    expect(
+      await takeBack(subOperator, p.caseId, { reason: "Lichtbedarf nicht geprüft" }),
+    ).toMatchObject({
+      status: 503,
+      body: { error: { code: "review.take_back_unavailable" } },
+    });
+    expect(await statusOfSpecies(p.speciesId)).toBe("reviewed");
+  });
+
+  it("US-BES-10 a proposal and a blank reason are refused: review.status_invalid, review.reason_missing", async () => {
+    const open = await propose(subKeeper);
+    expect(await takeBack(subOperator, open.caseId, { reason: "Quelle fehlt" })).toMatchObject({
+      status: 409,
+      body: { error: { code: "review.status_invalid" } },
+    });
+    const p = await approve(subKeeper);
+    expect(await takeBack(subOperator, p.caseId, { reason: "   " })).toMatchObject({
+      status: 400,
+      body: { error: { code: "review.reason_missing" } },
+    });
+    expect(await statusOfSpecies(p.speciesId)).toBe("reviewed");
+  });
+});
+
+describe("US-BES-10 Entschieden over HTTP (Q-160)", () => {
+  it("US-BES-10 Entschieden needs a token; a plant keeper gets access.denied and reads no decision", async () => {
+    expect((await call(null, "GET", "/review/decided")).status).toBe(401);
+    expect(await call(subKeeper, "GET", "/review/decided")).toMatchObject({
+      status: 403,
+      body: { error: { code: "access.denied" } },
+    });
+  });
+
+  it("US-QG-05 QG-D2 US-BES-10 the reviewer reads the decided cases newest decision first, with exactly the whitelisted fields", async () => {
+    const approved = await approve(subKeeper);
+    const rejected = await propose(subKeeper);
+    const refused = await call(subOperator, "POST", `/review/${rejected.caseId}/decide`, {
+      status: "rejected",
+      reason: "Quelle fehlt",
+    });
+    expect(refused.status).toBe(200);
+
+    const list = await call(subOperator, "GET", "/review/decided");
+    expect(list.status).toBe(200);
+    expectExactKeys(list.body, DECIDED_LIST);
+    expect(typeof list.body["more"]).toBe("boolean");
+    const entries = list.body["entries"] as Array<Record<string, unknown>>;
+    const ids = entries.map((e) => e["id"]);
+    expect(ids.indexOf(rejected.caseId)).toBeGreaterThanOrEqual(0);
+    expect(ids.indexOf(rejected.caseId)).toBeLessThan(ids.indexOf(approved.caseId));
+    const byId = (id: string) => entries.find((e) => e["id"] === id);
+    expect(byId(approved.caseId)).toMatchObject({ decision: "approved", mergedInto: null });
+    expect(byId(approved.caseId)?.["latinName"]).toEqual(expect.stringContaining(run));
+    // A rejected keeper species is hidden from reviewers by its row rule; the Latin name kept on the case at the decision
+    // still shows (US-BES-10 Q-160, migration 0010; see review-decided.test.ts in packages/db).
+    expect(byId(rejected.caseId)).toEqual({
+      id: rejected.caseId,
+      decision: "rejected",
+      decidedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/),
+      latinName: expect.stringContaining(run),
+      latinNameState: "known",
+      reason: "Quelle fehlt",
+      mergedInto: null,
+    });
   });
 });

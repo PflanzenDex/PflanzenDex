@@ -5,6 +5,12 @@ export const REVIEW_ERROR_TEXTS = {
   "review.not_found": "Diesen Prüfvorgang gibt es nicht.",
   "review.status_invalid": "Dieser Vorgang ist schon entschieden.",
   "review.reason_missing": "Zum Zurückweisen gehört ein Grund, den der Ersteller sehen kann.",
+  "review.approval_in_use":
+    "Andere Halter nutzen diese Art. Die Freigabe bleibt bestehen; nichts wurde geändert.",
+  "review.take_back_unavailable":
+    "Diese Freigabe lässt sich auf diesem Server gerade nicht zurücknehmen. Nichts wurde geändert.",
+  "review.creator_missing":
+    "Der Ersteller dieser Art ist nicht mehr vorhanden, daher lässt sich die Freigabe nicht zurücknehmen. Nichts wurde geändert.",
   "review.approval_incomplete":
     "Die Art ist nicht vollständig genug zur Freigabe. Prüfe die fehlenden Angaben und Quellen.",
   "review.merge_target_invalid":

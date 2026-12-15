@@ -2,6 +2,7 @@ import type { Control } from "react-hook-form";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { AreaField, ChoiceField, TextField } from "../field-controls/field-controls";
 import type { ProposalFields } from "../../shared/schemas";
+import { FIELD_LABELS } from "../../shared/proposal-fields";
 import { DIFFICULTY, GROWTH } from "../../shared/text";
 import table from "./required-fields.de.json";
 
@@ -16,7 +17,7 @@ function LightFields({ control }: { control: Control<ProposalFields> }) {
         <ChoiceField
           control={control}
           name="difficulty"
-          label="Schwierigkeit"
+          label={FIELD_LABELS.difficulty}
           optional
           emptyLabel="Unbekannt"
           options={Object.entries(DIFFICULTY)}
@@ -24,7 +25,7 @@ function LightFields({ control }: { control: Control<ProposalFields> }) {
         <ChoiceField
           control={control}
           name="standardLevel"
-          label="Standard-Lichtzone"
+          label={FIELD_LABELS.standardLevel}
           optional
           emptyLabel="Unbekannt"
           options={LEVELS}
@@ -33,7 +34,7 @@ function LightFields({ control }: { control: Control<ProposalFields> }) {
       <TextField
         control={control}
         name="lightDemandLux"
-        label="Lichtbedarf für maximales Wachstum"
+        label={FIELD_LABELS.lightDemandLux}
         optional
         suffix="lx"
         help="Nur mit Beleg in „Quelle“; leer bleibt der Wert unbekannt."
@@ -46,7 +47,7 @@ function LightFields({ control }: { control: Control<ProposalFields> }) {
       <ChoiceField
         control={control}
         name="softLeaf"
-        label="Weichblättrige C3-Pflanze (sonnenliebend)"
+        label={FIELD_LABELS.softLeaf}
         optional
         emptyLabel="Unbekannt"
         options={[
@@ -66,7 +67,7 @@ export function NameStepFields({ control }: { control: Control<ProposalFields> }
       <TextField
         control={control}
         name="latinName"
-        label="Lateinischer Name"
+        label={FIELD_LABELS.latinName}
         required
         wide
         maxLength={120}
@@ -77,7 +78,7 @@ export function NameStepFields({ control }: { control: Control<ProposalFields> }
       <ChoiceField
         control={control}
         name="growthMeasure"
-        label="Wachstumsmaß"
+        label={FIELD_LABELS.growthMeasure}
         required
         options={Object.entries(GROWTH)}
       />
@@ -92,7 +93,7 @@ export function TextStepFields({ control }: { control: Control<ProposalFields> }
       <AreaField
         control={control}
         name="etiolationSigns"
-        label="Vergeilungsanzeichen"
+        label={FIELD_LABELS.etiolationSigns}
         required
         wide
         help={t("etiolationSigns.hint")}
@@ -102,7 +103,7 @@ export function TextStepFields({ control }: { control: Control<ProposalFields> }
       <AreaField
         control={control}
         name="successCriteria"
-        label="Erfolgskriterien"
+        label={FIELD_LABELS.successCriteria}
         required
         wide
         help={t("successCriteria.hint")}

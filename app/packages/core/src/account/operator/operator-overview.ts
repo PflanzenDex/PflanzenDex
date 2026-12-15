@@ -15,7 +15,9 @@ export interface OperatorOverview {
   /** From the manual figure (NFR-16, TE-10 does not exist yet); unknown with its reason, never invented (P-08). */
   readonly costPerUser: CostPerUser;
   readonly invitationOnly: boolean;
+  /** The first page of the invitations; the rest comes from `operatorInvitations` (issue 1613). */
   readonly invitations: readonly InvitationRecord[];
+  readonly invitationTotal: number;
 }
 
 /** Read for the operator only (a reviewer is not an operator); the database checks the role again. */

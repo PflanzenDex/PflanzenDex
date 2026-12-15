@@ -1,33 +1,53 @@
-import type { CreatedInvitation, InvitationRecord, InvitationStatus } from "@pflanzendex/core";
+import type { CreatedInvitation } from "@pflanzendex/core";
 import { ChevronRight } from "lucide-react";
 import { useRef, type ReactNode } from "react";
-import { layerOpenerId, useLayer } from "@/shared/patterns/responsive/layer-sheet/use-layer";
-import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
-import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
+import { Link } from "react-router";
+import { useLayer } from "@/shared/patterns/responsive/layer-sheet/use-layer";
+import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { Button } from "@/shared/ui/button";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
-import { texts } from "@/shared/lib/text-rules/texts";
-import { instantText } from "../../api/access-api";
-import partsTable from "./operator-parts.de.json";
+import { InvitationList } from "../invitation-list/invitation-list";
+import type { Token } from "../operator-page/operator-actions";
+import type { OperatorUndo } from "../operator-page/use-operator-undo";
 import { InvitationForm } from "./invitation-form/invitation-form";
 import { NewCode } from "./new-code/new-code";
 
-const t = texts(partsTable);
+/** The row's look, for a link and for a button alike: a line of the topic's name and its value, and a chevron at the end. */
+const ROW =
+  "h-auto min-h-12 w-full justify-start gap-3 whitespace-normal px-3 py-2 text-left font-normal";
 
-const STATUS_TEXT: Record<InvitationStatus, string> = {
-  open: "offen",
-  redeemed: "eingelöst",
-  expired: "abgelaufen",
-};
-
-/** Invitations per page of the list in its layer (starting value, assumption; US-QS-15). */
-export const INVITATIONS_PAGE_SIZE = 5;
+/** The name and the value of a topic, and the chevron. The value wraps instead of being cut off, so it stays readable at 200 % text. */
+function RowBody(props: { title: string; value: ReactNode }) {
+  return (
+    <>
+      <span className="min-w-0 flex-1">
+        <span className="block text-base font-semibold">{props.title}</span>
+        {/* A text value breaks between its " · " parts and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */}
+        <span className="block text-sm text-muted-foreground [overflow-wrap:anywhere]">
+          {metaParts(props.value)}
+        </span>
+      </span>
+      <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+    </>
+  );
+}
 
 /**
- * One topic of the operator area on the overview (US-QS-15): its name, its current value and the layer it opens
- * (`?sheet=<id>`). The value wraps instead of being cut off, so it stays readable at 200 % text. A value that loads (the
- * counts of "Löschfristen") is a node, so the row stays the same button while it waits.
+ * One topic of the operator area on the overview that only shows something (the figures, the introduction, the deadlines;
+ * US-ACC-05, US-QS-15): a link to its page (HIG: a read view is a page, not a sheet). Its value is a node, so a value that
+ * loads (the counts of "Löschfristen") keeps the row the same link while it waits.
  */
+export function OperatorLinkRow(props: { to: string; title: string; value: ReactNode }) {
+  return (
+    <Button asChild variant="ghost" className={ROW}>
+      <Link to={props.to} state={pushedState()}>
+        <RowBody title={props.title} value={props.value} />
+      </Link>
+    </Button>
+  );
+}
+
+/** One topic that asks for input (the codes): the row opens its sheet (`?sheet=<id>`, US-QS-15). */
 export function OperatorRow(props: { id: string; title: string; value: ReactNode }) {
   const { open, openLayer } = useLayer(props.id);
   return (
@@ -37,45 +57,23 @@ export function OperatorRow(props: { id: string; title: string; value: ReactNode
       aria-haspopup="dialog"
       aria-expanded={open}
       onClick={(event) => openLayer(event.currentTarget)}
-      className="h-auto min-h-12 w-full justify-start gap-3 whitespace-normal px-3 py-2 text-left font-normal"
+      className={ROW}
     >
-      <span className="min-w-0 flex-1">
-        <span className="block text-base font-semibold">{props.title}</span>
-        {/* A text value breaks between its " · " parts and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */}
-        <span className="block text-sm text-muted-foreground [overflow-wrap:anywhere]">
-          {metaParts(props.value)}
-        </span>
-      </span>
-      <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+      <RowBody title={props.title} value={props.value} />
     </Button>
   );
 }
 
 /**
- * The plain button under "Kosten pro aktivem Konto" when no figure is entered: it opens the layer that enters one and replaces
- * the sheet "Zahlen" with it (US-QS-15). The sheet's layer id is the opener's id, so Back returns the focus here.
+ * The days field, the new code and the list, all in the sheet of the codes: the empty list sends the operator to the field (P-09).
+ * The list loads its own pages (issue 1613), so no invitation is cut off silently.
  */
-export function EnterCostButton() {
-  const { openLayer } = useLayer("kosten");
-  return (
-    <Button
-      id={layerOpenerId("kosten")}
-      type="button"
-      variant="link"
-      aria-haspopup="dialog"
-      className="px-0"
-      onClick={(event) => openLayer(event.currentTarget)}
-    >
-      {t("cost.enter")}
-    </Button>
-  );
-}
-
-/** The days field, the new code and the list, all in the layer of the codes: the empty list sends the operator to the field (P-09). */
 export function InvitationsArea(props: {
+  api: string;
+  token: Token;
   running: boolean;
   created: CreatedInvitation | null;
-  invitations: readonly InvitationRecord[];
+  undo: OperatorUndo;
   onCreate: (days: number) => Promise<boolean>;
 }) {
   const field = useRef<HTMLInputElement | null>(null);
@@ -83,33 +81,12 @@ export function InvitationsArea(props: {
     <div className="flex flex-col gap-4">
       <InvitationForm running={props.running} onCreate={props.onCreate} focusRef={field} />
       {props.created && <NewCode created={props.created} />}
-      <InvitationList invitations={props.invitations} />
+      <InvitationList
+        api={props.api}
+        token={props.token}
+        undo={props.undo}
+        running={props.running}
+      />
     </div>
-  );
-}
-
-/** The invitations in pages of whole entries (`?lfrom=n` in the layer, US-QS-15); the newest first, as the server sends them. */
-export function InvitationList(props: { invitations: readonly InvitationRecord[] }) {
-  if (props.invitations.length === 0) return <EmptySection text={t("invitations.none")} />;
-  return (
-    <ScrollEntries
-      items={props.invitations}
-      pageSize={INVITATIONS_PAGE_SIZE}
-      label="Einladungen"
-      getKey={(i) => i.id}
-      renderItem={(i) => (
-        <div className="rounded-lg border border-border p-3">
-          {/* The state and each date break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */}
-          {metaParts(
-            <>
-              <strong>{STATUS_TEXT[i.status]}</strong>
-              {" · "}erstellt {instantText(i.createdAt)}
-              {" · "}gültig bis {instantText(i.expiresAt)}
-              {i.redeemedAt ? ` · eingelöst ${instantText(i.redeemedAt)}` : ""}
-            </>,
-          )}
-        </div>
-      )}
-    />
   );
 }

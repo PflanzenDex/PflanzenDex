@@ -130,7 +130,7 @@ describe("US-ACC-04 the topic Löschfristen shows the deadlines in UTC and the o
     ).toBeTruthy();
   });
 
-  it("US-ACC-04 a failed load is named in the row, which still opens the layer with the reason (P-10)", async () => {
+  it("US-ACC-04 a failed load is named in the row, which still opens the page with the reason (P-10)", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(async () =>
@@ -247,7 +247,7 @@ describe("US-QS-15 SG-TYPE-05 the dates and the counts of Löschfristen break on
     );
     render(inRouter(<DeadlineRow api="http://api" token={async () => "tok"} />));
     // The row is there at once and waits for its counts.
-    const row = await screen.findByRole("button", { name: /Löschfristen/ });
+    const row = await screen.findByRole("link", { name: /Löschfristen/ });
     await vi.waitFor(() => expectWholeParts(row, ["1 nahe ·", "0 überschritten ·", "1 offen"]));
   });
 });

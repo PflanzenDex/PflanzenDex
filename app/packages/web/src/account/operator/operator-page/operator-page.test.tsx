@@ -1,17 +1,18 @@
 // @vitest-environment jsdom
 import type { OperatorOverview } from "@pflanzendex/core";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { BrowserRouter, MemoryRouter } from "react-router";
+import { BrowserRouter, MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseAmount } from "../../schemas";
+import { OperatorSectionPage } from "../operator-section/operator-section";
 import { OperatorPage } from "./operator-page";
 import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { plain } from "@/shared/testing/plain-text";
-import { filledIn, hasOwnBorder, isTinted } from "@/shared/ui/button.roles";
+import { filledIn, hasOwnBorder, isPlain, isTinted } from "@/shared/ui/button.roles";
 
 const token = async () => "tok";
 const json = (status: number, body: unknown) =>
@@ -25,12 +26,15 @@ const overview = (over: Partial<OperatorOverview> = {}): OperatorOverview => ({
   costPerUser: { known: false, reason: "no_figure" },
   invitationOnly: false,
   invitations: [],
+  invitationTotal: over.invitations?.length ?? 0,
   ...over,
 });
 
 type Handler = (url: string, init: RequestInit) => Promise<Response>;
 let current: OperatorOverview;
 let deletions: unknown;
+/** Every invitation the server holds, when a test needs more than the overview lists; else the overview's own (issue 1613). */
+let invitationsAll: OperatorOverview["invitations"] | undefined;
 /** Holds the answer of `/operator/deletions` until the test releases it (issue 1722). */
 let deletionsGate: Promise<void> | undefined;
 let calls: { method: string; path: string; body: unknown; headers: Record<string, string> }[];
@@ -45,6 +49,14 @@ function serve(extra: Handler = () => json(404, {})) {
       const body = init.body ? JSON.parse(String(init.body)) : undefined;
       calls.push({ method, path, body, headers: init.headers as Record<string, string> });
       if (path === "/operator/overview") return json(200, current);
+      if (path.startsWith("/operator/invitations?") && method === "GET") {
+        const query = new URL(path, "http://api").searchParams;
+        const offset = Number(query.get("offset"));
+        const limit = Number(query.get("limit"));
+        const all = invitationsAll ?? current.invitations;
+        const invitations = all.slice(offset, offset + limit);
+        return json(200, { invitations, total: all.length, offset, limit });
+      }
       if (path === "/operator/introduction")
         return json(200, {
           windowDays: 90,
@@ -68,6 +80,7 @@ beforeEach(() => {
   current = overview();
   deletions = { warningDays: 7, near: [], past: [], identityRemovals: [] };
   deletionsGate = undefined;
+  invitationsAll = undefined;
   serve();
 });
 afterEach(() => {
@@ -76,31 +89,54 @@ afterEach(() => {
   setViewportWidth(360);
 });
 
-/** The page in a router, because each topic's layer lives in the address (`?sheet=`, US-QS-15). */
-const show = () =>
-  render(
-    <MemoryRouter>
-      <OperatorPage api="http://api" token={token} />
-    </MemoryRouter>,
-  );
+/** The two pages of the operator area at their addresses: the rows, and each read view as a page of its own (HIG). */
+const areaRoutes = (
+  <Routes>
+    <Route path="/operator" element={<OperatorPage api="http://api" token={token} />} />
+    <Route
+      path="/operator/:section"
+      element={<OperatorSectionPage api="http://api" token={token} />}
+    />
+  </Routes>
+);
+
+/** The area in a router, because each page has its address and each sheet lives in it (`?sheet=`, US-QS-15). */
+const show = (path = "/operator") =>
+  render(<MemoryRouter initialEntries={[path]}>{areaRoutes}</MemoryRouter>);
 
 const open = async () => {
   show();
   await screen.findByRole("heading", { name: "Betreiber" });
   // The topics arrive through the data layer after the heading.
-  await screen.findByRole("button", { name: /^Zahlen/ });
+  await screen.findByRole("link", { name: /^Zahlen/ });
 };
 
-/** Opens one topic as its layer, the way a person does: its row names the topic and shows its value (US-QS-15). */
+/** Opens the sheet of a topic that asks for input (the codes), the way a person does: its row names the topic (US-QS-15). */
 const topic = async (name: RegExp) => {
   await userEvent.click(screen.getByRole("button", { name }));
   return screen.findByRole("dialog");
 };
 
+/** The figures of the page "Zahlen" once they have loaded: the box of the list with the accounts and the costs. */
+const figures = async () =>
+  (await screen.findByText("Konten")).closest("dl")?.parentElement as HTMLElement;
+
+/** The page "Zahlen" at its own address; it answers its figures. */
 const numbers = async () => {
-  await open();
-  await topic(/^Zahlen/);
-  return screen.getByRole("region", { name: "Zahlen" });
+  show("/operator/zahlen");
+  await screen.findByRole("heading", { name: "Zahlen" });
+  return figures();
+};
+
+/** The button of the page "Zahlen" that opens the sheet of the cost, and the sheet it opens. */
+const enterCost = async () => {
+  await userEvent.click(screen.getByRole("button", { name: /^Kosten (eintragen|ändern)$/ }));
+  return screen.findByRole("dialog", { name: "Monatliche Kosten" });
+};
+
+const openCost = async () => {
+  await numbers();
+  return enterCost();
 };
 
 const fact = (facts: HTMLElement, label: string) =>
@@ -123,6 +159,7 @@ describe("US-ACC-05 operator area: counts, no content", () => {
           createdAt: "2026-10-04T10:00:00.000Z",
           expiresAt: "2026-10-11T10:00:00.000Z",
           redeemedAt: null,
+          withdrawnAt: null,
           status: "open",
         },
       ],
@@ -146,27 +183,26 @@ describe("US-ACC-05 operator area: counts, no content", () => {
 });
 
 describe("US-ACC-05 monthly cost and cost per user", () => {
-  it("US-ACC-05 without a figure: cost per user is unbekannt and Kosten eintragen opens the cost layer (P-08, P-09)", async () => {
+  it("US-ACC-05 without a figure: the cost says 'nicht eingetragen' and the cost per user 'unbekannt' on the page, each once (P-08, P-09)", async () => {
     const facts = await numbers();
-    expect(fact(facts, "Kosten pro aktivem Konto")).toBe("unbekanntKosten eintragen");
-    expect(within(facts).getByText("unbekannt")).toBeTruthy();
-    expect(within(facts).getByRole("button", { name: "Kosten eintragen" })).toBeTruthy();
-    // The monthly cost is shown once, in its own overview row (US-QS-15), not in the sheet.
-    expect(within(facts).queryByText("Monatliche Kosten")).toBeNull();
-    expect(within(facts).queryByText("nicht eingetragen")).toBeNull();
+    expect(fact(facts, "Monatliche Kosten")).toBe("nicht eingetragen");
+    expect(fact(facts, "Kosten pro aktivem Konto")).toBe("unbekannt");
+    // The next step is one button on the page, outside the figures (P-09).
+    expect(within(facts).queryByRole("button")).toBeNull();
+    expect(screen.getByRole("button", { name: "Kosten eintragen" })).toBeTruthy();
+    expect(within(facts).getAllByText("Monatliche Kosten")).toHaveLength(1);
   });
 
-  it("US-ACC-05 Kosten eintragen replaces the sheet Zahlen with the layer Monatliche Kosten and its form (US-QS-15)", async () => {
-    const facts = await numbers();
-    await userEvent.click(within(facts).getByRole("button", { name: "Kosten eintragen" }));
-    const dialog = await screen.findByRole("dialog");
+  it("US-ACC-05 Kosten eintragen opens the sheet Monatliche Kosten with its form over the page Zahlen (HIG)", async () => {
+    await numbers();
+    const dialog = await enterCost();
     expect(within(dialog).getByRole("heading", { name: "Monatliche Kosten" })).toBeTruthy();
     expect(within(dialog).getByLabelText("Betrag")).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "Zahlen" })).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Zahlen" })).toBeNull();
+    // The page stays below the sheet: its address names both (`?sheet=kosten`).
+    expect(screen.getByRole("heading", { name: "Zahlen", hidden: true })).toBeTruthy();
   });
 
-  it("US-ACC-05 with a figure: amount per user with month and 'manuell eingetragen', and no Kosten eintragen", async () => {
+  it("US-ACC-05 with a figure: the cost with its month and the amount per user with 'manuell eingetragen', and Kosten ändern", async () => {
     current = overview({
       cost: { amountCents: 4999, currency: "EUR", month: "2026-09" },
       costPerUser: {
@@ -178,11 +214,11 @@ describe("US-ACC-05 monthly cost and cost per user", () => {
       },
     });
     const facts = await numbers();
-    expect(fact(facts, "Kosten pro aktivem Konto")).toMatch(
-      /^10,00\s€ \(September 2026, manuell eingetragen\)$/,
-    );
-    expect(within(facts).queryByRole("button", { name: "Kosten eintragen" })).toBeNull();
-    expect(within(facts).queryByText("Monatliche Kosten")).toBeNull();
+    // The month stands with the cost only; the per-user line says its source (each fact once, US-QS-15).
+    expect(plain(fact(facts, "Monatliche Kosten"))).toBe(plain("49,99\u00a0€ (September 2026)"));
+    expect(fact(facts, "Kosten pro aktivem Konto")).toMatch(/^10,00\s€ \(manuell eingetragen\)$/);
+    expect(screen.queryByRole("button", { name: "Kosten eintragen" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Kosten ändern" })).toBeTruthy();
   });
 
   it("US-ACC-05 a figure without active users: cost per user unknown with the reason", async () => {
@@ -199,8 +235,7 @@ describe("US-ACC-05 monthly cost and cost per user", () => {
 
   it("US-QS-24 US-ACC-05 the cost form has no heading that repeats the layer title and its save sits in the bar with Abbrechen, not in a sticky footer", async () => {
     serve(() => json(404, {}));
-    await open();
-    await topic(/^Monatliche Kosten/);
+    await openCost();
     const save = screen.getByRole("button", { name: "Kosten sichern" });
     // The bar may be drawn outside the form (the sheet's bar); the button names its form.
     const form = document.getElementById(save.getAttribute("form") ?? "");
@@ -219,8 +254,7 @@ describe("US-ACC-05 monthly cost and cost per user", () => {
         ? json(200, JSON.parse(String(init.body)))
         : json(404, {}),
     );
-    await open();
-    await topic(/^Monatliche Kosten/);
+    await openCost();
     const amount = screen.getByLabelText("Betrag");
     await userEvent.type(amount, "1.234,5");
     const month = screen.getByLabelText("Monat");
@@ -238,8 +272,7 @@ describe("US-ACC-05 monthly cost and cost per user", () => {
   });
 
   it("US-ACC-05 an invalid amount or currency is refused before sending, with what to do (P-10)", async () => {
-    await open();
-    await topic(/^Monatliche Kosten/);
+    await openCost();
     await userEvent.type(screen.getByLabelText("Betrag"), "12,345");
     await userEvent.click(screen.getByRole("button", { name: "Kosten sichern" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/zum Beispiel 12,50/);
@@ -261,8 +294,7 @@ describe("US-ACC-05 monthly cost and cost per user", () => {
         },
       }),
     );
-    await open();
-    await topic(/^Monatliche Kosten/);
+    await openCost();
     await userEvent.type(screen.getByLabelText("Betrag"), "10");
     await userEvent.click(screen.getByRole("button", { name: "Kosten sichern" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/Zukunft/);
@@ -289,10 +321,8 @@ describe("US-ACC-05 · US-QS-32 registration mode is a switch on the overview", 
   /** The page with the announcer the app shell mounts above it: a saved switch is said through it (SG-FEED-04). */
   const showAnnounced = () =>
     render(
-      <MemoryRouter>
-        <AnnouncerProvider>
-          <OperatorPage api="http://api" token={token} />
-        </AnnouncerProvider>
+      <MemoryRouter initialEntries={["/operator"]}>
+        <AnnouncerProvider>{areaRoutes}</AnnouncerProvider>
       </MemoryRouter>,
     );
   const announced = () =>
@@ -328,7 +358,7 @@ describe("US-ACC-05 · US-QS-32 registration mode is a switch on the overview", 
         }),
     );
     showAnnounced();
-    await screen.findByRole("button", { name: /^Zahlen/ });
+    await screen.findByRole("link", { name: /^Zahlen/ });
     const toggle = await mode();
     const user = userEvent.setup();
     await user.dblClick(toggle);
@@ -449,6 +479,7 @@ describe("US-ACC-05 invitation codes", () => {
           createdAt: "2026-10-04T10:00:00.000Z",
           expiresAt: "2026-10-11T10:00:00.000Z",
           redeemedAt: null,
+          withdrawnAt: null,
           status: "open",
         },
         {
@@ -456,6 +487,7 @@ describe("US-ACC-05 invitation codes", () => {
           createdAt: "2026-10-03T10:00:00.000Z",
           expiresAt: "2026-10-10T10:00:00.000Z",
           redeemedAt: "2026-10-04T08:00:00.000Z",
+          withdrawnAt: null,
           status: "redeemed",
         },
         {
@@ -463,6 +495,7 @@ describe("US-ACC-05 invitation codes", () => {
           createdAt: "2026-09-01T10:00:00.000Z",
           expiresAt: "2026-09-08T10:00:00.000Z",
           redeemedAt: null,
+          withdrawnAt: null,
           status: "expired",
         },
       ],
@@ -470,7 +503,7 @@ describe("US-ACC-05 invitation codes", () => {
     serve();
     await open();
     await topic(/^Einladungscodes/);
-    const items = within(screen.getByRole("list", { name: "Einladungen" })).getAllByRole(
+    const items = within(await screen.findByRole("list", { name: "Einladungen" })).getAllByRole(
       "listitem",
     );
     expect(items.map((i) => /offen|eingelöst|abgelaufen/.exec(i.textContent ?? "")?.[0])).toEqual([
@@ -483,7 +516,7 @@ describe("US-ACC-05 invitation codes", () => {
   it("US-ACC-05 without invitations the page says how to create one (P-09)", async () => {
     await open();
     await topic(/^Einladungscodes/);
-    expect(screen.getByText(/Noch keine Einladung/)).toBeTruthy();
+    expect(await screen.findByText(/Noch keine Einladung/)).toBeTruthy();
   });
 
   it("US-ACC-05 shows the expiry in the time zone of the profile", async () => {
@@ -496,6 +529,7 @@ describe("US-ACC-05 invitation codes", () => {
           createdAt: "2026-10-04T10:00:00.000Z",
           expiresAt: "2026-10-11T12:00:00.000Z",
           redeemedAt: null,
+          withdrawnAt: null,
           status: "open",
         },
       ],
@@ -524,6 +558,7 @@ describe("US-ACC-05 US-QS-32 the new code: one line, share or copy (fixture code
     createdAt: "2026-10-04T10:00:00.000Z",
     expiresAt: "2026-10-11T10:00:00.000Z",
     redeemedAt: null,
+    withdrawnAt: null,
   };
   const copied = "Kopiert";
   const hand = "Kopieren nicht möglich. Markiere den Code und kopiere ihn von Hand.";
@@ -640,13 +675,11 @@ describe("US-ACC-05 US-QS-32 the new code: one line, share or copy (fixture code
         : json(404, {}),
     );
     render(
-      <MemoryRouter>
-        <AnnouncerProvider>
-          <OperatorPage api="http://api" token={token} />
-        </AnnouncerProvider>
+      <MemoryRouter initialEntries={["/operator"]}>
+        <AnnouncerProvider>{areaRoutes}</AnnouncerProvider>
       </MemoryRouter>,
     );
-    await screen.findByRole("button", { name: /^Zahlen/ });
+    await screen.findByRole("link", { name: /^Zahlen/ });
     await topic(/^Einladungscodes/);
     vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
     await userEvent.click(screen.getByRole("button", { name: "Code erstellen" }));
@@ -660,23 +693,55 @@ describe("US-ACC-05 US-QS-32 the new code: one line, share or copy (fixture code
   });
 });
 
-describe("US-QS-15 operator overview: one row per topic, each a layer", () => {
-  it("US-QS-15 each row names its topic and shows its current value, and opens its layer", async () => {
+describe("US-QS-15 operator overview: one row per topic; a read view is a page, the codes are a sheet", () => {
+  it("US-QS-15 each row names its topic and its value: Zahlen, Einstieg and Löschfristen are links to their pages, the codes open a sheet", async () => {
     current = overview({ cost: { amountCents: 4999, currency: "EUR", month: "2026-09" } });
     await open();
-    const rows: [RegExp, string][] = [
-      [/^Zahlen/, "12 Konten · 5 aktiv"],
-      [/^Einstieg/, "Dauer und Schritte beim Einstieg neuer Konten"],
-      [/^Monatliche Kosten/, "49,99\u00a0€ (September 2026)"],
-      [/^Einladungscodes/, "noch keine"],
+    const pages: [RegExp, string, string][] = [
+      [/^Zahlen/, "12 Konten · 5 aktiv", "/operator/zahlen"],
+      [/^Einstieg/, "Dauer und Schritte beim Einstieg neuer Konten", "/operator/einstieg"],
     ];
-    for (const [name, value] of rows) {
-      const row = screen.getByRole("button", { name });
+    for (const [name, value, address] of pages) {
+      const row = screen.getByRole("link", { name });
       expect(plain(row.textContent)).toContain(plain(value));
-      expect(row.getAttribute("aria-haspopup")).toBe("dialog");
+      expect(row.getAttribute("href")).toBe(address);
+      expect(row.getAttribute("aria-haspopup")).toBeNull();
     }
-    const dialog = await topic(/^Einstieg/);
-    expect(within(dialog).getByRole("heading", { name: "Einstieg" })).toBeTruthy();
+    const deadlines = await screen.findByRole("link", { name: /^Löschfristen/ });
+    expect(deadlines.getAttribute("href")).toBe("/operator/fristen");
+    const codes = screen.getByRole("button", { name: /^Einladungscodes/ });
+    expect(plain(codes.textContent)).toContain("noch keine");
+    expect(codes.getAttribute("aria-haspopup")).toBe("dialog");
+    // The monthly cost is a figure of the page Zahlen, no row of the overview (each fact once).
+    expect(screen.queryByRole("button", { name: /^Monatliche Kosten/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Monatliche Kosten/ })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/49,99/);
+  });
+
+  it("US-QS-15 a row of a read view opens its page with the chevron back to Betreiber, and no sheet", async () => {
+    await open();
+    await userEvent.click(screen.getByRole("link", { name: /^Einstieg/ }));
+    expect(await screen.findByRole("heading", { name: "Einstieg" })).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Zurück zu Betreiber" }));
+    expect(await screen.findByRole("heading", { name: "Betreiber" })).toBeTruthy();
+  });
+
+  it("US-ACC-05 issue 2798 the page Betreiber has the chevron back to Konto", async () => {
+    await open();
+    expect(screen.getByRole("button", { name: "Zurück zu Konto" })).toBeTruthy();
+  });
+
+  it("US-ACC-05 a name that is no section goes back to the rows of Betreiber, never an empty page (P-10)", async () => {
+    show("/operator/unbekannt");
+    expect(await screen.findByRole("link", { name: /^Zahlen/ })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Betreiber" })).toBeTruthy();
+  });
+
+  it("US-ACC-05 issue 2043 the accounts are called Konten, and no text of the page Zahlen says Nutzer", async () => {
+    await numbers();
+    expect(document.body.textContent).not.toMatch(/Nutzer/);
+    expect(document.body.textContent).toMatch(/Aktive Konten/);
   });
 
   it("US-QS-15 a long list of invitations is one scroll list in its layer: every entry, no 'Seite n von m', no Weiter", async () => {
@@ -687,13 +752,14 @@ describe("US-QS-15 operator overview: one row per topic, each a layer", () => {
         createdAt: "2026-10-04T10:00:00.000Z",
         expiresAt: "2026-10-11T10:00:00.000Z",
         redeemedAt: null,
+        withdrawnAt: null,
         status: "open" as const,
       })),
     });
     serve();
     await open();
     const dialog = await topic(/^Einladungscodes/);
-    const list = within(dialog).getByRole("list", { name: "Einladungen" });
+    const list = await within(dialog).findByRole("list", { name: "Einladungen" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(7);
     expect(within(dialog).queryByText(/Seite \d+ von \d+/)).toBeNull();
     expect(within(dialog).queryByRole("button", { name: "Weiter" })).toBeNull();
@@ -750,8 +816,7 @@ describe("US-ACC-05 · DS-52 to DS-49 states and primitives", () => {
   });
 
   it("US-ACC-05 · DS-48 an invalid amount marks the field and moves the focus to it", async () => {
-    await open();
-    await topic(/^Monatliche Kosten/);
+    await openCost();
     const user = userEvent.setup();
     const amount = screen.getByLabelText("Betrag");
     await user.type(amount, "12,345");
@@ -765,14 +830,19 @@ describe("US-ACC-05 · DS-52 to DS-49 states and primitives", () => {
 
 describe("US-QS-14 operator page keeps the focus while and after a save (SC 2.4.3)", () => {
   const created = { id: "i9", code: "ABCD-EFGH", expiresAt: "2026-10-11T10:00:00.000Z" };
+  /** The cost is entered on its page, the codes in their sheet over the rows. */
+  const openCodes = async () => {
+    await open();
+    await topic(/^Einladungscodes/);
+  };
   const cases = [
     {
-      topic: /^Monatliche Kosten/,
+      enter: openCost,
       button: "Kosten sichern",
       done: "Monatliche Kosten gesichert.",
       prep: true,
     },
-    { topic: /^Einladungscodes/, button: "Code erstellen", done: "Einladungscode erstellt." },
+    { enter: openCodes, button: "Code erstellen", done: "Einladungscode erstellt." },
   ];
   for (const c of cases)
     it(`US-QS-14 after "${c.button}" the focus stays on the control, not on the body`, async () => {
@@ -790,8 +860,7 @@ describe("US-QS-14 operator page keeps the focus while and after a save (SC 2.4.
               );
           }),
       );
-      await open();
-      await topic(c.topic);
+      await c.enter();
       const user = userEvent.setup();
       if (c.prep) await user.type(screen.getByLabelText("Betrag"), "12,50");
       const button = screen.getByRole("button", { name: c.button });
@@ -806,7 +875,7 @@ describe("US-QS-14 operator page keeps the focus while and after a save (SC 2.4.
     });
 });
 
-describe("US-ACC-04 operator page: the topic Löschfristen", () => {
+describe("US-ACC-04 operator area: the page Löschfristen", () => {
   it("US-ACC-04 marking an identity removal posts once and confirms it in words (issue 1673)", async () => {
     const identity = {
       kind: "identity",
@@ -822,8 +891,7 @@ describe("US-ACC-04 operator page: the topic Löschfristen", () => {
         : json(404, {}),
     );
     deletions = { warningDays: 7, near: [], past: [], identityRemovals: [identity] };
-    await open();
-    await topic(/^Löschfristen/);
+    show("/operator/fristen");
     await userEvent.click(
       await screen.findByRole("button", { name: "Als entfernt markieren, Kennung sub-1" }),
     );
@@ -833,20 +901,19 @@ describe("US-ACC-04 operator page: the topic Löschfristen", () => {
     ]);
   });
 
-  it("US-ACC-04 a tap on the row Löschfristen while its counts still load opens the layer, which shows them once they arrive (issue 1722)", async () => {
+  it("US-ACC-04 a tap on the row Löschfristen while its counts still load opens the page, which shows them once they arrive (issue 1722)", async () => {
     let answer: () => void = () => undefined;
     deletionsGate = new Promise<void>((resolve) => {
       answer = resolve;
     });
     await open();
     // The row names its loading for assistive technology while the counts are on their way (SG-STATE-02).
-    const row = await screen.findByRole("button", { name: /Löschfristen werden geladen/ });
+    const row = await screen.findByRole("link", { name: /Löschfristen werden geladen/ });
     await userEvent.click(row);
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByRole("heading", { name: "Löschfristen" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Löschfristen" })).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
     answer();
-    expect(await within(dialog).findByText("Nichts zu tun.")).toBeTruthy();
-    expect(screen.getByRole("dialog")).toBe(dialog);
+    expect(await screen.findByText("Nichts zu tun.")).toBeTruthy();
   });
 
   it("US-QS-32 · SG-STATE-02 while its counts load the row Löschfristen keeps the line of its common answer, no number (F-0338, issue 2038)", async () => {
@@ -855,29 +922,29 @@ describe("US-ACC-04 operator page: the topic Löschfristen", () => {
       answer = resolve;
     });
     await open();
-    const row = await screen.findByRole("button", { name: /Löschfristen werden geladen/ });
+    const row = await screen.findByRole("link", { name: /Löschfristen werden geladen/ });
     const shape = row.querySelector("[data-deadline-skeleton] [aria-hidden='true']");
     expect(shape?.textContent).toBe("Keine Frist offen");
     expect(shape?.textContent).not.toMatch(/\d/);
     expect(shape?.className).toContain("text-transparent");
     answer();
-    expect(await screen.findByRole("button", { name: /Keine Frist offen/ })).toBe(row);
+    expect(await screen.findByRole("link", { name: /Keine Frist offen/ })).toBe(row);
   });
 
-  it("US-ACC-04 a press on the row Löschfristen that starts while its counts load and ends after they arrive still opens the layer (issue 1722)", async () => {
+  it("US-ACC-04 a press on the row Löschfristen that starts while its counts load and ends after they arrive still opens the page (issue 1722)", async () => {
     let answer: () => void = () => undefined;
     deletionsGate = new Promise<void>((resolve) => {
       answer = resolve;
     });
     await open();
-    const row = await screen.findByRole("button", { name: /Löschfristen werden geladen/ });
+    const row = await screen.findByRole("link", { name: /Löschfristen werden geladen/ });
     fireEvent.pointerDown(row);
     answer();
     // The counts arrive while the press is still on the row; the row must stay the one the press started on.
-    expect(await screen.findByRole("button", { name: /Keine Frist offen/ })).toBe(row);
+    expect(await screen.findByRole("link", { name: /Keine Frist offen/ })).toBe(row);
     fireEvent.pointerUp(row);
     fireEvent.click(row);
-    expect(await screen.findByRole("dialog")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Löschfristen" })).toBeTruthy();
   });
 });
 
@@ -893,21 +960,17 @@ describe("US-ACC-05 US-QS-32 the cost and codes layers ask before they discard t
 
   beforeEach(() => setViewportWidth(360));
 
-  /** The page on the browser history, so that Back is a real history step (US-QS-15, US-QS-32). */
+  /** The page Zahlen on the browser history, so that Back is a real history step (US-QS-15, US-QS-32). */
   const openOnBrowser = async () => {
-    window.history.replaceState(null, "", "/betreiber");
-    render(
-      <BrowserRouter>
-        <OperatorPage api="http://api" token={token} />
-      </BrowserRouter>,
-    );
-    await screen.findByRole("heading", { name: "Betreiber" });
-    await screen.findByRole("button", { name: /^Zahlen/ });
+    window.history.replaceState(null, "", "/operator/zahlen");
+    render(<BrowserRouter>{areaRoutes}</BrowserRouter>);
+    await screen.findByRole("heading", { name: "Zahlen" });
+    await figures();
   };
 
-  /** Opens the cost layer and types an amount into it, which is not saved. */
+  /** Opens the cost layer of the page Zahlen and types an amount into it, which is not saved. */
   const typeAmount = async (amount: string) => {
-    const layer = await topic(/^Monatliche Kosten/);
+    const layer = await enterCost();
     await userEvent.type(within(layer).getByLabelText("Betrag"), amount);
     return layer;
   };
@@ -916,7 +979,7 @@ describe("US-ACC-05 US-QS-32 the cost and codes layers ask before they discard t
   const noQuestion = () => waitFor(() => expect(screen.queryByRole("dialog", question)).toBeNull());
 
   it("US-ACC-05 US-QS-32 Escape with a changed amount asks Eingabe verwerfen?; Weiter bearbeiten keeps the amount and the layer", async () => {
-    await open();
+    await numbers();
     await typeAmount("12,50");
     await userEvent.keyboard("{Escape}");
     await userEvent.click(
@@ -928,7 +991,7 @@ describe("US-ACC-05 US-QS-32 the cost and codes layers ask before they discard t
   });
 
   it("US-ACC-05 US-QS-32 Escape with a changed amount, then Verwerfen, closes the cost layer", async () => {
-    await open();
+    await numbers();
     await typeAmount("12,50");
     await userEvent.keyboard("{Escape}");
     await userEvent.click(
@@ -940,7 +1003,7 @@ describe("US-ACC-05 US-QS-32 the cost and codes layers ask before they discard t
 
   it("US-ACC-05 US-QS-32 Abbrechen, the one close control of the cost layer from md, asks while the amount is changed", async () => {
     setViewportWidth(800);
-    await open();
+    await numbers();
     const layer = await typeAmount("12,50");
     expect(within(layer).queryByRole("button", { name: "Schließen" })).toBeNull();
     await userEvent.click(within(layer).getByRole("button", { name: "Abbrechen" }));
@@ -949,7 +1012,7 @@ describe("US-ACC-05 US-QS-32 the cost and codes layers ask before they discard t
   });
 
   it("US-ACC-05 US-QS-32 an outside tap on the scrim of the cost sheet asks while the amount is changed", async () => {
-    await open();
+    await numbers();
     await typeAmount("12,50");
     const scrim = document.querySelector<HTMLElement>(".bg-scrim");
     expect(scrim).not.toBeNull();
@@ -958,8 +1021,7 @@ describe("US-ACC-05 US-QS-32 the cost and codes layers ask before they discard t
   });
 
   it("US-ACC-05 US-QS-32 an outside tap on the scrim closes an unchanged cost sheet at once, with no question", async () => {
-    await open();
-    await topic(/^Monatliche Kosten/);
+    await openCost();
     const scrim = document.querySelector<HTMLElement>(".bg-scrim");
     expect(scrim).not.toBeNull();
     await userEvent.click(scrim as HTMLElement);
@@ -967,7 +1029,7 @@ describe("US-ACC-05 US-QS-32 the cost and codes layers ask before they discard t
     expect(screen.queryByRole("dialog", question)).toBeNull();
   });
 
-  it("US-ACC-05 US-QS-32 Back with a changed amount asks; Verwerfen lands on the list, its address without ?sheet", async () => {
+  it("US-ACC-05 US-QS-32 Back with a changed amount asks; Verwerfen lands on the page, its address without ?sheet", async () => {
     await openOnBrowser();
     await typeAmount("12,50");
     window.history.back();
@@ -979,8 +1041,7 @@ describe("US-ACC-05 US-QS-32 the cost and codes layers ask before they discard t
   });
 
   it("US-ACC-05 US-QS-32 an unchanged cost layer closes at once on Escape, with no question", async () => {
-    await open();
-    await topic(/^Monatliche Kosten/);
+    await openCost();
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog", costLayer)).toBeNull());
     expect(screen.queryByRole("dialog", question)).toBeNull();
@@ -988,7 +1049,7 @@ describe("US-ACC-05 US-QS-32 the cost and codes layers ask before they discard t
 
   it("US-ACC-05 US-QS-32 an unchanged cost layer closes at once on Back, with no question", async () => {
     await openOnBrowser();
-    await topic(/^Monatliche Kosten/);
+    await enterCost();
     window.history.back();
     await waitFor(() => expect(window.location.search).toBe(""));
     expect(screen.queryByRole("dialog", costLayer)).toBeNull();
@@ -1001,7 +1062,7 @@ describe("US-ACC-05 US-QS-32 the cost and codes layers ask before they discard t
         ? json(200, JSON.parse(String(init.body)))
         : json(404, {}),
     );
-    await open();
+    await numbers();
     await typeAmount("12,50");
     await userEvent.keyboard("{Escape}");
     await userEvent.click(
@@ -1024,7 +1085,7 @@ describe("US-ACC-05 US-QS-32 the cost and codes layers ask before they discard t
         },
       }),
     );
-    await open();
+    await numbers();
     await typeAmount("10");
     await userEvent.click(screen.getByRole("button", { name: "Kosten sichern" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/Zukunft/);
@@ -1101,13 +1162,14 @@ describe("US-QS-15 SG-TYPE-05 the lines of the operator area break only between 
           createdAt: "2026-10-04T10:00:00.000Z",
           expiresAt: "2026-10-11T10:00:00.000Z",
           redeemedAt: null,
+          withdrawnAt: null,
           status: "open",
         },
       ],
     });
     serve();
     await open();
-    expectWholeParts(screen.getByRole("button", { name: /^Zahlen/ }), ["12 Konten ·", "5 aktiv"]);
+    expectWholeParts(screen.getByRole("link", { name: /^Zahlen/ }), ["12 Konten ·", "5 aktiv"]);
     expectWholeParts(screen.getByRole("button", { name: /^Einladungscodes/ }), [
       "1 offen ·",
       "1 insgesamt",
@@ -1123,6 +1185,7 @@ describe("US-QS-15 SG-TYPE-05 the lines of the operator area break only between 
           createdAt: "2026-10-03T10:00:00.000Z",
           expiresAt: "2026-10-10T10:00:00.000Z",
           redeemedAt: "2026-10-04T08:00:00.000Z",
+          withdrawnAt: null,
           status: "redeemed",
         },
       ],
@@ -1130,7 +1193,8 @@ describe("US-QS-15 SG-TYPE-05 the lines of the operator area break only between 
     serve();
     await open();
     await topic(/^Einladungscodes/);
-    const item = within(screen.getByRole("list", { name: "Einladungen" })).getByRole("listitem");
+    const list = await screen.findByRole("list", { name: "Einladungen" });
+    const item = within(list).getByRole("listitem");
     const parts = expectWholeParts(item, [
       "eingelöst ·",
       /^erstellt 03\.10\.2026, \d\d:00 ·$/,
@@ -1139,5 +1203,315 @@ describe("US-QS-15 SG-TYPE-05 the lines of the operator area break only between 
     ]);
     // The state stays the bold word of its part.
     expect(parts[0]?.querySelector("strong")?.textContent).toBe("eingelöst");
+  });
+});
+
+describe("US-ACC-05 issue 2080 an open code is withdrawn in its place, and Rückgängig takes it back for 8 seconds", () => {
+  const record = {
+    id: "a",
+    createdAt: "2026-10-04T10:00:00.000Z",
+    expiresAt: "2026-10-11T10:00:00.000Z",
+    redeemedAt: null,
+    withdrawnAt: null,
+    status: "open" as const,
+  };
+  const withdrawn = {
+    ...record,
+    status: "withdrawn" as const,
+    withdrawnAt: "2026-10-05T10:00:00.000Z",
+  };
+  const withdraw = { name: /^Code zurückziehen, erstellt/ };
+  const undo = { name: /^Rückgängig: Code zurückziehen/ };
+
+  /** The server: a withdrawal turns the code withdrawn, a restore opens it again, a late restore is refused (issue 2080). */
+  const withServer = (late = false) => {
+    current = overview({ invitations: [record] });
+    serve((path, init) => {
+      if (init.method !== "POST") return json(404, {});
+      if (path === "/operator/invitations/a/withdraw") {
+        current = overview({ invitations: [withdrawn] });
+        return json(200, { id: "a", status: "withdrawn" });
+      }
+      if (path === "/operator/invitations/a/restore") {
+        if (late)
+          return json(409, { error: { code: "invitation.undo_expired", text: "RAW SERVER TEXT" } });
+        current = overview({ invitations: [record] });
+        return json(200, { id: "a", status: "open" });
+      }
+      return json(404, {});
+    });
+  };
+  const posts = () => calls.filter((c) => c.method === "POST");
+
+  /** The list of the codes sheet with the one code in it. */
+  const list = async () => {
+    await open();
+    await topic(/^Einladungscodes/);
+    return screen.findByRole("list", { name: "Einladungen" });
+  };
+
+  afterEach(() => vi.useRealTimers());
+
+  it("US-ACC-05 an open code has a plain button Code zurückziehen; a code that is not open has none", async () => {
+    current = overview({
+      invitations: [
+        record,
+        { ...record, id: "b", status: "redeemed", redeemedAt: "2026-10-05T10:00:00.000Z" },
+        { ...record, id: "c", status: "expired" },
+      ],
+    });
+    serve();
+    await open();
+    await topic(/^Einladungscodes/);
+    const items = within(await screen.findByRole("list", { name: "Einladungen" })).getAllByRole(
+      "listitem",
+    );
+    expect(items).toHaveLength(3);
+    const button = within(items[0] as HTMLElement).getByRole("button", withdraw);
+    expect(isPlain(button)).toBe(true);
+    expect(button.textContent).toBe("Code zurückziehen");
+    expect(within(items[1] as HTMLElement).queryByRole("button")).toBeNull();
+    expect(within(items[2] as HTMLElement).queryByRole("button")).toBeNull();
+  });
+
+  it("US-ACC-05 Code zurückziehen sends one write with a repeat-guard key; the row says 'Zurückgezogen · Rückgängig' in its place", async () => {
+    withServer();
+    const codes = await list();
+    await userEvent.click(within(codes).getByRole("button", withdraw));
+    const row = (await within(codes).findByText("Zurückgezogen")).closest("li") as HTMLElement;
+    expect(plain(row.textContent)).toContain("Zurückgezogen · Rückgängig");
+    expect(within(row).queryByRole("button", withdraw)).toBeNull();
+    // The state word is replaced by the result, the dates stay (each fact once).
+    expect(within(row).queryByText("offen")).toBeNull();
+    expect(row.textContent).toMatch(/erstellt 04\.10\.2026/);
+    expect(posts().map((c) => [c.path, c.body])).toEqual([
+      ["/operator/invitations/a/withdraw", {}],
+    ]);
+    expect(posts()[0]?.headers["Idempotency-Key"]).toBeTruthy();
+    // The row keeps its place while the list reloads with the server state (withdrawn).
+    await waitFor(() =>
+      expect(
+        calls.filter((c) => c.path.startsWith("/operator/invitations?")).length,
+      ).toBeGreaterThan(1),
+    );
+    expect(within(codes).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(codes).getByRole("button", undo)).toBeTruthy();
+    // The focus moved from the pressed button to the undo, so it is not lost to the body.
+    expect(document.activeElement).toBe(within(codes).getByRole("button", undo));
+  });
+
+  it("US-ACC-05 Rückgängig sends the restore, and the row is the open code again with its button and its focus", async () => {
+    withServer();
+    const codes = await list();
+    await userEvent.click(within(codes).getByRole("button", withdraw));
+    await userEvent.click(await within(codes).findByRole("button", undo));
+    await waitFor(() => expect(within(codes).getByRole("button", withdraw)).toBeTruthy());
+    expect(within(codes).getByText("offen")).toBeTruthy();
+    expect(within(codes).queryByText("Zurückgezogen")).toBeNull();
+    expect(posts().map((c) => c.path)).toEqual([
+      "/operator/invitations/a/withdraw",
+      "/operator/invitations/a/restore",
+    ]);
+    expect(document.activeElement).toBe(within(codes).getByRole("button", withdraw));
+  });
+
+  it("US-ACC-05 after 8 seconds the row shows what the server says: zurückgezogen, with no undo", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    withServer();
+    const codes = await list();
+    await userEvent
+      .setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
+      .click(within(codes).getByRole("button", withdraw));
+    await within(codes).findByRole("button", undo);
+    await act(async () => {
+      vi.advanceTimersByTime(8000);
+    });
+    await waitFor(() => expect(within(codes).queryByRole("button", undo)).toBeNull());
+    const row = within(codes).getByRole("listitem");
+    expect(within(row).getByText("zurückgezogen")).toBeTruthy();
+    expect(within(row).queryByRole("button")).toBeNull();
+  });
+
+  it("US-ACC-05 a restore the server refuses as too late shows its German text and the row shows the real state (P-10)", async () => {
+    withServer(true);
+    const codes = await list();
+    await userEvent.click(within(codes).getByRole("button", withdraw));
+    await userEvent.click(await within(codes).findByRole("button", undo));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Die Zeit zum Rückgängigmachen ist vorbei.");
+    expect(document.body.textContent).not.toContain("RAW SERVER TEXT");
+    await waitFor(() => expect(within(codes).getByText("zurückgezogen")).toBeTruthy());
+    expect(within(codes).queryByRole("button", undo)).toBeNull();
+  });
+
+  it("US-ACC-05 a withdrawal the server refuses (the code is not open) shows its German text at the sheet (P-10)", async () => {
+    current = overview({ invitations: [record] });
+    serve((path, init) =>
+      path === "/operator/invitations/a/withdraw" && init.method === "POST"
+        ? json(409, { error: { code: "invitation.not_open", text: "RAW SERVER TEXT" } })
+        : json(404, {}),
+    );
+    const codes = await list();
+    await userEvent.click(within(codes).getByRole("button", withdraw));
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Dieser Einladungscode ist schon eingelöst, abgelaufen oder zurückgezogen.",
+    );
+    expect(within(codes).getByRole("button", withdraw)).toBeTruthy();
+    expect(within(codes).queryByRole("button", undo)).toBeNull();
+  });
+});
+
+describe("US-ACC-05 issue 1613 the list reaches every invitation in pages of 20, with no silent cap", () => {
+  const invitation = (i: number) => ({
+    id: `i${String(i).padStart(2, "0")}`,
+    createdAt: "2026-10-04T10:00:00.000Z",
+    expiresAt: "2026-10-11T10:00:00.000Z",
+    redeemedAt: null,
+    withdrawnAt: null,
+    status: "open" as const,
+  });
+
+  it("US-ACC-05 45 invitations arrive as pages of 20 at offsets 0, 20 and 40, and all 45 stand in the list", async () => {
+    invitationsAll = Array.from({ length: 45 }, (_, i) => invitation(i));
+    // The overview carries the newest 20 and the total; its row says the total, not an open count it cannot know.
+    current = overview({ invitations: invitationsAll.slice(0, 20), invitationTotal: 45 });
+    serve();
+    await open();
+    expect(plain(screen.getByRole("button", { name: /^Einladungscodes/ }).textContent)).toContain(
+      "45 insgesamt",
+    );
+    await topic(/^Einladungscodes/);
+    const codes = await screen.findByRole("list", { name: "Einladungen" });
+    await waitFor(() => expect(within(codes).getAllByRole("listitem")).toHaveLength(45));
+    const asked = calls
+      .filter((c) => c.path.startsWith("/operator/invitations?"))
+      .map((c) => c.path);
+    expect(asked).toEqual([
+      "/operator/invitations?offset=0&limit=20",
+      "/operator/invitations?offset=20&limit=20",
+      "/operator/invitations?offset=40&limit=20",
+    ]);
+    expect(screen.queryByText(/Seite \d+ von \d+/)).toBeNull();
+  });
+
+  it("US-ACC-05 a failed first page names the failure in German and offers Erneut versuchen, which loads the list (P-10)", async () => {
+    current = overview({ invitations: [invitation(1)] });
+    let failing = true;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (input, init = {}) => {
+        const path = String(input).replace("http://api", "");
+        if (path === "/operator/overview") return json(200, current);
+        if (path === "/operator/deletions") return json(200, deletions);
+        if (path.startsWith("/operator/invitations?") && (init.method ?? "GET") === "GET")
+          return failing
+            ? json(403, { error: { code: "access.denied", text: "RAW SERVER TEXT" } })
+            : json(200, { invitations: [invitation(1)], total: 1, offset: 0, limit: 20 });
+        return json(404, {});
+      }),
+    );
+    await open();
+    await topic(/^Einladungscodes/);
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe("Darauf hast du keinen Zugriff.");
+    failing = false;
+    await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
+    expect(await screen.findByRole("list", { name: "Einladungen" })).toBeTruthy();
+  });
+});
+
+describe("US-ACC-05 issue 2066 Betrag entfernen stays in its place as 'Entfernt · Rückgängig' and can be taken back", () => {
+  const figure = { amountCents: 4999, currency: "EUR", month: "2026-09" };
+  const remove = { name: "Betrag entfernen" };
+  const undo = { name: "Rückgängig: Betrag entfernen" };
+
+  /** The server: the clear answers the removed figure, a PUT sets one again (issue 2066). */
+  const withFigure = () => {
+    current = overview({ cost: figure });
+    serve((path, init) => {
+      if (path === "/operator/cost/clear" && init.method === "POST") {
+        current = overview();
+        return json(200, figure);
+      }
+      if (path === "/operator/cost" && init.method === "PUT") {
+        current = overview({ cost: JSON.parse(String(init.body)) });
+        return json(200, JSON.parse(String(init.body)));
+      }
+      return json(404, {});
+    });
+  };
+  const amount = () => screen.getByLabelText("Betrag") as HTMLInputElement;
+  const posts = () => calls.filter((c) => c.method === "POST" || c.method === "PUT");
+
+  it("US-ACC-05 the button Betrag entfernen is a red plain button, there only while an amount is entered", async () => {
+    withFigure();
+    const dialog = await openCost();
+    const button = within(dialog).getByRole("button", remove);
+    expect(button.className.split(/\s+/)).toContain("text-destructive");
+    // No fill of its own at rest: a plain button, red by its text (hover tint aside).
+    expect(button.className.split(/\s+/).filter((c) => c.startsWith("bg-"))).toEqual([]);
+    cleanup();
+    current = overview();
+    serve();
+    const empty = await openCost();
+    expect(within(empty).queryByRole("button", remove)).toBeNull();
+  });
+
+  it("US-ACC-05 Betrag entfernen sends one clear; the button turns into 'Entfernt · Rückgängig' and the form is empty", async () => {
+    withFigure();
+    const dialog = await openCost();
+    expect(amount().value).toMatch(/^49,99$/);
+    await userEvent.click(within(dialog).getByRole("button", remove));
+    const row = (await within(dialog).findByText("Entfernt")).closest("p") as HTMLElement;
+    expect(plain(row.textContent)).toBe("Entfernt · Rückgängig");
+    expect(within(dialog).queryByRole("button", remove)).toBeNull();
+    expect(posts().map((c) => [c.method, c.path, c.body])).toEqual([
+      ["POST", "/operator/cost/clear", {}],
+    ]);
+    expect(posts()[0]?.headers["Idempotency-Key"]).toBeTruthy();
+    await waitFor(() => expect(amount().value).toBe(""));
+    // The focus moved from the removed button to the undo.
+    expect(document.activeElement).toBe(within(dialog).getByRole("button", undo));
+  });
+
+  it("US-ACC-05 Rückgängig puts the same figure back with one PUT and refills the form; the button returns", async () => {
+    withFigure();
+    const dialog = await openCost();
+    await userEvent.click(within(dialog).getByRole("button", remove));
+    await userEvent.click(await within(dialog).findByRole("button", undo));
+    await waitFor(() => expect(within(dialog).getByRole("button", remove)).toBeTruthy());
+    expect(posts().map((c) => [c.method, c.path, c.body])).toEqual([
+      ["POST", "/operator/cost/clear", {}],
+      ["PUT", "/operator/cost", figure],
+    ]);
+    await waitFor(() => expect(amount().value).toBe("49,99"));
+    expect(within(dialog).queryByText("Entfernt")).toBeNull();
+  });
+
+  it("US-ACC-05 after the removal the page Zahlen says nicht eingetragen and unbekannt (P-08)", async () => {
+    withFigure();
+    await openCost();
+    await userEvent.click(screen.getByRole("button", remove));
+    await screen.findByText("Entfernt");
+    await userEvent.keyboard("{Escape}");
+    const facts = await figures();
+    await waitFor(() => expect(fact(facts, "Monatliche Kosten")).toBe("nicht eingetragen"));
+    expect(fact(facts, "Kosten pro aktivem Konto")).toBe("unbekannt");
+  });
+
+  it("US-ACC-05 a clear the server refuses shows its German text and keeps the button (P-10)", async () => {
+    current = overview({ cost: figure });
+    serve((path, init) =>
+      path === "/operator/cost/clear" && init.method === "POST"
+        ? json(404, { error: { code: "operator_cost.not_set", text: "RAW SERVER TEXT" } })
+        : json(404, {}),
+    );
+    const dialog = await openCost();
+    await userEvent.click(within(dialog).getByRole("button", remove));
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Es ist noch kein Betrag eingetragen",
+    );
+    expect(within(dialog).getByRole("button", remove)).toBeTruthy();
+    expect(within(dialog).queryByText("Entfernt")).toBeNull();
   });
 });

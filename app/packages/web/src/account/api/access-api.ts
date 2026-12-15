@@ -1,6 +1,8 @@
 import type {
   CreatedInvitation,
   IntroductionFigures,
+  InvitationListPage,
+  InvitationState,
   OperatorCostFigure,
   OperatorOverview,
 } from "@pflanzendex/core";
@@ -99,6 +101,19 @@ export async function setOperatorCost(
   return r.ok ? { ok: true, value: r.value as OperatorCostFigure } : r;
 }
 
+/**
+ * Takes the monthly figure away (US-ACC-05, issue 2066); the answer is the removed figure, so the screen can put it back
+ * within the undo time with `setOperatorCost`.
+ */
+export async function clearOperatorCost(
+  api: string,
+  token: string,
+  options: WriteOptions,
+): Promise<Response<OperatorCostFigure>> {
+  const r = await createWrite(api, token, options)("POST", "/operator/cost/clear", {});
+  return r.ok ? { ok: true, value: r.value as OperatorCostFigure } : r;
+}
+
 /** The answer carries the code exactly once. */
 export async function createInvitation(
   api: string,
@@ -110,6 +125,49 @@ export async function createInvitation(
     validForDays,
   });
   return r.ok ? { ok: true, value: r.value as CreatedInvitation } : r;
+}
+
+/** One page of the invitations, newest first (US-ACC-05, issue 1613): `offset` counts the entries before it. */
+export const loadInvitationPage = (
+  api: string,
+  token: string,
+  page: { offset: number; limit: number },
+  fetchFn: FetchFn = fetch,
+): Promise<Response<InvitationListPage>> =>
+  call<InvitationListPage>(
+    fetchFn,
+    `${api}/operator/invitations?offset=${page.offset}&limit=${page.limit}`,
+    token,
+  );
+
+/** Withdraws an open invitation code (US-ACC-05, issue 2080); `restoreInvitation` takes it back within 8 seconds. */
+export async function withdrawInvitation(
+  api: string,
+  token: string,
+  id: string,
+  options: WriteOptions,
+): Promise<Response<InvitationState>> {
+  const r = await createWrite(api, token, options)(
+    "POST",
+    `/operator/invitations/${encodeURIComponent(id)}/withdraw`,
+    {},
+  );
+  return r.ok ? { ok: true, value: r.value as InvitationState } : r;
+}
+
+/** Takes a withdrawal back (US-ACC-05, issue 2080); after the undo time the server refuses (`invitation.undo_expired`). */
+export async function restoreInvitation(
+  api: string,
+  token: string,
+  id: string,
+  options: WriteOptions,
+): Promise<Response<InvitationState>> {
+  const r = await createWrite(api, token, options)(
+    "POST",
+    `/operator/invitations/${encodeURIComponent(id)}/restore`,
+    {},
+  );
+  return r.ok ? { ok: true, value: r.value as InvitationState } : r;
 }
 
 /** Registers the signed-in identity with an invitation code; there is no account yet, so no repeat-guard key. */

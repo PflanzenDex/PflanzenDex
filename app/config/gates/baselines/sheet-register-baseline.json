@@ -1,24 +1,6 @@
 {
-  "maxEntries": 42,
+  "maxEntries": 38,
   "entries": [
-    {
-      "kind": "layer",
-      "id": "einstieg",
-      "file": "packages/web/src/account/operator/operator-page/operator-page.tsx",
-      "step": "operator and review"
-    },
-    {
-      "kind": "layer",
-      "id": "fristen",
-      "file": "packages/web/src/account/operator/operator-page/operator-page.tsx",
-      "step": "operator and review"
-    },
-    {
-      "kind": "layer",
-      "id": "zahlen",
-      "file": "packages/web/src/account/operator/operator-page/operator-page.tsx",
-      "step": "operator and review"
-    },
     {
       "kind": "layer",
       "id": "control",
@@ -108,12 +90,6 @@
       "id": "tasks",
       "file": "packages/web/src/ai/ai-section/ai-section.tsx",
       "step": "account"
-    },
-    {
-      "kind": "layer",
-      "id": "case-*",
-      "file": "packages/web/src/catalog/review/review-layer/review-layer.tsx",
-      "step": "operator and review"
     },
     {
       "kind": "layer",
