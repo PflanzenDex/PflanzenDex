@@ -145,6 +145,8 @@ function List(p: {
         locations={data.locations}
         held={p.actions.archived.held}
         onUndoArchive={(card) => void p.actions.archived.undo(card)}
+        restoredHeld={p.actions.archived.restoredHeld}
+        refusals={p.actions.archived.refusals}
         {...handlers}
         {...(p.props.onMeasure ? { onMeasure: p.props.onMeasure } : {})}
       />

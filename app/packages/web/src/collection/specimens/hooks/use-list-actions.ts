@@ -5,7 +5,7 @@ import type {
 } from "../../markers/catch-date/catch-date-field/catch-date-field";
 import type { useLightZone } from "../../markers/locate/light-zone-form/light-zone-form";
 import type { MarkTarget, useMarker } from "../../markers/marker/use-marker";
-import type { SpecimenCard } from "@pflanzendex/core";
+import type { ArchivedEntry, SpecimenCard } from "@pflanzendex/core";
 import type { FormKind } from "../../plants-screen/plant-layers/plant-forms/address/form-address";
 import type { useArchive } from "./use-archive";
 import type { Token } from "./use-collection";
@@ -24,13 +24,12 @@ export type ListActions = {
   open: (kind: FormKind, plantId: string) => void;
 };
 
-type Named = { id: string; name: string };
-
 /**
  * What the plants screen calls when a plant's layer asks for an action (US-BES-03, US-BES-04, US-BES-07, US-BES-11,
  * US-LIC-02, US-PHA-03): each opens its flow or writes through its operation (P-03); the archive writes at once. The
  * result of a write is said to the live region and shows in place, so the list keeps its place (DS-54, US-QS-32). The
- * archive leaves the row with its undo in the place of the plant (`cards` tells where that was, issue 1977). A location that is refused is handed back to
+ * archive leaves the row with its undo in the place of the plant (`cards` tells where that was, issue 1977), and a restore
+ * from the archive leaves its row with its undo in the archive. A location that is refused is handed back to
  * the control that asked (`onLocate` resolves with the refusal, which the layer shows under the button, P-10).
  */
 export function useListActions(
@@ -70,8 +69,12 @@ export function useListActions(
         zoned.setOpen(e);
         open("light-zone", e.id);
       },
-      onRestore: (e: Named) => {
-        void archived.restore(e);
+      // Restores from the archive: the entry stays in its place in the archive with its undo (US-QS-32, SG-FEED-03).
+      onRestore: (e: ArchivedEntry, index: number) => {
+        void archived.restore(e, index);
+      },
+      onUndoRestore: (e: ArchivedEntry) => {
+        void archived.undoRestore(e);
       },
       onArchivedCatchDate: openCatchDate,
     },
