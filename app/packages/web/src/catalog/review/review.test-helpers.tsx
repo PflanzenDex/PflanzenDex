@@ -86,6 +86,7 @@ export const decidedEntry = (over: Partial<DecidedEntry> = {}): DecidedEntry => 
   decision: "approved",
   decidedAt: "2026-10-09T10:00:00Z",
   latinName: "Aloe vera",
+  latinNameState: "known",
   reason: null,
   mergedInto: null,
   ...over,

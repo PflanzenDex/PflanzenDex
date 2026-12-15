@@ -192,7 +192,7 @@ describe("P-04: the operator sees no content of other accounts", () => {
     expect(problems).toContain("review_decision: reads rows of a foreign account");
   });
 
-  it("the review list contains metadata only", async () => {
+  it("the review list contains metadata only; the two Latin-name snapshots (US-BES-10 Q-160, migration 0010) are kept on the case, not in the list", async () => {
     const columns = await pool.query(
       "select column_name from information_schema.columns where table_name = 'review_case' order by 1",
     );
@@ -200,7 +200,9 @@ describe("P-04: the operator sees no content of other accounts", () => {
       "account_id",
       "created_at",
       "id",
+      "latin_name",
       "merged_into",
+      "merged_into_latin_name",
       "object_id",
       "object_kind",
       "reason",

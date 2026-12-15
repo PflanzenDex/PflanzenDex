@@ -14,6 +14,11 @@ export interface DecidedEntry {
   /** ISO timestamp (UTC) of the decision. */
   readonly decidedAt: string;
   readonly latinName: string | null;
+  /**
+   * `known` when the Latin name is there; `not_kept` when the case has none (US-BES-10 Q-160: the name is kept on the case
+   * at the decision, migration 0010; a case decided before that and without a name in the catalog says so, P-08, P-10).
+   */
+  readonly latinNameState: "known" | "not_kept";
   readonly reason: string | null;
   /** Latin name of the merge target; `null` unless the decision is a merge. */
   readonly mergedInto: string | null;
@@ -39,6 +44,7 @@ const toEntry = (row: DecidedRow): DecidedEntry => ({
   decision: DECISION[row.status],
   decidedAt: row.decidedAt,
   latinName: row.latinName,
+  latinNameState: row.latinName === null ? "not_kept" : "known",
   reason: row.reason,
   mergedInto: row.status === "merged" ? row.mergedIntoLatinName : null,
 });

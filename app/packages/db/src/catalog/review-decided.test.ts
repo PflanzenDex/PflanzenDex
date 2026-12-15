@@ -86,14 +86,14 @@ describe("US-BES-10 Entschieden (database)", () => {
     const rows = await store.listDecided(reviewer, 500);
     const ours = rows.filter((r) => [first, second, third].some((p) => p.caseId === r.id));
     expect(ours.map((r) => r.id)).toEqual([third.caseId, second.caseId, first.caseId]);
-    // An approved species is public, so its name shows. A keeper's rejected or merged species is hidden from reviewers
-    // by its row rule: the Latin name of such a case stays null until the owner decides the P-05 assumption (Q-160).
+    // An approved species is public, so its name shows. A keeper's rejected species is hidden from reviewers by its row
+    // rule; its Latin name is kept on the case at the decision (US-BES-10, Q-160, migration 0010), so it still shows.
     expect(ours.find((r) => r.id === first.caseId)?.latinName).toBe(`Entschieden ${run} erste`);
     const rejected = ours.find((r) => r.id === second.caseId);
     expect(rejected).toMatchObject({
       status: "rejected",
       reason: "Quelle fehlt",
-      latinName: null,
+      latinName: `Entschieden ${run} zweite`,
     });
     expect(rejected?.decidedAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
     expect(Object.keys(rejected ?? {}).sort()).toEqual([
@@ -113,7 +113,7 @@ describe("US-BES-10 Entschieden (database)", () => {
     expect(rows.some((r) => r.id === p.caseId)).toBe(false);
   });
 
-  it("a merged case shows the Latin name of the species it was folded into", async () => {
+  it("US-BES-10 Q-160 a merged case shows its own Latin name (kept on the case) and the one of the species it was folded into", async () => {
     const target = await proposal(`Entschieden ${run} ziel`);
     await store.decide(operator, target.caseId, "reviewed", null);
     const merged = await proposal(`Entschieden ${run} gefaltet`);
@@ -122,8 +122,17 @@ describe("US-BES-10 Entschieden (database)", () => {
     const row = (await store.listDecided(reviewer, 500)).find((r) => r.id === merged.caseId);
     expect(row).toMatchObject({
       status: "merged",
-      latinName: null,
+      latinName: `Entschieden ${run} gefaltet`,
       mergedIntoLatinName: `Entschieden ${run} ziel`,
     });
+  });
+
+  it("US-BES-10 Q-160 P-05 the creator cannot write the Latin name kept on its own case", async () => {
+    const p = await proposal(`Entschieden ${run} gefälscht`);
+    await expect(
+      withAccount(pool, keeper, (c) =>
+        c.query("update review_case set latin_name = $2 where id = $1", [p.caseId, "Falsch"]),
+      ),
+    ).rejects.toThrow(/Only operators or reviewers/);
   });
 });

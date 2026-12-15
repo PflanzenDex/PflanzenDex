@@ -18,6 +18,7 @@ const DECIDED_ENTRY: KeyShape = {
   decision: true,
   decidedAt: true,
   latinName: true,
+  latinNameState: true,
   reason: true,
   mergedInto: true,
 };
@@ -547,13 +548,14 @@ describe("US-BES-10 Entschieden over HTTP (Q-160)", () => {
     const byId = (id: string) => entries.find((e) => e["id"] === id);
     expect(byId(approved.caseId)).toMatchObject({ decision: "approved", mergedInto: null });
     expect(byId(approved.caseId)?.["latinName"]).toEqual(expect.stringContaining(run));
-    // A rejected keeper species is hidden from reviewers by its row rule, so its name stays null (P-05; the Q-160
-    // privacy assumption waits for the owner's decision, see review-decided.test.ts in packages/db).
+    // A rejected keeper species is hidden from reviewers by its row rule; the Latin name kept on the case at the decision
+    // still shows (US-BES-10 Q-160, migration 0010; see review-decided.test.ts in packages/db).
     expect(byId(rejected.caseId)).toEqual({
       id: rejected.caseId,
       decision: "rejected",
       decidedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/),
-      latinName: null,
+      latinName: expect.stringContaining(run),
+      latinNameState: "known",
       reason: "Quelle fehlt",
       mergedInto: null,
     });

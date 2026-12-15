@@ -16,7 +16,8 @@ export const listDecidedCases = (
     const r = await c.query<DecidedRow>(
       `select rc.id, rc.status, rc.reason,
               to_char(rc.reviewed_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as "decidedAt",
-              s.latin_name as "latinName", t.latin_name as "mergedIntoLatinName"
+              coalesce(rc.latin_name, s.latin_name) as "latinName",
+              coalesce(rc.merged_into_latin_name, t.latin_name) as "mergedIntoLatinName"
          from review_case rc
          left join species s on s.id = rc.object_id
          left join species t on t.id = rc.merged_into

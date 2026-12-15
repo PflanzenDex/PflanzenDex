@@ -109,20 +109,20 @@ describe("US-BES-10 take back an approval, superuser owner (Q-165, #907)", () =>
       reviewedBy: operator,
     });
     const log = await withAccount(pool, operator, (c) =>
-      c.query<{ decision: string; reason: string; decidedBy: string; accountId: string }>(
-        `select decision, reason, decided_by as "decidedBy", account_id as "accountId"
-           from review_decision where case_id = $1`,
+      c.query<{ decision: string; reason: string; accountId: string }>(
+        `select decision, reason, account_id as "accountId" from review_decision where case_id = $1`,
         [p.caseId],
       ),
     );
     expect(log.rows).toEqual([
-      {
-        decision: "approval_taken_back",
-        reason: "Lichtbedarf nicht geprüft",
-        decidedBy: operator,
-        accountId: keeper,
-      },
+      { decision: "approval_taken_back", reason: "Lichtbedarf nicht geprüft", accountId: keeper },
     ]);
+    // The decider is recorded, but no application role reads it (US-ACC-04 QG-D2, migration 0010): the superuser reads it.
+    const decider = await pool.query<{ decidedBy: string }>(
+      `select decided_by as "decidedBy" from review_decision where case_id = $1`,
+      [p.caseId],
+    );
+    expect(decider.rows).toEqual([{ decidedBy: operator }]);
   });
 
   it("the creator reads the proposal and its reason after the take-back", async () => {

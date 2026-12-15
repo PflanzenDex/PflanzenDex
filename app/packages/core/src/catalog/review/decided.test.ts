@@ -57,8 +57,37 @@ describe("US-BES-10 Entschieden", () => {
       "decision",
       "id",
       "latinName",
+      "latinNameState",
       "mergedInto",
       "reason",
+    ]);
+  });
+
+  it("US-BES-10 Q-160 a kept Latin name is known; a case whose name was not kept says so (latinNameState not_kept)", async () => {
+    const store = storeWith([caseRow(1, "rejected", { reason: "Doppelt" })]);
+    store.listDecided = async () => [
+      {
+        id: caseRow(1, "rejected").id,
+        status: "rejected",
+        reason: "Doppelt",
+        decidedAt: "2026-10-01T08:00:00Z",
+        latinName: "Aloe vera",
+        mergedIntoLatinName: null,
+      },
+      {
+        id: caseRow(2, "rejected").id,
+        status: "rejected",
+        reason: "Doppelt",
+        decidedAt: "2026-10-01T08:00:00Z",
+        latinName: null,
+        mergedIntoLatinName: null,
+      },
+    ];
+    const r = await catalogDecided(store, reviewer);
+    if (!r.ok) throw new Error("expected a list");
+    expect(r.value.entries.map((e) => [e.latinName, e.latinNameState])).toEqual([
+      ["Aloe vera", "known"],
+      [null, "not_kept"],
     ]);
   });
 
