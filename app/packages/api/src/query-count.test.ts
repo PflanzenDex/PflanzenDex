@@ -31,6 +31,7 @@ const EXCLUDED: Record<string, string> = {
   "/operator/introduction": "operator role: keepers have none; the operator area has its own tests",
   "/operator/overview": "operator role: keepers have none; the operator area has its own tests",
   "/operator/deletions": "operator role: keepers have none; the operator area has its own tests",
+  "/operator/invitations": "operator role: keepers have none; the operator area has its own tests",
   "/review":
     "reviewer role; the open list is installation-wide, so its rows depend on parallel test files",
   "/catalog/corrections":

@@ -464,3 +464,44 @@ describe("US-QG-02 rows that an earlier run left (issue 1659)", () => {
     }
   });
 });
+
+describe("US-BES-10 take back an approval over HTTP (Q-165)", () => {
+  const takeBack = (sub: string, caseId: string, input: unknown) =>
+    call(sub, "POST", `/review/${caseId}/take-back`, input);
+  const statusOfSpecies = async (speciesId: string) =>
+    (await call(subKeeper, "GET", `/species/${speciesId}`)).body["reviewStatus"];
+
+  it("US-BES-10 a plant keeper cannot take an approval back: access.denied, the approval stays", async () => {
+    const p = await approve(subKeeper);
+    expect(await takeBack(subKeeper, p.caseId, { reason: "Quelle fehlt" })).toMatchObject({
+      status: 403,
+      body: { error: { code: "access.denied" } },
+    });
+    expect(await statusOfSpecies(p.speciesId)).toBe("reviewed");
+  });
+
+  it("US-BES-10 the operator's take-back is refused on a host whose owner bypasses no row security: 503 review.take_back_unavailable, nothing changes (#907)", async () => {
+    const p = await approve(subKeeper);
+    expect(
+      await takeBack(subOperator, p.caseId, { reason: "Lichtbedarf nicht geprüft" }),
+    ).toMatchObject({
+      status: 503,
+      body: { error: { code: "review.take_back_unavailable" } },
+    });
+    expect(await statusOfSpecies(p.speciesId)).toBe("reviewed");
+  });
+
+  it("US-BES-10 a proposal and a blank reason are refused: review.status_invalid, review.reason_missing", async () => {
+    const open = await propose(subKeeper);
+    expect(await takeBack(subOperator, open.caseId, { reason: "Quelle fehlt" })).toMatchObject({
+      status: 409,
+      body: { error: { code: "review.status_invalid" } },
+    });
+    const p = await approve(subKeeper);
+    expect(await takeBack(subOperator, p.caseId, { reason: "   " })).toMatchObject({
+      status: 400,
+      body: { error: { code: "review.reason_missing" } },
+    });
+    expect(await statusOfSpecies(p.speciesId)).toBe("reviewed");
+  });
+});

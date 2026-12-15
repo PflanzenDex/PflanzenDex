@@ -174,13 +174,22 @@ describe("P-04: the operator sees no content of other accounts", () => {
     await assignRole(pool, a, "operator");
     await createFixtureSpeciesAt();
     const problems = await checkTenantIsolation(pool, FIXTURES, [a, b], admin);
-    // The only exception, deliberately: reviewers read the review list (kind, id and status of the object, no content).
-    expect(problems.filter((p) => !p.startsWith("review_case:"))).toEqual([]);
+    // The only exceptions, deliberately: reviewers read the review list (kind, id and status of the object, no content)
+    // and the decision log of the reviews (DM-BES-10: its by and at are shown to reviewers and operators; its reason is
+    // review text, as the reason of a case is, not keeper content). Nothing else of another account is readable.
+    expect(
+      problems.filter((p) => !p.startsWith("review_case:") && !p.startsWith("review_decision:")),
+    ).toEqual([]);
     // Reading and a no-op update on the review list are the reviewer right; reassigning, deleting and injecting stay forbidden.
-    expect(problems.every((p) => /^review_case: (reads rows|changes \d+ instead)/.test(p))).toBe(
-      true,
-    );
+    expect(
+      problems.every(
+        (p) =>
+          /^review_case: (reads rows|changes \d+ instead)/.test(p) ||
+          p === "review_decision: reads rows of a foreign account",
+      ),
+    ).toBe(true);
     expect(problems).toContain("review_case: reads rows of a foreign account");
+    expect(problems).toContain("review_decision: reads rows of a foreign account");
   });
 
   it("the review list contains metadata only", async () => {

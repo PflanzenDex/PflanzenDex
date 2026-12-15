@@ -29,6 +29,10 @@ const REGISTER: Record<string, readonly [Status, string]> = {
   ],
   is_open_proposal: ["gated", "reviewers read all open proposals"],
   lock_species_for_merge: ["gated", "reviewer lock"],
+  take_back_approval: [
+    "gated",
+    "operator check in the function; counts other keepers' references (aggregate, no rows leave it)",
+  ],
   invitation_required: ["gated", "one global setting row"],
   set_invitation_only: ["gated", "operator"],
   create_invitation: ["scoped", "operator, created_by is the caller"],

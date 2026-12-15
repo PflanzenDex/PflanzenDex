@@ -1,4 +1,4 @@
-import { catalogList, catalogMerge, catalogReview } from "@pflanzendex/core";
+import { catalogList, catalogMerge, catalogReview, catalogTakeBack } from "@pflanzendex/core";
 import {
   IdempotencyPostgres,
   ReviewPostgres,
@@ -19,6 +19,7 @@ export const REVIEW_PATHS = ["/review"] as const;
  * - GET /review: open proposals and operator batches with issues and duplicate hints
  * - POST /review/:id/decide: approve (`reviewed`) or reject with a reason
  * - POST /review/:id/merge: fold the proposal into an existing species
+ * - POST /review/:id/take-back: take an approval back to a proposal, operator only (US-BES-10, Q-165)
  */
 export function reviewRoutes(
   pool: Pool,
@@ -42,6 +43,12 @@ export function reviewRoutes(
   routes.post("/review/:id/merge", async (c) =>
     write(c, deps, catalogMerge(review, species), {
       input: { ...(await body(c)), proposalId: c.req.param("id") },
+      success: 200,
+    }),
+  );
+  routes.post("/review/:id/take-back", async (c) =>
+    write(c, deps, catalogTakeBack(review), {
+      input: { ...(await body(c)), id: c.req.param("id") },
       success: 200,
     }),
   );

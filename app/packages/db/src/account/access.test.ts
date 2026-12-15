@@ -380,9 +380,10 @@ describe("US-ACC-05 · operator overview: counts, no content", () => {
         keeper,
       ]),
     );
-    // Every table with an account id, except the review cases that reviewers read by design (US-BES-10).
+    // Every table with an account id, except the review cases and their decision log that reviewers read by design
+    // (US-BES-10, DM-BES-10); an operator is a reviewer too.
     const tables = (await tenantsTables(pool)).filter(
-      (t) => t.name !== "account" && t.name !== "review_case",
+      (t) => !["account", "review_case", "review_decision"].includes(t.name),
     );
     expect(tables.map((t) => t.name)).toContain("account_data");
     const foreignRows = await withAccount(pool, operator, async (c) => {

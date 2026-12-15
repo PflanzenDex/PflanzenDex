@@ -48,6 +48,20 @@ export interface ReviewCase {
   readonly mergedInto: string | null;
 }
 
+/**
+ * One entry of the decision log (DM-BES-10): what a reviewer did to a case, with the reason, the account and the
+ * date. The log is never overwritten (P-10).
+ */
+export interface ReviewDecision {
+  readonly caseId: string;
+  readonly decision: "approval_taken_back";
+  readonly reason: string;
+  /** The account that decided (operator or reviewer). */
+  readonly accountId: string;
+  /** ISO timestamp (UTC) of the decision. */
+  readonly decidedAt: string;
+}
+
 /** What a merge did to the references of one kind (P-10: nothing is lost silently). */
 export interface MergeMoved {
   /** E.g. `specimen`, `care_profile`. */
@@ -72,6 +86,15 @@ export interface ApprovedTwin {
 export interface ApprovedDuplicate {
   readonly latinName: string;
   readonly species: readonly ApprovedTwin[];
+}
+
+/**
+ * References of other keepers to a species (US-BES-10, Q-165): their specimens and care profiles. A take-back is
+ * refused while one of the counts is above zero; the counts name the reason to the operator.
+ */
+export interface ApprovalUse {
+  readonly specimens: number;
+  readonly careProfiles: number;
 }
 
 /** Persistence port (adapter in `db`). The adapter additionally enforces the rights via row rule and trigger. */
@@ -116,4 +139,16 @@ export interface ReviewStore {
     proposalId: string,
     targetSpeciesId: string,
   ): Promise<MergeOutcome | "conflict" | "lock_failed" | null>;
+  /**
+   * Takes an approved case (`curated` or `reviewed`) back to `proposal` with the reason, and logs the decision, in one
+   * step (US-BES-10, Q-165). `{ inUse }`: other keepers' specimens or care profiles refer to the species; nothing
+   * changes then. `null`: the case does not exist. `"unavailable"`: the adapter cannot count the references on this host
+   * (the database owner bypasses no row security, #907); nothing changes then. The adapter counts the references itself,
+   * across all accounts.
+   */
+  takeBack(
+    userId: string,
+    id: string,
+    reason: string,
+  ): Promise<ReviewCase | { inUse: ApprovalUse } | "unavailable" | null>;
 }

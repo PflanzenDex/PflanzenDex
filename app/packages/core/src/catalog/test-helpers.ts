@@ -3,11 +3,14 @@ import { InMemoryIdempotencyStore } from "../kernel/test-helpers";
 import { speciesPropose } from "./species/naming/propose";
 import { InMemorySpecies } from "./species/test-helpers";
 import { catalogPropose } from "./propose";
+import { takeBackFake } from "./review/take-back-fake";
 import {
   OPEN,
+  type ApprovalUse,
   type ApprovedDuplicate,
   type ApprovedTwin,
   type MergeMoved,
+  type ReviewDecision,
   type MergeOutcome,
   type ReviewStatus,
   type ReviewCase,
@@ -99,6 +102,18 @@ export class InMemoryReview implements ReviewStore {
   conflict = false;
   /** Simulates a species row that cannot be locked. */
   lockFails = false;
+
+  /** References of other keepers per species (the object id); the adapter counts them across all accounts. */
+  readonly usage: Record<string, ApprovalUse> = {};
+  readonly decisions: ReviewDecision[] = [];
+
+  async takeBack(
+    userId: string,
+    id: string,
+    reason: string,
+  ): Promise<ReviewCase | { inUse: ApprovalUse } | "unavailable" | null> {
+    return takeBackFake(this, userId, id, reason);
+  }
 
   async merge(
     userId: string,

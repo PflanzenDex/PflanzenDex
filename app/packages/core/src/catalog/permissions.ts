@@ -6,3 +6,9 @@ export const isReviewer =
   (store: ReviewStore) =>
   async (context: SignedInContext): Promise<boolean> =>
     (await store.roles(context.userId)).length > 0;
+
+/** Only the operator takes an approval back (US-BES-10, Q-165); the reviewer role does not. */
+export const isOperator =
+  (store: ReviewStore) =>
+  async (context: SignedInContext): Promise<boolean> =>
+    (await store.roles(context.userId)).includes("operator");

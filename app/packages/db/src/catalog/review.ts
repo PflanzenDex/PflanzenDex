@@ -2,9 +2,12 @@ import type { Pool, PoolClient } from "pg";
 import { withAccount } from "../kernel/index.ts";
 import type { SpeciesRepointer } from "./references/repointer.ts";
 import { lockedTwin } from "./species/latin-twin.ts";
+import { COLUMNS } from "./review-columns.ts";
+import { takeBackApproval } from "./review-take-back.ts";
 
 // The shapes are the types of `core` (type-only import through its public entry, AB-2).
 import type {
+  ApprovalUse,
   ApprovedDuplicate,
   ApprovedTwin,
   MergeOutcome,
@@ -14,9 +17,6 @@ import type {
 } from "@pflanzendex/core";
 export type { MergeOutcome, ReviewCase, ReviewStatus, Role };
 
-const COLUMNS = `id, account_id as "creatorId", object_kind as "objectKind", object_id as "objectId",
-  status, reason, reviewed_by as "reviewedBy",
-  to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as "createdAt", merged_into as "mergedInto"`;
 const UNIQUE_VIOLATION = "23505";
 /** Latest operator batches shown next to the open proposals (assumption: starting value, no paging yet). */
 const BATCH_LIMIT = 50;
@@ -178,5 +178,14 @@ export class ReviewPostgres {
       if ((e as { code?: string }).code === UNIQUE_VIOLATION) return "conflict";
       throw e;
     }
+  }
+
+  /** Takes an approval back (US-BES-10, Q-165): the function `take_back_approval`, see `takeBackApproval`. */
+  takeBack(
+    userId: string,
+    id: string,
+    reason: string,
+  ): Promise<ReviewCase | { inUse: ApprovalUse } | "unavailable" | null> {
+    return takeBackApproval(this.pool, userId, id, reason);
   }
 }

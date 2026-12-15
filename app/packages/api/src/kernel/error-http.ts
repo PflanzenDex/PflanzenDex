@@ -69,6 +69,8 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   "review.status_invalid": 409,
   "review.merge_lock_failed": 409,
   "review.reason_missing": 400,
+  "review.approval_in_use": 409,
+  "review.take_back_unavailable": 503,
   "review.approval_incomplete": 409,
   "review.name_approved": 409,
   "review.merge_target_invalid": 409,
@@ -176,10 +178,8 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   // The database did not answer in time or cannot be reached (NFR-12): retry later, the request itself is fine.
   "system.database_unavailable": 503,
 };
-
 /** HTTP 500: an error code without a status in the table is an unexpected failure. */
 const INTERNAL_ERROR_STATUS = 500;
-
 export const statusFor = (f: AppError): Status => STATUS[f.code] ?? INTERNAL_ERROR_STATUS;
 
 /** Response body: code for programs, text for humans, `data` e.g. with the users of a zone. Never the cause. */
