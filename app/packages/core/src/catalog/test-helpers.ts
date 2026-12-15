@@ -120,7 +120,7 @@ export class InMemoryReview implements ReviewStore {
     userId: string,
     id: string,
     reason: string,
-  ): Promise<ReviewCase | { inUse: ApprovalUse } | "unavailable" | null> {
+  ): Promise<ReviewCase | { inUse: ApprovalUse } | "unavailable" | "creator_missing" | null> {
     return takeBackFake(this, userId, id, reason);
   }
 

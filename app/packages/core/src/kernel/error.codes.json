@@ -125,6 +125,7 @@
   "review.already_exists",
   "review.approval_in_use",
   "review.approval_incomplete",
+  "review.creator_missing",
   "review.merge_conflict",
   "review.merge_lock_failed",
   "review.merge_target_invalid",

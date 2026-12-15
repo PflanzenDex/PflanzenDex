@@ -13,10 +13,11 @@ const takeBackSchema = shape({
  * whose database cannot count the references (fail closed, nothing changed).
  */
 function settle(
-  outcome: ReviewCase | { inUse: ApprovalUse } | "unavailable" | null,
+  outcome: ReviewCase | { inUse: ApprovalUse } | "unavailable" | "creator_missing" | null,
 ): Result<ReviewCase> {
   if (outcome === null) return failed(appError("review.not_found"));
   if (outcome === "unavailable") return failed(appError("review.take_back_unavailable"));
+  if (outcome === "creator_missing") return failed(appError("review.creator_missing"));
   if ("inUse" in outcome) {
     return failed(appError("review.approval_in_use", { data: { ...outcome.inUse } }));
   }

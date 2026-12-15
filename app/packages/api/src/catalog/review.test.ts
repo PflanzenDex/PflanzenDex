@@ -10,6 +10,18 @@ import {
   openPool,
 } from "@pflanzendex/db";
 import { createApp, type AppOptions } from "../app";
+import { expectExactKeys, type KeyShape } from "../exact-keys-test-helpers.ts";
+
+/** The exact fields of one Entschieden entry (US-BES-10, Q-160): no other field leaves the server (QG-D2). */
+const DECIDED_ENTRY: KeyShape = {
+  id: true,
+  decision: true,
+  decidedAt: true,
+  latinName: true,
+  reason: true,
+  mergedInto: true,
+};
+const DECIDED_LIST: KeyShape = { entries: [DECIDED_ENTRY], more: true };
 
 type TokenVerifier = NonNullable<AppOptions["reviewer"]>;
 
@@ -515,7 +527,7 @@ describe("US-BES-10 Entschieden over HTTP (Q-160)", () => {
     });
   });
 
-  it("US-BES-10 the reviewer reads the decided cases newest decision first, with decision, date and reason, and no other field", async () => {
+  it("US-QG-05 QG-D2 US-BES-10 the reviewer reads the decided cases newest decision first, with exactly the whitelisted fields", async () => {
     const approved = await approve(subKeeper);
     const rejected = await propose(subKeeper);
     const refused = await call(subOperator, "POST", `/review/${rejected.caseId}/decide`, {
@@ -526,7 +538,7 @@ describe("US-BES-10 Entschieden over HTTP (Q-160)", () => {
 
     const list = await call(subOperator, "GET", "/review/decided");
     expect(list.status).toBe(200);
-    expect(Object.keys(list.body).sort()).toEqual(["entries", "more"]);
+    expectExactKeys(list.body, DECIDED_LIST);
     expect(typeof list.body["more"]).toBe("boolean");
     const entries = list.body["entries"] as Array<Record<string, unknown>>;
     const ids = entries.map((e) => e["id"]);

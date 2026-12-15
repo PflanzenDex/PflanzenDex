@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { isApprovedSpecies } from "../types";
 import { ReviewWorld } from "../test-helpers";
 import { catalogReview } from "./review";
@@ -144,5 +144,15 @@ describe("US-BES-10 take back an approval (Q-165)", () => {
     expect(!r.ok && r.error.code).toBe("review.take_back_unavailable");
     expect(statusOf(p.caseId)).toBe("reviewed");
     expect(world.reviews.decisions).toHaveLength(0);
+  });
+});
+
+describe("US-BES-10 take back an approval, creator gone (M3, #907)", () => {
+  it("a case whose creator is gone is refused with review.creator_missing, nothing changes", async () => {
+    const p = await approvedSpecies();
+    vi.spyOn(world.reviews, "takeBack").mockResolvedValueOnce("creator_missing");
+    const r = await takeBack("operator", { id: p.caseId, reason: "Quelle fehlt" });
+    expect(!r.ok && r.error.code).toBe("review.creator_missing");
+    expect(statusOf(p.caseId)).toBe("reviewed");
   });
 });

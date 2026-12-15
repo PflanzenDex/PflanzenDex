@@ -156,7 +156,7 @@ export interface ReviewStore {
   /**
    * Takes an approved case (`curated` or `reviewed`) back to `proposal` with the reason, and logs the decision, in one
    * step (US-BES-10, Q-165). `{ inUse }`: other keepers' specimens or care profiles refer to the species; nothing
-   * changes then. `null`: the case does not exist. `"unavailable"`: the adapter cannot count the references on this host
+   * changes then. `null`: the case does not exist. `"creator_missing"`: the case has no creator (its account is erased), nothing changes. `"unavailable"`: the adapter cannot count the references on this host
    * (the database owner bypasses no row security, #907); nothing changes then. The adapter counts the references itself,
    * across all accounts.
    */
@@ -164,5 +164,5 @@ export interface ReviewStore {
     userId: string,
     id: string,
     reason: string,
-  ): Promise<ReviewCase | { inUse: ApprovalUse } | "unavailable" | null>;
+  ): Promise<ReviewCase | { inUse: ApprovalUse } | "unavailable" | "creator_missing" | null>;
 }

@@ -158,4 +158,21 @@ describe("US-BES-10 take back an approval, superuser owner (Q-165, #907)", () =>
     expect(await logRowsSeenBy(reviewer, p.caseId)).toBe(1);
     expect(await logRowsSeenBy(foreign, p.caseId)).toBe(0);
   });
+
+  it("US-BES-10 a case whose creator is gone is refused with creator_missing, nothing changes (M3, #907)", async () => {
+    const p = await approved(`Take ${run} gone`);
+    // The state after the creator's account is erased: the foreign key sets the case's account to null (ON DELETE SET NULL).
+    await pool.query("update review_case set account_id = null where id = $1", [p.caseId]);
+    expect(await store.takeBack(operator, p.caseId, "Quelle fehlt")).toBe("creator_missing");
+    const status = await pool.query<{ status: string }>(
+      "select status from review_case where id = $1",
+      [p.caseId],
+    );
+    expect(status.rows[0]?.status).toBe("reviewed");
+    const log = await pool.query<{ n: number }>(
+      "select count(*)::int as n from review_decision where case_id = $1",
+      [p.caseId],
+    );
+    expect(log.rows[0]?.n).toBe(0);
+  });
 });
