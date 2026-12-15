@@ -856,7 +856,7 @@ describe("US-ACC-01 App", () => {
 });
 
 describe("US-QS-07 browser history", () => {
-  it("US-QS-07 · back button returns to the previous page", async () => {
+  it("US-QS-07 · US-QS-32 the back button goes from the start page of a tab to Heute, the first entry of the app (SG-NAV-05)", async () => {
     fakeServer();
     mgr.getUser.mockResolvedValue(KEEPER);
     window.localStorage.clear();
@@ -869,16 +869,13 @@ describe("US-QS-07 browser history", () => {
     await userEvent.click(tab("Sammlung"));
     await userEvent.click(tab("Konto"));
     expect(window.location.pathname).toBe("/account");
+    // A tab chosen from another tab takes its place above Heute, so one Back at the start page of "Konto" goes to Heute.
     // waitFor stays outside act: it switches the act environment off while it polls (#1628).
-    act(() => window.history.back());
-    await waitFor(() => expect(window.location.pathname).toBe("/collection"));
-    // The address changes before the bar renders again: wait for the current tab instead of reading it once.
-    await waitFor(() => expect(tab("Sammlung").getAttribute("aria-current")).toBe("page"), {
-      timeout: 4000,
-    });
     act(() => window.history.back());
     await waitFor(() => expect(window.location.pathname).toBe("/today"));
     await waitFor(() => expectHeute());
+    // Heute is the first entry of the app: the Back after it leaves the app, there is no entry of the app below it.
+    expect((window.history.state as { idx: number }).idx).toBe(0);
   });
 });
 

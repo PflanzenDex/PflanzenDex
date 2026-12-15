@@ -8,6 +8,7 @@ import {
   RouteBoundary,
 } from "@/shared/platform/routing/route-boundary/route-boundary";
 import { lazyPage } from "@/shared/platform/routing/lazy-page/lazy-page";
+import { usePlaceMemory } from "@/shared/platform/routing/place-memory/use-place-memory";
 import { AppShell } from "@/app/frame/app-shell/app-shell";
 import {
   navItems,
@@ -145,6 +146,8 @@ export function SignedInFrame({
   // The way from a bought wish to its specimen (US-WUN-05): wishlist, catalog and collection are wired here.
   const wishPath = useWishHandOver(api, s.token, handOver);
   const { pathname } = useLocation();
+  // The place of this keeper for the next cold start (SG-SYS-02, US-QS-32).
+  usePlaceMemory(account.id);
   return (
     <UnlocksProvider api={api} token={s.token}>
       <SignedInFeatures features={account.features}>

@@ -11,6 +11,7 @@ import {
 } from "../../shared/data";
 import { SIGN_OUT_UNREACHABLE, signOutEverywhere } from "../api/account-api";
 import { detachFriendCode, forgetFriendCode } from "@/shared/platform/browser/friend-link";
+import { forgetPlace } from "@/shared/platform/routing/place-memory/place-store";
 import { here, hereState } from "../api/sign-in-client";
 import { texts } from "../../shared/lib/text-rules/texts";
 import table from "../views/views.de.json";
@@ -54,8 +55,9 @@ export function endSession(
   mgr: UserManager,
   then?: "after_logout" | "after_switch",
 ): Promise<void> {
-  // Sign-out and account switch both end the session: the held repeat-guard keys of the account go too (US-QS-03).
+  // Sign-out and account switch end the session: the repeat-guard keys (US-QS-03) and the place of the next start go (SG-SYS-02).
   forgetRepeatKeys();
+  forgetPlace();
   // A sign-out ends what the browser session kept of an invitation link, and a sign-out that fails gives it back; a detour to
   // a sign-in form keeps it (US-SOZ-01 IL-7, IL-8).
   const restore = then ? undefined : detachFriendCode();
@@ -106,6 +108,7 @@ async function forgetSignIn(mgr: UserManager): Promise<void> {
   await mgr.removeUser();
   window.sessionStorage.removeItem(LIVE);
   setProfileTimeZone(null);
+  forgetPlace();
   // The photo module is loaded here, not at the start (DS-08); a module never loaded has an empty cache, so a failed import loses nothing.
   void import("../../shared/platform/browser/use-stored-photo").then(
     (m) => m.clearPhotoCache(),
