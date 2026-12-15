@@ -82,5 +82,6 @@ export async function seedSize(world: World, cast: Cast, n: number): Promise<See
     species: first(grown.species),
     friend,
     location: first(grown.locations),
+    zone: first(grown.zones),
   };
 }

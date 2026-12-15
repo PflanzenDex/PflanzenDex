@@ -5,7 +5,6 @@ import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta"
 import { texts } from "@/shared/lib/text-rules/texts";
 import { EXCHANGE_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import table from "../../../../swap.de.json";
-import { DECLINED_TITLE } from "../answer-lists/answer-lists";
 import { countOf, laterCards, type DeckAction, type DeckState } from "../deck-state";
 import { UndoButton } from "../match-actions/match-actions";
 
@@ -21,16 +20,10 @@ function countsOf(requested: number, later: number, declined: number): string | 
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
-/** The answer list "Abgelehnt" is below the card already: the action takes the keeper to it (scroll and focus on its heading, SC 2.4.3). */
-function showDeclined() {
-  const heading = document.getElementById(DECLINED_TITLE);
-  heading?.scrollIntoView?.({ block: "start" });
-  heading?.focus();
-}
-
 /**
  * The one filled action of the end card, chosen by the counts (F-0283, P-09): the requests when one is open, else the cards for
- * later, else the declined offers; with nothing at all the way on is the requests of the exchange.
+ * later. Declined offers only: no action, because the list "Abgelehnt" stands below the card already and no button may point at
+ * what is in view (issue 2769 item 2). With nothing at all the way on is the requests of the exchange.
  */
 function EndAction(props: {
   requested: number;
@@ -40,10 +33,9 @@ function EndAction(props: {
 }) {
   if (props.requested === 0 && props.later > 0)
     return (
-      <Button onClick={() => props.dispatch({ type: "again" })}>{t("deck.end.actionLater")}</Button>
+      <Button onClick={() => props.dispatch({ type: "again" })}>{t("match.later.showNow")}</Button>
     );
-  if (props.requested === 0 && props.declined > 0)
-    return <Button onClick={showDeclined}>{t("deck.end.actionDeclined")}</Button>;
+  if (props.requested === 0 && props.declined > 0) return null;
   return (
     <Button asChild>
       <Link to={`${EXCHANGE_PATH}?part=requests`}>{t("deck.end.actionRequests")}</Link>

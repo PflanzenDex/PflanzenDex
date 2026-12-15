@@ -1,17 +1,30 @@
 import { useId } from "react";
-import type { Friend } from "@pflanzendex/core";
+import { Users } from "lucide-react";
+import { localToday, type Friend } from "@pflanzendex/core";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { Avatar } from "@/shared/patterns/display/avatar/avatar";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { dateText } from "../invite-card/invite-card";
+import { summaryDate } from "@/shared/lib/format";
 import { nameOf } from "../request-list/request-list";
-import { texts } from "@/shared/lib/text-rules/texts";
+import { plurals, texts } from "@/shared/lib/text-rules/texts";
+import { currentTimeZone } from "../../../shared/data";
 import table from "../../social.de.json";
 
 const tx = texts(table);
+const px = plurals(table);
+
+/**
+ * "seit gestern", "seit 3 Tagen", "seit 13.10.2026" (SG-FMT-01): the relative word of the summary date without its "vor", so
+ * the phrase reads as German. `since` is the moment the friendship started; the day is the keeper's own day.
+ */
+export function sinceText(since: string, now = new Date()): string {
+  const zone = currentTimeZone();
+  const when = summaryDate(localToday(new Date(since), zone), localToday(now, zone));
+  return tx("friendList.since", { when: when.replace(/^vor /, "") });
+}
 
 /**
  * One friend (US-QS-32, SG-TOUCH-02): the whole row is the link to the friend's shared collection, named by its visible
@@ -22,14 +35,14 @@ function FriendRow(props: { friend: Friend }) {
   const shared =
     f.sharedSpecies === null
       ? tx("friendList.sharedUnknown")
-      : tx("friendList.shared", { count: f.sharedSpecies });
+      : px.counted("friendList.shared", f.sharedSpecies);
   return (
     <GroupedRow
       bare
       to={`/friends/${f.id}`}
       leading={<Avatar name={f.name ?? ""} decorative />}
       title={nameOf(f.name)}
-      meta={`${tx("friendList.since", { date: dateText(f.since) })} · ${shared}`}
+      meta={`${sinceText(f.since)} · ${shared}`}
     />
   );
 }
@@ -49,9 +62,13 @@ export function FriendList(props: { friends: readonly Friend[] }) {
   if (props.friends.length === 0)
     return (
       <EmptyState
+        icon={Users}
         title={tx("friendsPage.emptyTitle")}
         description={tx("friendsPage.emptyText")}
-        action={{ label: tx("friendsPage.add"), onClick: () => add.openLayer() }}
+        action={{
+          label: tx("friendsPage.add"),
+          onClick: (event) => add.openLayer(event.currentTarget),
+        }}
       />
     );
   return (

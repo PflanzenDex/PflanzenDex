@@ -97,3 +97,20 @@ export const operatorCostSet = (deps: { access: AccessStore; now: () => Date }) 
       return ok<OperatorCostFigure>(input);
     },
   });
+
+/**
+ * The operator removes the monthly figure (US-ACC-05, issue 2066): the cost then reads as unknown again (P-08). The answer
+ * is the removed figure, so the screen can offer to put it back with `operator_cost.set` within the undo time.
+ * Operator only; with no figure entered there is nothing to remove (`operator_cost.not_set`).
+ */
+export const operatorCostClear = (deps: { access: AccessStore }) =>
+  defineOperation({
+    name: "operator_cost.clear",
+    schema: shape({}),
+    authorized: isOperator(deps.access),
+    run: async ({ userId }) => {
+      const removed = await deps.access.clearOperatorCost(userId);
+      if (!removed) return failed(appError("operator_cost.not_set"));
+      return ok<OperatorCostFigure>(removed);
+    },
+  });

@@ -33,7 +33,6 @@
     "GET /health",
     "GET /health/details",
     "GET /light-zones",
-    "GET /light-zones/derivation",
     "GET /locations",
     "GET /onboarding/style",
     "GET /operator/introduction",
@@ -75,7 +74,6 @@
     "POST /equipment/wishes/:id/buy",
     "POST /equipment/wishes/:id/discard",
     "POST /exchange/match/:offerId/yes",
-    "POST /light-zones/defaults",
     "POST /locations/defaults",
     "POST /reminders/subscriptions",
     "POST /review/:id/decide",
@@ -91,7 +89,6 @@
     "PUT /exchange/match/:offerId/answer",
     "PUT /light-zones/:id",
     "PUT /onboarding/style",
-    "PUT /operator/cost",
     "PUT /reminders/settings"
   ],
   "operations": [
@@ -139,7 +136,6 @@
     "onboarding.dismiss_hint",
     "onboarding.set_style",
     "onboarding.show_hint",
-    "operator_cost.set",
     "privacy.cancel_deletion",
     "privacy.request_deletion",
     "species.propose",

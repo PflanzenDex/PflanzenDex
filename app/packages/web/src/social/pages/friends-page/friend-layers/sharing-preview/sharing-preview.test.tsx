@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PreviewSpecimen, SharingPreview as Preview } from "../../../../api/friends-api";
-import { FRIENDS_KEY } from "../../friends-page";
+import { FRIENDS_KEY } from "../../../friends-subpage/friends-subpage";
 import { PREVIEW_KEY, SharingPreview } from "./sharing-preview";
 
 const response = (status: number, body: unknown) =>

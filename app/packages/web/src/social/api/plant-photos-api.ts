@@ -6,12 +6,21 @@ type FetchFn = typeof fetch;
 /** The cards are read this many at a time for the photos of the switch rows (the largest page the server allows). */
 const PHOTO_PAGE_SIZE = 200;
 
-/** The private address of the latest photo of each of the keeper's plants that has one, by specimen id (US-WAC-05). */
-export type PlantPhotos = Readonly<Record<string, string>>;
+/** What a row of "Was Freunde sehen" tells of a plant besides its name: the species and the place, `null` = unknown (P-08). */
+export type PlantFacts = { readonly speciesName: string | null; readonly location: string | null };
 
 /**
- * The keeper's own photos for the switch rows "Was Freunde sehen" (US-QS-32, SG-LIST-03): the address of the latest photo
- * of every plant, taken from the cards of the plants (`GET /specimens/cards`, the picture the plant's own row shows). It is
+ * The keeper's own cards for the rows of "Was Freunde sehen": the private address of the latest photo of each plant that has
+ * one (US-WAC-05), and the facts of every plant, both by specimen id.
+ */
+export type PlantCards = {
+  readonly photos: Readonly<Record<string, string>>;
+  readonly facts: Readonly<Record<string, PlantFacts>>;
+};
+
+/**
+ * The keeper's own photos and facts for the rows "Was Freunde sehen" (US-QS-32, SG-LIST-03): the address of the latest photo
+ * of every plant and its species and place, taken from the cards of the plants (`GET /specimens/cards`, the picture the plant's own row shows). It is
  * the keeper's own account, private plants too; nothing of it reaches a friend. A plant without a photo is missing from the
  * answer (P-08), and its row keeps the drawn placeholder. The pages are read to the end; a failed page fails the read.
  */
@@ -19,8 +28,9 @@ export async function loadPlantPhotos(
   api: string,
   token: string,
   fetchFn: FetchFn = fetch,
-): Promise<Response<PlantPhotos>> {
+): Promise<Response<PlantCards>> {
   const photos: Record<string, string> = {};
+  const facts: Record<string, PlantFacts> = {};
   let after: string | undefined;
   do {
     const page = await loadCardPage(
@@ -30,8 +40,11 @@ export async function loadPlantPhotos(
       fetchFn,
     );
     if (!page.ok) return page;
-    for (const card of page.value.cards) if (card.photo) photos[card.id] = card.photo.url;
+    for (const card of page.value.cards) {
+      if (card.photo) photos[card.id] = card.photo.url;
+      facts[card.id] = { speciesName: card.speciesName, location: card.location };
+    }
     after = page.value.next ?? undefined;
   } while (after !== undefined);
-  return { ok: true, value: photos };
+  return { ok: true, value: { photos, facts } };
 }

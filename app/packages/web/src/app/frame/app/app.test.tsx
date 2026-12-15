@@ -417,6 +417,7 @@ describe("US-ACC-01 App", () => {
             costPerUser: { known: false, reason: "no_figure" },
             invitationOnly: false,
             invitations: [],
+            invitationTotal: 0,
           });
         const read = frameRead(path);
         if (read !== undefined) return response(200, read);
@@ -433,8 +434,8 @@ describe("US-ACC-01 App", () => {
     expect(await screen.findByRole("heading", { name: "Betreiber" })).toBeTruthy();
     // The tab of the page is Konto, still: Prüfliste and Betreiber are rows in its stack (SG-NAV-01).
     expect(tab("Konto").getAttribute("aria-current")).toBe("page");
-    // The numbers are the layer of their row on the overview (US-QS-15).
-    await userEvent.click(await screen.findByRole("button", { name: /^Zahlen/ }));
+    // The numbers are a page of their row on the overview (US-QS-15).
+    await userEvent.click(await screen.findByRole("link", { name: /^Zahlen/ }));
     expect(
       (await screen.findByText("Kosten pro aktivem Konto")).nextElementSibling?.textContent,
     ).toMatch(/^unbekannt/);
@@ -895,7 +896,6 @@ const LAYER_ADDRESSES: readonly (readonly [string, string, string])[] = [
   ["Sammlung: Geräte", "/collection?view=equipment&sheet=items", "Sammlung"],
   ["Entdecken: Filter", "/discover?view=catalog&sheet=filters", "Entdecken"],
   ["Entdecken: Art vorschlagen", "/discover?view=catalog&sheet=propose", "Entdecken"],
-  ["Freunde: Neu bei Freunden", "/friends?sheet=news", "Freunde"],
   ["Einstellungen: Wunschliste", "/account/settings?sheet=wishlist", "Benachrichtigungen"],
   ["Profil: Bearbeiten", "/account/profile?sheet=profile", "Profil"],
 ];

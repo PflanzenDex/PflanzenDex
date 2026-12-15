@@ -37,16 +37,15 @@ const side = (extra: Record<string, unknown> = {}) =>
 const show = (extra: Record<string, unknown> = {}) =>
   render(<SwapCard s={side(extra)} busy={false} onAnswer={vi.fn()} onHandover={vi.fn()} />);
 
-describe("US-QS-32 · SG-LIST-01 a swap card on a phone is dense enough for two whole rows", () => {
-  it("US-QS-32 · SG-LIST-01 the status stands in the title row, so a request of mine needs no row for it", () => {
+describe("US-QS-32 #2050 · SG-LIST-01 the body of a request's page is dense enough for a phone", () => {
+  it("US-QS-32 #2050 the page's heading names the plant, so the body starts with the state and does not repeat the species", () => {
     show();
-    const status = screen.getByText("Angefragt");
-    const title = status.previousElementSibling as HTMLElement;
-    expect(title.className).toContain("font-semibold");
-    expect(status.parentElement?.contains(screen.getByText(/Aloe/))).toBe(true);
+    expect(screen.getByText("Angefragt")).toBeTruthy();
+    expect(screen.queryByText(/Echte Aloe/)).toBeNull();
+    expect(screen.queryByText(/Aloe vera/)).toBeNull();
   });
 
-  it("US-QS-32 · SG-LIST-01 the answer buttons are 44 px touch targets (SG-TOUCH-01), not 48 px, and stay next to each other", () => {
+  it("US-QS-32 · SG-LIST-01 the answer buttons are 44 px touch targets (SG-TOUCH-01), not 48 px, and the first two stay next to each other", () => {
     show();
     for (const name of [/^Annehmen/, /^Ablehnen/, /^Anderes vorschlagen/]) {
       const button = screen.getByRole("button", { name });
@@ -57,44 +56,46 @@ describe("US-QS-32 · SG-LIST-01 a swap card on a phone is dense enough for two 
     expect(screen.getByRole("button", { name: /^Ablehnen/ }).className).toContain("flex-1");
   });
 
-  it("US-QS-32 · SG-LIST-01 the title row wraps, so at 200 % text a long name puts the status under it instead of widening the card", () => {
-    show();
-    const row = screen.getByText("Angefragt").parentElement as HTMLElement;
-    expect(row.className).toContain("flex-wrap");
-    expect(row.className).toContain("min-w-0");
+  it("US-QS-32 #2004 · SG-LIST-01 the card can shrink and its words wrap, so at 200 % text a long name or friend never widens the page", () => {
+    const { container } = show({ otherName: "Dr Seed Zwei mit einem sehr langen Namen" });
+    const card = container.firstElementChild as HTMLElement;
+    expect(card.className).toContain("min-w-0");
+    expect(card.className).toContain("break-words");
   });
 
-  it("US-QS-32 · SG-LIST-01 the recipient's withdraw button keeps a row of its own below the facts", () => {
+  it("US-QS-32 · SG-LIST-01 the recipient's withdraw button is a 44 px target of its own below the facts", () => {
     show({ role: "recipient" });
-    expect(screen.getByRole("button", { name: /Anfrage zurückziehen/ })).toBeTruthy();
-    expect(screen.getByText("Angefragt").parentElement?.className).toContain("justify-between");
-    expect(screen.getByRole("button", { name: /Anfrage zurückziehen/ }).className).toContain(
-      "min-h-[44px]",
-    );
+    const withdraw = screen.getByRole("button", { name: /Anfrage zurückziehen/ });
+    expect(withdraw.className).toContain("min-h-[44px]");
+    expect(withdraw.className).toContain("w-full");
+  });
+
+  it("US-QS-32 #2051 · SG-BTN-02 the card of a waiting request has exactly one filled button", () => {
+    show();
+    const filled = screen
+      .getAllByRole("button")
+      .filter((b) => b.className.split(/\s+/).includes("bg-primary"));
+    expect(filled.map((b) => b.textContent)).toEqual(["Annehmen"]);
   });
 });
 
-describe("US-SOZ-04 SN-1 SN-2 a swap card names the species it is given", () => {
-  it("US-SOZ-04 SN-1 the giver's own card of a private proposal still shows its species, and the counter-offer reads 'unbekannte Art'", () => {
+describe("US-SOZ-04 SN-1 SN-2 a swap card names the counter-offer it is given", () => {
+  it("US-SOZ-04 SN-1 the giver's own card of a private proposal reads the counter-offer as 'unbekannte Art'", () => {
     show({
       speciesLatin: "Privatus annae",
       speciesGerman: "Annas Geheimart",
       counterName: "unbekannte Art",
     });
-    expect(screen.getByText("Annas Geheimart")).toBeTruthy();
-    expect(screen.queryByText("Art unbekannt")).toBeNull();
     expect(screen.getByText("Gegenangebot: unbekannte Art")).toBeTruthy();
   });
 
-  it("US-SOZ-04 SN-1 the recipient's card of that offer has no species name and says so, and keeps the name of its own counter species", () => {
+  it("US-SOZ-04 SN-1 the recipient's card keeps the name of its own counter species", () => {
     show({
       role: "recipient",
       speciesLatin: null,
       speciesGerman: null,
       counterName: "Bens Geheimart",
     });
-    expect(screen.getByText("Art unbekannt")).toBeTruthy();
-    expect(screen.queryByText("Annas Geheimart")).toBeNull();
     expect(screen.getByText("Gegenangebot: Bens Geheimart")).toBeTruthy();
   });
 });

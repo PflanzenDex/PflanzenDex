@@ -55,9 +55,9 @@ function Current(props: CurrentProps) {
           before at its three gaps, gives 12 of them back (US-QS-15, issue 2611). */}
       <div className="flex items-center justify-center gap-2">
         <p aria-live="polite" className="m-0 text-center text-sm text-muted-foreground">
-          {`Karte ${s.pos + 1} von ${s.round.length}`}
+          {t("deck.counter", { pos: s.pos + 1, total: s.round.length })}
         </p>
-        <DeckHelp friend={c.ownerName} />
+        <DeckHelp />
       </div>
       {s.notice !== null && (
         <p role="status" className="m-0 text-center text-sm">
@@ -120,6 +120,8 @@ export function MatchDeck(props: {
   const lists = (
     <AnswerLists
       entries={s.entries}
+      // The end card carries the action for the cards for later itself while nothing is requested (issue 2769 item 7).
+      laterAction={current !== undefined || s.requested > 0}
       busy={busy}
       onShowLater={() => dispatch({ type: "again" })}
       onReconsider={(offerId) => takeBack(offerId, { type: "reconsider", offerId })}

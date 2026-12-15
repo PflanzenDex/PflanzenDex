@@ -11,7 +11,7 @@
     {
       "id": "kosten",
       "destination": "account",
-      "file": "packages/web/src/account/operator/operator-page/operator-page.tsx",
+      "file": "packages/web/src/account/operator/operator-numbers/operator-numbers.tsx",
       "class": "fill-in",
       "endsWith": "Kosten sichern"
     },
@@ -161,13 +161,6 @@
       "file": "packages/web/src/privacy/export-card/export-card.tsx",
       "class": "confirm",
       "endsWith": "Daten herunterladen"
-    },
-    {
-      "id": "end-friendship",
-      "destination": "social",
-      "file": "packages/web/src/social/pages/friend-collection/parts/friend-end/friend-end.tsx",
-      "class": "confirm",
-      "endsWith": "Beenden"
     },
     {
       "id": "add",

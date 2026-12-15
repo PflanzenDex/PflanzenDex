@@ -1,0 +1,13 @@
+{
+  "label.softLeaf": "Weichblättrige C3-Pflanze (sonnenliebend)",
+  "label.locationHint": "Standort-Hinweis",
+  "label.wateringHint": "Gießhinweis",
+  "label.substrate": "Substrat",
+  "label.pruning": "Rückschnitt",
+  "label.growthHacks": "Wuchs-Hacks",
+  "label.botanicalStory": "Botanische Story",
+  "label.source": "Quelle",
+  "label.dormancy": "Ruhephase",
+  "soft.yes": "Ja",
+  "soft.no": "Nein"
+}

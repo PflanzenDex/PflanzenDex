@@ -62,8 +62,8 @@ beforeAll(async () => {
   await createFixtureSpeciesAt();
   for (const id of [gone, stays, partner, leaving])
     await admin.query("insert into account (id) values ($1)", [id]);
-  await fillAccountWithFixtures(pool, FIXTURES, gone);
-  await fillAccountWithFixtures(pool, FIXTURES, stays);
+  await fillAccountWithFixtures(pool, FIXTURES, gone, admin);
+  await fillAccountWithFixtures(pool, FIXTURES, stays, admin);
   await createCatalogContributions(admin, gone, { shared, proposal });
 });
 afterAll(async () => {

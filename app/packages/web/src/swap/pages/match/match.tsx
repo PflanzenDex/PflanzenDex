@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { EXCHANGE_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { entityKey, type Response, useRepeatKey } from "../../../shared/data";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { NO_NOTE, type DeckNoteHost } from "@/shared/patterns/elements/swipe-card/deck-note";
 import {
@@ -13,12 +14,15 @@ import {
 } from "../../api/match-api";
 import { MatchDeck } from "./match-deck/match-deck";
 import { DeckSkeleton } from "./match.skeleton";
+import table from "../../swap.de.json";
+
+const t = texts(table);
 
 type Token = () => Promise<string | undefined>;
 const KEY = ["swap", "match"] as const;
 const SIGN_IN_NEEDED = {
   ok: false as const,
-  error: { code: "access.not_signed_in", text: "Bitte melde dich an." },
+  error: { code: "access.not_signed_in", text: t("match.signInNeeded") },
 };
 
 /** The writes of the deck, each with a fresh token; without a token they answer "sign in" (P-10). */
@@ -27,39 +31,39 @@ function useWrites(api: string, token: Token) {
   const keys = useRepeatKey();
   const yes = useCallback(
     async (offerId: string, counter: string | null): ReturnType<typeof answerYes> => {
-      const t = await token();
-      return t
+      const tk = await token();
+      return tk
         ? keys.run(
-            (key) => answerYes(api, t, { offerId, counterSpecimenId: counter }, { key }),
+            (key) => answerYes(api, tk, { offerId, counterSpecimenId: counter }, { key }),
             entityKey("offer", offerId, `yes:${counter}`),
           )
         : (SIGN_IN_NEEDED as Response<never>);
     },
-    [api, token],
+    [api, token, keys],
   );
   const answer = useCallback(
     async (offerId: string, a: "no" | "later") => {
-      const t = await token();
-      return t
+      const tk = await token();
+      return tk
         ? keys.run(
-            (key) => saveAnswer(api, t, { offerId, answer: a }, { key }),
+            (key) => saveAnswer(api, tk, { offerId, answer: a }, { key }),
             entityKey("offer", offerId, `answer:${a}`),
           )
         : (SIGN_IN_NEEDED as Response<never>);
     },
-    [api, token],
+    [api, token, keys],
   );
   const undo = useCallback(
     async (offerId: string) => {
-      const t = await token();
-      return t
+      const tk = await token();
+      return tk
         ? keys.run(
-            (key) => undoAnswer(api, t, offerId, { key }),
+            (key) => undoAnswer(api, tk, offerId, { key }),
             entityKey("offer", offerId, "undo"),
           )
         : (SIGN_IN_NEEDED as Response<never>);
     },
-    [api, token],
+    [api, token, keys],
   );
   return { yes, answer, undo };
 }
@@ -78,7 +82,7 @@ export function MatchPage(props: {
 }) {
   const { api, token } = props;
   const withNote = props.noteHost ?? NO_NOTE;
-  const load = useCallback((t: string) => loadMatchDeck(api, t), [api]);
+  const load = useCallback((tk: string) => loadMatchDeck(api, tk), [api]);
   const { yes, answer, undo } = useWrites(api, token);
   return (
     // One screen (US-QS-15, DS-61): the deck fills the frame, so the card takes the free height and the page does not scroll;
@@ -86,8 +90,8 @@ export function MatchPage(props: {
     <div className="flex min-h-0 min-w-0 flex-col">
       <FullView
         headingId="match-page-title"
-        title="Passende Angebote"
-        back={{ label: "Zurück zur Tauschbörse", to: EXCHANGE_PATH }}
+        title={t("match.title")}
+        back={{ label: t("match.back"), to: EXCHANGE_PATH }}
       >
         {/* The host asks for the note while the deck loads, so the two requests run side by side (US-TAU-02). */}
         {withNote(({ note, decided }) => (
@@ -95,8 +99,8 @@ export function MatchPage(props: {
             queryKey={KEY}
             token={token}
             load={load}
-            loadingText="Angebote werden geladen …"
-            loadingFallback={<DeckSkeleton label="Angebote werden geladen …" />}
+            loadingText={t("match.loading")}
+            loadingFallback={<DeckSkeleton label={t("match.loading")} />}
             fresh
           >
             {(deck: DeckData) => (

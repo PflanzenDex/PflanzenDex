@@ -13,7 +13,7 @@ export function Filters(props: { value: ExchangeFilters; onChange: (v: ExchangeF
   return (
     <div className="flex flex-wrap items-center gap-x-3">
       <label className="grid gap-1 text-sm font-semibold">
-        <span className="sr-only">{t("friends.typeLabel")}</span>
+        {t("friends.typeLabel")}
         <Select
           value={value.type}
           onChange={(e) => props.onChange({ ...value, type: e.target.value as OfferType | "" })}

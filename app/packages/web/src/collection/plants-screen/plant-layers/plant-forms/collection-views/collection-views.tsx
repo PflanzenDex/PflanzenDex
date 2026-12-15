@@ -10,6 +10,8 @@ import { useListActions, type ListActions } from "../../../../specimens/hooks/us
 import type { CardPages } from "../../../../specimens/cards/use-card-pages";
 import type { FormAddress } from "../address/form-address";
 import { usePlantPageId } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { ZonePlantsPage } from "../../../../insights/zone-plants-page/zone-plants-page";
+import { useZoneList } from "../../../../insights/zone-plants-page/use-zone-list";
 
 /**
  * A close of a form by its own control goes through the address: with unsaved input it asks first (US-QS-15). The state
@@ -119,6 +121,10 @@ function List(p: {
   const { handlers } = useListActions(api, token, p.actions, plants.cards);
   // The address names the plant whose page shows in place of the list (FX-41.2).
   const plantId = usePlantPageId();
+  // ... or the list of the plants behind a row of the sheet "Lichtzonen", which shows in place of the plants (US-LIC-05).
+  const zoneList = useZoneList();
+  if (zoneList !== null && plantId === null)
+    return <ZonePlantsPage id={zoneList} distribution={data.distribution} />;
   return (
     <>
       <PlantsScreen

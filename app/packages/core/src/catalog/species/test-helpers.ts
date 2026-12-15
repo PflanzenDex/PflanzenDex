@@ -100,6 +100,15 @@ export class InMemorySpecies implements SpeciesStore {
     return hit.sort((a, b) => a.latinName.localeCompare(b.latinName));
   }
 
+  async latinCandidates(userId: string, minLength: number, maxLength: number) {
+    return this.visible(userId)
+      .filter(
+        (z) =>
+          isApproved(z) && latinKeyOf(z).length >= minLength && latinKeyOf(z).length <= maxLength,
+      )
+      .map((z) => ({ id: z.id, latinName: z.latinName, norm: latinKeyOf(z) }));
+  }
+
   async find(userId: string, id: string): Promise<Species | null> {
     const z = this.visible(userId).find((x) => x.id === id);
     return z ? this.asValue(userId, z) : null;

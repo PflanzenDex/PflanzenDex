@@ -30,9 +30,9 @@ import {
 } from "@/shared/patterns/navigation/page-header/page-title/page-title";
 import { cn } from "@/shared/lib/utils";
 import { useTitleGone } from "@/shared/patterns/navigation/page-header/large-title/title-gone";
-import { TodaySkeletonBody } from "@/today";
+import { TodaySkeletonBody } from "@/shared/patterns/skeletons/today-skeleton-body/today-skeleton-body";
+import { FriendsPageBody } from "@/shared/patterns/skeletons/friends-page-body/friends-page-body";
 import { OperatorRouteBody } from "@/account";
-import { FriendsPageBody } from "@/social";
 import { DiscoverBody } from "@/app/destinations/discover-area/discover-body/discover-body";
 import { discoverViewOf, useSuggestionsOn } from "@/app/destinations/discover-area/discover-mode";
 import { readStored } from "@/shared/platform/browser/storage";

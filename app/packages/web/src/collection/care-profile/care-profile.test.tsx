@@ -81,15 +81,18 @@ const puts = (fetchFn: ReturnType<typeof fakeServer>) =>
   fetchFn.mock.calls.filter(([, init]) => init?.method === "PUT");
 const sent = (fetchFn: ReturnType<typeof fakeServer>) =>
   puts(fetchFn).map(([, init]) => JSON.parse(String(init?.body)) as unknown);
-const withRouter = (ui: ReactNode) => <MemoryRouter>{ui}</MemoryRouter>;
+const withRouter = (ui: ReactNode, at = "/") => (
+  <MemoryRouter initialEntries={[at]}>{ui}</MemoryRouter>
+);
 /** In a sheet, a dialog or a pane (`LayerScope`) the fields stand in one list as on a page: a layer never pages (US-QS-15, SG-LIST-01, issue 2418). */
 let inLayer = false;
-const open = () =>
+const open = (at = "/") =>
   render(
     withRouter(
       <LayerScope.Provider value={inLayer}>
         <CareProfileSection api="http://api" token={token} speciesId="s1" />
       </LayerScope.Provider>,
+      at,
     ),
   );
 /** What a save or a reset says. */
@@ -159,6 +162,20 @@ describe("US-BES-09 the care profile page shows the catalog value and my deviati
       await screen.findByRole("button", { name: "Lichtbedarf eintragen für „Bogenhanf“" }),
     );
     expect(document.activeElement).toBe(screen.getByLabelText("Lichtzone für „Bogenhanf“"));
+  });
+
+  it("US-LIC-05 · F-0131 the link 'Lichtbedarf eintragen' of another view lands on the zone choice: it has the focus at once", async () => {
+    fakeServer({ entries: [{ ...entry({ lightZone: none() }), lightNeedUnknown: true }] });
+    open("/collection/species/s1?sheet=care&field=lichtbedarf");
+    const zoneChoice = await screen.findByLabelText("Lichtzone für „Bogenhanf“");
+    expect(document.activeElement).toBe(zoneChoice);
+  });
+
+  it("US-LIC-05 without the landing in the address the focus stays where it is, also for an unknown light need", async () => {
+    fakeServer({ entries: [{ ...entry({ lightZone: none() }), lightNeedUnknown: true }] });
+    open("/collection/species/s1?sheet=care");
+    const zoneChoice = await screen.findByLabelText("Lichtzone für „Bogenhanf“");
+    expect(document.activeElement).not.toBe(zoneChoice);
   });
 
   it("US-BES-09 shows per species the catalog values and what I can deviate in, and says it is private", async () => {

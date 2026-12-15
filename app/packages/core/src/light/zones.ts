@@ -1,6 +1,7 @@
 import { defineOperation, appError, failed, ok, type Result, shape } from "../kernel";
 import { zoneUpdateSchema, zoneIdSchema, zoneSchema } from "./fields";
 import { LIMITS, type LightZone, type ZoneUsage, type ZoneStore, type ZoneValues } from "./types";
+import { zoneUsersOf } from "./zone-users";
 
 /** Default light zones from the specification (03-light-and-locations.md), applies to new accounts. */
 export const ZONE_DEFAULT: readonly ZoneValues[] = [
@@ -151,8 +152,7 @@ export const lightZoneUpdate = (zones: ZoneStore) =>
  * `usages` are all sources that can occupy a zone (locations, later specimens and species).
  */
 export const lightZoneDelete = (zones: ZoneStore, usages: readonly ZoneUsage[]) => {
-  const user = async (userId: string, id: string) =>
-    (await Promise.all(usages.map((q) => q.user(userId, id)))).flat();
+  const user = (userId: string, id: string) => zoneUsersOf(usages, userId, id);
   const occupied = async (userId: string, id: string) =>
     failed(appError("light_zone.in_use", { data: await user(userId, id) }));
   return defineOperation({

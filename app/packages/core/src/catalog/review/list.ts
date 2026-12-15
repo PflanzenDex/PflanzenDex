@@ -1,6 +1,7 @@
 import { appError, failed, ok, type Result } from "../../kernel";
 import { checkApprovalReadiness, type ApprovalIssue } from "./approval";
 import { normalize, withExactBeyondCap, type Species, type SpeciesStore } from "../species";
+import { editDistanceWithin, NEAR_SPELLING_MAX_DISTANCE } from "../species/naming/distance";
 import {
   isApprovedSpecies,
   OPEN,
@@ -17,6 +18,16 @@ export interface SimilarSpecies {
   readonly matchedOn: string;
 }
 
+/**
+ * An approved species whose Latin name is one or two characters away from the proposal's (Q-164, issue 2081): a hint
+ * only, nothing is blocked by it. `distance` is the number of single-character edits.
+ */
+export interface NearSpelling {
+  readonly id: string;
+  readonly latinName: string;
+  readonly distance: number;
+}
+
 export interface ReviewEntry {
   readonly reviewCase: ReviewCase;
   /** The proposed profile; `null` for kinds other than species or if the content is gone. */
@@ -26,6 +37,8 @@ export interface ReviewEntry {
   /** Why it cannot be approved yet (missing fields, missing source). */
   readonly issues: readonly ApprovalIssue[];
   readonly similar: readonly SimilarSpecies[];
+  /** Near-spelling duplicates (Q-164); the merge target of the reviewer's "Mit … zusammenführen" (US-BES-10). */
+  readonly nearSpelling: readonly NearSpelling[];
 }
 
 export interface ReviewList {
@@ -44,6 +57,29 @@ function nameIssues(content: Species, similar: readonly SimilarSpecies[]): Appro
   return similar.some((s) => normalize(s.latinName) === key)
     ? [{ field: "latinName", reason: "name_approved" }]
     : [];
+}
+
+/** The approved species whose normalized Latin name is one or two edits away (Q-164); an equal name is not here. */
+async function nearSpellingOf(
+  species: SpeciesStore,
+  userId: string,
+  s: Species,
+): Promise<NearSpelling[]> {
+  const key = normalize(s.latinName);
+  if (key === "") return [];
+  const window = NEAR_SPELLING_MAX_DISTANCE;
+  const candidates = await species.latinCandidates(
+    userId,
+    Math.max(0, key.length - window),
+    key.length + window,
+  );
+  const near: NearSpelling[] = [];
+  for (const c of candidates) {
+    const distance = c.id === s.id ? null : editDistanceWithin(key, c.norm, window);
+    if (distance !== null && distance > 0)
+      near.push({ id: c.id, latinName: c.latinName, distance });
+  }
+  return near.sort((a, b) => a.distance - b.distance || a.latinName.localeCompare(b.latinName));
 }
 
 async function similarTo(species: SpeciesStore, userId: string, s: Species) {
@@ -84,6 +120,7 @@ export async function catalogList(
           : null;
       const open = OPEN.includes(reviewCase.status);
       const similar = content && open ? await similarTo(species, userId, content) : [];
+      const nearSpelling = content && open ? await nearSpellingOf(species, userId, content) : [];
       return {
         reviewCase,
         species: content,
@@ -93,6 +130,7 @@ export async function catalogList(
             ? [...checkApprovalReadiness(content), ...nameIssues(content, similar)]
             : [],
         similar,
+        nearSpelling,
       };
     }),
   );

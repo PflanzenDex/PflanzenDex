@@ -2,19 +2,20 @@ import type { Control } from "react-hook-form";
 import { FormMoreFields } from "@/shared/ui/form.more-fields";
 import { AreaField, TextField } from "../field-controls/field-controls";
 import { LightStepFields } from "../required-fields/required-fields";
+import { FIELD_LABELS } from "../../shared/proposal-fields";
 import type { ProposalFields } from "../../shared/schemas";
 
-const TEXTS: [name: keyof ProposalFields, label: string, help?: string][] = [
-  ["germanName", "Deutscher Name"],
-  ["englishName", "Englischer Name"],
-  ["familyGerman", "Familie (deutsch)"],
-  ["familyLatin", "Familie (lateinisch)"],
-  ["locationHint", "Standort-Hinweis", "z. B. „Fensterbank kühl“"],
-  ["wateringHint", "Gießhinweis", "ein Satz"],
-  ["substrate", "Substrat", "ein Satz"],
-  ["pruning", "Rückschnitt", "ein Satz"],
-  ["growthHacks", "Wuchs-Hacks", "ein Satz"],
-  ["source", "Quelle", "Woher stammen die Angaben? Für die Freigabe nötig."],
+const TEXTS: [name: keyof ProposalFields, help?: string][] = [
+  ["germanName"],
+  ["englishName"],
+  ["familyGerman"],
+  ["familyLatin"],
+  ["locationHint", "z. B. „Fensterbank kühl“"],
+  ["wateringHint", "ein Satz"],
+  ["substrate", "ein Satz"],
+  ["pruning", "ein Satz"],
+  ["growthHacks", "ein Satz"],
+  ["source", "Woher stammen die Angaben? Für die Freigabe nötig."],
 ];
 
 /** Every optional field of step 2: the light demand and the details. A value or a refusal in one opens "Mehr Angaben". */
@@ -33,12 +34,12 @@ const OPTIONAL: readonly (keyof ProposalFields)[] = [
 function DetailFields({ control }: { control: Control<ProposalFields> }) {
   return (
     <>
-      {TEXTS.map(([name, label, help]) => (
+      {TEXTS.map(([name, help]) => (
         <TextField
           key={name}
           control={control}
           name={name}
-          label={label}
+          label={FIELD_LABELS[name]}
           optional
           maxLength={200}
           autoComplete="off"
@@ -48,15 +49,16 @@ function DetailFields({ control }: { control: Control<ProposalFields> }) {
       <TextField
         control={control}
         name="dormancyFrom"
-        label="Ruhephase von (Monat-Tag)"
+        label={FIELD_LABELS.dormancyFrom}
         optional
         inputMode="numeric"
         placeholder="11-15"
+        help="Monat und Tag, z. B. 11-15."
       />
       <TextField
         control={control}
         name="dormancyUntil"
-        label="Ruhephase bis (Monat-Tag)"
+        label={FIELD_LABELS.dormancyUntil}
         optional
         inputMode="numeric"
         placeholder="02-28"
@@ -65,7 +67,8 @@ function DetailFields({ control }: { control: Control<ProposalFields> }) {
       <AreaField
         control={control}
         name="synonyms"
-        label="Synonyme (eins pro Zeile)"
+        label={FIELD_LABELS.synonyms}
+        help="Eins pro Zeile."
         optional
         wide
         rows={2}
@@ -73,7 +76,7 @@ function DetailFields({ control }: { control: Control<ProposalFields> }) {
       <AreaField
         control={control}
         name="botanicalStory"
-        label="Botanische Story"
+        label={FIELD_LABELS.botanicalStory}
         optional
         wide
         rows={3}

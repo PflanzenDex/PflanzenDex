@@ -24,6 +24,12 @@ export { OperatorRouteBody } from "./operator/operator-page/operator-page.skelet
 export const OperatorPage = lazyPage(() =>
   import("./operator/operator-page/operator-page").then((m) => ({ default: m.OperatorPage })),
 );
+/** The read views below "Betreiber" (`/operator/zahlen`, `/operator/einstieg`, `/operator/fristen`), pages of their own. */
+export const OperatorSectionPage = lazyPage(() =>
+  import("./operator/operator-section/operator-section").then((m) => ({
+    default: m.OperatorSectionPage,
+  })),
+);
 export { AppError, Loading, Welcome } from "./views/views";
 /** Parts of "Konto" only: they load with their section (DS-08, QG-U6). */
 export const ProfilePage = lazyPage(() =>

@@ -179,18 +179,21 @@ export function useParentBack(
 }
 
 /**
- * The chevron of a list of "Heute" (US-QS-18, SG-NAV-05, DS-58): "Zurück zu Heute", with the target of system Back. When the app
- * pushed the page it goes one entry back; for a direct link, or a reload with no entry of the app below, it replaces the page by
- * "Heute", so it never leaves the app.
+ * The chevron of a page that leads back to one fixed place (SG-NAV-05, DS-58): "Zurück zu Konto". When the app pushed the page
+ * it goes one entry back; for a direct link or a reload with no entry of the app below, it replaces the page by the place.
  */
-export function useTodayBack(): { label: string; onBack: () => void } {
+export function usePlaceBack(label: string, address: string) {
   const navigate = useNavigate();
   const { state } = useLocation();
   return {
-    label: t("back.today"),
+    label,
     onBack: () => {
       if (inAppBelow(state)) void navigate(-1);
-      else void navigate(PATHS.today, { replace: true });
+      else void navigate(address, { replace: true });
     },
   };
 }
+
+/** The chevrons of the lists of "Heute" and of the Prüfliste and Betreiber pages of "Konto" (US-QS-18, US-BES-10, US-ACC-05). */
+export const useTodayBack = () => usePlaceBack(t("back.today"), PATHS.today);
+export const useAccountBack = () => usePlaceBack(t("back.account"), PATHS.account);

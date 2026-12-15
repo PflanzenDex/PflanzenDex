@@ -4,6 +4,13 @@ import type { Fixtures } from "../kernel/index.ts";
 // Tables of the `catalog` module (FR-QG-07).
 export const FIXTURES_CATALOG: Fixtures = {
   review_case: () => ({ object_kind: "species", object_id: randomUUID(), status: "proposal" }),
+  // The log has no foreign key to the case (it outlives the case row, P-10), so the case id is free here.
+  review_decision: () => ({
+    case_id: randomUUID(),
+    decision: "approval_taken_back",
+    reason: "Fixture",
+    decided_by: null,
+  }),
   // The species is the fixed example species of the collection fixtures (global reference table, AB-10).
   catalog_correction: () => ({
     species_id: "00000000-0000-4000-8000-00000000fa01",

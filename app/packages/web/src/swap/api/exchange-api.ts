@@ -15,6 +15,11 @@ export interface ExchangeFilters {
   readonly lack: boolean;
 }
 
+/** The filter of the list and the page of one offer of a friend share this unfiltered key family (US-QS-32). */
+export const friendOffersKey = (filters: ExchangeFilters) =>
+  ["swap", "friend-offers", filters.type, filters.lack] as const;
+export const NO_FILTERS: ExchangeFilters = { type: "", lack: false };
+
 /** What the list of friends' offers shows: the offers and my own shared specimens for a counter-offer (US-SOZ-09). */
 export interface FriendOffersData {
   readonly offers: readonly ExchangeOffer[];

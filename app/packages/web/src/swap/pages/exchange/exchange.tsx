@@ -1,7 +1,6 @@
 import { useCallback } from "react";
-import { RefusalClose } from "@/shared/patterns/states/banner/banner";
 import { Link, useSearchParams } from "react-router";
-import type { OfferView } from "@pflanzendex/core";
+import { Plus } from "lucide-react";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
 import {
   LayerHost,
@@ -12,10 +11,9 @@ import { dropPageParts, PAGE_PARAM } from "@/shared/patterns/responsive/entry-li
 import { Button } from "@/shared/ui/button";
 import { useSay } from "@/shared/platform/announcer/use-say";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
-import { errorText } from "@/shared/lib/error-text";
-import { entityKey, useInvalidate, useWriteAction } from "../../../shared/data";
+import { useInvalidate } from "../../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
-import { loadExchange, withdrawOffer, type ExchangeData } from "../../api/offers-api";
+import { loadExchange, OFFERS_KEY, type ExchangeData } from "../../api/offers-api";
 import { SwapRequests } from "../../parts/swap-requests/swap-requests";
 import { FriendOffers } from "../../parts/friend-offers/friend-offers";
 import { SwapHistory } from "../../parts/swap-history/swap-history";
@@ -27,7 +25,6 @@ import table from "../../swap.de.json";
 
 const t = texts(table);
 
-const KEY = ["swap", "offers"] as const;
 type Token = () => Promise<string | undefined>;
 
 const OFFER_LAYER = "offer";
@@ -54,43 +51,33 @@ function usePart(): [Part, (value: Part) => void] {
   return [part, choose];
 }
 
-/** "Zum Tausch anbieten" next to the heading: it opens the layer `?sheet=offer` that the loaded page holds. */
-function OfferOpener() {
+/**
+ * The "+" in the bar (SG-HEAD-05, Q-71): named after what it does, "Zum Tausch anbieten". It opens the layer `?sheet=offer` that
+ * the loaded page holds, and it is the same step as the one of the empty list.
+ */
+function OfferAction() {
   const layer = useLayer(OFFER_LAYER);
   return (
     <Button
       type="button"
-      variant="tinted"
-      size="touch"
-      className="w-auto"
+      size="icon"
+      aria-label={t("exchange.offer")}
       aria-haspopup="dialog"
       onClick={(event) => layer.openLayer(event.currentTarget)}
     >
-      {t("exchange.offer")}
+      <Plus aria-hidden="true" className="size-5" />
     </Button>
   );
 }
 
 function Body(props: { data: ExchangeData; api: string; token: Token; onWritten: () => void }) {
   const { api } = props;
-  const withdraw = useWriteAction(props.token, props.onWritten);
   const layer = useLayer(OFFER_LAYER);
   const say = useSay();
   const [part, choose] = usePart();
   return (
     // The part's list takes the free height of the page, page by page (US-QS-20, issue 1157).
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-      {withdraw.message && (
-        <p role="status" className="rounded-lg border border-border p-3">
-          {withdraw.message}
-        </p>
-      )}
-      {withdraw.error && (
-        <p role="alert" className="rounded-lg border border-destructive p-3 text-destructive">
-          {errorText(withdraw.error.code)}
-          <RefusalClose error={withdraw.error} />
-        </p>
-      )}
       <div className="flex flex-wrap items-center gap-2">
         <SegmentedControl
           label={t("exchange.parts")}
@@ -102,14 +89,8 @@ function Body(props: { data: ExchangeData; api: string; token: Token; onWritten:
       {part === "mine" && (
         <OfferList
           offers={props.data.offers}
-          busy={withdraw.running}
-          onWithdraw={(o: OfferView) =>
-            void withdraw.run(
-              (t, opts) => withdrawOffer(api, t, o.id, opts),
-              t("exchange.withdrawn", { name: o.specimenName ?? t("exchange.plant") }),
-              entityKey("offer", o.id, "withdraw"),
-            )
-          }
+          access={{ api, token: props.token }}
+          onOffer={(button) => layer.openLayer(button)}
         />
       )}
       {part === "requests" && <SwapRequests api={api} token={props.token} />}
@@ -139,7 +120,7 @@ function Body(props: { data: ExchangeData; api: string; token: Token; onWritten:
  */
 export function ExchangePage(props: { api: string; token: Token }) {
   const { api, token } = props;
-  const reload = useInvalidate(KEY);
+  const reload = useInvalidate(OFFERS_KEY);
   const load = useCallback((t: string) => loadExchange(api, t), [api]);
   return (
     // One screen (US-QS-15, issue 1157): the frame fills the window and the lists page by the free height.
@@ -148,16 +129,16 @@ export function ExchangePage(props: { api: string; token: Token }) {
         headingId="exchange-title"
         title={t("exchange.title")}
         back={{ label: t("exchange.back"), to: "/friends" }}
-        action={<OfferOpener />}
+        actions={[<OfferAction key="offer" />]}
       >
         <div>
           <Button asChild variant="plain" size="touch" className="w-auto">
             <Link to="/friends/match">{t("exchange.match")}</Link>
           </Button>
         </div>
-        <p className="hidden text-muted-foreground md:block">{t("exchange.privacy")}</p>
+        <p className="text-sm text-muted-foreground">{t("exchange.privacy")}</p>
         <LoadFrame
-          queryKey={KEY}
+          queryKey={OFFERS_KEY}
           token={token}
           load={load}
           loadingText={t("exchange.loading")}

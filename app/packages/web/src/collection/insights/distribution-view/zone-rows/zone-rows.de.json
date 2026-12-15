@@ -1,0 +1,9 @@
+{
+  "zones.label": "Pflanzen je Lichtzone",
+  "apart.label": "Stecklingslicht und nicht mitgezählte Pflanzen",
+  "thinnest": "am leersten",
+  "specimens.one": "{count} Pflanze",
+  "specimens.other": "{count} Pflanzen",
+  "uncounted.one": "{count} Pflanze nicht mitgezählt",
+  "uncounted.other": "{count} Pflanzen nicht mitgezählt"
+}

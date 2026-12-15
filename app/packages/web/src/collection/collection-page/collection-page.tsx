@@ -5,6 +5,7 @@ import { CollectionPageSkeleton } from "./collection-page.skeleton";
 import { PageFrame, Plain } from "../specimens/cards/parts/parts";
 import type { Props } from "./collection-props";
 import { COLLECTION_KEY, useCollection, useHostReport } from "../specimens/hooks/use-collection";
+import { useZoneList } from "../insights/zone-plants-page/use-zone-list";
 import { useArchive } from "../specimens/hooks/use-archive";
 import { useRepot } from "../specimens/hooks/use-repot";
 import { useMarker } from "../markers/marker/use-marker";
@@ -45,7 +46,9 @@ export function CollectionPage(props: Props) {
   const zoned = useLightZone(api, token, afterAction, say);
   const hooks = { potted, marked, caught, zoned };
   const opened = [potted.open, marked.open, caught.open, zoned.open];
-  useHostReport(props.host, request.value?.summary.total, opened.some(Boolean));
+  // A list behind a row of the sheet "Lichtzonen" is a full view with its own heading, like a form (US-LIC-05).
+  const zoneList = useZoneList() !== null;
+  useHostReport(props.host, request.value?.summary.total, opened.some(Boolean) || zoneList);
   useFormMirrors({
     form,
     plant: formPlant,

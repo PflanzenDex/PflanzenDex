@@ -24,7 +24,7 @@ import {
 } from "../types";
 
 // The reason is optional in the schema; whether it is required depends on the status (see run).
-const reasonField = (value: unknown): string | null | ErrorDetail => {
+export const reasonField = (value: unknown): string | null | ErrorDetail => {
   if (value === undefined || value === null || value === "") return null;
   if (typeof value === "string" && value.trim().length <= REASON_MAX) return value.trim() || null;
   return { field: "reason", code: "input.invalid" };
