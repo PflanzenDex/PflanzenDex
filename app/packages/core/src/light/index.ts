@@ -7,6 +7,7 @@ export {
   lightZoneDelete,
   lightZoneDefault,
 } from "./zones";
+export { lightZoneUsersOf } from "./zone-users";
 export {
   LOCATION_DEFAULT,
   locationDefault,

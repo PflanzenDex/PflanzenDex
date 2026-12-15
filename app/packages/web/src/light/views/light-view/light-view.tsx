@@ -58,6 +58,8 @@ export interface LightActions {
   locationRestore: (id: string, e: LocationInput, back: LocationBack) => AppError;
   /** What stands at the location: its plants, sensors and care profiles (Q-139). */
   locationUsers: (id: string) => Promise<Response<readonly ZoneUser[]>>;
+  /** What uses the zone: its locations, plants and other entries; the sheet reads it when it opens (issue 1917). */
+  zoneUsers: (id: string) => Promise<Response<readonly ZoneUser[]>>;
   zoneDerive: Derive;
 }
 
@@ -92,6 +94,7 @@ export function LightView(props: {
           zone={z}
           onUpdate={(e) => actions.zoneUpdate(z.id, e)}
           onDelete={() => zoneResults.remove(z)}
+          loadUsers={() => actions.zoneUsers(z.id)}
         />
       ))}
       {data.locations.map((s) => (

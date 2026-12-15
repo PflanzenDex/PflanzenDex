@@ -7,10 +7,12 @@ import { effectiveZone, zoneOverrides, type ZoneContext } from "../placement/eff
 import { speciesDisplayName } from "../shared/name";
 import { distributionHint } from "./distribution-hint";
 import type {
-  NotCounted,
   Distribution,
+  DistributionCounts,
   DistributionDependencies,
   LightNeedGap,
+  UncountedPlant,
+  ZonePlant,
 } from "./distribution-types";
 import { isActive, SPECIMEN_STATUS_CUTTING, type SpecimenRow } from "../shared/types";
 
@@ -43,9 +45,47 @@ function needGap(species: Species | null | undefined): LightNeedGap | null {
   return { speciesId: species.id, speciesName: speciesDisplayName(species) };
 }
 
+const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "de");
+
+const plantOf = (z: SpecimenRow, locationNames: ReadonlyMap<string, string>): ZonePlant => ({
+  id: z.id,
+  speciesId: z.speciesId,
+  name: z.name,
+  location: (z.locationId && locationNames.get(z.locationId)) || null,
+});
+
+/** Sorts a list of plants by name, in place, and returns it. */
+const sorted = <T extends { name: string }>(plants: T[]): T[] => plants.sort(byName);
+
+/** Every plant in its place, as `placeFrom` says; archived ones are only counted (they have their own list). */
+function sortIn(rows: readonly SpecimenRow[], context: ZoneContext) {
+  const locationNames = new Map(context.locations.map((l) => [l.id, l.name] as const));
+  const inZone = new Map<string, ZonePlant[]>();
+  const cutting: ZonePlant[] = [];
+  const unknown: ZonePlant[] = [];
+  const needs = new Map<string, LightNeedGap>();
+  let archived = 0;
+  for (const z of rows) {
+    const place = placeFrom(z, context);
+    if (place === ARCHIVED_PLACE) {
+      archived += 1;
+      continue;
+    }
+    const plant = plantOf(z, locationNames);
+    if (place === "cuttingLight") cutting.push(plant);
+    else if (place === "unknown") {
+      unknown.push(plant);
+      const gap = needGap(context.species.get(z.speciesId));
+      if (gap) needs.set(gap.speciesId, gap);
+    } else inZone.set(place.id, [...(inZone.get(place.id) ?? []), plant]);
+  }
+  return { inZone, cutting, unknown, archived, needs };
+}
+
 /**
  * Distribution of the specimens of the account over zones 2 to 4. Only the data of the account flows in (P-04). What is
- * not counted (cutting light, archived, zone unknown) is in `notCounted`.
+ * not counted (cutting light, archived, zone unknown) is in `notCounted`, and the plants behind every count are listed
+ * (`plants` per zone, `cuttingLight`, `uncounted`), so a count never stands without the plants it counts (P-10).
  */
 export async function zoneDistribution(
   deps: DistributionDependencies,
@@ -66,29 +106,45 @@ export async function zoneDistribution(
     species: new Map(speciesIds.map((id, i) => [id, read[i] ?? null] as const)),
     overrides: zoneOverrides(profiles),
   };
-  const count = new Map<string, number>();
-  const rest = { cuttingLight: 0, archived: 0, zoneUnknown: 0 };
-  const needs = new Map<string, LightNeedGap>();
-  for (const z of rows) {
-    const place = placeFrom(z, context);
-    if (place === "cuttingLight") rest.cuttingLight += 1;
-    else if (place === ARCHIVED_PLACE) rest.archived += 1;
-    else if (place === "unknown") {
-      rest.zoneUnknown += 1;
-      const gap = needGap(context.species.get(z.speciesId));
-      if (gap) needs.set(gap.speciesId, gap);
-    } else count.set(place.id, (count.get(place.id) ?? 0) + 1);
-  }
-  const counted = zones.slice(1).map((zone) => ({ zone, count: count.get(zone.id) ?? 0 }));
+  const placed = sortIn(rows, context);
+  const counted = zones.slice(1).map((zone) => {
+    const plants = sorted(placed.inZone.get(zone.id) ?? []);
+    return { zone, count: plants.length, plants };
+  });
   const thinnest = thinnestZones(counted);
-  const notCounted: NotCounted = rest;
+  const lowest = cuttingLight(zones);
+  const cutting = sorted(placed.cutting);
+  const uncounted: UncountedPlant[] = [
+    ...cutting.map((p) => ({ ...p, reason: "cuttingLight" as const })),
+    ...placed.unknown.map((p) => ({ ...p, reason: "zoneUnknown" as const })),
+  ].sort(byName);
   return {
     zones: counted,
     thinnest,
-    notCounted,
-    lightNeedUnknown: [...needs.values()].sort((a, b) =>
+    notCounted: {
+      cuttingLight: cutting.length,
+      archived: placed.archived,
+      zoneUnknown: placed.unknown.length,
+    },
+    cuttingLight: lowest ? { zone: lowest, count: cutting.length, plants: cutting } : null,
+    uncounted,
+    lightNeedUnknown: [...placed.needs.values()].sort((a, b) =>
       a.speciesName.localeCompare(b.speciesName, "de"),
     ),
     hint: distributionHint(counted, thinnest),
+  };
+}
+
+/**
+ * The counts of a distribution without the plants behind them: what the AI client reads (US-KI-12). The plant names are
+ * free text of the keeper and stay out of the AI read; the numbers are the same as in the app.
+ */
+export function distributionCounts(d: Distribution): DistributionCounts {
+  return {
+    zones: d.zones.map(({ zone, count }) => ({ zone, count })),
+    thinnest: d.thinnest,
+    notCounted: d.notCounted,
+    lightNeedUnknown: d.lightNeedUnknown,
+    hint: d.hint,
   };
 }

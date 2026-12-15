@@ -300,9 +300,18 @@ describe("US-KI-12 every other area through the AI client", () => {
 
   it("US-KI-12 the light distribution and the profile are the app's values; free texts are named as data", async () => {
     const r = (await tool(subA, "get_light_distribution")).body;
-    expect(r["distribution"]).toEqual(
-      (await call(web(subA), "GET", "/specimens/distribution")).body["distribution"],
-    );
+    // The app's distribution also lists the plants behind every count (issue 1917); their names are free text and stay out of the AI read.
+    const { cuttingLight, uncounted, zones, ...counts } = (
+      await call(web(subA), "GET", "/specimens/distribution")
+    ).body["distribution"] as Record<string, unknown> & {
+      zones: { zone: unknown; count: number }[];
+    };
+    expect(cuttingLight === null || typeof cuttingLight === "object").toBe(true);
+    expect(Array.isArray(uncounted)).toBe(true);
+    expect(r["distribution"]).toEqual({
+      ...counts,
+      zones: zones.map(({ zone, count }) => ({ zone, count })),
+    });
     expect(r["overview"]).toEqual((await call(web(subA), "GET", "/specimens/light-overview")).body);
     const profile = (await tool(subA, "get_profile")).body;
     const app = (await call(web(subA), "GET", "/account/profile")).body;

@@ -2,6 +2,7 @@ import {
   careProfileView,
   catalogGaps,
   difficultyOverview,
+  distributionCounts,
   lightOverview,
   myCorrections,
   ok,
@@ -67,7 +68,7 @@ function collectionAreaReadsFor(
     get_light_distribution: async (u) => {
       const stored = (await accounts.find(u))?.positionThresholds;
       return ok({
-        distribution: await zoneDistribution(derived, u),
+        distribution: distributionCounts(await zoneDistribution(derived, u)),
         overview: await lightOverview(derived, u, positionThresholdsOrDefault(stored)),
       });
     },

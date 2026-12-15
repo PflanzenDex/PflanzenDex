@@ -21,10 +21,10 @@ const MEASUREMENTS = [
 
 /** The account being seeded for one run: its API and id, and the tag that keeps its names apart (catalog names are unique). */
 export type Seat = { api: Api; sub: string; run: string; tag: string };
-/** The species, specimen and location ids of one account, in seed order. */
-export type Grown = { specimens: string[]; species: string[]; locations: string[] };
+/** The species, specimen, location and light zone ids of one account, in seed order. */
+export type Grown = Record<"specimens" | "species" | "locations" | "zones", string[]>;
 /** The ids that the endpoint paths take (see endpoints.ts). */
-export type SeedIds = { specimen: string; species: string; friend: string; location: string };
+export type SeedIds = Record<"specimen" | "species" | "friend" | "location" | "zone", string>;
 
 /** A calendar date `days` before today in the keeper's time zone (NFR-08). The app runs on the real clock: the friend
  * code expiry is checked against the database clock (migration 0026), so a fixed app clock would refuse invitations. */
@@ -122,7 +122,7 @@ export async function seedKeeper(seat: Seat, n: number): Promise<Grown> {
   await api.ok(sub, "PUT", "/onboarding/style", { style: "many", timeZone: TZ });
   await api.ok(sub, "POST", "/light-zones/defaults");
   const zones = list(await api.ok(sub, "GET", "/light-zones"), "zones").map((z) => text(z, "id"));
-  const grown: Grown = { specimens: [], species: [], locations: [] };
+  const grown: Grown = { specimens: [], species: [], locations: [], zones };
   for (let i = 0; i < n; i++) {
     const made = await seedSpecimen(seat, i, zones[i % zones.length] as string);
     grown.species.push(made.species);

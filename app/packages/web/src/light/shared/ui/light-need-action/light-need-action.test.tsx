@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router";
 import { useRef } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { hasOwnBorder, isTinted } from "@/shared/ui/button.roles";
@@ -35,7 +35,7 @@ describe("US-LIC-01 the next step of an unknown light need (P-09)", () => {
     );
     const link = screen.getByRole("link", { name: "Lichtbedarf eintragen für „Monstera“" });
     expect(link.textContent).toBe("Lichtbedarf eintragen");
-    expect(link.getAttribute("href")).toBe("/collection/species/sp7?sheet=care");
+    expect(link.getAttribute("href")).toBe("/collection/species/sp7?sheet=care&field=lichtbedarf");
   });
 
   it("US-LIC-01: Given the inline variant in a line of text, when it is shown, then it is a text link with the species name", () => {
@@ -46,7 +46,7 @@ describe("US-LIC-01 the next step of an unknown light need (P-09)", () => {
     );
     const link = screen.getByRole("link", { name: "Lichtbedarf eintragen für „Monstera“" });
     expect(link.textContent).toBe("Lichtbedarf eintragen");
-    expect(link.getAttribute("href")).toBe("/collection/species/sp7?sheet=care");
+    expect(link.getAttribute("href")).toBe("/collection/species/sp7?sheet=care&field=lichtbedarf");
   });
 
   it("US-LIC-01: Given the zone choice on the same page, when the next step is used, then the focus moves to the zone choice", async () => {
@@ -89,7 +89,7 @@ describe("US-QS-32 · SG-NAV-08 the next step of an unknown light need opens the
       screen
         .getByRole("link", { name: "Lichtbedarf eintragen für „Monstera“" })
         .getAttribute("href"),
-    ).toBe("/discover/species/sp7?sheet=care");
+    ).toBe("/discover/species/sp7?sheet=care&field=lichtbedarf");
   });
 
   it("US-QS-32 the link pushes the page of the Sammlung with the state of a pushed page, so the chevron goes back", async () => {
@@ -114,5 +114,60 @@ describe("US-QS-32 · SG-NAV-08 the next step of an unknown light need opens the
     expect(screen.getByTestId("at").textContent).toBe(
       '/collection/species/sp7 {"pagePushed":true}',
     );
+  });
+});
+
+/** The page below and the open entry, and a "Back" that shows which entry is left. */
+function History(props: { replace: boolean }) {
+  const { pathname, search } = useLocation();
+  return (
+    <>
+      <span data-testid="at">{`${pathname}${search}`}</span>
+      <LightNeedAction
+        speciesId="sp7"
+        speciesName="Monstera"
+        tab="collection"
+        replace={props.replace}
+      />
+    </>
+  );
+}
+
+function Back() {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => void navigate(-1)}>
+      zurück
+    </button>
+  );
+}
+
+describe("US-LIC-05 · Q-32 the next step from a layer replaces the entry of the layer", () => {
+  const open = (replace: boolean) =>
+    render(
+      <MemoryRouter
+        initialEntries={["/collection?view=plants", "/collection?sheet=zones"]}
+        initialIndex={1}
+      >
+        <History replace={replace} />
+        <Back />
+      </MemoryRouter>,
+    );
+
+  it("with `replace` Back lands on the view below the layer, not on the open layer", async () => {
+    open(true);
+    await userEvent.click(screen.getByRole("link", { name: /Lichtbedarf eintragen/ }));
+    expect(screen.getByTestId("at").textContent).toBe(
+      "/collection/species/sp7?sheet=care&field=lichtbedarf",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "zurück" }));
+    expect(screen.getByTestId("at").textContent).toBe("/collection?view=plants");
+  });
+
+  it("without `replace` the link pushes a page: Back lands on the layer", async () => {
+    open(false);
+    await userEvent.click(screen.getByRole("link", { name: /Lichtbedarf eintragen/ }));
+    await userEvent.click(screen.getByRole("button", { name: "zurück" }));
+    expect(screen.getByTestId("at").textContent).toBe("/collection?sheet=zones");
   });
 });

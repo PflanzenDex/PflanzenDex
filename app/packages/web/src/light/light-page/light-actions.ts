@@ -2,34 +2,17 @@ import {
   createKey,
   entityKey,
   newRepeatKey,
-  SIGN_IN as KERNEL_SIGN_IN,
   type KeyScope,
   type useRepeatKey,
   withConflictDismiss,
 } from "../../shared/data";
 import type { LightActions } from "../views/light-view/light-view";
-import {
-  createWrite,
-  loadDerivation,
-  loadLocationUsers,
-  type ApiError,
-  type DerivationRequest,
-} from "../shared/light-api/light-api";
+import { createWrite, type ApiError } from "../shared/light-api/light-api";
+import { readActions, SIGN_IN, type Token } from "./light-reads";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../light.de.json";
 
 const ui = texts(table);
-
-/** The refusal of a missing sign-in, typed for this module. */
-const SIGN_IN: ApiError = { code: KERNEL_SIGN_IN.code, text: KERNEL_SIGN_IN.text };
-
-type Token = () => Promise<string | undefined>;
-
-async function derive(api: string, token: Token, a: DerivationRequest) {
-  const t = await token();
-  if (t) return loadDerivation(api, t, a);
-  return { ok: false as const, error: SIGN_IN };
-}
 
 /**
  * One write's options: its body and its repeat-guard key (US-QS-03). `clearNote` removes the form's refusal; a create gets
@@ -130,8 +113,7 @@ function zoneActions(
  */
 function locationActions(
   write: Write,
-  { api, token }: Deps,
-): Omit<LightActions, keyof ReturnType<typeof zoneActions> | "zoneDerive"> {
+): Omit<LightActions, keyof ReturnType<typeof zoneActions> | keyof ReturnType<typeof readActions>> {
   return {
     locationCreate: (e, clearNote) =>
       write("POST", "/locations", ui("location.created"), {
@@ -177,10 +159,6 @@ function locationActions(
       if (!g) back.released();
       return g;
     },
-    locationUsers: async (id) => {
-      const tok = await token();
-      return tok ? loadLocationUsers(api, tok, id) : { ok: false, error: SIGN_IN };
-    },
   };
 }
 
@@ -194,7 +172,7 @@ export function buildActions(
   const write = writeOf(deps, load, setLastError, say);
   return {
     ...zoneActions(write, setLastError),
-    ...locationActions(write, deps),
-    zoneDerive: (a) => derive(deps.api, deps.token, a),
+    ...locationActions(write),
+    ...readActions(deps.api, deps.token),
   };
 }

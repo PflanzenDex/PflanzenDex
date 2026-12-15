@@ -7,6 +7,7 @@ import {
   lightZoneCreate,
   lightZoneDelete,
   lightZoneDefault,
+  lightZoneUsersOf,
   ZONE_DEFAULT,
   zoneLabel,
   locationUpdate,
@@ -325,6 +326,56 @@ describe("US-LIC-05 delete light zone: no silent deletion (P-10)", () => {
   it("an unknown zone: not found", async () => {
     const r = await call(remove(), { id: "00000000-0000-4000-8000-0000000000ff" });
     expect(!r.ok && r.error.code).toBe("light_zone.not_found");
+  });
+});
+
+describe("US-LIC-05 read who uses a zone before the delete (issue 1917)", () => {
+  const zoneOf = async (user = anna) => {
+    const r = await call(create(), { name: "Lampe 3", luxCeiling: 100000 }, user);
+    if (!r.ok) throw new Error("Create failed");
+    return r.value;
+  };
+  const read = (userId: string, id: string, extra = fixedUsage([])) =>
+    lightZoneUsersOf(store.zoneAdapter(), [store.locationUsage(), extra], userId, id);
+
+  it("names the locations and the plants of every source that use the zone", async () => {
+    const z = await zoneOf();
+    await call(locationSetUp(store.locationAdapter()), {
+      name: "Regal",
+      lightZoneId: z.id,
+      kind: "indoor",
+    });
+    const plant = { kind: "specimen", id: "e1", name: "Monstera Nr. 1" } as const;
+    const r = await read("anna", z.id, fixedUsage([plant]));
+    expect(r.ok && r.value).toEqual([
+      { kind: "location", id: expect.any(String), name: "Regal" },
+      plant,
+    ]);
+  });
+
+  it("an unused zone has no users, and the read changes nothing", async () => {
+    const z = await zoneOf();
+    const r = await read("anna", z.id);
+    expect(r.ok && r.value).toEqual([]);
+    expect(store.zones).toHaveLength(1);
+  });
+
+  it("another account gets not_found for a foreign zone, exactly like for an unknown id (P-04)", async () => {
+    const z = await zoneOf();
+    const plant = { kind: "specimen", id: "e1", name: "Monstera Nr. 1" } as const;
+    const foreign = await read("ben", z.id, fixedUsage([plant]));
+    const unknown = await read("anna", "00000000-0000-4000-8000-0000000000ff");
+    expect(!foreign.ok && foreign.error.code).toBe("light_zone.not_found");
+    expect(!unknown.ok && unknown.error.code).toBe("light_zone.not_found");
+    expect(foreign).toEqual(unknown);
+  });
+
+  it("the read agrees with the refusal of the delete: a zone with users is in use, a free one is not", async () => {
+    const z = await zoneOf();
+    const plant = { kind: "specimen", id: "e1", name: "Monstera Nr. 1" } as const;
+    const users = await read("anna", z.id, fixedUsage([plant]));
+    const refused = await call(remove(fixedUsage([plant])), { id: z.id });
+    expect(users.ok && users.value).toEqual(!refused.ok ? refused.error.data : null);
   });
 });
 
