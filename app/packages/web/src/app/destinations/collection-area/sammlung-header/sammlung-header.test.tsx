@@ -176,6 +176,16 @@ describe("US-QS-32 · #2797 the stuck title row keeps room below it and tells th
     expect(row?.className).not.toContain("md:mb-1.5");
   });
 
+  it("US-QS-32 · SG-HEAD-05 the stuck title row lies above the sticky group headings (z-10), so the menu Ansicht opened in it is not covered", () => {
+    setViewportWidth(1024);
+    header();
+    const row = screen.getByRole("heading", { level: 1 }).closest("[data-title-row]");
+    // The row is a stacking context from md (sticky and z): the panel of a menu in it (z-30) counts as the row's layer, which
+    // must be above the layer of the headings that stick below the row (`grouped-list` STICKY, z-10).
+    expect(row?.className).toContain("md:z-20");
+    expect(row?.className).not.toContain("md:z-10");
+  });
+
   it("US-QS-32 · #2797 from md the height of the title row is written as `--title-clearance`, and it follows the row when the row changes", () => {
     setViewportWidth(1024);
     header();

@@ -99,8 +99,8 @@ export const barRow = "flex min-h-[44px] w-full min-w-0 flex-wrap items-center g
 /** The title in the bar: Headline, 17 px semibold (SG-TYPE-02). */
 export const barTitle = "min-w-0 flex-1 break-words text-base font-semibold";
 export const contentRow = "flex min-w-0 flex-wrap items-center gap-2";
-/** From `md` (no top bar there) the head of a page stays at the top of the window (SG-LIST-02). */
-export const stickyHead = "md:sticky md:top-0 md:z-10 md:bg-background";
+/** From `md` (no top bar) the head of a page stays on top (SG-LIST-02); `z-20`: above the sticky group headings (`z-10`), so its menus show. */
+export const stickyHead = "md:sticky md:top-0 md:z-20 md:bg-background";
 /**
  * The words under an icon (SG-NAV-07, issue 2245): whole words that wrap at spaces to at most two lines and never break
  * inside a word (`hyphens-manual` and the default break, no syllables). A word wider than its slot shrinks: the font size is
