@@ -62,7 +62,9 @@ export function ZoneRows({ distribution }: { distribution: Distribution }) {
 
 /**
  * What the comparison leaves out, set apart from it (Q-88, US-LIC-05): the cutting light, its own row that is never "am
- * leersten", and the plants that no zone counts as one row with a list behind it (P-10).
+ * leersten", and the plants that no zone counts as one row with a list behind it (P-10). The count of the cutting light
+ * stands under its name, not beside it: the name "Zone 1 · Stecklingslicht" is wider than the room that a count of two digits
+ * leaves it at 360 px, and it keeps its one line (FX-41.7, issue 1917).
  */
 export function ApartRows(props: { cutting: ZoneCount | null; uncounted: number }) {
   const { cutting, uncounted } = props;
@@ -71,7 +73,7 @@ export function ApartRows(props: { cutting: ZoneCount | null; uncounted: number 
       {cutting && (
         <GroupedRow
           title={zoneLabel(cutting.zone.name)}
-          trailing={specimens(cutting.count)}
+          meta={specimens(cutting.count)}
           {...opens(cutting.count, zoneListAddress(cutting.zone.id))}
         />
       )}

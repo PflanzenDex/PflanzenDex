@@ -385,17 +385,41 @@ describe("US-LIC-02 · issue 1917 the plants behind every count (nothing disappe
     expect(v.cuttingLight).toBeNull();
   });
 
-  it("lists the plants that are not counted with the reason per plant: cutting light or zone unknown", async () => {
-    await create("anna", "Regal"); // counted, not in the list
+  it("US-LIC-05 · FX-41.7 lists a plant once: the plants of the cutting light stand behind their own row, only the plants of an unknown zone are uncounted", async () => {
+    await create("anna", "Regal"); // counted, not in the uncounted list
     await create("anna", "Steckling-Ecke"); // Pflanze 2: cutting light
     await create("anna", null, { speciesId: SPECIES_NEED_UNKNOWN }); // Pflanze 3: zone unknown
     await create("anna", "Regal", { status: "archived" }); // archived: no mention
     const v = await zoneDistribution(deps(), "anna");
-    expect(v.uncounted.map((p) => [p.name, p.reason])).toEqual([
-      ["Pflanze 2", "cuttingLight"],
-      ["Pflanze 3", "zoneUnknown"],
-    ]);
-    expect(v.uncounted).toHaveLength(v.notCounted.cuttingLight + v.notCounted.zoneUnknown);
+    expect(v.uncounted.map((p) => [p.name, p.reason])).toEqual([["Pflanze 3", "zoneUnknown"]]);
+    expect(names(v.cuttingLight?.plants ?? [])).toEqual(["Pflanze 2"]);
+    expect(v.uncounted).toHaveLength(v.notCounted.zoneUnknown);
+    // The counts of the AI read keep the cutting light: it is not counted among zones 2 to 4, and it is still named (P-10).
+    expect(v.notCounted.cuttingLight).toBe(1);
+  });
+
+  it("US-LIC-05 · FX-41.7 an account without zones has no cutting light row, so a cutting is named among the uncounted ones (P-10)", async () => {
+    await create("anna", null, { status: "cutting" }); // Pflanze 1
+    light.zones.length = 0;
+    const v = await zoneDistribution(deps(), "anna");
+    expect(v.cuttingLight).toBeNull();
+    expect(v.uncounted.map((p) => [p.name, p.reason])).toEqual([["Pflanze 1", "cuttingLight"]]);
+  });
+
+  it("US-LIC-05 · FX-41.7 every active plant stands behind exactly one count: a zone, the cutting light or the uncounted ones", async () => {
+    await create("anna", "Regal"); // zone
+    await create("anna", "Fensterbank", { status: "cutting" }); // cutting status
+    await create("anna", "Steckling-Ecke"); // location in the cutting light
+    await create("anna", null, { speciesId: SPECIES_NEED_UNKNOWN }); // zone unknown
+    await create("anna", "Regal", { status: "archived" }); // archived: behind no list
+    const v = await zoneDistribution(deps(), "anna");
+    const listed = [
+      ...v.zones.flatMap((z) => z.plants),
+      ...(v.cuttingLight?.plants ?? []),
+      ...v.uncounted,
+    ].map((p) => p.id);
+    expect(listed).toHaveLength(4);
+    expect(new Set(listed).size).toBe(listed.length);
   });
 
   it("names the species of a plant whose zone is unknown, so that its light need can be entered (US-LIC-01)", async () => {

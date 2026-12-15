@@ -7,20 +7,12 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { DelayedSkeleton, useHeldLoader } from "@/shared/ui/skeleton.delayed";
 import { useRequest } from "../../shared/data";
 import { loadYear, type YearAnswer, type YearPhoto } from "./year-api";
+import { FACTS } from "./year-facts";
+import { YearSkeleton } from "./year-in-review.skeleton";
 import table from "./year-in-review.de.json";
 
 const t = texts(table);
 type Token = () => Promise<string | undefined>;
-
-/** One counted fact per row, with the basis it is counted from (P-08): nothing is rated or compared (FR-ACH-04). */
-const FACTS = [
-  ["speciesCaught", "fact.speciesCaught", "basis.speciesCaught"],
-  ["cuttingsRooted", "fact.cuttingsRooted", "basis.cuttingsRooted"],
-  ["treatmentsCompleted", "fact.treatmentsCompleted", "basis.treatmentsCompleted"],
-  ["measurements", "fact.measurements", "basis.measurements"],
-  ["handovers", "fact.handovers", "basis.handovers"],
-  ["achievementsEarned", "fact.achievementsEarned", "basis.achievementsEarned"],
-] as const;
 
 function Photo(props: { api: string; token: Token; url: string; photo: YearPhoto; label: string }) {
   const state = useStoredPhoto({ api: props.api, token: props.token }, props.url);
@@ -114,15 +106,7 @@ function YearBody(props: { api: string; token: Token }) {
   const v = r.value;
   const loading = useHeldLoader(r.status === "pending" && v === undefined);
   const refreshing = useHeldLoader(r.placeholder);
-  if (loading) {
-    return (
-      <DelayedSkeleton>
-        <p role="status" className="m-0 text-sm">
-          {t("loading")}
-        </p>
-      </DelayedSkeleton>
-    );
-  }
+  if (loading) return <YearSkeleton />;
   if (!v) return null;
   if (v.calmMode || !v.counts) return null;
   const running = new Date().getFullYear();

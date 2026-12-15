@@ -18,10 +18,13 @@ export interface ZoneCount {
   readonly plants: readonly ZonePlant[];
 }
 
-/** Why a plant is in no adult zone: it stands in cutting light, or its zone cannot be derived (FR-LIC-02, P-08). */
+/**
+ * Why a plant stands in no zone row: its zone cannot be derived (FR-LIC-02, P-08), or it is a cutting in an account that has no
+ * cutting light zone to list it behind.
+ */
 export type UncountedReason = "cuttingLight" | "zoneUnknown";
 
-/** A plant that is not counted among zones 2 to 4, with the reason (P-10); archived plants have their own list and are not named. */
+/** A plant that stands behind no zone row, with the reason (P-10); archived plants have their own list and are not named. */
 export interface UncountedPlant extends ZonePlant {
   readonly reason: UncountedReason;
 }
@@ -55,7 +58,11 @@ export interface Distribution {
    * is no zone of the comparison and never the thinnest (Q-88).
    */
   readonly cuttingLight: ZoneCount | null;
-  /** The plants behind `notCounted.cuttingLight` and `notCounted.zoneUnknown`, one entry per plant, by name (P-10). */
+  /**
+   * The plants behind `notCounted.zoneUnknown`, one entry per plant, by name (P-10). The plants behind `notCounted.cuttingLight`
+   * are in `cuttingLight.plants` only, while the account has a cutting light zone: every active plant stands behind one count
+   * (FX-41.7).
+   */
   readonly uncounted: readonly UncountedPlant[];
   /** The species behind `notCounted.zoneUnknown` whose lux need is unknown, by name; the next step per species (US-LIC-01). */
   readonly lightNeedUnknown: readonly LightNeedGap[];
