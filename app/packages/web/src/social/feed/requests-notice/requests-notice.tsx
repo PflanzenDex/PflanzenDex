@@ -1,9 +1,14 @@
 import { useCallback } from "react";
 import { Link } from "react-router";
+import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import { Button } from "@/shared/ui/button";
 import { useRequest } from "../../../shared/data";
 import { loadOpenRequests } from "../../api/feed-api";
 import { nameOf } from "../../parts/request-list/request-list";
+import table from "../../social.de.json";
+
+const t = texts(table);
+const px = plurals(table);
 
 type Token = () => Promise<string | undefined>;
 
@@ -23,21 +28,15 @@ export function RequestsNotice(props: { api: string; token: Token }) {
   const names = incoming.map((i) => nameOf(i.otherName)).join(", ");
   return (
     <section
-      aria-label="Offene Freundschaftsanfragen"
+      aria-label={t("requestsNotice.label")}
       className="flex min-w-0 flex-col gap-2 rounded-lg border-2 border-primary p-3"
     >
       <p>
-        <strong>
-          {incoming.length === 1
-            ? "Du hast 1 offene Freundschaftsanfrage"
-            : `Du hast ${incoming.length} offene Freundschaftsanfragen`}
-          :
-        </strong>{" "}
-        {names}
+        <strong>{px.counted("requestsNotice.heading", incoming.length)}:</strong> {names}
       </p>
       <div>
         <Button asChild size="touch">
-          <Link to="/friends">Anfragen ansehen</Link>
+          <Link to="/friends">{t("requestsNotice.action")}</Link>
         </Button>
       </div>
     </section>

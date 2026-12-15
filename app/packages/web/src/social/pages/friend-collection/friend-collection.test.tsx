@@ -70,6 +70,22 @@ const CARDS = [
 const plain = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\u00a0/g, " ");
 
 const NO_DEVICES = { friend: { name: "Anna" }, devices: [] };
+const friendOf = (id: string, name: string) => ({
+  id,
+  name,
+  since: "2026-01-01",
+  sharedSpecies: null,
+});
+/** My side of a swap with Anna: open unless `status` says otherwise. */
+const swapWith = (title: string | null, extra: Record<string, unknown> = {}) => ({
+  swapId: `s-${title}`,
+  role: "giver",
+  otherName: "Anna",
+  speciesLatin: null,
+  speciesGerman: title,
+  status: "requested",
+  ...extra,
+});
 
 function show(body: unknown, status = 200, devices: unknown = NO_DEVICES, path = "/") {
   const fetchFn = vi.fn<typeof fetch>(async (url) =>
@@ -490,8 +506,14 @@ describe("US-QS-32 · SG-SHEET-05 ending a friendship is in the menu of the frie
   // A test that stubs the network state must not leak it into the next test, even when it fails.
   afterEach(() => vi.restoreAllMocks());
 
-  /** A fake server: the collection and the devices read, and the end of the friendship answers `endStatus`. */
-  function endServer(endStatus = 200) {
+  /**
+   * A fake server: the collection and the devices read, the friends and my swaps read (the open swaps the end cancels,
+   * F-0261), and the end of the friendship answers `endStatus`. `swapsStatus` other than 200 refuses the read of the swaps.
+   */
+  function endServer(
+    endStatus = 200,
+    options: { swaps?: unknown[]; friends?: unknown[]; swapsStatus?: number } = {},
+  ) {
     const calls: { path: string; method: string }[] = [];
     const fetchFn = vi.fn<typeof fetch>(async (url, init) => {
       const path = new URL(String(url)).pathname;
@@ -501,6 +523,12 @@ describe("US-QS-32 · SG-SHEET-05 ending a friendship is in the menu of the frie
           ? response(200, { status: "ended" })
           : response(endStatus, { error: { code: "friend.not_found", text: "raw" } });
       if (path.includes("/equipment/friends/")) return response(200, NO_DEVICES);
+      if (path === "/friends")
+        return response(200, { friends: options.friends ?? [friendOf("f1", "Anna")] });
+      if (path === "/swaps")
+        return options.swapsStatus && options.swapsStatus !== 200
+          ? response(options.swapsStatus, { error: { code: "system.unexpected", text: "raw" } })
+          : response(200, { received: options.swaps ?? [], sent: [] });
       return response(200, { friend: { name: "Anna" }, cards: CARDS });
     });
     vi.stubGlobal("fetch", fetchFn);
@@ -611,6 +639,89 @@ describe("US-QS-32 · SG-SHEET-05 ending a friendship is in the menu of the frie
     await waitFor(() => expect(document.activeElement).toBe(more));
   });
 
+  const openAlert = async () => {
+    await screen.findByRole("list", { name: "Sammlung von Anna" });
+    await userEvent.click(screen.getByRole("button", { name: "Mehr" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Freundschaft beenden" }));
+    return screen.findByRole("dialog", { name: "Freundschaft mit Anna beenden?" });
+  };
+  const GENERIC = "Ihr seht danach nichts mehr voneinander; offene Tauschanfragen enden.";
+
+  it("US-SOZ-03 US-QS-32 F-0261 F-0363 one open swap with the friend: the alert names it", async () => {
+    endServer(200, { swaps: [swapWith("Echte Aloe")] });
+    showAt();
+    const alert = await openAlert();
+    await waitFor(() =>
+      expect(alert.textContent).toContain(
+        "Ihr seht danach nichts mehr voneinander. Die offene Tauschanfrage für „Echte Aloe“ endet.",
+      ),
+    );
+    expect(alert.textContent).not.toContain(GENERIC);
+  });
+
+  it("US-SOZ-03 US-QS-32 F-0261 several open swaps: the alert counts them and names each, the number stays with its word", async () => {
+    endServer(200, {
+      swaps: [
+        swapWith("Echte Aloe"),
+        swapWith(null, { speciesLatin: "Haworthia fasciata", status: "accepted" }),
+        swapWith(null, { swapId: "unknown" }),
+      ],
+    });
+    showAt();
+    const alert = await openAlert();
+    await waitFor(() =>
+      expect(alert.textContent).toContain(
+        "3\u00a0offene Tauschanfragen enden: „Echte Aloe“, „Haworthia fasciata“, „Art unbekannt“.",
+      ),
+    );
+  });
+
+  it("US-SOZ-03 US-QS-32 F-0261 more than three open swaps: three are named and the rest is counted, so the alert stays short", async () => {
+    endServer(200, { swaps: ["A", "B", "C", "D", "E"].map((t) => swapWith(t)) });
+    showAt();
+    const alert = await openAlert();
+    await waitFor(() =>
+      expect(alert.textContent).toContain(
+        "5\u00a0offene Tauschanfragen enden: „A“, „B“, „C“ und 2 weitere.",
+      ),
+    );
+  });
+
+  it("US-SOZ-03 US-QS-32 F-0261 no swap is open with this friend (finished ones, other friends): the short line stays", async () => {
+    const { calls } = endServer(200, {
+      swaps: [
+        swapWith("Echte Aloe", { status: "handed_over" }),
+        swapWith("Haworthia", { otherName: "Ben" }),
+      ],
+      friends: [friendOf("f1", "Anna"), friendOf("f2", "Ben")],
+    });
+    showAt();
+    const alert = await openAlert();
+    await waitFor(() => expect(calls.some((c) => c.path === "/swaps")).toBe(true));
+    expect(alert.textContent).toContain(GENERIC);
+    expect(alert.textContent).not.toContain("Echte Aloe");
+  });
+
+  it("US-SOZ-03 US-QS-32 F-0261 the swaps are read when the alert opens, not with the page", async () => {
+    const { calls } = endServer();
+    showAt();
+    await screen.findByRole("list", { name: "Sammlung von Anna" });
+    expect(calls.some((c) => c.path === "/swaps")).toBe(false);
+  });
+
+  it("US-SOZ-03 US-QS-32 F-0261 P-10 swaps that cannot be read: the short line stays and the friendship can still end", async () => {
+    const { calls } = endServer(200, { swapsStatus: 500 });
+    showAt();
+    const alert = await openAlert();
+    await waitFor(() => expect(calls.some((c) => c.path === "/swaps")).toBe(true));
+    expect(alert.textContent).toContain(GENERIC);
+    await userEvent.click(await screen.findByRole("button", { name: "Freundschaft beenden" }));
+    expect(
+      await screen.findByText(/Freunde-Startseite Freundschaft mit Anna beendet/),
+    ).toBeTruthy();
+    expect(calls.find((c) => c.method === "POST")?.path).toBe("/friends/f1/end");
+  });
+
   it("US-QS-32 a friendship ended offline leaves the page at once; the write waits in the buffer and says so (US-QS-10)", async () => {
     const { calls } = endServer();
     const online = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
@@ -633,11 +744,12 @@ describe("US-QS-32 · SG-SHEET-05 ending a friendship is in the menu of the frie
     online.mockRestore();
   });
 
-  it("US-QS-32 a friendship that has ended drops the friend's cached collection and devices, so none of it shows again (P-05)", async () => {
+  it("US-QS-32 a friendship that has ended drops the friend's cached collection, devices and open swaps, so none of it shows again (P-05)", async () => {
     endServer();
     const { client } = showAt();
     await screen.findByRole("list", { name: "Sammlung von Anna" });
     client.setQueryData(["social", "friend-equipment", "f1"], NO_DEVICES);
+    client.setQueryData(["social", "friend-open-swaps", "f1"], ["Echte Aloe"]);
     await userEvent.click(screen.getByRole("button", { name: "Mehr" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Freundschaft beenden" }));
     await userEvent.click(await screen.findByRole("button", { name: "Freundschaft beenden" }));
@@ -646,6 +758,7 @@ describe("US-QS-32 · SG-SHEET-05 ending a friendship is in the menu of the frie
     ).toBeTruthy();
     expect(client.getQueryData(["social", "friend-collection", "f1"])).toBeUndefined();
     expect(client.getQueryData(["social", "friend-equipment", "f1"])).toBeUndefined();
+    expect(client.getQueryData(["social", "friend-open-swaps", "f1"])).toBeUndefined();
   });
 });
 

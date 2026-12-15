@@ -218,10 +218,6 @@
       "count": 1
     },
     {
-      "file": "packages/web/src/social/feed/requests-notice/requests-notice.tsx",
-      "count": 4
-    },
-    {
       "file": "packages/web/src/wishlist/actions/actions.tsx",
       "count": 4
     }
