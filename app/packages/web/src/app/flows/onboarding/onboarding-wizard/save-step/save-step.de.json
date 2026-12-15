@@ -1,6 +1,5 @@
 {
   "title": "Pflanze sichern",
-  "hint": "Der Lichtbedarf kommt von der Art. Du kannst ihn ändern.",
   "hintTaken": "Von der Art übernommen.",
   "hintNone": "Die Art nennt keinen Lichtbedarf. Trage ihn ein, wenn du ihn kennst."
 }

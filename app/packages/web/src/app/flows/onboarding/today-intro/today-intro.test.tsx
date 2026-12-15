@@ -261,7 +261,7 @@ describe("US-ONB-01 start with the first plant on Heute", () => {
     expect(screen.queryByRole("button", { name: "Weiter" })).toBeNull();
   });
 
-  it("US-ONB-01 picking a species prefills the light need from the species as a value to change", async () => {
+  it("US-ONB-01 · Q-119 picking a species prefills the light need from the species as a value to change, behind 'Mehr Angaben'", async () => {
     fakeServer(world());
     view();
     await pickSpecies();
@@ -269,6 +269,11 @@ describe("US-ONB-01 start with the first plant on Heute", () => {
     const select = (await screen.findByLabelText("Lichtbedarf")) as HTMLSelectElement;
     expect(select.value).toBe("");
     expect(select.selectedOptions[0]?.textContent).toBe("Zone 2 (laut Art)");
+    // The species names a value, so the step does not ask: the field sits in the closed group (Q-119).
+    const group = screen.getByText("Mehr Angaben").closest("details");
+    expect(group?.open).toBe(false);
+    expect(group?.contains(select)).toBe(true);
+    expect(screen.getByText("Von der Art übernommen.")).toBeTruthy();
   });
 
   it("US-ONB-01 saving creates the specimen of the species, derived light is not stored, and the next action is named", async () => {
@@ -291,6 +296,7 @@ describe("US-ONB-01 start with the first plant on Heute", () => {
     fakeServer(w);
     view();
     await pickSpecies();
+    await userEvent.click(await screen.findByText("Mehr Angaben"));
     await userEvent.selectOptions(await screen.findByLabelText("Lichtbedarf"), "z4");
     await userEvent.click(screen.getByRole("button", { name: "Pflanze sichern" }));
     await screen.findByRole("heading", { name: /ist angelegt/ });
