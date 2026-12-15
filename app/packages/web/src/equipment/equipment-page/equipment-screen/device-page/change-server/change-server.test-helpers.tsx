@@ -2,7 +2,6 @@ import type { ReactElement } from "react";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import { vi } from "vitest";
-import { ToastProvider } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { LAMP_TYPE } from "../../../../labels";
@@ -164,24 +163,22 @@ function Where() {
 export const where = () => screen.getByTestId("where").textContent;
 
 /**
- * Renders the equipment page in the shell of the app (announcer, toasts, layers in the address); `url` is the address it
+ * Renders the equipment page in the shell of the app (announcer, layers in the address); `url` is the address it
  * starts at, or the entries of the history (the last one is the current one) when a test goes back.
  */
 export function showEquipment(url: string | readonly string[]): ReturnType<typeof render> {
   const entries = typeof url === "string" ? [url] : [...url];
   const page: ReactElement = <EquipmentPage api="http://api" token={async () => "tok"} />;
   return render(
-    <ToastProvider>
-      <AnnouncerProvider>
-        <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
-          <Where />
-          <LayerHost>{page}</LayerHost>
-        </MemoryRouter>
-      </AnnouncerProvider>
-    </ToastProvider>,
+    <AnnouncerProvider>
+      <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
+        <Where />
+        <LayerHost>{page}</LayerHost>
+      </MemoryRouter>
+    </AnnouncerProvider>,
   );
 }
 
-/** What the shared live region says (DS-69); the toast regions beside it are no part of it. */
+/** What the shared live region says (DS-69). */
 export const said = () =>
   document.querySelector(".sr-only[aria-live=polite]")?.textContent?.trim() ?? "";

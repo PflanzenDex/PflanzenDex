@@ -1,8 +1,6 @@
 import { useEffect, useRef, type MouseEvent, type ReactNode, type RefObject } from "react";
 import type { KeyboardShortcutMode } from "@pflanzendex/core";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
-import { useAnnounce } from "@/shared/platform/announcer/context";
-import { useOnline } from "@/shared/platform/browser/network";
 import { RouteFocus } from "@/shared/platform/routing/route-focus/route-focus";
 import { ScrollMemory } from "@/shared/platform/routing/scroll-memory/scroll-memory";
 import {
@@ -11,11 +9,10 @@ import {
 } from "@/shared/platform/device/keyboard/shortcut-provider/shortcut-provider";
 import { SHORTCUT_MODE } from "@/shared/platform/device/keyboard/keys";
 import { SHORTCUT_TARGETS } from "./shortcut-targets";
+import { TopBanner } from "./top-banner/top-banner";
 import { ShortcutOverview } from "@/shared/platform/device/keyboard/shortcut-overview/shortcut-overview";
-import { OverlayNotice } from "../../../shared/patterns/states/overlay-notice/overlay-notice";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./app-shell.de.json";
-import { ToastProvider } from "../../../shared/patterns/states/toast/toast-provider/toast-provider";
 import { AppBarSlotProvider } from "../../../shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot";
 import { GlobalHeader } from "../global-header/global-header";
 import { SideNav } from "../side-nav/side-nav";
@@ -89,27 +86,6 @@ function useStickyScrollPadding(shell: RefObject<HTMLDivElement | null>) {
   }, [shell]);
 }
 
-/**
- * Says that the device is offline and what that means, as long as it lasts (US-QS-14, P-09, P-10). It is an overlay
- * above the bottom bar (DS-54): it covers the page and never moves it. The state is announced once when it begins
- * (DS-69). While a note of the announcer is on screen, the note takes this place: a buffered write already says that
- * the device is offline.
- */
-function OfflineBanner() {
-  const online = useOnline();
-  const announcer = useAnnounce();
-  const announce = announcer?.announce;
-  useEffect(() => {
-    if (!online) announce?.(t("offline.announce"));
-  }, [online, announce]);
-  if (online || announcer?.note) return null;
-  return (
-    <OverlayNotice variant="warning" title={t("offline.title")}>
-      {t("offline.body")}
-    </OverlayNotice>
-  );
-}
-
 /** Moves the focus past the navigation to the main content (US-QS-08, WCAG 2.4.1), without touching the address. */
 function skipToContent(event: MouseEvent<HTMLAnchorElement>) {
   const main = document.getElementById(MAIN_ID);
@@ -160,38 +136,36 @@ export function AppShell({
   return (
     <ShortcutProvider mode={shortcutMode} targets={SHORTCUT_TARGETS}>
       <AnnouncerProvider>
-        <ToastProvider>
-          <AppBarSlotProvider>
-            <div
-              ref={shell}
-              className="mx-auto flex min-h-dvh w-full max-w-480 flex-col overflow-x-clip bg-background text-foreground md:flex-row"
+        <AppBarSlotProvider>
+          <div
+            ref={shell}
+            className="mx-auto flex min-h-dvh w-full max-w-480 flex-col overflow-x-clip bg-background text-foreground md:flex-row"
+          >
+            <a
+              href={`#${MAIN_ID}`}
+              onClick={skipToContent}
+              className="sr-only rounded-md bg-background font-semibold text-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:inline-flex focus:min-h-[44px] focus:items-center focus:px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <a
-                href={`#${MAIN_ID}`}
-                onClick={skipToContent}
-                className="sr-only rounded-md bg-background font-semibold text-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:inline-flex focus:min-h-[44px] focus:items-center focus:px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              {t("skip")}
+            </a>
+            <SideNav items={items} />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <GlobalHeader />
+              <TopBanner />
+              <main
+                id={MAIN_ID}
+                tabIndex={-1}
+                className="flex-1 px-4 pb-4 md:pb-6 tall-window:pb-[var(--bar-reserve,calc(4rem+env(safe-area-inset-bottom)))] tall-window:md:pb-6 pt-4 md:px-6 md:pt-6 xl:px-10"
               >
-                {t("skip")}
-              </a>
-              <SideNav items={items} />
-              <div className="flex min-w-0 flex-1 flex-col">
-                <GlobalHeader />
-                <main
-                  id={MAIN_ID}
-                  tabIndex={-1}
-                  className="flex-1 px-4 pb-4 md:pb-6 tall-window:pb-[var(--bar-reserve,calc(4rem+env(safe-area-inset-bottom)))] tall-window:md:pb-6 pt-4 md:px-6 md:pt-6 xl:px-10"
-                >
-                  {titleOf ? <RouteFocus titleOf={titleOf} /> : null}
-                  <ScrollMemory />
-                  {children}
-                </main>
-              </div>
-              <OfflineBanner />
-              <MobileNavBar items={items} />
-              <ShortcutOverviewLayer />
+                {titleOf ? <RouteFocus titleOf={titleOf} /> : null}
+                <ScrollMemory />
+                {children}
+              </main>
             </div>
-          </AppBarSlotProvider>
-        </ToastProvider>
+            <MobileNavBar items={items} />
+            <ShortcutOverviewLayer />
+          </div>
+        </AppBarSlotProvider>
       </AnnouncerProvider>
     </ShortcutProvider>
   );

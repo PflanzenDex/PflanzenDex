@@ -10,7 +10,6 @@ import { CollectionArea } from "../../destinations/collection-area/collection-ar
 import { EMPTY_DISTRIBUTION } from "../../../collection/insights/distribution-test-helpers";
 import { answerCardRead } from "../../../collection/specimens/tests/cards-fake";
 import { pokedexReadAnswer } from "../../../pokedex/pokedex-page/pokedex-reads-fake";
-import { ToastProvider } from "../../../shared/patterns/states/toast/toast-provider/toast-provider";
 import { AnnouncerProvider } from "../../../shared/platform/announcer/announcer";
 import "../../../collection/specimens/tests/plants-test-helpers";
 
@@ -100,12 +99,10 @@ function Probe() {
 const renderAt = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
-      <ToastProvider>
-        <AnnouncerProvider>
-          <CollectionArea api="http://api" token={async () => "tok"} onSpeciesChoose={() => {}} />
-          <Probe />
-        </AnnouncerProvider>
-      </ToastProvider>
+      <AnnouncerProvider>
+        <CollectionArea api="http://api" token={async () => "tok"} onSpeciesChoose={() => {}} />
+        <Probe />
+      </AnnouncerProvider>
     </MemoryRouter>,
   );
 
@@ -420,15 +417,13 @@ describe("US-QS-32 · SG-HEAD-05 the bar of the plants carries '+' before 'Ansic
   const barOf = () => document.querySelector<HTMLElement>("[data-app-bar-slot]") as HTMLElement;
   const inBar = (path: string, onSpeciesChoose = () => {}) =>
     renderInTopBar(
-      <ToastProvider>
-        <AnnouncerProvider>
-          <CollectionArea
-            api="http://api"
-            token={async () => "tok"}
-            onSpeciesChoose={onSpeciesChoose}
-          />
-        </AnnouncerProvider>
-      </ToastProvider>,
+      <AnnouncerProvider>
+        <CollectionArea
+          api="http://api"
+          token={async () => "tok"}
+          onSpeciesChoose={onSpeciesChoose}
+        />
+      </AnnouncerProvider>,
       path,
     );
 

@@ -35,7 +35,7 @@ const show = (resultHost: HTMLElement | null = host) => {
   return view;
 };
 
-/** What the shared live region says (DS-69); the toast regions of the test wrapper are no part of it. */
+/** What the shared live region says (DS-69). */
 const said = () => document.querySelector(".sr-only[aria-live=polite]")?.textContent?.trim() ?? "";
 
 describe("US-QS-23 Gießen of a plant", () => {
@@ -99,8 +99,8 @@ describe("US-QS-23 Gießen of a plant", () => {
     const alert = await within(host).findByRole("alert");
     expect(alert.textContent).toBe(ERROR_TEXTS["access.not_signed_in"]);
     expect(alert.textContent).not.toContain("raw");
-    // No toast: the toast regions of the test wrapper stay empty, and the button keeps its place and its focus.
-    expect(document.querySelector('[aria-live="assertive"]')?.textContent ?? "").toBe("");
+    // No toast: no assertive region exists, and the button keeps its place and its focus.
+    expect(document.querySelector('[aria-live="assertive"]')).toBeNull();
     expect(screen.queryByRole("button", { name: "Meldung schließen" })).toBeNull();
     expect(document.activeElement).toBe(button);
   });

@@ -44,7 +44,6 @@ function PlanBody(props: {
           action={{ label: ui("empty.action"), href: ADD_PLANT_ADDRESS }}
         />
       }
-      offline={request.offline}
     >
       {props.error && <RefusalAlert error={props.error} />}
       <PlanForm specimens={specimens} running={props.running} onSend={props.onSend} />

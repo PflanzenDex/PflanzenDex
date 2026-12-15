@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppShell } from "./app-shell";
+import { useAnnounce } from "../../../shared/platform/announcer/context";
 import {
   BRAND_HREF,
   DISPLAY_NAME,
@@ -42,37 +45,135 @@ const headerLinks = (path: string, who: Who = {}) => {
   return within(screen.getByRole("navigation", { name: "Hauptnavigation" }));
 };
 
-describe("US-QS-07 · the offline bar", () => {
+const setOnline = (online: boolean) =>
+  Object.defineProperty(navigator, "onLine", { configurable: true, value: online });
+
+/** Says a buffered write the way the outbox does: an announcement and the text that shows on screen (US-QS-10). */
+function SayBuffered() {
+  const announcer = useAnnounce();
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() =>
+          announcer?.announce(
+            "Du bist offline. Wird gesendet.",
+            "Du bist offline. Wird gesendet, sobald du wieder online bist: Gesichert.",
+          )
+        }
+      >
+        Puffern
+      </button>
+      <button type="button" onClick={() => announcer?.announce("", null)}>
+        Zurücknehmen
+      </button>
+    </>
+  );
+}
+
+const shell = (children: ReactNode = <p>Inhalt</p>) => (
+  <MemoryRouter initialEntries={["/"]}>
+    <AppShell items={navItems({})}>{children}</AppShell>
+  </MemoryRouter>
+);
+
+describe("US-QS-32 · the offline banner at the top of the content (SG-STATE-05, SG-FEED-05, DS-54)", () => {
   afterEach(() => {
     delete (navigator as { onLine?: boolean }).onLine;
   });
 
-  it("US-QS-30 · the offline bar is an overlay outside the page and the state is announced (issue 1644, F8)", () => {
-    const shell = () => (
-      <MemoryRouter initialEntries={["/"]}>
-        <AppShell items={navItems({})}>
-          <p>Inhalt</p>
-        </AppShell>
-      </MemoryRouter>
+  it("US-QS-32 · SG-STATE-05 the offline banner is a status in the flow, between the top bar and `main`, and covers nothing", () => {
+    setOnline(false);
+    render(shell());
+    const title = screen.getByText("Du bist offline");
+    const banner = screen.getByRole("status");
+    const main = document.querySelector("main");
+    const header = document.querySelector("header");
+    expect(banner.contains(title)).toBe(true);
+    // In the flow of the content column: after the top bar, before `main`, and not inside `main`.
+    expect(main?.contains(banner)).toBe(false);
+    expect(
+      header && banner.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_PRECEDING,
+    ).toBeTruthy();
+    expect(
+      main && banner.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(banner.parentElement?.parentElement).toBe(main?.parentElement);
+    // No overlay: nothing is fixed, nothing lets pointer input through, nothing floats above the content (SG-FEED-05).
+    expect(document.querySelectorAll(".fixed:not(a), .pointer-events-none")).toHaveLength(0);
+    expect(banner.closest(".fixed")).toBeNull();
+    expect(banner.textContent).toContain(
+      "Manches wird gesendet, sobald du wieder online bist. Anderes geht erst wieder mit Verbindung.",
     );
-    Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
+  });
+
+  it("US-QS-32 · SG-FEED-04 the state is announced once when it begins, not again on a re-render, and not while online", () => {
+    setOnline(true);
     const online = render(shell());
-    const mainOnline = document.querySelector("main")?.className;
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(document.querySelector('.sr-only[aria-live="polite"]')?.textContent).toBe("");
     online.unmount();
-    Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
+    setOnline(false);
+    const offline = render(shell());
+    const heard = () => document.querySelector('.sr-only[aria-live="polite"]')?.textContent;
+    expect(heard()).toBe(
+      "Du bist offline. Manches wird gesendet, sobald du wieder online bist. Anderes geht erst wieder mit Verbindung.",
+    );
+    offline.rerender(shell(<p>Anderer Inhalt</p>));
+    // A second announcement of the same text would carry a trailing no-break space (the announcer's repeat rule).
+    expect(heard()).toBe(
+      "Du bist offline. Manches wird gesendet, sobald du wieder online bist. Anderes geht erst wieder mit Verbindung.",
+    );
+  });
+
+  it("US-QS-32 · SG-FEED-02 a note of the announcer shows in the same banner instead of the offline text: one banner, one message", async () => {
+    setOnline(false);
+    render(shell(<SayBuffered />));
+    await userEvent.click(screen.getByRole("button", { name: "Puffern" }));
+    const banners = screen.getAllByRole("status");
+    expect(banners).toHaveLength(1);
+    expect(banners[0]?.textContent).toContain(
+      "Du bist offline. Wird gesendet, sobald du wieder online bist: Gesichert.",
+    );
+    expect(banners[0]?.textContent).not.toContain("Manches wird gesendet");
+    expect(document.querySelector("main")?.contains(banners[0] ?? null)).toBe(false);
+    // The note is no overlay either (SG-FEED-05).
+    expect(document.querySelectorAll(".fixed:not(a), .pointer-events-none")).toHaveLength(0);
+    // The sender takes the note away: the banner says "offline" again while the network is away.
+    await userEvent.click(screen.getByRole("button", { name: "Zurücknehmen" }));
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    expect(screen.getByRole("status").textContent).toContain("Manches wird gesendet");
+  });
+
+  it("US-QS-32 · SG-FEED-05 a note while the device is online shows in the banner at the top too, and goes with the note", async () => {
+    setOnline(true);
+    render(shell(<SayBuffered />));
+    expect(screen.queryByRole("status")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Puffern" }));
+    expect(screen.getByRole("status").textContent).toContain("Wird gesendet, sobald du wieder");
+    await userEvent.click(screen.getByRole("button", { name: "Zurücknehmen" }));
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("US-QS-32 · SG-STATE-05 the banner gives its place back when the network returns, and `main` keeps its classes", () => {
+    setOnline(false);
     render(shell());
     const main = document.querySelector("main");
-    const title = screen.getByText("Du bist offline");
-    // The bar lies over the page: it is outside `main`, fixed, and takes no pointer input.
-    expect(main?.contains(title)).toBe(false);
-    const overlay = title.closest<HTMLElement>(".fixed");
-    expect(overlay).not.toBeNull();
-    expect(overlay?.className).toContain("pointer-events-none");
-    // `main` keeps its classes, so no padding or margin comes with the bar (DS-54).
-    expect(main?.className).toBe(mainOnline);
-    expect(document.querySelector('.sr-only[aria-live="polite"]')?.textContent).toContain(
-      "Du bist offline.",
-    );
+    const classes = main?.className;
+    expect(screen.getByRole("status")).toBeTruthy();
+    setOnline(true);
+    act(() => void window.dispatchEvent(new Event("online")));
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(document.querySelector("main")?.className).toBe(classes);
+  });
+});
+
+describe("US-QS-32 · SG-FEED-01 the shell needs no toast provider", () => {
+  it("US-QS-32 · SG-FEED-01 the shell renders without a toast viewport: no live region of a toast exists", () => {
+    render(shell());
+    // Only the announcer's region is left: one polite region, no assertive one (SG-FEED-04).
+    expect(document.querySelectorAll("[aria-live]")).toHaveLength(1);
+    expect(document.querySelector('[aria-live="assertive"]')).toBeNull();
   });
 });
 

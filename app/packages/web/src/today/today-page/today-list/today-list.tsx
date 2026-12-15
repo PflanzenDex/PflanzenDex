@@ -157,7 +157,6 @@ export function ListState(props: {
       status={today.status}
       {...(today.error ? { errorText: today.error.text } : {})}
       onRetry={today.retry}
-      offline={today.offline}
       skeleton={<NowSkeleton label={props.loading} />}
     >
       {today.value ? (

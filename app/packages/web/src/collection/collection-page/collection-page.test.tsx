@@ -183,7 +183,7 @@ describe("US-QS-32 · P-10 the location chosen in the layer of a plant is refuse
     await userEvent.selectOptions(await screen.findByLabelText("Standort für „Bogenhanf“"), "s1");
     await userEvent.click(screen.getByRole("button", { name: "Standort setzen: Bogenhanf" }));
   };
-  const toastRegion = () => document.querySelector('[aria-live="assertive"]')?.textContent ?? "";
+  const noToast = () => expect(document.querySelector('[aria-live="assertive"]')).toBeNull();
 
   it("US-QS-32 · P-10 a refusal keeps the page with its German text under the button", async () => {
     fakeServer({
@@ -199,7 +199,7 @@ describe("US-QS-32 · P-10 the location chosen in the layer of a plant is refuse
     const alert = await within(layer).findByRole("alert");
     expect(alert.textContent).toContain(ERROR_TEXTS["location.not_found"]);
     expect(alert.textContent).not.toContain("raw server text");
-    expect(toastRegion()).toBe("");
+    noToast();
   });
 
   it("US-QS-32 · a saved location is said to the live region and shows on the page that stays, no toast", async () => {
@@ -228,7 +228,7 @@ describe("US-QS-32 · P-10 the location chosen in the layer of a plant is refuse
     await userEvent.click(screen.getByRole("button", { name: "Standort setzen: Bogenhanf" }));
     // The refusal by its code at the control or, once the page has reloaded, the load error: both ask to sign in (P-10).
     expect((await screen.findByRole("alert")).textContent).toMatch(/Bitte melde dich/);
-    expect(toastRegion()).toBe("");
+    noToast();
     expect(fetchFn.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
   });
 });

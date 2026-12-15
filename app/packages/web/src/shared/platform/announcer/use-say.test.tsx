@@ -12,7 +12,7 @@ function Capture() {
   return null;
 }
 
-/** The announcer's own live region (`sr-only`); the toast viewport of the test wrapper has its regions of its own. */
+/** The announcer's own live region (`sr-only`). */
 const region = () => document.querySelector<HTMLElement>('.sr-only[aria-live="polite"]');
 
 describe("US-QS-32 · a result is said to the live region, never shown as a toast (SG-FEED-01, SG-FEED-04)", () => {
@@ -36,7 +36,7 @@ describe("US-QS-32 · a result is said to the live region, never shown as a toas
     );
     act(() => say("Sichern fehlgeschlagen.", "error"));
     expect(region()?.textContent).toBe("");
-    expect(document.querySelector('[aria-live="assertive"]')?.textContent ?? "").toBe("");
+    expect(document.querySelector('[aria-live="assertive"]')).toBeNull();
   });
 
   it("US-QS-32 · without an announcer above (stories, isolated tests) there is nobody to tell and nothing throws", () => {

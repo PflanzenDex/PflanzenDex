@@ -9,7 +9,6 @@ import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { accountAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { RetryFailedLoad } from "@/shared/patterns/states/request-state/failed-value/failed-value";
-import { OFFLINE_NOTE } from "@/shared/patterns/states/request-state/request-state";
 import { Badge } from "@/shared/ui/badge";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
@@ -177,11 +176,6 @@ export function SharingPreviewCard(props: {
       )}
       {preview.value !== undefined && (
         <>
-          {preview.offline && (
-            <p role="status" className="text-sm text-muted-foreground">
-              {OFFLINE_NOTE}
-            </p>
-          )}
           <Answer preview={preview.value} access={access} onShare={props.onShare} />
         </>
       )}

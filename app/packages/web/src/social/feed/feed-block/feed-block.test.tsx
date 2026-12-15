@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FeedBlock } from "./feed-block";
+import { setMarkFailure } from "../friends-banner/mark-failure";
 import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
 import { filledIn, hasOwnBorder, isTinted } from "@/shared/ui/button.roles";
 import table from "../../social.de.json";
@@ -81,6 +82,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.useRealTimers();
+  setMarkFailure(null);
 });
 
 describe("US-QS-32 F-0257 the news are one list, what is new is marked in it", () => {
@@ -190,6 +192,18 @@ describe("US-QS-32 F-0257 the news are one list, what is new is marked in it", (
     unmount();
     await vi.waitFor(() => expect(marks()).toHaveLength(1));
     expect(JSON.parse(String(marks()[0]?.[1]?.body))).toEqual({ upTo: "2026-10-06T10:00:00.000Z" });
+  });
+
+  it("US-QS-32 · SG-FEED-01 · P-10 a failed mark of an earlier visit shows as an alert above the list, no toast, and its close removes it", async () => {
+    server(feed([event()]), banner([item()]));
+    act(() => setMarkFailure("Die Neuigkeiten sind nicht als gelesen markiert, sie bleiben neu."));
+    render(view());
+    await screen.findByRole("link", { name: /Zebra-Haworthie/ });
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("nicht als gelesen markiert");
+    expect(alert.closest(".fixed")).toBeNull();
+    await userEvent.click(within(alert).getByRole("button", { name: "Hinweis schließen" }));
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("US-QS-32 F-0258 there is no hint, no instruction and no 'Stand', also for an old copy", async () => {

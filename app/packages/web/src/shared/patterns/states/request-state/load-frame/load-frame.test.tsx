@@ -92,16 +92,6 @@ describe("US-QS-07 · DS-09 RequestState", () => {
     expect(screen.getByText("Leer")).toBeTruthy();
     expect(screen.queryByText("Inhalt")).toBeNull();
   });
-
-  it("US-QS-30 · DS-09 offline keeps the children and adds the note", () => {
-    render(
-      <RequestState status="ready" offline skeleton={null} onRetry={() => undefined}>
-        <p>Inhalt</p>
-      </RequestState>,
-    );
-    expect(screen.getByText("Inhalt")).toBeTruthy();
-    expect(screen.getByRole("status").textContent).toBe("Offline - zuletzt geladene Daten");
-  });
 });
 
 describe("US-QS-07 · DS-09 LoadFrame on the data layer", () => {
@@ -136,7 +126,7 @@ describe("US-QS-07 · DS-09 LoadFrame on the data layer", () => {
     expect(load).not.toHaveBeenCalled();
   });
 
-  it("US-QS-30 · DS-09 offline after an earlier load shows the cached rows with the note", async () => {
+  it("US-QS-30 · DS-09 offline after an earlier load shows the cached rows, the top banner is the only offline note (SG-FEED-02)", async () => {
     const load = vi
       .fn<() => Promise<Response<string[]>>>()
       .mockResolvedValueOnce(ok(["Efeu"]))
@@ -154,8 +144,8 @@ describe("US-QS-07 · DS-09 LoadFrame on the data layer", () => {
     expect(await screen.findByText("Efeu")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "umschalten" }));
     await userEvent.click(screen.getByRole("button", { name: "umschalten" }));
-    expect(await screen.findByText("Offline - zuletzt geladene Daten")).toBeTruthy();
-    expect(screen.getByText("Efeu")).toBeTruthy();
+    expect(await screen.findByText("Efeu")).toBeTruthy();
+    expect(screen.queryByText("Offline - zuletzt geladene Daten")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
