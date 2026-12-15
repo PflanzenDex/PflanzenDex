@@ -488,3 +488,132 @@ describe("US-ACC-05 · schema rules", () => {
     expect(await findSchemaViolations(pool)).toEqual([]);
   });
 });
+
+// Withdrawing, restoring, paging and the cost clear (Q-162, issues 1613 and 2066) against the database.
+const hashOf = (code: string) => createHash("sha256").update(code, "utf8").digest();
+const idOf = async (code: string) =>
+  (
+    await admin.query<{ id: string }>("select id from invitation where code_hash = $1", [
+      hashOf(code),
+    ])
+  ).rows[0]?.id as string;
+const thisMonth = () => new Date().toISOString().slice(0, 7);
+
+describe("US-ACC-05 · the operator withdraws and restores an invitation (database enforced)", () => {
+  it("US-ACC-05 the operator withdraws an open code; a withdrawn code registers nobody", async () => {
+    const code = await issue();
+    expect(await store.withdrawInvitation(operator, await idOf(code))).toBe("withdrawn");
+    expect(await store.register(subject(), code)).toBe("invalid");
+  });
+
+  it("US-ACC-05 a withdrawn code is not used up: restoring it lets it register", async () => {
+    const code = await issue();
+    const id = await idOf(code);
+    await store.withdrawInvitation(operator, id);
+    expect(await store.restoreInvitation(operator, id, 8)).toBe("restored");
+    expect(await store.register(subject(), code)).toBe("registered");
+  });
+
+  it("US-ACC-05 a code withdrawn twice, a redeemed code and an expired code answer not_open; an unknown id not_found", async () => {
+    const withdrawn = await issue();
+    const redeemed = await issue();
+    const expired = await issue();
+    await store.withdrawInvitation(operator, await idOf(withdrawn));
+    expect(await store.withdrawInvitation(operator, await idOf(withdrawn))).toBe("not_open");
+    await store.register(subject(), redeemed);
+    expect(await store.withdrawInvitation(operator, await idOf(redeemed))).toBe("not_open");
+    await admin.query(
+      "update invitation set created_at = now() - interval '2 days', expires_at = now() - interval '1 day' where id = $1",
+      [await idOf(expired)],
+    );
+    expect(await store.withdrawInvitation(operator, await idOf(expired))).toBe("not_open");
+    expect(await store.withdrawInvitation(operator, randomUUID())).toBe("not_found");
+  });
+
+  it("US-ACC-05 only the operator withdraws or restores: the database refuses a reviewer", async () => {
+    const id = await idOf(await issue());
+    await expect(store.withdrawInvitation(reviewer, id)).rejects.toThrow(/Only the operator/);
+    await expect(store.restoreInvitation(reviewer, id, 8)).rejects.toThrow(/Only the operator/);
+  });
+
+  it("US-ACC-05 the undo window is measured on the database clock: 8 seconds back, 9 seconds too late", async () => {
+    const code = await issue();
+    const id = await idOf(code);
+    await store.withdrawInvitation(operator, id);
+    await admin.query(
+      "update invitation set withdrawn_at = now() - interval '9 seconds' where id = $1",
+      [id],
+    );
+    expect(await store.restoreInvitation(operator, id, 8)).toBe("too_late");
+    expect(await store.register(subject(), code)).toBe("invalid");
+    expect(await store.restoreInvitation(operator, id, 10)).toBe("restored");
+  });
+
+  it("US-ACC-05 restoring an invitation that was not withdrawn answers not_withdrawn", async () => {
+    const id = await idOf(await issue());
+    expect(await store.restoreInvitation(operator, id, 8)).toBe("not_withdrawn");
+  });
+
+  it("US-ACC-05 the database refuses to withdraw a redeemed code (check constraint, whatever the caller)", async () => {
+    const code = await issue();
+    await store.register(subject(), code);
+    await expect(
+      admin.query("update invitation set withdrawn_at = now() where code_hash = $1", [
+        hashOf(code),
+      ]),
+    ).rejects.toThrow(/invitation_withdrawn_check/);
+  });
+});
+
+describe("US-ACC-05 · the operator pages through the invitations (database enforced, issue 1613)", () => {
+  it("US-ACC-05 a page holds the rows asked for, newest first, with the total; the state of a withdrawn code shows", async () => {
+    const codes = [await issue(), await issue(), await issue()];
+    await store.withdrawInvitation(operator, await idOf(codes[0] as string));
+    const page = await store.invitationsPage(operator, { offset: 0, limit: 2 });
+    expect(page.invitations).toHaveLength(2);
+    expect(page.total).toBeGreaterThanOrEqual(3);
+    const createdAt = page.invitations.map((i) => Date.parse(i.createdAt));
+    expect(createdAt[0]).toBeGreaterThanOrEqual(createdAt[1] as number);
+    const firstId = await idOf(codes[0] as string);
+    const all = await store.invitationsPage(operator, { offset: 0, limit: 100 });
+    const shown = all.invitations.find((i) => i.id === firstId);
+    expect(shown?.status).toBe("withdrawn");
+    expect(shown?.withdrawnAt).not.toBeNull();
+  });
+
+  it("US-ACC-05 the database refuses a page above 100, a negative offset and a reviewer", async () => {
+    await expect(store.invitationsPage(operator, { offset: 0, limit: 101 })).rejects.toThrow();
+    await expect(store.invitationsPage(operator, { offset: -1, limit: 10 })).rejects.toThrow();
+    await expect(store.invitationsPage(reviewer, { offset: 0, limit: 10 })).rejects.toThrow(
+      /Only the operator/,
+    );
+  });
+
+  it("US-ACC-05 the overview carries at most the first page and the total of all invitations", async () => {
+    const overview = await store.overview(operator, 30);
+    expect(overview.invitations.length).toBeLessThanOrEqual(20);
+    const count = await admin.query<{ n: number }>("select count(*)::int as n from invitation");
+    expect(overview.invitationTotal).toBeLessThanOrEqual(count.rows[0]?.n ?? 0);
+    expect(overview.invitationTotal).toBeGreaterThan(0);
+  });
+});
+
+describe("US-ACC-05 · the operator removes the monthly cost and puts it back (database enforced, issue 2066)", () => {
+  it("US-ACC-05 the removed figure comes back; the cost reads null; the undo puts the figure back", async () => {
+    const figure = { amountCents: 4999, currency: "EUR", month: thisMonth() };
+    await store.setOperatorCost(operator, figure);
+    expect(await store.clearOperatorCost(operator)).toEqual(figure);
+    expect(await store.operatorCost(operator)).toBeNull();
+    expect(await store.clearOperatorCost(operator)).toBeNull();
+    await store.setOperatorCost(operator, figure);
+    expect(await store.operatorCost(operator)).toEqual(figure);
+  });
+
+  it("US-ACC-05 only the operator clears the cost: the database refuses a reviewer and the figure stays", async () => {
+    const figure = { amountCents: 1200, currency: "EUR", month: thisMonth() };
+    await store.setOperatorCost(operator, figure);
+    await expect(store.clearOperatorCost(reviewer)).rejects.toThrow(/Only the operator/);
+    expect(await store.operatorCost(operator)).toEqual(figure);
+    await store.clearOperatorCost(operator);
+  });
+});
