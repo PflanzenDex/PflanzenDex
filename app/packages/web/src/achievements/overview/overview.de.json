@@ -2,7 +2,6 @@
   "earned": "Erreicht",
   "open": "Noch offen",
   "count": "{earned} von {total}",
-  "jump": "Zur Gruppe springen",
   "card.earnedOn": "Erreicht am {date}",
   "card.unknown": "unbekannt",
   "card.nextStep": "Nächster Schritt: {step}",

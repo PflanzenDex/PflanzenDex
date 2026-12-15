@@ -22,6 +22,5 @@
   "phaseCount.one": "{count} Pflanze",
   "phaseCount.other": "{count} Pflanzen",
   "phaseNone": "Zurzeit keine Pflanze.",
-  "jump": "Zur Pflegephase springen",
   "list": "Pflanzen mit Pflegephase"
 }

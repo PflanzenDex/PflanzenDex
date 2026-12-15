@@ -22,7 +22,7 @@ const PAGE_SIZE = 8;
  * The plants with a care phase as the grouping "Nach Pflegephase" (US-QS-19, SG-LIST-06): the phases are a fixed set, so
  * both are sections of one scrolling list in their fixed order, and a phase without a plant shows a quiet line under its
  * heading. "Umstellen" and the group buttons work as in the list (US-PHA-03); the group buttons stand under the heading of
- * their phase. The chips jump to a phase.
+ * their phase.
  */
 export function PhasesPaged(props: {
   rows: readonly PhasesRow[];
@@ -63,7 +63,6 @@ export function PhasesPaged(props: {
         label={ui("list")}
         // The page's section heading "Pflegephasen" is an h2 (sr-only), so the phases are h3 (SG-HEAD-03).
         level={3}
-        jumpLabel={ui("jump")}
         groups={groups}
         list={{
           listLabel: ui("list"),

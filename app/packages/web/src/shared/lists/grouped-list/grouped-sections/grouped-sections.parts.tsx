@@ -24,10 +24,22 @@ export const GROUPS = [
   group("d", "Standort unbekannt", plants("Ficus", 3)),
 ];
 
-/** The frame of the story: a box of fixed height, marked as the scroll region a sheet body is (DS-61), so the sections scroll in it. */
+/** The name of the frame, story data like the group names; it differs from the list's own name (`label` of `ARGS`). */
+const FRAME_NAME = "Pflanzen nach Standort";
+
+/**
+ * The frame of the story: a box of fixed height, marked as the scroll region a sheet body is (DS-61), so the sections scroll in it.
+ * The story rows are plain text, so the frame itself is the tab stop and a named region (WCAG 2.1.1, axe `scrollable-region-focusable`);
+ * the rows of a real page are links or buttons, which give the keyboard its access.
+ */
 export const inFrame: Decorator = (Story) => (
   <MemoryRouter>
-    <PaneRegion className="flex h-[360px] w-full flex-col bg-background p-4">
+    <PaneRegion
+      tabIndex={0}
+      role="region"
+      aria-label={FRAME_NAME}
+      className="flex h-[360px] w-full flex-col bg-background p-4"
+    >
       <Story />
     </PaneRegion>
   </MemoryRouter>
@@ -45,7 +57,6 @@ export const LIST = {
 /** The arguments every story starts from. */
 export const ARGS = {
   label: "Pflanzen",
-  jumpLabel: "Zum Standort springen",
   groups: GROUPS,
   list: LIST,
 };

@@ -25,9 +25,9 @@ const MAX_VISIBLE = 3; // more wait in line, none is dropped (P-10)
 const Context = createContext<ToastApi | null>(null);
 
 /**
- * Shows a toast (US-QS-07). Needs a `ToastProvider` above; there is no silent fallback (P-10). Only a result whose row
- * leaves its list uses it (the archive of a plant with its undo, a restore, and a refusal of those two) and the failed mark
- * of the news layer, which is closed when it fails: everything else shows in place and is said by `useSay` (US-QS-32).
+ * Shows a toast (US-QS-07). Needs a `ToastProvider` above; there is no silent fallback (P-10). Only the failed mark of the
+ * news layer uses it, which is closed when it fails: everything else shows in place and is said by `useSay` (US-QS-32). The
+ * archive and the restore of a plant leave an undo row in the place of the row (SG-FEED-03), and their refusal is an alert there.
  */
 export function useToast(): ToastApi {
   const api = useContext(Context);
@@ -37,8 +37,7 @@ export function useToast(): ToastApi {
 
 /**
  * Owns the toast queue and the viewport (US-QS-07). A toast carries what has no place on its screen once it is done: the
- * archive of a plant with its undo and the restore, with a refusal of either, and the failed mark of the news layer
- * (US-QS-32). Every other result shows in place and is said by `useSay`; every other refusal shows
+ * failed mark of the news layer (US-QS-32). Every other result shows in place and is said by `useSay`; every other refusal shows
  * at its control. Both live regions (plain `aria-live`, no role, so an empty region never counts as an alert or status)
  * exist before the first toast, because a screen reader only notices changes in a region it already knows:
  * confirmations in the polite one, errors in the assertive one. The viewport stacks above the bottom bar on a phone and

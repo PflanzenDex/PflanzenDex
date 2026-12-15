@@ -30,11 +30,12 @@
   "list.loading": "Pflanzen werden geladen …",
   "list.failed": "Die Pflanzen konnten nicht geladen werden.",
   "list.retry": "Erneut versuchen",
-  "jump": "Zum Standort springen",
   "list.label": "Pflanzen",
   "locate": "Standort setzen",
   "zoneUnknown": "Lichtzone unbekannt",
   "zones.title": "Lichtzonen",
   "zones.manage": "Standorte und Lichtzonen verwalten",
-  "archive.title": "Archiv"
+  "archive.title": "Archiv",
+  "archive.empty.title": "Das Archiv ist leer",
+  "archive.empty.description": "Eine Pflanze archivierst du auf ihrer Seite unter „Mehr“. Hier steht sie dann, und du kannst sie wiederherstellen."
 }

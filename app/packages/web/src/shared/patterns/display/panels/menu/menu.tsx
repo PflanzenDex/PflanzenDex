@@ -1,25 +1,25 @@
-import { EllipsisVertical } from "lucide-react";
 import * as React from "react";
-import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
+import { ITEM, MenuRow, MenuSeparator, type MenuItem } from "./menu.row";
+import { MenuTrigger } from "./menu.trigger";
 import { popupAlignClass, popupPanelClass, usePopup, type PopupAlign } from "../popover/use-popup";
 
-export type MenuItem = {
-  label: string;
-  onSelect: () => void;
-  destructive?: boolean;
-  disabled?: boolean;
-};
+export type { MenuItem } from "./menu.row";
 
 export type MenuProps = {
-  /** Accessible name of the trigger and the menu, e.g. "Weitere Aktionen" (German). */
+  /** Accessible name of the menu and, without `triggerText`, of the icon trigger, e.g. "Weitere Aktionen" (German). */
   label: string;
+  /** A visible word on the trigger instead of the icon, e.g. "Ansicht" (SG-HEAD-05); the word is the trigger's name. */
+  triggerText?: string;
   items: readonly MenuItem[];
   align?: PopupAlign;
   className?: string;
 };
 
-const ITEM = '[role="menuitem"]:not(:disabled)';
+/** Opening puts the focus on the current choice, else on the first entry (SG-CTRL-02). */
+const entryToFocus = (panel: HTMLElement | null) =>
+  panel?.querySelector<HTMLElement>(`${ITEM}[aria-checked="true"]`) ??
+  panel?.querySelector<HTMLElement>(ITEM);
 
 /** Moves focus over the enabled items for Up, Down, Home and End (wrapping). */
 function moveFocus(event: React.KeyboardEvent<HTMLElement>) {
@@ -36,36 +36,16 @@ function moveFocus(event: React.KeyboardEvent<HTMLElement>) {
   list[to]?.focus();
 }
 
-function MenuRow(props: { item: MenuItem; onChoose: () => void }) {
-  const { item } = props;
-  return (
-    <Button
-      role="menuitem"
-      type="button"
-      variant="ghost"
-      tabIndex={-1}
-      disabled={item.disabled ?? false}
-      onClick={() => {
-        props.onChoose();
-        item.onSelect();
-      }}
-      className={cn(
-        // The text wraps and the row grows with it: at 200 % text no entry is cut (US-QS-32, F-0209). A row keeps the
-        // Button's min-height, not a fixed one, and `whitespace-normal` holds even under an inherited nowrap.
-        "justify-start whitespace-normal rounded-control px-3 text-left",
-        item.destructive && "text-destructive hover:text-destructive",
-      )}
-    >
-      {item.label}
-    </Button>
-  );
-}
-
 /**
  * Dropdown menu for overflow actions (US-QS-07, DS-34): an icon button with `aria-haspopup="menu"` and a `menu` of
  * `menuitem` buttons with roving focus. Enter, Space, a click or ArrowDown on the trigger opens it on the first item;
  * Up, Down, Home and End move; choosing runs the action and returns focus to the trigger; Escape does the same
  * without an action; Tab leaves and closes. Only for secondary actions: the main action stays a visible button.
+ *
+ * US-QS-32 (SG-HEAD-05, SG-CTRL-02): `triggerText` makes the trigger a tinted text button (the menu "Ansicht" of the
+ * Sammlung bar). An entry with `checked` is a `menuitemradio` with the check mark of the icon set at its end (the current
+ * arrangement; the mark is invisible on the others, so the labels stay aligned); opening puts the focus on the checked
+ * entry. An entry with `separated` stands after a separator (the secondary lists below the arrangement).
  *
  * US-QS-32 (F-0209, F-0356, SG-SHEET-02, SG-TOUCH-01, issue 2700): the menu stays at least 16 px inside both window edges,
  * its width is at most 100vw minus 32 px and its entries wrap instead of being cut. It stays inside the visible window
@@ -78,29 +58,20 @@ export function Menu(props: MenuProps) {
   const { open, setOpen, close, rootRef, triggerRef, panelRef } = usePopup();
   const id = React.useId();
   React.useEffect(() => {
-    if (open) panelRef.current?.querySelector<HTMLElement>(ITEM)?.focus();
+    if (open) entryToFocus(panelRef.current)?.focus();
   }, [open, panelRef]);
 
   return (
     <div ref={rootRef} className={cn("relative inline-block", props.className)}>
-      <Button
-        ref={triggerRef}
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label={props.label}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? id : undefined}
-        onClick={() => setOpen(!open)}
-        onKeyDown={(event) => {
-          if (event.key !== "ArrowDown") return;
-          event.preventDefault();
-          setOpen(true);
-        }}
-      >
-        <EllipsisVertical aria-hidden="true" className="size-5" />
-      </Button>
+      <MenuTrigger
+        triggerRef={triggerRef}
+        label={props.label}
+        text={props.triggerText}
+        open={open}
+        controls={open ? id : undefined}
+        onToggle={() => setOpen(!open)}
+        onOpen={() => setOpen(true)}
+      />
       {open ? (
         <div
           ref={panelRef}
@@ -116,7 +87,10 @@ export function Menu(props: MenuProps) {
           )}
         >
           {props.items.map((item) => (
-            <MenuRow key={item.label} item={item} onChoose={close} />
+            <React.Fragment key={item.label}>
+              {item.separated ? <MenuSeparator /> : null}
+              <MenuRow item={item} onChoose={close} />
+            </React.Fragment>
           ))}
         </div>
       ) : null}

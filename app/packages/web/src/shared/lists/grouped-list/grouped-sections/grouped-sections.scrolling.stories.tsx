@@ -1,20 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { withText200 } from "@/shared/testing/story-frame/story-frame";
 import { check, hasLayout, must, waitUntil } from "@/shared/testing/story-frame/story-play";
-import {
-  ARGS,
-  GROUPS,
-  group,
-  inFrame,
-  plants,
-  regionOf,
-  sectionsOf,
-} from "./grouped-sections.parts";
+import { ARGS, group, inFrame, plants, regionOf, sectionsOf } from "./grouped-sections.parts";
 import { GroupSections } from "./grouped-sections";
 
-// The scrolling of the grouped sections (US-QS-15, SG-LIST-06): the sticky heading, the jump of a chip and a long heading at
-// 200 % text. The plays measure the layout in the browser; without one (jsdom) their measures pass, and the conformance run
-// judges them.
+// The scrolling of the grouped sections (US-QS-15, SG-LIST-06): the sticky heading and a long heading at 200 % text. The plays
+// measure the layout in the browser; without one (jsdom) their measures pass, and the conformance run judges them.
 const meta = {
   title: "lists/GroupedSectionsScrolling",
   component: GroupSections<string>,
@@ -57,41 +48,6 @@ export const StickyHeading: Story = {
     const [, , , alpha] = style.backgroundColor.match(/[\d.]+/g) ?? [];
     const clear = style.backgroundColor === "transparent" || alpha === "0";
     check(!measured || !clear, "the sticky heading is transparent, rows show through");
-  },
-};
-
-/**
- * Chooses the group `key` as a keeper does: a tap on its chip, or its option in the selection field where the chips do not fit the
- * row (a phone shows the field from three groups on). The hidden measuring row of the chips is no chip.
- */
-function choose(canvas: HTMLElement, label: string, key: string): void {
-  const select = canvas.querySelector<HTMLSelectElement>("select");
-  if (select === null) {
-    const row = must(canvas.querySelector<HTMLElement>('[role="group"]'), "the chips");
-    must(
-      Array.from(row.querySelectorAll("button")).find((b) => b.textContent?.startsWith(label)),
-      `the chip ${label}`,
-    ).click();
-    return;
-  }
-  select.value = key;
-  select.dispatchEvent(new Event("change", { bubbles: true }));
-}
-
-// A tap on a chip (or a choice in the selection field) scrolls that section to the top of the region; the other groups stay on
-// the page.
-export const Jump: Story = {
-  play: async ({ canvasElement }) => {
-    const region = regionOf(canvasElement);
-    const measured = hasLayout(region);
-    const third = must(sectionsOf(canvasElement)[2], "its group");
-    choose(canvasElement, "Wohnzimmer", "c");
-    await waitUntil(
-      () => !measured || Math.abs(offsetOf(third, region)) < 2,
-      "the section stands at the top",
-      3000,
-    );
-    check(sectionsOf(canvasElement).length === GROUPS.length, "a jump hid a group");
   },
 };
 
