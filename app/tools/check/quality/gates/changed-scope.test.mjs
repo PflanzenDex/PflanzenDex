@@ -7,7 +7,6 @@ import { spawnSync } from "node:child_process";
 import {
   changedFiles,
   formatTargets,
-  lintTargets,
   scopeSteps,
   stepsForScope,
   wantsScope,
@@ -28,7 +27,7 @@ describe("US-QG-01 pre-push scope (issue 2919)", () => {
     assert.equal(wantsScope({ GATES_SCOPE: "changed", CI: "true" }), false);
   });
 
-  it("US-QG-01: lint gets the app files relative to app/, format:check also the tools/ and .claude/ files it reads", () => {
+  it("US-QG-01: format:check gets the app files relative to app/ and the tools/ and .claude/ files it reads", () => {
     const files = [
       ".claude/hooks/rules.mjs",
       ".claude/settings.local.json",
@@ -40,7 +39,6 @@ describe("US-QG-01 pre-push scope (issue 2919)", () => {
       "tools/lint/x.mjs",
       "tools/notes.txt",
     ];
-    assert.deepEqual(lintTargets(files), ["packages/core/src/a.ts", "README.md"]);
     assert.deepEqual(formatTargets(files), [
       "packages/core/src/a.ts",
       "README.md",
@@ -49,9 +47,9 @@ describe("US-QG-01 pre-push scope (issue 2919)", () => {
     ]);
   });
 
-  it("US-QG-01: lint and format:check run their file scripts on the targets, the other steps stay unchanged", () => {
+  it("US-QG-01: format:check runs its file script on the targets; lint (issue 2921) and the other steps stay unchanged", () => {
     const steps = scopeSteps(STEPS, ["app/a.ts", "tools/b.mjs"]);
-    assert.deepEqual(argvOf(steps, "lint"), ["pnpm", "run", "lint:files", "a.ts"]);
+    assert.equal(steps[0], STEPS[0]);
     assert.deepEqual(argvOf(steps, "format:check"), [
       "pnpm",
       "run",
@@ -64,7 +62,7 @@ describe("US-QG-01 pre-push scope (issue 2919)", () => {
 
   it("US-QG-01: a step without a target passes at once and says so", () => {
     const steps = scopeSteps(STEPS, ["docs/guide.md"]);
-    for (const name of ["lint", "format:check"]) {
+    for (const name of ["format:check"]) {
       const argv = argvOf(steps, name);
       assert.equal(argv[0], process.execPath);
       const out = spawnSync(argv[0], argv.slice(1), { encoding: "utf8" });
@@ -91,7 +89,7 @@ describe("US-QG-01 pre-push scope (issue 2919)", () => {
     assert.equal(scope.steps, STEPS);
     assert.equal(
       scope.line,
-      "gates: lint and format:check check everything (git merge-base origin/dev HEAD: fatal: no merge base)\n",
+      "gates: format:check checks everything (git merge-base origin/dev HEAD: fatal: no merge base)\n",
     );
   });
 });

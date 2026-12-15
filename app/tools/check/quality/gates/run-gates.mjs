@@ -167,7 +167,7 @@ export async function runGates({
     write(`gates: skipped, this exact content passed at ${start.passedAt} (FRESH=1 runs them)\n`);
     return 0;
   }
-  // The pre-push scope (issue 2919): lint and format:check on the changed files only, when GATES_SCOPE=changed.
+  // The pre-push scope (issue 2919): format:check on the changed files only, when GATES_SCOPE=changed.
   steps = scopeForRun(steps, { env: gateEnv, top: start?.place?.top, run: scopeRun, write });
   fs.mkdirSync(cacheDir, { recursive: true });
   const sharedFile = path.join(cacheDir, `eslint-shared-${process.pid}.json`);
