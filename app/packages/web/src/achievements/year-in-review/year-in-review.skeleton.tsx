@@ -1,4 +1,5 @@
 import { texts } from "@/shared/lib/text-rules/texts";
+import { cn } from "@/shared/lib/utils";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { FACTS } from "./year-facts";
@@ -10,7 +11,7 @@ const t = texts(table);
 function Line(props: { className: string }) {
   return (
     <div className="flex h-[1lh] items-center">
-      <Skeleton className={`h-4 ${props.className}`} />
+      <Skeleton className={cn("h-4", props.className)} />
     </div>
   );
 }
