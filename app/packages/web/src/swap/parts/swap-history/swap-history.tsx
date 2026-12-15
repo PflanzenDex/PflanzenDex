@@ -1,14 +1,14 @@
 import { useCallback } from "react";
 import type { HistoryEntry } from "@pflanzendex/core";
-import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
+import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { currentTimeZone } from "../../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { loadHistory } from "../../api/swaps-api";
-import { useCardPageSize } from "@/shared/patterns/responsive/entry-list/card-page-size";
-import { MODE_TEXT, TYPE_TEXT } from "../offer-form/health-text";
-import { CAUSE_TEXT } from "../swap-requests/swap-text";
+import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
+import { exchangeEntryAddress } from "@/shared/patterns/navigation/navigation/paths";
+import { ExchangeRow } from "../exchange-row/exchange-row";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../swap.de.json";
 import { SwapHistorySkeleton } from "./swap-history.skeleton";
@@ -50,23 +50,9 @@ export function outcomeLine(e: Pick<HistoryEntry, "status" | "direction">, who: 
   }
 }
 
-function Entry({ e }: { e: HistoryEntry }) {
-  const who = e.friend ?? t("history.someone");
-  return (
-    <div className="grid min-w-0 gap-1 break-words rounded-lg border border-border p-3">
-      <span className="text-sm text-muted-foreground">{dayText(e.date)}</span>
-      <span className="font-semibold">{e.species ?? t("history.speciesUnknown")}</span>
-      <span className="text-sm">{outcomeLine(e, who)}</span>
-      <span className="text-sm">{metaParts(`${TYPE_TEXT[e.type]} · ${MODE_TEXT[e.mode]}`)}</span>
-      {e.cause && <span className="text-sm text-muted-foreground">{CAUSE_TEXT[e.cause]}.</span>}
-      {e.reason && (
-        <span className="text-sm text-muted-foreground">
-          {t("history.reason", { reason: e.reason })}
-        </span>
-      )}
-    </div>
-  );
-}
+/** "Übergeben an Dr Seed Zwei · 12.11.2026": the outcome with the friend and the day (SG-LIST-03, #2050). */
+const historyMeta = (e: HistoryEntry): string =>
+  `${outcomeLine(e, e.friend ?? t("history.someone"))} · ${dayText(e.date)}`;
 
 /**
  * The swap history (US-SOZ-13): completed and ended swaps with date, species and the outcome with the friend. The
@@ -75,7 +61,7 @@ function Entry({ e }: { e: HistoryEntry }) {
  */
 export function SwapHistory(props: { api: string; token: Token }) {
   const { api, token } = props;
-  const size = useCardPageSize();
+  const size = useRowPageSize();
   const load = useCallback((t: string) => loadHistory(api, t), [api]);
   return (
     <section
@@ -101,7 +87,14 @@ export function SwapHistory(props: { api: string; token: Token }) {
               pageSize={size}
               label={t("history.title")}
               getKey={(e) => e.swapId}
-              renderItem={(e) => <Entry e={e} />}
+              listClassName={OBJECT_GROUP}
+              renderItem={(e) => (
+                <ExchangeRow
+                  to={exchangeEntryAddress("requests", e.swapId)}
+                  title={e.species ?? t("history.speciesUnknown")}
+                  meta={historyMeta(e)}
+                />
+              )}
             />
           )
         }

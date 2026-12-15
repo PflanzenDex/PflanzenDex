@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { FLAT_ROW, rowShape } from "../exchange-row/row-shape";
 import { SwapHistory, outcomeLine } from "./swap-history";
 import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
 import table from "../../swap.de.json";
@@ -48,7 +49,7 @@ afterEach(() => {
 });
 
 describe("US-SOZ-13 swap history", () => {
-  it("lists completed and ended swaps with date, friend, given or received, species and status", async () => {
+  it("US-SOZ-13 · #2050 lists completed and ended swaps as flat rows: the species, and one line with the outcome, the friend and the day", async () => {
     server([
       entry(),
       entry({
@@ -76,24 +77,36 @@ describe("US-SOZ-13 swap history", () => {
     ]);
     show();
     const list = await screen.findByRole("list", { name: "Tauschverlauf" });
-    const items = within(list)
-      .getAllByRole("listitem")
-      .map((i) => i.textContent ?? "");
-    expect(items[0]).toContain("10.10.2026");
-    expect(items[0]).toContain("Übergeben an Ben");
-    expect(items[0]).toContain("Echte Aloe");
-    expect(plain(items[0])).toContain("Steckling · Tauschen");
-    expect(items[1]).toContain("Erhalten von Cleo");
-    expect(plain(items[1])).toContain("Pflanze · Verschenken");
-    // On a phone all four entries are in the one list, in order (US-QS-32); the paged view shows them in pages.
-    expect(items).toHaveLength(4);
-    expect(items[2]).toContain("Anfrage von Dora abgelehnt");
-    expect(items[2]).toContain("Grund: Zu klein");
-    expect(items[3]).toContain("Art unbekannt");
-    expect(items[3]).toContain("Tausch mit einem Freund abgebrochen");
-    for (const i of [items[2], items[3]])
-      expect(i).not.toMatch(/Gegeben an|Erhalten von|Übergeben/);
-    expect(items[3]).toContain("Ihr seid nicht mehr befreundet");
+    const rows = Array.from(list.querySelectorAll("[data-object-row]"));
+    // On a phone all four entries are in the one list, in order (US-QS-32).
+    expect(rows).toHaveLength(4);
+    const title = (row: Element) => row.querySelector("[data-row-name]")?.textContent;
+    const meta = (row: Element) => plain(row.querySelector("[data-row-meta]")?.textContent);
+    expect(title(rows[0] as Element)).toBe("Echte Aloe");
+    expect(meta(rows[0] as Element)).toBe("Übergeben an Ben · 10.10.2026");
+    expect(meta(rows[1] as Element)).toBe("Erhalten von Cleo · 10.10.2026");
+    expect(meta(rows[2] as Element)).toBe("Anfrage von Dora abgelehnt · 10.10.2026");
+    expect(title(rows[3] as Element)).toBe("Art unbekannt");
+    expect(meta(rows[3] as Element)).toBe("Tausch mit einem Freund abgebrochen · 10.10.2026");
+    for (const row of rows.slice(2))
+      expect(meta(row)).not.toMatch(/Gegeben an|Erhalten von|Übergeben/);
+    // The reason and the cause are on the page of the swap, not in the list.
+    expect(list.textContent).not.toContain("Zu klein");
+    expect(list.textContent).not.toContain("nicht mehr befreundet");
+  });
+
+  it("US-QS-32 · #2050 every row has a picture box, one title, one meta line and one trailing element, and opens the page of its swap", async () => {
+    server([entry(), entry({ swapId: "s2", status: "declined" })]);
+    show();
+    const list = await screen.findByRole("list", { name: "Tauschverlauf" });
+    const rows = Array.from(list.querySelectorAll("[data-object-row]"));
+    expect(rows).toHaveLength(2);
+    for (const row of rows) expect(rowShape(row)).toEqual(FLAT_ROW);
+    expect(
+      within(list)
+        .getAllByRole("link")
+        .map((a) => a.getAttribute("href")),
+    ).toEqual(["/friends/exchange/requests/s1", "/friends/exchange/requests/s2"]);
   });
 
   it("without any finished swap it says what happens here and what to do next (P-09)", async () => {
@@ -105,14 +118,14 @@ describe("US-SOZ-13 swap history", () => {
   it("is readable on its own, without the page: a heading and text, the status is a word not a colour", async () => {
     server([entry()]);
     show();
-    expect(await screen.findByText("Übergeben an Ben")).toBeTruthy();
+    expect(await screen.findByText(/^Übergeben an Ben/)).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Tauschverlauf" })).toBeTruthy();
   });
 
   it("US-QS-32 the outcome stands once: no status badge repeats the line (SG-LIST-07, F-0366)", async () => {
     server([entry()]);
     show();
-    await screen.findByText("Übergeben an Ben");
+    await screen.findByText(/^Übergeben an Ben/);
     expect(screen.queryByText("Übergeben")).toBeNull();
   });
 });
@@ -142,18 +155,18 @@ describe("US-SOZ-13 · US-QS-32 the history line follows the outcome (F-0366)", 
   });
 });
 
-describe("US-QS-15 SG-TYPE-05 the line 'type · mode' of a history entry breaks only between its parts (issue 2640)", () => {
-  it("US-QS-15 at 360 px the type and the mode are one part each, and the text of the line is the same", async () => {
+describe("US-QS-15 SG-TYPE-05 the line of a history entry breaks only between its parts (issue 2640)", () => {
+  it("US-QS-15 at 360 px the outcome and the day are one part each, and the text of the line is the same", async () => {
     setViewportWidth(360);
     server([entry()]);
     show();
     const list = await screen.findByRole("list", { name: "Tauschverlauf" });
     const parts = Array.from(list.querySelectorAll<HTMLElement>("[data-meta-part]"));
-    expect(parts.map((p) => plain(p.textContent))).toEqual(["Steckling ·", "Tauschen"]);
+    expect(parts.map((p) => plain(p.textContent))).toEqual(["Übergeben an Ben ·", "10.10.2026"]);
     for (const part of parts)
       expect(part.className.split(" ")).toEqual(
         expect.arrayContaining(["inline-block", "max-w-full", "align-top"]),
       );
-    expect(plain(parts[0]?.parentElement?.textContent)).toBe("Steckling · Tauschen");
+    expect(plain(parts[0]?.parentElement?.textContent)).toBe("Übergeben an Ben · 10.10.2026");
   });
 });

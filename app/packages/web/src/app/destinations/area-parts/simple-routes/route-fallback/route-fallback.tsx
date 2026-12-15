@@ -4,6 +4,7 @@ import {
   MATCH_PATH,
   PATHS,
 } from "@/shared/patterns/navigation/navigation/navigation";
+import { isExchangePath } from "@/shared/patterns/navigation/navigation/paths";
 import { pushedPageKindOf } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { readStored } from "@/shared/platform/browser/storage";
 import { TodaySkeleton } from "@/today";
@@ -68,6 +69,8 @@ export function routeFallbackOf(
   // The exchange and the match deck are addresses of their own below "Freunde": they come before the friend's collection.
   if (pathname === EXCHANGE_PATH) return <ExchangeRouteSkeleton />;
   if (pathname === MATCH_PATH) return <MatchRouteSkeleton />;
+  // An offer or a request of the exchange is a page of its own: the generic page skeleton of the boundary (US-QS-32).
+  if (isExchangePath(pathname)) return undefined;
   if (pathname.startsWith(`${PATHS.friends}/`)) return <FriendCollectionRouteSkeleton />;
   if (pushedPageKindOf(pathname) === "species") return <ProfileRouteSkeleton />;
   if (pathname.startsWith(PATHS.account))

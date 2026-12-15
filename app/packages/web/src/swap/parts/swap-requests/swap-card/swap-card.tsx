@@ -3,35 +3,41 @@ import { SWAP_ACTION_DECLINE, SWAP_ACTION_PROPOSE, type SwapSide } from "@pflanz
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
+import { texts } from "@/shared/lib/text-rules/texts";
 import type { AnswerInput } from "../../../api/swaps-api";
 import { MODE_TEXT, TYPE_TEXT } from "../../offer-form/health-text";
 import { HandoverBox } from "../handover-box/handover-box";
 import { ReasonForm } from "../reason-form/reason-form";
-import { CAUSE_TEXT, STATUS_TEXT, swapTitle } from "../swap-text";
+import { CAUSE_TEXT, STATUS_TEXT, isWaiting, swapTitle } from "../swap-text";
+import table from "../../../swap.de.json";
+
+const t = texts(table);
 
 /** What the card says about the state: the reason of a decline, the cause of an automatic end, the giver's proposal. */
 function Facts({ s }: { s: SwapSide }) {
-  const who = s.otherName ?? "Ein Freund";
+  const who = s.otherName ?? t("swap.someone");
   return (
     <>
       <span className="text-sm">
         {metaParts(`${who} · ${TYPE_TEXT[s.type]} · ${MODE_TEXT[s.mode]}`)}
       </span>
       {s.proposal && s.role === "recipient" && s.counterText && (
-        <span className="text-sm">
-          Vorschlag von {who}: {s.counterText}
-        </span>
+        <span className="text-sm">{t("swap.proposalFrom", { who, text: s.counterText })}</span>
       )}
       {!(s.proposal && s.role === "recipient") && s.counterName && (
-        <span className="text-sm">Gegenangebot: {s.counterName}</span>
+        <span className="text-sm">{t("swap.counterOffer", { name: s.counterName })}</span>
       )}
       {!(s.proposal && s.role === "recipient") && s.counterText && (
         <span className="text-sm">
-          {s.proposal ? "Dein Vorschlag" : "Angebot"}: {s.counterText}
+          {t(s.proposal ? "swap.yourProposal" : "swap.offerText", { text: s.counterText })}
         </span>
       )}
       {s.cause && <span className="text-sm text-muted-foreground">{CAUSE_TEXT[s.cause]}.</span>}
-      {s.reason && <span className="text-sm text-muted-foreground">Grund: {s.reason}</span>}
+      {s.reason && (
+        <span className="text-sm text-muted-foreground">
+          {t("swap.reason", { reason: s.reason })}
+        </span>
+      )}
     </>
   );
 }
@@ -51,28 +57,28 @@ function OpenButtons(props: {
         type="button"
         className="flex-1"
         disabled={props.busy}
-        aria-label={`Annehmen: ${title}`}
+        aria-label={t("swap.acceptAria", { title })}
         onClick={props.onAccept}
       >
-        Annehmen
+        {t("swap.accept")}
       </Button>
       <Button
         type="button"
         variant="plain"
         className="flex-1"
-        aria-label={`Ablehnen: ${title}`}
+        aria-label={t("swap.declineAria", { title })}
         onClick={() => props.onMode("decline")}
       >
-        Ablehnen
+        {t("swap.decline")}
       </Button>
       <Button
         type="button"
         variant="plain"
         className="w-full sm:w-auto"
-        aria-label={`Anderes vorschlagen: ${title}`}
+        aria-label={t("swap.proposeAria", { title })}
         onClick={() => props.onMode("propose")}
       >
-        Anderes vorschlagen
+        {t("swap.propose")}
       </Button>
     </div>
   );
@@ -90,22 +96,22 @@ function GiverActions(props: { s: SwapSide; busy: boolean; onAnswer: (a: AnswerI
   if (mode === SWAP_ACTION_DECLINE)
     return (
       <ReasonForm
-        label="Grund (optional)"
-        submit="Ablehnung senden"
+        label={t("swap.declineLabel")}
+        submit={t("swap.declineSubmit")}
         required={false}
         busy={props.busy}
-        onSend={(t) => send(t ? { action: "decline", reason: t } : { action: "decline" })}
+        onSend={(text) => send(text ? { action: "decline", reason: text } : { action: "decline" })}
         onCancel={() => setMode(null)}
       />
     );
   if (mode === SWAP_ACTION_PROPOSE)
     return (
       <ReasonForm
-        label="Was möchtest du statt dessen?"
-        submit="Vorschlag senden"
+        label={t("swap.proposeLabel")}
+        submit={t("swap.proposeSubmit")}
         required
         busy={props.busy}
-        onSend={(t) => send({ action: "propose", proposal: t })}
+        onSend={(text) => send({ action: "propose", proposal: text })}
         onCancel={() => setMode(null)}
       />
     );
@@ -116,10 +122,10 @@ function GiverActions(props: { s: SwapSide; busy: boolean; onAnswer: (a: AnswerI
         variant="plain"
         className="w-full sm:w-auto"
         disabled={props.busy}
-        aria-label={`Zusage zurückziehen: ${title}`}
+        aria-label={t("swap.cancelAria", { title })}
         onClick={() => send({ action: "cancel" })}
       >
-        Zusage zurückziehen
+        {t("swap.cancel")}
       </Button>
     );
   if (s.status !== "requested") return null;
@@ -133,23 +139,25 @@ function GiverActions(props: { s: SwapSide; busy: boolean; onAnswer: (a: AnswerI
   );
 }
 
-/** One swap as its owner sees it: the state in words, the facts and the actions that are possible now. */
+/**
+ * One swap as its owner sees it, as the body of its page (US-QS-32, #2050): the state in words, the facts and the actions that
+ * are possible now. The page's heading names the plant, so the body does not repeat it. At most one button is filled (#2051):
+ * the next step of the waiting request.
+ */
 export function SwapCard(props: {
   s: SwapSide;
   busy: boolean;
+  /** The server asked for a marker of the new plant: the field of the handover shows (#2005). */
+  markerNeeded?: boolean;
   onAnswer: (a: AnswerInput) => void;
   onHandover: (marker: string | null) => void;
 }) {
   const { s } = props;
-  const waiting = s.status === "requested" || s.status === "accepted";
+  const waiting = isWaiting(s);
   return (
-    <div className="grid min-w-0 gap-1 break-words rounded-lg border border-border p-3">
-      {/* The state stands in the title row: two whole cards fit the first screen of a phone (US-QS-32, SG-LIST-01). */}
-      <span className="flex min-w-0 flex-wrap items-start justify-between gap-x-2 gap-y-1">
-        <span className="min-w-0 font-semibold">{swapTitle(s)}</span>
-        <Badge variant={waiting ? "default" : "outline"} className="shrink-0">
-          {STATUS_TEXT[s.status]}
-        </Badge>
+    <div className="grid min-w-0 gap-2 break-words">
+      <span className="flex">
+        <Badge variant={waiting ? "default" : "outline"}>{STATUS_TEXT[s.status]}</Badge>
       </span>
       <Facts s={s} />
       {s.role === "recipient" && waiting && (
@@ -159,14 +167,19 @@ export function SwapCard(props: {
             variant="plain"
             className="w-full sm:w-auto"
             disabled={props.busy}
-            aria-label={`Anfrage zurückziehen: ${swapTitle(s)}`}
+            aria-label={t("swap.withdrawAria", { title: swapTitle(s) })}
             onClick={() => props.onAnswer({ action: "withdraw" })}
           >
-            Anfrage zurückziehen
+            {t("swap.withdraw")}
           </Button>
         </span>
       )}
-      <HandoverBox s={s} busy={props.busy} onConfirm={props.onHandover} />
+      <HandoverBox
+        s={s}
+        busy={props.busy}
+        markerNeeded={props.markerNeeded ?? false}
+        onConfirm={props.onHandover}
+      />
       {s.role === "giver" && <GiverActions s={s} busy={props.busy} onAnswer={props.onAnswer} />}
     </div>
   );

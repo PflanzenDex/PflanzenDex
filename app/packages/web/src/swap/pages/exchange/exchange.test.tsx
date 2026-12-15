@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
-import { hasOwnBorder, isPlain, isTinted } from "@/shared/ui/button.roles";
+import { hasOwnBorder, isTinted } from "@/shared/ui/button.roles";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { ExchangePage } from "./exchange";
 
@@ -52,10 +52,6 @@ function server(opts: { offers?: unknown[]; preview?: unknown } = {}) {
       if (method !== "GET") {
         const body = init?.body ? JSON.parse(String(init.body)) : undefined;
         calls.push({ method, path: u.pathname, body });
-        if (u.pathname.endsWith("/withdraw")) {
-          state.offers = state.offers.map((o) => ({ ...(o as object), status: "withdrawn" }));
-          return response(200, { status: "withdrawn" });
-        }
         if (u.pathname.startsWith("/sharing/")) {
           state.preview = preview({ shared: true });
           return response(200, { share: "friends" });
@@ -136,29 +132,19 @@ describe("US-SOZ-08 US-QS-20 exchange page: my offers and the dialog", () => {
     expect(container.querySelector("[data-scroll-region]")).toBeNull();
   });
 
-  it("US-SOZ-08 lists my offers with type, mode, wish, health details without agent and the dormancy phase", async () => {
+  it("US-SOZ-08 US-QS-32 · F-0276 an offer is one flat row: the plant, one line with kind, mode and state, and a link to its page", async () => {
     server({ offers: [offer()] });
     view();
     const list = await screen.findByRole("list", { name: "Meine Angebote" });
-    const text = within(list).getByRole("listitem").textContent ?? "";
-    expect(text).toContain("Haworthia");
-    expect(plain(text)).toContain("Steckling · Tauschen");
-    expect(text).toContain("Wunsch: Ableger");
-    expect(text).toContain("Zuletzt behandelt: Wollläuse, 10.09.2026");
-    expect(text).toContain("Zurzeit in der Ruhephase.");
-    expect(text).toContain("Offen");
-  });
-
-  it("US-SOZ-08 withdrawing keeps the offer in the list as withdrawn (P-10)", async () => {
-    const calls = server({ offers: [offer()] });
-    view();
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Angebot zurückziehen: Haworthia" }),
+    const row = within(list).getByRole("listitem");
+    expect(within(row).getByText("Haworthia")).toBeTruthy();
+    expect(plain(row.querySelector("[data-row-meta]")?.textContent)).toBe(
+      "Steckling · Tauschen · Offen",
     );
-    expect(await screen.findByText("Das Angebot für Haworthia ist zurückgezogen.")).toBeTruthy();
-    expect(calls[0]).toMatchObject({ method: "POST", path: "/offers/o1/withdraw" });
-    expect(await screen.findByText("Zurückgezogen")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /zurückziehen/ })).toBeNull();
+    expect(within(row).getByRole("link").getAttribute("href")).toBe("/friends/exchange/offers/o1");
+    // The wish, the health details and the withdraw button belong to the page of the offer, not to the list.
+    expect(row.textContent).not.toContain("Wunsch");
+    expect(within(row).queryByRole("button")).toBeNull();
   });
 
   it("US-SOZ-08 the dialog offers only active specimens and shows the plant law notice for the chosen one", async () => {
@@ -209,19 +195,13 @@ describe("US-SOZ-08 US-QS-20 exchange page: my offers and the dialog", () => {
     );
   });
 
-  it("US-QS-32 · SG-BTN-01 the sharing action in the notice of the form is tinted, and an open offer's 'Zurückziehen' is plain", async () => {
+  it("US-QS-32 · SG-BTN-01 the sharing action in the notice of the form is tinted", async () => {
     server({ preview: preview({ shared: false }), offers: [offer()] });
     view("/?sheet=offer");
     await userEvent.selectOptions(await screen.findByLabelText("Pflanze"), "s1");
     const share = await screen.findByRole("button", { name: "Jetzt für Freunde freigeben" });
     expect(isTinted(share)).toBe(true);
     expect(hasOwnBorder(share)).toBe(false);
-    await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
-    const withdraw = await screen.findByRole("button", {
-      name: /^Angebot zurückziehen: Haworthia/,
-    });
-    expect(isPlain(withdraw)).toBe(true);
-    expect(hasOwnBorder(withdraw)).toBe(false);
   });
 
   it("US-SOZ-08 an open treatment needs an explicit confirmation before the offer can be made", async () => {

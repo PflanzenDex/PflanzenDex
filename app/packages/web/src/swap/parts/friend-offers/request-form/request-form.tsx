@@ -6,7 +6,11 @@ import { BUSY_LOOK } from "@/shared/lib/utils";
 import { FormRoot } from "@/shared/ui/form";
 import { Select } from "@/shared/ui/select";
 import { Textarea } from "@/shared/ui/textarea";
+import { texts } from "@/shared/lib/text-rules/texts";
 import type { RequestInput } from "../../../api/exchange-api";
+import table from "../../../swap.de.json";
+
+const t = texts(table);
 
 function CounterFields(props: {
   choices: readonly { id: string; name: string }[];
@@ -18,9 +22,9 @@ function CounterFields(props: {
   return (
     <>
       <label className="grid gap-1 text-sm font-semibold">
-        Eigene Pflanze als Gegenangebot
+        {t("request.counter")}
         <Select value={props.specimen} onChange={(e) => props.onSpecimen(e.target.value)}>
-          <option value="">Offen lassen</option>
+          <option value="">{t("request.open")}</option>
           {props.choices.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -28,11 +32,9 @@ function CounterFields(props: {
           ))}
         </Select>
       </label>
-      <p className="text-sm text-muted-foreground">
-        Zur Wahl stehen nur Pflanzen, die du für Freunde freigegeben hast.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("request.choices")}</p>
       <label className="grid gap-1 text-sm font-semibold">
-        Was bietest du an? (optional)
+        {t("request.text")}
         <Textarea
           value={props.text}
           rows={2}
@@ -71,7 +73,11 @@ export function RequestForm(props: {
     props.onSend(input);
   };
   return (
-    <FormRoot aria-label={`Anfrage: ${props.title}`} className="grid gap-2" onSubmit={send}>
+    <FormRoot
+      aria-label={t("request.label", { title: props.title })}
+      className="grid gap-2"
+      onSubmit={send}
+    >
       {swap && (
         <CounterFields
           choices={props.choices}
@@ -88,10 +94,10 @@ export function RequestForm(props: {
           aria-disabled={props.busy || undefined}
           className={BUSY_LOOK}
         >
-          Anfrage senden
+          {t("request.send")}
         </Button>
         <Button type="button" size="touch" variant="plain" onClick={props.onCancel}>
-          Abbrechen
+          {t("request.cancel")}
         </Button>
       </div>
     </FormRoot>

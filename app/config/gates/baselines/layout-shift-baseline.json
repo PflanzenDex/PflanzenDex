@@ -1,5 +1,5 @@
 {
-  "maxEntries": 33,
+  "maxEntries": 31,
   "entries": [
     {
       "screen": "account-achievements-year",
@@ -80,11 +80,6 @@
       "screen": "collection-plants-care-profile",
       "size": "390x844",
       "cls": 0.245
-    },
-    {
-      "screen": "friends-exchange-sheet-offer",
-      "size": "1280x800",
-      "cls": 0.136
     },
     {
       "screen": "operator-sheet-einstieg",

@@ -1,6 +1,6 @@
 import { DISPLAY_NAME, pageTitle } from "../nav-item";
 import { entryTitle, todaySectionTitle } from "./nav-list/nav-list";
-import { PATHS, idAfterBase, type View } from "./paths";
+import { PATHS, idAfterBase, isExchangePath, type View } from "./paths";
 import { COLLECTION_DEVICE_BASE } from "./device-address";
 import { COLLECTION_WISH_BASE } from "./wish-address";
 import { todaySectionOf } from "./today-sections";
@@ -188,7 +188,7 @@ export function viewTitle(pathname: string): string {
   if (entry) return pageTitle(entry);
   const section = todaySectionOf(pathname);
   if (section !== null) return pageTitle(todaySectionTitle(section));
-  if (pathname === EXCHANGE_PATH) return pageTitle("Tauschbörse");
+  if (isExchangePath(pathname)) return pageTitle("Tauschbörse");
   if (pathname === MATCH_PATH) return pageTitle("Passende Angebote");
   if (pathname.startsWith(`${PATHS.friends}/`)) return pageTitle("Sammlung eines Freundes");
   if (pathname.startsWith("/unlock/")) return pageTitle("Funktion freischalten");

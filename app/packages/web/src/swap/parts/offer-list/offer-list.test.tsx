@@ -1,12 +1,18 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { isTinted } from "@/shared/ui/button.roles";
+import { FLAT_ROW, rowShape } from "../exchange-row/row-shape";
 import { OfferList } from "./offer-list";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const offer = (extra: Record<string, unknown> = {}) =>
   ({
@@ -24,65 +30,98 @@ const offer = (extra: Record<string, unknown> = {}) =>
     ...extra,
   }) as never;
 
-describe("US-QS-32 · SG-LIST-01 an offer card on a phone is dense enough for two whole rows", () => {
-  it("US-QS-32 · SG-LIST-01 the status stands in the title row of the card, not in a row of its own", () => {
+const access = { api: "http://api", token: async () => "tok" };
+
+/** The cards of the own collection hold the newest photo of each plant (#2050); the stub answers one page of them. */
+function cards(list: unknown[] = []) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<typeof fetch>(async (url) => {
+      if (new URL(String(url)).pathname.endsWith("/photo"))
+        return new Response(new Uint8Array([1]), { status: 200 });
+      return new Response(JSON.stringify({ cards: list, next: null }));
+    }),
+  );
+}
+
+const view = (offers: unknown[], onOffer = vi.fn()) =>
+  render(
+    <MemoryRouter>
+      <OfferList offers={offers as never} access={access} onOffer={onOffer} />
+    </MemoryRouter>,
+  );
+
+describe("US-QS-32 · F-0276 · #2050 an own offer is one flat row", () => {
+  it("US-QS-32 · #2050 every row has a picture box, one title, one meta line and one trailing element, the placeholder showing without a photo", () => {
+    cards();
     setViewportWidth(360);
-    render(
-      <MemoryRouter>
-        <OfferList
-          offers={[offer({ status: "handed_over" })]}
-          busy={false}
-          onWithdraw={vi.fn()}
-          onOffer={vi.fn()}
-        />
-      </MemoryRouter>,
-    );
-    const name = screen.getByText("Haworthia");
-    const status = screen.getByText("Übergeben");
-    expect(status.parentElement).toBe(name.parentElement);
+    view([offer(), offer({ id: "o2", specimenName: "Aloe", status: "handed_over" })]);
+    const rows = document.querySelectorAll("[data-object-row]");
+    expect(rows).toHaveLength(2);
+    for (const row of rows) expect(rowShape(row)).toEqual(FLAT_ROW);
+    expect(document.querySelectorAll("[data-object-row] img")).toHaveLength(0);
   });
 
-  it("US-QS-32 · SG-LIST-01 an open offer keeps its withdraw button, still a 48 px touch target", () => {
-    setViewportWidth(360);
-    render(
-      <MemoryRouter>
-        <OfferList offers={[offer()]} busy={false} onWithdraw={vi.fn()} onOffer={vi.fn()} />
-      </MemoryRouter>,
-    );
-    const button = screen.getByRole("button", { name: /Haworthia/ });
-    expect(button.className).toContain("min-h-[48px]");
-    expect(screen.getByText("Offen").parentElement).toBe(
-      screen.getByText("Haworthia").parentElement,
-    );
+  it("US-QS-32 · #2050 the meta line names kind, mode and state, and the row links to the page of the offer", () => {
+    cards();
+    view([offer({ status: "handed_over" })]);
+    const meta = document.querySelector("[data-row-meta]");
+    expect(plain(meta?.textContent)).toBe("Steckling · Tauschen · Übergeben");
+    expect(screen.getByRole("link").getAttribute("href")).toBe("/friends/exchange/offers/o1");
   });
 
-  it("US-QS-32 · SG-LIST-01 the title row wraps, so at 200 % text a long name puts the status under it instead of widening the card", () => {
+  it("US-QS-15 SG-TYPE-05 at 360 px the kind, the mode and the state are one part each, and the text of the line is the same (issue 2640)", () => {
+    cards();
     setViewportWidth(360);
-    render(
-      <MemoryRouter>
-        <OfferList offers={[offer()]} busy={false} onWithdraw={vi.fn()} onOffer={vi.fn()} />
-      </MemoryRouter>,
-    );
-    const row = screen.getByText("Offen").parentElement as HTMLElement;
-    expect(row.className).toContain("flex-wrap");
-    expect(row.className).toContain("min-w-0");
-  });
-});
-
-describe("US-QS-15 SG-TYPE-05 the line 'type · mode' of an offer card breaks only between its parts (issue 2640)", () => {
-  it("US-QS-15 at 360 px the type and the mode are one part each, and the text of the line is the same", () => {
-    setViewportWidth(360);
-    render(
-      <MemoryRouter>
-        <OfferList offers={[offer()]} busy={false} onWithdraw={vi.fn()} onOffer={vi.fn()} />
-      </MemoryRouter>,
-    );
+    view([offer()]);
     const parts = Array.from(document.querySelectorAll<HTMLElement>("[data-meta-part]"));
-    expect(parts.map((p) => plain(p.textContent))).toEqual(["Steckling ·", "Tauschen"]);
+    expect(parts.map((p) => plain(p.textContent))).toEqual(["Steckling ·", "Tauschen ·", "Offen"]);
     for (const part of parts)
       expect(part.className.split(" ")).toEqual(
         expect.arrayContaining(["inline-block", "max-w-full", "align-top"]),
       );
-    expect(plain(parts[0]?.parentElement?.textContent)).toBe("Steckling · Tauschen");
+  });
+
+  it("US-QS-32 · #2004 a long name and a long line never widen the row: they wrap", () => {
+    cards();
+    view([
+      offer({
+        specimenName: "Philodendron hederaceum Brasil im grossen Terrakottatopf am Südfenster",
+      }),
+    ]);
+    const row = document.querySelector("[data-object-row]") as HTMLElement;
+    expect(row.className).toContain("min-w-0");
+    expect(row.className).toContain("flex-wrap");
+    const title = row.querySelector("[data-row-name]") as HTMLElement;
+    expect(title.className).toContain("[overflow-wrap:anywhere]");
+    const meta = row.querySelector("[data-row-meta]") as HTMLElement;
+    expect(meta.className).toContain("[overflow-wrap:break-word]");
+    expect(meta.className).not.toContain("truncate");
+  });
+
+  it("US-QS-32 · #2050 the newest own photo of the plant is the picture of its row, and a plant without one keeps the placeholder", async () => {
+    URL.createObjectURL = vi.fn(() => "blob:s1");
+    cards([{ id: "s1", name: "Haworthia", photo: { url: "/specimens/s1/photo" } }]);
+    view([offer(), offer({ id: "o2", specimenId: "s2", specimenName: "Aloe" })]);
+    const pictures = await vi.waitFor(() => {
+      const found = document.querySelectorAll("[data-object-row] img");
+      if (found.length === 0) throw new Error("no picture yet");
+      return found;
+    });
+    expect(pictures).toHaveLength(1);
+    expect(pictures[0]?.getAttribute("src")).toBe("blob:s1");
+    expect(pictures[0]?.getAttribute("alt")).toBe("");
+  });
+
+  it("US-SOZ-08 US-QS-32 · #2012 without offers the list says so and offers 'Pflanze anbieten' as its one step (P-09)", async () => {
+    cards();
+    const onOffer = vi.fn();
+    view([], onOffer);
+    expect(screen.getByText("Noch kein Angebot.")).toBeTruthy();
+    const button = screen.getByRole("button", { name: "Pflanze anbieten" });
+    expect(isTinted(button)).toBe(true);
+    await userEvent.click(button);
+    expect(onOffer).toHaveBeenCalledWith(button);
+    expect(within(document.body).queryByRole("list")).toBeNull();
   });
 });

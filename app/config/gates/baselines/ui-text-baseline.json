@@ -1,5 +1,5 @@
 {
-  "maxTotal": 414,
+  "maxTotal": 388,
   "entries": [
     {
       "file": "packages/web/src/account/invitation-page/invitation-page.tsx",
@@ -280,18 +280,6 @@
     {
       "file": "packages/web/src/swap/pages/match/match.tsx",
       "count": 3
-    },
-    {
-      "file": "packages/web/src/swap/parts/friend-offers/request-form/request-form.tsx",
-      "count": 7
-    },
-    {
-      "file": "packages/web/src/swap/parts/swap-requests/reason-form/reason-form.tsx",
-      "count": 2
-    },
-    {
-      "file": "packages/web/src/swap/parts/swap-requests/swap-card/swap-card.tsx",
-      "count": 17
     },
     {
       "file": "packages/web/src/wishlist/actions/actions.tsx",

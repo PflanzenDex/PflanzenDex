@@ -11,7 +11,7 @@ import {
   FriendsPage,
   SharingPage,
 } from "@/social";
-import { ExchangePage, MatchPage } from "@/swap";
+import { ExchangePage, FriendOfferPage, MatchPage, OfferPage, RequestPage } from "@/swap";
 import { DeckNoteHost } from "@/app/flows";
 import type { DeckNoteHost as NoteHost } from "@/shared/patterns/elements/swipe-card/deck-note";
 import {
@@ -25,6 +25,11 @@ import {
   type FriendsPage as FriendsPageName,
   type View,
 } from "@/shared/patterns/navigation/navigation/navigation";
+import {
+  EXCHANGE_ENTRIES,
+  exchangeEntryPattern,
+  type ExchangeEntry,
+} from "@/shared/patterns/navigation/navigation/paths";
 import { CalmGate } from "../lazy-areas";
 
 type Token = () => Promise<string | undefined>;
@@ -94,6 +99,15 @@ function FriendDevicesRoute(props: { api: string; token: Token }) {
   return <FriendEquipmentPage {...props} friendId={friendId ?? ""} />;
 }
 
+/** One offer or request of the exchange has its own address; the id comes from it (US-QS-32, HIG). */
+function ExchangeEntryRoute(props: { api: string; token: Token; entry: ExchangeEntry }) {
+  const { entryId } = useParams();
+  const page = { api: props.api, token: props.token };
+  if (props.entry === "offers") return <OfferPage {...page} offerId={entryId ?? ""} />;
+  if (props.entry === "friend-offers") return <FriendOfferPage {...page} offerId={entryId ?? ""} />;
+  return <RequestPage {...page} swapId={entryId ?? ""} />;
+}
+
 /** The page below "Freunde" that an address names (US-QS-32): the requests, the news, what friends see and the help. */
 function friendsPageOf(name: FriendsPageName, api: string, token: Token) {
   if (name === "requests") return <FriendRequestsPage api={api} token={token} />;
@@ -121,6 +135,13 @@ export function socialRoutes(
       path={EXCHANGE_PATH}
       element={page("swapping", <ExchangePage api={api} token={token} />)}
     />,
+    ...EXCHANGE_ENTRIES.map((entry) => (
+      <Route
+        key={`exchange-${entry}`}
+        path={exchangeEntryPattern(entry)}
+        element={page("swapping", <ExchangeEntryRoute api={api} token={token} entry={entry} />)}
+      />
+    )),
     <Route
       key="match"
       path={MATCH_PATH}

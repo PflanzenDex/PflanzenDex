@@ -438,6 +438,57 @@
     "title": "Tauschbörse"
   },
   {
+    "id": "friends-exchange-offer-page",
+    "account": "test2",
+    "path": "/friends/exchange",
+    "kind": "overview",
+    "state": "many",
+    "tab": "friends",
+    "parent": "/friends/exchange",
+    "steps": [
+      {
+        "css": "main a[href^=\"/friends/exchange/offers/\"]",
+        "nth": 0
+      }
+    ],
+    "route": "/friends/exchange/offers/:id",
+    "title": "Angebot"
+  },
+  {
+    "id": "friends-exchange-friend-offer-page",
+    "account": "test2",
+    "path": "/friends/exchange?part=friends",
+    "kind": "overview",
+    "state": "many",
+    "tab": "friends",
+    "parent": "/friends/exchange?part=friends",
+    "steps": [
+      {
+        "css": "main a[href^=\"/friends/exchange/friend-offers/\"]",
+        "nth": 0
+      }
+    ],
+    "route": "/friends/exchange/friend-offers/:id",
+    "title": "Angebot eines Freundes"
+  },
+  {
+    "id": "friends-exchange-request-page",
+    "account": "test2",
+    "path": "/friends/exchange?part=requests",
+    "kind": "overview",
+    "state": "many",
+    "tab": "friends",
+    "parent": "/friends/exchange?part=requests",
+    "steps": [
+      {
+        "css": "main a[href^=\"/friends/exchange/requests/\"]",
+        "nth": 0
+      }
+    ],
+    "route": "/friends/exchange/requests/:id",
+    "title": "Anfrage"
+  },
+  {
     "id": "account",
     "account": "test2",
     "path": "/account",
