@@ -22,6 +22,7 @@ import {
 import { zoneLabel } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../light.de.json";
+import { rememberZone, startZone } from "./last-zone";
 
 const ui = texts(table);
 
@@ -49,14 +50,6 @@ const ZoneOptions = ({ zones }: { zones: readonly LightZone[] }) => (
     <option value="">{ui("location.zoneNone")}</option>
   </>
 );
-
-/**
- * The zone a new location starts in (issue 1953): the first zone for adult plants. The first zone of the account is the
- * cutting light, which no adult plant stands in (US-LIC-01), so the choice starts at the second; an account with fewer
- * zones starts with none, which says what it costs.
- */
-const startZone = (zones: readonly LightZone[]): string =>
-  [...zones].sort((a, b) => a.sortOrder - b.sortOrder)[1]?.id ?? "";
 
 /** Two choices are a segmented control (SG-CTRL-04), "Innen" first: the kind of the location, bound to the form. */
 function KindField({ control }: { control: Control<LocationFields> }) {
@@ -121,7 +114,12 @@ export function LocationForm(props: {
       lightZoneId: s ? (s.lightZoneId ?? "") : startZone(props.zones),
       kind: s?.kind ?? "indoor",
     },
-    save: (f, clearNote) => props.onSave(toLocationInput(f), clearNote),
+    save: async (f, clearNote) => {
+      const input = toLocationInput(f);
+      const refusal = await props.onSave(input, clearNote);
+      if (!refusal) rememberZone(input.lightZoneId);
+      return refusal;
+    },
     refusable: LOCATION_REFUSABLE,
     clear: !s,
   });

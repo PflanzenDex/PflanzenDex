@@ -424,6 +424,57 @@ describe("US-LIC-05 delete a location: the refusal and the read name what stands
   });
 });
 
+describe("US-LIC-05 · issue 1917 GET /light-zones/:id/users names who uses a zone before the delete", () => {
+  const sub = `licht-${randomUUID()}`;
+  const other = `licht-${randomUUID()}`;
+  afterAll(async () => {
+    await admin.query("delete from account where subject = any($1)", [[sub, other]]);
+  });
+  const zoneOf = async (name: string) =>
+    (await call(sub, "POST", "/light-zones", { name, luxCeiling: 5000 })).body["id"] as string;
+
+  it("without token: 401", async () => {
+    expect((await call(null, "GET", `/light-zones/${randomUUID()}/users`)).status).toBe(401);
+  });
+
+  it("an unused zone has no users; a location that stands in it is named; the delete agrees with the read", async () => {
+    const free = await zoneOf("Frei-1917");
+    expect(await call(sub, "GET", `/light-zones/${free}/users`)).toMatchObject({
+      status: 200,
+      body: { users: [] },
+    });
+    const used = await zoneOf("Belegt-1917");
+    const place = await call(sub, "POST", "/locations", {
+      name: "Auf Belegt 1917",
+      lightZoneId: used,
+      kind: "indoor",
+    });
+    const read = await call(sub, "GET", `/light-zones/${used}/users`);
+    expect(read.status).toBe(200);
+    expect(read.body["users"]).toEqual([
+      { kind: "location", id: place.body["id"], name: "Auf Belegt 1917" },
+    ]);
+    const refused = await call(sub, "DELETE", `/light-zones/${used}`);
+    expect(refused.status).toBe(409);
+    expect(refused.body["error"].data).toEqual(read.body["users"]);
+    expect(
+      (await call(sub, "GET", "/light-zones")).body["zones"].map((z: { id: string }) => z.id),
+    ).toContain(used);
+  });
+
+  it("a foreign zone answers 404 exactly like an unknown id (P-04)", async () => {
+    const mine = await zoneOf("Privat-1917");
+    const foreign = await call(other, "GET", `/light-zones/${mine}/users`);
+    const unknown = await call(other, "GET", `/light-zones/${randomUUID()}/users`);
+    expect(foreign).toMatchObject({
+      status: 404,
+      body: { error: { code: "light_zone.not_found" } },
+    });
+    expect(unknown).toMatchObject({ status: 404, body: foreign.body });
+    expect(JSON.stringify(foreign.body)).not.toContain("Privat-1917");
+  });
+});
+
 describe("US-LIC-05 archived plants do not block a location delete (owner decision 2026-12-13)", () => {
   const sub = `licht-${randomUUID()}`;
   const other = `licht-${randomUUID()}`;

@@ -5,7 +5,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { isPlain, isTinted } from "@/shared/ui/button.roles";
 import { LocationForm } from "./locations-view";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 describe("US-LIC-05 location form (US-QS-32 · F-0186)", () => {
   it("US-QS-32 · F-0186 after an empty send, typing 'Probe Standort' clears the frame, the label and the message together", async () => {
@@ -53,6 +56,43 @@ describe("US-LIC-05 · issue 1953 the light zone of a location", () => {
     const select = screen.getByRole("combobox", { name: "Lichtzone" }) as HTMLSelectElement;
     expect(select.value).toBe("b");
     expect(screen.queryByText("Ohne Lichtzone fehlen die Hinweise zum Licht.")).toBeNull();
+  });
+
+  it("US-LIC-05 · issue 1917 the zone a location was saved with is the start of the next new location", async () => {
+    const onSave = vi.fn(async () => null);
+    render(<LocationForm zones={zones} onSave={onSave} />);
+    await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "Balkon");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Lichtzone" }), "c");
+    await userEvent.click(screen.getByRole("button", { name: "Standort anlegen" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    cleanup();
+    render(<LocationForm zones={zones} onSave={onSave} />);
+    expect((screen.getByRole("combobox", { name: "Lichtzone" }) as HTMLSelectElement).value).toBe(
+      "c",
+    );
+  });
+
+  it("US-LIC-05 · issue 1917 a refused save keeps the start, and a zone that is gone or 'Keine Lichtzone' is never preselected", async () => {
+    const onSave = vi.fn(async () => ({
+      code: "location.in_use",
+      text: "Hier stehen noch Pflanzen.",
+    }));
+    render(<LocationForm zones={zones} onSave={onSave} />);
+    await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "Balkon");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Lichtzone" }), "d");
+    await userEvent.click(screen.getByRole("button", { name: "Standort anlegen" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    cleanup();
+    render(<LocationForm zones={zones} onSave={vi.fn(async () => null)} />);
+    expect((screen.getByRole("combobox", { name: "Lichtzone" }) as HTMLSelectElement).value).toBe(
+      "b",
+    );
+    cleanup();
+    localStorage.setItem("pflanzendex.location.zone", "gone");
+    render(<LocationForm zones={zones} onSave={vi.fn(async () => null)} />);
+    expect((screen.getByRole("combobox", { name: "Lichtzone" }) as HTMLSelectElement).value).toBe(
+      "b",
+    );
   });
 
   it("US-LIC-05 · issue 1953 a location that has no zone keeps none when it is changed", () => {

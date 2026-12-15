@@ -84,6 +84,11 @@ export const plantIdOfPath = (pathname: string): string | null =>
   idAfterBase(COLLECTION_PLANT_BASE, pathname);
 /** The plants of the Sammlung as their list shows them: the place the chevron of a plant's page leads to. */
 export const PLANTS_MODE_ADDRESS = `${PATHS.collection}?view=plants`;
+/** `in=<zone id>` or `in=uncounted`: the plants behind a row of the sheet "Lichtzonen" (US-LIC-05, US-QS-32). */
+export const ZONE_LIST_PARAM = "in";
+export const UNCOUNTED_LIST = "uncounted";
+export const zoneListAddress = (zoneId: string): string =>
+  `${PLANTS_MODE_ADDRESS}&${ZONE_LIST_PARAM}=${encodeURIComponent(zoneId)}`;
 /** The query parameter that turns the page of a plant into one of its own sub-pages: `?page=notes`, `?page=signs` or `?page=verlauf`. */
 export const PLANT_SUBPAGE_PARAM = "page";
 /** The query parameter of the tab on the page of a plant (US-QS-23, FX-41.2). */
@@ -93,6 +98,9 @@ export const PLANT_TAB_PARAM = "tab";
  * it. Defined here, not in the plant page, so the care rows reach it without the page's module.
  */
 export const PLANT_LOCATION_TAB = { [PLANT_TAB_PARAM]: "standort" } as const;
+/** The page of a plant on its tab Standort, where its light zone is set (US-LIC-05). */
+export const plantLocationAddress = (id: string): string =>
+  plantAddress(id, `?${PLANT_TAB_PARAM}=${PLANT_LOCATION_TAB[PLANT_TAB_PARAM]}`);
 
 /** The old address parts of a plant's layers and forms that are `?sheet=<kind>-<id>`: the redirect keeps `tab` and the like. */
 const LEGACY_SHEET = /^(plant|profil|notes|signs)-(.+)$/;

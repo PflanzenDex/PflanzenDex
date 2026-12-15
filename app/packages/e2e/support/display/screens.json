@@ -664,6 +664,22 @@
     "title": "Lichtzonen"
   },
   {
+    "id": "collection-zone-plants",
+    "account": "test2",
+    "path": "/collection?view=plants&sheet=zones",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
+    "steps": [
+      {
+        "css": "ul[aria-label=\"Pflanzen je Lichtzone\"] a",
+        "nth": 0
+      }
+    ],
+    "title": "Pflanzen in einer Lichtzone"
+  },
+  {
     "id": "collection-view-plants-sheet-archive",
     "account": "test2",
     "path": "/collection?view=plants&sheet=archive",
