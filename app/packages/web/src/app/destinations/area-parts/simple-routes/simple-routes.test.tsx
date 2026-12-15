@@ -43,6 +43,7 @@ describe("US-DEV-06 routes of the function group social", () => {
       "/friends/news",
       "/friends/help",
       "/friends/abc",
+      "/friends/abc/devices",
     ]) {
       renderAt(path, { social: false });
       expect(

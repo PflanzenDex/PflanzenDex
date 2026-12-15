@@ -1,17 +1,12 @@
 import { useCallback } from "react";
-import { LayerHost, LayerSheet } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import { useRequest } from "../../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { loadFriendCollection } from "../../api/friends-api";
 import { nameOf } from "../../parts/request-list/request-list";
-import { FriendEndLayer, FriendEndMenu, useEndFriendship } from "./parts/friend-end/friend-end";
-import {
-  EQUIPMENT_LAYER,
-  FriendEquipment,
-  FriendEquipmentOpener,
-} from "./friend-equipment/friend-equipment";
+import { FriendEnd, useEndFriendship } from "./parts/friend-end/friend-end";
+import { FriendEquipmentOpener } from "./friend-equipment/friend-equipment";
 import { FriendCards } from "./parts/cards/friend-cards/friend-cards";
 import { FriendCollectionSkeleton } from "./friend-collection.skeleton";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -29,8 +24,8 @@ export const collectionTitle = (name: string | null): string => {
 };
 
 /**
- * The shared collection of one friend (US-SOZ-07): the rows of the species the friend shares, the devices in their layer
- * (US-EQU-12) and, under "Mehr" in the top bar, the end of the friendship after a question (US-QS-32). Only what the friend
+ * The shared collection of one friend (US-SOZ-07): the rows of the species the friend shares, the devices on their own page
+ * (US-EQU-12) and, under "Mehr" in the top bar, the end of the friendship after an alert (US-QS-32). Only what the friend
  * shares (P-05); no rank (FR-SOZ-11); unknown stays unknown (P-08). The friends page says what happened after the end.
  */
 export function FriendCollectionPage(props: {
@@ -46,45 +41,39 @@ export function FriendCollectionPage(props: {
   const name = nameOf(loaded.value?.friend.name ?? null);
   const { ending, onYes } = useEndFriendship({ api, token: props.token, friendId, name });
   return (
-    <LayerHost>
-      <FullView
-        headingId="friend-collection-title"
-        title={collectionTitle(loaded.value?.friend.name ?? null)}
-        back={{ label: tx("friendCollection.back"), to: PATHS.friends }}
-        actions={[
-          <FriendEquipmentOpener key="equipment" />,
-          <FriendEndMenu key="more" disabled={loaded.value === undefined} />,
-        ]}
+    <FullView
+      headingId="friend-collection-title"
+      title={collectionTitle(loaded.value?.friend.name ?? null)}
+      back={{ label: tx("friendCollection.back"), to: PATHS.friends }}
+      actions={[
+        <FriendEquipmentOpener key="equipment" friendId={friendId} />,
+        <FriendEnd
+          key="more"
+          name={name}
+          disabled={loaded.value === undefined}
+          busy={ending.running}
+          error={ending.error}
+          onYes={onYes}
+        />,
+      ]}
+    >
+      <LoadFrame
+        queryKey={queryKey}
+        token={props.token}
+        load={load}
+        loadingText={tx("friendCollection.loading")}
+        loadingFallback={<FriendCollectionSkeleton label={tx("friendCollection.loading")} />}
       >
-        <LoadFrame
-          queryKey={queryKey}
-          token={props.token}
-          load={load}
-          loadingText={tx("friendCollection.loading")}
-          loadingFallback={<FriendCollectionSkeleton label={tx("friendCollection.loading")} />}
-        >
-          {(data) => (
-            <>
-              <FriendCards
-                name={nameOf(data.friend.name)}
-                friendId={friendId}
-                cards={data.cards}
-                api={api}
-                token={props.token}
-              />
-              <LayerSheet id={EQUIPMENT_LAYER} title={tx("friendCollection.devicesOf", { name })}>
-                <FriendEquipment api={api} token={props.token} friendId={friendId} name={name} />
-              </LayerSheet>
-              <FriendEndLayer
-                name={name}
-                busy={ending.running}
-                error={ending.error}
-                onYes={onYes}
-              />
-            </>
-          )}
-        </LoadFrame>
-      </FullView>
-    </LayerHost>
+        {(data) => (
+          <FriendCards
+            name={nameOf(data.friend.name)}
+            friendId={friendId}
+            cards={data.cards}
+            api={api}
+            token={props.token}
+          />
+        )}
+      </LoadFrame>
+    </FullView>
   );
 }

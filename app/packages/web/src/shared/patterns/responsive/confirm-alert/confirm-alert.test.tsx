@@ -82,4 +82,21 @@ describe("US-QS-32 · SG-SHEET-05 the alert before a step", () => {
       "text-destructive",
     );
   });
+
+  it("US-QS-32 · P-10 a refusal stays in the alert as an alert text, and a running step waits", () => {
+    render(
+      <ConfirmAlert
+        open
+        busy
+        title="t"
+        text="x"
+        confirmLabel="Verb"
+        error="Das ging nicht."
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("alert").textContent).toBe("Das ging nicht.");
+    expect((screen.getByRole("button", { name: "Verb" }) as HTMLButtonElement).disabled).toBe(true);
+  });
 });

@@ -4,6 +4,7 @@ import { OperatorPage } from "@/account";
 import { ReviewPage } from "@/catalog";
 import {
   FriendCollectionPage,
+  FriendEquipmentPage,
   FriendRequestsPage,
   FriendsHelpPage,
   FriendsNewsListPage,
@@ -87,6 +88,12 @@ function FriendCollectionRoute(props: { api: string; token: Token }) {
   return <FriendCollectionPage {...props} friendId={friendId ?? ""} />;
 }
 
+/** The devices of a friend have their own address below the friend's collection (US-EQU-12, US-QS-32). */
+function FriendDevicesRoute(props: { api: string; token: Token }) {
+  const { friendId } = useParams();
+  return <FriendEquipmentPage {...props} friendId={friendId ?? ""} />;
+}
+
 /** The page below "Freunde" that an address names (US-QS-32): the requests, the news, what friends see and the help. */
 function friendsPageOf(name: FriendsPageName, api: string, token: Token) {
   if (name === "requests") return <FriendRequestsPage api={api} token={token} />;
@@ -145,6 +152,10 @@ export function socialRoutes(
       <Route
         path=":friendId"
         element={page("friends", <FriendCollectionRoute api={api} token={token} />)}
+      />
+      <Route
+        path=":friendId/devices"
+        element={page("friends", <FriendDevicesRoute api={api} token={token} />)}
       />
     </Route>,
   ];

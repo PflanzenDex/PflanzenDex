@@ -39,6 +39,12 @@ export const FriendsNewsTile = lazyPage(() =>
 export const FriendsNewsPage = lazyPage(() =>
   import("./feed/friends-news/friends-news").then((m) => ({ default: m.FriendsNewsPage })),
 );
+// The devices of one friend as a pushed page below the friend's collection (US-EQU-12, US-QS-32).
+export const FriendEquipmentPage = lazyPage(() =>
+  import("./pages/friend-collection/friend-equipment/friend-equipment.page").then((m) => ({
+    default: m.FriendEquipmentPage,
+  })),
+);
 // The bodies of the skeletons of "Freunde" and of a friend's collection (US-QS-14, issue 1727, issue 2243): the route's
 // fallbacks in the app draw them under the heading, the start frame draws the body of "Freunde" alone.
 export { FriendsPageBody } from "./pages/friends-page/friends-page-body/friends-page-body";

@@ -1312,7 +1312,7 @@
     "parent": "/friends",
     "steps": [
       {
-        "css": "main a[href^=\"/friends/\"]:not([href*=exchange]):not([href*=match])"
+        "css": "main a[href^=\"/friends/\"]:not([href*=exchange]):not([href*=match]):not([href$=requests]):not([href$=news]):not([href$=sharing]):not([href$=help])"
       }
     ],
     "route": "/friends/:friendId",
@@ -2144,50 +2144,24 @@
     "title": "Prüffall"
   },
   {
-    "id": "friend-equipment",
+    "id": "friend-devices",
     "account": "test2",
     "path": "/friends",
-    "kind": "sheet",
+    "kind": "list",
     "state": "many",
     "tab": "friends",
     "parent": "/friends/*",
     "steps": [
       {
-        "css": "main a[href^=\"/friends/\"]:not([href*=exchange]):not([href*=match])"
+        "css": "main a[href^=\"/friends/\"]:not([href*=exchange]):not([href*=match]):not([href$=requests]):not([href$=news]):not([href$=sharing]):not([href$=help])"
       },
       {
-        "role": "button",
+        "role": "link",
         "re": "^Geräte"
       }
     ],
-    "route": "/friends/:friendId",
-    "layerFile": "social/pages/friend-collection/friend-collection.tsx",
+    "route": "/friends/:friendId/devices",
     "title": "Geräte von Clara"
-  },
-  {
-    "id": "friend-end",
-    "account": "test2",
-    "path": "/friends",
-    "kind": "sheet",
-    "state": "many",
-    "tab": "friends",
-    "parent": "/friends/*",
-    "steps": [
-      {
-        "css": "main a[href^=\"/friends/\"]:not([href*=exchange]):not([href*=match])"
-      },
-      {
-        "role": "button",
-        "name": "Mehr"
-      },
-      {
-        "role": "menuitem",
-        "name": "Freundschaft beenden"
-      }
-    ],
-    "route": "/friends/:friendId",
-    "layerFile": "social/pages/friend-collection/parts/friend-end/friend-end.tsx",
-    "title": "Freundschaft beenden"
   },
   {
     "id": "collection",

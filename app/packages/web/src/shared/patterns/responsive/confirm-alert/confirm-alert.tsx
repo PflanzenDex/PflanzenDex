@@ -16,6 +16,32 @@ function useFocusBefore(open: boolean) {
 }
 
 /**
+ * The cancel of the alert and the focus after it: the control that opened the alert, or `returnFocusTo` where that control has
+ * gone (a menu item unmounts), when it is still there. Only a cancel moves the focus; a confirm leaves it to the caller.
+ */
+function useCancelFocus(props: {
+  open: boolean;
+  returnFocusTo?: (() => HTMLElement | null | undefined) | undefined;
+  onCancel: () => void;
+}) {
+  const before = useFocusBefore(props.open);
+  const cancelled = React.useRef(false);
+  const cancel = () => {
+    cancelled.current = true;
+    props.onCancel();
+  };
+  const back = (event: Event) => {
+    if (!cancelled.current) return;
+    cancelled.current = false;
+    const control = props.returnFocusTo?.() ?? before.current;
+    if (!control?.isConnected) return;
+    event.preventDefault();
+    control.focus();
+  };
+  return { cancel, back };
+}
+
+/**
  * The alert before a step that is hard to take back or touches several things at once (US-QS-32, SG-SHEET-05, SG-BTN-03):
  * a title that is the question with its object ("Freundschaft mit Anna beenden?"), one line of what follows, and two verbs,
  * never "Ja" or "Nein". "Abbrechen" comes first and takes the focus, so Enter on open does no harm; Escape cancels. The
@@ -31,23 +57,16 @@ export function ConfirmAlert(props: {
   confirmLabel: string;
   /** The step ends something (a friendship): the verb is red and plain, "Abbrechen" is the filled button. */
   destructive?: boolean;
+  /** The step is running: the verb waits, so a second tap does not send it twice. */
+  busy?: boolean;
+  /** A refusal of the step stays beside the question (P-10); the alert does not close on it. */
+  error?: React.ReactNode;
+  /** The control that takes the focus back after a cancel, when it is not the one focused at the opening (a menu item unmounts). */
+  returnFocusTo?: () => HTMLElement | null | undefined;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
-  const before = useFocusBefore(props.open);
-  const cancelled = React.useRef(false);
-  const cancel = () => {
-    cancelled.current = true;
-    props.onCancel();
-  };
-  const back = (event: Event) => {
-    if (!cancelled.current) return;
-    cancelled.current = false;
-    const control = before.current;
-    if (!control?.isConnected) return;
-    event.preventDefault();
-    control.focus();
-  };
+  const { cancel, back } = useCancelFocus(props);
   return (
     <Dialog
       open={props.open}
@@ -69,11 +88,17 @@ export function ConfirmAlert(props: {
             type="button"
             size="touch"
             variant={props.destructive ? "destructive-plain" : "default"}
+            disabled={props.busy === true}
             onClick={props.onConfirm}
           >
             {props.confirmLabel}
           </Button>
         </div>
+        {props.error ? (
+          <p role="alert" className="m-0 rounded-lg border border-destructive p-3 text-destructive">
+            {props.error}
+          </p>
+        ) : null}
       </DialogContent>
     </Dialog>
   );

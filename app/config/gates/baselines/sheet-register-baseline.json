@@ -1,5 +1,5 @@
 {
-  "maxEntries": 43,
+  "maxEntries": 42,
   "entries": [
     {
       "kind": "layer",
@@ -240,12 +240,6 @@
       "id": "uncounted",
       "file": "packages/web/src/pokedex/pokedex-page/pokedex-page.tsx",
       "step": "collection"
-    },
-    {
-      "kind": "layer",
-      "id": "equipment",
-      "file": "packages/web/src/social/pages/friend-collection/friend-collection.tsx",
-      "step": "friends"
     },
     {
       "kind": "layer",
