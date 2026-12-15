@@ -9,3 +9,5 @@ export const DeletionNotice = lazyPage(() =>
 );
 /** The day of a requested deletion for the row "Daten und Datenschutz" in "Konto" (US-ACC-04, issue 2056). */
 export { useDeletionDue } from "./deletion-card/use-deletion-due/use-deletion-due";
+/** Whether an account deletion is requested, for the news banner that waits while the notice stands (SG-SYS-02, issue 2056). */
+export { useDeletionPending } from "./deletion-card/use-deletion-pending/use-deletion-pending";
