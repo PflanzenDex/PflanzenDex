@@ -1,9 +1,10 @@
 import { devices as presets } from "@playwright/test";
 
-// The devices of the device check (US-DEV-01, issue 2504): three emulated phones in the pinned browser, and the attached real
-// phone (`phone`, local only). The sizes are the CSS widths of the devices named in the issue; the heights are the usual ones.
+// The devices of the device check (US-DEV-01, issue 2504; the emulated set since issue 2908): three emulated phones in the pinned
+// browser, and the real phone (`phone`, local only and optional; none is attached on the devbox). The sizes are CSS widths: 360 px
+// is the narrowest width of the reflow rule, and the heights are the usual ones.
 
-export const DEVICE_IDS = ["iphone16", "oneplus15r", "large", "phone"] as const;
+export const DEVICE_IDS = ["iphone16", "oneplus15r", "small-android", "phone"] as const;
 export type DeviceId = (typeof DEVICE_IDS)[number];
 export const THEMES = ["light", "dark"] as const;
 export type Theme = (typeof THEMES)[number];
@@ -44,12 +45,12 @@ export const EMULATED_DEVICES: readonly Device[] = [
     phone: false,
   },
   {
-    id: "large",
-    label: "Large phone",
-    width: 430,
-    height: 932,
+    id: "small-android",
+    label: "Small Android phone",
+    width: 360,
+    height: 780,
     deviceScaleFactor: 3,
-    userAgent: IPHONE_UA,
+    userAgent: ANDROID_UA,
     phone: false,
   },
 ];

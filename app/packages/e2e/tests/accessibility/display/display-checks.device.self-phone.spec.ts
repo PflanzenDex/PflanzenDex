@@ -30,9 +30,9 @@ test.describe("US-DEV-01 self-test: the media of a cell (issue 2703)", () => {
     expect(mediaOptionsOf(cell({ device: "iphone16", theme: "dark" }), true).colorScheme).toBe(
       "dark",
     );
-    expect(mediaOptionsOf(cell({ device: "large", theme: "light" }), true).colorScheme).toBe(
-      "light",
-    );
+    expect(
+      mediaOptionsOf(cell({ device: "small-android", theme: "light" }), true).colorScheme,
+    ).toBe("light");
   });
 
   test("US-DEV-01 forced colors are active only when the cell asks for them, on the phone and emulated", () => {
