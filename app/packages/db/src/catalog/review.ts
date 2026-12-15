@@ -192,7 +192,7 @@ export class ReviewPostgres {
     userId: string,
     id: string,
     reason: string,
-  ): Promise<ReviewCase | { inUse: ApprovalUse } | "unavailable" | "creator_missing" | null> {
+  ): Promise<ReviewCase | { inUse: ApprovalUse } | "creator_missing" | null> {
     return takeBackApproval(this.pool, userId, id, reason);
   }
 }

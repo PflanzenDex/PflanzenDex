@@ -31,7 +31,7 @@ const REGISTER: Record<string, readonly [Status, string]> = {
   lock_species_for_merge: ["gated", "reviewer lock"],
   take_back_approval: [
     "gated",
-    "operator check in the function; counts other keepers' references (aggregate, no rows leave it)",
+    "operator check in the function; counts other keepers' references of one species through the owner-only policies take_back_count, scoped by the transaction setting app.take_back_species (aggregate, no rows leave it; migrations 0011 and 0012)",
   ],
   invitation_required: ["gated", "one global setting row"],
   set_invitation_only: ["gated", "operator"],

@@ -8,28 +8,21 @@ function isCreatorMissing(e: unknown): boolean {
   return (e as { code?: unknown }).code === "PF001";
 }
 
-/** The refusal of `take_back_approval` when the owner bypasses no row security (SQLSTATE 42501, #907). */
-function isRowSecurityRefusal(e: unknown): boolean {
-  const err = e as { code?: unknown; message?: unknown };
-  return err.code === "42501" && String(err.message).includes("bypasses row security");
-}
-
 /**
  * Takes an approval back in one call (US-BES-10, Q-165). The function checks the operator role, locks the species, counts
- * the other keepers' references and, when there are none, sets the case to `proposal` and logs the decision. With
- * references it changes nothing and reports the counts. `null`: no such case. `"creator_missing"`: the case has no creator (erased account), nothing changes. `"unavailable"`: the owner of the tables
- * bypasses no row security, so the function cannot count the references (it refuses, nothing changes).
+ * the other keepers' references of that species (the owner's scoped policies, migrations 0011 and 0012) and, when there are none,
+ * sets the case to `proposal` and logs the decision. With references it changes nothing and reports the counts. `null`:
+ * no such case. `"creator_missing"`: the case has no creator (erased account), nothing changes.
  */
 export async function takeBackApproval(
   pool: Pool,
   userId: string,
   id: string,
   reason: string,
-): Promise<ReviewCase | { inUse: ApprovalUse } | "unavailable" | "creator_missing" | null> {
+): Promise<ReviewCase | { inUse: ApprovalUse } | "creator_missing" | null> {
   try {
     return await takeBackInTransaction(pool, userId, id, reason);
   } catch (e) {
-    if (isRowSecurityRefusal(e)) return "unavailable";
     if (isCreatorMissing(e)) return "creator_missing";
     throw e;
   }
