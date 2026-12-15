@@ -11,6 +11,8 @@ const response = (status: number, body: unknown) =>
 const token = async () => "tok";
 const HIT = { id: "sp1", latinName: "Monstera deliciosa", germanName: "Fensterblatt" };
 const SPECIES = { ...HIT, lightDemandLux: 12000, standardLevel: 2, softLeaf: false };
+/** A species that names no light need (P-08): the catalog has no lux value and no default level for it (Q-119). */
+const NO_NEED = { ...HIT, lightDemandLux: null, standardLevel: null, softLeaf: null };
 const DEFAULT_ZONES = [
   { id: "z2", name: "Zone 2", luxCeiling: 15000, ppfd: null, sortOrder: 2 },
   { id: "z4", name: "Zone 4", luxCeiling: 60000, ppfd: null, sortOrder: 4 },
@@ -30,8 +32,11 @@ let rulePending: Promise<void> | null = null;
 let createPending: Promise<void> | null = null;
 /** The error codes the server answers the next creates of the plant with, one each; empty = it saves (US-QS-03). */
 let createRefusals: string[] = [];
+/** The species the server answers for `sp1`; `server()` resets it to one that names a light need. */
+let species: unknown = SPECIES;
 
 function server() {
+  species = SPECIES;
   zones = [];
   locations = [];
   zonesReads = 0;
@@ -65,7 +70,7 @@ function server() {
         return answerCardRead(new URL(String(url)), []) ?? response(404, {});
       }
       if (path === "/species") return response(200, { species: [HIT] });
-      if (path === "/species/sp1") return response(200, SPECIES);
+      if (path === "/species/sp1") return response(200, species);
       return response(404, {});
     }),
   );
@@ -115,6 +120,9 @@ const saveButton = () => screen.getByRole("button", { name: "Pflanze sichern" })
 async function untilSaveEnabled() {
   await waitFor(() => expect(saveButton().getAttribute("aria-disabled")).toBeNull());
 }
+
+/** The disclosure "Mehr Angaben" of step 2: the native `details` around the light need of a species that names one (DS-66). */
+const moreGroup = () => screen.getByText("Mehr Angaben").closest("details") as HTMLDetailsElement;
 
 afterEach(() => {
   cleanup();
@@ -308,5 +316,97 @@ describe("US-QS-03 · P-10 a key conflict of the first plant can be dismissed", 
     const note = await screen.findByRole("alert");
     expect(note.textContent?.length).toBeGreaterThan(0);
     expect(within(note).queryByRole("button", { name: "Hinweis schließen" })).toBeNull();
+  });
+});
+
+describe("US-ONB-01 · Q-119 the first plant asks for the light need only when the species names no value", () => {
+  it("US-ONB-01 · Q-119 a species with a value: no Lichtbedarf on step 2, it sits behind 'Mehr Angaben' with the hint 'Von der Art übernommen.'", async () => {
+    connection(true);
+    server();
+    view();
+    await toSave();
+    await screen.findByText("Mehr Angaben");
+    await untilSaveEnabled();
+    const group = moreGroup();
+    expect(group.open).toBe(false);
+    const select = screen.getByLabelText("Lichtbedarf");
+    expect(group.contains(select)).toBe(true);
+    await userEvent.click(screen.getByText("Mehr Angaben"));
+    const field = within(moreGroup()).getByRole("combobox", { name: "Lichtbedarf" });
+    expect(within(field).getByRole("option", { name: /^Zone \d \(laut Art\)$/ })).toBeTruthy();
+    expect(within(moreGroup()).getByText("Von der Art übernommen.")).toBeTruthy();
+    expect(
+      screen.queryByText("Der Lichtbedarf kommt von der Art. Du kannst ihn ändern."),
+    ).toBeNull();
+    expect(
+      screen.queryByText("Die Art nennt keinen Lichtbedarf. Trage ihn ein, wenn du ihn kennst."),
+    ).toBeNull();
+    // The first plant has no more fields: the group holds the light need only, no cutting and no catch date.
+    expect(within(moreGroup()).queryByLabelText(/Steckling/)).toBeNull();
+  });
+
+  it("US-ONB-01 · Q-119 · P-08 a species without a value: the field stands on step 2 itself, empty, with the hint to enter it when known", async () => {
+    connection(true);
+    server();
+    species = NO_NEED;
+    view();
+    await toSave();
+    const field = (await screen.findByRole("combobox", {
+      name: "Lichtbedarf",
+    })) as HTMLSelectElement;
+    expect(field.closest("details")).toBeNull();
+    expect(field.value).toBe("");
+    expect(
+      within(field).getByRole("option", { name: "Unbekannt, die Art nennt keinen Wert" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("Die Art nennt keinen Lichtbedarf. Trage ihn ein, wenn du ihn kennst."),
+    ).toBeTruthy();
+    expect(screen.queryByText("Von der Art übernommen.")).toBeNull();
+    expect(screen.queryByText("Mehr Angaben")).toBeNull();
+  });
+
+  it("US-ONB-01 · Q-119 a light need entered for a species without a value is sent as the zone", async () => {
+    connection(true);
+    server();
+    species = NO_NEED;
+    view();
+    await toSave();
+    await userEvent.selectOptions(
+      await screen.findByRole("combobox", { name: "Lichtbedarf" }),
+      "z4",
+    );
+    await untilSaveEnabled();
+    await userEvent.click(saveButton());
+    expect(await screen.findByRole("heading", { name: /ist angelegt/ })).toBeTruthy();
+    expect(writes.find((w) => w.path === "/specimens")?.body).toMatchObject({ lightZoneId: "z4" });
+  });
+
+  it("US-ONB-01 · Q-119 a zone chosen behind 'Mehr Angaben' is sent and keeps the group open", async () => {
+    connection(true);
+    server();
+    view();
+    await toSave();
+    await userEvent.click(await screen.findByText("Mehr Angaben"));
+    await userEvent.selectOptions(
+      within(moreGroup()).getByRole("combobox", { name: "Lichtbedarf" }),
+      "z4",
+    );
+    await userEvent.click(screen.getByText("Mehr Angaben"));
+    expect(moreGroup().open).toBe(true);
+    await untilSaveEnabled();
+    await userEvent.click(saveButton());
+    expect(await screen.findByRole("heading", { name: /ist angelegt/ })).toBeTruthy();
+    expect(writes.find((w) => w.path === "/specimens")?.body).toMatchObject({ lightZoneId: "z4" });
+  });
+
+  it("US-ONB-01 · Q-119 · P-10 the reason the zones failed stays on step 2, never inside the closed group", async () => {
+    connection();
+    server();
+    view();
+    await toSave();
+    const reason = await screen.findByText(REASON);
+    expect(reason.closest("details")).toBeNull();
+    expect(screen.queryByText("Mehr Angaben")).toBeNull();
   });
 });

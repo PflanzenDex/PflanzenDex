@@ -22,8 +22,7 @@ export function distributionHint(
   if (zones.length === 0)
     return {
       text: "Es gibt keine Lichtzone für erwachsene Pflanzen.",
-      nextAction:
-        "Lege unter „Licht“ mindestens zwei Lichtzonen an oder übernimm die Standard-Zonen.",
+      nextAction: "Lege unter „Licht“ mindestens zwei Lichtzonen an.",
     };
   const count = zones.find((z) => z.zone.id === thinnest[0]?.id)?.count;
   if (count === undefined)

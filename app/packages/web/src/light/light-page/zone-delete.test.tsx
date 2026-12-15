@@ -55,6 +55,8 @@ interface Server {
   zones: { id: string; name: string; luxCeiling: number; ppfd: number | null; sortOrder: number }[];
   /** The answer of `DELETE /light-zones/z2`: `null` deletes it, else the refusal. */
   refuse: { status: number; error: Record<string, unknown> } | null;
+  /** The answer of `GET /light-zones/z2/users` (issue 1917): the users, or `null` for a failed read. */
+  users: unknown[] | null;
 }
 
 type Answer = (body: unknown) => Promise<Response>;
@@ -63,6 +65,10 @@ type Answer = (body: unknown) => Promise<Response>;
 function routesOf(server: Server): Record<string, Answer> {
   return {
     "GET /light-zones": () => response(200, { zones: server.zones }),
+    "GET /light-zones/z2/users": () =>
+      server.users
+        ? response(200, { users: server.users })
+        : response(500, { error: { code: "input.invalid", text: "raw" } }),
     "GET /locations": () => response(200, { locations: [bad] }),
     "GET /hints": () => response(200, { hints: [] }),
     "GET /specimens/light-overview": () => response(200, { rows: [] }),
@@ -80,7 +86,7 @@ function routesOf(server: Server): Record<string, Answer> {
 }
 
 function fakeServer(start: Partial<Server> = {}) {
-  const server: Server = { zones: [zone1, zone2], refuse: null, ...start };
+  const server: Server = { zones: [zone1, zone2], refuse: null, users: [], ...start };
   const calls: { method: string; path: string; body: unknown }[] = [];
   const routes = routesOf(server);
   vi.stubGlobal(
@@ -332,5 +338,85 @@ describe("US-LIC-05 a zone in use is refused at the first tap and the refusal na
     await userEvent.click(await openSheet());
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
+  });
+});
+
+describe("US-LIC-05 · issue 1917 a zone in use has the delete off, and the reason stands there before any tap (SG-BTN-05)", () => {
+  const users = [
+    { kind: "location", id: "s1", name: "Bad" },
+    { kind: "specimen", id: "p1", name: "Efeu" },
+    { kind: "specimen", id: "p2", name: "Calathea" },
+  ];
+
+  it("US-LIC-05 the sheet reads who uses the zone when it opens and turns the button off with the reason next to it", async () => {
+    const { calls } = fakeServer({ users });
+    render(page());
+    await userEvent.click(await screen.findByRole("button", { name: /^Zone 2\b/ }));
+    const remove = await screen.findByRole("button", { name: "Lichtzone löschen" });
+    await waitFor(() => expect((remove as HTMLButtonElement).disabled).toBe(true));
+    const reason = within(screen.getByRole("dialog")).getByRole("status");
+    expect(plain(reason.textContent)).toBe(
+      "Noch 1 Standort und 2 Pflanzen nutzen „Zone 2“. Ordne zuerst alles einer anderen Lichtzone zu.",
+    );
+    expect(remove.getAttribute("aria-describedby")).toBe(reason.parentElement?.id);
+    expect(calls.filter((c) => c.path === "/light-zones/z2/users")).toHaveLength(1);
+    expect(calls.filter((c) => c.method === "DELETE")).toHaveLength(0);
+  });
+
+  it("US-LIC-05 · P-10 every user is a named row before the tap: a plant links to its page, a location is named without a link", async () => {
+    fakeServer({ users });
+    render(page());
+    await userEvent.click(await screen.findByRole("button", { name: /^Zone 2\b/ }));
+    const dialog = await screen.findByRole("dialog");
+    const plant = await within(dialog).findByRole("link", { name: /Efeu/ });
+    expect(plant.getAttribute("href")).toBe("/collection/plant/p1");
+    expect(within(dialog).getByText("Bad")).toBeTruthy();
+    expect(within(dialog).queryByRole("link", { name: /^Bad\b/ })).toBeNull();
+    // The reason is a notice, not an alarm: nothing is wrong yet (SG-FEED-01).
+    expect(within(dialog).queryByRole("alert")).toBeNull();
+  });
+
+  it("US-LIC-05 a tap on the disabled button does nothing: no delete call, no refusal", async () => {
+    const { calls } = fakeServer({ users });
+    render(page());
+    await userEvent.click(await screen.findByRole("button", { name: /^Zone 2\b/ }));
+    const remove = await screen.findByRole("button", { name: "Lichtzone löschen" });
+    await within(screen.getByRole("dialog")).findByRole("status");
+    await userEvent.click(remove);
+    expect(calls.filter((c) => c.method === "DELETE")).toHaveLength(0);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("US-LIC-05 · Q-122 an unused zone keeps the button on and is deleted at once, with no reason shown", async () => {
+    const { calls } = fakeServer({ users: [] });
+    render(page());
+    const remove = await openSheet();
+    await waitFor(() => expect(calls.some((c) => c.path === "/light-zones/z2/users")).toBe(true));
+    expect((remove as HTMLButtonElement).disabled).toBe(false);
+    expect(within(screen.getByRole("dialog")).queryByRole("status")).toBeNull();
+    await userEvent.click(remove);
+    await waitFor(() => expect(said()).toBe("Lichtzone „Zone 2“ gelöscht."));
+    expect(calls.filter((c) => c.method === "DELETE")).toHaveLength(1);
+  });
+
+  it("US-LIC-05 · P-10 a failed read leaves the button on, and the refusal of the delete still names the users", async () => {
+    const { calls } = fakeServer({ users: null, refuse: inUse(users) });
+    render(page());
+    const remove = await openSheet();
+    await waitFor(() => expect(calls.some((c) => c.path === "/light-zones/z2/users")).toBe(true));
+    expect((remove as HTMLButtonElement).disabled).toBe(false);
+    await userEvent.click(remove);
+    expect(plain((await screen.findByRole("alert")).textContent)).toBe(
+      "Noch 1 Standort und 2 Pflanzen nutzen „Zone 2“. Ordne zuerst alles einer anderen Lichtzone zu.",
+    );
+  });
+
+  it("US-LIC-05 · SG-BTN-05 the disabled plain button keeps its text neutral, not faded red", async () => {
+    fakeServer({ users });
+    render(page());
+    await userEvent.click(await screen.findByRole("button", { name: /^Zone 2\b/ }));
+    const remove = await screen.findByRole("button", { name: "Lichtzone löschen" });
+    await waitFor(() => expect((remove as HTMLButtonElement).disabled).toBe(true));
+    expect(remove.className.split(/\s+/)).toContain("disabled:text-muted-foreground");
   });
 });

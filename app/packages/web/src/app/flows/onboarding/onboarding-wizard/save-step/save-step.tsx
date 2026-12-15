@@ -14,6 +14,7 @@ import {
   type CreateFields,
   type MarkerSectionProps,
 } from "@/collection";
+import { MoreFields } from "@/shared/ui/form.more-fields";
 import { RefusalClose } from "@/shared/patterns/states/banner/banner";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ZoneField, derivedZone } from "./zone-field/zone-field";
@@ -62,6 +63,27 @@ function MarkerPart(props: {
   );
 }
 
+/**
+ * The group "Mehr Angaben" of step 2: a further plant's cutting and catch date with the light need of a species that names a
+ * value (`light`, Q-119), or, for the first plant, the light need alone. Without `light` the first plant has no group.
+ */
+function MoreGroup(props: {
+  further: { form: UseFormReturn<CreateFields> } | undefined;
+  light: ReactNode;
+  /** A zone the keeper chose sits in the group: it stays open (P-10). */
+  forced: boolean;
+}) {
+  const { further, light, forced } = props;
+  if (further)
+    return (
+      // The group arrives with its own chunk: a block of a closed group's size meanwhile.
+      <Suspense fallback={<FieldSkeleton className="h-11 w-full" />}>
+        <CreateMore form={further.form} light={light} forced={forced} />
+      </Suspense>
+    );
+  return light ? <MoreFields forced={forced}>{light}</MoreFields> : null;
+}
+
 /** What step 2 takes from the flow. */
 interface SaveStepProps {
   species: Species;
@@ -86,7 +108,8 @@ interface SaveStepProps {
   /**
    * The further fields of a further plant unfold in place behind "Mehr Angaben" (F-0194, SG-FORM-04): the cutting, the
    * catch date and, for a species that names a light need, the light need itself (Q-119). It takes the form of the flow,
-   * which keeps what the keeper entered. Without it the step is the one of the first plant: the light need always shows.
+   * which keeps what the keeper entered. Without it the step is the one of the first plant: it has no cutting and no catch
+   * date, and "Mehr Angaben" holds the light need of a species that names a value.
    */
   further?: { form: UseFormReturn<CreateFields> };
   /** "Schritt n von m": said once, by the focused heading (US-ACC-03, issue 1612). */
@@ -95,8 +118,9 @@ interface SaveStepProps {
 
 /**
  * Step 2 of the first plant (US-ONB-01): the light need is prefilled from the species as a value to change, never as
- * a question. Empty value = derived, so nothing derived is stored (P-01). With `further` (a further plant, US-QS-32)
- * the step shows the light need only when the species names no value (Q-119); the other fields unfold in place.
+ * a question. Empty value = derived, so nothing derived is stored (P-01). The step shows the light need only when the
+ * species names no value (Q-119), for the first plant and for a further plant (US-QS-32) alike; a value of the species
+ * sits behind "Mehr Angaben", and a further plant's other fields unfold there in place.
  */
 export function SaveStep(props: SaveStepProps) {
   const { species, zones } = props;
@@ -107,10 +131,10 @@ export function SaveStep(props: SaveStepProps) {
     heading.current?.focus();
     props.onRetryZones?.();
   };
-  // A value of the species is taken over and sits behind "Mehr Angaben"; a species without one, the reason of a failed
-  // read of the zones (it must not hide, P-10) and the first plant keep the field on the step (Q-119).
+  // A value of the species is taken over and sits behind "Mehr Angaben"; a species without one and the reason of a failed
+  // read of the zones (it must not hide, P-10) keep the field on the step (Q-119).
   const named = !lightNeedUnknown(species);
-  const inGroup = props.further !== undefined && named && !props.zonesError;
+  const inGroup = named && !props.zonesError;
   const zoneBlock = (
     <ZoneField
       zones={zones}
@@ -119,7 +143,7 @@ export function SaveStep(props: SaveStepProps) {
       onZone={props.onZone}
       zonesError={props.zonesError}
       onRetryZones={retry}
-      hint={ui(!props.further ? "hint" : named ? "hintTaken" : "hintNone")}
+      hint={ui(named ? "hintTaken" : "hintNone")}
     />
   );
   return (
@@ -136,16 +160,11 @@ export function SaveStep(props: SaveStepProps) {
       {props.marker && <MarkerPart species={species} marker={props.marker} />}
       {!inGroup && zoneBlock}
       {props.children}
-      {props.further && (
-        // The group arrives with its own chunk: a block of a closed group's size meanwhile.
-        <Suspense fallback={<FieldSkeleton className="h-11 w-full" />}>
-          <CreateMore
-            form={props.further.form}
-            light={inGroup ? <div className="flex flex-col gap-3">{zoneBlock}</div> : null}
-            forced={props.zoneId !== ""}
-          />
-        </Suspense>
-      )}
+      <MoreGroup
+        further={props.further}
+        light={inGroup ? <div className="flex flex-col gap-3">{zoneBlock}</div> : null}
+        forced={props.zoneId !== ""}
+      />
       {props.error && <SaveRefusal text={props.error} dismiss={props.dismiss} />}
     </section>
   );

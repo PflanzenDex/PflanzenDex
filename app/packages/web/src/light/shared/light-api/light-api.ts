@@ -67,23 +67,33 @@ export async function loadLocations(
   return r.ok ? { ok: true, value: r.value.locations } : r;
 }
 
+/** The users of one location or zone (`{ users }` of the read routes); never kept: the answer is as old as the sheet. */
+async function loadUsers(
+  fetchFn: FetchFn,
+  url: string,
+  token: string,
+): Promise<Response<readonly ZoneUser[]>> {
+  const r = await call<{ users: ZoneUser[] }, ZoneUser>(fetchFn, url, token);
+  return r.ok ? { ok: true, value: r.value.users } : r;
+}
+
 /**
  * What stands at one location: its plants, sensors and care profiles (US-LIC-05, Q-139). A read for the sheet of the
  * location, never kept: the answer is as old as the sheet.
  */
-export async function loadLocationUsers(
+export const loadLocationUsers = (
   api: string,
   token: string,
   id: string,
   fetchFn: FetchFn = fetch,
-): Promise<Response<readonly ZoneUser[]>> {
-  const r = await call<{ users: ZoneUser[] }, ZoneUser>(
-    fetchFn,
-    `${api}/locations/${id}/users`,
-    token,
-  );
-  return r.ok ? { ok: true, value: r.value.users } : r;
-}
+) => loadUsers(fetchFn, `${api}/locations/${id}/users`, token);
+
+/**
+ * What uses one zone: its locations, plants, care profiles, wishes and devices (US-LIC-05, issue 1917). The sheet of the
+ * zone reads it when it opens, so the delete is off and the reason stands there before the keeper taps.
+ */
+export const loadZoneUsers = (api: string, token: string, id: string, fetchFn: FetchFn = fetch) =>
+  loadUsers(fetchFn, `${api}/light-zones/${id}/users`, token);
 
 /** The zones of the account; screens read them through the shared copy (`sharedZones`, light-shared.ts). */
 export async function loadZones(

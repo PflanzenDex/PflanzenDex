@@ -5,7 +5,7 @@ import type { Distribution, SpecimenCard } from "@pflanzendex/core";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CollectionPage } from "../collection-page/collection-page";
-import { EMPTY_DISTRIBUTION } from "../insights/distribution-test-helpers";
+import { EMPTY_DISTRIBUTION, counted, lamp } from "../insights/distribution-test-helpers";
 import { openPlant, pagesOf, summaryOf } from "../specimens/tests/plants-test-helpers";
 import { answerCardRead } from "../specimens/tests/cards-fake";
 import { releaseSheetExits } from "@/shared/testing/sheet-exit";
@@ -34,20 +34,18 @@ const card = (id: number, extra: Partial<SpecimenCard> = {}): SpecimenCard => ({
   ...extra,
 });
 
-const zone = (n: number) => ({ id: `z${n}`, name: `Zone ${n}`, rank: n });
 const distribution: Distribution = {
-  zones: [
-    { zone: zone(2), count: 3 },
-    { zone: zone(3), count: 1 },
-  ],
-  thinnest: [zone(3)],
+  zones: [counted(lamp(2), 3), counted(lamp(3), 1)],
+  thinnest: [lamp(3)],
   notCounted: { cuttingLight: 0, archived: 0, zoneUnknown: 0 },
+  cuttingLight: counted(lamp(1), 0),
+  uncounted: [],
   lightNeedUnknown: [],
   hint: {
     text: "Zone 3 ist am dünnsten besetzt.",
     nextAction: "Setze eine Art auf die Wunschliste.",
   },
-} as unknown as Distribution;
+};
 
 function Where() {
   const { search } = useLocation();
@@ -224,8 +222,9 @@ describe("US-QS-19 the layers of the plants", () => {
     await userEvent.click(screen.getByRole("button", { name: /^Lichtzonen Zone 3 am leersten/ }));
     const layer = await screen.findByRole("dialog", { name: "Lichtzonen" });
     expect(screen.getByTestId("address").textContent).toBe("?sheet=zones");
-    expect(within(layer).getByText(/Zone 3: 1 Pflanze/)).toBeTruthy();
-    expect(within(layer).getByText(/am leersten/)).toBeTruthy();
+    const rows = within(within(layer).getByRole("list", { name: "Pflanzen je Lichtzone" }));
+    expect(rows.getByRole("link", { name: /^Zone 3\s*am leersten\s*1 Pflanze/ })).toBeTruthy();
+    expect(rows.getAllByText("am leersten")).toHaveLength(1);
     // Every plant counts here, so the layer has no line about plants that are left out and no rule behind it (US-QS-32).
     expect(within(layer).queryByText(/Stecklingslicht zählt nicht/)).toBeNull();
     await userEvent.click(

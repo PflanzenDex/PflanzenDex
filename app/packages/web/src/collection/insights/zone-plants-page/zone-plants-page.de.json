@@ -1,0 +1,13 @@
+{
+  "title": "Lichtzone",
+  "uncounted.title": "Nicht mitgezählt",
+  "list.zone": "Pflanzen in {name}",
+  "list.uncounted": "Nicht mitgezählte Pflanzen",
+  "reason.cuttingLight": "Stecklingslicht",
+  "reason.zoneUnknown": "Lichtzone unbekannt",
+  "zone.set": "Zone setzen",
+  "empty.title": "Hier steht keine Pflanze mehr",
+  "empty.action": "Zur Sammlung",
+  "notFound": "Diese Lichtzone gibt es nicht in deiner Sammlung",
+  "notFound.action": "Zur Sammlung"
+}

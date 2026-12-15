@@ -3,6 +3,7 @@ import {
   lightZoneCreate,
   lightZoneDelete,
   lightZoneDefault,
+  lightZoneUsersOf,
   locationUpdate,
   locationDefault,
   locationDelete,
@@ -54,6 +55,12 @@ async function locationUsers(c: Ctx, locations: LocationPostgres, usage: readonl
   return r.ok ? c.json({ users: r.value }) : c.json(errorBody(r.error), statusFor(r.error));
 }
 
+/** US-LIC-05: who uses one zone, so the edit sheet shows the reason before the delete; a foreign or unknown one is 404. */
+async function zoneUsers(c: Ctx, zones: ZonePostgres, usage: readonly ZoneUsage[]) {
+  const r = await lightZoneUsersOf(zones, usage, c.get("account").id, c.req.param("id") ?? "");
+  return r.ok ? c.json({ users: r.value }) : c.json(errorBody(r.error), statusFor(r.error));
+}
+
 /**
  * Locations and light zones (US-LIC-05). Writes go only through the operations of `core`
  * (validation, repeat guard via `Idempotency-Key`), reads through the adapters under `withAccount`.
@@ -99,6 +106,7 @@ export function lightRoutes(
       },
     ),
   );
+  routes.get("/light-zones/:id/users", (c) => zoneUsers(c, zones, [locations, ...additionalUsage]));
   routes.post("/light-zones", async (c) =>
     write(c, lightZoneCreate(zones), await body(c), { success: 201 }),
   );

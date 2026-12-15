@@ -47,6 +47,7 @@ export const MEASURED: Record<string, Query> = {
   "/friends/requests": none,
   "/hints": none,
   "/light-zones": none,
+  "/light-zones/:id/users": none,
   "/light-zones/derivation": () => ({
     lightDemandLux: "40000",
     standardLevel: "3",
@@ -109,6 +110,7 @@ function paramOf(pattern: string, name: string, ids: SeedIds): string {
   if (pattern.startsWith("/onboarding/unlocks/")) return "today";
   if (name.startsWith("species") || pattern.startsWith("/species/")) return ids.species;
   if (name.startsWith("specimen") || pattern.startsWith("/specimens/")) return ids.specimen;
+  if (pattern.startsWith("/light-zones/")) return ids.zone;
   if (pattern.startsWith("/locations/")) return ids.location;
   if (pattern.startsWith("/friends/") || pattern.startsWith("/equipment/friends/"))
     return ids.friend;
