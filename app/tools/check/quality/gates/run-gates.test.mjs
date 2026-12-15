@@ -618,3 +618,70 @@ describe("US-QG-02 the parts of make ci", () => {
     }
   });
 });
+
+// US-QG-01 (issue 2919): the pre-push scope in the runner. Steps named lint and format:check get the changed files.
+async function scopedRun(repo, gateEnv) {
+  const argvs = {};
+  const written = [];
+  const code = await runGates({
+    steps: [
+      { name: "lint", argv: ["pnpm", "run", "lint"] },
+      { name: "format:check", argv: ["pnpm", "run", "format:check"] },
+    ],
+    runOne: async (s) => {
+      argvs[s.name] = s.argv;
+      return ok(s.name);
+    },
+    write: (text) => written.push(text),
+    cacheDir: repo.cacheDir,
+    appDir: repo.appDir,
+    gateEnv,
+  });
+  return { code, argvs, out: written.join("") };
+}
+
+describe("US-QG-01 pre-push scope in the runner (issue 2919)", () => {
+  const scoped = { GATES_SCOPE: "changed" };
+
+  it("US-QG-01: GATES_SCOPE=changed runs lint and format:check on the changed files and says so", async (t) => {
+    const repo = greenRepo(t);
+    fs.appendFileSync(path.join(repo.appDir, "tracked.txt"), "more\n");
+    const run = await scopedRun(repo, scoped);
+    assert.equal(run.code, 0);
+    assert.deepEqual(run.argvs.lint, ["pnpm", "run", "lint:files", "tracked.txt"]);
+    assert.deepEqual(run.argvs["format:check"], ["pnpm", "run", "format:files", "tracked.txt"]);
+    assert.match(
+      run.out,
+      /gates: lint and format:check check the 1 file\(s\) changed since origin\/dev/,
+    );
+  });
+
+  it("US-QG-01: without GATES_SCOPE and in CI the steps check everything", async (t) => {
+    const repo = greenRepo(t);
+    fs.appendFileSync(path.join(repo.appDir, "tracked.txt"), "more\n");
+    for (const env of [{}, { ...scoped, CI: "true" }]) {
+      const run = await scopedRun(repo, { ...env, FRESH: "1" });
+      assert.deepEqual(run.argvs.lint, ["pnpm", "run", "lint"]);
+      assert.deepEqual(run.argvs["format:check"], ["pnpm", "run", "format:check"]);
+      assert.doesNotMatch(run.out, /pre-push scope/);
+    }
+  });
+
+  it("US-QG-01: a scoped pass never skips a full run, and a full pass also skips a scoped run", async (t) => {
+    const repo = greenRepo(t);
+    await scopedRun(repo, scoped);
+    assert.match((await scopedRun(repo, scoped)).out, /^gates: skipped/);
+    const full = await scopedRun(repo, {});
+    assert.deepEqual(full.argvs.lint, ["pnpm", "run", "lint"]);
+    assert.match((await scopedRun(repo, scoped)).out, /^gates: skipped/);
+  });
+
+  it("US-QG-01: a folder outside any repository checks everything and says why", async (t) => {
+    const repo = greenRepo(t);
+    const loose = fs.mkdtempSync(path.join(os.tmpdir(), "gates-loose-"));
+    t.after(() => fs.rmSync(loose, { recursive: true, force: true }));
+    const run = await scopedRun({ ...repo, appDir: loose }, scoped);
+    assert.deepEqual(run.argvs.lint, ["pnpm", "run", "lint"]);
+    assert.match(run.out, /gates: lint and format:check check everything \(/);
+  });
+});
