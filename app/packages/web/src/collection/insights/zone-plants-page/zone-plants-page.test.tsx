@@ -9,20 +9,20 @@ import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-pag
 import { counted, lamp, uncountedPlant } from "../distribution-test-helpers";
 import { ZonePlantsPage } from "./zone-plants-page";
 
-const distribution = (): Distribution => ({
+// The plant of the cutting light stands behind Zone 1 only; the list of the plants that no zone counts holds the plants whose zone
+// is unknown (FX-41.7, issue 1917): a plant stands behind one count.
+const distribution = (extra: Partial<Distribution> = {}): Distribution => ({
   lightNeedUnknown: [],
   zones: [counted(lamp(2), 2), counted(lamp(3), 0)],
   thinnest: [lamp(3)],
   notCounted: { cuttingLight: 1, archived: 0, zoneUnknown: 1 },
   cuttingLight: counted(lamp(1), 1),
-  uncounted: [
-    uncountedPlant("c1", "cuttingLight", "Steckling"),
-    uncountedPlant("u1", "zoneUnknown"),
-  ],
+  uncounted: [uncountedPlant("u1", "zoneUnknown")],
   hint: {
     text: "Zone 3 ist am wenigsten besetzt (0).",
     nextAction: "Setze eine Art auf die Wunschliste.",
   },
+  ...extra,
 });
 
 function Where() {
@@ -30,10 +30,14 @@ function Where() {
   return <span data-testid="address">{`${pathname}${search}`}</span>;
 }
 
-const show = (id: string, entries: Parameters<typeof MemoryRouter>[0]["initialEntries"] = ["/"]) =>
+const show = (
+  id: string,
+  entries: Parameters<typeof MemoryRouter>[0]["initialEntries"] = ["/"],
+  shown: Distribution = distribution(),
+) =>
   render(
     <MemoryRouter initialEntries={entries} initialIndex={(entries?.length ?? 1) - 1}>
-      <ZonePlantsPage id={id} distribution={distribution()} />
+      <ZonePlantsPage id={id} distribution={shown} />
       <Where />
     </MemoryRouter>,
   );
@@ -69,13 +73,48 @@ describe("US-LIC-05 the plants behind a row of the sheet 'Lichtzonen' are a page
     const rows = within(
       screen.getByRole("list", { name: "Nicht mitgezählte Pflanzen" }),
     ).getAllByRole("link");
-    expect(rows.map((r) => r.getAttribute("href"))).toEqual([
-      "/collection/plant/c1?tab=standort",
-      "/collection/plant/u1?tab=standort",
-    ]);
-    expect(rows[0]?.textContent).toContain("Stecklingslicht");
-    expect(rows[1]?.textContent).toContain("Lichtzone unbekannt");
-    expect(rows.every((r) => r.textContent?.includes("Zone setzen"))).toBe(true);
+    expect(rows.map((r) => r.getAttribute("href"))).toEqual(["/collection/plant/u1?tab=standort"]);
+    expect(rows[0]?.textContent).toContain("Lichtzone unbekannt");
+    expect(rows[0]?.textContent).toContain("Zone setzen");
+  });
+
+  it("US-LIC-05 · FX-41.7 a cutting under the cutting light shows no 'Zone setzen': a zone does not count it (issue 1917)", () => {
+    show("z1");
+    const rows = screen.getAllByRole("link");
+    expect(rows.map((r) => r.getAttribute("href"))).toEqual(["/collection/plant/p1-0"]);
+    expect(screen.queryByText("Zone setzen")).toBeNull();
+  });
+
+  it("US-LIC-05 · FX-41.7 a cutting named in the list of the uncounted (no Zone 1 in the account) says its reason and offers no zone", () => {
+    show(
+      "uncounted",
+      ["/"],
+      distribution({
+        cuttingLight: null,
+        notCounted: { cuttingLight: 1, archived: 0, zoneUnknown: 1 },
+        uncounted: [
+          uncountedPlant("c1", "cuttingLight", "Steckling"),
+          uncountedPlant("u1", "zoneUnknown"),
+        ],
+      }),
+    );
+    const [cutting, unknown] = within(
+      screen.getByRole("list", { name: "Nicht mitgezählte Pflanzen" }),
+    ).getAllByRole("link");
+    expect(cutting?.getAttribute("href")).toBe("/collection/plant/c1");
+    expect(cutting?.textContent).toContain("Stecklingslicht");
+    expect(cutting?.textContent).not.toContain("Zone setzen");
+    expect(unknown?.getAttribute("href")).toBe("/collection/plant/u1?tab=standort");
+    expect(unknown?.textContent).toContain("Zone setzen");
+  });
+
+  it("US-LIC-05 · FX-41.7 a plant stands behind one count: the plant of Zone 1 is not in the list of the uncounted (issue 1917)", () => {
+    show("z1");
+    expect(screen.getByText("Pflanze z1-0")).toBeTruthy();
+    cleanup();
+    show("uncounted");
+    expect(screen.queryByText("Pflanze z1-0")).toBeNull();
+    expect(screen.getAllByRole("link")).toHaveLength(1);
   });
 
   it("SG-TOUCH-01 every row is a target of 44 px", () => {

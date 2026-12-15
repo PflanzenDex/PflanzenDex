@@ -40,12 +40,14 @@ function listingOf(distribution: Distribution, id: string): Listing | null {
 }
 
 /**
- * One plant of the list. A plant that is not counted names its reason and leads to the place where its zone is set: the
- * tab "Standort" of the plant (US-LIC-05, P-09); every other plant leads to its page and says where it stands.
+ * One plant of the list. A plant whose zone is unknown names its reason and leads to the place where its zone is set: the tab
+ * "Standort" of the plant (US-LIC-05, P-09). A cutting under the cutting light stays uncounted with any zone set, so it offers
+ * no "Zone setzen"; it names its reason and leads to its page (FX-41.7, issue 1917). Every other plant leads to its page and
+ * says where it stands.
  */
 function PlantRow({ plant, uncounted }: { plant: Entry; uncounted: boolean }) {
   const common = { title: plant.name, linkState: pushedState(), variant: "list" as const };
-  if (uncounted && plant.reason)
+  if (uncounted && plant.reason === "zoneUnknown")
     return (
       <GroupedRow
         {...common}
@@ -54,13 +56,8 @@ function PlantRow({ plant, uncounted }: { plant: Entry; uncounted: boolean }) {
         trailing={t("zone.set")}
       />
     );
-  return (
-    <GroupedRow
-      {...common}
-      to={plantAddress(plant.id)}
-      {...(plant.location ? { meta: plant.location } : {})}
-    />
-  );
+  const meta = uncounted && plant.reason ? t(`reason.${plant.reason}`) : plant.location;
+  return <GroupedRow {...common} to={plantAddress(plant.id)} {...(meta ? { meta } : {})} />;
 }
 
 /**

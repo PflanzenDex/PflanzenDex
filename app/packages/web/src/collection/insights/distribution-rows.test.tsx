@@ -58,12 +58,10 @@ describe("US-LIC-05 · Q-88 the cutting light and the plants not counted are set
   const apart = () =>
     distribution({
       cuttingLight: counted(zone(1), 2),
-      uncounted: [
-        uncountedPlant("c1", "cuttingLight"),
-        uncountedPlant("c2", "cuttingLight"),
-        uncountedPlant("u1", "zoneUnknown"),
-      ],
-      notCounted: { cuttingLight: 2, archived: 1, zoneUnknown: 1 },
+      // A plant stands behind one count (FX-41.7): the two cuttings stand behind Zone 1, the two plants without a zone behind
+      // the row of the uncounted.
+      uncounted: [uncountedPlant("u1", "zoneUnknown"), uncountedPlant("u2", "zoneUnknown")],
+      notCounted: { cuttingLight: 2, archived: 1, zoneUnknown: 2 },
     });
 
   it("Zone 1 has its own row 'Zone 1 · Stecklingslicht' that is never 'am leersten'", () => {
@@ -78,9 +76,21 @@ describe("US-LIC-05 · Q-88 the cutting light and the plants not counted are set
   it("the plants that no zone counts are ONE row with a count that opens the list of them (P-10)", () => {
     show(apart());
     const rows = group("Stecklingslicht und nicht mitgezählte Pflanzen");
-    const row = rows.getByRole("link", { name: /3 Pflanzen nicht mitgezählt/ });
+    const row = rows.getByRole("link", { name: /2 Pflanzen nicht mitgezählt/ });
     expect(row.getAttribute("href")).toBe("/collection?view=plants&in=uncounted");
     expect(rows.getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("US-LIC-05 · FX-41.7 a plant stands behind one count: the cuttings are in the row of Zone 1 and not again in the row of the uncounted (issue 1917)", () => {
+    show(apart());
+    const rows = group("Stecklingslicht und nicht mitgezählte Pflanzen");
+    expect(rows.getByRole("link", { name: /^Zone 1 · Stecklingslicht/ }).textContent).toContain(
+      "2 Pflanzen",
+    );
+    expect(rows.queryByRole("link", { name: /4 Pflanzen nicht mitgezählt/ })).toBeNull();
+    expect(rows.getByRole("link", { name: /nicht mitgezählt/ }).textContent).toContain(
+      "2 Pflanzen",
+    );
   });
 
   it("SG-TOUCH-01 the row of the uncounted plants is a target of 44 px with a chevron", () => {
@@ -192,7 +202,7 @@ describe("US-QS-32 · SG-STATE-01 · SG-LIST-05 · F-0132 the sheet while no pla
       noneCounted({
         cuttingLight: counted(zone(1), 2),
         notCounted: { cuttingLight: 2, archived: 0, zoneUnknown: 0 },
-        uncounted: [uncountedPlant("c1", "cuttingLight"), uncountedPlant("c2", "cuttingLight")],
+        uncounted: [],
       }),
     );
     expect(
