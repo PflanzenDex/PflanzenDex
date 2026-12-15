@@ -70,6 +70,7 @@ function deck() {
   boxes.set(line, at(408, 428));
   boxes.set(undo, at(396, 440, 140, 220));
   boxes.set(row, at(520, 568));
+  boxes.set(wish, at(520, 568, 16, 120));
   sizeOf(frame, 568, 568);
   onTop = undo;
   return { canvas, frame, card, line, row, undo, wish };
@@ -218,6 +219,84 @@ describe("US-ENT-04 · US-QS-15 · the result line of the Entdecken deck: the pl
       boxes.set(line, at(378, 398));
     });
     await expect(judgeResultLine(canvas, "large")).resolves.toBeUndefined();
+  });
+
+  it("US-ENT-04 SG-TOUCH-01 issue 2769 item 4 a hit area of Rückgängig that ends 5 px above the first decision button fails and names both positions", async () => {
+    const { canvas, line, undo, wish } = deck();
+    // The result wraps to a second line: the button sits on it and its 44 px hang 12 px below the line (measured: 512 and 517 px).
+    boxes.set(line, at(468, 488));
+    boxes.set(undo, at(468, 512, 140, 220));
+    boxes.set(wish, at(517, 565, 16, 120));
+    await expect(judgeResultLine(canvas, "normal")).rejects.toThrow(
+      "play: Rückgängig keeps 8 px from the decision buttons: its hit area ends at 512 px, the first button starts at 517 px (text normal)",
+    );
+  });
+
+  it("US-ENT-04 SG-TOUCH-01 issue 2769 item 4 exactly 8 px between the hit area and the first decision button pass", async () => {
+    const { canvas, line, undo, wish } = deck();
+    boxes.set(line, at(468, 488));
+    boxes.set(undo, at(468, 512, 140, 220));
+    boxes.set(wish, at(520, 568, 16, 120));
+    await expect(judgeResultLine(canvas, "normal")).resolves.toBeUndefined();
+  });
+
+  it("US-ENT-04 SG-TOUCH-01 at 200 % text the pinned row may lie over the line, so the 8 px are judged at the normal size only", async () => {
+    const { canvas, card, frame, line, undo, wish } = deck();
+    fonts.set(card, "32px");
+    sizeOf(frame, 1177, 496);
+    boxes.set(line, at(468, 488));
+    boxes.set(undo, at(468, 512, 140, 220));
+    boxes.set(wish, at(517, 565, 16, 120));
+    await expect(judgeResultLine(canvas, "large")).resolves.toBeUndefined();
+  });
+
+  it("US-ENT-04 SG-FEED-05 issue 2769 item 3 a decision row that moves by 12 px with a card of the same height fails at the normal size and names both positions", async () => {
+    const { canvas, row, wish } = deck();
+    wish.addEventListener("click", () => boxes.set(row, at(532, 580)));
+    await expect(judgeResultLine(canvas, "normal")).rejects.toThrow(
+      "play: the decision row moves only with the card: the card is 332 px high before the decision and 332 px after it, the row starts at 520 px and then at 532 px (text normal)",
+    );
+  });
+
+  it("US-ENT-04 SG-FEED-05 issue 2769 item 3 a row that keeps its place with a card of the same height passes", async () => {
+    const { canvas } = deck();
+    await expect(judgeResultLine(canvas, "normal")).resolves.toBeUndefined();
+  });
+
+  it("US-ENT-04 SG-FEED-05 issue 2769 item 3 a next card that wraps one line more (24 px) moves the row by 24 px with it: the result adds nothing, so it passes", async () => {
+    const { canvas, card, line, row, wish } = deck();
+    wish.addEventListener("click", () => {
+      boxes.set(card, at(68, 424));
+      boxes.set(line, at(432, 452));
+      boxes.set(row, at(544, 592));
+    });
+    await expect(judgeResultLine(canvas, "normal")).resolves.toBeUndefined();
+  });
+
+  it("US-ENT-04 SG-FEED-05 issue 2769 item 3 a next card that is 24 px taller and a row that moves by 36 px fails: 12 px come from the result", async () => {
+    const { canvas, card, line, row, wish } = deck();
+    wish.addEventListener("click", () => {
+      boxes.set(card, at(68, 424));
+      boxes.set(line, at(432, 452));
+      boxes.set(row, at(556, 604));
+    });
+    await expect(judgeResultLine(canvas, "normal")).rejects.toThrow(
+      "play: the decision row moves only with the card: the card is 332 px high before the decision and 356 px after it, the row starts at 520 px and then at 556 px (text normal)",
+    );
+  });
+
+  it("US-ENT-04 issue 2769 item 3 a story that asks for 393 px but runs in another window fails: a viewport that is not applied passes no measure", async () => {
+    const { canvas } = deck();
+    vi.stubGlobal("innerWidth", 360);
+    await expect(judgeResultLine(canvas, "normal", { width: 393 })).rejects.toThrow(
+      "play: the story runs at 393 px wide, the window is 360 px wide",
+    );
+  });
+
+  it("US-ENT-04 issue 2769 item 3 a story whose width matches the window passes", async () => {
+    const { canvas } = deck();
+    vi.stubGlobal("innerWidth", 393);
+    await expect(judgeResultLine(canvas, "normal", { width: 393 })).resolves.toBeUndefined();
   });
 
   it("US-ENT-04 a line that starts above the end of the card fails and names both positions", async () => {

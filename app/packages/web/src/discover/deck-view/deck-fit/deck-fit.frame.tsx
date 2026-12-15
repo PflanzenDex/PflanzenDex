@@ -27,16 +27,37 @@ const suggestion = (species: string, germanName: string | null): Suggestion => (
   exploration: false,
 });
 
-const DECK: SuggestionDeck = {
-  deck: 1,
-  empty: null,
-  zoneFilter: null,
-  suggestions: [
-    suggestion("Zamioculcas zamiifolia", null),
-    suggestion("Aloe vera", "Echte Aloe"),
-    suggestion("Hoya carnosa", null),
-  ],
-};
+const SPECIES = ["Zamioculcas zamiifolia", "Aloe vera", "Hoya carnosa"] as const;
+
+/** The deck of three cards: the names of the story, or the default of a scientific name, a short German one and another scientific name. */
+function deckOf(names?: readonly [string, string, string]): SuggestionDeck {
+  return {
+    deck: 1,
+    empty: null,
+    zoneFilter: null,
+    suggestions: names
+      ? SPECIES.map((species, i) => suggestion(species, names[i] ?? null))
+      : [
+          suggestion(SPECIES[0], null),
+          suggestion(SPECIES[1], "Echte Aloe"),
+          suggestion(SPECIES[2], null),
+        ],
+  };
+}
+
+/** German names of 33 to 34 characters (issue 2769 item 3); the three have nearly the same length, so the cards wrap alike. */
+export const NAMES_33 = [
+  "Echte Aloe Barbados Riesen-Sorten",
+  "Gummibaum-Feige Tricolor Variegata",
+  "Grünlilie Bonnie Gestreifte Formen",
+] as const;
+
+/** German names of 47 characters, the longest the check asks for (issue 2769 item 3: 33 to 48 characters). */
+export const NAMES_47 = [
+  "Mexikanische Zwerg-Palmlilie Rotblatt Sorten Xl",
+  "Kleine Gummibaum-Feige Variegata Tricolor Sorte",
+  "Hängende Wachsblume Compacta Variegata Weiß Rot",
+] as const;
 
 /**
  * The page frame of the phone, as `AppShell` builds it (US-QS-32, DS-58): the shell and `main` with its padding. The page
@@ -59,11 +80,11 @@ function PageFrame(props: { children: ReactNode }) {
 }
 
 /** The deck of three cards in the frame of the page; a decision is saved at once and can be taken back. */
-export function FramedDeck() {
+export function FramedDeck(props: { names?: readonly [string, string, string] }) {
   return (
     <PageFrame>
       <DeckView
-        deck={DECK}
+        deck={deckOf(props.names)}
         onDecide={async (_species, decision) => ({
           ok: true as const,
           value: { decision, saved: true },

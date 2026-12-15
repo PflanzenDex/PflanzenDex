@@ -11,6 +11,16 @@ const t = texts(table);
 /** Stands where the name goes, so the sentence of the table is cut around it and the name can be set in italics. */
 const NAME = "\u0000";
 
+/**
+ * The room below the line. The hit area of "Rückgängig" hangs half of 44 px minus one line (12 px at the normal size, `LINE_HIT`)
+ * past the last line, and the button stands on that line when the result wraps. The 8 px gap of the column and the top edge of the
+ * decision row (1 px border, 8 px padding) put 17 px below the line, which leaves 5 px between the hit area and the first
+ * decision button (measured). 4 px of room below the line make that 9 px, not less than the 8 px between two targets (SG-TOUCH-01,
+ * issue 2769 item 4). The hang shrinks as the text grows, so the room holds at every size; the line's own box does not grow, so
+ * the result moves nothing.
+ */
+const ROOM_BELOW = "mb-1";
+
 const SENTENCE = {
   yes: "deck.result.yes",
   no: "deck.result.no",
@@ -43,6 +53,7 @@ export function DecisionLine(props: {
       data-decision-line=""
       className={cn(
         "relative z-20 text-center text-sm",
+        ROOM_BELOW,
         props.large ? "min-h-[4lh]" : "min-h-[2lh]",
       )}
     >

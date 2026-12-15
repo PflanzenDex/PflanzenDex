@@ -119,6 +119,15 @@ describe("US-ENT-04 · US-QS-32 one result line after a decision (F-0231)", () =
     expect(line()?.className).toContain("min-h-[2lh]");
   });
 
+  it("US-ENT-04 SG-TOUCH-01 issue 2769 item 4 the line keeps 4 px of room below it, so 8 px stay between the hit area of 'Rückgängig' and the decision buttons when the line wraps", () => {
+    setup();
+    // The hit area hangs 12 px past the last line; the column gap (8 px) and the row's top edge (9 px) leave 5 px, 4 px of room make 9 px.
+    expect(line()?.className.split(" ")).toContain("mb-1");
+    cleanup();
+    setup(deckOf([suggestion("Ficus lyrata")]));
+    expect(line()?.className.split(" ")).toContain("mb-1");
+  });
+
   it("US-ENT-04 the line stands between the card and the decision row, and the stack and the row cannot cover it", async () => {
     setup();
     await decide("Wünschen");
