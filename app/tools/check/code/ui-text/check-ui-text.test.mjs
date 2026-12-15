@@ -12,14 +12,13 @@ const rule = plugin.rules["no-literal-text"];
 const literal = { messageId: "literal" };
 
 describe("FR-QG-26 rule ui-text/no-literal-text", () => {
-  it("FR-QG-26 reports JSX text, user-facing props and toast or announcer messages", () => {
+  it("FR-QG-26 reports JSX text, user-facing props and announcer messages", () => {
     tester.run("no-literal-text", rule, {
       valid: [
         { code: "const a = <p>{t('deck.empty')}</p>;" },
         { code: "const a = <p> · {n} – 3 % </p>;" },
         { code: 'const a = <div className="flex gap-2" role="list" aria-label={t("x")} />;' },
         { code: 'const a = <Button variant="primary" type="button" />;' },
-        { code: 'toast.show({ kind: "error", message: t("saved") });' },
         { code: 'const s = "Standort fehlt";' },
       ],
       invalid: [
@@ -34,10 +33,6 @@ describe("FR-QG-26 rule ui-text/no-literal-text", () => {
         { code: 'const a = <Field label={ok ? "Ja" : "Nein"} />;', errors: [literal, literal] },
         {
           code: 'const a = <Page loadingText="Lädt" closeLabel="Zu" />;',
-          errors: [literal, literal],
-        },
-        {
-          code: 'toast.show({ message: "Gelöscht.", action: { label: "Rückgängig" } });',
           errors: [literal, literal],
         },
         { code: 'announcer.announce("Gespeichert");', errors: [literal] },

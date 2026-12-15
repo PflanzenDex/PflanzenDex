@@ -18,7 +18,7 @@ const STATE_TEXT = {
 } as const satisfies Record<RowState, keyof typeof table>;
 
 /**
- * The state of a row in a word. A faulty row also draws its own mark, a red circle-alert like the error of a toast or an empty
+ * The state of a row in a word. A faulty row also draws its own mark, a red circle-alert like the error of a notice or an empty
  * state (SG-STATE-03), hidden from assistive technology: the word carries the meaning, the colour only supports it.
  */
 function State(props: { state: RowState }) {

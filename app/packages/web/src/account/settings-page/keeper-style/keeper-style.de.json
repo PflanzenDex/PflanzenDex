@@ -3,5 +3,6 @@
   "result.many": "Alles ist jetzt offen.",
   "result.fewLocked": "Neue Funktionen zeigt dir die App nach und nach.",
   "result.fewOpen": "Was offen ist, bleibt offen. Weitere Hinweise kommen nicht mehr.",
-  "result.fewUnknown": "Was offen ist, bleibt offen."
+  "result.fewUnknown": "Was offen ist, bleibt offen.",
+  "undoSubject": "Alles offen"
 }

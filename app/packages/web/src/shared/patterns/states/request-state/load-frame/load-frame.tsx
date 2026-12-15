@@ -81,7 +81,6 @@ export function LoadFrame<T>(props: {
         )
       }
       empty={empty ? <EmptyPlace place={empty} /> : null}
-      offline={r.offline}
       {...(props.heading ? { heading: props.heading } : {})}
     >
       {r.value !== undefined ? props.children(r.value) : null}

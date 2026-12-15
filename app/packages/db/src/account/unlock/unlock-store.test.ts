@@ -48,3 +48,46 @@ describe("US-ONB-05 manual unlock per account", () => {
     expect(await store.list(ben)).toEqual([{ id: "discover", unlockedOn: "2026-10-05" }]);
   });
 });
+
+describe("US-ONB-03 · F-0313 removing the unlocks of a style switch", () => {
+  const claire = randomUUID();
+  const dora = randomUUID();
+  beforeAll(async () => {
+    for (const id of [claire, dora])
+      await withAccount(pool, id, (c) =>
+        c.query("insert into account (id) values ($1) on conflict do nothing", [id]),
+      );
+  });
+  afterAll(async () => {
+    await admin.query("delete from account where id = any($1)", [[claire, dora]]);
+  });
+
+  it("US-ONB-03 · F-0313 removes exactly the named style_many rows and answers their ids; a tap row and other ids stay (P-10)", async () => {
+    await store.add(claire, "wishlist", "2026-10-01", "tap");
+    await store.add(claire, "discover", "2026-10-18", "style_many");
+    await store.add(claire, "anniversaries", "2026-10-18", "style_many");
+    expect(await store.remove(claire, ["wishlist", "discover", "teleport"], "style_many")).toEqual([
+      "discover",
+    ]);
+    expect((await store.list(claire)).map((r) => r.id).sort()).toEqual([
+      "anniversaries",
+      "wishlist",
+    ]);
+  });
+
+  it("US-ONB-03 · F-0313 a second removal of the same ids deletes nothing", async () => {
+    expect(await store.remove(claire, ["discover"], "style_many")).toEqual([]);
+    expect(await store.remove(claire, [], "style_many")).toEqual([]);
+    expect(await store.list(claire)).toHaveLength(2);
+  });
+
+  it("US-ONB-03 · F-0313 · P-04 · QG-D1 a removal never reaches the unlocks of another account", async () => {
+    await store.add(claire, "equipment", "2026-10-18", "style_many");
+    await store.add(dora, "equipment", "2026-10-18", "style_many");
+    expect(await store.remove(claire, ["equipment"], "style_many")).toEqual(["equipment"]);
+    expect(await store.list(dora)).toEqual([{ id: "equipment", unlockedOn: "2026-10-18" }]);
+    expect(await store.remove(dora, ["equipment"], "style_many")).toEqual(["equipment"]);
+    expect(await store.list(dora)).toEqual([]);
+    expect((await store.list(claire)).map((r) => r.id)).not.toContain("equipment");
+  });
+});

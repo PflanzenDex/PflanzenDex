@@ -61,8 +61,7 @@ function LocationSection(props: { choice: Choice; photoAccess: PhotoAccess; end:
 
 /**
  * The plants by location (US-QS-14, SG-LIST-06): every location is a section of one scrolling list, in the alphabetical order
- * of the summary, the plants without a place last as "Standort unbekannt"; only places with plants appear (an open set). The
- * chips jump to a section. Each section loads its own plants and its own end rows; the last one ends the list with the count of
+ * of the summary, the plants without a place last as "Standort unbekannt"; only places with plants appear (an open set). Each section loads its own plants and its own end rows; the last one ends the list with the count of
  * all plants.
  */
 export function LocationSections(props: {
@@ -83,7 +82,6 @@ export function LocationSections(props: {
   return (
     <GroupSections
       label={t("list.label")}
-      jumpLabel={t("jump")}
       level={props.level}
       groups={groups}
       list={{

@@ -74,7 +74,6 @@ function LabelPlant(props: { api: string; token: Token; id: string }) {
       onRetry={plant.retry}
       skeleton={<PotLabelSkeleton label={ui("loading")} />}
       heading={ui("heading")}
-      offline={plant.offline}
     >
       {specimen && measuring ? (
         <MeasurePage

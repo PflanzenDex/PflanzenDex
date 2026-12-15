@@ -90,7 +90,6 @@ export function TodayPage(props: {
           status={today.status}
           {...(today.error ? { errorText: today.error.text } : {})}
           onRetry={today.retry}
-          offline={today.offline}
           skeleton={<NowSkeleton label={loading} />}
         >
           {today.value ? <FurtherTasks list={today.value} /> : null}

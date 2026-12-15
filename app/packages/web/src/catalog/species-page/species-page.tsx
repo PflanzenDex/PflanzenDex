@@ -6,7 +6,6 @@ import {
   useLayer,
 } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
-import { OFFLINE_NOTE } from "@/shared/patterns/states/request-state/request-state";
 import { useOpenPage, useParentBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { refusalText } from "@/shared/lib/error-text";
@@ -111,11 +110,6 @@ function ProfilePage(props: SpeciesPageProps & { openId: string }) {
       )}
       {species && (
         <>
-          {profile.offline && (
-            <p role="status" className="text-sm text-muted-foreground">
-              {OFFLINE_NOTE}
-            </p>
-          )}
           <SpeciesProfile
             species={species}
             {...profileActions(species, props.onChoose)}

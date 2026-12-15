@@ -10,7 +10,6 @@ import { CollectionArea } from "../../destinations/collection-area/collection-ar
 import { EMPTY_DISTRIBUTION } from "../../../collection/insights/distribution-test-helpers";
 import { answerCardRead } from "../../../collection/specimens/tests/cards-fake";
 import { pokedexReadAnswer } from "../../../pokedex/pokedex-page/pokedex-reads-fake";
-import { ToastProvider } from "../../../shared/patterns/states/toast/toast-provider/toast-provider";
 import { AnnouncerProvider } from "../../../shared/platform/announcer/announcer";
 import "../../../collection/specimens/tests/plants-test-helpers";
 
@@ -100,12 +99,10 @@ function Probe() {
 const renderAt = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
-      <ToastProvider>
-        <AnnouncerProvider>
-          <CollectionArea api="http://api" token={async () => "tok"} onSpeciesChoose={() => {}} />
-          <Probe />
-        </AnnouncerProvider>
-      </ToastProvider>
+      <AnnouncerProvider>
+        <CollectionArea api="http://api" token={async () => "tok"} onSpeciesChoose={() => {}} />
+        <Probe />
+      </AnnouncerProvider>
     </MemoryRouter>,
   );
 
@@ -113,8 +110,9 @@ const renderAt = (path: string) =>
 const plantItems = () =>
   within(screen.getByRole("list", { name: "Pflanzen" })).getAllByRole("listitem");
 
-const pressed = (name: string | RegExp) =>
-  screen.getByRole("button", { name }).getAttribute("aria-pressed") === "true";
+/** The entry of the menu "Ansicht" that is the current choice (SG-CTRL-02): a radio entry, checked. */
+const checked = (name: string | RegExp) =>
+  screen.getByRole("menuitemradio", { name }).getAttribute("aria-checked") === "true";
 
 beforeAll(async () => {
   await Promise.all([
@@ -169,34 +167,30 @@ describe("US-QS-19 the first screen of the plants", () => {
 });
 
 describe("US-QS-19 the plants can be grouped by care phase or by location", () => {
-  it("US-QS-19 the plants show all by default; the layer Ansicht holds the grouping and the manage action", async () => {
+  it("US-QS-32 · US-QS-19 · SG-HEAD-05 the plants show all by default; the menu Ansicht holds the grouping, the archive and the manage action, and opening it writes nothing into the address", async () => {
     renderAt("/collection?view=plants");
     expect(await screen.findByText("4 Pflanzen")).toBeTruthy();
     expect(screen.queryByRole("group", { name: "Gruppierung der Pflanzen" })).toBeNull();
     await openView();
-    expect(await screen.findByRole("dialog", { name: "Ansicht" })).toBeTruthy();
-    expect(pressed("Alle")).toBe(true);
-    expect(screen.getByRole("group", { name: "Gruppierung der Pflanzen" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Standorte und Lichtzonen verwalten" })).toBeTruthy();
-    expect(screen.getByTestId("address").textContent).toBe("/collection?view=plants&sheet=view");
+    expect(await screen.findByRole("menu", { name: "Ansicht" })).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "Ansicht" })).toBeNull();
+    expect(checked("Alle")).toBe(true);
+    expect(screen.getAllByRole("menuitemradio").map((r) => r.textContent)).toEqual([
+      "Alle",
+      "Nach Pflegephase",
+      "Nach Standort",
+    ]);
+    expect(screen.getByRole("menuitem", { name: "Archiv" })).toBeTruthy();
+    expect(
+      screen.getByRole("menuitem", { name: "Standorte und Lichtzonen verwalten" }),
+    ).toBeTruthy();
+    expect(screen.getByTestId("address").textContent).toBe("/collection?view=plants");
   });
 
-  it("US-QS-15 · US-QS-19 · SG-LIST-06 · SG-LIST-08 grouped by location every place is a section with its count; the unknown place stands last with its one action; the chips only jump", async () => {
+  it("US-QS-15 · US-QS-19 · SG-LIST-06 · SG-LIST-08 grouped by location every place is a section with its count; the unknown place stands last with its one action; no chips stand above", async () => {
     renderAt("/collection?view=plants&group=location");
-    const row = await screen.findByRole("group", { name: "Zum Standort springen" });
-    expect(
-      within(row)
-        .getAllByRole("button")
-        .map((b) => [
-          b.textContent,
-          b.hasAttribute("aria-pressed"),
-          b.querySelector("svg") !== null,
-        ]),
-    ).toEqual([
-      ["Flur (1)", false, false],
-      ["Wohnzimmer (2)", false, false],
-      ["Standort unbekannt (1)", false, false],
-    ]);
+    // No row of chips stands above the sections (SG-LIST-06, issue 2784): the sticky headings are the way through the list.
+    expect(screen.queryByRole("group", { name: "Zum Standort springen" })).toBeNull();
     // Every place stands in the one list, in the order of the summary; no chooser hides one.
     // The default text matcher turns the no-break space into a plain one, so the first heading is awaited by its place (SG-TYPE-07).
     await screen.findByRole("heading", { level: 3, name: /^Flur · Lichtzone unbekannt/ });
@@ -215,8 +209,9 @@ describe("US-QS-19 the plants can be grouped by care phase or by location", () =
       "Wohnzimmer",
       "unplaced",
     ]);
-    expect(within(sections[1]).getAllByRole("listitem")).toHaveLength(2);
-    expect(within(sections[0]).getAllByRole("listitem")).toHaveLength(1);
+    // Every group loads its own plants, so the rows arrive after the headings.
+    expect(await within(sections[1]).findAllByRole("listitem")).toHaveLength(2);
+    expect(await within(sections[0]).findAllByRole("listitem")).toHaveLength(1);
     // The group of the unknown value carries one plain action that sets it (SG-LIST-06), and no other group does.
     const unknown = within(sections[2]);
     // The plants of the group are links to their pages (FX-41.2); the one action is the only link that is no plant.
@@ -229,13 +224,12 @@ describe("US-QS-19 the plants can be grouped by care phase or by location", () =
       "/today/hints",
     );
     expect(within(sections[0]).queryByRole("link", { name: "Standort setzen" })).toBeNull();
-    // A jump writes nothing into the address (SG-NAV-02).
-    await userEvent.click(within(row).getByRole("button", { name: /Wohnzimmer/ }));
+    // The sections write nothing into the address (SG-NAV-02).
     expect(screen.getByTestId("address").textContent).toBe(
       "/collection?view=plants&group=location",
     );
     await openView();
-    expect(pressed("Nach Standort")).toBe(true);
+    expect(checked("Nach Standort")).toBe(true);
   });
 
   it("US-BES-06 · FR-BES-23 · US-QS-15 grouped by location a group shows its full count, and every group loads its own plants, part by part", async () => {
@@ -250,8 +244,8 @@ describe("US-QS-19 the plants can be grouped by care phase or by location", () =
       (u) => seen.push(u),
     );
     renderAt("/collection?view=plants&group=location");
-    const row = await screen.findByRole("group", { name: "Zum Standort springen" });
-    expect(within(row).getByRole("button", { name: /^Wohnzimmer \(120\)$/ })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: /^Wohnzimmer · Zone 2 · 120/ })).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Zum Standort springen" })).toBeNull();
     expect(await screen.findAllByRole("list", { name: "Pflanzen" })).toHaveLength(2);
     expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
     const groupCalls = seen.filter((u) => u.pathname === "/specimens/cards");
@@ -278,14 +272,15 @@ describe("US-QS-19 the plants can be grouped by care phase or by location", () =
     expect(screen.queryByText(/Soll-Phase/)).toBeNull();
     expect(screen.queryByText(/Soll-Standort: /)).toBeNull();
     await openView();
-    expect(pressed("Nach Pflegephase")).toBe(true);
+    expect(checked("Nach Pflegephase")).toBe(true);
   });
 
-  it("US-QS-19 choosing a grouping changes the address, starts at the first entry, returns the focus to Ansicht and announces it", async () => {
+  it("US-QS-32 · US-QS-19 choosing a grouping changes the address, starts at the first entry, returns the focus to Ansicht and announces it", async () => {
     renderAt("/collection?view=plants&from=6");
     await screen.findByText("4 Pflanzen");
     await openView();
-    await userEvent.click(screen.getByRole("button", { name: "Nach Standort" }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Nach Standort" }));
+    expect(screen.queryByRole("menu", { name: "Ansicht" })).toBeNull();
     expect(screen.getByTestId("address").textContent).toBe(
       "/collection?view=plants&group=location",
     );
@@ -294,61 +289,65 @@ describe("US-QS-19 the plants can be grouped by care phase or by location", () =
       expect(document.activeElement).toBe(screen.getByRole("button", { name: "Ansicht" })),
     );
     await openView();
-    await userEvent.click(screen.getByRole("button", { name: "Alle" }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Alle" }));
     expect(screen.getByTestId("address").textContent).toBe("/collection?view=plants");
   });
 
-  it("US-QS-32 · SG-COLOR-03 · SG-NAV-05 the chosen grouping is a pressed chip with the check mark of the icon set, and choosing replaces the history entry", async () => {
+  it("US-QS-32 · SG-CTRL-02 · SG-NAV-05 the chosen grouping is the checked radio entry with the check mark of the icon set, and choosing replaces the history entry", async () => {
     renderAt("/collection?view=plants");
     await screen.findByText("4 Pflanzen");
     await openView();
-    const chosen = screen.getByRole("button", { name: "Alle" });
+    const chosen = screen.getByRole("menuitemradio", { name: "Alle" });
     expect(chosen.textContent).toBe("Alle");
-    expect(chosen.querySelector("svg")).not.toBeNull();
-    expect(chosen.className).toContain("border-primary");
-    expect(chosen.className).toContain("font-semibold");
-    const other = screen.getByRole("button", { name: "Nach Standort" });
-    expect(other.querySelector("svg")).toBeNull();
-    expect(other.className).not.toContain("border-primary");
-    expect(screen.getByTestId("address").getAttribute("data-navigation")).toBe("PUSH");
+    expect(chosen.querySelector("svg")?.getAttribute("class")).toContain("opacity-100");
+    const other = screen.getByRole("menuitemradio", { name: "Nach Standort" });
+    expect(other.getAttribute("aria-checked")).toBe("false");
+    expect(other.querySelector("svg")?.getAttribute("class")).toContain("opacity-0");
+    // Opening the menu pushes nothing: the address is the one the test started at.
+    expect(screen.getByTestId("address").getAttribute("data-navigation")).toBe("POP");
     await userEvent.click(other);
     expect(screen.getByTestId("address").getAttribute("data-navigation")).toBe("REPLACE");
   });
 
-  it("US-QS-32 tapping the chosen grouping again closes the layer and keeps the address of the list", async () => {
+  it("US-QS-32 tapping the chosen grouping again closes the menu and keeps the address of the list", async () => {
     renderAt("/collection?view=plants&group=location");
     await screen.findByText("4 Pflanzen");
     await openView();
     expect(screen.getByTestId("address").textContent).toBe(
-      "/collection?view=plants&group=location&sheet=view",
+      "/collection?view=plants&group=location",
     );
-    await userEvent.click(screen.getByRole("button", { name: "Nach Standort" }));
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Ansicht" })).toBeNull());
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Nach Standort" }));
+    await waitFor(() => expect(screen.queryByRole("menu", { name: "Ansicht" })).toBeNull());
     expect(screen.getByTestId("address").textContent).toBe(
       "/collection?view=plants&group=location",
     );
   });
 
-  it("US-QS-19 an unknown group in the address shows all plants; the species mode opens its own Ansicht (issue 1096)", async () => {
+  it("US-QS-32 · US-QS-19 an unknown group in the address shows all plants; the species mode opens its own menu Ansicht (issue 1096)", async () => {
     renderAt("/collection?view=plants&group=unsinn");
     expect(await screen.findByText("4 Pflanzen")).toBeTruthy();
     await openView();
-    expect(pressed("Alle")).toBe(true);
+    expect(checked("Alle")).toBe(true);
     await userEvent.keyboard("{Escape}");
     await userEvent.click(screen.getByRole("button", { name: "Arten" }));
     await openView();
-    expect(await screen.findByRole("group", { name: "Anordnung der Arten" })).toBeTruthy();
-    expect(screen.queryByRole("group", { name: "Gruppierung der Pflanzen" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Standorte und Lichtzonen verwalten" })).toBeNull();
+    expect(await screen.findByRole("menu", { name: "Ansicht" })).toBeTruthy();
+    expect(screen.getAllByRole("menuitemradio").map((r) => r.textContent)).toEqual([
+      "Name",
+      "Schwierigkeit",
+    ]);
+    expect(checked("Name")).toBe(true);
+    expect(screen.queryByRole("menuitemradio", { name: "Nach Standort" })).toBeNull();
+    expect(screen.queryByRole("menuitem")).toBeNull();
   });
 });
 
 describe("US-QS-19 Standorte und Lichtzonen verwalten opens the management in the plants", () => {
-  it("US-QS-19 · US-LIC-01 the action opens the management with a way back that keeps the grouping", async () => {
+  it("US-QS-32 · US-QS-19 · US-LIC-01 the menu entry opens the management with a way back that keeps the grouping", async () => {
     renderAt("/collection?view=plants&group=location");
     await openView();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Standorte und Lichtzonen verwalten" }),
+      await screen.findByRole("menuitem", { name: "Standorte und Lichtzonen verwalten" }),
     );
     expect(await screen.findByRole("heading", { name: "Standorte" })).toBeTruthy();
     expect(screen.getByTestId("address").textContent).toBe(
@@ -375,16 +374,21 @@ describe("US-QS-19 Standorte und Lichtzonen verwalten opens the management in th
   });
 });
 
-describe("US-QS-19 the layer Ansicht follows the layer rules", () => {
-  it("US-QS-19 · DS-40 Escape closes the layer and the focus returns to Ansicht", async () => {
-    renderAt("/collection?view=plants");
+describe("US-QS-32 the menu Ansicht follows the menu rules", () => {
+  it("US-QS-32 · DS-40 Enter opens the menu on the chosen entry, Escape closes it and the focus returns to Ansicht", async () => {
+    renderAt("/collection?view=plants&group=location");
     await screen.findByText("4 Pflanzen");
     const opener = screen.getByRole("button", { name: "Ansicht" });
     opener.focus();
     await userEvent.keyboard("{Enter}");
-    expect(await screen.findByRole("dialog", { name: "Ansicht" })).toBeTruthy();
+    expect(await screen.findByRole("menu", { name: "Ansicht" })).toBeTruthy();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("menuitemradio", { name: "Nach Standort" }),
+      ),
+    );
     await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Ansicht" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("menu", { name: "Ansicht" })).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(opener));
   });
 });
@@ -413,15 +417,13 @@ describe("US-QS-32 · SG-HEAD-05 the bar of the plants carries '+' before 'Ansic
   const barOf = () => document.querySelector<HTMLElement>("[data-app-bar-slot]") as HTMLElement;
   const inBar = (path: string, onSpeciesChoose = () => {}) =>
     renderInTopBar(
-      <ToastProvider>
-        <AnnouncerProvider>
-          <CollectionArea
-            api="http://api"
-            token={async () => "tok"}
-            onSpeciesChoose={onSpeciesChoose}
-          />
-        </AnnouncerProvider>
-      </ToastProvider>,
+      <AnnouncerProvider>
+        <CollectionArea
+          api="http://api"
+          token={async () => "tok"}
+          onSpeciesChoose={onSpeciesChoose}
+        />
+      </AnnouncerProvider>,
       path,
     );
 

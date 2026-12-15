@@ -9,6 +9,8 @@ import { FORM_KINDS, formOf } from "../plants-screen/plant-layers/plant-forms/ad
 import { archiveSpecimen, loadArchived, restoreSpecimen } from "./archived-api";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { CollectionPage } from "../collection-page/collection-page";
+import { ARCHIVE_LAYER } from "../plants-screen/plant-layers/layer-ids";
+import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { EMPTY_DISTRIBUTION } from "../insights/distribution-test-helpers";
 import { answerCardRead } from "../specimens/tests/cards-fake";
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
@@ -48,8 +50,10 @@ type Post = { path: string; body: Record<string, unknown>; key: string | undefin
 function fakeServer(
   opts: {
     archivedError?: Response;
-    /** Refuses the restore only: the archive itself works (the undo of the archive toast). */
+    /** Refuses the restore only: the archive itself works (the undo of the archive row). */
     restoreError?: Response;
+    /** Refuses the archive only: the restore works (the undo of a restore from the archive). */
+    archiveError?: Response;
     startArchived?: ArchivedEntry[];
     /** Only these plants exist (the archive of the last plant leaves an empty list). */
     only?: string[];
@@ -62,21 +66,28 @@ function fakeServer(
   );
   const away = new Map<string, SpecimenCard>();
   const archived = [...(opts.startArchived ?? [])];
+  /** The archive entries that a restore took out: an archive of the same plant puts the entry back, as the server does. */
+  const wasArchived = new Map<string, ArchivedEntry>();
   const posts: Post[] = [];
   /** The archive takes the card out of the cards and into the archive; the restore puts it back. */
   const change = (path: string, body: Record<string, unknown>) => {
     const id = path.split("/")[2] ?? "";
     if (path.endsWith("/archive")) {
-      const [gone] = cards.splice(
-        cards.findIndex((k) => k.id === id),
-        1,
-      );
+      const at = cards.findIndex((k) => k.id === id);
+      const [gone] = at < 0 ? [] : cards.splice(at, 1);
       if (gone) away.set(id, gone);
       archived.push(
-        entry({ id, name: gone?.name ?? "", archivedReason: String(body["reason"] ?? "") }),
+        entry({
+          ...wasArchived.get(id),
+          id,
+          name: gone?.name ?? wasArchived.get(id)?.name ?? "",
+          archivedReason: String(body["reason"] ?? ""),
+        }),
       );
       return;
     }
+    const left = archived.find((a) => a.id === id);
+    if (left) wasArchived.set(id, left);
     archived.splice(0, archived.length, ...archived.filter((a) => a.id !== id));
     const back = away.get(id);
     if (back) cards.push(back);
@@ -92,7 +103,9 @@ function fakeServer(
       });
       const failure = path.endsWith("/restore")
         ? (opts.restoreError ?? opts.archivedError)
-        : opts.archivedError;
+        : path.endsWith("/archive")
+          ? (opts.archiveError ?? opts.archivedError)
+          : opts.archivedError;
       if (failure) return failure.clone();
       if (path.endsWith("/archive")) await opts.archiveAfter;
       if (path.endsWith("/catch-date")) return response(200, { caughtAt: body["catchDate"] });
@@ -107,10 +120,23 @@ function fakeServer(
   vi.stubGlobal("fetch", fetchFn);
   return { fetchFn, posts };
 }
-// The result of a write is said to the shared live region of the app shell (US-QS-32); the archive keeps its toast.
+/**
+ * The entry to the archive for a render of the page without the area: in the app the menu "Ansicht" of the bar opens the
+ * layer (SG-HEAD-05, US-QS-32), and this button stands in for that menu entry (`openArchive` finds it by its name).
+ */
+function ArchiveBench() {
+  const { openLayer } = useLayer(ARCHIVE_LAYER);
+  return (
+    <button type="button" onClick={(event) => openLayer(event.currentTarget)}>
+      Archiv
+    </button>
+  );
+}
+// The result of a write is said to the shared live region of the app shell (US-QS-32); no write shows a toast (SG-FEED-01).
 const page = (entry = "/") => (
   <AnnouncerProvider>
     <MemoryRouter initialEntries={[entry]}>
+      <ArchiveBench />
       <CollectionPage api="http://api" token={async () => "tok"} onSpeciesChoose={vi.fn()} />
     </MemoryRouter>
   </AnnouncerProvider>
@@ -188,6 +214,8 @@ describe("US-BES-07 client of the archive API", () => {
   });
 });
 
+/** What the assertive live region of a toast says: nothing, because no write shows a toast (SG-FEED-01). */
+const toastText = () => document.querySelector('[aria-live="assertive"]')?.textContent ?? "";
 const refused = (code: string, text: string, status = 409) =>
   new Response(JSON.stringify({ error: { code, text } }), { status });
 /** The list row of a plant by its name; the row of `Bogenhanf – rot` is not the row of `Bogenhanf`. */
@@ -316,13 +344,18 @@ describe("US-BES-07 · #1977 one tap archives from the Mehr menu of the plant's 
     expect(await plantPage("Bogenhanf")).toBeTruthy();
   });
 
-  it("US-BES-07 a refused undo shows the German text of its code as a toast (P-10)", async () => {
+  it("US-BES-07 · US-QS-32 a refused undo shows the German text of its code as an alert at the row, which keeps its undo (P-10, SG-FEED-01)", async () => {
     fakeServer({ restoreError: refused("specimen.not_archived", "Nicht archiviert.") });
     render(page());
     await archiveBogenhanf();
     await userEvent.click(await undoButton());
-    const text = await screen.findByText(/ist nicht archiviert/);
-    expect(text.closest('[aria-live="assertive"]')).not.toBeNull();
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("ist nicht archiviert");
+    // No toast: the alert stands in the row of the plant, under "„Bogenhanf“ archiviert · Rückgängig".
+    expect(toastText()).toBe("");
+    const row = alert.closest("li");
+    expect(row?.textContent).toContain("„Bogenhanf“ archiviert");
+    expect(within(row as HTMLElement).getByRole("button", { name: /^Rückgängig/ })).toBeTruthy();
   });
 
   it("US-BES-07 an old address ?form=archive-plant opens the list like an unknown form: no form, no error", async () => {
@@ -422,6 +455,17 @@ describe("US-BES-07 archive and restore", () => {
     expect(archived.textContent).toContain("Grund: eingegangen");
   });
 
+  it("US-QS-32 · SG-HEAD-05 · P-09 an empty archive still opens from its menu entry and says how a plant gets there", async () => {
+    fakeServer();
+    render(page());
+    await screen.findByText("Bogenhanf – rot");
+    await openArchive();
+    const layer = await screen.findByRole("dialog", { name: "Archiv" });
+    expect(within(layer).getByText("Das Archiv ist leer")).toBeTruthy();
+    expect(within(layer).getByText(/auf ihrer Seite unter „Mehr“/)).toBeTruthy();
+    expect(within(layer).queryByRole("region", { name: "Archiv" })).toBeNull();
+  });
+
   it("US-QS-32 · F-0128 an archived plant is one flat row (thumbnail, name, one meta line), not a headed card with four fact lines", async () => {
     fakeServer({ startArchived: [entry()] });
     render(page());
@@ -518,7 +562,7 @@ describe("US-BES-07 archive and restore", () => {
     expect(screen.getByRole("button", { name: "Fangdatum sichern" })).toBeTruthy();
   });
 
-  it("restoring sends the request and brings the specimen back into the cards", async () => {
+  it("US-BES-07 restoring sends the request (P-03)", async () => {
     const { posts } = fakeServer({ startArchived: [entry({ id: "e1", name: "Bogenhanf" })] });
     render(page());
     await openArchive();
@@ -527,29 +571,142 @@ describe("US-BES-07 archive and restore", () => {
     );
     await vi.waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]?.path).toBe("/specimens/e1/restore");
-    expect(await screen.findByText(/ist wiederhergestellt/)).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "Archiv" })).toBeNull();
+    expect(posts[0]?.key).toBeTruthy();
+  });
+});
+
+const archivedBogenhanf = (extra: Parameters<typeof fakeServer>[0] = {}) =>
+  fakeServer({ only: ["e2"], startArchived: [entry({ id: "e1", name: "Bogenhanf" })], ...extra });
+const tapRestore = async () =>
+  userEvent.click(await screen.findByRole("button", { name: "Wiederherstellen: Bogenhanf" }));
+const restoreUndo = () => screen.findByRole("button", { name: "Rückgängig: Bogenhanf" });
+
+describe("US-QS-32 · SG-FEED-01 · SG-FEED-03 a restore from the archive leaves an undo row in its place, no toast", () => {
+  it("US-QS-32 the row stays in the open archive as „Name“ wiederhergestellt · Rückgängig, said once to the live region", async () => {
+    archivedBogenhanf();
+    render(page());
+    await openArchive();
+    await tapRestore();
+    const layer = await screen.findByRole("dialog", { name: "Archiv" });
+    // The layer stays open and the row says the result in its place: no toast, no closed layer.
+    expect(await within(layer).findByText("„Bogenhanf“ wiederhergestellt")).toBeTruthy();
+    expect(await restoreUndo()).toBeTruthy();
+    expect(within(layer).queryByRole("button", { name: "Wiederherstellen: Bogenhanf" })).toBeNull();
+    await waitFor(() =>
+      expect(document.querySelector('[aria-live="polite"]')?.textContent).toContain(
+        "„Bogenhanf“ ist wiederhergestellt und steht wieder in der Sammlung.",
+      ),
+    );
+    expect(toastText()).toBe("");
+    expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("if restoring fails, the error is shown and the specimen stays in the archive (P-10)", async () => {
-    fakeServer({
-      startArchived: [entry()],
-      archivedError: new Response(
-        JSON.stringify({
-          error: { code: "specimen.not_archived", text: "Nicht archiviert." },
-        }),
-        { status: 409 },
-      ),
+  it("US-QS-32 the undo row takes the focus the restore button had, so the keyboard walk goes on at the row", async () => {
+    archivedBogenhanf();
+    render(page());
+    await openArchive();
+    await tapRestore();
+    const undo = await restoreUndo();
+    await waitFor(() => expect(document.activeElement).toBe(undo));
+  });
+
+  it('US-QS-32 "Rückgängig" archives the plant again through the archive operation (P-03) and the entry is back in the archive', async () => {
+    const { posts } = archivedBogenhanf();
+    render(page());
+    await openArchive();
+    await tapRestore();
+    await userEvent.click(await restoreUndo());
+    await vi.waitFor(() => expect(posts).toHaveLength(2));
+    expect(posts[1]).toMatchObject({ path: "/specimens/e1/archive" });
+    expect(posts[1]?.key).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Wiederherstellen: Bogenhanf" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
+  });
+
+  it("US-QS-32 the reason the keeper gave stays when the restore is taken back", async () => {
+    const { posts } = fakeServer({
+      only: ["e2"],
+      startArchived: [entry({ id: "e1", name: "Bogenhanf", archivedReason: "eingegangen" })],
     });
     render(page());
     await openArchive();
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Wiederherstellen: Alter Ficus" }),
-    );
-    // A refusal is an assertive toast (US-QS-07), the specimen stays in the archive.
-    const refusal = await screen.findByText(/ist nicht archiviert/);
-    expect(refusal.closest('[aria-live="assertive"]')).not.toBeNull();
+    await tapRestore();
+    await userEvent.click(await restoreUndo());
+    await vi.waitFor(() => expect(posts).toHaveLength(2));
+    expect(posts[1]?.body["reason"]).toBe("eingegangen");
+  });
+
+  it("US-QS-32 the undo row stays 8 s (UNDO_MS), then the plant is gone from the archive", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      archivedBogenhanf();
+      render(page());
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      await user.click(await screen.findByRole("button", { name: "Archiv" }));
+      await user.click(await screen.findByRole("button", { name: "Wiederherstellen: Bogenhanf" }));
+      await restoreUndo();
+      await act(async () => void vi.advanceTimersByTime(7_000));
+      expect(screen.queryByRole("button", { name: /^Rückgängig/ })).not.toBeNull();
+      await act(async () => void vi.advanceTimersByTime(1_500));
+      expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
+      expect(screen.queryByText("„Bogenhanf“ wiederhergestellt")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("US-QS-32 · P-10 a refused restore is an alert at the row with the text of its code; the row and its button stay", async () => {
+    archivedBogenhanf({ restoreError: refused("specimen.not_archived", "Nicht archiviert.") });
+    render(page());
     await openArchive();
-    expect(await screen.findByRole("region", { name: "Archiv" })).toBeTruthy();
+    await tapRestore();
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("ist nicht archiviert");
+    expect(toastText()).toBe("");
+    const layer = screen.getByRole("dialog", { name: "Archiv" });
+    expect(layer.contains(alert)).toBe(true);
+    expect(alert.closest("li")?.textContent).toContain("Bogenhanf");
+    expect(within(layer).getByRole("button", { name: "Wiederherstellen: Bogenhanf" })).toBeTruthy();
+  });
+
+  it("US-QS-32 · P-10 the next restore tap clears the old refusal of the row", async () => {
+    const server: Parameters<typeof fakeServer>[0] = {
+      only: ["e2"],
+      startArchived: [entry({ id: "e1", name: "Bogenhanf" })],
+      restoreError: refused("specimen.not_archived", "Nicht archiviert."),
+    };
+    fakeServer(server);
+    render(page());
+    await openArchive();
+    await tapRestore();
+    await screen.findByRole("alert");
+    // The server accepts the next try: the alert is gone and the row shows the result.
+    delete server.restoreError;
+    await tapRestore();
+    expect(await screen.findByText("„Bogenhanf“ wiederhergestellt")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("US-QS-32 · P-10 a refused undo of the restore is an alert at the held row, which keeps its undo", async () => {
+    archivedBogenhanf({ archiveError: refused("specimen.already_archived", "Schon archiviert.") });
+    render(page());
+    await openArchive();
+    await tapRestore();
+    await userEvent.click(await restoreUndo());
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("schon archiviert");
+    expect(toastText()).toBe("");
+    expect(
+      within(alert.closest("li") as HTMLElement).getByRole("button", { name: /^Rückgängig/ }),
+    ).toBeTruthy();
+  });
+
+  it("US-QS-32 the last plant of the archive restored: the row stays for 8 s, the empty state does not replace it (P-10)", async () => {
+    archivedBogenhanf();
+    render(page());
+    await openArchive();
+    await tapRestore();
+    expect(await restoreUndo()).toBeTruthy();
+    expect(screen.queryByText("Das Archiv ist leer")).toBeNull();
   });
 });

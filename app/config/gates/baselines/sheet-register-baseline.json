@@ -1,5 +1,5 @@
 {
-  "maxEntries": 37,
+  "maxEntries": 36,
   "entries": [
     {
       "kind": "layer",
@@ -113,12 +113,6 @@
       "kind": "layer",
       "id": "zones",
       "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layers.tsx",
-      "step": "collection"
-    },
-    {
-      "kind": "layer",
-      "id": "view",
-      "file": "packages/web/src/collection/plants-screen/plant-layers/view-layer/view-layer.tsx",
       "step": "collection"
     },
     {

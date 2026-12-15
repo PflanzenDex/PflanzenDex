@@ -25,7 +25,6 @@ export function LastFertilized(props: { api: string; token: Token; specimenId: s
       status={last.status}
       {...(last.error ? { errorText: errorText(last.error.code) } : {})}
       onRetry={last.retry}
-      offline={last.offline}
       skeleton={<p aria-hidden="true" className="min-h-5 text-sm" />}
     >
       <p className="text-sm">

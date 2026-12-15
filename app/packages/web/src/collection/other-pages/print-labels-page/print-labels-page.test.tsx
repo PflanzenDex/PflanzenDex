@@ -256,10 +256,29 @@ describe("US-BES-17 printing QR pot labels", () => {
   it("US-QS-32 · SG-LIST-01 the text of a plant row breaks inside the row, so at 200 % text a long name or place never widens the list sideways", async () => {
     server([card({ name: "Birkenfeige", location: "Fensterbank-Ostseite" })]);
     show();
-    const row = (await screen.findByRole("checkbox", { name: /Birkenfeige/ })).closest("label");
+    const box = await screen.findByRole("checkbox", { name: /Birkenfeige/ });
+    const row = box.closest("label");
     expect(row?.className).toContain("min-w-0");
     expect(row?.className).toContain("[&>span]:min-w-0");
-    expect(row?.className).toContain("[&>span]:break-words");
+    expect(within(row as HTMLElement).getByText("Birkenfeige").className).toContain("break-words");
+    expect(within(row as HTMLElement).getByText("Fensterbank-Ostseite").className).toContain(
+      "break-words",
+    );
+  });
+
+  it("US-QS-32 · SG-CTRL-02 a plant row is a check row: the whole row is the box, and a check mark stands at its trailing edge of a chosen row only", async () => {
+    server([card({ name: "Birkenfeige", location: "Fensterbank-Ostseite" })]);
+    const user = userEvent.setup();
+    show();
+    const box = (await screen.findByRole("checkbox", { name: /Birkenfeige/ })) as HTMLInputElement;
+    expect(box.className).toContain("absolute");
+    expect(box.className).toContain("inset-0");
+    expect(box.checked).toBe(false);
+    const mark = box.closest("label")?.querySelector("svg");
+    expect(mark?.getAttribute("aria-hidden")).toBe("true");
+    expect(mark?.getAttribute("class")).toContain("group-has-[:checked]:opacity-100");
+    await user.click(box);
+    expect(box.checked).toBe(true);
   });
 
   it("US-BES-17 without plants the page offers the way to the collection (P-09)", async () => {

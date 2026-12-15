@@ -6,6 +6,7 @@ import { Link, MemoryRouter, Route, Routes, useLocation, useNavigate } from "rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient, setProfileTimeZone, SCREEN_STALE_TIME } from "../../../shared/data";
 import { FriendsBanner } from "../friends-banner/friends-banner";
+import { setMarkFailure } from "../friends-banner/mark-failure";
 import { FriendsNewsPage, FriendsNewsTile } from "./friends-news";
 
 const response = (status: number, body: unknown) =>
@@ -169,6 +170,7 @@ const leave = () => userEvent.click(screen.getByRole("button", { name: "Zurück"
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  setMarkFailure(null);
 });
 
 describe("US-QS-18 · US-SOZ-06 the new plants of friends are a tile on Heute (issue 1156)", () => {
@@ -238,30 +240,50 @@ describe("US-QS-18 · US-SOZ-06 the new plants of friends are a tile on Heute (i
     await vi.waitFor(() => expect(posts).toEqual([{ upTo: ASOF }]));
   });
 
-  it("US-SOZ-06 a refused mark leaves the plants new, says so in a toast, and a later close sends again", async () => {
+  it("US-SOZ-06 · US-QS-32 · SG-FEED-01 a refused mark leaves the plants new, says so as an alert in the content of Heute (no toast), and a later close sends again", async () => {
     const { posts } = serverFailingFirstMark(banner(1), "status");
     render(<Today />);
     await userEvent.click(await screen.findByRole("link", { name: "1 Neu bei Freunden" }));
     await page();
     await leave();
-    expect(await screen.findByText(/sind nicht als gelesen markiert/)).toBeTruthy();
+    // The page is gone when the mark fails: the alert stands where the keeper is, at the tile (P-10).
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain(
+      "Die Neuigkeiten sind nicht als gelesen markiert, sie bleiben neu.",
+    );
+    expect(alert.closest(".fixed")).toBeNull();
+    expect(document.querySelector('[aria-live="assertive"]')).toBeNull();
     expect(posts).toHaveLength(1);
     expect(await screen.findByRole("link", { name: "1 Neu bei Freunden" })).toBeTruthy();
     await userEvent.click(screen.getByRole("link", { name: "1 Neu bei Freunden" }));
-    await page();
+    // The page shows the alert too, until a mark works.
+    expect((await screen.findByRole("alert")).textContent).toContain("nicht als gelesen markiert");
     await leave();
     await vi.waitFor(() => expect(posts).toHaveLength(2));
     expect(posts[1]).toEqual({ upTo: ASOF });
     expect(await screen.findByRole("link", { name: "0 Neu bei Freunden" })).toBeTruthy();
+    // The later mark worked: the alert is gone.
+    await vi.waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 
-  it("US-SOZ-06 a mark that cannot reach the server is caught: a toast, the plants stay new, and a later close sends again", async () => {
+  it("US-SOZ-06 · SG-FEED-01 the alert of a failed mark can be closed and then stays away", async () => {
+    serverFailingFirstMark(banner(1), "status");
+    render(<Today />);
+    await userEvent.click(await screen.findByRole("link", { name: "1 Neu bei Freunden" }));
+    await page();
+    await leave();
+    await screen.findByRole("alert");
+    await userEvent.click(screen.getByRole("button", { name: "Hinweis schließen" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("US-SOZ-06 · SG-FEED-01 a mark that cannot reach the server is caught: an alert in place, the plants stay new, and a later close sends again", async () => {
     const { posts } = serverFailingFirstMark(banner(1), "throw");
     render(<Today />);
     await userEvent.click(await screen.findByRole("link", { name: "1 Neu bei Freunden" }));
     await page();
     await leave();
-    expect(await screen.findByText(/sind nicht als gelesen markiert/)).toBeTruthy();
+    expect((await screen.findByRole("alert")).textContent).toContain("nicht als gelesen markiert");
     await userEvent.click(await screen.findByRole("link", { name: "1 Neu bei Freunden" }));
     await page();
     await leave();
@@ -447,13 +469,8 @@ describe("US-QS-32 the page on Heute is flat grouped rows: one section per frien
     render(<Today />);
     await userEvent.click(await screen.findByRole("link", { name: "4 Neu bei Freunden" }));
     const layer = await page();
-    // The chips jump to a section, in the same order (SG-LIST-06).
-    const chips = within(layer).getByRole("group", { name: "Zur Gruppe springen" });
-    expect(
-      within(chips)
-        .getAllByRole("button")
-        .map((b) => b.textContent),
-    ).toEqual(["Clara · 3\u00a0Pflanzen", "Lars · 1\u00a0Pflanze", "Gelesen · 1\u00a0Pflanze"]);
+    // There are no chips above the sections (SG-LIST-06, issue 2784): the headings are the way through the list.
+    expect(within(layer).queryByRole("group", { name: "Zur Gruppe springen" })).toBeNull();
     expect(
       within(layer)
         .getAllByRole("heading", { level: 2 })
@@ -464,12 +481,12 @@ describe("US-QS-32 the page on Heute is flat grouped rows: one section per frien
     expect(within(read).queryByRole("link", { name: /Glücksfeder/ })).toBeNull();
   });
 
-  it("US-QS-15 · US-QS-32 a jump writes nothing into the address, and leaving the page marks what it showed, so the next visit starts at the first section", async () => {
+  it("US-QS-15 · US-QS-32 the address stays on the page, and leaving it marks what it showed, so the next visit starts at the first section", async () => {
     const { posts } = server(twoFriends());
     render(<Today />);
     await userEvent.click(await screen.findByRole("link", { name: "4 Neu bei Freunden" }));
     const layer = await page();
-    await userEvent.click(within(layer).getByRole("button", { name: "Lars · 1\u00a0Pflanze" }));
+    expect(within(layer).getByRole("heading", { name: "Lars · 1\u00a0Pflanze" })).toBeTruthy();
     expect(screen.getByLabelText("Adresse").textContent).toBe("/today/news");
     await leave();
     await vi.waitFor(() => expect(posts).toHaveLength(1));

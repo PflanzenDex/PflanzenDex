@@ -75,7 +75,6 @@ beforeAll(async () => {
     import("../../../care/measure/measure-page/measure-page"),
     import("@/shared/ui/sheet.panel"),
     import("@/shared/platform/routing/route-focus/focus-moves"),
-    import("../../../collection/plants-screen/plants-parts/plants-parts"),
     import("../../../care/plant-detail/plant-growth/plant-growth"),
     import("../../../monitoring/watering/water-action/water-action"),
   ]);

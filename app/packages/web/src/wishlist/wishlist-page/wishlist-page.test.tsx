@@ -348,8 +348,8 @@ describe("US-QS-07 · DS-09 the wishlist on the data layer", () => {
     offline = true;
     await userEvent.click(screen.getByRole("button", { name: "umschalten" }));
     await userEvent.click(screen.getByRole("button", { name: "umschalten" }));
-    expect(await screen.findByText("Offline - zuletzt geladene Daten")).toBeTruthy();
-    expect(screen.getByText("Korbmarante")).toBeTruthy();
+    expect(await screen.findByText("Korbmarante")).toBeTruthy();
+    expect(screen.queryByText("Offline - zuletzt geladene Daten")).toBeNull();
   });
 });
 

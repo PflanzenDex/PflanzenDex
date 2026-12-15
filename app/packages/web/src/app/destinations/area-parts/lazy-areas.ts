@@ -7,7 +7,7 @@ import {
 } from "@/shared/platform/routing/lazy-page/preload";
 import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import { AddPlant, TodayIntro } from "@/app/flows";
-import { CollectionPage, HintsPage, PlantsViewLayer } from "@/collection";
+import { CollectionPage, HintsPage } from "@/collection";
 import { DiscoverPage } from "@/discover";
 import { PlanLayer, TreatmentsPage } from "@/care";
 import { WateringList } from "@/monitoring";
@@ -64,7 +64,7 @@ function destinationPages(): Record<PreloadKey, readonly Preloadable[]> {
       WateringList,
       HintsPage,
     ],
-    collection: [CollectionArea, CollectionPage, PlantsViewLayer],
+    collection: [CollectionArea, CollectionPage],
     discover: [DiscoverArea, DiscoverPage],
     friends: [CalmGate, FriendsPage],
     account: [AccountArea],

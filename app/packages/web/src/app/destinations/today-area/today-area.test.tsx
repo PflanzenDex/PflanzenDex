@@ -5,7 +5,6 @@ import { useState } from "react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
-import { ToastProvider } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { SheetNoticeContext } from "@/shared/patterns/responsive/layer-sheet/layer-host/layer-host";
 import { useInvalidate, useQueryClient, type QueryClient } from "@/shared/data";
@@ -385,24 +384,22 @@ describe("US-QS-18 Heute fits one screen", () => {
     fakeServer({ items: [todayItem] });
     const user = userEvent.setup();
     render(
-      <ToastProvider>
-        <MemoryRouter initialEntries={["/today"]}>
-          <TodayArea
-            api="http://api"
-            token={async () => "tok"}
-            onOpen={() => undefined}
-            tiles={[
-              {
-                id: "news",
-                tile: (draw) => draw(2, "Neu bei Freunden", "news"),
-                page: <p>Clara: 2 × Glücksfeder</p>,
-              },
-              { id: "locked", tile: () => null, page: null },
-            ]}
-          />
-          <Address />
-        </MemoryRouter>
-      </ToastProvider>,
+      <MemoryRouter initialEntries={["/today"]}>
+        <TodayArea
+          api="http://api"
+          token={async () => "tok"}
+          onOpen={() => undefined}
+          tiles={[
+            {
+              id: "news",
+              tile: (draw) => draw(2, "Neu bei Freunden", "news"),
+              page: <p>Clara: 2 × Glücksfeder</p>,
+            },
+            { id: "locked", tile: () => null, page: null },
+          ]}
+        />
+        <Address />
+      </MemoryRouter>,
     );
     const tiles = await screen.findByRole("list", { name: "Themen" });
     const names = within(tiles)
@@ -576,16 +573,14 @@ describe("US-QS-15 · SG-LIST-01 the notice that the app wires in stands in the 
   it("US-QS-15 · SG-LIST-01 the notice heads the further tasks inside their region, and no second box is marked to scroll", async () => {
     fakeServer({ items: [todayItem, ...FURTHER_TASKS] });
     render(
-      <ToastProvider>
-        <MemoryRouter initialEntries={["/today"]}>
-          <TodayArea
-            api="http://api"
-            token={async () => "tok"}
-            onOpen={() => undefined}
-            lead={<p role="status">Neu in PflanzenDéx</p>}
-          />
-        </MemoryRouter>
-      </ToastProvider>,
+      <MemoryRouter initialEntries={["/today"]}>
+        <TodayArea
+          api="http://api"
+          token={async () => "tok"}
+          onOpen={() => undefined}
+          lead={<p role="status">Neu in PflanzenDéx</p>}
+        />
+      </MemoryRouter>,
     );
     const region = await screen.findByRole("region", { name: "Aufgaben und Neuigkeiten" });
     expect(within(region).getByRole("status").textContent).toBe("Neu in PflanzenDéx");
@@ -671,24 +666,22 @@ describe("US-QS-18 Heute stays one column, with or without an anniversary", () =
   it("US-ACH-06 the anniversaries are a tile in the content column, never a column beside it (#1027, issue 1662)", async () => {
     fakeServer({ anniversaries: ANNIVERSARY });
     const { container } = render(
-      <ToastProvider>
-        <MemoryRouter initialEntries={["/today"]}>
-          <TodayArea
-            api="http://api"
-            token={async () => "tok"}
-            onOpen={(() => undefined) as never}
-            tiles={[
-              {
-                id: "anniversaries",
-                tile: (draw) => (
-                  <AnniversaryTile api="http://api" token={async () => "tok"} tile={draw} />
-                ),
-                page: <AnniversaryPage api="http://api" token={async () => "tok"} />,
-              },
-            ]}
-          />
-        </MemoryRouter>
-      </ToastProvider>,
+      <MemoryRouter initialEntries={["/today"]}>
+        <TodayArea
+          api="http://api"
+          token={async () => "tok"}
+          onOpen={(() => undefined) as never}
+          tiles={[
+            {
+              id: "anniversaries",
+              tile: (draw) => (
+                <AnniversaryTile api="http://api" token={async () => "tok"} tile={draw} />
+              ),
+              page: <AnniversaryPage api="http://api" token={async () => "tok"} />,
+            },
+          ]}
+        />
+      </MemoryRouter>,
     );
     const tile = await screen.findByRole("link", { name: "1 Jubiläum" });
     const { content, pane } = columns(container);
@@ -1185,12 +1178,10 @@ describe("US-QS-18 SG-FEED-01 a write in a sheet of Heute changes the first card
     fakeServer({ items: [todayItem] });
     const user = userEvent.setup();
     render(
-      <ToastProvider>
-        <MemoryRouter initialEntries={["/today"]}>
-          {area()}
-          <OutsideTickOff />
-        </MemoryRouter>
-      </ToastProvider>,
+      <MemoryRouter initialEntries={["/today"]}>
+        {area()}
+        <OutsideTickOff />
+      </MemoryRouter>,
     );
     expect(await screen.findByText(/Läuse/)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Außerhalb abhaken" }));
@@ -1251,11 +1242,9 @@ describe("US-QS-18 SG-FEED-01 a write in a sheet of Heute changes the first card
       );
     }
     render(
-      <ToastProvider>
-        <MemoryRouter initialEntries={["/today"]}>
-          <Harness />
-        </MemoryRouter>
-      </ToastProvider>,
+      <MemoryRouter initialEntries={["/today"]}>
+        <Harness />
+      </MemoryRouter>,
     );
     expect(await screen.findByText(/Läuse/)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Heute schließen" }));
@@ -1280,13 +1269,11 @@ describe("US-QS-18 the page Gießen inside its real stack (DS-58, SG-NAV-05)", (
   }
   const showStack = (path: string) => {
     render(
-      <ToastProvider>
-        <MemoryRouter initialEntries={["/today", path].filter((p, i) => i === 0 || p !== "/today")}>
-          {area()}
-          <Address />
-          <Back />
-        </MemoryRouter>
-      </ToastProvider>,
+      <MemoryRouter initialEntries={["/today", path].filter((p, i) => i === 0 || p !== "/today")}>
+        {area()}
+        <Address />
+        <Back />
+      </MemoryRouter>,
     );
   };
 

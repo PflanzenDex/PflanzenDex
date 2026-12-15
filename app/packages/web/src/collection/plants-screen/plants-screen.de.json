@@ -4,6 +4,5 @@
   "empty.title": "Noch keine Pflanze",
   "empty.description": "Wähle zuerst eine Art aus dem Katalog.",
   "empty.action": "Art wählen",
-  "archive.open": "Archiv ({count})",
   "undo.subject": "{name}"
 }

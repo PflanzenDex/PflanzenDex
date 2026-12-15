@@ -34,7 +34,6 @@
     "GET /health/details",
     "GET /light-zones",
     "GET /locations",
-    "GET /onboarding/style",
     "GET /operator/introduction",
     "GET /reminders",
     "GET /reminders/settings",
@@ -87,7 +86,6 @@
     "PUT /equipment/:id/sharing",
     "PUT /exchange/match/:offerId/answer",
     "PUT /light-zones/:id",
-    "PUT /onboarding/style",
     "PUT /reminders/settings"
   ],
   "operations": [
@@ -133,7 +131,6 @@
     "monitoring.subscribe",
     "monitoring.unsubscribe",
     "onboarding.dismiss_hint",
-    "onboarding.set_style",
     "onboarding.show_hint",
     "privacy.cancel_deletion",
     "privacy.request_deletion",

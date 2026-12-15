@@ -355,11 +355,38 @@ describe("US-QS-15 · SG-LIST-06 a section of a long grouped list: sticky label,
       ),
     );
     const [page, layer] = [...document.querySelectorAll("[data-group-heading]")];
-    expect(page?.className).toContain("sticky top-0");
+    expect(page?.className).toContain("sticky");
     expect(page?.className).toContain("bg-background");
     expect(page?.className).toContain("group-data-[sticky=off]/sections:static");
+    expect(layer?.className.split(/\s+/)).toEqual(expect.arrayContaining(["sticky", "top-0"]));
     expect(layer?.className).toContain("bg-card");
     expect(screen.getByRole("region", { name: "Seite" }).getAttribute("data-group-key")).toBe("a");
+  });
+
+  it("US-QS-32 · #2797 a sticky label of a page sticks below the sticky title row (and the top bar), not under it", () => {
+    render(
+      wrap(
+        <>
+          <GroupedList label="Seite" sticky="page">
+            {null}
+          </GroupedList>
+          <GroupedList label="Layer" sticky="layer">
+            {null}
+          </GroupedList>
+        </>,
+      ),
+    );
+    const [page, layer] = [...document.querySelectorAll("[data-group-heading]")];
+    const classes = (page?.className ?? "").split(/\s+/);
+    // The title row writes its height as `--title-clearance` (SammlungHeader); the top bar writes `--header-clearance`.
+    expect(classes).toContain("top-[var(--title-clearance,0px)]");
+    expect(classes).toContain(
+      "tall-window:top-[calc(var(--header-clearance,0px)+var(--title-clearance,0px))]",
+    );
+    expect(classes).not.toContain("top-0");
+    // A layer has no title row of the page: its label sticks to the top of the layer's own region.
+    expect(layer?.className.split(/\s+/)).toContain("top-0");
+    expect(layer?.className).not.toContain("title-clearance");
   });
 
   it("US-QS-15 an action stands beside the heading, outside it, so the heading stays the name of the section", () => {

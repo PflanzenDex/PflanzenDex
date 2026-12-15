@@ -39,3 +39,27 @@ export const AlignedStart: Story = {
   ],
   args: { align: "start" },
 };
+
+// The menu "Ansicht" of a list (SG-HEAD-05, SG-CTRL-02): a word on the trigger, the arrangement as radios with the
+// current choice checked, then a separator and the secondary lists. Open it: the focus starts on the checked entry.
+export const View: Story = {
+  decorators: [
+    (Story) => (
+      <div className="min-h-72 w-[360px] p-4">
+        <Story />
+      </div>
+    ),
+  ],
+  args: {
+    label: "Ansicht",
+    triggerText: "Ansicht",
+    align: "start",
+    items: [
+      { label: "Alle", checked: false, onSelect: () => undefined },
+      { label: "Nach Pflegephase", checked: true, onSelect: () => undefined },
+      { label: "Nach Standort", checked: false, onSelect: () => undefined },
+      { label: "Archiv", separated: true, onSelect: () => undefined },
+      { label: "Standorte und Lichtzonen verwalten", onSelect: () => undefined },
+    ],
+  },
+};

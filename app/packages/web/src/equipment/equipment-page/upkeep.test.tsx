@@ -4,17 +4,12 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ToastProvider } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
 import { Context } from "@/shared/platform/announcer/context";
 import { EquipmentPage } from "./equipment-page";
 
-/** Renders in a router, because layers and pages live in the address (US-QS-22); `url` opens a layer. The toast provider is the app shell's (US-QS-07). */
+/** Renders in a router, because layers and pages live in the address (US-QS-22); `url` opens a layer. */
 const view = (ui: ReactElement, url = "/") =>
-  render(
-    <ToastProvider>
-      <MemoryRouter initialEntries={[url]}>{ui}</MemoryRouter>
-    </ToastProvider>,
-  );
+  render(<MemoryRouter initialEntries={[url]}>{ui}</MemoryRouter>);
 
 // The layers are dialogs and drawers; jsdom lacks pointer capture, which they use.
 Element.prototype.setPointerCapture ??= () => undefined;
@@ -149,13 +144,11 @@ describe("US-EQU-04 US-EQU-05 US-EQU-06 upkeep writes from the equipment page", 
     const fetchFn = fakeServer();
     const announce = vi.fn();
     render(
-      <ToastProvider>
-        <Context.Provider value={{ announce, buffer: vi.fn(), note: null }}>
-          <MemoryRouter initialEntries={["/?sheet=sensors"]}>
-            <EquipmentPage api="http://api" token={token} />
-          </MemoryRouter>
-        </Context.Provider>
-      </ToastProvider>,
+      <Context.Provider value={{ announce, buffer: vi.fn(), note: null }}>
+        <MemoryRouter initialEntries={["/?sheet=sensors"]}>
+          <EquipmentPage api="http://api" token={token} />
+        </MemoryRouter>
+      </Context.Provider>,
     );
     const user = userEvent.setup();
     await user.click(

@@ -75,13 +75,14 @@ async function setProfile(
   await closeCareProfile(page, species);
 }
 
-/** Archives a plant from its menu "Mehr" in one tap (US-BES-07, issue 2436): no form, a toast says it with its undo. */
+/** Archives a plant from its menu "Mehr" in one tap (US-BES-07, issue 2436): no form, the row of the plant says it in its place with its undo. */
 async function archivePlant(page: Page, plant: string): Promise<void> {
   await openPlant(page, plant);
   await page.getByRole("button", { name: "Mehr" }).click();
   await page.getByRole("menuitem", { name: "Pflanze archivieren" }).click();
-  // The status holds the result and its undo ("<Name> archiviert · Rückgängig"), so the matcher is not anchored at the end.
-  await expect(page.getByRole("status").filter({ hasText: /archiviert/ })).toBeVisible();
+  // The row of the plant holds the result and its undo ("„<Name>“ archiviert · Rückgängig", a paragraph, no status: the live region
+  // says it to a screen reader, SG-FEED-04), so the undo button is the sign that the archive worked.
+  await expect(page.getByRole("button", { name: /^Rückgängig: / })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Sammlung" })).toBeVisible();
 }
 
@@ -89,12 +90,12 @@ async function archivePlant(page: Page, plant: string): Promise<void> {
 async function openPhaseGrouping(page: Page): Promise<void> {
   await page.getByRole("link", { name: "Sammlung", exact: true }).click();
   await page.getByRole("button", { name: "Ansicht" }).click();
-  await page.getByRole("button", { name: "Nach Pflegephase" }).click();
+  await page.getByRole("menuitemradio", { name: "Nach Pflegephase" }).click();
 }
 
 /**
  * The grouping shows each plant with the phase of today, its target location and what the view says next: the groups are
- * sections of one list with a count each, and the chips only jump to them (US-QS-15, SG-LIST-06; US-PHA-01, P-08, P-09).
+ * sections of one list with a count each, and no chips stand above them (US-QS-15, SG-LIST-06; US-PHA-01, P-08, P-09).
  */
 async function expectPhases(
   page: Page,
@@ -108,15 +109,10 @@ async function expectPhases(
   const [DORMANCY, GROWTH] = ["Ruhephase · 2 Pflanzen", "Wachstumsphase · 1 Pflanze"] as const;
   const dormancy = page.getByRole("region", { name: DORMANCY, exact: true });
   const growth = page.getByRole("region", { name: GROWTH, exact: true });
-  const chips = page.getByRole("group", { name: "Zur Pflegephase springen" }); // from 768 px, else a select
-  const select = page.getByRole("combobox", { name: "Zur Pflegephase springen" });
-  await expect(chips.or(select)).toBeVisible();
-  const onPhone = await select.isVisible();
-  const labels = ["Zur Pflegephase springen", DORMANCY, GROWTH];
-  if (onPhone) await expect(select.getByRole("option")).toHaveText(labels);
-  else
-    for (const group of labels.slice(1))
-      await expect(chips.getByRole("button", { name: group, exact: true })).toBeVisible();
+  // No chips stand above the sections (SG-LIST-06, issue 2784): each phase is a section with its heading and its count.
+  await expect(dormancy.getByRole("heading", { level: 3 })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Zur Pflegephase springen" })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Zur Pflegephase springen" })).toHaveCount(0);
   // Dormancy today: the plant at Fensterbank stands off its target Keller, so the row carries the one action that moves it
   // (US-QS-32, SG-LIST-03). The row is named by the plant's title and names the target it has to move to.
   await expect(row(ruhe)).toContainText("Soll-Standort: Keller");
@@ -127,9 +123,8 @@ async function expectPhases(
   await expect(row(profil)).not.toContainText("Standort");
   await expect(dormancy.getByRole("listitem")).toHaveCount(2);
   await axeReport(page, info, "carePhases-list", { blocking: true });
-  // Growth today: no target location, so it is unknown and the view says what to do (P-08, P-09); the jump leads to its section.
-  if (onPhone) await select.selectOption({ label: GROWTH });
-  else await chips.getByRole("button", { name: GROWTH, exact: true }).click();
+  // Growth today: no target location, so it is unknown and the view says what to do (P-08, P-09); the keeper scrolls to its section.
+  await growth.getByRole("heading", { level: 3 }).scrollIntoViewIfNeeded();
   await expect(growth.getByRole("heading", { level: 3 })).toBeInViewport();
   await expect(growth.getByRole("listitem")).toHaveCount(1);
   await expect(row(wachs)).toContainText("Nächster Wechsel zur Ruhephase:");
@@ -146,7 +141,7 @@ test.describe("US-PHA-01 Pflegephasen", () => {
     await signIn(page, account);
     await openPhaseGrouping(page);
     await expect(page.getByRole("heading", { level: 2, name: "Pflegephasen" })).toBeVisible();
-    await expect(page.getByText("Noch keine Pflanze hat eine Phase.")).toBeVisible();
+    await expect(page.getByText(/^Keine Pflanze hat eine Pflegephase\./)).toBeVisible();
     await axeReport(page, info, "carePhases-empty");
   });
 });

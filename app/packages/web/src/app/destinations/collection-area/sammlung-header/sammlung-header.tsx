@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { texts } from "@/shared/lib/text-rules/texts";
 import {
   PageHeader,
@@ -8,6 +8,7 @@ import {
   SegmentedControl,
   type SegmentedOption,
 } from "../../../../shared/patterns/elements/segmented-control/segmented-control";
+import { useTitleClearance } from "./use-title-clearance";
 import table from "./sammlung-header.de.json";
 
 const t = texts(table);
@@ -35,12 +36,21 @@ export function SammlungHeader<V extends string>(props: {
   /** Up to two trailing actions of a list page: "+" and "Mehr" (SG-HEAD-05, US-WUN-03); they replace `action`. */
   actions?: PageActions;
 }) {
+  const row = useRef<HTMLDivElement>(null);
+  useTitleClearance(row);
   return (
     <>
       {/* From `md` only the title row sticks (owner decision, round 8: the title stays, the controls scroll). The row is a direct child
           of the column that holds the list, so it sticks for the whole list (SG-LIST-02). Below `md` the row is in the top bar and
-          this wrapper is empty, so it adds no space there. */}
-      <div className="md:sticky md:top-0 md:z-10 md:mb-1.5 md:bg-background">
+          this wrapper is empty, so it adds no space there. The room under the text is padding, not a margin: the surface of the
+          stuck row covers it, so no row of the list shows in the gap (issue 2797); the group headings of the list stick below
+          the row by its height (`useTitleClearance`). The row lies one layer above those headings (`z-20`, they are `z-10`): it is a
+          stacking context, so the panel of the menu "Ansicht" in it is only as high as the row. */}
+      <div
+        ref={row}
+        data-title-row=""
+        className="md:sticky md:top-0 md:z-20 md:bg-background md:pb-1.5"
+      >
         <PageHeader
           large
           title={props.title ?? t("title")}

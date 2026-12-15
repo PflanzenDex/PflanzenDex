@@ -6,6 +6,7 @@ import { useNewPlants, type Token } from "./use-new-plants";
 import { useMarkRead, useMarkReadOnClose } from "./use-mark-read";
 import { nameOf } from "../../parts/request-list/request-list";
 import { RequestsNotice } from "../requests-notice/requests-notice";
+import { MarkFailureNotice } from "./mark-failure-notice/mark-failure-notice";
 import table from "../../social.de.json";
 
 const t = texts(table);
@@ -82,13 +83,17 @@ function NewPlantsBanner(props: { api: string; token: Token; quiet?: boolean }) 
         {t("news.loadFailed")}
       </p>
     );
-  if (!news) return null;
   return (
-    <section aria-label={t("news.label")} className="flex min-w-0 flex-col gap-1">
-      <NewPlantsHeadline news={news} />
-      <NewPlantsAsOf news={news} offline={offline} />
-      <NewPlantsCloseNote news={news} offline={offline} />
-    </section>
+    <>
+      <MarkFailureNotice />
+      {news ? (
+        <section aria-label={t("news.label")} className="flex min-w-0 flex-col gap-1">
+          <NewPlantsHeadline news={news} />
+          <NewPlantsAsOf news={news} offline={offline} />
+          <NewPlantsCloseNote news={news} offline={offline} />
+        </section>
+      ) : null}
+    </>
   );
 }
 

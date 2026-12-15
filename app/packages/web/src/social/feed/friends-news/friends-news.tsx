@@ -7,6 +7,8 @@ import { GroupSections } from "@/shared/lists/grouped-list/grouped-sections/grou
 import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { NewPlantsAsOf, NewPlantsCloseNote } from "../friends-banner/friends-banner";
+import { MarkFailureNotice } from "../friends-banner/mark-failure-notice/mark-failure-notice";
+import { useMarkFailure } from "../friends-banner/mark-failure";
 import { useNewPlants, type Token } from "../friends-banner/use-new-plants";
 import { useMarkRead, useMarkReadOnClose } from "../friends-banner/use-mark-read";
 import { FriendsNewsSkeleton } from "./friends-news.skeleton";
@@ -32,7 +34,19 @@ export function FriendsNewsTile(props: {
   tile: (count: number, label: string, section: typeof SECTION) => ReactNode;
 }) {
   const { banner } = useNewPlants(props.api, props.token);
-  return hasNews(banner) ? <>{props.tile(banner.count, t("news.title"), SECTION)}</> : null;
+  const failed = useMarkFailure() !== null;
+  if (!hasNews(banner) && !failed) return null;
+  return (
+    <>
+      {/* A mark that failed after the page was left: its alert stands beside the tile, a row of the grid of its own (SG-FEED-01). */}
+      {failed ? (
+        <li className="col-span-full">
+          <MarkFailureNotice />
+        </li>
+      ) : null}
+      {hasNews(banner) ? props.tile(banner.count, t("news.title"), SECTION) : null}
+    </>
+  );
 }
 
 /** The rows asked for past the loaded ones in one step; the page holds every row of the banner, so it asks for none. */
@@ -54,12 +68,12 @@ export function FriendsNewsPage(props: { api: string; token: Token }) {
     return (
       // Every friend is a section of the page's one list, "Gelesen" last (SG-LIST-06, US-QS-32).
       <div className="flex min-w-0 flex-col gap-3">
+        <MarkFailureNotice />
         {banner.count === 0 ? <p>{t("news.none")}</p> : null}
         <NewPlantsAsOf news={banner} offline={offline} />
         <NewPlantsCloseNote news={banner} offline={offline} />
         <GroupSections
           label={t("feed.list")}
-          jumpLabel={t("news.groups")}
           in="page"
           level={2}
           groups={groupsOf(banner)}

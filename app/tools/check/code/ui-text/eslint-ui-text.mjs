@@ -1,4 +1,4 @@
-// UI texts live in message tables (FR-QG-26, ADR 0004): JSX text, user-facing props and toast or announcer
+// UI texts live in message tables (FR-QG-26, ADR 0004): JSX text, user-facing props and announcer
 // messages in app/packages/web/src may not be string literals. A text with no letter (punctuation, numbers,
 // symbols such as "·" or "–") is not a UI text. Known literals are counted per file in ui-text-baseline.json;
 // a file listed there is allowed up to its count (`max`), check-ui-text.mjs keeps that list exact.
@@ -25,7 +25,7 @@ export const USER_FACING_PROPS = new Set([
 ]);
 const USER_FACING_SUFFIX = /[a-z](Label|Text)$/;
 
-// Calls whose message argument is shown or announced: toast.show({ message, action: { label } }) and announce("…").
+// Calls whose message argument is announced: announce("…"), also as a method (announcer.announce("…")).
 const MESSAGE_KEYS = new Set(["message", "label"]);
 
 export const isUserFacingProp = (name) =>
@@ -62,8 +62,7 @@ function isMessageCall(callee) {
   if (callee.type === "Identifier") return callee.name === "announce";
   if (callee.type !== "MemberExpression" || callee.property.type !== "Identifier") return false;
   const { name } = callee.property;
-  if (name === "announce") return true;
-  return name === "show" && callee.object.type === "Identifier" && callee.object.name === "toast";
+  return name === "announce";
 }
 
 const noLiteralText = {

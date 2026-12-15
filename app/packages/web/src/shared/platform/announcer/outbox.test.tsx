@@ -13,6 +13,7 @@ import {
 import { tabAccount } from "@/shared/data/api";
 import { drainOutbox } from "@/shared/testing/test-setup/drain-outbox";
 import { AnnouncerProvider } from "./announcer";
+import { useAnnounce } from "./context";
 import { bufferWrite, deliverBuffered } from "./outbox";
 
 // The device is signed in as account A for every test; the account tests change it (US-QS-07).
@@ -44,6 +45,14 @@ const sessionToken = async () =>
 
 const online = (state: boolean) =>
   vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(state);
+/**
+ * The note as text on the page: the shell shows it in its banner at the top of the content (US-QS-32, SG-FEED-02); the provider
+ * only keeps it, so the tests read it through the context, as the banner does.
+ */
+function NoteLine() {
+  const note = useAnnounce()?.note ?? null;
+  return note === null ? null : <p>{note}</p>;
+}
 /** The visible text of the notice; the live region repeats it for screen readers. */
 const visible = (text: string) =>
   screen.getAllByText(text).filter((el) => !el.closest("[aria-live]"));
@@ -93,6 +102,7 @@ function Page(props: {
 const shell = (send: WriteSend, after = vi.fn(), token?: () => Promise<string | undefined>) =>
   render(
     <AnnouncerProvider>
+      <NoteLine />
       <Page send={send} after={after} token={token} />
     </AnnouncerProvider>,
   );
@@ -255,6 +265,7 @@ function SilentPage(props: { send: WriteSend }) {
 const silentShell = (send: WriteSend) =>
   render(
     <AnnouncerProvider>
+      <NoteLine />
       <SilentPage send={send} />
     </AnnouncerProvider>,
   );
@@ -558,6 +569,7 @@ describe("US-QS-03 · an offline tap is buffered before the token is asked", () 
     }
     render(
       <AnnouncerProvider>
+        <NoteLine />
         <ExpiredPage send={measureOn(server, 9)} />
       </AnnouncerProvider>,
     );
@@ -668,6 +680,7 @@ describe("US-QS-07 · a buffered write is sent only under the account it was mad
     const fetchFn = serverWith(ok());
     render(
       <AnnouncerProvider>
+        <NoteLine />
         <TwoWrites send={measure(9)} />
       </AnnouncerProvider>,
     );

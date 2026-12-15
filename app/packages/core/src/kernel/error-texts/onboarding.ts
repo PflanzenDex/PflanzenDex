@@ -26,4 +26,6 @@ export const ONBOARDING_ERROR_TEXTS = {
     "Diese Funktion ist ausgeschaltet. Schalte sie unter „Was die App kann“ wieder ein; freigeschaltet wurde nichts.",
   "onboarding.core_feature":
     "Diese Funktion gehört zum Kern der App und lässt sich nicht ausschalten. Es wurde nichts geändert.",
+  "onboarding.style_not_many":
+    "Die Einstellung „Wie nutzt du die App?“ ist inzwischen eine andere. Es wurde nichts zurückgenommen; lade die Seite neu.",
 } as const;

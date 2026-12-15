@@ -19,7 +19,6 @@ import * as layerSheetStates from "../../../../shared/patterns/responsive/layer-
 import * as scrollEntries from "../../../../shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries.stories";
 import * as responsiveModal from "../../../../shared/patterns/responsive/responsive-modal/responsive-modal.stories";
 import * as responsiveTable from "../../../../shared/patterns/responsive/responsive-table/responsive-table.stories";
-import * as toast from "../../../../shared/patterns/states/toast/toast.stories";
 
 setProjectAnnotations([preview]);
 
@@ -39,7 +38,6 @@ const catalog = {
   RequestState: composeStories(requestState),
   ResponsiveModal: composeStories(responsiveModal),
   ResponsiveTable: composeStories(responsiveTable),
-  Toast: composeStories(toast),
 };
 
 describe("TE-17 · DS-02 shared component stories", () => {

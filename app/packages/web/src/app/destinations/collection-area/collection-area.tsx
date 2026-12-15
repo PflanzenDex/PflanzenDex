@@ -1,25 +1,15 @@
 import { Suspense, useMemo, useState, type ReactNode } from "react";
-import { PlantsViewLayer, UnsavedInputDialog, ViewLayer, usePlantForm } from "@/collection";
+import { UnsavedInputDialog, usePlantForm } from "@/collection";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { AddPlant } from "@/app/flows";
 import type { PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 import { AreaHeader } from "./area-header/area-header";
-import {
-  PLANT_GROUPS,
-  SPECIES_SORTS,
-  useManage,
-  usePlantGroup,
-  useSpeciesSort,
-  type PlantGroup,
-  type SammlungView,
-} from "../../sammlung-view";
+import { useManage, usePlantGroup, useSpeciesSort, type SammlungView } from "../../sammlung-view";
 import { ModeBody, type AreaProps } from "./wiring/area-modes/area-modes";
 import { useCollectionFollowsCare } from "./wiring/collection-follows-care/collection-follows-care";
 import { ownsHeader, useAreaView } from "./wiring/area-view/area-view";
 import { CollectionModeSkeleton } from "./collection-area.skeleton";
-import { texts } from "@/shared/lib/text-rules/texts";
-import table from "./collection-area.de.json";
 import type { FormAddress } from "@/collection";
 
 /**
@@ -56,8 +46,8 @@ function useHostState(view: SammlungView) {
 export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
   const { page, ...area } = props;
   const { view, choose, onPlant, onWish, onDevice } = useAreaView();
-  const { sort, choose: chooseSort } = useSpeciesSort();
-  const { group, choose: chooseGroup } = usePlantGroup();
+  const { sort } = useSpeciesSort();
+  const { group } = usePlantGroup();
   const manage = useManage();
   useCollectionFollowsCare();
   const plantForm = usePlantForm(area.api, area.token, view === "plants");
@@ -65,7 +55,6 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
   const { caption, fullView, actions, host } = useHostState(view);
   const managing = !onPlant && view === "plants" && manage.open;
   const own = ownsHeader({ view, onPlant, onWish, onDevice, fullView, managing });
-  const plantsOnScreen = view === "plants" && !own && form.kind === null;
   return (
     <LayerHost className="min-h-0" page={page}>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -95,19 +84,8 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
           </Suspense>
         </FormFrame>
       </div>
-      {plantsOnScreen ? (
-        <GroupLayer group={group} onGroup={chooseGroup} onManage={() => manage.setOpen(true)} />
-      ) : null}
       {view === "plants" && !onPlant && area.addPlant ? (
         <AddPlantLayer {...area} addPlant={area.addPlant} />
-      ) : null}
-      {view === "species" ? (
-        <ViewLayer
-          group={sort}
-          options={SPECIES_SORTS}
-          onGroup={chooseSort}
-          label={t("species.order")}
-        />
       ) : null}
       <UnsavedInputDialog open={form.asking} onKeep={form.keepEditing} onDiscard={form.discard} />
     </LayerHost>
@@ -153,21 +131,6 @@ function AddPlantLayer(props: AreaProps & { addPlant: NonNullable<AreaProps["add
         onDismiss={props.addPlant.onDismiss}
         {...(props.addPlant.wish ? { wish: props.addPlant.wish } : {})}
       />
-    </Suspense>
-  );
-}
-
-/** The layer "Ansicht" of the plants, loaded with the plants (US-QS-19). */
-const t = texts(table);
-
-function GroupLayer(props: {
-  group: PlantGroup;
-  onGroup: (g: PlantGroup) => void;
-  onManage: () => void;
-}) {
-  return (
-    <Suspense fallback={null}>
-      <PlantsViewLayer options={PLANT_GROUPS} label={t("plants.groups")} {...props} />
     </Suspense>
   );
 }

@@ -66,7 +66,6 @@ export function LightPage(props: {
       onRetry={request.retry}
       {...(props.hosted ? {} : { heading: "Standorte und Lichtzonen" })}
       skeleton={<LightPageSkeleton label={loading} />}
-      offline={request.offline}
       {...(request.error ? { errorText: errorTitle(request.error) } : {})}
     >
       {z && (
