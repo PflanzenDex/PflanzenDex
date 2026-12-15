@@ -102,13 +102,13 @@ function strictSharing(lostOn?: string) {
   return { fetchFn, keys, applied };
 }
 
-function renderSection() {
+function renderSection(shown: FriendsData = data) {
   const onWritten = vi.fn();
   render(
     <MemoryRouter>
       <AnnouncerProvider>
         <SharingSection
-          data={data}
+          data={shown}
           api="http://api"
           token={async () => "tok"}
           onWritten={onWritten}
@@ -125,7 +125,7 @@ describe("US-SOZ-04 · US-QS-03 a bulk share of three species", () => {
     const srv = server();
     const { onWritten } = renderSection();
     await userEvent.click(screen.getByRole("button", { name: "Alle teilen" }));
-    await userEvent.click(screen.getByRole("button", { name: "Alle teilen" }));
+    await userEvent.click(screen.getByRole("button", { name: /^3\s+Pflanzen teilen$/ }));
     await buffered();
     expect(srv.fetchFn).not.toHaveBeenCalled();
     online(true);
@@ -146,7 +146,7 @@ describe("US-SOZ-04 · US-QS-03 a bulk share of three species", () => {
     server("/sharing/species/sp2");
     renderSection();
     await userEvent.click(screen.getByRole("button", { name: "Alle teilen" }));
-    await userEvent.click(screen.getByRole("button", { name: "Alle teilen" }));
+    await userEvent.click(screen.getByRole("button", { name: /^3\s+Pflanzen teilen$/ }));
     await buffered();
     online(true);
     act(() => void window.dispatchEvent(new Event("online")));
@@ -164,7 +164,7 @@ describe("US-SOZ-04 · US-QS-03 a bulk share of three species", () => {
     server("/sharing/species/sp2");
     renderSection();
     await userEvent.click(screen.getByRole("button", { name: "Alle teilen" }));
-    await userEvent.click(screen.getByRole("button", { name: "Alle teilen" }));
+    await userEvent.click(screen.getByRole("button", { name: /^3\s+Pflanzen teilen$/ }));
     expect(await screen.findByRole("status")).toBeTruthy();
     await waitFor(() =>
       expect(screen.getByRole("status").textContent).toContain("1 von 3 Arten geändert, 2 nicht."),
@@ -177,10 +177,10 @@ describe("US-SOZ-04 · US-QS-03 a bulk share of three species", () => {
     const srv = strictSharing("/sharing/species/sp1");
     renderSection();
     await userEvent.click(screen.getByRole("button", { name: "Alle teilen" }));
-    await userEvent.click(screen.getByRole("button", { name: "Alle teilen" }));
+    await userEvent.click(screen.getByRole("button", { name: /^3\s+Pflanzen teilen$/ }));
     await waitFor(() => expect(srv.fetchFn).toHaveBeenCalledTimes(1));
     await userEvent.click(screen.getByRole("button", { name: "Alle teilen" }));
-    await userEvent.click(screen.getByRole("button", { name: "Alle teilen" }));
+    await userEvent.click(screen.getByRole("button", { name: /^3\s+Pflanzen teilen$/ }));
     await waitFor(() => expect(srv.fetchFn).toHaveBeenCalledTimes(4));
     expect(srv.keys[1]).toBe(srv.keys[0]);
     expect(srv.applied).toEqual([
@@ -188,5 +188,63 @@ describe("US-SOZ-04 · US-QS-03 a bulk share of three species", () => {
       "PUT /sharing/species/sp2",
       "PUT /sharing/species/sp3",
     ]);
+  });
+});
+
+describe("US-QS-32 · Q-147 'Alle zurückziehen' acts at once and the undo shares the same plants again (F-0259)", () => {
+  /** p1 is shared with its photo, p2 without it, p3 is private. */
+  const shared = {
+    ...data,
+    shared: [
+      { specimenId: "p1", photos: true },
+      { specimenId: "p2", photos: false },
+    ],
+  } as unknown as FriendsData;
+  const sent = (srv: ReturnType<typeof server>) =>
+    srv.fetchFn.mock.calls.map(([url, init]) => ({
+      path: String(url).replace("http://api", ""),
+      body: JSON.parse(String(init?.body ?? "{}")) as unknown,
+    }));
+
+  it("US-QS-32 · F-0259 it asks nothing, writes the withdrawal of every species and says 'Alle zurückgezogen' with its undo", async () => {
+    online(true);
+    const srv = server();
+    const { onWritten } = renderSection(shared);
+    await userEvent.click(screen.getByRole("button", { name: "Alle zurückziehen" }));
+    await waitFor(() => expect(srv.fetchFn).toHaveBeenCalledTimes(3));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(sent(srv).map((r) => r.body)).toEqual([
+      { share: "private" },
+      { share: "private" },
+      { share: "private" },
+    ]);
+    expect((await screen.findAllByText("Alle zurückgezogen")).length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Rückgängig: alle Freigaben" })).toBeTruthy();
+    expect(onWritten).toHaveBeenCalled();
+  });
+
+  it("US-QS-32 · F-0259 the undo shares exactly the plants that were shared, each with its photo choice, and the undo row goes", async () => {
+    online(true);
+    const srv = server();
+    renderSection(shared);
+    await userEvent.click(screen.getByRole("button", { name: "Alle zurückziehen" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Rückgängig: alle Freigaben" }),
+    );
+    await waitFor(() => expect(srv.fetchFn).toHaveBeenCalledTimes(5));
+    expect(sent(srv).slice(3)).toEqual([
+      { path: "/sharing/specimens/p1", body: { share: "friends", photos: true } },
+      { path: "/sharing/specimens/p2", body: { share: "friends", photos: false } },
+    ]);
+    await waitFor(() => expect(screen.queryByText("Alle zurückgezogen")).toBeNull());
+  });
+
+  it("US-QS-32 · P-10 a refused withdrawal says so in place and holds no undo", async () => {
+    online(true);
+    server("/sharing/species/sp2");
+    renderSection(shared);
+    await userEvent.click(screen.getByRole("button", { name: "Alle zurückziehen" }));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.queryByText("Alle zurückgezogen")).toBeNull();
   });
 });

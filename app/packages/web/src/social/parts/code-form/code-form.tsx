@@ -15,7 +15,7 @@ import table from "../../social.de.json";
 
 const tx = texts(table);
 
-const schema = z.object({ code: z.string().trim().min(1, "Gib den Freundescode ein.") });
+const schema = z.object({ code: z.string().trim().min(1, tx("code.required")) });
 type Fields = z.infer<typeof schema>;
 
 /**
@@ -97,7 +97,7 @@ export function CodeForm(props: {
     if (outcome === "sent") form.reset({ code: "" });
   });
   return (
-    <section aria-label="Code eingeben" className="flex min-w-0 flex-col gap-3">
+    <section aria-label={tx("code.section")} className="flex min-w-0 flex-col gap-3">
       <p className="text-muted-foreground">{tx("code.hint")}</p>
       <Form {...form}>
         <FormRoot onSubmit={submit} className="flex max-w-xl flex-col gap-4">
@@ -105,7 +105,7 @@ export function CodeForm(props: {
           <TextField
             control={form.control}
             name="code"
-            label="Freundescode"
+            label={tx("code.field")}
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
@@ -117,7 +117,7 @@ export function CodeForm(props: {
               aria-disabled={pending || undefined}
               className={BUSY_LOOK}
             >
-              {pending ? "Sendet …" : "Anfrage senden"}
+              {pending ? tx("code.sending") : tx("code.send")}
             </Button>
           </div>
         </FormRoot>

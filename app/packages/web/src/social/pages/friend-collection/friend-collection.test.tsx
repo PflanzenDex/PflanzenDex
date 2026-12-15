@@ -11,7 +11,8 @@ import type { SharedSpecimen } from "@pflanzendex/core";
 import { createQueryClient } from "../../../shared/data";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { collectionTitle, FriendCollectionPage } from "./friend-collection";
-import table from "../../social.de.json";
+import { FriendEquipmentPage } from "./friend-equipment/friend-equipment.page";
+import { sharedFieldsText } from "../../parts/shared-fields/shared-fields";
 
 /**
  * The word of each whitelisted field the friend's collection rows show (QG-D2, P-05). A new field in `SharedSpecimen`
@@ -26,7 +27,7 @@ const COLLECTION_WORDS: Record<
   speciesGerman: "Art",
   name: "Name",
   caughtAt: "Fangdatum",
-  isCutting: "Stecklinge",
+  isCutting: "Steckling",
 };
 
 const response = (status: number, body: unknown) =>
@@ -83,6 +84,18 @@ function show(body: unknown, status = 200, devices: unknown = NO_DEVICES, path =
   return fetchFn;
 }
 
+/** The page of a friend's devices at its own address (US-EQU-12, US-QS-32). */
+function showDevices(devices: unknown) {
+  const fetchFn = vi.fn<typeof fetch>(async () => response(200, devices));
+  vi.stubGlobal("fetch", fetchFn);
+  render(
+    <MemoryRouter initialEntries={["/friends/f1/devices"]}>
+      <FriendEquipmentPage api="http://api" token={token} friendId="f1" />
+    </MemoryRouter>,
+  );
+  return fetchFn;
+}
+
 afterEach(async () => {
   cleanup();
   vi.unstubAllGlobals();
@@ -91,9 +104,9 @@ afterEach(async () => {
   await drainOutbox();
 });
 
-describe("US-QS-32 F-0265 the line names only whitelisted fields, each by its word (QG-D2, P-05)", () => {
-  it("US-QS-32 F-0265 every word of the line is one of the fields the friend shares, and no field outside the whitelist", () => {
-    const line = table["collection.shares"];
+describe("US-QS-32 F-0265 F-0256 the line is the one shared-fields text of the friends area (QG-D2, P-05)", () => {
+  it("US-QS-32 F-0265 the line of the collection tells the fields of sharedFieldsText, the source of help and bulk question too", () => {
+    const line = sharedFieldsText();
     for (const word of Object.values(COLLECTION_WORDS)) expect(line).toContain(word);
     expect(line).not.toMatch(/Anzahl|Standort|Messwert|Behandlung|Preis|Wertung|Vergleich/);
   });
@@ -287,9 +300,9 @@ describe("US-SOZ-07 a friend's shared collection", () => {
     cleanup();
     show({ friend: { name: "Anna" }, cards: [] });
     expect(await screen.findByText(/Anna teilt noch nichts\./)).toBeTruthy();
-    // The one step: the sharing layer of the friends page (US-QS-32, SG-STATE-01).
+    // The one step: the sharing page of the friends area (US-QS-32, SG-STATE-01).
     expect(screen.getByRole("link", { name: "Selbst etwas teilen" }).getAttribute("href")).toBe(
-      "/friends?sheet=sharing",
+      "/friends/sharing",
     );
     expect(screen.queryByRole("list", { name: /Sammlung von/ })).toBeNull();
     // A friend who shares nothing gets no line about what is shared (US-QS-32, F-0265): only "Anna teilt noch nichts."
@@ -299,7 +312,7 @@ describe("US-SOZ-07 a friend's shared collection", () => {
   it("US-QS-32 F-0265 the line names the friend and only the fields the friend shares, with no word about rating or comparison", async () => {
     show({ friend: { name: "Anna" }, cards: [card()] });
     await screen.findByRole("list", { name: "Sammlung von Anna" });
-    expect(screen.getByText("Anna teilt Art, Name, Fangdatum und Stecklinge.")).toBeTruthy();
+    expect(screen.getByText(`Anna teilt ${sharedFieldsText()}.`)).toBeTruthy();
     expect(document.body.textContent).not.toContain("Geteilt:");
     expect(document.body.textContent).not.toMatch(/Wertung|Vergleich(?! unbekannt)/);
   });
@@ -308,7 +321,7 @@ describe("US-SOZ-07 a friend's shared collection", () => {
     const name = "Maximiliane-Friederike von Hohenzollern";
     show({ friend: { name }, cards: [card()] });
     await screen.findByRole("list", { name: `Sammlung von ${name}` });
-    const line = screen.getByText(`${name} teilt Art, Name, Fangdatum und Stecklinge.`);
+    const line = screen.getByText(`${name} teilt ${sharedFieldsText()}.`);
     expect(line.tagName).toBe("P");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(collectionTitle(name));
   });
@@ -317,9 +330,7 @@ describe("US-SOZ-07 a friend's shared collection", () => {
     show({ friend: { name: null }, cards: CARDS });
     await screen.findByRole("list", { name: "Sammlung von Name unbekannt" });
     // One line naming the friend and only what the friend shares (US-QS-32, F-0265); no rank, no comparison.
-    expect(
-      screen.getByText("Name unbekannt teilt Art, Name, Fangdatum und Stecklinge."),
-    ).toBeTruthy();
+    expect(screen.getByText(`Name unbekannt teilt ${sharedFieldsText()}.`)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Zurück zu Freunde" }).getAttribute("href")).toBe(
       "/friends",
     );
@@ -359,32 +370,27 @@ describe("US-SOZ-07 a friend's shared collection", () => {
   });
 
   it("US-EQU-12 shows the devices a friend shares with type, model, light level and the note, and nothing else", async () => {
-    const fetchFn = show(
-      { friend: { name: "Anna" }, cards: CARDS },
-      200,
-      {
-        friend: { name: "Anna" },
-        devices: [
-          {
-            id: "d1",
-            type: "Lamp",
-            name: "Lampe Alpha",
-            model: "GL-9",
-            luxCeiling: 15000,
-            note: "sehr hell",
-          },
-          {
-            id: "d2",
-            type: "Timer",
-            name: "Zeitschaltuhr",
-            model: null,
-            luxCeiling: null,
-            note: null,
-          },
-        ],
-      },
-      "/?sheet=equipment",
-    );
+    const fetchFn = showDevices({
+      friend: { name: "Anna" },
+      devices: [
+        {
+          id: "d1",
+          type: "Lamp",
+          name: "Lampe Alpha",
+          model: "GL-9",
+          luxCeiling: 15000,
+          note: "sehr hell",
+        },
+        {
+          id: "d2",
+          type: "Timer",
+          name: "Zeitschaltuhr",
+          model: null,
+          luxCeiling: null,
+          note: null,
+        },
+      ],
+    });
     const list = await screen.findByRole("list", { name: "Geräte von Anna" });
     expect(fetchFn.mock.calls.some(([u]) => String(u) === "http://api/equipment/friends/f1")).toBe(
       true,
@@ -400,24 +406,19 @@ describe("US-SOZ-07 a friend's shared collection", () => {
   });
 
   it("US-QS-32 the light level of a friend's lamp keeps number and unit together, and its facts stack in a narrow box (F-0367)", async () => {
-    show(
-      { friend: { name: "Anna" }, cards: CARDS },
-      200,
-      {
-        friend: { name: "Anna" },
-        devices: [
-          {
-            id: "d1",
-            type: "Lamp",
-            name: "Lampe Alpha",
-            model: "GL-9",
-            luxCeiling: 5000,
-            note: null,
-          },
-        ],
-      },
-      "/?sheet=equipment",
-    );
+    showDevices({
+      friend: { name: "Anna" },
+      devices: [
+        {
+          id: "d1",
+          type: "Lamp",
+          name: "Lampe Alpha",
+          model: "GL-9",
+          luxCeiling: 5000,
+          note: null,
+        },
+      ],
+    });
     const list = await screen.findByRole("list", { name: "Geräte von Anna" });
     const [lamp] = within(list).getAllByRole("listitem");
     expect(lamp?.textContent).toContain("bis 5.000\u00a0lx");
@@ -428,22 +429,28 @@ describe("US-SOZ-07 a friend's shared collection", () => {
   });
 
   it("US-EQU-12 a friend who shares no device says what to do next (P-09)", async () => {
-    show({ friend: { name: "Anna" }, cards: CARDS }, 200, NO_DEVICES, "/?sheet=equipment");
+    showDevices(NO_DEVICES);
     expect(await screen.findByText(/Anna teilt keine Geräte\./)).toBeTruthy();
   });
 
-  it("US-QS-32 the devices of a friend name the layer once: its title is the only heading 'Geräte von …' (issue 1981)", async () => {
-    show({ friend: { name: "Anna" }, cards: CARDS }, 200, NO_DEVICES, "/?sheet=equipment");
+  it("US-QS-32 the devices of a friend are a page: its h1 is the only heading 'Geräte von …' and its chevron goes back to the collection (issue 1981, HIG)", async () => {
+    showDevices(NO_DEVICES);
     await screen.findByText(/Anna teilt keine Geräte\./);
     expect(screen.getAllByRole("heading", { name: "Geräte von Anna" })).toHaveLength(1);
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(
+      screen.getByRole("link", { name: "Zurück zu Annas Sammlung" }).getAttribute("href"),
+    ).toBe("/friends/f1");
   });
 
-  it("US-QS-20 the devices open from 'Geräte', not stacked below the cards", async () => {
+  it("US-QS-20 · US-QS-32 the devices open from the link 'Geräte' to their own page, not stacked below the cards", async () => {
     show({ friend: { name: "Anna" }, cards: CARDS });
     await screen.findByRole("list", { name: "Sammlung von Anna" });
     expect(screen.queryByText(/Anna teilt keine Geräte\./)).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Geräte" }));
-    expect(await screen.findByText(/Anna teilt keine Geräte\./)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Geräte" }).getAttribute("href")).toBe(
+      "/friends/f1/devices",
+    );
+    expect(screen.queryByRole("button", { name: "Geräte" })).toBeNull();
   });
 });
 
@@ -475,7 +482,7 @@ describe("US-QS-14 · US-QS-15 a friend's collection is a sub-page with one page
   });
 });
 
-describe("US-QS-32 ending a friendship is in the menu of the friend's collection (US-SOZ-03)", () => {
+describe("US-QS-32 · SG-SHEET-05 ending a friendship is in the menu of the friend's collection and asks in an alert (US-SOZ-03, issue 2009)", () => {
   beforeAll(() => {
     Element.prototype.setPointerCapture ??= () => undefined;
     Element.prototype.releasePointerCapture ??= () => undefined;
@@ -548,25 +555,28 @@ describe("US-QS-32 ending a friendship is in the menu of the friend's collection
     expect(item.className).toContain("text-destructive");
   });
 
-  it("US-QS-32 the menu opens a question first; 'Abbrechen' ends nothing (US-SOZ-03, P-10)", async () => {
+  it("US-QS-32 · SG-SHEET-05 the menu opens an alert first: two verb buttons, 'Abbrechen' focused first, and 'Abbrechen' ends nothing (US-SOZ-03, P-10)", async () => {
     const { calls } = endServer();
     showAt();
     await screen.findByRole("list", { name: "Sammlung von Anna" });
     await userEvent.click(screen.getByRole("button", { name: "Mehr" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Freundschaft beenden" }));
-    expect(await screen.findByText(/alle Freigaben gelten dann nicht mehr/)).toBeTruthy();
+    const alert = await screen.findByRole("dialog", { name: "Freundschaft mit Anna beenden?" });
+    expect(alert.textContent).toContain(
+      "Ihr seht danach nichts mehr voneinander; offene Tauschanfragen enden.",
+    );
     await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
-    expect(screen.queryByText(/alle Freigaben gelten dann nicht mehr/)).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(calls.some((c) => c.method === "POST")).toBe(false);
   });
 
-  it("US-QS-32 'Beenden' ends the friendship and the friends page says so (US-SOZ-03, P-10)", async () => {
+  it("US-QS-32 the verb 'Freundschaft beenden' ends the friendship and the friends page says so (US-SOZ-03, P-10)", async () => {
     const { calls } = endServer();
     showAt();
     await screen.findByRole("list", { name: "Sammlung von Anna" });
     await userEvent.click(screen.getByRole("button", { name: "Mehr" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Freundschaft beenden" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Beenden" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Freundschaft beenden" }));
     expect(
       await screen.findByText(/Freunde-Startseite Freundschaft mit Anna beendet/),
     ).toBeTruthy();
@@ -577,15 +587,15 @@ describe("US-QS-32 ending a friendship is in the menu of the friend's collection
     );
   });
 
-  it("US-QS-32 a refused end keeps the question on screen with its error and does not leave the page (P-10)", async () => {
+  it("US-QS-32 a refused end keeps the alert on screen with its error and does not leave the page (P-10)", async () => {
     endServer(404);
     showAt();
     await screen.findByRole("list", { name: "Sammlung von Anna" });
     await userEvent.click(screen.getByRole("button", { name: "Mehr" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Freundschaft beenden" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Beenden" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Freundschaft beenden" }));
     expect(await screen.findByRole("alert")).toBeTruthy();
-    expect(screen.getByText(/alle Freigaben gelten dann nicht mehr/)).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Freundschaft mit Anna beenden?" })).toBeTruthy();
     expect(screen.queryByText(/Freunde-Startseite/)).toBeNull();
     expect(screen.queryByText("raw")).toBeNull();
   });
@@ -608,8 +618,8 @@ describe("US-QS-32 ending a friendship is in the menu of the friend's collection
     await screen.findByRole("list", { name: "Sammlung von Anna" });
     await userEvent.click(screen.getByRole("button", { name: "Mehr" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Freundschaft beenden" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Beenden" }));
-    // The question is gone with the page: the friends page is shown, and the buffered state is said as text.
+    await userEvent.click(await screen.findByRole("button", { name: "Freundschaft beenden" }));
+    // The alert is gone with the page: the friends page is shown, and the buffered state is said as text.
     expect(await screen.findByText(/Freunde-Startseite/)).toBeTruthy();
     // The note on screen and the polite announcement say the same text (US-QS-10).
     expect(
@@ -630,7 +640,7 @@ describe("US-QS-32 ending a friendship is in the menu of the friend's collection
     client.setQueryData(["social", "friend-equipment", "f1"], NO_DEVICES);
     await userEvent.click(screen.getByRole("button", { name: "Mehr" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Freundschaft beenden" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Beenden" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Freundschaft beenden" }));
     expect(
       await screen.findByText(/Freunde-Startseite Freundschaft mit Anna beendet/),
     ).toBeTruthy();
@@ -646,18 +656,21 @@ describe("US-QS-32 · SG-BTN-01 the buttons of a friend's collection are tinted 
     const wish = screen.getByRole("button", { name: "Wunsch erfassen: Aloe vera" });
     expect(isTinted(wish)).toBe(true);
     expect(hasOwnBorder(wish)).toBe(false);
-    const devices = screen.getByRole("button", { name: "Geräte" });
+    const devices = screen.getByRole("link", { name: "Geräte" });
     expect(isPlain(devices)).toBe(true);
     expect(hasOwnBorder(devices)).toBe(false);
     expect(filledIn(document.body)).toHaveLength(0);
   });
 
-  it("US-QS-32 · SG-BTN-03 the question to end a friendship has a red filled 'Beenden' and a plain 'Abbrechen'", async () => {
-    show({ friend: { name: "Anna" }, cards: CARDS }, 200, NO_DEVICES, "/?sheet=end-friendship");
-    const yes = await screen.findByRole("button", { name: "Beenden" });
-    expect(yes.className).toContain("bg-destructive");
-    const no = screen.getByRole("button", { name: "Abbrechen" });
-    expect(isPlain(no)).toBe(true);
-    expect(hasOwnBorder(no)).toBe(false);
+  it("US-QS-32 · SG-BTN-03 the alert to end a friendship has a red plain verb and a filled 'Abbrechen' (SG-SHEET-05)", async () => {
+    show({ friend: { name: "Anna" }, cards: CARDS });
+    await screen.findByRole("list", { name: "Sammlung von Anna" });
+    await userEvent.click(screen.getByRole("button", { name: "Mehr" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Freundschaft beenden" }));
+    const verb = await screen.findByRole("button", { name: "Freundschaft beenden" });
+    expect(verb.className).toContain("text-destructive");
+    expect(verb.className.split(/\s+/)).not.toContain("bg-destructive");
+    expect(screen.getByRole("button", { name: "Abbrechen" }).className).toContain("bg-primary");
+    expect(screen.queryByRole("button", { name: /^Ja/ })).toBeNull();
   });
 });

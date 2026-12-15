@@ -163,13 +163,6 @@
       "endsWith": "Daten herunterladen"
     },
     {
-      "id": "end-friendship",
-      "destination": "social",
-      "file": "packages/web/src/social/pages/friend-collection/parts/friend-end/friend-end.tsx",
-      "class": "confirm",
-      "endsWith": "Beenden"
-    },
-    {
       "id": "add",
       "destination": "social",
       "file": "packages/web/src/social/pages/friends-page/friend-layers/layer/layer.tsx",

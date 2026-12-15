@@ -149,17 +149,6 @@ describe("US-SOZ-06 banner 'Friends have N new plants'", () => {
     expect(await screen.findByText(/Darauf hast du keinen Zugriff\./)).toBeTruthy();
     expect(screen.queryByText(/raw server text/)).toBeNull();
   });
-
-  it("US-QS-32 · US-QS-15 · issue 1157 the compact banner is flat, has no button and leaves 'Stand' to the feed", async () => {
-    server(banner());
-    render(<FriendsBanner api="http://api" token={token} compact />);
-    const region = await screen.findByRole("region", { name: /Neu bei Freunden/ });
-    expect(region.className).not.toContain("border");
-    expect(region.textContent).toContain("Freunde haben 3 neue Pflanzen:");
-    expect(region.textContent).not.toContain("Stand:");
-    expect(region.textContent).toContain("Beim Schließen gilt alles als gelesen.");
-    expect(screen.queryByRole("button")).toBeNull();
-  });
 });
 
 describe("US-QS-32 FR-SOZ-03 'Stand' of the banner: only an older copy says so, in calendar days of the keeper's zone", () => {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Link } from "react-router";
 import type { SwapSide } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
@@ -20,7 +20,7 @@ const ARCHIVE_ADDRESS = `/collection?view=plants&${PARAM}=${ARCHIVE_LAYER}`;
  * friend confirmed already (US-SOZ-11, Q-149).
  */
 function archiveSentence(s: SwapSide): string {
-  const who = s.otherName ?? "der Freund";
+  const who = s.otherName ?? t("swap.friendFallbackNom");
   if (s.confirmedRecipient)
     return s.specimenName
       ? t("handover.archiveWithYou", { name: s.specimenName })
@@ -45,8 +45,9 @@ function ArchiveNote({ s }: { s: SwapSide }) {
 }
 
 /**
- * The handover of an accepted swap (US-SOZ-11): each side confirms once, it counts only when both did. The recipient may
- * name a marker for the new specimen (only needed when the species is in the collection already, DM-BES-03); a refusal is
+ * The handover of an accepted swap (US-SOZ-11): each side confirms once, it counts only when both did. The recipient names
+ * a marker for the new specimen only when the species is in the collection already (DM-BES-03): the field shows once the
+ * server asks for it (`markerNeeded`, issue 2005); a refusal is
  * shown by the parent by its error code and the form stays. After my confirmation the card says who is awaited (P-09).
  * The giver of a plant is told before the confirmation that the plant goes into the archive, and after the handover where
  * it is, as long as it is archived (US-SOZ-11, Q-149).
@@ -54,10 +55,13 @@ function ArchiveNote({ s }: { s: SwapSide }) {
 export function HandoverBox(props: {
   s: SwapSide;
   busy: boolean;
+  /** The server refused the handover for a missing marker: the recipient already holds the species (DM-BES-03, issue 2005). */
+  markerNeeded: boolean;
   onConfirm: (marker: string | null) => void;
 }) {
   const { s } = props;
   const [marker, setMarker] = useState("");
+  const id = useId();
   if (s.status === "handed_over")
     return s.role === "giver" && s.type === PLANT_TYPE && s.specimenArchived ? (
       <ArchiveNote s={s} />
@@ -69,17 +73,30 @@ export function HandoverBox(props: {
   if (mine)
     return (
       <p className="text-sm text-muted-foreground">
-        {t("handover.waiting", { who: s.otherName ?? "der Freund" })}
+        {t("handover.waiting", { who: s.otherName ?? t("swap.friendFallbackNom") })}
       </p>
     );
   return (
     <div className="grid gap-2">
       {!recipient && s.type === PLANT_TYPE && <p className="text-sm">{archiveSentence(s)}</p>}
-      {recipient && (
-        <label className="grid gap-1 text-sm font-semibold">
-          {t("handover.marker")}
-          <Input value={marker} maxLength={40} onChange={(e) => setMarker(e.target.value)} />
-        </label>
+      {recipient && props.markerNeeded && (
+        // The field shows only for a recipient who holds the species already: the server says so by its refusal (P-03, issue 2005).
+        <div className="grid gap-1">
+          <label htmlFor={`${id}-marker`} className="text-sm font-semibold">
+            {t("handover.markerLabel")}
+          </label>
+          <Input
+            id={`${id}-marker`}
+            value={marker}
+            maxLength={40}
+            placeholder={t("handover.markerPlaceholder")}
+            aria-describedby={`${id}-marker-hint`}
+            onChange={(e) => setMarker(e.target.value)}
+          />
+          <span id={`${id}-marker-hint`} className="text-sm text-muted-foreground">
+            {t("handover.markerHint")}
+          </span>
+        </div>
       )}
       <div>
         <Button

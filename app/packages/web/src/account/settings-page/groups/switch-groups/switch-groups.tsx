@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { KeyboardShortcutMode, MotionSetting } from "@pflanzendex/core";
 import { NetworkSlot } from "@/shared/ui/button.network-gate";
-import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
+import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { friendsPageAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { SwitchRow } from "@/shared/lists/switch-row/switch-row";
 import { ChoiceRow, type Choice } from "./choice-row/choice-row";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -20,28 +21,26 @@ const t = texts(table);
 
 /**
  * A switch saves at once (US-QS-17): the whole stored profile with this one change goes out. The switch itself is the
- * result (SG-FEED-01): a refused save leaves it where it was and says why at its row by the error code's text (P-10); a
- * saved one is said to screen readers by the announcer, with no box in the page (SG-FEED-04, US-QS-32). While a save runs
- * the switches are `aria-disabled`, not `disabled`: a focused control that becomes disabled loses the focus, and the second
- * Space of the keeper would do nothing (US-QS-32, issue 2317). A press meanwhile sends nothing (the saver answers `null`
- * while busy) and the controlled switch stays on the stored state.
+ * result (SG-FEED-01): a refused save leaves it where it was and says why at its row (P-10); a saved one is said by the
+ * announcer, with no box in the page (SG-FEED-04): "Gesichert.", or what changed for friends (`said`, F-0310). While a save
+ * runs the switches are `aria-disabled`, not `disabled`: a focused control that becomes disabled loses the focus
+ * (US-QS-32, issue 2317). A press meanwhile sends nothing (the saver answers `null` while busy).
  */
 function useSwitchSave(saver: ProfileSaver, onSaved?: (profile: AccountProfile) => void) {
   const [failed, setFailed] = useState<{ row: string; error: ApiError } | null>(null);
   const announce = useAnnounce();
-  const change = async (row: string, patch: Partial<AccountProfile>) => {
+  const change = async (row: string, patch: Partial<AccountProfile>, said?: string) => {
     const r = await saver.save({ ...saver.saved, ...patch });
     if (!r) return;
     setFailed(r.ok ? null : { row, error: r.error });
     if (r.ok) {
-      announce?.announce(t("saved"));
+      announce?.announce(said ?? t("saved"));
       onSaved?.(r.value);
     }
   };
   const errorOf = (row: string) => (failed?.row === row ? refusalText(failed.error) : undefined);
   return { change, errorOf, error: failed?.error ?? null };
 }
-
 function Feedback(props: { error: ApiError | null }) {
   if (props.error) return <Banner variant="error">{refusalText(props.error)}</Banner>;
   return null;
@@ -85,9 +84,9 @@ export function NotificationsGroup({ saver }: { saver: ProfileSaver }) {
 }
 
 /**
- * Group "Datenschutz und Empfehlungen": three switch rows, each with one line that says who sees what. Worded so that on
- * means the thing happens (SG-CTRL-05): "Empfehlungen zeigen" is the opposite of the stored `noRecommendations`; "Alles
- * privat" is the one allowed exception.
+ * Group "Datenschutz und Empfehlungen": three switch rows, each with one line that says who sees what (F-0310), worded so
+ * that on means the thing happens (SG-CTRL-05; "Gerätevorschläge zeigen" saves the opposite of `noRecommendations`; "Alles
+ * privat" is the one exception). A row leads to the page "Was Freunde sehen" (Q-147).
  */
 export function PrivacyGroup({ saver }: { saver: ProfileSaver }) {
   const { change, errorOf } = useSwitchSave(saver);
@@ -99,6 +98,8 @@ export function PrivacyGroup({ saver }: { saver: ProfileSaver }) {
       help: t("privacy.everythingPrivate.help"),
       checked: p.everythingPrivate,
       patch: (on: boolean): Partial<AccountProfile> => ({ everythingPrivate: on }),
+      said: (on: boolean) =>
+        t(on ? "privacy.everythingPrivate.on" : "privacy.everythingPrivate.off"),
     },
     {
       row: "noRecommendations",
@@ -117,21 +118,26 @@ export function PrivacyGroup({ saver }: { saver: ProfileSaver }) {
   ];
   return (
     <NetworkSlot>
-      <GroupedList footer={t("privacy.footer")}>
-        {rows.map((r) => (
-          <SwitchRow
-            key={r.row}
-            name={r.row}
-            label={r.label}
-            help={r.help}
-            checked={r.checked}
-            busy={saver.saving}
-            error={errorOf(r.row)}
-            needsNetwork
-            onCheckedChange={(on) => void change(r.row, r.patch(on))}
-          />
-        ))}
-      </GroupedList>
+      <div className="flex min-w-0 flex-col gap-4">
+        <GroupedList>
+          {rows.map((r) => (
+            <SwitchRow
+              key={r.row}
+              name={r.row}
+              label={r.label}
+              help={r.help}
+              checked={r.checked}
+              busy={saver.saving}
+              error={errorOf(r.row)}
+              needsNetwork
+              onCheckedChange={(on) => void change(r.row, r.patch(on), r.said?.(on))}
+            />
+          ))}
+        </GroupedList>
+        <GroupedList>
+          <GroupedRow to={friendsPageAddress("sharing")} title={t("privacy.sharing")} />
+        </GroupedList>
+      </div>
     </NetworkSlot>
   );
 }
