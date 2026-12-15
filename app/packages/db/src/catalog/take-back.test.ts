@@ -195,6 +195,32 @@ describe("US-BES-10 · P-04 the scoped take-back count (owner decision 2026-12-1
     }
   });
 
+  it("US-BES-10 · P-04 the owner reads only the care profiles of the named species while the setting names it, and none once it is cleared", async () => {
+    const named = await approved(`Take ${run} profile named`);
+    const other = await approved(`Take ${run} profile other`);
+    await createFixtureCareProfileOf(pool, foreignKeeper, named.speciesId);
+    await createFixtureCareProfileOf(pool, foreignKeeper, other.speciesId);
+    const client = await pool.connect();
+    try {
+      await client.query("begin");
+      await client.query("select set_config('app.take_back_species', $1, true)", [named.speciesId]);
+      const count = async (speciesId: string) =>
+        (await countRowsOfSpecies(client, speciesId)).profiles;
+      const namedRows = await count(named.speciesId);
+      const otherRows = await count(other.speciesId);
+      await client.query("select set_config('app.take_back_species', '', true)");
+      const clearedRows = await count(named.speciesId);
+      await client.query("rollback");
+      expect({ namedRows, otherRows, clearedRows }).toEqual({
+        namedRows: 1,
+        otherRows: 0,
+        clearedRows: 0,
+      });
+    } finally {
+      client.release();
+    }
+  });
+
   it("US-BES-10 · P-04 the take-back clears the setting when another keeper uses the species: refused, nothing changes", async () => {
     const p = await approved(`Take ${run} refused scope`);
     await createFixtureSpecimenOf(pool, foreignKeeper, p.speciesId, `Fremd ${run} refused`);

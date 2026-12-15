@@ -272,4 +272,28 @@ describe("US-BES-10 repropose a rejected proposal, against the database (Q-166)"
       ["Zweite Quelle fehlt", `Repro ${run} round two`],
     ]);
   });
+
+  it("US-BES-10 · Q-166 the repropose function clears app.repropose on its way out: the setting reads null after ok and after a refusal", async () => {
+    const p = await rejected(`Repro ${run} setting`, "Quelle fehlt");
+    const payload = JSON.stringify(names(`Repro ${run} setting`));
+    const setting = "select nullif(current_setting('app.repropose', true), '') as value";
+    const read = await withAccount(pool, keeper, async (c) => {
+      const call = () =>
+        c.query<{ outcome: string }>(
+          "select catalog_repropose($1, '{}'::jsonb, $2::jsonb) as outcome",
+          [p.speciesId, payload],
+        );
+      const first = (await call()).rows[0]?.outcome;
+      const afterOk = (await c.query<{ value: string | null }>(setting)).rows[0]?.value;
+      const second = (await call()).rows[0]?.outcome;
+      const afterRefusal = (await c.query<{ value: string | null }>(setting)).rows[0]?.value;
+      return { first, afterOk, second, afterRefusal };
+    });
+    expect(read).toEqual({
+      first: "ok",
+      afterOk: null,
+      second: "not_rejected",
+      afterRefusal: null,
+    });
+  });
 });
