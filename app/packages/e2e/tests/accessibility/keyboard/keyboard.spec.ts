@@ -19,7 +19,7 @@ import { VIEWS, openView } from "../../../support/display/display";
 async function locationsByKeyboard(page: Page): Promise<void> {
   await openByKeyboard(page, "Sammlung");
   await press(page, page.getByRole("button", { name: "Ansicht" }));
-  await press(page, page.getByRole("button", { name: "Standorte und Lichtzonen verwalten" }));
+  await press(page, page.getByRole("menuitem", { name: "Standorte und Lichtzonen verwalten" }));
   await expect(
     page.getByRole("heading", { level: 1, name: /Standorte und Lichtzonen/ }),
   ).toBeVisible();

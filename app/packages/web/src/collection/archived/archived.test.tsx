@@ -9,6 +9,8 @@ import { FORM_KINDS, formOf } from "../plants-screen/plant-layers/plant-forms/ad
 import { archiveSpecimen, loadArchived, restoreSpecimen } from "./archived-api";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { CollectionPage } from "../collection-page/collection-page";
+import { ARCHIVE_LAYER } from "../plants-screen/plant-layers/layer-ids";
+import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { EMPTY_DISTRIBUTION } from "../insights/distribution-test-helpers";
 import { answerCardRead } from "../specimens/tests/cards-fake";
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
@@ -107,10 +109,23 @@ function fakeServer(
   vi.stubGlobal("fetch", fetchFn);
   return { fetchFn, posts };
 }
+/**
+ * The entry to the archive for a render of the page without the area: in the app the menu "Ansicht" of the bar opens the
+ * layer (SG-HEAD-05, US-QS-32), and this button stands in for that menu entry (`openArchive` finds it by its name).
+ */
+function ArchiveBench() {
+  const { openLayer } = useLayer(ARCHIVE_LAYER);
+  return (
+    <button type="button" onClick={(event) => openLayer(event.currentTarget)}>
+      Archiv
+    </button>
+  );
+}
 // The result of a write is said to the shared live region of the app shell (US-QS-32); the archive keeps its toast.
 const page = (entry = "/") => (
   <AnnouncerProvider>
     <MemoryRouter initialEntries={[entry]}>
+      <ArchiveBench />
       <CollectionPage api="http://api" token={async () => "tok"} onSpeciesChoose={vi.fn()} />
     </MemoryRouter>
   </AnnouncerProvider>
@@ -420,6 +435,17 @@ describe("US-BES-07 archive and restore", () => {
     expect(archived.textContent).toContain("Alter Ficus");
     expect(plain(archived)).toContain("Birkenfeige · archiviert am 02.10.2026");
     expect(archived.textContent).toContain("Grund: eingegangen");
+  });
+
+  it("US-QS-32 · SG-HEAD-05 · P-09 an empty archive still opens from its menu entry and says how a plant gets there", async () => {
+    fakeServer();
+    render(page());
+    await screen.findByText("Bogenhanf – rot");
+    await openArchive();
+    const layer = await screen.findByRole("dialog", { name: "Archiv" });
+    expect(within(layer).getByText("Das Archiv ist leer")).toBeTruthy();
+    expect(within(layer).getByText(/auf ihrer Seite unter „Mehr“/)).toBeTruthy();
+    expect(within(layer).queryByRole("region", { name: "Archiv" })).toBeNull();
   });
 
   it("US-QS-32 · F-0128 an archived plant is one flat row (thumbnail, name, one meta line), not a headed card with four fact lines", async () => {

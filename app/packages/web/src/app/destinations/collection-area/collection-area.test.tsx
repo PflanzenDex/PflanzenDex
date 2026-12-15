@@ -70,7 +70,6 @@ beforeAll(async () => {
     import("../../../care/measure/measure-page/measure-page"),
     import("@/shared/ui/sheet.panel"),
     import("@/shared/platform/routing/route-focus/focus-moves"),
-    import("../../../collection/plants-screen/plants-parts/plants-parts"),
     import("../../../care/plant-detail/plant-growth/plant-growth"),
     import("../../../monitoring/watering/water-action/water-action"),
     import("../../flows/add-plant/add-plant"),
@@ -153,8 +152,14 @@ describe("US-WAC-01 collection wired with measuring", () => {
 }, 15_000);
 
 /** The address of the test render and the navigator of its router, so a test can press Back (US-QS-15). */
-const route: { navigate: NavigateFunction | null; search: string; guarded: boolean } = {
+const route: {
+  navigate: NavigateFunction | null;
+  pathname: string;
+  search: string;
+  guarded: boolean;
+} = {
   navigate: null,
+  pathname: "",
   search: "",
   guarded: false,
 };
@@ -162,6 +167,7 @@ function Address() {
   const navigate = useNavigate();
   const location = useLocation();
   route.navigate = navigate;
+  route.pathname = location.pathname;
   route.search = location.search;
   // The guard flag comes from the committed location only: a render that React throws away must not set it.
   useLayoutEffect(() => {
@@ -744,22 +750,22 @@ describe("US-BES-17 the entry to the pot labels", () => {
     <MemoryRouter initialEntries={["/collection?view=plants"]}>
       <FeaturesProvider features={{ pot_labels: potLabels }}>
         <CollectionArea api="http://api" token={async () => "tok"} onSpeciesChoose={() => {}} />
+        <Address />
       </FeaturesProvider>
     </MemoryRouter>
   );
   const openView = async () => {
     await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
     await userEvent.click(screen.getByRole("button", { name: "Ansicht" }));
-    return screen.findByRole("dialog", { name: "Ansicht" });
+    return screen.findByRole("menu", { name: "Ansicht" });
   };
 
-  it("US-BES-17 the layer Ansicht of the plants offers Etiketten drucken with the keeper switch on", async () => {
+  it("US-BES-17 the menu Ansicht of the plants offers Etiketten drucken with the keeper switch on, and it leads to the print", async () => {
     stubCollection();
     render(collection(true));
-    const layer = await openView();
-    expect(
-      within(layer).getByRole("link", { name: "Etiketten drucken" }).getAttribute("href"),
-    ).toBe("/collection/labels");
+    const menu = await openView();
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Etiketten drucken" }));
+    expect(route.pathname).toBe("/collection/labels");
   });
 
   it("US-BES-17 the entry adds no row to the title area of the Sammlung (US-QS-15)", async () => {
@@ -767,13 +773,14 @@ describe("US-BES-17 the entry to the pot labels", () => {
     render(collection(true));
     await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
     expect(screen.queryByRole("link", { name: "Etiketten drucken" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Etiketten drucken" })).toBeNull();
   });
 
-  it("US-BES-17 the layer Ansicht offers no print with the keeper switch off (P-12)", async () => {
+  it("US-BES-17 the menu Ansicht offers no print with the keeper switch off (P-12)", async () => {
     stubCollection();
     render(collection(false));
-    const layer = await openView();
-    expect(within(layer).queryByRole("link", { name: "Etiketten drucken" })).toBeNull();
+    const menu = await openView();
+    expect(within(menu).queryByRole("menuitem", { name: "Etiketten drucken" })).toBeNull();
   });
 });
 

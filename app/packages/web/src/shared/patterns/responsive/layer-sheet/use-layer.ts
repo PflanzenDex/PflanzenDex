@@ -40,9 +40,11 @@ type LayerControl = {
   replaced: boolean;
   /**
    * Opens the layer: pushes a history entry, so Back closes it. Pass the event target to return focus to it. `extra` adds
-   * search parameters to the same entry, so a layer opens on a tab in one step (`PLANT_LOCATION_TAB`); its `sheet` wins.
+   * search parameters to the same entry, so a layer opens on a tab in one step (`PLANT_LOCATION_TAB`); its `sheet` wins. An
+   * `extra` value of `null` removes that parameter from the new entry: the layer of the plants opens over the plant list,
+   * not over the care phases (`group`), where it is not mounted (US-QS-32, SG-HEAD-05).
    */
-  openLayer: (from?: HTMLElement | null, extra?: Record<string, string>) => void;
+  openLayer: (from?: HTMLElement | null, extra?: Record<string, string | null>) => void;
   /**
    * Closes the layer: back when the app opened it, and over the entries a view pushed above the layer's own entry too
    * (`LAYER_EXTRA`, issue 2713); otherwise it only removes the address parts of the layer (`sheet` and `LAYER_PARTS`,
@@ -92,7 +94,9 @@ export function useLayer(id: string): LayerControl {
       // A layer that opens from the page starts afresh: what a form held belongs to a layer that is gone.
       if (!opener?.closest("[role='dialog'], [data-layer-pane]")) held = null;
       const next = new URLSearchParams(params);
-      for (const [key, value] of Object.entries(extra ?? {})) next.set(key, value);
+      for (const [key, value] of Object.entries(extra ?? {}))
+        if (value === null) next.delete(key);
+        else next.set(key, value);
       next.set(PARAM, id);
       // RouteFocus ignores `?sheet`, so the view behind the layer does not move the focus to its heading. The entry below
       // the layer is the address it is opened from (issue 2145).

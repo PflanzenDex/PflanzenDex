@@ -8,6 +8,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { Button } from "@/shared/ui/button";
+import { FeaturesProvider } from "@/shared/data";
+import { ViewMenu } from "../../destinations/collection-area/view-menu/view-menu";
 import { ArchivedList } from "../../../collection/archived/archived-list/archived-list";
 import { Row as CareProfileRow } from "../../../collection/care-profile/sections/care-profile-fields/care-profile-row/care-profile-row";
 import { EMPTY_DISTRIBUTION } from "../../../collection/insights/distribution-test-helpers";
@@ -20,17 +22,8 @@ import { PlantLocation } from "../../../collection/plants-screen/plant-layers/pl
 import { PlantOverview } from "../../../collection/plants-screen/plant-layers/plant-layer/plant-overview/plant-overview";
 import { QuickActions } from "../../../collection/plants-screen/plant-layers/plant-layer/plant-overview/quick-actions/quick-actions";
 import { PlantsScreen } from "../../../collection/plants-screen/plants-screen";
-import { ViewLayer } from "../../../collection/plants-screen/plant-layers/view-layer/view-layer";
 import { pagesOf, summaryOf } from "../../../collection/specimens/tests/plants-test-helpers";
-import {
-  classesOf,
-  filledIn,
-  hasOwnBorder,
-  isFilled,
-  isNeutral,
-  isPlain,
-  isTinted,
-} from "./button-roles";
+import { filledIn, hasOwnBorder, isFilled, isNeutral, isPlain, isTinted } from "./button-roles";
 
 // US-QS-32 (SG-BTN-01, SG-BTN-02, SG-COLOR-02), FX-39 sweep 1: the buttons of "Sammlung" are filled, tinted or plain, a row
 // that opens a view or a layer is neutral, and a view has at most one filled button. The outline look is the tinted look, so
@@ -249,69 +242,45 @@ describe("US-QS-32 · SG-BTN-01 the plant layer: one tinted action, plain opener
   });
 });
 
-describe("US-QS-32 · SG-COLOR-02 the layer 'Ansicht': choices are outlined chips until chosen, ways on as neutral rows", () => {
-  const options = [
-    { value: "all", label: "Alle" },
-    { value: "location", label: "Nach Standort" },
-  ] as const;
-  const show = (group: "all" | "location") =>
+describe("US-QS-32 · SG-COLOR-02 the menu 'Ansicht': a tinted trigger, neutral entries, no filled button", () => {
+  const open = async (url: string, view: "plants" | "species") => {
     inRouter(
-      <LayerHost>
-        <ViewLayer
-          group={group}
-          options={options}
-          onGroup={vi.fn()}
-          label="Gruppierung der Pflanzen"
-          onManage={vi.fn()}
-          labelsTo="/collection/labels"
-        />
-      </LayerHost>,
-      "/?sheet=view",
+      <FeaturesProvider features={{ pot_labels: true }}>
+        <ViewMenu view={view} />
+      </FeaturesProvider>,
+      url,
     );
+    const trigger = button("Ansicht");
+    await userEvent.click(trigger);
+    return { trigger, menu: await screen.findByRole("menu", { name: "Ansicht" }) };
+  };
 
-  it("US-QS-32 the chosen choice is a pressed chip with its check mark, the other an outlined chip, and none is tinted (SG-COLOR-03)", async () => {
-    show("location");
-    const group = await screen.findByRole("group", { name: "Gruppierung der Pflanzen" });
-    const chosen = within(group).getByRole("button", { name: "Nach Standort" });
-    const other = within(group).getByRole("button", { name: "Alle" });
-    expect(chosen.getAttribute("aria-pressed")).toBe("true");
-    expect(other.getAttribute("aria-pressed")).toBe("false");
+  it("US-QS-32 the trigger is a tinted button (SG-BTN-01) and the open menu holds no filled button", async () => {
+    const { trigger, menu } = await open("/?view=plants&group=location", "plants");
+    expect(isTinted(trigger)).toBe(true);
+    expect(isFilled(trigger)).toBe(false);
+    expect(filledIn(menu)).toHaveLength(0);
+  });
+
+  it("US-QS-32 the chosen entry shows the check mark of the icon set, the others keep its room without showing it (SG-CTRL-02, SG-ICON-01)", async () => {
+    const { menu } = await open("/?view=plants&group=location", "plants");
+    const chosen = within(menu).getByRole("menuitemradio", { name: "Nach Standort" });
+    const other = within(menu).getByRole("menuitemradio", { name: "Alle" });
+    expect(chosen.getAttribute("aria-checked")).toBe("true");
     expect(chosen.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
-    expect(other.querySelector("svg")).toBeNull();
-    expect(classesOf(chosen)).toEqual(expect.arrayContaining(["border-2", "border-primary"]));
-    expect(classesOf(other)).toContain("border-input");
-    expect(isNeutral(other)).toBe(true);
-    expect(isTinted(chosen) || isTinted(other)).toBe(false);
-    expect(isFilled(chosen) || isFilled(other)).toBe(false);
+    expect(chosen.querySelector("svg")?.getAttribute("class")).toContain("opacity-100");
+    expect(other.querySelector("svg")?.getAttribute("class")).toContain("opacity-0");
+    expect(isNeutral(chosen) && isNeutral(other)).toBe(true);
   });
 
-  it("US-QS-32 the management and the print are neutral rows with a chevron, and the layer has no filled button", async () => {
-    show("all");
-    const dialog = await screen.findByRole("dialog", { name: "Ansicht" });
-    const manage = within(dialog).getByRole("button", {
-      name: "Standorte und Lichtzonen verwalten",
-    });
-    const labels = within(dialog).getByRole("link", { name: "Etiketten drucken" });
-    for (const row of [manage, labels]) {
-      expect(isNeutral(row)).toBe(true);
-      expect(row.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
-    }
-    expect(filledIn(dialog)).toHaveLength(0);
-  });
-
-  it("US-QS-32 without a way on the layer shows no empty group", async () => {
-    inRouter(
-      <LayerHost>
-        <ViewLayer group="all" options={options} onGroup={vi.fn()} label="Gruppierung" />
-      </LayerHost>,
-      "/?sheet=view",
-    );
-    const dialog = await screen.findByRole("dialog", { name: "Ansicht" });
-    expect(within(dialog).queryByRole("list")).toBeNull();
+  it("US-QS-32 the order of the species is the same menu with its own entries and no secondary list", async () => {
+    const { menu } = await open("/?view=species", "species");
+    expect(within(menu).getAllByRole("menuitemradio")).toHaveLength(2);
+    expect(within(menu).queryByRole("menuitem")).toBeNull();
   });
 });
 
-describe("US-QS-32 · SG-COLOR-02 'Sammlung': the archive opener is plain, the zones layer ends in a neutral row", () => {
+describe("US-QS-32 · SG-COLOR-02 'Sammlung': the list holds no archive opener, the zones layer ends in a neutral row", () => {
   const cards = [card];
   const archived: ArchivedEntry[] = [
     {
@@ -343,9 +312,10 @@ describe("US-QS-32 · SG-COLOR-02 'Sammlung': the archive opener is plain, the z
       url,
     );
 
-  it("US-QS-32 'Archiv (1)' is plain, and the add action is the one filled button of the screen", async () => {
+  it("US-QS-32 the list holds no archive button (the menu Ansicht opens it), and the add action is the one filled button of the screen", async () => {
     screenAt("/");
-    expect(isPlain(await screen.findByRole("button", { name: "Archiv (1)" }))).toBe(true);
+    await screen.findByRole("list", { name: "Pflanzen" });
+    expect(screen.queryByRole("button", { name: /^Archiv/ })).toBeNull();
     expect(filledIn(document.body).map((b) => b.getAttribute("aria-label"))).toEqual([
       "Pflanze anlegen",
     ]);

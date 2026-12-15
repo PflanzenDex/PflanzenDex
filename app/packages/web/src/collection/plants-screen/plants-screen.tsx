@@ -1,9 +1,7 @@
 import type { SpecimenCard, SpecimenSummary } from "@pflanzendex/core";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
-import { Button } from "@/shared/ui/button";
 import type { CardPages } from "../specimens/cards/use-card-pages";
-import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { PlantTile } from "./rows/plant-tile/plant-tile";
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -13,7 +11,7 @@ import { PlantLayers } from "./plant-layers/plant-layers";
 import { PlantPage } from "./plant-page/plant-page";
 import { useHintPrefetch } from "./plant-layers/plant-layers.hint";
 import table from "./plants-screen.de.json";
-import { ARCHIVE_LAYER, plantHintOccasionsOf, type LayerProps } from "./plant-layers/layer-ids";
+import { plantHintOccasionsOf, type LayerProps } from "./plant-layers/layer-ids";
 import { LocationSections } from "./location-sections/location-sections";
 import { pagingOf, usePageSize } from "./plants-parts/plants-paging/plants-paging";
 import { ZoneInsightRow } from "./rows/zone-insight/zone-insight";
@@ -91,32 +89,9 @@ function Tiles(props: Props & { items: readonly SpecimenCard[]; resetKey: string
   );
 }
 
-function Row(props: Props) {
-  const archive = useLayer(ARCHIVE_LAYER);
-  return (
-    // The light-zone row is a row of its own above the button (F-0114, US-QS-32). The add action is in the bar (SG-HEAD-05).
-    <div className="flex flex-col gap-2">
-      <ZoneInsightRow distribution={props.distribution} />
-      {props.archived.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="plain"
-            size="sm"
-            aria-haspopup="dialog"
-            onClick={(event) => archive.openLayer(event.currentTarget)}
-          >
-            {t("archive.open", { count: props.archived.length })}
-          </Button>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 /**
  * The plants of the Sammlung on one screen (US-QS-19): one insight row about the light zones and a page of compact
- * tiles. The grouping is chosen in the layer "Ansicht", the group from a row; the layers hold the zones, the archive
+ * tiles. The grouping is chosen in the menu "Ansicht" of the bar, which also opens the archive; the layers hold the zones, the archive
  * and the plant with its card and actions. Every view says what to do next (P-09).
  */
 function PlantsList(props: Props) {
@@ -157,7 +132,8 @@ function PlantsList(props: Props) {
             {...(ownActions ? { actions: ownActions } : {})}
           />
         )}
-        <Row {...props} />
+        {/* The light-zone row stands above the list (F-0114, US-QS-32); the add action and the archive are in the bar (SG-HEAD-05). */}
+        <ZoneInsightRow distribution={props.distribution} />
         {body}
       </div>
       {props.formOpen ? null : (

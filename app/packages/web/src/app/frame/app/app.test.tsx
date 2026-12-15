@@ -544,7 +544,7 @@ describe("US-ACC-01 App", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Ansicht" }));
     await userEvent.click(
-      await screen.findByRole("button", { name: "Standorte und Lichtzonen verwalten" }),
+      await screen.findByRole("menuitem", { name: "Standorte und Lichtzonen verwalten" }),
     );
     expect(await screen.findByRole("heading", { name: "Standorte" })).toBeTruthy();
 
@@ -594,8 +594,8 @@ describe("US-ACC-01 App", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Ansicht" }));
     expect(
-      (await screen.findByRole("button", { name: /Nach Pflegephase/ })).getAttribute(
-        "aria-pressed",
+      (await screen.findByRole("menuitemradio", { name: /Nach Pflegephase/ })).getAttribute(
+        "aria-checked",
       ),
     ).toBe("true");
     await userEvent.keyboard("{Escape}");
@@ -889,7 +889,7 @@ describe("US-QS-07 browser history", () => {
 const LAYER_ADDRESSES: readonly (readonly [string, string, string])[] = [
   ["Heute: Behandlungen", "/today/treatments", "Heute"],
   ["Heute: Fehlt noch", "/today/hints", "Heute"],
-  ["Sammlung: Ansicht", "/collection?view=plants&sheet=view", "Sammlung"],
+  ["Sammlung: Archiv", "/collection?view=plants&sheet=archive", "Sammlung"],
   ["Sammlung: Lichtzonen", "/collection?view=plants&sheet=zones", "Sammlung"],
   ["Sammlung: Arten, Sammlerkarten", "/collection?view=species&sheet=cards", "Sammlung"],
   ["Sammlung: Wunschliste, Neuer Wunsch", "/collection?view=wishlist&sheet=new-wish", "Sammlung"],

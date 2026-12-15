@@ -89,7 +89,7 @@ async function archivePlant(page: Page, plant: string): Promise<void> {
 async function openPhaseGrouping(page: Page): Promise<void> {
   await page.getByRole("link", { name: "Sammlung", exact: true }).click();
   await page.getByRole("button", { name: "Ansicht" }).click();
-  await page.getByRole("button", { name: "Nach Pflegephase" }).click();
+  await page.getByRole("menuitemradio", { name: "Nach Pflegephase" }).click();
 }
 
 /**

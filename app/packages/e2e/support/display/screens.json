@@ -92,17 +92,6 @@
     "sizes": ["360x640", "360x640@200%", "390x844"]
   },
   {
-    "id": "collection-view-species-sheet-view",
-    "account": "test2",
-    "path": "/collection?view=species&sheet=view",
-    "kind": "sheet",
-    "state": "many",
-    "tab": "collection",
-    "parent": "/collection?view=species",
-    "layerFile": "collection/plants-screen/plant-layers/view-layer/view-layer.tsx",
-    "title": "Ansicht"
-  },
-  {
     "id": "collection-view-plants",
     "account": "test2",
     "path": "/collection?view=plants",
@@ -613,17 +602,6 @@
       }
     ],
     "title": "Sammlung"
-  },
-  {
-    "id": "collection-view-plants-sheet-view",
-    "account": "test2",
-    "path": "/collection?view=plants&sheet=view",
-    "kind": "sheet",
-    "state": "many",
-    "tab": "collection",
-    "parent": "/collection?view=plants",
-    "layerFile": "collection/plants-screen/plant-layers/view-layer/view-layer.tsx",
-    "title": "Ansicht"
   },
   {
     "id": "collection-view-plants-sheet-zones",

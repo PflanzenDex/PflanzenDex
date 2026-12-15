@@ -34,7 +34,6 @@ export const test = base.extend<{ account: TestAccount }>({
   },
 });
 
-/** From any signed-in view: the Sammlung, the layer "Ansicht", then "Standorte und Lichtzonen verwalten" (US-QS-19). */
 /**
  * On a phone one list shows at a time (US-QS-19): the segment "Standorte (n)" is chosen when it is there. The lists render
  * with the data, so the check waits for the segment (phone) or the list heading (desktop, where the segment is hidden):
@@ -82,10 +81,11 @@ export async function expectUndoInPlace(page: Page, result: string, undo: RegExp
   await expect(button).toBeHidden({ timeout: 12_000 });
 }
 
+/** From any signed-in view: the Sammlung, the menu "Ansicht", then its entry "Standorte und Lichtzonen verwalten" (US-QS-19, US-QS-32). */
 export async function openLocations(page: Page): Promise<void> {
   await page.getByRole("link", { name: "Sammlung", exact: true }).click();
   await page.getByRole("button", { name: "Ansicht" }).click();
-  await page.getByRole("button", { name: "Standorte und Lichtzonen verwalten" }).click();
+  await page.getByRole("menuitem", { name: "Standorte und Lichtzonen verwalten" }).click();
 }
 
 /** The first plant of the Sammlung as its page with tabs; the overview holds "Messen" (US-QS-19, US-QS-23, FX-41.2). */
