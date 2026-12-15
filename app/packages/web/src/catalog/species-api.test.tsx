@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { loadSpecies, propose, searchSpecies, searchSpeciesPage } from "./species-api";
+import {
+  loadSpecies,
+  propose,
+  reproposeSpecies,
+  searchSpecies,
+  searchSpeciesPage,
+} from "./species-api";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -45,5 +51,42 @@ describe("US-BES-01 client of the species API", () => {
     const init = fetchFn.mock.calls[0]?.[1];
     expect(init?.method).toBe("POST");
     expect((init?.headers as Record<string, string>)["Idempotency-Key"]).toBeTruthy();
+  });
+
+  it("US-BES-10 · Q-166 the profile carries whether the keeper can propose it again", async () => {
+    const fetchFn = vi.fn<typeof fetch>(async () =>
+      response(200, { id: "a1", reviewStatus: "rejected", reproposeAvailable: true }),
+    );
+    const r = await loadSpecies("http://api", "tok", "a1", fetchFn);
+    expect(r).toMatchObject({ ok: true, value: { reproposeAvailable: true } });
+  });
+
+  it("US-BES-10 · Q-166 the new proposal is a POST to the repropose route of the species, with the Idempotency-Key and the form as body", async () => {
+    const fetchFn = vi.fn<typeof fetch>(async () => response(200, { id: "a/1" }));
+    const r = await reproposeSpecies(
+      "http://api",
+      "tok",
+      { id: "a/1", input: { latinName: "Aloe vera" } },
+      { fetchFn, key: "key-1" },
+    );
+    expect(r).toEqual({ ok: true, value: { id: "a/1" } });
+    expect(String(fetchFn.mock.calls[0]?.[0])).toBe("http://api/species/a%2F1/repropose");
+    const init = fetchFn.mock.calls[0]?.[1];
+    expect(init?.method).toBe("POST");
+    expect((init?.headers as Record<string, string>)["Idempotency-Key"]).toBe("key-1");
+    expect(JSON.parse(String(init?.body))).toEqual({ latinName: "Aloe vera" });
+  });
+
+  it("US-BES-10 · Q-166 a species that is not rejected arrives as an error with its code", async () => {
+    const fetchFn = vi.fn<typeof fetch>(async () =>
+      response(409, { error: { code: "review.not_rejected", text: "roh" } }),
+    );
+    const r = await reproposeSpecies(
+      "http://api",
+      "tok",
+      { id: "a1", input: {} },
+      { fetchFn, key: "key-2" },
+    );
+    expect(r).toMatchObject({ ok: false, error: { code: "review.not_rejected" } });
   });
 });

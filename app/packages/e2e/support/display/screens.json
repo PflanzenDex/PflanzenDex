@@ -1800,6 +1800,31 @@
     "title": "Mein Pflegeprofil"
   },
   {
+    "id": "species-profile-repropose",
+    "tab": "discover",
+    "parent": "/discover/species/*",
+    "account": "test2",
+    "path": "/discover?view=catalog",
+    "kind": "sheet",
+    "state": "many",
+    "steps": [
+      {
+        "role": "button",
+        "re": "^Hoya lacunosa"
+      },
+      {
+        "role": "button",
+        "name": "Erneut vorschlagen"
+      }
+    ],
+    "expect": {
+      "text": "Grund der Zurückweisung"
+    },
+    "route": "/discover/species/:id",
+    "layerFile": "catalog/species-page/repropose/repropose.tsx",
+    "title": "Art vorschlagen"
+  },
+  {
     "id": "collection-plants-care-profile",
     "account": "test2",
     "path": "/collection?view=plants",

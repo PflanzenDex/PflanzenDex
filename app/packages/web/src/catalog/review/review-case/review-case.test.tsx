@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { ERROR_TEXTS } from "@pflanzendex/core";
+import { ERROR_TEXTS, type ReviewEntry } from "@pflanzendex/core";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -18,6 +18,7 @@ import {
   list,
   response,
   server,
+  species,
   token,
 } from "../review.test-helpers";
 import { ReviewCasePage } from "./review-case";
@@ -527,5 +528,84 @@ describe("US-BES-10 a decided case", () => {
       ERROR_TEXTS["review.take_back_unavailable"],
     );
     expect(address()).toBe("/review/d1");
+  });
+});
+
+describe("US-BES-10 · Q-166 the history of a proposal that was proposed again", () => {
+  const rejected = {
+    caseId: "c0",
+    reason: "Quelle fehlt.\nBitte eine Quelle nennen.",
+    decidedAt: "2026-10-09T10:00:00Z",
+    previous: species({
+      id: "s-c1",
+      latinName: "Echeveria elegance",
+      germanName: "Elegante Echeverie",
+      source: null,
+      etiolationSigns: "Alte Rosette streckt sich.",
+    }),
+  } as unknown as ReviewEntry["history"][number];
+  const again = (content: Record<string, unknown> = {}) =>
+    entry({ history: [rejected] }, "proposal", "c1", {
+      latinName: "Echeveria elegans",
+      source: "RHS",
+      ...content,
+    });
+
+  it("US-BES-10 · Q-166 the earlier version shows its day, the reason and the rejected values, between Beschreibung and Entscheiden", async () => {
+    server(list([again()]));
+    show();
+    await screen.findByRole("region", { name: "Entscheiden" });
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+      "Angaben",
+      "Beschreibung",
+      "Frühere Fassung",
+      "Entscheiden",
+    ]);
+    const earlier = section("Frühere Fassung");
+    const value = (label: string) =>
+      within(earlier).getByText(label, { selector: "dt" }).nextElementSibling?.textContent;
+    expect(value("Erneut vorgeschlagen")).toBe("09.10.2026");
+    expect(value("Grund der Zurückweisung")).toBe("Quelle fehlt.\nBitte eine Quelle nennen.");
+    expect(value(FIELD_LABELS.latinName)).toBe("Echeveria elegance");
+    expect(value(FIELD_LABELS.germanName)).toBe("Elegante Echeverie");
+    expect(value(FIELD_LABELS.etiolationSigns)).toBe("Alte Rosette streckt sich.");
+    // The rejected version had no source: it says so (P-08), while the current one names its source.
+    expect(value(FIELD_LABELS.source)).toBe("unbekannt");
+    expect(within(section("Angaben")).getByText("RHS")).toBeTruthy();
+  });
+
+  it("US-BES-10 · Q-166 the earlier version is neutral: no warning colour, no decider, no button", async () => {
+    server(list([again()]));
+    show();
+    await screen.findByRole("region", { name: "Entscheiden" });
+    const earlier = section("Frühere Fassung");
+    expect(earlier.querySelector("[class*='warning']")).toBeNull();
+    expect(earlier.querySelector("[class*='destructive']")).toBeNull();
+    expect(within(earlier).queryByRole("button")).toBeNull();
+    expect(earlier.textContent).not.toMatch(/geprüft von|Prüfer|entschieden von/i);
+  });
+
+  it("US-BES-10 · Q-166 a case that was never proposed again has no section of history", async () => {
+    server(list([entry()]));
+    show();
+    await screen.findByRole("region", { name: "Entscheiden" });
+    expect(screen.queryByRole("region", { name: /Frühere Fassung/ })).toBeNull();
+  });
+
+  it("US-BES-10 · Q-166 several earlier versions are numbered, the oldest first", async () => {
+    const second = { ...rejected, reason: "Zweiter Grund.", decidedAt: "2026-10-10T08:00:00Z" };
+    server(list([entry({ history: [rejected, second] }, "proposal", "c1")]));
+    show();
+    await screen.findByRole("region", { name: "Entscheiden" });
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(headings).toEqual([
+      "Angaben",
+      "Beschreibung",
+      "Frühere Fassung 1 von 2",
+      "Frühere Fassung 2 von 2",
+      "Entscheiden",
+    ]);
+    expect(within(section("Frühere Fassung 2 von 2")).getByText("Zweiter Grund.")).toBeTruthy();
+    expect(within(section("Frühere Fassung 1 von 2")).getByText(/Quelle fehlt/)).toBeTruthy();
   });
 });

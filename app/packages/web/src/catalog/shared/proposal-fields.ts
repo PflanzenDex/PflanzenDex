@@ -1,4 +1,4 @@
-import type { Species } from "@pflanzendex/core";
+import type { SpeciesValues } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { ProposalFields } from "./schemas";
 import { FIELDS, UNKNOWN, difficultyText, dormancyPhase, growthText, levelText, lux } from "./text";
@@ -49,7 +49,7 @@ export interface FieldRow {
   /** The row shows "unbekannt" while its value is unknown (P-08); any other row shows only when it is filled. */
   readonly always: boolean;
   /** The value as text; `null` when it is empty. */
-  readonly text: (species: Species) => string | null;
+  readonly text: (species: SpeciesValues) => string | null;
 }
 
 const filled = (value: string | null): string | null =>
@@ -106,7 +106,10 @@ export const FIELD_ROWS: readonly FieldRow[] = [
   ),
 ];
 
-/** The text a row shows: its value, "unbekannt" for an unknown value of a row that always shows, otherwise `null` (P-08). */
-export function rowValue(fieldRow: FieldRow, species: Species): string | null {
+/**
+ * The text a row shows: its value, "unbekannt" for an unknown value of a row that always shows, otherwise `null` (P-08). The
+ * values are those of a species or of an earlier version of a rejected proposal (US-BES-10).
+ */
+export function rowValue(fieldRow: FieldRow, species: SpeciesValues): string | null {
   return fieldRow.text(species) ?? (fieldRow.always ? UNKNOWN : null);
 }
