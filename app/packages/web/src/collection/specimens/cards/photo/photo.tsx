@@ -53,6 +53,7 @@ export function Photo({
     <>
       <Button
         ref={opener}
+        {...viewer.thumb}
         type="button"
         variant="ghost"
         size="icon"
