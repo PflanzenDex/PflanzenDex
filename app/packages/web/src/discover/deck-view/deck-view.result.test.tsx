@@ -106,17 +106,17 @@ describe("US-ENT-04 · US-QS-32 one result line after a decision (F-0231)", () =
     expect(line()?.querySelector("i")?.textContent).toBe("Ficus lyrata");
   });
 
-  it("US-ENT-04 the room of the line (two text lines, a long name wraps) is reserved before the first decision, so no card moves when it appears", async () => {
+  it("US-ENT-04 the room of the line (three text lines, a long name wraps) is reserved before the first decision, so no card moves when it appears", async () => {
     setup();
     const before = line();
     expect(before).not.toBeNull();
     expect(before?.textContent).toBe("");
-    expect(before?.className).toContain("min-h-[2lh]");
+    expect(before?.className).toContain("min-h-[3lh]");
     await decide("Wünschen");
     await screen.findByRole("heading", { name: "Aloe vera" });
     // The same element holds the result: it was there, empty, and grows no new row.
     expect(line()).toBe(before);
-    expect(line()?.className).toContain("min-h-[2lh]");
+    expect(line()?.className).toContain("min-h-[3lh]");
   });
 
   it("US-ENT-04 SG-TOUCH-01 issue 2769 item 4 the line keeps 4 px of room below it, so 8 px stay between the hit area of 'Rückgängig' and the decision buttons when the line wraps", () => {
@@ -452,23 +452,23 @@ describe("US-QS-32 · SG-FEED-05 the reserved room of the line follows the text 
     spy.mockRestore();
   };
 
-  it("US-QS-32 at the normal text size the room is two lines, and at 200 % text four lines of the larger text, so the buttons do not move", () => {
+  it("US-QS-32 at the normal text size the room is three lines, and at 200 % text four lines of the larger text, so the buttons do not move", () => {
     at("16px", () => setup());
-    expect(line()?.className).toContain("min-h-[2lh]");
+    expect(line()?.className).toContain("min-h-[3lh]");
     expect(line()?.className).not.toContain("min-h-[4lh]");
     cleanup();
     at("32px", () => setup());
     expect(line()?.className).toContain("min-h-[4lh]");
-    expect(line()?.className).not.toContain("min-h-[2lh]");
+    expect(line()?.className).not.toContain("min-h-[3lh]");
   });
 
   it("US-QS-32 a text size that is raised after the deck has mounted raises the room too, and back", () => {
     setup();
-    expect(line()?.className).toContain("min-h-[2lh]");
+    expect(line()?.className).toContain("min-h-[3lh]");
     at("32px", () => act(() => void window.dispatchEvent(new Event("resize"))));
     expect(line()?.className).toContain("min-h-[4lh]");
     act(() => void window.dispatchEvent(new Event("resize")));
-    expect(line()?.className).toContain("min-h-[2lh]");
+    expect(line()?.className).toContain("min-h-[3lh]");
   });
 
   it("US-QS-32 the end card has the same room as the card, at 200 % text too", async () => {

@@ -61,11 +61,18 @@ export const NAMES_47 = [
 
 /**
  * The page frame of the phone, as `AppShell` builds it (US-QS-32, DS-58): the shell and `main` with its padding. The page
- * flows in it and scrolls as one view under the bars.
+ * flows in it and scrolls as one view under the bars. `width` is the width of the phone the story shows (360 or 393 px): the
+ * frame has it whatever the window is, so a run that does not apply the viewport of the story (the conformance opens every story
+ * in a window of 360 px) lays the deck out at the width the story names. The widths stay below the first breakpoint (`md`,
+ * 768 px), so the layout at that width in a narrower window is the one of a window of that width.
  */
-function PageFrame(props: { children: ReactNode }) {
+function PageFrame(props: { children: ReactNode; width?: number | undefined }) {
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-480 flex-col overflow-x-clip bg-background text-foreground md:flex-row">
+    <div
+      data-page-frame=""
+      style={props.width === undefined ? undefined : { width: props.width }}
+      className="mx-auto flex min-h-dvh w-full max-w-480 flex-col overflow-x-clip bg-background text-foreground md:flex-row"
+    >
       <div className="flex min-w-0 flex-1 flex-col">
         <main className="flex-1 px-4 pb-4 pt-4 md:px-6 md:pb-6 md:pt-6 xl:px-10 tall-window:pb-[var(--bar-reserve,calc(4rem+env(safe-area-inset-bottom)))]">
           <div className="mx-auto w-full max-w-180">
@@ -80,9 +87,9 @@ function PageFrame(props: { children: ReactNode }) {
 }
 
 /** The deck of three cards in the frame of the page; a decision is saved at once and can be taken back. */
-export function FramedDeck(props: { names?: readonly [string, string, string] }) {
+export function FramedDeck(props: { names?: readonly [string, string, string]; width?: number }) {
   return (
-    <PageFrame>
+    <PageFrame width={props.width}>
       <DeckView
         deck={deckOf(props.names)}
         onDecide={async (_species, decision) => ({

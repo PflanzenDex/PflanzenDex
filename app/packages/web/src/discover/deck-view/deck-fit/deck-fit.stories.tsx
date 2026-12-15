@@ -31,9 +31,11 @@ export const ResultLineAtLargeText: Story = {
   play: async ({ canvasElement }) => judgeResultLine(canvasElement, "large"),
 };
 
-// Long German names (33 to 48 characters, issue 2769 item 3, SG-FEED-05): the result line wraps to a second line, and the decision
-// row neither moves when the line comes and goes nor lies closer than 8 px to the hit area of "Rückgängig" (SG-TOUCH-01). The two
-// phone widths of the design check are 360 x 640 px and 393 x 852 px; the play fails when the window has another width.
+// Long German names (33 to 48 characters, issue 2769 item 3, SG-FEED-05): the result line wraps to a second or third line, and the
+// decision row neither moves when the line comes and goes nor lies closer than 8 px to the hit area of "Rückgängig" (SG-TOUCH-01).
+// The two phone widths of the design check are 360 x 640 px and 393 x 852 px. The frame of the story has the width itself (`width`),
+// because the conformance opens every story in a window of 360 px and does not apply the viewport of a story; the viewport below
+// only shows the story at its width in the catalog and in the browser test run, and the play fails when the frame has another width.
 const LARGE_PHONE = {
   parameters: {
     viewport: {
@@ -56,37 +58,37 @@ const largeText = () => {
 };
 
 export const LongNames33At360: Story = {
-  render: () => <FramedDeck names={NAMES_33} />,
-  play: async ({ canvasElement }) => judgeResultLine(canvasElement, "normal", { width: 360 }),
+  args: { names: NAMES_33, width: 360 },
+  play: async ({ canvasElement, args }) => judgeResultLine(canvasElement, "normal", args),
 };
 
 export const LongNames47At360: Story = {
-  render: () => <FramedDeck names={NAMES_47} />,
-  play: async ({ canvasElement }) => judgeResultLine(canvasElement, "normal", { width: 360 }),
+  args: { names: NAMES_47, width: 360 },
+  play: async ({ canvasElement, args }) => judgeResultLine(canvasElement, "normal", args),
 };
 
 export const LongNames33At393: Story = {
   ...LARGE_PHONE,
-  render: () => <FramedDeck names={NAMES_33} />,
-  play: async ({ canvasElement }) => judgeResultLine(canvasElement, "normal", { width: 393 }),
+  args: { names: NAMES_33, width: 393 },
+  play: async ({ canvasElement, args }) => judgeResultLine(canvasElement, "normal", args),
 };
 
 export const LongNames47At393: Story = {
   ...LARGE_PHONE,
-  render: () => <FramedDeck names={NAMES_47} />,
-  play: async ({ canvasElement }) => judgeResultLine(canvasElement, "normal", { width: 393 }),
+  args: { names: NAMES_47, width: 393 },
+  play: async ({ canvasElement, args }) => judgeResultLine(canvasElement, "normal", args),
 };
 
 // At 200 % text the row is pinned above the tab bar (owner decision 2026-12-04): the play checks that it does not move with the result.
 export const LongNames47AtLargeText360: Story = {
-  render: () => <FramedDeck names={NAMES_47} />,
+  args: { names: NAMES_47, width: 360 },
   beforeEach: largeText,
-  play: async ({ canvasElement }) => judgeResultLine(canvasElement, "large", { width: 360 }),
+  play: async ({ canvasElement, args }) => judgeResultLine(canvasElement, "large", args),
 };
 
 export const LongNames47AtLargeText393: Story = {
   ...LARGE_PHONE,
-  render: () => <FramedDeck names={NAMES_47} />,
+  args: { names: NAMES_47, width: 393 },
   beforeEach: largeText,
-  play: async ({ canvasElement }) => judgeResultLine(canvasElement, "large", { width: 393 }),
+  play: async ({ canvasElement, args }) => judgeResultLine(canvasElement, "large", args),
 };

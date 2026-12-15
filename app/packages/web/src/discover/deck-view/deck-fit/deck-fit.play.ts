@@ -43,8 +43,8 @@ async function waitForTextSize(canvas: HTMLElement, size: TextSize): Promise<voi
  * jump when the result comes), the line stands under the card, and its button is whole, 44 px and on top. At the normal size the
  * line also lies above the row, the hit area of "Rückgängig" keeps 8 px from the decision buttons (SG-TOUCH-01) and the frame does
  * not scroll. The decision row moves only as far as the card above it changes its height, whatever the length of the name: the
- * result adds nothing to it (SG-FEED-05, issue 2769 item 3). `width` is the window width the story asks for (360 or 393 px); the
- * play fails when the window has another one.
+ * result adds nothing to it (SG-FEED-05, issue 2769 item 3). `width` is the width of the phone the story asks for (360 or 393 px);
+ * the play fails when the page frame has another one.
  */
 export async function judgeResultLine(
   canvas: HTMLElement,
@@ -53,12 +53,7 @@ export async function judgeResultLine(
 ): Promise<void> {
   const first = frontCard(canvas);
   if (!hasLayout(first)) return;
-  // A story that names its width must run at it: a viewport that is not applied would pass a measure at the wrong size.
-  if (options.width !== undefined)
-    check(
-      window.innerWidth === options.width,
-      `the story runs at ${options.width} px wide, the window is ${window.innerWidth} px wide`,
-    );
+  if (options.width !== undefined) judgeFrameWidth(canvas, options.width);
   await waitForTextSize(canvas, size);
   await settle();
   const wish = must(
@@ -112,6 +107,18 @@ export async function judgeResultLine(
       frontCard(canvas).closest("[data-scroll-region]") === null,
       "the deck is no scroll region: the page scrolls as one view (DS-61)",
     );
+}
+
+/**
+ * A story that names its width must run at it: the page frame has the width of the phone, whatever the window is (the conformance
+ * opens every story in a window of 360 px), so a story that forgot its width would pass a measure at the wrong size.
+ */
+function judgeFrameWidth(canvas: HTMLElement, width: number): void {
+  const box = boxOf(must(canvas.querySelector("[data-page-frame]"), "the page frame"));
+  check(
+    Math.abs(box.right - box.left - width) <= TOLERANCE,
+    `the story runs at ${width} px wide, the page frame is ${box.right - box.left} px wide`,
+  );
 }
 
 /**

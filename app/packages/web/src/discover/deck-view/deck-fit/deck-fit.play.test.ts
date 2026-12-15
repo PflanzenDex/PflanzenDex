@@ -54,6 +54,7 @@ function deck() {
   const wish = document.createElement("button");
   const undo = document.createElement("button");
   line.setAttribute("data-decision-line", "");
+  frame.setAttribute("data-page-frame", "");
   hidden.setAttribute("aria-hidden", "true");
   wish.textContent = "Wünschen";
   undo.textContent = "Rückgängig";
@@ -285,18 +286,33 @@ describe("US-ENT-04 · US-QS-15 · the result line of the Entdecken deck: the pl
     );
   });
 
-  it("US-ENT-04 issue 2769 item 3 a story that asks for 393 px but runs in another window fails: a viewport that is not applied passes no measure", async () => {
+  it("US-ENT-04 issue 2769 item 3 a story that asks for 393 px but whose page frame is 360 px wide fails: a width that is not applied passes no measure", async () => {
     const { canvas } = deck();
-    vi.stubGlobal("innerWidth", 360);
     await expect(judgeResultLine(canvas, "normal", { width: 393 })).rejects.toThrow(
-      "play: the story runs at 393 px wide, the window is 360 px wide",
+      "play: the story runs at 393 px wide, the page frame is 360 px wide",
     );
   });
 
-  it("US-ENT-04 issue 2769 item 3 a story whose width matches the window passes", async () => {
-    const { canvas } = deck();
-    vi.stubGlobal("innerWidth", 393);
+  it("US-ENT-04 issue 2769 item 3 a story whose page frame has the width it asks for passes, whatever the window is", async () => {
+    const { canvas, frame } = deck();
+    // The conformance opens the story in a window of 360 px; the frame has the 393 px of the story itself.
+    vi.stubGlobal("innerWidth", 360);
+    boxes.set(frame, at(0, 640, 0, 393));
     await expect(judgeResultLine(canvas, "normal", { width: 393 })).resolves.toBeUndefined();
+  });
+
+  it("US-ENT-04 issue 2769 item 3 a frame that is half a pixel off its width passes: sub-pixel rounding is no other width", async () => {
+    const { canvas, frame } = deck();
+    boxes.set(frame, at(0, 640, 0, 360.5));
+    await expect(judgeResultLine(canvas, "normal", { width: 360 })).resolves.toBeUndefined();
+  });
+
+  it("US-ENT-04 issue 2769 item 3 a story that names a width but has no page frame fails and names what is missing", async () => {
+    const { canvas, frame } = deck();
+    frame.removeAttribute("data-page-frame");
+    await expect(judgeResultLine(canvas, "normal", { width: 360 })).rejects.toThrow(
+      "play: the page frame is missing",
+    );
   });
 
   it("US-ENT-04 a line that starts above the end of the card fails and names both positions", async () => {

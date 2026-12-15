@@ -30,11 +30,15 @@ const SENTENCE = {
 /**
  * The result of the last decision in one line under the card, with its "Rückgängig" while the undo window is open
  * (F-0231, SG-FEED-03, US-ENT-04): "{Name} auf der Wunschliste · Rückgängig", "{Name} verworfen · Rückgängig" or "{Name}
- * übersprungen" (a "Später" writes nothing, so it has nothing to take back). The room of two text lines is reserved from the
+ * übersprungen" (a "Später" writes nothing, so it has nothing to take back). The room of three text lines is reserved from the
  * first card on, so a result moves nothing (SG-FEED-05): a long name with its words wraps to a second line at 360 px (measured:
- * with one reserved line the card of 407 px became 387 px when the result came, and grew back when it went); the button keeps
- * its 44 px hit area through `LINE_HIT`. At 200 % text the same words wrap to three or four lines (measured by the lead: 120 to
- * 160 px), so the room follows the text size: four lines at large text, and the buttons below do not move (`large`, issue 1989).
+ * with one reserved line the card of 407 px became 387 px when the result came, and grew back when it went). A name of 47
+ * characters (the design check asks for 33 to 48, issue 2769 item 3) with "auf der Wunschliste" and "Rückgängig" is 548 to 616 px
+ * wide at 15 px in the fonts of the browsers that run the catalog, and the column is 328 px: it fills two lines and wraps to a
+ * third as soon as the font is a little wider or a word does not fit the end of a line (measured: two lines in Figtree and
+ * Liberation Sans, three in IPAGothic, where the row moved by 20 px), so two lines of room are too few. The button keeps its 44 px
+ * hit area through `LINE_HIT`. At 200 % text the same words wrap to three or four lines (measured by the lead: 120 to 160 px),
+ * so the room follows the text size: four lines at large text, and the buttons below do not move (`large`, issue 1989).
  * The line lies above the stack and above the decision row (`z-20`, the row is `z-10`), so neither covers the button. It never takes
  * the focus (the next card's heading has it, SC 2.4.3): the button is the next stop of the keyboard after the card, and a
  * screen reader hears the result once from the shared live region, not from the line. The button is named by its visible
@@ -54,7 +58,7 @@ export function DecisionLine(props: {
       className={cn(
         "relative z-20 text-center text-sm",
         ROOM_BELOW,
-        props.large ? "min-h-[4lh]" : "min-h-[2lh]",
+        props.large ? "min-h-[4lh]" : "min-h-[3lh]",
       )}
     >
       {result && <Result result={result} onUndo={props.onUndo} />}
