@@ -15,9 +15,10 @@ import { NewCode } from "./new-code/new-code";
 const t = texts(partsTable);
 
 const STATUS_TEXT: Record<InvitationStatus, string> = {
-  open: "offen",
-  redeemed: "eingelöst",
-  expired: "abgelaufen",
+  open: t("status.open"),
+  redeemed: t("status.redeemed"),
+  withdrawn: t("status.withdrawn"),
+  expired: t("status.expired"),
 };
 
 /** Invitations per page of the list in its layer (starting value, assumption; US-QS-15). */

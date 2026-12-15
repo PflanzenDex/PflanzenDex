@@ -10,5 +10,9 @@
   "code.copied": "Kopiert",
   "code.copyFailed": "Kopieren nicht möglich. Markiere den Code und kopiere ihn von Hand.",
   "code.copiedAnnounce": "Der Code liegt in der Zwischenablage.",
-  "invitations.none": "Noch keine Einladung erstellt. Erstelle oben einen Code."
+  "invitations.none": "Noch keine Einladung erstellt. Erstelle oben einen Code.",
+  "status.open": "offen",
+  "status.redeemed": "eingelöst",
+  "status.withdrawn": "zurückgezogen",
+  "status.expired": "abgelaufen"
 }

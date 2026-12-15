@@ -25,6 +25,7 @@ const overview = (over: Partial<OperatorOverview> = {}): OperatorOverview => ({
   costPerUser: { known: false, reason: "no_figure" },
   invitationOnly: false,
   invitations: [],
+  invitationTotal: 0,
   ...over,
 });
 
@@ -123,6 +124,7 @@ describe("US-ACC-05 operator area: counts, no content", () => {
           createdAt: "2026-10-04T10:00:00.000Z",
           expiresAt: "2026-10-11T10:00:00.000Z",
           redeemedAt: null,
+          withdrawnAt: null,
           status: "open",
         },
       ],
@@ -449,6 +451,7 @@ describe("US-ACC-05 invitation codes", () => {
           createdAt: "2026-10-04T10:00:00.000Z",
           expiresAt: "2026-10-11T10:00:00.000Z",
           redeemedAt: null,
+          withdrawnAt: null,
           status: "open",
         },
         {
@@ -456,6 +459,7 @@ describe("US-ACC-05 invitation codes", () => {
           createdAt: "2026-10-03T10:00:00.000Z",
           expiresAt: "2026-10-10T10:00:00.000Z",
           redeemedAt: "2026-10-04T08:00:00.000Z",
+          withdrawnAt: null,
           status: "redeemed",
         },
         {
@@ -463,6 +467,7 @@ describe("US-ACC-05 invitation codes", () => {
           createdAt: "2026-09-01T10:00:00.000Z",
           expiresAt: "2026-09-08T10:00:00.000Z",
           redeemedAt: null,
+          withdrawnAt: null,
           status: "expired",
         },
       ],
@@ -496,6 +501,7 @@ describe("US-ACC-05 invitation codes", () => {
           createdAt: "2026-10-04T10:00:00.000Z",
           expiresAt: "2026-10-11T12:00:00.000Z",
           redeemedAt: null,
+          withdrawnAt: null,
           status: "open",
         },
       ],
@@ -524,6 +530,7 @@ describe("US-ACC-05 US-QS-32 the new code: one line, share or copy (fixture code
     createdAt: "2026-10-04T10:00:00.000Z",
     expiresAt: "2026-10-11T10:00:00.000Z",
     redeemedAt: null,
+    withdrawnAt: null,
   };
   const copied = "Kopiert";
   const hand = "Kopieren nicht möglich. Markiere den Code und kopiere ihn von Hand.";
@@ -687,6 +694,7 @@ describe("US-QS-15 operator overview: one row per topic, each a layer", () => {
         createdAt: "2026-10-04T10:00:00.000Z",
         expiresAt: "2026-10-11T10:00:00.000Z",
         redeemedAt: null,
+        withdrawnAt: null,
         status: "open" as const,
       })),
     });
@@ -1101,6 +1109,7 @@ describe("US-QS-15 SG-TYPE-05 the lines of the operator area break only between 
           createdAt: "2026-10-04T10:00:00.000Z",
           expiresAt: "2026-10-11T10:00:00.000Z",
           redeemedAt: null,
+          withdrawnAt: null,
           status: "open",
         },
       ],
@@ -1123,6 +1132,7 @@ describe("US-QS-15 SG-TYPE-05 the lines of the operator area break only between 
           createdAt: "2026-10-03T10:00:00.000Z",
           expiresAt: "2026-10-10T10:00:00.000Z",
           redeemedAt: "2026-10-04T08:00:00.000Z",
+          withdrawnAt: null,
           status: "redeemed",
         },
       ],
