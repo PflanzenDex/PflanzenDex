@@ -10,7 +10,9 @@ import {
   specimenCards,
   specimenLoad,
   specimenRestore,
+  specimenSetArchiveReason,
   specimenList,
+  type ArchiveReasonStore,
 } from "../index";
 import { SpeciesStub, InMemorySpecimens, testSpecies } from "../shared/test-helpers";
 
@@ -21,7 +23,22 @@ const ben = { userId: "ben" };
 // 2026-10-02 23:30 UTC: already 3 October in Berlin, still 2 October in New York (NFR-08)
 const NOW = new Date("2026-10-02T23:30:00Z");
 
-let specimens: InMemorySpecimens;
+/** The in-memory specimens plus the port of the reason (issue 1977); the real adapter is one SQL statement in `db`. */
+class InMemoryReasons extends InMemorySpecimens implements ArchiveReasonStore {
+  async setArchivedReason(userId: string, id: string, reason: string | null) {
+    const i = this.rows.findIndex((z) => z.userId === userId && z.id === id);
+    const row = this.rows[i];
+    if (!row) return "not_found" as const;
+    if (row.status !== "archived") return "not_archived" as const;
+    if (row.archivedReason !== reason) this.writes += 1;
+    this.rows[i] = { ...row, archivedReason: reason };
+    const { userId: owner, ...without } = this.rows[i];
+    void owner;
+    return without;
+  }
+}
+
+let specimens: InMemoryReasons;
 let idem: InMemoryIdempotencyStore;
 let counter = 0;
 const species = new SpeciesStub([{ species: testSpecies(SPECIES) }]);
@@ -60,7 +77,7 @@ const restore = (id: string, context: { userId: string | null } = anna) =>
 const errorCode = (r: Awaited<ReturnType<typeof archive>>) => !r.ok && r.error.code;
 
 beforeEach(() => {
-  specimens = new InMemorySpecimens();
+  specimens = new InMemoryReasons();
   idem = new InMemoryIdempotencyStore();
 });
 
@@ -265,5 +282,167 @@ describe("US-BES-07 archived specimens are missing from lists, but stay viewable
     expect(cards.map((k) => k.id)).toEqual([da.id]);
     expect(measurements.calls[0]?.ids).toEqual([da.id]);
     expect(treatments.calls[0]?.ids).toEqual([da.id]);
+  });
+});
+
+// US-BES-07 · issue 1977: the archive names no reason (P-08); the keeper sets it later on the archived plant.
+const setReason = (
+  id: string,
+  input: Record<string, unknown> = {},
+  opt: { context?: { userId: string | null }; key?: string } = {},
+) =>
+  execute(
+    specimenSetArchiveReason({ specimens }),
+    { idempotency: idem },
+    {
+      context: opt.context ?? anna,
+      input: { specimenId: id, reason: "verkauft", ...input },
+      idempotencyKey: opt.key ?? `k${++counter}`,
+    },
+  );
+const archivedWithoutReason = async (userId = "anna", name = "Bogenhanf") => {
+  const e = await create(userId, name);
+  await archive(e.id, { reason: undefined }, { userId });
+  return e;
+};
+
+describe("US-BES-07 · #1977 set the reason of an archived specimen later", () => {
+  it("sets the reason on a plant that was archived without one, and nothing else changes", async () => {
+    const e = await archivedWithoutReason();
+    const r = await setReason(e.id, { reason: "verkauft" });
+    expect(r.ok && r.value).toMatchObject({
+      id: e.id,
+      status: "archived",
+      archivedAt: "2026-10-03",
+      archivedReason: "verkauft",
+    });
+    expect(specimens.rows[0]).toMatchObject({ name: "Bogenhanf", caughtAt: "2026-09-01" });
+  });
+
+  it.each([...ARCHIVED_REASONS, "anderer Grund", "Gegen Nachbars Katze getauscht"])(
+    'US-BES-07 · #1977: the reason "%s" is stored like this',
+    async (reason) => {
+      const e = await archivedWithoutReason();
+      const r = await setReason(e.id, { reason });
+      expect(r.ok && r.value.archivedReason).toBe(reason);
+    },
+  );
+
+  it("changes a reason the keeper set before, as often as they like", async () => {
+    const e = await archivedWithoutReason();
+    await setReason(e.id, { reason: "verkauft" });
+    const r = await setReason(e.id, { reason: "verschenkt" });
+    expect(r.ok && r.value.archivedReason).toBe("verschenkt");
+  });
+
+  it("changes the reason of the archive too, the first reason is not final", async () => {
+    const e = await create("anna", "Bogenhanf");
+    await archive(e.id, { reason: "eingegangen" });
+    const r = await setReason(e.id, { reason: "abgegeben" });
+    expect(r.ok && r.value.archivedReason).toBe("abgegeben");
+  });
+
+  it.each([
+    ["null", { reason: null }],
+    ["no reason", { reason: undefined }],
+  ])("clears the reason with %s: the archive says unknown again (P-08)", async (_n, given) => {
+    const e = await archivedWithoutReason();
+    await setReason(e.id, { reason: "verkauft" });
+    const r = await setReason(e.id, given);
+    expect(r.ok && r.value.archivedReason).toBeNull();
+    expect((await specimenArchived({ specimens, species }, "anna"))[0]?.archivedReason).toBe("");
+  });
+
+  it("strips whitespace from the reason", async () => {
+    const e = await archivedWithoutReason();
+    const r = await setReason(e.id, { reason: "  verkauft  " });
+    expect(r.ok && r.value.archivedReason).toBe("verkauft");
+  });
+
+  it.each([
+    ["an empty reason", { reason: "   " }],
+    ["a reason that is too long", { reason: "x".repeat(251) }],
+    ["a reason that is no text", { reason: 7 }],
+    ["an invalid specimen id", { specimenId: "pot" }],
+  ])("%s is rejected and writes nothing", async (_n, deviation) => {
+    const e = await archivedWithoutReason();
+    const before = specimens.writes;
+    const r = await setReason(e.id, deviation);
+    expect(errorCode(r)).toBe("input.invalid");
+    expect(specimens.writes).toBe(before);
+    expect(specimens.rows[0]?.archivedReason).toBeNull();
+  });
+
+  it("a specimen that is not archived is refused and keeps no reason", async () => {
+    const e = await create("anna", "Bogenhanf");
+    const before = specimens.writes;
+    expect(errorCode(await setReason(e.id))).toBe("specimen.not_archived");
+    expect(specimens.writes).toBe(before);
+    expect(specimens.rows[0]?.archivedReason ?? null).toBeNull();
+  });
+
+  it("an unknown specimen is specimen.not_found", async () => {
+    const r = await setReason("99999999-9999-4999-8999-999999999999");
+    expect(errorCode(r)).toBe("specimen.not_found");
+  });
+
+  it("restoring deletes the reason, and a restored plant takes none (nothing stale, P-10)", async () => {
+    const e = await archivedWithoutReason();
+    await setReason(e.id, { reason: "verkauft" });
+    await restore(e.id);
+    expect(specimens.rows[0]).toMatchObject({ status: "plant", archivedReason: null });
+    expect(errorCode(await setReason(e.id))).toBe("specimen.not_archived");
+  });
+
+  it("without sign-in nothing is written", async () => {
+    const e = await archivedWithoutReason();
+    const before = specimens.writes;
+    const r = await setReason(e.id, {}, { context: { userId: null } });
+    expect(errorCode(r)).toBe("access.not_signed_in");
+    expect(specimens.writes).toBe(before);
+  });
+
+  it("US-QS-03: the same call twice (the key repeated) writes once and answers the same", async () => {
+    const e = await archivedWithoutReason();
+    const before = specimens.writes;
+    const first = await setReason(e.id, { reason: "verkauft" }, { key: "same" });
+    const second = await setReason(e.id, { reason: "verkauft" }, { key: "same" });
+    expect(second).toEqual(first);
+    expect(specimens.writes - before).toBe(1);
+  });
+
+  it("the same reason again with a new key is a no-op that writes nothing", async () => {
+    const e = await archivedWithoutReason();
+    await setReason(e.id, { reason: "verkauft" });
+    const before = specimens.writes;
+    const r = await setReason(e.id, { reason: "verkauft" });
+    expect(r.ok && r.value.archivedReason).toBe("verkauft");
+    expect(specimens.writes).toBe(before);
+  });
+});
+
+describe("US-BES-07 · #1977 set the reason: Mandantentrennung (P-04)", () => {
+  it("a foreign archived specimen keeps its reason and looks like an unknown one", async () => {
+    const annas = await archivedWithoutReason("anna", "Annas Topf");
+    const foreign = await setReason(annas.id, { reason: "verkauft" }, { context: ben });
+    const unknown = await setReason(
+      "99999999-9999-4999-8999-999999999999",
+      { reason: "verkauft" },
+      { context: ben },
+    );
+    expect(errorCode(foreign)).toBe("specimen.not_found");
+    expect(!foreign.ok && !unknown.ok && foreign.error).toEqual(!unknown.ok ? unknown.error : null);
+    expect(specimens.rows[0]?.archivedReason).toBeNull();
+  });
+
+  it("each account sets the reason of its own plants only", async () => {
+    const annas = await archivedWithoutReason("anna", "Annas Topf");
+    const bens = await archivedWithoutReason("ben", "Bens Topf");
+    await setReason(annas.id, { reason: "verkauft" });
+    await setReason(bens.id, { reason: "abgegeben" }, { context: ben });
+    const name = (userId: string) =>
+      specimenArchived({ specimens, species }, userId).then((l) => l[0]?.archivedReason);
+    expect(await name("anna")).toBe("verkauft");
+    expect(await name("ben")).toBe("abgegeben");
   });
 });

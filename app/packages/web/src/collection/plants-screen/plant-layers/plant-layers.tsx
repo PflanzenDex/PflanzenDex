@@ -29,6 +29,7 @@ function ArchiveLayer(props: LayerProps) {
           onRestore={props.onRestore}
           {...(props.onUndoRestore ? { onUndo: props.onUndoRestore } : {})}
           onCatchDate={(e) => props.onArchivedCatchDate(e)}
+          {...(props.onArchiveReason ? { onReason: props.onArchiveReason } : {})}
         />
       )}
     </LayerSheet>

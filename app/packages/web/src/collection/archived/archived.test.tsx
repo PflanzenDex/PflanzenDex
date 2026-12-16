@@ -6,7 +6,7 @@ import { MemoryRouter, useLocation, useNavigate, type InitialEntry } from "react
 import { findCardButton, openArchive, plantPage } from "../specimens/tests/plants-test-helpers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FORM_KINDS, formOf } from "../plants-screen/plant-layers/plant-forms/address/form-address";
-import { archiveSpecimen, loadArchived, restoreSpecimen } from "./archived-api";
+import { archiveSpecimen, loadArchived, restoreSpecimen, setArchivedReason } from "./archived-api";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { CollectionPage } from "../collection-page/collection-page";
 import { ARCHIVE_LAYER } from "../plants-screen/plant-layers/layer-ids";
@@ -72,6 +72,13 @@ function fakeServer(
   /** The archive takes the card out of the cards and into the archive; the restore puts it back. */
   const change = (path: string, body: Record<string, unknown>) => {
     const id = path.split("/")[2] ?? "";
+    if (path.endsWith("/archive-reason")) {
+      // The reason of an archived plant, set later: an empty reason clears it, as the server stores none (US-BES-07, issue 1977).
+      const at = archived.findIndex((a) => a.id === id);
+      const found = archived[at];
+      if (found) archived[at] = { ...found, archivedReason: String(body["reason"] ?? "") };
+      return;
+    }
     if (path.endsWith("/archive")) {
       const at = cards.findIndex((k) => k.id === id);
       const [gone] = at < 0 ? [] : cards.splice(at, 1);
@@ -200,6 +207,29 @@ describe("US-BES-07 client of the archive API", () => {
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
     expect((init?.headers as Record<string, string>)["Idempotency-Key"]).toBeTruthy();
+  });
+
+  it("US-BES-07 · #1977 sets the reason later on the reason route with bearer token and replay-protection key; the empty reason is null", async () => {
+    const fetchFn = vi.fn<typeof fetch>(async () => response(200, {}));
+    await setArchivedReason(
+      "http://api",
+      "tok",
+      { id: "e1", reason: "verkauft" },
+      { fetchFn, key: "key-1" },
+    );
+    await setArchivedReason(
+      "http://api",
+      "tok",
+      { id: "e1", reason: null },
+      { fetchFn, key: "key-2" },
+    );
+    const [first, second] = fetchFn.mock.calls;
+    expect(String(first?.[0])).toBe("http://api/specimens/e1/archive-reason");
+    expect(first?.[1]?.method).toBe("POST");
+    expect(JSON.parse(String(first?.[1]?.body))).toEqual({ reason: "verkauft" });
+    expect((first?.[1]?.headers as Record<string, string>)["Authorization"]).toBe("Bearer tok");
+    expect((first?.[1]?.headers as Record<string, string>)["Idempotency-Key"]).toBe("key-1");
+    expect(JSON.parse(String(second?.[1]?.body))).toEqual({ reason: null });
   });
 
   it("a server error stays an error with code (P-10)", async () => {
@@ -502,21 +532,27 @@ describe("US-BES-07 archive and restore", () => {
     expect(plain(unnamed)).toContain("Art unbekannt · archiviert am 02.10.2026");
   });
 
-  it("US-BES-07 · #1977 · US-QS-32 an entry archived in one tap has no reason: the row shows none and invents none (P-08)", async () => {
+  it('US-BES-07 · #1977 · US-QS-32 an entry archived in one tap has no reason: the row says "Grund unbekannt" and invents none (P-08)', async () => {
     fakeServer({ startArchived: [entry({ archivedReason: "" })] });
     render(page());
     await openArchive();
     const archived = await screen.findByRole("region", { name: "Archiv" });
-    expect(plain(archived)).toContain("archiviert am 02.10.2026");
-    expect(archived.textContent).not.toContain("Grund");
+    expect(plain(archived)).toContain("archiviert am 02.10.2026 · Grund unbekannt");
+    expect(archived.textContent).not.toContain("Grund: ");
+    // The control starts empty: it names no reason the keeper did not give.
+    const control = within(archived).getByRole("combobox", { name: "Grund angeben: Alter Ficus" });
+    expect((control as HTMLSelectElement).value).toBe("");
   });
 
-  it("US-BES-07 · #1977 · US-QS-32 an entry whose reason is only blanks shows no reason either (P-08)", async () => {
+  it("US-BES-07 · #1977 · US-QS-32 an entry whose reason is only blanks reads as no reason either (P-08)", async () => {
     fakeServer({ startArchived: [entry({ archivedReason: "   " })] });
     render(page());
     await openArchive();
     const archived = await screen.findByRole("region", { name: "Archiv" });
-    expect(archived.textContent).not.toContain("Grund");
+    expect(plain(archived)).toContain("Grund unbekannt");
+    expect(archived.textContent).not.toContain("Grund: ");
+    const control = within(archived).getByRole("combobox", { name: "Grund angeben: Alter Ficus" });
+    expect((control as HTMLSelectElement).value).toBe("");
   });
 
   it("US-BES-11 an archive entry offers the catch date correction; it posts the new date and says what changed (P-09)", async () => {
@@ -708,5 +744,151 @@ describe("US-QS-32 · SG-FEED-01 · SG-FEED-03 a restore from the archive leaves
     await tapRestore();
     expect(await restoreUndo()).toBeTruthy();
     expect(screen.queryByText("Das Archiv ist leer")).toBeNull();
+  });
+});
+
+/** The select "Grund angeben" of an archive row, by the name of its plant. */
+const reasonControl = async (name = "Alter Ficus") =>
+  (await screen.findByRole("combobox", { name: `Grund angeben: ${name}` })) as HTMLSelectElement;
+const liveText = () => document.querySelector('[aria-live="polite"]')?.textContent ?? "";
+
+describe("US-BES-07 · #1977 the reason of an archived plant is set later with „Grund angeben“ (P-08)", () => {
+  it('US-BES-07 the row offers "Grund angeben" with the placeholder first and the six reasons, "anderer Grund" last', async () => {
+    fakeServer({ startArchived: [entry({ archivedReason: "" })] });
+    render(page());
+    await openArchive();
+    const control = await reasonControl();
+    expect(Array.from(control.options).map((o) => o.textContent)).toEqual([
+      "Grund wählen (optional)",
+      "eingegangen",
+      "abgegeben",
+      "getauscht",
+      "verschenkt",
+      "verkauft",
+      "anderer Grund",
+    ]);
+    expect(control.value).toBe("");
+  });
+
+  it("US-BES-07 · SG-FEED-04 a chosen reason is saved at once, the row shows it and the live region says it once, no toast", async () => {
+    const { posts } = fakeServer({ startArchived: [entry({ archivedReason: "" })] });
+    render(page());
+    await openArchive();
+    await userEvent.selectOptions(await reasonControl(), "verkauft");
+    await vi.waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]).toMatchObject({
+      path: "/specimens/e9/archive-reason",
+      body: { reason: "verkauft" },
+    });
+    expect(posts[0]?.key).toBeTruthy();
+    const archived = await screen.findByRole("region", { name: "Archiv" });
+    await waitFor(() =>
+      expect(plain(archived)).toContain("archiviert am 02.10.2026 · Grund: verkauft"),
+    );
+    expect(plain(archived)).not.toContain("Grund unbekannt");
+    expect((await reasonControl()).value).toBe("verkauft");
+    await waitFor(() =>
+      expect(liveText()).toContain("Grund für „Alter Ficus“ gespeichert: verkauft."),
+    );
+    expect(toastText()).toBe("");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(posts).toHaveLength(1);
+  });
+
+  it('US-BES-07 "anderer Grund" is stored as that text: it names a reason without making one up', async () => {
+    const { posts } = fakeServer({ startArchived: [entry({ archivedReason: "" })] });
+    render(page());
+    await openArchive();
+    await userEvent.selectOptions(await reasonControl(), "anderer Grund");
+    await vi.waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]?.body).toEqual({ reason: "anderer Grund" });
+    await waitFor(() => expect(plain(document.body)).toContain("Grund: anderer Grund"));
+  });
+
+  it("US-BES-07 a changed pick is a new write (a new key); the same pick sends the same key", async () => {
+    const { posts } = fakeServer({ startArchived: [entry({ archivedReason: "" })] });
+    render(page());
+    await openArchive();
+    await userEvent.selectOptions(await reasonControl(), "getauscht");
+    await vi.waitFor(() => expect(posts).toHaveLength(1));
+    await userEvent.selectOptions(await reasonControl(), "verschenkt");
+    await vi.waitFor(() => expect(posts).toHaveLength(2));
+    expect(posts.map((p) => p.body["reason"])).toEqual(["getauscht", "verschenkt"]);
+    expect(posts[0]?.key).not.toBe(posts[1]?.key);
+    await waitFor(() => expect(plain(document.body)).toContain("Grund: verschenkt"));
+  });
+
+  it('US-BES-07 the placeholder clears the reason again: the row says "Grund unbekannt" and the live region says it was removed', async () => {
+    const { posts } = fakeServer({ startArchived: [entry()] });
+    render(page());
+    await openArchive();
+    const control = await reasonControl();
+    expect(control.value).toBe("eingegangen");
+    await userEvent.selectOptions(control, "Grund wählen (optional)");
+    await vi.waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]).toMatchObject({
+      path: "/specimens/e9/archive-reason",
+      body: { reason: null },
+    });
+    await waitFor(() => expect(plain(document.body)).toContain("· Grund unbekannt"));
+    expect((await reasonControl()).value).toBe("");
+    await waitFor(() => expect(liveText()).toContain("Grund für „Alter Ficus“ entfernt."));
+  });
+
+  it("US-BES-07 · P-10 a reason the API or the AI wrote as free text is shown as an entry of the control, not hidden", async () => {
+    fakeServer({ startArchived: [entry({ archivedReason: "an die Nachbarin" })] });
+    render(page());
+    await openArchive();
+    const control = await reasonControl();
+    expect(control.value).toBe("an die Nachbarin");
+    expect(Array.from(control.options).map((o) => o.textContent)).toContain("an die Nachbarin");
+    expect(plain(document.body)).toContain("Grund: an die Nachbarin");
+  });
+
+  it("US-BES-07 · SG-FEED-01 · P-10 a refused write is an alert at the row with the text of its code; the control shows the stored reason again", async () => {
+    const { posts } = fakeServer({
+      startArchived: [entry({ archivedReason: "" })],
+      archivedError: refused("specimen.not_archived", "Nicht archiviert."),
+    });
+    render(page());
+    await openArchive();
+    await userEvent.selectOptions(await reasonControl(), "verkauft");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("ist nicht archiviert");
+    expect(alert.closest("li")?.textContent).toContain("Alter Ficus");
+    expect(toastText()).toBe("");
+    expect(liveText()).not.toContain("gespeichert");
+    await waitFor(async () => expect((await reasonControl()).value).toBe(""));
+    expect(plain(screen.getByRole("region", { name: "Archiv" }))).toContain("Grund unbekannt");
+    expect(posts).toHaveLength(1);
+  });
+
+  it("US-BES-07 · P-10 the next pick clears the old refusal of the row", async () => {
+    const server: Parameters<typeof fakeServer>[0] = {
+      startArchived: [entry({ archivedReason: "" })],
+      archivedError: refused("specimen.not_archived", "Nicht archiviert."),
+    };
+    fakeServer(server);
+    render(page());
+    await openArchive();
+    await userEvent.selectOptions(await reasonControl(), "verkauft");
+    await screen.findByRole("alert");
+    delete server.archivedError;
+    await userEvent.selectOptions(await reasonControl(), "verkauft");
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    await waitFor(() => expect(plain(document.body)).toContain("Grund: verkauft"));
+  });
+
+  it("US-BES-07 restoring an entry with a reason still works from the same row", async () => {
+    const { posts } = fakeServer({ startArchived: [entry({ id: "e1", name: "Bogenhanf" })] });
+    render(page());
+    await openArchive();
+    await userEvent.selectOptions(await reasonControl("Bogenhanf"), "abgegeben");
+    await vi.waitFor(() => expect(posts).toHaveLength(1));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Wiederherstellen: Bogenhanf" }),
+    );
+    await vi.waitFor(() => expect(posts).toHaveLength(2));
+    expect(posts[1]?.path).toBe("/specimens/e1/restore");
   });
 });

@@ -1,0 +1,13 @@
+{
+  "label": "Grund angeben",
+  "labelFor": "Grund angeben: {name}",
+  "placeholder": "Grund wählen (optional)",
+  "option.eingegangen": "eingegangen",
+  "option.abgegeben": "abgegeben",
+  "option.getauscht": "getauscht",
+  "option.verschenkt": "verschenkt",
+  "option.verkauft": "verkauft",
+  "option.other": "anderer Grund",
+  "known": "Grund: {reason}",
+  "unknown": "Grund unbekannt"
+}

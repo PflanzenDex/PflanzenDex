@@ -6,7 +6,6 @@
   "notFoundCause": "Zu diesem Etikett gibt es in deinem Konto keine Pflanze. Vielleicht wurde sie gelöscht, oder das Etikett gehört zu einem anderen Konto.",
   "addPlant": "Pflanze anlegen",
   "archivedOn": "Archiviert am {date}",
-  "reason": "Grund: {reason}",
   "caughtOn": "Fangdatum: {date}",
   "caughtUnknown": "Fangdatum: unbekannt",
   "restore": "Pflanze wiederherstellen",

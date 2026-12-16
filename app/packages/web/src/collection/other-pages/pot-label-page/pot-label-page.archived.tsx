@@ -1,12 +1,17 @@
+import { useCallback, useState } from "react";
 import type { Specimen } from "@pflanzendex/core";
-import { RefusalClose } from "@/shared/patterns/states/banner/banner";
-import { entityRun, useInvalidate, useWriteAction } from "@/shared/data";
-import { errorText } from "@/shared/lib/error-text";
+import { Banner, RefusalClose } from "@/shared/patterns/states/banner/banner";
+import { entityRun, useInvalidate, useWriteAction, type ApiError } from "@/shared/data";
+import { errorText, refusalText } from "@/shared/lib/error-text";
+import { useSay } from "@/shared/platform/announcer/use-say";
 import { UNKNOWN, dateText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { Button } from "@/shared/ui/button";
+import { ArchiveReasonSelect } from "../../archived/archive-reason-select/archive-reason-select";
+import { reasonText } from "../../archived/archive-reason-select/archive-reason-text";
 import { restoreSpecimen } from "../../archived/archived-api";
+import { useArchiveReason } from "../../specimens/hooks/use-archive-reason";
 import { COLLECTION_KEY } from "../../specimens/hooks/use-collection";
 import table from "./pot-label-page.de.json";
 
@@ -14,21 +19,34 @@ type Token = () => Promise<string | undefined>;
 const ui = texts(table);
 
 const dateOf = (iso: string | null) => (iso ? dateText(iso) : UNKNOWN);
-/** An archived plant (owner answers Q-85 and Q-137, US-QS-32): read-only, "Archiviert am …" on top, and the one action "Pflanze wiederherstellen". */
+/**
+ * An archived plant (owner answers Q-85 and Q-137, US-QS-32): "Archiviert am …" on top, the reason ("Grund unbekannt" while
+ * none is set, P-08) with the select "Grund angeben" (US-BES-07, issue 1977), and the one action "Pflanze wiederherstellen".
+ * The reason saves at once; the live region says the result, and a refusal shows as an alert under the select (P-10).
+ */
 export function Archived(props: { api: string; token: Token; id: string; specimen: Specimen }) {
   const { api, token, id, specimen } = props;
   const refresh = useInvalidate(COLLECTION_KEY);
   const reloadLabel = useInvalidate(["label", "specimen", id]);
-  const write = useWriteAction(token, () => {
+  const reload = useCallback(() => {
     refresh();
     reloadLabel();
-  });
+  }, [refresh, reloadLabel]);
+  const write = useWriteAction(token, reload);
   const run = entityRun(write, "specimen", id);
+  const [refusal, setRefusal] = useState<ApiError | null>(null);
+  const note = useCallback((_id: string, error: ApiError | null) => setRefusal(error), []);
+  const setReason = useArchiveReason({ api, token, after: reload, note, say: useSay() });
   return (
     <section aria-labelledby="pot-label-title" className="flex min-w-0 flex-col gap-4">
       <PageHeader headingId="pot-label-title" title={specimen.name} />
       <p className="text-sm">{ui("archivedOn", { date: dateOf(specimen.archivedAt) })}</p>
-      <p className="text-sm">{ui("reason", { reason: specimen.archivedReason ?? UNKNOWN })}</p>
+      <p className="text-sm">{reasonText(specimen.archivedReason)}</p>
+      <ArchiveReasonSelect
+        value={specimen.archivedReason}
+        onChange={(reason) => setReason(specimen, reason)}
+      />
+      {refusal ? <Banner variant="error">{refusalText(refusal)}</Banner> : null}
       <p className="text-sm">
         {specimen.caughtAt
           ? ui("caughtOn", { date: dateOf(specimen.caughtAt) })
