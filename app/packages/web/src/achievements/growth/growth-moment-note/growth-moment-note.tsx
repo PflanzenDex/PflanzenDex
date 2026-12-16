@@ -14,7 +14,7 @@ const sinceOf = (m: Moment): string =>
   t("since", { growth: number(m.growth), date: dateText(m.since) });
 
 /**
- * "N cm seit <Datum>": the growth of the measurement just saved, as the fact line of the measure sheet shows it (US-QS-32,
+ * "N cm seit <Datum>": the growth of the measurement just saved, as the line of the link of the measure sheet shows it (US-QS-32,
  * SG-FEED-01). Only a real growth moment has it; unknown and no growth have no such text, so the line shows nothing extra
  * (P-08). The announced note is built from the same words (`growthNoteText`). The caller decides when it shows: only
  * after a save, and only from a current answer (issue 1795).
@@ -31,7 +31,7 @@ export function growthSinceText(moments: GrowthMoments | null): string | null {
  * after a measurement was saved (`justSaved`), so it is not repeated at every visit. Unknown stays unknown and says what
  * is needed (P-08, P-09); etiolated or slower growth shows nothing (US-WAC-04). Only the own history is compared, never
  * other specimens or keepers. The caller announces the text through the live region (SG-FEED-04); no card shows it over
- * the form (SG-FEED-05, issue 1877); the fact line of the sheet shows the plain growth (`growthSinceText`).
+ * the form (SG-FEED-05, issue 1877); the line of the link of the sheet shows the plain growth (`growthSinceText`).
  */
 export function growthNoteText(props: {
   moments: GrowthMoments | null;

@@ -47,7 +47,7 @@ type MeasurePageProps = {
 
 type MeasuredProps = {
   view: MeasurementView;
-  /** The growth of the save just made, "N cm seit <Datum>", or `null`: the fact line shows it beside the value (US-QS-32). */
+  /** The growth of the save just made, "N cm seit <Datum>", or `null`: the line of the link shows it beside the link (US-QS-32). */
   growthSince: string | null;
   specimen: { id: string; name: string };
   send: ReturnType<typeof useMeasureSend>["send"];
@@ -61,7 +61,7 @@ type MeasuredProps = {
 
 /**
  * The loaded page: the fact line with its link to the history, the hint and the form. A save shows in the fact line, with
- * its growth where there is one, and is said once through the shared live region; no card lies over the form
+ * its growth beside the link where there is one, and is said once through the shared live region; no card lies over the form
  * (SG-FEED-05, issue 1877).
  */
 function MeasuredView(props: MeasuredProps) {

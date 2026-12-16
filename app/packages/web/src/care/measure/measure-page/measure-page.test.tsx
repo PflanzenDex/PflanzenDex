@@ -401,38 +401,54 @@ describe("US-WAC-01 Seite Messen", () => {
     },
   );
 
-  it("US-QS-32 · SG-FEED-01 after a save the growth of that save shows in the fact line, beside the value and the date, as N cm seit <Datum>", async () => {
+  it("US-QS-32 · SG-FEED-01 · SG-FEED-05 after a save the growth of that save shows beside the link Verlauf ansehen, in the line that is there before it, so nothing moves", async () => {
     fakeServer();
     growth.moments = MOMENT_GROWTH;
     show();
     const facts = (await screen.findByText("Letzte Messung")).closest("dl") as HTMLElement;
-    // Before a save nothing says the growth: the fact line shows only the last measurement (here none).
+    const link = await screen.findByRole("link", { name: "Verlauf ansehen" });
+    // The line of the link is there before the save, on every width, and says no growth yet.
+    const line = link.closest('[data-slot="history-line"]') as HTMLElement;
+    expect(line).toBeTruthy();
+    expect(line.textContent).toBe("Verlauf ansehen");
     expect(plain(facts.textContent ?? "")).not.toMatch(/seit/);
     await userEvent.type(await screen.findByLabelText(/Messwert/), "12,5");
     await userEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
-    await vi.waitFor(() =>
-      expect(plain(facts.textContent ?? "")).toContain("3 cm seit 01.08.2026"),
+    await vi.waitFor(() => expect(plain(line.textContent ?? "")).toContain("3 cm seit 01.08.2026"));
+    // The same line and the same link stay: the growth is one more part of it, so the height does not change.
+    expect(link.closest('[data-slot="history-line"]')).toBe(line);
+    expect(line.firstElementChild?.contains(link)).toBe(true);
+    // It never wraps (no flex-wrap) and shrinks to an ellipsis before it could wrap or push the form (SG-FEED-05).
+    expect(line.className).not.toMatch(/wrap/);
+    const growthPart = [...line.children].find((part) => /seit/.test(part.textContent ?? ""));
+    expect(growthPart?.className.split(" ")).toEqual(
+      expect.arrayContaining(["min-w-0", "truncate"]),
     );
-    // The value and the date stay in their own part; the growth is one more part of the same line, never a card.
+    // The fact line keeps only the label and the value with its date, whatever the growth is.
     expect(plain(facts.querySelector("dd")?.textContent ?? "")).toContain("12,5 cm");
-    expect(facts.querySelectorAll("dd")).toHaveLength(2);
-    expect(facts.className).toContain("flex-wrap");
+    expect(facts.querySelectorAll("dd")).toHaveLength(1);
+    expect(plain(facts.textContent ?? "")).not.toMatch(/seit/);
     expect(document.querySelector('[data-slot="growth-note"]')).toBeNull();
     // The line says the growth, not the label of the announcement and not the record.
-    expect(plain(facts.textContent ?? "")).not.toMatch(/Wachstumsmoment|Rekord/);
+    expect(plain(line.textContent ?? "")).not.toMatch(/Wachstumsmoment|Rekord/);
   });
 
-  it("US-QS-32 · P-08 an unknown growth shows nothing extra in the fact line: the live region says the unknown", async () => {
+  it("US-QS-32 · P-08 · SG-FEED-05 an unknown growth shows nothing extra: the line of the link stays the same, and the live region says the unknown", async () => {
     fakeServer();
     growth.moments = UNKNOWN_GROWTH;
     showSaid();
     const facts = (await screen.findByText("Letzte Messung")).closest("dl") as HTMLElement;
+    const line = (await screen.findByRole("link", { name: "Verlauf ansehen" })).closest(
+      '[data-slot="history-line"]',
+    ) as HTMLElement;
     await userEvent.type(await screen.findByLabelText(/Messwert/), "12,5");
     fireEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
     const region = document.querySelector<HTMLElement>('.sr-only[aria-live="polite"]');
     await vi.waitFor(() =>
       expect(region?.textContent).toContain("Dein Wachstum ist noch unbekannt"),
     );
+    expect(line.isConnected).toBe(true);
+    expect(line.textContent).toBe("Verlauf ansehen");
     expect(facts.querySelectorAll("dd")).toHaveLength(1);
     expect(plain(facts.textContent ?? "")).not.toMatch(/seit|unbekannt/);
   });
@@ -797,8 +813,9 @@ describe("US-QS-32 · F-0204 · SG-COPY-03 Messen has one plain link to the hist
     show();
     const link = await screen.findByRole("link", { name: "Verlauf ansehen" });
     expect(link.getAttribute("href")).toBe("/collection/plant/e1?page=verlauf");
-    // The link sits in the fact line, beside the last measurement (P-09: the next step is one tap).
-    expect(link.closest("div")?.textContent).toContain("Letzte Messung");
+    // The link sits in its own line right under the fact line of the last measurement (P-09: the next step is one tap).
+    const line = link.closest('[data-slot="history-line"]');
+    expect(line?.previousElementSibling?.textContent).toContain("Letzte Messung");
     expect(screen.queryByRole("button", { name: /Messverlauf/ })).toBeNull();
     expect(screen.queryByText(/Messverlauf/)).toBeNull();
     // It names no count: the history is not a second list in this sheet.

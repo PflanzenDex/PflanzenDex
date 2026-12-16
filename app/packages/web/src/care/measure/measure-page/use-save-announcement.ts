@@ -11,7 +11,7 @@ import type { Say } from "@/shared/platform/announcer/use-say";
  * never comes leaves the confirmation alone. A refused photo confirms nothing, so nothing is said. The note of a save is
  * read only from a current answer (`stale` is not set): the copy from before the save is never read (issue 1795). The
  * announcement is the only place that says the note: no card shows it over the form (SG-FEED-05, SG-FEED-02, issue 1877).
- * It returns what the fact line shows of the same answer: the plain growth of the save, "N cm seit <Datum>" (`growthSince`,
+ * It returns what the line of the link "Verlauf ansehen" shows of the same answer: the plain growth of the save, "N cm seit <Datum>" (`growthSince`,
  * US-QS-32, SG-FEED-01), under the same rule as the note (a save happened, the answer is the current one). It is `null`
  * for an unknown or no growth (P-08): then the line shows nothing extra, and the announcement still says the unknown.
  */
