@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { growthNoteText } from "./growth-moment-note";
+import { growthNoteText, growthSinceText } from "./growth-moment-note";
 import type { GrowthMoments } from "../use-growth-moments";
 
 const moments = (latest: GrowthMoments["latest"]): GrowthMoments => ({
@@ -39,5 +39,18 @@ describe("US-ACH-05 growth moment note", () => {
 
   it("US-ACH-08 without moments (calm mode, read error) nothing shows", () => {
     expect(growthNoteText({ moments: null, justSaved: true })).toBeNull();
+  });
+
+  it("US-QS-32 · US-ACH-05 the visible growth of a save is N cm since the date, without the label and the record of the note", () => {
+    const text = growthSinceText(moment({ ratePerYear: 30 }));
+    expect(text?.replace(/\u00a0/g, " ")).toBe("30 cm seit 01.01.2025");
+    // The same words are the core of the announced note, so the two never differ (SG-FEED-02).
+    expect(growthNoteText({ moments: moment(null), justSaved: true })).toContain(text ?? "");
+  });
+
+  it("US-QS-32 · P-08 unknown, no growth and no moments show no visible growth: the announcement says the unknown", () => {
+    expect(growthSinceText(moments({ kind: "unknown" }))).toBeNull();
+    expect(growthSinceText(moments({ kind: "none" }))).toBeNull();
+    expect(growthSinceText(null)).toBeNull();
   });
 });

@@ -13,10 +13,20 @@ const CUTTING_STATUS = "cutting" as const;
 
 /**
  * The one fact line of the measure sheet (US-WAC-01): the last measurement with its value and date; a cutting is marked
- * beside it, and `action` (the link "Verlauf ansehen" to the history of the plant) sits in the same row. The growth, its
- * trend and the last assessment are read on the page "Verlauf" of the plant, not here (US-QS-32, F-0204).
+ * beside it, and `action` (the link "Verlauf ansehen" to the history of the plant) sits in the same row. Right after a
+ * save the growth of that save stands in the same line, "N cm seit <Datum>" (`growthSince`, US-QS-32, SG-FEED-01): a part
+ * of the wrapping row, no reserved line and no card. The trend and the last assessment are read on the page "Verlauf"
+ * of the plant, not here (F-0204).
  */
-export function MeasurementHeader({ view, action }: { view: MeasurementView; action?: ReactNode }) {
+export function MeasurementHeader({
+  view,
+  growthSince = null,
+  action,
+}: {
+  view: MeasurementView;
+  growthSince?: string | null;
+  action?: ReactNode;
+}) {
   const { last } = view;
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -28,6 +38,7 @@ export function MeasurementHeader({ view, action }: { view: MeasurementView; act
               ? `${valueText(last.value)} ${onDate(last.date, localToday(new Date(), currentTimeZone()))}`
               : t("none")}
           </dd>
+          {growthSince && <dd className="m-0 text-muted-foreground tabular-nums">{growthSince}</dd>}
         </dl>
         {view.status === CUTTING_STATUS && <Badge variant="outline">{t("cutting")}</Badge>}
       </div>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { growthNoteText, type GrowthMoments } from "@/achievements";
+import { growthNoteText, growthSinceText, type GrowthMoments } from "@/achievements";
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import type { Say } from "@/shared/platform/announcer/use-say";
 
@@ -11,6 +11,9 @@ import type { Say } from "@/shared/platform/announcer/use-say";
  * never comes leaves the confirmation alone. A refused photo confirms nothing, so nothing is said. The note of a save is
  * read only from a current answer (`stale` is not set): the copy from before the save is never read (issue 1795). The
  * announcement is the only place that says the note: no card shows it over the form (SG-FEED-05, SG-FEED-02, issue 1877).
+ * It returns what the fact line shows of the same answer: the plain growth of the save, "N cm seit <Datum>" (`growthSince`,
+ * US-QS-32, SG-FEED-01), under the same rule as the note (a save happened, the answer is the current one). It is `null`
+ * for an unknown or no growth (P-08): then the line shows nothing extra, and the announcement still says the unknown.
  */
 export function useSaveAnnouncement(props: {
   /** The save count of the view (`saves` of `useMeasureSend`): a new save starts a new announcement. */
@@ -20,7 +23,7 @@ export function useSaveAnnouncement(props: {
   moments: GrowthMoments | null;
   /** Says the confirmation to the shared live region (`useSay`, US-QS-32). */
   say: Say;
-}): void {
+}): { growthSince: string | null } {
   const { saves, confirmed, moments, say } = props;
   const announce = useAnnounce()?.announce;
   // Without an announcer (stories, isolated tests) nothing is read: the result shows in place only (issue 2323, SG-FEED-01).
@@ -34,6 +37,8 @@ export function useSaveAnnouncement(props: {
   const answered = current || latched === saves;
   const note =
     announce && answered && moments ? growthNoteText({ moments, justSaved: true }) : null;
+  // Derived in the view, nothing stored: it shows from the first save of this view and leaves with the view (P-01).
+  const growthSince = saves > 0 && answered ? growthSinceText(moments) : null;
   const told = useRef<{ save: number; waiting: boolean } | null>(null);
   useEffect(() => {
     if (confirmed === null) return;
@@ -50,4 +55,5 @@ export function useSaveAnnouncement(props: {
       if (note) announce?.(`${confirmed} ${note}`);
     }
   }, [announce, answered, confirmed, note, say, saves]);
+  return { growthSince };
 }

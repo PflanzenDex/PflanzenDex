@@ -47,6 +47,8 @@ type MeasurePageProps = {
 
 type MeasuredProps = {
   view: MeasurementView;
+  /** The growth of the save just made, "N cm seit <Datum>", or `null`: the fact line shows it beside the value (US-QS-32). */
+  growthSince: string | null;
   specimen: { id: string; name: string };
   send: ReturnType<typeof useMeasureSend>["send"];
   photoStatus: string | null;
@@ -58,14 +60,19 @@ type MeasuredProps = {
 };
 
 /**
- * The loaded page: the fact line with its link to the history, the hint and the form. A save shows in the fact line and is
- * said once through the shared live region; no card lies over the form (SG-FEED-05, issue 1877).
+ * The loaded page: the fact line with its link to the history, the hint and the form. A save shows in the fact line, with
+ * its growth where there is one, and is said once through the shared live region; no card lies over the form
+ * (SG-FEED-05, issue 1877).
  */
 function MeasuredView(props: MeasuredProps) {
   const { view, specimen, send, valueRef, photoStatus, photoFailure } = props;
   return (
     <>
-      <MeasurementHeader view={view} action={<HistoryLink specimenId={specimen.id} />} />
+      <MeasurementHeader
+        view={view}
+        growthSince={props.growthSince}
+        action={<HistoryLink specimenId={specimen.id} />}
+      />
       <MeasureHint view={view} />
       <MeasureForm
         unit="cm"
@@ -102,7 +109,7 @@ function MeasureBody(props: MeasurePageProps) {
   });
   const moments = useGrowthMoments(api, token, specimen.id);
   // One announcement per save: the confirmation with its growth note (US-QS-08, issue 2323).
-  useSaveAnnouncement({ saves, confirmed, moments, say });
+  const { growthSince } = useSaveAnnouncement({ saves, confirmed, moments, say });
   return (
     <div className="flex min-w-0 flex-col gap-3">
       {/* The object's name is the first line of the task (SG-HEAD-01). */}
@@ -117,6 +124,7 @@ function MeasureBody(props: MeasurePageProps) {
         {(view) => (
           <MeasuredView
             view={view}
+            growthSince={growthSince}
             specimen={specimen}
             send={send}
             photoStatus={photoStatus}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ComponentPropsWithRef, type Ref } from "react";
+import { useCallback, useState, type ComponentPropsWithRef, type Ref } from "react";
 import type { ExchangeOffer } from "@pflanzendex/core";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -92,10 +92,12 @@ function FriendOfferBody(props: {
 }) {
   const { offer: o, api } = props;
   const [open, setOpen] = useState(false);
-  const write = useWriteAction(props.token, props.onWritten);
-  useEffect(() => {
-    if (write.message) setOpen(false);
-  }, [write.message]);
+  // A sent request is told by its new state alone: the form closes, the reload shows "Angefragt" and the focus goes to it
+  // (`useRequestFocus`). The sentence of the write is said by no status text and no live region (SG-FEED-01, SG-FEED-02);
+  // a refusal stays an alert of the notice. The sentence is kept for the buffer of an offline write (US-QS-10).
+  const write = useWriteAction(props.token, props.onWritten, (_sentence, kind) => {
+    if (kind !== "error") setOpen(false);
+  });
   const { opener, badge, onSend, onCancel } = useRequestFocus(
     {
       open,
@@ -113,7 +115,7 @@ function FriendOfferBody(props: {
   const who = o.ownerName ?? t("friends.someone");
   return (
     <div className="grid min-w-0 gap-2 break-words">
-      <WriteNotice message={write.message} error={write.error} />
+      <WriteNotice error={write.error} />
       <OfferBadges offer={o} requestedBadge={badge} />
       {o.speciesLatin && o.speciesGerman && (
         <span className="text-sm italic">{o.speciesLatin}</span>
