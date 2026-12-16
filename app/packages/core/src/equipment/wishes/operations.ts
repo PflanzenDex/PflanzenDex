@@ -49,6 +49,21 @@ export interface EquipmentPrefill {
   readonly priceEur: number | null;
 }
 
+/**
+ * What a wish hands to the form of US-EQU-01 (US-EQU-08): the app builds it from the wish row when "Gekauft" opens the
+ * form, so the open form writes nothing; the operation `equipment_wish.buy` answers with the same values to the AI interface.
+ */
+export function equipmentPrefillOf(
+  wish: Pick<EquipmentWishRow, "equipmentType" | "name" | "productId" | "priceEur">,
+): EquipmentPrefill {
+  return {
+    type: wish.equipmentType,
+    name: wish.name,
+    productId: wish.productId,
+    priceEur: wish.priceEur,
+  };
+}
+
 export interface EquipmentWishBuyResult {
   readonly wish: EquipmentWishRow;
   /** `false`: the wish was bought already, nothing was written again. */
@@ -76,12 +91,7 @@ export const equipmentWishBuy = (deps: EquipmentWishDependencies) =>
       const { wish } = r;
       return ok<EquipmentWishBuyResult>({
         ...r,
-        prefill: {
-          type: wish.equipmentType,
-          name: wish.name,
-          productId: wish.productId,
-          priceEur: wish.priceEur,
-        },
+        prefill: equipmentPrefillOf(wish),
         hint: {
           text: r.changed
             ? `„${wish.name}“ ist als gekauft vermerkt und steht nicht mehr unter den offenen Wünschen.`
