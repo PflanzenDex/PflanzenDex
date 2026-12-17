@@ -41,8 +41,8 @@ const switchOffOf = async (switches: KeeperSwitchPostgres, userId: string, switc
 /**
  * The repot plan of a plant (US-BES-19, FR-BES-27): `GET /specimens/:id/repot-plan?timeZone=` derives the hints, the free
  * pots and the season advice on every request (P-01), from the repot history, the observations, the care phase and the
- * placements. While the keeper switch "repot_planner" is off the answer hides the hints, the observations and the pots
- * (`hidden: true`); while the switch "equipment" is off the free pots are hidden (the pots stay, P-12). A foreign or unknown
+ * placements. While the keeper switch "repot_planner" is off the answer drops the hints, the observations and the free pots
+ * (`hidden: true`) and keeps the current pot and the last repot date, which are recorded facts (US-ONB-09); while the switch "equipment" is off the free pots are hidden (the pots stay, P-12). A foreign or unknown
  * plant is 404 (P-04). `POST /specimens/:id/pot` places the plant into one of the keeper's pots, or takes it out with
  * `potId` null (P-03, `Idempotency-Key`).
  */
@@ -91,11 +91,14 @@ export function repotPlanRoutes(pool: Pool, clock: () => Date): Hono<AuthEnv> {
       lastRepot: last.get(id) ?? null,
       openSigns: hidden || typeof open === "string" ? [] : open,
       phase: phases.get(id) ?? null,
-      currentPot: hidden ? null : current,
+      // The pot and the last repot are recorded facts: they stay while the planner is off (P-12, US-ONB-09).
+      currentPot: current,
       freePots: hidden || equipmentOff ? [] : free,
       citedInterval: null,
     });
-    return c.json({ specimenId: id, status: specimen.status, hidden, equipmentOff, ...plan });
+    // Only the advice goes with the switch: the interval hint, the observations and the season advice (P-12).
+    const kept = hidden ? { ...plan, hints: [], seasonAdvice: null } : plan;
+    return c.json({ specimenId: id, status: specimen.status, hidden, equipmentOff, ...kept });
   });
 
   routes.post("/specimens/:id/pot", async (c) => {

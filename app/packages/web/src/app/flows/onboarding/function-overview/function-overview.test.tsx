@@ -98,6 +98,82 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** The overview with switched-off functions; the reads of the areas answer from `reads` by path (US-ONB-09). */
+function showKept(functions: unknown[], reads: Record<string, unknown>) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<typeof fetch>(async (url) => {
+      const path = new URL(String(url)).pathname;
+      return path in reads ? json(200, reads[path]) : json(200, { functions });
+    }),
+  );
+  render(
+    <MemoryRouter>
+      <UnlocksProvider api="http://api.test" token={async () => "tok"}>
+        <FunctionOverview api="http://api.test" token={async () => "tok"} />
+      </UnlocksProvider>
+    </MemoryRouter>,
+  );
+}
+
+const off = (id: string, keeperSwitch: string) => keeperOff(id, keeperSwitch);
+const withOff = (...offs: ReturnType<typeof keeperOff>[]) =>
+  many.map((e) => offs.find((o) => o.id === e.id) ?? e);
+const WISHES = {
+  "/wishes/candidates": { candidates: [{}, {}], zones: [], hint: { text: "", nextAction: null } },
+  "/wishes/bought": { bought: [{}], hint: { text: "", nextAction: "" } },
+  "/wishes/discarded": { discarded: [], hint: { text: "", nextAction: "" } },
+};
+
+describe("US-ONB-09 a switched-off function names the data that stays (P-12, P-08, F-0386)", () => {
+  it("US-ONB-09 wishlist off: its own line says how many wishes stay, the row keeps Ausgeschaltet", async () => {
+    showKept(withOff(off("wishlist", "wishlist")), WISHES);
+    expect(await screen.findByText("3 Wünsche bleiben gespeichert.")).toBeTruthy();
+    expect((await rows()).find((r) => r.name === "Wunschliste")?.state).toBe("Ausgeschaltet");
+  });
+
+  it("US-ONB-09 one device and one friend use the singular", async () => {
+    showKept(withOff(off("equipment", "equipment"), off("friends", "friends")), {
+      "/equipment": { equipment: [{}] },
+      "/friends": { friends: [{}] },
+    });
+    expect(await screen.findByText("1 Gerät bleibt gespeichert.")).toBeTruthy();
+    expect(await screen.findByText("1 Freund bleibt gespeichert.")).toBeTruthy();
+  });
+
+  it("US-ONB-09 · P-08 count 0 keeps no count line (no invented number)", async () => {
+    showKept(withOff(off("wishlist", "wishlist"), off("equipment", "equipment")), {
+      "/wishes/candidates": { candidates: [], zones: [], hint: { text: "", nextAction: null } },
+      "/wishes/bought": { bought: [], hint: { text: "", nextAction: "" } },
+      "/wishes/discarded": { discarded: [], hint: { text: "", nextAction: "" } },
+      "/equipment": { equipment: [{}, {}] },
+    });
+    expect(await screen.findByText("2 Geräte bleiben gespeichert.")).toBeTruthy();
+    expect(
+      screen.queryByText(/Wünsche? bleibt? gespeichert|Wünsche bleiben gespeichert/),
+    ).toBeNull();
+  });
+
+  it("US-ONB-09 discover off and the achievement views off say what stays; switched on, no line shows", async () => {
+    showKept(
+      withOff(
+        off("discover", "discover"),
+        off("care_rhythm", "achievement_views"),
+        off("anniversaries", "achievement_views"),
+      ),
+      {},
+    );
+    expect(await screen.findByText("Wünsche bleiben auf der Wunschliste.")).toBeTruthy();
+    expect(
+      screen.getAllByText("Aus deinen Daten berechnet. Beim Einschalten ist alles wieder da."),
+    ).toHaveLength(2);
+    cleanup();
+    showKept(many, {});
+    await rows();
+    expect(screen.queryByText(/bleiben gespeichert|Wunschliste\./)).toBeNull();
+  });
+});
+
 describe("US-QS-17 the version in Was die App kann", () => {
   it("US-QS-17 · P-08 shows the app version, and unbekannt when it is not known", async () => {
     vi.stubEnv("VITE_APP_VERSION", "1.2.3");

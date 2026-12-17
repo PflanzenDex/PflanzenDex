@@ -20,7 +20,7 @@ import type { CareOptions } from "../care-routes";
 /**
  * The leaf log of a plant (US-WAC-07): the list with its count and comparison, one tap or a detailed leaf, and the removal
  * of a leaf logged by mistake. Writes go only through `leaf.record` and `leaf.remove` (P-03, `Idempotency-Key`). While the
- * keeper switch is off the list is empty and writes are refused with `onboarding.keeper_off`; the rows stay (P-12, P-10).
+ * keeper switch is off the list stays readable (recorded facts, P-12, P-10) and writes are refused with `onboarding.keeper_off`.
  * A foreign or unknown plant answers 404 (P-04).
  */
 export function leafRoutes(pool: Pool, opt: CareOptions = {}): Hono<AuthEnv> {

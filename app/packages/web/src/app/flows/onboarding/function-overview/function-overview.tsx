@@ -17,6 +17,7 @@ import { UNLOCKS_KEY, useUnlocks } from "../../unlock/model/unlocks/unlocks";
 import table from "./function-overview.de.json";
 import { FunctionLayer, overviewState, STATE_WORD } from "./function-layer/function-layer";
 import { FunctionOverviewSkeleton } from "./function-overview.skeleton";
+import { useKeptLines } from "./kept-data/kept-data";
 import { withOperatorOff } from "./operator-off";
 
 const t = texts(table);
@@ -89,6 +90,8 @@ function Overview(props: { api: string; token: Token }) {
   const unlocks = useUnlocks();
   const social = useFeature("social");
   const { write, unlock, keeper } = useOverviewWrites(props.api, props.token);
+  const entriesForLines = unlocks.status === "ready" ? unlocks.entries : [];
+  const kept = useKeptLines(props.api, props.token, entriesForLines);
   if (unlocks.status === "pending") return <FunctionOverviewSkeleton label={t("loading")} />;
   if (unlocks.status === "error")
     return <FailedOverview code={unlocks.errorCode} retry={unlocks.retry} />;
@@ -114,11 +117,16 @@ function Overview(props: { api: string; token: Token }) {
             label={t("list.label")}
             getKey={(e) => e.id}
             renderItem={(e) => (
-              <LayerOpenRow
-                id={functionLayerId(e.id)}
-                title={functionName(e.id)}
-                value={STATE_WORD[overviewState(e)]}
-              />
+              <>
+                <LayerOpenRow
+                  id={functionLayerId(e.id)}
+                  title={functionName(e.id)}
+                  value={STATE_WORD[overviewState(e)]}
+                />
+                {kept.has(e.id) && (
+                  <p className="m-0 px-3 pb-2 text-sm text-muted-foreground">{kept.get(e.id)}</p>
+                )}
+              </>
             )}
           />
         </div>

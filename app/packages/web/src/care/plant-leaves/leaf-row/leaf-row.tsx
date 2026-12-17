@@ -78,6 +78,8 @@ function RemovedRow(props: { date: string; held: HeldLeaf }) {
 export function LeafRow(props: {
   row: Leaf;
   busy: boolean;
+  /** No "Blatt entfernen": the keeper switch is off and the row only shows the recorded leaf (US-ONB-09). */
+  readOnly?: boolean;
   onRemove: (row: Leaf) => void;
   held?: HeldLeaf | undefined;
   /** Set on the newest leaf only: what it was compared with (US-WAC-07, P-08); left out where no pair of sizes exists. */
@@ -98,17 +100,19 @@ export function LeafRow(props: {
             )}
           </p>
         </div>
-        <Button
-          type="button"
-          variant="destructive-plain"
-          size="sm"
-          className="w-auto shrink-0 px-2"
-          disabled={props.busy}
-          aria-label={t("removeLabel", { date })}
-          onClick={() => props.onRemove(row)}
-        >
-          {t("remove")}
-        </Button>
+        {props.readOnly ? null : (
+          <Button
+            type="button"
+            variant="destructive-plain"
+            size="sm"
+            className="w-auto shrink-0 px-2"
+            disabled={props.busy}
+            aria-label={t("removeLabel", { date })}
+            onClick={() => props.onRemove(row)}
+          >
+            {t("remove")}
+          </Button>
+        )}
       </div>
       {props.comparison ? (
         <p className="text-muted-foreground">{comparisonText(props.comparison)}</p>

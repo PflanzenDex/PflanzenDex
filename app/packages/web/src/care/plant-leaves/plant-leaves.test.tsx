@@ -294,14 +294,14 @@ describe("US-WAC-07 the new-leaf log of a plant", () => {
     expect(screen.queryByText(/als das Blatt vom/)).toBeNull();
   });
 
-  it("US-WAC-07 with the keeper switch off the plant shows nothing and asks for nothing (P-12)", async () => {
+  it("US-ONB-09 US-WAC-07 with the keeper switch off the logged leaves stay readable, without writes (P-12)", async () => {
     const posts = server({ "GET /specimens/e1/leaves": () => json(200, view([leaf(9)])) });
-    const { container } = show(false);
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(container.textContent).toBe("");
+    show(false);
+    expect(await screen.findByText("1 Blatt")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Neues Blatt" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Mit Details" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Blatt entfernen/ })).toBeNull();
     expect(posts).toHaveLength(0);
-    expect(vi.mocked(fetch)).not.toHaveBeenCalled();
   });
 
   it('US-WAC-07 the "Neues Blatt" button is reachable and usable with the keyboard', async () => {

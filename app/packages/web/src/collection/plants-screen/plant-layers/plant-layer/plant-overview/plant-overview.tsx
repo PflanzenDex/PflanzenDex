@@ -85,6 +85,8 @@ export function PlantOverview(props: {
   access: PhotoAccess;
   /** The growth trend; without it the overview says "unbekannt". */
   growth?: ReactNode;
+  /** Recorded facts of other areas, read only (the repot facts); they stay while the area's keeper switch is off (US-ONB-09). */
+  facts?: ReactNode;
   /** Opens the planning of a treatment (tab "Pflege"). */
   onTreat: () => void;
 }) {
@@ -106,6 +108,8 @@ export function PlantOverview(props: {
       <div className="grid gap-1.5 text-sm">
         <Treatment card={card} />
       </div>
+      {/* Recorded facts of other areas (the repot facts) stay here whether their keeper switch is on or off: facts stay, advice goes (P-12, US-ONB-09). */}
+      {props.facts}
       {/* "Behandeln" acts in place (it selects the tab Pflege): a tinted button, no row with a chevron that would promise a view
           (SG-TOUCH-02, SG-BTN-01, m8). */}
       <div className="flex flex-wrap gap-2">
