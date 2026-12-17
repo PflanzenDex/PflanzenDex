@@ -90,9 +90,28 @@ describe("US-QS-32 a catalog hit is an object row (F-0243, SG-LIST-03, SG-TYPE-0
     expect(onOpen).toHaveBeenCalledWith("s1");
   });
 
-  it("US-QS-32 the name of the row is its visible text: the content names it, no extra label (WCAG 2.5.3)", () => {
+  it("US-QS-32 with a German name the name of the row starts with the scientific name and holds the visible text whole, in its order (WCAG 2.5.3)", () => {
     list([hit()]);
+    const row = rowOf();
+    const name = row.getAttribute("aria-label") ?? "";
+    expect(name).toBe("Adiantum raddianum: Frauenhaarfarn Adiantum raddianum · Saumfarngewächse");
+    expect(name.startsWith("Adiantum raddianum")).toBe(true);
+    expect(name).toContain(plain(row.textContent));
+    expect(screen.getByRole("button", { name: /^Adiantum raddianum/ })).toBe(row);
+  });
+
+  it("US-QS-32 the name holds every further part of the visible text too: a fact found by another name and a status (WCAG 2.5.3)", () => {
+    list([hit({ reviewStatus: "proposal", hit: { field: "synonym", display: "Venushaar" } })]);
+    const row = rowOf();
+    const name = row.getAttribute("aria-label") ?? "";
+    expect(name.startsWith("Adiantum raddianum: ")).toBe(true);
+    expect(name).toContain(plain(row.textContent));
+  });
+
+  it("US-QS-32 without a German name the scientific name is the title: the content names the row, no extra label", () => {
+    list([hit({ germanName: null })]);
     expect(rowOf().getAttribute("aria-label")).toBeNull();
+    expect(screen.getByRole("button", { name: /^Adiantum raddianum/ })).toBe(rowOf());
   });
 
   it("US-QS-32 the hits stand in one flat group of object rows, no card around each row (SG-SHAPE-03)", () => {

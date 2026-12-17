@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ObjectRow } from "@/shared/lists/object-row/object-row";
 import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { plain } from "@/shared/testing/plain-text";
-import { familyOf, speciesLines } from "./species-name.lines";
+import { familyOf, speciesLines, speciesText } from "./species-name.lines";
 
 afterEach(cleanup);
 
@@ -78,6 +78,25 @@ describe("US-QS-32 speciesLines: the one SG-TYPE-08 rule for the title and the m
     );
     expect(plain(container.textContent)).toBe("Geigenfeige Ficus lyrata · Maulbeergewächse");
   });
+});
+
+describe("US-QS-32 speciesText: the visible text of a species row as one string, for the label that adds a word to it (WCAG 2.5.3)", () => {
+  const cases: [string, string | null, (string | null | undefined)[]][] = [
+    ["Aglaonema commutatum", "Kolbenfaden", []],
+    ["Aglaonema commutatum", "Kolbenfaden", ["Aronstabgewächse", "Beet"]],
+    ["Ficus lyrata", "Geigenfeige", [null, "", undefined, "Maulbeergewächse"]],
+    ["Aloe vera", null, []],
+    ["Aloe vera", null, ["Affodillgewächse"]],
+    ["Monstera adansonii", "Monstera adansonii", ["Aronstabgewächse"]],
+  ];
+
+  it.each(cases)(
+    "US-QS-32 %s / %s %j is the text its row shows, in the order it shows it",
+    (scientific, german, extra) => {
+      const { container } = row(scientific, german, ...extra);
+      expect(speciesText(scientific, german, ...extra)).toBe(plain(container.textContent));
+    },
+  );
 });
 
 describe("US-QS-32 familyOf: the family as the keeper reads it, German first, never invented (P-08)", () => {
