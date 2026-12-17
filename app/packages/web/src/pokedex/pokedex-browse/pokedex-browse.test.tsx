@@ -449,24 +449,44 @@ describe("US-POK-09 · US-QS-22 the details of a species are a layer", () => {
 });
 
 describe("US-QS-32 the species list names a species the SG-TYPE-08 way (F-0119)", () => {
-  it("US-QS-32 the entry leads with the German name, upright; the scientific name is italic on the meta line before the catch date", async () => {
+  it("US-QS-32 the entry leads with the German name, upright; the scientific name is italic on the meta line before the family", async () => {
     await open();
     const entry = document.querySelector('[data-species="Ficus lyrata"]') as HTMLElement;
     expect(within(entry).getByText("Geigenfeige").closest("i")).toBeNull();
     const latin = within(entry).getByText("Ficus lyrata");
     expect(latin.tagName).toBe("I");
-    // The name is the first part of the meta line (issue 2606): the line is its closest meta element.
+    // The name is the first part of the meta line (issue 2606): the line is its closest meta element. The catch date is
+    // on the species layer, not on the row (SG-LIST-03, issue 1912).
     expect(plain(latin.closest("[data-row-meta]")?.textContent)).toBe(
-      "Ficus lyrata · gefangen 05.03.2026",
+      "Ficus lyrata · Maulbeergewächse",
     );
   });
 
-  it("US-QS-32 without a German name the scientific name is the one italic title, once", async () => {
-    await open([species("Opuntia ficus", { caughtDate: { date: null, source: "unknown" } })]);
+  it("US-QS-32 without a German name the scientific name is the one italic title, once, and the family is the meta line", async () => {
+    await open([
+      species("Opuntia ficus", {
+        caughtDate: { date: null, source: "unknown" },
+        familyLatin: "Cactaceae",
+      }),
+    ]);
     const entry = document.querySelector('[data-species="Opuntia ficus"]') as HTMLElement;
     expect(within(entry).getAllByText("Opuntia ficus")).toHaveLength(1);
     expect(within(entry).getByText("Opuntia ficus").tagName).toBe("I");
-    expect(entry.textContent).toContain("Datum unbekannt");
+    expect(plain(entry.querySelector("[data-row-meta]")?.textContent)).toBe("Cactaceae");
+    expect(entry.textContent).not.toContain("Datum unbekannt");
+  });
+
+  it("US-QS-32 a species of unknown family has no family on its meta line, nothing invented (P-08)", async () => {
+    await open([species("Opuntia ficus", { germanName: "Feigenkaktus" })]);
+    const entry = document.querySelector('[data-species="Opuntia ficus"]') as HTMLElement;
+    expect(plain(entry.querySelector("[data-row-meta]")?.textContent)).toBe("Opuntia ficus");
+    expect(entry.textContent).not.toMatch(/unbekannt|gefangen/);
+  });
+
+  it("US-QS-32 sorted by family the family is the heading, so the rows under it do not repeat it", async () => {
+    await open(caught, "/?sort=family");
+    const entry = document.querySelector('[data-species="Ficus lyrata"]') as HTMLElement;
+    expect(plain(entry.querySelector("[data-row-meta]")?.textContent)).toBe("Ficus lyrata");
   });
 });
 

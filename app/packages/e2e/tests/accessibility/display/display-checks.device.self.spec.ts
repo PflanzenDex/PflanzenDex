@@ -136,9 +136,14 @@ test.describe("US-DEV-01 self-test: the matrix and the flows", () => {
 
   test("US-DEV-01 the flows folder loads: every flow has a kebab name and a screen of the register", async () => {
     const flows = await loadFlows();
-    expect(flows.map((f) => f.name)).toEqual(["friend-request", "water-plant", "zone-delete"]);
+    expect(flows.map((f) => f.name)).toEqual([
+      "archived-plant",
+      "friend-request",
+      "water-plant",
+      "zone-delete",
+    ]);
     for (const flow of flows) expect(SCREEN_IDS).toContain(flow.screen);
-    expect(flowFilesOf().length).toBe(3);
+    expect(flowFilesOf().length).toBe(4);
   });
 
   test("US-DEV-01 a flow file that names an unknown screen, has no run or a bad name is refused", () => {

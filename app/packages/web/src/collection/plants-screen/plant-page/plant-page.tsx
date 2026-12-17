@@ -1,6 +1,5 @@
 import { useSearchParams } from "react-router";
 import type { SpecimenCard } from "@pflanzendex/core";
-import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { Menu } from "@/shared/patterns/display/panels/menu/menu";
 import { Tabs } from "@/shared/patterns/display/panels/tabs/tabs";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
@@ -10,7 +9,6 @@ import {
   PLANT_SUBPAGE_PARAM,
   PLANT_TAB_PARAM,
 } from "@/shared/patterns/navigation/navigation/navigation";
-import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ErrorNotice } from "../../specimens/cards/parts/parts";
@@ -24,7 +22,6 @@ import { careProfileLayerId } from "../plant-layers/plant-layer/plant-care-tab/c
 import { NotesPage } from "../plant-layers/plant-layer/plant-notes/plant-notes";
 import { Chips } from "../plant-layers/plant-layer/plant-overview/plant-overview";
 import { QuickActions } from "../plant-layers/plant-layer/plant-overview/quick-actions/quick-actions";
-import { PlantLayerSkeleton } from "../plant-layers/plant-layer/plant-layer.skeleton";
 import { Slot } from "../plant-layers/plant-layer/plant-layer.slot";
 import { moreItems, plantTabs, type PlantPageProps } from "./plant-tabs/plant-tabs";
 import table from "./plant-page.de.json";
@@ -34,6 +31,12 @@ import { useArchiveAction } from "./use-archive-action";
 import { useDropStaleSubPage, useSubpageBack } from "./use-subpage-back";
 import { HistoryPage } from "./history-page/history-page";
 import { HISTORY_PAGE } from "./history-link/history-link";
+import {
+  ArchivedPage,
+  archivedEntryOf,
+  type ArchivePageProps,
+} from "./archived-page/archived-page";
+import { MissingPlant, UnreadPlant } from "./plant-page.states";
 
 const t = texts(table);
 const layers = texts(plantLayers);
@@ -102,23 +105,6 @@ function PlantView(props: PlantPageProps & { note: PlantNote; back: Back }) {
   );
 }
 
-/** The page of a plant that is being read, or could not be read: its heading, its way back and the state (P-10, SG-NAV-09). */
-function UnreadPlant(props: { back: Back; direct: ReturnType<typeof usePlantRead>["direct"] }) {
-  const { direct } = props;
-  return (
-    <FullView title={t("title")} back={props.back}>
-      <RequestState
-        status={direct.status}
-        {...(direct.error ? { errorText: refusalText(direct.error) } : {})}
-        onRetry={direct.retry}
-        skeleton={<PlantLayerSkeleton label={t("loading")} />}
-      >
-        {null}
-      </RequestState>
-    </FullView>
-  );
-}
-
 /**
  * The sub-pages of a plant by their value in `?page=`: each is a page of its own with the chevron back to the plant (SG-NAV-04).
  * The page "Verlauf" (`?page=verlauf`) is one too; it needs the part of the care module and is shown by `ReadPlant`.
@@ -137,23 +123,6 @@ function SubPage(props: {
   const back = useSubpageBack(props.card);
   const Page = SUB_PAGES[props.page];
   return <Page card={props.card} access={props.access} back={back} />;
-}
-
-/**
- * The page of an address that names no plant (an id that does not decode): it keeps its address, says why and leads back, and
- * asks nothing of the server (SG-NAV-09, P-09, P-10).
- */
-function MissingPlant(props: { back: Back }) {
-  return (
-    <FullView title={t("title")} back={props.back}>
-      <EmptyState
-        variant="error"
-        level={2}
-        title={t("notFound")}
-        action={{ label: t("notFound.action"), onClick: props.back.onBack }}
-      />
-    </FullView>
-  );
 }
 
 /** The page of a plant that is read by its id: the plant, or its sub-page, or the state of a read that is pending or failed. */
@@ -181,12 +150,38 @@ function ReadPlant(
 
 /**
  * The page of the plant `id` (`/collection/plant/<id>`), or one of its sub-pages: the notes and the observations (`?page=`).
- * An empty `id` is an address whose id does not decode (`usePlantPageId`): the page says the plant is not there.
+ * An empty `id` is an address whose id does not decode (`usePlantPageId`): the page says the plant is not there. An id of the
+ * archive shows the read-only page of the archived plant (US-QS-32, F-0128), which asks for no card.
  */
 export function PlantPage(
-  props: Omit<PlantPageProps, "card"> & Pick<LayerProps, "cards"> & { id: string },
+  props: Omit<PlantPageProps, "card"> &
+    Pick<LayerProps, "cards"> &
+    ArchivePageProps & { id: string },
 ) {
   const parent = useParentBack("collection", "plant");
+  const {
+    archived,
+    restoredHeld,
+    refusals,
+    onRestore,
+    onArchivedCatchDate,
+    onArchiveReason,
+    ...plant
+  } = props;
   if (props.id === "") return <MissingPlant back={parent} />;
-  return <ReadPlant {...props} back={parent} />;
+  const entry = archivedEntryOf({ archived, restoredHeld }, props.id);
+  if (entry)
+    return (
+      <ArchivedPage
+        entry={entry}
+        archived={archived}
+        refusals={refusals}
+        onRestore={onRestore}
+        onArchivedCatchDate={onArchivedCatchDate}
+        onArchiveReason={onArchiveReason}
+        photoAccess={props.photoAccess}
+        slots={props.slots}
+      />
+    );
+  return <ReadPlant {...plant} back={parent} />;
 }

@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
+import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { endSheetExit, holdSheetExit, releaseSheetExits } from "@/shared/testing/sheet-exit";
 import { DifficultyPage } from "./difficulty-page";
@@ -23,6 +24,8 @@ const row = (extra: Record<string, unknown> = {}) => ({
   speciesId: "sp1",
   speciesName: "Bogenhanf",
   botanicalName: "Dracaena trifasciata",
+  familyGerman: "Spargelgewächse",
+  familyLatin: "Asparagaceae",
   zone,
   wateringHint: "alle 10 Tage",
   substrate: "Humus",
@@ -63,10 +66,19 @@ afterEach(() => {
 });
 
 describe("US-BES-05 page of the difficulty overview", () => {
-  it("US-BES-05 · US-QS-22 shows one compact entry per species with the difficulty as a word and the zone", async () => {
+  it("US-BES-05 · US-QS-22 · US-QS-32 shows one object row per species with the family as its meta line, no difficulty and no zone", async () => {
     fakeServer(() =>
       response(200, {
-        rows: [row(), row({ speciesId: "sp2", speciesName: "Gummibaum", difficulty: 3 })],
+        rows: [
+          row(),
+          row({
+            speciesId: "sp2",
+            speciesName: "Gummibaum",
+            botanicalName: "Ficus elastica",
+            familyGerman: "Maulbeergewächse",
+            difficulty: 3,
+          }),
+        ],
       }),
     );
     delayLoads();
@@ -75,9 +87,13 @@ describe("US-BES-05 page of the difficulty overview", () => {
     const list = await screen.findByRole("list", { name: "Artenvergleich" });
     const entries = within(list).getAllByRole("listitem");
     expect(entries).toHaveLength(2);
-    expect(entries[0]?.textContent).toContain("Bogenhanf");
-    expect(plain(entries[0]?.textContent)).toContain("Schwierigkeit: leicht · Zone 2");
-    expect(plain(entries[1]?.textContent)).toContain("Schwierigkeit: schwierig");
+    expect(plain(entries[0]?.textContent)).toBe("Bogenhanf Dracaena trifasciata · Spargelgewächse");
+    expect(plain(entries[1]?.textContent)).toBe("Gummibaum Ficus elastica · Maulbeergewächse");
+    // The difficulty and the light zone are on the page of the species, not on the row (owner decision 2026-12-15).
+    for (const entry of entries) {
+      expect(entry.querySelector("[data-object-row]")).not.toBeNull();
+      expect(plain(entry.textContent)).not.toMatch(/Schwierigkeit|Zone/);
+    }
   });
 
   it("US-QS-32 · #1934 no hint stands above the list: neither the order nor the values left out are explained (SG-STATE-06)", async () => {
@@ -90,18 +106,20 @@ describe("US-BES-05 page of the difficulty overview", () => {
     expect(screen.queryByText(/Bei keiner Art angegeben/)).toBeNull();
   });
 
-  it("US-QS-32 · SG-ICON-01 every comparison entry ends with a chevron icon, not the glyph ›, and its name stays the visible text", async () => {
+  it("US-QS-32 · SG-ICON-01 every comparison entry ends with the one chevron of the row, not the glyph ›, and has no chevron of its own", async () => {
     fakeServer(() => response(200, { rows: [row()] }));
     view(<DifficultyPage api="http://api" token={token} />);
     const entry = await screen.findByRole("button", {
       name: /^Vergleichswerte: Bogenhanf Dracaena trifasciata/,
     });
-    expect(entry.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
-    expect(entry.querySelector("svg")?.getAttribute("class")).toContain("size-5");
+    const chevrons = entry.querySelectorAll(":scope > svg");
+    expect(chevrons).toHaveLength(1);
+    expect(chevrons[0]?.getAttribute("aria-hidden")).toBe("true");
+    expect(chevrons[0]?.getAttribute("class")).toContain("size-[16px]");
     expect(entry.textContent).not.toContain("›");
   });
 
-  it("US-QS-32 the entry's label names the German and the scientific name in the order the row shows them (WCAG 2.5.3)", async () => {
+  it("US-QS-32 the entry's label starts with 'Vergleichswerte' and holds the visible title and meta line in their order (WCAG 2.5.3)", async () => {
     fakeServer(() => response(200, { rows: [row()] }));
     view(<DifficultyPage api="http://api" token={token} />);
     const entry = await screen.findByRole("button", {
@@ -109,10 +127,11 @@ describe("US-BES-05 page of the difficulty overview", () => {
     });
     // The whole visible text, title and meta line, is part of the label (axe label-content-name-mismatch).
     // The no-break space before a dot (US-QS-15) is a space to the label and to a screen reader.
-    const parts = Array.from(entry.querySelectorAll(":scope > span > span"), (n) =>
-      plain(n.textContent),
+    const column = entry.querySelector("[data-row-name]")?.parentElement;
+    expect(entry.getAttribute("aria-label")).toBe(`Vergleichswerte: ${plain(column?.textContent)}`);
+    expect(entry.getAttribute("aria-label")).toBe(
+      "Vergleichswerte: Bogenhanf Dracaena trifasciata · Spargelgewächse",
     );
-    expect(entry.getAttribute("aria-label")).toBe(`Vergleichswerte: ${parts.join(" ")}`);
   });
 
   it("US-BES-05 · US-QS-22 the layer of a species shows all columns of the comparison", async () => {
@@ -274,7 +293,7 @@ describe("US-BES-05 page of the difficulty overview", () => {
 });
 
 describe("US-QS-24 the comparison folds unknown values", () => {
-  it("US-QS-32 · #1934 an entry shows its difficulty on the meta line; without one it says 'Schwierigkeit unbekannt', written out (SG-STATE-06, P-08)", async () => {
+  it("US-QS-32 · P-08 a row never says 'Schwierigkeit unbekannt' or 'fehlt'; the layer of the species folds what is unknown (owner decision 2026-12-15)", async () => {
     fakeServer(() =>
       response(200, {
         rows: [
@@ -287,18 +306,28 @@ describe("US-QS-24 the comparison folds unknown values", () => {
     const entries = within(
       await screen.findByRole("list", { name: "Artenvergleich" }),
     ).getAllByRole("listitem");
-    expect(plain(entries[0]?.textContent)).toContain("Schwierigkeit: leicht");
-    expect(plain(entries[1]?.textContent)).toContain("Schwierigkeit unbekannt · Zone 2");
-    // The unknown light zone is not counted on the row: the layer of the species folds it (US-QS-24).
-    expect(plain(entries[0]?.textContent)).not.toContain("fehlt");
+    for (const entry of entries)
+      expect(plain(entry.textContent)).not.toMatch(/Schwierigkeit|fehlt/);
+    expect(plain(entries[1]?.textContent)).toBe("Gummibaum Dracaena trifasciata · Spargelgewächse");
   });
 
-  it("US-QS-32 · #1934 a difficulty unknown for every species stays written out on every row, with no hint above the list", async () => {
+  it("US-QS-32 · P-08 the family is the German name, else the Latin one, and an unknown family leaves no meta line behind", async () => {
     fakeServer(() =>
       response(200, {
         rows: [
-          row({ zone: null, difficulty: null }),
-          row({ speciesId: "sp2", zone: null, difficulty: null }),
+          row({ familyGerman: null }),
+          row({
+            speciesId: "sp2",
+            speciesName: "Gummibaum",
+            familyGerman: null,
+            familyLatin: null,
+          }),
+          row({
+            speciesId: "sp3",
+            speciesName: "Dracaena trifasciata",
+            familyGerman: null,
+            familyLatin: null,
+          }),
         ],
       }),
     );
@@ -306,9 +335,11 @@ describe("US-QS-24 the comparison folds unknown values", () => {
     const entries = within(
       await screen.findByRole("list", { name: "Artenvergleich" }),
     ).getAllByRole("listitem");
-    for (const entry of entries)
-      expect(plain(entry.textContent)).toContain("Schwierigkeit unbekannt");
-    expect(screen.queryByText(/Bei keiner Art angegeben/)).toBeNull();
+    expect(plain(entries[0]?.textContent)).toBe("Bogenhanf Dracaena trifasciata · Asparagaceae");
+    expect(plain(entries[1]?.textContent)).toBe("Gummibaum Dracaena trifasciata");
+    // Neither a German name nor a family: the italic scientific name stands alone, with no empty meta line.
+    expect(plain(entries[2]?.textContent)).toBe("Dracaena trifasciata");
+    expect(entries[2]?.querySelector("[data-row-meta]")).toBeNull();
   });
 
   it("US-QS-24 a blank or empty value counts as unknown in the layer (P-08)", async () => {
@@ -397,7 +428,7 @@ describe("US-QS-14 · US-BES-05 the comparison hosted by the Sammlung", () => {
 });
 
 describe("US-QS-32 the comparison names a species the SG-TYPE-08 way (F-0121)", () => {
-  it("US-QS-32 the entry leads with the German name, upright; the botanical name is italic on the meta line before the values", async () => {
+  it("US-QS-32 the entry leads with the German name, upright; the botanical name is italic and leads the meta line before the family", async () => {
     fakeServer(() => response(200, { rows: [row()] }));
     view(<DifficultyPage api="http://api" token={token} />);
     const entry = await screen.findByRole("button", {
@@ -409,34 +440,29 @@ describe("US-QS-32 the comparison names a species the SG-TYPE-08 way (F-0121)", 
     expect(latin.tagName).toBe("I");
     // The meta line is split in parts (US-QS-15): the italic name is the first one.
     expect(plain(latin.closest("[data-meta-part]")?.parentElement?.textContent)).toBe(
-      "Dracaena trifasciata · Schwierigkeit: leicht · Zone 2",
+      "Dracaena trifasciata · Spargelgewächse",
     );
   });
 
-  it("US-QS-15 SG-TYPE-05 at 360 px the botanical name and each value of an entry are one part, so 'Zone 2' never breaks inside (issue 2640)", async () => {
+  it("US-QS-15 SG-TYPE-05 at 360 px the botanical name and the family of an entry are one part each, so a name never breaks inside (issue 2640)", async () => {
     fakeServer(() => response(200, { rows: [row()] }));
     view(<DifficultyPage api="http://api" token={token} />);
     const entry = await screen.findByRole("button", {
       name: /^Vergleichswerte: Bogenhanf Dracaena trifasciata/,
     });
-    const parts = Array.from(entry.querySelectorAll<HTMLElement>("[data-meta-part]"));
-    expect(parts.map((p) => plain(p.textContent))).toEqual([
-      "Dracaena trifasciata ·",
-      "Schwierigkeit: leicht ·",
-      "Zone 2",
-    ]);
-    for (const part of parts)
-      expect(part.className.split(" ")).toEqual(
-        expect.arrayContaining(["inline-block", "max-w-full", "align-top"]),
-      );
-    // The botanical name stays an italic element inside its part, and the label of the button is unchanged.
+    const parts = expectWholeParts(
+      entry,
+      ["Dracaena trifasciata ·", "Spargelgewächse"],
+      "Dracaena trifasciata · Spargelgewächse",
+    );
+    // The botanical name stays an italic element inside its part, and the label of the button holds the whole text.
     expect(parts[0]?.querySelector("i")?.textContent).toBe("Dracaena trifasciata");
     expect(entry.getAttribute("aria-label")).toBe(
-      "Vergleichswerte: Bogenhanf Dracaena trifasciata · Schwierigkeit: leicht · Zone 2",
+      "Vergleichswerte: Bogenhanf Dracaena trifasciata · Spargelgewächse",
     );
   });
 
-  it("US-QS-32 without a German name the botanical name is the one italic title, not repeated", async () => {
+  it("US-QS-32 without a German name the botanical name is the one italic title, not repeated, and the family is the meta line", async () => {
     fakeServer(() =>
       response(200, {
         rows: [row({ speciesName: "Dracaena trifasciata" })],
@@ -448,5 +474,8 @@ describe("US-QS-32 the comparison names a species the SG-TYPE-08 way (F-0121)", 
     });
     expect(within(entry).getAllByText("Dracaena trifasciata")).toHaveLength(1);
     expect(within(entry).getByText("Dracaena trifasciata").tagName).toBe("I");
+    expect(entry.getAttribute("aria-label")).toBe(
+      "Vergleichswerte: Dracaena trifasciata Spargelgewächse",
+    );
   });
 });

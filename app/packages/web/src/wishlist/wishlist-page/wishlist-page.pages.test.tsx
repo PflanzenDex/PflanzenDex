@@ -67,7 +67,14 @@ describe("US-WUN-03 · US-QS-32 'Gekauft' on the page of the wish", () => {
     nextAction: "Lege die Pflanze jetzt als Pflanze in deiner Sammlung an.",
   };
   const historyOf = (titles: string[]) => ({
-    bought: titles.map((title, i) => ({ id: `b${i}`, name: title, title, specimenId: null })),
+    bought: titles.map((title, i) => ({
+      id: `b${i}`,
+      name: title,
+      title,
+      german: null,
+      image: null,
+      specimenId: null,
+    })),
     hint: {
       text: `${titles.length} Wünsche sind als gekauft vermerkt.`,
       nextAction: "Fehlt eine dieser Pflanzen noch in deiner Sammlung, lege sie dort an.",
@@ -278,7 +285,7 @@ describe("US-QS-32 · Q-109 'Gekauft' and 'Verworfen' are pages from the menu 'M
 
   it("US-QS-32 · Q-109 the address of a page opens it directly, and a discarded wish can be opened again", async () => {
     const discarded = {
-      discarded: [{ id: "d1", name: "Hoya", title: "Hoya", specimenId: null }],
+      discarded: [{ id: "d1", name: "Hoya", title: "Hoya", german: null, image: null }],
       hint: { text: "1 Wunsch ist verworfen.", nextAction: "Öffne ihn wieder." },
     };
     stub(NONE_BOUGHT, discarded);

@@ -95,6 +95,12 @@ export type PlantSlots = {
    * tab "Verlauf" and the growth line of "Überblick" open it; without the slot they open nothing.
    */
   course?: SlotRender | undefined;
+  /**
+   * The history of an archived plant on its page (`care`, US-QS-32, issue 1912): its measurements and photos, read-only, with
+   * no action. An archived plant takes no new measurement, so the part offers none. Without the slot the page has no
+   * section "Verlauf".
+   */
+  archivedHistory?: ((entry: ArchivedEntry) => ReactNode) | undefined;
   /** Open and done treatments and the care phase (`care`). */
   care?: SlotRender | undefined;
   /** The button "Gießen" (`monitoring`). */
@@ -140,12 +146,15 @@ export type LayerProps = Handlers & {
   /** The refusal of the latest write on a plant, by its id: the row of the plant shows it as an alert, no toast (SG-FEED-01, P-10). */
   refusals?: Refusals | undefined;
   onManage: () => void;
-  /** Restores an archived plant; `index` is the place of its row in the archive, where its undo row stands (US-QS-32). */
-  onRestore: (e: ArchivedEntry, index: number) => void;
+  /**
+   * Restores an archived plant from its page; `index` is the place of its row in the archive, where its undo row stands
+   * (US-QS-32). Resolves with `true` once the plant is restored, `false` for a refusal (`refusals` holds it, P-10).
+   */
+  onRestore: (e: ArchivedEntry, index: number) => Promise<boolean>;
   onArchivedCatchDate: (e: { id: string; name: string; caughtAt: string | null }) => void;
   /**
-   * Sets, changes or clears (`null`) the reason of an archived plant (US-BES-07, issue 1977): "Grund angeben" in its row. Resolves with
-   * `true` when it was saved; a refusal shows as an alert under the row (`refusals`). Without it the row offers no control.
+   * Sets, changes or clears (`null`) the reason of an archived plant (US-BES-07, issue 1977): "Grund angeben" on its page. Resolves with
+   * `true` when it was saved; a refusal shows as an alert on the page (`refusals`). Without it the page offers no control.
    */
   onArchiveReason?:
     ((e: { id: string; name: string }, reason: string | null) => Promise<boolean>) | undefined;

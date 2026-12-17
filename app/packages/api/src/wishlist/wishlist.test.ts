@@ -345,11 +345,14 @@ describe("US-WUN-03 record a purchase through the API", () => {
     expect(await names(subA)).not.toContain(`Kauf ${run}`);
     const history = await bought(subA);
     expect(history.status).toBe(200);
+    // The row of the sub-page is an object row (US-QS-32, issue 1945): the German name and the stored picture come with it.
     expect(history.body["bought"]).toContainEqual({
       id,
       name: `Kauf ${run}`,
+      german: `Kauf ${run} deutsch`,
       title: `Kauf ${run} deutsch (Kauf ${run})`,
       specimenId: null,
+      image: null,
     });
   });
 
@@ -496,7 +499,9 @@ describe("US-WUN-05 from purchase to plant through the API", () => {
     expect(list.body["discarded"]).toContainEqual({
       id,
       name: `Verwerfen ${run}`,
+      german: null,
       title: `Verwerfen ${run}`,
+      image: null,
     });
     expect(await post(subA, id, "discard")).toMatchObject({
       status: 200,

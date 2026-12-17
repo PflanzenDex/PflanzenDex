@@ -9,6 +9,7 @@ import type {
   CandidatesDependencies,
   DuplicateWish,
   PriorityKind,
+  WishImage,
 } from "./types";
 import type { WishRow, ZoneStock } from "../types";
 import { zoneLabel } from "../../light";
@@ -74,6 +75,17 @@ function priority(
 export const titleOf = (w: Pick<WishRow, "name" | "german">): string =>
   w.german && w.german !== w.name ? `${w.german} (${w.name})` : w.name;
 
+/**
+ * The picture of a wish with its source (DM-WUN-01); a picture without a source is not shown. Every list of wishes (open,
+ * bought, discarded) reads it the same way, so a row never shows a picture another one hides (US-QS-32).
+ */
+export const imageOf = (
+  w: Pick<WishRow, "imageUrl" | "imageSource" | "license" | "imageObject">,
+): WishImage | null =>
+  w.imageUrl && w.imageSource
+    ? { url: w.imageUrl, source: w.imageSource, license: w.license, stored: w.imageObject !== null }
+    : null;
+
 function candidate(w: WishRow, zones: readonly ZoneStock[], s: Standing): Candidate {
   const zone = zones.find((z) => z.zoneId === w.targetZoneId);
   return {
@@ -90,16 +102,7 @@ function candidate(w: WishRow, zones: readonly ZoneStock[], s: Standing): Candid
         : "Ziel-Zone unbekannt",
     difficulty: w.difficulty,
     reasoning: w.reasoning,
-    // The source always travels with the picture (DM-WUN-01); a picture without one is not shown.
-    image:
-      w.imageUrl && w.imageSource
-        ? {
-            url: w.imageUrl,
-            source: w.imageSource,
-            license: w.license,
-            stored: w.imageObject !== null,
-          }
-        : null,
+    image: imageOf(w),
     priority: priority(zone, s, w.targetZoneId !== null),
   };
 }

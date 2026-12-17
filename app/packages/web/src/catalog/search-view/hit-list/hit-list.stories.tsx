@@ -4,14 +4,16 @@ import { checkFocusRings } from "@/shared/testing/focus-ring/focus-ring.play";
 import { withRouter } from "@/shared/testing/story-frame/story-frame";
 import { HitList } from "./hit-list";
 
-// Catalog of the hit list of "Entdecken", mode "Katalog" (US-QS-15, WCAG 2.4.7, issue 2650): compact rows (scientific name, German
-// name, one fact) in the scrolling list of a page, 360 px wide. The play gives every row the focus and checks that its ring lies
+// Catalog of the hit list of "Entdecken", mode "Katalog" (US-QS-15, US-QS-32, WCAG 2.4.7, issue 2650): object rows (German name,
+// scientific name, family) in the scrolling list of a page, 360 px wide. The play gives every row the focus and checks that its ring lies
 // inside the list that clips it (`checkFocusRings`); jsdom checks only the structure, the browser run (`make sb-test`) the boxes.
 const hit = (id: string, latinName: string, germanName: string | null): SpeciesHit =>
   ({
     id,
     latinName,
     germanName,
+    familyGerman: null,
+    familyLatin: "Asparagaceae",
     difficulty: null,
     reviewStatus: "reviewed",
     hit: null,

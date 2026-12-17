@@ -113,7 +113,7 @@ export function specimenRoutes(pool: Pool, opt: SpecimenOptions = {}): Hono<Auth
     return c.json({ count: n.active, archived: n.archived });
   });
   // Archive, archive and restore (US-BES-07); before `/specimens/:id`.
-  routes.route("/", archivedRoutes(pool, clock, ops));
+  routes.route("/", archivedRoutes(pool, clock, ops, cardsDeps.measurements));
   // US-BES-19: tick or clear one repot observation of a plant (P-03, `Idempotency-Key`); before `/specimens/:id`.
   routes.route("/", repotSignRoutes(pool, clock));
   // US-BES-19: the repot plan (read) and the placement into a pot (P-03); before `/specimens/:id`.

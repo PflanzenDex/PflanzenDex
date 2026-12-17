@@ -4,11 +4,12 @@ import { zoneLabel } from "@pflanzendex/core";
 import type { Fact } from "@/shared/patterns/responsive/responsive-table/fact-grid/fact-grid";
 import { DIFFICULTY } from "@/catalog";
 import { keepTogether } from "@/shared/lib/format";
-import { plurals, texts } from "@/shared/lib/text-rules/texts";
+import { plurals } from "@/shared/lib/text-rules/texts";
+import { germanNameOf } from "@/shared/species-name/species-name";
+import { familyOf } from "@/shared/species-name/species-name.lines";
 import table from "./difficulty-page.de.json";
 
 const plural = plurals(table);
-const t = texts(table);
 
 /** The fold of the comparison values that are missing: "1 Vergleichswert fehlt" (not the profile's "Angaben", US-QS-32). */
 export const missingValuesText = (count: number): string => plural.counted("missing", count);
@@ -48,15 +49,12 @@ export const factsOf = (r: DifficultyRow): Fact[] =>
   FACTS.map((c) => ({ label: c.header, value: c.value(r) }));
 
 /**
- * The entry line: the difficulty the list is ordered by, always, written out as "Schwierigkeit: leicht" or "Schwierigkeit
- * unbekannt" (SG-STATE-06, P-08, #1934); the light zone only where it is known. A zone that is not known is not counted
- * here: the layer of the species folds it with its next step (US-QS-24).
+ * The visible text of an entry in its order: the title, then the meta line, as the row shows them (US-QS-32, SG-TYPE-08): the German
+ * name, then the botanical name and the family; without a German name the botanical name, then the family. The label of the
+ * entry holds all of it (WCAG 2.5.3). The difficulty and the light zone are on the page of the species, not on the row (P-08).
  */
-export function entryLine(r: DifficultyRow): string {
-  const difficulty = level(r.difficulty);
-  const own =
-    difficulty === null
-      ? t("entry.difficultyUnknown")
-      : t("entry.difficulty", { level: difficulty.toLocaleLowerCase("de") });
-  return [own, zoneText(r)].filter(Boolean).join(" · ");
+export function entryText(r: DifficultyRow): string {
+  const german = germanNameOf(r.botanicalName, r.speciesName);
+  const meta = [german === null ? null : r.botanicalName, familyOf(r.familyGerman, r.familyLatin)];
+  return [german ?? r.botanicalName, meta.filter(Boolean).join(" · ")].filter(Boolean).join(" ");
 }

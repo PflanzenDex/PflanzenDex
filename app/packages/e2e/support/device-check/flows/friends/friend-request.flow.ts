@@ -1,11 +1,9 @@
-import { mkdir, rm, stat } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { settle } from "../../../display/one-screen/fit";
 import { boolCheck, focusCheck, liveCheck, stillCheck, toastCheck } from "../../check";
 import { boxesOf, focusOf, liveTextsOf, toastCountOf } from "../../check.page";
 import { defineFlow, type FlowContext } from "../../flow";
+import { oneAtATime } from "../../one-at-a-time";
 
 // SG-FEED-04, SG-BASE-01 (issue 2464), US-SOZ-02 SR-7, SR-9, SR-12 (issue 2876): a sent friend request closes the layer, gives
 // the focus back to the control that opened it, says the result once and shows "Gesendet · Rückgängig" in the row "Anfragen".
@@ -22,34 +20,6 @@ const TRIES = 4;
 const WAIT_MS = 20_000;
 const OPENER = "Freund hinzufügen";
 const LIMITED = "Zu viele Versuche";
-const LOCK = join(tmpdir(), "pflanzendex-device-check-friend-request.lock");
-/** A lock older than this belongs to a cell that died; it is taken over. */
-const LOCK_STALE_MS = 90_000;
-const LOCK_POLL_MS = 500;
-
-/** Runs `work` while no other cell sends a request: the cells of one run share the demo accounts. */
-async function oneAtATime<T>(page: Page, work: () => Promise<T>): Promise<T> {
-  for (;;) {
-    try {
-      // eslint-disable-next-line security/detect-non-literal-fs-filename -- LOCK is a fixed name in the temp folder
-      await mkdir(LOCK);
-      break;
-    } catch {
-      // eslint-disable-next-line security/detect-non-literal-fs-filename -- LOCK is a fixed name in the temp folder
-      const since = await stat(LOCK).then(
-        (s) => Date.now() - s.mtimeMs,
-        () => 0,
-      );
-      if (since > LOCK_STALE_MS) await rm(LOCK, { recursive: true, force: true });
-      else await page.waitForTimeout(LOCK_POLL_MS);
-    }
-  }
-  try {
-    return await work();
-  } finally {
-    await rm(LOCK, { recursive: true, force: true });
-  }
-}
 
 /** An invitation code of another demo account, made in its own context; null when the account cannot make one. */
 async function inviteCodeOf(ctx: FlowContext, account: string): Promise<string | null> {
@@ -160,7 +130,7 @@ export default defineFlow({
   async run(ctx) {
     for (const sender of SENDERS) {
       const code = await inviteCodeOf(ctx, sender);
-      if (code && (await oneAtATime(ctx.page, () => sendWith(ctx, code)))) return;
+      if (code && (await oneAtATime(ctx.page, "friend-request", () => sendWith(ctx, code)))) return;
     }
     ctx.check(
       boolCheck(

@@ -43,7 +43,7 @@ async function handOverGift(giver: Ctx, recipient: Ctx): Promise<void> {
   const done = (await sentBy(recipient)).some(
     (s) => s.speciesLatin === GIFT.latin && s.status === "handed_over",
   );
-  if (done) return; // the cutting is archived at Clara after the handover, so it is not created again
+  if (done) return; // handed over already: the cutting stays active at Clara (Q-149), no second swap is made
   const species = await speciesByLatin(giver, [GIFT.latin]);
   const locations = (await giver.api.ok(giver.sub, "GET", "/locations"))["locations"] as {
     id: Id;

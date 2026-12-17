@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { WISH_STATUS_BOUGHT } from "@pflanzendex/core";
+import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import type { PageBack } from "@/shared/patterns/navigation/page-header/header-row/header-row";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -19,6 +20,8 @@ const t = texts(table);
 export function HistoryPage(props: {
   kind: "bought" | "discarded";
   data: Wishlist;
+  /** How the stored pictures of the rows are fetched privately (US-WUN-04, P-05). */
+  access: PhotoAccess;
   back: PageBack;
   onReopen: (w: WishToPlant) => void;
   busy: boolean;
@@ -32,9 +35,20 @@ export function HistoryPage(props: {
     <FullView title={t(bought ? "sub.bought" : "sub.discarded")} back={props.back}>
       {outcome}
       {bought ? (
-        <BoughtList bought={data.bought} onReopen={props.onReopen} busy={props.busy} {...create} />
+        <BoughtList
+          bought={data.bought}
+          access={props.access}
+          onReopen={props.onReopen}
+          busy={props.busy}
+          {...create}
+        />
       ) : (
-        <DiscardedList discarded={data.discarded} onReopen={props.onReopen} busy={props.busy} />
+        <DiscardedList
+          discarded={data.discarded}
+          access={props.access}
+          onReopen={props.onReopen}
+          busy={props.busy}
+        />
       )}
     </FullView>
   );

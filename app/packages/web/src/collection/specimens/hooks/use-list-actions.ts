@@ -70,14 +70,12 @@ export function useListActions(
         open("light-zone", e.id);
       },
       // Restores from the archive: the entry stays in its place in the archive with its undo (US-QS-32, SG-FEED-03).
-      onRestore: (e: ArchivedEntry, index: number) => {
-        void archived.restore(e, index);
-      },
+      onRestore: (e: ArchivedEntry, index: number) => archived.restore(e, index),
       onUndoRestore: (e: ArchivedEntry) => {
         void archived.undoRestore(e);
       },
       onArchivedCatchDate: openCatchDate,
-      // "Grund angeben" in the archive (US-BES-07, issue 1977): the reason is set after the archive, at once.
+      // "Grund angeben" on the page of an archived plant (US-BES-07, issue 1977): the reason is set after the archive, at once.
       onArchiveReason: archived.setReason,
     },
   };

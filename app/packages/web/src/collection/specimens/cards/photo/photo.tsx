@@ -23,7 +23,8 @@ export function Photo({
   access,
   compact = false,
 }: {
-  card: SpecimenCard;
+  /** The plant's card, or an archived plant's entry: only what the photo needs. */
+  card: Pick<SpecimenCard, "id" | "name" | "photo">;
   access: PhotoAccess;
   /** A thumbnail beside the facts instead of the full-width picture, so the overview fits one screen (US-QS-23). */
   compact?: boolean;
