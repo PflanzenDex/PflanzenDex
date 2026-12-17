@@ -367,7 +367,10 @@ describe("US-QS-32 · SG-COLOR-02 the species comparison: every entry is a neutr
     for (const entry of entries) {
       expect(isNeutral(entry)).toBe(true);
       expect(hasOwnBorder(entry)).toBe(false);
-      expect(entry.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+      // The row is an object row (issue 2298): its first icon is the drawn placeholder, so the chevron is found by its own mark.
+      expect(entry.querySelector("svg.lucide-chevron-right")?.getAttribute("aria-hidden")).toBe(
+        "true",
+      );
     }
     await waitFor(() => expect(filledIn(document.body)).toHaveLength(0));
   });
