@@ -17,26 +17,10 @@ export const EDIT_LAYER = "edit";
 const count = (n: number, one: string, many: string) => `${n}\u00a0${n === 1 ? one : many}`;
 
 /**
- * The value of a part is in its row twice, and each copy is shown in one width of the row only (US-QS-32, FX-35 step 5).
- * At least 18 rem (288 px at 100 % text, a 328 px row) it sits at the trailing edge, on the line of the name. Below that
- * (at 200 % text 18 rem is wider than the row) it sits under the name, on the meta line. Only the shown copy is read: text
- * that is display:none is not part of the accessible name, so the name holds the value once.
- */
-const BESIDE_THE_NAME = "hidden @min-[18rem]:inline";
-const UNDER_THE_NAME = "@min-[18rem]:hidden";
-
-/**
- * The list is the size container (`@container`) of its rows, so the width of a row decides which copy shows. GroupedRow keeps
- * the wrapper of the hidden copy, and its empty flex gap stays: 2 px per row at 100 % text and 24 px of the name's width at
- * 200 % text. Accepted (US-QS-32).
- */
-const LIST = "@container";
-
-/**
- * One part of the equipment as one row of the flat grouped list (US-QS-22, US-QS-32, FX-35 step 5): its name, its count or
- * value, and a chevron. Choosing it opens its layer. A view, not an object, so it has no thumbnail. The width of the row
- * decides the shape (the `@container` of the list), so the value does not sit beside a name that is too narrow for it (see
- * BESIDE_THE_NAME).
+ * One part of the equipment as one row of the flat grouped list (US-QS-22, US-QS-32, FX-35 step 5, issue 2302): its name, its
+ * count or value, and a chevron. Choosing it opens its layer. A view, not an object, so it has no thumbnail. The value is the
+ * `value` of the row: one element that sits at the trailing edge on the line of the name when the row is wide enough and under
+ * the name when it is narrow (200 % text), so no copy of it is hidden and the accessible name holds it once.
  */
 function Part(props: { id: string; name: string; info: string }) {
   const { openLayer, open } = useLayer(props.id);
@@ -47,8 +31,7 @@ function Part(props: { id: string; name: string; info: string }) {
       haspopup="dialog"
       expanded={open}
       title={props.name}
-      trailing={<span className={BESIDE_THE_NAME}>{props.info}</span>}
-      meta={<span className={UNDER_THE_NAME}>{props.info}</span>}
+      value={props.info}
     />
   );
 }
@@ -71,7 +54,7 @@ export function EquipmentTiles({ data }: { data: EquipmentData }) {
   const sum = equipmentCosts(data.items).total.sumEur;
   const lamps = data.light.lamps.length + data.zones.unassigned.length;
   return (
-    <GroupedList className={LIST}>
+    <GroupedList>
       <Part id={ITEMS_LAYER} name="Geräte" info={count(data.items.length, "Gerät", "Geräte")} />
       <Part
         id={COSTS_LAYER}

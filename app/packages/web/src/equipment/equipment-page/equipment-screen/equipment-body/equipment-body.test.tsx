@@ -29,7 +29,7 @@ const WISHES = {
   bought: [],
   discarded: [],
 };
-/** The tiles show their value twice, one copy for each row width; the first button of the name is the row. */
+/** The text of a tile; `/^Geräte/` also names the tile "Geräte-Wünsche", so the first button of the name is the row. */
 const tileText = (name: RegExp) => plain(screen.getAllByRole("button", { name })[0]?.textContent);
 
 describe("US-QS-32 · issue 1911 a keeper without a device (Q-74, P-08, P-09)", () => {
@@ -72,6 +72,25 @@ describe("US-QS-32 · issue 1911 a keeper without a device (Q-74, P-08, P-09)", 
     await screen.findByRole("button", { name: /^Bedarf/ });
     expect(tileText(/^Bedarf/)).toContain("nichts fehlt");
     expect(tileText(/^Geräte/)).toContain("1 Gerät");
+  });
+});
+
+describe("US-QS-32 · issue 2302 each tile holds its value once, in one element", () => {
+  it("US-QS-32 the name of a tile is its title and its value, each once, in the visible order (WCAG 2.5.3)", async () => {
+    changeServer(OWNED, { wishes: WISHES });
+    showEquipment("/");
+    expect(await screen.findByRole("button", { name: "Geräte 1\u00a0Gerät" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Bedarf nichts fehlt" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Geräte-Wünsche 1 offen" })).toBeTruthy();
+  });
+
+  it("US-QS-32 the value is one element: there is no copy of it that a width hides", async () => {
+    changeServer(OWNED);
+    showEquipment("/");
+    const tile = await screen.findByRole("button", { name: "Geräte 1\u00a0Gerät" });
+    expect(within(tile).getAllByText("1 Gerät")).toHaveLength(1);
+    expect(tile.querySelectorAll(".hidden, [class*='@min-[18rem]:hidden']")).toHaveLength(0);
+    expect(tile.querySelector("[data-row-meta]")).toBeNull();
   });
 });
 
