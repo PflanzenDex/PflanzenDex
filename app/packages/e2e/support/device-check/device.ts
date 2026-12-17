@@ -1,10 +1,11 @@
 import { devices as presets } from "@playwright/test";
 
 // The devices of the device check (US-DEV-01, issue 2504; the emulated set since issue 2908): three emulated phones in the pinned
-// browser, and the real phone (`phone`, local only and optional; none is attached on the devbox). The sizes are CSS widths: 360 px
-// is the narrowest width of the reflow rule, and the heights are the usual ones.
+// browser, the emulated tablet (`tablet`, issue 2937: it runs only when DEVICE names it), and the real phone (`phone`, local only
+// and optional; none is attached on the devbox). The sizes are CSS widths: 360 px is the narrowest width of the reflow rule, and
+// the heights are the usual ones.
 
-export const DEVICE_IDS = ["iphone16", "oneplus15r", "small-android", "phone"] as const;
+export const DEVICE_IDS = ["iphone16", "oneplus15r", "small-android", "tablet", "phone"] as const;
 export type DeviceId = (typeof DEVICE_IDS)[number];
 export const THEMES = ["light", "dark"] as const;
 export type Theme = (typeof THEMES)[number];
@@ -27,6 +28,7 @@ export interface Device {
 
 const IPHONE_UA = presets["iPhone 16"].userAgent ?? "";
 const ANDROID_UA = presets["Pixel 7"].userAgent ?? "";
+const IPAD_UA = presets["iPad Mini"].userAgent ?? "";
 
 export const EMULATED_DEVICES: readonly Device[] = [
   {
@@ -56,10 +58,29 @@ export const EMULATED_DEVICES: readonly Device[] = [
     userAgent: ANDROID_UA,
     phone: false,
   },
+  // The tablet (issue 2937, FX-41 and FX-44): the portrait iPad mini, 744 px wide, so the tab bar of the band below 1024 px is
+  // rechecked on a tablet. Only on request: a blank DEVICE runs the three phones (`DEFAULT_DEVICES`).
+  {
+    id: "tablet",
+    label: "iPad mini",
+    width: 744,
+    height: 1133,
+    deviceScaleFactor: 2,
+    userAgent: IPAD_UA,
+    phone: false,
+  },
 ];
 
-/** Every device id of the matrix, the emulated ones first. The real phone has no size of its own: it reports its own. */
-export const DEFAULT_DEVICES: readonly DeviceId[] = EMULATED_DEVICES.map((d) => d.id);
+/** The devices that run only when DEVICE names them (issue 2937): not part of a blank DEVICE, so a default run stays the phones. */
+export const ON_REQUEST_DEVICES: readonly DeviceId[] = ["tablet"];
+
+/**
+ * The devices of a blank DEVICE: the emulated devices, the tablet excepted (`ON_REQUEST_DEVICES`). The real phone has no size of its
+ * own, so it is never a default: it reports its own.
+ */
+export const DEFAULT_DEVICES: readonly DeviceId[] = EMULATED_DEVICES.map((d) => d.id).filter(
+  (id) => !ON_REQUEST_DEVICES.includes(id),
+);
 
 /** The devices each engine runs (issue 2911): Chromium the whole matrix, WebKit the iPhone 16 size only. `defaults` is a blank DEVICE. */
 export const ENGINE_DEVICES: Record<

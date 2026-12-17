@@ -21,6 +21,17 @@ import { writesSelfTests } from "./display-checks.device.writes";
 // matrix and the flows. Pure: no browser, no server. The checks and the summary are in display-checks.device.self-checks.spec.ts.
 
 const SCREEN_IDS = SCREENS.map((s) => s.id);
+/** The flows of the folder (issue 2937 added the five navigation flows), sorted by name as loadFlows returns them. */
+const FLOW_NAMES = [
+  "back-at-tab-start",
+  "back-vs-chevron",
+  "cold-start-restore",
+  "empty-address-fallback",
+  "friend-request",
+  "undo-show-all",
+  "water-plant",
+  "zone-delete",
+];
 const filtersOf = (raw: RawFilters, flows: string[] = []) =>
   parseFilters(raw, { screens: SCREEN_IDS, flows });
 const refusalOf = (raw: RawFilters, flows: string[] = []): string => {
@@ -56,7 +67,7 @@ test.describe("US-DEV-01 self-test: the filters refuse unknown values and defaul
 
   test("US-DEV-01 an unknown device, theme or text size is refused with the valid values", () => {
     expect(refusalOf({ DEVICE_CHECK_SCREEN: "today", DEVICE_CHECK_DEVICE: "pixel9" })).toContain(
-      "iphone16, oneplus15r, small-android, phone",
+      "iphone16, oneplus15r, small-android, tablet, phone",
     );
     expect(refusalOf({ DEVICE_CHECK_SCREEN: "today", DEVICE_CHECK_THEME: "sepia" })).toContain(
       "light, dark",
@@ -95,6 +106,14 @@ test.describe("US-DEV-01 self-test: the filters refuse unknown values and defaul
 });
 
 test.describe("US-DEV-01 self-test: the device list and similar ids", () => {
+  test("US-DEV-01 the tablet (issue 2937) runs only when DEVICE names it, never in a blank DEVICE", () => {
+    const named = filtersOf({ DEVICE_CHECK_SCREEN: "today", DEVICE_CHECK_DEVICE: "tablet" });
+    expect(named.devices).toEqual(["tablet"]);
+    expect(cellCount(named)).toBe(2);
+    expect(DEFAULT_DEVICES).not.toContain("tablet");
+    expect(filtersOf({ DEVICE_CHECK_SCREEN: "today" }).devices).toEqual(DEFAULT_DEVICES);
+  });
+
   test("US-DEV-01 DEVICE=phone is a device of the matrix, next to the emulated ones", () => {
     const f = filtersOf({ DEVICE_CHECK_SCREEN: "today", DEVICE_CHECK_DEVICE: "phone,iphone16" });
     expect(f.devices).toEqual(["iphone16", "phone"]);
@@ -136,9 +155,9 @@ test.describe("US-DEV-01 self-test: the matrix and the flows", () => {
 
   test("US-DEV-01 the flows folder loads: every flow has a kebab name and a screen of the register", async () => {
     const flows = await loadFlows();
-    expect(flows.map((f) => f.name)).toEqual(["friend-request", "water-plant", "zone-delete"]);
+    expect(flows.map((f) => f.name)).toEqual(FLOW_NAMES);
     for (const flow of flows) expect(SCREEN_IDS).toContain(flow.screen);
-    expect(flowFilesOf().length).toBe(3);
+    expect(flowFilesOf().length).toBe(FLOW_NAMES.length);
   });
 
   test("US-DEV-01 a flow file that names an unknown screen, has no run or a bad name is refused", () => {
@@ -155,7 +174,15 @@ test.describe("US-DEV-01 self-test: the matrix and the flows", () => {
   });
 
   test("US-DEV-01 the emulated devices are 393, 424 and 360 px wide (issue 2908)", () => {
-    expect(EMULATED_DEVICES.map((d) => d.width)).toEqual([393, 424, 360]);
+    expect(EMULATED_DEVICES.filter((d) => d.id !== "tablet").map((d) => d.width)).toEqual([
+      393, 424, 360,
+    ]);
+  });
+
+  test("US-DEV-01 the tablet is the portrait iPad mini: 744 px wide, 2x, a tablet user agent (issue 2937)", () => {
+    const tablet = EMULATED_DEVICES.find((d) => d.id === "tablet");
+    expect(tablet).toMatchObject({ width: 744, height: 1133, deviceScaleFactor: 2, phone: false });
+    expect(tablet?.userAgent).toMatch(/iPad/);
   });
 });
 
