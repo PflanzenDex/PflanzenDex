@@ -6,11 +6,13 @@ import { defineFlow, type FlowContext } from "../../flow";
 import { oneAtATime } from "../../one-at-a-time";
 
 // US-QS-32, SG-LIST-03, F-0128: a row of the archive opens the page of the archived plant (SG-NAV-04); the page holds what the
-// plant can still do ("Pflanze wiederherstellen" as its one tinted action, "Fangdatum ändern" under "Mehr"). The demo archive is
-// empty, so the flow archives the first plant of the list itself (a write), opens the archive and its row, takes a picture of the
-// page, which no screen of the register shows, and restores the plant: the demo seed creates a plant that is missing from its
-// accounts, so a plant left in the archive would break the next seed. The cells of a run share the demo account and run in
-// parallel, so one cell at a time runs the whole cycle (`oneAtATime`); two cells would archive and restore the same plant.
+// plant can still do ("Pflanze wiederherstellen" as its one tinted action, "Fangdatum ändern" under "Mehr"). The flow signs in
+// as the account of its screen, Ben (`test2`), and Ben's demo archive is empty (the seeded archived cutting of the states profile
+// is Clara's, `test3`, so it is never in this archive). So the flow archives the first plant of the list itself (a write), opens
+// the archive and its one row, takes a picture of the page, which no register screen shows, and restores the plant: the demo
+// seed creates a plant that is missing from its accounts, so a plant left in the archive would break the next seed. The cells of
+// a run share the demo account and run in parallel, so one cell at a time runs the whole cycle (`oneAtATime`); two cells would
+// archive and restore the same plant.
 
 /** The least height of a touch target (SG-BASE-02, NFR-13). */
 const TARGET_PX = 44;
