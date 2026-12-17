@@ -1,6 +1,11 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { expect } from "@playwright/test";
-import { EMULATED_DEVICES, THEMES, type Theme } from "../../../support/device-check/device";
+import {
+  DEFAULT_DEVICES,
+  EMULATED_DEVICES,
+  THEMES,
+  type Theme,
+} from "../../../support/device-check/device";
 import type { Shift } from "../../../support/display/one-screen/judge.shift";
 import { SCREENS, type Screen } from "../../../support/display/one-screen/register";
 import { signInState, test } from "../../../support/display/one-screen/sign-in";
@@ -74,6 +79,9 @@ function expectLoad(screen: Screen, load: LoadCase, result: HeldLoad): void {
   ).toEqual([]);
 }
 
+/** The phones of the load check: the devices of a blank DEVICE, without the on-request tablet (issue 2937). */
+const LOAD_DEVICES = EMULATED_DEVICES.filter((d) => DEFAULT_DEVICES.includes(d.id));
+
 export function loadTests(screens: readonly Screen[], api: string): void {
   // Both themes only while the shots are taken (LOAD_SHOTS_DIR): the layout does not depend on the colours.
   const themes: readonly Theme[] = process.env["LOAD_SHOTS_DIR"] ? THEMES : ["light"];
@@ -81,7 +89,7 @@ export function loadTests(screens: readonly Screen[], api: string): void {
     for (const load of LOAD_CASES) {
       const screen = screens.find((s) => s.id === load.screen);
       if (!screen) continue;
-      for (const device of EMULATED_DEVICES) {
+      for (const device of LOAD_DEVICES) {
         test(`US-QS-32 load check: ${screen.id} on ${device.label} shows its skeleton and does not move`, async ({
           browser,
         }) => {
@@ -103,7 +111,7 @@ export function loadTests(screens: readonly Screen[], api: string): void {
 
 export function loadSelfTests(): void {
   test("US-QS-32 the load check runs on the three emulated phones over slow 4G with the values of Lighthouse", () => {
-    expect(EMULATED_DEVICES.map((d) => d.id)).toEqual(["iphone16", "oneplus15r", "small-android"]);
+    expect(LOAD_DEVICES.map((d) => d.id)).toEqual(["iphone16", "oneplus15r", "small-android"]);
     expect(SLOW_4G).toEqual({
       offline: false,
       latency: 150,
