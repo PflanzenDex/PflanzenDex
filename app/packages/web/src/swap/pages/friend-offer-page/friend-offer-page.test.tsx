@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
+import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { FriendOfferPage } from "./friend-offer-page";
 import { filledIn, hasOwnBorder, isFilled, isPlain, isTinted } from "@/shared/ui/button.roles";
 
@@ -70,6 +71,15 @@ const show = (offerId = "o1") =>
       <FriendOfferPage api="http://api" token={token} offerId={offerId} />
     </MemoryRouter>,
   );
+/** The page in the announcer of the app shell: its one polite region exists, so a result said there would show (SG-FEED-04). */
+const showSaid = () =>
+  render(
+    <AnnouncerProvider>
+      <MemoryRouter>
+        <FriendOfferPage api="http://api" token={token} offerId="o1" />
+      </MemoryRouter>
+    </AnnouncerProvider>,
+  );
 const REQUEST = "Pflanze anfragen";
 const requestButton = () => screen.findByRole("button", { name: "Pflanze anfragen" });
 
@@ -130,7 +140,7 @@ describe("US-SOZ-09 the offer of a friend opens as a pushed page below the excha
 });
 
 describe("US-SOZ-09 requesting an offer of a friend", () => {
-  it("US-QS-32 requesting with free text sends one request, confirms it and marks the offer as requested; the button reads Pflanze anfragen", async () => {
+  it("US-QS-32 requesting with free text sends one request and marks the offer as requested; the button reads Pflanze anfragen", async () => {
     const { posts } = server();
     show();
     const request = await requestButton();
@@ -138,12 +148,27 @@ describe("US-SOZ-09 requesting an offer of a friend", () => {
     await userEvent.click(request);
     await userEvent.type(screen.getByLabelText(/Was bietest du an/), "Einen Haworthia-Ableger");
     await userEvent.click(screen.getByRole("button", { name: "Anfrage senden" }));
-    expect(await screen.findByText(/Deine Anfrage für Echte Aloe ist gesendet/)).toBeTruthy();
+    await vi.waitFor(() => expect(screen.getByText("Angefragt")).toBeTruthy());
     expect(posts).toEqual([
       { path: "/offers/o1/request", body: { counterText: "Einen Haworthia-Ableger" } },
     ]);
-    await vi.waitFor(() => expect(screen.getByText("Angefragt")).toBeTruthy());
     expect(screen.queryByRole("button", { name: REQUEST })).toBeNull();
+  });
+
+  it("US-QS-32 · SG-FEED-01 · SG-FEED-02 a sent request is told once, by its new state: 'Angefragt' takes the focus, and no status text and no live announcement says it again (issue 2935)", async () => {
+    const { posts } = server();
+    showSaid();
+    await userEvent.click(await requestButton());
+    await userEvent.click(screen.getByRole("button", { name: "Anfrage senden" }));
+    await vi.waitFor(() => expect(screen.getAllByText("Angefragt").length).toBeGreaterThan(0));
+    const badge = screen.getAllByText("Angefragt")[0] as HTMLElement;
+    await vi.waitFor(() => expect(document.activeElement).toBe(badge));
+    expect(posts).toHaveLength(1);
+    // The one channel is the new state: no second message about the same thing, in the page or in the live region.
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(plain(document.body.textContent)).not.toMatch(/ist gesendet|Du siehst die Antwort/);
+    expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe("");
+    expect(document.querySelector('[aria-live="assertive"]')).toBeNull();
   });
 
   it("US-QS-32 · SG-BASE-01 issue 2468 · after a sent request the focus is on the 'Angefragt' badge, not on the body", async () => {
@@ -179,7 +204,7 @@ describe("US-SOZ-09 requesting an offer of a friend", () => {
     expect(names).toEqual(["Offen lassen", "Mein Haworthia"]);
     await userEvent.selectOptions(select, "m1");
     await userEvent.click(screen.getByRole("button", { name: "Anfrage senden" }));
-    await screen.findByText(/ist gesendet/);
+    await vi.waitFor(() => expect(screen.getByText("Angefragt")).toBeTruthy());
     expect(posts[0]?.body).toEqual({ counterSpecimenId: "m1" });
   });
 

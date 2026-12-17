@@ -216,4 +216,52 @@ describe("US-QS-08 the growth note after a save comes from the read the save sta
     expect(polite.taken).toEqual([]);
     expect(polite.politeText()).toBe("");
   });
+
+  it("US-QS-32 the line of the link shows the growth of the save only from the read the save starts, never the earlier one", async () => {
+    const later = heldAnswer();
+    server((read) => (read === 1 ? json(200, growthBody(moment("2026-08-01", 1))) : later.answer));
+    showPage();
+    const facts = (await screen.findByText("Letzte Messung")).closest("dl") as HTMLElement;
+    const line = (await screen.findByRole("link", { name: "Verlauf ansehen" })).closest(
+      '[data-slot="history-line"]',
+    ) as HTMLElement;
+    await userEvent.type(await screen.findByLabelText(/Messwert/), "12,5");
+    await userEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
+    await vi.waitFor(() =>
+      expect(norm(facts.querySelector("dd")?.textContent ?? "")).toContain("12,5 cm"),
+    );
+    await settle();
+    // The view keeps the earlier answer until the new one comes; the line does not show its growth.
+    expect(norm(line.textContent ?? "")).not.toMatch(/seit/);
+    later.release(json(200, growthBody(moment("2026-09-01", 3))));
+    await vi.waitFor(() => expect(norm(line.textContent ?? "")).toContain("3 cm seit 01.09.2026"));
+    expect(norm(line.textContent ?? "")).not.toContain("01.08.2026");
+  });
+
+  it("US-QS-32 the growth of a save stays in the line of the link when the view reads again after the photo", async () => {
+    const photo = heldAnswer();
+    const refresh = heldAnswer();
+    server(
+      (read) =>
+        read === 1
+          ? json(200, growthBody(moment("2026-08-01", 1)))
+          : read === 2
+            ? json(200, growthBody(moment("2026-09-01", 3)))
+            : refresh.answer,
+      () => photo.answer,
+    );
+    showPage();
+    const line = (await screen.findByRole("link", { name: "Verlauf ansehen" })).closest(
+      '[data-slot="history-line"]',
+    ) as HTMLElement;
+    await userEvent.type(await screen.findByLabelText(/Messwert/), "12,5");
+    await userEvent.upload(screen.getByLabelText("Foto wählen"), IMAGE);
+    await userEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
+    await vi.waitFor(() => expect(norm(line.textContent ?? "")).toContain("3 cm seit 01.09.2026"));
+    photo.release(json(201, { photo: "p.webp" }));
+    await settle();
+    // The read after the photo is on its way: the answered growth does not leave and come back.
+    expect(norm(line.textContent ?? "")).toContain("3 cm seit 01.09.2026");
+    expect(line.children).toHaveLength(2);
+  });
 });
