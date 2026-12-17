@@ -1,7 +1,7 @@
 {
   "exchange.title": "Tauschbörse",
   "exchange.back": "Zurück zu Freunde",
-  "exchange.offer": "Zum Tausch anbieten",
+  "exchange.offer": "Angebot anlegen",
   "exchange.match": "Passende Angebote",
   "exchange.privacy": "Nur deine Freunde sehen deine Angebote.",
   "exchange.loading": "Tauschbörse wird geladen …",
@@ -156,7 +156,7 @@
   "handover.aria.handover": "Übergabe bestätigen: {title}",
   "handover.button.receipt": "Erhalt bestätigen",
   "handover.button.handover": "Übergabe bestätigen",
-  "exchange.offerAction": "Pflanze anbieten",
+  "exchange.offerAction": "Angebot anlegen",
   "type.cutting": "Steckling",
   "type.plant": "Pflanze",
   "type.offshoot": "Ableger",

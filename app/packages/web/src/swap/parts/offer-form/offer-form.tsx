@@ -106,7 +106,7 @@ function useOfferForm(
 }
 
 /**
- * The dialog "Zum Tausch anbieten" (US-SOZ-08): choose a specimen, type and mode, a wish and a note; before anything is
+ * The dialog "Angebot anlegen" (US-SOZ-08): choose a specimen, type and mode, a wish and a note; before anything is
  * written it shows what friends will learn (health details without agent and notes, the dormancy phase), asks for the
  * sharing when the specimen is private, asks for an explicit confirmation when a treatment is open, and shows the plant
  * law notice (FR-SOZ-09: informs, never blocks).
@@ -129,7 +129,7 @@ export function OfferForm(props: {
       />
     );
   return (
-    // The layer "Zum Tausch anbieten" already names the form, so the section has no heading of its own (US-QS-24, issue 1032).
+    // The layer "Angebot anlegen" already names the form, so the section has no heading of its own (US-QS-24, issue 1032).
     <section aria-label={t("exchange.offer")} className="flex min-w-0 flex-col gap-3">
       {s.write.message && (
         <p role="status" className="rounded-lg border border-border p-3">
