@@ -179,6 +179,8 @@ export function PlantPage(
         onRestore={onRestore}
         onArchivedCatchDate={onArchivedCatchDate}
         onArchiveReason={onArchiveReason}
+        photoAccess={props.photoAccess}
+        slots={props.slots}
       />
     );
   return <ReadPlant {...plant} back={parent} />;

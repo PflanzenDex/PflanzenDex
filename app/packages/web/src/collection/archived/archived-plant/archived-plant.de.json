@@ -6,5 +6,6 @@
   "archivedOn": "Archiviert am {date}",
   "caughtOn": "Fangdatum: {date}",
   "caughtUnknown": "Fangdatum: unbekannt",
-  "restore": "Pflanze wiederherstellen"
+  "restore": "Pflanze wiederherstellen",
+  "history": "Verlauf"
 }

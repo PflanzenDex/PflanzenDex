@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
-import type { ReactElement } from "react";
-import type { SpecimenCard } from "@pflanzendex/core";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { Suspense, type ReactElement } from "react";
+import { MemoryRouter } from "react-router";
+import type { ArchivedEntry, MeasurementView, SpecimenCard } from "@pflanzendex/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "@/shared/data";
 import { plantSlots } from "./plant-slots";
@@ -104,5 +105,67 @@ describe("US-QS-32 · SG-FEED-05 the app hands the result place of the plant lay
         .resultHost;
     expect(water({ measure: () => undefined, resultHost: host })).toBe(host);
     expect(water({ measure: () => undefined })).toBeNull();
+  });
+});
+
+describe("US-QS-32 · #1912 the app hands the history of an archived plant to its page, read-only", () => {
+  const archived: ArchivedEntry = {
+    id: "e9",
+    name: "Alter Ficus",
+    speciesName: "Birkenfeige",
+    caughtAt: "2026-01-05",
+    archivedAt: "2026-10-02",
+    archivedReason: "eingegangen",
+  };
+  const measured = (n: number) => ({
+    id: `m${n}`,
+    specimenId: "e9",
+    date: `2026-09-0${n}`,
+    value: 10 + n,
+    quality: "healthy" as const,
+    note: n === 2 ? "Neuer Trieb" : null,
+    ratedBy: "keeper" as const,
+    photo: null,
+  });
+  const view = (measurements: ReturnType<typeof measured>[]): MeasurementView => ({
+    specimenId: "e9",
+    status: "archived",
+    growthMeasure: "rosette_diameter",
+    etiolationSigns: null,
+    measurements,
+    last: null,
+    lastRating: null,
+    growth: { count: measurements.length, ratePerYear: null, trend: null, signal: null },
+  });
+  const show = (measurements: ReturnType<typeof measured>[]) => {
+    const asked: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (url) => {
+        asked.push(new URL(String(url)).pathname);
+        return Response.json(view(measurements), { status: 200 });
+      }),
+    );
+    render(
+      <MemoryRouter>
+        <Suspense fallback={null}>{slots.archivedHistory?.(archived)}</Suspense>
+      </MemoryRouter>,
+    );
+    return asked;
+  };
+
+  it("US-QS-32 · #1912 the readings of this plant stand as entries, newest first, with no button of a write", async () => {
+    const asked = show([measured(2), measured(1)]);
+    const list = await screen.findByRole("list", { name: "Messungen und Fotos" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.getByText("Neuer Trieb")).toBeTruthy();
+    expect(asked).toEqual(["/specimens/e9/measurements"]);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("US-QS-32 · #1912 · P-08 a plant that was never measured says so in one line and offers no measuring", async () => {
+    show([]);
+    expect(await screen.findByText("Noch keine Messung.")).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });

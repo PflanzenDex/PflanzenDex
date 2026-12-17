@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import type { ArchivedEntry } from "@pflanzendex/core";
 import type { ApiError } from "@/shared/data";
 import { refusalText } from "@/shared/lib/error-text";
@@ -6,8 +6,10 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { Menu } from "@/shared/patterns/display/panels/menu/menu";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { Banner } from "@/shared/patterns/states/banner/banner";
+import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { Button } from "@/shared/ui/button";
 import { NetworkSlot } from "@/shared/ui/button.network-gate";
+import { Photo } from "../../specimens/cards/photo/photo";
 import { dateText } from "../../specimens/model/text";
 import { ArchiveReasonSelect } from "../archive-reason-select/archive-reason-select";
 import { reasonText } from "../archive-reason-select/archive-reason-text";
@@ -17,12 +19,54 @@ import table from "./archived-plant.de.json";
 const t = texts(table);
 
 /**
+ * The photo of the plant at the top, beside the facts in plain lines: the species, the archive date, the reason and the catch
+ * date, each "unbekannt" while it is not known (P-08). The photo is the one its card showed (US-QS-32, issue 1912); a plant
+ * without one says so. A tap opens it in the viewer of the app. Without an access (a view that shows no photos) there is none.
+ */
+function Facts(props: { entry: ArchivedEntry; access?: PhotoAccess | undefined }) {
+  const { entry, access } = props;
+  return (
+    <div className="flex min-w-0 items-start gap-3">
+      {access ? (
+        <Photo
+          card={{ id: entry.id, name: entry.name, photo: entry.photo ?? null }}
+          access={access}
+          compact
+        />
+      ) : null}
+      <div className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+        {titleIsSpecies(entry) ? null : <p>{entry.speciesName ?? t("speciesUnknown")}</p>}
+        <p>{t("archivedOn", { date: dateText(entry.archivedAt) })}</p>
+        <p>{reasonText(entry.archivedReason)}</p>
+        <p>
+          {entry.caughtAt ? t("caughtOn", { date: dateText(entry.caughtAt) }) : t("caughtUnknown")}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** The history of the plant under its action: the section "Verlauf" with the part the app wires, read-only (US-QS-32, issue 1912). */
+function History({ children }: { children: ReactNode }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-2">
+      <h2 id={id} className="text-base font-semibold">
+        {t("history")}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+/**
  * The page of an archived plant (US-QS-32, F-0128, SG-NAV-04, owner answer Q-85): the row of the Archiv layer opens it at
  * `/collection/plant/<id>`. It is read-only except for what an archived plant can still do. The own name is its one heading
  * (Q-68), the chevron leads back to the archive (SG-NAV-05), and the facts follow in plain lines: the species, the archive
  * date, the reason and the catch date, each "unbekannt" while it is not known (P-08). The reason is set with "Grund angeben"
  * (US-BES-07, issue 1977), the rarer "Fangdatum ändern" (US-BES-11) is in the menu "Mehr", and "Pflanze wiederherstellen" is the
- * one tinted action (SG-BTN-01). A restore that worked leaves the page for the archive, where the row says
+ * one tinted action (SG-BTN-01). The plant's photo stands at the top and its history under the action, read-only (issue 1912,
+ * owner decision 2026-12-17). A restore that worked leaves the page for the archive, where the row says
  * "wiederhergestellt · Rückgängig" in its place (SG-FEED-03); a refusal shows as an alert here and the page stays (P-10).
  */
 export function ArchivedPlantPage(props: {
@@ -36,6 +80,10 @@ export function ArchivedPlantPage(props: {
   onCatchDate?: (() => void) | undefined;
   /** Sets, changes or clears the reason (issue 1977); resolves with `true` when it was saved. Without it the page offers no control. */
   onReason?: ((reason: string | null) => Promise<boolean>) | undefined;
+  /** Where the photo of the plant is read from; without it the page shows none. */
+  access?: PhotoAccess | undefined;
+  /** The history of the plant, read-only (the section "Verlauf"); without it the page has no such section. */
+  history?: ReactNode;
 }) {
   const { entry, onBack, refusal, onCatchDate, onReason } = props;
   const running = useRef(false);
@@ -65,14 +113,7 @@ export function ArchivedPlantPage(props: {
           }
         : {})}
     >
-      <div className="flex min-w-0 flex-col gap-1 text-sm">
-        {titleIsSpecies(entry) ? null : <p>{entry.speciesName ?? t("speciesUnknown")}</p>}
-        <p>{t("archivedOn", { date: dateText(entry.archivedAt) })}</p>
-        <p>{reasonText(entry.archivedReason)}</p>
-        <p>
-          {entry.caughtAt ? t("caughtOn", { date: dateText(entry.caughtAt) }) : t("caughtUnknown")}
-        </p>
-      </div>
+      <Facts entry={entry} access={props.access} />
       {onReason && <ArchiveReasonSelect value={entry.archivedReason} onChange={onReason} />}
       {refusal ? <Banner variant="error">{refusalText(refusal)}</Banner> : null}
       <NetworkSlot visible={false}>
@@ -86,6 +127,7 @@ export function ArchivedPlantPage(props: {
           {t("restore")}
         </Button>
       </NetworkSlot>
+      {props.history ? <History>{props.history}</History> : null}
     </FullView>
   );
 }

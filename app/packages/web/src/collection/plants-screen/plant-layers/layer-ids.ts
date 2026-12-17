@@ -95,6 +95,12 @@ export type PlantSlots = {
    * tab "Verlauf" and the growth line of "Überblick" open it; without the slot they open nothing.
    */
   course?: SlotRender | undefined;
+  /**
+   * The history of an archived plant on its page (`care`, US-QS-32, issue 1912): its measurements and photos, read-only, with
+   * no action. An archived plant takes no new measurement, so the part offers none. Without the slot the page has no
+   * section "Verlauf".
+   */
+  archivedHistory?: ((entry: ArchivedEntry) => ReactNode) | undefined;
   /** Open and done treatments and the care phase (`care`). */
   care?: SlotRender | undefined;
   /** The button "Gießen" (`monitoring`). */

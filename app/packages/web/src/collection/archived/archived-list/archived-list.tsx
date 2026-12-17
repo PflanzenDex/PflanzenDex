@@ -8,6 +8,8 @@ import { refusalText } from "@/shared/lib/error-text";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
 import { ObjectRow } from "@/shared/lists/object-row/object-row";
+import { useObjectPhoto } from "@/shared/lists/object-row/use-object-photo";
+import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { dateText } from "../../specimens/model/text";
 import { reasonText } from "../archive-reason-select/archive-reason-text";
@@ -55,12 +57,17 @@ function RestoredRow(props: { entry: ArchivedEntry; result: string; onUndo: () =
 
 /**
  * The row of an archived plant (SG-LIST-03): a link to the page of the plant with the drawn thumbnail, the own name and the
- * one meta line; the chevron is its one trailing element. The page holds what the plant can still do (owner answer Q-85).
+ * one meta line; the chevron is its one trailing element. The thumbnail is the plant's photo when it has one, asked in its
+ * thumbnail size once the row is near the viewport, and the drawn placeholder otherwise (US-QS-32, issue 1912, P-08). The page
+ * holds what the plant can still do (owner answer Q-85).
  */
-function ArchivedRow(props: { entry: ArchivedEntry }) {
+function ArchivedRow(props: { entry: ArchivedEntry; access?: PhotoAccess | undefined }) {
   const e = props.entry;
+  const [ref, src] = useObjectPhoto(props.access, e.photo?.url);
   return (
     <ObjectRow
+      rootRef={ref}
+      src={src}
       title={titleOf(e)}
       meta={metaOf(e)}
       to={plantAddress(e.id)}
@@ -84,6 +91,8 @@ export function ArchivedList(props: {
   onUndo?: (e: ArchivedEntry) => void;
   /** The latest refusal of a write on a plant, by its id. */
   refusals?: Readonly<Record<string, ApiError>>;
+  /** Where the plants' photos are read from (US-QS-32, issue 1912); without it every row shows the placeholder. */
+  access?: PhotoAccess | undefined;
 }) {
   const held = props.held ?? [];
   const rows = placeHeld(props.entries, held, (e) => e.id);
@@ -98,7 +107,7 @@ export function ArchivedList(props: {
             {hold ? (
               <RestoredRow entry={e} result={hold.result} onUndo={() => props.onUndo?.(e)} />
             ) : (
-              <ArchivedRow entry={e} />
+              <ArchivedRow entry={e} access={props.access} />
             )}
             {refusal && hold && <RowAlert error={refusal} />}
           </li>

@@ -26,6 +26,7 @@ function ArchiveLayer(props: LayerProps) {
           entries={props.archived}
           held={restored}
           refusals={props.refusals ?? {}}
+          access={props.photoAccess}
           {...(props.onUndoRestore ? { onUndo: props.onUndoRestore } : {})}
         />
       )}

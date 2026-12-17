@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ArchivedEntry, SpecimenCard } from "@pflanzendex/core";
+import type { ReactNode } from "react";
 import { MemoryRouter, useLocation, useNavigate, type InitialEntry } from "react-router";
 import { findCardButton, openArchive, plantPage } from "../specimens/tests/plants-test-helpers";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -45,6 +46,16 @@ const entry = (extra: Partial<ArchivedEntry> = {}): ArchivedEntry => ({
   archivedReason: "eingegangen",
   ...extra,
 });
+
+/** The reads of the page: the stored photo of a plant (one byte is enough for the object URL), the places, the archive and the cards. */
+function answerRead(url: URL, archived: ArchivedEntry[], cards: SpecimenCard[]) {
+  const path = url.pathname;
+  if (path.endsWith("/photo")) return new Response(new Uint8Array([1]), { status: 200 });
+  if (path === "/locations") return response(200, { locations: [] });
+  if (path === "/specimens/archived") return response(200, { archived });
+  if (path === "/specimens/distribution") return response(200, EMPTY_DISTRIBUTION);
+  return answerCardRead(url, cards) ?? response(404, {});
+}
 
 type Post = { path: string; body: Record<string, unknown>; key: string | undefined };
 function fakeServer(
@@ -125,10 +136,7 @@ function fakeServer(
       change(path, body);
       return response(200, {});
     }
-    if (path === "/locations") return response(200, { locations: [] });
-    if (path === "/specimens/archived") return response(200, { archived });
-    if (path === "/specimens/distribution") return response(200, EMPTY_DISTRIBUTION);
-    return answerCardRead(new URL(String(url)), cards) ?? response(404, {});
+    return answerRead(new URL(String(url)), archived, cards);
   });
   vi.stubGlobal("fetch", fetchFn);
   return { fetchFn, posts };
@@ -1037,5 +1045,112 @@ describe("US-BES-07 · #1977 the reason of an archived plant is set later with �
     await userEvent.click(await restoreButton());
     await vi.waitFor(() => expect(posts).toHaveLength(2));
     expect(posts[1]?.path).toBe("/specimens/e1/restore");
+  });
+});
+
+// US-QS-32 · issue 1912 (owner decision 2026-12-17): the row and the page of an archived plant show its photo and its history.
+const PHOTO = { url: "/specimens/e9/measurements/m1/photo?v=1", date: "2026-09-20" };
+const photoAsks = (fetchFn: ReturnType<typeof fakeServer>["fetchFn"]) =>
+  fetchFn.mock.calls.map(([url]) => String(url)).filter((url) => url.includes("/photo"));
+/** The page with the part the app wires for the history of an archived plant (`care` in the app, here a stand-in). */
+const pageWithHistory = (history: (e: ArchivedEntry) => ReactNode) => (
+  <AnnouncerProvider>
+    <MemoryRouter initialEntries={["/"]}>
+      <ArchiveBench />
+      <CollectionPage
+        api="http://api"
+        token={async () => "tok"}
+        onSpeciesChoose={vi.fn()}
+        plantSlots={{ archivedHistory: history }}
+      />
+    </MemoryRouter>
+  </AnnouncerProvider>
+);
+
+describe("US-QS-32 · #1912 the row of an archived plant shows its photo, else the drawn placeholder (P-08, P-10)", () => {
+  it("US-QS-32 · #1912 a plant with a photo shows it in the 56 px thumbnail, asked in its thumbnail size", async () => {
+    const { fetchFn } = fakeServer({ startArchived: [entry({ photo: PHOTO })] });
+    URL.createObjectURL = vi.fn(() => "blob:archived");
+    render(page());
+    await openArchive();
+    const row = await archiveRow("Alter Ficus");
+    await waitFor(() =>
+      expect(row.querySelector("img")?.getAttribute("src")).toBe("blob:archived"),
+    );
+    expect(photoAsks(fetchFn)).toEqual([
+      "http://api/specimens/e9/measurements/m1/photo?v=1&size=thumb",
+    ]);
+  });
+
+  it("US-QS-32 · #1912 a plant without a photo asks for none and shows the drawn placeholder", async () => {
+    const { fetchFn } = fakeServer({
+      startArchived: [entry({ id: "e9", photo: null }), entry({ id: "e8", name: "Ohne Angabe" })],
+    });
+    render(page());
+    await openArchive();
+    for (const name of ["Alter Ficus", "Ohne Angabe"]) {
+      const row = await archiveRow(name);
+      expect(row.querySelector("img")).toBeNull();
+      expect(row.querySelector('[class~="size-[56px]"] svg')).not.toBeNull();
+    }
+    expect(photoAsks(fetchFn)).toEqual([]);
+  });
+});
+
+describe("US-QS-32 · #1912 the page of an archived plant shows its photo and its history, read-only (P-08, P-10)", () => {
+  it("US-QS-32 · #1912 the photo stands at the top of the page and opens in the viewer of the app", async () => {
+    const { fetchFn } = fakeServer({ startArchived: [entry({ photo: PHOTO })] });
+    URL.createObjectURL = vi.fn(() => "blob:archived");
+    render(page());
+    const view = await openArchivedPage();
+    const photo = await within(view).findByRole("button", {
+      name: "Foto von Alter Ficus groß öffnen",
+    });
+    expect(photo.querySelector("img")?.getAttribute("src")).toBe("blob:archived");
+    expect(photo.querySelector("img")?.getAttribute("alt")).toBe(
+      "Foto von Alter Ficus vom 20.09.2026",
+    );
+    // The page asks for the stored copy, not the thumbnail of the row.
+    expect(photoAsks(fetchFn)).toContain("http://api/specimens/e9/measurements/m1/photo?v=1");
+    expect(view.querySelector("a[target='_blank']")).toBeNull();
+  });
+
+  it("US-QS-32 · #1912 · P-08 a plant without a photo says so and invents none", async () => {
+    const { fetchFn } = fakeServer({ startArchived: [entry({ photo: null })] });
+    render(page());
+    const view = await openArchivedPage();
+    expect(within(view).getByText("Noch kein Foto")).toBeTruthy();
+    expect(view.querySelector("img")).toBeNull();
+    expect(photoAsks(fetchFn)).toEqual([]);
+  });
+
+  it("US-QS-32 · #1912 the section „Verlauf“ holds the history part the app wires, for this plant", async () => {
+    fakeServer({ startArchived: [entry({ id: "e7", name: "Aloe" })] });
+    render(pageWithHistory((e) => <p>Verlauf von {e.id}</p>));
+    const view = await openArchivedPage("Aloe");
+    const section = within(view).getByRole("region", { name: "Verlauf" });
+    expect(within(section).getByRole("heading", { level: 2, name: "Verlauf" })).toBeTruthy();
+    expect(within(section).getByText("Verlauf von e7")).toBeTruthy();
+    // The one heading of the page is still the plant's name (Q-68).
+    expect(within(view).getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
+
+  it("US-QS-32 · #1912 the section comes after the restore action, so the action stays in view", async () => {
+    fakeServer({ startArchived: [entry()] });
+    render(pageWithHistory(() => <p>Eintrag</p>));
+    const view = await openArchivedPage();
+    const restore = await restoreButton();
+    const section = within(view).getByRole("region", { name: "Verlauf" });
+    expect(
+      restore.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("US-QS-32 · #1912 without a wired history the page has no empty section and no write control", async () => {
+    fakeServer({ startArchived: [entry()] });
+    render(page());
+    const view = await openArchivedPage();
+    expect(within(view).queryByRole("region", { name: "Verlauf" })).toBeNull();
+    expect(within(view).queryByRole("button", { name: /Messen|Messung erfassen/ })).toBeNull();
   });
 });

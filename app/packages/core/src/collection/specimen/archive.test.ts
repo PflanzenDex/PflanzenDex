@@ -446,3 +446,68 @@ describe("US-BES-07 · #1977 set the reason: Mandantentrennung (P-04)", () => {
     expect(await name("ben")).toBe("abgegeben");
   });
 });
+
+// US-QS-32 · issue 1912: the row and the page of an archived plant show its photo; the archive read names it.
+const PHOTO = { url: "/specimens/x/measurements/m/photo?v=1", date: "2026-09-20" };
+const measured = (photo: typeof PHOTO | null) => ({
+  last: { date: "2026-09-20", value: 12, quality: "healthy" as const, note: null },
+  photo,
+});
+
+describe("US-QS-32 the archive read carries the photo of the plant (P-08, P-10)", () => {
+  it("names the most recent photo of an archived plant and null where it has none", async () => {
+    const withPhoto = await create("anna", "Mit Foto");
+    const without = await create("anna", "Ohne Foto");
+    const unmeasured = await create("anna", "Nie gemessen");
+    await archive(withPhoto.id);
+    await archive(without.id);
+    await archive(unmeasured.id);
+    const measurements = new MeasurementsStub({
+      [withPhoto.id]: measured(PHOTO),
+      [without.id]: measured(null),
+    });
+    const list = await specimenArchived({ specimens, species, measurements }, "anna");
+    const photoOf = (id: string) => list.find((e) => e.id === id)?.photo;
+    expect(photoOf(withPhoto.id)).toEqual(PHOTO);
+    expect(photoOf(without.id)).toBeNull();
+    expect(photoOf(unmeasured.id)).toBeNull();
+  });
+
+  it("asks the port once, for the archived plants of the account only", async () => {
+    const away = await create("anna", "Weg");
+    await create("anna", "Da");
+    const bens = await create("ben", "Bens Topf");
+    await archive(away.id);
+    await archive(bens.id, {}, ben);
+    const measurements = new MeasurementsStub({});
+    await specimenArchived({ specimens, species, measurements }, "anna");
+    expect(measurements.calls).toEqual([{ userId: "anna", ids: [away.id] }]);
+  });
+
+  it("does not ask the port when nothing is archived", async () => {
+    await create("anna", "Da");
+    const measurements = new MeasurementsStub({});
+    expect(await specimenArchived({ specimens, species, measurements }, "anna")).toEqual([]);
+    expect(measurements.calls).toEqual([]);
+  });
+
+  it("names no photo at all when no source is given: the entry stays as before", async () => {
+    const away = await create("anna", "Weg");
+    await archive(away.id);
+    const [entry] = await specimenArchived({ specimens, species }, "anna");
+    expect(entry).not.toHaveProperty("photo");
+  });
+
+  it("never shows a photo of a foreign plant, even when the port knows the id (P-04)", async () => {
+    const annas = await create("anna", "Annas Topf");
+    const bens = await create("ben", "Bens Topf");
+    await archive(annas.id);
+    await archive(bens.id, {}, ben);
+    const measurements = new MeasurementsStub({
+      [annas.id]: measured(PHOTO),
+      [bens.id]: measured({ ...PHOTO, url: "/ben" }),
+    });
+    const list = await specimenArchived({ specimens, species, measurements }, "anna");
+    expect(list.map((e) => [e.id, e.photo?.url])).toEqual([[annas.id, PHOTO.url]]);
+  });
+});
