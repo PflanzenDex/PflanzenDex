@@ -41,28 +41,34 @@ const wish = (extra: Record<string, unknown> = {}) => ({
 });
 
 // US-EQU-08: equipment wishes next to the plant wishes; "Gekauft" prefills the equipment form.
-function fakeServer(wishes: { open: unknown[]; bought: unknown[]; discarded: unknown[] }) {
+function fakeServer(
+  wishes: { open: unknown[]; bought: unknown[]; discarded: unknown[] },
+  buyAnswer?: () => Promise<Response>,
+) {
+  const bought = () =>
+    response(200, {
+      changed: true,
+      wish: wish({ status: "bought" }),
+      prefill: { type: "Lamp", name: "Growlight X", productId: "GL-1", priceEur: 49.9 },
+      hint: { text: "ok", nextAction: "next" },
+    });
+  const answers: Record<string, () => Promise<Response>> = {
+    "POST /equipment": () =>
+      response(201, { equipment: { id: "e1", name: "Zeitschaltuhr", type: "Timer" } }),
+    "POST /equipment/wishes/w1/buy": buyAnswer ?? bought,
+    "POST /equipment/wishes": () => response(201, { wish: wish() }),
+    "GET /equipment/wishes": () => response(200, wishes),
+    "GET /equipment/zones": () => response(200, { zones: [], unassigned: [] }),
+    "GET /equipment/lamps": () => response(200, { limit: null, lamps: [] }),
+    "GET /equipment/sensors": () => response(200, { sensors: [], specimens: [], locations: [] }),
+    "GET /equipment/needs": () => response(200, { needs: [] }),
+    "GET /equipment/recommendations": () => response(200, { recommendations: [] }),
+    "GET /equipment/sharing": () => response(200, { shared: [] }),
+    "GET /equipment": () => response(200, { equipment: [] }),
+  };
   const fetchFn = vi.fn<typeof fetch>(async (url, init) => {
-    const path = new URL(String(url)).pathname;
-    if (path === "/equipment/wishes/w1/buy" && init?.method === "POST")
-      return response(200, {
-        changed: true,
-        wish: wish({ status: "bought" }),
-        prefill: { type: "Lamp", name: "Growlight X", productId: "GL-1", priceEur: 49.9 },
-        hint: { text: "ok", nextAction: "next" },
-      });
-    if (path === "/equipment/wishes" && init?.method === "POST")
-      return response(201, { wish: wish() });
-    if (path === "/equipment/wishes") return response(200, wishes);
-    if (path === "/equipment/zones") return response(200, { zones: [], unassigned: [] });
-    if (path === "/equipment/lamps") return response(200, { limit: null, lamps: [] });
-    if (path === "/equipment/sensors")
-      return response(200, { sensors: [], specimens: [], locations: [] });
-    if (path === "/equipment/needs") return response(200, { needs: [] });
-    if (path === "/equipment/recommendations") return response(200, { recommendations: [] });
-    if (path === "/equipment/sharing") return response(200, { shared: [] });
-    if (path === "/equipment") return response(200, { equipment: [] });
-    return response(404, {});
+    const key = `${init?.method ?? "GET"} ${new URL(String(url)).pathname}`;
+    return answers[key]?.() ?? response(404, {});
   });
   vi.stubGlobal("fetch", fetchFn);
   return fetchFn;
@@ -109,6 +115,82 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
       "GL-1",
     );
     expect((within(form).getByLabelText(/Preis/) as HTMLInputElement).value).toBe("49,9");
+  });
+
+  it("US-EQU-08 · issue 1977 'Gekauft' only opens the form: nothing is written until the device is saved", async () => {
+    const fetchFn = fakeServer({ open: [wish()], bought: [], discarded: [] });
+    view();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Gekauft: Growlight X" }));
+    await screen.findByRole("region", { name: "Gerät erfassen" });
+    expect(fetchFn.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+  });
+
+  it("US-EQU-08 · issue 1977 'Abbrechen' leaves the wish open as it was and writes nothing", async () => {
+    const fetchFn = fakeServer({ open: [wish()], bought: [], discarded: [] });
+    view();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Gekauft: Growlight X" }));
+    await screen.findByRole("region", { name: "Gerät erfassen" });
+    await user.click(screen.getByRole("button", { name: "Abbrechen" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("region", { name: "Gerät erfassen" })).toBeNull(),
+    );
+    // The wish is still open: it offers "Gekauft" again, and no write was sent.
+    expect(await screen.findByRole("button", { name: "Gekauft: Growlight X" })).toBeTruthy();
+    expect(fetchFn.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+  });
+
+  it("US-EQU-08 · issue 1977 saving the device marks the wish bought and says both once", async () => {
+    const fetchFn = fakeServer({
+      open: [wish({ equipmentType: "Timer", name: "Zeitschaltuhr", productId: null })],
+      bought: [],
+      discarded: [],
+    });
+    view();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Gekauft: Zeitschaltuhr" }));
+    const form = await screen.findByRole("region", { name: "Gerät erfassen" });
+    await waitFor(() =>
+      expect((within(form).getByLabelText("Name") as HTMLInputElement).value).toBe("Zeitschaltuhr"),
+    );
+    await user.click(screen.getByRole("button", { name: "Gerät sichern" }));
+    await screen.findByText(
+      "Gerät „Zeitschaltuhr“ gesichert, der Wunsch ist als gekauft vermerkt.",
+    );
+    const writes = fetchFn.mock.calls
+      .filter(([, init]) => init?.method === "POST")
+      .map(([url]) => new URL(String(url)).pathname);
+    // The device first, then the wish; the wish is marked once.
+    expect(writes).toEqual(["/equipment", "/equipment/wishes/w1/buy"]);
+  });
+
+  it("US-EQU-08 · issue 1977 a refused 'bought' leaves the device saved and shows the refusal in place (P-10)", async () => {
+    const fetchFn = fakeServer(
+      {
+        open: [wish({ equipmentType: "Timer", name: "Zeitschaltuhr", productId: null })],
+        bought: [],
+        discarded: [],
+      },
+      () => response(409, { error: { code: "wish.not_open", text: "x" } }),
+    );
+    view();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Gekauft: Zeitschaltuhr" }));
+    const form = await screen.findByRole("region", { name: "Gerät erfassen" });
+    await waitFor(() =>
+      expect((within(form).getByLabelText("Name") as HTMLInputElement).value).toBe("Zeitschaltuhr"),
+    );
+    await user.click(screen.getByRole("button", { name: "Gerät sichern" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Das Gerät ist gesichert, der Wunsch ist noch offen.");
+    expect(alert.textContent).toContain("Dieser Wunsch ist verworfen und nicht mehr offen.");
+    await screen.findByText("Gerät „Zeitschaltuhr“ gesichert, der Wunsch ist noch offen.");
+    expect(
+      fetchFn.mock.calls.filter(
+        ([url, init]) => init?.method === "POST" && /\/equipment$/.test(String(url)),
+      ),
+    ).toHaveLength(1);
   });
 
   it("US-QS-32 · SG-BTN-02 with two open wishes the list has no filled button: Gekauft is tinted, Verwerfen plain", async () => {

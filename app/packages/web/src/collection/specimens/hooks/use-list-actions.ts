@@ -77,6 +77,8 @@ export function useListActions(
         void archived.undoRestore(e);
       },
       onArchivedCatchDate: openCatchDate,
+      // "Grund angeben" in the archive (US-BES-07, issue 1977): the reason is set after the archive, at once.
+      onArchiveReason: archived.setReason,
     },
   };
 }

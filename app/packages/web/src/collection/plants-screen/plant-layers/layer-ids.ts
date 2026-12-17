@@ -143,4 +143,10 @@ export type LayerProps = Handlers & {
   /** Restores an archived plant; `index` is the place of its row in the archive, where its undo row stands (US-QS-32). */
   onRestore: (e: ArchivedEntry, index: number) => void;
   onArchivedCatchDate: (e: { id: string; name: string; caughtAt: string | null }) => void;
+  /**
+   * Sets, changes or clears (`null`) the reason of an archived plant (US-BES-07, issue 1977): "Grund angeben" in its row. Resolves with
+   * `true` when it was saved; a refusal shows as an alert under the row (`refusals`). Without it the row offers no control.
+   */
+  onArchiveReason?:
+    ((e: { id: string; name: string }, reason: string | null) => Promise<boolean>) | undefined;
 };

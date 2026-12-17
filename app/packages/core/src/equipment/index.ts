@@ -71,6 +71,7 @@ export type {
 } from "./lamps";
 export * from "./store";
 export {
+  equipmentPrefillOf,
   equipmentWishBuy,
   equipmentWishCreate,
   equipmentWishDiscard,

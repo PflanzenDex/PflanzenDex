@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { execute } from "../../kernel/operation";
 import { InMemoryIdempotencyStore } from "../../kernel/test-helpers";
 import {
+  equipmentPrefillOf,
   equipmentWishBuy,
   equipmentWishCreate,
   equipmentWishDiscard,
@@ -86,6 +87,17 @@ describe("US-EQU-08 Bought", () => {
         prefill: { type: "Timer", name: "Zeitschaltuhr", productId: "ZS-100", priceEur: 12.5 },
       },
     });
+  });
+
+  it("US-EQU-08 the prefill of a wish row is name, product id, type and price, and nothing the wish does not know", () => {
+    expect(
+      equipmentPrefillOf({
+        equipmentType: "Lamp",
+        name: "Growlight X",
+        productId: null,
+        priceEur: 49.9,
+      }),
+    ).toEqual({ type: "Lamp", name: "Growlight X", productId: null, priceEur: 49.9 });
   });
 
   it("US-EQU-08 without a price the prefill has none: nothing is invented (P-08)", async () => {

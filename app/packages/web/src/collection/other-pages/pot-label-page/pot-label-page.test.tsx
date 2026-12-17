@@ -5,6 +5,7 @@ import { ERROR_TEXTS, type Specimen } from "@pflanzendex/core";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FeaturesProvider } from "@/shared/data";
+import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { PotLabelPage } from "./pot-label-page";
 import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
 import table from "./pot-label-page.de.json";
@@ -73,15 +74,17 @@ function Address() {
 
 const show = (id = "e1", on = true) =>
   render(
-    <MemoryRouter initialEntries={[`/label/${id}`]}>
-      <FeaturesProvider features={{ pot_labels: on }}>
-        <Routes>
-          <Route path="/label/:id" element={<PotLabelPage api={API} token={TOKEN} />} />
-          <Route path="/collection" element={<Address />} />
-          <Route path="/collection/plant/:id" element={<Address />} />
-        </Routes>
-      </FeaturesProvider>
-    </MemoryRouter>,
+    <AnnouncerProvider>
+      <MemoryRouter initialEntries={[`/label/${id}`]}>
+        <FeaturesProvider features={{ pot_labels: on }}>
+          <Routes>
+            <Route path="/label/:id" element={<PotLabelPage api={API} token={TOKEN} />} />
+            <Route path="/collection" element={<Address />} />
+            <Route path="/collection/plant/:id" element={<Address />} />
+          </Routes>
+        </FeaturesProvider>
+      </MemoryRouter>
+    </AnnouncerProvider>,
   );
 
 afterEach(() => {
@@ -279,6 +282,97 @@ describe("US-BES-17 a scanned pot label opens the plant with quick actions", () 
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe(ERROR_TEXTS["specimen.not_found"]);
     expect(alert.textContent).not.toContain("raw server text");
+  });
+
+  const archivedPlant = (archivedReason: string | null) =>
+    specimen({ status: "archived", archivedAt: "2026-10-01", archivedReason });
+  const liveText = () => document.querySelector('[aria-live="polite"]')?.textContent ?? "";
+
+  it('US-BES-07 · #1977 an archived plant with no reason says "Grund unbekannt" and offers "Grund angeben", empty (P-08)', async () => {
+    server({ "GET /specimens/e1": () => json(200, archivedPlant(null)) });
+    show();
+    expect(await screen.findByText("Grund unbekannt")).toBeTruthy();
+    expect(screen.queryByText(/Grund: /)).toBeNull();
+    const control = screen.getByLabelText("Grund angeben") as HTMLSelectElement;
+    expect(control.tagName).toBe("SELECT");
+    expect(control.value).toBe("");
+    expect(Array.from(control.options).map((o) => o.textContent)).toEqual([
+      "Grund wählen (optional)",
+      "eingegangen",
+      "abgegeben",
+      "getauscht",
+      "verschenkt",
+      "verkauft",
+      "anderer Grund",
+    ]);
+  });
+
+  it("US-BES-07 · #1977 a chosen reason is saved at once through the operation, the page then shows it and the live region says it", async () => {
+    let reason: string | null = null;
+    const calls = server({
+      "GET /specimens/e1": () => json(200, archivedPlant(reason)),
+      "POST /specimens/e1/archive-reason": () => {
+        reason = "getauscht";
+        return json(200, archivedPlant(reason));
+      },
+    });
+    const user = userEvent.setup();
+    show();
+    await user.selectOptions(await screen.findByLabelText("Grund angeben"), "getauscht");
+    expect(await screen.findByText("Grund: getauscht")).toBeTruthy();
+    expect(calls.filter((c) => c.method === "POST")).toEqual([
+      { method: "POST", path: "/specimens/e1/archive-reason", body: { reason: "getauscht" } },
+    ]);
+    expect((screen.getByLabelText("Grund angeben") as HTMLSelectElement).value).toBe("getauscht");
+    await vi.waitFor(() =>
+      expect(liveText()).toContain("Grund für „Aloe vera“ gespeichert: getauscht."),
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("US-BES-07 · #1977 the empty entry clears the reason again and the page says Grund unbekannt", async () => {
+    let reason: string | null = "verkauft";
+    const calls = server({
+      "GET /specimens/e1": () => json(200, archivedPlant(reason)),
+      "POST /specimens/e1/archive-reason": () => {
+        reason = null;
+        return json(200, archivedPlant(reason));
+      },
+    });
+    const user = userEvent.setup();
+    show();
+    expect(await screen.findByText("Grund: verkauft")).toBeTruthy();
+    await user.selectOptions(screen.getByLabelText("Grund angeben"), "Grund wählen (optional)");
+    expect(await screen.findByText("Grund unbekannt")).toBeTruthy();
+    expect(calls.filter((c) => c.method === "POST")[0]?.body).toEqual({ reason: null });
+    await vi.waitFor(() => expect(liveText()).toContain("Grund für „Aloe vera“ entfernt."));
+  });
+
+  it("US-BES-07 · #1977 · P-10 a refused write shows the German text of its code under the select, and the stored reason stays", async () => {
+    server({
+      "GET /specimens/e1": () => json(200, archivedPlant("verkauft")),
+      "POST /specimens/e1/archive-reason": () =>
+        json(409, { error: { code: "specimen.not_archived", text: "raw server text" } }),
+    });
+    const user = userEvent.setup();
+    show();
+    await user.selectOptions(await screen.findByLabelText("Grund angeben"), "abgegeben");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe(ERROR_TEXTS["specimen.not_archived"]);
+    expect(alert.textContent).not.toContain("raw server text");
+    expect(screen.getByText("Grund: verkauft")).toBeTruthy();
+    await vi.waitFor(() =>
+      expect((screen.getByLabelText("Grund angeben") as HTMLSelectElement).value).toBe("verkauft"),
+    );
+    expect(liveText()).not.toContain("gespeichert");
+  });
+
+  it("US-BES-07 · #1977 a reason of free text is an entry of the select, not hidden (P-10)", async () => {
+    server({ "GET /specimens/e1": () => json(200, archivedPlant("an die Nachbarin")) });
+    show();
+    const control = (await screen.findByLabelText("Grund angeben")) as HTMLSelectElement;
+    expect(control.value).toBe("an die Nachbarin");
+    expect(screen.getByText("Grund: an die Nachbarin")).toBeTruthy();
   });
 
   it("US-BES-17 with the keeper switch for pot labels off the scan opens the plant's normal view without quick actions (P-12)", async () => {

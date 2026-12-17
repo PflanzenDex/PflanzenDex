@@ -8,6 +8,7 @@ export {
   type SignRefusal,
 } from "./specimen/repot-signs.ts";
 export { SpecimenNotesPostgres, type SpecimenNotes } from "./specimen/specimen-notes.ts";
+export { ArchiveReasonPostgres } from "./specimen/specimen-archive-reason.ts";
 export { CareProfilePostgres } from "./care-profiles.ts";
 export { FIXTURES_COLLECTION, FIXTURE_SPECIES_ID, createFixtureSpecimenAt } from "./fixtures.ts";
 export { COLLECTION_REPOINTERS } from "./repointers.ts";
