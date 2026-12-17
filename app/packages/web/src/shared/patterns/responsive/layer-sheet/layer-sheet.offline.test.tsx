@@ -20,7 +20,8 @@ afterEach(() => {
 const setOnline = (online: boolean) =>
   Object.defineProperty(navigator, "onLine", { configurable: true, value: online });
 
-const TITLE = "Du bist offline";
+// The note of a layer is one short line, no title and no body (owner decision, issue 1866).
+const SHORT = "Du bist offline. Änderungen warten.";
 
 function renderLayer() {
   return render(
@@ -64,7 +65,7 @@ describe("US-QS-32 · SG-STATE-05 · issue 1866 a layer open offline carries the
       const notes = within(dialog).getAllByRole("note");
       expect(notes).toHaveLength(1);
       const note = notes[0] as HTMLElement;
-      expect(note.textContent).toContain(TITLE);
+      expect(note.textContent).toBe(SHORT);
       const body = dialog.querySelector("[data-layer-body]") as HTMLElement;
       const region = body.querySelector("[data-scroll-region]") as HTMLElement;
       // In the flow of the scrolling content, so it scrolls away with it and the browser keeps the visible rows in place

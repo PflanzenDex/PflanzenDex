@@ -25,6 +25,8 @@ const TITLE = "Du bist offline";
 const BODY =
   "Manches wird gesendet, sobald du wieder online bist. Anderes geht erst wieder mit Verbindung.";
 const SPOKEN = `${TITLE}. ${BODY}`;
+// The note in a sheet is one short line (owner decision, issue 1866).
+const SHORT = "Du bist offline. Änderungen warten.";
 
 const heard = () => document.querySelector('.sr-only[aria-live="polite"]')?.textContent;
 
@@ -50,8 +52,8 @@ describe("US-QS-32 · SG-STATE-05 · SG-FEED-04 · issue 1866 the shell says off
     const dialog = await screen.findByRole("dialog", { name: "Messen" });
     // The same note, in the flow of the sheet: not a status, so it is not read as news a second time.
     const note = within(dialog).getByRole("note");
-    expect(note.textContent).toContain(TITLE);
-    expect(note.textContent).toContain(BODY);
+    expect(note.textContent).toBe(SHORT);
+    expect(note.textContent).not.toContain(BODY);
     expect(within(dialog).queryByRole("status")).toBeNull();
     // The announcer's text is still the first announcement: a second one would carry a trailing no-break space.
     expect(heard()).toBe(SPOKEN);
@@ -69,7 +71,7 @@ describe("US-QS-32 · SG-STATE-05 · SG-FEED-04 · issue 1866 the shell says off
     expect(heard()).toBe("");
     setOnline(false);
     act(() => void window.dispatchEvent(new Event("offline")));
-    expect(within(dialog).getByRole("note").textContent).toContain(TITLE);
+    expect(within(dialog).getByRole("note").textContent).toBe(SHORT);
     expect(heard()).toBe(SPOKEN);
     setOnline(true);
     act(() => void window.dispatchEvent(new Event("online")));

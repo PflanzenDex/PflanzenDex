@@ -20,7 +20,8 @@ afterEach(() => {
 const setOnline = (online: boolean) =>
   Object.defineProperty(navigator, "onLine", { configurable: true, value: online });
 
-const TITLE = "Du bist offline";
+// The note of a sheet and a dialog is one short line, no title and no body (owner decision, issue 1866).
+const SHORT = "Du bist offline. Änderungen warten.";
 
 function Modal(props: { offlineNote?: boolean }) {
   return (
@@ -55,7 +56,7 @@ describe("US-QS-32 · SG-STATE-05 · issue 1866 the offline note stands in the f
       render(<Modal />);
       const dialog = await open();
       const note = within(dialog).getByRole("note");
-      expect(note.textContent).toContain(TITLE);
+      expect(note.textContent).toBe(SHORT);
       const scroll = dialog.querySelector(region);
       // In the flow, inside the scroll region of the content: the note scrolls with it and never covers it (SG-FEED-05).
       expect(scroll?.contains(note)).toBe(true);
@@ -87,7 +88,7 @@ describe("US-QS-32 · SG-STATE-05 · issue 1866 the offline note stands in the f
     render(<Modal />);
     const dialog = await open();
     expect(within(dialog).queryByRole("note")).toBeNull();
-    expect(within(dialog).queryByText(TITLE)).toBeNull();
+    expect(within(dialog).queryByText(SHORT)).toBeNull();
   });
 
   it("US-QS-32 · SG-STATE-05 the note comes and goes with the network while the sheet stays open, and the content keeps its state", async () => {
@@ -100,7 +101,7 @@ describe("US-QS-32 · SG-STATE-05 · issue 1866 the offline note stands in the f
     await userEvent.type(field, "34");
     setOnline(false);
     act(() => void window.dispatchEvent(new Event("offline")));
-    expect(within(dialog).getByRole("note").textContent).toContain(TITLE);
+    expect(within(dialog).getByRole("note").textContent).toBe(SHORT);
     // The same field, not a new one: nothing was remounted, so what was typed stays (P-10).
     expect(within(dialog).getByLabelText<HTMLInputElement>("Wert")).toBe(field);
     expect(field.value).toBe("34");

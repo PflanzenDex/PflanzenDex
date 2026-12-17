@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useLayoutEffect, useState, type ReactNode } from "react";
 import { OfflineNote } from "./offline-note";
 
-// The offline note in its two places (SG-STATE-05, SG-FEED-02, DS-54, issue 1866): at the top of the content and under the title
-// of an open sheet. Both show the one wording, in the flow; the sheet's note is no live region. The device counts as offline
-// only while a story is on screen, then the flag is as it was. Light and dark come from the theme toolbar.
+// The offline note in its two places (SG-STATE-05, SG-FEED-02, DS-54, issue 1866): the full note at the top of the content and
+// the short one-line note under the title of an open sheet. Both stand in the flow; the sheet's note is no live region. The
+// device counts as offline only while a story is on screen, then the flag is as it was. Light and dark come from the theme toolbar.
 function Offline(props: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   useLayoutEffect(() => {
@@ -41,5 +41,5 @@ type Story = StoryObj<typeof meta>;
 /** Under the top bar, at the top of the content, with the gutters of the page. */
 export const Top: Story = { args: { where: "top" } };
 
-/** Under the title of an open sheet or layer: the first thing of its scrolling content, in the flow. */
+/** Under the title of an open sheet or layer: one line, the first thing of its scrolling content, in the flow. */
 export const InSheet: Story = { args: { where: "sheet", className: "mb-4" } };
