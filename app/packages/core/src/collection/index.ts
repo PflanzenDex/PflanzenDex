@@ -71,8 +71,17 @@ export type {
   CareProfileStore,
   OverridableField,
 } from "./care-profile/care-profile-types";
-export { specimenArchive, specimenRestore, specimenRestoreSchema } from "./specimen/archive";
-export type { ArchiveDependencies } from "./specimen/archive";
+export {
+  specimenArchive,
+  specimenRestore,
+  specimenRestoreSchema,
+  specimenSetArchiveReason,
+} from "./specimen/archive";
+export type {
+  ArchiveDependencies,
+  ArchiveReasonDependencies,
+  ArchiveReasonStore,
+} from "./specimen/archive";
 export { specimenArchived } from "./specimen/archived";
 export type { ArchivedDependencies, ArchivedEntry } from "./specimen/archived";
 export { specimenLoad, specimenList } from "./shared/read";

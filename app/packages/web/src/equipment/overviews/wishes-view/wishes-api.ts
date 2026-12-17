@@ -36,7 +36,10 @@ export async function createEquipmentWish(
   return r.ok ? { ok: true, value: (r.value as { wish: EquipmentWishRow }).wish } : r;
 }
 
-/** "Gekauft": the answer carries the prefill for the equipment form (US-EQU-08). */
+/**
+ * Marks the wish bought once the device is saved (US-EQU-08): idempotent, the answer says whether it changed. The prefill of the
+ * answer is the AI interface's; the app builds its own from the wish row (`equipmentPrefillOf`).
+ */
 export async function buyEquipmentWish(
   api: string,
   token: string,

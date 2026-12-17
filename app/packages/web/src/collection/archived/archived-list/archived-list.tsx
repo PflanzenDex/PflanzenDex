@@ -11,6 +11,8 @@ import { HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
 import { ObjectRow } from "@/shared/lists/object-row/object-row";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { dateText } from "../../specimens/model/text";
+import { ArchiveReasonSelect } from "../archive-reason-select/archive-reason-select";
+import { reasonText } from "../archive-reason-select/archive-reason-text";
 import table from "./archived-list.de.json";
 
 const t = texts(table);
@@ -28,18 +30,16 @@ function titleOf(e: ArchivedEntry): string {
 }
 
 /**
- * The one meta line of an archived plant (F-0128, SG-LIST-04): the species, the archive date and, where the keeper gave
- * one, the reason. The parts break between " · ", never inside one. An archive in one tap has no reason (issue 1977); none is
- * written then, and none is invented (P-08).
+ * The one meta line of an archived plant (F-0128, SG-LIST-04): the species, the archive date and the reason, or "Grund
+ * unbekannt" while none is set. The parts break between " · ", never inside one. An archive in one tap has no reason (issue
+ * 1977); the keeper names it with "Grund angeben", and none is invented (P-08).
  */
 function metaOf(e: ArchivedEntry): string {
   return [
     e.speciesName ?? t("speciesUnknown"),
     t("archivedOn", { date: dateText(e.archivedAt) }),
-    e.archivedReason.trim() === "" ? null : t("reason", { reason: e.archivedReason }),
-  ]
-    .filter((part): part is string => part !== null)
-    .join(" · ");
+    reasonText(e.archivedReason),
+  ].join(" · ");
 }
 
 /**
@@ -68,47 +68,57 @@ function ArchivedRow(props: {
   entry: ArchivedEntry;
   onRestore: () => void;
   onCatchDate?: (() => void) | undefined;
+  onReason?: ((reason: string | null) => Promise<boolean>) | undefined;
 }) {
   const e = props.entry;
+  const { onReason } = props;
   return (
-    <ObjectRow
-      title={titleOf(e)}
-      meta={metaOf(e)}
-      action={
-        <div className="flex flex-wrap items-center justify-end gap-1">
-          {props.onCatchDate && (
-            <Button
-              type="button"
-              variant="plain"
-              size="sm"
-              aria-label={t("catchDateLabel", { name: e.name })}
-              onClick={props.onCatchDate}
-            >
-              {t("catchDate")}
-            </Button>
-          )}
-          <NetworkSlot visible={false}>
-            <Button
-              type="button"
-              variant="tinted"
-              size="sm"
-              needsNetwork
-              aria-label={t("restoreLabel", { name: e.name })}
-              onClick={props.onRestore}
-            >
-              {t("restore")}
-            </Button>
-          </NetworkSlot>
+    <>
+      <ObjectRow
+        title={titleOf(e)}
+        meta={metaOf(e)}
+        action={
+          <div className="flex flex-wrap items-center justify-end gap-1">
+            {props.onCatchDate && (
+              <Button
+                type="button"
+                variant="plain"
+                size="sm"
+                aria-label={t("catchDateLabel", { name: e.name })}
+                onClick={props.onCatchDate}
+              >
+                {t("catchDate")}
+              </Button>
+            )}
+            <NetworkSlot visible={false}>
+              <Button
+                type="button"
+                variant="tinted"
+                size="sm"
+                needsNetwork
+                aria-label={t("restoreLabel", { name: e.name })}
+                onClick={props.onRestore}
+              >
+                {t("restore")}
+              </Button>
+            </NetworkSlot>
+          </div>
+        }
+      />
+      {onReason && (
+        <div className="px-4 pb-3">
+          <ArchiveReasonSelect value={e.archivedReason} subject={e.name} onChange={onReason} />
         </div>
-      }
-    />
+      )}
+    </>
   );
 }
 
 /**
  * The archive (US-BES-07, US-QS-32): one flat row per archived plant (SG-LIST-03) with its thumbnail placeholder, its own name
  * and one meta line. The actions "Fangdatum ändern" (US-BES-11, archived plants still count for the Pokédex date) and
- * "Wiederherstellen" sit beside the row; they wrap below it where the text leaves no room. A plant that was just restored
+ * "Wiederherstellen" sit beside the row; they wrap below it where the text leaves no room. Under the row the select "Grund
+ * angeben" sets the reason the archive did not ask for (issue 1977; the meta line says "Grund unbekannt" until then). A plant that was just restored
  * keeps its place as "„Name“ wiederhergestellt · Rückgängig" for the undo window (`held`, SG-FEED-03): the keeper sees the
  * result where the row was. The refusal of a write on a plant is an alert under its row (`refusals`). Without archived or held
  * specimens the section does not exist.
@@ -124,11 +134,13 @@ export function ArchivedList(props: {
   onRestore: (e: ArchivedEntry, index: number) => void;
   /** Opens the catch date correction (US-BES-11); archived specimens still count for the Pokédex date. */
   onCatchDate?: (e: { id: string; name: string; caughtAt: string | null }) => void;
+  /** Sets, changes or clears the reason of a plant (issue 1977); resolves with `true` when it was saved. Without it the row offers no control. */
+  onReason?: (e: ArchivedEntry, reason: string | null) => Promise<boolean>;
 }) {
   const held = props.held ?? [];
   const rows = placeHeld(props.entries, held, (e) => e.id);
   if (rows.length === 0) return null;
-  const { onCatchDate } = props;
+  const { onCatchDate, onReason } = props;
   return (
     <GroupedList label={t("title")} footer={t("intro")} className="mt-6">
       {rows.map((e, index) => {
@@ -143,6 +155,7 @@ export function ArchivedList(props: {
                 entry={e}
                 onRestore={() => props.onRestore(e, index)}
                 onCatchDate={onCatchDate ? () => onCatchDate(e) : undefined}
+                onReason={onReason ? (reason) => onReason(e, reason) : undefined}
               />
             )}
             {refusal && <RowAlert error={refusal} />}

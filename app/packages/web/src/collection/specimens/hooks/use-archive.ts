@@ -5,6 +5,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { useUndo, type Held, type Undo } from "@/shared/feedback/undo-row/use-undo";
 import type { Say } from "@/shared/platform/announcer/use-say";
 import { archiveSpecimen, restoreSpecimen } from "../../archived/archived-api";
+import { useArchiveReason } from "./use-archive-reason";
 import { SIGN_IN, type Token } from "./use-collection";
 import table from "../../archived/archived.de.json";
 
@@ -134,14 +135,15 @@ function useRestoreFromArchive(w: {
  * `UNDO_MS` (`held`, SG-FEED-01, SG-FEED-03); the result is said to the live region (SG-FEED-04), and "Rückgängig" runs the
  * restore operation (P-03). A refused archive resolves with its refusal, which the page of the plant shows as an alert (P-10).
  * `after` reloads the list after every write. Restoring from the archive works the other way round (`restore`,
- * `undoRestore`, `restoredHeld`). No write shows a toast: the refusal of any of them is in `refusals`, by the id of the plant,
- * for the row to show.
+ * `undoRestore`, `restoredHeld`). `setReason` names the reason of an archived plant later ("Grund angeben", issue 1977). No
+ * write shows a toast: the refusal of any of them is in `refusals`, by the id of the plant, for the row to show.
  */
 export function useArchive(api: string, token: Token, after: () => void, say: Say) {
   const [refusals, note] = useRefusals();
   const send = useSend(api, token);
   const restoreOf = useRestoreOf(api, token, after, note);
   const fromArchive = useRestoreFromArchive({ restoreOf, send, note, after, say });
+  const setReason = useArchiveReason({ api, token, after, note, say });
   const { held, hold, release } = useUndo<SpecimenCard>();
   // The plants whose archive write runs: a second tap on the same plant does not send a second write.
   const running = useRef(new Set<string>());
@@ -181,5 +183,5 @@ export function useArchive(api: string, token: Token, after: () => void, say: Sa
     [send, hold, after],
   );
 
-  return { archive, undo, held, refusals, ...fromArchive };
+  return { archive, undo, held, refusals, setReason, ...fromArchive };
 }

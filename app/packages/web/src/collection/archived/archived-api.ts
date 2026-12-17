@@ -51,3 +51,21 @@ export async function restoreSpecimen(
   );
   return r.ok ? { ok: true, value: r.value as SpecimenRow } : r;
 }
+
+/**
+ * Sets, changes or clears (`null`) the reason of an archived specimen (US-BES-07, issue 1977); the archive of a plant that
+ * the keeper archived without a reason says "Grund unbekannt" until then.
+ */
+export async function setArchivedReason(
+  api: string,
+  token: string,
+  input: { id: string; reason: string | null },
+  options: WriteOptions,
+): Promise<Response<SpecimenRow>> {
+  const r = await createWrite(api, token, options)(
+    "POST",
+    `/specimens/${encodeURIComponent(input.id)}/archive-reason`,
+    { reason: input.reason },
+  );
+  return r.ok ? { ok: true, value: r.value as SpecimenRow } : r;
+}

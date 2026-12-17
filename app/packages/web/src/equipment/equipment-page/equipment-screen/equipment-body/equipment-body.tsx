@@ -12,6 +12,7 @@ import { useLampActions } from "../../lamp-actions/lamp-actions";
 import { LampOutcome } from "../../lamp-actions/lamp-outcome/lamp-outcome";
 import { useWishActions } from "../../../overviews/wishes-view/use-wish-actions";
 import { useRecord } from "../use-record/use-record";
+import { NEW_LAYER } from "../tiles/equipment-tiles/equipment-tiles";
 import { DevicePage } from "../device-page/device-page";
 import { useDelete } from "../use-change/use-delete";
 import { useUpdate } from "../use-change/use-update";
@@ -26,19 +27,27 @@ export type Host = { onCaption: (text: string | null) => void };
 /**
  * A refusal belongs to the layer it happened in: it is gone for good when that layer closes or another one opens, so it never
  * stands in a later sheet, on the page behind or when the same layer is opened again (F-0160, P-10). A new refusal is told by
- * `failures`, not by the error object: a repeated refusal can be the same object.
+ * `failures`, not by the error object: a repeated refusal can be the same object. A refusal born in the layer `from` is the
+ * one of its write that runs while that layer closes (the wish marked bought after the saved device, US-EQU-08): it moves to
+ * the layer the keeper lands on and is gone from there on like any other.
  */
-function useRefusalOf(error: ApiError | null, failures: number, sheet: string | null) {
+function useRefusalOf(
+  error: ApiError | null,
+  failures: number,
+  sheet: string | null,
+  from?: string,
+) {
   const [born, setBorn] = useState({ failures, sheet, gone: false });
   if (born.failures !== failures) setBorn({ failures, sheet, gone: false });
-  else if (!born.gone && born.sheet !== sheet) setBorn({ ...born, gone: true });
+  else if (!born.gone && born.sheet !== sheet)
+    setBorn(born.sheet === from ? { ...born, sheet } : { ...born, gone: true });
   return born.failures === failures && !born.gone ? error : null;
 }
 
 /** The count of the part, in the bar of the destination that shows the page (US-QS-22). */
 function ReportCaption({ host, count }: { host: Host | undefined; count: number }) {
   useEffect(() => {
-    host?.onCaption(count === 1 ? "1\u00a0Gerät" : `${count}\u00a0Geräte`);
+    host?.onCaption(count === 1 ? t("items.caption.one") : t("items.caption.other", { count }));
     return () => host?.onCaption(null);
   }, [host, count]);
   return null;
@@ -59,14 +68,19 @@ function useEquipmentWrites(props: {
   const del = useDelete(props.api, props.token, props.onWritten, props.data.items);
   const sheet = useSearchParams()[0].get("sheet");
   const lamps = useLampActions(props.api, props.token, props.onWritten, props.data.sharing);
-  const wishes = useWishActions(props.api, props.token, props.onWritten, record.fill);
+  // "Gekauft" opens the form with the prefill of the wish row and writes nothing (US-EQU-08, issue 1977).
+  const wishes = useWishActions(props.api, props.token, props.onWritten, (prefill, wish) =>
+    record.fill(prefill, undefined, wish),
+  );
   const lampError = useRefusalOf(lamps.error, lamps.failures, sheet);
   const wishError = useRefusalOf(wishes.error, wishes.failures, sheet);
+  const boughtError = useRefusalOf(record.bought.error, record.bought.failures, sheet, NEW_LAYER);
   const deleteError = useRefusalOf(del.error, del.failures, sheet);
   const outcome = (
     <>
       <LampOutcome error={lampError} />
       <LampOutcome error={wishError} />
+      <LampOutcome error={boughtError} lead={t("wishes.boughtFailed")} />
       <LampOutcome error={deleteError} />
     </>
   );

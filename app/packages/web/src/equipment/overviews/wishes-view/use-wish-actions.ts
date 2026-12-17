@@ -1,24 +1,30 @@
+import { equipmentPrefillOf } from "@pflanzendex/core";
 import { useSay } from "@/shared/platform/announcer/use-say";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { createKey, entityKey, useWriteAction } from "../../../shared/data";
+import table from "../../equipment.de.json";
 import type { WishActions } from "./wishes-view";
 import {
-  buyEquipmentWish,
   createEquipmentWish,
   discardEquipmentWish,
   type EquipmentPrefill,
+  type EquipmentWishRow,
 } from "./wishes-api";
 
+const t = texts(table);
 type Token = () => Promise<string | undefined>;
 
 /**
- * The writes on equipment wishes (US-EQU-08). "Gekauft" hands the prefill to the equipment form through `onPrefill`.
- * The result is said to the live region and shows at its row (SG-FEED-01, SG-FEED-04); a refusal is shown by the caller.
+ * The writes on equipment wishes (US-EQU-08). "Gekauft" writes nothing: it hands the prefill of the wish row to the
+ * equipment form through `onPrefill` and the wish moves to "Gekauft" only when the device is saved (`useRecord`,
+ * `useMarkBought`; issue 1977). The result of a write is said to the live region and shows at its row (SG-FEED-01,
+ * SG-FEED-04); a refusal is shown by the caller.
  */
 export function useWishActions(
   api: string,
   token: Token,
   onWritten: () => void,
-  onPrefill: (prefill: EquipmentPrefill) => void,
+  onPrefill: (prefill: EquipmentPrefill, wish: EquipmentWishRow) => void,
 ) {
   const say = useSay();
   const write = useWriteAction(token, onWritten, (message, kind) => {
@@ -29,31 +35,22 @@ export function useWishActions(
     onCreate: async (input) => {
       let saved = false;
       await write.run(
-        async (t, opts) => {
-          const r = await createEquipmentWish(api, t, input, opts);
+        async (tok, opts) => {
+          const r = await createEquipmentWish(api, tok, input, opts);
           saved = r.ok;
           return r;
         },
-        `Geräte-Wunsch „${input.name}“ gesichert.`,
+        t("wishes.created", { name: input.name }),
         // A create: the operation only, the form is the body (US-QS-03).
         createKey("equipment-wish", "create"),
       );
       return saved;
     },
-    onBuy: (wish) =>
-      void write.run(
-        async (t, opts) => {
-          const r = await buyEquipmentWish(api, t, wish.id, opts);
-          if (r.ok) onPrefill(r.value.prefill);
-          return r;
-        },
-        `„${wish.name}“ ist als gekauft vermerkt. Erfasse es jetzt als Gerät.`,
-        entityKey("equipment-wish", wish.id, "buy"),
-      ),
+    onBuy: (wish) => onPrefill(equipmentPrefillOf(wish), wish),
     onDiscard: (wish) =>
       void write.run(
-        (t, opts) => discardEquipmentWish(api, t, wish.id, opts),
-        `Wunsch „${wish.name}“ verworfen.`,
+        (tok, opts) => discardEquipmentWish(api, tok, wish.id, opts),
+        t("wishes.discarded", { name: wish.name }),
         entityKey("equipment-wish", wish.id, "discard"),
       ),
   };
