@@ -98,7 +98,7 @@ describe("US-QS-32 · the offline banner at the top of the content (SG-STATE-05,
     expect(
       main && banner.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(banner.parentElement?.parentElement).toBe(main?.parentElement);
+    expect(banner.parentElement).toBe(main?.parentElement);
     // No overlay: nothing is fixed, nothing lets pointer input through, nothing floats above the content (SG-FEED-05).
     expect(document.querySelectorAll(".fixed:not(a), .pointer-events-none")).toHaveLength(0);
     expect(banner.closest(".fixed")).toBeNull();
@@ -613,12 +613,12 @@ describe("US-QS-14 the bars below and from 30 rem of window height", () => {
     );
     const html = document.documentElement.style;
     const main = screen.getByRole("main");
-    // The ring room of 8 px is added to each bar; tokens.css applies these only in the tall window (from 30 rem).
+    // The gap of 16 px is added to each bar (issue 1879, SG-LIST-02); tokens.css applies these only in the tall window (from 30 rem).
     expect(html.getPropertyValue("--header-clearance")).toBe("53px");
-    expect(html.getPropertyValue("--bar-clearance")).toBe("83px");
+    expect(html.getPropertyValue("--bar-clearance")).toBe("91px");
     // The real bar height without the ring room: the pinned decision row sticks on it (issue 2777).
     expect(html.getPropertyValue("--bar-height")).toBe("75px");
-    expect(main.style.getPropertyValue("--bar-reserve")).toBe("83px");
+    expect(main.style.getPropertyValue("--bar-reserve")).toBe("91px");
     unmount();
     expect(html.getPropertyValue("--header-clearance")).toBe("");
     expect(html.getPropertyValue("--bar-clearance")).toBe("");
@@ -683,15 +683,15 @@ describe("US-BES-17 print of the shell", () => {
       </MemoryRouter>,
     );
     const main = screen.getByRole("main");
-    expect(main.style.getPropertyValue("--bar-reserve")).toBe("67px");
+    expect(main.style.getPropertyValue("--bar-reserve")).toBe("75px");
     expect(observed.length).toBeGreaterThan(0);
     expect(observed.some((o) => o.target.matches("nav[data-bottom-bar]"))).toBe(true);
     expect(observed.every((o) => o.box === "border-box")).toBe(true);
 
     barHeight = 75;
     notify();
-    expect(main.style.getPropertyValue("--bar-reserve")).toBe("83px");
-    expect(document.documentElement.style.getPropertyValue("--bar-clearance")).toBe("83px");
+    expect(main.style.getPropertyValue("--bar-reserve")).toBe("91px");
+    expect(document.documentElement.style.getPropertyValue("--bar-clearance")).toBe("91px");
     expect(document.documentElement.style.getPropertyValue("--bar-height")).toBe("75px");
   });
 });

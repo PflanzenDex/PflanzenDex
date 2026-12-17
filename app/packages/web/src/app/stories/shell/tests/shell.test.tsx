@@ -208,7 +208,7 @@ describe("AppShell (US-QS-07, DS-21, DS-22, DS-25)", () => {
     // of `md` win again, also in the tall window (the variant `lg:` combination comes after the reserve). At 768 to
     // 1023 px the bar still stands, so the reserve stays there (US-QS-32).
     expect(main.className).toContain(
-      "tall-window:pb-[var(--bar-reserve,calc(4rem+env(safe-area-inset-bottom)))]",
+      "tall-window:pb-[var(--bar-reserve,calc(5rem+env(safe-area-inset-bottom)))]",
     );
     expect(main.className).toContain("tall-window:lg:pb-6");
     expect(main.className).not.toContain("tall-window:md:pb-6");
@@ -285,10 +285,11 @@ describe("US-QS-08 Operable by keyboard alone (app shell)", () => {
         return { height: this.tagName === "HEADER" ? 52 : 68 } as DOMRect;
       });
     const { unmount } = at("/", <AppShell items={make(9)}>x</AppShell>);
-    // US-QS-14: 8 px more than the bars, so a focus ring (2 px ring, 2 px offset) of the focused element stays clear.
+    // US-QS-32 · SG-LIST-02 (issue 1879): 16 px more than the bars, so the last row and a focused element keep a gap above the bar,
+    // and a focus ring (2 px ring, 2 px offset) stays clear.
     // Written as variables: tokens.css applies them as scroll padding in the tall window only (US-QS-14).
     expect(document.documentElement.style.getPropertyValue("--header-clearance")).toBe("60px");
-    expect(document.documentElement.style.getPropertyValue("--bar-clearance")).toBe("76px");
+    expect(document.documentElement.style.getPropertyValue("--bar-clearance")).toBe("84px");
     unmount();
     expect(document.documentElement.style.getPropertyValue("--header-clearance")).toBe("");
     height.mockRestore();
@@ -329,7 +330,7 @@ describe("US-QS-08 Operable by keyboard alone (app shell)", () => {
         return { height: this.hasAttribute("data-bottom-bar") ? 93 : 0 } as DOMRect;
       });
     const { unmount } = at("/", <AppShell items={make(9)}>x</AppShell>);
-    expect(document.querySelector("main")?.style.getPropertyValue("--bar-reserve")).toBe("101px");
+    expect(document.querySelector("main")?.style.getPropertyValue("--bar-reserve")).toBe("109px");
     unmount();
     expect(document.querySelector("main")).toBeNull();
     height.mockRestore();

@@ -338,7 +338,8 @@
   /*
    * The bars and the room they reserve (US-QS-08, US-QS-14): AppShell writes the real heights of the sticky app bar and
    * of the fixed bottom bar as variables, so a focused element stays clear of them (WCAG 2.4.11). The base style keeps
-   * no scroll padding for them, because the bars scroll with the content; the tall window applies the variables.
+   * no scroll padding for them, because the bars scroll with the content; the tall window applies the variables. The bottom
+   * bar's variable holds its height plus a gap of 16 px (SG-LIST-02, issue 1879): the scroll area ends 16 px above the bar.
    */
   html {
     scroll-padding-top: 0;
