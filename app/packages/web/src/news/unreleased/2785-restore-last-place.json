@@ -1,3 +1,3 @@
 {
-  "line": "Beim Start öffnet die App wieder die Seite, auf der du sie verlassen hast. Nach mehr als 8 Stunden, beim ersten Start oder wenn die Seite nicht mehr da ist, beginnt sie bei „Heute“. Die Zurück-Taste von Android führt auf der Startseite eines Reiters zu „Heute“ und von dort aus der App hinaus."
+  "line": "Die App öffnet wieder die Seite, auf der du zuletzt warst. Nach mehr als 8 Stunden beginnt sie bei „Heute“. Die Zurück-Taste von Android führt vom Anfang eines Bereichs zu „Heute“ und von dort aus der App."
 }
