@@ -2310,5 +2310,20 @@
     "expect": {
       "text": "Was die App kann"
     }
+  },
+  {
+    "id": "today-new-keeper",
+    "account": "test7",
+    "path": "/today",
+    "kind": "overview",
+    "state": "empty",
+    "tab": "today",
+    "parent": null,
+    "family": "today",
+    "title": "Heute",
+    "expect": {
+      "text": "Schritt 1 von 2"
+    },
+    "sizes": ["360x640", "360x640@200%", "390x844"]
   }
 ]

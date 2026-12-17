@@ -12,6 +12,7 @@ import {
   lineDelay,
   shiftSum,
   shiftsOfView,
+  type LoadCase,
   type ShiftDetail,
 } from "./one-screen.load.cases";
 import { trace } from "./one-screen.load.hold";
@@ -40,12 +41,9 @@ function describeShifts(shifts: readonly Shift[]): string[] {
     .map((s) => `${Math.round(s.t)} ms: ${s.value.toFixed(4)} ${s.sources.join(" ")}`);
 }
 
-// What a held load must show (US-QS-32): the skeleton at once for a sheet, the quiet line 1 s after the skeleton, the skeleton gone
-// with the data, and no layout shift from the opening of the view on.
-function expectLoad(screen: Screen, result: HeldLoad): void {
-  const [open, slow, loaded] = result.snapshots as [Snapshot, Snapshot, Snapshot];
-  expect(open.skeletons, `${screen.id}: no skeleton while its data is held`).toBeGreaterThan(0);
-  expect(slow.skeletons, `${screen.id}: the skeleton stays after 1 s`).toBeGreaterThan(0);
+// The quiet line of a sheet or a pushed page (US-QS-32): "Lädt …" 1 s after the box of the line mounted, in place of its first skeleton line.
+function expectQuietLine(screen: Screen, result: HeldLoad): void {
+  const slow = result.snapshots[1] as Snapshot;
   expect(slow.line, `${screen.id}: the quiet line after 1 s`).toBe("Lädt …");
   const wait = lineDelay(result.at);
   expect(wait, `${screen.id}: the box of the quiet line and the line both showed`).not.toBeNull();
@@ -55,6 +53,15 @@ function expectLoad(screen: Screen, result: HeldLoad): void {
     result.sheet ? 1 : LOADING_LINE_MS - 50,
   );
   expect(wait, `${screen.id}: the quiet line comes at 1 s`).toBeLessThan(LOADING_LINE_MS + 1000);
+}
+
+// What a held load must show (US-QS-32): the skeleton at once for a sheet, the quiet line 1 s after the skeleton (not on a destination
+// page, `noLine`), the skeleton gone with the data, and no layout shift from the opening of the view on.
+function expectLoad(screen: Screen, load: LoadCase, result: HeldLoad): void {
+  const [open, slow, loaded] = result.snapshots as [Snapshot, Snapshot, Snapshot];
+  expect(open.skeletons, `${screen.id}: no skeleton while its data is held`).toBeGreaterThan(0);
+  expect(slow.skeletons, `${screen.id}: the skeleton stays after 1 s`).toBeGreaterThan(0);
+  if (!load.noLine) expectQuietLine(screen, result);
   if (result.sheet)
     expect(
       (result.at.skeleton ?? Infinity) - result.from,
@@ -86,7 +93,7 @@ export function loadTests(screens: readonly Screen[], api: string): void {
             const target: Target = { browser, state, api, screen, load, device, theme };
             const result = await heldLoad(target);
             dump(target, result);
-            expectLoad(screen, result);
+            expectLoad(screen, load, result);
           }
         });
       }
@@ -113,6 +120,12 @@ export function loadSelfTests(): void {
     for (const c of LOAD_CASES)
       if (c.byStep)
         expect(SCREENS.find((s) => s.id === c.screen)?.steps?.length).toBeGreaterThan(0);
+  });
+
+  test("US-QS-32 only the destination page Heute is exempt from the quiet line; every sheet and pushed page of the load check has it", () => {
+    const exempt = LOAD_CASES.filter((c) => c.noLine);
+    expect(exempt.map((c) => c.screen)).toEqual(["today-new-keeper", "today-hint"]);
+    for (const c of exempt) expect(SCREENS.find((s) => s.id === c.screen)?.path).toBe("/today");
   });
 
   test("US-QS-32 a sheet counts the shifts of its own boxes, a page all of them", () => {
