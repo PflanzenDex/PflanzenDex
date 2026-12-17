@@ -295,11 +295,14 @@ describe("US-BES-18 change the notes in their sheet over the notes page", () => 
     // The sheet is gone before the chevron is used: while it closes, the page behind it is not operable.
     await waitFor(() => expect(sheet.isConnected).toBe(false));
     await userEvent.click(within(notes).getByRole("button", { name: "Zurück zu Bogenhanf" }));
+    // The old notes page is gone before the plant is looked for: the page opened next is a new one, read again (US-BES-18).
+    await waitFor(() => expect(notes.isConnected).toBe(false));
     const plant = await plantPage("Bogenhanf");
     await userEvent.click(within(plant).getByRole("link", { name: "Notizen" }));
     const again = (await screen.findByRole("heading", { level: 1, name: "Notizen" })).closest(
       "section",
     ) as HTMLElement;
+    expect(again).not.toBe(notes);
     expect(await within(again).findByText(NOTE)).toBeTruthy();
   });
 
