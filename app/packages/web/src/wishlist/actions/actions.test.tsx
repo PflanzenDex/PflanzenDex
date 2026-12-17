@@ -56,14 +56,20 @@ const REOPEN_HINT = {
   nextAction: "Tippe bei ihm auf „Gekauft“ oder „Verwerfen“, sobald du dich entschieden hast.",
 };
 const history = (entries: { id: string; title: string; specimenId: string | null }[]) => ({
-  bought: entries.map((e) => ({ ...e, name: e.title })),
+  bought: entries.map((e) => ({ ...e, name: e.title, german: null, image: null })),
   hint: {
     text: `${entries.length} Wünsche sind als gekauft vermerkt.`,
     nextAction: "Lege sie an.",
   },
 });
 const discardedOf = (titles: string[]) => ({
-  discarded: titles.map((title, i) => ({ id: `d${i}`, name: title, title })),
+  discarded: titles.map((title, i) => ({
+    id: `d${i}`,
+    name: title,
+    title,
+    german: null,
+    image: null,
+  })),
   hint: {
     text: titles.length === 0 ? "Kein Wunsch ist verworfen." : "1 Wunsch ist verworfen.",
     nextAction: "Ein verworfener Wunsch bleibt gespeichert.",
@@ -204,14 +210,16 @@ describe("US-WUN-05 the way from the purchase to the specimen", () => {
       expect(b.className.split(/\s+/)).not.toContain("bg-primary");
   });
 
-  it("US-WUN-05 a linked wish says so ('gekauft → Pflanze') and offers no second specimen", async () => {
+  it("US-WUN-05 · US-QS-32 a linked wish says 'Pflanze angelegt', opens the plant and offers no second specimen", async () => {
     server({ open: [], bought: history([{ id: "w1", title: candidate.title, specimenId: "s1" }]) });
     view(
       <WishlistPage api="http://api" token={token} onCreateSpecimen={vi.fn()} />,
       "/?list=bought",
     );
     const list = await screen.findByRole("list", { name: "Gekaufte Wünsche" });
-    expect(list.textContent).toContain("Gekauft → Pflanze angelegt");
+    expect(list.textContent).toContain("Pflanze angelegt");
+    expect(list.textContent).not.toContain("→");
+    expect(within(list).getByRole("link").getAttribute("href")).toBe("/collection/plant/s1");
     expect(within(list).queryByRole("button")).toBeNull();
   });
 
@@ -227,7 +235,9 @@ describe("US-WUN-03 'Wieder offen' brings a bought or discarded wish back", () =
   const discardedLayer = () => ({
     open: [],
     discarded: {
-      discarded: [{ id: "w1", name: candidate.name, title: candidate.title }],
+      discarded: [
+        { id: "w1", name: candidate.name, title: candidate.title, german: null, image: null },
+      ],
       hint: {
         text: "1 Wunsch ist verworfen.",
         nextAction: "Mit „Wieder offen“ holst du ihn zurück.",
@@ -279,7 +289,7 @@ describe("US-WUN-03 'Wieder offen' brings a bought or discarded wish back", () =
       within(list).getByRole("button", { name: `Wieder offen: ${candidate.title}` }),
     ).toBeTruthy();
     expect(within(list).queryByRole("button", { name: /Monstera deliciosa/ })).toBeNull();
-    expect(list.textContent).toContain("Gekauft → Pflanze angelegt");
+    expect(list.textContent).toContain("Pflanze angelegt");
   });
 
   it("US-WUN-03 'Wieder offen' on a bought wish sends the write, says the wish is on the wishlist and takes it out of 'Gekauft'", async () => {

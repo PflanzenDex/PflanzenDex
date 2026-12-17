@@ -37,13 +37,15 @@ export function CreateSpecimenButton(props: {
   variant?: "default" | "tinted";
   /** Names the wish in the accessible name when several buttons stand next to each other. */
   named?: boolean;
+  /** The button sits beside the text of an object row, so it has no margin above it (SG-LIST-03). */
+  flush?: boolean;
 }) {
   return (
     <Button
       type="button"
       variant={props.variant}
       size="touch"
-      className="mt-2"
+      className={props.flush ? undefined : "mt-2"}
       aria-label={props.named ? `Pflanze anlegen: ${props.wish.title}` : "Pflanze anlegen"}
       onClick={() => props.onCreate(props.wish)}
     >
@@ -63,13 +65,15 @@ export function ReopenButton(props: {
   onReopen: (w: WishToPlant) => void;
   busy: boolean;
   variant?: "tinted" | "plain";
+  /** The button sits beside the text of an object row, so it has no margin above it (SG-LIST-03). */
+  flush?: boolean;
 }) {
   return (
     <Button
       type="button"
       variant={props.variant ?? "tinted"}
       size="touch"
-      className="mt-2"
+      className={props.flush ? undefined : "mt-2"}
       disabled={props.busy}
       aria-label={t("reopen.label", { title: props.wish.title })}
       onClick={() => props.onReopen(props.wish)}

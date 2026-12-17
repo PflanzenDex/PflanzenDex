@@ -9,6 +9,17 @@ import type { WishStore, ZoneStock, ZoneStockSource } from "../types";
  */
 export type PriorityKind = "thinnest" | "tie" | "other" | "zone_unknown" | "zone_outside";
 
+/**
+ * The picture of a wish: origin address, source, license (`null` while unknown, P-08) and whether a local copy is stored
+ * (US-WUN-04). The copy is served only to the owner; its object name is never exposed (P-05).
+ */
+export interface WishImage {
+  readonly url: string;
+  readonly source: string;
+  readonly license: string | null;
+  readonly stored: boolean;
+}
+
 export interface Candidate {
   readonly id: string;
   readonly name: string;
@@ -23,16 +34,8 @@ export interface Candidate {
   readonly zoneText: string;
   readonly difficulty: number | null;
   readonly reasoning: string | null;
-  /**
-   * The picture: origin address, source, license (`null` while unknown, P-08) and whether a local copy is stored
-   * (US-WUN-04). The copy is served only to the owner; its object name is never exposed (P-05).
-   */
-  readonly image: {
-    readonly url: string;
-    readonly source: string;
-    readonly license: string | null;
-    readonly stored: boolean;
-  } | null;
+  /** The picture, or `null` while there is none (DM-WUN-01). */
+  readonly image: WishImage | null;
   readonly priority: { readonly kind: PriorityKind; readonly text: string };
 }
 

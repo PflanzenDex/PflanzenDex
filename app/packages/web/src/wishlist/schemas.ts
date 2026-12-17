@@ -13,6 +13,19 @@ export function isPlainHttps(text: string): boolean {
 }
 
 /**
+ * The path of a wish's stored picture (US-WUN-04): only a stored copy of a plain https address is shown, the same rule on the
+ * page of the wish, in the list and in "Gekauft" and "Verworfen" (P-05). `undefined` keeps the drawn placeholder.
+ */
+export function storedPicturePath(
+  id: string,
+  image: { readonly url: string; readonly stored: boolean } | null | undefined,
+): string | undefined {
+  return image?.stored && isPlainHttps(image.url)
+    ? `/wishes/${encodeURIComponent(id)}/image`
+    : undefined;
+}
+
+/**
  * The form to record a wish (FR-WUN-01, FR-WUN-04, DS-47): fast feedback per field in German. The server operation
  * validates again (P-03). Empty stays unknown instead of guessed (P-08).
  */

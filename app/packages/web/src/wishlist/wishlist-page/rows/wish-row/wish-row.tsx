@@ -7,21 +7,10 @@ import { speciesLines } from "@/shared/species-name/species-name.lines";
 import { wishAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { isPlainHttps } from "../../../schemas";
+import { storedPicturePath } from "../../../schemas";
 import table from "../../../wishlist.de.json";
 
 const t = texts(table);
-
-/**
- * The path of a wish's stored picture (US-WUN-04): only a stored copy of a plain https address is shown, the same rule as the
- * page of the wish (P-05). `undefined` keeps the drawn placeholder.
- */
-function storedPicturePath(c: Candidate): string | undefined {
-  const image = c.image;
-  return image?.stored && isPlainHttps(image.url)
-    ? `/wishes/${encodeURIComponent(c.id)}/image`
-    : undefined;
-}
 
 /**
  * The line that says why the wish stands where it stands (F-0161, F-0162, P-09): the zone and the room in it. The thinnest
@@ -51,7 +40,7 @@ export function WishRow(props: {
   duplicate?: boolean;
 }) {
   const { c, access } = props;
-  const [ref, src] = useObjectPhoto(access, storedPicturePath(c));
+  const [ref, src] = useObjectPhoto(access, storedPicturePath(c.id, c.image));
   // The name by the one rule of SG-TYPE-08 (`speciesLines`), then the reason of the rank. Another wish has the same name once
   // folded: the row says so, and the page of the wish has the way to repair it (FR-WUN-06).
   const { title, meta } = speciesLines(
