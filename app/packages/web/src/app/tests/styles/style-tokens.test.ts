@@ -209,7 +209,7 @@ describe("US-QS-32 · SG-LIST-02 a list that scrolls on a phone stays clear of t
       "utf8",
     );
     expect(shell).toContain(
-      "tall-window:pb-[var(--bar-reserve,calc(4rem+env(safe-area-inset-bottom)))]",
+      "tall-window:pb-[var(--bar-reserve,calc(5rem+env(safe-area-inset-bottom)))]",
     );
   });
 

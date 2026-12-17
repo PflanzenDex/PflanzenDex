@@ -140,6 +140,8 @@ export function LayerSheet({
         onOpenAutoFocus={(event) => focusLayerStart(event, returning, editsStored)}
         onExited={onExited}
         closeRefusals={guard.refusals}
+        // The offline note stands in the layer's own scroll region, below the quick actions (`LayerBody`, issue 1866).
+        offlineNote={false}
         {...heights}
       >
         {/* The modal keeps its children mounted when closed; a closed layer must not load data or hold a list (US-QS-22),

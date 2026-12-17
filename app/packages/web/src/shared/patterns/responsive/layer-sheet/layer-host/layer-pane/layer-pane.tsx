@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { LayerScope } from "@/shared/ui/layer-scope";
 import { useScrollAccess } from "@/shared/ui/dialog.scroll-access";
 import { useFormBarHost } from "@/shared/ui/form-bar.host";
+import { OfflineNote } from "@/shared/patterns/states/offline-note/offline-note";
 
 /**
  * The primary action of a layer is the trailing item of its top bar (US-QS-32, DS-62, SG-SHEET-04): the container's bar has
@@ -49,6 +50,8 @@ export function LayerBody({
         data-scroll-region=""
         className="-m-4 min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 [overflow-wrap:anywhere] hyphens-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
+        {/* While the device is offline the same note as at the top of the page stands first in the scroll region, under the title and the quick actions (SG-STATE-05, SG-FEED-02, issue 1866): in the flow, so it covers no control, and inside the region, so the browser keeps the rows in view in place when it appears while the content is scrolled (scroll anchoring, SG-FEED-05). */}
+        <OfflineNote where="sheet" className="mb-4" />
         <LayerScope.Provider value>{children}</LayerScope.Provider>
       </div>
       {primaryAction ? <PrimaryAction>{primaryAction}</PrimaryAction> : null}

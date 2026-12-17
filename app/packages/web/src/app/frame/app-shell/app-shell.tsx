@@ -23,30 +23,38 @@ import { useForgetOldBarLabels } from "./old-bar-labels";
 const MAIN_ID = "inhalt";
 const t = texts(table);
 
-/** Room kept beyond a bar for the focus ring (2 px ring plus 2 px offset, doubled for sub-pixel rounding), US-QS-14. */
+/** Room kept beyond the top bar for the focus ring (2 px ring plus 2 px offset, doubled for sub-pixel rounding), US-QS-14. */
 const FOCUS_RING_ROOM = 8;
 
-/** The bar's real height plus the ring room; 0 while the bar is hidden (`display: none`), so the sidebar adds none. */
-function clearance(bar: Element | null | undefined): string {
+/**
+ * The gap the scroll area keeps above the bottom bar at its end (SG-LIST-02, issue 1879): the last row, its focus ring and the
+ * space under it end 16 px above the bar's top edge, never closer. The bar's real height already holds the safe-area inset
+ * (its own bottom padding), so the gap is added to the measured height and the inset is not counted twice. The class
+ * fallback of `main` and the stories' frames reserve the same: 5 rem (4 rem bar plus 1 rem gap) plus the inset.
+ */
+const BAR_GAP = 16;
+
+/** The bar's real height plus `room`; 0 while the bar is hidden (`display: none`), so the sidebar adds none. */
+function clearance(bar: Element | null | undefined, room: number): string {
   const height = bar?.getBoundingClientRect().height ?? 0;
-  return `${height > 0 ? height + FOCUS_RING_ROOM : 0}px`;
+  return `${height > 0 ? height + room : 0}px`;
 }
 
-/** The bar's real height without the ring room, as `--bar-height` for the pinned row (issue 2777). */
+/** The bar's real height without the gap, as `--bar-height` for the pinned row (issue 2777). */
 function barHeight(bar: Element | null | undefined): string {
   return `${bar?.getBoundingClientRect().height ?? 0}px`;
 }
 
 /**
- * The bottom padding of `main` for the bar, as the variable `--bar-reserve`: its real height plus the focus ring room, because
- * the class reserves 4 rem and a bar whose labels wrap is taller (93 px at 412 px wide): the last line of the content sat under
- * it. With the ring room a control in the last row keeps its focus ring above the bar at the end of the page (SG-LIST-02,
- * WCAG 2.4.11); measured at 360 x 640 the last row ended exactly on the bar's top edge before. Empty while the bar is hidden
- * (from `md`), so the classes of `main` apply again.
+ * The bottom padding of `main` for the bar, as the variable `--bar-reserve`: its real height plus the gap of 16 px, because
+ * the class reserves 5 rem and a bar whose labels wrap is taller (93 px at 412 px wide): the last line of the content sat under
+ * it. With the gap the last row of the scroll area ends 16 px above the bar at the end of the page, and a control in it keeps
+ * its focus ring clear of the bar (SG-LIST-02, WCAG 2.4.11); it was 8 px (the ring room) before issue 1879. Empty while the bar is
+ * hidden (from `lg`), so the classes of `main` apply again.
  */
 function barReserve(bar: Element | null | undefined): string {
   const height = bar?.getBoundingClientRect().height ?? 0;
-  return height > 0 ? `${height + FOCUS_RING_ROOM}px` : "";
+  return height > 0 ? `${height + BAR_GAP}px` : "";
 }
 
 /**
@@ -66,8 +74,8 @@ function useStickyScrollPadding(shell: RefObject<HTMLDivElement | null>) {
     // The header is `display: none` from `md` and the bar from `lg`: they measure 0 there, so the sidebar adds no padding.
     const html = document.documentElement.style;
     const update = () => {
-      html.setProperty("--header-clearance", clearance(header));
-      html.setProperty("--bar-clearance", clearance(bar));
+      html.setProperty("--header-clearance", clearance(header, FOCUS_RING_ROOM));
+      html.setProperty("--bar-clearance", clearance(bar, BAR_GAP));
       html.setProperty("--bar-height", barHeight(bar));
       main?.style.setProperty("--bar-reserve", barReserve(bar));
     };
@@ -157,7 +165,7 @@ export function AppShell({
               <main
                 id={MAIN_ID}
                 tabIndex={-1}
-                className="flex-1 px-4 pb-4 md:pb-6 tall-window:pb-[var(--bar-reserve,calc(4rem+env(safe-area-inset-bottom)))] tall-window:lg:pb-6 pt-4 md:px-6 md:pt-6 xl:px-10"
+                className="flex-1 px-4 pb-4 md:pb-6 tall-window:pb-[var(--bar-reserve,calc(5rem+env(safe-area-inset-bottom)))] tall-window:lg:pb-6 pt-4 md:px-6 md:pt-6 xl:px-10"
               >
                 {titleOf ? <RouteFocus titleOf={titleOf} /> : null}
                 <ScrollMemory />

@@ -149,7 +149,7 @@ export function StartFrame({ body }: { body?: ReactNode }) {
             <span className={brandLink}>{DISPLAY_NAME}</span>
           )}
         </div>
-        <main className="flex-1 px-4 pb-4 md:pb-6 tall-window:pb-[calc(4rem+env(safe-area-inset-bottom))] tall-window:lg:pb-6 pt-4 md:px-6 md:pt-6 xl:px-10">
+        <main className="flex-1 px-4 pb-4 md:pb-6 tall-window:pb-[calc(5rem+env(safe-area-inset-bottom))] tall-window:lg:pb-6 pt-4 md:px-6 md:pt-6 xl:px-10">
           <div className="mx-auto flex w-full min-w-0 max-w-180 flex-col gap-2">
             {title !== null && (!inBar || large) ? (
               <TitleRow title={title} inBar={false} large={large} headingRef={heading} />

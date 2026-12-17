@@ -2,6 +2,7 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import { LayerScope } from "@/shared/ui/layer-scope";
 import { Sheet, SheetContent, SheetTrigger } from "@/shared/ui/sheet";
+import { OfflineNote } from "@/shared/patterns/states/offline-note/offline-note";
 import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
 import { returnFocusOnClose } from "@/shared/platform/routing/route-focus/view-start";
 import { FormBarHostContext, useBarHost } from "@/shared/ui/form-bar.host";
@@ -33,6 +34,12 @@ export type ResponsiveModalProps = {
    * has left the page, the focus goes to the start of the view (`returnFocus`). Omit it to keep the default of each container.
    */
   returnFocusTo?: React.RefObject<HTMLElement | null> | undefined;
+  /**
+   * Shows the offline note in the flow at the top of the scrolling content, under the title, while the device is offline
+   * (SG-STATE-05, SG-FEED-02, issue 1866); default `true`. A body that has its own scroll region with a pinned part, as a layer has,
+   * sets it `false` and places the note itself, as the first thing of that scroll region (`LayerBody`).
+   */
+  offlineNote?: boolean;
   children: React.ReactNode;
 };
 
@@ -69,11 +76,23 @@ function useHost(open: boolean, onExited: (() => void) | undefined) {
 
 type Hosted = { host: HTMLElement; barHost: React.ContextType<typeof FormBarHostContext> };
 
-/** The children go through a portal, so the sheet and the dialog provide nothing to them: the form bar host (US-QS-32) and the layer scope (SG-LIST-01) come from here. */
-function HostedChildren(props: Hosted & { children: React.ReactNode }) {
+/**
+ * The children go through a portal, so the sheet and the dialog provide nothing to them: the form bar host (US-QS-32) and the
+ * layer scope (SG-LIST-01) come from here. The offline note is the first thing of the hosted content, so it stands in the flow
+ * under the title in the sheet and in the dialog (issue 1866); the sheet's body is a block (`mb-4` is its gap), the dialog's a column
+ * with a gap of its own.
+ */
+function HostedChildren(
+  props: Hosted & { note: boolean; sheet: boolean; children: React.ReactNode },
+) {
   return createPortal(
     <FormBarHostContext.Provider value={props.barHost}>
-      <LayerScope.Provider value>{props.children}</LayerScope.Provider>
+      <LayerScope.Provider value>
+        {props.note ? (
+          <OfflineNote where="sheet" className={props.sheet ? "mb-4" : undefined} />
+        ) : null}
+        {props.children}
+      </LayerScope.Provider>
     </FormBarHostContext.Provider>,
     props.host,
   );
@@ -96,6 +115,7 @@ export function ResponsiveModal({
   onExited,
   closeRefusals,
   returnFocusTo,
+  offlineNote = true,
   children,
   ...heights
 }: ResponsiveModalProps) {
@@ -139,7 +159,7 @@ export function ResponsiveModal({
           </SheetContent>
         </Sheet>
       )}
-      <HostedChildren host={host} barHost={barHost}>
+      <HostedChildren host={host} barHost={barHost} note={offlineNote} sheet={!isMd}>
         {children}
       </HostedChildren>
     </>
