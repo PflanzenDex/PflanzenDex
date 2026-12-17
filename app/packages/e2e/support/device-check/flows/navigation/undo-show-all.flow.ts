@@ -4,10 +4,12 @@ import { liveTextsOf, shownCheck, shownWithin, toastCountOf } from "../../check.
 import { defineFlow, type FlowContext } from "../../flow";
 
 // US-ONB-03 (issue 2927): the style "Ich verwalte viel, zeig mir alles" opens every function at once, says so, and offers
-// "Rückgängig: Alles offen" for 8 s; the line stays afterwards. Undo puts back the style the keeper had before ("few"), and the
-// functions lock again. The account of the screen starts as "many" (the seed), so the run ends as it began.
-// The screen is account test on /today/locked, which holds functions that a switch to "few" locks (the register's "Weitere
-// Funktionen"); the run opens the settings from there. A run where no undo is offered is a failure, not a skip.
+// "Rückgängig: Alles offen" for 8 s. Undo puts back the style the keeper had before ("few") and deletes exactly the unlock
+// rows of that switch, so the functions lock again. The screen is account test on /today/locked. The seed sets test to
+// "few" on every run (accounts/anna.ts), so a run starts there and ends there with no unlock row of its own left behind.
+// The run takes the undo inside its window: a run that lets the window pass leaves the rows, and no later switch to "many"
+// offers the undo again (a switch back deletes nothing), so the next run could not offer it either. A run where no undo is
+// offered is a failure, not a skip.
 
 const ROW = /^Wie nutzt du die App\?/;
 const SELECT = "Wie nutzt du die App?";
@@ -15,7 +17,7 @@ const LINE = "Alles ist jetzt offen.";
 const UNDO = "Rückgängig: Alles offen";
 const SHOW_MS = 10_000;
 const READ_MS = 2_000;
-const WINDOW_MIN_MS = 7_000;
+const STILL_MS = 5_000;
 const WINDOW_MAX_MS = 10_000;
 
 type Style = "few" | "many";
@@ -31,39 +33,50 @@ async function savedAs(page: Page, select: Locator, style: Style, ms: number): P
   }
 }
 
-/** The switch to "many": the undo is offered, the line says so once, and the undo goes after its window; the line stays. */
-async function offerRound(ctx: FlowContext, select: Locator, undo: Locator, line: Locator) {
+/**
+ * The switch to "many" from "few": the undo is offered with the line, and it is still on screen after STILL_MS, so the
+ * window is not shorter than that. Returns the instant of the switch, for the undo's measure.
+ */
+async function offerRound(
+  ctx: FlowContext,
+  select: Locator,
+  undo: Locator,
+  line: Locator,
+): Promise<number> {
   const { page } = ctx;
+  const offeredAt = Date.now();
   await select.selectOption("many", { timeout: SHOW_MS });
   ctx.check(await shownCheck("switch to many: Rückgängig is offered", undo, SHOW_MS));
   ctx.check(await shownCheck("switch to many: the line says everything is open", line, SHOW_MS));
   ctx.check(liveCheck(await liveTextsOf(page), LINE));
   ctx.check(toastCheck(await toastCountOf(page)));
   await ctx.shot("offered");
-  const started = Date.now();
-  const gone = await undo.waitFor({ state: "detached", timeout: 15_000 }).then(
+  await page.waitForTimeout(STILL_MS);
+  const still = await shownWithin(undo, READ_MS);
+  ctx.check(
+    boolCheck("undo window: Rückgängig is still shown after 5 s", still, still ? "shown" : "gone"),
+  );
+  return offeredAt;
+}
+
+/**
+ * The undo, taken inside the window: the rows of the switch go, "few" is stored again, and the button goes. The click
+ * lands only while the button is on screen, so a click that is refused fails the check by name.
+ */
+async function takeUndo(ctx: FlowContext, select: Locator, undo: Locator, offeredAt: number) {
+  const { page } = ctx;
+  const clicked = await undo.click({ timeout: STILL_MS }).then(
     () => true,
     () => false,
   );
-  const elapsed = Date.now() - started;
+  const elapsed = Date.now() - offeredAt;
   ctx.check(
     boolCheck(
-      "undo window: Rückgängig goes after about 8 s",
-      gone && elapsed >= WINDOW_MIN_MS && elapsed <= WINDOW_MAX_MS,
-      `${elapsed} ms`,
+      "undo: Rückgängig is taken inside the window",
+      clicked && elapsed <= WINDOW_MAX_MS,
+      clicked ? `${elapsed} ms after the offer` : "not clickable",
     ),
   );
-  ctx.check(await shownCheck("after the window: the line stays", line, SHOW_MS));
-}
-
-/** The undo: "few" first, then "many" (offered again), the undo button puts "few" back and the button goes. */
-async function undoRound(ctx: FlowContext, select: Locator, undo: Locator) {
-  const { page } = ctx;
-  await select.selectOption("few", { timeout: SHOW_MS });
-  await savedAs(page, select, "few", SHOW_MS);
-  await select.selectOption("many", { timeout: SHOW_MS });
-  ctx.check(await shownCheck("switch to many again: Rückgängig is offered", undo, SHOW_MS));
-  if ((await undo.count()) > 0) await undo.first().click({ timeout: SHOW_MS });
   const back = await savedAs(page, select, "few", SHOW_MS);
   const now = await select.inputValue({ timeout: READ_MS }).catch(() => "unreadable");
   ctx.check(boolCheck("undo: the earlier style is back", back, `select ${now}`));
@@ -104,16 +117,12 @@ export default defineFlow({
     ctx.check(boolCheck("layer: the style select is shown", layer, layer ? "shown" : "not shown"));
     if (!layer) return;
 
-    // "many" opens only what is locked: a switch to it from "few" is the one that offers the undo.
+    // "many" opens only what is locked: a switch to it from "few" is the one that offers the undo, and a run starts at "few".
     if ((await select.inputValue({ timeout: READ_MS })) !== "few") {
       await select.selectOption("few", { timeout: SHOW_MS });
       await savedAs(page, select, "few", SHOW_MS);
     }
-    await offerRound(ctx, select, undo, line);
-    await undoRound(ctx, select, undo);
-
-    // The account ends as the seed has it: "many".
-    await select.selectOption("many", { timeout: SHOW_MS });
-    await savedAs(page, select, "many", SHOW_MS);
+    const offeredAt = await offerRound(ctx, select, undo, line);
+    await takeUndo(ctx, select, undo, offeredAt);
   },
 });
