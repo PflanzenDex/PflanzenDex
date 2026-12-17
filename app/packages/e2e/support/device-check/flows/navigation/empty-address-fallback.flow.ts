@@ -4,10 +4,11 @@ import { defineFlow } from "../../flow";
 
 // SG-NAV-09 (issue 2937): an address that names nothing keeps its address and shows an empty state that says why and what to do
 // next. It never falls back silently to another page. Two cases: an unknown sheet of the list (the notice after its hold), and a
-// plant address whose id does not decode (the page "Diese Pflanze gibt es nicht in deiner Sammlung" with "Zur Sammlung").
+// plant address whose id is well formed but names no plant (the page "Diese Pflanze gibt es nicht in deiner Sammlung" with
+// "Zur Sammlung"). A malformed id is not used: the preview server answers it with a 404 before the app runs.
 
 const UNKNOWN = "/collection?view=plants&sheet=unbekannt";
-const MISSING = "/collection/plant/%E0%A4%A";
+const MISSING = "/collection/plant/00000000-0000-4000-8000-000000000000";
 const SHOW_MS = 10_000;
 
 export default defineFlow({

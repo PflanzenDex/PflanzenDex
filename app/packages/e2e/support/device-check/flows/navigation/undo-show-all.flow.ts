@@ -6,14 +6,12 @@ import { defineFlow, type FlowContext } from "../../flow";
 // US-ONB-03 (issue 2927): the style "Ich verwalte viel, zeig mir alles" opens every function at once, says so, and offers
 // "Rückgängig: Alles offen" for 8 s; the line stays afterwards. Undo puts back the style the keeper had before ("few"), and the
 // functions lock again. The account of the screen starts as "many" (the seed), so the run ends as it began.
-// An account with nothing locked under "few" has no undo to take back: the run then stops with a seed gap (an error cell).
+// The screen is account test on /today/locked, which holds functions that a switch to "few" locks (the register's "Weitere
+// Funktionen"); the run opens the settings from there. A run where no undo is offered is a failure, not a skip.
 
 const ROW = /^Wie nutzt du die App\?/;
 const SELECT = "Wie nutzt du die App?";
 const LINE = "Alles ist jetzt offen.";
-const FEW_OPEN = "Was offen ist, bleibt offen. Weitere Hinweise kommen nicht mehr.";
-const SEED_GAP =
-  "seed gap: no function is locked under few for this account, so a switch to many opens nothing and offers no undo; the undo needs an account with a locked function (screens.json)";
 const UNDO = "Rückgängig: Alles offen";
 const SHOW_MS = 10_000;
 const READ_MS = 2_000;
@@ -31,11 +29,6 @@ async function savedAs(page: Page, select: Locator, style: Style, ms: number): P
     if (Date.now() >= until) return false;
     await page.waitForTimeout(200);
   }
-}
-
-/** After a switch to "few" the line reads "what is open stays open" only when no function is locked (the app reads the lock count). */
-async function nothingLocked(page: Page): Promise<boolean> {
-  return shownWithin(page.getByText(FEW_OPEN, { exact: true }), SHOW_MS);
 }
 
 /** The switch to "many": the undo is offered, the line says so once, and the undo goes after its window; the line stays. */
@@ -86,9 +79,11 @@ export default defineFlow({
   name: "undo-show-all",
   title:
     "Showing everything offers Rückgängig for 8 s, and undo puts back the earlier style (US-ONB-03, issue 2927)",
-  screen: "account-settings",
+  screen: "today-locked",
   async run(ctx) {
-    const { page } = ctx;
+    const { page, base } = ctx;
+    // The settings are one page load away from /today/locked, signed in as the same account.
+    await page.goto(`${base}/account/settings`);
     // The style is a layer of the settings list: its row opens the layer that holds the select (`?sheet=style`).
     const row = page.getByRole("button", { name: ROW }).first();
     const listed = await shownWithin(row, SHOW_MS);
@@ -113,12 +108,6 @@ export default defineFlow({
     if ((await select.inputValue({ timeout: READ_MS })) !== "few") {
       await select.selectOption("few", { timeout: SHOW_MS });
       await savedAs(page, select, "few", SHOW_MS);
-      if (await nothingLocked(page)) {
-        // The seed is put back before the stop, so the account ends as it began.
-        await select.selectOption("many", { timeout: SHOW_MS });
-        await savedAs(page, select, "many", SHOW_MS);
-        throw new Error(SEED_GAP);
-      }
     }
     await offerRound(ctx, select, undo, line);
     await undoRound(ctx, select, undo);
