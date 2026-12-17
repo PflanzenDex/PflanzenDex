@@ -16,6 +16,8 @@ import { openPlant, plantPage } from "../../../../specimens/tests/plants-test-he
 import { filledIn, isTinted } from "@/shared/ui/button.roles";
 import { answerCardRead } from "../../../../specimens/tests/cards-fake";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
+import { expectQuietLoadingLine } from "@/shared/ui/skeleton.loading-contract";
+import { NotesSkeleton } from "./plant-notes.skeleton";
 
 // US-BES-18: the private notes of a specimen, through the page of the plant, the page of the notes and the sheet with
 // their form (US-QS-32, FX-41.2; what the keeper sees). The fake server keeps the notes between the reads and the writes, as the API does.
@@ -66,6 +68,8 @@ function fakeServer(
     refuse?: { status: number; body: unknown };
     network?: boolean;
     detailFails?: boolean;
+    /** The read of the detail waits for this (a slow load) until the test lets it go. */
+    hold?: Promise<void>;
   } = {},
 ) {
   let notes: string | null = opt.notes ?? null;
@@ -85,6 +89,7 @@ function fakeServer(
         return json(200, { id: "e1", notes });
       }
       if (path === "/specimens/e1") {
+        await opt.hold;
         return opt.detailFails
           ? json(500, { error: { code: "system.unexpected", text: "Unerwartet." } })
           : json(200, { id: "e1", notes });
@@ -283,10 +288,12 @@ describe("US-BES-18 change the notes in their sheet over the notes page", () => 
   it("US-BES-18 the saved note is shown again when the page is opened next", async () => {
     fakeServer();
     render(page());
-    const { notes, field, save } = await notesForm("Notiz schreiben");
+    const { notes, sheet, field, save } = await notesForm("Notiz schreiben");
     await userEvent.type(field, NOTE);
     await userEvent.click(save);
     await waitFor(() => expect(said()).toContain("Die Notiz zu „Bogenhanf“ ist gesichert."));
+    // The sheet is gone before the chevron is used: while it closes, the page behind it is not operable.
+    await waitFor(() => expect(sheet.isConnected).toBe(false));
     await userEvent.click(within(notes).getByRole("button", { name: "Zurück zu Bogenhanf" }));
     const plant = await plantPage("Bogenhanf");
     await userEvent.click(within(plant).getByRole("link", { name: "Notizen" }));
@@ -414,4 +421,38 @@ describe("US-BES-18 unsaved notes survive a second Back (US-QS-15, issue 2145)",
     // The sheet stays on screen with its question while the address is the notes page below it (issue 2145).
     expect(route.search).toContain("page=notes");
   });
+});
+
+describe("US-QS-32 · F-0139 the notes page opens with the rows of a note (SG-STATE-02)", () => {
+  it("US-QS-32 shows the skeleton rows at once as the one status, keeps the hint in place and shows the note when it arrives", async () => {
+    let release: () => void = () => undefined;
+    const hold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    fakeServer({ notes: NOTE, hold });
+    render(page());
+    const notes = await notesPage();
+    // No timer ran: the skeleton shows in the render in which the page opens (a pushed page shows it at once).
+    expect(within(notes).getAllByRole("status")).toHaveLength(1);
+    expect(within(notes).getByRole("status").textContent).toContain("Notiz wird geladen");
+    expect(notes.querySelectorAll("[data-skeleton-line]").length).toBeGreaterThanOrEqual(2);
+    expect(within(notes).getByText(/Nur du siehst sie/)).toBeTruthy();
+    expect(within(notes).queryByRole("button", { name: /Notiz/ })).toBeNull();
+    release();
+    expect(await within(notes).findByText(NOTE)).toBeTruthy();
+    expect(within(notes).queryByRole("status")).toBeNull();
+    expect(notes.querySelector("[data-skeleton-line]")).toBeNull();
+  });
+
+  it("US-QS-32 the empty answer replaces the skeleton in the same render: no skeleton stays beside the empty section", async () => {
+    fakeServer();
+    render(page());
+    const notes = await notesPage();
+    expect(await within(notes).findByText("Noch keine Notiz.")).toBeTruthy();
+    expect(notes.querySelector("[data-skeleton-line]")).toBeNull();
+    expect(within(notes).queryByRole("status")).toBeNull();
+  });
+
+  it("US-QS-32 after 1 s of waiting a quiet line says that the note loads, in the first row of the skeleton", () =>
+    expectQuietLoadingLine(<NotesSkeleton label="Notiz wird geladen …" />));
 });

@@ -3,7 +3,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { useOnline } from "@/shared/platform/browser/network";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { PlantLoader } from "@/shared/patterns/states/plant-loader/plant-loader";
-import { DelayedSkeleton, useHeldLoader } from "@/shared/ui/skeleton.delayed";
+import { DelayedSkeleton, SKELETON_DELAY_MS, useHeldLoader } from "@/shared/ui/skeleton.delayed";
 import { EmptyState } from "../../elements/empty-state/empty-state";
 import table from "./request-state.de.json";
 
@@ -23,6 +23,12 @@ export type RequestStateProps = {
   onRetry: () => void;
   /** Mirrors the view while it loads (DS-52); it carries the one loading status. Never held (DS-57, D5). */
   skeleton?: ReactNode;
+  /**
+   * The skeleton shows in the first render, without the delay of DS-57 (US-QS-32, SG-STATE-02, issue 1932). Set it for a view
+   * the keeper opened on purpose, a sheet or a pushed page: the keeper waits for exactly that view, and a title without rows
+   * would move when the rows arrive. Parts of a page that load behind it keep the delay.
+   */
+  skeletonAtOnce?: boolean;
   /**
    * A shapeless loader instead of a skeleton: a centred status text without a shape (US-QS-14, D5, issue 1772). It is held
    * once it has shown. Without it and without `skeleton` a `PlantLoader` shows.
@@ -54,8 +60,18 @@ export type RequestStateProps = {
  * counts, so a failure that arrives online waits for the press. `ownOffline` leaves both to the caller.
  */
 export function RequestState(props: RequestStateProps) {
-  const { status, errorText, onRetry, skeleton, loader, empty, heading, ownOffline, children } =
-    props;
+  const {
+    status,
+    errorText,
+    onRetry,
+    skeleton,
+    skeletonAtOnce,
+    loader,
+    empty,
+    heading,
+    ownOffline,
+    children,
+  } = props;
   const shaped = skeleton !== undefined && skeleton !== null;
   const held = useHeldLoader(status === "pending" && !shaped);
   const online = useOnline();
@@ -65,7 +81,10 @@ export function RequestState(props: RequestStateProps) {
     wasOnline.current = online;
     if (back && status === "error" && !ownOffline) onRetry();
   }, [online, status, ownOffline, onRetry]);
-  if (status === "pending" && shaped) return <DelayedSkeleton>{skeleton}</DelayedSkeleton>;
+  if (status === "pending" && shaped)
+    return (
+      <DelayedSkeleton delayMs={skeletonAtOnce ? 0 : SKELETON_DELAY_MS}>{skeleton}</DelayedSkeleton>
+    );
   if (held)
     return (
       <DelayedSkeleton>

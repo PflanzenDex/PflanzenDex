@@ -11,12 +11,12 @@ import { pushedFrom } from "@/shared/patterns/navigation/pushed-page/pushed-page
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { layerOpenerId } from "@/shared/patterns/responsive/layer-sheet/use-layer";
 import { Button } from "@/shared/ui/button";
-import { DelayedSkeleton, useHeldLoader } from "@/shared/ui/skeleton.delayed";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { Quiet, ErrorNotice } from "../../../../specimens/cards/parts/parts";
 import { notesKey, useNotes } from "../../../../specimens/hooks/use-notes";
 import { loadSpecimenNotes, type SpecimenNotes } from "../../../../specimens/model/specimens-api";
 import { NotesForm } from "./notes-form/notes-form";
+import { NotesSkeleton } from "./plant-notes.skeleton";
 import { useFocusEditAfterFirstNote } from "./use-focus-edit";
 import table from "./plant-notes.de.json";
 
@@ -72,20 +72,27 @@ function NotesFailed(props: { error: ApiError; onRetry: () => void }) {
   );
 }
 
-/** The first read of the notes: its loading status, which holds once shown (US-QS-14, D5, issue 1772), and its failure. */
-function NotesRead(props: { loading: boolean; request: Request<SpecimenNotes> }) {
-  const { loading, request } = props;
-  if (loading)
-    return (
-      <DelayedSkeleton>
-        <p role="status" className="text-muted-foreground">
-          {t("layer.loading")}
-        </p>
-      </DelayedSkeleton>
-    );
+/** A first read that failed says so and offers a retry (P-10); while it loads the skeleton stands in (`NotesPage`). */
+function NotesRead(props: { request: Request<SpecimenNotes> }) {
+  const { request } = props;
   if (request.status === "error" && request.error)
     return <NotesFailed error={request.error} onRetry={request.retry} />;
   return null;
+}
+
+/** The filled action "Notiz bearbeiten" of the bar: it opens the form sheet (`id`) over the page (SG-SHEET-01, SG-SHEET-03). */
+function EditButton(props: { id: string; open: boolean; onOpen: (opener: HTMLElement) => void }) {
+  return (
+    <Button
+      id={layerOpenerId(props.id)}
+      type="button"
+      aria-haspopup="dialog"
+      aria-expanded={props.open}
+      onClick={(event) => props.onOpen(event.currentTarget)}
+    >
+      {t("layer.edit")}
+    </Button>
+  );
 }
 
 /**
@@ -108,9 +115,7 @@ export function NotesPage(props: {
     load: (token) => loadSpecimenNotes(access.api, token, card.id),
     fresh: true,
   });
-  // The first read holds its status once shown (D5): the notes and the actions it replaces wait for the hold too.
-  const loading = useHeldLoader(request.status === "pending");
-  const ready = request.status === "ready" && !loading;
+  const ready = request.status === "ready";
   const notes = ready ? (request.value?.notes ?? null) : null;
   const focusEdit = useFocusEditAfterFirstNote(notes, form.open, notesLayerId(card.id));
   const writeFirst = () => {
@@ -120,15 +125,7 @@ export function NotesPage(props: {
   // Without a note the empty section holds the one action; with one the bar holds the filled "Notiz bearbeiten" (SG-STATE-01).
   const action =
     ready && notes !== null ? (
-      <Button
-        id={layerOpenerId(notesLayerId(card.id))}
-        type="button"
-        aria-haspopup="dialog"
-        aria-expanded={form.open}
-        onClick={(event) => form.openLayer(event.currentTarget)}
-      >
-        {t("layer.edit")}
-      </Button>
+      <EditButton id={notesLayerId(card.id)} open={form.open} onOpen={form.openLayer} />
     ) : undefined;
   return (
     <FullView
@@ -139,7 +136,9 @@ export function NotesPage(props: {
       {/* Body size (SG-TYPE-02): the note is the keeper's own text and the page is rebuilt here, so no Subheadline. */}
       <div className="grid gap-3 text-base">
         <Quiet>{t("layer.hint", { name: card.name })}</Quiet>
-        <NotesRead loading={loading} request={request} />
+        {/* A pushed page the keeper opened: the rows of a note show at once, not after the delay (US-QS-32, SG-STATE-02). */}
+        {request.status === "pending" ? <NotesSkeleton label={t("layer.loading")} /> : null}
+        <NotesRead request={request} />
         {ready ? <NotesText notes={notes} onWrite={writeFirst} /> : null}
       </div>
       <LayerSheet id={notesLayerId(card.id)} title={t("form.title")} editsStored>
