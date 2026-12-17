@@ -91,6 +91,41 @@ describe("US-QS-14 · motion in tokens.css", () => {
     expect(css).toMatch(/::view-transition-group\(page\) \{\s*overflow: clip;/);
   });
 
+  it("US-QS-14 SG-MOTION-09 push and pop: the top bar and the tab bar stand still in groups above the page group (issue 2963)", () => {
+    // Prettier breaks the long pseudo-element selectors over lines: compare the text on one line, without space inside parentheses.
+    const flat = css.replace(/\s+/g, " ").replace(/\( /g, "(").replace(/ \)/g, ")");
+    const flatRuleOf = (selector: string): string => {
+      const start = flat.indexOf(selector);
+      expect(start, selector).toBeGreaterThan(-1);
+      return flat.slice(start, flat.indexOf("}", start));
+    };
+    const marker = ':root:is([data-route-transition="push"], [data-route-transition="pop"])';
+    // The top bar is the global header: the bar of a sheet (`data-top-bar`) must not take the name, or two elements share it.
+    expect(flatRuleOf(`${marker} [data-global-header] {`)).toContain(
+      "view-transition-name: top-bar;",
+    );
+    expect(flatRuleOf(`${marker} [data-bottom-bar] {`)).toContain(
+      "view-transition-name: bottom-bar;",
+    );
+    expect(flat).not.toMatch(/\[data-top-bar\][^{}]*\{[^}]*view-transition-name/);
+    const groups = flatRuleOf(`${marker}::view-transition-group(top-bar)`);
+    expect(groups).toContain("::view-transition-group(bottom-bar)");
+    expect(groups).toMatch(/animation: none;/);
+    // The page group has no z-index (or 0); the bars lie above it, and above the leaving page (z-index 1) of a pop.
+    expect(Number(/z-index: (\d+);/.exec(groups)?.[1])).toBeGreaterThan(1);
+    expect(ruleOf("::view-transition-group(page) {")).not.toMatch(/z-index/);
+    const snapshots = flatRuleOf(`${marker}::view-transition-old(top-bar)`);
+    for (const bar of ["top-bar", "bottom-bar"])
+      for (const side of ["old", "new"])
+        expect(snapshots, `${side} ${bar}`).toContain(`::view-transition-${side}(${bar})`);
+    expect(snapshots).toMatch(/animation: none;/);
+    expect(snapshots).toMatch(/mix-blend-mode: normal;/);
+    // A tab switch and the photo transition do not name the bars.
+    expect(flat).not.toMatch(
+      /data-route-transition="(tab|photo)"\][^{]*\[data-(global-header|bottom-bar)\]/,
+    );
+  });
+
   it("US-QS-14 SG-MOTION-04 the photo group morphs over the slow token, and the page behind it fades with it", () => {
     const rule = ruleOf(':root[data-route-transition="photo"]::view-transition-group(*)');
     expect(rule).toMatch(/animation-duration: var\(--motion-slow\);/);
