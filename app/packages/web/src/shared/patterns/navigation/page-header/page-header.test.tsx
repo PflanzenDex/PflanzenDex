@@ -164,10 +164,7 @@ describe("US-QS-14 · US-QS-15 PageHeader, the one header of a sub-page", () => 
 
   it("US-QS-15 at a large text size the action wraps below the title instead of squeezing it to nothing", () => {
     inRouter(
-      <PageHeader
-        title="Tauschbörse"
-        action={<button type="button">Zum Tausch anbieten</button>}
-      />,
+      <PageHeader title="Tauschbörse" action={<button type="button">Angebot anlegen</button>} />,
     );
     const row = document.querySelector("[data-page-header]");
     expect(row?.className).toContain("flex-wrap");
@@ -223,10 +220,7 @@ describe("US-QS-14 · US-QS-15 PageHeader, the one header of a sub-page", () => 
 
   it("NFR-13 with an action no word of the title breaks inside: the title is at least its longest word", () => {
     inRouter(
-      <PageHeader
-        title="Tauschbörse"
-        action={<button type="button">Zum Tausch anbieten</button>}
-      />,
+      <PageHeader title="Tauschbörse" action={<button type="button">Angebot anlegen</button>} />,
     );
     const title = screen.getByRole("heading", { level: 1 });
     expect(title.className).toContain("min-w-min");
@@ -240,7 +234,7 @@ describe("US-QS-14 · US-QS-15 PageHeader, the one header of a sub-page", () => 
       <PageHeader
         title="Tauschbörse"
         back={{ label: "Zurück zu Freunde", to: "/friends" }}
-        action={<button type="button">Zum Tausch anbieten</button>}
+        action={<button type="button">Angebot anlegen</button>}
       />,
     );
     expect(document.querySelector("[data-page-header]")?.className).toContain("flex-wrap");
@@ -270,7 +264,7 @@ describe("US-QS-32 PageHeader in the top bar below md (SG-HEAD-01, SG-HEAD-04, S
           back={back}
           actions={[
             <button key="a" type="button">
-              Zum Tausch anbieten
+              Angebot anlegen
             </button>,
             <button key="b" type="button">
               Mehr
@@ -289,7 +283,7 @@ describe("US-QS-32 PageHeader in the top bar below md (SG-HEAD-01, SG-HEAD-04, S
       within(bar)
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["Zum Tausch anbieten", "Mehr"]);
+    ).toEqual(["Angebot anlegen", "Mehr"]);
     expect(content.querySelector("h1")).toBeNull();
     expect(content.querySelector("[data-page-header]")).toBeNull();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
@@ -315,7 +309,7 @@ describe("US-QS-32 PageHeader in the top bar below md (SG-HEAD-01, SG-HEAD-04, S
         <PageHeader
           title="Tauschbörse"
           back={back}
-          action={<button type="button">Zum Tausch anbieten</button>}
+          action={<button type="button">Angebot anlegen</button>}
         />
       </InShell>,
     );
@@ -542,3 +536,35 @@ function LayerHeader() {
     </LayerScope.Provider>
   );
 }
+
+describe("US-QS-32 · SG-HEAD-04 a header that is the bar of a pane (issue 1910)", () => {
+  const back = { label: "Zurück zur Sammlung", onBack: vi.fn() };
+
+  it("US-QS-32 `bar` draws the row as a bar row: the chevron and the title on one row, the title Headline (17 px semibold)", () => {
+    inRouter(<PageHeader heading="h2" sticky={false} bar title="Aloe vera" back={back} />);
+    const title = screen.getByRole("heading", { level: 2, name: "Aloe vera" });
+    const row = title.closest("[data-page-header]") as HTMLElement;
+    expect(row.className).toContain("min-h-[44px]");
+    expect(title.className).toContain("text-base");
+    // The content row asks 230 px for a title beside a way back and wraps; the bar row does not.
+    expect(title.className).not.toContain("basis-[230px]");
+    expect(within(row).getByRole("button", { name: "Zurück zur Sammlung" })).toBeTruthy();
+  });
+
+  it("US-QS-32 `bar` never takes the top bar of the shell: the row stays where the header stands, whatever the width", () => {
+    render(
+      <InShell>
+        <PageHeader heading="h2" sticky={false} bar title="Aloe vera" back={back} />
+      </InShell>,
+    );
+    const title = screen.getByRole("heading", { level: 2, name: "Aloe vera" });
+    expect(title.closest("[data-app-bar-slot]")).toBeNull();
+    expect(screen.getByText("Marke")).toBeTruthy();
+  });
+
+  it("US-QS-32 without `bar` the row is the content row, as before", () => {
+    inRouter(<PageHeader heading="h2" sticky={false} title="Aloe vera" back={back} />);
+    const title = screen.getByRole("heading", { level: 2, name: "Aloe vera" });
+    expect(title.className).toContain("basis-[230px]");
+  });
+});

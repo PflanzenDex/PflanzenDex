@@ -52,7 +52,7 @@ function usePart(): [Part, (value: Part) => void] {
 }
 
 /**
- * The "+" in the bar (SG-HEAD-05, Q-71): named after what it does, "Zum Tausch anbieten". It opens the layer `?sheet=offer` that
+ * The "+" in the bar (SG-HEAD-05): named after what it creates, "Angebot anlegen" (the offer; owner decision 2026-12-17 replaces Q-71). It opens the layer `?sheet=offer` that
  * the loaded page holds, and it is the same step as the one of the empty list.
  */
 function OfferAction() {

@@ -1,5 +1,5 @@
 {
-  "maxEntries": 11,
+  "maxEntries": 10,
   "entries": [
     {
       "screen": "friends-sheet-add",
@@ -46,12 +46,6 @@
       "rule": "tab-stack",
       "issue": 2755,
       "reason": "SG-NAV-06: a lock page and a label page keep the destination they belong to selected; the bar selects none"
-    },
-    {
-      "screen": "label-unbekannt",
-      "rule": "back-parity",
-      "issue": 2755,
-      "reason": "SG-NAV-06, SG-HEAD-04: the page has no back chevron"
     },
     {
       "screen": "operator-sheet-einladungscodes",

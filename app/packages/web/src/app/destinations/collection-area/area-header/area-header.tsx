@@ -35,6 +35,12 @@ const SHORTCUT_OF_VIEW: Partial<Record<SammlungView, ShortcutId>> = {
 export function AreaHeader(props: {
   view: SammlungView;
   caption: string | null;
+  /**
+   * The shown mode has an outcome: its count in `caption`, or none for good (an empty wishlist, a failed load). Until then an
+   * empty line of the count's height stands under the title, so the count does not push the list (SG-STATE-02, US-QS-32);
+   * afterwards no line stands that holds nothing, so the head is only as tall as its content.
+   */
+  settled: boolean;
   onChoose: (v: SammlungView) => void;
   /** The trailing actions the shown mode reports; only the plants and the wishlist have them. */
   actions?: PageActions | null;
@@ -54,7 +60,7 @@ export function AreaHeader(props: {
       options={options}
       onChoose={props.onChoose}
       caption={props.caption}
-      reserveCaption
+      reserveCaption={!props.settled}
       {...trailingOf(
         props.actions && REPORTS_ACTIONS[props.view] ? props.actions : undefined,
         props.view === "plants" || props.view === "species" ? (

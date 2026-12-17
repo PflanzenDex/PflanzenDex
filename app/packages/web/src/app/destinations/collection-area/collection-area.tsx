@@ -12,13 +12,37 @@ import { ownsHeader, useAreaView } from "./wiring/area-view/area-view";
 import { CollectionModeSkeleton } from "./collection-area.skeleton";
 import type { FormAddress } from "@/collection";
 
+/** The arrangements that pick a part of a mode with its own count, as values (FR-QG-12), the same names as the skeleton uses. */
+const SORT = { difficulty: "difficulty" } as const;
+const GROUP = { phase: "phase" } as const;
+
+/** The identity of the shown mode: the view with the arrangement that picks one of its parts (the plants by group, the species by sort). */
+function modeKey(p: { view: SammlungView; sort: string; group: string; managing: boolean }) {
+  if (p.managing) return "light";
+  // The plants by location and all plants are one part (one count); the care phases and the comparison are parts of their own.
+  if (p.view === "plants") return p.group === GROUP.phase ? "plants-phase" : "plants";
+  if (p.view === "species") return p.sort === SORT.difficulty ? "species-difficulty" : "species";
+  return p.view;
+}
+
+/** What the shown mode told about its count line: the text, and whether the mode has an outcome (US-QS-32, SG-STATE-02). */
+type CaptionState = { of: string; text: string | null; settled: boolean };
+const UNSETTLED = (of: string): CaptionState => ({ of, text: null, settled: false });
+
 /**
- * What the shown mode reports to the area: its caption, whether it is a full view with its own heading, and the trailing
+ * What the shown mode reports to the area: its caption, whether it is a full view with its own heading and the trailing
  * actions of its bar (the plants and the wishlist, SG-HEAD-05). The actions belong to the mode that reported them: a mode
  * that is still on its way to the screen must not show those of the one before it, so another mode starts without any.
+ *
+ * The count line is reported by the mode in two ways: `onCaption(text)` is the count, `onSettled()` says that the mode has an
+ * outcome without one (an empty wishlist, a failed load). `onCaption(null)` takes the count back, as the mode does when its
+ * list goes away. The header keeps an empty line of the count's height only while the mode has none of them (SG-STATE-02),
+ * so a count that arrives does not push the list and a mode without a count leaves no blank band (US-QS-32, issue 1910).
+ * `key` names the mode: a report of a mode that was shown before carries its key and is dropped, so it can neither show its
+ * count nor its outcome for the mode now shown, and the new mode starts without an outcome at once, in the same render.
  */
-function useHostState(view: SammlungView) {
-  const [caption, setCaption] = useState<string | null>(null);
+function useHostState(view: SammlungView, key: string) {
+  const [caption, setCaption] = useState<CaptionState>(() => UNSETTLED(key));
   const [fullView, setFullView] = useState(false);
   const [actions, setActions] = useState<PageActions | null>(null);
   const [actionsOf, setActionsOf] = useState(view);
@@ -26,11 +50,20 @@ function useHostState(view: SammlungView) {
     setActionsOf(view);
     setActions(null);
   }
+  if (caption.of !== key) setCaption(UNSETTLED(key));
   const host = useMemo(
-    () => ({ onCaption: setCaption, onFullView: setFullView, onActions: setActions }),
-    [],
+    () => ({
+      onCaption: (text: string | null) =>
+        setCaption((prev) => (prev.of === key ? { of: key, text, settled: text !== null } : prev)),
+      onSettled: () =>
+        setCaption((prev) => (prev.of !== key || prev.settled ? prev : { ...prev, settled: true })),
+      onFullView: setFullView,
+      onActions: setActions,
+    }),
+    [key],
   );
-  return { caption, fullView, actions, host };
+  const shown = caption.of === key ? caption : UNSETTLED(key);
+  return { caption: shown.text, settled: shown.settled, fullView, actions, host };
 }
 
 /**
@@ -52,14 +85,23 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
   useCollectionFollowsCare();
   const plantForm = usePlantForm(area.api, area.token, view === "plants");
   const { form, measureOpen } = plantForm;
-  const { caption, fullView, actions, host } = useHostState(view);
   const managing = !onPlant && view === "plants" && manage.open;
+  const { caption, settled, fullView, actions, host } = useHostState(
+    view,
+    modeKey({ view, sort, group, managing }),
+  );
   const own = ownsHeader({ view, onPlant, onWish, onDevice, fullView, managing });
   return (
     <LayerHost className="min-h-0" page={page}>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {own ? null : (
-          <AreaHeader view={view} caption={caption} onChoose={choose} actions={actions} />
+          <AreaHeader
+            view={view}
+            caption={caption}
+            settled={settled}
+            onChoose={choose}
+            actions={actions}
+          />
         )}
         <FormFrame form={form}>
           <Suspense fallback={<CollectionModeSkeleton shape={{ view, sort, group, managing }} />}>

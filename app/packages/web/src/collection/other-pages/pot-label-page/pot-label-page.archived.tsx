@@ -7,6 +7,7 @@ import { useSay } from "@/shared/platform/announcer/use-say";
 import { UNKNOWN, dateText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
+import type { PageBack } from "@/shared/patterns/navigation/page-header/header-row/header-row";
 import { Button } from "@/shared/ui/button";
 import { ArchiveReasonSelect } from "../../archived/archive-reason-select/archive-reason-select";
 import { reasonText } from "../../archived/archive-reason-select/archive-reason-text";
@@ -24,8 +25,14 @@ const dateOf = (iso: string | null) => (iso ? dateText(iso) : UNKNOWN);
  * none is set, P-08) with the select "Grund angeben" (US-BES-07, issue 1977), and the one action "Pflanze wiederherstellen".
  * The reason saves at once; the live region says the result, and a refusal shows as an alert under the select (P-10).
  */
-export function Archived(props: { api: string; token: Token; id: string; specimen: Specimen }) {
-  const { api, token, id, specimen } = props;
+export function Archived(props: {
+  api: string;
+  token: Token;
+  id: string;
+  specimen: Specimen;
+  back: PageBack;
+}) {
+  const { api, token, id, specimen, back } = props;
   const refresh = useInvalidate(COLLECTION_KEY);
   const reloadLabel = useInvalidate(["label", "specimen", id]);
   const reload = useCallback(() => {
@@ -39,7 +46,7 @@ export function Archived(props: { api: string; token: Token; id: string; specime
   const setReason = useArchiveReason({ api, token, after: reload, note, say: useSay() });
   return (
     <section aria-labelledby="pot-label-title" className="flex min-w-0 flex-col gap-4">
-      <PageHeader headingId="pot-label-title" title={specimen.name} />
+      <PageHeader headingId="pot-label-title" title={specimen.name} back={back} />
       <p className="text-sm">{ui("archivedOn", { date: dateOf(specimen.archivedAt) })}</p>
       <p className="text-sm">{reasonText(specimen.archivedReason)}</p>
       <ArchiveReasonSelect

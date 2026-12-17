@@ -31,7 +31,7 @@ const t = texts(table);
 const layerId = (r: DifficultyRow): string => `compare-${r.speciesId}`;
 
 /** Set when a destination shows this page below its own title (US-QS-14). */
-type Host = { onCaption: (text: string | null) => void };
+type Host = { onCaption: (text: string | null) => void; onSettled?: () => void };
 
 /** Tells the host the count line of the loaded comparison and takes it back when the page goes away (US-QS-14). */
 function ReportCaption({ host, count }: { host: Host | undefined; count: number }) {
@@ -64,6 +64,7 @@ export function DifficultyPage(props: {
         loadingText={t("loading")}
         {...(host ? {} : { heading: t("title") })}
         loadingFallback={<DifficultyPageSkeleton label={t("loading")} />}
+        {...(host?.onSettled ? { onSettled: host.onSettled } : {})}
       >
         {({ rows, unreadable }: DifficultyOverview) => (
           <>

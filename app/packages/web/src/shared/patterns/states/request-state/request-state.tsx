@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { useOnline } from "@/shared/platform/browser/network";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
+import type { PageBack } from "@/shared/patterns/navigation/page-header/header-row/header-row";
 import { PlantLoader } from "@/shared/patterns/states/plant-loader/plant-loader";
 import { DelayedSkeleton, SKELETON_DELAY_MS, useHeldLoader } from "@/shared/ui/skeleton.delayed";
 import { EmptyState } from "../../elements/empty-state/empty-state";
@@ -38,6 +39,14 @@ export type RequestStateProps = {
   empty?: ReactNode;
   /** Page level only: the main heading shown above the error, because a failed page has no content that carries it (US-QS-09). */
   heading?: string;
+  /** With `heading`: the chevron back of a pushed page, so a failed page keeps its way back (SG-HEAD-04, US-QS-32). */
+  back?: PageBack;
+  /**
+   * Called once the request has an outcome: it is no longer `pending` (ready, empty or failed). A host that reserves room
+   * for what the request will bring, as the count line of a destination, gives the room back when there is no count to show
+   * (SG-STATE-02, US-QS-32, issue 1910). It is not called while the request is on its way.
+   */
+  onSettled?: () => void;
   /**
    * The caller owns the offline failure (US-QS-32, issue 1884): it shows a failed write with its own text and already loads
    * again when the device is back online. Then the error keeps `errorText` while offline, and coming back online does not
@@ -47,6 +56,40 @@ export type RequestStateProps = {
   ownOffline?: boolean;
   children?: ReactNode;
 };
+
+/**
+ * The online state, and the one retry of a failure when the device comes back online (issue 1884). Only the moment of
+ * coming back counts, so a failure that arrives online waits for the press. `ownOffline` leaves the retry to the caller.
+ */
+function useRetryOnReconnect(status: RequestStatus, onRetry: () => void, ownOffline?: boolean) {
+  const online = useOnline();
+  const wasOnline = useRef(online);
+  useEffect(() => {
+    const reconnected = online && !wasOnline.current;
+    wasOnline.current = online;
+    if (reconnected && status === "error" && !ownOffline) onRetry();
+  }, [online, status, ownOffline, onRetry]);
+  return online;
+}
+
+/** Tells the host once the request has an outcome, whatever it is (US-QS-32, SG-STATE-02, issue 1910). */
+function useSettled(outcome: boolean, onSettled?: () => void) {
+  useEffect(() => {
+    if (outcome) onSettled?.();
+  }, [outcome, onSettled]);
+}
+
+/** The error state: the text of the failure, or the offline text while the device has no connection, with the retry (P-10). */
+function FailureState(props: { offline: boolean; text: string; onRetry: () => void }) {
+  return (
+    <EmptyState
+      variant="error"
+      title={props.offline ? offlineTitle : props.text}
+      {...(props.offline ? { description: offlineHint } : {})}
+      action={{ label: "Erneut versuchen", onClick: props.onRetry }}
+    />
+  );
+}
 
 /**
  * The one pattern for the four states of a request (DS-09, DS-26): pending shows the skeleton (or the loader) after the
@@ -69,18 +112,15 @@ export function RequestState(props: RequestStateProps) {
     loader,
     empty,
     heading,
+    back,
+    onSettled,
     ownOffline,
     children,
   } = props;
   const shaped = skeleton !== undefined && skeleton !== null;
   const held = useHeldLoader(status === "pending" && !shaped);
-  const online = useOnline();
-  const wasOnline = useRef(online);
-  useEffect(() => {
-    const back = online && !wasOnline.current;
-    wasOnline.current = online;
-    if (back && status === "error" && !ownOffline) onRetry();
-  }, [online, status, ownOffline, onRetry]);
+  const online = useRetryOnReconnect(status, onRetry, ownOffline);
+  useSettled(status !== "pending", onSettled);
   if (status === "pending" && shaped)
     return (
       <DelayedSkeleton delayMs={skeletonAtOnce ? 0 : SKELETON_DELAY_MS}>{skeleton}</DelayedSkeleton>
@@ -91,16 +131,16 @@ export function RequestState(props: RequestStateProps) {
         {loader ?? <PlantLoader className="mx-auto my-8 flex" size="lg" />}
       </DelayedSkeleton>
     );
-  const offlineFailure = !online && !ownOffline;
   if (status === "error")
     return (
       <>
-        {heading ? <PageHeader title={heading} className="mb-3" /> : null}
-        <EmptyState
-          variant="error"
-          title={offlineFailure ? offlineTitle : (errorText ?? "Das Laden ist fehlgeschlagen")}
-          {...(offlineFailure ? { description: offlineHint } : {})}
-          action={{ label: "Erneut versuchen", onClick: onRetry }}
+        {heading ? (
+          <PageHeader title={heading} className="mb-3" {...(back ? { back } : {})} />
+        ) : null}
+        <FailureState
+          offline={!online && !ownOffline}
+          text={errorText ?? "Das Laden ist fehlgeschlagen"}
+          onRetry={onRetry}
         />
       </>
     );

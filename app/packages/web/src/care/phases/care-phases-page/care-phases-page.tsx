@@ -38,7 +38,7 @@ async function loadBoth(
 }
 
 /** What the host shows below its title: the count line of the loaded list (US-QS-14). */
-export type PhasesHost = { onCaption: (text: string | null) => void };
+export type PhasesHost = { onCaption: (text: string | null) => void; onSettled?: () => void };
 
 /** Tells the host how many plants have a phase, and clears the line when the list goes away. */
 function ReportCount({ host, count }: { host: PhasesHost | undefined; count: number }) {
@@ -113,6 +113,7 @@ export function CarePhasesPage(props: { api: string; token: Token; host?: Phases
         load={load}
         loadingText={loading}
         loadingFallback={<CarePhasesSkeleton label={loading} />}
+        {...(props.host?.onSettled ? { onSettled: props.host.onSettled } : {})}
       >
         {(data) => <PhasesBody api={api} token={token} host={props.host} data={data} bulk={bulk} />}
       </LoadFrame>

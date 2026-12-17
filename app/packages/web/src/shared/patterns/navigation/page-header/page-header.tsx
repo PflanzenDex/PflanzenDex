@@ -18,11 +18,15 @@ type HeaderBase = {
   headingId?: string;
   /** From `md` the head stays at the top (SG-LIST-02); `false` inside a card. */
   sticky?: boolean;
+  /**
+   * The row is the bar of a pane (US-QS-32, DS-59): drawn as a bar row, the chevron and the title on one row, the title
+   * Headline (17 px semibold). The caller keeps it outside the scroll region of the pane, so it never scrolls away. It
+   * never takes the top bar of the shell: only an h1 below `md` goes there.
+   */
+  bar?: boolean;
   /** One action beside the title (DS-62: at most one per layer); `actions` takes up to two and replaces it. */
   action?: ReactNode;
   actions?: PageActions;
-  /** Kept in the content below `md` too, although a bar is there (the sections of Konto, which keep their title beside the way back). */
-  inContent?: boolean;
   /** A route fallback: its heading is not the page's own, so the focus waits for the page's heading (issue 1097). */
   fallback?: boolean;
   className?: string;
@@ -57,18 +61,18 @@ export function PageSubject(props: { children: ReactNode; className?: string }) 
   return <p className={cn(PAGE_SUBJECT_CLASS, props.className)}>{props.children}</p>;
 }
 
-/** Whether the header goes into the top bar: an h1 below `md` where a bar is on the page, unless the page keeps it in its content. */
-function useInBar(heading: "h1" | "h2", element: HTMLElement | null, inContent: boolean): boolean {
+/** Whether the header goes into the top bar: an h1 below `md` where a bar is on the page. */
+function useInBar(heading: "h1" | "h2", element: HTMLElement | null): boolean {
   const narrow = !useIsMd();
   const yielded = useBarYielded();
-  return heading === "h1" && narrow && element !== null && !inContent && !yielded;
+  return heading === "h1" && narrow && element !== null && !yielded;
 }
 
 /**
  * The one header of a sub-page or a full-view page (US-QS-14, issue 1031, US-QS-32): the way back, the one h1 with the page
  * name and up to two actions, in one row. Below `md` inside an app shell the row goes into the top bar and the bar shows
  * the page's title instead of the brand (SG-HEAD-01); from `md` it stays in the content as before. `heading="h2"` is a
- * section label and never goes into the bar. `inContent` keeps the row in the content below `md` too (Konto, SG-HEAD-02).
+ * section label and never goes into the bar.
  * `data-page-header` marks the row for tests and the page frame. `large` makes it the header of the start page of a tab: the
  * large title (`LargeTitle`).
  */
@@ -92,7 +96,7 @@ export function PageHeader(props: PageHeaderProps) {
   }
   const row = (
     <HeaderRow
-      inBar={inBar}
+      inBar={inBar || props.bar === true}
       heading={heading}
       title={props.title}
       headingId={props.headingId}
@@ -122,7 +126,7 @@ function WithSubject(props: { header: ReactNode; subject: ReactNode }) {
 function useHeaderState(props: PageHeaderProps) {
   const heading = props.heading ?? "h1";
   const element = useAppBarSlot()?.element ?? null;
-  const inBar = useInBar(heading, element, props.inContent === true);
+  const inBar = useInBar(heading, element);
   const owned = useBarClaim(inBar);
   const inLayer = useInLayer();
   const actions: readonly ReactNode[] = props.actions ?? (props.action ? [props.action] : []);

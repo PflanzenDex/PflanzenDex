@@ -23,13 +23,13 @@ describe("US-QS-32 · the light-zone row of the plants (F-0114, SG-TOUCH-02)", (
     expect(zoneInsightMeta(EMPTY_DISTRIBUTION.distribution)).toBeUndefined();
   });
 
-  it("US-QS-32 the meta line names the thinnest zone: 'Zone 4 am leersten'", () => {
+  it("US-QS-32 the meta line names the thinnest zone: 'Am leersten: Zone 4'", () => {
     const distribution = {
       ...EMPTY_DISTRIBUTION.distribution,
       thinnest: [{ name: "Zone 4", count: 1 }],
     } as unknown as typeof EMPTY_DISTRIBUTION.distribution;
     render(wrap(<ZoneInsightRow distribution={distribution} />));
-    expect(screen.getByRole("button", { name: "Lichtzonen Zone 4 am leersten" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Lichtzonen Am leersten: Zone 4" })).toBeTruthy();
   });
 
   it("US-QS-32 the whole row opens the layer 'zones': the row says it is expanded once the layer is open", async () => {

@@ -105,6 +105,33 @@ describe("US-QS-14 · US-QS-32 the loading shape of the Sammlung lists is the lo
     },
   );
 
+  it("US-QS-32 · SG-STATE-02 the plants: the loading is the opener row above one group of 56 px object rows, no tile grid", async () => {
+    const { container } = render(<CollectionModeSkeleton shape={shape()} />);
+    await screen.findByRole("status");
+    // The loaded list is one column of object rows (SG-LIST-03), so the skeleton is not a grid of tiles.
+    expect(container.querySelector('[class*="grid-cols"]')).toBeNull();
+    const groups = container.querySelectorAll("ul");
+    expect(groups).toHaveLength(2);
+    // The opener row "Lichtzonen" comes first: one row, its title and meta line, and the room of its chevron.
+    const opener = groups[0] as HTMLElement;
+    expect(opener.querySelectorAll("li")).toHaveLength(1);
+    expect(opener.querySelectorAll("[data-skeleton-line]")).toHaveLength(2);
+    expect(opener.querySelector('[class~="size-[56px]"]')).toBeNull();
+    // The rows below it are the shared object rows with the 56 px thumbnail, as the species and the wishlist draw them.
+    const rows = groups[1] as HTMLElement;
+    expect(rows.querySelectorAll("li").length).toBeGreaterThanOrEqual(3);
+    expect(rows.querySelectorAll('[class~="size-[56px]"]')).toHaveLength(
+      rows.querySelectorAll("li").length,
+    );
+  });
+
+  it("US-QS-32 · SG-STATE-02 the plants: the loading says it loads once, with no number in it (P-08)", async () => {
+    render(<CollectionModeSkeleton shape={shape()} />);
+    const status = await screen.findByRole("status");
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    expect(status.textContent).toBe("Sammlung wird geladen …");
+  });
+
   it("US-QS-14 · US-QS-32 the equipment: the loading shows the six parts as rows of one group, as the overview does", async () => {
     const { container } = render(<CollectionModeSkeleton shape={shape({ view: "equipment" })} />);
     await screen.findByRole("status");

@@ -75,7 +75,7 @@ export const InTopBar: Story = {
     title: "Tauschbörse",
     actions: [
       <Button key="a" type="button">
-        Zum Tausch anbieten
+        Angebot anlegen
       </Button>,
       <Button key="b" type="button" variant="ghost">
         Mehr

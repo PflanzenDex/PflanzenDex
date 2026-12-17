@@ -206,7 +206,7 @@ describe("US-LIC-02 collection page shows the distribution", () => {
     );
     render(page());
     await userEvent.click(
-      await screen.findByRole("button", { name: /^Lichtzonen Zone 3, Zone 4 am leersten/ }),
+      await screen.findByRole("button", { name: /^Lichtzonen Am leersten: Zone 3, Zone 4/ }),
     );
     expect(
       await screen.findByRole("region", { name: "Verteilung auf die Lichtzonen" }),

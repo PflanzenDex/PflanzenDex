@@ -603,6 +603,44 @@ describe("US-QS-14 · US-QS-17 Konto has exactly one h1 on every width", () => {
     expect(headings1()).toEqual(["Einstellungen"]);
   });
 
+  it.each([
+    ["achievements", "Erfolge und Rückblick"],
+    ["reminders", "Erinnerungen"],
+    ["ai-clients", "KI-Clients"],
+    ["functions", "Was die App kann"],
+    ["news", "Neu in PflanzenDéx"],
+    ["data", "Daten und Datenschutz"],
+  ])(
+    "US-QS-32 · SG-HEAD-01 · SG-HEAD-04 on a phone the section %s puts its h1 %s and its way back into the top bar like every sub-page: no brand in the bar, no heading in the content (owner decision 2026-12-17)",
+    async (section, title) => {
+      setViewportWidth(390);
+      fakeServer();
+      const { container } = render(
+        <MemoryRouter initialEntries={[`/account/${section}`]}>
+          <AppBarSlotProvider>
+            <TestBar />
+            <main>
+              <AccountArea
+                api="http://api"
+                token={async () => "tok"}
+                account={account}
+                onSignOut={() => undefined}
+                onEverywhereSignOut={() => undefined}
+                overview={<p>Übersicht</p>}
+              />
+            </main>
+          </AppBarSlotProvider>
+        </MemoryRouter>,
+      );
+      const bar = container.querySelector("[data-app-bar-slot]") as HTMLElement;
+      await within(bar).findByRole("heading", { level: 1, name: title });
+      expect(within(bar).getByRole("link", { name: "Zurück zu Konto" })).toBeTruthy();
+      expect(screen.queryByText("Marke")).toBeNull();
+      expect(container.querySelector("main h1")).toBeNull();
+      expect(headings1()).toEqual([title]);
+    },
+  );
+
   it("US-QS-32 · SG-HEAD-01 the index on a phone shows the large title Konto: the one h1 in the content, its copy hidden in the bar, no brand in the bar", async () => {
     setViewportWidth(390);
     fakeServer();

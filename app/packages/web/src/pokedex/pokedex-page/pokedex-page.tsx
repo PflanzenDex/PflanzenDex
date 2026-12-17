@@ -22,7 +22,7 @@ const CARDS_LAYER = "cards";
 const UNCOUNTED_LAYER = "uncounted";
 
 /** Set when a destination shows this page below its own title (US-QS-14). */
-type Host = { onCaption: (text: string | null) => void };
+type Host = { onCaption: (text: string | null) => void; onSettled?: () => void };
 
 /** Tells the host the count line of the loaded page and takes it back when the page goes away (US-QS-14). */
 function ReportCaption({ host, caught }: { host: Host | undefined; caught: number }) {
@@ -59,6 +59,7 @@ export function PokedexPage(props: {
         loadingText={ui("loading")}
         {...(host ? {} : { heading: ui("heading") })}
         loadingFallback={<PokedexPageSkeleton label={ui("loading")} />}
+        {...(host?.onSettled ? { onSettled: host.onSettled } : {})}
       >
         {(ownership: Ownership) => (
           <section

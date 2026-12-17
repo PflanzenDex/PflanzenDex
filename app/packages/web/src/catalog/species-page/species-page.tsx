@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import {
   LayerOpener,
@@ -15,7 +15,7 @@ import { SpeciesProfile } from "../profile-view/profile-view";
 import { SpeciesSearch } from "../search-view/search-view";
 import { ProposalForm } from "../proposal/proposal-form/proposal-form";
 import { ProfileSkeleton } from "../profile-view/profile-view.skeleton";
-import { PROFILE_CARD } from "../profile-view/profile-card";
+import { PANE_CARD, PROFILE_CARD } from "../profile-view/profile-card";
 import { ReproposeLayer, SavedNotes, profileActions } from "./repropose/repropose";
 import type { SpeciesPageProps } from "./species-page.props";
 import table from "./species-page.de.json";
@@ -84,9 +84,35 @@ function CatalogSearch(props: SpeciesPageProps) {
 }
 
 /**
+ * The error of a species that cannot be read, with the link to its tab (SG-NAV-09, P-10). A page of its own has no other
+ * heading than this title (SG-STATE-01); beside a list the list's page owns the h1. In the side pane the card has no
+ * padding (US-QS-32, DS-59), so the error brings its own.
+ */
+function ProfileError(
+  props: { error: ApiError; pane: boolean; notes: ReactNode } & Pick<
+    ReturnType<typeof useParentBack>,
+    "label" | "parent"
+  >,
+) {
+  return (
+    <div className={props.pane ? "flex flex-col gap-3 p-7" : undefined}>
+      {props.pane && props.notes}
+      <EmptyState
+        variant="error"
+        level={props.pane ? 2 : 1}
+        title={t("error.title")}
+        description={refusalText(props.error)}
+        action={{ label: props.label, to: props.parent, replace: true }}
+      />
+    </div>
+  );
+}
+
+/**
  * The species page, pushed in the stack of its tab (US-QS-32, SG-NAV-04): the profile of the species the address names, with
  * the chevron of the tab as its way back. A species that cannot be read shows its error with a link to that tab, never a
- * silent fall back to the search (SG-NAV-09, P-10).
+ * silent fall back to the search (SG-NAV-09, P-10). In the side pane (`embedded`) the profile has a title bar of its own:
+ * the lines of the page then stand in the region under the bar.
  */
 function ProfilePage(props: SpeciesPageProps & { openId: string }) {
   const profile = useProfile(props.api, props.token, props.openId);
@@ -94,18 +120,19 @@ function ProfilePage(props: SpeciesPageProps & { openId: string }) {
   const fresh = (useLocation().state as Record<string, unknown> | null)?.[PROPOSAL_SAVED] === true;
   const [again, setAgain] = useState<"sent" | "left" | null>(null);
   const species = profile.status === "ready" ? profile.value : undefined;
+  const pane = props.embedded === true;
+  const notes = <SavedNotes saved={fresh ? t("proposalSaved") : null} again={again} />;
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-      <SavedNotes saved={fresh ? t("proposalSaved") : null} again={again} />
-      {profile.status === "pending" && <ProfileSkeleton />}
+      {!pane && notes}
+      {profile.status === "pending" && <ProfileSkeleton pane={pane} />}
       {profile.status === "error" && profile.error && (
-        <EmptyState
-          variant="error"
-          // A page of its own has no other heading than this title (SG-STATE-01); beside a list the list's page owns the h1.
-          level={props.embedded ? 2 : 1}
-          title={t("error.title")}
-          description={refusalText(profile.error)}
-          action={{ label, to: parent, replace: true }}
+        <ProfileError
+          error={profile.error}
+          pane={pane}
+          notes={notes}
+          label={label}
+          parent={parent}
         />
       )}
       {species && (
@@ -115,6 +142,7 @@ function ProfilePage(props: SpeciesPageProps & { openId: string }) {
             {...profileActions(species, props.onChoose)}
             back={{ label, onBack }}
             embedded={props.embedded}
+            {...(pane ? { notice: notes } : {})}
             extra={
               props.profileSection && (
                 <LayerOpener id={CARE_LAYER} className={CARE_OPENER}>
@@ -148,8 +176,10 @@ function ProfilePage(props: SpeciesPageProps & { openId: string }) {
  * does not know `collection`).
  */
 export function SpeciesPage(props: SpeciesPageProps) {
+  // The profile in the side pane is a card without padding: its title bar and its region carry their own (US-QS-32, DS-59).
+  const pane = props.embedded === true && Boolean(props.openId);
   return (
-    <div className={PROFILE_CARD}>
+    <div className={pane ? PANE_CARD : PROFILE_CARD}>
       {props.openId ? (
         <ProfilePage {...props} openId={props.openId} />
       ) : (

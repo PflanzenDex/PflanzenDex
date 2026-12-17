@@ -86,25 +86,33 @@ afterEach(() => {
   setViewportWidth(360);
 });
 
+/** The "+" of the bar: the one "Angebot anlegen" button without a visible text. */
+function barPlus(): HTMLElement {
+  const plus = screen
+    .getAllByRole("button", { name: "Angebot anlegen" })
+    .find((b) => b.textContent === "");
+  if (!plus) throw new Error("the bar has no + named Angebot anlegen");
+  return plus;
+}
+
 describe("US-SOZ-08 US-QS-20 exchange page: my offers and the dialog", () => {
   it("US-SOZ-08 an empty list says what to do next (P-09)", async () => {
     server();
     view();
     expect(await screen.findByText(/Noch kein Angebot\./)).toBeTruthy();
-    // The "+" in the bar is named after the page's step; the empty list carries the same step as its one action (#2012, Q-71).
-    expect(screen.getAllByRole("button", { name: "Zum Tausch anbieten" })).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Pflanze anbieten" })).toBeTruthy();
+    // The "+" in the bar is named after what it creates (SG-HEAD-05); the empty list carries the same step as its one action (#2012).
+    expect(screen.getAllByRole("button", { name: "Angebot anlegen" })).toHaveLength(2);
     expect(screen.getByRole("link", { name: "Zurück zu Freunde" }).getAttribute("href")).toBe(
       "/friends",
     );
   });
 
-  it("US-SOZ-08 · US-QS-20 the form is a layer behind 'Zum Tausch anbieten', not stacked above the list", async () => {
+  it("US-SOZ-08 · US-QS-20 the form is a layer behind 'Angebot anlegen', not stacked above the list", async () => {
     server();
     view();
     await screen.findByText(/Noch kein Angebot\./);
     expect(screen.queryByLabelText("Pflanze", { selector: "select" })).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Zum Tausch anbieten" }));
+    await userEvent.click(barPlus());
     expect(await screen.findByLabelText("Pflanze", { selector: "select" })).toBeTruthy();
   });
 
@@ -161,7 +169,7 @@ describe("US-SOZ-08 US-QS-20 exchange page: my offers and the dialog", () => {
     server();
     view("/?sheet=offer");
     await screen.findByLabelText("Pflanze");
-    const region = screen.getByRole("region", { name: "Zum Tausch anbieten" });
+    const region = screen.getByRole("region", { name: "Angebot anlegen" });
     expect(within(region).queryByRole("heading")).toBeNull();
     const more = screen
       .getByLabelText("Wunsch (optional)")
@@ -231,11 +239,14 @@ describe("US-SOZ-08 US-QS-20 exchange page: my offers and the dialog", () => {
     server();
     view();
     await screen.findByText(/Noch kein Angebot\./);
-    const plus = screen.getByRole("button", { name: "Zum Tausch anbieten" });
-    expect(plus.textContent).toBe("");
+    const [plus, step] = [
+      screen.getAllByRole("button", { name: "Angebot anlegen" }).find((b) => b.textContent === ""),
+      screen.getAllByRole("button", { name: "Angebot anlegen" }).find((b) => b.textContent !== ""),
+    ];
+    if (!plus || !step) throw new Error("the bar and the empty list each carry the action");
     expect(plus.closest("[data-page-header]")).not.toBeNull();
     // The empty list's own step is tinted (SG-BTN-01).
-    expect(isTinted(screen.getByRole("button", { name: "Pflanze anbieten" }))).toBe(true);
+    expect(isTinted(step)).toBe(true);
     const match = screen.getByRole("link", { name: "Passende Angebote" }).className.split(/\s+/);
     expect(match).toContain("text-primary");
     expect(match.some((c) => /^bg-/.test(c))).toBe(false);
@@ -245,7 +256,7 @@ describe("US-SOZ-08 US-QS-20 exchange page: my offers and the dialog", () => {
     server();
     view();
     await screen.findByText(/Noch kein Angebot\./);
-    const opener = screen.getByRole("button", { name: "Zum Tausch anbieten" });
+    const opener = barPlus();
     await userEvent.click(opener);
     await userEvent.selectOptions(await screen.findByLabelText("Pflanze"), "s1");
     await screen.findByText("Keine Behandlung bekannt");

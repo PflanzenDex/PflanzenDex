@@ -72,6 +72,7 @@ export function CollectionPage(props: Props) {
           plants.retry();
         }}
         {...(props.host ? {} : { heading: "Sammlung" })}
+        {...(props.host?.onSettled ? { onSettled: props.host.onSettled } : {})}
         skeleton={<CollectionPageSkeleton label="Sammlung wird geladen …" />}
       >
         {request.value && (

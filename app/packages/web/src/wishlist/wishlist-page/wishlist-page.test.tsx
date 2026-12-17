@@ -157,7 +157,8 @@ describe("US-QS-32 · F-0165 no wish: the empty state alone", () => {
   it("US-QS-32 · F-0165 says 'Noch keine Wünsche', one line, and one filled action; no count line, no Nachschub, no Hinweise", async () => {
     empty();
     const onCaption = vi.fn();
-    view(<WishlistPage api="http://api" token={token} host={{ onCaption }} />);
+    const onSettled = vi.fn();
+    view(<WishlistPage api="http://api" token={token} host={{ onCaption, onSettled }} />);
     await screen.findByRole("heading", { name: "Noch keine Wünsche" });
     expect(screen.getByText("Hier steht, welche Pflanze als nächste einzieht.")).toBeTruthy();
     const action = screen.getByRole("button", { name: "Wunsch erfassen" });
@@ -166,7 +167,9 @@ describe("US-QS-32 · F-0165 no wish: the empty state alone", () => {
     expect(screen.queryByText(/offene Wünsche?$/)).toBeNull();
     expect(screen.queryByRole("heading", { name: "Nachschub" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Hinweise/ })).toBeNull();
-    expect(onCaption).toHaveBeenLastCalledWith(null);
+    // No count line, and the host is told that the list has loaded: it gives back the empty line it reserved (issue 1910).
+    expect(onCaption).not.toHaveBeenCalledWith(expect.any(String));
+    expect(onSettled).toHaveBeenCalled();
   });
 
   it("US-QS-32 · F-0165 · P-09 the one action opens the form of a new wish", async () => {

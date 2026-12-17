@@ -8,7 +8,7 @@ import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { FriendsPageBody } from "@/shared/patterns/skeletons/friends-page-body/friends-page-body";
 import { FriendCollectionSkeleton } from "@/social";
-import { PROFILE_CARD, ProfileSkeleton } from "@/catalog";
+import { PANE_CARD, PROFILE_CARD, ProfileSkeleton } from "@/catalog";
 import table from "./route-skeletons.de.json";
 
 const t = texts(table);
@@ -70,13 +70,21 @@ export function FriendCollectionRouteSkeleton() {
  */
 export function ProfileRouteSkeleton() {
   const split = useIsLg();
+  // In the pane the card has no padding and the skeleton has the two parts of the profile there: the title bar and the
+  // region under it (US-QS-32, DS-59); on a page of its own it is the padded card of the page.
   const card = (
     <DelayedSkeleton>
-      <div className={PROFILE_CARD}>
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-          <ProfileSkeleton />
+      {split ? (
+        <div className={PANE_CARD}>
+          <ProfileSkeleton pane />
         </div>
-      </div>
+      ) : (
+        <div className={PROFILE_CARD}>
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+            <ProfileSkeleton />
+          </div>
+        </div>
+      )}
     </DelayedSkeleton>
   );
   return (

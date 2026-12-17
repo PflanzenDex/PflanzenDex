@@ -113,12 +113,12 @@ describe("US-QS-32 · F-0276 · #2050 an own offer is one flat row", () => {
     expect(pictures[0]?.getAttribute("alt")).toBe("");
   });
 
-  it("US-SOZ-08 US-QS-32 · #2012 without offers the list says so and offers 'Pflanze anbieten' as its one step (P-09)", async () => {
+  it("US-SOZ-08 US-QS-32 · #2012 without offers the list says so and offers 'Angebot anlegen' as its one step (P-09)", async () => {
     cards();
     const onOffer = vi.fn();
     view([], onOffer);
     expect(screen.getByText("Noch kein Angebot.")).toBeTruthy();
-    const button = screen.getByRole("button", { name: "Pflanze anbieten" });
+    const button = screen.getByRole("button", { name: "Angebot anlegen" });
     expect(isTinted(button)).toBe(true);
     await userEvent.click(button);
     expect(onOffer).toHaveBeenCalledWith(button);

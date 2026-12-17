@@ -332,7 +332,7 @@
     "tab": "friends",
     "parent": "/friends/exchange",
     "layerFile": "swap/pages/exchange/exchange.tsx",
-    "title": "Zum Tausch anbieten"
+    "title": "Angebot anlegen"
   },
   {
     "id": "friends-match",
