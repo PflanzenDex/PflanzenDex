@@ -12,12 +12,16 @@ const t = texts(table);
 const CUTTING_STATUS = "cutting" as const;
 
 /**
- * The fact line of the measure sheet (US-WAC-01) and the line under it. The fact line shows the last measurement with its
- * value and date; a cutting is marked beside it. The line under it always stands there and holds `action` (the link
- * "Verlauf ansehen" to the history of the plant) on every width, also when no growth is known. Right after a save the
- * growth of that save, "N cm seit <Datum>" (`growthSince`, US-QS-32, SG-FEED-01), stands beside the link in that same line:
- * the line is one line high with and without it, so nothing moves when the growth arrives (SG-FEED-05). The growth takes
- * the room that is left and ends in an ellipsis if a large text size leaves less (`min-w-0 truncate`); its full words
+ * The fact line of the measure sheet (US-WAC-01) and the line under it. The fact line stands in two lines of a fixed shape
+ * (SG-FEED-05, issue 2940): the label "Letzte Messung" with the badge of a cutting beside it, and under it the last value
+ * with its date. Both lines are there before and after a save, with an old date ("am 02.01.2026") and with "heute", with and
+ * without the badge, so nothing moves when a save changes the date or the status. The value line has the whole width of the
+ * sheet and does not wrap at a normal text size on 360 px, also with a value of 4 digits and an old date; the label line
+ * holds the badge, so the badge never takes the room of the value. The line under it always stands there and holds `action`
+ * (the link "Verlauf ansehen" to the history of the plant) on every width, also when no growth is known. Right after a save
+ * the growth of that save, "N cm seit <Datum>" (`growthSince`, US-QS-32, SG-FEED-01), stands beside the link in that same
+ * line: the line is one line high with and without it, so nothing moves when the growth arrives (SG-FEED-05). The growth
+ * takes the room that is left and ends in an ellipsis if a large text size leaves less (`min-w-0 truncate`); its full words
  * stay in the live region. The trend and the last assessment are read on the page "Verlauf" of the plant, not here (F-0204).
  */
 export function MeasurementHeader({
@@ -32,17 +36,17 @@ export function MeasurementHeader({
   const { last } = view;
   return (
     <div className="flex flex-col gap-y-1">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <dl className="m-0 flex flex-wrap items-baseline gap-x-2">
-          <dt className="font-semibold">{t("last")}</dt>
-          <dd className="m-0 text-muted-foreground tabular-nums">
-            {last
-              ? `${valueText(last.value)} ${onDate(last.date, localToday(new Date(), currentTimeZone()))}`
-              : t("none")}
-          </dd>
-        </dl>
-        {view.status === CUTTING_STATUS && <Badge variant="outline">{t("cutting")}</Badge>}
-      </div>
+      <dl className="m-0 flex flex-col gap-y-0.5">
+        <dt className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
+          {t("last")}
+          {view.status === CUTTING_STATUS && <Badge variant="outline">{t("cutting")}</Badge>}
+        </dt>
+        <dd className="m-0 break-words text-muted-foreground tabular-nums">
+          {last
+            ? `${valueText(last.value)} ${onDate(last.date, localToday(new Date(), currentTimeZone()))}`
+            : t("none")}
+        </dd>
+      </dl>
       {(action || growthSince) && (
         <div data-slot="history-line" className="flex min-w-0 items-center gap-x-3">
           {action && <span className="flex shrink-0">{action}</span>}
