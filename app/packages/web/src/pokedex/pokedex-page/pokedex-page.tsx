@@ -3,7 +3,7 @@ import { useCallback, useEffect } from "react";
 import { CollectorCardsLayer } from "../pokedex-cards/collector-cards-layer/collector-cards-layer";
 import { LayerOpener, LayerSheet } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
-import { SCREEN_STALE_TIME } from "../../shared/data";
+import { SCREEN_STALE_TIME, useRequest } from "../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { Browse } from "../pokedex-browse/pokedex-browse";
 import { loadOwnership, OWNERSHIP_KEY } from "../caught/ownership-api";
@@ -94,53 +94,90 @@ export function PokedexPage(props: {
   );
 }
 
-/** The layers of the progress, its milestones, the collector cards and the specimens that do not count yet (US-QS-22). */
-function Layers(props: {
+type LayerProps = {
   api: string;
   token: () => Promise<string | undefined>;
   ownership: Ownership;
-}) {
-  const { api, token, ownership } = props;
+};
+
+/**
+ * The sheet "Fortschritt" (US-QS-32): the rank card and both entries share one frame, so they appear together, never one before
+ * the other (SG-FEED-05). The entries stay reachable when the tree fails (P-09, P-10).
+ */
+function ProgressSheet({ api, token, ownership }: LayerProps) {
   const load = useCallback((t: string) => loadTree(api, t), [api]);
-  return (
+  const tree = useRequest({ queryKey: TREE_KEY, token, load, staleTime: SCREEN_STALE_TIME });
+  const entries = (
     <>
-      <LayerSheet id={PROGRESS_LAYER} title={ui("progressTitle")}>
-        <div className="flex flex-col gap-3">
-          <LoadFrame
-            queryKey={TREE_KEY}
-            token={token}
-            load={load}
-            staleTime={SCREEN_STALE_TIME}
-            loadingText={ui("progressLoading")}
-            loadingFallback={<ProgressSkeleton label={ui("progressLoading")} />}
-          >
-            {(tree: PokedexTree | null) => <ProgressDetail caught={ownership.caught} tree={tree} />}
-          </LoadFrame>
-          <LayerOpener id={CARDS_LAYER}>{ui("cardsOpener")}</LayerOpener>
-          {ownership.unidentified.length > 0 ? (
-            <LayerOpener id={UNCOUNTED_LAYER}>
-              {ui("uncountedOpener", { count: ownership.unidentified.length })}
-            </LayerOpener>
-          ) : null}
-        </div>
-      </LayerSheet>
-      <LayerSheet id={MILESTONES_LAYER} title={ui("milestonesTitle")}>
+      <LayerOpener id={CARDS_LAYER}>{ui("cardsOpener")}</LayerOpener>
+      {ownership.unidentified.length > 0 ? (
+        <LayerOpener id={UNCOUNTED_LAYER}>
+          {ui("uncountedOpener", { count: ownership.unidentified.length })}
+        </LayerOpener>
+      ) : null}
+    </>
+  );
+  return (
+    <LayerSheet id={PROGRESS_LAYER} title={ui("progressTitle")}>
+      <div className="flex flex-col gap-3">
         <LoadFrame
           queryKey={TREE_KEY}
           token={token}
           load={load}
           staleTime={SCREEN_STALE_TIME}
           loadingText={ui("progressLoading")}
-          loadingFallback={<MilestonesSkeleton label={ui("progressLoading")} />}
-        >
-          {(tree: PokedexTree | null) => (
-            <Milestones
-              caught={ownership.caught}
-              tree={tree ? milestoneTreeOf(tree.species) : null}
+          skeletonAtOnce
+          loadingFallback={
+            <ProgressSkeleton
+              label={ui("progressLoading")}
+              openers={ownership.unidentified.length > 0 ? 3 : 2}
             />
+          }
+        >
+          {(loaded: PokedexTree | null) => (
+            <>
+              <ProgressDetail caught={ownership.caught} tree={loaded} />
+              {entries}
+            </>
           )}
         </LoadFrame>
-      </LayerSheet>
+        {tree.status === "error" ? entries : null}
+      </div>
+    </LayerSheet>
+  );
+}
+
+/** The sheet "Meilensteine" (US-QS-32): its skeleton shows at once and has the height of the loaded sheet (half height). */
+function MilestonesSheet({ api, token, ownership }: LayerProps) {
+  const load = useCallback((t: string) => loadTree(api, t), [api]);
+  return (
+    <LayerSheet id={MILESTONES_LAYER} title={ui("milestonesTitle")} halfHeight>
+      <LoadFrame
+        queryKey={TREE_KEY}
+        token={token}
+        load={load}
+        staleTime={SCREEN_STALE_TIME}
+        loadingText={ui("progressLoading")}
+        skeletonAtOnce
+        loadingFallback={<MilestonesSkeleton label={ui("progressLoading")} />}
+      >
+        {(tree: PokedexTree | null) => (
+          <Milestones
+            caught={ownership.caught}
+            tree={tree ? milestoneTreeOf(tree.species) : null}
+          />
+        )}
+      </LoadFrame>
+    </LayerSheet>
+  );
+}
+
+/** The layers of the progress, its milestones, the collector cards and the specimens that do not count yet (US-QS-22). */
+function Layers(props: LayerProps) {
+  return (
+    <>
+      <ProgressSheet {...props} />
+      <MilestonesSheet {...props} />
       <CollectorCardsLayer
         id={CARDS_LAYER}
         title={ui("cardsTitle")}
@@ -148,7 +185,7 @@ function Layers(props: {
         token={props.token}
       />
       <LayerSheet id={UNCOUNTED_LAYER} title={ui("uncountedTitle")}>
-        <Unidentified specimens={ownership.unidentified} />
+        <Unidentified specimens={props.ownership.unidentified} />
       </LayerSheet>
     </>
   );

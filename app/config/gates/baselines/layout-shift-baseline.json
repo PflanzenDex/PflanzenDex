@@ -1,5 +1,5 @@
 {
-  "maxEntries": 23,
+  "maxEntries": 22,
   "entries": [
     {
       "screen": "collection-plant-care",
@@ -25,11 +25,6 @@
       "screen": "collection-plant-location",
       "size": "390x844",
       "cls": 0.092
-    },
-    {
-      "screen": "collection-plant-notes-form",
-      "size": "360x640",
-      "cls": 0.158
     },
     {
       "screen": "collection-plant-repot-signs",

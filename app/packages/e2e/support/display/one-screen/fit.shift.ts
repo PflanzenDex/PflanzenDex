@@ -31,8 +31,9 @@ interface Watch {
   errors: string[];
 }
 
-// Runs in every document before the app: records the layout shifts (the window's log is read back in Node).
-function shiftProbe() {
+// Runs in every document before the app: records the layout shifts (the window's log is read back in Node). The load check
+// (one-screen.load.ts, US-QS-32) installs it too.
+export function shiftProbe() {
   const w = window as unknown as { __shifts?: unknown[] };
   if (w.__shifts) return;
   const log: unknown[] = [];
