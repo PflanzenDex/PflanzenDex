@@ -31,7 +31,18 @@ export interface LoadCase {
   held: RegExp;
   /** The view opens by the last step of the register entry (a pushed page) and not by its address. */
   byStep?: boolean;
+  /**
+   * The view is a destination page ("Heute"), not a sheet or a pushed page: US-QS-32 names the quiet "Lädt …" line for those two,
+   * so this case does not ask for it. Its skeleton and its layout shift of 0 are checked as for every other view.
+   */
+  noLine?: boolean;
 }
+
+/**
+ * The own reads of "Heute" (F-0100): the count of the plants, the hints of the account (asked once the count is in) and the day's
+ * tasks. The intro decides between the guide, the empty state and the tasks from the first two, so a keeper sees one final shape.
+ */
+const HEUTE_READS = /^\/(specimens\/count|onboarding\/hints|today)$/;
 
 export const LOAD_CASES: readonly LoadCase[] = [
   { screen: "collection-view-species-sheet-progress", held: /^\/pokedex\/tree$/ },
@@ -40,6 +51,8 @@ export const LOAD_CASES: readonly LoadCase[] = [
   { screen: "collection-view-equipment", held: /^\/equipment(\/|$)/ },
   { screen: "collection-view-wishlist", held: /^\/wishes\// },
   { screen: "collection-plant-notes", held: /^\/specimens\/[^/]+$/, byStep: true },
+  { screen: "today-new-keeper", held: HEUTE_READS, noLine: true },
+  { screen: "today-hint", held: HEUTE_READS, noLine: true },
 ];
 
 /** The sum of the layout shifts that no input caused: the load check wants exactly 0, not the rounded score of the session window. */
