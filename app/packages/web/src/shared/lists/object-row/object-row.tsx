@@ -46,6 +46,11 @@ export type ObjectRowProps = {
    * edge of its own line (issue 2322).
    */
   action?: ReactNode;
+  /**
+   * The accessible name of the link or button, where it adds a word to the visible text ("Vergleichswerte: Bogenhanf ..."). It
+   * holds the whole visible text, the title and then the meta line, in that order (WCAG 2.5.3). Without it the content names the row.
+   */
+  label?: string | undefined;
   /** The row's own box: a lazy picture watches it (`useObjectPhoto`). */
   rootRef?: Ref<HTMLDivElement> | undefined;
 };
@@ -93,6 +98,7 @@ export function ObjectRow(props: ObjectRowProps) {
           onClick={props.onClick}
           haspopup={props.haspopup}
           expanded={props.expanded}
+          label={props.label}
           hasAction={hasAction}
           leading={<Thumbnail src={props.src} alt={props.alt ?? ""} />}
           title={props.title}

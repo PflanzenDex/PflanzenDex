@@ -10,6 +10,7 @@ const SP_MEDIUM = "22222222-2222-4222-8222-222222222222";
 const SP_HARD = "33333333-3333-4333-8333-333333333333";
 const SP_HARD_A = "44444444-4444-4444-8444-444444444444";
 const SP_HARD_GERMAN = "66666666-6666-4666-8666-666666666666"; // shown by its German name (US-QS-32)
+const SP_FAMILY = "77777777-7777-4777-8777-777777777777"; // has a family (US-QS-32, SG-LIST-03)
 const SP_FOREIGN = "99999999-9999-4999-8999-999999999999"; // visible only to ben
 const SP_NO_NEED = "55555555-5555-4555-8555-555555555555"; // no lux need, no default level (US-LIC-01)
 
@@ -50,6 +51,15 @@ const species = new SpeciesStub([
       latinName: "Zz hard",
       germanName: "Anker",
       difficulty: 3,
+    }),
+  },
+  {
+    species: testSpecies(SP_FAMILY, {
+      latinName: "Ficus lyrata",
+      germanName: "Geigenfeige",
+      difficulty: 2,
+      familyGerman: "Maulbeergewächse",
+      familyLatin: "Moraceae",
     }),
   },
   { species: testSpecies(SP_FOREIGN, { latinName: "Bens", difficulty: 1 }), only: "ben" },
@@ -140,6 +150,18 @@ describe("US-BES-05: difficulty overview", () => {
       successCriteria: "Neue Blätter.",
       difficulty: 1,
     });
+  });
+
+  it("US-QS-32 carries the family of the species, German and Latin, for the meta line of the row (SG-LIST-03)", async () => {
+    await plant("anna", SP_FAMILY);
+    const [row] = await rows("anna");
+    expect(row).toMatchObject({ familyGerman: "Maulbeergewächse", familyLatin: "Moraceae" });
+  });
+
+  it("US-QS-32 an unknown family stays null instead of a guess (P-08)", async () => {
+    await plant("anna", SP_EASY);
+    const [row] = await rows("anna");
+    expect(row).toMatchObject({ familyGerman: null, familyLatin: null });
   });
 
   it("keeps unknown values as null instead of inventing them (P-08)", async () => {

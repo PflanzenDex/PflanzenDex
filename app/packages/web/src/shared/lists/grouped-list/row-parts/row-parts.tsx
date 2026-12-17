@@ -24,11 +24,25 @@ export const OBJECT_META = "text-pretty [overflow-wrap:break-word]";
  */
 const META_LIST = "hyphens-auto [overflow-wrap:anywhere]";
 
+/**
+ * The text column of a row with a `value` (issue 2302). Narrow: a column, the name, then the value (small, muted), then the meta
+ * line. From 18 rem of the row (the row is the container, `VALUE_ROW`) the column is a grid of two columns: the name left, the
+ * value in the second column on the line of the name, right-aligned at the trailing edge, and the meta line across both. The
+ * value is one element that changes its place, so the row has no copy of it and the accessible name holds it once.
+ */
+const COLUMN_WITH_VALUE =
+  "@min-[18rem]:grid @min-[18rem]:grid-cols-[minmax(0,1fr)_auto] @min-[18rem]:gap-x-3";
+const VALUE =
+  "text-sm tabular-nums text-muted-foreground [overflow-wrap:anywhere] @min-[18rem]:col-start-2 @min-[18rem]:row-start-1 @min-[18rem]:text-right @min-[18rem]:text-base @min-[18rem]:text-foreground";
+const META_ACROSS = "@min-[18rem]:col-span-2";
+
 export type RowContentProps = {
   leading: ReactNode;
   title: ReactNode;
   meta: ReactNode;
   trailing: ReactNode;
+  /** The value that stands beside the name in a wide row and under it in a narrow one (`GroupedRow`, issue 2302). */
+  value?: ReactNode;
   current: boolean;
   destructive: boolean;
   /** The amber row of the most urgent item: its meta line and chevron take the warning text colour. */
@@ -55,6 +69,25 @@ export function RowChevron(props: { warning?: boolean | undefined }) {
   );
 }
 
+/** The meta line of a row: split at its " · " parts, muted unless the row warns, across both columns beside a `value` (issue 2302). */
+function RowMeta(
+  props: Pick<RowContentProps, "object" | "warning" | "value"> & { meta: ReactNode },
+) {
+  return (
+    <span
+      data-row-meta={props.object ? "" : undefined}
+      className={cn(
+        "text-sm",
+        props.object ? OBJECT_META : META_LIST,
+        !props.warning && "text-muted-foreground",
+        props.value !== undefined && META_ACROSS,
+      )}
+    >
+      {metaParts(props.meta)}
+    </span>
+  );
+}
+
 /**
  * The inside of a row: the leading mark, the title and meta line, the trailing value and the chevron. The accessible name of
  * a link or button comes from this content, so it holds every visible text in its visible order (WCAG 2.5.3, US-QS-32).
@@ -65,7 +98,13 @@ export function RowContent(props: RowContentProps) {
       {props.leading !== undefined && (
         <span className="flex shrink-0 items-center">{props.leading}</span>
       )}
-      <span className={cn("flex min-w-0 flex-1 flex-col gap-0.5", props.object && "basis-[96px]")}>
+      <span
+        className={cn(
+          "flex min-w-0 flex-1 flex-col gap-0.5",
+          props.object && "basis-[96px]",
+          props.value !== undefined && COLUMN_WITH_VALUE,
+        )}
+      >
         <span
           data-row-name={props.object ? "" : undefined}
           className={cn(
@@ -79,19 +118,16 @@ export function RowContent(props: RowContentProps) {
         >
           {props.title}
         </span>
+        {props.value !== undefined && (
+          <>
+            {" "}
+            <span className={VALUE}>{props.value}</span>
+          </>
+        )}
         {props.meta !== undefined && (
           <>
             {" "}
-            <span
-              data-row-meta={props.object ? "" : undefined}
-              className={cn(
-                "text-sm",
-                props.object ? OBJECT_META : META_LIST,
-                !props.warning && "text-muted-foreground",
-              )}
-            >
-              {metaParts(props.meta)}
-            </span>
+            <RowMeta {...props} meta={props.meta} />
           </>
         )}
       </span>
@@ -120,6 +156,8 @@ export function RowElement(props: {
   haspopup: "dialog" | undefined;
   expanded: boolean | undefined;
   current: boolean | undefined;
+  /** The accessible name where it adds a word to the visible text (`GroupedRow` `label`); none: the content names the element. */
+  label?: string | undefined;
   look: string;
   children: ReactNode;
 }) {
@@ -132,6 +170,7 @@ export function RowElement(props: {
         state={props.linkState}
         {...(props.replace ? { replace: true } : {})}
         aria-current={props.current ? "page" : undefined}
+        aria-label={props.label}
         className={props.look}
       >
         {props.children}
@@ -147,6 +186,7 @@ export function RowElement(props: {
         onClick={props.onClick}
         aria-haspopup={props.haspopup}
         aria-expanded={props.expanded}
+        {...(props.label !== undefined ? { "aria-label": props.label } : {})}
         className={props.look}
       >
         {props.children}
