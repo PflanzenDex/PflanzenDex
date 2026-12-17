@@ -468,6 +468,44 @@
 :root:is([data-route-transition="push"], [data-route-transition="pop"])::view-transition-new(root) {
   mix-blend-mode: normal;
 }
+/*
+ * The top bar and the tab bar get a group of their own for a push and a pop (issue 2963). View-transition groups paint above
+ * the document and, in tree order, the page group comes after the root group, so while the bars stayed in the root snapshot
+ * the page (clipped to the box of `main`) lay over the fixed tab bar and the sticky app bar and showed through them. As named
+ * groups of their own they stand still (`animation: none`, no blend) and lie above the page group (`z-index`). The top bar is
+ * the global header (`data-global-header`), not the bar of a sheet (`data-top-bar`): a second element with the same name
+ * would make the browser skip the transition.
+ */
+:root:is([data-route-transition="push"], [data-route-transition="pop"]) [data-global-header] {
+  view-transition-name: top-bar;
+}
+:root:is([data-route-transition="push"], [data-route-transition="pop"]) [data-bottom-bar] {
+  view-transition-name: bottom-bar;
+}
+:root:is([data-route-transition="push"], [data-route-transition="pop"])::view-transition-group(
+    top-bar
+  ),
+:root:is([data-route-transition="push"], [data-route-transition="pop"])::view-transition-group(
+    bottom-bar
+  ) {
+  animation: none;
+  z-index: 2;
+}
+:root:is([data-route-transition="push"], [data-route-transition="pop"])::view-transition-old(
+    top-bar
+  ),
+:root:is([data-route-transition="push"], [data-route-transition="pop"])::view-transition-new(
+    top-bar
+  ),
+:root:is([data-route-transition="push"], [data-route-transition="pop"])::view-transition-old(
+    bottom-bar
+  ),
+:root:is([data-route-transition="push"], [data-route-transition="pop"])::view-transition-new(
+    bottom-bar
+  ) {
+  animation: none;
+  mix-blend-mode: normal;
+}
 /* The page slides inside the box of the main region: beside the sidebar it never paints over the navigation. */
 ::view-transition-group(page) {
   overflow: clip;

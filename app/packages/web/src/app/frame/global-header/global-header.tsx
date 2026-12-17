@@ -14,7 +14,7 @@ import { useAppBarSlot } from "../../../shared/patterns/navigation/page-header/a
 export function GlobalHeader() {
   const bar = useAppBarSlot();
   return (
-    <header className={topBar}>
+    <header data-global-header="" className={topBar}>
       {bar?.claimed ? null : (
         <HomeLink aria-label={BRAND_LINK_LABEL} className={brandLink}>
           {DISPLAY_NAME}
