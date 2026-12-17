@@ -11,7 +11,7 @@ import { storedPicturePath } from "../../schemas";
 export type HistoryWish = Pick<BoughtWish, "id" | "name" | "german" | "image">;
 
 /**
- * One wish in "Gekauft" or "Verworfen" (US-QS-32, #1945, SG-LIST-03): an object row with the thumbnail of the wish (its stored
+ * One wish in "Gekauft" or "Verworfen" (US-QS-32, issue 1945, SG-LIST-03): an object row with the thumbnail of the wish (its stored
  * picture, else the drawn placeholder), the name by the one rule of SG-TYPE-08 and one meta line. The data holds no date of the
  * purchase or of the decision, so none is shown (P-08); `extra` adds one known fact to the meta line ("Pflanze angelegt"). With
  * `to` the whole row opens that page and shows the chevron; with `action` its one trailing element is that action, which
