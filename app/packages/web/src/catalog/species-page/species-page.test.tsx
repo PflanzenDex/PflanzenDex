@@ -768,3 +768,94 @@ describe("US-QS-32 · SG-NAV-04 · SG-NAV-08 the species page is a page pushed i
     expect(screen.queryByText(/Vorschlag gesichert/)).toBeNull();
   });
 });
+
+describe("US-QS-32 · SG-HEAD-04 · DS-59 the species page in the side pane has its own title bar", () => {
+  beforeEach(() => setViewportWidth(1280));
+
+  const bar = () => document.querySelector<HTMLElement>("[data-pane-bar]");
+  const body = () => document.querySelector<HTMLElement>("[data-pane-body]");
+
+  it("US-QS-32 the bar at the top of the pane holds the way back to the tab and the species name as the one heading; the region below does not repeat the name", async () => {
+    fakeServer();
+    render(pageAt(["/collection/species/a1"], { embedded: true }));
+    const title = await screen.findByRole("heading", { level: 2, name: "Dracaena trifasciata" });
+    expect(bar()?.contains(title)).toBe(true);
+    expect(
+      within(bar() as HTMLElement).getByRole("button", { name: "Zurück zur Sammlung" }),
+    ).toBeTruthy();
+    expect(bar()?.nextElementSibling).toBe(body());
+    expect(screen.getAllByText("Dracaena trifasciata")).toHaveLength(1);
+    expect(body()?.textContent).not.toContain("Dracaena trifasciata");
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+  });
+
+  it("US-QS-32 the card around the page does not scroll and has no padding of its own: the bar stays on top, and only the region below it scrolls", async () => {
+    fakeServer();
+    render(pageAt(["/collection/species/a1"], { embedded: true }));
+    await screen.findByRole("heading", { level: 2, name: "Dracaena trifasciata" });
+    const card = (bar() as HTMLElement).closest(".rounded-2xl") as HTMLElement;
+    expect(card.className).toContain("overflow-hidden");
+    expect(card.className).not.toMatch(/(^| )(p|px|py)-/);
+    expect(card.className).not.toContain("md:p-7");
+    expect(body()?.className).toContain("overflow-y-auto");
+    expect(body()?.hasAttribute("data-scroll-region")).toBe(true);
+  });
+
+  it("US-QS-32 the way back of the bar goes where the chevron of the page goes", async () => {
+    fakeServer();
+    render(
+      pageAt(
+        [
+          "/collection?view=species&sort=difficulty",
+          { pathname: "/collection/species/a1", state: pushedState() },
+        ],
+        { embedded: true },
+        1,
+      ),
+    );
+    await userEvent.click(
+      within(
+        (await screen.findByRole("heading", { level: 2, name: "Dracaena trifasciata" })).closest(
+          "[data-pane-bar]",
+        ) as HTMLElement,
+      ).getByRole("button", { name: "Zurück zur Sammlung" }),
+    );
+    expect(await screen.findByText("Sammlung der Arten")).toBeTruthy();
+    expect(screen.getByTestId("address").textContent).toBe(
+      "/collection?view=species&sort=difficulty POP",
+    );
+  });
+
+  it("US-QS-32 the line of a saved proposal stands first in the region under the bar, never above it", async () => {
+    fakeServer();
+    render(
+      pageAt([{ pathname: "/discover/species/a1", state: { proposalSaved: true } }], {
+        embedded: true,
+      }),
+    );
+    const note = await screen.findByText(/Vorschlag gesichert/);
+    expect(body()?.firstElementChild).toBe(note);
+    expect(bar()?.contains(note)).toBe(false);
+  });
+
+  it("US-QS-32 · SG-STATE-02 while the profile loads the skeleton has the shape of the bar and the region, so nothing moves when it arrives", async () => {
+    fakeServer();
+    delayLoads();
+    render(pageAt(["/collection/species/a1"], { embedded: true }));
+    await screen.findByRole("status");
+    expect(bar()).not.toBeNull();
+    expect(bar()?.nextElementSibling).toBe(body());
+    expect(screen.queryByRole("heading")).toBeNull();
+    await screen.findByRole("heading", { level: 2, name: "Dracaena trifasciata" });
+    expect(bar()?.nextElementSibling).toBe(body());
+  });
+
+  it("US-QS-32 a page of its own (below 1024 px, not embedded) has the page header in its flow, with no pane bar", async () => {
+    setViewportWidth(360);
+    fakeServer();
+    render(pageAt(["/collection/species/a1"]));
+    await screen.findByRole("heading", { level: 1, name: "Dracaena trifasciata" });
+    expect(bar()).toBeNull();
+    expect(body()).toBeNull();
+  });
+});

@@ -91,7 +91,7 @@ describe("US-SOZ-08 US-QS-20 exchange page: my offers and the dialog", () => {
     server();
     view();
     expect(await screen.findByText(/Noch kein Angebot\./)).toBeTruthy();
-    // The "+" in the bar is named after the page's step; the empty list carries the same step as its one action (#2012, Q-71).
+    // The "+" in the bar is named after what it creates (SG-HEAD-05); the empty list carries the same step as its one action (#2012).
     expect(screen.getAllByRole("button", { name: "Zum Tausch anbieten" })).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Pflanze anbieten" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Zurück zu Freunde" }).getAttribute("href")).toBe(

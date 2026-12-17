@@ -67,6 +67,8 @@ export type ModeProps = AreaProps & {
   onOpenManage: () => void;
   host: {
     onCaption: (t: string | null) => void;
+    /** The mode's request has an outcome, with a count line or without one (US-QS-32, SG-STATE-02, issue 1910). */
+    onSettled?: () => void;
     onFullView: (open: boolean) => void;
     /** The trailing actions of the mode's bar (SG-HEAD-05); only the wishlist reports them. */
     onActions: (actions: PageActions | null) => void;

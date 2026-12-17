@@ -95,3 +95,91 @@ describe("NFR-13 the action bar of the profile at a larger text size (issue 1217
     expect(bar.textContent).toBe("Diese Art wählenMein Pflegeprofil");
   });
 });
+
+const back = { label: "Zurück zur Sammlung", onBack: vi.fn() };
+
+/** The bar of the profile in the pane and the scroll region below it (US-QS-32, DS-59). */
+const pane = () => ({
+  bar: document.querySelector("[data-pane-bar]") as HTMLElement | null,
+  body: document.querySelector("[data-pane-body]") as HTMLElement | null,
+});
+
+describe("US-QS-32 · SG-HEAD-04 · DS-59 the profile in the side pane has its own title bar", () => {
+  afterEach(() => cleanup());
+
+  it("US-QS-32 the bar holds the way back and the species name as the one heading, and it stands above the scroll region of the page", () => {
+    render(<SpeciesProfile species={species} onChoose={vi.fn()} back={back} embedded />);
+    const { bar, body } = pane();
+    expect(bar).not.toBeNull();
+    expect(body).not.toBeNull();
+    const title = screen.getByRole("heading", { level: 2, name: "Dracaena trifasciata" });
+    expect(bar?.contains(title)).toBe(true);
+    expect(bar?.contains(screen.getByRole("button", { name: "Zurück zur Sammlung" }))).toBe(true);
+    // The bar is the first part of the profile, before the region that scrolls (it never scrolls away).
+    expect(bar?.nextElementSibling).toBe(body);
+    expect(bar?.closest("[data-scroll-region]")).toBeNull();
+    expect(body?.hasAttribute("data-scroll-region")).toBe(true);
+    expect(body?.className).toContain("overflow-y-auto");
+    expect(bar?.className).toContain("shrink-0");
+    expect(bar?.className).not.toMatch(/\b(sticky|fixed|absolute)\b/);
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+  });
+
+  it("US-QS-32 the name stands once: the region below the bar does not repeat it", () => {
+    render(<SpeciesProfile species={species} onChoose={vi.fn()} back={back} embedded />);
+    const { bar, body } = pane();
+    expect(screen.getAllByText("Dracaena trifasciata")).toHaveLength(1);
+    expect(body?.textContent).not.toContain("Dracaena trifasciata");
+    expect(bar?.textContent).toContain("Dracaena trifasciata");
+    expect(screen.getAllByRole("heading")).toHaveLength(1);
+  });
+
+  it("US-QS-32 the region holds the photo, the status, the actions and the facts, and nothing else of the page", () => {
+    render(
+      <SpeciesProfile
+        species={species}
+        onChoose={vi.fn()}
+        back={back}
+        embedded
+        extra={<button type="button">Mein Pflegeprofil</button>}
+      />,
+    );
+    const { bar, body } = pane();
+    expect(body?.contains(screen.getByRole("button", { name: "Diese Art wählen" }))).toBe(true);
+    expect(body?.contains(screen.getByRole("button", { name: "Mein Pflegeprofil" }))).toBe(true);
+    expect(body?.contains(screen.getByRole("tablist"))).toBe(true);
+    expect(body?.contains(screen.getByText("Geprüft"))).toBe(true);
+    expect(bar?.querySelectorAll("button")).toHaveLength(1);
+  });
+
+  it("US-QS-32 a notice of the page (a saved proposal) stands first in the region, under the bar", () => {
+    render(
+      <SpeciesProfile
+        species={species}
+        onChoose={vi.fn()}
+        back={back}
+        embedded
+        notice={<p role="status">Vorschlag gesichert.</p>}
+      />,
+    );
+    const { bar, body } = pane();
+    const note = screen.getByRole("status");
+    expect(body?.firstElementChild).toBe(note);
+    expect(bar?.contains(note)).toBe(false);
+  });
+
+  it("US-QS-32 a page of its own has no pane bar and no scroll region of its own: its header flows in the page", () => {
+    render(<SpeciesProfile species={species} onChoose={vi.fn()} back={back} />);
+    expect(pane().bar).toBeNull();
+    expect(pane().body).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "Dracaena trifasciata" })).toBeTruthy();
+  });
+
+  it("US-QS-32 the bar keeps the way back at the leading edge, 44 px, and its own horizontal padding of the card edge", () => {
+    render(<SpeciesProfile species={species} onChoose={vi.fn()} back={back} embedded />);
+    const { bar } = pane();
+    expect(bar?.className).toContain("border-b");
+    expect(bar?.className).toContain("px-5");
+    expect(bar?.querySelector("[data-page-header]")?.className).toContain("min-h-[44px]");
+  });
+});

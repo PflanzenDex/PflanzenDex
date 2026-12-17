@@ -22,7 +22,7 @@ import { EquipmentTiles } from "../tiles/equipment-tiles/equipment-tiles";
 
 const t = texts(table);
 type Token = () => Promise<string | undefined>;
-export type Host = { onCaption: (text: string | null) => void };
+export type Host = { onCaption: (text: string | null) => void; onSettled?: () => void };
 
 /**
  * A refusal belongs to the layer it happened in: it is gone for good when that layer closes or another one opens, so it never

@@ -11,7 +11,7 @@ const t = texts(table);
 export const ZONES_LAYER = "zones";
 
 /**
- * The meta line of the row: the thinnest zone named in text, "Zone 4 am leersten" (P-08, P-09). Nothing while no zone holds
+ * The meta line of the row: the thinnest zone named in text, "Am leersten: Zone 4" (P-08, P-09). Nothing while no zone holds
  * a plant, so the row says only what it opens.
  */
 export function zoneInsightMeta(distribution: Distribution): string | undefined {

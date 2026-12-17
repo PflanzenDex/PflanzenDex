@@ -159,6 +159,33 @@ describe("routeFallbackOf: the species page beside its list from 1024 px (US-QS-
       expect(document.querySelector("[data-page-pane]")).toBeNull();
     },
   );
+
+  it.each(["/discover/species/adiantum", "/collection/species/adiantum"])(
+    "US-QS-32 · SG-STATE-02 %s: in the pane the shape has the two parts of the profile, the title bar and the region under it, in a card without padding",
+    async (path) => {
+      setViewportWidth(1280);
+      await expectOneLoadingStatus(
+        <MemoryRouter>{routeFallbackOf(path, "", state)}</MemoryRouter>,
+        "Art wird geladen …",
+      );
+      const bar = document.querySelector("[data-pane-bar]");
+      const body = document.querySelector("[data-pane-body]");
+      expect(bar?.nextElementSibling).toBe(body);
+      const card = bar?.closest(".rounded-2xl");
+      expect(card?.className).toContain("overflow-hidden");
+      expect(card?.className).not.toMatch(/(^| )(p|px|py)-/);
+    },
+  );
+
+  it("US-QS-32 below 1024 px the shape is the padded card of the page, with no pane bar", async () => {
+    setViewportWidth(768);
+    await expectOneLoadingStatus(
+      <MemoryRouter>{routeFallbackOf("/collection/species/adiantum", "", state)}</MemoryRouter>,
+      "Art wird geladen …",
+    );
+    expect(document.querySelector("[data-pane-bar]")).toBeNull();
+    expect(document.querySelector("[data-pane-body]")).toBeNull();
+  });
 });
 
 describe("routeFallbackOf: the loading shape of 'Sammlung' keeps no pane room for a layer (US-QS-32, DS-52)", () => {

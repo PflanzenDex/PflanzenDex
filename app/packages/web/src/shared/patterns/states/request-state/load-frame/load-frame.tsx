@@ -60,6 +60,8 @@ export function LoadFrame<T>(props: {
   empty?: EmptyText & { isEmpty: (value: T) => boolean };
   /** Page level only: the main heading shown when the load fails (US-QS-09). */
   heading?: string;
+  /** Called once the load has an outcome (rows, nothing or a failure): see `RequestState` (US-QS-32, issue 1910). */
+  onSettled?: () => void;
   children: (value: T) => ReactNode;
 }) {
   const { queryKey, token, load, empty, fresh, staleTime } = props;
@@ -85,6 +87,7 @@ export function LoadFrame<T>(props: {
       }
       empty={empty ? <EmptyPlace place={empty} /> : null}
       {...(props.heading ? { heading: props.heading } : {})}
+      {...(props.onSettled ? { onSettled: props.onSettled } : {})}
     >
       {r.value !== undefined ? props.children(r.value) : null}
     </RequestState>

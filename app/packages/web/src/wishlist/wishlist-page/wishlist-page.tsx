@@ -47,6 +47,7 @@ export function WishlistPage(props: {
         loadingText={t("page.loading")}
         loadingFallback={<WishlistPageSkeleton label={t("page.loading")} page={pushed !== null} />}
         {...(pushed ? { heading } : {})}
+        {...(host?.onSettled ? { onSettled: host.onSettled } : {})}
       >
         {(data: Wishlist) => (
           <>

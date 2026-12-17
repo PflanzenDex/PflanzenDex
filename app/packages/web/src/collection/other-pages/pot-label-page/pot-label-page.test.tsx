@@ -232,7 +232,8 @@ describe("US-BES-17 a scanned pot label opens the plant with quick actions", () 
     expect(screen.queryByRole("link", { name: "Zur Sammlung" })).toBeNull();
     const restore = screen.getByRole("button", { name: "Pflanze wiederherstellen" });
     expect(restore.className.split(/\s+/)).toContain("bg-accent");
-    expect(screen.getAllByRole("button")).toHaveLength(1);
+    // The one action; the chevron back is navigation, not an action (SG-HEAD-04).
+    expect(screen.getAllByRole("button", { name: /^(?!Zurück zur Sammlung)/ })).toHaveLength(1);
   });
 
   it("US-QS-32 an archived plant with no catch date says Fangdatum: unbekannt (P-08)", async () => {

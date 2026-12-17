@@ -12,23 +12,24 @@ const t = texts(table);
  */
 export type Host = {
   onCaption: (text: string | null) => void;
+  /** The list has loaded and has no count line to show: the host gives back the line it reserved (US-QS-32, issue 1910). */
+  onSettled?: () => void;
   onActions?: (actions: PageActions | null) => void;
   onFullView?: (open: boolean) => void;
 };
 
 /**
- * Tells the host the count line of the loaded list, none for an empty list (the empty state says it, F-0165), and takes it
- * back when the page goes away (US-QS-14).
+ * Tells the host the count line of the loaded list, none for an empty list (the empty state says it, F-0165): the empty list
+ * says that it is settled, so the host keeps no empty line for a count that does not come (US-QS-32, SG-STATE-02). It takes
+ * the line back when the page goes away (US-QS-14).
  */
 export function ReportCaption({ host, open }: { host: Host | undefined; open: number }) {
   useEffect(() => {
-    host?.onCaption(
-      open === 0
-        ? null
-        : open === 1
-          ? t("page.caption.one")
-          : t("page.caption.other", { count: open }),
-    );
+    if (open === 0) host?.onSettled?.();
+    else
+      host?.onCaption(
+        open === 1 ? t("page.caption.one") : t("page.caption.other", { count: open }),
+      );
     return () => host?.onCaption(null);
   }, [host, open]);
   return null;

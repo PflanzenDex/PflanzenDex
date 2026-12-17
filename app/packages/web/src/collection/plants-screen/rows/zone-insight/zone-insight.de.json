@@ -1,4 +1,4 @@
 {
   "title": "Lichtzonen",
-  "leastLit": "{zones} am leersten"
+  "leastLit": "Am leersten: {zones}"
 }

@@ -219,7 +219,7 @@ describe("US-QS-19 the layers of the plants", () => {
   it("US-QS-19 the insight row names the thinnest zone and opens the layer with the distribution and the way to the management", async () => {
     const onManage = vi.fn();
     screenWith(many(2), { onManage });
-    await userEvent.click(screen.getByRole("button", { name: /^Lichtzonen Zone 3 am leersten/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Lichtzonen Am leersten: Zone 3/ }));
     const layer = await screen.findByRole("dialog", { name: "Lichtzonen" });
     expect(screen.getByTestId("address").textContent).toBe("?sheet=zones");
     const rows = within(within(layer).getByRole("list", { name: "Pflanzen je Lichtzone" }));

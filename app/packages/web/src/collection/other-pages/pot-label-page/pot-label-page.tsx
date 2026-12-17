@@ -24,6 +24,8 @@ import {
   plantAddress,
 } from "@/shared/patterns/navigation/navigation/navigation";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
+import type { PageBack } from "@/shared/patterns/navigation/page-header/header-row/header-row";
+import { useParentBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
@@ -56,6 +58,10 @@ export function PotLabelPage(props: { api: string; token: Token }) {
 function LabelPlant(props: { api: string; token: Token; id: string }) {
   const { api, token, id } = props;
   const navigate = useNavigate();
+  // Every state of the page leads back to the plants of the Sammlung (SG-HEAD-04): a scanned label is a direct link, so the
+  // chevron replaces the page by the plants when no entry of the app lies below it.
+  const parent = useParentBack("collection", "plant");
+  const back = { label: parent.label, onBack: parent.onBack };
   const [measuring, setMeasuring] = useState(false);
   const plant = useRequest<Specimen>({
     queryKey: ["label", "specimen", id],
@@ -64,9 +70,9 @@ function LabelPlant(props: { api: string; token: Token; id: string }) {
   });
   const specimen = plant.value;
   // The same answer for a foreign and an unknown id (P-05): one view, no name, no hint that the plant exists.
-  if (plant.error?.code === "specimen.not_found") return <NotFound />;
+  if (plant.error?.code === "specimen.not_found") return <NotFound back={back} />;
   if (specimen && !measuring && !isActive(specimen))
-    return <Archived api={api} token={token} id={id} specimen={specimen} />;
+    return <Archived api={api} token={token} id={id} specimen={specimen} back={back} />;
   return (
     <RequestState
       status={plant.status}
@@ -74,6 +80,7 @@ function LabelPlant(props: { api: string; token: Token; id: string }) {
       onRetry={plant.retry}
       skeleton={<PotLabelSkeleton label={ui("loading")} />}
       heading={ui("heading")}
+      back={back}
     >
       {specimen && measuring ? (
         <MeasurePage
@@ -83,7 +90,13 @@ function LabelPlant(props: { api: string; token: Token; id: string }) {
           onBack={() => navigate(plantAddress(id))}
         />
       ) : specimen ? (
-        <Quick api={api} token={token} specimen={specimen} onMeasure={() => setMeasuring(true)} />
+        <Quick
+          api={api}
+          token={token}
+          specimen={specimen}
+          back={back}
+          onMeasure={() => setMeasuring(true)}
+        />
       ) : null}
     </RequestState>
   );
@@ -93,13 +106,19 @@ function LabelPlant(props: { api: string; token: Token; id: string }) {
  * The active plant with its quick actions (US-BES-17, P-09); an archived plant opens `Archived` instead (see `LabelPlant`).
  * "Gegossen" and "Gedüngt" refresh all monitoring data, so the watering and the fertilizing line show the new state (US-MON-05, US-MON-09).
  */
-function Quick(props: { api: string; token: Token; specimen: Specimen; onMeasure: () => void }) {
-  const { api, token, specimen, onMeasure } = props;
+function Quick(props: {
+  api: string;
+  token: Token;
+  specimen: Specimen;
+  back: PageBack;
+  onMeasure: () => void;
+}) {
+  const { api, token, specimen, back, onMeasure } = props;
   const write = useWriteAction(token, useInvalidate(["monitoring"]));
   const daily = dailyRun(write, "specimen", specimen.id);
   return (
     <section aria-labelledby="pot-label-title" className="flex min-w-0 flex-col gap-4">
-      <PageHeader headingId="pot-label-title" title={specimen.name} />
+      <PageHeader headingId="pot-label-title" title={specimen.name} back={back} />
       <div className="grid gap-3 sm:grid-cols-3">
         <Button
           type="button"
@@ -146,11 +165,11 @@ function Quick(props: { api: string; token: Token; specimen: Specimen; onMeasure
 }
 
 /** Foreign and unknown labels (P-05): no name, its own mark, the cause in one line, two ways on; its title is the bar's (US-QS-32). */
-function NotFound() {
+function NotFound({ back }: { back: PageBack }) {
   const navigate = useNavigate();
   return (
     <>
-      <PageHeader title={ui("notFoundPage")} />
+      <PageHeader title={ui("notFoundPage")} back={back} />
       <EmptyState
         level={2}
         icon={Tag}
