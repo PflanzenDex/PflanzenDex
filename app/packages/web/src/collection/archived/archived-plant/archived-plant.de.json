@@ -1,0 +1,10 @@
+{
+  "back": "Zurück zum Archiv",
+  "menu": "Mehr",
+  "catchDate": "Fangdatum ändern",
+  "speciesUnknown": "Art unbekannt",
+  "archivedOn": "Archiviert am {date}",
+  "caughtOn": "Fangdatum: {date}",
+  "caughtUnknown": "Fangdatum: unbekannt",
+  "restore": "Pflanze wiederherstellen"
+}

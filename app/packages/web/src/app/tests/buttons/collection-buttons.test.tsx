@@ -11,6 +11,7 @@ import { Button } from "@/shared/ui/button";
 import { FeaturesProvider } from "@/shared/data";
 import { ViewMenu } from "../../destinations/collection-area/view-menu/view-menu";
 import { ArchivedList } from "../../../collection/archived/archived-list/archived-list";
+import { ArchivedPlantPage } from "../../../collection/archived/archived-plant/archived-plant";
 import { Row as CareProfileRow } from "../../../collection/care-profile/sections/care-profile-fields/care-profile-row/care-profile-row";
 import { EMPTY_DISTRIBUTION } from "../../../collection/insights/distribution-test-helpers";
 import { LocateControl } from "../../../collection/markers/locate/locate-control/locate-control";
@@ -61,7 +62,7 @@ const card: SpecimenCard = {
   moreTreatments: 0,
 };
 
-describe("US-QS-32 · SG-BTN-01 the archive: one tinted action, one plain, no filled one", () => {
+describe("US-QS-32 · SG-BTN-01 the archive: the row holds no button, the page of the plant one tinted action", () => {
   const entry: ArchivedEntry = {
     id: "z1",
     name: "Aloe",
@@ -71,10 +72,23 @@ describe("US-QS-32 · SG-BTN-01 the archive: one tinted action, one plain, no fi
     archivedReason: "verkauft",
   };
 
-  it("US-QS-32 'Wiederherstellen' is tinted, 'Fangdatum ändern' is plain, and the card has no filled button", () => {
-    render(<ArchivedList entries={[entry]} onRestore={vi.fn()} onCatchDate={vi.fn()} />);
-    expect(isTinted(button("Wiederherstellen: Aloe"))).toBe(true);
-    expect(isPlain(button("Fangdatum ändern: Aloe"))).toBe(true);
+  it("US-QS-32 · F-0128 the row of an archived plant is one link and holds no button, so no filled, tinted or plain button crowds it", () => {
+    inRouter(<ArchivedList entries={[entry]} />);
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    expect(screen.getByRole("link").getAttribute("href")).toBe("/collection/plant/z1");
+    expect(filledIn(document.body)).toHaveLength(0);
+  });
+
+  it("US-QS-32 'Pflanze wiederherstellen' is the one tinted action of the page of an archived plant, and the page has no filled button", () => {
+    inRouter(
+      <ArchivedPlantPage
+        entry={entry}
+        onBack={vi.fn()}
+        onRestore={() => Promise.resolve(true)}
+        onCatchDate={vi.fn()}
+      />,
+    );
+    expect(isTinted(button("Pflanze wiederherstellen"))).toBe(true);
     expect(filledIn(document.body)).toHaveLength(0);
   });
 });
