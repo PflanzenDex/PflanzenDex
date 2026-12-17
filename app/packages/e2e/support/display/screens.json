@@ -643,6 +643,26 @@
     "unstable": "The empty-address finding of the archive sheet comes and goes between CI runs (PR #2793: run 47309610543 passed it, run 47317665520 found it); issue 2794 finds why."
   },
   {
+    "id": "collection-plant-archived",
+    "account": "test3",
+    "path": "/collection?view=plants&sheet=archive",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants&sheet=archive",
+    "steps": [
+      {
+        "css": "[role=dialog] ul a",
+        "nth": 0
+      }
+    ],
+    "expect": {
+      "text": "archiviert am"
+    },
+    "route": "/collection/plant/:id",
+    "title": "Steckling"
+  },
+  {
     "id": "collection-view-plants-sheet-new-plant",
     "account": "test2",
     "path": "/collection?view=plants&sheet=new-plant",
@@ -795,7 +815,7 @@
     "steps": [
       {
         "role": "button",
-        "re": "^Adiantum raddianum"
+        "re": "Adiantum raddianum"
       }
     ],
     "route": "/discover/species/:id",
@@ -1845,7 +1865,7 @@
     "steps": [
       {
         "role": "button",
-        "re": "^Hoya lacunosa"
+        "re": "Hoya lacunosa"
       },
       {
         "role": "button",

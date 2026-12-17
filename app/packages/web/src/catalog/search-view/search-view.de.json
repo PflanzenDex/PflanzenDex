@@ -23,7 +23,6 @@
   "found.english": "englischen Namen",
   "found.synonym": "Synonym",
   "hit.foundVia": "Gefunden über {field}: {display}",
-  "hit.label": "{scientific}: {named}",
   "chip.difficulty": "Schwierigkeit: {difficulty}",
   "chip.own": "Nur meine Vorschläge",
   "chips.label": "Gewählte Filter",

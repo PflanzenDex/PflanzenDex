@@ -10,13 +10,6 @@ export interface SpeciesLines {
   meta: ReactNode;
 }
 
-/** The extra parts of a meta line, the empty and missing ones left out, joined by " · ". */
-function tailOf(extras: readonly MetaExtra[]): string {
-  return extras
-    .filter((part): part is string => typeof part === "string" && part !== "")
-    .join(" · ");
-}
-
 /**
  * The two lines of a species row in `ObjectRow`, by the one rule of SG-TYPE-08 (US-QS-32, SG-LIST-03). With a German name the
  * German name is the title, upright, and the scientific name leads the meta line in italics, then the `extras` ("Maulbeergewächse",
@@ -29,7 +22,8 @@ export function speciesLines(
   german: string | null,
   ...extras: MetaExtra[]
 ): SpeciesLines {
-  const tail = tailOf(extras);
+  const rest = extras.filter((part): part is string => typeof part === "string" && part !== "");
+  const tail = rest.join(" · ");
   if (germanNameOf(scientific, german) === null) {
     return {
       title: <i className={SCIENTIFIC}>{scientific}</i>,
@@ -45,21 +39,6 @@ export function speciesLines(
       </>
     ),
   };
-}
-
-/**
- * The visible text of `speciesLines` as one string, the title and then the meta line, in that order: the part of an accessible name
- * that a row which adds a word to its text (the `label` of `ObjectRow`) must hold whole (WCAG 2.5.3, US-QS-32).
- */
-export function speciesText(
-  scientific: string,
-  german: string | null,
-  ...extras: MetaExtra[]
-): string {
-  const tail = tailOf(extras);
-  const shown = germanNameOf(scientific, german);
-  if (shown === null) return tail === "" ? scientific : `${scientific} ${tail}`;
-  return `${shown} ${tail === "" ? scientific : `${scientific} · ${tail}`}`;
 }
 
 /** The family of a species as a keeper reads it: the German name, else the Latin one, else `null` (P-08: never invented). */

@@ -283,6 +283,16 @@ describe("US-DEV-01 states profile makes every inventory state reachable (#1072)
     ).toBe(1);
   });
 
+  it("US-QS-32 · US-BES-07 the archive: Clara has one archived cutting with a reason, and a second run adds none (issue 1912)", async () => {
+    const archived = list(await get(subjectOf.clara, "/specimens/archived"), "archived");
+    const cuttings = archived.filter((a) => String(a["name"]).endsWith(" – Steckling"));
+    expect(cuttings).toHaveLength(1);
+    expect(cuttings[0]?.["archivedReason"]).toBe("eingegangen");
+    // The handover of a cutting keeps the cutting active (Q-149): Ben and Anna have no archived plant.
+    expect(list(await get(subjectOf.ben, "/specimens/archived"), "archived")).toHaveLength(0);
+    expect(list(await get(subjectOf.anna, "/specimens/archived"), "archived")).toHaveLength(0);
+  });
+
   const HINT_ACCOUNTS = [
     ["test5", HINT_SUBJECT],
     ["test6", HINT_MEASURE_SUBJECT],

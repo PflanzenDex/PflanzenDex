@@ -6,8 +6,7 @@ import {
 } from "@pflanzendex/core";
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { ObjectRow } from "@/shared/lists/object-row/object-row";
-import { germanNameOf } from "@/shared/species-name/species-name";
-import { familyOf, speciesLines, speciesText } from "@/shared/species-name/species-name.lines";
+import { familyOf, speciesLines } from "@/shared/species-name/species-name.lines";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { badge } from "../../shared/text";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -48,19 +47,13 @@ function facts(t: SpeciesHit): string[] {
  * wraps between its parts, and the chevron. The focus ring of the row lies inside it, so the list that clips its rows keeps it.
  */
 function Hit({ t, onOpen }: { t: SpeciesHit; onOpen: (id: string) => void }) {
-  const extras = [familyOf(t.familyGerman, t.familyLatin), ...facts(t)];
-  const { title, meta } = speciesLines(t.latinName, t.germanName, ...extras);
-  // With a German name the visible text starts with it. The name of the row starts with the scientific name, the one name every
-  // species has, and then holds the visible text whole, in its order (WCAG 2.5.3); the e2e steps find a species row by it. Without
-  // a German name the scientific name is the title, and the content names the row.
-  const label =
-    germanNameOf(t.latinName, t.germanName) === null
-      ? undefined
-      : ui("hit.label", {
-          scientific: t.latinName,
-          named: speciesText(t.latinName, t.germanName, ...extras),
-        });
-  return <ObjectRow title={title} meta={meta} label={label} onClick={() => onOpen(t.id)} />;
+  const { title, meta } = speciesLines(
+    t.latinName,
+    t.germanName,
+    familyOf(t.familyGerman, t.familyLatin),
+    ...facts(t),
+  );
+  return <ObjectRow title={title} meta={meta} onClick={() => onOpen(t.id)} />;
 }
 
 /** A page of compact results (name, scientific name, family); the page is in the address (US-QS-21, US-QS-15). */

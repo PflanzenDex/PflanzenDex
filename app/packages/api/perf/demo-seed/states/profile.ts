@@ -11,6 +11,7 @@ import {
   specimenWithoutLocation,
   treatmentDueToday,
 } from "./steps/care.ts";
+import { archivedCutting } from "./steps/archive.ts";
 import { benGear } from "./steps/gear.ts";
 import { grantRoles, operatorArea, reviewCases } from "./steps/people.ts";
 import { claraWishes } from "./steps/wishes.ts";
@@ -58,9 +59,10 @@ export async function seedStates(pool: Pool, opt: StatesOptions): Promise<void> 
   await anniversary(ben);
   await locationWithoutZone(ben);
   await specimenWithoutLocation(clara);
+  await archivedCutting(clara);
   await plantWithoutLocationAndTarget(ben);
   await seedHintAccounts(pool, { ...(opt.env ? { env: opt.env } : {}), log });
   log(
-    "States profile in place: roles, review cases, wishes, friends, swaps, equipment, measurements, care, hint account.",
+    "States profile in place: roles, review cases, wishes, friends, swaps, equipment, measurements, care, archive, hint account.",
   );
 }
