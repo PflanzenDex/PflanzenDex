@@ -6,7 +6,8 @@ import type { LayerProps } from "../plant-layers/layer-ids";
 
 /**
  * The plant a page names, also when it is not in the loaded plants (a direct link, FR-BES-23): it is read by its ID, and a
- * plant that does not exist answers with its error, which the page shows (P-10, SG-NAV-09).
+ * plant that does not exist answers with its error: `specimen.not_found` is the page "Diese Pflanze gibt es nicht in deiner
+ * Sammlung", any other error is shown with a retry (P-10, SG-NAV-09).
  */
 export function usePlantRead(props: Pick<LayerProps, "cards" | "photoAccess">, id: string) {
   const loaded: SpecimenCard | undefined = props.cards.find((c) => c.id === id);

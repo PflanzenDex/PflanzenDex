@@ -753,7 +753,7 @@ describe("US-QS-32 · F-0128 · SG-NAV-04 the row opens the page of the archived
     fakeServer({ startArchived: [entry()] });
     render(pageIn(["/collection/plant/zz"]));
     // The read of its card answers 404 and the page says so, as for any plant that is not there (SG-NAV-09).
-    expect(await screen.findByText("Diese Pflanze gibt es nicht.")).toBeTruthy();
+    expect(await screen.findByText("Diese Pflanze gibt es nicht in deiner Sammlung")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Pflanze wiederherstellen" })).toBeNull();
   });
 });

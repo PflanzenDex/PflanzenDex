@@ -3,7 +3,7 @@ import { layoutProblems } from "../display/display";
 import { sizeFound } from "../display/one-screen/judge.size";
 import type { Size } from "../display/one-screen/judge";
 import { sizesOf } from "../display/one-screen/fit.sizes";
-import { floorCheck, overflowCheck, textCheck, type Boxes, type Check } from "./check";
+import { boolCheck, floorCheck, overflowCheck, textCheck, type Boxes, type Check } from "./check";
 
 // The browser side of the reusable checks (US-DEV-01, issue 2504): reads what a check judges, from the page the cell shows. The
 // judgement is in check.ts. Every function here reads only; none clicks or writes.
@@ -53,6 +53,53 @@ export function pageHeightOf(page: Page): Promise<number> {
 /** The root font size in px, read from the page: 16 at 100 %, 32 at 200 % (the text size of the cell). */
 export function rootFontOf(page: Page): Promise<number> {
   return page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+}
+
+/** The address the page shows: its path and its search, as the address bar has them (a step that lands elsewhere is judged on it). */
+export function addressOf(page: Page): Promise<string> {
+  return page.evaluate(() => `${location.pathname}${location.search}`);
+}
+
+/**
+ * Whether the locator is shown within `ms`. A target that never shows answers false, so the check that names it fails; the flow
+ * does not throw, and the cell still records what it saw (issue 2937).
+ */
+export function shownWithin(locator: Locator, ms: number): Promise<boolean> {
+  return locator
+    .first()
+    .waitFor({ state: "visible", timeout: ms })
+    .then(
+      () => true,
+      () => false,
+    );
+}
+
+/** The yes-or-no check that a target is shown within `ms`: a target that never shows fails by its name, and the flow goes on. */
+export async function shownCheck(name: string, locator: Locator, ms: number): Promise<Check> {
+  const ok = await shownWithin(locator, ms);
+  return boolCheck(name, ok, ok ? "shown" : "not shown");
+}
+
+/** Waits up to `ms` for the address bar to show `address` (path and search); false when it does not, and the check judges what it shows. */
+export function addressReached(page: Page, address: string, ms: number): Promise<boolean> {
+  return page
+    .waitForFunction((want) => `${location.pathname}${location.search}` === want, address, {
+      timeout: ms,
+    })
+    .then(
+      () => true,
+      () => false,
+    );
+}
+
+/** Waits up to `ms` for the address bar to show `pathname` (the path alone, whatever its search); false when it does not. */
+export function pathReached(page: Page, pathname: string, ms: number): Promise<boolean> {
+  return page
+    .waitForFunction((want) => location.pathname === want, pathname, { timeout: ms })
+    .then(
+      () => true,
+      () => false,
+    );
 }
 
 /** The window the page shows: its width and height in CSS pixels. */

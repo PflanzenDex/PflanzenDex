@@ -448,10 +448,11 @@ describe("US-BES-06 · FR-BES-23 the server list of the collection page scrolls 
     expect(await screen.findByRole("heading", { level: 1, name: "Pflanze 150" })).toBeTruthy();
   });
 
-  it("P-10 a direct link to a plant that does not exist shows the error state with Erneut versuchen", async () => {
+  it("US-QS-32 · SG-NAV-09 · P-10 a direct link to a plant that does not exist shows the not-found page with Zur Sammlung, no retry", async () => {
     fakeServer({ specimens: many(3) });
     render(page({}, "/collection/plant/gibt-es-nicht"));
-    expect(await screen.findByText("Diese Pflanze gibt es nicht.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Erneut versuchen" })).toBeTruthy();
+    expect(await screen.findByText("Diese Pflanze gibt es nicht in deiner Sammlung")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Zur Sammlung" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Erneut versuchen" })).toBeNull();
   });
 });

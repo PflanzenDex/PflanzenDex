@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { layoutProblems } from "../../../support/display/display";
 import { cellName, type Cell } from "../../../support/device-check/device";
 import {
+  addressCheck,
   boolCheck,
   floorCheck,
   focusCheck,
@@ -91,6 +92,16 @@ test.describe("US-DEV-01 self-test: overflow, floors, text size and yes-or-no ch
 
   test("US-DEV-01 a yes-or-no property fails when the page reports no", () => {
     expect(boolCheck("online: navigator.onLine is true (PF-040)", false, "false").ok).toBe(false);
+  });
+
+  test("US-DEV-01 an address that lands elsewhere fails by name; the same address passes (issue 2937)", () => {
+    const list = "/collection?view=plants";
+    const name = "back: the chevron leads to the list";
+    expect(addressCheck(name, list, list).ok).toBe(true);
+    const other = addressCheck(name, list, "/today");
+    expect(other.ok).toBe(false);
+    expect(other.measured).toBe("/today");
+    expect(other.detail).toContain("/collection?view=plants");
   });
 });
 

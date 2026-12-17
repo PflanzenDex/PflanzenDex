@@ -141,6 +141,20 @@ export function boolCheck(name: string, ok: boolean, measured: string): Check {
   return { name, ok, measured, ...(ok ? {} : { detail: "the page reports otherwise" }) };
 }
 
+/**
+ * The address the page shows is the one the step leads to (SG-NAV-05, SG-NAV-09, issue 2937): the path and the search, as the
+ * address bar has them. A step that lands elsewhere, or keeps an address it should not, fails with both addresses named.
+ */
+export function addressCheck(name: string, expected: string, actual: string): Check {
+  const ok = actual === expected;
+  return {
+    name,
+    ok,
+    measured: actual,
+    ...(ok ? {} : { detail: `expected the address ${expected}` }),
+  };
+}
+
 /** The failing checks of a set, in order. */
 export function failing(checks: readonly Check[]): Check[] {
   return checks.filter((c) => !c.ok);
