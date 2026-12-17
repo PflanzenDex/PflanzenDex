@@ -1,0 +1,36 @@
+// Request policy of the catalog generator (TE-12, #2967): one request at a time per source, a pause after each
+// request, a descriptive user agent that names no person, and retries on 429 and 5xx with a doubling wait.
+// The numbers are the source operators' request limits (Wikimedia: at most one request per second for a bot without
+// a token; GBIF: at most two in flight), not product values.
+export type FeedName = "wikidata" | "wikipedia" | "gbif";
+
+/** Pause after each network request, in ms. Wikidata and Wikipedia are served serially, one request per second. */
+export const FEED_PAUSE_MS: Readonly<Record<FeedName, number>> = {
+  wikidata: 1000,
+  wikipedia: 1000,
+  gbif: 150,
+};
+
+export const USER_AGENT = "PflanzenDexCatalogBot/1.0 (open-source plant catalog tool)";
+
+export const RETRY = {
+  maxAttempts: 5,
+  baseBackoffMs: 2000,
+  maxBackoffMs: 60_000,
+} as const;
+
+export const REQUEST_TIMEOUT_MS = 30_000;
+
+const TOO_MANY_REQUESTS = 429;
+const SERVER_ERROR_FROM = 500;
+const BACKOFF_FACTOR = 2;
+
+/** Whether a status is worth another attempt (429 and 5xx); any other failure status stops at once. */
+export function isRetryableStatus(status: number): boolean {
+  return status === TOO_MANY_REQUESTS || status >= SERVER_ERROR_FROM;
+}
+
+/** Wait before the next attempt after `failedAttempts` failures: doubling from the base, capped. */
+export function backoffMs(failedAttempts: number): number {
+  return Math.min(RETRY.maxBackoffMs, RETRY.baseBackoffMs * BACKOFF_FACTOR ** (failedAttempts - 1));
+}

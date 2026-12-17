@@ -1,0 +1,109 @@
+// Wikipedia reads of the generator (TE-12, #2967): list titles found by search, the link targets of list items on a
+// page (wikitext) and the Wikidata item of each article (pageprops). Article text is CC BY-SA 4.0; every link keeps
+// its page URL and the retrieval time.
+import type { FeedClient } from "../source/client.ts";
+
+export type WikiLang = "de" | "en";
+export const WIKIPEDIA_LICENSE = "CC-BY-SA-4.0";
+const BATCH_SIZE = 50;
+
+type Rec = Record<string, unknown>;
+const rec = (v: unknown): Rec =>
+  typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Rec) : {};
+const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const str = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
+
+export const articleUrl = (lang: WikiLang, title: string): string =>
+  `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(title.replaceAll(" ", "_"))}`;
+
+const apiUrl = (lang: WikiLang, params: Record<string, string>): string =>
+  `https://${lang}.wikipedia.org/w/api.php?${new URLSearchParams({ format: "json", formatversion: "2", ...params })}`;
+
+/** Article titles of a search, in the order the search gives them. */
+export async function searchTitles(
+  client: FeedClient,
+  lang: WikiLang,
+  term: string,
+): Promise<string[]> {
+  const { data } = await client.getJson(
+    "wikipedia",
+    apiUrl(lang, {
+      action: "query",
+      list: "search",
+      srsearch: term,
+      srnamespace: "0",
+      srlimit: "50",
+    }),
+  );
+  return list(rec(rec(data).query).search)
+    .map((hit) => str(rec(hit).title))
+    .filter((t): t is string => t !== undefined);
+}
+
+const LINK_TARGET = /\[\[([^\]|#]+)/u;
+const LIST_LINE = /^[*#|]/u;
+const TABLE_MARKUP = /^\|[-+}]/u;
+
+/**
+ * The link target of the first link in each list item or table row of a page. Lines without a link, file and
+ * category links (a colon in the target) and table markup are skipped; a target is returned once, in page order.
+ */
+export function extractListLinks(wikitext: string): string[] {
+  const targets: string[] = [];
+  for (const line of wikitext.split("\n")) {
+    if (!LIST_LINE.test(line) || TABLE_MARKUP.test(line)) continue;
+    const target = LINK_TARGET.exec(line)?.[1]?.trim().replaceAll("_", " ");
+    if (!target || target.includes(":") || targets.includes(target)) continue;
+    targets.push(target);
+  }
+  return targets;
+}
+
+/** The link targets of a page's list items; the page itself is named so the report can cite it. */
+export async function listLinks(
+  client: FeedClient,
+  lang: WikiLang,
+  page: string,
+): Promise<{ targets: string[]; url: string; retrievedAt: string }> {
+  const { data, retrievedAt } = await client.getJson(
+    "wikipedia",
+    apiUrl(lang, { action: "parse", page, prop: "wikitext" }),
+  );
+  const wikitext = str(rec(rec(data).parse).wikitext);
+  if (wikitext === undefined) throw new Error(`Wikipedia page "${page}" (${lang}) has no wikitext`);
+  return { targets: extractListLinks(wikitext), url: articleUrl(lang, page), retrievedAt };
+}
+
+/** Wikidata item of each article title (pageprops, batches of 50); a title without an item is absent. */
+export async function articleItemIds(
+  client: FeedClient,
+  lang: WikiLang,
+  titles: readonly string[],
+): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const unique = [...new Set(titles)];
+  for (let i = 0; i < unique.length; i += BATCH_SIZE) {
+    const batch = unique.slice(i, i + BATCH_SIZE);
+    const { data } = await client.getJson(
+      "wikipedia",
+      apiUrl(lang, {
+        action: "query",
+        prop: "pageprops",
+        ppprop: "wikibase_item",
+        titles: batch.join("|"),
+      }),
+    );
+    const requested = new Map<string, string>();
+    for (const n of list(rec(rec(data).query).normalized).map(rec)) {
+      const from = str(n.from);
+      const to = str(n.to);
+      if (from && to) requested.set(to, from);
+    }
+    for (const page of list(rec(rec(data).query).pages).map(rec)) {
+      const title = str(page.title);
+      const item = str(rec(page.pageprops).wikibase_item);
+      if (title && item) out.set(requested.get(title) ?? title, item);
+    }
+  }
+  return out;
+}
