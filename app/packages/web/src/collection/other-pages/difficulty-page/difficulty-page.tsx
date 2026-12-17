@@ -1,6 +1,5 @@
 import { useCallback, useEffect } from "react";
 import { Link, useSearchParams } from "react-router";
-import { ChevronRight } from "lucide-react";
 import type { DifficultyOverview, DifficultyRow } from "@pflanzendex/core";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { pushedPageLink } from "@/shared/patterns/navigation/pushed-page/pushed-page";
@@ -13,23 +12,20 @@ import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/sc
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
 import { FactGrid } from "@/shared/patterns/responsive/responsive-table/fact-grid/fact-grid";
 import { Button } from "@/shared/ui/button";
-import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
-import { SpeciesName, germanNameOf } from "@/shared/species-name/species-name";
+import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
+import { ObjectRow } from "@/shared/lists/object-row/object-row";
+import { familyOf, speciesLines } from "@/shared/species-name/species-name.lines";
 import { LightNeedAction } from "@/light";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { loadDifficulty } from "../../insights/api/difficulty-api";
 import { DifficultyPageSkeleton } from "./difficulty-page.skeleton";
 import { PageFrame, Plain, Quiet } from "../../specimens/cards/parts/parts";
-import { entryLine, factsOf, missingValuesText } from "./difficulty-page.values";
+import { entryText, factsOf, missingValuesText } from "./difficulty-page.values";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./difficulty-page.de.json";
 
 const t = texts(table);
-
-/** A species row of the grouped list (US-QS-32, SG-COLOR-02): neutral, with the hover of the grouped rows and the chevron. */
-const ENTRY_ROW =
-  "whitespace-normal text-foreground hover:bg-muted hover:text-foreground focus-visible:ring-inset focus-visible:ring-offset-0";
 
 /** The layer of one species of the comparison: `?sheet=compare-<id>` (US-QS-22). */
 const layerId = (r: DifficultyRow): string => `compare-${r.speciesId}`;
@@ -88,28 +84,22 @@ function UnreadableNote({ count }: { count: number }) {
 
 function Entry({ row }: { row: DifficultyRow }) {
   const { openLayer, open } = useLayer(layerId(row));
+  // `speciesName` is the German name, or the botanical name where there is none: speciesLines takes that as none (US-QS-32, F-0121).
+  const { title, meta } = speciesLines(
+    row.botanicalName,
+    row.speciesName,
+    familyOf(row.familyGerman, row.familyLatin),
+  );
   // The label holds the row's visible text in its order: the title, then the meta line (WCAG 2.5.3, US-QS-32).
-  const german = germanNameOf(row.botanicalName, row.speciesName);
-  const line = entryLine(row);
-  const meta = [german === null ? null : row.botanicalName, line].filter(Boolean).join(" · ");
-  const named = [german ?? row.botanicalName, meta].filter(Boolean).join(" ");
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="row"
-      aria-haspopup="dialog"
-      aria-expanded={open}
-      aria-label={t("entry.label", { named })}
-      className={ENTRY_ROW}
+    <ObjectRow
+      title={title}
+      meta={meta}
+      label={t("entry.label", { named: entryText(row) })}
+      haspopup="dialog"
+      expanded={open}
       onClick={(event) => openLayer(event.currentTarget)}
-    >
-      <span className="grid min-w-0 flex-1 gap-0 break-words">
-        {/* `speciesName` is the German name, or the botanical name where there is none: SpeciesName takes that as none (US-QS-32, F-0121). */}
-        <SpeciesName scientific={row.botanicalName} german={row.speciesName} meta={line} />
-      </span>
-      <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
-    </Button>
+    />
   );
 }
 
@@ -173,7 +163,7 @@ function DifficultyTable(props: {
             pageSize={size}
             label={t("title")}
             getKey={(r) => r.speciesId}
-            listClassName={`${ROW_GROUP} [&>li]:shrink-0`}
+            listClassName={`${OBJECT_GROUP} [&>li]:shrink-0`}
             renderItem={(r) => <Entry row={r} />}
           />
         </>

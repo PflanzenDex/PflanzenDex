@@ -10,16 +10,16 @@ const t = texts(table);
 
 /**
  * What the archive says when a reason is set, changed or cleared (US-BES-07, issue 1977): the live region says the result once
- * (SG-FEED-04), the row shows it in place.
+ * (SG-FEED-04), the page shows it in place.
  */
 export const reasonResult = (name: string, reason: string | null): string =>
   reason === null ? t("reasonCleared", { name }) : t("reasonSet", { name, reason });
 
 /**
- * "Grund angeben" on a row of the archive: sets, changes or clears the reason of an archived plant through its operation
- * (P-03). It resolves with `true` when the write worked; a refusal goes to `note`, which the row shows as an alert (SG-FEED-01,
- * P-10), and the control puts the stored reason back. `after` reloads the archive either way. The repeat-guard key names the
- * chosen reason, so a changed pick is a new write and a repeated one the same (US-QS-03).
+ * "Grund angeben" on the page of an archived plant: sets, changes or clears the reason of the plant through its operation (P-03).
+ * It resolves with `true` when the write worked; a refusal goes to `note`, which the page shows as an alert (SG-FEED-01, P-10),
+ * and the control puts the stored reason back. `after` reloads the archive either way. The repeat-guard key names the chosen
+ * reason, so a changed pick is a new write and a repeated one the same (US-QS-03).
  */
 export function useArchiveReason(w: {
   api: string;

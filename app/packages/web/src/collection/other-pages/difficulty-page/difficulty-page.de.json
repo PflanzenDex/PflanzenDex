@@ -9,7 +9,5 @@
   "open": "Artprofil öffnen",
   "empty.title": "Noch keine Art mit aktiver Pflanze",
   "empty.description": "Lege in der Sammlung eine Pflanze an, dann erscheint ihre Art hier.",
-  "empty.action": "Pflanze anlegen",
-  "entry.difficulty": "Schwierigkeit: {level}",
-  "entry.difficultyUnknown": "Schwierigkeit unbekannt"
+  "empty.action": "Pflanze anlegen"
 }

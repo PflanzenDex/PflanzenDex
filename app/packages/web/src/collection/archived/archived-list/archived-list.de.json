@@ -2,9 +2,5 @@
   "title": "Archiv",
   "intro": "Archivierte Pflanzen fehlen in Liste und Auswertungen. Ihre Historie bleibt erhalten.",
   "speciesUnknown": "Art unbekannt",
-  "archivedOn": "archiviert am {date}",
-  "catchDate": "Fangdatum ändern",
-  "catchDateLabel": "Fangdatum ändern: {name}",
-  "restore": "Wiederherstellen",
-  "restoreLabel": "Wiederherstellen: {name}"
+  "archivedOn": "archiviert am {date}"
 }

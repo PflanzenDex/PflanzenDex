@@ -72,6 +72,7 @@ export function Pages({ pushed, data, access, writes, outcome, onCreateSpecimen 
       <HistoryPage
         kind={pushed.sub}
         data={data}
+        access={access}
         back={back}
         onReopen={(w) => void candidate.reopen(w)}
         busy={candidate.running}

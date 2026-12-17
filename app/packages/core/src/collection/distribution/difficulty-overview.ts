@@ -9,6 +9,9 @@ export interface DifficultyRow {
   readonly speciesId: string;
   readonly speciesName: string;
   readonly botanicalName: string;
+  /** The family of the species for the meta line of its row (US-QS-32, SG-LIST-03); `null` = unknown (P-08). */
+  readonly familyGerman: string | null;
+  readonly familyLatin: string | null;
   /** My zone of the care profile, else the zone derived from the lux demand; `null` = unknown (no adult zone). */
   readonly zone: LightZone | null;
   /** Where the zone comes from (US-BES-09); `null` when the zone is unknown. */
@@ -92,6 +95,8 @@ export async function difficultyOverview(
       speciesId: species.id,
       speciesName: speciesDisplayName(species),
       botanicalName: species.latinName,
+      familyGerman: species.familyGerman,
+      familyLatin: species.familyLatin,
       zone,
       zoneSource: own ? "profile" : zone ? "species" : null,
       lightNeedUnknown: zone === null && lightNeedUnknown(species),

@@ -30,6 +30,7 @@ export function CollectorCards(props: { api: string; token: () => Promise<string
         token={token}
         load={load}
         loadingText={ui("loading")}
+        skeletonAtOnce
         loadingFallback={<CollectorCardsSkeleton label={ui("loading")} />}
         empty={{
           isEmpty: (cards: Card[]) => cards.length === 0,

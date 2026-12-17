@@ -91,7 +91,7 @@ function useRestoreOf(api: string, token: Token, after: () => void, note: Note) 
 
 /**
  * Restoring from the archive (US-QS-32, SG-FEED-03): the entry keeps its place in the archive as "„Name“ wiederhergestellt ·
- * Rückgängig" for `UNDO_MS` (`index` is where it stood), and "Rückgängig" archives the plant again with the reason it had.
+ * Rückgängig" for `UNDO_MS` (`index` is where it stood; `restore` resolves with `true` once it is held, `false` for a refusal), and "Rückgängig" archives the plant again with the reason it had.
  */
 function useRestoreFromArchive(w: {
   restoreOf: (e: SpecimenName) => Promise<boolean>;
@@ -103,13 +103,14 @@ function useRestoreFromArchive(w: {
   const { restoreOf, send, note, after, say } = w;
   const { held, hold, release } = useUndo<ArchivedEntry>();
   const restore = useCallback(
-    async (e: ArchivedEntry, index: number) => {
-      if (!(await restoreOf(e))) return;
+    async (e: ArchivedEntry, index: number): Promise<boolean> => {
+      if (!(await restoreOf(e))) return false;
       hold(
         [{ key: e.id, group: e.id, item: e, index, undoable: true }],
         t("restoredRow", { name: e.name }),
         t("restored", { name: e.name }),
       );
+      return true;
     },
     [restoreOf, hold],
   );

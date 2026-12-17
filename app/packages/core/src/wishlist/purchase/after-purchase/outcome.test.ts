@@ -65,8 +65,15 @@ describe("US-WUN-05 the wishlist entry is linked to the specimen (bought -> spec
     await link(ALOE, SPEC_A);
     const history = await wishBought({ wishes }, "anna");
     expect(history.bought).toEqual([
-      { id: ALOE, name: "Aloe vera", title: "Echte Aloe (Aloe vera)", specimenId: SPEC_A },
-      { id: CEREUS, name: "Cereus", title: "Cereus", specimenId: null },
+      {
+        id: ALOE,
+        name: "Aloe vera",
+        title: "Echte Aloe (Aloe vera)",
+        german: "Echte Aloe",
+        image: null,
+        specimenId: SPEC_A,
+      },
+      { id: CEREUS, name: "Cereus", title: "Cereus", german: null, image: null, specimenId: null },
     ]);
   });
 
@@ -146,7 +153,9 @@ describe("US-WUN-05 'Discarded' can be set by an action", () => {
     await discard(OPEN);
     expect(row(OPEN)).toBeDefined();
     const list = await wishDiscarded({ wishes }, "anna");
-    expect(list.discarded).toEqual([{ id: OPEN, name: "Haworthia", title: "Haworthia" }]);
+    expect(list.discarded).toEqual([
+      { id: OPEN, name: "Haworthia", title: "Haworthia", german: null, image: null },
+    ]);
     expect(list.hint.text).toContain("1");
   });
 

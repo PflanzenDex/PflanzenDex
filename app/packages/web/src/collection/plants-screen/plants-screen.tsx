@@ -185,6 +185,12 @@ export function PlantsScreen(props: Props) {
       onMark={props.onMark}
       onCatchDate={props.onCatchDate}
       onLightZone={props.onLightZone}
+      archived={props.archived}
+      restoredHeld={props.restoredHeld}
+      refusals={props.refusals}
+      onRestore={props.onRestore}
+      onArchivedCatchDate={props.onArchivedCatchDate}
+      onArchiveReason={props.onArchiveReason}
     />
   );
 }

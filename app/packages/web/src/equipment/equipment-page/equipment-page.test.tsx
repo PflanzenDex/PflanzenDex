@@ -295,8 +295,8 @@ describe("US-EQU-01 equipment page", () => {
     await user.click(screen.getByRole("button", { name: "Gerät sichern" }));
     // The layer closes, the outcome stands on the screen and the tile counts the new record (US-QS-22).
     expect(await screen.findByText(/Gerät „Neue Lampe“ gesichert/)).toBeTruthy();
-    // The count is in the tile twice, one copy per width (equipment-tiles.tsx).
-    expect(await screen.findAllByText("1 Gerät")).toHaveLength(2);
+    // The count is in the tile once (US-QS-32, issue 2302).
+    expect(await screen.findAllByText("1 Gerät")).toHaveLength(1);
     const post = fetchFn.mock.calls.find(([, init]) => init?.method === "POST");
     expect(JSON.parse(String(post?.[1]?.body))).toEqual({
       type: "Timer",
@@ -1025,16 +1025,9 @@ describe("US-QS-32 zone names and a missing zone in equipment", () => {
   });
 });
 
-// A row of the overview holds its value twice, one copy per width (equipment-tiles.tsx). jsdom has no layout, so the text a
-// row reads at one width is taken by leaving out the copy that width hides: beside the name at 18 rem and up, under it below.
-const readsAt = (row: HTMLElement, width: "beside" | "under") => {
-  const copy = row.cloneNode(true) as HTMLElement;
-  const hidden = width === "beside" ? "@min-[18rem]:hidden" : "hidden";
-  for (const span of Array.from(copy.querySelectorAll("span"))) {
-    if (span.classList.contains(hidden)) span.remove();
-  }
-  return (copy.textContent ?? "").replace(/\s+/g, " ").trim();
-};
+// A row of the overview holds its value once, in one element (equipment-tiles.tsx, issue 2302): the text of a row is its name,
+// then its value. A count joins its number and unit with a no-break space (`plain` reads it as a space).
+const reads = (row: HTMLElement) => plain(row.textContent).replace(/\s+/g, " ").trim();
 
 describe("US-QS-32 the equipment rows are flat grouped rows (FX-35, SG-LIST-03, SG-SHAPE-03)", () => {
   it("US-QS-32 the six parts are rows of one grouped list in their order, each with its name and info, and each opens its layer", async () => {
@@ -1053,8 +1046,7 @@ describe("US-QS-32 the equipment rows are flat grouped rows (FX-35, SG-LIST-03, 
       "Sensoren 0 Sensoren",
       "Geräte-Wünsche 0 offen",
     ];
-    expect(rows.map((row) => readsAt(row, "beside"))).toEqual(names);
-    expect(rows.map((row) => readsAt(row, "under"))).toEqual(names);
+    expect(rows.map(reads)).toEqual(names);
     expect(rows.every((row) => row.getAttribute("aria-haspopup") === "dialog")).toBe(true);
     // The layer is modal: the list behind it is hidden from assistive technology, so the row is read before the tap.
     const costs = rows[1] as HTMLElement;
@@ -1063,23 +1055,19 @@ describe("US-QS-32 the equipment rows are flat grouped rows (FX-35, SG-LIST-03, 
     expect(costs.getAttribute("aria-expanded")).toBe("true");
   });
 
-  it("US-QS-32 each overview value is in its row once per width: beside the name from 18 rem, under it below", async () => {
+  it("US-QS-32 each overview value is in its row once, in one element that the row's width places: beside the name from 18 rem, under it below", async () => {
     fakeServer([item()]);
     view(<EquipmentPage api="http://api" token={token} />);
     const first = await screen.findByRole("button", { name: /^Geräte 1/ });
     const list = first.closest("ul") as HTMLElement;
-    // The list is the size container of its rows, so the width of the row decides the shape.
-    expect(list.parentElement?.classList.contains("@container")).toBe(true);
     for (const row of within(list).getAllByRole("button")) {
-      const spans = Array.from(row.querySelectorAll("span"));
-      const beside = spans.filter(
-        (span) =>
-          span.classList.contains("hidden") && span.classList.contains("@min-[18rem]:inline"),
-      );
-      const under = spans.filter((span) => span.classList.contains("@min-[18rem]:hidden"));
-      expect(beside).toHaveLength(1);
-      expect(under).toHaveLength(1);
-      expect(beside[0]?.textContent).toBe(under[0]?.textContent);
+      // The row is its own size container, so its own width decides the shape: no copy of the value is hidden.
+      expect(row.className).toContain("@container");
+      expect(row.querySelectorAll(".hidden, [class*='@min-[18rem]:hidden']")).toHaveLength(0);
+      const name = row.querySelector("span > span") as HTMLElement;
+      const value = name.nextElementSibling as HTMLElement;
+      expect(value.className).toContain("@min-[18rem]:col-start-2");
+      expect(reads(row)).toBe(`${name.textContent} ${value.textContent}`.replace(/\u00a0/g, " "));
     }
   });
 

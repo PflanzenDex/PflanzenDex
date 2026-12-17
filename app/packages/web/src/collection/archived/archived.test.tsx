@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ArchivedEntry, SpecimenCard } from "@pflanzendex/core";
+import type { ReactNode } from "react";
 import { MemoryRouter, useLocation, useNavigate, type InitialEntry } from "react-router";
 import { findCardButton, openArchive, plantPage } from "../specimens/tests/plants-test-helpers";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -45,6 +46,16 @@ const entry = (extra: Partial<ArchivedEntry> = {}): ArchivedEntry => ({
   archivedReason: "eingegangen",
   ...extra,
 });
+
+/** The reads of the page: the stored photo of a plant (one byte is enough for the object URL), the places, the archive and the cards. */
+function answerRead(url: URL, archived: ArchivedEntry[], cards: SpecimenCard[]) {
+  const path = url.pathname;
+  if (path.endsWith("/photo")) return new Response(new Uint8Array([1]), { status: 200 });
+  if (path === "/locations") return response(200, { locations: [] });
+  if (path === "/specimens/archived") return response(200, { archived });
+  if (path === "/specimens/distribution") return response(200, EMPTY_DISTRIBUTION);
+  return answerCardRead(url, cards) ?? response(404, {});
+}
 
 type Post = { path: string; body: Record<string, unknown>; key: string | undefined };
 function fakeServer(
@@ -115,14 +126,17 @@ function fakeServer(
           : opts.archivedError;
       if (failure) return failure.clone();
       if (path.endsWith("/archive")) await opts.archiveAfter;
-      if (path.endsWith("/catch-date")) return response(200, { caughtAt: body["catchDate"] });
+      if (path.endsWith("/catch-date")) {
+        // The server stores the date on the archived plant too, so the archive shows it after the reload (US-BES-11).
+        const at = archived.findIndex((a) => a.id === path.split("/")[2]);
+        const found = archived[at];
+        if (found) archived[at] = { ...found, caughtAt: String(body["catchDate"]) };
+        return response(200, { caughtAt: body["catchDate"] });
+      }
       change(path, body);
       return response(200, {});
     }
-    if (path === "/locations") return response(200, { locations: [] });
-    if (path === "/specimens/archived") return response(200, { archived });
-    if (path === "/specimens/distribution") return response(200, EMPTY_DISTRIBUTION);
-    return answerCardRead(new URL(String(url)), cards) ?? response(404, {});
+    return answerRead(new URL(String(url)), archived, cards);
   });
   vi.stubGlobal("fetch", fetchFn);
   return { fetchFn, posts };
@@ -469,6 +483,30 @@ describe("US-BES-07 · US-QS-32 · P-10 · #1977 the undo of an archive is reach
   });
 });
 
+/** The row of an archived plant in the open archive, by the name of its plant: the row's link is named by its title and its meta line. */
+const archiveRow = async (name: string) => {
+  const layer = await screen.findByRole("dialog", { name: "Archiv" });
+  return within(layer).findByRole("link", {
+    name: (accessible) => accessible === name || accessible.startsWith(`${name} `),
+  });
+};
+/** The page of an archived plant, opened from its row in the open archive (US-QS-32, F-0128, owner answer Q-85). */
+const openArchivedPage = async (name = "Alter Ficus"): Promise<HTMLElement> => {
+  await openArchive();
+  await userEvent.click(await archiveRow(name));
+  return plantPage(name);
+};
+/** The rarer action of the page of an archived plant: "Fangdatum ändern" in the menu "Mehr" (owner answer Q-85). */
+const openCatchDate = async () => {
+  await userEvent.click(await screen.findByRole("button", { name: "Mehr" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: "Fangdatum ändern" }));
+};
+const restoreButton = () => screen.findByRole("button", { name: "Pflanze wiederherstellen" });
+/** The select "Grund angeben" on the page of an archived plant. */
+const reasonControl = async () =>
+  (await screen.findByRole("combobox", { name: "Grund angeben" })) as HTMLSelectElement;
+const liveText = () => document.querySelector('[aria-live="polite"]')?.textContent ?? "";
+
 describe("US-BES-07 archive and restore", () => {
   it("shows archived specimens with species, date and reason; without archive the section does not exist", async () => {
     fakeServer();
@@ -513,6 +551,21 @@ describe("US-BES-07 archive and restore", () => {
     expect(archived.textContent?.split("Birkenfeige")).toHaveLength(2);
   });
 
+  it("US-QS-32 · F-0128 · SG-LIST-03 the row is one link to the page of the plant with the chevron as its one trailing element: no button, no select", async () => {
+    fakeServer({ startArchived: [entry()] });
+    render(page());
+    await openArchive();
+    const archived = await screen.findByRole("region", { name: "Archiv" });
+    const row = archived.querySelector("[data-object-row]") as HTMLElement;
+    const link = within(row).getByRole("link");
+    expect(link.getAttribute("href")).toBe("/collection/plant/e9");
+    expect(link.querySelector("svg.lucide-chevron-right")).not.toBeNull();
+    // No action beside the row, no control below it: "Fangdatum ändern", "Wiederherstellen" and "Grund angeben" are on the page.
+    expect(within(archived).queryAllByRole("button")).toHaveLength(0);
+    expect(within(archived).queryByRole("combobox")).toBeNull();
+    expect(within(archived).queryByText(/Fangdatum ändern|Wiederherstellen/)).toBeNull();
+  });
+
   it("US-QS-32 · F-0128 a plant with its own name shows that name as the title and the species in the meta line, once (owner answer Q-68)", async () => {
     fakeServer({
       startArchived: [
@@ -532,6 +585,26 @@ describe("US-BES-07 archive and restore", () => {
     expect(plain(unnamed)).toContain("Art unbekannt · archiviert am 02.10.2026");
   });
 
+  it("US-QS-32 · F-0128 a plant without an own name shows its species once, as the title: the meta line and the page do not repeat it (owner answer Q-68)", async () => {
+    fakeServer({
+      startArchived: [
+        entry({ name: "Birkenfeige", speciesName: "Birkenfeige", archivedReason: "" }),
+      ],
+    });
+    render(page());
+    await openArchive();
+    const archived = await screen.findByRole("region", { name: "Archiv" });
+    const row = archived.querySelector("[data-object-row]");
+    expect(row?.textContent?.match(/Birkenfeige/g)).toHaveLength(1);
+    expect(plain(row)).toContain("archiviert am 02.10.2026 · Grund unbekannt");
+    await userEvent.click(await archiveRow("Birkenfeige"));
+    const view = await plantPage("Birkenfeige");
+    expect(Array.from(view.querySelectorAll("p")).map((p) => p.textContent)).not.toContain(
+      "Birkenfeige",
+    );
+    expect(plain(view)).toContain("Archiviert am 02.10.2026");
+  });
+
   it('US-BES-07 · #1977 · US-QS-32 an entry archived in one tap has no reason: the row says "Grund unbekannt" and invents none (P-08)', async () => {
     fakeServer({ startArchived: [entry({ archivedReason: "" })] });
     render(page());
@@ -539,29 +612,27 @@ describe("US-BES-07 archive and restore", () => {
     const archived = await screen.findByRole("region", { name: "Archiv" });
     expect(plain(archived)).toContain("archiviert am 02.10.2026 · Grund unbekannt");
     expect(archived.textContent).not.toContain("Grund: ");
-    // The control starts empty: it names no reason the keeper did not give.
-    const control = within(archived).getByRole("combobox", { name: "Grund angeben: Alter Ficus" });
-    expect((control as HTMLSelectElement).value).toBe("");
+    // The control on the page starts empty: it names no reason the keeper did not give.
+    await userEvent.click(await archiveRow("Alter Ficus"));
+    const page_ = await plantPage("Alter Ficus");
+    expect(plain(page_)).toContain("Grund unbekannt");
+    expect((await reasonControl()).value).toBe("");
   });
 
   it("US-BES-07 · #1977 · US-QS-32 an entry whose reason is only blanks reads as no reason either (P-08)", async () => {
     fakeServer({ startArchived: [entry({ archivedReason: "   " })] });
     render(page());
-    await openArchive();
-    const archived = await screen.findByRole("region", { name: "Archiv" });
-    expect(plain(archived)).toContain("Grund unbekannt");
-    expect(archived.textContent).not.toContain("Grund: ");
-    const control = within(archived).getByRole("combobox", { name: "Grund angeben: Alter Ficus" });
-    expect((control as HTMLSelectElement).value).toBe("");
+    const view = await openArchivedPage();
+    expect(plain(view)).toContain("Grund unbekannt");
+    expect(view.textContent).not.toContain("Grund: ");
+    expect((await reasonControl()).value).toBe("");
   });
 
-  it("US-BES-11 an archive entry offers the catch date correction; it posts the new date and says what changed (P-09)", async () => {
+  it("US-BES-11 · US-QS-32 the page of an archived plant offers the catch date correction in Mehr; it posts the new date, says what changed (P-09) and returns to the page", async () => {
     const { posts } = fakeServer({ startArchived: [entry()] });
     render(page());
-    await openArchive();
-    const correct = await screen.findByRole("button", { name: "Fangdatum ändern: Alter Ficus" });
-    expect(correct.textContent).toBe("Fangdatum ändern");
-    await userEvent.click(correct);
+    await openArchivedPage();
+    await openCatchDate();
     const field = (await screen.findByLabelText("Fangdatum")) as HTMLInputElement;
     expect(field.value).toBe("05.01.2026");
     fireEvent.change(field, { target: { value: "2025-12-24" } });
@@ -570,8 +641,20 @@ describe("US-BES-07 archive and restore", () => {
     expect(posts[0]?.path).toBe("/specimens/e9/catch-date");
     expect(posts[0]?.body["catchDate"]).toBe("2025-12-24");
     expect(await screen.findByText(/Das Fangdatum von „Alter Ficus“ ist jetzt/)).toBeTruthy();
-    // The save returns to the layer the form was opened from, the archive (US-QS-32).
-    expect(await screen.findByRole("region", { name: "Archiv" })).toBeTruthy();
+    // The save returns to the page the form was opened from, which shows the new date (F-0129).
+    const view = await plantPage("Alter Ficus");
+    await waitFor(() => expect(plain(view)).toContain("Fangdatum: 24.12.2025"));
+  });
+
+  it("US-QS-32 · F-0129 Abbrechen of the catch date form returns to the page of the archived plant, with no write", async () => {
+    const { posts } = fakeServer({ startArchived: [entry()] });
+    render(page());
+    await openArchivedPage();
+    await openCatchDate();
+    await userEvent.click(await screen.findByRole("button", { name: "Abbrechen" }));
+    expect(await plantPage("Alter Ficus")).toBeTruthy();
+    expect(screen.queryByLabelText("Fangdatum")).toBeNull();
+    expect(posts).toHaveLength(0);
   });
 
   it("US-BES-11 a refused date after the archiving stays in the form with the error text (P-10)", async () => {
@@ -589,10 +672,8 @@ describe("US-BES-07 archive and restore", () => {
       ),
     });
     render(page());
-    await openArchive();
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Fangdatum ändern: Alter Ficus" }),
-    );
+    await openArchivedPage();
+    await openCatchDate();
     await userEvent.click(await screen.findByRole("button", { name: "Fangdatum sichern" }));
     expect(await screen.findByText(/nach dem Tag, an dem die Pflanze archiviert/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Fangdatum sichern" })).toBeTruthy();
@@ -601,33 +682,101 @@ describe("US-BES-07 archive and restore", () => {
   it("US-BES-07 restoring sends the request (P-03)", async () => {
     const { posts } = fakeServer({ startArchived: [entry({ id: "e1", name: "Bogenhanf" })] });
     render(page());
-    await openArchive();
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Wiederherstellen: Bogenhanf" }),
-    );
+    await openArchivedPage("Bogenhanf");
+    await userEvent.click(await restoreButton());
     await vi.waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]?.path).toBe("/specimens/e1/restore");
     expect(posts[0]?.key).toBeTruthy();
   });
 });
 
+describe("US-QS-32 · F-0128 · SG-NAV-04 the row opens the page of the archived plant, read-only, with its one action in place", () => {
+  it("US-QS-32 · Q-85 the page has the own name as its one h1, the species, the archive date, the reason and the catch date, and no tab of an active plant", async () => {
+    fakeServer({ startArchived: [entry({ name: "Birkenfeige – Schlafzimmerecke" })] });
+    render(page());
+    const view = await openArchivedPage("Schlafzimmerecke");
+    expect(within(view).getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(plain(view)).toContain("Birkenfeige");
+    expect(plain(view)).toContain("Archiviert am 02.10.2026");
+    expect(plain(view)).toContain("Grund: eingegangen");
+    expect(plain(view)).toContain("Fangdatum: 05.01.2026");
+    expect(within(view).queryByRole("tab")).toBeNull();
+    expect(within(view).queryByRole("button", { name: /Messen|Gießen|Foto/ })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Pflanze archivieren" })).toBeNull();
+  });
+
+  it("US-QS-32 · P-08 a plant with no catch date and no species says so and invents none", async () => {
+    fakeServer({ startArchived: [entry({ caughtAt: null, speciesName: null })] });
+    render(page());
+    const view = await openArchivedPage();
+    expect(plain(view)).toContain("Art unbekannt");
+    expect(plain(view)).toContain("Fangdatum: unbekannt");
+  });
+
+  it("US-QS-32 · SG-BTN-01 'Pflanze wiederherstellen' is the one tinted action of the page; the catch date is under Mehr, the reason is a select", async () => {
+    fakeServer({ startArchived: [entry()] });
+    render(page());
+    const view = await openArchivedPage();
+    const restore = await restoreButton();
+    expect(restore.className).toContain("bg-accent");
+    // Nothing else on the page is a button of its own besides the menu "Mehr".
+    const names = within(view)
+      .getAllByRole("button")
+      .map((b) => b.getAttribute("aria-label") ?? b.textContent);
+    expect(names.sort()).toEqual(["Mehr", "Pflanze wiederherstellen", "Zurück zum Archiv"].sort());
+    expect(within(view).getByRole("combobox", { name: "Grund angeben" })).toBeTruthy();
+  });
+
+  it("US-QS-32 · SG-NAV-05 the chevron and system Back return to the Archiv layer, which shows its row again", async () => {
+    fakeServer({ startArchived: [entry()] });
+    render(page());
+    const view = await openArchivedPage();
+    await userEvent.click(within(view).getByRole("button", { name: "Zurück zum Archiv" }));
+    expect(await screen.findByRole("dialog", { name: "Archiv" })).toBeTruthy();
+    expect(await archiveRow("Alter Ficus")).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 1, name: "Alter Ficus" })).toBeNull();
+  });
+
+  it("US-QS-32 · SG-NAV-09 a direct link to the page of an archived plant shows it, reads no active card and its chevron leads to the Archiv layer", async () => {
+    const { fetchFn } = fakeServer({ startArchived: [entry()] });
+    render(pageIn(["/collection/plant/e9"]));
+    const view = await plantPage("Alter Ficus");
+    expect(plain(view)).toContain("Archiviert am 02.10.2026");
+    expect(screen.queryByText("Diese Pflanze gibt es nicht in deiner Sammlung")).toBeNull();
+    expect(fetchFn.mock.calls.some(([url]) => String(url).includes("/specimens/e9"))).toBe(false);
+    await userEvent.click(within(view).getByRole("button", { name: "Zurück zum Archiv" }));
+    await waitFor(() => expect(address()).toBe("/collection?view=plants&sheet=archive"));
+    expect(await screen.findByRole("dialog", { name: "Archiv" })).toBeTruthy();
+  });
+
+  it("US-QS-32 · P-10 an address of a plant that is neither active nor archived still says it is not there, with no archive page", async () => {
+    fakeServer({ startArchived: [entry()] });
+    render(pageIn(["/collection/plant/zz"]));
+    // The read of its card answers 404 and the page says so, as for any plant that is not there (SG-NAV-09).
+    expect(await screen.findByText("Diese Pflanze gibt es nicht.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Pflanze wiederherstellen" })).toBeNull();
+  });
+});
+
 const archivedBogenhanf = (extra: Parameters<typeof fakeServer>[0] = {}) =>
   fakeServer({ only: ["e2"], startArchived: [entry({ id: "e1", name: "Bogenhanf" })], ...extra });
-const tapRestore = async () =>
-  userEvent.click(await screen.findByRole("button", { name: "Wiederherstellen: Bogenhanf" }));
+/** Restores the plant on its page: the page leaves for the Archiv layer, where the undo row stands. */
+const tapRestore = async () => {
+  await openArchivedPage("Bogenhanf");
+  await userEvent.click(await restoreButton());
+};
 const restoreUndo = () => screen.findByRole("button", { name: "Rückgängig: Bogenhanf" });
 
-describe("US-QS-32 · SG-FEED-01 · SG-FEED-03 a restore from the archive leaves an undo row in its place, no toast", () => {
-  it("US-QS-32 the row stays in the open archive as „Name“ wiederhergestellt · Rückgängig, said once to the live region", async () => {
+describe("US-QS-32 · SG-FEED-01 · SG-FEED-03 a restore from the page of an archived plant leaves an undo row in the archive, no toast", () => {
+  it("US-QS-32 the page returns to the open archive, where the row stays as „Name“ wiederhergestellt · Rückgängig, said once to the live region", async () => {
     archivedBogenhanf();
     render(page());
-    await openArchive();
     await tapRestore();
     const layer = await screen.findByRole("dialog", { name: "Archiv" });
-    // The layer stays open and the row says the result in its place: no toast, no closed layer.
+    // The layer shows again and the row says the result in its place: no toast, no page left behind.
     expect(await within(layer).findByText("„Bogenhanf“ wiederhergestellt")).toBeTruthy();
     expect(await restoreUndo()).toBeTruthy();
-    expect(within(layer).queryByRole("button", { name: "Wiederherstellen: Bogenhanf" })).toBeNull();
+    expect(screen.queryByRole("heading", { level: 1, name: "Bogenhanf" })).toBeNull();
     await waitFor(() =>
       expect(document.querySelector('[aria-live="polite"]')?.textContent).toContain(
         "„Bogenhanf“ ist wiederhergestellt und steht wieder in der Sammlung.",
@@ -637,25 +786,34 @@ describe("US-QS-32 · SG-FEED-01 · SG-FEED-03 a restore from the archive leaves
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("US-QS-32 the undo row takes the focus the restore button had, so the keyboard walk goes on at the row", async () => {
+  it("US-QS-32 the keyboard walk goes on inside the archive after the restore: the focus is in the layer, not lost on the page that left", async () => {
     archivedBogenhanf();
     render(page());
-    await openArchive();
     await tapRestore();
-    const undo = await restoreUndo();
-    await waitFor(() => expect(document.activeElement).toBe(undo));
+    const layer = await screen.findByRole("dialog", { name: "Archiv" });
+    await restoreUndo();
+    await waitFor(() => expect(layer.contains(document.activeElement)).toBe(true));
+  });
+
+  it("US-QS-32 a page that was opened by a direct link leaves for the Archiv layer in place of itself, where the undo row stands", async () => {
+    archivedBogenhanf();
+    render(pageIn(["/collection/plant/e1"]));
+    await userEvent.click(await restoreButton());
+    expect(await restoreUndo()).toBeTruthy();
+    expect(address()).toBe("/collection?view=plants&sheet=archive");
+    // The page is replaced, not kept below: one step back leaves the Archiv layer, never returns to the restored plant's page.
+    expect(screen.queryByRole("heading", { level: 1, name: "Bogenhanf" })).toBeNull();
   });
 
   it('US-QS-32 "Rückgängig" archives the plant again through the archive operation (P-03) and the entry is back in the archive', async () => {
     const { posts } = archivedBogenhanf();
     render(page());
-    await openArchive();
     await tapRestore();
     await userEvent.click(await restoreUndo());
     await vi.waitFor(() => expect(posts).toHaveLength(2));
     expect(posts[1]).toMatchObject({ path: "/specimens/e1/archive" });
     expect(posts[1]?.key).toBeTruthy();
-    expect(await screen.findByRole("button", { name: "Wiederherstellen: Bogenhanf" })).toBeTruthy();
+    expect(await archiveRow("Bogenhanf")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
   });
 
@@ -665,7 +823,6 @@ describe("US-QS-32 · SG-FEED-01 · SG-FEED-03 a restore from the archive leaves
       startArchived: [entry({ id: "e1", name: "Bogenhanf", archivedReason: "eingegangen" })],
     });
     render(page());
-    await openArchive();
     await tapRestore();
     await userEvent.click(await restoreUndo());
     await vi.waitFor(() => expect(posts).toHaveLength(2));
@@ -679,7 +836,8 @@ describe("US-QS-32 · SG-FEED-01 · SG-FEED-03 a restore from the archive leaves
       render(page());
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
       await user.click(await screen.findByRole("button", { name: "Archiv" }));
-      await user.click(await screen.findByRole("button", { name: "Wiederherstellen: Bogenhanf" }));
+      await user.click(await archiveRow("Bogenhanf"));
+      await user.click(await restoreButton());
       await restoreUndo();
       await act(async () => void vi.advanceTimersByTime(7_000));
       expect(screen.queryByRole("button", { name: /^Rückgängig/ })).not.toBeNull();
@@ -691,21 +849,20 @@ describe("US-QS-32 · SG-FEED-01 · SG-FEED-03 a restore from the archive leaves
     }
   });
 
-  it("US-QS-32 · P-10 a refused restore is an alert at the row with the text of its code; the row and its button stay", async () => {
+  it("US-QS-32 · P-10 a refused restore is an alert on the page with the text of its code; the page and its button stay", async () => {
     archivedBogenhanf({ restoreError: refused("specimen.not_archived", "Nicht archiviert.") });
     render(page());
-    await openArchive();
     await tapRestore();
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("ist nicht archiviert");
     expect(toastText()).toBe("");
-    const layer = screen.getByRole("dialog", { name: "Archiv" });
-    expect(layer.contains(alert)).toBe(true);
-    expect(alert.closest("li")?.textContent).toContain("Bogenhanf");
-    expect(within(layer).getByRole("button", { name: "Wiederherstellen: Bogenhanf" })).toBeTruthy();
+    const view = await plantPage("Bogenhanf");
+    expect(view.contains(alert)).toBe(true);
+    expect(within(view).getByRole("button", { name: "Pflanze wiederherstellen" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
   });
 
-  it("US-QS-32 · P-10 the next restore tap clears the old refusal of the row", async () => {
+  it("US-QS-32 · P-10 the next restore tap clears the old refusal of the page", async () => {
     const server: Parameters<typeof fakeServer>[0] = {
       only: ["e2"],
       startArchived: [entry({ id: "e1", name: "Bogenhanf" })],
@@ -713,12 +870,11 @@ describe("US-QS-32 · SG-FEED-01 · SG-FEED-03 a restore from the archive leaves
     };
     fakeServer(server);
     render(page());
-    await openArchive();
     await tapRestore();
     await screen.findByRole("alert");
-    // The server accepts the next try: the alert is gone and the row shows the result.
+    // The server accepts the next try: the page leaves and the archive shows the result.
     delete server.restoreError;
-    await tapRestore();
+    await userEvent.click(await restoreButton());
     expect(await screen.findByText("„Bogenhanf“ wiederhergestellt")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -726,7 +882,6 @@ describe("US-QS-32 · SG-FEED-01 · SG-FEED-03 a restore from the archive leaves
   it("US-QS-32 · P-10 a refused undo of the restore is an alert at the held row, which keeps its undo", async () => {
     archivedBogenhanf({ archiveError: refused("specimen.already_archived", "Schon archiviert.") });
     render(page());
-    await openArchive();
     await tapRestore();
     await userEvent.click(await restoreUndo());
     const alert = await screen.findByRole("alert");
@@ -740,23 +895,17 @@ describe("US-QS-32 · SG-FEED-01 · SG-FEED-03 a restore from the archive leaves
   it("US-QS-32 the last plant of the archive restored: the row stays for 8 s, the empty state does not replace it (P-10)", async () => {
     archivedBogenhanf();
     render(page());
-    await openArchive();
     await tapRestore();
     expect(await restoreUndo()).toBeTruthy();
     expect(screen.queryByText("Das Archiv ist leer")).toBeNull();
   });
 });
 
-/** The select "Grund angeben" of an archive row, by the name of its plant. */
-const reasonControl = async (name = "Alter Ficus") =>
-  (await screen.findByRole("combobox", { name: `Grund angeben: ${name}` })) as HTMLSelectElement;
-const liveText = () => document.querySelector('[aria-live="polite"]')?.textContent ?? "";
-
-describe("US-BES-07 · #1977 the reason of an archived plant is set later with „Grund angeben“ (P-08)", () => {
-  it('US-BES-07 the row offers "Grund angeben" with the placeholder first and the six reasons, "anderer Grund" last', async () => {
+describe("US-BES-07 · #1977 the reason of an archived plant is set later with „Grund angeben“ on its page (P-08)", () => {
+  it('US-BES-07 the page offers "Grund angeben" with the placeholder first and the six reasons, "anderer Grund" last', async () => {
     fakeServer({ startArchived: [entry({ archivedReason: "" })] });
     render(page());
-    await openArchive();
+    await openArchivedPage();
     const control = await reasonControl();
     expect(Array.from(control.options).map((o) => o.textContent)).toEqual([
       "Grund wählen (optional)",
@@ -770,10 +919,10 @@ describe("US-BES-07 · #1977 the reason of an archived plant is set later with �
     expect(control.value).toBe("");
   });
 
-  it("US-BES-07 · SG-FEED-04 a chosen reason is saved at once, the row shows it and the live region says it once, no toast", async () => {
+  it("US-BES-07 · SG-FEED-04 a chosen reason is saved at once, the page shows it and the live region says it once, no toast", async () => {
     const { posts } = fakeServer({ startArchived: [entry({ archivedReason: "" })] });
     render(page());
-    await openArchive();
+    const view = await openArchivedPage();
     await userEvent.selectOptions(await reasonControl(), "verkauft");
     await vi.waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]).toMatchObject({
@@ -781,11 +930,8 @@ describe("US-BES-07 · #1977 the reason of an archived plant is set later with �
       body: { reason: "verkauft" },
     });
     expect(posts[0]?.key).toBeTruthy();
-    const archived = await screen.findByRole("region", { name: "Archiv" });
-    await waitFor(() =>
-      expect(plain(archived)).toContain("archiviert am 02.10.2026 · Grund: verkauft"),
-    );
-    expect(plain(archived)).not.toContain("Grund unbekannt");
+    await waitFor(() => expect(plain(view)).toContain("Grund: verkauft"));
+    expect(plain(view)).not.toContain("Grund unbekannt");
     expect((await reasonControl()).value).toBe("verkauft");
     await waitFor(() =>
       expect(liveText()).toContain("Grund für „Alter Ficus“ gespeichert: verkauft."),
@@ -795,10 +941,21 @@ describe("US-BES-07 · #1977 the reason of an archived plant is set later with �
     expect(posts).toHaveLength(1);
   });
 
+  it("US-BES-07 · US-QS-32 the reason the page saved shows in the meta line of the row, when the keeper goes back", async () => {
+    fakeServer({ startArchived: [entry({ archivedReason: "" })] });
+    render(page());
+    const view = await openArchivedPage();
+    await userEvent.selectOptions(await reasonControl(), "verkauft");
+    await waitFor(() => expect(plain(view)).toContain("Grund: verkauft"));
+    await userEvent.click(within(view).getByRole("button", { name: "Zurück zum Archiv" }));
+    const row = await archiveRow("Alter Ficus");
+    await waitFor(() => expect(plain(row)).toContain("archiviert am 02.10.2026 · Grund: verkauft"));
+  });
+
   it('US-BES-07 "anderer Grund" is stored as that text: it names a reason without making one up', async () => {
     const { posts } = fakeServer({ startArchived: [entry({ archivedReason: "" })] });
     render(page());
-    await openArchive();
+    await openArchivedPage();
     await userEvent.selectOptions(await reasonControl(), "anderer Grund");
     await vi.waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]?.body).toEqual({ reason: "anderer Grund" });
@@ -808,7 +965,7 @@ describe("US-BES-07 · #1977 the reason of an archived plant is set later with �
   it("US-BES-07 a changed pick is a new write (a new key); the same pick sends the same key", async () => {
     const { posts } = fakeServer({ startArchived: [entry({ archivedReason: "" })] });
     render(page());
-    await openArchive();
+    await openArchivedPage();
     await userEvent.selectOptions(await reasonControl(), "getauscht");
     await vi.waitFor(() => expect(posts).toHaveLength(1));
     await userEvent.selectOptions(await reasonControl(), "verschenkt");
@@ -818,10 +975,10 @@ describe("US-BES-07 · #1977 the reason of an archived plant is set later with �
     await waitFor(() => expect(plain(document.body)).toContain("Grund: verschenkt"));
   });
 
-  it('US-BES-07 the placeholder clears the reason again: the row says "Grund unbekannt" and the live region says it was removed', async () => {
+  it('US-BES-07 the placeholder clears the reason again: the page says "Grund unbekannt" and the live region says it was removed', async () => {
     const { posts } = fakeServer({ startArchived: [entry()] });
     render(page());
-    await openArchive();
+    await openArchivedPage();
     const control = await reasonControl();
     expect(control.value).toBe("eingegangen");
     await userEvent.selectOptions(control, "Grund wählen (optional)");
@@ -830,7 +987,7 @@ describe("US-BES-07 · #1977 the reason of an archived plant is set later with �
       path: "/specimens/e9/archive-reason",
       body: { reason: null },
     });
-    await waitFor(() => expect(plain(document.body)).toContain("· Grund unbekannt"));
+    await waitFor(() => expect(plain(document.body)).toContain("Grund unbekannt"));
     expect((await reasonControl()).value).toBe("");
     await waitFor(() => expect(liveText()).toContain("Grund für „Alter Ficus“ entfernt."));
   });
@@ -838,39 +995,39 @@ describe("US-BES-07 · #1977 the reason of an archived plant is set later with �
   it("US-BES-07 · P-10 a reason the API or the AI wrote as free text is shown as an entry of the control, not hidden", async () => {
     fakeServer({ startArchived: [entry({ archivedReason: "an die Nachbarin" })] });
     render(page());
-    await openArchive();
+    await openArchivedPage();
     const control = await reasonControl();
     expect(control.value).toBe("an die Nachbarin");
     expect(Array.from(control.options).map((o) => o.textContent)).toContain("an die Nachbarin");
     expect(plain(document.body)).toContain("Grund: an die Nachbarin");
   });
 
-  it("US-BES-07 · SG-FEED-01 · P-10 a refused write is an alert at the row with the text of its code; the control shows the stored reason again", async () => {
+  it("US-BES-07 · SG-FEED-01 · P-10 a refused write is an alert on the page with the text of its code; the control shows the stored reason again", async () => {
     const { posts } = fakeServer({
       startArchived: [entry({ archivedReason: "" })],
       archivedError: refused("specimen.not_archived", "Nicht archiviert."),
     });
     render(page());
-    await openArchive();
+    const view = await openArchivedPage();
     await userEvent.selectOptions(await reasonControl(), "verkauft");
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("ist nicht archiviert");
-    expect(alert.closest("li")?.textContent).toContain("Alter Ficus");
+    expect(view.contains(alert)).toBe(true);
     expect(toastText()).toBe("");
     expect(liveText()).not.toContain("gespeichert");
     await waitFor(async () => expect((await reasonControl()).value).toBe(""));
-    expect(plain(screen.getByRole("region", { name: "Archiv" }))).toContain("Grund unbekannt");
+    expect(plain(view)).toContain("Grund unbekannt");
     expect(posts).toHaveLength(1);
   });
 
-  it("US-BES-07 · P-10 the next pick clears the old refusal of the row", async () => {
+  it("US-BES-07 · P-10 the next pick clears the old refusal of the page", async () => {
     const server: Parameters<typeof fakeServer>[0] = {
       startArchived: [entry({ archivedReason: "" })],
       archivedError: refused("specimen.not_archived", "Nicht archiviert."),
     };
     fakeServer(server);
     render(page());
-    await openArchive();
+    await openArchivedPage();
     await userEvent.selectOptions(await reasonControl(), "verkauft");
     await screen.findByRole("alert");
     delete server.archivedError;
@@ -879,16 +1036,121 @@ describe("US-BES-07 · #1977 the reason of an archived plant is set later with �
     await waitFor(() => expect(plain(document.body)).toContain("Grund: verkauft"));
   });
 
-  it("US-BES-07 restoring an entry with a reason still works from the same row", async () => {
+  it("US-BES-07 restoring an entry with a reason still works from the same page", async () => {
     const { posts } = fakeServer({ startArchived: [entry({ id: "e1", name: "Bogenhanf" })] });
     render(page());
-    await openArchive();
-    await userEvent.selectOptions(await reasonControl("Bogenhanf"), "abgegeben");
+    await openArchivedPage("Bogenhanf");
+    await userEvent.selectOptions(await reasonControl(), "abgegeben");
     await vi.waitFor(() => expect(posts).toHaveLength(1));
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Wiederherstellen: Bogenhanf" }),
-    );
+    await userEvent.click(await restoreButton());
     await vi.waitFor(() => expect(posts).toHaveLength(2));
     expect(posts[1]?.path).toBe("/specimens/e1/restore");
+  });
+});
+
+// US-QS-32 · issue 1912 (owner decision 2026-12-17): the row and the page of an archived plant show its photo and its history.
+const PHOTO = { url: "/specimens/e9/measurements/m1/photo?v=1", date: "2026-09-20" };
+const photoAsks = (fetchFn: ReturnType<typeof fakeServer>["fetchFn"]) =>
+  fetchFn.mock.calls.map(([url]) => String(url)).filter((url) => url.includes("/photo"));
+/** The page with the part the app wires for the history of an archived plant (`care` in the app, here a stand-in). */
+const pageWithHistory = (history: (e: ArchivedEntry) => ReactNode) => (
+  <AnnouncerProvider>
+    <MemoryRouter initialEntries={["/"]}>
+      <ArchiveBench />
+      <CollectionPage
+        api="http://api"
+        token={async () => "tok"}
+        onSpeciesChoose={vi.fn()}
+        plantSlots={{ archivedHistory: history }}
+      />
+    </MemoryRouter>
+  </AnnouncerProvider>
+);
+
+describe("US-QS-32 · #1912 the row of an archived plant shows its photo, else the drawn placeholder (P-08, P-10)", () => {
+  it("US-QS-32 · #1912 a plant with a photo shows it in the 56 px thumbnail, asked in its thumbnail size", async () => {
+    const { fetchFn } = fakeServer({ startArchived: [entry({ photo: PHOTO })] });
+    URL.createObjectURL = vi.fn(() => "blob:archived");
+    render(page());
+    await openArchive();
+    const row = await archiveRow("Alter Ficus");
+    await waitFor(() =>
+      expect(row.querySelector("img")?.getAttribute("src")).toBe("blob:archived"),
+    );
+    expect(photoAsks(fetchFn)).toEqual([
+      "http://api/specimens/e9/measurements/m1/photo?v=1&size=thumb",
+    ]);
+  });
+
+  it("US-QS-32 · #1912 a plant without a photo asks for none and shows the drawn placeholder", async () => {
+    const { fetchFn } = fakeServer({
+      startArchived: [entry({ id: "e9", photo: null }), entry({ id: "e8", name: "Ohne Angabe" })],
+    });
+    render(page());
+    await openArchive();
+    for (const name of ["Alter Ficus", "Ohne Angabe"]) {
+      const row = await archiveRow(name);
+      expect(row.querySelector("img")).toBeNull();
+      expect(row.querySelector('[class~="size-[56px]"] svg')).not.toBeNull();
+    }
+    expect(photoAsks(fetchFn)).toEqual([]);
+  });
+});
+
+describe("US-QS-32 · #1912 the page of an archived plant shows its photo and its history, read-only (P-08, P-10)", () => {
+  it("US-QS-32 · #1912 the photo stands at the top of the page and opens in the viewer of the app", async () => {
+    const { fetchFn } = fakeServer({ startArchived: [entry({ photo: PHOTO })] });
+    URL.createObjectURL = vi.fn(() => "blob:archived");
+    render(page());
+    const view = await openArchivedPage();
+    const photo = await within(view).findByRole("button", {
+      name: "Foto von Alter Ficus groß öffnen",
+    });
+    expect(photo.querySelector("img")?.getAttribute("src")).toBe("blob:archived");
+    expect(photo.querySelector("img")?.getAttribute("alt")).toBe(
+      "Foto von Alter Ficus vom 20.09.2026",
+    );
+    // The page asks for the stored copy, not the thumbnail of the row.
+    expect(photoAsks(fetchFn)).toContain("http://api/specimens/e9/measurements/m1/photo?v=1");
+    expect(view.querySelector("a[target='_blank']")).toBeNull();
+  });
+
+  it("US-QS-32 · #1912 · P-08 a plant without a photo says so and invents none", async () => {
+    const { fetchFn } = fakeServer({ startArchived: [entry({ photo: null })] });
+    render(page());
+    const view = await openArchivedPage();
+    expect(within(view).getByText("Noch kein Foto")).toBeTruthy();
+    expect(view.querySelector("img")).toBeNull();
+    expect(photoAsks(fetchFn)).toEqual([]);
+  });
+
+  it("US-QS-32 · #1912 the section „Verlauf“ holds the history part the app wires, for this plant", async () => {
+    fakeServer({ startArchived: [entry({ id: "e7", name: "Aloe" })] });
+    render(pageWithHistory((e) => <p>Verlauf von {e.id}</p>));
+    const view = await openArchivedPage("Aloe");
+    const section = within(view).getByRole("region", { name: "Verlauf" });
+    expect(within(section).getByRole("heading", { level: 2, name: "Verlauf" })).toBeTruthy();
+    expect(within(section).getByText("Verlauf von e7")).toBeTruthy();
+    // The one heading of the page is still the plant's name (Q-68).
+    expect(within(view).getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
+
+  it("US-QS-32 · #1912 the section comes after the restore action, so the action stays in view", async () => {
+    fakeServer({ startArchived: [entry()] });
+    render(pageWithHistory(() => <p>Eintrag</p>));
+    const view = await openArchivedPage();
+    const restore = await restoreButton();
+    const section = within(view).getByRole("region", { name: "Verlauf" });
+    expect(
+      restore.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("US-QS-32 · #1912 without a wired history the page has no empty section and no write control", async () => {
+    fakeServer({ startArchived: [entry()] });
+    render(page());
+    const view = await openArchivedPage();
+    expect(within(view).queryByRole("region", { name: "Verlauf" })).toBeNull();
+    expect(within(view).queryByRole("button", { name: /Messen|Messung erfassen/ })).toBeNull();
   });
 });

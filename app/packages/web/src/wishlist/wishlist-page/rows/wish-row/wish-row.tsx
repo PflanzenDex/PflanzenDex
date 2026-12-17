@@ -3,31 +3,14 @@ import { zoneLabel } from "@pflanzendex/core";
 import { ObjectRow } from "@/shared/lists/object-row/object-row";
 import { useObjectPhoto } from "@/shared/lists/object-row/use-object-photo";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
-import { germanNameOf, SCIENTIFIC } from "@/shared/species-name/species-name";
+import { speciesLines } from "@/shared/species-name/species-name.lines";
 import { wishAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { isPlainHttps } from "../../../schemas";
+import { storedPicturePath } from "../../../schemas";
 import table from "../../../wishlist.de.json";
 
 const t = texts(table);
-
-/**
- * The path of a wish's stored picture (US-WUN-04): only a stored copy of a plain https address is shown, the same rule as the
- * page of the wish (P-05). `undefined` keeps the drawn placeholder.
- */
-function storedPicturePath(c: Candidate): string | undefined {
-  const image = c.image;
-  return image?.stored && isPlainHttps(image.url)
-    ? `/wishes/${encodeURIComponent(c.id)}/image`
-    : undefined;
-}
-
-/** The title: the German name upright; without one the scientific name in italics, once (SG-TYPE-08, Q-76). No rank number in it (F-0161). */
-function titleOf(c: Candidate) {
-  const german = germanNameOf(c.name, c.german);
-  return german ?? <i className={SCIENTIFIC}>{c.name}</i>;
-}
 
 /**
  * The line that says why the wish stands where it stands (F-0161, F-0162, P-09): the zone and the room in it. The thinnest
@@ -44,22 +27,6 @@ export function reasonOf(c: Candidate): string {
 }
 
 /**
- * The meta line: the reason of the rank; with a German name the scientific name leads it, so the name reads in the order it
- * shows (WCAG 2.5.3, US-QS-32).
- */
-function metaOf(c: Candidate, duplicate: boolean) {
-  // Another wish has the same name once folded: the row says so, and the page of the wish has the way to repair it (FR-WUN-06).
-  const reason = duplicate ? `${reasonOf(c)} · ${t("row.duplicate")}` : reasonOf(c);
-  if (germanNameOf(c.name, c.german) === null) return reason;
-  return (
-    <>
-      <i className={SCIENTIFIC}>{c.name}</i>
-      {` · ${reason}`}
-    </>
-  );
-}
-
-/**
  * A wish in the list (US-QS-22, US-QS-32, F-0161, SG-LIST-03): one object row with its thumbnail (the stored picture, else the
  * drawn placeholder), the name as its title, the reason of the rank as its meta line and the chevron. Choosing the row pushes
  * the page of the wish (`/collection/wish/<id>`, F-0163), where "Gekauft" and "Wunsch verwerfen" are; the row itself has no
@@ -73,14 +40,22 @@ export function WishRow(props: {
   duplicate?: boolean;
 }) {
   const { c, access } = props;
-  const [ref, src] = useObjectPhoto(access, storedPicturePath(c));
+  const [ref, src] = useObjectPhoto(access, storedPicturePath(c.id, c.image));
+  // The name by the one rule of SG-TYPE-08 (`speciesLines`), then the reason of the rank. Another wish has the same name once
+  // folded: the row says so, and the page of the wish has the way to repair it (FR-WUN-06).
+  const { title, meta } = speciesLines(
+    c.name,
+    c.german,
+    reasonOf(c),
+    props.duplicate === true ? t("row.duplicate") : null,
+  );
   return (
     <div data-priority={c.priority.kind} className="min-w-0">
       <ObjectRow
         rootRef={ref}
         src={src}
-        title={titleOf(c)}
-        meta={metaOf(c, props.duplicate === true)}
+        title={title}
+        meta={meta}
         to={wishAddress(c.id)}
         linkState={pushedState()}
       />

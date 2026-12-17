@@ -140,39 +140,31 @@ describe("US-QS-21 the search row at a larger text size (issue 1019)", () => {
 });
 
 describe("US-QS-21 the catalog list scrolls", () => {
-  it("US-QS-21 · US-QS-15 shows every result as a compact row with name, scientific name and one fact, on one list with no pages, at a tablet width too", () => {
+  it("US-QS-21 · US-QS-15 · US-QS-32 shows every result as an object row with name, scientific name and family, on one list with no pages, at a tablet width too", () => {
     setViewportWidth(1024);
     search(many(45));
     const list = screen.getByRole("list", { name: "Treffer" });
     expect(within(list).getAllByRole("button")).toHaveLength(45);
     expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
     expect(screen.queryByRole("button", { name: /^(Zurück|Weiter)$/ })).toBeNull();
-    // The meta line is split into parts (issue 2632): its text is the one string "name · fact".
-    const withFact = within(list)
+    // The meta line is split into parts (issue 2632): its text is the one string "scientific name · family", after the German name.
+    const withFamily = within(list)
       .getAllByRole("button")
-      .filter((row) => plain(row.textContent).endsWith("Bogenhanf · Schwierigkeit: Leicht"));
-    expect(withFact).toHaveLength(45);
+      .filter((row) => /^Bogenhanf Species \d+ · Asparagaceae$/.test(plain(row.textContent)));
+    expect(withFamily).toHaveLength(45);
+    expect(screen.queryByText(/Schwierigkeit: /)).toBeNull();
     expect(screen.queryByText("Mehr laden")).toBeNull();
   });
 
-  it("US-QS-21 every result row has a thumbnail slot of one fixed size, so the names share one left edge", () => {
+  it("US-QS-21 · US-QS-32 every result row has the thumbnail of an object row, 56 px square, so the names share one left edge", () => {
     search(many(3));
     const rows = within(screen.getByRole("list", { name: "Treffer" })).getAllByRole("button");
     expect(rows).toHaveLength(3);
     for (const row of rows) {
-      const slot = row.querySelector('[aria-hidden="true"]');
-      expect(slot?.className).toContain("size-10");
+      const slot = row.querySelector("span.size-\\[56px\\]");
       expect(slot?.className).toContain("shrink-0");
+      expect(slot?.querySelector('[aria-hidden="true"]')).not.toBeNull();
     }
-  });
-
-  it("US-QS-15 · issue 1116 at a large text size a row drops its thumbnail and tightens its padding, so words stay whole", () => {
-    search(many(1));
-    const row = within(screen.getByRole("list", { name: "Treffer" })).getByRole("button");
-    // The row is a size container; below 14rem (only reached at large text) the slot hides and the padding shrinks.
-    expect(row.parentElement?.className).toContain("@container");
-    expect(row.className).toContain("@max-[14rem]:px-2");
-    expect(row.querySelector('[aria-hidden="true"]')?.className).toContain("@max-[14rem]:hidden");
   });
 
   it("US-QS-21 a short list has no end marker", () => {

@@ -23,6 +23,7 @@ import { writesSelfTests } from "./display-checks.device.writes";
 const SCREEN_IDS = SCREENS.map((s) => s.id);
 /** The flows of the folder (issue 2937 added the five navigation flows), sorted by name as loadFlows returns them. */
 const FLOW_NAMES = [
+  "archived-plant",
   "back-at-tab-start",
   "back-vs-chevron",
   "cold-start-restore",

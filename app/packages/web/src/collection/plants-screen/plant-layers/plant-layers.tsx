@@ -26,10 +26,8 @@ function ArchiveLayer(props: LayerProps) {
           entries={props.archived}
           held={restored}
           refusals={props.refusals ?? {}}
-          onRestore={props.onRestore}
+          access={props.photoAccess}
           {...(props.onUndoRestore ? { onUndo: props.onUndoRestore } : {})}
-          onCatchDate={(e) => props.onArchivedCatchDate(e)}
-          {...(props.onArchiveReason ? { onReason: props.onArchiveReason } : {})}
         />
       )}
     </LayerSheet>

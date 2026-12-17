@@ -1,14 +1,14 @@
-import { Leaf } from "lucide-react";
 import {
   DECISION_STATUS_REJECTED,
   PROPOSAL_STATUS_PROPOSAL,
   type SpeciesHit,
   type NameField,
 } from "@pflanzendex/core";
-import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
+import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
+import { ObjectRow } from "@/shared/lists/object-row/object-row";
+import { familyOf, speciesLines } from "@/shared/species-name/species-name.lines";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
-import { Button } from "@/shared/ui/button";
-import { badge, difficultyText } from "../../shared/text";
+import { badge } from "../../shared/text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../search-view.de.json";
 
@@ -24,60 +24,39 @@ const FOUND: Record<NameField, string> = {
   synonym: ui("found.synonym"),
 };
 
-/** The one fact of a row: how it was found when that deviates, a proposal's status, else the difficulty (P-08). */
-function fact(t: SpeciesHit): string {
-  // Searching by the own Latin/German name is self-evident; explain only what deviates.
-  if (t.hit && t.hit.field !== "latin" && t.hit.field !== "german")
-    return ui("hit.foundVia", { field: FOUND[t.hit.field], display: t.hit.display });
-  if (t.reviewStatus === PROPOSAL_STATUS_PROPOSAL || t.reviewStatus === DECISION_STATUS_REJECTED)
-    return badge(t);
-  return ui("hit.difficulty", { difficulty: difficultyText(t.difficulty) });
+/**
+ * The parts of a row's meta line after the family: how it was found when that deviates (searching by the own Latin or German
+ * name is self-evident), and the status of an own proposal or a rejected one (P-10: nothing disappears silently). The difficulty
+ * is not on the row; it stays on the page of the species (owner decision 2026-12-15, F-0243).
+ */
+function facts(t: SpeciesHit): string[] {
+  const found =
+    t.hit && t.hit.field !== "latin" && t.hit.field !== "german"
+      ? ui("hit.foundVia", { field: FOUND[t.hit.field], display: t.hit.display })
+      : null;
+  const status =
+    t.reviewStatus === PROPOSAL_STATUS_PROPOSAL || t.reviewStatus === DECISION_STATUS_REJECTED
+      ? badge(t)
+      : null;
+  return [found, status].filter((part): part is string => part !== null);
 }
 
 /**
- * The button of a row fills the card and takes its radius, and its focus ring lies inside it (DS-37, US-QS-15, issue 2650): the
- * list scrolls in its own box and clips what lies outside the row, so a ring with an offset (4 px out) would lose its top
- * and its sides. The `row` size has no pill radius, which the class merge could not replace by `rounded-xl`.
- */
-const HIT_BUTTON =
-  "flex min-h-14 rounded-xl px-3.5 py-2 focus-visible:ring-inset focus-visible:ring-offset-0 @max-[14rem]:px-2";
-
-/**
- * A row narrower than 14rem only happens at a large text size (18.5rem at normal text on a 360 px phone): there the
- * thumbnail slot goes and the padding tightens, so a word like "Schwierigkeit:" never breaks inside (issue 1116).
+ * One hit as an object row (US-QS-32, SG-LIST-03, SG-TYPE-08): the drawn placeholder (species carry no photo yet, so none is
+ * invented, P-08), the German name, then the scientific name in italics, the family and the deviating facts on one meta line that
+ * wraps between its parts, and the chevron. The focus ring of the row lies inside it, so the list that clips its rows keeps it.
  */
 function Hit({ t, onOpen }: { t: SpeciesHit; onOpen: (id: string) => void }) {
-  return (
-    <div className="@container rounded-xl border border-border bg-card text-card-foreground">
-      <Button
-        type="button"
-        variant="ghost"
-        size="row"
-        className={HIT_BUTTON}
-        onClick={() => onOpen(t.id)}
-      >
-        {/* A fixed thumbnail slot keeps every name on the same left edge; species carry no photo yet, so no image is invented. */}
-        <span
-          aria-hidden="true"
-          className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground @max-[14rem]:hidden"
-        >
-          <Leaf className="size-5" />
-        </span>
-        <span className="grid min-w-0 flex-1 justify-items-start gap-0">
-          <span className="text-base font-semibold [overflow-wrap:anywhere]">
-            <i>{t.latinName}</i>
-          </span>
-          {/* "German name · fact" breaks only between its two parts, never inside one ("Schwierigkeit: / unbekannt"), like the meta line of an object row (`metaParts`, issues 2606, 2632). */}
-          <span className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-            {metaParts(t.germanName ? `${t.germanName} · ${fact(t)}` : fact(t))}
-          </span>
-        </span>
-      </Button>
-    </div>
+  const { title, meta } = speciesLines(
+    t.latinName,
+    t.germanName,
+    familyOf(t.familyGerman, t.familyLatin),
+    ...facts(t),
   );
+  return <ObjectRow title={title} meta={meta} onClick={() => onOpen(t.id)} />;
 }
 
-/** A page of compact results (name, scientific name, one fact); the page is in the address (US-QS-21, US-QS-15). */
+/** A page of compact results (name, scientific name, family); the page is in the address (US-QS-21, US-QS-15). */
 export function HitList(props: {
   hit: readonly SpeciesHit[];
   onOpen: (id: string) => void;
@@ -91,6 +70,7 @@ export function HitList(props: {
       label={ui("hits.label")}
       resetKey={props.resetKey}
       getKey={(t) => t.id}
+      listClassName={OBJECT_GROUP}
       renderItem={(t) => <Hit t={t} onOpen={props.onOpen} />}
     />
   );

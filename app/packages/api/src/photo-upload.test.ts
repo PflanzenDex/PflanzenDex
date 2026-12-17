@@ -516,3 +516,54 @@ describe("NFR-12 US-WAC-06 a replaced photo has a new address", () => {
     expect(list.find((m) => m.id === mid)?.photo).toBe(second.body["photo"]);
   });
 });
+
+describe("US-QS-32 an archived plant keeps its photo and its history (P-04, P-05, P-10)", () => {
+  const archive = (sub: string, e: string) =>
+    call(sub, "POST", `/specimens/${e}/archive`, {
+      body: json({ timeZone: "Europe/Berlin", reason: "abgegeben" }),
+    });
+  const archivedPhoto = async (sub: string, id: string) =>
+    (
+      (await call(sub, "GET", "/specimens/archived")).body["archived"] as {
+        id: string;
+        photo: { url: string; date: string } | null;
+      }[]
+    ).find((k) => k.id === id)?.photo;
+  const readAt = (sub: string, path: string) =>
+    app.request(path, { headers: { authorization: `Bearer valid:${sub}` } });
+
+  it("US-QS-32 the archive read names the photo address, the owner reads the photo and the history, another account gets 404", async () => {
+    const e = await newSpecimen(subA, "Archivfoto");
+    await measure(subA, e);
+    const up = await upload(subA, e, await gpsPhoto(400, 300));
+    const mid = up.body["measurementId"] as string;
+    expect((await archive(subA, e)).status).toBe(200);
+
+    const photo = await archivedPhoto(subA, e);
+    expect(photo).toEqual({
+      url: `/specimens/${e}/measurements/${mid}/photo?v=${String(up.body["photo"]).replace(/\.webp$/, "")}`,
+      date: "2026-10-03",
+    });
+    const own = await readAt(subA, photo?.url ?? "");
+    expect([own.status, own.headers.get("content-type")]).toEqual([200, "image/webp"]);
+    const history = await call(subA, "GET", `/specimens/${e}/measurements`);
+    expect([history.status, (history.body["measurements"] as unknown[]).length]).toEqual([200, 1]);
+
+    // Nobody else reads the plant's photo, its thumbnail or its history, and the answer is that of an unknown id.
+    const unknown = "99999999-9999-4999-8999-999999999999";
+    expect((await readAt(subB, photo?.url ?? "")).status).toBe(404);
+    expect((await readAt(subB, `${photo?.url ?? ""}&size=thumb`)).status).toBe(404);
+    const foreign = await call(subB, "GET", `/specimens/${e}/measurements`);
+    const missing = await call(subB, "GET", `/specimens/${unknown}/measurements`);
+    expect(foreign).toMatchObject({ status: 404, body: { error: { code: "specimen.not_found" } } });
+    expect(foreign.body).toEqual(missing.body);
+    expect(await archivedPhoto(subB, e)).toBeUndefined();
+  });
+
+  it("US-QS-32 an archived plant without a photo is listed with photo null: unknown stays unknown (P-08)", async () => {
+    const e = await newSpecimen(subA, "Archivohne");
+    await measure(subA, e);
+    await archive(subA, e);
+    expect(await archivedPhoto(subA, e)).toBeNull();
+  });
+});

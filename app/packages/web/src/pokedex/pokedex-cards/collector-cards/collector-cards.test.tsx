@@ -6,7 +6,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { CollectorCards } from "./collector-cards";
-import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
+import { expectQuietLoadingLine } from "@/shared/ui/skeleton.loading-contract";
 import table from "./collector-cards.de.json";
 import { CollectorCardsSkeleton } from "./collector-cards.skeleton";
 
@@ -106,7 +106,7 @@ describe("US-POK-01 collector cards section", () => {
   });
 });
 
-describe("US-QS-14 issue 1697 · the collector cards show their shaped skeleton once", () => {
-  it("US-QS-14 issue 1697 · a slow load shows one status with the loading text, and nothing before the delay", () =>
-    expectOneLoadingStatus(<CollectorCardsSkeleton label={table["loading"]} />, table["loading"]));
+describe("US-QS-32 · the collector cards open with the skeleton of a card at once (SG-STATE-02)", () => {
+  it("US-QS-32 · the skeleton shows one status with the loading text and a quiet line after 1 s", () =>
+    expectQuietLoadingLine(<CollectorCardsSkeleton label={table["loading"]} />));
 });

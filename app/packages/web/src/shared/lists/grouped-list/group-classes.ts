@@ -60,3 +60,35 @@ export const OBJECT_TEXT = "grow basis-[calc(56px_+_8rem)]";
 export const HEADING_TEXT = "grow basis-32";
 /** An action beside a row: it keeps its size and sits at the trailing edge of its own line when the row wraps. */
 export const ROW_ACTION = "ml-auto max-w-full shrink-0";
+
+/** A row's own box: at least 44 px high, 12 px above and below, 16 px at the sides (SG-SHAPE-07, SG-TOUCH-01). */
+export const ROW =
+  "flex min-h-11 w-full min-w-0 items-center gap-3 px-4 py-3 text-left text-base text-foreground";
+/**
+ * An object row (a plant, a species, a wish; SG-LIST-03): its sides and gaps are 8 px (rem steps, so they grow with the text),
+ * which leaves the title the width it needs at 200 % text (US-QS-32). The row wraps: when the name keeps less than 96 px beside the
+ * trailing element (a badge at 200 % text in a layer), the trailing element moves below the name (US-QS-15, QG-U8).
+ */
+export const OBJECT_ROW = "flex-wrap gap-2 px-2 py-2.5";
+export const FOCUS =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
+export const INTERACTIVE = `hover:bg-muted hover:text-foreground ${FOCUS}`;
+/**
+ * A row with a `value` is the size container of its own content (`@container`), so the width of the row decides where the value
+ * stands (`RowContent`, issue 2302): it needs no container of the list around it.
+ */
+export const VALUE_ROW = "@container";
+
+/**
+ * The heading of a group that stays at the top of its scroll region while the group passes (SG-LIST-06): an opaque surface, so
+ * the rows do not show through, and a rest position under the next group's heading. `group-data-[sticky=off]/sections` is the
+ * region's switch (`useStickyFit`). On a page the heading sticks below the top bar (SG-LIST-02) and, from `md`, below the
+ * sticky title row (issue 2797): the shell writes both heights (`--header-clearance`, `--title-clearance`), 0 where there is none.
+ */
+export const STICKY = "sticky z-10 py-1 group-data-[sticky=off]/sections:static";
+export const SURFACE = { page: "bg-background", layer: "bg-card" } as const;
+/** Where the heading sticks: a page below its bars, a layer at the top of its own region. */
+export const TOP = {
+  page: "top-[var(--title-clearance,0px)] tall-window:top-[calc(var(--header-clearance,0px)+var(--title-clearance,0px))]",
+  layer: "top-0",
+} as const;

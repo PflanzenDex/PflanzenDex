@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { TreatmentSource, MeasurementSource } from "@pflanzendex/core";
+import type { CardMeasurementView, TreatmentSource, MeasurementSource } from "@pflanzendex/core";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { migrate, openOwnerPool, openFixturePool } from "@pflanzendex/db";
@@ -24,8 +24,17 @@ type Response = { status: number; body: Record<string, any> }; // eslint-disable
 
 // The ports of WAC and BEH remember which specimens they were asked about.
 const asked: string[] = [];
+const known = new Map<string, CardMeasurementView>();
 const measurements: MeasurementSource = {
-  forSpecimens: async (_n, ids) => (asked.push(...ids), new Map()),
+  forSpecimens: async (_n, ids) => (
+    asked.push(...ids),
+    new Map(
+      ids.flatMap((id) => {
+        const view = known.get(id);
+        return view ? [[id, view] as const] : [];
+      }),
+    )
+  ),
 };
 const treatments: TreatmentSource = {
   open: async (_n, ids) => (asked.push(...ids), new Map()),
@@ -385,5 +394,74 @@ describe("US-BES-07 · #1977 set the reason of an archived plant later", () => {
       status: 200,
       body: { status: "plant", archivedReason: null },
     });
+  });
+});
+
+describe("US-QS-32 · #1912 the archive read carries the photo of the plant", () => {
+  const photoOf = (list: Response, id: string) =>
+    (list.body["archived"] as { id: string; photo?: unknown }[]).find((e) => e.id === id)?.photo;
+
+  it("names the photo address of the plant and null for a plant without one; the active plant is not asked", async () => {
+    const species = await newSpecies(subA, "Foto");
+    const withPhoto = await createOne(subA, species, "mit");
+    const without = await createOne(subA, species, "ohne");
+    const active = await createOne(subA, species, "aktiv");
+    await archive(subA, withPhoto);
+    await archive(subA, without);
+    const url = `/specimens/${withPhoto}/measurements/m1/photo?v=1`;
+    known.set(withPhoto, {
+      last: { date: "2026-10-01", value: 9, quality: "healthy", note: null },
+      photo: { url, date: "2026-10-01" },
+    });
+    asked.length = 0;
+    const list = await call(subA, "GET", "/specimens/archived");
+    expect(list.status).toBe(200);
+    expect(photoOf(list, withPhoto)).toEqual({ url, date: "2026-10-01" });
+    expect(photoOf(list, without)).toBeNull();
+    expect(asked).toEqual(expect.arrayContaining([withPhoto, without]));
+    expect(asked).not.toContain(active);
+  });
+
+  it("another account never gets the photo of a foreign archived plant (P-04)", async () => {
+    const species = await newSpecies(subA, "Fremdfoto");
+    const annas = await createOne(subA, species);
+    await archive(subA, annas);
+    known.set(annas, {
+      last: { date: "2026-10-01", value: 9, quality: "healthy", note: null },
+      photo: { url: `/specimens/${annas}/measurements/m1/photo?v=1`, date: "2026-10-01" },
+    });
+    asked.length = 0;
+    const bens = await call(subB, "GET", "/specimens/archived");
+    expect(ids(bens, "archived")).not.toContain(annas);
+    expect(photoOf(bens, annas)).toBeUndefined();
+    expect(asked).not.toContain(annas);
+  });
+});
+
+describe("US-QS-32 · #1912 the history of an archived plant: the owner reads it, nobody else (P-04)", () => {
+  const measureOnce = (sub: string, id: string) =>
+    call(sub, "POST", `/specimens/${id}/measurements`, { timeZone: "Europe/Berlin", value: 7 });
+
+  it("the owner reads measurements and the one history view of an archived plant", async () => {
+    const id = await createOne(subA, await newSpecies(subA, "Verlauf"));
+    expect((await measureOnce(subA, id)).status).toBe(201);
+    await archive(subA, id);
+    const list = await call(subA, "GET", `/specimens/${id}/measurements`);
+    expect([list.status, (list.body["measurements"] as unknown[]).length]).toEqual([200, 1]);
+    expect(list.body["last"]).toMatchObject({ value: 7 });
+  });
+
+  it("a foreign archived plant has the history of an unknown one: 404 with the same body", async () => {
+    const id = await createOne(subA, await newSpecies(subA, "Fremdverlauf"));
+    await measureOnce(subA, id);
+    await archive(subA, id);
+    const foreign = await call(subB, "GET", `/specimens/${id}/measurements`);
+    const unknown = await call(
+      subB,
+      "GET",
+      "/specimens/99999999-9999-4999-8999-999999999999/measurements",
+    );
+    expect(foreign).toMatchObject({ status: 404, body: { error: { code: "specimen.not_found" } } });
+    expect(foreign.body).toEqual(unknown.body);
   });
 });

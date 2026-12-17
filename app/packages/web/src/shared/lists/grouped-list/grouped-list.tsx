@@ -1,7 +1,20 @@
 import { useId, type MouseEventHandler, type ReactNode, type Ref } from "react";
 import { cn } from "@/shared/lib/utils";
 import { RowContent, RowElement } from "./row-parts/row-parts";
-import { GROUP, HAIRLINE, HEADING_TEXT, ROW_ACTION } from "./group-classes";
+import {
+  FOCUS,
+  GROUP,
+  HAIRLINE,
+  HEADING_TEXT,
+  INTERACTIVE,
+  OBJECT_ROW,
+  ROW,
+  ROW_ACTION,
+  STICKY,
+  SURFACE,
+  TOP,
+  VALUE_ROW,
+} from "./group-classes";
 
 // The flat grouped list of the phone look (US-QS-32, SG-SHAPE-03): one rounded group on the page colour, rows separated
 // by a hairline that starts at the text, no shadow (SG-SHAPE-05) and no group inside a group (SG-SHAPE-06). The group
@@ -9,33 +22,6 @@ import { GROUP, HAIRLINE, HEADING_TEXT, ROW_ACTION } from "./group-classes";
 // A long name breaks at a syllable with a hyphen where it is wider than the row, as at 200 % text (DS-63), and never runs sideways.
 const LABEL = "text-base font-semibold text-foreground hyphens-auto [overflow-wrap:anywhere]";
 const FOOTER = "text-sm text-muted-foreground";
-
-/** A row's own box: at least 44 px high, 12 px above and below, 16 px at the sides (SG-SHAPE-07, SG-TOUCH-01). */
-const ROW =
-  "flex min-h-11 w-full min-w-0 items-center gap-3 px-4 py-3 text-left text-base text-foreground";
-/**
- * An object row (a plant, a species, a wish; SG-LIST-03): its sides and gaps are 8 px (rem steps, so they grow with the text),
- * which leaves the title the width it needs at 200 % text (US-QS-32). The row wraps: when the name keeps less than 96 px beside the
- * trailing element (a badge at 200 % text in a layer), the trailing element moves below the name (US-QS-15, QG-U8).
- */
-const OBJECT_ROW = "flex-wrap gap-2 px-2 py-2.5";
-const FOCUS =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
-const INTERACTIVE = `hover:bg-muted hover:text-foreground ${FOCUS}`;
-
-/**
- * The heading of a group that stays at the top of its scroll region while the group passes (SG-LIST-06): an opaque surface, so
- * the rows do not show through, and a rest position under the next group's heading. `group-data-[sticky=off]/sections` is the
- * region's switch (`useStickyFit`). On a page the heading sticks below the top bar (SG-LIST-02) and, from `md`, below the
- * sticky title row (issue 2797): the shell writes both heights (`--header-clearance`, `--title-clearance`), 0 where there is none.
- */
-const STICKY = "sticky z-10 py-1 group-data-[sticky=off]/sections:static";
-const SURFACE = { page: "bg-background", layer: "bg-card" } as const;
-/** Where the heading sticks: a page below its bars, a layer at the top of its own region. */
-const TOP = {
-  page: "top-[var(--title-clearance,0px)] tall-window:top-[calc(var(--header-clearance,0px)+var(--title-clearance,0px))]",
-  layer: "top-0",
-} as const;
 
 export type GroupedListProps = {
   /** The name of the section; the section is labelled by it. Without a label the group has no name (the sign-out row). */
@@ -147,6 +133,17 @@ export type GroupedRowProps = {
   meta?: ReactNode | undefined;
   /** A value (16 px, tabular) or another trailing element; neutral, never green (SG-COLOR-02). */
   trailing?: ReactNode;
+  /**
+   * A value that fits its row: at the trailing edge, on the line of the name, where the row is at least 18 rem wide; under the
+   * name, on its own small line, where it is narrower (a phone at 200 % text). It is one element in the row, never a copy for
+   * each width, so the row is named by it once (issue 2302). For a settings row (`list`); the chevron stays after it.
+   */
+  value?: ReactNode;
+  /**
+   * The accessible name of the link or button, where it adds a word to the visible text ("Vergleichswerte: ..."). It holds the
+   * whole visible text in its order (WCAG 2.5.3, US-QS-32). Without it the content names the row.
+   */
+  label?: string | undefined;
 };
 
 /**
@@ -166,6 +163,7 @@ export function GroupedRow(props: GroupedRowProps) {
     ROW,
     object && OBJECT_ROW,
     props.dense && "py-2",
+    props.value !== undefined && VALUE_ROW,
     interactive && (warning ? FOCUS : INTERACTIVE),
     props.current && "bg-muted",
     destructive && "text-destructive",
@@ -181,6 +179,7 @@ export function GroupedRow(props: GroupedRowProps) {
       haspopup={props.haspopup}
       expanded={props.expanded}
       current={props.current}
+      label={props.label}
       look={look}
     >
       <RowContent
@@ -188,6 +187,7 @@ export function GroupedRow(props: GroupedRowProps) {
         title={props.title}
         meta={props.meta}
         trailing={props.trailing}
+        value={props.value}
         current={props.current === true}
         destructive={destructive}
         warning={warning}
