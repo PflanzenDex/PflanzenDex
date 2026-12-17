@@ -49,6 +49,8 @@ export function LoadFrame<T>(props: {
   staleTime?: number;
   /** Skeleton that mirrors the page while it loads (DS-52); it must carry the single `role="status"` with `loadingText`. */
   loadingFallback?: ReactNode;
+  /** The skeleton shows at once, without the delay of DS-57: a sheet or pushed page the keeper opened (US-QS-32, SG-STATE-02). */
+  skeletonAtOnce?: boolean;
   /**
    * A shapeless status instead of a skeleton: a centred text without a shape (US-QS-14, D5, issue 1772), held once it has
    * shown. It carries the single `role="status"` itself. Without it and without `loadingFallback` a `PlantLoader` shows.
@@ -75,6 +77,7 @@ export function LoadFrame<T>(props: {
       {...(r.error ? { errorText: r.error.text } : {})}
       onRetry={r.retry}
       skeleton={props.loadingFallback}
+      {...(props.skeletonAtOnce ? { skeletonAtOnce: true } : {})}
       loader={
         props.loadingStatus ?? (
           <PlantLoader label={props.loadingText} size="lg" className="mx-auto my-8 flex" />
