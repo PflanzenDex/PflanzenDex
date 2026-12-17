@@ -5,7 +5,7 @@ import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
 import type { CaughtSpecies } from "@pflanzendex/core";
-import { catchDateText, catchText } from "./collector-card/catch-text";
+import { catchDateText } from "./collector-card/catch-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./collector-card/collector-card.de.json";
 
@@ -28,7 +28,7 @@ export function Chips(props: { chips: readonly string[] }) {
   );
 }
 
-export { catchDateText, catchText };
+export { catchDateText };
 
 /** The layer of one caught species is named after the species: `?sheet=species-<name>` (US-QS-22). */
 export const speciesLayerId = (species: string): string => `species-${species}`;
