@@ -133,15 +133,13 @@ const barTitles = () =>
   );
 
 /**
- * Waits until the shell's bottom navigation is in the document, then for the end of the task that mounted it. React commits
- * the shell, and its layout effects (the bar's element, the title's claim) re-render the frame in the microtasks of that same
- * task; a browser paints only after them, so the bar never shows the navigation without the title (issue 2923). `findByRole`
- * answers from a DOM mutation, between those microtasks, and could read the frame one step early under load; one task later
- * is the first state a keeper can see, and the title assert after it stays as strict as at every other stage.
+ * Waits until the shell's bottom navigation is in the document. The bar's title can arrive after the navigation: the bar's
+ * element and the title's claim re-render the frame in React's own flushes (issue 2923). A DOM-mutation wait such as
+ * `findByRole` answers between those flushes, and a fixed pause after it does not wait for them under load (issue 2938).
+ * So each stage that checks the bar waits for the title itself, with `waitFor`.
  */
 async function shellMounted() {
   await screen.findByRole("navigation", { name: "Navigation unten" });
-  await new Promise((done) => setTimeout(done, 0));
 }
 
 /** The page's own body holds the main column: its status carries the page's loading text (issue 2243, not the generic skeleton). */
@@ -205,20 +203,18 @@ describe("US-QS-32 the start hands over to Freunde and Entdecken in one picture 
         // 2. The check answered and the account loads; the shell's code is still on its way.
         gates.session.open();
         await waitFor(() => expect(accountAsked).toBe(true));
-        await new Promise((done) => setTimeout(done, 20));
-        expect(barTitles()).toEqual([title]);
+        await waitFor(() => expect(barTitles()).toEqual([title]));
         expectPageBody("shell code loading", label);
 
         // 3. The shell is mounted; its route table is still on its way.
         gates.shell.open();
         await shellMounted();
-        expect(barTitles()).toEqual([title]);
+        await waitFor(() => expect(barTitles()).toEqual([title]));
         expectPageBody("routes loading", label);
 
         // 4. The routes are in; the page's code is still held, so the route's own skeleton holds the title and the body.
         gates.routes.open();
-        await new Promise((done) => setTimeout(done, 50));
-        expect(barTitles()).toEqual([title]);
+        await waitFor(() => expect(barTitles()).toEqual([title]));
         expectPageBody("route skeleton", label);
       } finally {
         end();
@@ -250,20 +246,18 @@ describe("US-QS-32 the start hands over to Heute in one picture (SG-STATE-02, is
       // 2. The check answered and the account loads; the shell's code is still on its way.
       gates.session.open();
       await waitFor(() => expect(accountAsked).toBe(true));
-      await new Promise((done) => setTimeout(done, 20));
-      expect(barTitles()).toEqual(["Heute"]);
+      await waitFor(() => expect(barTitles()).toEqual(["Heute"]));
       expectMainHoldsSomething("shell code loading");
 
       // 3. The shell is mounted; its route table is still on its way: the route's fallback holds the title and the body.
       gates.shell.open();
       await shellMounted();
-      expect(barTitles()).toEqual(["Heute"]);
+      await waitFor(() => expect(barTitles()).toEqual(["Heute"]));
       expectMainHoldsSomething("routes loading");
 
       // 4. The routes are in: "Heute" is the address, its code is still on its way (the route's skeleton of Heute).
       gates.routes.open();
-      await new Promise((done) => setTimeout(done, 50));
-      expect(barTitles()).toEqual(["Heute"]);
+      await waitFor(() => expect(barTitles()).toEqual(["Heute"]));
       expectMainHoldsSomething("Heute loading");
 
       // 5. The code of "Heute" is in: its content replaces the skeleton, the title stays in the bar.
@@ -321,22 +315,22 @@ describe("US-QS-32 the start hands over to Heute in one picture (SG-STATE-02, is
       // 2. The code is exchanged, the address goes back to "/" and the account loads; the shell's code is still on its way.
       gates.callback.open();
       await waitFor(() => expect(accountAsked).toBe(true));
-      await new Promise((done) => setTimeout(done, 20));
-      expect(window.location.search).toBe("");
-      expect(barTitles()).toEqual(["Heute"]);
+      await waitFor(() => {
+        expect(window.location.search).toBe("");
+        expect(barTitles()).toEqual(["Heute"]);
+      });
       expectMainHoldsSomething("account loaded, shell code loading");
 
       // 3. The shell is mounted; its route table is still on its way: the route's fallback holds the title and the body.
       gates.shell.open();
       await shellMounted();
-      expect(barTitles()).toEqual(["Heute"]);
+      await waitFor(() => expect(barTitles()).toEqual(["Heute"]));
       expectMainHoldsSomething("routes loading");
 
       // 4. The routes are in: "/" redirects to "Heute"; the code of "Heute" is still on its way (its skeleton holds the main).
       gates.routes.open();
       await waitFor(() => expect(window.location.pathname).toBe("/today"));
-      await new Promise((done) => setTimeout(done, 50));
-      expect(barTitles()).toEqual(["Heute"]);
+      await waitFor(() => expect(barTitles()).toEqual(["Heute"]));
       expectMainHoldsSomething("Heute loading");
 
       // 5. The code of "Heute" is in: its content replaces the skeleton, the title stays in the bar.
