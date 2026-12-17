@@ -1,7 +1,6 @@
-import type { ReactNode } from "react";
 import { ObjectRow } from "@/shared/lists/object-row/object-row";
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
-import { germanNameOf, SCIENTIFIC } from "@/shared/species-name/species-name";
+import { familyOf, speciesLines } from "@/shared/species-name/species-name.lines";
 import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
@@ -35,33 +34,19 @@ export { catchDateText, catchText };
 export const speciesLayerId = (species: string): string => `species-${species}`;
 
 /**
- * The title and the meta line of a caught species (US-QS-22, SG-TYPE-08): the German name, upright, where the catalog has
- * one, else the scientific name in italics. With a German name the scientific name leads the meta line, before the catch
- * date. No name is invented where the catalog has none (P-08).
+ * One caught species as an object row (US-QS-22, US-QS-32, SG-LIST-03, FX-35 step 5): the drawn placeholder (CaughtSpecies
+ * has no photo, P-08), the name and one meta line. The meta line is the scientific name, then the family (`speciesLines`,
+ * SG-TYPE-08); the catch date is on the species layer, not on the row (owner decision 2026-12-15, issue 1912). Under the
+ * heading of a family (`showFamily` false) the family is not repeated. Choosing the row opens the species in its layer. The
+ * wrapper keeps the `data-species` hook of the lists and their tests.
  */
-function speciesLines(c: CaughtSpecies): { title: ReactNode; meta: ReactNode } {
-  const german = germanNameOf(c.species, c.germanName);
-  const date = catchText(c.caughtDate);
-  if (german === null) return { title: <i className={SCIENTIFIC}>{c.species}</i>, meta: date };
-  return {
-    title: german,
-    meta: (
-      <>
-        <i className={SCIENTIFIC}>{c.species}</i>
-        {` · ${date}`}
-      </>
-    ),
-  };
-}
-
-/**
- * One caught species as an object row (US-QS-22, US-QS-32, FX-35 step 5): the drawn placeholder (CaughtSpecies has no
- * photo, P-08), the name and the catch date. Choosing the row opens the species in its layer. The wrapper keeps the
- * `data-species` hook of the lists and their tests.
- */
-export function SpeciesRow({ c }: { c: CaughtSpecies }) {
+export function SpeciesRow({ c, showFamily = true }: { c: CaughtSpecies; showFamily?: boolean }) {
   const { openLayer, open } = useLayer(speciesLayerId(c.species));
-  const { title, meta } = speciesLines(c);
+  const { title, meta } = speciesLines(
+    c.species,
+    c.germanName,
+    showFamily ? familyOf(c.familyGerman, c.familyLatin) : null,
+  );
   return (
     <div data-species={c.species}>
       <ObjectRow

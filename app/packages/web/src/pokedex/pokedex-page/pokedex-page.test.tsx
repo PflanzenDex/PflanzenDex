@@ -375,28 +375,40 @@ describe("US-POK-10 · US-POK-11 the progress with the tree of the server", () =
   });
 });
 
-describe("US-POK-07 catch date on the card", () => {
-  it("US-POK-07 an exact date reads 'gefangen TT.MM.JJJJ', a creation date reads '≈ TT.MM.JJJJ'", async () => {
+describe("US-POK-07 catch date in the details of the species", () => {
+  /** The value of the row "Gefangen am" in the layer of one species (US-QS-32, F-0218). */
+  const caughtOn = async (species: string) => {
+    view(<PokedexPage api="http://api" token={token} />, `/?sheet=species-${species}`);
+    const layer = await screen.findByRole("dialog", { name: species });
+    return plain(within(layer).getByText("Gefangen am").closest("li")?.textContent);
+  };
+
+  it("US-POK-07 an exact date reads 'TT.MM.JJJJ', a creation date reads '≈ TT.MM.JJJJ'", async () => {
     fakeServer(() => response(200, { ownership: { caught, unidentified: [] } }));
-    view(<PokedexPage api="http://api" token={token} />);
-    expect(await screen.findByText("gefangen 05.03.2026")).toBeTruthy();
-    expect(screen.getByText("gefangen ≈ 01.09.2026")).toBeTruthy();
+    expect(await caughtOn("Citrus limon")).toBe("Gefangen am 05.03.2026");
+    cleanup();
+    expect(await caughtOn("Opuntia microdasys")).toBe("Gefangen am ≈ 01.09.2026");
   });
 
-  it("US-POK-07 a back-dated catch date (FR-BES-04) reads 'gefangen 03.02.2022', not '≈'", async () => {
+  it("US-POK-07 a back-dated catch date (FR-BES-04) reads '03.02.2022', not '≈'", async () => {
     const backDated = { ...lemon, caughtDate: { date: "2022-02-03", source: "caught_at" } };
     fakeServer(() => response(200, { ownership: { caught: [backDated], unidentified: [] } }));
-    view(<PokedexPage api="http://api" token={token} />);
-    expect(await screen.findByText("gefangen 03.02.2022")).toBeTruthy();
-    expect(screen.queryByText(/≈/)).toBeNull();
+    expect(await caughtOn("Citrus limon")).toBe("Gefangen am 03.02.2022");
   });
 
-  it("US-POK-07 without a date the card says 'Datum unbekannt', never a made-up date (P-08)", async () => {
+  it("US-POK-07 without a date the details say 'unbekannt', never a made-up date (P-08)", async () => {
     const unknown = { ...lemon, caughtDate: { date: null, source: "unknown" } };
     fakeServer(() => response(200, { ownership: { caught: [unknown], unidentified: [] } }));
+    expect(await caughtOn("Citrus limon")).toBe("Gefangen am unbekannt");
+  });
+
+  it("US-QS-32 SG-LIST-03 the row of the list shows no catch date: the meta line is the species, one line (issue 1912)", async () => {
+    fakeServer(() => response(200, { ownership: { caught, unidentified: [] } }));
     view(<PokedexPage api="http://api" token={token} />);
-    expect(await screen.findByText("Datum unbekannt")).toBeTruthy();
-    expect(screen.queryByText(/gefangen \d/)).toBeNull();
+    const entries = within(
+      await screen.findByRole("list", { name: "Gefangene Arten" }),
+    ).getAllByRole("listitem");
+    for (const entry of entries) expect(entry.textContent).not.toMatch(/gefangen|Datum/);
   });
 
   it("US-POK-07 the request carries the time zone of the profile (NFR-08, US-ACC-02)", async () => {

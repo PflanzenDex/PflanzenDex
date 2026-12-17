@@ -3,7 +3,7 @@ import { zoneLabel } from "@pflanzendex/core";
 import { ObjectRow } from "@/shared/lists/object-row/object-row";
 import { useObjectPhoto } from "@/shared/lists/object-row/use-object-photo";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
-import { germanNameOf, SCIENTIFIC } from "@/shared/species-name/species-name";
+import { speciesLines } from "@/shared/species-name/species-name.lines";
 import { wishAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -23,12 +23,6 @@ function storedPicturePath(c: Candidate): string | undefined {
     : undefined;
 }
 
-/** The title: the German name upright; without one the scientific name in italics, once (SG-TYPE-08, Q-76). No rank number in it (F-0161). */
-function titleOf(c: Candidate) {
-  const german = germanNameOf(c.name, c.german);
-  return german ?? <i className={SCIENTIFIC}>{c.name}</i>;
-}
-
 /**
  * The line that says why the wish stands where it stands (F-0161, F-0162, P-09): the zone and the room in it. The thinnest
  * zone has "am meisten Platz", a zone as full as all the others says so; any other zone shows its stock, which is a fact and no
@@ -41,22 +35,6 @@ export function reasonOf(c: Candidate): string {
   if (c.priority.kind === "thinnest") return `${zone} · ${t("row.reason.thinnest")}`;
   if (c.priority.kind === "tie") return `${zone} · ${t("row.reason.tie")}`;
   return c.zoneText;
-}
-
-/**
- * The meta line: the reason of the rank; with a German name the scientific name leads it, so the name reads in the order it
- * shows (WCAG 2.5.3, US-QS-32).
- */
-function metaOf(c: Candidate, duplicate: boolean) {
-  // Another wish has the same name once folded: the row says so, and the page of the wish has the way to repair it (FR-WUN-06).
-  const reason = duplicate ? `${reasonOf(c)} · ${t("row.duplicate")}` : reasonOf(c);
-  if (germanNameOf(c.name, c.german) === null) return reason;
-  return (
-    <>
-      <i className={SCIENTIFIC}>{c.name}</i>
-      {` · ${reason}`}
-    </>
-  );
 }
 
 /**
@@ -74,13 +52,21 @@ export function WishRow(props: {
 }) {
   const { c, access } = props;
   const [ref, src] = useObjectPhoto(access, storedPicturePath(c));
+  // The name by the one rule of SG-TYPE-08 (`speciesLines`), then the reason of the rank. Another wish has the same name once
+  // folded: the row says so, and the page of the wish has the way to repair it (FR-WUN-06).
+  const { title, meta } = speciesLines(
+    c.name,
+    c.german,
+    reasonOf(c),
+    props.duplicate === true ? t("row.duplicate") : null,
+  );
   return (
     <div data-priority={c.priority.kind} className="min-w-0">
       <ObjectRow
         rootRef={ref}
         src={src}
-        title={titleOf(c)}
-        meta={metaOf(c, props.duplicate === true)}
+        title={title}
+        meta={meta}
         to={wishAddress(c.id)}
         linkState={pushedState()}
       />

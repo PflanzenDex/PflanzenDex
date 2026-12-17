@@ -155,7 +155,7 @@ function Families(props: { result: ReturnType<typeof browsePokedex>; level: 2 | 
         pageSize: 20,
         getKey: (c) => c.species,
         listClassName: OBJECT_GROUP,
-        renderItem: (c) => <SpeciesRow c={c} />,
+        renderItem: (c) => <SpeciesRow c={c} showFamily={false} />,
       }}
     />
   );
