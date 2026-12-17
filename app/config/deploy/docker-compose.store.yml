@@ -56,7 +56,7 @@ services:
         max-file: "3"
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
-    image: ghcr.io/pflanzendex/pflanzendex-api:${IMAGE_TAG:?IMAGE_TAG is missing}
+    image: ghcr.io/pflanzendex/pflanzendex-api:${IMAGE_TAG_API:?IMAGE_TAG_API is missing}
     restart: "no"
     working_dir: /srv/app/packages/api
     command: ["node", "dist/ensure-bucket-cli.mjs"]
