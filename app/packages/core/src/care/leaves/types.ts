@@ -34,7 +34,7 @@ export type LeafValues = Omit<LeafRow, "id" | "createdAt">;
 /** The read of one plant's leaves: the count, the comparison and the leaves newest first, for one keeper (P-04). */
 export interface LeafLogView {
   readonly specimenId: string;
-  /** True while the keeper switch is off: the view then holds no leaves, and the stored rows stay (P-12, P-10). */
+  /** True while the keeper switch is off: the view still holds the logged leaves, read only; writes are refused (P-12, P-10, US-ONB-09). */
   readonly keeperOff: boolean;
   readonly count: number;
   readonly comparison: LeafComparison | null;

@@ -32,7 +32,10 @@ beforeAll(() => {
   Element.prototype.setPointerCapture ??= () => undefined;
   Element.prototype.releasePointerCapture ??= () => undefined;
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const card = (extra: Partial<SpecimenCard> = {}): SpecimenCard => ({
   id: "e1",
@@ -677,7 +680,11 @@ describe("US-QS-32 · F-0045 the photo opens in the viewer of the app, not in a 
     setViewportWidth(360);
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => new Response(new Blob(["x"], { type: "image/webp" }))),
+      vi.fn(async (url: RequestInfo | URL) =>
+        String(url).includes("/repot-plan")
+          ? Response.json({ error: { code: "x.y" } }, { status: 500 })
+          : new Response(new Blob(["x"], { type: "image/webp" })),
+      ),
     );
     URL.createObjectURL = vi.fn(() => "blob:photo");
     show([card({ photo: { url: "/photos/p1", date: "2026-10-01" } as never })]);
@@ -724,7 +731,12 @@ describe("US-BES-18 · US-BES-19 · SG-NAV-05 the chevron of a sub-page goes to 
   const quiet = () =>
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => Response.json({ id: "e1", notes: null })),
+      vi.fn(async (url: RequestInfo | URL) =>
+        // The repot facts of "Überblick" read the plan; here it is not available (US-ONB-09), the page needs no more.
+        String(url).includes("/repot-plan")
+          ? Response.json({ error: { code: "x.y" } }, { status: 500 })
+          : Response.json({ id: "e1", notes: null }),
+      ),
     );
   const chevron = () => screen.findByRole("button", { name: "Zurück zu Aloe" });
 

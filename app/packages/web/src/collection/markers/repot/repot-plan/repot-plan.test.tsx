@@ -387,6 +387,32 @@ describe("US-BES-19 the plant layer shows the repot plan as the part Umtopfen of
     expect(sectionsOf()).toEqual(["Pflegeprofil"]);
   });
 
+  it("US-ONB-09 · P-12 with the repot planner switched off the Überblick still shows the last repot and the pot, read only", async () => {
+    fakeRepotServer({
+      plan: {
+        hidden: true,
+        lastRepot: "2026-03-05",
+        currentPot: { id: "t1", name: "Terrakotta", diameterCm: 12 },
+      },
+    });
+    renderCollection();
+    await openPlant("Bogenhanf");
+    expect(await screen.findByText("Zuletzt umgetopft: 05.03.2026")).toBeTruthy();
+    expect(screen.getByText(/^Topf: Terrakotta/)).toBeTruthy();
+  });
+
+  it("US-ONB-09 · P-08 a plant never repotted says unbekannt, with the switch on or off", async () => {
+    for (const hidden of [false, true]) {
+      fakeRepotServer({ plan: { hidden, lastRepot: null, currentPot: null } });
+      renderCollection();
+      await openPlant("Bogenhanf");
+      expect(await screen.findByText("Zuletzt umgetopft: unbekannt")).toBeTruthy();
+      expect(screen.getByText("Topf: unbekannt")).toBeTruthy();
+      cleanup();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("US-QS-32 · #1889 the anchor of Umtopfen exists only while the section does: a plan that is off leaves no empty cell and no gap in the tab", async () => {
     fakeRepotServer({ plan: { hidden: true } });
     renderCollection();

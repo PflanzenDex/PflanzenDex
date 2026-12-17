@@ -53,6 +53,7 @@ const repotPlan = {
   equipmentOff: true,
   freePots: [],
   currentPot: null,
+  lastRepot: null,
 };
 /** The marker field, by its label (the form and the field share the word). */
 const MARKER_FIELD = /^Kennzeichen(?: \(optional\))?$/;

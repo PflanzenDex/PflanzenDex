@@ -53,10 +53,11 @@ describe("US-WAC-07 the leaves of a plant", () => {
     expect(await view(anna, "00000000-0000-4000-8000-0000000000ff")).toBeNull();
   });
 
-  it("US-WAC-07 with the keeper switch off no leaves are shown, the stored rows stay and return when on (P-12, P-10)", async () => {
+  it("US-ONB-09 US-WAC-07 with the keeper switch off the logged leaves stay in the view, flagged as off (P-12, P-10)", async () => {
     await row({ date: "2026-10-01", lengthMm: 20, widthMm: null, note: null });
     switchedOff = true;
-    expect(await view()).toMatchObject({ keeperOff: true, count: 0, comparison: null, leaves: [] });
+    expect(await view()).toMatchObject({ keeperOff: true, count: 1 });
+    expect((await view())?.leaves).toHaveLength(1);
     expect(leaves.rows).toHaveLength(1);
     switchedOff = false;
     expect(await view()).toMatchObject({ keeperOff: false, count: 1 });

@@ -126,12 +126,28 @@ describe("US-WAC-07 the course of a plant: the switch Messungen | Blätter", () 
     expect(screen.queryByText("Neuer Trieb")).toBeNull();
   });
 
-  it("US-WAC-07 with the keeper switch off there is no switch, and the measurements show as before", async () => {
+  it("US-ONB-09 US-WAC-07 with the keeper switch off and leaves logged the switch stays and the leaves are read only", async () => {
     stubApi();
     show("/collection?course=leaves", false);
+    expect(await screen.findByRole("group", { name: GROUP })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Neue Blätter" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Neues Blatt" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Blatt entfernen/ })).toBeNull();
+  });
+
+  it("US-ONB-09 with the keeper switch off and no leaf logged only the measurements show", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (url) => {
+        const path = new URL(String(url)).pathname;
+        if (path === "/specimens/e1/measurements")
+          return json({ specimenId: "e1", measurements: [measurement] });
+        return json({ ...leafView, keeperOff: true, count: 0, leaves: [] });
+      }),
+    );
+    show("/collection?course=leaves", false);
     expect(await screen.findByText("Neuer Trieb")).toBeTruthy();
+    await new Promise((resolve) => setTimeout(resolve, 20));
     expect(screen.queryByRole("group", { name: GROUP })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Blätter" })).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Neue Blätter" })).toBeNull();
   });
 });

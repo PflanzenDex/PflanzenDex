@@ -22,12 +22,12 @@ type Props = { api: string; token: Token; specimenId: string };
 /**
  * "Neue Blätter" in the tab "Verlauf" of a plant (US-WAC-07): the count, the comparison of the newest leaf, the last
  * leaves newest first in pages, a quick "Neues Blatt" with today's date, and the details (date, sizes, note) in a form.
- * Without leaves it says what to do next (P-09). With the keeper switch off nothing shows at all (P-12).
+ * Without leaves it says what to do next (P-09). With the keeper switch off the logged leaves stay readable, without
+ * "Neues Blatt", the form and the removal: recorded facts stay visible, only the writes go (P-12, US-ONB-09).
  */
 export function PlantLeaves(props: Props) {
   const on = useFeature("leaf_log");
-  if (!on) return null;
-  return <LeafLog {...props} />;
+  return <LeafLog {...props} readOnly={!on} />;
 }
 
 /** Two equal columns, both 48 px high, no wrap at 360 px (US-WAC-07); neither is filled: the layer has one filled action (US-QS-15). */
@@ -53,7 +53,7 @@ function NewLeafButtons(props: { busy: boolean; onQuick: () => void; onDetails: 
   );
 }
 
-function LeafLog({ api, token, specimenId }: Props) {
+function LeafLog({ api, token, specimenId, readOnly }: Props & { readOnly: boolean }) {
   const key = useMemo(() => ["care", "leaves", specimenId], [specimenId]);
   const invalidate = useInvalidate(key);
   const writes = useLeafWrites(api, token, specimenId, invalidate);
@@ -72,11 +72,13 @@ function LeafLog({ api, token, specimenId }: Props) {
       <h3 id="leaf-heading" className="sr-only">
         {t("heading")}
       </h3>
-      <NewLeafButtons
-        busy={writes.busy}
-        onQuick={() => void quick()}
-        onDetails={() => setFormOpen(true)}
-      />
+      {readOnly ? null : (
+        <NewLeafButtons
+          busy={writes.busy}
+          onQuick={() => void quick()}
+          onDetails={() => setFormOpen(true)}
+        />
+      )}
       {refusal && <RefusalAlert error={refusal} />}
       <LoadFrame
         queryKey={key}
@@ -89,19 +91,22 @@ function LeafLog({ api, token, specimenId }: Props) {
           <LeafList
             view={view}
             busy={writes.busy}
+            readOnly={readOnly}
             onRemove={(row, index) => void removal.remove(row, index)}
             removal={removal}
           />
         )}
       </LoadFrame>
-      <ResponsiveModal
-        title={t("form.title")}
-        closeLabel={t("form.close")}
-        open={formOpen}
-        onOpenChange={setFormOpen}
-      >
-        <LeafForm today={today} onSend={writes.send} onSaved={() => setFormOpen(false)} />
-      </ResponsiveModal>
+      {readOnly ? null : (
+        <ResponsiveModal
+          title={t("form.title")}
+          closeLabel={t("form.close")}
+          open={formOpen}
+          onOpenChange={setFormOpen}
+        >
+          <LeafForm today={today} onSend={writes.send} onSaved={() => setFormOpen(false)} />
+        </ResponsiveModal>
+      )}
     </section>
   );
 }

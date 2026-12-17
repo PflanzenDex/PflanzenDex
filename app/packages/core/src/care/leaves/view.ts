@@ -13,7 +13,8 @@ export interface LeafLogDependencies {
 
 /**
  * The leaves of one plant of the keeper (US-WAC-07). A foreign or unknown plant gives `null`, so the answer looks the
- * same for both (P-04). With the keeper switch off the view holds no leaves, and the stored rows stay (P-12, P-10).
+ * same for both (P-04). With the keeper switch off the view still holds the logged leaves, flagged `keeperOff`: they are
+ * recorded facts and stay readable; only writes are refused (P-12, P-10, US-ONB-09).
  */
 export async function leafLogView(
   deps: LeafLogDependencies,
@@ -22,12 +23,11 @@ export async function leafLogView(
 ): Promise<LeafLogView | null> {
   const specimen = await deps.specimens.find(userId, specimenId);
   if (!specimen) return null;
-  if (await deps.keeperOff(userId))
-    return { specimenId: specimen.id, keeperOff: true, count: 0, comparison: null, leaves: [] };
+  const keeperOff = await deps.keeperOff(userId);
   const leaves = await deps.leaves.list(userId, specimen.id);
   return {
     specimenId: specimen.id,
-    keeperOff: false,
+    keeperOff,
     count: leaves.length,
     comparison: compareLeaves(leaves),
     leaves,

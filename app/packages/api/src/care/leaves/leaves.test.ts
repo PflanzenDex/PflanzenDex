@@ -181,15 +181,24 @@ describe("US-WAC-07 the leaf log through the API", () => {
     expect(r).toMatchObject({ status: 400, body: { error: { code: "idempotency.key_missing" } } });
   });
 
-  it("US-WAC-07 with the keeper switch off the list is empty, writes are refused and the rows return when on (P-12, P-10)", async () => {
+  it("US-ONB-09 US-WAC-07 with the keeper switch off the list stays readable, writes are refused (P-12, P-10)", async () => {
     const plant = await newPlant(subA, "Schalter");
     await leaf(subA, plant, { lengthMm: 18 });
     expect((await switchLeafLog(subA, false)).status).toBe(200);
     expect(await call(subA, "GET", `/specimens/${plant}/leaves`)).toMatchObject({
       status: 200,
-      body: { keeperOff: true, count: 0, comparison: null, leaves: [] },
+      body: { keeperOff: true, count: 1, leaves: [{ lengthMm: 18 }] },
     });
     expect(await leaf(subA, plant, {})).toMatchObject({
+      status: 409,
+      body: { error: { code: "onboarding.keeper_off" } },
+    });
+    const logged = (await call(subA, "GET", `/specimens/${plant}/leaves`)).body as {
+      leaves: { id: string }[];
+    };
+    expect(
+      await call(subA, "DELETE", `/specimens/${plant}/leaves/${logged.leaves[0]?.id}`),
+    ).toMatchObject({
       status: 409,
       body: { error: { code: "onboarding.keeper_off" } },
     });

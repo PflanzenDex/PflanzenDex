@@ -20,6 +20,8 @@ const countText = (n: number): string => (n === 1 ? t("countOne") : t("count", {
 export function LeafList(props: {
   view: LeafLogView;
   busy: boolean;
+  /** The keeper switch is off: the leaves are shown without the removal (P-12, US-ONB-09). */
+  readOnly: boolean;
   onRemove: (row: Leaf, index: number) => void;
   removal: Removal;
 }) {
@@ -45,6 +47,7 @@ export function LeafList(props: {
           <LeafRow
             row={leaf}
             busy={props.busy}
+            readOnly={props.readOnly}
             onRemove={() => props.onRemove(leaf, index)}
             comparison={index === 0 ? view.comparison : null}
             held={

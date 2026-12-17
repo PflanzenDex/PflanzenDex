@@ -234,7 +234,7 @@ describe("US-BES-19 the repot plan through the API (FR-BES-27, P-08)", () => {
     await admin.query("delete from account where subject = $1", [owner]);
   });
 
-  it("US-BES-19, P-12: while the keeper switch repot_planner is off the plan hides the hints, the observations and the pots", async () => {
+  it("US-ONB-09, US-BES-19, P-12: while the keeper switch repot_planner is off the plan drops the hints, the observations and the free pots, and keeps the current pot and the last repot", async () => {
     const owner = `bes19p-${randomUUID()}`;
     await call(owner, "GET", "/specimens");
     const id = await plant(owner);
@@ -243,14 +243,23 @@ describe("US-BES-19 the repot plan through the API (FR-BES-27, P-08)", () => {
       ticked: true,
       timeZone: "Europe/Berlin",
     });
-    await pot(owner, "Verborgen", 12);
+    const sitting = await pot(owner, "Verborgen", 12);
+    await pot(owner, "Frei", 14);
+    expect((await repotWithPot(owner, id, sitting, "2026-11-05")).status).toBe(200);
     await admin.query(
       `insert into account_keeper_switch (account_id, feature, enabled, changed_on)
        select id, 'repot_planner', false, '2026-11-07' from account where subject = $1`,
       [owner],
     );
     const hidden = await plan(owner, id);
-    expect(hidden.body).toMatchObject({ hidden: true, hints: [], freePots: [] });
+    expect(hidden.body).toMatchObject({
+      hidden: true,
+      hints: [],
+      seasonAdvice: null,
+      freePots: [],
+      lastRepot: "2026-11-05",
+      currentPot: { id: sitting, name: "Verborgen", diameterCm: 12 },
+    });
     await admin.query("delete from account where subject = $1", [owner]);
   });
 

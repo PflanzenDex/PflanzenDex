@@ -14,6 +14,7 @@ import type {
 import table from "../../plant-layers/plant-layers.de.json";
 import { PlantCareTab } from "../../plant-layers/plant-layer/plant-care-tab/plant-care-tab";
 import { PlantLocation } from "../../plant-layers/plant-layer/plant-location/plant-location";
+import { RepotFacts } from "../../../markers/repot/repot-plan/repot-facts/repot-facts";
 import { PlantOverview } from "../../plant-layers/plant-layer/plant-overview/plant-overview";
 import type { SlotPart } from "../../plant-layers/plant-layer/plant-layer.skeleton";
 import { HistoryTab, Slot } from "../../plant-layers/plant-layer/plant-layer.slot";
@@ -74,6 +75,7 @@ export function plantTabs(p: PlantPageProps, tab: ReturnType<typeof usePlantTab>
         card={card}
         access={p.photoAccess}
         growth={opensPage && growthLine ? <GrowthLink>{growthLine}</GrowthLink> : growthLine}
+        facts={<RepotFacts card={card} access={p.photoAccess} />}
         onTreat={() => tab.choose("pflege")}
       />
     ),
