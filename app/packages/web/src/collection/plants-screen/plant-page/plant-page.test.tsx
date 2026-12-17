@@ -532,19 +532,37 @@ describe("US-QS-32 · P-10 a location is sent from the page; a refusal shows at 
 });
 
 describe("US-QS-32 · SG-HEAD-04 · SG-NAV-09 a plant that is read or cannot be read keeps its page", () => {
-  it("US-QS-32 · SG-NAV-09 an unknown plant keeps its address, has one h1 and its way back, and says why", async () => {
+  it("US-QS-32 · SG-NAV-09 · P-10 a direct link to a well-formed id that names no plant shows the not-found page with its address, one h1 and the way back, no retry", async () => {
+    setViewportWidth(360);
+    const unknown = "/collection/plant/00000000-0000-4000-8000-000000000000";
+    const fetcher = vi.fn(async () =>
+      Response.json({ error: { code: "specimen.not_found", text: "raw" } }, { status: 404 }),
+    );
+    vi.stubGlobal("fetch", fetcher);
+    show([card()], {}, unknown);
+    expect(await screen.findByText("Diese Pflanze gibt es nicht in deiner Sammlung")).toBeTruthy();
+    expect(fetcher).toHaveBeenCalledOnce();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(address()).toBe(unknown);
+    expect(screen.queryByText(ERROR_TEXTS["specimen.not_found"])).toBeNull();
+    expect(screen.queryByRole("button", { name: "Erneut versuchen" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Zurück zur Sammlung" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Zur Sammlung" }));
+    expect(address()).toBe(LIST);
+    vi.unstubAllGlobals();
+  });
+
+  it("US-QS-32 · SG-NAV-09 · P-10 a read that fails for another reason keeps the error and its retry: only an answer 'not found' names no plant", async () => {
     setViewportWidth(360);
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
-        Response.json({ error: { code: "specimen.not_found", text: "raw" } }, { status: 404 }),
+        Response.json({ error: { code: "server.error", text: "raw" } }, { status: 500 }),
       ),
     );
-    show([card()], {}, "/collection/plant/nobody");
-    expect(await screen.findByText(ERROR_TEXTS["specimen.not_found"])).toBeTruthy();
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(address()).toBe("/collection/plant/nobody");
-    expect(screen.getByRole("button", { name: "Zurück zur Sammlung" })).toBeTruthy();
+    show([card()], {}, "/collection/plant/00000000-0000-4000-8000-000000000000");
+    expect(await screen.findByRole("button", { name: "Erneut versuchen" })).toBeTruthy();
+    expect(screen.queryByText("Diese Pflanze gibt es nicht in deiner Sammlung")).toBeNull();
     vi.unstubAllGlobals();
   });
 

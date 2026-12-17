@@ -43,6 +43,9 @@ const NO_NOTE: PlantNote = () => null;
 
 type Back = { label: string; onBack: () => void };
 
+/** The code of the read that finds no plant of the keeper for an id: unknown, foreign or archived (the API answers 404). */
+const PLANT_NOT_FOUND = "specimen.not_found";
+
 /**
  * One plant as a page of the Sammlung (US-QS-23, US-QS-32, SG-NAV-04, FX-41.2): the name as its one heading with the chevron
  * back to the list, the menu "Mehr" in the bar, the quick actions "Messen", "Gießen" and "Foto" at its top (SG-SHEET-08), the
@@ -102,9 +105,30 @@ function PlantView(props: PlantPageProps & { note: PlantNote; back: Back }) {
   );
 }
 
-/** The page of a plant that is being read, or could not be read: its heading, its way back and the state (P-10, SG-NAV-09). */
+/**
+ * The page of an address that names no plant (an id that does not decode, or a well-formed id that no plant of the keeper has):
+ * it keeps its address, says why and leads back (SG-NAV-09, P-09, P-10).
+ */
+function MissingPlant(props: { back: Back }) {
+  return (
+    <FullView title={t("title")} back={props.back}>
+      <EmptyState
+        variant="error"
+        level={2}
+        title={t("notFound")}
+        action={{ label: t("notFound.action"), onClick: props.back.onBack }}
+      />
+    </FullView>
+  );
+}
+
+/**
+ * The page of a plant that is being read, or could not be read: its heading, its way back and the state (P-10, SG-NAV-09).
+ * "Not found" is no failure to retry (unknown, foreign or archived, one answer for all, P-05): the plant is not there.
+ */
 function UnreadPlant(props: { back: Back; direct: ReturnType<typeof usePlantRead>["direct"] }) {
   const { direct } = props;
+  if (direct.error?.code === PLANT_NOT_FOUND) return <MissingPlant back={props.back} />;
   return (
     <FullView title={t("title")} back={props.back}>
       <RequestState
@@ -139,23 +163,6 @@ function SubPage(props: {
   return <Page card={props.card} access={props.access} back={back} />;
 }
 
-/**
- * The page of an address that names no plant (an id that does not decode): it keeps its address, says why and leads back, and
- * asks nothing of the server (SG-NAV-09, P-09, P-10).
- */
-function MissingPlant(props: { back: Back }) {
-  return (
-    <FullView title={t("title")} back={props.back}>
-      <EmptyState
-        variant="error"
-        level={2}
-        title={t("notFound")}
-        action={{ label: t("notFound.action"), onClick: props.back.onBack }}
-      />
-    </FullView>
-  );
-}
-
 /** The page of a plant that is read by its id: the plant, or its sub-page, or the state of a read that is pending or failed. */
 function ReadPlant(
   props: Omit<PlantPageProps, "card"> & Pick<LayerProps, "cards"> & { id: string; back: Back },
@@ -181,7 +188,8 @@ function ReadPlant(
 
 /**
  * The page of the plant `id` (`/collection/plant/<id>`), or one of its sub-pages: the notes and the observations (`?page=`).
- * An empty `id` is an address whose id does not decode (`usePlantPageId`): the page says the plant is not there.
+ * An empty `id` is an address whose id does not decode (`usePlantPageId`): the page says the plant is not there without a
+ * request; a well-formed id that names no plant of the keeper ends in the same page after the read.
  */
 export function PlantPage(
   props: Omit<PlantPageProps, "card"> & Pick<LayerProps, "cards"> & { id: string },
