@@ -324,6 +324,25 @@ describe("species catalog and review status (TE-08)", () => {
     expect(listed).not.toContain(noEpithet.latinName);
   });
 
+  it("US-POK-03 the synonyms of the taxonomy build come from approved species only, by their Latin name", async () => {
+    const synonym = name("Aloe altname ");
+    const approved = await create(anna, values(name("Aloe mit synonym "), { synonyms: [synonym] }));
+    await approve(approved.id);
+    const proposal = await create(
+      anna,
+      values(name("Aloe vorschlag-syn "), { synonyms: [name("Aloe vorschlag-alt ")] }),
+    );
+    const cultivar = await create(
+      anna,
+      values(name("Aloe sorte-syn "), { cultivar: "Gelb", synonyms: [name("Aloe sorte-alt ")] }),
+    );
+    await approve(cultivar.id);
+    const synonyms = await species.approvedSynonyms();
+    expect(synonyms.get(approved.latinName)).toEqual([synonym]);
+    expect(synonyms.has(proposal.latinName)).toBe(false);
+    expect(synonyms.has(cultivar.latinName)).toBe(false);
+  });
+
   it("US-BES-10 Q-164 the near-spelling candidates are approved species inside the length window, no proposals", async () => {
     const approved = await create(anna, values(name("Aloe nahe ")));
     await approve(approved.id);

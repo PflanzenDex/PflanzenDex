@@ -286,3 +286,116 @@ describe("US-POK-03 taxonomy build", () => {
     expect(!r.ok && r.error.code).toBe("source.response_invalid");
   });
 });
+
+// US-POK-03: a catalog name that OpenTree does not know is looked up under its synonyms (the names the catalog holds for
+// the same species). The answers are keyed by the name that was asked; any other name gets no match.
+const tnrsNamesOf = (r: SourceRequest) => (r.body as { names: string[] }).names;
+const tnrsKnowing =
+  (known: Record<string, unknown>): Handler =>
+  (r) =>
+    r.path === "/tnrs/match_names"
+      ? ok(
+          found("opentree", {
+            results: tnrsNamesOf(r).map((name) => known[name] ?? { name, matches: [] }),
+          }),
+        )
+      : undefined;
+const tnrsCalls = (seen: SourceRequest[]) =>
+  seen.filter((r) => r.path === "/tnrs/match_names").map(tnrsNamesOf);
+const genusOnly = (name: string) => match(name, "genus");
+
+describe("US-POK-03 taxonomy build synonym fallback", () => {
+  const catalog = "Acanthocereus tepalcatepecanus";
+  const accepted = "Peniocereus tepalcatepecanus";
+  const rest: Handler[] = [lineage, wikipedia({}), wikidata(), gbif()];
+
+  it("US-POK-03 looks up the synonym when OpenTree does not know the catalog name and stores the taxon under the catalog name", async () => {
+    const { sources, seen } = client(tnrsKnowing({ [accepted]: match(accepted) }), ...rest);
+    const r = await buildTaxonomy(sources, [catalog], new Map([[catalog, [accepted]]]));
+    expect(r.ok && r.value).toMatchObject({
+      taxa: [{ latinName: catalog, lineage: { acceptedName: accepted } }],
+      failures: [],
+    });
+    expect(tnrsCalls(seen)).toEqual([[catalog], [accepted]]);
+  });
+
+  it("US-POK-03 takes the first synonym in name order that gives a species hit", async () => {
+    const { sources } = client(
+      tnrsKnowing({ "Beta gamma": match("Beta gamma"), "Zeta alpha": match("Zeta alpha") }),
+      ...rest,
+    );
+    const r = await buildTaxonomy(
+      sources,
+      [catalog],
+      new Map([[catalog, ["Zeta alpha", "Beta gamma"]]]),
+    );
+    expect(r.ok && r.value.taxa[0]?.lineage.acceptedName).toBe("Beta gamma");
+  });
+
+  it("US-POK-03 skips a synonym that is not a species and tries the next one", async () => {
+    const { sources } = client(
+      tnrsKnowing({ "Beta gamma": genusOnly("Beta gamma"), "Zeta alpha": match("Zeta alpha") }),
+      ...rest,
+    );
+    const r = await buildTaxonomy(
+      sources,
+      [catalog],
+      new Map([[catalog, ["Beta gamma", "Zeta alpha"]]]),
+    );
+    expect(r.ok && r.value.taxa[0]?.lineage.acceptedName).toBe("Zeta alpha");
+  });
+
+  it("US-POK-03 keeps taxonomy.no_match when no synonym gives a species hit (nothing approximate)", async () => {
+    const { sources } = client(tnrsKnowing({ "Beta gamma": genusOnly("Beta gamma") }), ...rest);
+    const r = await buildTaxonomy(
+      sources,
+      [catalog],
+      new Map([[catalog, ["Beta gamma", "Zeta alpha"]]]),
+    );
+    expect(r.ok && r.value).toEqual({
+      taxa: [],
+      failures: [{ latinName: catalog, reason: "taxonomy.no_match" }],
+    });
+  });
+
+  it("US-POK-03 looks up synonyms only for a name without a species hit (a hit that is not a species stays)", async () => {
+    const found1 = client(tnrsKnowing({ [catalog]: match(catalog) }), ...rest);
+    const resolved = await buildTaxonomy(
+      found1.sources,
+      [catalog],
+      new Map([[catalog, [accepted]]]),
+    );
+    expect(resolved.ok && resolved.value.taxa[0]?.lineage.acceptedName).toBe(catalog);
+    expect(tnrsCalls(found1.seen)).toEqual([[catalog]]);
+
+    const genus = client(tnrsKnowing({ [catalog]: genusOnly(catalog) }), ...rest);
+    const notSpecies = await buildTaxonomy(
+      genus.sources,
+      [catalog],
+      new Map([[catalog, [accepted]]]),
+    );
+    expect(notSpecies.ok && notSpecies.value.failures).toEqual([
+      { latinName: catalog, reason: "taxonomy.not_species" },
+    ]);
+    expect(tnrsCalls(genus.seen)).toEqual([[catalog]]);
+  });
+
+  it("US-POK-03 does not ask again for a synonym that is the catalog name itself", async () => {
+    const { sources, seen } = client(tnrsKnowing({}), ...rest);
+    const r = await buildTaxonomy(sources, [catalog], new Map([[catalog, [catalog]]]));
+    expect(r.ok && r.value.failures).toEqual([{ latinName: catalog, reason: "taxonomy.no_match" }]);
+    expect(tnrsCalls(seen)).toEqual([[catalog]]);
+  });
+
+  it("US-POK-03 a source failure during the synonym lookup builds nothing", async () => {
+    const down = failed(appError("source.unavailable"));
+    const { sources } = client(
+      (r) =>
+        r.path === "/tnrs/match_names" && tnrsNamesOf(r).includes(accepted) ? down : undefined,
+      tnrsKnowing({}),
+      ...rest,
+    );
+    const r = await buildTaxonomy(sources, [catalog], new Map([[catalog, [accepted]]]));
+    expect(!r.ok && r.error.code).toBe("source.unavailable");
+  });
+});

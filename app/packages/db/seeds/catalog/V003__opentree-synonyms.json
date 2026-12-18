@@ -1,0 +1,464 @@
+{
+  "format": 1,
+  "rows": [
+    {
+      "kind": "species",
+      "latin": "Aloe suzannae",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 10991736,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10991736",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10991736",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Aztekium hintonii",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 10754356,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10754356",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10754356",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Goeppertia bella",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 9503637,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/9503637",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/9503637",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Goeppertia lancifolia",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 11035519,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/11035519",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/11035519",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Neolloydia matehualensis",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 11641002,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/11641002",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/11641002",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Peniocereus tepalcatepecanus",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 10699627,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10699627",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10699627",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Sansevieria arborescens",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 10984675,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10984675",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10984675",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Sansevieria bacularis",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 10953106,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10953106",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10953106",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Sansevieria bagamoyensis",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 10901599,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10901599",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10901599",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Sansevieria concinna",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 10679742,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10679742",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10679742",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Sansevieria cylindrica",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 10961470,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10961470",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10961470",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Sansevieria hyacinthoides",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 10754273,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10754273",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10754273",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Sansevieria kirkii",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 10896745,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10896745",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10896745",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Sansevieria masoniana",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 10956312,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10956312",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10956312",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Sansevieria pinguicula",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 11027906,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/11027906",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/11027906",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Sansevieria suffruticosa",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 10941526,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10941526",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10941526",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Tunilla corrugata",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 3955786,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3955786",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3955786",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    }
+  ]
+}
