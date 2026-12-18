@@ -1,9 +1,9 @@
-import type { Page } from "@playwright/test";
 import { settle } from "../../../display/one-screen/fit";
 import { boolCheck, focusCheck, toastCheck } from "../../check";
 import { boxesOf, focusOf, toastCountOf } from "../../check.page";
 import { defineFlow, type FlowContext } from "../../flow";
 import { oneAtATime } from "../../one-at-a-time";
+import { archiveFirstPlant } from "../../plant/archive";
 
 // US-QS-32, SG-LIST-03, F-0128: a row of the archive opens the page of the archived plant (SG-NAV-04); the page holds what the
 // plant can still do ("Pflanze wiederherstellen" as its one tinted action, "Fangdatum ändern" under "Mehr"). The flow signs in
@@ -16,18 +16,6 @@ import { oneAtATime } from "../../one-at-a-time";
 
 /** The least height of a touch target (SG-BASE-02, NFR-13). */
 const TARGET_PX = 44;
-
-/** Archives the first plant of the list from its page ("Mehr", "Pflanze archivieren") and waits until the write is done. */
-async function archiveFirstPlant(page: Page, base: string): Promise<void> {
-  await page.goto(`${base}/collection?view=plants`);
-  const plant = page.locator('a[href^="/collection/plant/"]').first();
-  await plant.waitFor({ timeout: 15_000 });
-  await plant.click();
-  await page.getByRole("button", { name: "Mehr", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Pflanze archivieren", exact: true }).click();
-  // The write is done when the list holds the row "„Name“ archiviert · Rückgängig"; a load before that aborts the request.
-  await page.getByText("archiviert").first().waitFor({ timeout: 15_000 });
-}
 
 /** The page of the archived plant: the size of its restore button, the focus and the toasts; takes the picture "page". */
 async function checkPage(ctx: FlowContext): Promise<void> {

@@ -9,9 +9,11 @@ import { assertSeedAllowed, SeedRefused } from "./access/guard.ts";
 import {
   resetDemoFriends,
   resetDemoMatchAnswers,
+  resetDeviceCheckRows,
   restoreAchievementNews,
 } from "./access/reset-demo.ts";
 import { seedAll } from "./accounts/seed-all.ts";
+import { emptySubject } from "./accounts/common/empty-account.ts";
 import { SEED_SPECIES } from "../catalog-seed/species-list.ts";
 import { seedCatalog } from "../catalog-seed/seed-catalog.ts";
 import { replaceTaxonWithFixture, seedTaxonFixture } from "../catalog-seed/taxon-fixture.ts";
@@ -69,6 +71,11 @@ try {
   await resetDemoMatchAnswers(pool, subjects);
   console.log(
     "Demo match answers reset: declined and later cards of the demo accounts are in the deck again.",
+  );
+  // The rows of the device-check flows ("DC …" plants, devices, wishes and measurements) and the friends unlock of test7 (US-DEV-01).
+  await resetDeviceCheckRows(pool, subjects, await emptySubject());
+  console.log(
+    "Device-check rows reset: the DC rows of the demo accounts and test7's friends unlock are gone.",
   );
   await seedAll(pool, {
     subjects,

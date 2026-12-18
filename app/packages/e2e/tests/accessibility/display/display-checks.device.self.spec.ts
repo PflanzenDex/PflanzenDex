@@ -29,8 +29,19 @@ const FLOW_NAMES = [
   "cold-start-restore",
   "empty-address-fallback",
   "friend-request",
+  "friends-unlock-tap",
+  "growth-line-after-measure",
+  "import-result-d234",
+  "location-delete-undo",
+  "password-reset-view",
+  "plant-archive-reason",
+  "plant-create-step-two",
+  "rest-period-hint",
+  "sign-in-keyboard",
+  "sign-up-view",
   "undo-show-all",
   "water-plant",
+  "wish-bought-device",
   "zone-delete",
 ];
 const filtersOf = (raw: RawFilters, flows: string[] = []) =>
@@ -175,9 +186,8 @@ test.describe("US-DEV-01 self-test: the matrix and the flows", () => {
   });
 
   test("US-DEV-01 the emulated devices are 393, 424 and 360 px wide (issue 2908)", () => {
-    expect(EMULATED_DEVICES.filter((d) => d.id !== "tablet").map((d) => d.width)).toEqual([
-      393, 424, 360,
-    ]);
+    const widths = EMULATED_DEVICES.filter((d) => d.id !== "tablet").map((d) => d.width);
+    expect(widths).toEqual([393, 424, 360]);
   });
 
   test("US-DEV-01 the tablet is the portrait iPad mini: 744 px wide, 2x, a tablet user agent (issue 2937)", () => {
