@@ -39,6 +39,18 @@ A batch can also ship as a versioned seed file instead of a load: `app/packages/
 
 The `catalog:load` route of steps 2 to 6 keeps working for the start list; a seed version does not change it.
 
+## Care seed (FR-BES-30, issue 2984)
+
+Care values of existing species (difficulty, watering hint, substrate, dormancy) ship as a care seed: `app/packages/db/seeds/catalog/C<nnn>__<name>.json`, its own version series, applied after the `V` seeds. Migrate fills a column only where it is empty and records source, link, license and date per value.
+
+- Use only GBIF, Wikidata and Wikipedia (E-25). Write a value only when the source states it; leave the key out otherwise.
+- Difficulty from an explicit statement only: "easy" gives 1, "demanding" gives 3, 2 only for "medium" or "moderate" (owner decision 2026-12-18).
+- Watering hint and substrate: one short sentence in your own words, at most 200 characters. Rest period: a month range, stored from day 1 of the first month to the last day of the last month (owner decision 2026-12-18).
+- A care row may name the accepted name or a synonym; a row that matches two entries is skipped and reported.
+- Never write a light zone, a level or a lux value, and never derive them from a light description.
+- The yield is filled values out of species × fields. If a batch fills less than about 20 %, stop and ask the owner before you widen the sources.
+- Format: section "Care seeds" of `docs/guides/reference/catalog-seed-format.md`. Procedure: `docs/guides/operations/catalog-seeds.md`, "Add a care seed version".
+
 ## Check
 
 ```bash
