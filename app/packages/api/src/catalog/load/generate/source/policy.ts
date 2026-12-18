@@ -11,7 +11,8 @@ export const FEED_PAUSE_MS: Readonly<Record<FeedName, number>> = {
   gbif: 150,
 };
 
-export const USER_AGENT = "plant-catalog-generator/1.0 (open-source batch tool)";
+// Owner decision 2026-12-18 (issue 49): the project name and the repository URL, no contact address.
+export const USER_AGENT = "PflanzenDex-catalog/1.0 (+https://github.com/PflanzenDex/PflanzenDex)";
 
 export const RETRY = {
   maxAttempts: 5,
