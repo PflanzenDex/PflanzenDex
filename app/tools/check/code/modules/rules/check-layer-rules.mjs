@@ -17,7 +17,7 @@ const TREE_STORE = { file: "packages/db/src/pokedex/taxonomy.ts", tables: ["taxo
 const JOB_ADAPTERS = {
   TaxonomyPostgres: null,
   JobsPostgres: null,
-  SpeciesPostgres: ["approvedLatinNames"],
+  SpeciesPostgres: ["approvedLatinNames", "approvedSynonyms"],
 }; // null = handed on only
 const JOB_NAME = /^taxonomy-job[a-z-]*\.ts$/;
 

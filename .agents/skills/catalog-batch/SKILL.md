@@ -27,7 +27,7 @@ Not built, so a batch must not rely on it:
    ```sql
    select latin_name, failure_code from taxon where status = 'unresolved' order by latin_name;
    ```
-   Every row is a finding (P-10): fix the name in the batch, or accept it with a reason in the PR. `select count(*) from taxon;` counts the rows of the tree.
+   Every row is a finding (P-10): fix the name in the batch, or accept it with a reason in the PR. Before a name is unresolved, the build tries the synonyms of its catalog entry (issue 2983). A seed cannot rename an entry (FR-BES-29), so to fix a name that OpenTree knows only under another name, add that name as a synonym with a citable source (GBIF). An OpenTree hit below species rank (subspecies or variety) stays unresolved (owner decision 2026-12-18). `select count(*) from taxon;` counts the rows of the tree.
 
 ## Versioned seed (US-BES-12, issue 2967)
 
