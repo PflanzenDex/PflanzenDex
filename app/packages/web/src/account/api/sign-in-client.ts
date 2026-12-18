@@ -2,6 +2,7 @@ import type { UserManager, User } from "oidc-client-ts";
 import { runWithoutEndingStart } from "@/shared/ui/skeleton.delayed";
 import { addressFromState, oidcSettings, returnAddress, returnState } from "./account-api";
 import { shareSilentSignin } from "./renewal";
+import { refuseDemoRenewal } from "./demo-api";
 
 const env = import.meta.env as Record<string, string | undefined>;
 
@@ -17,7 +18,7 @@ export async function newManager(): Promise<UserManager> {
     userStore: new WebStorageStateStore({ store: window.localStorage }),
   });
   // The renewal runs once for all tabs and installed apps of the origin, not once per tab (issue 2274, renewal.ts).
-  manager.signinSilent = shareSilentSignin(manager);
+  manager.signinSilent = refuseDemoRenewal(manager, shareSilentSignin(manager));
   return manager;
 }
 

@@ -3,6 +3,7 @@ import type { User, UserManager } from "oidc-client-ts";
 import { setProfileTimeZone, tabAccount } from "../../shared/data";
 import { apiUrl, getAccount, type Account } from "../api/account-api";
 import { here, hereState, newManager, processReturn } from "../api/sign-in-client";
+import { expiredDemo } from "./session-demo";
 import { failureOf } from "./session-failure";
 import { registerReturn, signedOutState, switchReturn } from "./session-returns";
 import { texts } from "../../shared/lib/text-rules/texts";
@@ -54,6 +55,18 @@ const recordAccountOf = (user: User) => {
   tabAccount.sub = user.profile?.sub ?? null;
 };
 
+// Without a sign-in in this tab: an expired demo session ends at the welcome page (US-ACC-07); otherwise the one silent check
+// of the tab may pick up a live session (US-ACC-01).
+async function noUser(mgr: UserManager): Promise<State> {
+  const expired = await expiredDemo(mgr);
+  if (expired) return expired;
+  if (!shouldTrySilently()) return signedOutState();
+  // A live session at the sign-in service (app token lost, other port, cleared site data) is picked up
+  // without showing a login page (US-ACC-01); without one the service answers `login_required` at once.
+  window.sessionStorage.setItem(SILENT_TRIED, "1");
+  return silentAttempt(mgr);
+}
+
 async function loadState(mgr: UserManager, retrying: boolean): Promise<State> {
   try {
     // Read and cleared at once: Strict Mode runs the load twice, and only the first run acts on the intent.
@@ -71,15 +84,7 @@ async function loadState(mgr: UserManager, retrying: boolean): Promise<State> {
     if (registering) return registering;
     const switching = await switchReturn(mgr, intent, user);
     if (switching) return switching;
-    if (!user) {
-      if (shouldTrySilently()) {
-        // A live session at the sign-in service (app token lost, other port, cleared site data) is picked up
-        // without showing a login page (US-ACC-01); without one the service answers `login_required` at once.
-        window.sessionStorage.setItem(SILENT_TRIED, "1");
-        return silentAttempt(mgr);
-      }
-      return signedOutState();
-    }
+    if (!user) return noUser(mgr);
     // The sign-in service handed out a token, so its session lives and this tab knows of it (US-QS-32).
     window.sessionStorage.setItem(LIVE, "1");
     // The account this tab loaded: its writes go out only under it, whatever the shared sign-in storage says later (US-QS-07, P-04).

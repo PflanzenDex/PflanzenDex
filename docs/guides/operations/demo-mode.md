@@ -37,7 +37,10 @@ appear.
   their plants, measurements, care rows, friends and an open friend request, plus the catalog species the plants point at.
 - Photos are seeded only when object storage is configured on the server.
 - A reset takes the seed's time (a few seconds, to be measured on the test host). The visitor waits on the button's busy state.
-- The demo session lasts 12 hours. After that the app returns to the sign-in screen, and the button starts a new session.
+- The demo session lasts 12 hours. After that the sign-in screen shows "Die Demo ist abgelaufen" and the button starts a new
+  session. The expired demo sign-in is removed from the device at that point, and the app does not ask the sign-in service.
+- Signing out of the demo removes the demo sign-in from this device and shows the sign-in screen again. The sign-in service is not
+  asked, so the sign-in of another account on the same device stays as it is.
 - A restart of the API ends every demo session at once (the signing key exists only in memory). The next tap starts a new one.
 
 ## Security notes

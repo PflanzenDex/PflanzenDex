@@ -7,6 +7,7 @@ import {
   useSession,
   InvitationPage,
   likelySignedIn,
+  useDemoOffered,
   type State,
 } from "../../../account";
 import { useClearOnSignOut } from "../../../shared/data";
@@ -80,11 +81,14 @@ function EntryStates({ state: z, session: s }: { state: State; session: Session 
 
 /** The welcome page with the session's actions: sign in, register, switch the account (US-ACC-01, US-QS-32). */
 function SignedOutWelcome({ session: s, state: z }: { session: Session; state: SignedOut }) {
+  // "Demo ausprobieren" shows only where the server offers the demo account (US-ACC-07).
+  const demo = useDemoOffered();
   return (
     <Welcome
       onRegister={s.register}
       onSignIn={s.signIn}
       onSwitchAccount={s.switchAccount}
+      onDemo={demo ? s.demoSignIn : undefined}
       canSwitch={z.canSwitch}
       hint={z.hint}
       error={z.error}
