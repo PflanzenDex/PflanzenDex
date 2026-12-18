@@ -40,6 +40,52 @@ export async function searchTitles(
     .filter((t): t is string => t !== undefined);
 }
 
+/** Articles per category answer (the API maximum for a bot-free reader) and the answers one category may take. */
+const CATEGORY_LIMIT = "500";
+const MAX_CATEGORY_ANSWERS = 3;
+
+/**
+ * The article members of a category (namespace 0, pages only), with the time of the first answer. A category with more
+ * members than the answers allow stops the run: a part of it is never taken as the whole (P-10).
+ */
+export async function categoryMembers(
+  client: FeedClient,
+  lang: WikiLang,
+  category: string,
+): Promise<{ targets: string[]; url: string; retrievedAt: string }> {
+  const targets = new Set<string>();
+  let cont: Record<string, string> = {};
+  let retrievedAt = "";
+  for (let answer = 1; ; answer++) {
+    const { data, retrievedAt: at } = await client.getJson(
+      "wikipedia",
+      apiUrl(lang, {
+        action: "query",
+        list: "categorymembers",
+        cmtitle: category,
+        cmnamespace: "0",
+        cmtype: "page",
+        cmlimit: CATEGORY_LIMIT,
+        ...cont,
+      }),
+    );
+    if (answer === 1) retrievedAt = at;
+    for (const member of list(rec(rec(data).query).categorymembers)) {
+      const title = str(rec(member).title);
+      if (title) targets.add(title);
+    }
+    const next = str(rec(rec(data).continue).cmcontinue);
+    if (next === undefined) break;
+    if (answer === MAX_CATEGORY_ANSWERS) {
+      throw new Error(
+        `Wikipedia category "${category}" (${lang}) has more members than the reader takes`,
+      );
+    }
+    cont = { cmcontinue: next };
+  }
+  return { targets: [...targets], url: articleUrl(lang, category), retrievedAt };
+}
+
 const LINK_TARGET = /\[\[([^\]|#]+)/u;
 const LIST_LINE = /^[*#|]/u;
 const TABLE_MARKUP = /^\|[-+}]/u;

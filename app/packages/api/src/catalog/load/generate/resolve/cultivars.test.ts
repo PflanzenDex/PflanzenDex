@@ -68,7 +68,30 @@ const world = (url: URL): unknown => {
       },
     };
   }
-  return wikidataRoute({ cultivar: ["Q5000"] }, ENTITIES)(url);
+  return wikidataRoute({ cultivar: ["Q5000"], houseplant: ["Q203834"] }, ENTITIES)(url);
+};
+
+// The cultivar of a houseplant parent (P171 -> P366) whose genus is not asked for: only the parent query finds it.
+const AUREA = wikidataEntity("Q6006", {
+  taxon: "Monstera deliciosa 'Aurea Variegata'",
+  instanceOf: "Q5000",
+  descriptions: { en: "variegated cultivar of Monstera deliciosa" },
+  sitelinks: { enwiki: "Aurea Variegata" },
+});
+const parentWorld = (url: URL): unknown => {
+  if (url.hostname === "query.wikidata.org") {
+    const query = url.searchParams.get("query") ?? "";
+    const ids = query.includes("P171") ? ["Q6006"] : [];
+    return {
+      results: {
+        bindings: ids.map((id) => ({ item: { value: `http://www.wikidata.org/entity/${id}` } })),
+      },
+    };
+  }
+  return wikidataRoute(
+    { cultivar: ["Q5000"], houseplant: ["Q203834"] },
+    { ...ENTITIES, Q6006: AUREA },
+  )(url);
 };
 
 describe("US-VAR-01 variegated cultivars with a species link", () => {
@@ -88,6 +111,17 @@ describe("US-VAR-01 variegated cultivars with a species link", () => {
     expect(albo?.marker).toMatch(/albo|variegat/iu);
     expect(albo?.sources.map((s) => s.feed)).toEqual(["wikidata", "wikipedia"]);
     expect(albo?.sources[1]?.url).toContain("en.wikipedia.org");
+  });
+
+  it("reads the cultivars of a houseplant parent, whatever the genus, and links each to its species (US-BES-12)", async () => {
+    const feed = routedFeed(parentWorld);
+    const run = await resolveCultivars(feed, [matchedOf("Monstera deliciosa", 2868241)]);
+    expect(feed.requested.some((u) => u.includes("P171"))).toBe(true);
+    expect(run.cultivars.map((c) => [c.name, c.speciesKey, c.wikidataId])).toContainEqual([
+      "Monstera deliciosa 'Aurea Variegata'",
+      2868241,
+      "Q6006",
+    ]);
   });
 
   it("gives no English name from the article title, which is the Latin name with the cultivar (P-08)", async () => {

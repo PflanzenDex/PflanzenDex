@@ -125,6 +125,21 @@ export async function cultivarIdsOfGenus(
   return ids;
 }
 
+/** Cultivar items whose parent taxon (P171) is a houseplant item (P366): the cultivars of houseplants, whatever the genus. */
+export async function cultivarIdsOfHouseplantParents(
+  client: FeedClient,
+  cultivarId: string,
+  houseplantId: string,
+): Promise<string[]> {
+  if (!ITEM_ID.test(cultivarId) || !ITEM_ID.test(houseplantId))
+    throw new Error(`bad query input: ${cultivarId} ${houseplantId}`);
+  const { ids } = await sparqlIds(
+    client,
+    `SELECT DISTINCT ?item WHERE { ?item wdt:P31 wd:${cultivarId} ; wdt:P171 ?parent . ?parent wdt:P366 wd:${houseplantId} . }`,
+  );
+  return ids;
+}
+
 const langTexts = (v: unknown): Texts => {
   const out: Partial<Record<Lang, string>> = {};
   for (const lang of ["de", "en"] as const) {

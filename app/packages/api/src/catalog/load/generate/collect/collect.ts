@@ -1,6 +1,8 @@
-// Stage 1, collect (TE-12, #2967): candidates from Wikidata (has-use houseplant) and from Wikipedia list pages (de, en).
-// A candidate keeps the name its source gives and one reference per source; nothing is checked here (match does that).
+// Stage 1, collect (TE-12, #2967): candidates from Wikidata (has-use houseplant), from Wikipedia list pages and from the
+// member articles of Wikipedia categories (de, en). A candidate keeps the name its source gives and one reference per
+// source; nothing is checked here (match does that).
 import type { FeedClient } from "../source/client.ts";
+import { readCategoryPages } from "./categories.ts";
 import { readListPages } from "./lists.ts";
 import type { ReadPage } from "./lists.ts";
 import { WIKIDATA_LICENSE, houseplantItemIds, itemFacts, lookupItem } from "./wikidata.ts";
@@ -154,7 +156,7 @@ export async function collect(
 ): Promise<Collected> {
   const houseplant = await lookupItem(client, "houseplant");
   const houseplantIds = await houseplantItemIds(client, houseplant.id);
-  const pages = await readListPages(client);
+  const pages = [...(await readListPages(client)), ...(await readCategoryPages(client))];
   const articleIds = await articleIdsOf(client, pages);
   const items = await itemFacts(client, [...houseplantIds, ...articleIds.values()]);
 

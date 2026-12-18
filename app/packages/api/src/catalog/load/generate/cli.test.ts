@@ -85,6 +85,8 @@ const bindings = (ids: readonly string[]) => ({
 
 function sparql(url: URL): unknown {
   const query = url.searchParams.get("query") ?? "";
+  // The cultivars of houseplant parents (P171) are none in this world; the houseplant items answer the P366 query only.
+  if (query.includes("P171")) return bindings([]);
   if (query.includes("P366")) return bindings(["Q101", "Q105", "Q107"]);
   const genus = /STRSTARTS\(\?name, "([A-Za-z]+) "\)/u.exec(query)?.[1];
   return bindings(genus === "Monstera" ? ["Q6001"] : []);
@@ -123,9 +125,24 @@ const WIKITEXT: Readonly<Record<string, string>> = {
   "de:Liste luftreinigender Pflanzen": "* [[Efeutute]]\n* ohne Link",
 };
 
+// The category members of the four houseplant and ornamental-plant categories (titles as the reader asks them); each
+// member is a title that a list already names, so the candidates of this world do not grow.
+const CATEGORY_MEMBERS: Readonly<Record<string, readonly string[]>> = {
+  "en:Category:House plants": ["Monstera deliciosa"],
+  "en:Category:Geophytic peperomias": [],
+  "en:Category:Ornamental plants": ["Sansevieria trifasciata"],
+  "de:Kategorie:Zierpflanze": ["Efeutute"],
+};
+
 function wikipedia(url: URL): unknown {
   const lang = url.hostname.split(".")[0] ?? "";
   if (url.searchParams.get("list") === "search") return { query: { search: [] } };
+  if (url.searchParams.get("list") === "categorymembers") {
+    const members = CATEGORY_MEMBERS[`${lang}:${url.searchParams.get("cmtitle") ?? ""}`];
+    return members === undefined
+      ? undefined
+      : { query: { categorymembers: members.map((title) => ({ title })) } };
+  }
   if (url.searchParams.get("action") === "parse") {
     const text = WIKITEXT[`${lang}:${url.searchParams.get("page") ?? ""}`];
     return text === undefined ? undefined : { parse: { wikitext: text } };
@@ -262,7 +279,8 @@ describe("US-POK-02 one generator run over fixture answers", () => {
       collectSkipped: 0,
     });
     expect(report.skippedByReason).toEqual({ "higher-rank": 1 });
-    expect(report.lists).toHaveLength(3);
+    // Three named list pages and the four category pages (US-BES-12).
+    expect(report.lists).toHaveLength(7);
     expect((report.duplicatesOfStart as { name: string }[]).map((d) => d.name)).toEqual([
       "Monstera deliciosa",
       "Dracaena trifasciata",

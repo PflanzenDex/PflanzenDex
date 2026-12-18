@@ -6,6 +6,7 @@ import { normalize } from "@pflanzendex/core";
 import {
   WIKIDATA_LICENSE,
   cultivarIdsOfGenus,
+  cultivarIdsOfHouseplantParents,
   itemFacts,
   lookupItem,
 } from "../collect/wikidata.ts";
@@ -129,8 +130,10 @@ export async function resolveCultivars(
   const speciesByKey = new Map(matched.map((m) => [speciesKeyOf(m.parts), m] as const));
   const genera = [...new Set(matched.map((m) => m.parts.genus))];
   const cultivar = await lookupItem(client, "cultivar");
+  const houseplant = await lookupItem(client, "houseplant");
   const ids: string[] = [];
   for (const genus of genera) ids.push(...(await cultivarIdsOfGenus(client, cultivar.id, genus)));
+  ids.push(...(await cultivarIdsOfHouseplantParents(client, cultivar.id, houseplant.id)));
   const items = await itemFacts(client, ids);
 
   const cultivars: CultivarRow[] = [];
