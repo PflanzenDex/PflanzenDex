@@ -22,17 +22,32 @@ How to add species and variegated cultivar entries to the shared catalog through
    ```
 
    The test `the committed seed files pass the check` names the file, the row and the rule of every finding. Fix the cause in the file; do not weaken the check.
+
 5. Commit the file with the change of the catalog it adds, as `feat(bes): …` with the story ID in the message, and open the pull request as usual. The seed file is data, not a gate file.
+
+## Add a care seed version
+
+A care seed fills difficulty, watering hint, substrate and dormancy of existing entries (FR-BES-30, owner decision 2026-12-18, issue 2984). The format is in the section "Care seeds" of [catalog-seed-format.md](../reference/catalog-seed-format.md). Status: built (FR-BES-30 🟨: batch 1 is not filled yet). The check of step 4 and the runner read the care seeds too.
+
+1. Find the next care version: the highest `C<nnn>` in the folder plus one. Name it `C<nnn>__<name>.json`. The `V` numbers do not count.
+2. Use only GBIF, Wikidata and Wikipedia (E-25). Write a value only when the source states it.
+3. Map the difficulty from an explicit statement only. "Easy" gives `1`, "demanding" gives `3`. Write `2` only when the source says "medium" or "moderate".
+4. Write the watering hint and the substrate as one short sentence in your own words, at most 200 characters. Do not copy the text of the source.
+5. Write the rest period as a month range in month-day form. Do not write a light zone, a level or a lux value. Do not derive them from a light description.
+6. Give each value its source object. Leave out a value that has no source.
+7. Run the check of step 4 above. It reads the care seeds too.
+8. If batch 1 (the 40 most kept species) fills less than about 20 % of its values, stop. Ask the owner before you use another source.
 
 ## Check the result before a deploy
 
 - The duplicate rule refuses a name key twice in one file, and the GBIF rule refuses two species rows with one accepted key. A species whose key an approved entry already holds is folded into it as a synonym (FR-BES-29), so it creates nothing. The runner reports it.
 - A row whose name key an entry already has is skipped and reported. Look at the report of the run, not only at the count of created entries.
 - A trade name held by another entry is not stored and is reported (`heldTradeNames`).
+- A care row whose name key matches two entries is reported as ambiguous and writes nothing. An entry whose values are all kept by the runner keeps its version.
 
 ## What a deploy reports
 
-The migrate log prints one line per seed: `applied` with the counts (created, skipped, folded, held trade names) or `unchanged`. A refused start prints the findings and exits with an error; the schema migrations that ran before it stay applied, and the seeds run again on the next start.
+The migrate log prints one line per seed: `applied` with the counts (created, skipped, folded, held trade names, and for a care seed values set, kept and ambiguous; the care counts are 0 for a `V` seed) or `unchanged`. A refused start prints the findings and exits with an error; the schema migrations that ran before it stay applied, and the seeds run again on the next start.
 
 ## Limits
 

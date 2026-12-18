@@ -1,15 +1,25 @@
 // The seed check of the whole folder (FR-BES-29, catalog-seed-format.md "Rules of a file"): the file names and versions,
 // the row rules of every file, then the rules that look at several rows or files: order, duplicates, synonyms, species
 // links and trade names. The runner refuses to start on any finding; the CI test runs the same function on the folder.
+import { parseCareFile } from "./care/care-file.ts";
+import type { CareSeedFile } from "./care/care-types.ts";
 import { nameKey } from "./name-key.ts";
 import { parseSeedFile } from "./seed-file.ts";
 import { checksumOf, isKebab, SEED_FILE_NAME, type SeedText } from "./seed-folder.ts";
 import type { SeedFile, SeedIssue, SeedRow } from "./seed-types.ts";
 
-/** The seeds in version order that passed the check, and every finding. */
+/** The seeds that passed the check: the V seeds and the care seeds (FR-BES-30), each in version order; every finding. */
 export interface CheckedFolder {
   readonly seeds: readonly SeedFile[];
+  readonly care: readonly CareSeedFile[];
   readonly issues: readonly SeedIssue[];
+}
+
+/** A named file of the folder: its series letter (`V` or `C`) and its version within the series. */
+interface NamedFile {
+  readonly file: SeedText;
+  readonly series: string;
+  readonly version: number;
 }
 
 const at = (file: string, row: number, rule: string, message: string): SeedIssue => ({
@@ -124,44 +134,54 @@ function tradeRules(seeds: readonly SeedFile[]): SeedIssue[] {
   return issues;
 }
 
-/** Rule 1 for the names and versions: one file per version, each name of the form `V<nnn>__<name>.json`. */
-function namedFiles(files: readonly SeedText[]): {
-  named: { file: SeedText; version: number }[];
-  issues: SeedIssue[];
-} {
+/** Rule 1 for the names and versions: one file per series and version, each name `V<nnn>__<name>.json` or `C<nnn>__<name>.json`. */
+function namedFiles(files: readonly SeedText[]): { named: NamedFile[]; issues: SeedIssue[] } {
   const issues: SeedIssue[] = [];
-  const named: { file: SeedText; version: number }[] = [];
-  const versions = new Map<number, string>();
+  const named: NamedFile[] = [];
+  const versions = new Map<string, string>();
   for (const file of files) {
     const match = SEED_FILE_NAME.exec(file.name);
-    if (!match || !isKebab(match[2] ?? "") || file.content === null) {
+    if (!match || !isKebab(match[3] ?? "") || file.content === null) {
       issues.push(
         at(
           file.name,
           0,
           "name",
-          "a seed file is named V<nnn>__<kebab-name>.json and is a regular file",
+          "a seed file is named V<nnn>__<kebab-name>.json or C<nnn>__<kebab-name>.json and is a regular file",
         ),
       );
       continue;
     }
-    const version = Number(match[1]);
-    const other = versions.get(version);
+    const series = match[1] ?? "";
+    const version = Number(match[2]);
+    const key = `${series}${version}`;
+    const other = versions.get(key);
     if (other !== undefined)
-      issues.push(at(file.name, 0, "version", `version ${version} is also in ${other}`));
-    versions.set(version, file.name);
-    named.push({ file, version });
+      issues.push(at(file.name, 0, "version", `version ${key} is also in ${other}`));
+    versions.set(key, file.name);
+    named.push({ file, series, version });
   }
   return { named, issues };
 }
 
-/** Checks the seed folder: the files, then each seed (rule 1 to 7). Seeds come back in version order. */
+/** The series, then the version: the V seeds come before the care seeds (FR-BES-30). */
+const inSeriesOrder = (a: NamedFile, b: NamedFile): number =>
+  a.series === b.series ? a.version - b.version : a.series < b.series ? -1 : 1;
+
+/** Checks the seed folder: the files, then each seed (rule 1 to 7). Seeds come back in series and version order. */
 export function checkSeedFolder(files: readonly SeedText[], today: string): CheckedFolder {
   const { named, issues: nameIssues } = namedFiles(files);
   const issues: SeedIssue[] = [...nameIssues];
   const seeds: SeedFile[] = [];
-  for (const { file, version } of [...named].sort((a, b) => a.version - b.version)) {
+  const care: CareSeedFile[] = [];
+  for (const { file, series, version } of [...named].sort(inSeriesOrder)) {
     const content = file.content ?? "";
+    if (series === "C") {
+      const parsed = parseCareFile(file.name, content, today);
+      issues.push(...parsed.issues);
+      care.push({ name: file.name, version, checksum: checksumOf(content), rows: parsed.rows });
+      continue;
+    }
     const parsed = parseSeedFile(file.name, content, today);
     issues.push(...parsed.issues);
     seeds.push({ name: file.name, version, checksum: checksumOf(content), rows: parsed.rows });
@@ -172,5 +192,5 @@ export function checkSeedFolder(files: readonly SeedText[], today: string): Chec
     for (const r of seed.rows) if (r.kind === "species") known.add(nameKey(r.latin));
   }
   issues.push(...tradeRules(seeds));
-  return { seeds, issues };
+  return { seeds, care, issues };
 }

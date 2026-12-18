@@ -3,8 +3,11 @@ import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-/** `V<nnn>__<name>.json`: the version has three digits, the name is kebab-case (FR-BES-28; see `isKebab`). */
-export const SEED_FILE_NAME = /^V(\d{3})__([a-z0-9-]+)\.json$/u;
+/**
+ * `V<nnn>__<name>.json` (catalog seeds) or `C<nnn>__<name>.json` (care seeds, FR-BES-30): the letter is the series, the
+ * version has three digits, the name is kebab-case (FR-BES-28; see `isKebab`). Group 1 is the series, 2 the version.
+ */
+export const SEED_FILE_NAME = /^([VC])(\d{3})__([a-z0-9-]+)\.json$/u;
 
 /** A kebab-case name: letters and digits in parts, one hyphen between two parts (no leading, trailing or double hyphen). */
 export const isKebab = (name: string): boolean =>

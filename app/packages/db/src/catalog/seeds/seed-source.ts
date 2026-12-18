@@ -49,7 +49,8 @@ function isSourceUrl(url: unknown, source: SeedSourceName): boolean {
   }
 }
 
-function checkSource(name: string, s: unknown, list: boolean, today: string): Problem[] {
+/** The rules of one source object (its keys, host, license and day); a list source also has its `items`. */
+export function checkSource(name: string, s: unknown, list: boolean, today: string): Problem[] {
   const keys: readonly string[] = list ? [...SOURCE_KEYS, "items"] : SOURCE_KEYS;
   if (!isRecord(s) || !sameKeys(s, keys)) {
     return [problem("source", `${name}: a source has the keys ${keys.join(", ")} and no other`)];

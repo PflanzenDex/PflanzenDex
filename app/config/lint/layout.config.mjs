@@ -77,8 +77,8 @@ export default {
       path: "app/packages/db/migrations",
       collection: /^\d{4}_[a-z0-9_]+\.sql$/,
     },
-    // The versioned catalog seeds (FR-BES-28, issue 2967): `V<nnn>__<name>.json`, the version in three digits, the name kebab-case.
-    { path: "app/packages/db/seeds/catalog", collection: /^V\d{3}__[a-z0-9-]+\.json$/ },
+    // The versioned catalog seeds (FR-BES-28, issue 2967): `V<nnn>__<name>.json`, and the care seeds (FR-BES-30, issue 2984): `C<nnn>__<name>.json`; the version in three digits, the name kebab-case.
+    { path: "app/packages/db/seeds/catalog", collection: /^[VC]\d{3}__[a-z0-9-]+\.json$/ },
     {
       path: "docs/specs/product",
       collection: /^(\d{2}-[a-z0-9-]+|readme)\.md$/,

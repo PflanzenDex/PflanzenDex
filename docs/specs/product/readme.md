@@ -65,7 +65,7 @@ The table is generated from the spec files: `node app/tools/dev/agent/spec-statu
 | Epic                             | Stories | ✅     | 🟨      | ⬜     | Requirements ✅ · 🟨 · ⬜ | Tried in the prototype | New     |
 | -------------------------------- | ------- | ------ | ------- | ------ | ------------------------- | ---------------------- | ------- |
 | ACC Accounts                     | 7       | 2      | 4       | 1      | 2 · 0 · 4                 | 0                      | 7       |
-| BES Collection                   | 19      | 2      | 17      | 0      | 3 · 10 · 14               | 8                      | 11      |
+| BES Collection                   | 19      | 2      | 17      | 0      | 3 · 11 · 14               | 8                      | 11      |
 | LIC Light and locations          | 5       | 5      | 0       | 0      | 1 · 5 · 0                 | 4                      | 1       |
 | PHA Care phases                  | 4       | 3      | 1       | 0      | 1 · 0 · 5                 | 4                      | 0       |
 | WAC Growth/photos                | 7       | 4      | 3       | 0      | 5 · 0 · 1                 | 6                      | 1       |
