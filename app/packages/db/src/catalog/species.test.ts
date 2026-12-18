@@ -271,7 +271,10 @@ describe("species catalog: search and duplicates", () => {
   it("search characters % and _ are text, not wildcards; empty search lists only what is visible", async () => {
     expect((await species.search(ben, "%")).species).toEqual([]);
     const all = (await species.search(ben, null)).species;
-    expect(all.every((x) => x.own || x.reviewStatus === "reviewed")).toBe(true);
+    // "curated" species (the catalog seed) are visible to everyone like "reviewed" ones (row rule "visible").
+    expect(all.every((x) => x.own || ["reviewed", "curated"].includes(x.reviewStatus ?? ""))).toBe(
+      true,
+    );
   });
 });
 
