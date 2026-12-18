@@ -45,13 +45,15 @@ const CATEGORY_LIMIT = "500";
 const MAX_CATEGORY_ANSWERS = 3;
 
 /**
- * The article members of a category (namespace 0, pages only), with the time of the first answer. A category with more
- * members than the answers allow stops the run: a part of it is never taken as the whole (P-10).
+ * The members of a category with the time of the first answer: its article members (namespace 0, pages only), or with
+ * `kind` "subcat" its direct subcategories. A category with more members than the answers allow stops the run: a part of
+ * it is never taken as the whole (P-10).
  */
 export async function categoryMembers(
   client: FeedClient,
   lang: WikiLang,
   category: string,
+  kind: "page" | "subcat" = "page",
 ): Promise<{ targets: string[]; url: string; retrievedAt: string }> {
   const targets = new Set<string>();
   let cont: Record<string, string> = {};
@@ -63,8 +65,8 @@ export async function categoryMembers(
         action: "query",
         list: "categorymembers",
         cmtitle: category,
-        cmnamespace: "0",
-        cmtype: "page",
+        cmnamespace: kind === "subcat" ? "14" : "0",
+        cmtype: kind,
         cmlimit: CATEGORY_LIMIT,
         ...cont,
       }),

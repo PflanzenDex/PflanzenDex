@@ -59,6 +59,9 @@ const ENTITIES = {
   }),
   Q104: wikidataEntity("Q104", { taxon: "Epipremnum aureum", sitelinks: { dewiki: "Efeutute" } }),
   Q105: wikidataEntity("Q105", { taxon: "Sansevieria trifasciata" }),
+  Q108: wikidataEntity("Q108", { taxon: "Zantedeschia aethiopica" }),
+  // A German article with a taxon item (a genus-only name, so the match skips it as higher-rank).
+  Q109: wikidataEntity("Q109", { taxon: "Graslilie" }),
   Q107: wikidataEntity("Q107", {
     taxon: "Haworthia fasciata",
     labels: { de: "Zebrahaworthie", en: "Zebra haworthia" },
@@ -114,8 +117,9 @@ const PAGE_ITEMS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     "Monstera deliciosa": "Q101",
     "Sansevieria trifasciata": "Q105",
     "Haworthia fasciata": "Q107",
+    "Zantedeschia aethiopica": "Q108",
   },
-  de: { Efeutute: "Q104" },
+  de: { Efeutute: "Q104", Graslilie: "Q109" },
 };
 
 const WIKITEXT: Readonly<Record<string, string>> = {
@@ -142,10 +146,12 @@ function wikipedia(url: URL): unknown {
   const lang = url.hostname.split(".")[0] ?? "";
   if (url.searchParams.get("list") === "search") return { query: { search: [] } };
   if (url.searchParams.get("list") === "categorymembers") {
-    const members = CATEGORY_MEMBERS[`${lang}:${url.searchParams.get("cmtitle") ?? ""}`];
-    return members === undefined
-      ? undefined
-      : { query: { categorymembers: members.map((title) => ({ title })) } };
+    // A category the world does not fill is empty, and a subcategory read finds none (one level, US-BES-12).
+    const members =
+      url.searchParams.get("cmtype") === "subcat"
+        ? undefined
+        : CATEGORY_MEMBERS[`${lang}:${url.searchParams.get("cmtitle") ?? ""}`];
+    return { query: { categorymembers: (members ?? []).map((title) => ({ title })) } };
   }
   if (url.searchParams.get("action") === "parse") {
     const text = WIKITEXT[`${lang}:${url.searchParams.get("page") ?? ""}`];
@@ -293,8 +299,9 @@ describe("US-POK-02 one generator run over fixture answers", () => {
     expect(report.collectSkippedByReason).toEqual({ "ornamental-only": 1 });
     expect(report.skippedByReason).toEqual({ "higher-rank": 1 });
     expect(report.familyBySource).toEqual({ wikidata: 1, wikipedia: 0, none: 0 });
-    // Three named list pages, the four category pages (US-BES-12) and the cultivar category (US-VAR-01).
-    expect(report.lists).toHaveLength(8);
+    // Three named list pages, the 21 category pages (the four categories and the 17 houseplant groups, US-BES-12) and the
+    // cultivar category (US-VAR-01).
+    expect(report.lists).toHaveLength(25);
     expect((report.duplicatesOfStart as { name: string }[]).map((d) => d.name)).toEqual([
       "Monstera deliciosa",
       "Dracaena trifasciata",
@@ -346,6 +353,7 @@ describe("US-POK-02 one generator run over fixture answers", () => {
       },
     ]);
     expect(report.speciesByListing).toMatchObject({ "houseplant en list: Houseplant": 1 });
+    expect(h.lines.join("\n")).toContain("0 not a taxon, 0 list pages");
     expect(h.lines.join("\n")).toContain("1 listed only by an ornamental-plant source (not kept)");
   });
 

@@ -1,8 +1,10 @@
-// Stage 1, merge (TE-12, #2967, US-BES-12): the candidates of the collect sources by key. A Wikidata item, a Wikipedia title
-// without an item and a cited article each keep one entry with every reference and listing. The scope rule keeps a candidate
-// only when a houseplant source lists it; the rest is skipped with its sources (P-10).
+// Stage 1, merge (TE-12, #2967, US-BES-12): the candidates of the collect sources by Wikidata item. An item with a taxon name
+// keeps one entry with every reference and listing; a Wikipedia target that is no taxon, or a list page, is skipped with its
+// reason (US-POK-02). The scope rule keeps a candidate only when a houseplant source lists it; the rest is skipped with its
+// sources (P-10).
 import type { FeedClient } from "../source/client.ts";
 import type { CollectSkip, Candidate, SourceRef } from "./collect.ts";
+import { isListPageTitle } from "./lists.ts";
 import type { ReadPage } from "./lists.ts";
 import { isHouseplantListed, listingKey, listingOfPage } from "./listing.ts";
 import type { Listing } from "./listing.ts";
@@ -11,7 +13,7 @@ import type { ItemFacts } from "./wikidata.ts";
 import { WIKIPEDIA_LICENSE, articleItemIds, articleUrl } from "./wikipedia.ts";
 import type { WikiLang } from "./wikipedia.ts";
 
-/** The candidates by key: the Q-id, or `lang:title` for a Wikipedia target without an item. */
+/** The candidates by Q-id (a Wikidata item with a taxon name). */
 export type Merged = Map<
   string,
   { name: string; wikidataId: string | null; refs: SourceRef[]; listedBy: Listing[] }
@@ -98,28 +100,38 @@ export function mergeItems(
   return skipped;
 }
 
-/** The Wikipedia targets: a target whose article is an item with a taxon name joins that item, the rest keep their title. */
+/**
+ * The Wikipedia targets. A target is a candidate only when its article's Wikidata item has a taxon name (P225): a person,
+ * a concept or a list page is not a plant and is returned as a skip with its reason, never dropped silently (P-10).
+ */
 export function mergeTargets(
   pages: readonly ReadPage[],
   articleIds: ReadonlyMap<string, string>,
   items: ReadonlyMap<string, ItemFacts>,
   merged: Merged,
-): void {
+): CollectSkip[] {
+  const skipped: CollectSkip[] = [];
   for (const page of pages) {
     const listing = listingOfPage(page);
+    const source = `${page.lang}:${page.title}`;
     for (const title of page.targets) {
+      if (isListPageTitle(title)) {
+        skipped.push({ name: title, reason: "list-page", source });
+        continue;
+      }
       const id = articleIds.get(pageKey(page.lang, title));
       const facts = id ? items.get(id) : undefined;
-      const ref = articleRef(page, title);
-      const key = facts?.taxonName ? facts.id : (id ?? pageKey(page.lang, title));
-      const seed = facts?.taxonName
-        ? { name: facts.taxonName, wikidataId: facts.id }
-        : { name: title, wikidataId: id ?? null };
-      if (facts?.taxonName) addRef(merged, key, seed, wikidataRef(facts));
-      addRef(merged, key, seed, ref);
-      addListing(merged, key, seed, listing);
+      if (!facts?.taxonName) {
+        skipped.push({ name: title, reason: "not-a-taxon", source });
+        continue;
+      }
+      const seed = { name: facts.taxonName, wikidataId: facts.id };
+      addRef(merged, facts.id, seed, wikidataRef(facts));
+      addRef(merged, facts.id, seed, articleRef(page, title));
+      addListing(merged, facts.id, seed, listing);
     }
   }
+  return skipped;
 }
 
 /** The scope rule: a candidate is kept when a houseplant source lists it; the rest is skipped with its sources (P-10). */

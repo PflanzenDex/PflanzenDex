@@ -1,7 +1,8 @@
 // Stage 1, collect (TE-12, #2967, US-BES-12): candidates from Wikidata (has-use houseplant), from Wikipedia list pages and from
 // the member articles of Wikipedia categories (de, en). A candidate keeps the name its source gives, one reference per
-// source and every listing (list, category or Wikidata item). Scope: a candidate listed only by an ornamental-plant source is
-// skipped with its sources (P-10). Nothing else is checked here (match does that); the merge lives in merge.ts.
+// source and every listing (list, category or Wikidata item). A Wikipedia target is a candidate only with a taxon name (P225);
+// a person, a concept or a list page is skipped with its reason. Scope: a candidate listed only by an ornamental-plant
+// source is skipped with its sources (P-10). Nothing else is checked here (match does that); the merge lives in merge.ts.
 import type { FeedClient } from "../source/client.ts";
 import { CULTIVAR_CATEGORY_PAGES, readCategoryPages } from "./categories.ts";
 import { readListPages } from "./lists.ts";
@@ -43,7 +44,7 @@ export interface ListPage {
 
 export interface CollectSkip {
   readonly name: string;
-  readonly reason: "no-latin-name" | "ornamental-only";
+  readonly reason: "no-latin-name" | "ornamental-only" | "not-a-taxon" | "list-page";
   readonly source: string;
 }
 
@@ -80,7 +81,7 @@ export async function collect(
 
   const merged: Merged = new Map();
   const skipped = mergeItems(houseplantIds, items, merged, listingOfHouseplant(houseplant));
-  mergeTargets(pages, articleIds, items, merged);
+  skipped.push(...mergeTargets(pages, articleIds, items, merged));
 
   const candidates = applyScope(merged, skipped);
   const cultivarPages = await readCategoryPages(client, CULTIVAR_CATEGORY_PAGES);
@@ -93,4 +94,15 @@ export async function collect(
     cultivarPages,
     items,
   };
+}
+
+/** The log line of stage 1: every skip reason is counted, none is hidden (P-10). */
+export function collectSummary(collected: Collected): string {
+  const count = (reason: CollectSkip["reason"]) =>
+    collected.skipped.filter((s) => s.reason === reason).length;
+  return (
+    `collect: ${collected.candidates.length} candidates, ${count("no-latin-name")} without a Latin name, ` +
+    `${count("not-a-taxon")} not a taxon, ${count("list-page")} list pages, ` +
+    `${count("ornamental-only")} listed only by an ornamental-plant source (not kept)`
+  );
 }

@@ -47,6 +47,9 @@ const HOUSEPLANT_WORD = /houseplant|zimmerpflanz|luftreinigend/iu;
 const isListTitle = (title: string): boolean =>
   LIST_PREFIX.test(title) && HOUSEPLANT_WORD.test(title);
 
+/** A title that names a list of anything ("List of ...", "Liste ..."): a list is never a candidate (US-POK-02, P-10). */
+export const isListPageTitle = (title: string): boolean => LIST_PREFIX.test(title);
+
 /** Reads the named and the found list pages, each once. */
 export async function readListPages(client: FeedClient): Promise<ReadPage[]> {
   const found: ListSpec[] = [];
