@@ -37,6 +37,7 @@ export interface TaxonRecord {
   readonly natureRarity: {
     readonly iucn: { readonly category: IucnCategory; readonly provenance: Provenance } | null;
     readonly occurrences: { readonly count: number; readonly provenance: Provenance } | null;
+    readonly gbifKey: number | null;
   };
 }
 export interface TaxonomyRecord {
@@ -48,8 +49,8 @@ export interface TaxonomyRecord {
 
 const INSERT = `insert into taxon (latin_name, status, failure_code, accepted_name, genus, family, order_name, ott_id,
   summary, summary_language, image_url, page_url, genus_species_count, provenance, catalog_fingerprint, built_at,
-  nature_iucn_category, nature_gbif_occurrences)
-  values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`;
+  nature_iucn_category, nature_gbif_occurrences, nature_gbif_key)
+  values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)`;
 
 // Source, URL and retrieval time of every stored value group; a group without a value has no entry.
 const provenanceOf = (t: TaxonRecord) => ({
@@ -79,6 +80,7 @@ const resolvedRow = (t: TaxonRecord, b: TaxonomyRecord) => [
   b.builtAt,
   t.natureRarity.iucn?.category ?? null,
   t.natureRarity.occurrences?.count ?? null,
+  t.natureRarity.gbifKey,
 ];
 
 const failedRow = (f: TaxonomyRecord["failures"][number], b: TaxonomyRecord) => [
@@ -98,6 +100,7 @@ const failedRow = (f: TaxonomyRecord["failures"][number], b: TaxonomyRecord) => 
   "{}",
   b.fingerprint,
   b.builtAt,
+  null,
   null,
   null,
 ];
@@ -128,7 +131,7 @@ export class TaxonomyPostgres {
   async tree(): Promise<readonly TaxonCardRecord[]> {
     const rows = (await this.pool.query<CardRow>(CARDS)).rows;
     return rows.map(
-      ({ iucnCategory, iucnSource, gbifOccurrences, occurrencesSource, ...rest }) => ({
+      ({ iucnCategory, iucnSource, gbifOccurrences, occurrencesSource, gbifKey, ...rest }) => ({
         ...rest,
         natureRarity: natureRarityOf({
           ...rest,
@@ -136,6 +139,7 @@ export class TaxonomyPostgres {
           iucnSource,
           gbifOccurrences,
           occurrencesSource,
+          gbifKey,
         }),
       }),
     );

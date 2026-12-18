@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { type Response } from "../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { DeckView } from "../deck-view/deck-view";
-import { useDeckPlace } from "../deck-view/deck-memory";
+import { useDeckPlace, useDeckStart } from "../deck-view/deck-memory";
 import { DiscoverPageSkeleton } from "./discover-page.skeleton";
 import { decideSuggestion, loadSuggestions, undoSuggestionDecision } from "./discover-api";
 import table from "../discover.de.json";
@@ -66,12 +66,18 @@ export function DiscoverPage(props: {
   zone?: number;
   /** The host of the calm gesture note above the card stack (US-ENT-01, US-ONB-07); the app wires it. Absent: no note. */
   noteHost?: DeckNoteHost;
+  /**
+   * The signed-in account (US-ENT-01, issue 2067): the deck keeps the card in front on this device under it and reopens at that
+   * card, never at the card of another account. The server holds nothing of it. Absent: nothing is kept or read.
+   */
+  account?: string;
 }) {
-  const { api, token, embedded, zone } = props;
+  const { api, token, embedded, zone, account } = props;
   const withNote = props.noteHost ?? NO_NOTE;
   // Below 1024 px the page of a card replaces the deck; Back returns to this entry and finds the deck and the card again (US-QS-32).
   const { place, remember } = useDeckPlace();
   const [deck, setDeck] = useState(place?.deck ?? 1);
+  const startAt = useDeckStart(account, place, deck);
   // Not `fresh`: a return to the view shows the last deck at once and the new one replaces it (US-ENT-01, issue 1652).
   const load = useCallback(
     (t: string) => loadSuggestions(api, t, zone === undefined ? { deck } : { deck, zone }),
@@ -109,7 +115,8 @@ export function DiscoverPage(props: {
                 onDecide={decide}
                 onUndo={undo}
                 onNewDeck={() => setDeck((d) => d + 1)}
-                {...(place && place.deck === deck ? { startAt: place.species } : {})}
+                {...(startAt === null ? {} : { startAt })}
+                {...(account === undefined ? {} : { account })}
                 {...(remember ? { onLeave: (s: string) => remember({ deck, species: s }) } : {})}
               />
             </>

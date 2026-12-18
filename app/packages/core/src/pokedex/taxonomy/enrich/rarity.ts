@@ -13,7 +13,7 @@ function exactSpeciesKey(match: unknown): number | null {
   return exact && typeof key === "number" ? key : null;
 }
 
-const NONE: NatureRarity = { iucn: null, occurrences: null };
+const NONE: NatureRarity = { iucn: null, occurrences: null, gbifKey: null };
 
 /** The category of an answer, `null` (unknown) for no hit or a category outside the known list. */
 function readIucn(outcome: SourceOutcome): NatureRarity["iucn"] {
@@ -31,8 +31,8 @@ function readCount(outcome: SourceOutcome): NatureRarity["occurrences"] {
 
 /**
  * Rarity in nature of an accepted species name (US-POK-13), from GBIF only (no key needed): the IUCN Red List category
- * and the number of occurrence records. Only an exact species match counts; anything a source does not say stays
- * unknown (`null`, P-08). A source failure is an error, not an "unknown" (P-10).
+ * and the number of occurrence records, with the GBIF species key of the match (the card links the species page of
+ * GBIF by it). Only an exact species match counts; anything a source does not say stays unknown (`null`, P-08). A source failure is an error, not an "unknown" (P-10).
  */
 export async function natureRarity(
   sources: SourceClient,
@@ -54,5 +54,5 @@ export async function natureRarity(
     query: { taxonKey: String(key) },
   });
   if (!count.ok) return count;
-  return ok({ iucn: readIucn(iucn.value), occurrences: readCount(count.value) });
+  return ok({ iucn: readIucn(iucn.value), occurrences: readCount(count.value), gbifKey: key });
 }

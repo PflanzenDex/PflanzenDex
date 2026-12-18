@@ -37,7 +37,7 @@ const card = (extra: Partial<CollectorCard>): CollectorCard => ({
   summaryLanguage: "de",
   genus: "Ficus",
   genusSpeciesCount: 800,
-  natureRarity: { iucn: null, occurrences: null, threatened: false },
+  natureRarity: { iucn: null, occurrences: null, gbifKey: null, threatened: false },
   appRarity: null,
   speciesPoor: false,
   difficulty: 2,

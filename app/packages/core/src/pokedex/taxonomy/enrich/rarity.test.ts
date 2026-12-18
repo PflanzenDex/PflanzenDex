@@ -52,18 +52,19 @@ describe("US-POK-13 rarity in nature", () => {
           count: 1231,
           provenance: { source: "gbif", url: "https://gbif/count", retrievedAt: T },
         },
+        gbifKey: 42,
       }),
     );
   });
 
-  it("US-POK-13 shows unknown for a species without assessment, and a count of 0 as unknown", async () => {
+  it("US-POK-13 shows unknown for a species without assessment, and a count of 0 as unknown, but keeps the GBIF species key of the exact match", async () => {
     const { sources } = gbif({
       [MATCH]: ok(found(exact, "u")),
       [IUCN]: ok(missing("u")),
       [COUNT]: ok(found(0, "u")),
     });
     expect(await natureRarity(sources, "Ficus benjamina")).toEqual(
-      ok({ iucn: null, occurrences: null }),
+      ok({ iucn: null, occurrences: null, gbifKey: 42 }),
     );
   });
 
@@ -77,7 +78,7 @@ describe("US-POK-13 rarity in nature", () => {
     expect(r.ok && r.value.iucn).toBeNull();
   });
 
-  it("US-POK-13 takes no value for an approximate match or another rank, and asks nothing more", async () => {
+  it("US-POK-13 takes no value and no species key for an approximate match or another rank, and asks nothing more", async () => {
     for (const data of [
       { ...exact, matchType: "FUZZY" },
       { ...exact, rank: "GENUS" },
@@ -85,7 +86,7 @@ describe("US-POK-13 rarity in nature", () => {
     ]) {
       const { sources, seen } = gbif({ [MATCH]: ok(found(data, "u")) });
       expect(await natureRarity(sources, "Ficus benjamina")).toEqual(
-        ok({ iucn: null, occurrences: null }),
+        ok({ iucn: null, occurrences: null, gbifKey: null }),
       );
       expect(seen).toEqual([MATCH]);
     }
