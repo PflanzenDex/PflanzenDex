@@ -38,6 +38,8 @@ export type HandOver = {
   dropWish?: () => void;
   /** The catalog search starts with this text while a bought wish is on its way to the specimen (US-WUN-05). */
   searchStart?: string;
+  /** The signed-in account: Entdecken keeps the card in front of its deck on this device under it (US-ENT-01, issue 2067). */
+  account?: string;
 };
 
 type Wiring = { api: string; token: Token; h: HandOver; open: (id: string) => void };
@@ -119,6 +121,7 @@ function DiscoverRoute(props: Wiring & { page: ShownPage | null }) {
       profileSection={careProfile(api, token)}
       {...(h.searchStart ? { searchStart: h.searchStart } : {})}
       {...(page ? { page } : {})}
+      {...(h.account ? { account: h.account } : {})}
     />
   );
 }

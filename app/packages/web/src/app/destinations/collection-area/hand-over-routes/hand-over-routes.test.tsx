@@ -13,13 +13,15 @@ import { handOverRoutes, type HandOver } from "./hand-over-routes";
 const mounts = vi.hoisted(() => ({ collection: 0, discover: 0 }));
 vi.mock("../../area-parts/lazy-areas", () => {
   const Area = (kind: "collection" | "discover") =>
-    function Area(props: { page?: ReactNode }) {
+    function Area(props: { page?: ReactNode; account?: string }) {
       useEffect(() => {
         mounts[kind] += 1;
       }, []);
       return (
         <LayerHost page={props.page}>
-          <h1 data-testid="area">{kind}</h1>
+          <h1 data-testid="area" data-account={props.account ?? ""}>
+            {kind}
+          </h1>
           <Link to={`/${kind}/species/a2?view=x`}>zweite</Link>
         </LayerHost>
       );
@@ -62,13 +64,13 @@ function Where() {
   return <output data-testid="where">{`${pathname}${search}`}</output>;
 }
 
-const app = (at: string) => (
+const app = (at: string, h: HandOver = handOver) => (
   <MemoryRouter initialEntries={[at]}>
     <Routes>
       {handOverRoutes(
         "http://api",
         async () => "tok",
-        handOver,
+        h,
         () => undefined,
       )}
     </Routes>
@@ -135,6 +137,17 @@ describe("US-QS-32 · DS-59 · SG-NAV-04 a pushed species page is a page below 1
     await userEvent.click(screen.getByRole("link", { name: "zweite" }));
     expect(pane()?.textContent).toBe("collection a2 embedded");
     expect(mounts.collection).toBe(1);
+  });
+});
+
+describe("US-ENT-01 Entdecken gets the signed-in account, so its deck keeps the card in front on this device under it (issue 2067)", () => {
+  it("US-ENT-01 the area of Entdecken receives the account of the hand-over; without one it receives none", async () => {
+    setViewportWidth(1280);
+    const signedIn = render(app("/discover?view=suggestions", { ...handOver, account: "acc-1" }));
+    expect((await screen.findByTestId("area")).getAttribute("data-account")).toBe("acc-1");
+    signedIn.unmount();
+    render(app("/discover?view=suggestions"));
+    expect((await screen.findByTestId("area")).getAttribute("data-account")).toBe("");
   });
 });
 

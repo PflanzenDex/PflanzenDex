@@ -14,7 +14,7 @@ const card = (species: string, extra: Partial<CollectorCard> = {}): CollectorCar
   summaryLanguage: "de",
   genus: species.split(" ")[0] ?? species,
   genusSpeciesCount: null,
-  natureRarity: { iucn: null, occurrences: null, threatened: false },
+  natureRarity: { iucn: null, occurrences: null, gbifKey: null, threatened: false },
   appRarity: null,
   speciesPoor: false,
   difficulty: 2,
@@ -37,7 +37,7 @@ const row = (latinName: string, family = "Moraceae"): TaxonCardRow => ({
   imageUrl: null,
   pageUrl: null,
   genusSpeciesCount: null,
-  natureRarity: { iucn: null, occurrences: null },
+  natureRarity: { iucn: null, occurrences: null, gbifKey: null },
 });
 const names = (list: readonly { species: string }[]) => list.map((s) => s.species);
 

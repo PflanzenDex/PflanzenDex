@@ -17,6 +17,8 @@ export interface NatureRarityRow {
     readonly url: string;
     readonly retrievedAt: string;
   } | null;
+  /** GBIF species key of the exact match (US-POK-13): the card links gbif.org/species/<key>; `null` = no key, no link. */
+  readonly gbifKey: number | null;
 }
 
 /** Categories that make the card say the species is threatened in the wild. */

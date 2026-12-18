@@ -9,6 +9,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { cn } from "@/shared/lib/utils";
 import { useDecisions, type Decision, type OnDecide, type OnUndo } from "./use-decisions";
 import { firstCard, useDeckPosition } from "./use-deck-position";
+import { useFrontCard } from "./deck-memory";
 import { useDeckKeys } from "./use-deck-keys";
 import { Actions, DeckEmpty, DeckEnd } from "./deck-states/deck-states";
 import { DecisionLine } from "./decision-line/decision-line";
@@ -82,6 +83,8 @@ interface DeckProps {
   startAt?: string;
   /** "Mehr" of the card in front is pressed, with its species: the page of the card replaces the deck below 1024 px (US-QS-32). */
   onLeave?: (species: string) => void;
+  /** The signed-in account: the card in front is kept on this device under it (US-ENT-01). Absent: nothing is kept. */
+  account?: string;
 }
 
 /**
@@ -106,7 +109,7 @@ function Cards(props: DeckProps) {
   );
   // Kept current, as the decision row is: a text size set while the deck is open lays the deck out again (issue 2622, US-QS-32).
   const large = useLargeText();
-  const current = deck.empty === null ? deck.suggestions[position] : undefined;
+  const current = useFrontCard(deck, position, props.account);
   const onKeyDown = useDeckKeys({
     onFly: current === undefined ? undefined : fly,
     onUndo: canUndo ? takeBack : undefined,

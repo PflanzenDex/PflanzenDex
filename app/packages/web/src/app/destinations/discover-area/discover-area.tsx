@@ -78,6 +78,8 @@ export function DiscoverArea(props: {
   searchStart?: string;
   /** The pushed species page beside the catalog (US-QS-32, DS-59): the frame shows it in its pane from 1024 px. */
   page?: ReactNode;
+  /** The signed-in account: the deck keeps its card in front on this device under it (US-ENT-01, issue 2067); the app wires it. */
+  account?: string;
 }) {
   const { view, choose } = useDiscoverView();
   const zone = zoneOf(useSearchParams()[0].get("zone"));
@@ -110,6 +112,7 @@ export function DiscoverArea(props: {
             token={props.token}
             embedded
             noteHost={deckNoteHost(props.api, props.token)}
+            {...(props.account === undefined ? {} : { account: props.account })}
             {...(zone === undefined ? {} : { zone })}
           />
         )}

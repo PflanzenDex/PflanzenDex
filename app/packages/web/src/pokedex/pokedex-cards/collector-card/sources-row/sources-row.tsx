@@ -16,21 +16,27 @@ const day = (iso: string) => iso.slice(0, 10).split("-").reverse().join(".");
 const link = (url: string | null): string | null =>
   url !== null && url.startsWith("https://") ? url : null;
 
+/** The species page of GBIF for a species key; no key (or a key that is no positive whole number) gives no address. */
+const gbifPage = (key: number | null): string | null =>
+  key !== null && Number.isSafeInteger(key) && key > 0
+    ? `https://www.gbif.org/species/${key}`
+    : null;
+
 /**
  * GBIF stands behind the rarity in nature (US-POK-13). The IUCN category and the occurrence count are two answers of one
  * source, so the card names it once. The date is the older of the two retrievals, so it never claims fresher data than a
- * number on the card has. The address is the one the card carries (the API answer); the species page of GBIF needs the
- * species key, which the card data does not hold.
+ * number on the card has. The link is the species page of GBIF, built from the species key that the card data carries
+ * (the key of the exact match of the catalog build). Without a key the source stays plain text with its date: the address
+ * of the interface answer is no page for a keeper, and a key is never guessed (P-08, P-10).
  */
 function gbif(rarity: Card["natureRarity"]): Source | null {
   const rows = [rarity.iucn, rarity.occurrences].flatMap((r) => (r === null ? [] : [r]));
   const oldest = rows.map((r) => r.retrievedAt).sort()[0];
   if (oldest === undefined) return null;
-  const url = rows.map((r) => link(r.url)).find((u) => u !== null) ?? null;
   return {
     key: "gbif",
     name: t("sources.gbif"),
-    url,
+    url: gbifPage(rarity.gbifKey),
     note: t("sources.retrieved", { date: day(oldest) }),
   };
 }

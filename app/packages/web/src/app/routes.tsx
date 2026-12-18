@@ -188,7 +188,7 @@ export function AppRoutes(props: {
           {todaySectionRoutes(today)}
           {legacyRoutes()}
           {simpleRoutes(api, s.token, roles)}
-          {handOverRoutes(api, s.token, h, props.onOpenProfile)}
+          {handOverRoutes(api, s.token, { ...h, account: account.id }, props.onOpenProfile)}
           <Route path="*" element={<NotFoundView />} />
         </Routes>
       </LockNotices>

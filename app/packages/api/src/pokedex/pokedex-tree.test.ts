@@ -42,7 +42,7 @@ const taxon = (latinName: string, family: string | null, order: string | null) =
   },
   text: null,
   genusSpeciesCount: null,
-  natureRarity: { iucn: null, occurrences: null },
+  natureRarity: { iucn: null, occurrences: null, gbifKey: null },
 });
 const failure = (latinName: string) => ({ latinName, reason: "taxonomy.no_match" as const });
 const buildOf = (

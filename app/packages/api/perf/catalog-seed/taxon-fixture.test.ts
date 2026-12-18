@@ -93,7 +93,7 @@ describe("US-QS-15 the demo seed brings a Pokédex tree (issue 1164)", () => {
         order: "Alismatales",
       });
       expect(monstera).toMatchObject({ summary: null, imageUrl: null, genusSpeciesCount: null });
-      expect(monstera?.natureRarity).toEqual({ iucn: null, occurrences: null });
+      expect(monstera?.natureRarity).toEqual({ iucn: null, occurrences: null, gbifKey: null });
       // The Sammlerkarten layer draws one card per tree row; every species Ben keeps has its row.
       expect(collectorCards(tree, [], [])).toHaveLength(SEED_SPECIES.length);
       const names = new Set(tree.map((t) => t.latinName));

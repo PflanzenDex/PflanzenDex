@@ -90,7 +90,7 @@ export const AREA_TOOLS: readonly McpTool[] = [
   area(
     "list_pokedex_cards",
     "Pokédex cards",
-    "The collector cards of the taxonomy tree, caught or missing, with genus, family and difficulty.",
+    "The collector cards of the taxonomy tree, caught or missing, with genus, family and difficulty. natureRarity.gbifKey is the GBIF species key (the number in https://www.gbif.org/species/<key>); null means the key is unknown.",
   ),
   area(
     "get_achievements",
