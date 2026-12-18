@@ -87,7 +87,7 @@ export async function runTaxonomyBuildCommand(
       {
         names: {
           latinNames: () => new SpeciesPostgres(pool).approvedLatinNames(),
-          synonymsOf: () => new SpeciesPostgres(pool).approvedLatinNames({ synonyms: true }),
+          synonymsOf: () => new SpeciesPostgres(pool).approvedSynonyms(),
         },
         store: new TaxonomyPostgres(pool),
         sources,

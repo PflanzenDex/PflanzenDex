@@ -46,15 +46,9 @@ export class SpeciesPostgres {
 
   /**
    * Latin names (genus and epithet, no cultivar) of the approved species: the input of the taxonomy build (US-POK-03).
-   * With `{ synonyms: true }` the synonyms by Latin name instead (`readApprovedSynonyms`). Owner connection, no account;
-   * only reviewed or curated species count, never proposals.
+   * Needs the owner connection and sets no account; only reviewed or curated species count, never proposals.
    */
-  approvedLatinNames(): Promise<readonly string[]>;
-  approvedLatinNames(options: { synonyms: true }): Promise<ReadonlyMap<string, readonly string[]>>;
-  async approvedLatinNames(options?: {
-    synonyms: true;
-  }): Promise<readonly string[] | ReadonlyMap<string, readonly string[]>> {
-    if (options?.synonyms) return readApprovedSynonyms(this.pool);
+  async approvedLatinNames(): Promise<readonly string[]> {
     const r = await this.pool.query<{ latin_name: string }>(
       `select a.latin_name from species a
         where a.cultivar is null and a.epithet is not null
@@ -63,6 +57,11 @@ export class SpeciesPostgres {
         order by a.latin_name`,
     );
     return r.rows.map((x) => x.latin_name);
+  }
+
+  /** Synonyms of the approved species by Latin name (US-POK-03): `readApprovedSynonyms`. */
+  approvedSynonyms(): Promise<ReadonlyMap<string, readonly string[]>> {
+    return readApprovedSynonyms(this.pool);
   }
 
   /**
