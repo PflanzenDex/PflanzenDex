@@ -317,7 +317,7 @@ The check refuses any other key in `values`. A light zone, a default level and a
 
 A source object has the keys of the section "Sources" above (`source`, `url`, `license`, `retrievedOn`), without `items`. The sources are `gbif`, `wikidata` and `wikipedia` (E-25), with the hosts of the table above.
 
-Assumption (open question 1 of the care seeds in US-BES-12): the source gives a rest period in months. Write day 1 of the first month as `from` and the last day of the last month as `until`. February ends on `02-28`.
+Owner decision 2026-12-18 (issue 2984, US-BES-12): the source gives a rest period in months. Write day 1 of the first month as `from` and the last day of the last month as `until`. February ends on `02-28`.
 
 ### Rules of a care seed file
 
