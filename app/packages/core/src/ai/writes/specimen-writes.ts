@@ -8,6 +8,7 @@ import { collectionView, type CollectionView } from "../reads/collection/views";
 import {
   REFERENCE_LENGTH,
   SPECIMEN_WRITE_SPECS,
+  type Ref,
   type RefKind,
   type SpecimenWrite,
 } from "./specimen-write-specs";
@@ -93,14 +94,16 @@ async function refValue(
 async function listValue(
   scope: Scope,
   field: string,
-  kind: RefKind,
+  ref: Ref,
   value: unknown,
 ): Promise<Result<string[]> | null> {
   if (value === undefined) return null;
   if (!Array.isArray(value)) return failed(invalidOf(field));
+  // The length bound comes first: a longer list is refused without resolving any of its entries (FR-KI-20).
+  if (ref.max !== undefined && value.length > ref.max) return failed(invalidOf(field));
   const ids: string[] = [];
   for (const item of value) {
-    const r = await refValue(scope, field, kind, item);
+    const r = await refValue(scope, field, ref.kind, item);
     if (r === null) return failed(invalidOf(field));
     if (!r.ok) return failed(r.error);
     if (r.value === null) return failed(invalidOf(field));
@@ -131,7 +134,7 @@ export async function resolveWrite(
   const scope = { deps, userId, view };
   for (const [field, ref] of Object.entries(refs)) {
     const r = ref.list
-      ? await listValue(scope, field, ref.kind, raw[field])
+      ? await listValue(scope, field, ref, raw[field])
       : await refValue(scope, field, ref.kind, raw[field]);
     if (r === null) continue;
     if (!r.ok) return r;

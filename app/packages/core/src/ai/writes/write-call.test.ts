@@ -162,7 +162,7 @@ describe("US-WAC-01 FR-KI-17 FR-BES-22 record_measurement in core", () => {
       operation: "measurement.record",
       before: null,
       after: { id: uuid(777), value: 12.5 },
-      dataFields: ["after.note"],
+      dataFields: ["after.note", "result.note"],
     });
     // The field that is not passed never reaches the operation (the keeper's rating is the operation's own, FR-KI-22).
     expect(calls).toEqual([
@@ -252,6 +252,33 @@ describe("US-MON-05 FR-KI-17 record_watering in core", () => {
     expect(calls).toEqual([]);
     expect(watered.has(second.id)).toBe(false);
     expect((await deps.log.list("anna", 10))[0]?.effect).toBe("refused: specimen.not_found");
+  });
+
+  it("FR-KI-20 US-MON-05 a list of more than 100 specimens is refused before any entry is resolved: input.invalid, nothing runs", async () => {
+    const { deps, calls } = setup();
+    // "unbekannt" names no specimen: had the entries been resolved first, the answer would be specimen.not_found.
+    const r = await aiSpecimenWrite(
+      deps,
+      "record_watering",
+      call({
+        specimens: Array.from({ length: 101 }, () => "unbekannt"),
+        timeZone: "Europe/Berlin",
+      }),
+    );
+    expect(!r.ok && r.error.code).toBe("input.invalid");
+    expect(calls).toEqual([]);
+    expect((await deps.log.list("anna", 10))[0]?.effect).toBe("refused: input.invalid");
+  });
+
+  it("FR-KI-20 US-MON-05 a list of exactly 100 specimens is not refused for its length", async () => {
+    const { deps, calls } = setup();
+    const r = await aiSpecimenWrite(
+      deps,
+      "record_watering",
+      call({ specimens: Array.from({ length: 100 }, () => "blau"), timeZone: "Europe/Berlin" }),
+    );
+    expect(r.ok).toBe(true);
+    expect(calls).toHaveLength(1);
   });
 
   it("FR-KI-23 a watering of another account's specimen by id or by name is specimen.not_found, nothing is watered", async () => {

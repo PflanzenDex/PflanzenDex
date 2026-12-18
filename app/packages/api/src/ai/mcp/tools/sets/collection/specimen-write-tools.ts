@@ -162,7 +162,8 @@ export const SPECIMEN_WRITE_TOOLS: readonly McpTool[] = [
     title: "Record watering",
     description:
       "Records that the given specimens were watered today in the keeper's time zone, like the page of the app. One entry " +
-      "per specimen and day; one specimen that is unknown, foreign or archived refuses the whole call.",
+      "per specimen and day; one specimen that is unknown, foreign or archived refuses the whole call. A repeated " +
+      "Idempotency-Key answers the first result again. A draft is logged on the day it is adopted, not the day it was made.",
     check: monitoringWaterSchema,
     fields: {
       specimens:

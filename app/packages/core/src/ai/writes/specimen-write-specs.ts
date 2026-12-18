@@ -21,6 +21,8 @@ export type SpecimenWrite = (typeof SPECIMEN_WRITES)[number];
 /** The two writes with their own before/after and data rules (US-KI-14, US-WAC-01, US-MON-05): named once, compared by name. */
 export const MEASUREMENT_WRITE = "record_measurement" as const;
 export const WATERING_WRITE = "record_watering" as const;
+/** The most specimens one watering takes: the bound of monitoring.water (MAX_WATERED); ai imports no monitoring code. */
+export const WATERED_MAX = 100;
 
 export type RefKind = "species" | "specimen" | "location" | "lightZone";
 
@@ -29,6 +31,8 @@ export interface Ref {
   readonly kind: RefKind;
   readonly to: string;
   readonly list?: true;
+  /** The most entries a list takes; a longer list is refused before any entry is resolved (FR-KI-20). */
+  readonly max?: number;
 }
 
 export interface WriteSpec {
@@ -65,7 +69,7 @@ export const SPECIMEN_WRITE_SPECS: Readonly<Record<SpecimenWrite, WriteSpec>> = 
     draftDate: true,
   },
   record_watering: {
-    refs: { specimens: { kind: "specimen", to: "specimenIds", list: true } },
+    refs: { specimens: { kind: "specimen", to: "specimenIds", list: true, max: WATERED_MAX } },
     pass: ["timeZone"],
   },
 };

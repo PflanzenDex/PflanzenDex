@@ -27,7 +27,7 @@ export interface StateDependencies {
 }
 
 const SPECIMEN_DATA = ["before.name", "before.marker", "after.name", "after.marker"];
-const MEASUREMENT_DATA = ["after.note"];
+const MEASUREMENT_DATA = ["after.note", "result.note"];
 
 /** The fields of a write's result that are free text from the keeper's data, marked as data (FR-KI-07). */
 export const dataFieldsOf = (write: SpecimenWrite): readonly string[] =>
