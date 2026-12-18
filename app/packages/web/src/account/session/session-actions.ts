@@ -2,6 +2,7 @@ import type { Dispatch, SetStateAction } from "react";
 import type { UserManager } from "oidc-client-ts";
 import { forgetRepeatKeys } from "../../shared/data";
 import { detachFriendCode } from "@/shared/platform/browser/friend-link";
+import { forgetDeckPositions } from "@/shared/platform/browser/deck-position";
 import { forgetPlace } from "@/shared/platform/routing/place-memory/place-store";
 import { here, hereState } from "../api/sign-in-client";
 import { demoActions, endDemoIfKept } from "./session-demo";
@@ -28,9 +29,11 @@ export async function endSession(
   mgr: UserManager,
   then?: "after_logout" | "after_switch",
 ): Promise<void> {
-  // Sign-out and account switch end the session: the repeat-guard keys (US-QS-03) and the place of the next start go (SG-SYS-02).
+  // Sign-out and account switch end the session: the repeat-guard keys (US-QS-03), the place of the next start (SG-SYS-02) and
+  // the card positions of the decks (US-ENT-01) go; the next keeper of this device starts at the first card.
   forgetRepeatKeys();
   forgetPlace();
+  forgetDeckPositions();
   // A sign-out ends what the browser session kept of an invitation link, and a sign-out that fails gives it back; a detour to
   // a sign-in form keeps it (US-SOZ-01 IL-7, IL-8).
   const restore = then ? undefined : detachFriendCode();

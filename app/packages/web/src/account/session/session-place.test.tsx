@@ -30,6 +30,8 @@ vi.mock("oidc-client-ts", () => ({
   },
 }));
 
+import { todayLocal } from "@/shared/data";
+import { DECK_POSITION_KEY, saveDeckPosition } from "@/shared/platform/browser/deck-position";
 import {
   PLACE_KEY,
   rememberPlace,
@@ -101,5 +103,44 @@ describe("US-QS-32 · SG-SYS-02 the stored place goes with the session", () => {
     );
     await act(() => result.current.everywhereSignOut());
     expect(window.localStorage.getItem(PLACE_KEY)).toBeNull();
+  });
+});
+
+describe("US-ENT-01 the card positions of the decks go with the session", () => {
+  const TODAY = todayLocal();
+  const keptPositions = () =>
+    Object.keys(window.localStorage).filter((k) => k.startsWith(`${DECK_POSITION_KEY}.`));
+  async function signedInWithPositions() {
+    const session = await signedIn();
+    saveDeckPosition("1", TODAY, "Aloe vera");
+    saveDeckPosition("2", TODAY, "Hoya carnosa");
+    window.localStorage.setItem("pflanzendex.other", "stays");
+    expect(keptPositions()).toHaveLength(2);
+    return session;
+  }
+
+  it("US-ENT-01 signing out drops the positions of this device, and nothing else", async () => {
+    const { result } = await signedInWithPositions();
+    act(() => result.current.signOut());
+    await waitFor(() => expect(mgr.signoutRedirect).toHaveBeenCalledOnce());
+    expect(keptPositions()).toHaveLength(0);
+    expect(window.localStorage.getItem("pflanzendex.other")).toBe("stays");
+  });
+
+  it("US-ENT-01 the detour to another account drops the positions as well", async () => {
+    const { result } = await signedInWithPositions();
+    act(() => result.current.switchAccount());
+    await waitFor(() => expect(mgr.signoutRedirect).toHaveBeenCalledOnce());
+    expect(keptPositions()).toHaveLength(0);
+  });
+
+  it("US-ENT-01 signing out on all devices drops the positions", async () => {
+    const { result } = await signedInWithPositions();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () => response(200, { ended: true })),
+    );
+    await act(() => result.current.everywhereSignOut());
+    expect(keptPositions()).toHaveLength(0);
   });
 });

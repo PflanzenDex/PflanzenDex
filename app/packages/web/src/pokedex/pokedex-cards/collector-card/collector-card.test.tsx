@@ -41,7 +41,7 @@ const card = (extra: Partial<Card> = {}): Card => ({
   family: "Moraceae",
   caughtDate: null,
   specimenCount: 0,
-  natureRarity: { iucn: null, occurrences: null, threatened: false },
+  natureRarity: { iucn: null, occurrences: null, gbifKey: null, threatened: false },
   appRarity: null,
   ...extra,
 });
@@ -94,7 +94,9 @@ describe("US-POK-01 collector card", () => {
   });
 
   it("US-POK-01 the front shows at most two facts, and no text, genus count, rarity line or source", () => {
-    show(card({ natureRarity: { iucn: null, occurrences: null, threatened: true } }));
+    show(
+      card({ natureRarity: { iucn: null, occurrences: null, gbifKey: null, threatened: true } }),
+    );
     expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(2);
     expect(screen.queryByText("Ein Baum.")).toBeNull();
     expect(screen.queryByText(/Gattung/)).toBeNull();
@@ -314,6 +316,7 @@ describe("US-POK-13 rarity in nature on the card", () => {
             ...src,
             url: "https://api.gbif.org/v1/occurrence/count?taxonKey=42",
           },
+          gbifKey: 42,
           threatened: true,
         },
       }),
@@ -328,7 +331,12 @@ describe("US-POK-13 rarity in nature on the card", () => {
   it("US-POK-13 shows a neutral note for a threatened species and none for a safe one", () => {
     const safe = showMore(
       card({
-        natureRarity: { iucn: { category: "LC", ...src }, occurrences: null, threatened: false },
+        natureRarity: {
+          iucn: { category: "LC", ...src },
+          occurrences: null,
+          gbifKey: null,
+          threatened: false,
+        },
       }),
     );
     expect(safe.sheet.getByText("In der Natur: nicht gefährdet (LC)")).toBeTruthy();
@@ -336,7 +344,12 @@ describe("US-POK-13 rarity in nature on the card", () => {
     cleanup();
     const threatened = showMore(
       card({
-        natureRarity: { iucn: { category: "EN", ...src }, occurrences: null, threatened: true },
+        natureRarity: {
+          iucn: { category: "EN", ...src },
+          occurrences: null,
+          gbifKey: null,
+          threatened: true,
+        },
       }),
     );
     expect(
@@ -344,20 +357,45 @@ describe("US-POK-13 rarity in nature on the card", () => {
     ).toBeTruthy();
   });
 
-  it("US-POK-13 does not link a source that is not https: the sources section names it as text with its date", () => {
+  it("US-POK-13 without a GBIF species key the sources section names GBIF with its date as plain text, and no link (P-08, P-10)", () => {
     const { sheet } = showMore(
       card({
         natureRarity: {
-          iucn: { category: "LC", ...src, url: "javascript:alert(1)" },
+          iucn: {
+            category: "LC",
+            ...src,
+            url: "https://api.gbif.org/v1/species/42/iucnRedListCategory",
+          },
           occurrences: null,
+          gbifKey: null,
           threatened: false,
         },
       }),
     );
-    expect(sheet.queryByRole("link", { name: "GBIF" })).toBeNull();
     const row = sheet.getByRole("group", { name: "Quellen" });
+    // The address of the interface answer is not a page for a keeper: no key, no link, and the row still names its source.
+    expect(within(row).queryByRole("link", { name: "GBIF" })).toBeNull();
     expect(row.textContent).toContain("GBIF");
     expect(row.textContent).toContain("abgerufen 16.10.2026");
+    expect(row.querySelector('a[href*="gbif.org"]')).toBeNull();
+  });
+
+  it("US-POK-13 a GBIF species key that is not a positive whole number gives no link", () => {
+    for (const gbifKey of [0, -3, 1.5, Number.NaN]) {
+      cleanup();
+      const { sheet } = showMore(
+        card({
+          natureRarity: {
+            iucn: { category: "LC", ...src },
+            occurrences: null,
+            gbifKey,
+            threatened: false,
+          },
+        }),
+      );
+      expect(sheet.queryByRole("link", { name: "GBIF" })).toBeNull();
+      expect(sheet.getByRole("group", { name: "Quellen" }).textContent).toContain("GBIF");
+    }
   });
 });
 
@@ -420,8 +458,9 @@ describe("US-QS-32 the collector card names a species the SG-TYPE-08 way", () =>
   });
 });
 
-/** The GBIF values of a species as the API answers them: two rows, each with its own API address. */
+/** The GBIF values of a species as the API answers them: two rows, each with its own API address, and the species key. */
 const GBIF_URL = "https://api.gbif.org/v1/species/42/iucnRedListCategory";
+const GBIF_PAGE = "https://www.gbif.org/species/42";
 const GBIF: Card["natureRarity"] = {
   iucn: { category: "VU", url: GBIF_URL, retrievedAt: "2026-10-16T10:00:00.000Z" },
   occurrences: {
@@ -429,6 +468,7 @@ const GBIF: Card["natureRarity"] = {
     url: "https://api.gbif.org/v1/occurrence/count?taxonKey=42",
     retrievedAt: "2026-10-16T10:00:00.000Z",
   },
+  gbifKey: 42,
   threatened: true,
 };
 
@@ -538,11 +578,36 @@ describe("US-QS-32 · SG-TOUCH-01 the sources are a section of the details, each
     const { sheet } = showMore(withGbif());
     const links = within(sourcesOf(sheet)).getAllByRole("link");
     expect(links.map((l) => l.textContent)).toEqual(["GBIF", "Wikipedia (CC BY-SA)"]);
-    // Both GBIF values name one link; without a species key in the card the address stays the one the card carries.
-    expect(links[0]?.getAttribute("href")).toBe(GBIF_URL);
+    // Both GBIF values name one link: the species page of GBIF by the species key of the card, never the interface answer.
+    expect(links[0]?.getAttribute("href")).toBe(GBIF_PAGE);
     expect(links[1]?.getAttribute("href")).toBe("https://de.wikipedia.org/wiki/Ficus_benjamina");
     expect(links.every((l) => l.getAttribute("target") === "_blank")).toBe(true);
     expect(links.every((l) => l.getAttribute("rel") === "noopener noreferrer")).toBe(true);
+  });
+
+  it("US-POK-13 the GBIF link leads to the species page by the key, opens a new tab without opener, shows the icon and is 44 px", () => {
+    const { sheet } = showMore(withGbif());
+    const link = within(sourcesOf(sheet)).getByRole("link", { name: "GBIF" });
+    expect(link.getAttribute("href")).toBe("https://www.gbif.org/species/42");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toContain("noopener");
+    expect(link.querySelector("svg.lucide-external-link")).not.toBeNull();
+    expect(link.className).toContain("min-h-11");
+    expect(link.className).toContain("min-w-11");
+  });
+
+  it("US-POK-13 another species key gives another species page", () => {
+    const { sheet } = showMore(card({ natureRarity: { ...GBIF, gbifKey: 2650374 } }));
+    expect(within(sourcesOf(sheet)).getByRole("link", { name: "GBIF" }).getAttribute("href")).toBe(
+      "https://www.gbif.org/species/2650374",
+    );
+  });
+
+  it("US-POK-13 a species key alone, without a category or a count, shows no GBIF source: nothing from GBIF is on the card", () => {
+    const { sheet } = showMore(
+      card({ natureRarity: { iucn: null, occurrences: null, gbifKey: 42, threatened: false } }),
+    );
+    expect(sourcesOf(sheet).textContent).not.toContain("GBIF");
   });
 
   it("US-QS-32 the facts carry no link: the only links of the card are the picture credit and the sources section", () => {

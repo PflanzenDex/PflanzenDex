@@ -1,4 +1,7 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { migrate, openOwnerPool, withAccount } from "../kernel/index.ts";
@@ -34,7 +37,7 @@ const build = (fingerprint: string, extra: Partial<TaxonomyRecord> = {}): Taxono
         provenance: { ...provenance, source: "wikipedia" },
       },
       genusSpeciesCount: null,
-      natureRarity: { iucn: null, occurrences: null },
+      natureRarity: { iucn: null, occurrences: null, gbifKey: null },
     },
   ],
   failures: [{ latinName: "Nonexistus plantus", reason: "taxonomy.no_match" }],
@@ -121,7 +124,7 @@ describe("US-POK-03 taxonomy tree in the database", () => {
         imageUrl: null,
         pageUrl: "https://de.wikipedia.org/wiki/Ficus_benjamina",
         genusSpeciesCount: null,
-        natureRarity: { iucn: null, occurrences: null },
+        natureRarity: { iucn: null, occurrences: null, gbifKey: null },
       },
     ]);
   });
@@ -138,39 +141,161 @@ describe("US-POK-13 rarity in nature in the database", () => {
     return { ...base, taxa: [{ ...(base.taxa[0] as TaxonRecord), natureRarity }] };
   };
 
-  it("US-POK-13 stores category and count with their sources and returns them for the cards", async () => {
+  it("US-POK-13 stores category and count with their sources and the GBIF species key, and returns them for the cards", async () => {
     await store.replace(
       withRarity({
         iucn: { category: "VU", provenance: gbif },
         occurrences: { count: 1231, provenance: gbif },
+        gbifKey: 42,
       }),
     );
     const [card] = await store.tree();
     expect(card?.natureRarity).toEqual({
       iucn: { category: "VU", url: gbif.url, retrievedAt: gbif.retrievedAt },
       occurrences: { count: 1231, url: gbif.url, retrievedAt: gbif.retrievedAt },
+      gbifKey: 42,
     });
+    const r = await pool.query("select nature_gbif_key from taxon where status = 'resolved'");
+    expect(r.rows).toEqual([{ nature_gbif_key: "42" }]);
   });
 
   it("US-POK-13 keeps unknown as NULL and never invents a value (P-08)", async () => {
-    await store.replace(withRarity({ iucn: null, occurrences: null }));
+    await store.replace(withRarity({ iucn: null, occurrences: null, gbifKey: null }));
     const [card] = await store.tree();
-    expect(card?.natureRarity).toEqual({ iucn: null, occurrences: null });
+    expect(card?.natureRarity).toEqual({ iucn: null, occurrences: null, gbifKey: null });
     const r = await pool.query(
-      "select nature_iucn_category, nature_gbif_occurrences from taxon where status = 'resolved'",
+      "select nature_iucn_category, nature_gbif_occurrences, nature_gbif_key from taxon where status = 'resolved'",
     );
-    expect(r.rows).toEqual([{ nature_iucn_category: null, nature_gbif_occurrences: null }]);
+    expect(r.rows).toEqual([
+      { nature_iucn_category: null, nature_gbif_occurrences: null, nature_gbif_key: null },
+    ]);
   });
 
-  it("US-POK-13 rejects a category outside the known list and a count of 0", async () => {
+  it("US-POK-13 keeps the GBIF species key of a species that has no category and no count", async () => {
+    await store.replace(withRarity({ iucn: null, occurrences: null, gbifKey: 7 }));
+    const [card] = await store.tree();
+    expect(card?.natureRarity).toEqual({ iucn: null, occurrences: null, gbifKey: 7 });
+  });
+
+  it("US-POK-13 rejects a category outside the known list, a count of 0 and a key that is not positive", async () => {
     await expect(
       store.replace(
-        withRarity({ iucn: { category: "XX" as "LC", provenance: gbif }, occurrences: null }),
+        withRarity({
+          iucn: { category: "XX" as "LC", provenance: gbif },
+          occurrences: null,
+          gbifKey: null,
+        }),
       ),
     ).rejects.toThrow();
     await expect(
-      store.replace(withRarity({ iucn: null, occurrences: { count: 0, provenance: gbif } })),
+      store.replace(
+        withRarity({ iucn: null, occurrences: { count: 0, provenance: gbif }, gbifKey: null }),
+      ),
     ).rejects.toThrow();
+    await expect(
+      store.replace(withRarity({ iucn: null, occurrences: null, gbifKey: 0 })),
+    ).rejects.toThrow(/taxon_nature_gbif_key_check/);
+  });
+
+  it("US-POK-13 no unresolved row carries a GBIF species key", async () => {
+    await store.replace(build("f1"));
+    await expect(
+      pool.query("update taxon set nature_gbif_key = 5 where status = 'unresolved'"),
+    ).rejects.toThrow(/taxon_nature_gbif_key_check/);
+  });
+});
+
+// The backfill of migration 0016: rows of an older build have no key column value; it is taken from their two stored
+// source addresses only where they are exactly the address that the build makes from the key (P-08).
+describe("US-POK-13 GBIF species key of rows of an older build (migration 0016)", () => {
+  const url = (key: number) => `https://api.gbif.org/v1/species/${key}/iucnRedListCategory`;
+  const countUrl = (key: number) => `https://api.gbif.org/v1/occurrence/count?taxonKey=${key}`;
+  const entry = (u: string) => ({ source: "gbif", url: u, retrievedAt: "2026-10-16T10:00:00Z" });
+  const insert = (name: string, status: string, group: Record<string, unknown>) =>
+    pool.query(
+      `insert into taxon (latin_name, status, failure_code, accepted_name, genus, provenance, catalog_fingerprint, built_at)
+       values ($1, $2, $3, $4, $5, $6, 'old', now())`,
+      [
+        name,
+        status,
+        status === "resolved" ? null : "taxonomy.no_match",
+        status === "resolved" ? name : null,
+        status === "resolved" ? "Genus" : null,
+        JSON.stringify(group),
+      ],
+    );
+  const keys = async () =>
+    Object.fromEntries(
+      (
+        await pool.query("select latin_name, nature_gbif_key from taxon order by latin_name")
+      ).rows.map((r) => [r.latin_name, r.nature_gbif_key]),
+    );
+
+  const migrationText = () =>
+    readFileSync(
+      join(
+        dirname(fileURLToPath(import.meta.url)),
+        "../../migrations/0016_pokedex_taxon_gbif_key.sql",
+      ),
+      "utf8",
+    );
+
+  // The runner applies a file in one transaction; the column is dropped first, so the file runs as on an older tree.
+  async function rerunMigration(): Promise<void> {
+    const client = await pool.connect();
+    try {
+      await client.query("begin");
+      await client.query("alter table taxon drop column nature_gbif_key");
+      await client.query(migrationText());
+      await client.query("commit");
+      await client.query("reset lock_timeout; reset statement_timeout");
+    } catch (error) {
+      await client.query("rollback");
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  it("US-POK-13 takes the key from the stored addresses only where they agree and fit exactly", async () => {
+    await insert("Both urls", "resolved", {
+      iucn: entry(url(11)),
+      occurrences: entry(countUrl(11)),
+    });
+    await insert("Only count", "resolved", { occurrences: entry(countUrl(12)) });
+    await insert("Only category", "resolved", { iucn: entry(url(13)) });
+    await insert("Disagree", "resolved", {
+      iucn: entry(url(14)),
+      occurrences: entry(countUrl(15)),
+    });
+    await insert("Foreign host", "resolved", {
+      occurrences: entry(`https://example.org/v1/species/16/iucnRedListCategory`),
+    });
+    await insert("Trailing path", "resolved", { iucn: entry(`${url(17)}/x`) });
+    await insert("Zero key", "resolved", { iucn: entry(url(0)) });
+    await insert("No value", "resolved", { lineage: entry("https://api.opentreeoflife.org/v3") });
+    await insert("Failed", "unresolved", { iucn: entry(url(18)) });
+    await rerunMigration();
+    expect(await keys()).toEqual({
+      "Both urls": "11",
+      "Only count": "12",
+      "Only category": "13",
+      Disagree: null,
+      "Foreign host": null,
+      "Trailing path": null,
+      "Zero key": null,
+      "No value": null,
+      Failed: null,
+    });
+  });
+
+  it("US-POK-13 leaves a key that the build wrote and runs again without a change", async () => {
+    await insert("Built", "resolved", { iucn: entry(url(21)) });
+    await rerunMigration();
+    await pool.query("update taxon set nature_gbif_key = 99 where latin_name = 'Built'");
+    const text = migrationText();
+    await pool.query(text.slice(text.indexOf("UPDATE public.taxon")));
+    expect(await keys()).toEqual({ Built: "99" });
   });
 });
 

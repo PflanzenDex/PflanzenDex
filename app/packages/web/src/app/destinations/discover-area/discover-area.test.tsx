@@ -6,6 +6,7 @@ import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { FeaturesProvider, type FeatureStates } from "@/shared/data";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
+import { DECK_POSITION_KEY } from "@/shared/platform/browser/deck-position";
 import { DiscoverArea } from "./discover-area";
 import { DISCOVER_VIEW_KEY } from "./discover-view";
 
@@ -40,7 +41,7 @@ function Probe() {
   return <p data-testid="address">{l.pathname + l.search}</p>;
 }
 
-const renderAt = (path: string, features?: FeatureStates) =>
+const renderAt = (path: string, features?: FeatureStates, account?: string) =>
   render(
     <FeaturesProvider features={features}>
       <MemoryRouter initialEntries={[path]}>
@@ -50,6 +51,7 @@ const renderAt = (path: string, features?: FeatureStates) =>
             token={async () => "tok"}
             onChoose={() => {}}
             profileSection={() => null}
+            {...(account === undefined ? {} : { account })}
           />
           <Probe />
         </AnnouncerProvider>
@@ -110,6 +112,32 @@ describe("US-QS-14 the destination Entdecken with its switch Vorschläge | Katal
     renderAt("/discover?zone=9");
     await suggestionsShown();
     expect(asked().some((u) => u.includes("zone="))).toBe(false);
+  });
+
+  it("US-ENT-01 the account of the area reaches the deck, which keeps the card in front on this device under it; without one it keeps nothing", async () => {
+    const card = {
+      species: "Ficus lyrata",
+      germanName: null,
+      summary: "Ein Text.",
+      summaryLanguage: "de",
+      family: null,
+      lightZone: 3,
+      difficulty: 2,
+      imageUrl: null,
+      sourceUrl: null,
+      attributes: { humidity: null, minTemperature: null, toxicToPets: null, growthSize: null },
+      reasons: ["Diese Art hast du noch nicht gefangen."],
+      exploration: false,
+    };
+    stubServer({ deck: 1, suggestions: [card], zoneFilter: null, empty: null });
+    renderAt("/discover", undefined, "acc-1");
+    await screen.findByRole("heading", { name: "Ficus lyrata" });
+    expect(window.localStorage.getItem(`${DECK_POSITION_KEY}.acc-1`)).toContain("Ficus lyrata");
+    cleanup();
+    window.localStorage.clear();
+    renderAt("/discover");
+    await screen.findByRole("heading", { name: "Ficus lyrata" });
+    expect(window.localStorage.getItem(`${DECK_POSITION_KEY}.acc-1`)).toBeNull();
   });
 
   it("US-QS-14 the stored choice is used when the address has none", async () => {

@@ -108,6 +108,7 @@ export const TAXON_COLUMNS = [
   "genus_species_count",
   "nature_iucn_category",
   "nature_gbif_occurrences",
+  "nature_gbif_key",
   "provenance",
   "catalog_fingerprint",
   "built_at",
@@ -116,7 +117,7 @@ export const TAXON_COLUMNS = [
 const COLUMNS = TAXON_COLUMNS.join(", ");
 // The fixture row of each seed name, in the order of TAXON_COLUMNS: the nine values it sets, NULL for the others.
 const FIXTURE_ROWS = `select name, 'resolved', null::text, name, genus, family, order_name, null::bigint, null::text,
-    null::text, null::text, null::text, null::integer, null::text, null::bigint, $5::jsonb, $6::text, $7::timestamptz
+    null::text, null::text, null::text, null::integer, null::text, null::bigint, null::bigint, $5::jsonb, $6::text, $7::timestamptz
   from unnest($1::text[], $2::text[], $3::text[], $4::text[]) as t(name, genus, family, order_name)`;
 // True when `taxon` holds exactly the fixture rows (no extra, missing or differing row) and no researched attribute.
 const IS_FIXTURE = `select not exists (
