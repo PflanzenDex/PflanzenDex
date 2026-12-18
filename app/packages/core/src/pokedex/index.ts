@@ -39,6 +39,7 @@ export {
 export type {
   CatalogNames,
   GenusCount,
+  SynonymMap,
   IucnCategory,
   NatureRarity,
   Taxon,

@@ -3,6 +3,7 @@ import type { Pool } from "pg";
 import { withAccount } from "../../kernel/index.ts";
 import { latinCandidates } from "./latin-candidates.ts";
 import { reproposeSpecies } from "./species-repropose.ts";
+import { readApprovedSynonyms } from "./species-synonyms.ts";
 import {
   APPROVED_FACTS,
   COLUMN,
@@ -56,6 +57,11 @@ export class SpeciesPostgres {
         order by a.latin_name`,
     );
     return r.rows.map((x) => x.latin_name);
+  }
+
+  /** Synonyms of the approved species by Latin name (US-POK-03): `readApprovedSynonyms`. */
+  approvedSynonyms(): Promise<ReadonlyMap<string, readonly string[]>> {
+    return readApprovedSynonyms(this.pool);
   }
 
   /**

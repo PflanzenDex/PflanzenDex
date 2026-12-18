@@ -13,6 +13,7 @@ export { IUCN_CATEGORIES } from "./types";
 export type {
   CatalogNames,
   GenusCount,
+  SynonymMap,
   IucnCategory,
   NatureRarity,
   Taxon,
