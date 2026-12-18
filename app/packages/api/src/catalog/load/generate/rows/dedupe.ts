@@ -95,7 +95,11 @@ function listedByKey(species: readonly Enriched[]): Map<number, Listing[]> {
 }
 
 /** How a group is already held by the start list, or `null` when it is new. */
-function startVia(gbifKey: number, key: string, start: StartKeys): StartDuplicate["via"] | null {
+export function startVia(
+  gbifKey: number,
+  key: string,
+  start: StartKeys,
+): StartDuplicate["via"] | null {
   if (start.gbifKeys.has(gbifKey)) return "gbif-key";
   return start.nameKeys.has(key) ? "name-key" : null;
 }

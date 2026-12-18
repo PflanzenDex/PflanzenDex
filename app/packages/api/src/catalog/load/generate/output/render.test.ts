@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { NORMALIZED_SCHEMA, REPORT_SCHEMA, buildReport, normalizedCatalog } from "./render.ts";
 import type { ReportInput } from "./render.ts";
 import { renderMarkdown } from "./render-markdown.ts";
+import { capPool } from "../pool/cap.ts";
 
 const input: ReportInput = {
   generatedAt: "2026-12-18T10:05:00.000Z",
@@ -39,6 +40,7 @@ const input: ReportInput = {
       { candidate: "Graslilie", reason: "higher-rank", detail: "Genus" },
     ],
   },
+  pool: capPool([], new Map(), { gbifKeys: new Set(), nameKeys: new Set() }),
   startMatch: { matched: [], skipped: [] },
   startListNames: 3,
   cultivars: {
@@ -107,6 +109,27 @@ describe("the generation report (US-POK-02)", () => {
     expect(lines).toContain(
       "- de:Zimmerpflanze (houseplant, list, 2 links, https://de.wikipedia.org/wiki/Zimmerpflanze)",
     );
+  });
+
+  it("shows the pool cap in the report and the markdown: the limit, the counts and each tier (US-POK-02, P-10)", () => {
+    const report = buildReport(input);
+    expect(report.pool).toEqual({
+      limit: 800,
+      eligible: 0,
+      startDuplicates: 0,
+      keptSpecies: 0,
+      cutSpecies: 0,
+      keptNames: 0,
+      tiers: {
+        "1": { eligible: 0, kept: 0, cut: 0 },
+        "2": { eligible: 0, kept: 0, cut: 0 },
+        "3": { eligible: 0, kept: 0, cut: 0 },
+      },
+    });
+    const lines = renderMarkdown(report).split("\n");
+    expect(lines).toContain("| pool limit (species counted toward it) | 800 |");
+    expect(lines).toContain("| pool species cut (listed in catalog-cut-off.json) | 0 |");
+    expect(lines).toContain("| tier 2, German article (eligible / kept / cut) | 0 / 0 / 0 |");
   });
 
   it("writes the normalized catalog with its schema and the rows of the run (US-POK-02)", () => {

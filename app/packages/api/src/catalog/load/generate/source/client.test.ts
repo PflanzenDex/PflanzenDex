@@ -138,6 +138,27 @@ describe("US-POK-02 source client", () => {
     expect(calls).toHaveLength(1);
   });
 
+  it("waits up to 300 s for a Wikidata Retry-After, as the server asks (US-POK-02)", async () => {
+    const cache = memoryCache();
+    const { fetch } = scripted([
+      { status: 429, body: "slow down", retryAfter: "300" },
+      { status: 200, body: "[1]" },
+    ]);
+    const { clock, sleeps } = deps(fetch, cache);
+    await createFeedClient(clock).getJson("wikidata", "https://query.wikidata.org/sparql?query=x");
+    expect(sleeps).toEqual([FEED_PAUSE_MS.wikidata, 300_000, FEED_PAUSE_MS.wikidata]);
+  });
+
+  it("refuses at once a Wikidata Retry-After above 300 s, with its status and attempt (US-POK-02, P-10)", async () => {
+    const cache = memoryCache();
+    const { calls, fetch } = scripted([{ status: 429, body: "", retryAfter: "301" }]);
+    const { clock } = deps(fetch, cache);
+    await expect(
+      createFeedClient(clock).getJson("wikidata", "https://query.wikidata.org/sparql?query=x"),
+    ).rejects.toMatchObject({ failure: 429, attempts: 1 });
+    expect(calls).toHaveLength(1);
+  });
+
   it("retries a 200 answer that is not JSON (a rate-limit page), as a failed attempt", async () => {
     const cache = memoryCache();
     const { calls, fetch } = scripted([

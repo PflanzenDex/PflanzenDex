@@ -58,10 +58,13 @@ const ENTITIES = {
 
 const world = (url: URL): unknown => {
   if (url.hostname === "query.wikidata.org") {
-    const genus = /STRSTARTS\(\?name, "([A-Za-z]+) "\)/u.exec(
-      url.searchParams.get("query") ?? "",
-    )?.[1];
-    const ids = genus === "Monstera" ? ["Q6001", "Q6002", "Q6003", "Q6004", "Q6005"] : [];
+    // The genus query lists several genera in one VALUES block (round 5, batched): read them all.
+    const genera = [
+      ...(
+        /VALUES \?prefix \{([^}]*)\}/u.exec(url.searchParams.get("query") ?? "")?.[1] ?? ""
+      ).matchAll(/"([A-Za-z]+) "/gu),
+    ].map((m) => m[1]);
+    const ids = genera.includes("Monstera") ? ["Q6001", "Q6002", "Q6003", "Q6004", "Q6005"] : [];
     return {
       results: {
         bindings: ids.map((id) => ({ item: { value: `http://www.wikidata.org/entity/${id}` } })),
@@ -145,6 +148,16 @@ describe("US-VAR-02 cultivar items that are not written are reported with a reas
       Q6004: "species-not-matched",
       Q6005: "not-cultivar-name",
     });
+  });
+
+  it("asks for the cultivars of ten genera per query, not one query per genus (US-VAR-01, polite pace)", async () => {
+    const feed = routedFeed(world);
+    const species = Array.from({ length: 23 }, (_, i) =>
+      matchedOf(`Zq${"abcdefghijklmnopqrstuvw"[i]} sp`, 900_000 + i),
+    );
+    await resolveCultivars(feed, species);
+    // 23 genera: batches of 10, 10 and 3.
+    expect(feed.requested.filter((u) => u.includes("VALUES"))).toHaveLength(3);
   });
 
   it("writes nothing when the genus has no accepted species in this run", async () => {

@@ -8,15 +8,29 @@ const reasonTable = (counts: Readonly<Record<string, number>>): string[] =>
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([reason, n]) => row(reason, n));
 
+/** One tier of the pool cap: eligible / kept / cut in one cell. */
+const tierRow = (label: string, t: GenerateReport["pool"]["tiers"]["1"]): string =>
+  row(label, `${t.eligible} / ${t.kept} / ${t.cut}`);
+
 /** The counts of the run, one row each. */
 const countsSection = (report: GenerateReport): string[] => {
   const c = report.counts;
+  const p = report.pool;
   return [
     "## Counts",
     "",
     "| Count | Value |",
     "| --- | --- |",
     row("candidates (kept: a houseplant source lists them)", c.candidates),
+    row("pool limit (species counted toward it)", p.limit),
+    row("pool eligible (accepted, start-list duplicates not counted)", p.eligible),
+    row("pool start-list duplicates (kept outside the limit)", p.startDuplicates),
+    row("pool species kept (counted up to the limit, plus start-list duplicates)", p.keptSpecies),
+    row("pool species cut (listed in catalog-cut-off.json)", p.cutSpecies),
+    row("pool names kept (go on to names and cultivars)", p.keptNames),
+    tierRow("tier 1, explicit lists (eligible / kept / cut)", p.tiers["1"]),
+    tierRow("tier 2, German article (eligible / kept / cut)", p.tiers["2"]),
+    tierRow("tier 3, rest of the houseplant scope (eligible / kept / cut)", p.tiers["3"]),
     row("collect skipped (see the reasons below)", c.collectSkipped),
     row("matched by GBIF (accepted species)", c.matched),
     row("species rows", c.speciesRows),

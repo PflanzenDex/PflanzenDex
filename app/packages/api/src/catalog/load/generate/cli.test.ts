@@ -91,8 +91,11 @@ function sparql(url: URL): unknown {
   // The cultivars of houseplant parents (P171) are none in this world; the houseplant items answer the P366 query only.
   if (query.includes("P171")) return bindings([]);
   if (query.includes("P366")) return bindings(["Q101", "Q105", "Q107"]);
-  const genus = /STRSTARTS\(\?name, "([A-Za-z]+) "\)/u.exec(query)?.[1];
-  return bindings(genus === "Monstera" ? ["Q6001"] : []);
+  // The genus query lists several genera in one VALUES block (round 5, batched).
+  const genera = [
+    ...(/VALUES \?prefix \{([^}]*)\}/u.exec(query)?.[1] ?? "").matchAll(/"([A-Za-z]+) "/gu),
+  ].map((m) => m[1]);
+  return bindings(genera.includes("Monstera") ? ["Q6001"] : []);
 }
 
 function gbif(url: URL): unknown {
@@ -262,7 +265,14 @@ describe("US-POK-02 one generator run over fixture answers", () => {
       `${OUT}/catalog-normalized.json`,
       `${OUT}/catalog-report.json`,
       `${OUT}/catalog-report.md`,
+      `${OUT}/catalog-cut-off.json`,
     ]);
+    // Every species fits under the limit of 800 (US-POK-02, round 5): nothing is cut, and the file says so.
+    const cutOff = read(h.files, `${OUT}/catalog-cut-off.json`);
+    expect(cutOff).toMatchObject({ limit: 800, cut: [] });
+    expect(h.lines.join("\n")).toMatch(
+      /pool: \d+ species kept \(limit 800 counted, \d+ start-list duplicates outside the count\), 0 species cut/u,
+    );
 
     const normalized = read(h.files, `${OUT}/catalog-normalized.json`);
     expect(normalized.schema).toBe("catalog-normalized/1");

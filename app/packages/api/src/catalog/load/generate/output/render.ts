@@ -2,6 +2,7 @@
 // for reading is in render-markdown.ts). Both are written as text; the writer of the seed file (#2968) reads the normalized catalog.
 import type { Collected, CollectSkip, ListPage } from "../collect/collect.ts";
 import type { ItemRef } from "../collect/wikidata.ts";
+import type { PoolRun } from "../pool/cap.ts";
 import type { MatchRun, Skip } from "../resolve/match.ts";
 import type { CultivarRun } from "../resolve/cultivars.ts";
 import type {
@@ -50,6 +51,16 @@ export interface GenerateReport {
     readonly cultivarFolded: number;
     readonly cultivarUnlinked: number;
   };
+  /** The pool cap (US-POK-02): the limit, the species counts (the unit of the limit), the names and the tiers; the cut species are in catalog-cut-off.json. */
+  readonly pool: {
+    readonly limit: number;
+    readonly eligible: number;
+    readonly startDuplicates: number;
+    readonly keptSpecies: number;
+    readonly cutSpecies: number;
+    readonly keptNames: number;
+    readonly tiers: PoolRun["tiers"];
+  };
   readonly skippedByReason: Readonly<Record<string, number>>;
   readonly skipped: readonly Skip[];
   readonly unresolved: readonly string[];
@@ -69,6 +80,7 @@ export interface ReportInput {
   readonly generatedAt: string;
   readonly collected: Collected;
   readonly match: MatchRun;
+  readonly pool: PoolRun;
   readonly startMatch: MatchRun;
   readonly startListNames: number;
   readonly cultivars: CultivarRun;
@@ -85,12 +97,21 @@ export function normalizedCatalog(input: ReportInput): NormalizedCatalog {
 }
 
 export function buildReport(input: ReportInput): GenerateReport {
-  const { deduped, match, cultivars, collected } = input;
+  const { deduped, match, cultivars, collected, pool } = input;
   return {
     schema: REPORT_SCHEMA,
     generatedAt: input.generatedAt,
     houseplant: collected.houseplant,
     lists: collected.lists,
+    pool: {
+      limit: pool.limit,
+      eligible: pool.eligible,
+      startDuplicates: pool.startDuplicates,
+      keptSpecies: pool.keptSpecies,
+      cutSpecies: pool.cut.length,
+      keptNames: pool.kept.length,
+      tiers: pool.tiers,
+    },
     counts: {
       candidates: collected.candidates.length,
       collectSkipped: collected.skipped.length,

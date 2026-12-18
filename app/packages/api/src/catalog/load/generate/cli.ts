@@ -6,9 +6,7 @@ import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { START_SPECIES } from "../start-species.ts";
 import { collect, collectSummary } from "./collect/collect.ts";
-import type { Candidate, Collected } from "./collect/collect.ts";
-import { readName } from "./identity.ts";
-import type { NameParts } from "./identity.ts";
+import type { Collected } from "./collect/collect.ts";
 import { buildReport, normalizedCatalog } from "./output/render.ts";
 import { renderMarkdown } from "./output/render-markdown.ts";
 import { realDeps } from "./real-deps.ts";
@@ -20,7 +18,10 @@ import type { CultivarRun } from "./resolve/cultivars.ts";
 import { resolveAll } from "./resolve/match.ts";
 import type { Matched } from "./resolve/match.ts";
 import { createFamilyNames, namesFor } from "./resolve/names.ts";
-import { dedupe, startKeys } from "./rows/dedupe.ts";
+import { resolveStartList } from "./resolve/start-list.ts";
+import { capPool } from "./pool/cap.ts";
+import { cutOffDocument, poolLine } from "./pool/cap-output.ts";
+import { dedupe } from "./rows/dedupe.ts";
 import type { Enriched } from "./rows/row-types.ts";
 
 export interface GenerateDeps {
@@ -80,18 +81,6 @@ export function parseOptions(
   return { outDir, cacheDir, limit };
 }
 
-/** The Latin names the start list holds (rows and synonyms), read by the name rule. */
-function startListParts(): NameParts[] {
-  const parts: NameParts[] = [];
-  for (const row of START_SPECIES) {
-    for (const text of [row.latin, ...row.synonyms]) {
-      const reading = readName(text);
-      if (reading.kind === "name") parts.push(reading.parts);
-    }
-  }
-  return parts;
-}
-
 /** Runs the generator; returns the exit code (0 on a written run, 2 on a bad call, 1 on a source failure). */
 export async function runCatalogGenerate(deps: GenerateDeps): Promise<number> {
   const parsed = parseOptions(deps.argv, deps.env);
@@ -132,30 +121,22 @@ async function generateInto(deps: GenerateDeps, parsed: GenerateOptions): Promis
   const collected = await collect(client, { limit: parsed.limit });
   deps.out(collectSummary(collected));
 
-  const startCandidates: Candidate[] = START_SPECIES.map((s) => ({
-    name: s.latin,
-    wikidataId: null,
-    refs: [],
-    listedBy: [],
-  }));
-  const startMatch = await resolveAll(client, startCandidates);
-  const starts = startKeys(
-    startListParts(),
-    startMatch.matched.map((m) => m.gbif.key),
-  );
+  const { match: startMatch, starts } = await resolveStartList(client);
   deps.out(
     `start list: ${startMatch.matched.length} of ${START_SPECIES.length} names accepted by GBIF`,
   );
 
   const match = await resolveAll(client, collected.candidates);
   deps.out(`match: ${match.matched.length} accepted, ${match.skipped.length} skipped`);
+  const pool = capPool(match.matched, collected.items, starts);
+  deps.out(poolLine(pool));
 
   const families = createFamilyNames(client);
   const enriched: Enriched[] = [];
-  for (const m of match.matched) {
+  for (const m of pool.kept) {
     enriched.push({ matched: m, names: await namesFor(m, collected.items, families) });
   }
-  const cultivars = await cultivarsOf(client, collected, match.matched);
+  const cultivars = await cultivarsOf(client, collected, pool.kept);
   deps.out(
     `cultivars: ${cultivars.cultivars.length} named, ${cultivars.skipped.length} not written`,
   );
@@ -169,6 +150,7 @@ async function generateInto(deps: GenerateDeps, parsed: GenerateOptions): Promis
     generatedAt,
     collected,
     match,
+    pool,
     startMatch,
     startListNames: START_SPECIES.length,
     cultivars,
@@ -184,6 +166,10 @@ async function generateInto(deps: GenerateDeps, parsed: GenerateOptions): Promis
     `${JSON.stringify(report, null, JSON_INDENT)}\n`,
   );
   await deps.write(`${parsed.outDir}/catalog-report.md`, renderMarkdown(report));
+  await deps.write(
+    `${parsed.outDir}/catalog-cut-off.json`,
+    `${JSON.stringify(cutOffDocument(pool), null, JSON_INDENT)}\n`,
+  );
   deps.out(`written: ${parsed.outDir}`);
 }
 

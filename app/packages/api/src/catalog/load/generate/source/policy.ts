@@ -20,6 +20,16 @@ export const RETRY = {
   maxBackoffMs: 60_000,
 } as const;
 
+/**
+ * The longest Retry-After the generator waits for, per source. Wikidata answers 429 with a long wait (round 5, owner decision
+ * 2026-12-18: up to 300 s); the other sources keep the backoff cap. A longer wait is refused at once (P-10).
+ */
+export const ASKED_WAIT_MAX_MS: Readonly<Record<FeedName, number>> = {
+  wikidata: 300_000,
+  wikipedia: RETRY.maxBackoffMs,
+  gbif: RETRY.maxBackoffMs,
+};
+
 export const REQUEST_TIMEOUT_MS = 30_000;
 
 const TOO_MANY_REQUESTS = 429;

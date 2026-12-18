@@ -2,6 +2,7 @@
 // Every answer keeps its URL and its retrieval time, so every value can cite its source (DM-BES-06, P-08).
 import { createHash } from "node:crypto";
 import {
+  ASKED_WAIT_MAX_MS,
   FEED_PAUSE_MS,
   REQUEST_TIMEOUT_MS,
   RETRY,
@@ -129,7 +130,7 @@ async function fetchWithRetries(deps: ClientDeps, feed: FeedName, url: string): 
     }
     // A server that asks for a longer wait is obeyed; a wait beyond the cap is a failure now, not an hour of silence.
     const asked = askedWaitMs(retryAfter);
-    if (asked !== undefined && asked > RETRY.maxBackoffMs) {
+    if (asked !== undefined && asked > ASKED_WAIT_MAX_MS[feed]) {
       throw new FeedError(feed, url, failure, attempt);
     }
     if (attempt < RETRY.maxAttempts) await deps.sleep(Math.max(backoffMs(attempt), asked ?? 0));

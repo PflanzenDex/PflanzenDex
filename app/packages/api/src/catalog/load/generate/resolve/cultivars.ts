@@ -5,7 +5,7 @@
 import { normalize } from "@pflanzendex/core";
 import {
   WIKIDATA_LICENSE,
-  cultivarIdsOfGenus,
+  cultivarIdsOfGenera,
   cultivarIdsOfHouseplantParents,
   itemFacts,
   lookupItem,
@@ -134,9 +134,13 @@ function judge(
   };
 }
 
+/** Genera per cultivar SPARQL query (one VALUES list): fewer requests, so fewer 429 waits (round 5, polite pace). */
+const GENUS_BATCH = 10;
+
 /**
- * Runs stage 3b over the accepted species of this run. Cultivar items are read per genus, one request each, and the
- * cultivar items whose parent is a houseplant (P171 -> P366) are read by their parent (US-BES-12, US-VAR-01).
+ * Runs stage 3b over the accepted species of this run. Cultivar items are read per batch of genera, GENUS_BATCH genera
+ * per request, and the cultivar items whose parent is a houseplant (P171 -> P366) are read by their parent
+ * (US-BES-12, US-VAR-01).
  */
 export async function resolveCultivars(
   client: FeedClient,
@@ -147,7 +151,8 @@ export async function resolveCultivars(
   const cultivar = await lookupItem(client, "cultivar");
   const houseplant = await lookupItem(client, "houseplant");
   const ids: string[] = [];
-  for (const genus of genera) ids.push(...(await cultivarIdsOfGenus(client, cultivar.id, genus)));
+  for (let i = 0; i < genera.length; i += GENUS_BATCH)
+    ids.push(...(await cultivarIdsOfGenera(client, cultivar.id, genera.slice(i, i + GENUS_BATCH))));
   ids.push(...(await cultivarIdsOfHouseplantParents(client, cultivar.id, houseplant.id)));
   const items = await itemFacts(client, ids);
 

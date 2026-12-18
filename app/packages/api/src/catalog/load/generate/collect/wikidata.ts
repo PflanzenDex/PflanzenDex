@@ -112,18 +112,17 @@ export async function houseplantItemIds(
   return ids;
 }
 
-/** Cultivar items (instance of the cultivar item) whose taxon name starts with the genus. */
-export async function cultivarIdsOfGenus(
+/** Cultivar items whose taxon name starts with one of the genera: one SPARQL query for several genera (VALUES). */
+export async function cultivarIdsOfGenera(
   client: FeedClient,
   cultivarId: string,
-  genus: string,
+  genera: readonly string[],
 ): Promise<string[]> {
-  if (!ITEM_ID.test(cultivarId) || !GENUS.test(genus))
-    throw new Error(`bad query input: ${cultivarId} ${genus}`);
-  const { ids } = await sparqlIds(
-    client,
-    `SELECT ?item WHERE { ?item wdt:P31 wd:${cultivarId} ; wdt:P225 ?name . FILTER(STRSTARTS(?name, "${genus} ")) }`,
-  );
+  if (!ITEM_ID.test(cultivarId) || genera.length === 0 || !genera.every((g) => GENUS.test(g)))
+    throw new Error(`bad query input: ${cultivarId} (${genera.length} genera)`);
+  const prefixes = genera.map((g) => `"${g} "`).join(" ");
+  const query = `SELECT ?item WHERE { VALUES ?prefix { ${prefixes} } ?item wdt:P31 wd:${cultivarId} ; wdt:P225 ?name . FILTER(STRSTARTS(?name, ?prefix)) }`;
+  const { ids } = await sparqlIds(client, query);
   return ids;
 }
 
