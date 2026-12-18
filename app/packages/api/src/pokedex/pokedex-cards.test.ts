@@ -9,6 +9,7 @@ import {
   ReviewPostgres,
   SpecimenPostgres,
   SpeciesPostgres,
+  TaxonImagesPostgres,
   TaxonomyPostgres,
   withAccount,
 } from "@pflanzendex/db";
@@ -167,7 +168,11 @@ async function uncachedAnswer(sub: string): Promise<string> {
   return JSON.stringify({ cards });
 }
 
-const isTreeRead = (sql: string) => sql.includes("from taxon where status = 'resolved'");
+// The card read (`CARDS`): the resolved tree joined with the stored pictures (US-POK-03). The picture read has its own text.
+const isTreeRead = (sql: string) =>
+  sql.includes(
+    "from taxon t left join taxon_image i on i.latin_name = t.latin_name where t.status = 'resolved'",
+  );
 
 beforeAll(async () => {
   database = await createFileDatabase("pflanzendex_pok_cards");
@@ -325,6 +330,7 @@ describe("FR-POK-13 the shared part of the collector cards", () => {
       difficulty: true,
       lightZone: true,
       imageUrl: true,
+      imageCredit: true,
       sourceUrl: true,
       family: true,
       order: true,
@@ -343,6 +349,36 @@ describe("FR-POK-13 the shared part of the collector cards", () => {
     // A species without a key carries the key as null (P-08): never a guessed one, never a missing field.
     const plain = cardOf(cards, beta) as Card & { natureRarity: { gbifKey: unknown } };
     expect(plain.natureRarity.gbifKey).toBeNull();
+    expect(await cardsText(app, subA)).toBe(await uncachedAnswer(subA));
+  });
+
+  // US-POK-03, FR-POK-07: a picture that the backfill stores while the api runs shows at the next request (the version of the
+  // cache holds the state of `taxon_image`), with its credit and exactly these keys (QG-D2). Before it, the card has none.
+  it("US-POK-03 QG-D2 a stored picture shows at the next request with its credit and exactly the credit keys", async () => {
+    const UPLOAD = "https://upload.wikimedia.org/wikipedia/commons/a/ab/Cardcache.jpg";
+    const FILE = "https://commons.wikimedia.org/wiki/File:Cardcache.jpg";
+    const app = newApp();
+    type Pictured = Card & { imageUrl: string | null; imageCredit: unknown };
+    const before = cardOf(await cardsOf(app, subA), alpha) as Pictured;
+    expect(before.imageUrl).toBeNull();
+    expect(before.imageCredit).toBeNull();
+    await new TaxonImagesPostgres(pool).save({
+      latinName: alpha,
+      imageUrl: UPLOAD,
+      fileUrl: FILE,
+      license: "CC-BY-SA-4.0",
+      author: null,
+      retrievedAt: "2026-12-18T10:00:00Z",
+    });
+    const after = cardOf(await cardsOf(app, subA), alpha) as Pictured;
+    expect(after.imageUrl).toBe(UPLOAD);
+    expectExactKeys(
+      after.imageCredit,
+      { fileUrl: true, license: true, author: true },
+      "card.imageCredit",
+    );
+    // Unknown stays unknown: the author is null, never a made-up name (P-08).
+    expect(after.imageCredit).toEqual({ fileUrl: FILE, license: "CC-BY-SA-4.0", author: null });
     expect(await cardsText(app, subA)).toBe(await uncachedAnswer(subA));
   });
 });

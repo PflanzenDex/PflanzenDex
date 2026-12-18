@@ -76,7 +76,7 @@ export function deckOrder(a: MatchCard, b: MatchCard): number {
 }
 
 /** A card without a known picture (US-QS-32, P-08). */
-const NO_PICTURE: CatalogPicture = { imageUrl: null, imageSourceUrl: null };
+const NO_PICTURE: CatalogPicture = { imageUrl: null, imageSourceUrl: null, imageCredit: null };
 
 /** The catalog pictures of the cards (US-QS-32). A failed read is reported (`context.report`) and the cards keep none (P-10). */
 async function picturesOf(

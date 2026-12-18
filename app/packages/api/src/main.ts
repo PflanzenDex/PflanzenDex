@@ -12,7 +12,15 @@ import { createApp } from "./app";
 import { createWikimediaDownload } from "./wishlist";
 import { createJobWorker, JOB_HANDLERS } from "./jobs";
 import { catalogFillEnabled, catalogFillJobHandlers, checkCatalogFill } from "./catalog";
-import { checkTaxonomy, pokedexJobHandlers, scheduleChecks, taxonomyBuildEnabled } from "./pokedex";
+import {
+  checkTaxonImages,
+  checkTaxonomy,
+  pokedexJobHandlers,
+  scheduleChecks,
+  taxonImageJobHandlers,
+  taxonImagesEnabled,
+  taxonomyBuildEnabled,
+} from "./pokedex";
 import { reminderChannelFromEnv, remindersRuntime } from "./monitoring";
 import { reminderOccasionsFor } from "./today";
 import { measurementSourceFor } from "./care";
@@ -70,6 +78,8 @@ const catalogFill = catalogFillEnabled(process.env);
 // Attribute fill (US-ENT-09): turns answers the catalog fill stored into species attributes, sends no request itself;
 // only `ATTRIBUTE_FILL=on` starts it (P-08).
 const attributeFill = attributeFillEnabled(process.env);
+// Catalog pictures with source and license (US-POK-03): asks Wikipedia, Wikidata and Commons, so only `TAXON_IMAGES=on` starts it (P-08).
+const taxonImages = taxonImagesEnabled(process.env);
 // The identity settings are read once for both features (removal of users, sign out on all devices).
 const identityConfig = identityConfigFromEnv(process.env);
 // The demo account of the test host (US-ACC-07): only `DEMO_MODE=on` turns it on; any other value stops the start.
@@ -120,6 +130,7 @@ serve({ fetch: app.fetch, port }, (info) => {
 
 // The schedules of the checks below in milliseconds (starting values, assumption).
 const HOUR_MS = 60 * 60 * MS_PER_SECOND;
+const DAY_MS = 24 * HOUR_MS;
 const REMINDER_CHECK_MS = 5 * 60 * MS_PER_SECOND;
 
 // Background jobs (TE-06) run in the same process; the queue hands out each job once, also with several processes.
@@ -138,6 +149,7 @@ const worker = createJobWorker({
   handlers: {
     ...JOB_HANDLERS,
     ...pokedexJobHandlers({ pool, sources }),
+    ...(taxonImages ? taxonImageJobHandlers({ pool, sources }) : {}),
     ...(catalogFill ? catalogFillJobHandlers({ pool, sources }) : {}),
     ...(attributeFill ? attributeFillJobHandlers({ pool }) : {}),
     ...reminders.handlers,
@@ -159,6 +171,14 @@ if (catalogFill)
     () => checkCatalogFill(pool, () => new Date()),
     HOUR_MS,
     (error) => console.error("catalog fill check failed", error),
+  );
+// The picture backfill is checked daily (starting value, assumption): a species without a usable picture is asked again, and
+// the source client keeps "no hit" for a day. Without `TAXON_IMAGES=on` nothing is ordered and no request leaves.
+if (taxonImages)
+  scheduleChecks(
+    () => checkTaxonImages(pool, () => new Date()),
+    DAY_MS,
+    (error) => console.error("taxon image check failed", error),
   );
 // The attribute fill is checked hourly (starting value, assumption) for species whose source answers arrived since.
 if (attributeFill)
