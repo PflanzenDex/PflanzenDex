@@ -22,7 +22,7 @@ The database and Keycloak are not exposed. Only the proxy listens (ports from `H
 
 ## Host setup (TE-21)
 
-The host runs Docker Engine and Tailscale, and nothing else. It has no checkout, no `.env` and no deploy script. The Deploy workflow runs `docker compose` on the runner against the host's daemon (`DOCKER_HOST=ssh://deploy@<host>`, Tailscale SSH), and the host pulls the images from GHCR by commit SHA. Decision record: `docs/adr/0020-ci-built-images-on-ghcr.md`.
+The host runs Docker Engine and Tailscale, and nothing else. It has no checkout, no `.env` and no deploy script. The Deploy workflow runs `docker compose` on the runner against the host's daemon (`DOCKER_HOST=ssh://deploy@<host>`, Tailscale SSH), and the host pulls the images from GHCR by their content tags (one per image since TE-22). Decision record: `docs/adr/0020-ci-built-images-on-ghcr.md`.
 
 1. Install Docker Engine (the daemon and the CLI). The Compose plugin is not needed on the host; compose runs on the runner.
 2. Create the Linux user `deploy` and add it to the group `docker`. It needs no checkout and no `sudo`.
@@ -39,37 +39,39 @@ The host runs Docker Engine and Tailscale, and nothing else. It has no checkout,
 The test host runs from an SD card of 7.4 GB. The homelab session reported 3.4 GB free before the cutover. The images stay lean for that reason, and the deploy keeps the disk within bounds:
 
 - Before each pull, `remote-deploy.sh` reads the free space of `DOCKER_ROOT_DIR` (default `/var/lib/docker`) with a one-off `alpine` container. It stops when less than `MIN_FREE_MB` (default 1536, that is 1.5 GB) is free. The check runs in the `preflight` step, before any change, so a stop leaves the stack as it is.
-- After a green smoke test, the `prune` phase of `remote-deploy.sh` removes the `ghcr.io/pflanzendex/pflanzendex-*` images that are neither the new nor the previous SHA, then the dangling layers (`docker image prune -f`). It never removes volumes and never runs `docker image prune -a`.
-- After a rollback, the prune keeps only the running SHA.
+- After a green smoke test, the `prune` phase of `remote-deploy.sh` removes the `ghcr.io/pflanzendex/pflanzendex-*` images whose tag is neither in the tag set of this deploy nor in the previous tag set, then the dangling layers (`docker image prune -f`). It never removes volumes and never runs `docker image prune -a`.
+- After a rollback, the prune keeps only the tag set that is live again; the images of the failed deploy go.
 - Check `df -h /var/lib/docker` after the first deploys. The 1.5 GB floor is the stop line, not a target.
 
 ## Deploy
 
 Deploys run only from the Deploy workflow (section "Deploying with GitHub Actions (TE-19)"). No command runs on the host, and there is no `make deploy`.
 
-A deploy builds the seven images for linux/arm64 in CI and pushes them to GHCR under the full commit SHA. Then the runner runs the phases of `app/config/deploy/scripts/remote-deploy.sh <sha>` against the host's daemon, one workflow step per phase, each with its own log group:
+**Content tags (TE-22, #2965).** Each of the seven images has its own tag `h-<first 20 hex characters of a SHA-256>`, computed from the inputs of that image only (`app/config/deploy/scripts/image-inputs.txt`, read by `image-tags.sh`). The tag does not change with the commit, so an image whose inputs did not change keeps its tag. The Deploy workflow's build job builds an image only when GHCR does not have its tag yet and reuses it otherwise; a release commit (`vX.Y.Z`) also gets the release tag as an alias of the same image. The commit SHA stays in the log and the run summary as the name of the deploy. The stack reads one variable per image: `IMAGE_TAG_API`, `IMAGE_TAG_WEB`, `IMAGE_TAG_PROXY`, `IMAGE_TAG_PROXY_MAIL`, `IMAGE_TAG_KEYCLOAK`, `IMAGE_TAG_DB_INIT` and `IMAGE_TAG_TAILSCALE` (they replace `IMAGE_TAG`).
 
-- `preflight`: the free space (`MIN_FREE_MB`), and the version the host runs now, which the later rollback needs.
-- `pull`: the database volume check, then `docker compose pull`.
-- `up`: `docker compose up -d --remove-orphans` (the one-shot `migrate` runs inside `up`).
+A deploy then runs the phases of `app/config/deploy/scripts/remote-deploy.sh <sha>` against the host's daemon, one workflow step per phase, each with its own log group:
+
+- `preflight`: the free space (`MIN_FREE_MB`), the set of tags the host runs now (`previous=name=tag,…`, which the later rollback needs), and the keycloak container (`keycloak-before`), which decides whether the keycloak jobs run.
+- `pull`: the database volume check, then the seven images of the tags. An image the host already has under its tag is `unchanged`; the others are pulled. The step prints `host-<name>=pulled|unchanged` for each image, and the run summary shows it.
+- `up`: `docker compose up -d --remove-orphans` (the one-shot `migrate` runs inside `up`). Compose recreates only the services whose image tag changed.
 - `wait`: `api`, `keycloak` and the realm `pflanzendex` answer in time.
-- `jobs`: the Keycloak setup jobs (`master-realm.sh`, `keycloak-mcp`, and the realm settings job of `keycloak/realm/`, US-QS-32, #2881).
-- `smoke`: the smoke test against `APP_URL`; it prints the version.
-- `prune`: the old images, only after a green smoke test.
+- `jobs`: the Keycloak setup jobs (`master-realm.sh`, `keycloak-mcp`, and the realm settings job of `keycloak/realm/`, US-QS-32, #2881) run only when this deploy recreated the keycloak container or the realm differs from `pflanzendex-realm.json`. Otherwise the step prints `skipped: keycloak and realm unchanged`.
+- `smoke`: the smoke test against `APP_URL`; it checks the version of the api image and prints it.
+- `prune`: the images that the deploy does not use, only after a green smoke test.
 
 The test-only task `reset-db` drops and recreates the test database after `preflight`.
 
-Migrations run on every deploy: the one-shot `migrate` (image `pflanzendex-api`) applies pending files before the `api` starts (`depends_on: service_completed_successfully`). They are forward only and guarded by an advisory lock and checksums. A failing migration fails `up`, the deploy fails and the rollback step starts the previous SHA, so the API never runs against a half-migrated schema. Migrations are not rolled back. For data problems, use the backup (section "Restore").
+Migrations run on every deploy: the one-shot `migrate` (image `pflanzendex-api`) applies pending files before the `api` starts (`depends_on: service_completed_successfully`). They are forward only and guarded by an advisory lock and checksums. A failing migration fails `up`, the deploy fails and the rollback step starts the previous tag set, so the API never runs against a half-migrated schema. Migrations are not rolled back. For data problems, use the backup (section "Restore").
 
-**Rollback.** When a phase after `preflight` fails, the step "rollback" runs `remote-deploy.sh rollback <sha> <previous>`. `previous` is the version the host ran before the deploy; the `preflight` step reads it. The rollback starts that SHA again with the phases `pull`, `up`, `wait`, `jobs` and `smoke`. The run stays red. The target is the full SHA of the `pflanzendex-api` image that the host runs now. An interim image or a foreign image is never a target. The first GHCR deploy has no such target (see "Cutover of the test host (TE-21)"). Across a PostgreSQL major the rollback is refused by the database volume check, which runs in the `pull` phase (`postgres-major-upgrade.md`).
+**Rollback.** When a phase after `preflight` fails, the step "rollback" runs `remote-deploy.sh rollback <sha> <previous>`. `previous` is the tag set the host ran before the deploy (`name=tag` for each image, for example `api=h-2156b1aac82871dc601e,…`); the `preflight` step reads it from the running containers. The rollback starts that tag set again with the phases `pull`, `up`, `wait`, `jobs` and `smoke`, then prunes the images of the failed deploy. The run stays red. An image whose container ran no GHCR version (an interim local image or a foreign image) has an empty tag in the set, and the rollback refuses it: it is never a target. The first GHCR deploy has no such target (see "Cutover of the test host (TE-21)"). Across a PostgreSQL major the rollback is refused by the database volume check, which runs in the `pull` phase (`postgres-major-upgrade.md`).
 
-`GET /health/details` (inside the stack, see "Health check") shows the running version. The version is the commit SHA that the images carry.
+`GET /health/details` (inside the stack, see "Health check") shows the running version. The version is the `APP_VERSION` that the api image was built with (its OCI version label, which the smoke test expects). `APP_VERSION` and the commit SHA are labels, not inputs of the content tag: an image that is reused keeps the version of the build that made it, so the version shown can be older than the commit that was deployed.
 
 Builds are reproducible: `pnpm install --frozen-lockfile` from the lock file, every base image pinned to an exact version and a digest (Dependabot keeps the pins current, FR-QG-15). A PostgreSQL major is never taken over by Dependabot; the upgrade is the one-time runbook `postgres-major-upgrade.md`.
 
 ### Local trial (a developer machine, not a host)
 
-Without a domain, on a developer machine: copy `app/config/deploy/.env.example` to `app/config/deploy/.env` and set `CADDY_SCHEME=` (empty), `APP_HOST=localhost`, `AUTH_HOST=auth.localhost`, `APP_URL=https://localhost:8443` and `AUTH_URL=https://auth.localhost:8443`. The template sets `IMAGE_TAG=local` and `DEPLOY_ENV=test`. Then build and start the stack with the build overlay, which builds the images on this machine:
+Without a domain, on a developer machine: copy `app/config/deploy/.env.example` to `app/config/deploy/.env` and set `CADDY_SCHEME=` (empty), `APP_HOST=localhost`, `AUTH_HOST=auth.localhost`, `APP_URL=https://localhost:8443` and `AUTH_URL=https://auth.localhost:8443`. The template sets the seven `IMAGE_TAG_<NAME>=local` lines (`IMAGE_TAG_API` to `IMAGE_TAG_TAILSCALE`, since TE-22) and `DEPLOY_ENV=test`. Then build and start the stack with the build overlay, which builds the images on this machine:
 
 ```bash
 docker compose --env-file app/config/deploy/.env -f app/config/deploy/docker-compose.yml -f app/config/deploy/docker-compose.build.yml --profile images up -d --build
@@ -479,7 +481,7 @@ Ticket TE-19 (#749), images and runner-side deploy since TE-21 (#2832). The work
 
 ```text
 Run workflow (environment, ref, task) -> target job on the runner: guard (ref, prod rules, host secret)
-  -> build job (arm64 runner): seven images pushed to GHCR under the full commit SHA
+  -> build job (arm64 runner): seven images, each under its content tag (built, or reused when GHCR has the tag)
   -> deploy job: joins the tailnet as tag:ci -> writes the settings file of the run (compose-env.sh)
      -> remote-deploy.sh phases on the runner, DOCKER_HOST=ssh://deploy@<host>: preflight, pull, up (migrate inside), wait, jobs, smoke, prune; the rollback step on a failure
 ```
@@ -494,7 +496,7 @@ Run workflow (environment, ref, task) -> target job on the runner: guard (ref, p
 - **Snapshot** means every state that is not exactly a release (ADR 0002: releases are the tags `vX.Y.Z` that semantic-release creates on `main`; the workflow shows the version as `git describe --tags --always`, so anything after a tag reads `vX.Y.Z-N-g<sha>`). **Non-snapshot** means: the resolved commit has a tag matching `^vX.Y.Z$` (digits only, no pre-release suffix) and is an ancestor of `origin/main`. The seed tag `v0.0.0` is not a release.
 - The guard runs on the runner right after checkout (full history and tags), before the tailnet join and before any contact with the host. It resolves the ref to a full SHA, checks the rule above and the configuration, and fails with a clear message, for example `prod refused: <sha> is a snapshot, not a stable release tag (vX.Y.Z) on main.` or `The host secret of the environment prod is not set`.
 - `ref` defaults to the branch the workflow is run from. For `prod` run the workflow from `main` and enter the release tag (for example `v0.4.0`) as `ref`.
-- Only people with write access can start workflows; forks cannot. The host never receives a branch name: the images are pulled by the full SHA from GHCR, and the host has no checkout.
+- Only people with write access can start workflows; forks cannot. The host never receives a branch name: the images are pulled by their content tags from GHCR, and the host has no checkout.
 - One deploy per environment at a time (`concurrency: deploy-<environment>`, a running deploy is never cancelled).
 
 ### One-time setup (owner)
@@ -547,7 +549,7 @@ Nothing below goes into the repo: hostnames, tailnet name and secrets stay with 
 
 The Deploy workflow writes the settings of the run from the GitHub environment (`test` or `prod`) into a file on the runner. The job `deploy` maps the allowlisted names, `app/config/deploy/scripts/compose-env.sh` writes the file (mode 0600, in the runner's temporary folder), and `remote-deploy.sh` reads it. The host gets no settings file.
 
-- **What is sent:** only the names in `.github/deploy-env-allowlist.txt` (`<KEY> var|secret`), and only when the value is set and not empty. A **variable** (kind `var`) is read from the environment's variables, a **secret** (kind `secret`) from its secrets. Names that are not listed are never sent. An empty value sends nothing, so compose uses its default. `COMPOSE_FILE` and `IMAGE_TAG` are never sent: the workflow sets them for each run.
+- **What is sent:** only the names in `.github/deploy-env-allowlist.txt` (`<KEY> var|secret`), and only when the value is set and not empty. A **variable** (kind `var`) is read from the environment's variables, a **secret** (kind `secret`) from its secrets. Names that are not listed are never sent. An empty value sends nothing, so compose uses its default. `COMPOSE_FILE` and the seven `IMAGE_TAG_<NAME>` are not on the list: the workflow computes and sets them for each run.
 - **Allowlist and template stay in step:** `app/tools/dev/tests/deploy/deploy-env-allowlist.test.mjs` checks that every allowlisted key exists in `.env.example`, that every key of the template is either allowlisted or excluded with a reason, and that the workflow maps exactly the allowlisted secrets (`SECRET_<KEY>: ${{ secrets.<KEY> }}`, never `toJSON(secrets)`). Adding a key to `.env.example` fails the test until you list it in one of the two.
 - **Values never leak:** they travel as environment variables and on the standard input of `compose-env.sh`, never in a command line. Secrets are masked before use. The run log lists the number of keys only. `compose-env.sh` refuses a control character, a single quote, a trailing backslash, a key given twice and a value longer than 4096 characters; it names the key, never the value.
 - **Database and store values:** `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` and `MINIO_ROOT_PASSWORD` must equal the values the cluster and the store were created with. A deploy does not change them (see "Rotating a password").
@@ -580,7 +582,7 @@ The test host runs the stack from interim local images (`pflanzendex-api:latest`
 
 ### Deploy by hand
 
-Actions, "Deploy", "Run workflow": choose the workflow's branch (`main` for prod), the environment, the task and optionally a `ref`. There is no rollback button. An earlier commit is deployed as a new deploy: the build job builds its images again and pushes them under its SHA. An automatic rollback goes to the SHA that ran before the failed deploy, not to the commit you chose.
+Actions, "Deploy", "Run workflow": choose the workflow's branch (`main` for prod), the environment, the task and optionally a `ref`. There is no rollback button. An earlier commit is deployed as a new deploy: the build job builds each image whose content tag GHCR does not have yet and reuses the others, so an unchanged image is not built again. An automatic rollback goes to the tag set that ran before the failed deploy, not to the commit you chose.
 
 ### Pause deploys
 
@@ -588,7 +590,7 @@ Disable the workflow (Actions, "Deploy", menu, "Disable workflow", or `gh workfl
 
 ### Reading a failed run
 
-Open the run. A red "target" step is a guard or configuration failure (nothing was contacted). A red "build" step stops the run before the host is contacted. Each phase of `remote-deploy.sh` is its own step: `preflight`, `pull`, `up`, `wait`, `jobs`, `smoke`, `prune`. Open the first red one and read its log group to the end: the last `ERROR:` line names the phase or the check that refused (for example the free space or the database volume in `preflight`, or `ERROR: pull:` or `ERROR: smoke:`). A failure after `preflight` starts the step "rollback", which runs the previous version again and ends with `ROLLBACK ok` (previous version live again) or `ROLLBACK FAILED` (manual intervention on the host, see `release-and-rollback.md`); the environment keeps running the previous version, and the run is still red. A red `preflight` changes nothing and starts no rollback. `ERROR: no previous GHCR version` in the rollback step means the first GHCR deploy failed; the cutover section explains it. Migrations are not rolled back (restore the backup for data problems). An SSH or Tailscale error before any `remote-deploy.sh` output means a setup problem (policy, tag, revoked OAuth client, wrong `DEPLOY_HOST`); the host was not touched.
+Open the run. The job summary of the deploy job lists the commit, the app version of the images and the deployed version, then one row per image: its content tag, whether the build made it or reused it (`built` or `reused`), and whether the host pulled it or kept it (`pulled` or `unchanged`). Below it, one line per phase. A red "target" step is a guard or configuration failure (nothing was contacted). A red "build" step stops the run before the host is contacted. Each phase of `remote-deploy.sh` is its own step: `preflight`, `pull`, `up`, `wait`, `jobs`, `smoke`, `prune`. Open the first red one and read its log group to the end: the last `ERROR:` line names the phase or the check that refused (for example the free space or the database volume in `preflight`, or `ERROR: pull:` or `ERROR: smoke:`). A failure after `preflight` starts the step "rollback", which runs the previous version again and ends with `ROLLBACK ok` (previous version live again) or `ROLLBACK FAILED` (manual intervention on the host, see `release-and-rollback.md`); the environment keeps running the previous version, and the run is still red. A red `preflight` changes nothing and starts no rollback. `ERROR: no previous GHCR version` in the rollback step means the first GHCR deploy failed; the cutover section explains it. Migrations are not rolled back (restore the backup for data problems). An SSH or Tailscale error before any `remote-deploy.sh` output means a setup problem (policy, tag, revoked OAuth client, wrong `DEPLOY_HOST`); the host was not touched.
 
 ### Security notes
 
@@ -670,7 +672,7 @@ Each runbook: what you see, what to check, what to do. Restoring a backup and th
 
 ### Migration fails
 
-- **You see:** the Deploy run ends red in the step `up`, at the `migrate` service; the step "rollback" has put the running SHA back, and the old version keeps running.
+- **You see:** the Deploy run ends red in the step `up`, at the `migrate` service; the step "rollback" has put the previous tag set back, and the old version keeps running.
 - **Check:** `docker logs pflanzendex-migrate-1 2>&1` names the file and the SQL error (the one-shot keeps its log; `docker ps -a` lists it). Migrations are forward only and run under an advisory lock, so a half-applied file is rolled back by its transaction.
 - **Do:** fix the migration in a new PR (never edit an applied file: the checksum check refuses it), deploy again. If data was changed by hand meanwhile, take a backup first (section "Backup"). Restore from the backup taken before the deploy only if the data itself is wrong.
 
@@ -717,7 +719,7 @@ The keeper's AI client (Claude, ChatGPT, ...) connects to `https://<APP_HOST>/ap
    curl -si -X POST https://<APP_HOST>/api/mcp -H 'content-type: application/json' -d '{}' | grep -i '^www-authenticate'
    ```
 
-   The last line shows `Bearer resource_metadata="https://<APP_HOST>/api/.well-known/oauth-protected-resource"` (HTTP 401). If a well-known path still returns `text/html` right after a deploy, the proxy runs an old image: run Deploy again, which starts the proxy of the new SHA.
+   The last line shows `Bearer resource_metadata="https://<APP_HOST>/api/.well-known/oauth-protected-resource"` (HTTP 401). If a well-known path still returns `text/html` right after a deploy, the proxy runs an old image: run Deploy again, which recreates the proxy when its image tag changed.
 
 4. **Keycloak (realm `pflanzendex`): the one-shot `keycloak-mcp` does it.** `app/config/deploy/keycloak/mcp/` (US-KI-07, spike TE-15 findings 1 to 6) runs inside the compose network and sets, idempotently (it reads first and writes only what differs; a second run prints `mcp realm: ready (no change)`):
    - the optional realm scopes `pflanzen:read`, `pflanzen:draft`, `pflanzen:write` ("Include in token scope" on), each with the audience mapper `aud-mcp` that puts the resource URL `${APP_URL}/api/mcp` itself into `aud` (custom audience; the API accepts only that audience). Checked on 2026-11-02 against Keycloak 26.8.1 with a DCR client and the authorization code flow: `aud` is the URL with or without the `resource` parameter (Claude Code sends none), a wrong `resource` gets `invalid_target`, a token without a `pflanzen:*` scope has no `aud`. The first version of the job used the client audience `pflanzendex-mcp`, which ends up in `aud` whenever `resource` is missing, and the API refused those tokens (`invalid_token`); the job replaces that mapper config;

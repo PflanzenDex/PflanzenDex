@@ -6,7 +6,7 @@
 # Memory limits are starting values (assumption, TE-03); measure and adjust.
 # The node image is ghcr.io/pflanzendex/pflanzendex-tailscale (docker/tailscale/Dockerfile): the serve config is baked in.
 x-tailscale: &tailscale
-  image: ghcr.io/pflanzendex/pflanzendex-tailscale:${IMAGE_TAG:?IMAGE_TAG is missing}
+  image: ghcr.io/pflanzendex/pflanzendex-tailscale:${IMAGE_TAG_TAILSCALE:?IMAGE_TAG_TAILSCALE is missing}
   restart: unless-stopped
   # The same privilege settings as the services of docker-compose.yml (#761). The nodes run as the nonroot user of the
   # image (#2872, uid 65532), without any capability: userspace networking needs none. Their state volumes are new (see

@@ -1,0 +1,68 @@
+# Inputs of the content tag of each GHCR image (TE-22, #2965). Read by scripts/image-tags.sh; the paths are relative to app/.
+# One input per line: <image> <kind> <value>. Kinds:
+#   dockerfile <path>   the Dockerfile of the image (its content is hashed)
+#   file <path>         a file that the image reads (a COPY source, the content is hashed)
+#   dir <path>          every file below a folder, without node_modules, dist and coverage (as .dockerignore has it)
+#   literal <text>      a constant that selects the build, e.g. the target of a multi-stage Dockerfile
+#   buildarg <KEY>      a build argument that changes the image; scripts/image-tags.sh computes its value
+# Every COPY source of the image's stages must be an input here: the test "TE-22 every COPY source of an image Dockerfile is
+# an input of that image" fails otherwise. The commit SHA is never an input (TE-22: an unchanged image keeps its tag).
+# Build arguments that only label the image (APP_VERSION, GIT_SHA) are not inputs: see docs/guides/operations/staging-deploy-and-backup.md.
+
+api dockerfile config/deploy/docker/api/Dockerfile
+api file package.json
+api file pnpm-lock.yaml
+api file pnpm-workspace.yaml
+api file config/project/tsconfig.base.json
+api file packages/core/package.json
+api file packages/db/package.json
+api file packages/api/package.json
+api file packages/web/package.json
+api file packages/e2e/package.json
+api file config/deploy/docker/api/bundle.mjs
+api dir packages/core
+api dir packages/db
+api dir packages/api
+api dir config/deploy/keycloak/mcp
+api dir config/deploy/keycloak/realm
+api file config/deploy/keycloak/pflanzendex-realm.json
+
+web dockerfile config/deploy/docker/edge/Dockerfile
+web literal target=web
+web file package.json
+web file pnpm-lock.yaml
+web file pnpm-workspace.yaml
+web file config/project/tsconfig.base.json
+web file packages/core/package.json
+web file packages/db/package.json
+web file packages/api/package.json
+web file packages/e2e/package.json
+web file tools/check/quality/coverage/coverage-config.mjs
+web file config/gates/coverage-thresholds.json
+web dir packages/core
+web dir packages/web
+web file config/deploy/docker/edge/web.Caddyfile
+web buildarg VITE_OIDC_AUTHORITY
+web buildarg VITE_OIDC_CLIENT_ID
+web buildarg VITE_API_URL
+
+proxy dockerfile config/deploy/docker/edge/Dockerfile
+proxy literal target=proxy
+proxy file config/deploy/docker/edge/proxy.Caddyfile
+
+proxy-mail dockerfile config/deploy/docker/edge/Dockerfile
+proxy-mail literal target=proxy-mail
+proxy-mail file config/deploy/docker/edge/proxy.Caddyfile
+proxy-mail file config/deploy/docker/edge/proxy.mail.caddy
+
+keycloak dockerfile config/deploy/docker/keycloak/Dockerfile
+keycloak file config/deploy/keycloak/pflanzendex-realm.json
+keycloak dir config/dev/keycloak-theme/pflanzendex
+
+db-init dockerfile config/deploy/docker/db-init/Dockerfile
+db-init file config/deploy/docker/db-init/init-db.sh
+db-init file config/deploy/docker/db-init/init-db-roles.sh
+db-init file config/deploy/docker/db-init/transfer-ownership.sql
+
+tailscale dockerfile config/deploy/docker/tailscale/Dockerfile
+tailscale file config/deploy/docker/tailscale/serve.json

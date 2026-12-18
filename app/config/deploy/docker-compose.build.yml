@@ -1,7 +1,7 @@
 # Local builds of the images of the stack (TE-21). Not used on the deploy host and not by the deploy workflow: CI builds
-# the images (linux/arm64, ghcr.io/pflanzendex/pflanzendex-<name>:<full commit SHA>) and the runner pulls them.
+# the images (linux/arm64, ghcr.io/pflanzendex/pflanzendex-<name>:<content tag h-…, TE-22>) and the runner pulls them.
 # This overlay builds them from this checkout under the same names, so a local stack runs the same images as the test host.
-# Use (from app/config/deploy, with IMAGE_TAG and DEPLOY_ENV set, e.g. in .env or in the shell):
+# Use (from app/config/deploy, with the seven IMAGE_TAG_<NAME> and DEPLOY_ENV set, e.g. in .env or in the shell):
 #   docker compose -f docker-compose.yml -f docker-compose.build.yml --profile images build
 # `--profile images` also builds the proxy and the images of the overlays: proxy (the base file), proxy-mail
 # (docker-compose.test.yml) and tailscale (docker-compose.funnel.yml). Without it those four are skipped, so run it for a
@@ -49,21 +49,21 @@ services:
   # overlay, and one service must not tag two targets with one name. The same profile builds the overlay images below.
   proxy-image:
     profiles: [images]
-    image: ghcr.io/pflanzendex/pflanzendex-proxy:${IMAGE_TAG:?IMAGE_TAG is missing}
+    image: ghcr.io/pflanzendex/pflanzendex-proxy:${IMAGE_TAG_PROXY:?IMAGE_TAG_PROXY is missing}
     build:
       context: ../..
       dockerfile: config/deploy/docker/edge/Dockerfile
       target: proxy
   proxy-mail-image:
     profiles: [images]
-    image: ghcr.io/pflanzendex/pflanzendex-proxy-mail:${IMAGE_TAG:?IMAGE_TAG is missing}
+    image: ghcr.io/pflanzendex/pflanzendex-proxy-mail:${IMAGE_TAG_PROXY_MAIL:?IMAGE_TAG_PROXY_MAIL is missing}
     build:
       context: ../..
       dockerfile: config/deploy/docker/edge/Dockerfile
       target: proxy-mail
   tailscale-image:
     profiles: [images]
-    image: ghcr.io/pflanzendex/pflanzendex-tailscale:${IMAGE_TAG:?IMAGE_TAG is missing}
+    image: ghcr.io/pflanzendex/pflanzendex-tailscale:${IMAGE_TAG_TAILSCALE:?IMAGE_TAG_TAILSCALE is missing}
     build:
       context: ../..
       dockerfile: config/deploy/docker/tailscale/Dockerfile

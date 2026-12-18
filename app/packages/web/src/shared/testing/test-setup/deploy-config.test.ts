@@ -82,7 +82,9 @@ describe("TE-03 · reverse proxy in front of the host", () => {
     expect(compose).not.toContain("mailpit");
     expect(mailRoute).toMatch(/handle \/mail\/\* \{[\s\S]*reverse_proxy mailpit:8025/);
     // The route is baked into the proxy-mail image (TE-21): the test overlay runs that image instead of the proxy image.
-    expect(testOverlay).toContain("image: ghcr.io/pflanzendex/pflanzendex-proxy-mail:${IMAGE_TAG");
+    expect(testOverlay).toContain(
+      "image: ghcr.io/pflanzendex/pflanzendex-proxy-mail:${IMAGE_TAG_PROXY_MAIL",
+    );
     expect(read("deploy/docker/edge/Dockerfile")).toContain(
       "COPY --link config/deploy/docker/edge/proxy.mail.caddy /etc/caddy/conf.d/mail.caddy",
     );
@@ -100,7 +102,9 @@ describe("TE-03 · public test environment through Tailscale Funnel", () => {
 
   it("TE-03 two Tailscale nodes in userspace mode, pinned image, state volumes and memory limits", () => {
     // The node image is ours (TE-21); its base is the pinned Tailscale image in docker/tailscale/Dockerfile.
-    expect(funnel).toContain("image: ghcr.io/pflanzendex/pflanzendex-tailscale:${IMAGE_TAG");
+    expect(funnel).toContain(
+      "image: ghcr.io/pflanzendex/pflanzendex-tailscale:${IMAGE_TAG_TAILSCALE",
+    );
     expect(read("deploy/docker/tailscale/Dockerfile")).toMatch(
       /^FROM tailscale\/tailscale:v\d+\.\d+\.\d+@sha256:[0-9a-f]{64}$/m,
     );
@@ -310,7 +314,7 @@ describe("TE-03 · container privileges and pinned images (#761, NFR-10)", () =>
 
   it("TE-03 every image is pinned to an exact version and a digest (deploy and development)", () => {
     const dev = { dev: read("dev/compose.yaml"), storage: read("dev/storage.compose.yaml") };
-    // The stack's own images (ghcr.io/pflanzendex/...) carry the commit SHA in IMAGE_TAG, not a digest; see the TE-21 test.
+    // The stack's own images (ghcr.io/pflanzendex/...) carry their content tag in IMAGE_TAG_<NAME>, not a digest; see the TE-22 test.
     const refs = [
       ...Object.values({ ...files, ...dev }).flatMap((text) =>
         [...text.matchAll(/^\s+image: (\S+)$/gm)]
@@ -361,7 +365,9 @@ describe("TE-03 · sign-in service in the stack", () => {
 
   it("TE-03 runs Keycloak in production mode with its own database and forwarded headers", () => {
     // The image is ours, built from the pinned Keycloak image with the realm and the theme baked in (TE-21).
-    expect(keycloak).toContain("image: ghcr.io/pflanzendex/pflanzendex-keycloak:${IMAGE_TAG");
+    expect(keycloak).toContain(
+      "image: ghcr.io/pflanzendex/pflanzendex-keycloak:${IMAGE_TAG_KEYCLOAK",
+    );
     expect(read("deploy/docker/keycloak/Dockerfile")).toContain(
       "FROM quay.io/keycloak/keycloak:26.8.2@sha256:",
     );
@@ -401,7 +407,7 @@ describe("TE-03 · sign-in service in the stack", () => {
     for (const arg of ["VITE_OIDC_AUTHORITY", "VITE_OIDC_CLIENT_ID", "VITE_API_URL"])
       expect(web).toContain(`${arg}:`);
     expect(service(compose, "web")).toContain(
-      "image: ghcr.io/pflanzendex/pflanzendex-web-${DEPLOY_ENV:?DEPLOY_ENV is missing}:${IMAGE_TAG:?IMAGE_TAG is missing}",
+      "image: ghcr.io/pflanzendex/pflanzendex-web-${DEPLOY_ENV:?DEPLOY_ENV is missing}:${IMAGE_TAG_WEB:?IMAGE_TAG_WEB is missing}",
     );
     expect(read("deploy/docker/edge/Dockerfile")).toContain("ARG VITE_API_URL");
   });
@@ -580,7 +586,7 @@ describe("US-DEV-07 · PostgreSQL 18 in the stack", () => {
     expect(pullPhase).toBeGreaterThan(-1);
     const check = remoteDeploy.indexOf("check_db_volume || return 1", pullPhase);
     expect(check).toBeGreaterThan(-1);
-    expect(check).toBeLessThan(remoteDeploy.indexOf("docker compose pull", pullPhase));
+    expect(check).toBeLessThan(remoteDeploy.indexOf('docker pull "$ref"', pullPhase));
     expect(check).toBeLessThan(remoteDeploy.indexOf("docker compose up -d --remove-orphans"));
   });
 });
@@ -597,19 +603,35 @@ describe("TE-21 · remote deploy from the runner (CI-built images, no host check
     }
   });
 
-  it("TE-21 every image of the stack comes from GHCR by the commit SHA (IMAGE_TAG), and the web image by DEPLOY_ENV", () => {
+  it("TE-22 every image of the stack comes from GHCR under its own content tag (IMAGE_TAG_<NAME>), and the web image by DEPLOY_ENV", () => {
     const ghcr = [
       ...Object.values(stackFiles)
         .join("\n")
-        // The whole value: the Compose defaults carry spaces (`:?IMAGE_TAG is missing`).
+        // The whole value: the Compose defaults carry spaces (`:?IMAGE_TAG_API is missing`).
         .matchAll(/image: (ghcr\.io\/.+)$/gm),
     ].map((m) => m[1] as string);
     expect(ghcr.length).toBeGreaterThanOrEqual(9);
+    const names = new Set<string>();
     for (const ref of ghcr) {
-      expect(ref, ref).toMatch(
-        /^ghcr\.io\/pflanzendex\/pflanzendex-[a-z-]+(-\$\{DEPLOY_ENV:\?DEPLOY_ENV is missing\})?:\$\{IMAGE_TAG:\?IMAGE_TAG is missing\}$/,
-      );
+      // The image name picks the tag variable: pflanzendex-proxy-mail takes IMAGE_TAG_PROXY_MAIL (TE-22).
+      const match =
+        /^ghcr\.io\/pflanzendex\/pflanzendex-([a-z-]+?)(?:-\$\{DEPLOY_ENV:\?DEPLOY_ENV is missing\})?:\$\{(IMAGE_TAG_[A-Z_]+):\?\2 is missing\}$/.exec(
+          ref,
+        );
+      expect(match, ref).not.toBeNull();
+      const name = match?.[1] ?? "";
+      expect(match?.[2], ref).toBe(`IMAGE_TAG_${name.toUpperCase().replace(/-/g, "_")}`);
+      names.add(name);
     }
+    expect([...names].sort()).toEqual([
+      "api",
+      "db-init",
+      "keycloak",
+      "proxy",
+      "proxy-mail",
+      "tailscale",
+      "web",
+    ]);
     expect(ghcr.filter((ref) => ref.includes("-web-"))).toHaveLength(1);
   });
 
@@ -663,7 +685,7 @@ describe("TE-21 · remote deploy from the runner (CI-built images, no host check
     expect(preflight).toBeGreaterThan(-1);
     const space = remoteDeploy.indexOf('part "free space" check_free_space', preflight);
     expect(space).toBeGreaterThan(preflight);
-    expect(space).toBeLessThan(remoteDeploy.indexOf("docker compose pull"));
+    expect(space).toBeLessThan(remoteDeploy.indexOf('docker pull "$ref"'));
     expect(remoteDeploy).toContain("MIN_FREE_MB:-1536");
     expect(remoteDeploy).toContain('"$APP_URL" "$expected"');
   });
