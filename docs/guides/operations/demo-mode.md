@@ -1,9 +1,7 @@
 # Demo account on the test host (US-ACC-07)
 
-**Status: blocked. Keep the switch off until the reset has a privileged connection.** The API connects as the application role
-`pflanzendex_app`. A reset run as that role fails with `permission denied for table account_role` (checked against a local
-test database with `SET ROLE pflanzendex_app`), so the demo accounts cannot be seeded on a test host. The test overlay's
-`DEMO_MODE: "on"` line must not be deployed until the reset runs (see the decision in the pull request).
+The reset runs on the API pool, which connects as the schema owner (`pflanzendex_owner`, `DATABASE_URL` of `docker-compose.yml`); only
+requests switch to the application role per transaction. The demo tests run as that owner under row security.
 
 The test host can offer a demo account. On the sign-in screen a visitor taps "Demo ausprobieren" and lands in a seeded account
 with plants, measurements, care rows, friends and the species catalog, without typing credentials. The owner uses it to show
