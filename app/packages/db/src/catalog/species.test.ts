@@ -337,7 +337,7 @@ describe("species catalog and review status (TE-08)", () => {
       values(name("Aloe sorte-syn "), { cultivar: "Gelb", synonyms: [name("Aloe sorte-alt ")] }),
     );
     await approve(cultivar.id);
-    const synonyms = await species.approvedSynonyms();
+    const synonyms = await species.approvedLatinNames({ synonyms: true });
     expect(synonyms.get(approved.latinName)).toEqual([synonym]);
     expect(synonyms.has(proposal.latinName)).toBe(false);
     expect(synonyms.has(cultivar.latinName)).toBe(false);
