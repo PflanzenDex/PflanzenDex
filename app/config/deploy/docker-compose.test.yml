@@ -3,6 +3,11 @@
 # Use: COMPOSE_FILE=docker-compose.yml:docker-compose.test.yml in .env, or a second `-f` option (TE-21: the deploy
 # workflow sets COMPOSE_FILE for the runner).
 services:
+  # The demo account of the test host (US-ACC-07): the sign-in screen offers "Demo ausprobieren". Only this overlay switches it
+  # on; the production stack (docker-compose.yml alone) has no such switch, so the demo stays off there.
+  api:
+    environment:
+      DEMO_MODE: "on"
   mailpit:
     image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     # The same privilege settings as the services of docker-compose.yml (#761); the image runs as root without `user`.

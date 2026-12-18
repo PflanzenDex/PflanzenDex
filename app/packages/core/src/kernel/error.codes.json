@@ -34,6 +34,7 @@
   "correction.unchanged",
   "correction.version_not_found",
   "correction.vote_rate_limited",
+  "demo.not_available",
   "discover.not_a_decision",
   "discover.not_suggested",
   "discover.undo_changed",

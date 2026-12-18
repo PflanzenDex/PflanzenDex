@@ -68,6 +68,7 @@ import {
   todaySources,
 } from "./app-bindings";
 import { targetLocationFor } from "./care";
+import { demoRoutes, guardDemoAccount, reviewerWithDemo } from "./demo";
 
 export type { AppOptions } from "./app-options";
 
@@ -94,6 +95,7 @@ function bindAccount(
   );
   // `/account/*` also matches `/account` itself: one registration guards both (NFR-12).
   app.use("/account/*", auth);
+  guardDemoAccount(app);
   app.route("/account", accountRoutes(pool, opt.access));
   app.route("/account", exportRoutes(pool, opt.media?.store));
   app.route("/account", deletionRoutes(pool, opt.clock));
@@ -191,6 +193,8 @@ export function createApp(opt: AppOptions = {}): Hono {
     );
   if (opt.writeLimit) app.use("*", writeLimit(opt.writeLimit));
   bindHealth(app, { pool: opt.pool, version, commit, storage: opt.media !== undefined });
-  if (opt.reviewer && opt.pool) bindApi(app, opt, opt.reviewer, opt.pool);
+  if (opt.demo) app.route("/", demoRoutes(opt.demo));
+  const reviewer = opt.reviewer && reviewerWithDemo(opt.reviewer, opt.demo);
+  if (reviewer && opt.pool) bindApi(app, opt, reviewer, opt.pool);
   return app;
 }

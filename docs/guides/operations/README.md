@@ -1,9 +1,9 @@
 ---
 topic: the operations runbooks: one per operational task, looked up by name in an incident
 why: one runbook per task; folded into one file, a runbook is hidden in an incident (#985, US-QG-07)
-expect: 12
+expect: 13
 ---
 
 # Operations runbooks
 
-One runbook per operational task. It holds at most 11 units plus this README; the limit is in this manifest.
+One runbook per operational task. It holds at most 12 units plus this README; the limit is in this manifest.

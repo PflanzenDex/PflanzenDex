@@ -64,7 +64,7 @@ export class Caller {
           authorization: `Bearer valid:${sub}`,
           "idempotency-key": randomUUID(),
         },
-        body: bytes as unknown as RequestInit["body"],
+        body: bytes,
       },
     );
     return { status: res.status, body: await parse(res) };
