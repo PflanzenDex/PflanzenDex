@@ -50,6 +50,8 @@ test("TE-21: every action is pinned to a full commit SHA with its version as a c
   }
   assert.deepEqual([...names].sort(), [
     "actions/checkout",
+    "actions/download-artifact",
+    "actions/upload-artifact",
     "docker/build-push-action",
     "docker/login-action",
     "docker/setup-buildx-action",
@@ -196,11 +198,20 @@ test("TE-21: the matrix covers every image Dockerfile of app/config/deploy/docke
   }
 });
 
-test("TE-21: every image is tagged with the full commit SHA, and with the release tag when there is one", () => {
+test("TE-22: every image is built under its content tag, reused when GHCR has it, with the release tag when there is one", () => {
   assert.match(jobs.build, /SHA: \$\{\{ needs\.target\.outputs\.sha \}\}/);
   assert.match(jobs.build, /RELEASE: \$\{\{ needs\.target\.outputs\.release \}\}/);
-  assert.match(jobs.build, /tags="ghcr\.io\/pflanzendex\/\$image:\$SHA"/);
-  assert.match(jobs.build, /tags="\$tags,ghcr\.io\/pflanzendex\/\$image:\$RELEASE"/);
+  assert.ok(jobs.build.includes("app/config/deploy/scripts/image-tags.sh tags"));
+  assert.ok(jobs.build.includes('var="IMAGE_TAG_${NAME^^}"'));
+  assert.ok(jobs.build.includes('echo "ref=ghcr.io/pflanzendex/$image:$tag"'));
+  assert.ok(jobs.build.includes("tags: ${{ steps.prep.outputs.ref }}"));
+  assert.ok(jobs.build.includes('if out="$(docker buildx imagetools inspect "$REF" 2>&1)"; then'));
+  assert.ok(jobs.build.includes("if: ${{ steps.exists.outputs.state == 'built' }}"));
+  assert.ok(
+    jobs.build.includes(
+      'docker buildx imagetools create --tag "ghcr.io/pflanzendex/$IMAGE:$RELEASE" "$REF"',
+    ),
+  );
   assert.match(jobs.build, /web\) image="pflanzendex-web-\$ENVIRONMENT"/);
   assert.match(jobs.build, /GITHUB_STEP_SUMMARY/);
   assert.match(jobs.build, /docker image inspect --format '\{\{\.Size\}\}'/);
@@ -272,7 +283,7 @@ test("TE-21 #2855: the environment step sets COMPOSE_FILE by environment (test: 
   for (const line of [
     'echo "COMPOSE_FILE=$compose_file"',
     'echo "DEPLOY_ENV=$DEPLOY_ENV"',
-    'echo "IMAGE_TAG=$SHA"',
+    'app/config/deploy/scripts/image-tags.sh tags >> "$GITHUB_ENV"',
     'echo "DEPLOY_ENV_FILE=$RUNNER_TEMP/deploy.env"',
   ])
     assert.ok(step.includes(line), line);
