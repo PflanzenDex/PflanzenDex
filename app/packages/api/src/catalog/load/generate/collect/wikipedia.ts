@@ -105,19 +105,29 @@ export function extractListLinks(wikitext: string): string[] {
   return targets;
 }
 
+/** The wikitext of a page with its address and the time of the answer; null when the page does not exist. */
+export async function articleWikitext(
+  client: FeedClient,
+  lang: WikiLang,
+  page: string,
+): Promise<{ text: string; url: string; retrievedAt: string } | null> {
+  const { data, retrievedAt } = await client.getJson(
+    "wikipedia",
+    apiUrl(lang, { action: "parse", page, prop: "wikitext" }),
+  );
+  const text = str(rec(rec(data).parse).wikitext);
+  return text === undefined ? null : { text, url: articleUrl(lang, page), retrievedAt };
+}
+
 /** The link targets of a page's list items; the page itself is named so the report can cite it. */
 export async function listLinks(
   client: FeedClient,
   lang: WikiLang,
   page: string,
 ): Promise<{ targets: string[]; url: string; retrievedAt: string }> {
-  const { data, retrievedAt } = await client.getJson(
-    "wikipedia",
-    apiUrl(lang, { action: "parse", page, prop: "wikitext" }),
-  );
-  const wikitext = str(rec(rec(data).parse).wikitext);
-  if (wikitext === undefined) throw new Error(`Wikipedia page "${page}" (${lang}) has no wikitext`);
-  return { targets: extractListLinks(wikitext), url: articleUrl(lang, page), retrievedAt };
+  const read = await articleWikitext(client, lang, page);
+  if (read === null) throw new Error(`Wikipedia page "${page}" (${lang}) has no wikitext`);
+  return { targets: extractListLinks(read.text), url: read.url, retrievedAt: read.retrievedAt };
 }
 
 /** Wikidata item of each article title (pageprops, batches of 50); a title without an item is absent. */

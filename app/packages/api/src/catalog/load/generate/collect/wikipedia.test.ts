@@ -2,7 +2,13 @@
 // name); files, categories and table markup are not candidates; an article with a Wikidata item keeps that item.
 import { describe, expect, it } from "vitest";
 import { FAKE_RETRIEVED_AT, routedFeed } from "../source/fake-feed.ts";
-import { articleItemIds, articleUrl, extractListLinks, listLinks } from "./wikipedia.ts";
+import {
+  articleItemIds,
+  articleUrl,
+  articleWikitext,
+  extractListLinks,
+  listLinks,
+} from "./wikipedia.ts";
 
 describe("US-POK-02 list links", () => {
   it("takes the first link of each list item, in page order and once (US-POK-02)", () => {
@@ -44,6 +50,20 @@ describe("US-POK-02 list links", () => {
   it("refuses a page answer without wikitext instead of an empty list (US-POK-02, P-10)", async () => {
     const feed = routedFeed(() => ({}));
     await expect(listLinks(feed, "de", "Zimmerpflanze")).rejects.toThrow("has no wikitext");
+  });
+
+  it("reads an article's wikitext with its address, and a missing article is null, not an error (US-VAR-01, P-10)", async () => {
+    const feed = routedFeed((url) =>
+      url.searchParams.get("page") === "Monstera deliciosa"
+        ? { parse: { wikitext: "'Albo Variegata' is variegated." } }
+        : { error: { code: "missingtitle" } },
+    );
+    expect(await articleWikitext(feed, "en", "Monstera deliciosa")).toEqual({
+      text: "'Albo Variegata' is variegated.",
+      url: "https://en.wikipedia.org/wiki/Monstera_deliciosa",
+      retrievedAt: FAKE_RETRIEVED_AT,
+    });
+    expect(await articleWikitext(feed, "en", "Missing article")).toBeNull();
   });
 });
 

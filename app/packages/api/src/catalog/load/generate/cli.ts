@@ -6,15 +6,18 @@ import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { START_SPECIES } from "../start-species.ts";
 import { collect } from "./collect/collect.ts";
-import type { Candidate } from "./collect/collect.ts";
+import type { Candidate, Collected } from "./collect/collect.ts";
 import { readName } from "./identity.ts";
 import type { NameParts } from "./identity.ts";
 import { buildReport, normalizedCatalog, renderMarkdown } from "./output/render.ts";
 import { realDeps } from "./real-deps.ts";
 import { FeedError } from "./source/client.ts";
 import type { FeedClient } from "./source/client.ts";
+import { resolveArticleCultivars } from "./resolve/article-cultivars.ts";
 import { resolveCultivars } from "./resolve/cultivars.ts";
+import type { CultivarRun } from "./resolve/cultivars.ts";
 import { resolveAll } from "./resolve/match.ts";
+import type { Matched } from "./resolve/match.ts";
 import { createFamilyNames, namesFor } from "./resolve/names.ts";
 import { dedupe, startKeys } from "./rows/dedupe.ts";
 import type { Enriched } from "./rows/row-types.ts";
@@ -105,6 +108,21 @@ export async function runCatalogGenerate(deps: GenerateDeps): Promise<number> {
   }
 }
 
+/** The cultivars of a run: the Wikidata items (by genus and by houseplant parent) and the Wikipedia articles, one report. */
+async function cultivarsOf(
+  client: FeedClient,
+  collected: Collected,
+  matched: readonly Matched[],
+): Promise<CultivarRun> {
+  const items = await resolveCultivars(client, matched);
+  const articles = await resolveArticleCultivars(client, matched, collected.cultivarPages);
+  return {
+    cultivars: [...items.cultivars, ...articles.cultivars],
+    skipped: [...items.skipped, ...articles.skipped],
+    examined: items.examined + articles.examined,
+  };
+}
+
 /** One run: collect, match, names, cultivars, dedupe, then the three files. A source failure throws before any file is written. */
 async function generateInto(deps: GenerateDeps, parsed: GenerateOptions): Promise<void> {
   const client = deps.client(parsed.cacheDir);
@@ -137,7 +155,10 @@ async function generateInto(deps: GenerateDeps, parsed: GenerateOptions): Promis
   for (const m of match.matched) {
     enriched.push({ matched: m, names: await namesFor(m, collected.items, families) });
   }
-  const cultivars = await resolveCultivars(client, match.matched);
+  const cultivars = await cultivarsOf(client, collected, match.matched);
+  deps.out(
+    `cultivars: ${cultivars.cultivars.length} named, ${cultivars.skipped.length} not written`,
+  );
   const deduped = dedupe({ species: enriched, cultivars: cultivars.cultivars, start: starts });
   deps.out(
     `dedupe: ${deduped.species.length} species rows, ${deduped.cultivars.length} cultivar rows, ` +

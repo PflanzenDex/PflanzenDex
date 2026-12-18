@@ -27,14 +27,16 @@ export type CultivarSkipReason =
   | "not-cultivar-name"
   | "species-not-matched"
   | "not-documented"
-  | "not-variegated";
+  | "not-variegated"
+  | "other-species-named";
 
 export interface CultivarRow {
   readonly name: string;
   readonly parts: NameParts;
   /** The GBIF accepted usage key of the species this cultivar belongs to. */
   readonly speciesKey: number;
-  readonly wikidataId: string;
+  /** The Wikidata item, or null for a cultivar that only a Wikipedia article names. */
+  readonly wikidataId: string | null;
   readonly de: Cited | null;
   readonly en: Cited | null;
   readonly sources: readonly Cited[];
@@ -44,6 +46,7 @@ export interface CultivarRow {
 export interface CultivarSkip {
   readonly name: string;
   readonly reason: CultivarSkipReason;
+  /** The Wikidata Q-id, or `lang:title` of the article the reason is about. */
   readonly wikidataId: string;
 }
 
@@ -122,7 +125,10 @@ function judge(
   };
 }
 
-/** Runs stage 3b over the accepted species of this run. Cultivar items are read per genus, one request each. */
+/**
+ * Runs stage 3b over the accepted species of this run. Cultivar items are read per genus, one request each, and the
+ * cultivar items whose parent is a houseplant (P171 -> P366) are read by their parent (US-BES-12, US-VAR-01).
+ */
 export async function resolveCultivars(
   client: FeedClient,
   matched: readonly Matched[],

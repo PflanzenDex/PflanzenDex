@@ -123,6 +123,8 @@ const WIKITEXT: Readonly<Record<string, string>> = {
     "* [[Monstera deliciosa]]\n* [[Sansevieria trifasciata]]\n* [[Haworthia fasciata]]\n:see also [[Category:Plants]]",
   "de:Zimmerpflanze": "* [[Graslilie]]\n* [[Efeutute]]",
   "de:Liste luftreinigender Pflanzen": "* [[Efeutute]]\n* ohne Link",
+  // The species article is read for its quoted cultivars (US-VAR-01); this one names none, the cultivar comes from Wikidata.
+  "en:Monstera deliciosa": "'''Monstera deliciosa''' is a climbing plant of the family Araceae.",
 };
 
 // The category members of the four houseplant and ornamental-plant categories (titles as the reader asks them); each
@@ -132,6 +134,7 @@ const CATEGORY_MEMBERS: Readonly<Record<string, readonly string[]>> = {
   "en:Category:Geophytic peperomias": [],
   "en:Category:Ornamental plants": ["Sansevieria trifasciata"],
   "de:Kategorie:Zierpflanze": ["Efeutute"],
+  "en:Category:Ornamental plant cultivars": [],
 };
 
 function wikipedia(url: URL): unknown {
@@ -145,7 +148,8 @@ function wikipedia(url: URL): unknown {
   }
   if (url.searchParams.get("action") === "parse") {
     const text = WIKITEXT[`${lang}:${url.searchParams.get("page") ?? ""}`];
-    return text === undefined ? undefined : { parse: { wikitext: text } };
+    // A page the world lacks is a missing article, as MediaWiki answers it (the run goes on and records the skip).
+    return text === undefined ? { error: { code: "missingtitle" } } : { parse: { wikitext: text } };
   }
   if (url.searchParams.get("prop") === "pageprops") {
     const items = PAGE_ITEMS[lang] ?? {};
@@ -274,13 +278,14 @@ describe("US-POK-02 one generator run over fixture answers", () => {
       speciesRows: 1,
       duplicatesOfStart: 3,
       startListMatched: 3,
-      cultivarsExamined: 1,
+      // The Wikidata item of the cultivar and the Monstera article, which the species articles read (US-VAR-01).
+      cultivarsExamined: 2,
       cultivarRows: 1,
       collectSkipped: 0,
     });
     expect(report.skippedByReason).toEqual({ "higher-rank": 1 });
-    // Three named list pages and the four category pages (US-BES-12).
-    expect(report.lists).toHaveLength(7);
+    // Three named list pages, the four category pages (US-BES-12) and the cultivar category (US-VAR-01).
+    expect(report.lists).toHaveLength(8);
     expect((report.duplicatesOfStart as { name: string }[]).map((d) => d.name)).toEqual([
       "Monstera deliciosa",
       "Dracaena trifasciata",

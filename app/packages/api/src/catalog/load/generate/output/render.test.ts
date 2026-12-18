@@ -18,6 +18,7 @@ const input: ReportInput = {
       { name: "Efeutute", wikidataId: null, refs: [] },
     ],
     skipped: [{ name: "Q999", reason: "no-latin-name", source: "wikidata" }],
+    cultivarPages: [],
     houseplant: {
       id: "Q203834",
       url: "https://www.wikidata.org/wiki/Q203834",

@@ -2,7 +2,7 @@
 // member articles of Wikipedia categories (de, en). A candidate keeps the name its source gives and one reference per
 // source; nothing is checked here (match does that).
 import type { FeedClient } from "../source/client.ts";
-import { readCategoryPages } from "./categories.ts";
+import { CULTIVAR_CATEGORY_PAGES, readCategoryPages } from "./categories.ts";
 import { readListPages } from "./lists.ts";
 import type { ReadPage } from "./lists.ts";
 import { WIKIDATA_LICENSE, houseplantItemIds, itemFacts, lookupItem } from "./wikidata.ts";
@@ -44,6 +44,8 @@ export interface Collected {
   readonly skipped: readonly CollectSkip[];
   readonly houseplant: ItemRef;
   readonly lists: readonly ListPage[];
+  /** The cultivar category: its member titles are read for cultivars (resolve/article-cultivars.ts), never as candidates. */
+  readonly cultivarPages: readonly ReadPage[];
   readonly items: ReadonlyMap<string, ItemFacts>;
 }
 
@@ -166,11 +168,14 @@ export async function collect(
   mergeTargets(pages, articleIds, items, merged);
 
   const candidates = [...merged.values()];
+  const cultivarPages = await readCategoryPages(client, CULTIVAR_CATEGORY_PAGES);
   return {
     candidates: options.limit === undefined ? candidates : candidates.slice(0, options.limit),
     skipped,
     houseplant,
-    lists: pages.map(listSummary),
+    // The cultivar category is cited with the lists: the report names every page a cultivar came from (P-10).
+    lists: [...pages, ...cultivarPages].map(listSummary),
+    cultivarPages,
     items,
   };
 }

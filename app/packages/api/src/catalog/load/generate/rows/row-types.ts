@@ -33,7 +33,8 @@ export interface CultivarOut {
   readonly name: string;
   /** The GBIF accepted usage key of the species this cultivar belongs to (the species link). */
   readonly speciesKey: number;
-  readonly wikidataId: string;
+  /** The Wikidata item, or null when only a Wikipedia article names the cultivar. */
+  readonly wikidataId: string | null;
   readonly de: Cited | null;
   readonly en: Cited | null;
   readonly sources: readonly Cited[];

@@ -19,10 +19,18 @@ export const CATEGORY_PAGES: readonly CategorySpec[] = [
   { lang: "de", title: "Kategorie:Zierpflanze" },
 ];
 
+/** en "Ornamental plant cultivars" (132 members, most titled "Genus 'Cultivar'"): read for cultivars, never as candidates. */
+export const CULTIVAR_CATEGORY_PAGES: readonly CategorySpec[] = [
+  { lang: "en", title: "Category:Ornamental plant cultivars" },
+];
+
 /** Reads the members of each category once; a category that cannot be read stops the run, nothing is dropped (P-10). */
-export async function readCategoryPages(client: FeedClient): Promise<ReadPage[]> {
+export async function readCategoryPages(
+  client: FeedClient,
+  specs: readonly CategorySpec[] = CATEGORY_PAGES,
+): Promise<ReadPage[]> {
   const pages: ReadPage[] = [];
-  for (const spec of CATEGORY_PAGES) {
+  for (const spec of specs) {
     const read = await categoryMembers(client, spec.lang, spec.title);
     pages.push({ ...spec, url: read.url, retrievedAt: read.retrievedAt, targets: read.targets });
   }
