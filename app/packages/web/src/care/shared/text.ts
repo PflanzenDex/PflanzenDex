@@ -9,13 +9,18 @@ import type {
 } from "@pflanzendex/core";
 
 import { UNKNOWN, dateText, valueText } from "@/shared/lib/format";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./shared.de.json";
 
 export { UNKNOWN, dateText, valueText };
 
+const ui = texts(table);
+
 export const MASS_NAME: Record<GrowthMeasure, string> = {
-  height: "Höhe",
-  rosette_diameter: "Rosettendurchmesser",
-  shoot_length: "Trieblänge",
+  height: ui("growth.height"),
+  rosette_diameter: ui("growth.rosetteDiameter"),
+  shoot_length: ui("growth.shootLength"),
+  leaf_length: ui("growth.leafLength"),
 };
 
 export const massName = (m: GrowthMeasure | null): string => (m ? MASS_NAME[m] : UNKNOWN);

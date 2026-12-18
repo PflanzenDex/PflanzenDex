@@ -1,0 +1,142 @@
+// Resolves the references of a write tool of the collection within the account (FR-KI-15, KI-R4): an id or a readable
+// name, one hit is used, several or none are refused with the candidates or `not_found`, and nothing is written.
+import { appError, failed, isId, ok, type Result } from "../../kernel";
+import { resolveSpecies, type ReadDependencies } from "../reads/collection/catalog-reads";
+import { resolveSpecimen } from "../reads/collection/collection-reads";
+import { referenceError, resolveName, type Named } from "../reads/naming";
+import { collectionView, type CollectionView } from "../reads/collection/views";
+import {
+  REFERENCE_LENGTH,
+  SPECIMEN_WRITE_SPECS,
+  type RefKind,
+  type SpecimenWrite,
+} from "./specimen-write-specs";
+
+const NO_MORE_NAMES = (): string[] => [];
+const named = (
+  items: readonly { id: string; name: string }[],
+  extra: (id: string) => string[] = NO_MORE_NAMES,
+) => items.map((i): Named => ({ id: i.id, label: i.name, names: [i.name, ...extra(i.id)] }));
+
+const NOT_FOUND = {
+  species: "species.not_found",
+  specimen: "specimen.not_found",
+  location: "location.not_found",
+  lightZone: "light_zone.not_found",
+} as const;
+
+const notOwn = (field: string, kind: RefKind) =>
+  appError(NOT_FOUND[kind], {
+    details: [{ field, code: NOT_FOUND[kind] }],
+    data: { field, nearest: [] },
+  });
+
+const invalidOf = (field: string) =>
+  appError("input.invalid", { details: [{ field, code: "input.invalid" }] });
+
+/** Where references are resolved: the account and its collection, loaded once per call. */
+interface Scope {
+  readonly deps: ReadDependencies;
+  readonly userId: string;
+  readonly view: CollectionView;
+}
+
+/** A visible species; a foreign proposal's id answers `not_found` like an unknown one (P-04). */
+async function speciesRef(scope: Scope, field: string, value: string): Promise<Result<string>> {
+  const id = await resolveSpecies(scope.deps, scope.userId, value, field);
+  if (!id.ok || !isId(value)) return id;
+  const visible = await scope.deps.source.species(scope.userId, id.value);
+  return visible ? id : failed(notOwn(field, "species"));
+}
+
+/** One of the account's specimens, active ones first, then the archive (US-BES-07). */
+function specimenRef(view: CollectionView, field: string, value: string): Result<string> {
+  const id = resolveSpecimen(view.rows, value);
+  if (!id.ok) return failed({ ...id.error, details: [{ field, code: id.error.code }] });
+  return view.rows.some((s) => s.id === id.value) ? id : failed(notOwn(field, "specimen"));
+}
+
+/** One of the account's locations or light zones; a zone also answers to its number. */
+function placeRef(
+  view: CollectionView,
+  field: string,
+  kind: "location" | "lightZone",
+  value: string,
+): Result<string> {
+  const zoneNumber = (id: string) => [String(view.zoneNumbers.get(id) ?? "")];
+  const items = kind === "location" ? named(view.locations) : named(view.zones, zoneNumber);
+  const r = resolveName(items, value);
+  if (r.kind !== "found") return failed(referenceError(r, field, NOT_FOUND[kind]));
+  return items.some((i) => i.id === r.id) ? ok(r.id) : failed(notOwn(field, kind));
+}
+
+/** One reference argument: missing stays missing (`null` result), `null` clears, a text is resolved (FR-KI-15). */
+async function refValue(
+  scope: Scope,
+  field: string,
+  kind: RefKind,
+  value: unknown,
+): Promise<Result<string | null> | null> {
+  if (value === undefined) return null;
+  if (value === null) return ok(null);
+  if (typeof value !== "string" || value.trim() === "" || value.length > REFERENCE_LENGTH.max)
+    return failed(invalidOf(field));
+  if (kind === "species") return speciesRef(scope, field, value);
+  if (kind === "specimen") return specimenRef(scope.view, field, value);
+  return placeRef(scope.view, field, kind, value);
+}
+
+/**
+ * A list of references (the watering of several specimens, US-MON-05): every entry is resolved, and one unknown or
+ * foreign entry refuses the whole call, as the operation itself does (all or nothing).
+ */
+async function listValue(
+  scope: Scope,
+  field: string,
+  kind: RefKind,
+  value: unknown,
+): Promise<Result<string[]> | null> {
+  if (value === undefined) return null;
+  if (!Array.isArray(value)) return failed(invalidOf(field));
+  const ids: string[] = [];
+  for (const item of value) {
+    const r = await refValue(scope, field, kind, item);
+    if (r === null) return failed(invalidOf(field));
+    if (!r.ok) return failed(r.error);
+    if (r.value === null) return failed(invalidOf(field));
+    ids.push(r.value);
+  }
+  return ok(ids);
+}
+
+/** The resolved input of the operation and the specimen it targets (null for a new one or a list). */
+export interface ResolvedWrite {
+  readonly input: Readonly<Record<string, unknown>>;
+  readonly specimenId: string | null;
+  readonly view: CollectionView;
+}
+
+/** The operation's input: references resolved within the account (FR-KI-15, KI-R4), only listed fields passed on. */
+export async function resolveWrite(
+  deps: ReadDependencies,
+  userId: string,
+  write: SpecimenWrite,
+  args: unknown,
+): Promise<Result<ResolvedWrite>> {
+  const raw = (typeof args === "object" && args !== null ? args : {}) as Record<string, unknown>;
+  const view = await collectionView(deps.source, userId, "UTC");
+  const { refs, pass } = SPECIMEN_WRITE_SPECS[write];
+  const input: Record<string, unknown> = {};
+  for (const k of pass) if (raw[k] !== undefined) input[k] = raw[k];
+  const scope = { deps, userId, view };
+  for (const [field, ref] of Object.entries(refs)) {
+    const r = ref.list
+      ? await listValue(scope, field, ref.kind, raw[field])
+      : await refValue(scope, field, ref.kind, raw[field]);
+    if (r === null) continue;
+    if (!r.ok) return r;
+    input[ref.to] = r.value;
+  }
+  const specimenId = typeof input["specimenId"] === "string" ? input["specimenId"] : null;
+  return ok({ input, specimenId, view });
+}

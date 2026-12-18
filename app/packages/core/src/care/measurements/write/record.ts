@@ -66,3 +66,5 @@ export const measurementRecord = (deps: RecordDependencies) =>
       return r === "specimen_unknown" ? failed(appError("specimen.not_found")) : ok(r);
     },
   });
+
+export { schema as measurementRecordSchema };

@@ -100,18 +100,19 @@ export {
   REFERENCE_LENGTH,
   SPECIMEN_WRITES,
   SPECIMEN_WRITE_SPECS,
-  resolveWrite,
-  writeInputSchema,
-} from "./reads/collection/specimen-writes";
-export type { ResolvedWrite, SpecimenWrite } from "./reads/collection/specimen-writes";
-export { aiSpecimenWrite } from "./reads/collection/write-call";
+} from "./writes/specimen-write-specs";
+export type { SpecimenWrite } from "./writes/specimen-write-specs";
+export { resolveWrite } from "./writes/specimen-writes";
+export type { ResolvedWrite } from "./writes/specimen-writes";
+export { writeInputSchema } from "./writes/write-schema";
+export { aiSpecimenWrite } from "./writes/write-call";
 export type {
   SpecimenWriteSource,
   WriteCall,
   WriteDependencies,
   WriteOutcome,
   WriteRunner,
-} from "./reads/collection/write-call";
+} from "./writes/write-call";
 // Every other area (US-KI-12) and the calls that are never released (FR-KI-10, FR-KI-22).
 export { aiAreaRead, aiNotReleased, areaSchema } from "./reads/areas/area-reads";
 export type { AreaReadDependencies } from "./reads/areas/area-reads";

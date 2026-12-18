@@ -11,7 +11,7 @@ export {
 export type { GrowthSignal, GrowthTrend, RatePoint, Trend } from "./measurements/growth";
 export { measurementSource } from "./measurements/capture/source";
 export type { SourceDependencies } from "./measurements/capture/source";
-export { measurementRecord } from "./measurements/write/record";
+export { measurementRecord, measurementRecordSchema } from "./measurements/write/record";
 export {
   measurementAssess,
   measurementAssessSchema,

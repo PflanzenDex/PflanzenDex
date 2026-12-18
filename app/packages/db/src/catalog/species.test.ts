@@ -98,6 +98,20 @@ describe("US-LIC-01 soft-leaf flag of the species", () => {
   });
 });
 
+describe("FR-BES-22 leaf length as a growth measure of the species", () => {
+  it("a species measured by its leaf length is stored and read back; the database refuses any other growth measure", async () => {
+    const leaves = await create(
+      anna,
+      values(name("Monstera leafy "), { growthMeasure: "leaf_length" }),
+    );
+    expect(await species.find(anna, leaves.id)).toMatchObject({ growthMeasure: "leaf_length" });
+    const stem = values(name("Monstera stem "), {
+      growthMeasure: "stem" as SpeciesValues["growthMeasure"],
+    });
+    await expect(species.create(anna, stem, names(stem))).rejects.toThrow();
+  });
+});
+
 describe("species catalog: proposal is private (FR-BES-11, P-04, P-05)", () => {
   it("a proposal lands in review status proposal and is visible only to the creator", async () => {
     const a = await create(anna, values(name("Aloe privata ")));

@@ -1,4 +1,8 @@
 {
   "dateMissing": "Gib ein Datum an, das es gibt, zum Beispiel 09.11.2026.",
-  "plantsMissing": "Wähle mindestens eine Pflanze."
+  "plantsMissing": "Wähle mindestens eine Pflanze.",
+  "growth.height": "Höhe",
+  "growth.rosetteDiameter": "Rosettendurchmesser",
+  "growth.shootLength": "Trieblänge",
+  "growth.leafLength": "Blattlänge"
 }

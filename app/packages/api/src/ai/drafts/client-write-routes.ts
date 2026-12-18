@@ -5,6 +5,7 @@ import {
   type DraftStore,
   type SpecimenWrite,
   type SpecimenWriteSource,
+  type WateringStore,
 } from "@pflanzendex/core";
 import { Hono } from "hono";
 import { errorBody, keyMissing, statusFor } from "../../kernel";
@@ -19,22 +20,28 @@ export const SPECIMEN_WRITE_PATHS: Readonly<Record<SpecimenWrite, string>> = {
   set_specimen_light_zone: "/mcp/specimens/:specimen/light-zone",
   repot_specimen: "/mcp/specimens/:specimen/repot",
   restore_specimen: "/mcp/specimens/:specimen/restore",
+  record_measurement: "/mcp/specimens/:specimen/measurements",
+  record_watering: "/mcp/watering",
 };
+
+/** The writes that answer 201 Created when they add something new, as the app's routes do. */
+const CREATES: ReadonlySet<SpecimenWrite> = new Set(["create_specimen", "record_measurement"]);
 
 const objectOf = (b: unknown): Record<string, unknown> =>
   b && typeof b === "object" && !Array.isArray(b) ? (b as Record<string, unknown>) : {};
 
 /**
- * Keeping the specimens through the AI client (US-KI-14, AI token): `POST` on the paths above with `Idempotency-Key`.
- * With the right "write" the app's own operation runs at once (KI-R10) and the answer shows the specimen before and
- * after; with "create drafts" a draft of the same content arises (201) and the answer names the right to request
- * (step-up, US-KI-07). A foreign or unknown reference answers `not_found` (P-04).
+ * Keeping the collection through the AI client (US-KI-14, AI token): `POST` on the paths above with `Idempotency-Key`.
+ * With the right "write" the app's own operation runs at once (KI-R10) and the answer shows what changed; with "create
+ * drafts" a draft of the same content arises (201) and the answer names the right to request (step-up, US-KI-07). A
+ * foreign or unknown reference answers `not_found` (P-04).
  */
 export function clientWriteRoutes(
   guard: ClientGuardOptions,
   stores: {
     collection: CollectionReadSource;
     writes: SpecimenWriteSource;
+    watering: Pick<WateringStore, "lastWatered">;
     drafts: DraftStore;
     log: AiLogStore;
   },
@@ -44,6 +51,7 @@ export function clientWriteRoutes(
   const deps = {
     source: stores.collection,
     writes: stores.writes,
+    watering: stores.watering,
     drafts: stores.drafts,
     log: stores.log,
   };
@@ -63,7 +71,7 @@ export function clientWriteRoutes(
         key,
       });
       if (!r.ok) return c.json(errorBody(r.error), statusFor(r.error));
-      const created = r.value.mode === "draft" ? r.value.created : specimen === undefined;
+      const created = r.value.mode === "draft" ? r.value.created : CREATES.has(write);
       return c.json(r.value, created ? 201 : 200);
     });
   return client;

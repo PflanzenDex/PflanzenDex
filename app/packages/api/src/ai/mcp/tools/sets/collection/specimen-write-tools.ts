@@ -2,6 +2,8 @@
 // input schema comes from the operation's check, with references by id or name in place of the id fields (FR-KI-15,
 // FR-KI-17); only the descriptions are written here, a field without one fails at start.
 import {
+  measurementRecordSchema,
+  monitoringWaterSchema,
   specimenCorrectCatchDateSchema,
   specimenCreateSchema,
   specimenMarkSchema,
@@ -139,5 +141,34 @@ export const SPECIMEN_WRITE_TOOLS: readonly McpTool[] = [
     description: "Brings an archived specimen back into the collection.",
     check: specimenRestoreSchema,
     fields: { specimen: SPECIMEN },
+  }),
+  writeTool("record_measurement", {
+    title: "Record a measurement",
+    description:
+      "Records a measurement of a specimen like the form of the app: the growth measure of its species in cm, a quality " +
+      "and a note, on the given day. The quality defaults to healthy; etiolated never counts as success.",
+    check: measurementRecordSchema,
+    fields: {
+      specimen: SPECIMEN,
+      timeZone: TZ,
+      date: "Day of the measurement, YYYY-MM-DD, not after today; omitted means today.",
+      value:
+        "The measured length in cm (the growth measure of the species, e.g. the leaf length), 0 to 10000 in steps of 0.5.",
+      quality: "healthy (default) or etiolated (stretched or thin, from too little light).",
+      note: "Free note on the plant, 1 to 1000 characters.",
+    },
+  }),
+  writeTool("record_watering", {
+    title: "Record watering",
+    description:
+      "Records that the given specimens were watered today in the keeper's time zone, like the page of the app. One entry " +
+      "per specimen and day; one specimen that is unknown, foreign or archived refuses the whole call.",
+    check: monitoringWaterSchema,
+    fields: {
+      specimens:
+        "The specimens watered, 1 to 100, each by id or readable name (e.g. 'Aloe vera – blau'). A name with no match " +
+        "or with several matches refuses the whole call and nothing is watered.",
+      timeZone: TZ,
+    },
   }),
 ];

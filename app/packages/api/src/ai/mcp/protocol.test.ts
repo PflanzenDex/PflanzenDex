@@ -218,6 +218,41 @@ describe("FR-KI-12 FR-KI-03 the tools", () => {
     expect(tool("claim_task").request({ taskId: "t" })).not.toHaveProperty("idempotencyKey");
   });
 
+  it("US-KI-14 FR-KI-14 the measurement and watering tools are class write and build the requests of the app's routes", () => {
+    const measure = tool("record_measurement");
+    expect([measure.operation, toolRight(measure)]).toEqual(["record_measurement", "write"]);
+    const measureArgs = { specimen: "Aloe – blau", timeZone: "Europe/Berlin", value: 12.5 };
+    expect(checkArguments(measure, { ...measureArgs, idempotencyKey: "k" })).toEqual([]);
+    // A whole centimetre is a number of the schema too (the integer check of JSON types).
+    expect(checkArguments(measure, { ...measureArgs, value: 3, idempotencyKey: "k" })).toEqual([]);
+    expect(measure.request({ ...measureArgs, idempotencyKey: "k" })).toEqual({
+      method: "POST",
+      path: `/mcp/specimens/${encodeURIComponent("Aloe – blau")}/measurements`,
+      body: { timeZone: "Europe/Berlin", value: 12.5 },
+      idempotencyKey: "k",
+    });
+    const water = tool("record_watering");
+    expect([water.operation, toolRight(water)]).toEqual(["record_watering", "write"]);
+    expect(
+      checkArguments(water, {
+        specimens: ["blau"],
+        timeZone: "Europe/Berlin",
+        idempotencyKey: "k",
+      }),
+    ).toEqual([]);
+    expect(
+      checkArguments(water, { specimens: "blau", timeZone: "Europe/Berlin", idempotencyKey: "k" }),
+    ).toHaveLength(1);
+    expect(
+      water.request({ specimens: ["blau"], timeZone: "Europe/Berlin", idempotencyKey: "k" }),
+    ).toEqual({
+      method: "POST",
+      path: "/mcp/watering",
+      body: { specimens: ["blau"], timeZone: "Europe/Berlin" },
+      idempotencyKey: "k",
+    });
+  });
+
   it("FR-KI-22 no human-only name is a tool, and the decided names are in the map of human-only names", () => {
     const toolNames = MCP_TOOLS.map((t) => t.name);
     const humanOnly = Object.keys(NOT_RELEASED_TOOLS);

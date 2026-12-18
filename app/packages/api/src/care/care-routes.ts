@@ -2,7 +2,6 @@ import { createHash, randomUUID } from "node:crypto";
 import {
   appError,
   measurementView,
-  measurementRecord,
   measurementPhoto,
   measurementPhotoFile,
   MEDIA_LIMITS,
@@ -21,6 +20,7 @@ import {
 import { Hono } from "hono";
 import type { Pool } from "pg";
 import { errorBody, statusFor, body, write, type AuthEnv } from "../kernel";
+import { measurementRecordFor } from "./measurement-operations";
 
 /** HTTP 502: the media storage is not configured, so a photo cannot be read or stored. */
 const STORAGE_UNAVAILABLE = 502;
@@ -75,11 +75,7 @@ export function careRoutes(pool: Pool, opt: CareOptions = {}): Hono<AuthEnv> {
   const specimens = new SpecimenPostgres(pool);
   const measurements = new MeasurementsPostgres(pool);
   const deps = { idempotency: new IdempotencyPostgres(pool) };
-  const record = measurementRecord({
-    measurements,
-    specimens,
-    clock: opt.clock ?? (() => new Date()),
-  });
+  const record = measurementRecordFor(pool, opt.clock ?? (() => new Date()));
   const routes = new Hono<AuthEnv>();
 
   routes.get("/specimens/:id/measurements", async (c) => {

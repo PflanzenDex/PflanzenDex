@@ -11,4 +11,4 @@ export {
   specimenZoneUsageFor,
 } from "./markers/location-routes";
 export { collectionReadSourceFor } from "./ai-port/read-source";
-export { collectionWriteSourceFor } from "./ai-port/write-source";
+export { collectionWriteSourceFor, writeRunnerOf } from "./ai-port/write-source";

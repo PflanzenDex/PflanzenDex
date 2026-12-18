@@ -61,7 +61,10 @@ describe("US-KI-07 MCP draft schemas list every field", () => {
       dormancyUntil: { type: ["string", "null"] },
       softLeaf: { type: ["boolean", "null"] },
       difficulty: { type: ["integer", "null"], minimum: 1, maximum: 3 },
-      growthMeasure: { type: "string", enum: ["height", "rosette_diameter", "shoot_length"] },
+      growthMeasure: {
+        type: "string",
+        enum: ["height", "rosette_diameter", "shoot_length", "leaf_length"],
+      },
       synonyms: { type: ["array", "null"], maxItems: 20 },
       germanName: { type: ["string", "null"], maxLength: 120 },
     });

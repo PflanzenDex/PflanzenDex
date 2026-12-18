@@ -37,6 +37,7 @@ export {
   MAX_WATERED,
   WATERING_AHEAD_DAYS,
   monitoringWater,
+  monitoringWaterSchema,
   wateringAhead,
   wateringDue,
   wateringOccasions,
