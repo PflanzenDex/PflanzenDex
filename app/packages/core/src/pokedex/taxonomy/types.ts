@@ -23,6 +23,45 @@ export interface TaxonText {
   readonly provenance: Provenance;
 }
 
+/**
+ * The free licenses a stored catalog picture may carry (US-POK-03): the four of the researched attributes. The set is the
+ * check of the table `taxon_image` too; any other license stays unknown and the picture is not stored (P-08).
+ */
+export const IMAGE_LICENSES = ["CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0", "CC-BY-SA-3.0"] as const;
+export type ImageLicense = (typeof IMAGE_LICENSES)[number];
+
+/** What a card shows under a catalog picture (SG-PHOTO-03): the Commons file page, the license and the author. */
+export interface PictureCredit {
+  /** The file page on Commons, a page a keeper can read (SG-PHOTO-04). */
+  readonly fileUrl: string;
+  readonly license: ImageLicense;
+  /** `null` = the file page names no author we can show (P-08); the link leads to it. */
+  readonly author: string | null;
+}
+
+/** A catalog picture with its credit, found by the backfill (US-POK-03); stored apart from the replaced tree. */
+export interface TaxonImage extends PictureCredit {
+  /** Name as the catalog writes it: the key of the row, like `Taxon.latinName`. */
+  readonly latinName: string;
+  /** The original on `upload.wikimedia.org`. */
+  readonly imageUrl: string;
+  /** ISO timestamp of the retrieval. */
+  readonly retrievedAt: string;
+}
+
+/** A catalog name without a stored picture and the name to ask Wikipedia for (the accepted name of the tree, else the same). */
+export interface ImageCandidate {
+  readonly latinName: string;
+  readonly lookupName: string;
+}
+
+export interface TaxonImageStore {
+  /** Of the catalog names those without a stored picture, in the order given. */
+  missing(latinNames: readonly string[]): Promise<readonly ImageCandidate[]>;
+  /** Stores one picture at once (never one transaction at the end); a species that has one keeps it. */
+  save(image: TaxonImage): Promise<void>;
+}
+
 export interface GenusCount {
   readonly value: number;
   readonly provenance: Provenance;

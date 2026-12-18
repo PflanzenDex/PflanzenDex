@@ -11,7 +11,7 @@ import type { ExchangeDependencies, FriendOffer, SwapSide } from "../exchange";
 import { execute } from "../../kernel/operation";
 import { InMemoryIdempotencyStore } from "../../kernel/test-helpers";
 import { matchDeck, matchYes } from "./index";
-import type { CatalogPicture, CatalogPictures } from "./deck";
+import type { CatalogPicture, CatalogPictures } from "./pictures";
 import { InMemoryMatchAnswers } from "./answer/test-helpers";
 
 const id = (n: number) => `00000000-0000-4000-8000-0000000000${n.toString(16).padStart(2, "0")}`;
@@ -612,6 +612,17 @@ describe("US-QS-32 the match card carries the catalog picture of its species", (
       imageUrl: aloe.imageUrl,
       imageSourceUrl: aloe.imageSourceUrl,
     });
+  });
+
+  it("US-POK-03 the card takes the credit of the picture with it, so it never claims a license the file does not have", async () => {
+    const imageCredit = {
+      fileUrl: "https://commons.wikimedia.org/wiki/File:Aloe.jpg",
+      license: "CC-BY-4.0",
+      author: "Anna Beispiel",
+    };
+    const pictures = new StubPictures({ "Aloe vera": { ...aloe, imageCredit } });
+    const r = await decking(setup([offer(1)]), pictures);
+    expect(r.ok && r.value.cards[0]?.imageCredit).toEqual(imageCredit);
   });
 
   it("US-QS-32 P-08 a species without a catalog picture has no picture: both values are null, the card stays", async () => {

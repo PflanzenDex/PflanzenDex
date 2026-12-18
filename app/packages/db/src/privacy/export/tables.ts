@@ -13,6 +13,7 @@ export const NOT_EXPORTED: Record<string, string> = {
   idempotency: "Technical keys that make a repeated request harmless; no content of its own",
   job: "Background job queue; payloads carry ids, never copies of user data (P-05)",
   taxon: "Shared taxonomy cache of the Pokedex catalog, no account",
+  taxon_image: "Shared catalog pictures with Commons file page, license and author, no account",
   taxon_attribute: "Shared researched species attributes with source and license, no account",
   catalog_source_snapshot: "Shared raw answers of the open sources per species, no account",
   catalog_field_provenance: "Shared origin of the catalog values, no account",
