@@ -9,7 +9,11 @@ import { createSharpProcessor } from "../../src/media/index.ts";
 import { seedCatalog } from "../catalog-seed/seed-catalog.ts";
 import { SEED_SPECIES } from "../catalog-seed/species-list.ts";
 import { Caller } from "./access/caller.ts";
-import { resetDemoFriends, resetDemoMatchAnswers } from "./access/reset-demo.ts";
+import {
+  resetDemoFriends,
+  resetDemoMatchAnswers,
+  resetDeviceCheckRows,
+} from "./access/reset-demo.ts";
 import { parseSubjects } from "./access/subjects.ts";
 import { seedAll } from "./accounts/seed-all.ts";
 import { seedEmptyAccount } from "./accounts/common/empty-account.ts";
@@ -276,6 +280,63 @@ describe("US-DEV-01 demo seed fills test, test2 and test3 (#924)", () => {
     expect(await count(mine, [FOREIGN])).toBe(1);
     await resetDemoMatchAnswers(pool, SUBJECTS); // idempotent
     expect(await count(mine, [SUBJECTS.test3])).toBe(0);
+  }, 300_000);
+
+  it("US-DEV-01 a run after a device check removes the DC rows of the demo accounts and test7's friends unlock, and nothing else (issue 2878)", async () => {
+    const FOREIGN = `foreign-dc-${DB}`;
+    await pool.query("insert into account (id, subject) values ($1, $2)", [randomUUID(), FOREIGN]);
+    const byDemo = (table: string, column: string, subject: string) =>
+      `select count(*) n from ${table} where ${column} like 'DC %' and account_id = (select id from account where subject = '${subject}')`;
+    // The rows a flow writes: a plant of the create sheet, a wish, a device, a measurement and a friends unlock (test7).
+    await pool.query(
+      "insert into specimen (account_id, species_id, name, marker, status, location_id) select account_id, species_id, 'DC plant', 'DC plant', 'plant', location_id from specimen where account_id = (select id from account where subject = $1) limit 1",
+      [SUBJECTS.test2],
+    );
+    await pool.query(
+      "insert into wish (account_id, name) select id, 'DC wish' from account where subject = $1",
+      [SUBJECTS.test2],
+    );
+    await pool.query(
+      "insert into equipment (account_id, type, name) select id, 'Substrate', 'DC device' from account where subject in ($1, $2)",
+      [SUBJECTS.test2, FOREIGN],
+    );
+    await pool.query(
+      "insert into measurement (account_id, specimen_id, date, value, note) select account_id, specimen_id, date, value, 'DC note' from measurement where account_id = (select id from account where subject = $1) limit 1",
+      [SUBJECTS.test],
+    );
+    await pool.query(
+      "insert into account_unlock (account_id, function_id, unlocked_on, source) select id, 'friends', current_date, 'tap' from account where subject = $1 on conflict do nothing",
+      [EMPTY_SUBJECT],
+    );
+    const specimens =
+      "select count(*) n from specimen where account_id = (select id from account where subject = $1)";
+    const before = await count(specimens, [SUBJECTS.test2]);
+    expect(await count(byDemo("specimen", "marker", SUBJECTS.test2))).toBe(1);
+    expect(await count(byDemo("wish", "name", SUBJECTS.test2))).toBe(1);
+    expect(await count(byDemo("equipment", "name", SUBJECTS.test2))).toBe(1);
+    expect(await count(byDemo("measurement", "note", SUBJECTS.test))).toBe(1);
+
+    await resetDeviceCheckRows(pool, SUBJECTS, EMPTY_SUBJECT);
+    expect(await count(byDemo("specimen", "marker", SUBJECTS.test2))).toBe(0);
+    expect(await count(byDemo("wish", "name", SUBJECTS.test2))).toBe(0);
+    expect(await count(byDemo("equipment", "name", SUBJECTS.test2))).toBe(0);
+    expect(await count(byDemo("measurement", "note", SUBJECTS.test))).toBe(0);
+    // Only the flow's own plant goes: Ben keeps every seeded plant, and the foreign device is not touched.
+    expect(await count(specimens, [SUBJECTS.test2])).toBe(before - 1);
+    expect(
+      await count(
+        "select count(*) n from equipment where name = 'DC device' and account_id = (select id from account where subject = $1)",
+        [FOREIGN],
+      ),
+    ).toBe(1);
+    expect(
+      await count(
+        "select count(*) n from account_unlock where account_id = (select id from account where subject = $1) and function_id = 'friends'",
+        [EMPTY_SUBJECT],
+      ),
+    ).toBe(0);
+    await resetDeviceCheckRows(pool, SUBJECTS, EMPTY_SUBJECT); // idempotent
+    expect(await count(specimens, [SUBJECTS.test2])).toBe(before - 1);
   }, 300_000);
 
   it("US-DEV-01 the tenants stay apart after the seed (P-04)", async () => {

@@ -56,3 +56,40 @@ export async function resetDemoMatchAnswers(pool: Pool, subjects: Subjects): Pro
     Object.values(subjects),
   ]);
 }
+
+/**
+ * Removes the rows that the device-check flows write on the demo accounts (US-DEV-01, issue 2878). Each flow names what it
+ * writes with its own code "DC <code>": a plant of the create sheet or the import has the marker "DC …", a device and a
+ * wish of the wish list the name "DC …", a measurement the note "DC …". No seed row carries the prefix, so the rows go and a
+ * run starts as the seed left the accounts. The empty account test7 (`emptySub`) opens its friends function by a tap, a row
+ * a check made: it goes too, so the function is locked again. Only these rows are touched, on the owner connection.
+ */
+export async function resetDeviceCheckRows(
+  pool: Pool,
+  subjects: Subjects,
+  emptySub: string,
+): Promise<void> {
+  const demo = [Object.values(subjects)];
+  await pool.query(
+    `delete from specimen where account_id in (${DEMO_ACCOUNTS}) and marker like 'DC %'`,
+    demo,
+  );
+  await pool.query(
+    `delete from wish where account_id in (${DEMO_ACCOUNTS}) and name like 'DC %'`,
+    demo,
+  );
+  await pool.query(
+    `delete from equipment where account_id in (${DEMO_ACCOUNTS}) and name like 'DC %'`,
+    demo,
+  );
+  await pool.query(
+    `delete from measurement where account_id in (${DEMO_ACCOUNTS}) and note like 'DC %'`,
+    demo,
+  );
+  await pool.query(
+    `delete from account_unlock
+      where account_id = (select id from account where subject = $1)
+        and function_id = 'friends' and source = 'tap'`,
+    [emptySub],
+  );
+}
