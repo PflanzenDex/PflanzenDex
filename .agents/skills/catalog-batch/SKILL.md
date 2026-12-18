@@ -29,6 +29,16 @@ Not built, so a batch must not rely on it:
    ```
    Every row is a finding (P-10): fix the name in the batch, or accept it with a reason in the PR. `select count(*) from taxon;` counts the rows of the tree.
 
+## Versioned seed (US-BES-12, issue 2967)
+
+A batch can also ship as a versioned seed file instead of a load: `app/packages/db/seeds/catalog/V<nnn>__<name>.json`. The migrate one-shot of every deploy applies each seed once, in version order, and records it in `catalog_seed_history`; an applied file never changes. Steps 1 to 4 above still apply (curated names, sources per value, the research data), and the seed replaces steps 2 and 5 to 6:
+
+- Write the rows in the format of `docs/guides/reference/catalog-seed-format.md`: each set value with its source, link, license and retrieval day; a value without a source is `null` or `[]`. Sort the rows by name key. A cultivar names a species of the same or an earlier version.
+- Check the folder with the database test of the seeds: `make heavy RUN="cd app && pnpm --filter @pflanzendex/db exec vitest run src/catalog/seeds"`. It names the file, the row and the rule of every finding.
+- The procedure, the start behaviour and the limits are in `docs/guides/operations/catalog-seeds.md`.
+
+The `catalog:load` route of steps 2 to 6 keeps working for the start list; a seed version does not change it.
+
 ## Check
 
 ```bash

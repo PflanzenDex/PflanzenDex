@@ -327,3 +327,35 @@ describe("NFR-12 species are read in one batch, not one call per species", () =>
     expect(batch.unidentified.map((x) => x.specimenName)).toEqual(["Fremd"]);
   });
 });
+
+const MONSTERA = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const ALBO = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const THAI = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+const variegated = new SpeciesStub([
+  { species: testSpecies(MONSTERA, { latinName: "Monstera deliciosa" }) },
+  { species: testSpecies(ALBO, { latinName: "Monstera deliciosa 'Albo'" }) },
+  { species: testSpecies(THAI, { latinName: "Monstera deliciosa 'Thai Constellation'" }) },
+]);
+
+describe("US-VAR-02 catching a cultivar counts its species", () => {
+  it("US-VAR-02 a cultivar specimen catches its species: one caught entry, the cultivar as chip", async () => {
+    await add("anna", ALBO);
+    const r = await pokedexOwnership({ specimens, species: variegated }, "anna", TZ);
+    expect(r.caught).toHaveLength(1);
+    expect(r.caught[0]?.species).toBe("Monstera deliciosa");
+    expect(r.caught[0]?.genus).toBe("Monstera");
+    expect(r.caught[0]?.chips).toEqual(["'Albo'"]);
+    expect(r.caught[0]?.specimenCount).toBe(1);
+  });
+
+  it("US-VAR-02 two cultivars of one species and the plain species count once, with the plain species as card", async () => {
+    await add("anna", ALBO);
+    await add("anna", THAI);
+    await add("anna", MONSTERA);
+    const r = await pokedexOwnership({ specimens, species: variegated }, "anna", TZ);
+    expect(r.caught).toHaveLength(1);
+    expect(r.caught[0]?.speciesId).toBe(MONSTERA);
+    expect(r.caught[0]?.chips).toEqual(["'Albo'", "'Thai Constellation'"]);
+    expect(r.caught[0]?.specimenCount).toBe(3);
+  });
+});
