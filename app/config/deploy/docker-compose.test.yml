@@ -33,7 +33,7 @@ services:
       - mailpit
   proxy:
     # The proxy with the mail catcher route baked in (docker/edge/Dockerfile, target proxy-mail), instead of the plain proxy.
-    image: ghcr.io/pflanzendex/pflanzendex-proxy-mail:${IMAGE_TAG:?IMAGE_TAG is missing}
+    image: ghcr.io/pflanzendex/pflanzendex-proxy-mail:${IMAGE_TAG_PROXY_MAIL:?IMAGE_TAG_PROXY_MAIL is missing}
     environment:
       # Basic auth of the mail catcher UI (proxy.mail.caddy); a bcrypt hash, see .env.example.
       MAIL_UI_USER: ${MAIL_UI_USER:?MAIL_UI_USER is missing}

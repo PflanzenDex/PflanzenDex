@@ -65,6 +65,12 @@ export const APPROVED_FACTS = `select a.latin_name as "latinName", a.german_name
 const mask = (norm: string) => `%${norm.replace(/[\\%_]/g, "\\$&")}%`;
 
 /**
+ * The field a search hit reports. A trade name (US-VAR-02, `species_name` field `trade`) is reported as `synonym`: the
+ * hit list has no label for it yet, and a cultivar found by its trade name shows that name as the hit text.
+ */
+const HIT_FIELD = "case when n.field = 'trade' then 'synonym' else n.field end";
+
+/**
  * The visible cap of the species search (FR-BES-24): at most this many hits are shown. A starting value (assumption).
  * The search reads one row more to learn whether more species match; the rows past the cap are never shown.
  */
@@ -88,9 +94,9 @@ export function searchQuery(norm: string | null): { text: string; values: unknow
       ? `select a.id, null::text as field, null::text as display from species a
           where ${VISIBLE} order by a.latin_name limit ${SEARCH_LIMIT + 1}`
       : `select a.id, t.field, t.display from species a
-           join lateral (select n.field, n.display from species_name n
+           join lateral (select ${HIT_FIELD} as field, n.display from species_name n
               where n.species_id = a.id and n.norm like $1::text
-              order by array_position(array['latin','german','english','synonym'], n.field) limit 1) t on true
+              order by array_position(array['latin','german','english','synonym','trade'], n.field) limit 1) t on true
           where ${VISIBLE} and a.id in (select n.species_id from species_name n where n.norm like $1::text)
           order by a.latin_name limit ${SEARCH_LIMIT + 1}`;
   return { text: withSelection(page), values: norm === null ? [] : [mask(norm)] };
@@ -103,9 +109,9 @@ export function searchQuery(norm: string | null): { text: string; values: unknow
  */
 export function exactQuery(norm: string): { text: string; values: unknown[] } {
   const page = `select a.id, t.field, t.display from species a
-           join lateral (select n.field, n.display from species_name n
+           join lateral (select ${HIT_FIELD} as field, n.display from species_name n
               where n.species_id = a.id and n.norm = $1::text
-              order by array_position(array['latin','german','english','synonym'], n.field) limit 1) t on true
+              order by array_position(array['latin','german','english','synonym','trade'], n.field) limit 1) t on true
           where ${VISIBLE} and a.id in (select n.species_id from species_name n where n.norm = $1::text)`;
   return { text: withSelection(page), values: [norm] };
 }

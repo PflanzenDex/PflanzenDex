@@ -12,3 +12,13 @@ export { CatalogGapsPostgres } from "./gaps/index.ts";
 export { CorrectionPostgres } from "./corrections/index.ts";
 export { CatalogLoadPostgres } from "./fill/catalog-load.ts";
 export type { LoadExtraWrite, LoadRecord, LoadProvenance } from "./fill/catalog-load.ts";
+export {
+  applyCatalogSeeds,
+  applySeeds,
+  CatalogSeedError,
+  type SeedReport,
+} from "./seeds/seed-runner.ts";
+export { catalogSeedsEnabled } from "./seeds/seed-mode.ts";
+export { checkSeedFolder } from "./seeds/seed-check.ts";
+export { readSeedFolder, checksumOf, SEED_FILE_NAME, type SeedText } from "./seeds/seed-folder.ts";
+export type { SeedFile, SeedIssue, SeedRow } from "./seeds/seed-types.ts";

@@ -1,17 +1,20 @@
-# Deploy with GitHub Actions (TE-19, TE-21, #749, #2832, E-14, FR-QG-14): manual only. Pick the environment (`test` or
+# Deploy with GitHub Actions (TE-19, TE-21, TE-22, #749, #2832, #2965, E-14, FR-QG-14): manual only. Pick the environment (`test` or
 # `prod`) and a ref. Three jobs:
 #   target  resolves the ref to a full commit SHA and checks the environment rules (prod: a stable release tag on `main`;
 #           reset-db: test only). Nothing connects to the host before this job passes.
-#   build   (not for the task keycloak-mcp) builds the seven images of the stack for linux/arm64 from that commit and pushes
-#           them to GHCR under the full SHA (and under the release tag, when there is one). It has `packages: write`, the
-#           only write scope of this workflow, and the variables of the environment (the web image bakes in the sign-in and
-#           API addresses).
+#   build   (not for the task keycloak-mcp) builds the seven images of the stack for linux/arm64 from that commit, one matrix job
+#           per image. Every image has a content tag (TE-22, app/config/deploy/scripts/image-tags.sh): a hash of the inputs that
+#           this image is built from, not of the commit. When GHCR has the tag already, the image is reused and not built;
+#           otherwise it is built and pushed. The release tag (when the commit has one) names the same image. It has
+#           `packages: write`, the only write scope of this workflow, and the variables of the environment (the web image bakes
+#           in the sign-in and API addresses).
 #   deploy  joins the owner's tailnet as a short-lived node (`tag:ci`), writes the allowlisted settings of the environment
 #           to a file on the runner (compose-env.sh) and runs app/config/deploy/scripts/remote-deploy.sh on the runner, one
 #           subcommand per step (preflight, pull, up, wait, jobs, smoke, prune; #2855), so the run page shows each phase live.
 #           `docker compose` talks to the host's Docker daemon over Tailscale SSH (DOCKER_HOST). The host has no checkout;
-#           it pulls the images from GHCR. A failed phase turns the run red and the step `rollback` (if: failure()) starts
-#           the version that ran before; `remote-deploy.sh all <sha>` does the same in one call, by hand.
+#           it pulls the images from GHCR. Each compose service takes its own content tag (IMAGE_TAG_<NAME>, TE-22), so `up -d`
+#           recreates only the services whose image changed. A failed phase turns the run red and the step `rollback` (if:
+#           failure()) starts the set of tags that ran before; `remote-deploy.sh all <sha>` does the same in one call, by hand.
 #   test: any branch, tag or commit of this repository; snapshot versions (`git describe` = vX.Y.Z-N-g<sha>) are fine.
 #   prod: only a commit on `main` that carries a stable release tag `vX.Y.Z` (no suffix, not the seed tag v0.0.0).
 # Secrets and variables live in the GitHub environments `test` and `prod` (same names in both), never in the repo.
@@ -109,7 +112,7 @@ jobs:
             [ -n "$release" ] \
               || fail "prod refused: $sha is a snapshot, not a stable release tag (vX.Y.Z) on main."
           fi
-          # The version the images carry (OCI label, /health/details); the smoke test expects the same string.
+          # The version the images carry (OCI label, /health/details); the smoke test expects the version of the api image.
           app_version="$(git describe --tags --always "$sha")"
           {
             echo "sha=$sha"
@@ -159,14 +162,14 @@ jobs:
           ref: ${{ needs.target.outputs.sha }}
           persist-credentials: false
 
-      # The image name, the tags and the build arguments of this image. The web image carries the environment in its name
-      # (pflanzendex-web-<env>) and bakes in the sign-in and API addresses of the environment.
+      # The content tag and the build arguments of this image (TE-22). The tag is computed from the files of this checkout
+      # by scripts/image-tags.sh, the same script and the same values as the deploy job uses. The web image carries the
+      # environment in its name (pflanzendex-web-<env>) and bakes in the sign-in and API addresses of the environment.
       - id: prep
         env:
           NAME: ${{ matrix.name }}
           ENVIRONMENT: ${{ inputs.environment }}
           SHA: ${{ needs.target.outputs.sha }}
-          RELEASE: ${{ needs.target.outputs.release }}
           APP_VERSION: ${{ needs.target.outputs.app_version }}
           AUTH_URL: ${{ vars.AUTH_URL }}
           APP_URL: ${{ vars.APP_URL }}
@@ -177,29 +180,29 @@ jobs:
             web) image="pflanzendex-web-$ENVIRONMENT" ;;
             *) image="pflanzendex-$NAME" ;;
           esac
-          tags="ghcr.io/pflanzendex/$image:$SHA"
-          if [ -n "$RELEASE" ]; then tags="$tags,ghcr.io/pflanzendex/$image:$RELEASE"; fi
-          args=()
-          case "$NAME" in
-            api) args=("GIT_SHA=$SHA" "APP_VERSION=$APP_VERSION") ;;
-            web)
-              [ -n "$AUTH_URL" ] && [ -n "$APP_URL" ] \
-                || fail "AUTH_URL and APP_URL must be set in the environment $ENVIRONMENT (the web bundle needs them)."
-              args=("APP_VERSION=$APP_VERSION" "VITE_OIDC_AUTHORITY=$AUTH_URL/realms/pflanzendex" "VITE_OIDC_CLIENT_ID=pflanzendex-web" "VITE_API_URL=$APP_URL/api")
-              ;;
-            proxy | proxy-mail) args=("APP_VERSION=$APP_VERSION") ;;
-            keycloak | db-init | tailscale) args=() ;;
-            *) fail "Unknown image $NAME." ;;
-          esac
+          tags_out="$(app/config/deploy/scripts/image-tags.sh tags)" \
+            || fail "The content tags cannot be computed; the log above names the missing input (for web: AUTH_URL and APP_URL)."
+          var="IMAGE_TAG_${NAME^^}"
+          var="${var//-/_}"
+          tag="$(grep "^$var=" <<< "$tags_out" | cut -d= -f2- || true)"
+          [ -n "$tag" ] || fail "No content tag for $NAME."
+          build_out="$(app/config/deploy/scripts/image-tags.sh build-args "$NAME")" \
+            || fail "The build arguments of $NAME cannot be computed."
           {
             echo "image=$image"
-            echo "tags=$tags"
+            echo "tag=$tag"
+            echo "ref=ghcr.io/pflanzendex/$image:$tag"
             echo "args<<BUILD_ARGS"
-            for arg in "${args[@]+"${args[@]}"}"; do echo "$arg"; done
+            if [ -n "$build_out" ]; then echo "$build_out"; fi
+            # Labels of the build, not inputs of the tag (TE-22): the commit and the version that the image reports.
+            case "$NAME" in
+              api) echo "GIT_SHA=$SHA"; echo "APP_VERSION=$APP_VERSION" ;;
+              web | proxy | proxy-mail) echo "APP_VERSION=$APP_VERSION" ;;
+            esac
             echo "BUILD_ARGS"
           } >> "$GITHUB_OUTPUT"
 
-      # docker/login-action v4.8.0 (GITHUB_TOKEN, the packages of this repository).
+      # docker/login-action v4.8.0 (GITHUB_TOKEN, the packages of this repository). Before the check below: GHCR needs the login.
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
@@ -209,42 +212,85 @@ jobs:
       # docker/setup-buildx-action v4.4.1.
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
+      # Reuse (TE-22): GHCR has the content tag, so the image is the same image and it is not built. Any other answer builds
+      # it; a failed check is never a reuse, and the build fails the same way when GHCR refuses it.
+      - id: exists
+        name: Is the content tag in GHCR?
+        env:
+          REF: ${{ steps.prep.outputs.ref }}
+        run: |
+          set -euo pipefail
+          if out="$(docker buildx imagetools inspect "$REF" 2>&1)"; then
+            echo "state=reused" >> "$GITHUB_OUTPUT"
+            echo "Reused: $REF is in GHCR."
+          else
+            echo "Not in GHCR yet ($(tail -n 1 <<< "$out")): building $REF."
+            echo "state=built" >> "$GITHUB_OUTPUT"
+          fi
+
       # docker/build-push-action v7.4.0. The Dockerfile path is relative to the repository root (the working directory);
       # the build context is app/. One arm64 manifest per image: no provenance attestation. The cache is per environment
       # and image, so a web build of test does not reuse a web build of prod.
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      - if: ${{ steps.exists.outputs.state == 'built' }}
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: app
           file: ${{ matrix.dockerfile }}
           target: ${{ matrix.target }}
           platforms: linux/arm64
           build-args: ${{ steps.prep.outputs.args }}
-          tags: ${{ steps.prep.outputs.tags }}
+          tags: ${{ steps.prep.outputs.ref }}
           push: true
           provenance: false
           cache-from: type=gha,scope=${{ inputs.environment }}-${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ inputs.environment }}-${{ matrix.name }}
 
-      # The job summary: the size of the pushed image (unpacked bytes) and its layers. The image is pulled from GHCR
-      # first, as the host will pull it; layers shared with another image of the same base are counted once on the host.
-      - name: Image size
+      # The release tag (vX.Y.Z, only when the commit has one) names the same manifest as the content tag: a copy in the
+      # registry, no rebuild. It covers a reused image too.
+      - name: Release tag of the image
+        if: ${{ needs.target.outputs.release != '' }}
         env:
-          NAME: ${{ matrix.name }}
-          IMAGE_REF: ghcr.io/pflanzendex/${{ steps.prep.outputs.image }}:${{ needs.target.outputs.sha }}
+          IMAGE: ${{ steps.prep.outputs.image }}
+          REF: ${{ steps.prep.outputs.ref }}
+          RELEASE: ${{ needs.target.outputs.release }}
         run: |
           set -euo pipefail
-          docker pull --quiet --platform linux/arm64 "$IMAGE_REF"
-          size="$(docker image inspect --format '{{.Size}}' "$IMAGE_REF")"
+          docker buildx imagetools create --tag "ghcr.io/pflanzendex/$IMAGE:$RELEASE" "$REF"
+
+      # The record of this image for the run summary of the deploy job (built or reused), and the job summary: the size of the
+      # image as GHCR has it. The image is pulled from GHCR first, as the host will pull it; layers shared with another image
+      # of the same base are counted once on the host.
+      - name: Record the image
+        env:
+          NAME: ${{ matrix.name }}
+          STATE: ${{ steps.exists.outputs.state }}
+          TAG: ${{ steps.prep.outputs.tag }}
+          REF: ${{ steps.prep.outputs.ref }}
+          RECORDS: ${{ runner.temp }}/image-state
+        run: |
+          set -euo pipefail
+          mkdir -p "$RECORDS"
+          printf 'state=%s\ntag=%s\n' "$STATE" "$TAG" > "$RECORDS/$NAME.txt"
+          docker pull --quiet --platform linux/arm64 "$REF"
+          size="$(docker image inspect --format '{{.Size}}' "$REF")"
           {
-            echo "### Image $NAME"
+            echo "### Image $NAME ($STATE)"
             echo
-            echo "Ref: \`$IMAGE_REF\`"
+            echo "Ref: \`$REF\`"
             echo "Unpacked size: $size bytes"
             echo
             echo '```text'
-            docker history --format '{{.Size}} {{.CreatedBy}}' "$IMAGE_REF"
+            docker history --format '{{.Size}} {{.CreatedBy}}' "$REF"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # actions/upload-artifact v7.0.2 (one small file per image; the deploy job reads them for the run summary).
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-state-${{ matrix.name }}
+          path: ${{ runner.temp }}/image-state/${{ matrix.name }}.txt
+          if-no-files-found: error
+          retention-days: 1
 
   deploy:
     needs: [target, build]
@@ -353,14 +399,16 @@ jobs:
           echo "Settings written for the run: $count keys (values not shown)."
 
       # The settings of the phase steps below, kept in GITHUB_ENV (never in the settings file). The Compose overlays of the
-      # environment are set here. Assumption (TE-21): prod runs the base stack only (no test mail, Funnel or store overlay);
-      # a prod overlay is a later decision, the prod host does not exist yet. The image tag of every start is the full SHA
-      # of the run; the settings of the stack come from the file of the step above.
+      # environment are set here, and the seven content tags of this commit (TE-22): the same values the build jobs used
+      # (scripts/image-tags.sh tags, computed from this checkout). Compose needs all seven for every command; each service
+      # takes its own. Assumption (TE-21): prod runs the base stack only (no test mail, Funnel or store overlay); a prod
+      # overlay is a later decision, the prod host does not exist yet. The settings of the stack come from the file above.
       - name: Set the environment of the phases
         env:
           DEPLOY_ENV: ${{ inputs.environment }}
           TASK: ${{ inputs.task }}
-          SHA: ${{ needs.target.outputs.sha }}
+          AUTH_URL: ${{ vars.AUTH_URL }}
+          APP_URL: ${{ vars.APP_URL }}
         run: |
           set -euo pipefail
           case "$DEPLOY_ENV" in
@@ -372,10 +420,11 @@ jobs:
             echo "::error::reset-db runs on test only."
             exit 1
           fi
+          app/config/deploy/scripts/image-tags.sh tags >> "$GITHUB_ENV" \
+            || { echo "::error::The content tags of this commit cannot be computed (see the log above)."; exit 1; }
           {
             echo "COMPOSE_FILE=$compose_file"
             echo "DEPLOY_ENV=$DEPLOY_ENV"
-            echo "IMAGE_TAG=$SHA"
             echo "DEPLOY_ENV_FILE=$RUNNER_TEMP/deploy.env"
           } >> "$GITHUB_ENV"
 
@@ -383,7 +432,8 @@ jobs:
       # result while it runs. The output goes live to the log (no redirect); the script opens a `::group::` per part.
       # remote-deploy.sh runs on the runner (working directory app/config/deploy) against the host's Docker daemon.
       # Nothing on the host changes before `preflight` has passed (free space, database volume), so its failure needs no
-      # rollback. The version that runs now travels as the output `previous` of `preflight`.
+      # rollback. The set of tags that runs now travels as the output `previous` of `preflight`, and the keycloak container
+      # as `keycloak-before` (TE-22: the keycloak jobs run only when it was recreated or the realm differs).
       - id: preflight
         name: "1 Preflight: running version, free space, database volume"
         if: ${{ inputs.task != 'keycloak-mcp' }}
@@ -399,6 +449,8 @@ jobs:
         working-directory: app/config/deploy
         run: scripts/remote-deploy.sh reset
 
+      # Pull (TE-22): an image that the host has under its tag is unchanged; the others are pulled. The output host-<name>
+      # says which, for each GHCR image of the stack.
       - id: pull
         name: "2 Pull the images"
         if: ${{ inputs.task != 'keycloak-mcp' }}
@@ -429,6 +481,8 @@ jobs:
         working-directory: app/config/deploy
         env:
           SHA: ${{ needs.target.outputs.sha }}
+          # The keycloak container before this deploy (preflight). Empty when keycloak did not run; the jobs then run.
+          KEYCLOAK_BEFORE: ${{ steps.preflight.outputs['keycloak-before'] }}
         run: scripts/remote-deploy.sh jobs "$SHA"
 
       - id: smoke
@@ -439,7 +493,8 @@ jobs:
           SHA: ${{ needs.target.outputs.sha }}
         run: scripts/remote-deploy.sh smoke "$SHA"
 
-      # Only after a green smoke test: the images of older SHAs and the interim images of the first host go. It never fails.
+      # Only after a green smoke test: the images that the previous set does not need go (TE-22: the set of tags of the
+      # environment and of the previous run are kept). It never fails.
       - id: prune
         name: "7 Prune old images"
         if: ${{ inputs.task != 'keycloak-mcp' }}
@@ -450,9 +505,9 @@ jobs:
         run: scripts/remote-deploy.sh prune "$SHA" "$PREVIOUS"
 
       # The automatic rollback: runs when a phase after the preflight failed and the smoke test did not pass. It starts the
-      # version that ran before (the same phases) and prunes down to it. Forward-only migrations are not undone. The step is
-      # green when the old version is live again (the run is red by the failed phase); red on ROLLBACK FAILED, and when
-      # the host had no GHCR version to go back to.
+      # set of image tags that ran before (the same phases) and prunes down to it (TE-22). Forward-only migrations are not
+      # undone. The step is green when the old version is live again (the run is red by the failed phase); red on ROLLBACK
+      # FAILED, and when the host had no GHCR version to go back to.
       - id: rollback
         name: Roll back to the running version
         if: ${{ failure() && inputs.task != 'keycloak-mcp' && steps.preflight.outcome == 'success' && steps.smoke.outcome != 'success' }}
@@ -469,7 +524,19 @@ jobs:
         working-directory: app/config/deploy
         run: scripts/remote-deploy.sh keycloak-mcp
 
-      # The job summary: one line per phase with its result. No log text: the log is live in the steps above.
+      # The build records of the build jobs (built or reused per image), for the run summary below. The build jobs succeeded:
+      # the deploy job needs them.
+      - name: Read the image records
+        if: ${{ always() && !cancelled() && inputs.task != 'keycloak-mcp' }}
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          pattern: image-state-*
+          path: ${{ runner.temp }}/image-state
+          merge-multiple: true
+
+      # The job summary (TE-22): the commit, the app version that the images carry and the deployed version, each image as
+      # the build made it (built or reused) and as the host has it (pulled or unchanged), then one line per phase with its
+      # result. No log text: the log is live in the steps above.
       - name: Summary
         if: ${{ always() && !cancelled() }}
         env:
@@ -477,6 +544,8 @@ jobs:
           DEPLOY_ENV: ${{ inputs.environment }}
           SHA: ${{ needs.target.outputs.sha }}
           VERSION: ${{ needs.target.outputs.version }}
+          APP_VERSION: ${{ needs.target.outputs.app_version }}
+          RECORDS: ${{ runner.temp }}/image-state
           RESULTS: >-
             preflight=${{ steps.preflight.outcome }}
             reset=${{ steps.reset.outcome }}
@@ -489,6 +558,13 @@ jobs:
             rollback=${{ steps.rollback.outcome }}
             keycloak-mcp=${{ steps.keycloak_mcp.outcome }}
           DEPLOYED: ${{ steps.smoke.outputs.version }}
+          HOST_API: ${{ steps.pull.outputs['host-api'] }}
+          HOST_WEB: ${{ steps.pull.outputs['host-web'] }}
+          HOST_PROXY: ${{ steps.pull.outputs['host-proxy'] }}
+          HOST_PROXY_MAIL: ${{ steps.pull.outputs['host-proxy-mail'] }}
+          HOST_KEYCLOAK: ${{ steps.pull.outputs['host-keycloak'] }}
+          HOST_DB_INIT: ${{ steps.pull.outputs['host-db-init'] }}
+          HOST_TAILSCALE: ${{ steps.pull.outputs['host-tailscale'] }}
         run: |
           set -euo pipefail
           failed=""
@@ -506,10 +582,27 @@ jobs:
           {
             echo "### ${TASK} on ${DEPLOY_ENV}"
             echo
-            echo "Commit: \`$SHA\` (version: $VERSION)"
+            echo "Commit: \`$SHA\` (version: $VERSION, app version: $APP_VERSION)"
             echo
             echo "Result: $result"
             if [ -n "$DEPLOYED" ]; then echo; echo "Deployed version: $DEPLOYED"; fi
+            if [ "$TASK" != keycloak-mcp ]; then
+              echo
+              echo "| Image | Content tag | Build | Host |"
+              echo "| --- | --- | --- | --- |"
+              for name in api web proxy proxy-mail keycloak db-init tailscale; do
+                state="not built"
+                tag="-"
+                if [ -f "$RECORDS/$name.txt" ]; then
+                  state="$(sed -n 's/^state=//p' "$RECORDS/$name.txt")"
+                  tag="$(sed -n 's/^tag=//p' "$RECORDS/$name.txt")"
+                fi
+                var="HOST_${name^^}"
+                var="${var//-/_}"
+                host="${!var:-not reported}"
+                echo "| $name | $tag | $state | $host |"
+              done
+            fi
             echo
             echo '```text'
             for pair in $RESULTS; do echo "${pair%%=*}: ${pair#*=}"; done

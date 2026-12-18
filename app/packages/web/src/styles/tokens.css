@@ -336,6 +336,16 @@
     scroll-margin-top: calc(var(--form-bar-height) + 0.5rem);
   }
   /*
+   * With a phone keyboard open the form's scroll region ends at the keyboard (the window shrinks to what the keyboard leaves),
+   * and a field that is only just inside it stays where it is, with its focus ring cut by that edge. The bar is no cause: the
+   * actions of a sheet or dialog sit in its top bar above the scroll region, and a page form's bar sticks at the top. A field
+   * that takes the focus therefore scrolls clear of the lower edge, 1.5 rem above it: its ring, and the first line of its
+   * hint or message below it, stay in view (issue 2945, US-QS-32, SG-FORM-02, WCAG 2.4.11).
+   */
+  :is(input, select, textarea):focus {
+    scroll-margin-bottom: 1.5rem;
+  }
+  /*
    * The bars and the room they reserve (US-QS-08, US-QS-14): AppShell writes the real heights of the sticky app bar and
    * of the fixed bottom bar as variables, so a focused element stays clear of them (WCAG 2.4.11). The base style keeps
    * no scroll padding for them, because the bars scroll with the content; the tall window applies the variables. The bottom
@@ -466,6 +476,44 @@
 /* The bar and the navigation do not animate, so the old snapshot of them must not add to the new one (UA `plus-lighter`). */
 :root:is([data-route-transition="push"], [data-route-transition="pop"])::view-transition-old(root),
 :root:is([data-route-transition="push"], [data-route-transition="pop"])::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+/*
+ * The top bar and the tab bar get a group of their own for a push and a pop (issue 2963). View-transition groups paint above
+ * the document and, in tree order, the page group comes after the root group, so while the bars stayed in the root snapshot
+ * the page (clipped to the box of `main`) lay over the fixed tab bar and the sticky app bar and showed through them. As named
+ * groups of their own they stand still (`animation: none`, no blend) and lie above the page group (`z-index`). The top bar is
+ * the global header (`data-global-header`), not the bar of a sheet (`data-top-bar`): a second element with the same name
+ * would make the browser skip the transition.
+ */
+:root:is([data-route-transition="push"], [data-route-transition="pop"]) [data-global-header] {
+  view-transition-name: top-bar;
+}
+:root:is([data-route-transition="push"], [data-route-transition="pop"]) [data-bottom-bar] {
+  view-transition-name: bottom-bar;
+}
+:root:is([data-route-transition="push"], [data-route-transition="pop"])::view-transition-group(
+    top-bar
+  ),
+:root:is([data-route-transition="push"], [data-route-transition="pop"])::view-transition-group(
+    bottom-bar
+  ) {
+  animation: none;
+  z-index: 2;
+}
+:root:is([data-route-transition="push"], [data-route-transition="pop"])::view-transition-old(
+    top-bar
+  ),
+:root:is([data-route-transition="push"], [data-route-transition="pop"])::view-transition-new(
+    top-bar
+  ),
+:root:is([data-route-transition="push"], [data-route-transition="pop"])::view-transition-old(
+    bottom-bar
+  ),
+:root:is([data-route-transition="push"], [data-route-transition="pop"])::view-transition-new(
+    bottom-bar
+  ) {
+  animation: none;
   mix-blend-mode: normal;
 }
 /* The page slides inside the box of the main region: beside the sidebar it never paints over the navigation. */

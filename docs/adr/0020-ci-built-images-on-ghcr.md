@@ -26,6 +26,8 @@ The test host is an arm64 machine with a 7.4 GB SD card. GitHub provides an arm6
 6. **Pruning is bounded.** Pruning starts only after a green deploy, or after a rollback. It keeps the new and the previous SHA (after a rollback: the running SHA only), removes the other `ghcr.io/pflanzendex/pflanzendex-*` tags and the dangling layers. It never removes volumes and never runs `docker image prune -a`. The interim images of the first host are removed by exact name, after the first green deploy, and only the ones that exist.
 7. **SD-card limits.** Before a pull, the deploy reads the free space of the Docker root and stops below `MIN_FREE_MB` (1536 MB). The check runs before any change.
 
+**Since TE-22 (#2965):** the tag is per image, not the commit SHA. Each image has a content tag `h-<first 20 hex characters of a SHA-256>` computed from its own inputs (`app/config/deploy/scripts/image-inputs.txt`, `image-tags.sh`); the build reuses an image whose tag GHCR already has. The compose files read one variable per image (`IMAGE_TAG_API` to `IMAGE_TAG_TAILSCALE`) in place of `IMAGE_TAG`, so `up -d` recreates only the services whose image changed. The rollback goes back to the tag set of the previous deploy, and the pruning keeps that set. The commit SHA is the name of the deploy in the log and the run summary. Decision 1 (the SHA tag), decision 5 (the rollback target) and decision 6 (the pruning) are read with this note; the first consequence (every deploy recreates the app containers) no longer holds.
+
 ## Alternatives
 
 | Option                                                       | Verdict                                                                                                                                |

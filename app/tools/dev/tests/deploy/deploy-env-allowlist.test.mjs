@@ -14,10 +14,14 @@ const excluded = {
   BACKUP_DIR: "where the dumps (password hashes, realm keys) are written is a host decision",
   BACKUP_REMOTE:
     "the rsync target of the dumps; from GitHub, a writer of the environment could send them elsewhere",
-  // TE-21: the images of one deploy. The workflow sets them from the run (the commit SHA, the environment name), never from
-  // the settings of the GitHub environment.
-  IMAGE_TAG:
-    "the full commit SHA of the deploy, set by the Deploy workflow from the run, not a setting of the environment",
+  // TE-21, TE-22: the images of one deploy. The workflow sets the seven content tags from the run (each computed from the
+  // inputs of its image), never from the settings of the GitHub environment.
+  ...Object.fromEntries(
+    ["API", "WEB", "PROXY", "PROXY_MAIL", "KEYCLOAK", "DB_INIT", "TAILSCALE"].map((name) => [
+      `IMAGE_TAG_${name}`,
+      "the content tag of one image of the deploy, set by the Deploy workflow from the run, not a setting of the environment",
+    ]),
+  ),
   DEPLOY_ENV: "the name of the environment (test or prod), set by the Deploy workflow from the run",
   // TE-21 (#2832): the Compose overlays of the environment. The workflow sets them in the step that runs remote-deploy.sh,
   // by environment (test: four files, prod: the base file), so a setting of the GitHub environment cannot change them.

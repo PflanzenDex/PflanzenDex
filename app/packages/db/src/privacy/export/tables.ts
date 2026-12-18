@@ -16,6 +16,8 @@ export const NOT_EXPORTED: Record<string, string> = {
   taxon_attribute: "Shared researched species attributes with source and license, no account",
   catalog_source_snapshot: "Shared raw answers of the open sources per species, no account",
   catalog_field_provenance: "Shared origin of the catalog values, no account",
+  catalog_seed_history:
+    "Applied catalog seed files of the installation, no account (written by the seed runner)",
   account_role: "Role assignment of the installation operator, not the keeper's data",
   account_feature: "Opening of function groups by the installation operator, not the keeper's data",
   invitation: "Invitation codes of the installation (hashes only), not the keeper's data",

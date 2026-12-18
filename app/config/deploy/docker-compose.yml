@@ -1,6 +1,7 @@
 # Test, staging and local (E-01: one host, Docker Compose, TE-21). All values come from the environment, see .env.example.
-# No service builds an image here: every image comes from ghcr.io/pflanzendex/pflanzendex-<name>:${IMAGE_TAG} (CI builds
-# them, the deploy workflow runs compose on the runner against the host's daemon, remote-deploy.sh). Local builds:
+# No service builds an image here: every image comes from ghcr.io/pflanzendex/pflanzendex-<name>:${IMAGE_TAG_<NAME>} (one
+# content tag per image, TE-22; CI builds them, the deploy workflow runs compose on the runner against the host's daemon,
+# remote-deploy.sh). Local builds:
 # docker-compose.build.yml. Start with the stack's variables set (see .env.example): `docker compose -f docker-compose.yml up -d`.
 # Test environment with a mail catcher: add `-f docker-compose.test.yml` (or set COMPOSE_FILE in .env).
 # Memory limits (`deploy.resources.limits`) are starting values for a 3 GB host (assumption, TE-03); measure and adjust.
@@ -61,7 +62,7 @@ services:
     logging: *logging
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
-    image: ghcr.io/pflanzendex/pflanzendex-db-init:${IMAGE_TAG:?IMAGE_TAG is missing}
+    image: ghcr.io/pflanzendex/pflanzendex-db-init:${IMAGE_TAG_DB_INIT:?IMAGE_TAG_DB_INIT is missing}
     restart: "no"
     user: postgres
     entrypoint: ["sh", "/init-db.sh"]
@@ -87,7 +88,7 @@ services:
     logging: *logging
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
-    image: ghcr.io/pflanzendex/pflanzendex-db-init:${IMAGE_TAG:?IMAGE_TAG is missing}
+    image: ghcr.io/pflanzendex/pflanzendex-db-init:${IMAGE_TAG_DB_INIT:?IMAGE_TAG_DB_INIT is missing}
     restart: "no"
     user: postgres
     entrypoint: ["sh", "/db-roles/init-db-roles.sh"]
@@ -115,7 +116,7 @@ services:
     logging: *logging
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
-    image: ghcr.io/pflanzendex/pflanzendex-api:${IMAGE_TAG:?IMAGE_TAG is missing}
+    image: ghcr.io/pflanzendex/pflanzendex-api:${IMAGE_TAG_API:?IMAGE_TAG_API is missing}
     restart: "no"
     working_dir: /srv/app/packages/db
     command: ["node", "dist/kernel/migrate-cli.mjs"]
@@ -139,7 +140,7 @@ services:
     logging: *logging
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
-    image: ghcr.io/pflanzendex/pflanzendex-keycloak:${IMAGE_TAG:?IMAGE_TAG is missing}
+    image: ghcr.io/pflanzendex/pflanzendex-keycloak:${IMAGE_TAG_KEYCLOAK:?IMAGE_TAG_KEYCLOAK is missing}
     restart: unless-stopped
     command: ["start", "--optimized", "--import-realm"]
     environment:
@@ -206,7 +207,7 @@ services:
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     profiles: [setup]
-    image: ghcr.io/pflanzendex/pflanzendex-api:${IMAGE_TAG:?IMAGE_TAG is missing}
+    image: ghcr.io/pflanzendex/pflanzendex-api:${IMAGE_TAG_API:?IMAGE_TAG_API is missing}
     restart: "no"
     user: node
     command: ["node", "/mcp/setup.mjs"]
@@ -233,7 +234,7 @@ services:
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     profiles: [setup]
-    image: ghcr.io/pflanzendex/pflanzendex-api:${IMAGE_TAG:?IMAGE_TAG is missing}
+    image: ghcr.io/pflanzendex/pflanzendex-api:${IMAGE_TAG_API:?IMAGE_TAG_API is missing}
     restart: "no"
     user: node
     command: ["node", "/realm/job.mjs"]
@@ -255,7 +256,7 @@ services:
     logging: *logging
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
-    image: ghcr.io/pflanzendex/pflanzendex-api:${IMAGE_TAG:?IMAGE_TAG is missing}
+    image: ghcr.io/pflanzendex/pflanzendex-api:${IMAGE_TAG_API:?IMAGE_TAG_API is missing}
     restart: unless-stopped
     environment:
       # The schema owner, never the cluster user (#907); it also runs the background jobs, the requests switch to the
@@ -306,7 +307,7 @@ services:
     logging: *logging
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
-    image: ghcr.io/pflanzendex/pflanzendex-web-${DEPLOY_ENV:?DEPLOY_ENV is missing}:${IMAGE_TAG:?IMAGE_TAG is missing}
+    image: ghcr.io/pflanzendex/pflanzendex-web-${DEPLOY_ENV:?DEPLOY_ENV is missing}:${IMAGE_TAG_WEB:?IMAGE_TAG_WEB is missing}
     restart: unless-stopped
     deploy:
       resources:
@@ -318,7 +319,7 @@ services:
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     # The unprivileged Caddy with the Caddyfile baked in (docker/edge/Dockerfile, target proxy; user `caddy`).
-    image: ghcr.io/pflanzendex/pflanzendex-proxy:${IMAGE_TAG:?IMAGE_TAG is missing}
+    image: ghcr.io/pflanzendex/pflanzendex-proxy:${IMAGE_TAG_PROXY:?IMAGE_TAG_PROXY is missing}
     restart: unless-stopped
     environment:
       CADDY_SCHEME: ${CADDY_SCHEME:-}

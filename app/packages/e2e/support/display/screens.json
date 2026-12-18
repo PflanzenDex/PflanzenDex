@@ -1859,7 +1859,7 @@
     "tab": "discover",
     "parent": "/discover/species/*",
     "account": "test2",
-    "path": "/discover?view=catalog",
+    "path": "/discover?view=catalog&q=Hoya+lacunosa",
     "kind": "sheet",
     "state": "many",
     "steps": [
