@@ -132,13 +132,18 @@ describe("US-POK-13 taxonomy build rarity in nature", () => {
     expect(r.ok && r.value.taxa[0]?.natureRarity).toMatchObject({
       iucn: { category: "VU", provenance: { source: "gbif", retrievedAt: T } },
       occurrences: { count: 1231, provenance: { source: "gbif" } },
+      gbifKey: 9,
     });
   });
 
   it("US-POK-13 leaves the rarity unknown when GBIF has no exact species match", async () => {
     const { sources } = happy();
     const r = await buildTaxonomy(sources, ["Ficus benjamina"]);
-    expect(r.ok && r.value.taxa[0]?.natureRarity).toEqual({ iucn: null, occurrences: null });
+    expect(r.ok && r.value.taxa[0]?.natureRarity).toEqual({
+      iucn: null,
+      occurrences: null,
+      gbifKey: null,
+    });
   });
 });
 

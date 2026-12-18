@@ -24,7 +24,7 @@ const row = (latinName: string, family = "Moraceae"): TaxonCardRow => ({
   imageUrl: "https://upload.example/x.jpg",
   pageUrl: "https://de.wikipedia.org/wiki/X",
   genusSpeciesCount: null,
-  natureRarity: { iucn: null, occurrences: null },
+  natureRarity: { iucn: null, occurrences: null, gbifKey: null },
 });
 
 /**

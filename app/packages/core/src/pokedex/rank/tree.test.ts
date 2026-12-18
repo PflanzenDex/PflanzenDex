@@ -14,7 +14,7 @@ const taxon = (latinName: string, family: string | null, order: string | null): 
   imageUrl: null,
   pageUrl: null,
   genusSpeciesCount: null,
-  natureRarity: { iucn: null, occurrences: null },
+  natureRarity: { iucn: null, occurrences: null, gbifKey: null },
 });
 
 const facts = (latinName: string, germanName: string | null): SpeciesFacts => ({

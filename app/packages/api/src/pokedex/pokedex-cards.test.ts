@@ -17,6 +17,7 @@ import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../app";
 import { countingPool } from "../count-queries";
+import { expectExactKeys, type KeyShape } from "../exact-keys-test-helpers";
 
 // FR-POK-13, NFR-12: the shared part of the collector cards against the real database. The taxonomy tree is read once per
 // build version and reused by every account; caught state, catch dates, app rarity and the catalog facts are read per
@@ -33,6 +34,7 @@ const run = `cc${randomUUID()
 const genus = `Cardcache${run}`;
 const FP1 = `cc-${run}-1`;
 const FP2 = `cc-${run}-2`;
+const FP3 = `cc-${run}-3`;
 const provenance = {
   source: "opentree",
   url: "https://example.test/opentree",
@@ -50,7 +52,7 @@ const taxon = (latinName: string) => ({
   },
   text: null,
   genusSpeciesCount: null,
-  natureRarity: { iucn: null, occurrences: null },
+  natureRarity: { iucn: null, occurrences: null, gbifKey: null },
 });
 const buildOf = (fingerprint: string, builtAt: string, names: readonly string[]) => ({
   fingerprint,
@@ -282,6 +284,65 @@ describe("FR-POK-13 the shared part of the collector cards", () => {
       buildOf(FP2, "2026-10-07T10:00:00Z", [alpha, beta, gamma]),
     );
     expect((await cardsOf(app, subA)).map((c) => c.species)).toContain(gamma);
+    expect(await cardsText(app, subA)).toBe(await uncachedAnswer(subA));
+  });
+
+  // QG-D2, US-POK-13: the exact keys of a card. The GBIF species key is public catalog data and names no account; the
+  // card carries the key and no other part of the rarity source (no raw interface answer).
+  it("US-POK-13 QG-D2 the card carries the GBIF species key and exactly the whitelisted keys", async () => {
+    const gbif = {
+      source: "gbif",
+      url: "https://api.gbif.org/v1/x",
+      retrievedAt: "2026-10-16T10:00:00Z",
+    };
+    const keyed = {
+      ...taxon(alpha),
+      natureRarity: {
+        iucn: { category: "VU" as const, provenance: gbif },
+        occurrences: { count: 1231, provenance: gbif },
+        gbifKey: 4242,
+      },
+    };
+    await new TaxonomyPostgres(pool).replace({
+      ...buildOf(FP3, "2026-10-08T10:00:00Z", [beta]),
+      taxa: [keyed, taxon(beta)],
+    });
+    const app = newApp();
+    const cards = await cardsOf(app, subA);
+    const card = cardOf(cards, alpha) as Card & { natureRarity: unknown };
+    const source = { url: true, retrievedAt: true } as const;
+    const shape: KeyShape = {
+      number: true,
+      species: true,
+      state: true,
+      germanName: true,
+      germanNameFull: true,
+      summary: true,
+      summaryLanguage: true,
+      genus: true,
+      genusSpeciesCount: true,
+      speciesPoor: true,
+      difficulty: true,
+      lightZone: true,
+      imageUrl: true,
+      sourceUrl: true,
+      family: true,
+      order: true,
+      caughtDate: true,
+      specimenCount: true,
+      appRarity: true,
+      natureRarity: {
+        iucn: { category: true, ...source },
+        occurrences: { count: true, ...source },
+        gbifKey: true,
+        threatened: true,
+      },
+    };
+    expectExactKeys(card, shape, "card");
+    expect(card.natureRarity).toMatchObject({ gbifKey: 4242, threatened: true });
+    // A species without a key carries the key as null (P-08): never a guessed one, never a missing field.
+    const plain = cardOf(cards, beta) as Card & { natureRarity: { gbifKey: unknown } };
+    expect(plain.natureRarity.gbifKey).toBeNull();
     expect(await cardsText(app, subA)).toBe(await uncachedAnswer(subA));
   });
 });

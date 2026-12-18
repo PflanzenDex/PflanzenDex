@@ -14,7 +14,7 @@ const card = (species: string, extra: Partial<CollectorCard> = {}): CollectorCar
   summaryLanguage: null,
   genus: species.split(" ")[0] ?? species,
   genusSpeciesCount: null,
-  natureRarity: { iucn: null, occurrences: null, threatened: false },
+  natureRarity: { iucn: null, occurrences: null, gbifKey: null, threatened: false },
   appRarity: null,
   speciesPoor: false,
   difficulty: 2,
@@ -138,7 +138,7 @@ const row = (latinName: string, family: string): TaxonCardRow => ({
   imageUrl: null,
   pageUrl: null,
   genusSpeciesCount: null,
-  natureRarity: { iucn: null, occurrences: null },
+  natureRarity: { iucn: null, occurrences: null, gbifKey: null },
 });
 
 describe("US-ENT-05 derived live from the own wishes", () => {

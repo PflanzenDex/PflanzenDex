@@ -17,7 +17,7 @@ const row = (latinName: string, extra: Partial<TaxonCardRow> = {}): TaxonCardRow
   imageUrl: "https://upload.example/ficus.jpg",
   pageUrl: "https://de.wikipedia.org/wiki/Ficus",
   genusSpeciesCount: 800,
-  natureRarity: { iucn: null, occurrences: null },
+  natureRarity: { iucn: null, occurrences: null, gbifKey: null },
   ...extra,
 });
 const facts = (latinName: string, extra: Partial<SpeciesFacts> = {}): SpeciesFacts => ({
@@ -188,6 +188,7 @@ describe("US-POK-13 rarity in nature on the card", () => {
   const rarity = (category: "LC" | "VU" | "EW" | "DD") => ({
     iucn: { category, ...source },
     occurrences: { count: 1231, ...source },
+    gbifKey: 42,
   });
 
   it("US-POK-13 carries the values with their sources and flags only threatened categories", () => {
@@ -206,6 +207,16 @@ describe("US-POK-13 rarity in nature on the card", () => {
     expect(cards[0]?.natureRarity.iucn).toEqual({ category: "LC", ...source });
     expect(cards[0]?.natureRarity.occurrences).toEqual({ count: 1231, ...source });
     expect(cards[4]?.natureRarity).toMatchObject({ iucn: null, occurrences: null });
+  });
+
+  it("US-POK-13 carries the GBIF species key of the match, and null (no key) for a species without one (P-08)", () => {
+    const cards = collectorCards(
+      [row("Ficus a", { natureRarity: rarity("LC") }), row("Ficus b")],
+      [],
+      [],
+    );
+    expect(cards[0]?.natureRarity.gbifKey).toBe(42);
+    expect(cards[1]?.natureRarity.gbifKey).toBeNull();
   });
 
   it("US-POK-13 does not change the tree order or the numbers (no sorting by rarity)", () => {

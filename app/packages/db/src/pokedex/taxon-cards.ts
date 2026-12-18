@@ -25,6 +25,8 @@ export interface TaxonCardRecord {
       readonly url: string;
       readonly retrievedAt: string;
     } | null;
+    /** GBIF species key of the exact match (US-POK-13); `null` = no key (no exact match, or a row of an older build). */
+    readonly gbifKey: number | null;
   };
 }
 
@@ -33,7 +35,8 @@ export const CARDS = `select latin_name as "latinName", genus, family, order_nam
     summary_language as "summaryLanguage",
     image_url as "imageUrl", page_url as "pageUrl", genus_species_count as "genusSpeciesCount",
     nature_iucn_category as "iucnCategory", provenance->'iucn' as "iucnSource",
-    nature_gbif_occurrences as "gbifOccurrences", provenance->'occurrences' as "occurrencesSource"
+    nature_gbif_occurrences as "gbifOccurrences", provenance->'occurrences' as "occurrencesSource",
+    nature_gbif_key as "gbifKey"
   from taxon where status = 'resolved'`;
 
 // The catalog picture and its Wikipedia page of the given Latin names (US-QS-32, the match card). Resolved species only,
@@ -52,6 +55,8 @@ export interface CardRow extends Omit<TaxonCardRecord, "natureRarity"> {
   readonly iucnSource: { url: string; retrievedAt: string } | null;
   readonly gbifOccurrences: string | null;
   readonly occurrencesSource: { url: string; retrievedAt: string } | null;
+  /** `bigint`: node-postgres returns it as a string. */
+  readonly gbifKey: string | null;
 }
 
 // A value without its source is dropped: every shown value names its source (P-08).
@@ -69,5 +74,6 @@ export function natureRarityOf(r: CardRow): TaxonCardRecord["natureRarity"] {
             retrievedAt: r.occurrencesSource.retrievedAt,
           }
         : null,
+    gbifKey: r.gbifKey === null ? null : Number(r.gbifKey),
   };
 }

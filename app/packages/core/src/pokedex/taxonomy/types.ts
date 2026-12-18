@@ -37,6 +37,8 @@ export interface NatureRarity {
   readonly iucn: { readonly category: IucnCategory; readonly provenance: Provenance } | null;
   /** GBIF occurrence records of the species; 0 counts as unknown. */
   readonly occurrences: { readonly count: number; readonly provenance: Provenance } | null;
+  /** GBIF species key of the exact match (the card links gbif.org/species/<key> by it); `null` = no key, never guessed. */
+  readonly gbifKey: number | null;
 }
 
 export interface Taxon {

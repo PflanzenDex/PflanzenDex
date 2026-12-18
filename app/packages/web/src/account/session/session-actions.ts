@@ -11,11 +11,13 @@ import {
 } from "../../shared/data";
 import { SIGN_OUT_UNREACHABLE, signOutEverywhere } from "../api/account-api";
 import { detachFriendCode, forgetFriendCode } from "@/shared/platform/browser/friend-link";
+import { forgetDeckPositions } from "@/shared/platform/browser/deck-position";
 import { forgetPlace } from "@/shared/platform/routing/place-memory/place-store";
 import { here, hereState } from "../api/sign-in-client";
 import { texts } from "../../shared/lib/text-rules/texts";
 import table from "../views/views.de.json";
 import type { State } from "./session";
+import { withBusy, withError, withEverywhereError } from "./session-state";
 
 /**
  * Ends the sessions on all devices. The press is held by the registry like any account action (US-QS-03): a lost answer is
@@ -55,9 +57,11 @@ export function endSession(
   mgr: UserManager,
   then?: "after_logout" | "after_switch",
 ): Promise<void> {
-  // Sign-out and account switch end the session: the repeat-guard keys (US-QS-03) and the place of the next start go (SG-SYS-02).
+  // Sign-out and account switch end the session: the repeat-guard keys (US-QS-03), the place of the next start (SG-SYS-02) and
+  // the card positions of the decks (US-ENT-01) go; the next keeper of this device starts at the first card.
   forgetRepeatKeys();
   forgetPlace();
+  forgetDeckPositions();
   // A sign-out ends what the browser session kept of an invitation link, and a sign-out that fails gives it back; a detour to
   // a sign-in form keeps it (US-SOZ-01 IL-7, IL-8).
   const restore = then ? undefined : detachFriendCode();
@@ -78,23 +82,6 @@ function endForSwitch(mgr: UserManager): Promise<void> {
   return endSession(mgr, "after_switch");
 }
 
-// The error of a press sits on the screen the person pressed the button on; a state without that field stays as it is.
-function withError(z: State, error: string | undefined): State {
-  if (z.kind === "signedIn" || z.kind === "signedOut" || z.kind === "invitationNeeded")
-    return { ...z, error };
-  return z;
-}
-
-// The busy mark of "Auf allen Geräten abmelden" sits on the signed-in state only (US-ACC-01).
-function withBusy(z: State, busy: boolean): State {
-  return z.kind === "signedIn" ? { ...z, everywhereBusy: busy } : z;
-}
-
-// The failure of "Auf allen Geräten abmelden" has its own field, so only its alert offers the retry that repeats it (US-QS-32).
-function withEverywhereError(z: State, error: string | undefined): State {
-  return z.kind === "signedIn" ? { ...z, everywhereError: error } : z;
-}
-
 // The stored sign-in for a sign-out. An expired access token is renewed once, silently, first; a renewal that fails leaves no
 // user, which the caller reports as the error of the dialog (US-ACC-01).
 async function signedInUser(mgr: UserManager): Promise<User | null | undefined> {
@@ -103,12 +90,13 @@ async function signedInUser(mgr: UserManager): Promise<User | null | undefined> 
 }
 
 // What a sign-out at the sign-in service leaves in this tab: the stored sign-in, the live flag (the API ended every session
-// there, US-QS-32), the time zone and the photos. The page goes on, so no picture of the signed-out keeper stays in memory (P-05).
+// there, US-QS-32), the time zone, the place, the card positions of the decks and the photos. The page goes on, so no picture of the signed-out keeper stays in memory (P-05).
 async function forgetSignIn(mgr: UserManager): Promise<void> {
   await mgr.removeUser();
   window.sessionStorage.removeItem(LIVE);
   setProfileTimeZone(null);
   forgetPlace();
+  forgetDeckPositions();
   // The photo module is loaded here, not at the start (DS-08); a module never loaded has an empty cache, so a failed import loses nothing.
   void import("../../shared/platform/browser/use-stored-photo").then(
     (m) => m.clearPhotoCache(),
