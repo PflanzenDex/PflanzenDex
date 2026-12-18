@@ -211,3 +211,73 @@ describe("US-ACC-07 the demo subjects are the only ones the reset touches", () =
     await admin.query("delete from account where subject = $1", [other]);
   }, 300_000);
 });
+
+describe("US-ACC-07 a demo session links to no other account", () => {
+  it("US-ACC-07 makes no friend code and redeems no code of a real account: both are refused, and the real account gets no friend", async () => {
+    const { app } = await demoServer(() => Date.now());
+    const session = await demoSession(app);
+    const own = await call(app, "POST", "/friends/invitations", session.accessToken);
+    expect(own.status).toBe(403);
+    expect(own.body.error?.code).toBe("demo.not_available");
+
+    const real = `demo-test-real-${randomUUID()}`;
+    await call(app, "GET", "/account", `valid:${real}`);
+    const invite = await call(app, "POST", "/friends/invitations", `valid:${real}`);
+    expect(invite.status).toBe(201);
+    const code = invite.body["code"];
+    expect(typeof code).toBe("string");
+    const redeemed = await call(app, "POST", "/friends/requests", session.accessToken, { code });
+    expect(redeemed.status).toBe(403);
+    expect(redeemed.body.error?.code).toBe("demo.not_available");
+    const friends = await call(app, "GET", "/friends", `valid:${real}`);
+    expect(friends.body["friends"]).toEqual([]);
+    await admin.query("delete from account where subject = $1", [real]);
+  }, 180_000);
+
+  it("US-ACC-07 registers with no invitation code under invitation-only registration, and ends no friendship", async () => {
+    const { app } = await demoServer(() => Date.now(), true);
+    const session = await demoSession(app);
+    const registered = await call(app, "POST", "/registration/invitation", session.accessToken, {
+      code: "NOT-A-CODE",
+    });
+    expect(registered.status).toBe(403);
+    expect(registered.body.error?.code).toBe("demo.not_available");
+    const ended = await call(app, "POST", `/friends/${randomUUID()}/end`, session.accessToken);
+    expect(ended.status).toBe(403);
+    expect(ended.body.error?.code).toBe("demo.not_available");
+  }, 180_000);
+
+  it("US-ACC-07 makes no offer and requests or answers no offer, match or swap of another account", async () => {
+    const { app } = await demoServer(() => Date.now());
+    const session = await demoSession(app);
+    const id = randomUUID();
+    const writes: [string, string, unknown?][] = [
+      ["POST", "/offers", {}],
+      ["POST", `/offers/${id}/request`],
+      ["POST", `/exchange/match/${id}/yes`],
+      ["PUT", `/exchange/match/${id}/answer`, { answer: "yes" }],
+      ["POST", `/swaps/${id}/answer`, { decision: "accept" }],
+    ];
+    for (const [method, path, body] of writes) {
+      const res = await call(app, method, path, session.accessToken, body);
+      expect(res.status, `${method} ${path}`).toBe(403);
+      expect(res.body.error?.code, `${method} ${path}`).toBe("demo.not_available");
+    }
+  }, 180_000);
+
+  it("US-ACC-07 still reads its own synthetic friends, feed and the public exchange", async () => {
+    const { app } = await demoServer(() => Date.now());
+    const session = await demoSession(app);
+    expect((await call(app, "GET", "/friends", session.accessToken)).status).toBe(200);
+    const zone = "timeZone=Europe%2FBerlin";
+    for (const path of [
+      "/friends",
+      "/friends/requests",
+      `/offers?${zone}`,
+      `/exchange/offers?${zone}`,
+    ]) {
+      const r = await call(app, "GET", path, session.accessToken);
+      expect(r.status, `${path} ${JSON.stringify(r.body).slice(0, 200)}`).toBe(200);
+    }
+  }, 180_000);
+});

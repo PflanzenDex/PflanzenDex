@@ -5,4 +5,4 @@ export { DEMO_ACCOUNTS, DEMO_SUBJECTS } from "./demo-subjects";
 export { createDemoTokens, reviewerWithDemo, type DemoTokens } from "./demo-tokens";
 export { demoReset, type DemoReset } from "./demo-reset";
 export { demoRoutes, type DemoOptions } from "./demo-routes";
-export { guardDemoAccount } from "./demo-guard";
+export { guardDemoAccount, refuseDemoWrites } from "./demo-guard";

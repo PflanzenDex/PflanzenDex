@@ -84,6 +84,7 @@ function bindAccount(
     pool,
     opt.invitationOnly === undefined ? {} : { invitationOnly: opt.invitationOnly },
   );
+  guardDemoAccount(app);
   app.route(
     "/",
     registrationRoutes(
@@ -95,7 +96,6 @@ function bindAccount(
   );
   // `/account/*` also matches `/account` itself: one registration guards both (NFR-12).
   app.use("/account/*", auth);
-  guardDemoAccount(app);
   app.route("/account", accountRoutes(pool, opt.access));
   app.route("/account", exportRoutes(pool, opt.media?.store));
   app.route("/account", deletionRoutes(pool, opt.clock));

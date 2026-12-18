@@ -19,8 +19,3 @@ export const DEMO_SESSION = DEMO_ACCOUNTS[0];
 
 /** The subjects of the three demo accounts. */
 export const DEMO_SUBJECTS: readonly string[] = DEMO_ACCOUNTS.map((a) => a.subject);
-
-/** Whether a subject belongs to one of the demo accounts. */
-export function isDemoSubject(subject: string): boolean {
-  return DEMO_SUBJECTS.includes(subject);
-}

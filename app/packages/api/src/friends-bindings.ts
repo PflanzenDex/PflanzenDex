@@ -2,6 +2,7 @@ import type { ImageReader, TargetLocationSource } from "@pflanzendex/core";
 import type { Hono, MiddlewareHandler } from "hono";
 import type { Pool } from "pg";
 import { onlyWithConfirmedEmail } from "./account";
+import { refuseDemoWrites } from "./demo";
 import { featureGate, type FeatureAccess } from "./kernel";
 import {
   FEED_PATHS,
@@ -22,6 +23,14 @@ import {
   swapRoutes,
   swappedSourceFor,
 } from "./swap";
+
+// The paths that link accounts: friend codes and requests, offers and swaps. The demo account writes none of them (US-ACC-07).
+const LINKING_PATHS: readonly string[] = [
+  ...FRIEND_PATHS,
+  ...OFFER_PATHS,
+  ...EXCHANGE_PATHS,
+  ...SWAP_PATHS,
+];
 
 /** The modules `social` (friends, sharing, feed) and `swap` (offers, exchange): sign-in guard in front of the paths, then the routes. */
 export function bindFriends(
@@ -55,6 +64,8 @@ export function bindFriends(
     if (gate) app.use(`${path}/*`, gate);
     // After the feature gate: a switched-off feature answers 404 first; then the email must be confirmed (US-ACC-01).
     app.use(`${path}/*`, onlyWithConfirmedEmail);
+    // After the sign-in guard, so the token is verified: a demo session writes no link to another account (US-ACC-07).
+    if (LINKING_PATHS.includes(path)) app.use(`${path}/*`, refuseDemoWrites);
   }
   app.route("/", friendRoutes(pool, clock, cancelOrphanedSwaps(pool), images));
   app.route("/", sharingRoutes(pool, images));
