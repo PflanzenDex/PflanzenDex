@@ -1,6 +1,6 @@
 import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { NameWithIcon } from "../sources-row/sources-row";
+import { SourceLink } from "../sources-row/sources-row";
 import { WikipediaSource } from "../wikipedia-source/wikipedia-source";
 import table from "../collector-card.de.json";
 
@@ -52,13 +52,10 @@ export function PictureSource(props: {
       ? t("credit.noAuthor", { label: props.label, license })
       : t("credit.withAuthor", { label: props.label, author: credit.author, license });
   return (
-    <a
+    <SourceLink
       href={credit.fileUrl}
-      target="_blank"
-      rel="noopener noreferrer"
+      name={text}
       className={cn("text-sm underline", props.className)}
-    >
-      <NameWithIcon name={text} />
-    </a>
+    />
   );
 }

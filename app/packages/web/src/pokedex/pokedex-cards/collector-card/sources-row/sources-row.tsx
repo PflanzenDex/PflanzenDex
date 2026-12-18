@@ -54,7 +54,7 @@ function wikipedia(c: Card): Source | null {
 }
 
 /** The name of a source and the external-link icon; the last word and the icon form one run, so the icon never stands alone on a line. */
-export function NameWithIcon({ name }: { name: string }) {
+function NameWithIcon({ name }: { name: string }) {
   const cut = name.lastIndexOf(" ");
   return (
     <span>
@@ -64,6 +64,19 @@ export function NameWithIcon({ name }: { name: string }) {
         <ExternalLink aria-hidden="true" className="ml-1 inline size-5 align-text-bottom" />
       </span>
     </span>
+  );
+}
+
+/**
+ * The link to a source site (US-POK-03, SG-PHOTO-04): it opens the site in a new tab, with the lucide external-link icon after
+ * its last word. The caller sets the size of the target. The picture credit (`PictureSource`) uses it too, so the links of
+ * the sources of a card live in this one file (sheet register, FX-41, F-0045).
+ */
+export function SourceLink(props: { href: string; name: string; className: string }) {
+  return (
+    <a href={props.href} target="_blank" rel="noopener noreferrer" className={props.className}>
+      <NameWithIcon name={props.name} />
+    </a>
   );
 }
 
@@ -95,14 +108,11 @@ export function SourcesRow({ card }: { card: Card }) {
             {s.url === null ? (
               <span className="inline-flex min-h-11 items-center">{s.name}</span>
             ) : (
-              <a
+              <SourceLink
                 href={s.url}
-                target="_blank"
-                rel="noopener noreferrer"
+                name={s.name}
                 className="inline-flex min-h-11 min-w-11 items-center underline"
-              >
-                <NameWithIcon name={s.name} />
-              </a>
+              />
             )}
             {s.note !== null && <span>{s.note}</span>}
           </span>
