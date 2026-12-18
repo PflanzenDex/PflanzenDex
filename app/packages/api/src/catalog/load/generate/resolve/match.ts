@@ -7,7 +7,7 @@ import type { Candidate } from "../collect/collect.ts";
 import { readName, speciesText } from "../identity.ts";
 import type { NameParts } from "../identity.ts";
 
-const GBIF_MATCH = "https://api.gbif.org/v1/species/match";
+export const GBIF_MATCH = "https://api.gbif.org/v1/species/match";
 const GBIF_SPECIES = "https://api.gbif.org/v1/species";
 /** The licence of the GBIF Backbone Taxonomy that the species match reads: its dataset record states CC BY 4.0
  * (https://api.gbif.org/v1/dataset/d7dddbf4-2cf0-4f39-9b2a-bb099caae36c, fetched 2026-12-18). */
