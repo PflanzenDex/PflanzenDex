@@ -2,6 +2,7 @@ import { settle } from "../../../display/one-screen/fit";
 import { PASSWORD } from "../../../display/one-screen/sign-in";
 import { boolCheck } from "../../check";
 import { defineFlow, type FlowContext } from "../../flow";
+import { openSignIn } from "./steps";
 
 // FX-56 (issue 2878, item 5): the sign-in page of the sign-in service (Keycloak) works with the keyboard only. The welcome page's
 // "anmelden" takes Enter, the user name has the focus, Tab moves to the password, and Enter in the password field signs in: the app
@@ -22,16 +23,9 @@ export default defineFlow({
     "Anmelden mit der Tastatur: Benutzername, Tab zum Passwort, Enter meldet an und die App öffnet sich",
   screen: "welcome-keycloak-anmelden",
   run: async (ctx) => {
-    const { page, base } = ctx;
-    await page.goto(`${base}/`);
-    await settle(page);
-    await page
-      .getByRole("button", { name: /anmelden/i })
-      .first()
-      .focus({ timeout: SHORT_MS });
-    await page.keyboard.press("Enter");
+    const { page } = ctx;
+    await openSignIn(ctx);
     const user = page.locator("#username");
-    await user.waitFor({ state: "visible", timeout: LONG_MS });
     const first = await activeId(page);
     ctx.check(
       boolCheck(

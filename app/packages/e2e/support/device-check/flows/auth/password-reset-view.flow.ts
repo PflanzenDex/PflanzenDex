@@ -1,6 +1,7 @@
 import { settle } from "../../../display/one-screen/fit";
 import { boolCheck } from "../../check";
 import { defineFlow, type FlowContext } from "../../flow";
+import { openSignIn } from "./steps";
 
 // FX-56 (issue 2878, item 5): "Passwort vergessen?" on the sign-in page, by the keyboard. The reset form takes the user name,
 // Enter sends the reset, and the local mail catcher (Mailpit) receives the mail. The flow never opens the link in the mail and
@@ -32,15 +33,8 @@ export default defineFlow({
     "Passwort vergessen: das Formular nimmt den Benutzernamen, Enter sendet, und die Mail kommt an",
   screen: "welcome-keycloak-passwort-vergessen",
   run: async (ctx) => {
-    const { page, base } = ctx;
-    await page.goto(`${base}/`);
-    await settle(page);
-    await page
-      .getByRole("button", { name: /anmelden/i })
-      .first()
-      .focus({ timeout: SHORT_MS });
-    await page.keyboard.press("Enter");
-    await page.locator("#username").waitFor({ state: "visible", timeout: LONG_MS });
+    const { page } = ctx;
+    await openSignIn(ctx);
     const link = page.locator('a[href*="reset-credentials"]').first();
     await link.focus({ timeout: SHORT_MS });
     await page.keyboard.press("Enter");

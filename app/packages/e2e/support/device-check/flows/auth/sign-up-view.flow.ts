@@ -1,6 +1,7 @@
 import { settle } from "../../../display/one-screen/fit";
 import { boolCheck } from "../../check";
 import { defineFlow, type FlowContext } from "../../flow";
+import { openSignIn } from "./steps";
 
 // FX-56 (issue 2878, item 5): "Registrieren" on the sign-in page, reached by the keyboard. The form is only looked at: the flow
 // never submits it, so no account is created (the sign-up is a manual check).
@@ -16,15 +17,8 @@ export default defineFlow({
     "Registrieren: der Link ist mit der Tastatur erreichbar, und das Formular zeigt seine Felder (ohne Absenden)",
   screen: "welcome-keycloak-registrieren",
   run: async (ctx) => {
-    const { page, base } = ctx;
-    await page.goto(`${base}/`);
-    await settle(page);
-    await page
-      .getByRole("button", { name: /anmelden/i })
-      .first()
-      .focus({ timeout: SHORT_MS });
-    await page.keyboard.press("Enter");
-    await page.locator("#username").waitFor({ state: "visible", timeout: LONG_MS });
+    const { page } = ctx;
+    await openSignIn(ctx);
     const link = page.locator('a[href*="registration"]').first();
     await link.focus({ timeout: SHORT_MS });
     await page.keyboard.press("Enter");
