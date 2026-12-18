@@ -16,6 +16,7 @@ import type { TokenVerifier } from "./account";
 import type { AiAccessOptions } from "./ai";
 import type { WishImageSources } from "./wishlist";
 import type { RedeemLimit, WriteLimit } from "./kernel";
+import type { DemoOptions } from "./demo";
 
 export type AppOptions = {
   /** The global feature switch (US-DEV-06, env `FEATURES`); without it every function is on (development and tests). */
@@ -66,4 +67,6 @@ export type AppOptions = {
   products?: readonly ProductEntry[];
   /** Ends the keeper's sessions at the sign-in service (US-ACC-01, sign out on all devices); without it the answer is 503 unavailable. */
   identitySessions?: IdentitySessions;
+  /** The demo account of the test host (US-ACC-07); without it there are no demo routes and no demo tokens. */
+  demo?: DemoOptions;
 };

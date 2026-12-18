@@ -3,6 +3,7 @@ import { ONBOARDING_ERROR_TEXTS } from "./error-texts/onboarding";
 import { WUN_ERROR_TEXTS } from "./error-texts/wun";
 import { IMPORT_ERROR_TEXTS, REVIEW_ERROR_TEXTS } from "./error-texts/catalog";
 import { ACCOUNT_ERROR_TEXTS } from "./error-texts/account";
+import { DEMO_ERROR_TEXTS } from "./error-texts/demo";
 export const ERROR_TEXTS = {
   "input.invalid": "Die Eingabe ist ungültig. Bitte prüfe die markierten Felder.",
   "idempotency.key_missing": "Der Wiederholungsschutz-Schlüssel fehlt.",
@@ -119,6 +120,7 @@ export const ERROR_TEXTS = {
   "discover.not_a_decision":
     "Diese Art hast du nicht auf einer Entdecken-Karte entschieden. Es wurde nichts zurückgenommen; ändere sie in der Wunschliste.",
   ...ACCOUNT_ERROR_TEXTS,
+  ...DEMO_ERROR_TEXTS,
   ...ONBOARDING_ERROR_TEXTS,
   ...WUN_ERROR_TEXTS,
   ...REVIEW_ERROR_TEXTS,

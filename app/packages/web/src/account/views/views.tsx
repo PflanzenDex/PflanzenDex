@@ -16,6 +16,21 @@ const CARD =
   "flex w-full max-w-md min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-5";
 const ACTIONS = "flex flex-col gap-3";
 
+/** "Demo ausprobieren" (US-ACC-07): the secondary action after registration; the page shows it only when the server offers it. */
+function DemoAction(props: { onDemo: Action }) {
+  return (
+    <Button
+      type="button"
+      variant="tinted"
+      size="touch"
+      onClick={props.onDemo}
+      className="text-base"
+    >
+      {t("welcome.demo")}
+    </Button>
+  );
+}
+
 /**
  * The welcome page in the frame of the sign-in pages (US-QS-14): the wordmark, one line of text, the filled sign-in
  * button and the tinted registration button, in that order, as on the sign-in service. Below them, only while this tab
@@ -26,6 +41,8 @@ export function Welcome(props: {
   onRegister: Action;
   onSignIn: Action;
   onSwitchAccount: Action;
+  /** "Demo ausprobieren" (US-ACC-07): offered only where the server offers the demo account; without it no button shows. */
+  onDemo?: Action | undefined;
   /** The tab knows of a live session at the sign-in service; without it the switch is not offered (US-QS-32). */
   canSwitch?: boolean | undefined;
   hint?: string | undefined;
@@ -68,6 +85,7 @@ export function Welcome(props: {
           >
             {t("welcome.register")}
           </Button>
+          {props.onDemo && <DemoAction onDemo={props.onDemo} />}
           {props.canSwitch && (
             <Button
               type="button"

@@ -29,6 +29,8 @@ import { createTokenVerifier, identitySessionsFor } from "./account";
 import { deleteAccountHandlers, NO_STORE } from "./privacy";
 import { attributeFillEnabled, attributeFillJobHandlers, checkAttributeFill } from "./discover";
 import { createS3ObjectStore, createSharpProcessor, s3ConfigFromEnv } from "./media";
+import { demoModeFromEnv } from "./demo";
+import { demoOptions } from "./demo-data";
 
 // Configuration from the environment only (no secrets in the repo). The defaults match `make auth-up`.
 const issuer = process.env["OIDC_ISSUER"] ?? "http://localhost:18081/realms/pflanzendex";
@@ -70,8 +72,15 @@ const catalogFill = catalogFillEnabled(process.env);
 const attributeFill = attributeFillEnabled(process.env);
 // The identity settings are read once for both features (removal of users, sign out on all devices).
 const identityConfig = identityConfigFromEnv(process.env);
+// The demo account of the test host (US-ACC-07): only `DEMO_MODE=on` turns it on; any other value stops the start.
+const demo = demoModeFromEnv(process.env) ? await demoOptions(pool, media) : undefined;
+if (demo)
+  console.warn(
+    "Demo account on (DEMO_MODE=on): anyone with the address can enter it. Test hosts only.",
+  );
 const app = createApp({
   features,
+  ...(demo ? { demo } : {}),
   ...(media ? { media } : {}),
   wishImage: { sources, download: createWikimediaDownload({ fetch, userAgent }) },
   reviewer: createTokenVerifier({

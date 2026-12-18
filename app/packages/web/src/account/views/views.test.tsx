@@ -229,3 +229,25 @@ describe("US-QS-32 · SG-BTN-01 the welcome page has one filled button and a tin
     expect(filledIn(document.body)).toEqual([signIn]);
   });
 });
+
+describe("welcome demo (US-ACC-07)", () => {
+  it("US-ACC-07 'Demo ausprobieren' comes after registration, and only where the server offers the demo", () => {
+    const without = renderToString(
+      <Welcome onRegister={nothing} onSignIn={nothing} onSwitchAccount={nothing} />,
+    );
+    expect(without).not.toContain("Demo ausprobieren");
+
+    const html = renderToString(
+      <Welcome
+        onRegister={nothing}
+        onSignIn={nothing}
+        onSwitchAccount={nothing}
+        onDemo={nothing}
+      />,
+    );
+    const [signIn, register, demo] = html.split("<button").slice(1);
+    expect(signIn).toContain(">Anmelden<");
+    expect(register).toContain(">Konto anlegen<");
+    expect(demo).toContain(">Demo ausprobieren<");
+  });
+});

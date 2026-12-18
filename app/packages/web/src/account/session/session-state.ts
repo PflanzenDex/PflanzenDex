@@ -1,5 +1,3 @@
-// The changes of the sign-in state that a press of the account actions makes (US-ACC-01, US-QS-32). Kept apart from the actions
-// so each module stays within its size.
 import type { State } from "./session";
 
 // The error of a press sits on the screen the person pressed the button on; a state without that field stays as it is.

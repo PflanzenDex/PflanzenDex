@@ -56,6 +56,8 @@ const MODULES = [
     dependsOn: ["kernel", "achievements"], // web only: the calm mode switch sits on the settings page (US-ACH-08)
     ports: [],
   },
+  // The demo account of the test host (US-ACC-07): its seed stays in perf/ and is wired by src/demo-data.ts.
+  { name: "demo", epics: ["ACC"], tables: [], dependsOn: ["kernel", "account"], ports: [] },
   {
     name: "catalog",
     epics: ["BES"],
