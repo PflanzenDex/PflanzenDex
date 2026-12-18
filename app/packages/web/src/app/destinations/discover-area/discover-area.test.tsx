@@ -6,7 +6,7 @@ import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { FeaturesProvider, type FeatureStates } from "@/shared/data";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
-import { DECK_POSITION_KEY } from "../../../discover/deck-view/deck-memory";
+import { DECK_POSITION_KEY } from "@/shared/platform/browser/deck-position";
 import { DiscoverArea } from "./discover-area";
 import { DISCOVER_VIEW_KEY } from "./discover-view";
 

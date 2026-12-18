@@ -6,11 +6,14 @@ import type { IucnCategory, NatureRarity } from "../types";
 const isCategory = (v: unknown): v is IucnCategory =>
   IUCN_CATEGORIES.some((category) => category === v);
 
-/** Key of an exact species match; an approximate match or another rank gives none. */
+/**
+ * Key of an exact species match; an approximate match, another rank, or a key that is no positive safe whole number
+ * (0, negative, fractional, beyond 2^53) gives none: the key goes into a URL and a bigint column, so it must be exact.
+ */
 function exactSpeciesKey(match: unknown): number | null {
   const key = dig(match, "usageKey");
   const exact = dig(match, "matchType") === "EXACT" && dig(match, "rank") === "SPECIES";
-  return exact && typeof key === "number" ? key : null;
+  return exact && typeof key === "number" && Number.isSafeInteger(key) && key > 0 ? key : null;
 }
 
 const NONE: NatureRarity = { iucn: null, occurrences: null, gbifKey: null };

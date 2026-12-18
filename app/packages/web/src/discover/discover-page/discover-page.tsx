@@ -107,7 +107,7 @@ export function DiscoverPage(props: {
                 <PageHeader large headingId="discover-title" title={t("page.title")} />
               )}
               <DeckView
-                key={deck}
+                key={`${deck}:${account ?? ""}`}
                 takeFocus={deck > 1}
                 deck={value}
                 note={note}

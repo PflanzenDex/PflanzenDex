@@ -1,13 +1,10 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  DECK_POSITION_KEY,
-  clearDeckPosition,
-  readDeckPosition,
-  recallDeckPlace,
-  rememberDeckPlace,
-  saveDeckPosition,
-} from "./deck-memory";
+import { renderHook } from "@testing-library/react";
+import type { NoSuggestions, Suggestion, SuggestionDeck } from "@pflanzendex/core";
+import { afterEach, describe, expect, it } from "vitest";
+import { todayLocal } from "@/shared/data";
+import { readDeckPosition, saveDeckPosition } from "@/shared/platform/browser/deck-position";
+import { recallDeckPlace, rememberDeckPlace, useDeckStart, useFrontCard } from "./deck-memory";
 
 describe("US-QS-32 the deck remembers where the page of a card was opened", () => {
   it("US-QS-32 a place is found again by the history entry of the list, and a fresh entry has none", () => {
@@ -30,66 +27,67 @@ describe("US-QS-32 the deck remembers where the page of a card was opened", () =
   });
 });
 
-describe("US-ENT-01 the deck position stays on this device, per account", () => {
-  const key = (account: string) => `${DECK_POSITION_KEY}.${account}`;
-  afterEach(() => {
-    vi.restoreAllMocks();
-    window.localStorage.clear();
+describe("US-ENT-01 the position of the deck follows the deck and the account", () => {
+  const TODAY = todayLocal();
+  const cards = (...names: string[]) => names.map((species) => ({ species }) as Suggestion);
+  const deckOf = (names: string[], empty: NoSuggestions | null = null): SuggestionDeck => ({
+    deck: 1,
+    suggestions: cards(...names),
+    empty,
+    zoneFilter: null,
+  });
+  const NO_ZONE_CARD: NoSuggestions = {
+    reason: "all_decided",
+    text: "Keine neuen Vorschläge.",
+    nextAction: "Schlage eine neue Art vor.",
+  };
+  afterEach(() => window.localStorage.clear());
+
+  it("US-ENT-01 the front card is kept under the account, and nothing is kept without one", () => {
+    renderHook(() => useFrontCard(deckOf(["Aloe vera", "Hoya carnosa"]), 1, undefined));
+    expect(window.localStorage.length).toBe(0);
+    renderHook(() => useFrontCard(deckOf(["Aloe vera", "Hoya carnosa"]), 1, "acc-1"));
+    expect(readDeckPosition("acc-1", TODAY)).toBe("Hoya carnosa");
   });
 
-  it("US-ENT-01 the species of the card in front is read back for the same account on the same day", () => {
-    saveDeckPosition("acc-1", "2026-12-18", "Aloe vera");
-    expect(readDeckPosition("acc-1", "2026-12-18")).toBe("Aloe vera");
+  it("US-ENT-01 only the end of a deck with cards drops the position", () => {
+    saveDeckPosition("acc-1", TODAY, "Hoya carnosa");
+    renderHook(() => useFrontCard(deckOf(["Aloe vera", "Hoya carnosa"]), 2, "acc-1"));
+    expect(readDeckPosition("acc-1", TODAY)).toBeNull();
   });
 
-  it("US-ENT-01 the position is never read for another account, and each account keeps its own", () => {
-    saveDeckPosition("acc-1", "2026-12-18", "Aloe vera");
-    expect(readDeckPosition("acc-2", "2026-12-18")).toBeNull();
-    saveDeckPosition("acc-2", "2026-12-18", "Hoya carnosa");
-    expect(readDeckPosition("acc-1", "2026-12-18")).toBe("Aloe vera");
-    expect(readDeckPosition("acc-2", "2026-12-18")).toBe("Hoya carnosa");
-  });
-
-  it("US-ENT-01 a position of another local day is not used: the deck of today starts at its first card (FR-ENT-05)", () => {
-    saveDeckPosition("acc-1", "2026-12-17", "Aloe vera");
-    expect(readDeckPosition("acc-1", "2026-12-18")).toBeNull();
-  });
-
-  it("US-ENT-01 a record that is damaged or has another shape is no position", () => {
-    for (const raw of [
-      "not json",
-      "null",
-      "[]",
-      '{"day":"2026-12-18"}',
-      '{"species":"Aloe vera"}',
-      '{"day":18,"species":"Aloe vera"}',
-      '{"day":"2026-12-18","species":""}',
-      '{"day":"2026-12-18","species":7}',
-    ]) {
-      window.localStorage.setItem(key("acc-1"), raw);
-      expect(readDeckPosition("acc-1", "2026-12-18")).toBeNull();
-    }
-  });
-
-  it("US-ENT-01 a cleared position is gone", () => {
-    saveDeckPosition("acc-1", "2026-12-18", "Aloe vera");
-    clearDeckPosition("acc-1");
-    expect(readDeckPosition("acc-1", "2026-12-18")).toBeNull();
-    expect(window.localStorage.getItem(key("acc-1"))).toBeNull();
-  });
-
-  it("US-ENT-01 · P-10 a device that cannot read or keep the position gives the first card and does not throw", () => {
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
-      throw new Error("blocked");
+  it("US-ENT-01 an empty deck for another reason (a zone with no suggestions) leaves the position where it is", () => {
+    saveDeckPosition("acc-1", TODAY, "Hoya carnosa");
+    const { rerender } = renderHook(({ deck }) => useFrontCard(deck, 0, "acc-1"), {
+      initialProps: { deck: deckOf([], NO_ZONE_CARD) },
     });
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new Error("full");
-    });
-    vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
-      throw new Error("blocked");
-    });
-    expect(readDeckPosition("acc-1", "2026-12-18")).toBeNull();
-    expect(() => saveDeckPosition("acc-1", "2026-12-18", "Aloe vera")).not.toThrow();
-    expect(() => clearDeckPosition("acc-1")).not.toThrow();
+    expect(readDeckPosition("acc-1", TODAY)).toBe("Hoya carnosa");
+    rerender({ deck: { ...deckOf([], { ...NO_ZONE_CARD, reason: "catalog_empty" }) } });
+    expect(readDeckPosition("acc-1", TODAY)).toBe("Hoya carnosa");
+  });
+
+  it("US-ENT-01 an account id that arrives late is read again, once, for the deck the visit opened with", () => {
+    saveDeckPosition("acc-1", TODAY, "Aloe vera");
+    const { result, rerender } = renderHook(
+      ({ account, deck }: { account: string | undefined; deck: number }) =>
+        useDeckStart(account, null, deck),
+      { initialProps: { account: undefined as string | undefined, deck: 1 } },
+    );
+    expect(result.current).toBeNull();
+    rerender({ account: "acc-1", deck: 1 });
+    expect(result.current).toBe("Aloe vera");
+    // A new deck ("Neuer Stapel") never starts at the kept card, and the record of another account is never read.
+    rerender({ account: "acc-1", deck: 2 });
+    expect(result.current).toBeNull();
+    rerender({ account: "acc-2", deck: 2 });
+    expect(result.current).toBeNull();
+  });
+
+  it("US-ENT-01 the place of the page the keeper came back from wins over the kept card (US-QS-32)", () => {
+    saveDeckPosition("acc-1", TODAY, "Aloe vera");
+    const { result } = renderHook(() =>
+      useDeckStart("acc-1", { deck: 1, species: "Hoya carnosa" }, 1),
+    );
+    expect(result.current).toBe("Hoya carnosa");
   });
 });

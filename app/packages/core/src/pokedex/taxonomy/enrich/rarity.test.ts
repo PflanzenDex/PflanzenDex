@@ -92,6 +92,16 @@ describe("US-POK-13 rarity in nature", () => {
     }
   });
 
+  it("US-POK-13 takes only a positive whole number below 2^53 as the species key and asks nothing more for any other", async () => {
+    for (const usageKey of [0, -3, 1.5, 2 ** 53, Number.NaN, "42", null]) {
+      const { sources, seen } = gbif({ [MATCH]: ok(found({ ...exact, usageKey }, "u")) });
+      expect(await natureRarity(sources, "Ficus benjamina")).toEqual(
+        ok({ iucn: null, occurrences: null, gbifKey: null }),
+      );
+      expect(seen).toEqual([MATCH]);
+    }
+  });
+
   it("US-POK-13 returns a source failure as an error, never as unknown (P-10)", async () => {
     const error = failed(appError("source.unavailable"));
     const { sources } = gbif({

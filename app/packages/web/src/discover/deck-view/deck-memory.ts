@@ -2,7 +2,11 @@ import type { Suggestion, SuggestionDeck } from "@pflanzendex/core";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
 import { todayLocal } from "@/shared/data";
-import { readStored, removeStored, writeStored } from "@/shared/platform/browser/storage";
+import {
+  clearDeckPosition,
+  readDeckPosition,
+  saveDeckPosition,
+} from "@/shared/platform/browser/deck-position";
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 
 /** Where the deck stood when "Mehr" pushed the page of a card (US-QS-32): the deck number and the species of the card in front. */
@@ -57,49 +61,13 @@ export function useDeckPlace() {
   return { place, remember };
 }
 
-/** The per-device key of the deck position (DS-10); the account id follows, so one account never reads the record of another. */
-export const DECK_POSITION_KEY = "pflanzendex.deck-position";
-
-/** What is kept: the local day of the deck (the deck is derived per account and day, FR-ENT-05) and the species in front. */
-type StoredPosition = { day: string; species: string };
-
-const positionKey = (account: string) => `${DECK_POSITION_KEY}.${account}`;
-
-/**
- * The species of the card the keeper saw last in the deck of `day` on this device (US-ENT-01, issue 2067), or `null`:
- * nothing kept, another day, a damaged record, or a device that cannot read its storage (P-10: the deck then starts at the
- * first card). Only the record of `account` is read, never that of another account (P-05). The server holds nothing of it.
- */
-export function readDeckPosition(account: string, day: string): string | null {
-  const raw = readStored(positionKey(account));
-  if (raw === undefined) return null;
-  try {
-    const value = JSON.parse(raw) as Partial<StoredPosition> | null;
-    return typeof value?.species === "string" && value.species !== "" && value.day === day
-      ? value.species
-      : null;
-  } catch {
-    // A damaged record is no position: the deck starts at its first card.
-    return null;
-  }
-}
-
-/** Keeps the species of the card in front for `account` and `day`. A device that cannot keep it just forgets it (P-10: no crash). */
-export function saveDeckPosition(account: string, day: string, species: string): void {
-  const position: StoredPosition = { day, species };
-  writeStored(positionKey(account), JSON.stringify(position));
-}
-
-/** Drops the position of `account`: the deck is done, so the next visit starts at its first card. */
-export function clearDeckPosition(account: string): void {
-  removeStored(positionKey(account));
-}
-
 /**
  * The card in front of the deck at `position`, none at the end of the deck or in an empty one, and the memory of it on the
- * device while the deck is open (US-ENT-01): each change of the front card writes its species, the end of the deck drops the
- * record. Without an account nothing is kept. Unmounting keeps the record: leaving for the page of a card, or a reload, is
- * what it is for.
+ * device while the deck is open (US-ENT-01): each change of the front card writes its species, and only the end of a deck
+ * with cards drops the record; any other empty state (a zone with no suggestions, a catalog without species) leaves it
+ * where it is, since the deck of another visit may show that card again. Without an account nothing is written or dropped:
+ * an account that arrives later starts the writing then. Unmounting keeps the record: leaving for the page of a card, or a
+ * reload, is what it is for.
  */
 export function useFrontCard(
   deck: SuggestionDeck,
@@ -108,28 +76,42 @@ export function useFrontCard(
 ): Suggestion | undefined {
   const front = deck.empty === null ? deck.suggestions[position] : undefined;
   const species = front?.species;
+  const finished = deck.empty === null && front === undefined;
   useEffect(() => {
     if (account === undefined) return;
-    if (species === undefined) clearDeckPosition(account);
-    else saveDeckPosition(account, todayLocal(), species);
-  }, [account, species]);
+    if (species !== undefined) saveDeckPosition(account, todayLocal(), species);
+    else if (finished) clearDeckPosition(account);
+  }, [account, species, finished]);
   return front;
 }
+
+/** What a visit read from the device: for which account, in which deck, and the species kept there (`null`: none). */
+type Opened = { account: string | undefined; deck: number; species: string | null };
+
+const openedAt = (account: string | undefined, deck: number): Opened => ({
+  account,
+  deck,
+  species: account === undefined ? null : readDeckPosition(account, todayLocal()),
+});
 
 /**
  * The species of the card the deck opens at (US-ENT-01, issue 2067): the card of the page the keeper came back from
  * (`place`, US-QS-32) in the deck of that visit; else the card this device kept from the last visit, but only in the deck this
- * visit opened with (read once, when the page mounts), never in a new deck ("Neuer Stapel"). `null`: the first card.
+ * visit opened with (read when the page mounts), never in a new deck ("Neuer Stapel"). `null`: the first card. The record is
+ * read for the account of the render: an account id that arrives after the first render (or changes) is read again in that
+ * render, before any effect writes a card over the record, and still for the deck the visit opened with.
  */
 export function useDeckStart(
   account: string | undefined,
   place: DeckPlace | null,
   deck: number,
 ): string | null {
-  const [opened] = useState(() => ({
-    deck,
-    species: account === undefined ? null : readDeckPosition(account, todayLocal()),
-  }));
+  const [opened, setOpened] = useState(() => openedAt(account, deck));
+  let now = opened;
+  if (opened.account !== account) {
+    now = openedAt(account, opened.deck);
+    setOpened(now);
+  }
   if (place && place.deck === deck) return place.species;
-  return deck === opened.deck ? opened.species : null;
+  return deck === now.deck ? now.species : null;
 }

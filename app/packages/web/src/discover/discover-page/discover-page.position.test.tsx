@@ -5,7 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { todayLocal } from "@/shared/data";
 import { renderInRouter } from "@/shared/testing/render-in-router/render-in-router";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
-import { DECK_POSITION_KEY, readDeckPosition, saveDeckPosition } from "../deck-view/deck-memory";
+import {
+  DECK_POSITION_KEY,
+  readDeckPosition,
+  saveDeckPosition,
+} from "@/shared/platform/browser/deck-position";
 import { DiscoverPage } from "./discover-page";
 
 // US-ENT-01 (issue 2067): the deck reopens at the card the keeper saw last, on this device, per account, with no server state.
@@ -175,6 +179,19 @@ describe("US-ENT-01 the deck reopens at the card last seen (issue 2067)", () => 
     await screen.findByRole("heading", { name: "Aloe vera" });
     expect(window.localStorage.getItem(`${DECK_POSITION_KEY}.acc-1`)).toContain("Aloe vera");
     expect(window.localStorage.length).toBe(1);
+  });
+
+  it("US-ENT-01 an account id that arrives after the first render still restores the saved card, and nothing is written before it is known", async () => {
+    saveDeckPosition("acc-1", TODAY(), "Aloe vera");
+    const view = visit();
+    await screen.findByRole("heading", { name: "Ficus lyrata" });
+    // No account yet: the record of the account stays as it was, and no other record appears.
+    expect(readDeckPosition("acc-1", TODAY())).toBe("Aloe vera");
+    expect(window.localStorage.length).toBe(1);
+    view.rerender(page("acc-1"));
+    expect(await screen.findByRole("heading", { name: "Aloe vera" })).toBeTruthy();
+    expect(screen.getByText("Karte 2 von 3")).toBeTruthy();
+    expect(readDeckPosition("acc-1", TODAY())).toBe("Aloe vera");
   });
 
   it("US-ENT-01 the server stores nothing: the position is never sent in a request", async () => {
