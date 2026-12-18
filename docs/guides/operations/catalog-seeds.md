@@ -22,7 +22,21 @@ How to add species and variegated cultivar entries to the shared catalog through
    ```
 
    The test `the committed seed files pass the check` names the file, the row and the rule of every finding. Fix the cause in the file; do not weaken the check.
+
 5. Commit the file with the change of the catalog it adds, as `feat(bes): …` with the story ID in the message, and open the pull request as usual. The seed file is data, not a gate file.
+
+## Add a care seed version
+
+A care seed fills difficulty, watering hint, substrate and dormancy of existing entries (FR-BES-30, owner decision 2026-12-18, issue 2984). The format is in the section "Care seeds" of [catalog-seed-format.md](../reference/catalog-seed-format.md). Status: planned (FR-BES-30 ⬜). The runner and the check do not read care seeds yet.
+
+1. Find the next care version: the highest `C<nnn>` in the folder plus one. Name it `C<nnn>__<name>.json`. The `V` numbers do not count.
+2. Use only GBIF, Wikidata and Wikipedia (E-25). Write a value only when the source states it.
+3. Map the difficulty from an explicit statement only. "Easy" gives `1`, "demanding" gives `3`. Write `2` only when the source says "medium" or "moderate".
+4. Write the watering hint and the substrate as one short sentence in your own words, at most 200 characters. Do not copy the text of the source.
+5. Write the rest period as a month range in month-day form. Do not write a light zone, a level or a lux value. Do not derive them from a light description.
+6. Give each value its source object. Leave out a value that has no source.
+7. Run the check of step 4 above. Once FR-BES-30 is built, it reads the care seeds too.
+8. If batch 1 (the 40 most kept species) fills less than about 20 % of its values, stop. Ask the owner before you use another source.
 
 ## Check the result before a deploy
 
