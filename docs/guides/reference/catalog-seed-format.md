@@ -272,7 +272,7 @@ The first row shows a species with a synonym and a GBIF key. If a database holds
 
 ## Care seeds
 
-A care seed fills care values of entries that exist already: difficulty, watering hint, substrate and dormancy (FR-BES-30, US-BES-12; owner decision 2026-12-18, issue 2984). It creates no entry. The procedure is in [catalog-seeds.md](../operations/catalog-seeds.md). Status: planned (FR-BES-30 ⬜). The runner and the check do not read care seeds yet.
+A care seed fills care values of entries that exist already: difficulty, watering hint, substrate and dormancy (FR-BES-30, US-BES-12; owner decision 2026-12-18, issue 2984). It creates no entry. The procedure is in [catalog-seeds.md](../operations/catalog-seeds.md). Status: built (FR-BES-30 🟨: the yield of batch 1 is not measured yet). The check and the runner read the `C` files (`app/packages/db/src/catalog/seeds/care/`); the history compares each series with its own files.
 
 ### Files of a care seed
 
@@ -330,11 +330,11 @@ The seed check refuses a care seed file when one of these rules fails. It names 
 
 ### How the runner applies a care row
 
-- If the name key of `latin` matches no approved entry, the runner skips the row and reports it. The start does not fail.
+- The name key of `latin` is matched against the Latin names and the synonyms of the approved entries (FR-BES-29). If it matches no entry, the runner skips the row and reports it. The start does not fail. If it matches two entries, the runner reports the row as ambiguous and writes nothing for it.
 - For each value, the runner sets the field of the entry only while the field is unknown (`null`). A value that is set already stays, and the runner reports it as kept. The dormancy counts as one field: the runner sets `from` and `until` together, or neither.
 - Each set value gets one provenance row (DM-BES-06) with origin `source` and the field name `difficulty`, `watering_hint`, `substrate` or `dormancy`.
 - The version of an entry rises once per care seed version that sets at least one of its values (FR-BES-12).
-- One transaction per version, under the lock of the migrations. `CATALOG_SEED=off` skips the care seeds too.
+- One transaction per file, under the advisory lock `catalog-seeds` that the `V` seeds use. `CATALOG_SEED=off` skips the care seeds too.
 
 ### Example of a care seed
 

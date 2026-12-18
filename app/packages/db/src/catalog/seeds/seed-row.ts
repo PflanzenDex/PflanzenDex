@@ -22,18 +22,23 @@ const isNullableText = (v: unknown, max: number): boolean => v === null || isTex
 const isGbifKey = (v: unknown): boolean =>
   v === null || (typeof v === "number" && Number.isSafeInteger(v) && v > 0);
 
-/** A species name in normal form: `Genus epithet`, two words, no cultivar, no addition and no hybrid sign (DM-BES-01). */
-function isSpeciesName(text: unknown): text is string {
+/** A Latin name in normal form: `Genus epithet`, optionally with a cultivar; no addition and no hybrid sign (DM-BES-01). */
+export function isNormalLatin(text: unknown): text is string {
   if (typeof text !== "string") return false;
   const parsed = parseLatin(text);
   const words = text.split(" ");
   return (
     parsed !== null &&
-    parsed.cultivar === null &&
-    parsed.epithet !== null &&
     parsed.display === text &&
     !words.some((w) => ADDITION.test(w) || HYBRID.test(w))
   );
+}
+
+/** A species name in normal form: `Genus epithet`, two words, no cultivar (DM-BES-01). */
+function isSpeciesName(text: unknown): text is string {
+  if (!isNormalLatin(text)) return false;
+  const parsed = parseLatin(text);
+  return parsed !== null && parsed.cultivar === null && parsed.epithet !== null;
 }
 
 /** A cultivar name without quotes: 1 to 60 characters, no quote character, single spaces only (DM-BES-01). */
