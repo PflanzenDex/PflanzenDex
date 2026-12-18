@@ -1,5 +1,10 @@
 # Demo account on the test host (US-ACC-07)
 
+**Status: blocked. Keep the switch off until the reset has a privileged connection.** The API connects as the application role
+`pflanzendex_app`. A reset run as that role fails with `permission denied for table account_role` (checked against a local
+test database with `SET ROLE pflanzendex_app`), so the demo accounts cannot be seeded on a test host. The test overlay's
+`DEMO_MODE: "on"` line must not be deployed until the reset runs (see the decision in the pull request).
+
 The test host can offer a demo account. On the sign-in screen a visitor taps "Demo ausprobieren" and lands in a seeded account
 with plants, measurements, care rows, friends and the species catalog, without typing credentials. The owner uses it to show
 the installed app on a phone. It is not a hardened public demo.
@@ -37,8 +42,9 @@ appear.
   their plants, measurements, care rows, friends and an open friend request, plus the catalog species the plants point at.
 - Photos are seeded only when object storage is configured on the server.
 - A reset takes the seed's time (a few seconds, to be measured on the test host). The visitor waits on the button's busy state.
-- The demo session lasts 12 hours. After that the sign-in screen shows "Die Demo ist abgelaufen" and the button starts a new
-  session. The expired demo sign-in is removed from the device at that point, and the app does not ask the sign-in service.
+- The demo session lasts 12 hours. A start after that shows "Die Demo ist abgelaufen" on the sign-in screen; an app that is open
+  at that moment shows "Deine Sitzung wurde beendet. Bitte melde dich neu an." instead. In both cases the button starts a new
+  session. The expired demo sign-in is removed from the device, and the app does not ask the sign-in service.
 - Signing out of the demo removes the demo sign-in from this device and shows the sign-in screen again. The sign-in service is not
   asked, so the sign-in of another account on the same device stays as it is.
 - A restart of the API ends every demo session at once (the signing key exists only in memory). The next tap starts a new one.
