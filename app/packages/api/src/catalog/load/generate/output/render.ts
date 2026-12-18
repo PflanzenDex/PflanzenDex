@@ -11,7 +11,13 @@ import type {
   SpeciesRow,
   StartDuplicate,
 } from "../rows/row-types.ts";
-import { countBy, familyBySource, speciesByListing, weakLinks } from "./report-counts.ts";
+import {
+  countBy,
+  familyBySource,
+  namesByKey,
+  speciesByListing,
+  weakLinks,
+} from "./report-counts.ts";
 import type { FamilyBySource, WeakLink } from "./report-counts.ts";
 
 export const NORMALIZED_SCHEMA = "catalog-normalized/1";
@@ -107,7 +113,7 @@ export function buildReport(input: ReportInput): GenerateReport {
     collectSkippedByReason: countBy(collected.skipped, (s) => s.reason),
     cultivarSkippedByReason: countBy(cultivars.skipped, (s) => s.reason),
     cultivarsByLink: countBy(deduped.cultivars, (c) => c.link),
-    weakLinks: weakLinks(deduped.cultivars, deduped.species),
+    weakLinks: weakLinks(deduped.cultivars, namesByKey(input.match.matched)),
     familyBySource: familyBySource(deduped.species),
     speciesByListing: speciesByListing(deduped.species),
     synonymsFolded: deduped.folded,

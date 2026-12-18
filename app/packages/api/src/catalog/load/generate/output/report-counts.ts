@@ -1,6 +1,7 @@
 // The per-source counts of the report (TE-12, #2967, US-POK-02, US-VAR-01): the German family names by the feed that cites
 // them, the species by the collect source that lists them, and the cultivars by how they are tied to their species. The
 // weak links are listed for review (a cultivar named only on a line of its species' article).
+import type { Matched } from "../resolve/match.ts";
 import type { CultivarOut, SpeciesRow } from "../rows/row-types.ts";
 
 export const countBy = <T>(items: readonly T[], key: (t: T) => string): Record<string, number> => {
@@ -47,12 +48,15 @@ export interface WeakLink {
   readonly article: string | null;
 }
 
+/** The accepted name of every matched species by GBIF key: a species folded into the start list keeps its name here. */
+export const namesByKey = (matched: readonly Matched[]): Map<number, string> =>
+  new Map(matched.map((m) => [m.gbif.key, m.gbif.canonicalName] as const));
+
 /** The cultivars whose only link to their species is a quoted name on a line of the species' article (for review). */
 export function weakLinks(
   cultivars: readonly CultivarOut[],
-  species: readonly SpeciesRow[],
+  names: ReadonlyMap<number, string>,
 ): WeakLink[] {
-  const names = new Map(species.map((s) => [s.gbifKey, s.name] as const));
   return cultivars
     .filter((c) => c.link === "species-article")
     .map((c) => ({

@@ -4,7 +4,14 @@ import { describe, expect, it } from "vitest";
 import type { Listing } from "../collect/listing.ts";
 import type { Cited } from "../resolve/names.ts";
 import type { CultivarOut, SpeciesRow } from "../rows/row-types.ts";
-import { countBy, familyBySource, speciesByListing, weakLinks } from "./report-counts.ts";
+import type { Matched } from "../resolve/match.ts";
+import {
+  countBy,
+  familyBySource,
+  namesByKey,
+  speciesByListing,
+  weakLinks,
+} from "./report-counts.ts";
 
 const RETRIEVED = "2026-12-18T10:00:00.000Z";
 
@@ -85,7 +92,7 @@ describe("the counts of the generation report (US-POK-02, US-BES-12, US-VAR-01)"
 
   it("lists only the cultivars tied by a species-article line, for review (US-VAR-01)", () => {
     const article = "https://en.wikipedia.org/wiki/Weigela";
-    const rows = [species({ gbifKey: 5, name: "Weigela florida" })];
+    const names = new Map([[5, "Weigela florida"]]);
     const cultivars = [
       cultivar({
         name: "Weigela 'Purpurea'",
@@ -105,10 +112,15 @@ describe("the counts of the generation report (US-POK-02, US-BES-12, US-VAR-01)"
       cultivar({ name: "Weigela 'Nana'", speciesKey: 5, link: "cultivar-page" }),
       cultivar({ name: "Orphan 'X'", speciesKey: 9, link: "species-article" }),
     ];
-    expect(weakLinks(cultivars, rows)).toEqual([
+    expect(weakLinks(cultivars, names)).toEqual([
       { name: "Weigela 'Purpurea'", species: "Weigela florida", article },
       { name: "Orphan 'X'", species: "9", article: null },
     ]);
+  });
+
+  it("names each matched species by its GBIF key, also one folded into the start list (US-POK-02)", () => {
+    const matched = [{ gbif: { key: 7, canonicalName: "Sparrmannia africana" } }] as Matched[];
+    expect(namesByKey(matched)).toEqual(new Map([[7, "Sparrmannia africana"]]));
   });
 
   it("groups items by the key they are counted under (US-POK-02)", () => {
