@@ -8,7 +8,7 @@ import { resolveCultivars } from "./cultivars.ts";
 
 const matchedOf = (canonical: string, key: number): Matched => {
   const [genus = "", epithet = ""] = canonical.split(" ");
-  const candidate: Candidate = { name: canonical, wikidataId: null, refs: [] };
+  const candidate: Candidate = { name: canonical, wikidataId: null, refs: [], listedBy: [] };
   return {
     candidate,
     parts: { genus, epithet, cultivar: null },

@@ -23,6 +23,8 @@ export interface ItemFacts {
   readonly instanceOf: readonly string[];
   readonly labels: Texts;
   readonly descriptions: Texts;
+  /** The German taxon common names (P1843, monolingual text in de); each value cites the item. */
+  readonly commonNamesDe: readonly string[];
   readonly sitelinks: Readonly<Partial<Record<"dewiki" | "enwiki", string>>>;
 }
 
@@ -163,11 +165,13 @@ function parseEntity(id: string, raw: Rec, retrievedAt: string): ItemFacts {
     url: itemUrl(id),
     retrievedAt,
     taxonName: str(claimValues(raw, "P225")[0]) ?? null,
-    instanceOf: claimValues(raw, "P31")
-      .map((v) => str(rec(v).id))
-      .filter((v): v is string => v !== undefined),
+    instanceOf: claimValues(raw, "P31").flatMap((v) => str(rec(v).id) ?? []),
     labels: langTexts(raw.labels),
     descriptions: langTexts(raw.descriptions),
+    commonNamesDe: claimValues(raw, "P1843").flatMap((v) => {
+      const text = str(rec(v).text)?.trim();
+      return rec(v).language === "de" && text ? [text] : [];
+    }),
     sitelinks,
   };
 }

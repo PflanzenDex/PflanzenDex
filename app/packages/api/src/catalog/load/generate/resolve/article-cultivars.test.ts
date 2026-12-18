@@ -12,7 +12,7 @@ import type { Matched } from "./match.ts";
 
 const matchedOf = (canonical: string, key: number, refs: readonly SourceRef[] = []): Matched => {
   const [genus = "", epithet = ""] = canonical.split(" ");
-  const candidate: Candidate = { name: canonical, wikidataId: null, refs };
+  const candidate: Candidate = { name: canonical, wikidataId: null, refs, listedBy: [] };
   return {
     candidate,
     parts: { genus, epithet, cultivar: null },
@@ -40,6 +40,8 @@ const wikipediaRef = (title: string, lang: "de" | "en" = "en"): SourceRef => ({
 });
 
 const categoryPage = (targets: readonly string[]): ReadPage => ({
+  role: "ornamental",
+  kind: "category",
   lang: "en",
   title: "Category:Ornamental plant cultivars",
   url: "https://en.wikipedia.org/wiki/Category:Ornamental_plant_cultivars",

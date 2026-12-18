@@ -1,13 +1,17 @@
-// Stage 1, collect (TE-12, #2967): candidates from Wikidata (has-use houseplant), from Wikipedia list pages and from the
-// member articles of Wikipedia categories (de, en). A candidate keeps the name its source gives and one reference per
-// source; nothing is checked here (match does that).
+// Stage 1, collect (TE-12, #2967, US-BES-12): candidates from Wikidata (has-use houseplant), from Wikipedia list pages and from
+// the member articles of Wikipedia categories (de, en). A candidate keeps the name its source gives, one reference per
+// source and every listing (list, category or Wikidata item). Scope: a candidate listed only by an ornamental-plant source is
+// skipped with its sources (P-10). Nothing else is checked here (match does that); the merge lives in merge.ts.
 import type { FeedClient } from "../source/client.ts";
 import { CULTIVAR_CATEGORY_PAGES, readCategoryPages } from "./categories.ts";
 import { readListPages } from "./lists.ts";
-import type { ReadPage } from "./lists.ts";
-import { WIKIDATA_LICENSE, houseplantItemIds, itemFacts, lookupItem } from "./wikidata.ts";
+import type { ReadPage, Role } from "./lists.ts";
+import { listingOfHouseplant } from "./listing.ts";
+import type { Listing } from "./listing.ts";
+import { applyScope, articleIdsOf, mergeItems, mergeTargets } from "./merge.ts";
+import type { Merged } from "./merge.ts";
+import { houseplantItemIds, itemFacts, lookupItem } from "./wikidata.ts";
 import type { ItemFacts, ItemRef } from "./wikidata.ts";
-import { WIKIPEDIA_LICENSE, articleItemIds, articleUrl } from "./wikipedia.ts";
 import type { WikiLang } from "./wikipedia.ts";
 
 export interface SourceRef {
@@ -23,6 +27,8 @@ export interface Candidate {
   readonly name: string;
   readonly wikidataId: string | null;
   readonly refs: readonly SourceRef[];
+  /** Every collect source that lists the candidate; at least one is a houseplant source (the scope rule). */
+  readonly listedBy: readonly Listing[];
 }
 
 export interface ListPage {
@@ -31,11 +37,13 @@ export interface ListPage {
   readonly url: string;
   readonly retrievedAt: string;
   readonly links: number;
+  readonly role: Role;
+  readonly kind: "list" | "category";
 }
 
 export interface CollectSkip {
   readonly name: string;
-  readonly reason: "no-latin-name";
+  readonly reason: "no-latin-name" | "ornamental-only";
   readonly source: string;
 }
 
@@ -49,106 +57,14 @@ export interface Collected {
   readonly items: ReadonlyMap<string, ItemFacts>;
 }
 
-/** The candidates by key: the Q-id, or `lang:title` for a Wikipedia target without an item. */
-type Merged = Map<string, { name: string; wikidataId: string | null; refs: SourceRef[] }>;
-
-const pageKey = (lang: WikiLang, title: string) => `${lang}:${title}`;
-
-/** The Wikidata item of each Wikipedia target (English and German articles), keyed by `lang:title`. */
-async function articleIdsOf(
-  client: FeedClient,
-  pages: readonly ReadPage[],
-): Promise<Map<string, string>> {
-  const articleIds = new Map<string, string>();
-  for (const lang of ["en", "de"] as const) {
-    const titles = pages.filter((p) => p.lang === lang).flatMap((p) => p.targets);
-    for (const [title, id] of await articleItemIds(client, lang, titles)) {
-      articleIds.set(pageKey(lang, title), id);
-    }
-  }
-  return articleIds;
-}
-
-/** The name and Q-id a candidate starts with, when its first reference arrives. */
-interface Seed {
-  readonly name: string;
-  readonly wikidataId: string | null;
-}
-
-/** Adds one reference to a candidate; the same URL is kept once, so a source is never cited twice. */
-function addRef(merged: Merged, key: string, seed: Seed, ref: SourceRef): void {
-  const entry = merged.get(key) ?? { ...seed, refs: [] };
-  if (!entry.refs.some((kept) => kept.url === ref.url)) entry.refs.push(ref);
-  merged.set(key, entry);
-}
-
-const wikidataRef = (facts: ItemFacts): SourceRef => ({
-  feed: "wikidata",
-  title: facts.id,
-  url: facts.url,
-  license: WIKIDATA_LICENSE,
-  retrievedAt: facts.retrievedAt,
-});
-
-const articleRef = (page: ReadPage, title: string): SourceRef => ({
-  feed: "wikipedia",
-  title,
-  url: articleUrl(page.lang, title),
-  license: WIKIPEDIA_LICENSE,
-  retrievedAt: page.retrievedAt,
-});
-
-/** The houseplant items; an item without a taxon name is skipped and reported, never dropped silently (P-10). */
-function mergeItems(
-  ids: readonly string[],
-  items: ReadonlyMap<string, ItemFacts>,
-  merged: Merged,
-  skipped: CollectSkip[],
-): void {
-  for (const id of ids) {
-    const facts = items.get(id);
-    if (!facts?.taxonName) {
-      skipped.push({ name: id, reason: "no-latin-name", source: "wikidata" });
-      continue;
-    }
-    addRef(merged, id, { name: facts.taxonName, wikidataId: id }, wikidataRef(facts));
-  }
-}
-
-/** The Wikipedia targets: a target whose article is an item with a taxon name joins that item, the rest keep their title. */
-function mergeTargets(
-  pages: readonly ReadPage[],
-  articleIds: ReadonlyMap<string, string>,
-  items: ReadonlyMap<string, ItemFacts>,
-  merged: Merged,
-): void {
-  for (const page of pages) {
-    for (const title of page.targets) {
-      const id = articleIds.get(pageKey(page.lang, title));
-      const facts = id ? items.get(id) : undefined;
-      const ref = articleRef(page, title);
-      if (facts?.taxonName) {
-        const seed = { name: facts.taxonName, wikidataId: facts.id };
-        addRef(merged, facts.id, seed, wikidataRef(facts));
-        addRef(merged, facts.id, seed, ref);
-      } else {
-        addRef(
-          merged,
-          id ?? pageKey(page.lang, title),
-          { name: title, wikidataId: id ?? null },
-          ref,
-        );
-      }
-    }
-  }
-}
-
 const listSummary = (page: ReadPage): ListPage => ({
   lang: page.lang,
   title: page.title,
   url: page.url,
   retrievedAt: page.retrievedAt,
   links: page.targets.length,
+  role: page.role,
+  kind: page.kind,
 });
 
 /** Runs stage 1. `limit` keeps the first candidates only (a smoke run); the default keeps all. */
@@ -163,11 +79,10 @@ export async function collect(
   const items = await itemFacts(client, [...houseplantIds, ...articleIds.values()]);
 
   const merged: Merged = new Map();
-  const skipped: CollectSkip[] = [];
-  mergeItems(houseplantIds, items, merged, skipped);
+  const skipped = mergeItems(houseplantIds, items, merged, listingOfHouseplant(houseplant));
   mergeTargets(pages, articleIds, items, merged);
 
-  const candidates = [...merged.values()];
+  const candidates = applyScope(merged, skipped);
   const cultivarPages = await readCategoryPages(client, CULTIVAR_CATEGORY_PAGES);
   return {
     candidates: options.limit === undefined ? candidates : candidates.slice(0, options.limit),

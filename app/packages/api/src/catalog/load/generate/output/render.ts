@@ -1,5 +1,5 @@
-// Stage 6, output (TE-12, #2967): the normalized catalog (JSON, schema catalog-normalized/1) and the report (JSON, and a short
-// markdown for reading). Both are written as text; the writer of the seed file (#2968) reads the normalized catalog.
+// Stage 6, output (TE-12, #2967): the normalized catalog (JSON, schema catalog-normalized/1) and the report (JSON; the markdown
+// for reading is in render-markdown.ts). Both are written as text; the writer of the seed file (#2968) reads the normalized catalog.
 import type { Collected, CollectSkip, ListPage } from "../collect/collect.ts";
 import type { ItemRef } from "../collect/wikidata.ts";
 import type { MatchRun, Skip } from "../resolve/match.ts";
@@ -11,6 +11,8 @@ import type {
   SpeciesRow,
   StartDuplicate,
 } from "../rows/row-types.ts";
+import { countBy, familyBySource, speciesByListing, weakLinks } from "./report-counts.ts";
+import type { FamilyBySource, WeakLink } from "./report-counts.ts";
 
 export const NORMALIZED_SCHEMA = "catalog-normalized/1";
 export const REPORT_SCHEMA = "catalog-generate-report/1";
@@ -46,7 +48,12 @@ export interface GenerateReport {
   readonly skipped: readonly Skip[];
   readonly unresolved: readonly string[];
   readonly collectSkipped: readonly CollectSkip[];
+  readonly collectSkippedByReason: Readonly<Record<string, number>>;
   readonly cultivarSkippedByReason: Readonly<Record<string, number>>;
+  readonly cultivarsByLink: Readonly<Record<string, number>>;
+  readonly weakLinks: readonly WeakLink[];
+  readonly familyBySource: FamilyBySource;
+  readonly speciesByListing: Readonly<Record<string, number>>;
   readonly synonymsFolded: readonly FoldRecord[];
   readonly duplicatesOfStart: readonly StartDuplicate[];
   readonly cultivarUnlinked: readonly string[];
@@ -61,12 +68,6 @@ export interface ReportInput {
   readonly cultivars: CultivarRun;
   readonly deduped: Deduped;
 }
-
-const countBy = <T>(items: readonly T[], key: (t: T) => string): Record<string, number> => {
-  const out: Record<string, number> = {};
-  for (const item of items) out[key(item)] = (out[key(item)] ?? 0) + 1;
-  return out;
-};
 
 export function normalizedCatalog(input: ReportInput): NormalizedCatalog {
   return {
@@ -103,75 +104,14 @@ export function buildReport(input: ReportInput): GenerateReport {
     skipped: match.skipped,
     unresolved: match.skipped.filter((s) => s.reason === "unresolved").map((s) => s.candidate),
     collectSkipped: collected.skipped,
+    collectSkippedByReason: countBy(collected.skipped, (s) => s.reason),
     cultivarSkippedByReason: countBy(cultivars.skipped, (s) => s.reason),
+    cultivarsByLink: countBy(deduped.cultivars, (c) => c.link),
+    weakLinks: weakLinks(deduped.cultivars, deduped.species),
+    familyBySource: familyBySource(deduped.species),
+    speciesByListing: speciesByListing(deduped.species),
     synonymsFolded: deduped.folded,
     duplicatesOfStart: deduped.duplicatesOfStart,
     cultivarUnlinked: deduped.cultivarUnlinked,
   };
-}
-
-const row = (label: string, value: number | string): string => `| ${label} | ${value} |`;
-
-const reasonTable = (counts: Readonly<Record<string, number>>): string[] =>
-  Object.entries(counts)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([reason, n]) => row(reason, n));
-
-/** The report for reading: counts, the skipped names with their reasons, the folds and the start-list duplicates. */
-export function renderMarkdown(report: GenerateReport): string {
-  const c = report.counts;
-  const lines = [
-    `# Catalog generation report (${report.schema})`,
-    "",
-    `Generated: ${report.generatedAt}. Houseplant item: ${report.houseplant.id} (${report.houseplant.url}).`,
-    "",
-    "## Counts",
-    "",
-    "| Count | Value |",
-    "| --- | --- |",
-    row("candidates", c.candidates),
-    row("collect skipped (no Latin name)", c.collectSkipped),
-    row("matched by GBIF (accepted species)", c.matched),
-    row("species rows", c.speciesRows),
-    row("synonyms folded (same GBIF key)", c.synonymsFolded),
-    row("folded by same name key", c.sameNameKeyFolded),
-    row("duplicates of the start list", c.duplicatesOfStart),
-    row("start list names (GBIF matched)", `${c.startListNames} (${c.startListMatched})`),
-    row("cultivar items examined", c.cultivarsExamined),
-    row("cultivar rows", c.cultivarRows),
-    row("cultivars folded", c.cultivarFolded),
-    row("cultivars without a species in the output", c.cultivarUnlinked),
-    "",
-    "## Skipped candidates by reason",
-    "",
-    "| Reason | Count |",
-    "| --- | --- |",
-    ...reasonTable(report.skippedByReason),
-    "",
-    "## Cultivar items skipped by reason",
-    "",
-    "| Reason | Count |",
-    "| --- | --- |",
-    ...reasonTable(report.cultivarSkippedByReason),
-    "",
-    `## Unresolved names (${report.unresolved.length})`,
-    "",
-    ...report.unresolved.map((name) => `- ${name}`),
-    "",
-    `## Synonyms folded (${report.synonymsFolded.length})`,
-    "",
-    ...report.synonymsFolded.map((f) => `- ${f.folded} -> ${f.target} (${f.reason})`),
-    "",
-    `## Duplicates of the start list (${report.duplicatesOfStart.length})`,
-    "",
-    ...report.duplicatesOfStart.map(
-      (d) => `- ${d.name} (${d.via}; candidates: ${d.candidates.join(", ")})`,
-    ),
-    "",
-    "## Lists read",
-    "",
-    ...report.lists.map((l) => `- ${l.lang}:${l.title} (${l.links} links, ${l.url})`),
-    "",
-  ];
-  return lines.join("\n");
 }

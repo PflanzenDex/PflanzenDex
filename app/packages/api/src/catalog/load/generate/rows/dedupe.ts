@@ -6,6 +6,8 @@ import { normalize } from "@pflanzendex/core";
 import { nameKey } from "../identity.ts";
 import type { NameParts } from "../identity.ts";
 import type { SourceRef } from "../collect/collect.ts";
+import { listingKey } from "../collect/listing.ts";
+import type { Listing } from "../collect/listing.ts";
 import type { CultivarRow } from "../resolve/cultivars.ts";
 import type { Cited } from "../resolve/names.ts";
 import { GBIF_LICENSE } from "../resolve/match.ts";
@@ -76,6 +78,22 @@ function orderedMembers(members: readonly Enriched[], canonical: string): Enrich
   return primary ? [primary, ...members.filter((m) => m !== primary)] : [...members];
 }
 
+/** The collect sources of the members, each listing once: a species folded from several candidates keeps all of them. */
+function listingsOf(members: readonly Enriched[]): Listing[] {
+  const out = new Map<string, Listing>();
+  for (const m of members) {
+    for (const l of m.matched.candidate.listedBy) {
+      if (!out.has(listingKey(l))) out.set(listingKey(l), l);
+    }
+  }
+  return [...out.values()];
+}
+
+/** The collect sources of each matched species by its GBIF key (the cultivars of a species take them). */
+function listedByKey(species: readonly Enriched[]): Map<number, Listing[]> {
+  return new Map([...groupByGbifKey(species)].map(([key, members]) => [key, listingsOf(members)]));
+}
+
 /** How a group is already held by the start list, or `null` when it is new. */
 function startVia(gbifKey: number, key: string, start: StartKeys): StartDuplicate["via"] | null {
   if (start.gbifKeys.has(gbifKey)) return "gbif-key";
@@ -129,6 +147,7 @@ function addGroup(
     en: firstOf(ordered, (e) => e.names.en),
     sources: sourcesOf(ordered, canonical),
     synonyms,
+    listedBy: listingsOf(ordered),
   });
 }
 
@@ -148,7 +167,12 @@ export function dedupe(input: {
   for (const [gbifKey, members] of groupByGbifKey(input.species)) {
     addGroup(state, gbifKey, members, input.start);
   }
-  const cultivars = dedupeCultivars(input.cultivars, state.gbifKeysOut, input.start);
+  const cultivars = dedupeCultivars(
+    input.cultivars,
+    state.gbifKeysOut,
+    input.start,
+    listedByKey(input.species),
+  );
   return {
     species: state.species,
     cultivars: cultivars.cultivars,

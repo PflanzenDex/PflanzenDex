@@ -6,7 +6,7 @@ import { FeedError } from "../source/client.ts";
 import { fakeFeed } from "../source/fake-feed.ts";
 import { FUZZY_MIN_CONFIDENCE, resolveAll, resolveName } from "./match.ts";
 
-const candidate = (name: string): Candidate => ({ name, wikidataId: null, refs: [] });
+const candidate = (name: string): Candidate => ({ name, wikidataId: null, refs: [], listedBy: [] });
 
 const species = (over: Record<string, unknown>) => ({
   usageKey: 2868241,

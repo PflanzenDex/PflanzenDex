@@ -35,7 +35,7 @@ const gbifRecord = (key: number, canonical: string): GbifRecord => ({
 
 /** A matched species: the candidate name as its source gives it, the accepted name and key as GBIF gives them. */
 function matched(candidate: string, accepted: string, key: number): Matched {
-  const c: Candidate = { name: candidate, wikidataId: null, refs: [] };
+  const c: Candidate = { name: candidate, wikidataId: null, refs: [], listedBy: [] };
   return {
     candidate: c,
     parts: partsOf(accepted),
@@ -64,6 +64,7 @@ function cultivar(name: string, speciesKey: number): CultivarRow {
       },
     ],
     marker: "Albo",
+    link: "wikidata",
   };
 }
 

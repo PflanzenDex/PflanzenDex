@@ -9,7 +9,8 @@ import { collect } from "./collect/collect.ts";
 import type { Candidate, Collected } from "./collect/collect.ts";
 import { readName } from "./identity.ts";
 import type { NameParts } from "./identity.ts";
-import { buildReport, normalizedCatalog, renderMarkdown } from "./output/render.ts";
+import { buildReport, normalizedCatalog } from "./output/render.ts";
+import { renderMarkdown } from "./output/render-markdown.ts";
 import { realDeps } from "./real-deps.ts";
 import { FeedError } from "./source/client.ts";
 import type { FeedClient } from "./source/client.ts";
@@ -129,14 +130,17 @@ async function generateInto(deps: GenerateDeps, parsed: GenerateOptions): Promis
   const generatedAt = deps.now().toISOString();
 
   const collected = await collect(client, { limit: parsed.limit });
+  const ornamentalOnly = collected.skipped.filter((s) => s.reason === "ornamental-only").length;
   deps.out(
-    `collect: ${collected.candidates.length} candidates, ${collected.skipped.length} without a Latin name`,
+    `collect: ${collected.candidates.length} candidates, ${collected.skipped.length - ornamentalOnly} without a Latin name, ` +
+      `${ornamentalOnly} listed only by an ornamental-plant source (not kept)`,
   );
 
   const startCandidates: Candidate[] = START_SPECIES.map((s) => ({
     name: s.latin,
     wikidataId: null,
     refs: [],
+    listedBy: [],
   }));
   const startMatch = await resolveAll(client, startCandidates);
   const starts = startKeys(
@@ -150,7 +154,7 @@ async function generateInto(deps: GenerateDeps, parsed: GenerateOptions): Promis
   const match = await resolveAll(client, collected.candidates);
   deps.out(`match: ${match.matched.length} accepted, ${match.skipped.length} skipped`);
 
-  const families = createFamilyNames(client, generatedAt);
+  const families = createFamilyNames(client);
   const enriched: Enriched[] = [];
   for (const m of match.matched) {
     enriched.push({ matched: m, names: await namesFor(m, collected.items, families) });

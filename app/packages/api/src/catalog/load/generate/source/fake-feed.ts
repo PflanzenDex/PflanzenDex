@@ -49,6 +49,8 @@ export function wikidataEntity(
     readonly labels?: Readonly<Record<string, string>>;
     readonly descriptions?: Readonly<Record<string, string>>;
     readonly sitelinks?: Readonly<Record<string, string>>;
+    /** German taxon common names (P1843, monolingual text in de). */
+    readonly commonDe?: readonly string[];
   },
 ) {
   const texts = (m: Readonly<Record<string, string>> = {}) =>
@@ -64,6 +66,13 @@ export function wikidataEntity(
       ...(facts.taxon ? { P225: [{ mainsnak: { datavalue: { value: facts.taxon } } }] } : {}),
       ...(facts.instanceOf
         ? { P31: [{ mainsnak: { datavalue: { value: { id: facts.instanceOf } } } }] }
+        : {}),
+      ...(facts.commonDe
+        ? {
+            P1843: facts.commonDe.map((text) => ({
+              mainsnak: { datavalue: { value: { text, language: "de" } } },
+            })),
+          }
         : {}),
     },
   };

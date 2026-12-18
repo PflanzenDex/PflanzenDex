@@ -1,7 +1,8 @@
 // Stage 3, names (TE-12, #2967, US-POK-02): the German and English common name and the German family name.
 // Every value keeps the source it cites (URL, licence, retrieval time). A value without a citable source stays null (P-08).
+// The family name comes from open sources only: the German label or the German taxon common name (P1843) of the family
+// item (Wikidata, CC0), else the German article title of that item (de Wikipedia, CC BY-SA 4.0).
 import { normalize } from "@pflanzendex/core";
-import { START_SPECIES } from "../../start-species.ts";
 import { WIKIDATA_LICENSE, itemFacts, searchItemIds } from "../collect/wikidata.ts";
 import type { ItemFacts } from "../collect/wikidata.ts";
 import { WIKIPEDIA_LICENSE, articleUrl } from "../collect/wikipedia.ts";
@@ -9,10 +10,10 @@ import type { WikiLang } from "../collect/wikipedia.ts";
 import type { FeedClient } from "../source/client.ts";
 import type { Matched } from "./match.ts";
 
-/** A value and the source it cites. The start list is a project file: it has no licence of its own and no retrieval time. */
+/** A value and the source it cites: the feed, the page or item address, its licence and the time it was read. */
 export interface Cited {
   readonly value: string;
-  readonly feed: "wikidata" | "wikipedia" | "start-list" | "gbif";
+  readonly feed: "wikidata" | "wikipedia" | "gbif";
   readonly url: string;
   readonly license: string | null;
   readonly retrievedAt: string | null;
@@ -22,16 +23,6 @@ export interface RowNames {
   readonly de: Cited | null;
   readonly en: Cited | null;
   readonly familyDe: Cited | null;
-}
-
-/** The start list is cited by its file on the dev branch; its licence is the repo's (LICENSE: all rights reserved). */
-const START_LIST_URL =
-  "https://github.com/PflanzenDex/PflanzenDex/blob/dev/app/packages/api/src/catalog/load/start-species.ts";
-const START_LIST_LICENSE = "All rights reserved (PflanzenDex LICENSE)";
-
-const START_FAMILIES = new Map<string, string>();
-for (const row of START_SPECIES) {
-  if (row.familyGerman) START_FAMILIES.set(row.familyLatin, row.familyGerman);
 }
 
 /**
@@ -84,46 +75,56 @@ export interface FamilyNames {
   germanFor(latinFamily: string | null): Promise<Cited | null>;
 }
 
-/**
- * The German family name: the start-list table first, then a Wikidata item whose taxon name is exactly the family. The
- * start list is cited as read at `retrievedAt`, the time of the run (P-08).
- */
-export function createFamilyNames(client: FeedClient, retrievedAt: string): FamilyNames {
+/** The German family name of each Latin family of this run, read once per family (the cache lasts the run). */
+export function createFamilyNames(client: FeedClient): FamilyNames {
   const known = new Map<string, Cited | null>();
   return {
     async germanFor(latinFamily) {
       if (latinFamily === null) return null;
       const cached = known.get(latinFamily);
       if (cached !== undefined) return cached;
-      const found = await lookupFamily(client, latinFamily, retrievedAt);
+      const found = await lookupFamily(client, latinFamily);
       known.set(latinFamily, found);
       return found;
     },
   };
 }
 
-async function lookupFamily(
-  client: FeedClient,
-  latinFamily: string,
-  retrievedAt: string,
-): Promise<Cited | null> {
-  const listed = START_FAMILIES.get(latinFamily);
-  if (listed) {
-    return {
-      value: listed,
-      feed: "start-list",
-      url: START_LIST_URL,
-      license: START_LIST_LICENSE,
-      retrievedAt,
-    };
-  }
+/** The German label or the German taxon common name (P1843) of a family item, cited to the item (Wikidata, CC0). */
+function wikidataFamilyName(item: ItemFacts, latinFamily: string): Cited | null {
+  const label = item.labels.de;
+  if (label && isCommonName(label, [latinFamily])) return wikidataCite(label.trim(), item);
+  const common = item.commonNamesDe.find((name) => isCommonName(name, [latinFamily]));
+  return common ? wikidataCite(common.trim(), item) : null;
+}
+
+/** The German article title of a family item (de Wikipedia, CC BY-SA 4.0), cited with its address and the read time. */
+function articleFamilyName(item: ItemFacts, latinFamily: string): Cited | null {
+  const title = item.sitelinks.dewiki;
+  if (!title || !isCommonName(title, [latinFamily])) return null;
+  return {
+    value: title,
+    feed: "wikipedia",
+    url: articleUrl("de", title),
+    license: WIKIPEDIA_LICENSE,
+    retrievedAt: item.retrievedAt,
+  };
+}
+
+/** The family items whose taxon name is exactly the family; Wikidata names are tried first, then the German articles. */
+async function lookupFamily(client: FeedClient, latinFamily: string): Promise<Cited | null> {
   const ids = await searchItemIds(client, latinFamily);
   const items = await itemFacts(client, ids);
-  for (const id of ids) {
-    const item = items.get(id);
-    if (!item || item.taxonName !== latinFamily) continue;
-    const label = item.labels.de;
-    if (label && isCommonName(label, [latinFamily])) return wikidataCite(label.trim(), item);
+  const families = ids
+    .map((id) => items.get(id))
+    .filter((item): item is ItemFacts => item !== undefined && item.taxonName === latinFamily);
+  for (const item of families) {
+    const named = wikidataFamilyName(item, latinFamily);
+    if (named) return named;
+  }
+  for (const item of families) {
+    const named = articleFamilyName(item, latinFamily);
+    if (named) return named;
   }
   return null;
 }

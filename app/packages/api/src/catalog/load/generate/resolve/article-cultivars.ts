@@ -11,7 +11,13 @@ import { readName, speciesText } from "../identity.ts";
 import type { FeedClient } from "../source/client.ts";
 import { isCultivarName, markedQuotes } from "./article-quotes.ts";
 import { VARIEGATION_MARKER } from "./cultivars.ts";
-import type { CultivarRow, CultivarRun, CultivarSkip, CultivarSkipReason } from "./cultivars.ts";
+import type {
+  CultivarLink,
+  CultivarRow,
+  CultivarRun,
+  CultivarSkip,
+  CultivarSkipReason,
+} from "./cultivars.ts";
 import type { Matched } from "./match.ts";
 
 const WIKIPEDIA = "wikipedia";
@@ -27,18 +33,22 @@ interface Accumulator {
   readonly skipped: CultivarSkip[];
 }
 
+/** Where a cultivar name was read: its variegation marker, the article and how the name ties to its species. */
+interface Via {
+  readonly marker: string;
+  readonly article: ArticleRead;
+  readonly link: CultivarLink;
+}
+
 /** The cultivar row of a name under a matched species, or the reason it is not one; the source is the article. */
-function cultivarRow(
-  name: string,
-  species: Matched,
-  marker: string,
-  article: ArticleRead,
-): CultivarRow | CultivarSkipReason {
+function cultivarRow(name: string, species: Matched, via: Via): CultivarRow | CultivarSkipReason {
+  const { marker, article, link } = via;
   const reading = readName(name);
   if (reading.kind !== "name" || !reading.parts.cultivar) return "not-cultivar-name";
   return {
     name: reading.display,
     parts: reading.parts,
+    link,
     speciesKey: species.gbif.key,
     wikidataId: null,
     de: null,
@@ -107,7 +117,7 @@ async function fromSpeciesArticles(
         const verdict = quote.otherSpecies
           ? "other-species-named"
           : isCultivarName(quote.quote)
-            ? cultivarRow(name, m, quote.marker, article)
+            ? cultivarRow(name, m, { marker: quote.marker, article, link: "species-article" })
             : "not-cultivar-name";
         keep(verdict, quote.quote, id, run);
       }
@@ -146,7 +156,9 @@ async function fromCultivarPages(
       examined++;
       const marker = VARIEGATION_MARKER.exec(article.text)?.[0];
       const verdict =
-        marker === undefined ? "not-variegated" : cultivarRow(title, species, marker, article);
+        marker === undefined
+          ? "not-variegated"
+          : cultivarRow(title, species, { marker, article, link: "cultivar-page" });
       keep(verdict, title, id, run);
     }
   }
@@ -161,7 +173,8 @@ export async function resolveArticleCultivars(
 ): Promise<CultivarRun> {
   const read = articleReader(client);
   const run: Accumulator = { cultivars: [], skipped: [] };
-  const fromSpecies = await fromSpeciesArticles(read, matched, run);
+  // The cultivar pages first: when a name is both on a page and in a species article, the stronger link is the one kept.
   const fromCategory = await fromCultivarPages(read, matched, cultivarPages, run);
+  const fromSpecies = await fromSpeciesArticles(read, matched, run);
   return { cultivars: run.cultivars, skipped: run.skipped, examined: fromSpecies + fromCategory };
 }

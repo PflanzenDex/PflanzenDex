@@ -17,6 +17,7 @@ const item = (over: Partial<ItemFacts>): ItemFacts => ({
   retrievedAt: FAKE_RETRIEVED_AT,
   taxonName: "Monstera deliciosa",
   instanceOf: [],
+  commonNamesDe: [],
   labels: {},
   descriptions: {},
   sitelinks: {},
@@ -79,22 +80,7 @@ describe("US-POK-02 common names", () => {
 });
 
 describe("US-POK-02 German family names", () => {
-  const READ_AT = "2026-12-18T10:00:00.000Z";
-
-  it("takes the German family name from the start list without a request, cited by its file, its licence and the run's time (US-POK-02, P-08)", async () => {
-    const feed = routedFeed(() => undefined);
-    const got = await createFamilyNames(feed, READ_AT).germanFor("Asparagaceae");
-    expect(got).toEqual({
-      value: "Spargelgewächse",
-      feed: "start-list",
-      url: "https://github.com/PflanzenDex/PflanzenDex/blob/dev/app/packages/api/src/catalog/load/start-species.ts",
-      license: "All rights reserved (PflanzenDex LICENSE)",
-      retrievedAt: READ_AT,
-    });
-    expect(feed.requested).toEqual([]);
-  });
-
-  it("takes the German label of the Wikidata item whose taxon name is exactly the family, once per family", async () => {
+  it("takes the German label of the Wikidata item whose taxon name is exactly the family, once per family (P-08)", async () => {
     const feed = routedFeed(
       wikidataRoute(
         { Testaceae: ["Q7001"] },
@@ -103,24 +89,84 @@ describe("US-POK-02 German family names", () => {
         },
       ),
     );
-    const families = createFamilyNames(feed, READ_AT);
-    expect(await families.germanFor("Testaceae")).toMatchObject({
+    const families = createFamilyNames(feed);
+    expect(await families.germanFor("Testaceae")).toEqual({
       value: "Testgewächse",
       feed: "wikidata",
+      url: "https://www.wikidata.org/wiki/Q7001",
+      license: "CC0-1.0",
+      retrievedAt: FAKE_RETRIEVED_AT,
     });
     const asked = feed.requested.length;
     expect(await families.germanFor("Testaceae")).toMatchObject({ value: "Testgewächse" });
     expect(feed.requested.length).toBe(asked);
   });
 
-  it("gives null when no item carries the exact family name, and when the row has no family", async () => {
+  it("takes the German taxon common name (P1843) when the family item has no German label (US-POK-02, P-08)", async () => {
+    const feed = routedFeed(
+      wikidataRoute(
+        { Testaceae: ["Q7003"] },
+        {
+          Q7003: wikidataEntity("Q7003", {
+            taxon: "Testaceae",
+            labels: { en: "Test family" },
+            commonDe: ["Testgewächse"],
+          }),
+        },
+      ),
+    );
+    expect(await createFamilyNames(feed).germanFor("Testaceae")).toMatchObject({
+      value: "Testgewächse",
+      feed: "wikidata",
+      license: "CC0-1.0",
+    });
+  });
+
+  it("takes the German article title of the family item when no Wikidata German name exists, cited with its URL and licence (US-POK-02, P-08)", async () => {
+    const feed = routedFeed(
+      wikidataRoute(
+        { Testaceae: ["Q7004"] },
+        {
+          Q7004: wikidataEntity("Q7004", {
+            taxon: "Testaceae",
+            sitelinks: { dewiki: "Testgewächse" },
+          }),
+        },
+      ),
+    );
+    expect(await createFamilyNames(feed).germanFor("Testaceae")).toEqual({
+      value: "Testgewächse",
+      feed: "wikipedia",
+      url: "https://de.wikipedia.org/wiki/Testgew%C3%A4chse",
+      license: "CC-BY-SA-4.0",
+      retrievedAt: FAKE_RETRIEVED_AT,
+    });
+  });
+
+  it("prefers a Wikidata German name of any matching item over a German article title (P-08)", async () => {
+    const feed = routedFeed(
+      wikidataRoute(
+        { Testaceae: ["Q7005", "Q7006"] },
+        {
+          Q7005: wikidataEntity("Q7005", { taxon: "Testaceae", sitelinks: { dewiki: "Artikel" } }),
+          Q7006: wikidataEntity("Q7006", { taxon: "Testaceae", labels: { de: "Testgewächse" } }),
+        },
+      ),
+    );
+    expect(await createFamilyNames(feed).germanFor("Testaceae")).toMatchObject({
+      value: "Testgewächse",
+      feed: "wikidata",
+    });
+  });
+
+  it("gives null when no open source names the family in German, and when the row has no family (P-08)", async () => {
     const feed = routedFeed(
       wikidataRoute(
         { Testaceae: ["Q7002"] },
         { Q7002: wikidataEntity("Q7002", { taxon: "Testaceaeus", labels: { de: "Irgendwas" } }) },
       ),
     );
-    const families = createFamilyNames(feed, READ_AT);
+    const families = createFamilyNames(feed);
     expect(await families.germanFor("Testaceae")).toBeNull();
     expect(await families.germanFor(null)).toBeNull();
   });

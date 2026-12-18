@@ -1,16 +1,22 @@
 // Stage 1, lists (TE-12, #2967): the houseplant list pages, named directly and found by search, read for their links.
-// Each link is a target; collect.ts merges the targets with the Wikidata items.
+// Each link is a target; collect.ts merges the targets with the Wikidata items. Every page has a role: only a houseplant
+// page keeps a candidate alone (collect.ts, the scope rule).
 import type { FeedClient } from "../source/client.ts";
 import { listLinks, searchTitles } from "./wikipedia.ts";
 import type { WikiLang } from "./wikipedia.ts";
 
+/** The scope of a source: a houseplant source keeps its candidates; an ornamental-plant source alone does not. */
+export type Role = "houseplant" | "ornamental";
+
 interface ListSpec {
   readonly lang: WikiLang;
   readonly title: string;
+  readonly role: Role;
 }
 
 /** A list page as read: its address, the time of the answer and the link targets. */
 export interface ReadPage extends ListSpec {
+  readonly kind: "list" | "category";
   readonly url: string;
   readonly retrievedAt: string;
   readonly targets: readonly string[];
@@ -18,9 +24,9 @@ export interface ReadPage extends ListSpec {
 
 /** Houseplant list pages named directly: the English article and the German lists of houseplants. */
 const LIST_PAGES: readonly ListSpec[] = [
-  { lang: "en", title: "Houseplant" },
-  { lang: "de", title: "Zimmerpflanze" },
-  { lang: "de", title: "Liste luftreinigender Pflanzen" },
+  { lang: "en", title: "Houseplant", role: "houseplant" },
+  { lang: "de", title: "Zimmerpflanze", role: "houseplant" },
+  { lang: "de", title: "Liste luftreinigender Pflanzen", role: "houseplant" },
 ];
 
 interface ListSearch {
@@ -46,7 +52,7 @@ export async function readListPages(client: FeedClient): Promise<ReadPage[]> {
   const found: ListSpec[] = [];
   for (const search of LIST_SEARCHES) {
     for (const title of await searchTitles(client, search.lang, search.term)) {
-      if (isListTitle(title)) found.push({ lang: search.lang, title });
+      if (isListTitle(title)) found.push({ lang: search.lang, title, role: "houseplant" });
     }
   }
   const specs = [...LIST_PAGES, ...found].filter(
@@ -55,7 +61,13 @@ export async function readListPages(client: FeedClient): Promise<ReadPage[]> {
   const pages: ReadPage[] = [];
   for (const spec of specs) {
     const read = await listLinks(client, spec.lang, spec.title);
-    pages.push({ ...spec, url: read.url, retrievedAt: read.retrievedAt, targets: read.targets });
+    pages.push({
+      ...spec,
+      kind: "list",
+      url: read.url,
+      retrievedAt: read.retrievedAt,
+      targets: read.targets,
+    });
   }
   return pages;
 }

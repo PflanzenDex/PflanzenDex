@@ -1,4 +1,6 @@
 // The rows of stage 5 (TE-12, #2967): the types that dedupe.ts and cultivar-rows.ts write and the output renders.
+import type { Listing } from "../collect/listing.ts";
+import type { CultivarLink } from "../resolve/cultivars.ts";
 import type { Cited, RowNames } from "../resolve/names.ts";
 import type { Matched } from "../resolve/match.ts";
 
@@ -26,6 +28,8 @@ export interface SpeciesRow {
   readonly sources: readonly Cited[];
   /** Candidate names of this species that GBIF folds into the accepted name (synonyms, spelling variants). */
   readonly synonyms: readonly string[];
+  /** The collect sources that list the species (lists, categories, Wikidata items), each with its role (the scope rule). */
+  readonly listedBy: readonly Listing[];
 }
 
 export interface CultivarOut {
@@ -39,6 +43,10 @@ export interface CultivarOut {
   readonly en: Cited | null;
   readonly sources: readonly Cited[];
   readonly marker: string;
+  /** How the cultivar is tied to its species (weak: "species-article"; see resolve/cultivars.ts). */
+  readonly link: CultivarLink;
+  /** The collect sources of its species: a cultivar enters the output only through a listed species. */
+  readonly listedBy: readonly Listing[];
 }
 
 export interface FoldRecord {

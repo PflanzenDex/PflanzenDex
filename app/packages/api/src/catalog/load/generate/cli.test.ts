@@ -132,7 +132,8 @@ const WIKITEXT: Readonly<Record<string, string>> = {
 const CATEGORY_MEMBERS: Readonly<Record<string, readonly string[]>> = {
   "en:Category:House plants": ["Monstera deliciosa"],
   "en:Category:Geophytic peperomias": [],
-  "en:Category:Ornamental plants": ["Sansevieria trifasciata"],
+  // A garden plant that only the ornamental category lists: the scope rule drops it (US-BES-12, P-10).
+  "en:Category:Ornamental plants": ["Sansevieria trifasciata", "Zantedeschia aethiopica"],
   "de:Kategorie:Zierpflanze": ["Efeutute"],
   "en:Category:Ornamental plant cultivars": [],
 };
@@ -264,11 +265,13 @@ describe("US-POK-02 one generator run over fixture answers", () => {
         name: "Haworthia fasciata",
         gbifKey: 5100002,
         family: "Asphodelaceae",
-        familyDe: expect.objectContaining({
+        familyDe: {
           value: "Affodillgewächse",
-          feed: "start-list",
+          feed: "wikidata",
+          url: "https://www.wikidata.org/wiki/Q7004",
+          license: "CC0-1.0",
           retrievedAt: FAKE_RETRIEVED_AT,
-        }),
+        },
         de: expect.objectContaining({ value: "Zebrahaworthie", feed: "wikidata" }),
         en: expect.objectContaining({ value: "Zebra haworthia", feed: "wikidata" }),
       }),
@@ -285,9 +288,11 @@ describe("US-POK-02 one generator run over fixture answers", () => {
       // The Wikidata item of the cultivar and the Monstera article, which the species articles read (US-VAR-01).
       cultivarsExamined: 2,
       cultivarRows: 1,
-      collectSkipped: 0,
+      collectSkipped: 1,
     });
+    expect(report.collectSkippedByReason).toEqual({ "ornamental-only": 1 });
     expect(report.skippedByReason).toEqual({ "higher-rank": 1 });
+    expect(report.familyBySource).toEqual({ wikidata: 1, wikipedia: 0, none: 0 });
     // Three named list pages, the four category pages (US-BES-12) and the cultivar category (US-VAR-01).
     expect(report.lists).toHaveLength(8);
     expect((report.duplicatesOfStart as { name: string }[]).map((d) => d.name)).toEqual([
@@ -316,6 +321,48 @@ describe("US-POK-02 one generator run over fixture answers", () => {
             url: "https://en.wikipedia.org/wiki/Monstera_deliciosa_'Albo_Variegata'",
           }),
         ],
+      }),
+    ]);
+  });
+
+  it("records every collect source of a row and keeps a candidate only with a houseplant source (US-BES-12, P-10)", async () => {
+    const h = harness(["--out", OUT, "--cache", CACHE]);
+    await runCatalogGenerate(h.deps);
+    const normalized = read(h.files, `${OUT}/catalog-normalized.json`);
+    expect(normalized.species).toEqual([
+      expect.objectContaining({
+        listedBy: [
+          expect.objectContaining({ role: "houseplant", kind: "wikidata", title: "Q3" }),
+          expect.objectContaining({ role: "houseplant", kind: "list", title: "Houseplant" }),
+        ],
+      }),
+    ]);
+    const report = read(h.files, `${OUT}/catalog-report.json`);
+    expect(report.collectSkipped).toEqual([
+      {
+        name: "Zantedeschia aethiopica",
+        reason: "ornamental-only",
+        source: "en:Category:Ornamental plants",
+      },
+    ]);
+    expect(report.speciesByListing).toMatchObject({ "houseplant en list: Houseplant": 1 });
+    expect(h.lines.join("\n")).toContain("1 listed only by an ornamental-plant source (not kept)");
+  });
+
+  it("gives a cultivar the link of its kind and the listing of its species (US-VAR-01, US-BES-12)", async () => {
+    const h = harness(["--out", OUT, "--cache", CACHE]);
+    await runCatalogGenerate(h.deps);
+    const normalized = read(h.files, `${OUT}/catalog-normalized.json`);
+    expect(normalized.cultivars).toEqual([
+      expect.objectContaining({
+        link: "wikidata",
+        listedBy: expect.arrayContaining([
+          expect.objectContaining({
+            role: "houseplant",
+            kind: "category",
+            title: "Category:House plants",
+          }),
+        ]),
       }),
     ]);
   });

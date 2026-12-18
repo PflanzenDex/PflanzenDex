@@ -30,9 +30,17 @@ export type CultivarSkipReason =
   | "not-variegated"
   | "other-species-named";
 
+/**
+ * How a cultivar is tied to its species: "wikidata" (its item's taxon name carries the species), "cultivar-page" (its own
+ * article title carries the species), "species-article" (a quoted name on a line of the species' article; the variegation
+ * marker is line-level, so this link is weak and reviewed).
+ */
+export type CultivarLink = "wikidata" | "cultivar-page" | "species-article";
+
 export interface CultivarRow {
   readonly name: string;
   readonly parts: NameParts;
+  readonly link: CultivarLink;
   /** The GBIF accepted usage key of the species this cultivar belongs to. */
   readonly speciesKey: number;
   /** The Wikidata item, or null for a cultivar that only a Wikipedia article names. */
@@ -107,6 +115,7 @@ function judge(
   return {
     name: reading.display,
     parts: reading.parts,
+    link: "wikidata",
     speciesKey: species.gbif.key,
     wikidataId: item.id,
     de: commonName(item, "de", latinNames),
