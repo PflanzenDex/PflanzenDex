@@ -1,6 +1,8 @@
 // US-BES-12, round 6 (#2968): builds the rows of V002 from the normalized catalog: the species of the pool, then the cultivars
 // that link to a species of the seeds or of the start list. Pure: no network and no file (the CLI reads and writes them).
 import { normalize } from "@pflanzendex/core";
+import { countBy } from "../output/report-counts.ts";
+import type { CultivarLink } from "../resolve/cultivars.ts";
 import type { CultivarOut, SpeciesRow } from "../rows/row-types.ts";
 import { FEED_WIKIPEDIA, citedSource, sourced } from "./seed-sources.ts";
 import type { SeedSource } from "./seed-sources.ts";
@@ -27,6 +29,8 @@ export interface SeedBuildInput {
 /** A cultivar name as the generator writes it: `Genus epithet 'Cultivar'`. */
 const CULTIVAR_NAME = /^(.+) '([^']+)'$/;
 const MAX_CULTIVAR_LENGTH = 60;
+/** The link of a weak cultivar: only a quoted line of its species' article names it (owner decision, 2026-12-18). */
+const WEAK_LINK: CultivarLink = "species-article";
 
 interface StartIndex {
   readonly latin: Set<string>;
@@ -104,7 +108,11 @@ function cultivarName(
   return { species, cultivar };
 }
 
-/** A cultivar is written only when its species is a row of the seeds or of the start list and its name is well formed. */
+/**
+ * A cultivar is written only when its species is a row of the seeds or of the start list, its name is well formed and it is
+ * not a weak link. A weak link is checked last, so its reason says that it is the only thing wrong with it; it does not
+ * take its name, so a later cultivar of the same name is still written.
+ */
 function cultivarOf(
   cv: CultivarOut,
   latinByGbif: ReadonlyMap<number, string>,
@@ -119,6 +127,7 @@ function cultivarOf(
     cv.sources.find((c) => c.feed === FEED_WIKIPEDIA && c.value === cv.name) ?? null,
   );
   if (!latinSource) return { name: cv.name, reason: "no-source" };
+  if (cv.link === WEAK_LINK) return { name: cv.name, reason: "weak-link" };
   taken.add(key);
   return cultivarRow(cv, name, latin, latinSource);
 }
@@ -177,6 +186,7 @@ function reportOf(
     synonyms: rows.reduce((total, r) => total + r.synonyms.length, 0),
     startDuplicates,
     dropped,
+    droppedByReason: countBy(dropped, (d) => d.reason),
     synonymsDropped,
   };
 }

@@ -728,27 +728,6 @@
       }
     },
     {
-      "kind": "cultivar",
-      "latin": "Aechmea chantinii 'Variegata'",
-      "species": "Aechmea chantinii",
-      "cultivar": "Variegata",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Aechmea_chantinii",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
       "kind": "species",
       "latin": "Aenhenrya rotundifolia",
       "species": null,
@@ -2048,48 +2027,6 @@
       }
     },
     {
-      "kind": "cultivar",
-      "latin": "Alocasia wentii 'Aline'",
-      "species": "Alocasia wentii",
-      "cultivar": "Aline",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Alocasia_wentii",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Alocasia wentii 'Victory'",
-      "species": "Alocasia wentii",
-      "cultivar": "Victory",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Alocasia_wentii",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
       "kind": "species",
       "latin": "Alocasia zebrina",
       "species": null,
@@ -2552,27 +2489,6 @@
         "familyGerman": {
           "source": "wikipedia",
           "url": "https://de.wikipedia.org/wiki/Affodillgew%C3%A4chse",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Aloe arborescens 'Variegata'",
-      "species": "Aloe arborescens",
-      "cultivar": "Variegata",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Aloe_arborescens",
           "license": "CC-BY-SA-4.0",
           "retrievedOn": "2026-12-18"
         }
@@ -9830,27 +9746,6 @@
       }
     },
     {
-      "kind": "cultivar",
-      "latin": "Aspidistra elatior 'Variegata'",
-      "species": "Aspidistra elatior",
-      "cultivar": "Variegata",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Aspidistra_elatior",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
       "kind": "species",
       "latin": "Asplenium antiquum",
       "species": null,
@@ -12890,27 +12785,6 @@
       }
     },
     {
-      "kind": "cultivar",
-      "latin": "Chlorophytum comosum 'Variegatum'",
-      "species": "Chlorophytum comosum",
-      "cultivar": "Variegatum",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Chlorophytum_comosum",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
       "kind": "species",
       "latin": "Chlorophytum orchidastrum",
       "species": null,
@@ -13230,90 +13104,6 @@
           "source": "wikidata",
           "url": "https://www.wikidata.org/wiki/Q25308",
           "license": "CC0-1.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Codiaeum variegatum 'Andreanum'",
-      "species": "Codiaeum variegatum",
-      "cultivar": "Andreanum",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Codiaeum_variegatum",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Codiaeum variegatum 'Aureo-maculatum'",
-      "species": "Codiaeum variegatum",
-      "cultivar": "Aureo-maculatum",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Codiaeum_variegatum",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Codiaeum variegatum 'Majesticum'",
-      "species": "Codiaeum variegatum",
-      "cultivar": "Majesticum",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Codiaeum_variegatum",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Codiaeum variegatum 'Spirale'",
-      "species": "Codiaeum variegatum",
-      "cultivar": "Spirale",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Codiaeum_variegatum",
-          "license": "CC-BY-SA-4.0",
           "retrievedOn": "2026-12-18"
         }
       }
@@ -13827,27 +13617,6 @@
           "source": "wikidata",
           "url": "https://www.wikidata.org/wiki/Q155938",
           "license": "CC0-1.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Crassula ovata 'Tricolor'",
-      "species": "Crassula ovata",
-      "cultivar": "Tricolor",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Crassula_ovata",
-          "license": "CC-BY-SA-4.0",
           "retrievedOn": "2026-12-18"
         }
       }
@@ -16361,132 +16130,6 @@
       }
     },
     {
-      "kind": "cultivar",
-      "latin": "Dracaena fragrans 'Compacta'",
-      "species": "Dracaena fragrans",
-      "cultivar": "Compacta",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Dracaena_fragrans",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Dracaena fragrans 'Janet Craig'",
-      "species": "Dracaena fragrans",
-      "cultivar": "Janet Craig",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Dracaena_fragrans",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Dracaena fragrans 'Lemon Lime'",
-      "species": "Dracaena fragrans",
-      "cultivar": "Lemon Lime",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Dracaena_fragrans",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Dracaena fragrans 'Massangeana'",
-      "species": "Dracaena fragrans",
-      "cultivar": "Massangeana",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Dracaena_fragrans",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Dracaena fragrans 'Warneckei'",
-      "species": "Dracaena fragrans",
-      "cultivar": "Warneckei",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Dracaena_fragrans",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Dracaena fragrans 'Warneckii'",
-      "species": "Dracaena fragrans",
-      "cultivar": "Warneckii",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Dracaena_fragrans",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
       "kind": "species",
       "latin": "Dracaena hyacinthoides",
       "species": null,
@@ -16682,27 +16325,6 @@
       }
     },
     {
-      "kind": "cultivar",
-      "latin": "Dracaena reflexa 'Variegata'",
-      "species": "Dracaena reflexa",
-      "cultivar": "Variegata",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Dracaena_reflexa",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
       "kind": "species",
       "latin": "Dracaena spathulata",
       "species": null,
@@ -16815,132 +16437,6 @@
           "source": "wikidata",
           "url": "https://www.wikidata.org/wiki/Q157167",
           "license": "CC0-1.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Dracaena trifasciata 'Compacta'",
-      "species": "Dracaena trifasciata",
-      "cultivar": "Compacta",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Dracaena_trifasciata",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Dracaena trifasciata 'Goldiana'",
-      "species": "Dracaena trifasciata",
-      "cultivar": "Goldiana",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Dracaena_trifasciata",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Dracaena trifasciata 'Hahnii'",
-      "species": "Dracaena trifasciata",
-      "cultivar": "Hahnii",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Dracaena_trifasciata",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Dracaena trifasciata 'Laurentii'",
-      "species": "Dracaena trifasciata",
-      "cultivar": "Laurentii",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Dracaena_trifasciata",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Dracaena trifasciata 'Silbersee'",
-      "species": "Dracaena trifasciata",
-      "cultivar": "Silbersee",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Dracaena_trifasciata",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Dracaena trifasciata 'Silver Hahnii'",
-      "species": "Dracaena trifasciata",
-      "cultivar": "Silver Hahnii",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Dracaena_trifasciata",
-          "license": "CC-BY-SA-4.0",
           "retrievedOn": "2026-12-18"
         }
       }
@@ -22286,195 +21782,6 @@
       }
     },
     {
-      "kind": "cultivar",
-      "latin": "Epipremnum aureum 'Global Green'",
-      "species": "Epipremnum aureum",
-      "cultivar": "Global Green",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Epipremnum_aureum",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Epipremnum aureum 'Golden'",
-      "species": "Epipremnum aureum",
-      "cultivar": "Golden",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Epipremnum_aureum",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Epipremnum aureum 'Jade'",
-      "species": "Epipremnum aureum",
-      "cultivar": "Jade",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Epipremnum_aureum",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Epipremnum aureum 'Jessenia'",
-      "species": "Epipremnum aureum",
-      "cultivar": "Jessenia",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Epipremnum_aureum",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Epipremnum aureum 'Manjula'",
-      "species": "Epipremnum aureum",
-      "cultivar": "Manjula",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Epipremnum_aureum",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Epipremnum aureum 'Marble Queen'",
-      "species": "Epipremnum aureum",
-      "cultivar": "Marble Queen",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Epipremnum_aureum",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Epipremnum aureum 'Neon'",
-      "species": "Epipremnum aureum",
-      "cultivar": "Neon",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Epipremnum_aureum",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Epipremnum aureum 'Njoy'",
-      "species": "Epipremnum aureum",
-      "cultivar": "Njoy",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Epipremnum_aureum",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Epipremnum aureum 'Shangri-La'",
-      "species": "Epipremnum aureum",
-      "cultivar": "Shangri-La",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Epipremnum_aureum",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
       "kind": "species",
       "latin": "Epipremnum pinnatum",
       "species": null,
@@ -23645,27 +22952,6 @@
       }
     },
     {
-      "kind": "cultivar",
-      "latin": "Euphorbia ammak 'Variegata'",
-      "species": "Euphorbia ammak",
-      "cultivar": "Variegata",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Euphorbia_ammak",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
       "kind": "species",
       "latin": "Euphorbia ampliphylla",
       "species": null,
@@ -24749,69 +24035,6 @@
       }
     },
     {
-      "kind": "cultivar",
-      "latin": "Fatsia japonica 'Spider'",
-      "species": "Fatsia japonica",
-      "cultivar": "Spider",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Fatsia_japonica",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Fatsia japonica 'Spider Web'",
-      "species": "Fatsia japonica",
-      "cultivar": "Spider Web",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Fatsia_japonica",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Fatsia japonica 'Variegata'",
-      "species": "Fatsia japonica",
-      "cultivar": "Variegata",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Fatsia_japonica",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
       "kind": "species",
       "latin": "Faucaria tigrina",
       "species": null,
@@ -24891,174 +24114,6 @@
           "source": "wikidata",
           "url": "https://www.wikidata.org/wiki/Q156579",
           "license": "CC0-1.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Ficus benjamina 'Danielle'",
-      "species": "Ficus benjamina",
-      "cultivar": "Danielle",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Ficus_benjamina",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Ficus benjamina 'Exotica'",
-      "species": "Ficus benjamina",
-      "cultivar": "Exotica",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Ficus_benjamina",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Ficus benjamina 'Golden King'",
-      "species": "Ficus benjamina",
-      "cultivar": "Golden King",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Ficus_benjamina",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Ficus benjamina 'Naomi'",
-      "species": "Ficus benjamina",
-      "cultivar": "Naomi",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Ficus_benjamina",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Ficus benjamina 'Starlight'",
-      "species": "Ficus benjamina",
-      "cultivar": "Starlight",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Ficus_benjamina",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Ficus elastica 'Robusta'",
-      "species": "Ficus elastica",
-      "cultivar": "Robusta",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Ficus_elastica",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Ficus pumila 'Snowflake'",
-      "species": "Ficus pumila",
-      "cultivar": "Snowflake",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Ficus_pumila",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Ficus pumila 'Variegata'",
-      "species": "Ficus pumila",
-      "cultivar": "Variegata",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Ficus_pumila",
-          "license": "CC-BY-SA-4.0",
           "retrievedOn": "2026-12-18"
         }
       }
@@ -26007,48 +25062,6 @@
           "source": "wikidata",
           "url": "https://www.wikidata.org/wiki/Q156529",
           "license": "CC0-1.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Hedera helix 'Glacier'",
-      "species": "Hedera helix",
-      "cultivar": "Glacier",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Hedera_helix",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Hedera helix 'Sagittifolia'",
-      "species": "Hedera helix",
-      "cultivar": "Sagittifolia",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Hedera_helix",
-          "license": "CC-BY-SA-4.0",
           "retrievedOn": "2026-12-18"
         }
       }
@@ -27417,48 +26430,6 @@
           "source": "wikidata",
           "url": "https://www.wikidata.org/wiki/Q48227",
           "license": "CC0-1.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Monstera adansonii 'Archipelago'",
-      "species": "Monstera adansonii",
-      "cultivar": "Archipelago",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Monstera_adansonii",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Monstera deliciosa 'Variegata'",
-      "species": "Monstera deliciosa",
-      "cultivar": "Variegata",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Monstera_deliciosa",
-          "license": "CC-BY-SA-4.0",
           "retrievedOn": "2026-12-18"
         }
       }
@@ -30117,27 +29088,6 @@
       }
     },
     {
-      "kind": "cultivar",
-      "latin": "Pteris cretica 'Albolineata'",
-      "species": "Pteris cretica",
-      "cultivar": "Albolineata",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Pteris_cretica",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
       "kind": "species",
       "latin": "Pteris parkeri",
       "species": null,
@@ -30633,111 +29583,6 @@
       }
     },
     {
-      "kind": "cultivar",
-      "latin": "Scindapsus pictus 'Jade Pothos'",
-      "species": "Scindapsus pictus",
-      "cultivar": "Jade Pothos",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Scindapsus_pictus",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Scindapsus pictus 'Jade Satin'",
-      "species": "Scindapsus pictus",
-      "cultivar": "Jade Satin",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Scindapsus_pictus",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Scindapsus pictus 'Jade Satin Aurea'",
-      "species": "Scindapsus pictus",
-      "cultivar": "Jade Satin Aurea",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Scindapsus_pictus",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Scindapsus pictus 'Jade Satin Green Form'",
-      "species": "Scindapsus pictus",
-      "cultivar": "Jade Satin Green Form",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Scindapsus_pictus",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Scindapsus pictus 'Jade Satin Marble'",
-      "species": "Scindapsus pictus",
-      "cultivar": "Jade Satin Marble",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Scindapsus_pictus",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
       "kind": "species",
       "latin": "Scindapsus treubii",
       "species": null,
@@ -30894,27 +29739,6 @@
       }
     },
     {
-      "kind": "cultivar",
-      "latin": "Senecio macroglossus 'Variegatus'",
-      "species": "Senecio macroglossus",
-      "cultivar": "Variegatus",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Senecio_macroglossus",
-          "license": "CC-BY-SA-4.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
       "kind": "species",
       "latin": "Sinningia muscicola",
       "species": null,
@@ -31000,27 +29824,6 @@
           "source": "wikidata",
           "url": "https://www.wikidata.org/wiki/Q156551",
           "license": "CC0-1.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Sparrmannia africana 'Variegata'",
-      "species": "Sparrmannia africana",
-      "cultivar": "Variegata",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://de.wikipedia.org/wiki/Kapl%C3%A4ndische_Zimmerlinde",
-          "license": "CC-BY-SA-4.0",
           "retrievedOn": "2026-12-18"
         }
       }
@@ -31891,27 +30694,6 @@
           "source": "wikidata",
           "url": "https://www.wikidata.org/wiki/Q156674",
           "license": "CC0-1.0",
-          "retrievedOn": "2026-12-18"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
-      "latin": "Tradescantia zebrina 'Danny Lee'",
-      "species": "Tradescantia zebrina",
-      "cultivar": "Danny Lee",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Tradescantia_zebrina",
-          "license": "CC-BY-SA-4.0",
           "retrievedOn": "2026-12-18"
         }
       }

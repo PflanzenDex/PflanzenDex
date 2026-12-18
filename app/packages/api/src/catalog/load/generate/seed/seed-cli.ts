@@ -9,7 +9,7 @@ import type { NormalizedCatalog } from "../output/render.ts";
 import { diskCache } from "../source/cache.ts";
 import { readSynonymRecords } from "./seed-cache.ts";
 import { buildSeedRows } from "./seed-rows.ts";
-import type { StartRow } from "./seed-model.ts";
+import type { SeedBuildReport, StartRow } from "./seed-model.ts";
 
 const SEED_FORMAT = 1;
 const JSON_INDENT = 2;
@@ -79,6 +79,14 @@ function parseStart(text: string): readonly StartRow[] {
   return file.rows;
 }
 
+/** The line the writer prints: the counts of the seed, and what it left out by reason (P-10, weak links included). */
+export function seedSummary(report: SeedBuildReport): string {
+  const { species, cultivars, synonyms, droppedByReason } = report;
+  const leftOut = Object.entries(droppedByReason).map(([reason, count]) => `${reason} ${count}`);
+  const left = leftOut.length > 0 ? leftOut.join(", ") : "none";
+  return `seed: ${species} species, ${cultivars} cultivars, ${synonyms} synonyms; left out: ${left}`;
+}
+
 /** Writes the seed file and the report, and returns the line to print. */
 export async function runSeedWrite(args: SeedArgs): Promise<string> {
   const catalog = parseNormalized(await readText(args.normalized));
@@ -95,8 +103,7 @@ export async function runSeedWrite(args: SeedArgs): Promise<string> {
     `${JSON.stringify({ format: SEED_FORMAT, rows: build.rows }, null, JSON_INDENT)}\n`,
   );
   await writeReport(args.report, `${JSON.stringify(build.report, null, JSON_INDENT)}\n`);
-  const { species, cultivars, synonyms } = build.report;
-  return `seed: ${species} species, ${cultivars} cultivars, ${synonyms} synonyms`;
+  return seedSummary(build.report);
 }
 
 // eslint-disable-next-line security/detect-non-literal-fs-filename -- argv[1] is compared with this file, never read

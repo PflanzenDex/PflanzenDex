@@ -39,7 +39,8 @@ function species(name: string, gbifKey: number, overrides: Partial<SpeciesRow> =
   };
 }
 
-function cultivar(name: string, speciesKey: number): CultivarOut {
+/** A cultivar that only the species article names (a weak link) unless `over` says otherwise. */
+function cultivar(name: string, speciesKey: number, over: Partial<CultivarOut> = {}): CultivarOut {
   const article: Cited = {
     value: name,
     feed: "wikipedia",
@@ -58,7 +59,20 @@ function cultivar(name: string, speciesKey: number): CultivarOut {
     marker: "Variegat",
     link: "species-article",
     listedBy: [],
+    ...over,
   };
+}
+
+/** A cultivar with its own Wikipedia article, so it is not a weak link. */
+function ownArticleCultivar(name: string, speciesKey: number): CultivarOut {
+  const own: Cited = {
+    value: name,
+    feed: "wikipedia",
+    url: "https://en.wikipedia.org/wiki/Fatsia_japonica_%27Variegata%27",
+    license: "CC-BY-SA-4.0",
+    retrievedAt: READ_AT,
+  };
+  return cultivar(name, speciesKey, { link: "cultivar-page", sources: [own] });
 }
 
 const FATSIA_START: StartRow = { latin: "Fatsia japonica", gbifAcceptedKey: FATSIA, synonyms: [] };
@@ -157,10 +171,10 @@ describe("US-BES-12 seed rows", () => {
     ]);
   });
 
-  it("US-BES-12: a cultivar links to a species of the start list by its GBIF key and keeps its Wikipedia source", () => {
+  it("US-BES-12: a cultivar with its own article links to a species of the start list by its GBIF key and keeps that source", () => {
     const build = buildSeedRows(
       input({
-        cultivars: [cultivar("Fatsia japonica 'Variegata'", FATSIA)],
+        cultivars: [ownArticleCultivar("Fatsia japonica 'Variegata'", FATSIA)],
         start: [FATSIA_START],
       }),
     );
@@ -180,13 +194,65 @@ describe("US-BES-12 seed rows", () => {
         sources: {
           latin: {
             source: "wikipedia",
-            url: "https://en.wikipedia.org/wiki/Fatsia_japonica",
+            url: "https://en.wikipedia.org/wiki/Fatsia_japonica_%27Variegata%27",
             license: "CC-BY-SA-4.0",
             retrievedOn: "2026-12-18",
           },
         },
       },
     ]);
+  });
+
+  it("US-VAR-01: a cultivar that only the species article names (a weak link) is left out with the reason weak-link, and its species row stays", () => {
+    const build = buildSeedRows(
+      input({
+        species: [species("Fatsia japonica", FATSIA)],
+        cultivars: [cultivar("Fatsia japonica 'Variegata'", FATSIA)],
+      }),
+    );
+    expect(build.rows.map((row) => row.latin)).toEqual(["Fatsia japonica"]);
+    expect(build.report.cultivars).toBe(0);
+    expect(build.report.dropped).toEqual([
+      { name: "Fatsia japonica 'Variegata'", reason: "weak-link" },
+    ]);
+  });
+
+  it("US-VAR-01: a weak-link cultivar does not block a later cultivar of the same name that has its own article", () => {
+    const build = buildSeedRows(
+      input({
+        species: [species("Fatsia japonica", FATSIA)],
+        cultivars: [
+          cultivar("Fatsia japonica 'Variegata'", FATSIA),
+          ownArticleCultivar("Fatsia japonica 'Variegata'", FATSIA),
+        ],
+      }),
+    );
+    expect(build.report.dropped).toEqual([
+      { name: "Fatsia japonica 'Variegata'", reason: "weak-link" },
+    ]);
+    expect(build.rows.map((row) => row.latin)).toEqual([
+      "Fatsia japonica",
+      "Fatsia japonica 'Variegata'",
+    ]);
+  });
+
+  it("US-VAR-01: the report counts each drop by its reason, so the weak links are counted apart from the other cultivars left out", () => {
+    const build = buildSeedRows(
+      input({
+        species: [species("Adenium obesum subsp. socotranum", 9)],
+        start: [FATSIA_START],
+        cultivars: [
+          cultivar("Fatsia japonica 'Variegata'", FATSIA),
+          cultivar("Fatsia japonica 'Spider'", FATSIA),
+          cultivar("Unknown 'Sort'", 4242),
+        ],
+      }),
+    );
+    expect(build.report.droppedByReason).toEqual({
+      "not-binomial": 1,
+      "weak-link": 2,
+      "species-not-in-seeds": 1,
+    });
   });
 
   it("US-BES-12: a cultivar whose species is in neither the pool nor the start list is left out with its reason", () => {
@@ -203,7 +269,7 @@ describe("US-BES-12 seed rows", () => {
     const build = buildSeedRows(
       input({
         species: [species("Zamia furfuracea", 5), species("Adenium obesum", ADENIUM)],
-        cultivars: [cultivar("Adenium obesum 'Triumph'", ADENIUM)],
+        cultivars: [ownArticleCultivar("Adenium obesum 'Triumph'", ADENIUM)],
       }),
     );
     expect(build.rows.map((row) => row.latin)).toEqual([

@@ -28,6 +28,10 @@ export interface StartRow {
   readonly synonyms: readonly string[];
 }
 
+/**
+ * Why a candidate is left out. "weak-link": a cultivar that only a line of its species' article names; the owner decided on
+ * 2026-12-18 that the seed leaves these out (the link is line-level, see resolve/cultivars.ts).
+ */
 export type DropReason =
   | "start-list"
   | "not-binomial"
@@ -35,7 +39,8 @@ export type DropReason =
   | "duplicate"
   | "species-not-in-seeds"
   | "name-mismatch"
-  | "cultivar-name";
+  | "cultivar-name"
+  | "weak-link";
 
 export type SynonymReason = "not-binomial" | "unverified" | "row-name";
 
@@ -59,6 +64,8 @@ export interface SeedBuildReport {
   /** Species of the pool that the start list already holds: they are not repeated in the seed. */
   readonly startDuplicates: readonly Dropped[];
   readonly dropped: readonly Dropped[];
+  /** The number of `dropped` entries per reason, so the report states how many weak links it left out and why. */
+  readonly droppedByReason: Readonly<Record<string, number>>;
   readonly synonymsDropped: readonly SynonymDrop[];
 }
 
