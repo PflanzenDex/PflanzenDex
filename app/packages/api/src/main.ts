@@ -30,7 +30,7 @@ import { deleteAccountHandlers, NO_STORE } from "./privacy";
 import { attributeFillEnabled, attributeFillJobHandlers, checkAttributeFill } from "./discover";
 import { createS3ObjectStore, createSharpProcessor, s3ConfigFromEnv } from "./media";
 import { demoModeFromEnv } from "./demo";
-import { demoOptions } from "./demo/demo-data";
+import { demoOptions } from "./demo-data";
 
 // Configuration from the environment only (no secrets in the repo). The defaults match `make auth-up`.
 const issuer = process.env["OIDC_ISSUER"] ?? "http://localhost:18081/realms/pflanzendex";

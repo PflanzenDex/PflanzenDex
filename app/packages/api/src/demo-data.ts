@@ -1,17 +1,23 @@
 import type { Pool } from "pg";
-import type { AppOptions } from "../app-options";
-import type { Subjects } from "../../perf/demo-seed/access/subjects.ts";
-import { seedAll } from "../../perf/demo-seed/accounts/seed-all.ts";
-import { seedCatalog } from "../../perf/catalog-seed/seed-catalog.ts";
-import { SEED_SPECIES } from "../../perf/catalog-seed/species-list.ts";
-import { demoReset, type DemoReset } from "./demo-reset";
-import { createDemoTokens, type DemoTokens } from "./demo-tokens";
-import { DEMO_ACCOUNTS, DEMO_SUBJECTS } from "./demo-subjects";
-import type { DemoOptions } from "./demo-routes";
+import type { AppOptions } from "./app-options";
+import type { Subjects } from "../perf/demo-seed/access/subjects.ts";
+import { seedAll } from "../perf/demo-seed/accounts/seed-all.ts";
+import { seedCatalog } from "../perf/catalog-seed/seed-catalog.ts";
+import { SEED_SPECIES } from "../perf/catalog-seed/species-list.ts";
+import {
+  DEMO_ACCOUNTS,
+  DEMO_SUBJECTS,
+  createDemoTokens,
+  demoReset,
+  type DemoOptions,
+  type DemoReset,
+  type DemoTokens,
+} from "./demo";
 
 // The demo data of the test host (US-ACC-07): the base seed of the three demo accounts (the data of `make db-seed`, run in
 // this process with the synthetic subjects) and the catalog species its plants point at. Only main.ts imports this file, so
-// the app never depends on the seed code of `perf/`. The seed's own guard (`assertSeedAllowed`) is not used: it is the local
+// the app never depends on the seed code of `perf/`. It sits beside the demo module, not in it: the seed reaches the app
+// through `perf/`, and the module boundary admits only its public interface. The seed's own guard (`assertSeedAllowed`) is not used: it is the local
 // command's lock, and this runs on the server by the switch `DEMO_MODE` alone.
 
 // The seed names its three accounts test, test2 and test3; they map to Anna, Ben and Clara (in this order).

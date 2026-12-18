@@ -6,7 +6,7 @@ import { migrate, openFixturePool, openOwnerPool } from "@pflanzendex/db";
 import { createApp, type AppOptions } from "../app";
 import { createDemoTokens } from "./demo-tokens";
 import { demoReset } from "./demo-reset";
-import { resetDemoData } from "./demo-data";
+import { resetDemoData } from "../demo-data";
 
 // US-ACC-07 through the API: the routes of the demo switch, the demo token, the reset to the seed and the refusals that
 // keep the demo account in place. The database is real; the sign-in service is a stand-in that accepts `valid:<sub>`.

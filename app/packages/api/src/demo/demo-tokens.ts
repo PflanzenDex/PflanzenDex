@@ -10,7 +10,7 @@ import { DEMO_AUDIENCE, DEMO_ISSUER, DEMO_SESSION, DEMO_SESSION_SECONDS } from "
 type PublicKey = Awaited<ReturnType<typeof generateKeyPair>>["publicKey"];
 
 /** What the web app needs to start a demo session: the token, its end (epoch seconds) and the profile of the account. */
-export type DemoSession = {
+type DemoSession = {
   accessToken: string;
   tokenType: "Bearer";
   expiresAt: number;
