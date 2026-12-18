@@ -79,10 +79,18 @@ describe("US-POK-02 common names", () => {
 });
 
 describe("US-POK-02 German family names", () => {
-  it("takes the German family name from the start list without a request", async () => {
+  const READ_AT = "2026-12-18T10:00:00.000Z";
+
+  it("takes the German family name from the start list without a request, cited by its file, its licence and the run's time (US-POK-02, P-08)", async () => {
     const feed = routedFeed(() => undefined);
-    const got = await createFamilyNames(feed).germanFor("Asparagaceae");
-    expect(got).toMatchObject({ value: "Spargelgewächse", feed: "start-list" });
+    const got = await createFamilyNames(feed, READ_AT).germanFor("Asparagaceae");
+    expect(got).toEqual({
+      value: "Spargelgewächse",
+      feed: "start-list",
+      url: "https://github.com/PflanzenDex/PflanzenDex/blob/dev/app/packages/api/src/catalog/load/start-species.ts",
+      license: "All rights reserved (PflanzenDex LICENSE)",
+      retrievedAt: READ_AT,
+    });
     expect(feed.requested).toEqual([]);
   });
 
@@ -95,7 +103,7 @@ describe("US-POK-02 German family names", () => {
         },
       ),
     );
-    const families = createFamilyNames(feed);
+    const families = createFamilyNames(feed, READ_AT);
     expect(await families.germanFor("Testaceae")).toMatchObject({
       value: "Testgewächse",
       feed: "wikidata",
@@ -112,7 +120,7 @@ describe("US-POK-02 German family names", () => {
         { Q7002: wikidataEntity("Q7002", { taxon: "Testaceaeus", labels: { de: "Irgendwas" } }) },
       ),
     );
-    const families = createFamilyNames(feed);
+    const families = createFamilyNames(feed, READ_AT);
     expect(await families.germanFor("Testaceae")).toBeNull();
     expect(await families.germanFor(null)).toBeNull();
   });

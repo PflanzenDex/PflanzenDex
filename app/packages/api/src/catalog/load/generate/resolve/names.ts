@@ -24,7 +24,10 @@ export interface RowNames {
   readonly familyDe: Cited | null;
 }
 
-const START_LIST_FILE = "app/packages/api/src/catalog/load/start-species.ts";
+/** The start list is cited by its file on the dev branch; its licence is the repo's (LICENSE: all rights reserved). */
+const START_LIST_URL =
+  "https://github.com/PflanzenDex/PflanzenDex/blob/dev/app/packages/api/src/catalog/load/start-species.ts";
+const START_LIST_LICENSE = "All rights reserved (PflanzenDex LICENSE)";
 
 const START_FAMILIES = new Map<string, string>();
 for (const row of START_SPECIES) {
@@ -81,30 +84,37 @@ export interface FamilyNames {
   germanFor(latinFamily: string | null): Promise<Cited | null>;
 }
 
-/** The German family name: the start-list table first, then a Wikidata item whose taxon name is exactly the family. */
-export function createFamilyNames(client: FeedClient): FamilyNames {
+/**
+ * The German family name: the start-list table first, then a Wikidata item whose taxon name is exactly the family. The
+ * start list is cited as read at `retrievedAt`, the time of the run (P-08).
+ */
+export function createFamilyNames(client: FeedClient, retrievedAt: string): FamilyNames {
   const known = new Map<string, Cited | null>();
   return {
     async germanFor(latinFamily) {
       if (latinFamily === null) return null;
       const cached = known.get(latinFamily);
       if (cached !== undefined) return cached;
-      const found = await lookupFamily(client, latinFamily);
+      const found = await lookupFamily(client, latinFamily, retrievedAt);
       known.set(latinFamily, found);
       return found;
     },
   };
 }
 
-async function lookupFamily(client: FeedClient, latinFamily: string): Promise<Cited | null> {
+async function lookupFamily(
+  client: FeedClient,
+  latinFamily: string,
+  retrievedAt: string,
+): Promise<Cited | null> {
   const listed = START_FAMILIES.get(latinFamily);
   if (listed) {
     return {
       value: listed,
       feed: "start-list",
-      url: START_LIST_FILE,
-      license: null,
-      retrievedAt: null,
+      url: START_LIST_URL,
+      license: START_LIST_LICENSE,
+      retrievedAt,
     };
   }
   const ids = await searchItemIds(client, latinFamily);

@@ -264,7 +264,11 @@ describe("US-POK-02 one generator run over fixture answers", () => {
         name: "Haworthia fasciata",
         gbifKey: 5100002,
         family: "Asphodelaceae",
-        familyDe: expect.objectContaining({ value: "Affodillgewächse", feed: "start-list" }),
+        familyDe: expect.objectContaining({
+          value: "Affodillgewächse",
+          feed: "start-list",
+          retrievedAt: FAKE_RETRIEVED_AT,
+        }),
         de: expect.objectContaining({ value: "Zebrahaworthie", feed: "wikidata" }),
         en: expect.objectContaining({ value: "Zebra haworthia", feed: "wikidata" }),
       }),

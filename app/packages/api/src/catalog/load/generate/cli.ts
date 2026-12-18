@@ -150,7 +150,7 @@ async function generateInto(deps: GenerateDeps, parsed: GenerateOptions): Promis
   const match = await resolveAll(client, collected.candidates);
   deps.out(`match: ${match.matched.length} accepted, ${match.skipped.length} skipped`);
 
-  const families = createFamilyNames(client);
+  const families = createFamilyNames(client, generatedAt);
   const enriched: Enriched[] = [];
   for (const m of match.matched) {
     enriched.push({ matched: m, names: await namesFor(m, collected.items, families) });
