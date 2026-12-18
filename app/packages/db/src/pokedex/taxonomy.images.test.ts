@@ -199,7 +199,7 @@ describe("US-POK-03 stored catalog pictures with source and license", () => {
     );
   });
 
-  it("US-POK-03 FR-POK-03 the application role may read the pictures but never write them", async () => {
+  it("US-POK-03 FR-POK-03 the application role may read the pictures but never insert, update or delete them", async () => {
     await images.save(stored("Ficus benjamina"));
     const account = randomUUID();
     await withAccount(pool, account, (c) =>
@@ -207,6 +207,14 @@ describe("US-POK-03 stored catalog pictures with source and license", () => {
     );
     const read = await withAccount(pool, account, (c) => c.query("select 1 from taxon_image"));
     expect(read.rowCount).toBe(1);
+    await expect(
+      withAccount(pool, account, (c) =>
+        c.query(
+          `insert into taxon_image (latin_name, image_url, file_page_url, license, retrieved_at)
+           values ('Hand made', 'https://upload.wikimedia.org/a.jpg', 'https://commons.wikimedia.org/wiki/File:A.jpg', 'CC0-1.0', now())`,
+        ),
+      ),
+    ).rejects.toThrow(/permission denied/);
     await expect(
       withAccount(pool, account, (c) => c.query("update taxon_image set author = 'Hand'")),
     ).rejects.toThrow(/permission denied/);
