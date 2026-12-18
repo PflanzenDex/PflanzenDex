@@ -6,6 +6,7 @@ import {
   REQUEST_TIMEOUT_MS,
   RETRY,
   USER_AGENT,
+  askedWaitMs,
   backoffMs,
   isRetryableStatus,
 } from "./policy.ts";
@@ -19,6 +20,8 @@ export interface CacheStore {
 export interface HttpResponse {
   readonly status: number;
   text(): Promise<string>;
+  /** The Retry-After header as sent (seconds or a date), or null when the answer has none. */
+  readonly retryAfter?: string | null;
 }
 
 export interface ClientDeps {
@@ -67,7 +70,9 @@ export function cacheKey(feed: FeedName, url: string): string {
   return `${feed}-${createHash("sha256").update(url).digest("hex")}`;
 }
 
-type Attempt = { readonly status: number; readonly text: string } | "network";
+type Attempt =
+  | { readonly status: number; readonly text: string; readonly retryAfter: string | null }
+  | "network";
 
 async function attemptOnce(deps: ClientDeps, url: string): Promise<Attempt> {
   try {
@@ -75,7 +80,11 @@ async function attemptOnce(deps: ClientDeps, url: string): Promise<Attempt> {
       headers: { "user-agent": USER_AGENT, accept: "application/json" },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
-    return { status: response.status, text: await response.text() };
+    return {
+      status: response.status,
+      text: await response.text(),
+      retryAfter: response.retryAfter ?? null,
+    };
   } catch {
     return "network";
   }
@@ -101,6 +110,7 @@ async function fetchWithRetries(deps: ClientDeps, feed: FeedName, url: string): 
   for (let attempt = 1; attempt <= RETRY.maxAttempts; attempt++) {
     const outcome = await attemptOnce(deps, url);
     await deps.sleep(FEED_PAUSE_MS[feed]);
+    const retryAfter = outcome === "network" ? null : outcome.retryAfter;
     if (outcome !== "network" && isSuccess(outcome.status)) {
       const data = parseBody(outcome.text);
       if (data !== undefined) {
@@ -117,7 +127,12 @@ async function fetchWithRetries(deps: ClientDeps, feed: FeedName, url: string): 
     } else {
       failure = "network";
     }
-    if (attempt < RETRY.maxAttempts) await deps.sleep(backoffMs(attempt));
+    // A server that asks for a longer wait is obeyed; a wait beyond the cap is a failure now, not an hour of silence.
+    const asked = askedWaitMs(retryAfter);
+    if (asked !== undefined && asked > RETRY.maxBackoffMs) {
+      throw new FeedError(feed, url, failure, attempt);
+    }
+    if (attempt < RETRY.maxAttempts) await deps.sleep(Math.max(backoffMs(attempt), asked ?? 0));
   }
   throw new FeedError(feed, url, failure, RETRY.maxAttempts);
 }

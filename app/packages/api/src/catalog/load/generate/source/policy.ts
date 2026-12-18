@@ -1,7 +1,7 @@
 // Request policy of the catalog generator (TE-12, #2967): one request at a time per source, a pause after each
-// request, a descriptive user agent that names no person, and retries on 429 and 5xx with a doubling wait.
-// The numbers are the source operators' request limits (Wikimedia: at most one request per second for a bot without
-// a token; GBIF: at most two in flight), not product values.
+// request, a generic user agent that names no project and no person, and retries on 429 and 5xx with a doubling wait
+// (or the wait the server asks for in Retry-After). The numbers are the source operators' request limits (Wikimedia:
+// at most one request per second for a bot without a token; GBIF: at most two in flight), not product values.
 export type FeedName = "wikidata" | "wikipedia" | "gbif";
 
 /** Pause after each network request, in ms. Wikidata and Wikipedia are served serially, one request per second. */
@@ -11,7 +11,7 @@ export const FEED_PAUSE_MS: Readonly<Record<FeedName, number>> = {
   gbif: 150,
 };
 
-export const USER_AGENT = "PflanzenDexCatalogBot/1.0 (open-source plant catalog tool)";
+export const USER_AGENT = "plant-catalog-generator/1.0 (open-source batch tool)";
 
 export const RETRY = {
   maxAttempts: 5,
@@ -33,4 +33,13 @@ export function isRetryableStatus(status: number): boolean {
 /** Wait before the next attempt after `failedAttempts` failures: doubling from the base, capped. */
 export function backoffMs(failedAttempts: number): number {
   return Math.min(RETRY.maxBackoffMs, RETRY.baseBackoffMs * BACKOFF_FACTOR ** (failedAttempts - 1));
+}
+
+const SECONDS_ONLY = /^\d+$/u;
+const MS_PER_SECOND = 1000;
+
+/** The wait a Retry-After header asks for, in ms; undefined when it is absent or gives a date (not seconds). */
+export function askedWaitMs(header: string | null): number | undefined {
+  const text = header?.trim() ?? "";
+  return SECONDS_ONLY.test(text) ? Number(text) * MS_PER_SECOND : undefined;
 }

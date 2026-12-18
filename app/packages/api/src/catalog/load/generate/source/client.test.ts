@@ -18,7 +18,8 @@ const memoryCache = (): CacheStore & { readonly entries: Map<string, string> } =
   };
 };
 
-type Step = { readonly status: number; readonly body: string } | "network";
+type Step =
+  { readonly status: number; readonly body: string; readonly retryAfter?: string } | "network";
 
 /** A fetch that gives the steps in order, then the last step again; it records every call and its headers. */
 function scripted(steps: readonly Step[]) {
@@ -30,7 +31,11 @@ function scripted(steps: readonly Step[]) {
     calls.push({ url, headers: init.headers });
     const step = steps[Math.min(calls.length - 1, steps.length - 1)];
     if (step === undefined || step === "network") throw new TypeError("fetch failed");
-    return { status: step.status, text: async () => step.body };
+    return {
+      status: step.status,
+      text: async () => step.body,
+      retryAfter: step.retryAfter ?? null,
+    };
   };
   return { calls, fetch };
 }
@@ -99,6 +104,38 @@ describe("US-POK-02 source client", () => {
     expect(got.data).toEqual([1]);
     expect(calls).toHaveLength(2);
     expect(sleeps).toEqual([FEED_PAUSE_MS.wikipedia, backoffMs(1), FEED_PAUSE_MS.wikipedia]);
+  });
+
+  it("waits the time a Retry-After header asks for when it is longer than the backoff (US-POK-02)", async () => {
+    const cache = memoryCache();
+    const { fetch } = scripted([
+      { status: 429, body: "slow down", retryAfter: "7" },
+      { status: 200, body: "[1]" },
+    ]);
+    const { clock, sleeps } = deps(fetch, cache);
+    await createFeedClient(clock).getJson("gbif", "https://api.gbif.org/v1/species/match?name=x");
+    expect(sleeps).toEqual([FEED_PAUSE_MS.gbif, 7000, FEED_PAUSE_MS.gbif]);
+  });
+
+  it("keeps the backoff when Retry-After gives a date, not seconds (US-POK-02)", async () => {
+    const cache = memoryCache();
+    const { fetch } = scripted([
+      { status: 429, body: "slow down", retryAfter: "Thu, 17 Dec 2026 23:51:37 GMT" },
+      { status: 200, body: "[1]" },
+    ]);
+    const { clock, sleeps } = deps(fetch, cache);
+    await createFeedClient(clock).getJson("gbif", "https://api.gbif.org/v1/species/match?name=x");
+    expect(sleeps).toEqual([FEED_PAUSE_MS.gbif, backoffMs(1), FEED_PAUSE_MS.gbif]);
+  });
+
+  it("refuses at once a Retry-After longer than the cap, with its status and attempt (P-10)", async () => {
+    const cache = memoryCache();
+    const { calls, fetch } = scripted([{ status: 429, body: "", retryAfter: "3600" }]);
+    const { clock } = deps(fetch, cache);
+    await expect(
+      createFeedClient(clock).getJson("gbif", "https://api.gbif.org/v1/species/match?name=x"),
+    ).rejects.toMatchObject({ failure: 429, attempts: 1 });
+    expect(calls).toHaveLength(1);
   });
 
   it("retries a 200 answer that is not JSON (a rate-limit page), as a failed attempt", async () => {

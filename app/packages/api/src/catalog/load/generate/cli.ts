@@ -3,8 +3,6 @@
 // Options: --out <dir> (or CATALOG_GENERATE_OUT), --cache <dir> (or CATALOG_GENERATE_CACHE), --limit <n> (smoke run).
 // Started directly (`tsx cli.ts --out <dir> --cache <dir>`) it runs; imported by a test it only exports.
 import { realpathSync } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { START_SPECIES } from "../start-species.ts";
 import { collect } from "./collect/collect.ts";
@@ -12,8 +10,8 @@ import type { Candidate } from "./collect/collect.ts";
 import { readName } from "./identity.ts";
 import type { NameParts } from "./identity.ts";
 import { buildReport, normalizedCatalog, renderMarkdown } from "./output/render.ts";
-import { diskCache } from "./source/cache.ts";
-import { createFeedClient } from "./source/client.ts";
+import { realDeps } from "./real-deps.ts";
+import { FeedError } from "./source/client.ts";
 import type { FeedClient } from "./source/client.ts";
 import { resolveCultivars } from "./resolve/cultivars.ts";
 import { resolveAll } from "./resolve/match.ts";
@@ -41,6 +39,7 @@ const KNOWN_FLAGS = new Set(["out", "cache", "limit"]);
 const FLAG_PREFIX = "--";
 const FLAG_AND_VALUE = 2;
 const EXIT_OK = 0;
+const EXIT_SOURCE_FAILURE = 1;
 const EXIT_BAD_CALL = 2;
 const JSON_INDENT = 2;
 /** The first two entries of process.argv are the runtime and the script. */
@@ -96,6 +95,18 @@ export async function runCatalogGenerate(deps: GenerateDeps): Promise<number> {
     deps.out(`generate: ${parsed.error}`);
     return EXIT_BAD_CALL;
   }
+  try {
+    await generateInto(deps, parsed);
+    return EXIT_OK;
+  } catch (error) {
+    if (!(error instanceof FeedError)) throw error;
+    deps.out(`generate: stopped, nothing written: ${error.message} (${error.url})`);
+    return EXIT_SOURCE_FAILURE;
+  }
+}
+
+/** One run: collect, match, names, cultivars, dedupe, then the three files. A source failure throws before any file is written. */
+async function generateInto(deps: GenerateDeps, parsed: GenerateOptions): Promise<void> {
   const client = deps.client(parsed.cacheDir);
   const generatedAt = deps.now().toISOString();
 
@@ -153,33 +164,6 @@ export async function runCatalogGenerate(deps: GenerateDeps): Promise<number> {
   );
   await deps.write(`${parsed.outDir}/catalog-report.md`, renderMarkdown(report));
   deps.out(`written: ${parsed.outDir}`);
-  return EXIT_OK;
-}
-
-/** The real deps of a run: the network with its pauses and retries, the disk cache, the clock and the output files. */
-export function realDeps(argv: readonly string[]): GenerateDeps {
-  return {
-    argv,
-    env: process.env,
-    client: (cacheDir) =>
-      createFeedClient({
-        fetch: async (url, init) => {
-          const response = await fetch(url, init);
-          return { status: response.status, text: () => response.text() };
-        },
-        sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-        now: () => new Date(),
-        cache: diskCache(cacheDir),
-      }),
-    write: async (file, text) => {
-      // eslint-disable-next-line security/detect-non-literal-fs-filename -- the output folder of this run, named by --out
-      await mkdir(dirname(file), { recursive: true });
-      // eslint-disable-next-line security/detect-non-literal-fs-filename -- the output folder of this run, named by --out
-      await writeFile(file, text, "utf8");
-    },
-    out: (line) => console.log(line),
-    now: () => new Date(),
-  };
 }
 
 // eslint-disable-next-line security/detect-non-literal-fs-filename -- argv[1] is the path this file was started with: compared, never read

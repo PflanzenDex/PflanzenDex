@@ -11,7 +11,9 @@ import {
   wikidataEntity,
   wikidataRoute,
 } from "./source/fake-feed.ts";
-import { parseOptions, realDeps, runCatalogGenerate } from "./cli.ts";
+import { parseOptions, runCatalogGenerate } from "./cli.ts";
+import { realDeps } from "./real-deps.ts";
+import { FeedError } from "./source/client.ts";
 import type { GenerateDeps } from "./cli.ts";
 
 const OUT = "/scratch/catalog-fill";
@@ -296,6 +298,22 @@ describe("US-POK-02 one generator run over fixture answers", () => {
     expect(await runCatalogGenerate(h.deps)).toBe(0);
     const report = read(h.files, `${OUT}/catalog-report.json`);
     expect(report.counts).toMatchObject({ candidates: 2, matched: 2, speciesRows: 0 });
+  });
+
+  it("stops when a source keeps refusing: exit 1, the reason, and no file written (US-POK-02, P-10)", async () => {
+    const h = harness(["--out", OUT, "--cache", CACHE]);
+    const refusing: GenerateDeps = {
+      ...h.deps,
+      client: () => ({
+        getJson: async (feed, url) => {
+          throw new FeedError(feed, url, 429, 5);
+        },
+      }),
+    };
+    expect(await runCatalogGenerate(refusing)).toBe(1);
+    expect(h.files.size).toBe(0);
+    expect(h.lines).toEqual([expect.stringContaining("stopped, nothing written: ")]);
+    expect(h.lines[0]).toContain("request failed after 5 attempt(s): 429");
   });
 
   it("a call without --out exits with 2, writes nothing and asks no source (US-POK-02)", async () => {
