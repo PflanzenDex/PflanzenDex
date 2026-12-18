@@ -54,7 +54,7 @@ function wikipedia(c: Card): Source | null {
 }
 
 /** The name of a source and the external-link icon; the last word and the icon form one run, so the icon never stands alone on a line. */
-function NameWithIcon({ name }: { name: string }) {
+export function NameWithIcon({ name }: { name: string }) {
   const cut = name.lastIndexOf(" ");
   return (
     <span>

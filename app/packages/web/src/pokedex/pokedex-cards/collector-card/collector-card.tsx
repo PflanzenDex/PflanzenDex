@@ -12,7 +12,7 @@ import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta"
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./collector-card.de.json";
 import { cardName } from "./card-name";
-import { WikipediaSource } from "./wikipedia-source/wikipedia-source";
+import { PictureSource } from "./picture-source/picture-source";
 
 const t = texts(table);
 
@@ -30,8 +30,9 @@ function Picture({ card: c }: { card: Card }) {
         alt={t("card.imageAlt", { species: c.species })}
         credit={
           c.imageUrl === null ? undefined : (
-            <WikipediaSource
+            <PictureSource
               label={t("card.pictureCredit")}
+              credit={c.imageCredit}
               sourceUrl={c.sourceUrl}
               shown
               className="inline-flex min-h-11 items-center text-muted-foreground"
