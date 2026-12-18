@@ -286,7 +286,7 @@ describe("US-WAC-01 Ansicht „Messen“", () => {
     expect(html).toContain("noch keine Messung");
     expect(html).not.toContain("noch keine Bewertung");
     // US-BES-12 (#1005): an unknown growth measure names the next step instead of a guessed "Höhe" (P-09).
-    expect(html).toContain("Wähle selbst Höhe, Rosettendurchmesser oder Trieblänge");
+    expect(html).toContain("Wähle selbst Höhe, Rosettendurchmesser, Trieblänge oder Blattlänge");
   });
 
   it("the form has number, date, quality (healthy preset), note and the optional photo (US-WAC-05)", () => {

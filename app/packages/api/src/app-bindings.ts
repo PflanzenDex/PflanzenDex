@@ -8,6 +8,7 @@ import type {
   ZoneStockSource,
   ProductEntry,
 } from "@pflanzendex/core";
+import { WateringPostgres } from "@pflanzendex/db";
 import { provenanceSourceFor } from "./swap";
 import { WISH_PATHS, wishRoutes } from "./wishlist";
 import { EQUIPMENT_PATHS, equipmentRoutes } from "./equipment";
@@ -27,10 +28,17 @@ import {
   treatmentSourceFor,
   targetLocationFor,
   measurementPhotoSourceFor,
+  measurementRecordFor,
 } from "./care";
-import { TODAY_PATHS, todayRoutes, todayStatusSource, type TodayOptions } from "./today";
+import {
+  TODAY_PATHS,
+  todayRoutes,
+  todayStatusSource,
+  wateringOperations,
+  type TodayOptions,
+} from "./today";
 import { discoverSourceFor } from "./discover";
-import { collectionReadSourceFor, collectionWriteSourceFor } from "./collection";
+import { collectionReadSourceFor, collectionWriteSourceFor, writeRunnerOf } from "./collection";
 import { appAreaReadsFor } from "./ai-collection-reads";
 
 /** The module `care` (measurements, care phases and treatments): sign-in guard in front of the paths, then the routes. */
@@ -123,12 +131,17 @@ export function aiPorts(
   features: FeatureAccess,
 ) {
   const specimens = { clock: opt.clock, ...careSources(pool, opt) };
+  const clock = opt.clock ?? (() => new Date());
   return {
     status: todayStatusSource(pool, today),
     photo: measurementPhotoSourceFor(pool, opt.media),
     discover: discoverSourceFor(pool, opt.zoneStock),
     collection: collectionReadSourceFor(pool, specimens),
-    writes: collectionWriteSourceFor(pool, specimens),
+    writes: collectionWriteSourceFor(pool, specimens, {
+      record_measurement: writeRunnerOf(measurementRecordFor(pool, clock), pool),
+      record_watering: writeRunnerOf(wateringOperations(pool, clock).water, pool),
+    }),
+    watering: new WateringPostgres(pool),
     areas: appAreaReadsFor(pool, { ...opt, zoneStock: today.zoneStock, features }),
     ...(opt.wishImage ? { sources: opt.wishImage.sources } : {}),
   };

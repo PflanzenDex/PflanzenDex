@@ -164,3 +164,5 @@ export const monitoringWater = (deps: WateredDependencies) =>
       return ok({ date, specimens: ids, created });
     },
   });
+
+export { schema as monitoringWaterSchema };

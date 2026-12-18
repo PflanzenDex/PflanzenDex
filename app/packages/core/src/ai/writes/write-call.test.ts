@@ -1,0 +1,324 @@
+import { describe, expect, it } from "vitest";
+import { idField, ok, orNull, shape, textField, timeZoneField } from "../../kernel";
+import { InMemoryAiLog, InMemoryDrafts } from "../test-helpers";
+import type { CollectionReadSource, SpecimenItem } from "../reads/types";
+import { SPECIMEN_WRITES, type SpecimenWrite } from "./specimen-write-specs";
+import { aiSpecimenWrite, type WriteCall, type WriteRunner } from "./write-call";
+import { writeInputSchema } from "./write-schema";
+
+const now = new Date("2026-11-02T08:00:00Z");
+const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const specimen = (id: number, name: string, marker: string): SpecimenItem => ({
+  id: uuid(id),
+  name,
+  speciesId: uuid(1),
+  speciesName: "Echte Aloe",
+  marker,
+  status: "plant",
+  location: "Regal 2",
+  lightZone: null,
+  lightZoneSource: null,
+  caughtAt: "2026-01-01",
+  archivedAt: null,
+});
+const blue = specimen(101, "Echte Aloe – blau", "blau");
+const second = specimen(102, "Echte Aloe – rot", "rot");
+/** Account "ben" owns a specimen of its own, which "anna" must never reach (P-04). */
+const benPlant = specimen(202, "Echte Aloe – gelb", "gelb");
+
+/** Account "anna" owns two specimens and one location; "ben" owns one; every other account owns nothing (P-04). */
+const source: CollectionReadSource = {
+  searchSpecies: async () => ({ species: [], more: false }),
+  exactSpecies: async () => [],
+  species: async (_u, id) => (id === uuid(1) ? {} : null),
+  specimens: async (u) => (u === "anna" ? [blue, second] : u === "ben" ? [benPlant] : []),
+  specimen: async () => null,
+  locations: async (u) =>
+    u === "anna" ? [{ id: uuid(10), name: "Regal 2", kind: "indoor", lightZoneId: null }] : [],
+  zones: async () => [],
+  measurements: async () => null,
+};
+
+const createCheck = shape({
+  speciesId: idField("speciesId"),
+  timeZone: timeZoneField("timeZone"),
+  locationId: orNull(idField("locationId")),
+  notes: orNull(textField("notes", { min: 1, max: 100 })),
+});
+
+/** The app operation behind each write tool, by its name (the names of the operations of AI_OPERATION_CLASSES). */
+const OPERATION: Partial<Record<SpecimenWrite, string>> = {
+  record_measurement: "measurement.record",
+  record_watering: "monitoring.water",
+};
+
+function setup() {
+  const calls: unknown[] = [];
+  // The last watering per specimen; the runner of `record_watering` changes it, so a before and after can differ.
+  const watered = new Map<string, string>([[blue.id, "2026-10-30"]]);
+  const runner = (write: SpecimenWrite): WriteRunner => ({
+    name: OPERATION[write] ?? "specimen.mark",
+    schema: (input) => ok(input),
+    run: async (_u, input) => {
+      calls.push(input);
+      if (write === "record_watering")
+        for (const id of (input as { specimenIds: string[] }).specimenIds)
+          watered.set(id, "2026-11-02");
+      if (write === "record_measurement") return ok({ id: uuid(777), value: 12.5 });
+      return ok({ id: blue.id });
+    },
+  });
+  const writes = Object.fromEntries(SPECIMEN_WRITES.map((w) => [w, runner(w)])) as Record<
+    SpecimenWrite,
+    WriteRunner
+  >;
+  const watering = {
+    lastWatered: async (_u: string, ids: readonly string[]) =>
+      new Map([...watered].filter(([id]) => ids.includes(id))),
+  };
+  const deps = {
+    source,
+    writes,
+    drafts: new InMemoryDrafts(),
+    log: new InMemoryAiLog(),
+    watering,
+  };
+  return { deps, calls, watered };
+}
+const call = (input: unknown, rights: WriteCall["rights"] = "write", at = now): WriteCall => ({
+  userId: "anna",
+  connectionId: uuid(900),
+  rights,
+  now: at,
+  input,
+  key: "k1",
+});
+
+describe("US-KI-14 specimen writes in core", () => {
+  it("FR-KI-17 the tool schema comes from the operation's check: references instead of ids, notes left out", () => {
+    const json = writeInputSchema("create_specimen", createCheck) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+    expect(Object.keys(json["properties"])).toEqual([
+      "species",
+      "location",
+      "lightZone",
+      "timeZone",
+    ]);
+    expect(json["required"]).toEqual(["species", "timeZone"]);
+    expect(json["properties"]["location"]["type"]).toEqual(["string", "null"]);
+  });
+
+  it("US-KI-14 with 'write' the operation runs with resolved ids and without fields the tool does not pass (FR-KI-22)", async () => {
+    const { deps, calls } = setup();
+    const r = await aiSpecimenWrite(
+      deps,
+      "set_specimen_marker",
+      call({ specimen: "blau", marker: "rot", notes: "geheim" }),
+    );
+    expect(r.ok && r.value.mode).toBe("written");
+    expect(calls).toEqual([{ specimenId: blue.id, marker: "rot" }]);
+  });
+
+  it("US-KI-14 with 'create drafts' a draft of the same content arises, nothing runs, the step-up is named", async () => {
+    const { deps, calls } = setup();
+    const r = await aiSpecimenWrite(
+      deps,
+      "set_specimen_location",
+      call({ specimen: blue.id, location: "Regal 2" }, "drafts"),
+    );
+    expect(r.ok && r.value).toMatchObject({
+      mode: "draft",
+      stepUp: { right: "write", scope: "pflanzen:write" },
+    });
+    expect(calls).toEqual([]);
+  });
+
+  it("FR-KI-23 a specimen id of another account is specimen.not_found and the refusal is logged", async () => {
+    const { deps, calls } = setup();
+    const r = await aiSpecimenWrite(deps, "restore_specimen", call({ specimen: uuid(555) }));
+    expect(!r.ok && r.error.code).toBe("specimen.not_found");
+    expect(calls).toEqual([]);
+    expect((await deps.log.list("anna", 10))[0]?.effect).toBe("refused: specimen.not_found");
+  });
+});
+
+describe("US-WAC-01 FR-KI-17 FR-BES-22 record_measurement in core", () => {
+  it("US-WAC-01 with 'write' the measurement of the resolved specimen runs; before is empty, after is the row recorded", async () => {
+    const { deps, calls } = setup();
+    const r = await aiSpecimenWrite(
+      deps,
+      "record_measurement",
+      call({
+        specimen: "blau",
+        timeZone: "Europe/Berlin",
+        date: "2026-11-01",
+        value: 12.5,
+        quality: "healthy",
+        note: "frisch",
+        ratedBy: "ai_adopted",
+      }),
+    );
+    expect(r.ok && r.value).toMatchObject({
+      mode: "written",
+      operation: "measurement.record",
+      before: null,
+      after: { id: uuid(777), value: 12.5 },
+      dataFields: ["after.note", "result.note"],
+    });
+    // The field that is not passed never reaches the operation (the keeper's rating is the operation's own, FR-KI-22).
+    expect(calls).toEqual([
+      {
+        specimenId: blue.id,
+        timeZone: "Europe/Berlin",
+        date: "2026-11-01",
+        value: 12.5,
+        quality: "healthy",
+        note: "frisch",
+      },
+    ]);
+    expect((await deps.log.list("anna", 10))[0]?.effect).toBe(
+      `written: measurement.record ${blue.id}`,
+    );
+  });
+
+  it("US-WAC-01 with 'create drafts' the draft keeps today's local date when none is given (NFR-08)", async () => {
+    const { deps, calls } = setup();
+    // 23:30 UTC on 2 November is already 3 November in Berlin.
+    const late = new Date("2026-11-02T23:30:00Z");
+    const r = await aiSpecimenWrite(
+      deps,
+      "record_measurement",
+      call({ specimen: blue.id, timeZone: "Europe/Berlin", value: 12.5 }, "drafts", late),
+    );
+    expect(r.ok && r.value.mode).toBe("draft");
+    const [draft] = await deps.drafts.list("anna", late);
+    expect(draft?.content).toEqual({
+      specimenId: blue.id,
+      timeZone: "Europe/Berlin",
+      value: 12.5,
+      date: "2026-11-03",
+    });
+    expect(calls).toEqual([]);
+  });
+
+  it("FR-KI-23 a measurement of another account's specimen by id or by name is specimen.not_found, nothing is written", async () => {
+    const { deps, calls } = setup();
+    for (const specimenRef of [benPlant.id, "gelb"]) {
+      const r = await aiSpecimenWrite(
+        deps,
+        "record_measurement",
+        call({ specimen: specimenRef, timeZone: "Europe/Berlin", value: 3 }),
+      );
+      expect(!r.ok && r.error.code).toBe("specimen.not_found");
+    }
+    expect(calls).toEqual([]);
+  });
+});
+
+describe("US-MON-05 FR-KI-17 record_watering in core", () => {
+  it("US-MON-05 with 'write' several specimens by name or id are watered at once; before and after show the last watering", async () => {
+    const { deps, calls, watered } = setup();
+    const r = await aiSpecimenWrite(
+      deps,
+      "record_watering",
+      call({ specimens: ["blau", second.id], timeZone: "Europe/Berlin" }),
+    );
+    expect(calls).toEqual([{ specimenIds: [blue.id, second.id], timeZone: "Europe/Berlin" }]);
+    expect(watered.get(second.id)).toBe("2026-11-02");
+    expect(r.ok && r.value).toMatchObject({
+      mode: "written",
+      operation: "monitoring.water",
+      before: [
+        { specimenId: blue.id, lastWateredOn: "2026-10-30" },
+        { specimenId: second.id, lastWateredOn: null },
+      ],
+      after: [
+        { specimenId: blue.id, lastWateredOn: "2026-11-02" },
+        { specimenId: second.id, lastWateredOn: "2026-11-02" },
+      ],
+    });
+    expect((await deps.log.list("anna", 10))[0]?.effect).toBe(
+      `written: monitoring.water ${blue.id} ${second.id}`,
+    );
+  });
+
+  it("US-MON-05 one unknown name in the list refuses the whole call: nothing is watered, the refusal is logged", async () => {
+    const { deps, calls, watered } = setup();
+    const r = await aiSpecimenWrite(
+      deps,
+      "record_watering",
+      call({ specimens: ["blau", uuid(555)], timeZone: "Europe/Berlin" }),
+    );
+    expect(!r.ok && r.error.code).toBe("specimen.not_found");
+    expect(calls).toEqual([]);
+    expect(watered.has(second.id)).toBe(false);
+    expect((await deps.log.list("anna", 10))[0]?.effect).toBe("refused: specimen.not_found");
+  });
+
+  it("FR-KI-20 US-MON-05 a list of more than 100 specimens is refused before any entry is resolved: input.invalid, nothing runs", async () => {
+    const { deps, calls } = setup();
+    // "unbekannt" names no specimen: had the entries been resolved first, the answer would be specimen.not_found.
+    const r = await aiSpecimenWrite(
+      deps,
+      "record_watering",
+      call({
+        specimens: Array.from({ length: 101 }, () => "unbekannt"),
+        timeZone: "Europe/Berlin",
+      }),
+    );
+    expect(!r.ok && r.error.code).toBe("input.invalid");
+    expect(calls).toEqual([]);
+    expect((await deps.log.list("anna", 10))[0]?.effect).toBe("refused: input.invalid");
+  });
+
+  it("FR-KI-20 US-MON-05 a list of exactly 100 specimens is not refused for its length", async () => {
+    const { deps, calls } = setup();
+    const r = await aiSpecimenWrite(
+      deps,
+      "record_watering",
+      call({ specimens: Array.from({ length: 100 }, () => "blau"), timeZone: "Europe/Berlin" }),
+    );
+    expect(r.ok).toBe(true);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("FR-KI-23 a watering of another account's specimen by id or by name is specimen.not_found, nothing is watered", async () => {
+    const { deps, calls, watered } = setup();
+    for (const ref of [benPlant.id, "gelb"]) {
+      const r = await aiSpecimenWrite(
+        deps,
+        "record_watering",
+        call({ specimens: [ref], timeZone: "Europe/Berlin" }),
+      );
+      expect(!r.ok && r.error.code).toBe("specimen.not_found");
+    }
+    expect(calls).toEqual([]);
+    expect(watered.has(benPlant.id)).toBe(false);
+  });
+
+  it("US-MON-05 with 'create drafts' the watering becomes a draft of its specimens; nothing is watered", async () => {
+    const { deps, calls, watered } = setup();
+    const r = await aiSpecimenWrite(
+      deps,
+      "record_watering",
+      call({ specimens: ["blau"], timeZone: "Europe/Berlin" }, "drafts"),
+    );
+    expect(r.ok && r.value).toMatchObject({
+      mode: "draft",
+      stepUp: { right: "write", scope: "pflanzen:write" },
+    });
+    expect(calls).toEqual([]);
+    expect(watered.get(blue.id)).toBe("2026-10-30");
+  });
+
+  it("US-KI-07 with 'read' only nothing is written and no draft arises (ai.scope_insufficient)", async () => {
+    const { deps, calls } = setup();
+    const r = await aiSpecimenWrite(
+      deps,
+      "record_measurement",
+      call({ specimen: "blau", timeZone: "Europe/Berlin", value: 3 }, "read"),
+    );
+    expect(!r.ok && r.error.code).toBe("ai.scope_insufficient");
+    expect(calls).toEqual([]);
+    expect(await deps.drafts.list("anna", now)).toEqual([]);
+  });
+});

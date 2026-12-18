@@ -386,6 +386,148 @@ describe("FR-KI-14 the tool and the app route run the same operation", () => {
   });
 });
 
+describe("US-KI-14 measurements and watering through the AI client", () => {
+  // The name follows the marker (the marker cases above change it), so the case reads the name as it is now.
+  const currentName = async (sub: string, id: string) => (await specimen(sub, id))["name"];
+
+  it("US-WAC-01 record_measurement by name runs at once; before is empty, after is the row, the app's list shows it", async () => {
+    const r = await tool(subA, "record_measurement", {
+      specimen: await currentName(subA, A.blue["id"]),
+      timeZone: TZ,
+      date: "2026-11-01",
+      value: 12.5,
+      quality: "healthy",
+      note: "frisch",
+    });
+    expect(r.error).toBe(false);
+    expect(r.body).toMatchObject({
+      mode: "written",
+      operation: "measurement.record",
+      before: null,
+      after: { value: 12.5, quality: "healthy", date: "2026-11-01" },
+    });
+    const list = await call(web(subA), "GET", `/specimens/${A.blue["id"]}/measurements`);
+    expect(list.body["measurements"].map((m: Json) => m["value"])).toContain(12.5);
+  });
+
+  it("FR-KI-14 record_measurement with the app's key repeats the app's measurement.record; the route answers 201 for a new one", async () => {
+    const key = randomUUID();
+    const input = { timeZone: TZ, date: "2026-11-02", value: 7.5 };
+    const appCall = await call(
+      web(subA),
+      "POST",
+      `/specimens/${A.blue["id"]}/measurements`,
+      input,
+      key,
+    );
+    expect(appCall.status).toBe(201);
+    const r = await tool(subA, "record_measurement", {
+      specimen: A.blue["id"],
+      ...input,
+      idempotencyKey: key,
+    });
+    expect(r.body["after"]["id"]).toBe(appCall.body["id"]);
+    const measured = await call(web(subA), "GET", `/specimens/${A.blue["id"]}/measurements`);
+    expect(measured.body["measurements"].filter((m: Json) => m["value"] === 7.5)).toHaveLength(1);
+    const direct = await call(ai(subA), "POST", `/mcp/specimens/${A.blue["id"]}/measurements`, {
+      timeZone: TZ,
+      value: 4,
+    });
+    expect(direct.status).toBe(201);
+  });
+
+  it("US-MON-05 record_watering by names waters several at once; before and after show the last watering per specimen", async () => {
+    const second = await call(web(subA), "POST", "/specimens", {
+      speciesId: A.species["id"],
+      locationId: A.shelf["id"],
+      marker: "giesskanne",
+      timeZone: TZ,
+    });
+    const r = await tool(subA, "record_watering", {
+      specimens: [await currentName(subA, A.blue["id"]), second.body["id"]],
+      timeZone: TZ,
+    });
+    expect(r.error).toBe(false);
+    expect(r.body["operation"]).toBe("monitoring.water");
+    expect(r.body["after"].map((w: Json) => [w["specimenId"], w["lastWateredOn"]])).toEqual([
+      [A.blue["id"], "2026-11-02"],
+      [second.body["id"], "2026-11-02"],
+    ]);
+  });
+
+  it("FR-KI-14 record_watering with the app's key repeats the app's monitoring.water; the answer is the same", async () => {
+    const key = randomUUID();
+    const appCall = await call(
+      web(subA),
+      "POST",
+      "/watering",
+      { specimenIds: [A.blue["id"]], timeZone: TZ },
+      key,
+    );
+    expect(appCall.status).toBe(200);
+    const r = await tool(subA, "record_watering", {
+      specimens: [A.blue["id"]],
+      timeZone: TZ,
+      idempotencyKey: key,
+    });
+    expect(r.body["result"]).toEqual(appCall.body);
+  });
+
+  it("US-KI-14 with 'create drafts' a measurement and a watering become drafts, nothing is written, adopting runs the operation", async () => {
+    const d = await collection(subD, "dina");
+    // The day is given here: the AI routes read their own clock, while the operation of the adoption runs on the
+    // pinned one; the rule for a missing day is in write-call.test.ts (today's local date at delivery).
+    const m = await tool(
+      subD,
+      "record_measurement",
+      { specimen: d.blue["id"], timeZone: TZ, date: "2026-11-02", value: 9 },
+      DRAFT,
+    );
+    expect(m.body).toMatchObject({ mode: "draft", stepUp: { right: "write", scope: WRITE } });
+    const w = await tool(
+      subD,
+      "record_watering",
+      { specimens: [d.blue["id"]], timeZone: TZ },
+      DRAFT,
+    );
+    expect(w.body["mode"]).toBe("draft");
+    const before = await call(web(subD), "GET", `/specimens/${d.blue["id"]}/measurements`);
+    expect(before.body["measurements"]).toEqual([]);
+    const adopt = await call(web(subD), "POST", `/ai/drafts/${m.body["draft"]["id"]}/adopt`, {});
+    expect(adopt.status).toBe(200);
+    const after = await call(web(subD), "GET", `/specimens/${d.blue["id"]}/measurements`);
+    expect(after.body["measurements"].map((x: Json) => x["value"])).toEqual([9]);
+  });
+
+  it("FR-KI-23 a connection of A cannot record a measurement or a watering on B's specimen by id or by name (specimen.not_found)", async () => {
+    const measured = async () =>
+      (await call(web(subB), "GET", `/specimens/${B.blue["id"]}/measurements`)).body[
+        "measurements"
+      ];
+    const before = await measured();
+    for (const ref of [B.blue["id"], nameOf("bernd", "blau")]) {
+      const m = await tool(subA, "record_measurement", { specimen: ref, timeZone: TZ, value: 3 });
+      expect([ref, m.body["error"]["code"]]).toEqual([ref, "specimen.not_found"]);
+      const w = await tool(subA, "record_watering", { specimens: [ref], timeZone: TZ });
+      expect([ref, w.body["error"]["code"]]).toEqual([ref, "specimen.not_found"]);
+    }
+    expect(await measured()).toEqual(before);
+  });
+
+  it("US-KI-07 with 'read' only the measurement and the watering are refused: 403 with the scope to request (KI-R8)", async () => {
+    const read = ai(subA, "pflanzen:read");
+    const measure = await call(read, "POST", `/mcp/specimens/${A.blue["id"]}/measurements`, {
+      timeZone: TZ,
+      value: 3,
+    });
+    const water = await call(read, "POST", "/mcp/watering", {
+      specimens: [A.blue["id"]],
+      timeZone: TZ,
+    });
+    expect([measure.status, water.status]).toEqual([403, 403]);
+  });
+});
+
 describe("FR-KI-23 tenant isolation of every write tool", () => {
   const specimenArgs: Record<string, Json> = {
     set_specimen_marker: { marker: "fremd" },
@@ -394,6 +536,7 @@ describe("FR-KI-23 tenant isolation of every write tool", () => {
     set_specimen_light_zone: { lightZone: null },
     repot_specimen: { timeZone: TZ },
     restore_specimen: {},
+    record_measurement: { timeZone: TZ, value: 3 },
   };
 
   it("FR-KI-23 a connection of A cannot write on B's specimen by id or by name (specimen.not_found)", async () => {
@@ -404,7 +547,9 @@ describe("FR-KI-23 tenant isolation of every write tool", () => {
         expect([name, r.body["error"]["code"]]).toEqual([name, "specimen.not_found"]);
       }
     expect(await specimen(subB, B.blue["id"])).toEqual(before);
-    expect(Object.keys(specimenArgs).length + 1).toBe(SPECIMEN_WRITES.length);
+    // Every tool is covered here or in its own case: create_specimen takes no specimen, record_watering takes a list
+    // of specimens (see the case of the watering below).
+    expect(Object.keys(specimenArgs).length + 2).toBe(SPECIMEN_WRITES.length);
   });
 
   it("FR-KI-23 A cannot use B's species, location or light zone by id or by name (not_found, never access.denied)", async () => {

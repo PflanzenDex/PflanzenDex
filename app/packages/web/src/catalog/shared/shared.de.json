@@ -9,5 +9,9 @@
   "label.source": "Quelle",
   "label.dormancy": "Ruhephase",
   "soft.yes": "Ja",
-  "soft.no": "Nein"
+  "soft.no": "Nein",
+  "growth.height": "Höhe",
+  "growth.rosetteDiameter": "Rosettendurchmesser",
+  "growth.shootLength": "Trieblänge",
+  "growth.leafLength": "Blattlänge"
 }

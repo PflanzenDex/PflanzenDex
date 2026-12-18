@@ -103,6 +103,9 @@ export const AI_OPERATION_CLASSES: Readonly<Record<string, OperationClass>> = {
   set_specimen_light_zone: "write",
   repot_specimen: "write",
   restore_specimen: "write",
+  // A measurement (US-WAC-01) and the watering of several specimens (US-MON-05): facts the keeper has, so `write` too.
+  record_measurement: "write",
+  record_watering: "write",
   check_species_name: "read",
   claim_task: "draft",
   decline_task: "draft",

@@ -78,6 +78,8 @@
   "drafts.type.setSpecimenLightZone": "Lichtzone setzen",
   "drafts.type.repotSpecimen": "Eintopfen oder umtopfen",
   "drafts.type.restoreSpecimen": "Aus dem Archiv holen",
+  "drafts.type.recordMeasurement": "Messung",
+  "drafts.type.recordWatering": "Gießen",
   "drafts.decision.yes": "Ja",
   "drafts.decision.no": "Nein",
   "drafts.quality.healthy": "gesund",

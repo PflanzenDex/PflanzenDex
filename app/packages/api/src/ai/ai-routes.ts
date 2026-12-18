@@ -11,6 +11,7 @@ import {
   type SourceClient,
   type StatusSource,
   type ConnectionStore,
+  type WateringStore,
 } from "@pflanzendex/core";
 import {
   AiLogPostgres,
@@ -58,6 +59,8 @@ export interface AiPorts {
   collection: CollectionReadSource;
   /** The write tools of the specimens (US-KI-14), over the operations of the app's specimen routes. */
   writes: SpecimenWriteSource;
+  /** The last watering per specimen, read before and after a write (US-MON-05). */
+  watering: Pick<WateringStore, "lastWatered">;
   /** Every other area (US-KI-12), over the same functions as the app's routes. */
   areas: AppAreaReadSource;
   sources?: SourceClient;

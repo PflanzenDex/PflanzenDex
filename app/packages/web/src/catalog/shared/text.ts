@@ -6,16 +6,20 @@ import {
   type GrowthMeasure,
 } from "@pflanzendex/core";
 import { UNKNOWN } from "@/shared/lib/format";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { DIFFICULTY } from "./difficulty";
+import table from "./shared.de.json";
 
 export { DIFFICULTY, UNKNOWN };
 
 const numberFormat = new Intl.NumberFormat("de-DE");
+const ui = texts(table);
 
 export const GROWTH: Record<GrowthMeasure, string> = {
-  height: "Höhe",
-  rosette_diameter: "Rosettendurchmesser",
-  shoot_length: "Trieblänge",
+  height: ui("growth.height"),
+  rosette_diameter: ui("growth.rosetteDiameter"),
+  shoot_length: ui("growth.shootLength"),
+  leaf_length: ui("growth.leafLength"),
 };
 export const STATUS: Record<Species["reviewStatus"], string> = {
   proposal: "Vorschlag",

@@ -70,7 +70,8 @@ function checkValue(field: string, schema: Json, value: unknown): Check | null {
       : Number.isInteger(value)
         ? "integer"
         : typeof value;
-  const fits = types.includes(kind);
+  // A whole number is a JSON number too: `3` fits a schema of "number" (the measured value, FR-WAC-02).
+  const fits = types.includes(kind) || (kind === "integer" && types.includes("number"));
   if (!fits) return { field, problem: `must be ${types.join(" or ")}` };
   if (Array.isArray(schema["enum"]) && !schema["enum"].includes(value))
     return { field, problem: `must be one of ${schema["enum"].join(", ")}` };

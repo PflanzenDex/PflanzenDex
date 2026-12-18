@@ -2,13 +2,21 @@
 // then the very operation of the app's form runs (FR-KI-14) with the same idempotency key, error codes and date rules.
 // With the right "write" it runs at once; with "create drafts" only a draft of the same content arises and the answer
 // names the right to request (step-up, US-KI-07). Every call is logged with ids and codes, never content (FR-KI-19).
-import { appError, failed, ok, type Result, type Schema } from "../../../kernel";
-import type { AiDraft, DraftStore } from "../../drafts";
-import { AI_SCOPES, mayCall, type AiRights } from "../../rights";
-import type { AiLogStore } from "../../status";
-import type { CollectionReadSource } from "../types";
-import { resolveWrite, type SpecimenWrite } from "./specimen-writes";
-import { collectionView, type CollectionView, type SpecimenOut } from "./views";
+import { appError, failed, ok, type Result, type Schema } from "../../kernel";
+import type { AiDraft, DraftStore } from "../drafts";
+import type { CollectionReadSource } from "../reads/types";
+import { AI_SCOPES, mayCall, type AiRights } from "../rights";
+import type { AiLogStore } from "../status";
+import type { SpecimenWrite } from "./specimen-write-specs";
+import { resolveWrite } from "./specimen-writes";
+import {
+  dataFieldsOf,
+  draftContentOf,
+  stateAfter,
+  stateBefore,
+  targetsOf,
+  type LastWateredPort,
+} from "./write-state";
 
 /** The app's operation behind a write tool, bound to its idempotency store (P-03): the one the app route runs. */
 export interface WriteRunner {
@@ -24,6 +32,8 @@ export interface WriteDependencies {
   readonly writes: SpecimenWriteSource;
   readonly drafts: DraftStore;
   readonly log: AiLogStore;
+  /** The last watering per specimen, read before and after a watering (US-MON-05). */
+  readonly watering: LastWateredPort;
 }
 
 export interface WriteCall {
@@ -40,9 +50,9 @@ export type WriteOutcome =
       readonly mode: "written";
       readonly operation: string;
       readonly result: unknown;
-      /** The specimen before and after, as the collection shows it; `before` is null for a new one. */
-      readonly before: SpecimenOut | null;
-      readonly after: SpecimenOut | null;
+      /** What the write shows before and after; its shape depends on the write (write-state.ts, US-KI-14). */
+      readonly before: unknown;
+      readonly after: unknown;
       readonly dataFields: readonly string[];
     }
   | {
@@ -56,17 +66,7 @@ export type WriteOutcome =
 /** The source a draft of a write names in the inbox (shown to the keeper, German). */
 const DRAFT_SOURCE = "Eingabe über den KI-Client";
 
-const DATA = ["before.name", "before.marker", "after.name", "after.marker"];
-
-const specimenIn = (view: CollectionView, id: string | null) =>
-  id === null ? null : (view.specimens.find((s) => s.id === id) ?? null);
-
-const idOf = (value: unknown): string | null => {
-  const id = (value as { id?: unknown } | null)?.id;
-  return typeof id === "string" ? id : null;
-};
-
-/** Draft or write of one specimen operation; the right "create drafts" is the least the route lets through. */
+/** Draft or write of one collection operation; the right "create drafts" is the least the route lets through. */
 export async function aiSpecimenWrite(
   deps: WriteDependencies,
   write: SpecimenWrite,
@@ -96,24 +96,33 @@ export async function aiSpecimenWrite(
     await record(`refused: ${checked.error.code}`);
     return checked;
   }
-  const { input, specimenId, view } = resolved.value;
+  const { input, specimenId } = resolved.value;
   if (!mayCall(call.rights, write))
-    return draftOf(deps, call, { write, content: input, specimenId }, record);
+    return draftOf(
+      deps,
+      call,
+      { write, content: draftContentOf(write, input, call.now), specimenId },
+      record,
+    );
+  const before = await stateBefore(deps, call.userId, write, resolved.value);
   const done = await runner.run(call.userId, input, call.key);
   if (!done.ok) {
     await record(`refused: ${done.error.code}`);
     return done;
   }
-  const target = specimenId ?? idOf(done.value);
-  const after = await collectionView(deps.source, call.userId, "UTC");
-  await record(`written: ${runner.name}${target ? ` ${target}` : ""}`);
+  const after = await stateAfter(deps, call.userId, write, {
+    resolved: resolved.value,
+    result: done.value,
+  });
+  const targets = targetsOf(write, input, done.value);
+  await record(`written: ${runner.name}${targets.length ? ` ${targets.join(" ")}` : ""}`);
   return ok({
     mode: "written",
     operation: runner.name,
     result: done.value,
-    before: specimenIn(view, specimenId),
-    after: specimenIn(after, target),
-    dataFields: DATA,
+    before,
+    after,
+    dataFields: dataFieldsOf(write),
   });
 }
 
@@ -141,6 +150,7 @@ async function draftOf(
     },
     call.now,
   );
-  await record(`draft${stored.created ? "" : " (already open)"}: ${specimenId ?? "new specimen"}`);
+  const targets = targetsOf(write, content, undefined).join(" ") || "new specimen";
+  await record(`draft${stored.created ? "" : " (already open)"}: ${targets}`);
   return ok({ mode: "draft", ...stored, stepUp: { right: "write", scope: AI_SCOPES.write } });
 }

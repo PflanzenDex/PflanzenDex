@@ -54,7 +54,8 @@ const SPECIES: DraftContent = {
       "End of the dormancy (rest phase) as MM-DD without a year, e.g. '02-28'. Needs dormancyFrom.",
     locationHint: `Where the plant should stand. ${TEXT}`,
     growthMeasure:
-      "How growth is measured: height, rosette_diameter (rosette plants) or shoot_length (trailing plants).",
+      "How growth is measured: height, rosette_diameter (rosette plants), shoot_length (trailing plants) or leaf_length " +
+      "(plants that grow by leaves: the longest fully grown leaf, in cm).",
     etiolationSigns:
       "What etiolation (stretching from too little light) looks like for this species, in German.",
     wateringHint: `How to water. ${TEXT}`,

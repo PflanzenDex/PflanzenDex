@@ -1,16 +1,10 @@
-import {
-  isTimeZone,
-  monitoringUnwater,
-  monitoringWater,
-  appError,
-  type MeasurementSource,
-  type WateredDependencies,
-} from "@pflanzendex/core";
-import { IdempotencyPostgres, SpecimenPostgres, WateringPostgres } from "@pflanzendex/db";
+import { isTimeZone, appError, type MeasurementSource } from "@pflanzendex/core";
+import { IdempotencyPostgres } from "@pflanzendex/db";
 import { Hono, type Context } from "hono";
 import type { Pool } from "pg";
 import { body, errorBody, readOnly, statusFor, write, type AuthEnv } from "../kernel";
 import { wateringDueFor, wateringPlanFor } from "./watering";
+import { wateringOperations } from "./watering-operations";
 
 /** The answer to a missing or unknown time zone (NFR-08): the field is named, nothing is guessed. */
 function refuseZone(c: Context<AuthEnv>) {
@@ -29,14 +23,8 @@ export function wateringRoutes(
   clock: () => Date,
   photos: MeasurementSource,
 ): Hono<AuthEnv> {
-  const deps: WateredDependencies = {
-    specimens: new SpecimenPostgres(pool),
-    watering: new WateringPostgres(pool),
-    clock,
-  };
-  const water = monitoringWater(deps);
-  // The undo of "Gegossen" (US-QS-32) takes the same deps: the same rules of the write, reversed.
-  const unwater = monitoringUnwater(deps);
+  // The undo of "Gegossen" (US-QS-32) is the same factory: the same rules of the write, reversed.
+  const { water, unwater } = wateringOperations(pool, clock);
   const writes = { idempotency: new IdempotencyPostgres(pool) };
   const routes = new Hono<AuthEnv>();
   routes.get(

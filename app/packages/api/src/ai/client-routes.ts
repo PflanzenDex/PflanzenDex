@@ -18,6 +18,7 @@ import {
   type StatusSource,
   type TaskStore,
   type SpecimenWriteSource,
+  type WateringStore,
 } from "@pflanzendex/core";
 import { Hono } from "hono";
 import type { Pool } from "pg";
@@ -56,6 +57,8 @@ export interface ClientStores {
   collection: CollectionReadSource;
   /** The write tools of the specimens (US-KI-14), over the operations of the app's routes (KI-R10). */
   writes: SpecimenWriteSource;
+  /** The last watering per specimen, read before and after a write (US-MON-05). */
+  watering: Pick<WateringStore, "lastWatered">;
   /** Every other area (US-KI-12), over the same functions as the app's routes. */
   areas: AppAreaReadSource;
   sources?: SourceClient;

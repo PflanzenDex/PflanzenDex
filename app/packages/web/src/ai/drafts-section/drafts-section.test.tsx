@@ -83,6 +83,17 @@ describe("US-KI-09 inbox of AI drafts", () => {
     expect(list.textContent).toContain("https://example.test/q");
   });
 
+  it("US-KI-14 names the measurement and the watering drafts of the client by their type", async () => {
+    fakeServer([
+      row({ id: "m1", type: "record_measurement", content: {} }),
+      row({ id: "w1", type: "record_watering", content: {} }),
+    ]);
+    show();
+    const list = await screen.findByRole("list", { name: "KI-Entwürfe" });
+    expect(list.textContent).toContain("Messung");
+    expect(list.textContent).toContain("Gießen");
+  });
+
   it("US-KI-09 adopts and discards only open drafts, by the keeper's action", async () => {
     const calls = fakeServer([
       row(),

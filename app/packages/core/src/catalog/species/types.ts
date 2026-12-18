@@ -1,7 +1,13 @@
 // Species catalog (US-BES-01, DM-BES-01). Ports for persistence; adapters live in `db` (AB-1).
 import type { ReviewStatus } from "../types";
 
-export const GROWTH_MEASURES = ["height", "rosette_diameter", "shoot_length"] as const;
+/** What a species is measured by (DM-BES-01, FR-BES-22: the leaf length, in cm, of the longest fully grown leaf). */
+export const GROWTH_MEASURES = [
+  "height",
+  "rosette_diameter",
+  "shoot_length",
+  "leaf_length",
+] as const;
 export type GrowthMeasure = (typeof GROWTH_MEASURES)[number];
 
 /** Limits are assumptions (starting values), except difficulty 1–3 and default level 2–4 from DM-BES-01. */

@@ -28,6 +28,8 @@ const TYPE_TEXT: Record<string, string> = {
   set_specimen_light_zone: ui("drafts.type.setSpecimenLightZone"),
   repot_specimen: ui("drafts.type.repotSpecimen"),
   restore_specimen: ui("drafts.type.restoreSpecimen"),
+  record_measurement: ui("drafts.type.recordMeasurement"),
+  record_watering: ui("drafts.type.recordWatering"),
 };
 const DECISION_TEXT: Record<string, string> = {
   yes: ui("drafts.decision.yes"),
