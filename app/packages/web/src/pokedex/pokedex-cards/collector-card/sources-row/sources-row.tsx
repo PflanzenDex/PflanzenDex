@@ -68,6 +68,19 @@ function NameWithIcon({ name }: { name: string }) {
 }
 
 /**
+ * The link to a source site (US-POK-03, SG-PHOTO-04): it opens the site in a new tab, with the lucide external-link icon after
+ * its last word. The caller sets the size of the target. The picture credit (`PictureSource`) uses it too, so the links of
+ * the sources of a card live in this one file (sheet register, FX-41, F-0045).
+ */
+export function SourceLink(props: { href: string; name: string; className: string }) {
+  return (
+    <a href={props.href} target="_blank" rel="noopener noreferrer" className={props.className}>
+      <NameWithIcon name={props.name} />
+    </a>
+  );
+}
+
+/**
  * The sources of a collector card, the section "Quellen" of the sheet that "Mehr" opens (US-QS-15, US-QS-32, F-0135,
  * SG-TOUCH-01): its heading, and under it each source once, in secondary text. The row of links and each link are at least
  * 44 px high (`min-h-11`), the link has the lucide external-link icon after its last word, so the icon wraps with the text at
@@ -95,14 +108,11 @@ export function SourcesRow({ card }: { card: Card }) {
             {s.url === null ? (
               <span className="inline-flex min-h-11 items-center">{s.name}</span>
             ) : (
-              <a
+              <SourceLink
                 href={s.url}
-                target="_blank"
-                rel="noopener noreferrer"
+                name={s.name}
                 className="inline-flex min-h-11 min-w-11 items-center underline"
-              >
-                <NameWithIcon name={s.name} />
-              </a>
+              />
             )}
             {s.note !== null && <span>{s.note}</span>}
           </span>

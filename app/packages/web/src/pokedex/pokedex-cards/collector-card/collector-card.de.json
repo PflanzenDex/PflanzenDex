@@ -12,6 +12,8 @@
   "genus.unknown": "Gattung: Artenzahl unbekannt",
   "poor": "Artenarm",
   "specimens": "{count} Pflanzen",
+  "credit.withAuthor": "{label}: {author}, {license} (Wikimedia Commons)",
+  "credit.noAuthor": "{label}: {license} (Wikimedia Commons)",
   "source.wikipedia": "{label}: Wikipedia (CC BY-SA)",
   "source.wikipediaNoLink": "{label}: Wikipedia (CC BY-SA), Link unbekannt",
   "sources.title": "Quellen",

@@ -3,9 +3,11 @@ import { beginPlain, inTransaction } from "../kernel/index.ts";
 import {
   CARDS,
   PICTURES,
-  natureRarityOf,
+  creditOf,
+  recordOf,
   type CardRow,
   type IucnCategory,
+  type PictureCredit,
   type PictureRow,
   type TaxonCardRecord,
 } from "./taxon-cards.ts";
@@ -117,12 +119,17 @@ export class TaxonomyPostgres {
   }
 
   /**
-   * The version of the stored tree (FR-POK-13): the fingerprint of its build and the build time. `replace` is the only
-   * writer and stamps every row alike, so one row tells the version; `null` before the first build. The cards cache keys on it.
+   * The version of the stored tree (FR-POK-13): the fingerprint of its build and the build time, and the state of the stored
+   * pictures (their number and the newest retrieval, US-POK-03). `replace` is the only writer of `taxon` and stamps every row
+   * alike, so one row tells the version; `null` before the first build. The picture backfill writes `taxon_image` while the
+   * api runs, so its state is part of the key: without it the cards cache would keep serving the tree without the new
+   * pictures until the next build. The cards cache keys on it. One statement, as before.
    */
   async version(): Promise<string | null> {
     const r = await this.pool.query<{ v: string }>(
-      "select catalog_fingerprint || '@' || built_at::text as v from taxon limit 1",
+      `select catalog_fingerprint || '@' || built_at::text || '#'
+         || (select count(*) || '/' || coalesce(max(retrieved_at)::text, '') from taxon_image) as v
+       from taxon limit 1`,
     );
     return r.rows[0]?.v ?? null;
   }
@@ -130,30 +137,29 @@ export class TaxonomyPostgres {
   /** The resolved tree for the collector cards: shared by all accounts, no user data (readable by the application role). */
   async tree(): Promise<readonly TaxonCardRecord[]> {
     const rows = (await this.pool.query<CardRow>(CARDS)).rows;
-    return rows.map(
-      ({ iucnCategory, iucnSource, gbifOccurrences, occurrencesSource, gbifKey, ...rest }) => ({
-        ...rest,
-        natureRarity: natureRarityOf({
-          ...rest,
-          iucnCategory,
-          iucnSource,
-          gbifOccurrences,
-          occurrencesSource,
-          gbifKey,
-        }),
-      }),
-    );
+    return rows.map(recordOf);
   }
 
   /** The catalog pictures of the given Latin names (US-QS-32): shared by all accounts, no user data; a name without a resolved row is missing. */
-  async picturesOf(
-    latinNames: readonly string[],
-  ): Promise<ReadonlyMap<string, { imageUrl: string | null; imageSourceUrl: string | null }>> {
+  async picturesOf(latinNames: readonly string[]): Promise<
+    ReadonlyMap<
+      string,
+      {
+        imageUrl: string | null;
+        imageSourceUrl: string | null;
+        imageCredit: PictureCredit | null;
+      }
+    >
+  > {
     if (latinNames.length === 0) return new Map();
     const rows = (await this.pool.query<PictureRow>(PICTURES, [latinNames])).rows;
     return new Map(
       rows.map(
-        (r) => [r.latinName, { imageUrl: r.imageUrl, imageSourceUrl: r.imageSourceUrl }] as const,
+        (r) =>
+          [
+            r.latinName,
+            { imageUrl: r.imageUrl, imageSourceUrl: r.imageSourceUrl, imageCredit: creditOf(r) },
+          ] as const,
       ),
     );
   }

@@ -6,7 +6,7 @@ import { CardFacts } from "@/shared/patterns/display/card/card-facts/card-facts"
 import { MoreButton } from "@/shared/patterns/display/card/card-more/card-more";
 import { useOpenPage } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { cn } from "@/shared/lib/utils";
-import { WikipediaSource } from "@/pokedex";
+import { PictureSource } from "@/pokedex";
 import table from "../discover.de.json";
 import { texts } from "@/shared/lib/text-rules/texts";
 
@@ -30,8 +30,9 @@ function Picture({ s }: { s: Suggestion }) {
       }
       credit={
         shown ? (
-          <WikipediaSource
+          <PictureSource
             label={t("card.pictureCredit")}
+            credit={s.imageCredit}
             sourceUrl={s.sourceUrl}
             shown
             className="-my-3 inline-flex min-h-11 items-center text-muted-foreground"

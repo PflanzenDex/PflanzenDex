@@ -9,14 +9,32 @@ export {
 } from "./build";
 export type { TaxonomyDependencies } from "./build";
 export { shortText } from "./enrich";
-export { IUCN_CATEGORIES } from "./types";
+export {
+  IMAGE_BACKFILL_JOB_TYPE,
+  imageLicenseOf,
+  orderImageBackfill,
+  runImageBackfill,
+} from "./images";
+export type {
+  ImageBackfillDependencies,
+  ImageBackfillResult,
+  ImageOutcome,
+  ImageReport,
+  ImageStatus,
+} from "./images";
+export { IMAGE_LICENSES, IUCN_CATEGORIES } from "./types";
 export type {
   CatalogNames,
   GenusCount,
+  ImageCandidate,
+  ImageLicense,
   IucnCategory,
   NatureRarity,
+  PictureCredit,
   Taxon,
   TaxonFailure,
+  TaxonImage,
+  TaxonImageStore,
   TaxonLineage,
   TaxonText,
   TaxonomyBuild,

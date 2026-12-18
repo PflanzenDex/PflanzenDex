@@ -2,7 +2,7 @@ import type { MatchCard as Card } from "@pflanzendex/core";
 import { CardPicture } from "@/shared/patterns/display/card/card-picture/card-picture";
 import { Fact, FactList } from "@/shared/patterns/display/card/card-facts/card-facts";
 import { CardMore } from "@/shared/patterns/display/card/card-more/card-more";
-import { WikipediaSource } from "@/pokedex";
+import { PictureSource } from "@/pokedex";
 import { cn } from "@/shared/lib/utils";
 import { SCIENTIFIC } from "@/shared/species-name/species-name";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
@@ -37,8 +37,9 @@ function Picture({ c }: { c: Card }) {
       alt={t("card.imageAlt", { species: cardTitle(c) })}
       credit={
         c.imageSourceUrl !== null || shown ? (
-          <WikipediaSource
+          <PictureSource
             label={t("card.pictureCredit")}
+            credit={c.imageCredit}
             sourceUrl={c.imageSourceUrl}
             shown={shown}
             className="-my-3 inline-flex min-h-11 items-center text-muted-foreground"
