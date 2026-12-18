@@ -174,14 +174,17 @@ Acceptance criteria:
 - Given the demo mode is on, when a person opens the sign-in screen, then the secondary button "Demo ausprobieren" is shown.
 - Given the demo mode is on, when a person taps "Demo ausprobieren" once, then the app is signed in as the demo account with no typing, and the seeded plants, measurements, care rows, friends and catalog are visible.
 - Given a tap, when the demo account was last reset more than 30 seconds ago, then the account is reset to the seed before the session starts. A tap inside those 30 seconds starts a session on the current state and resets nothing. Every entry therefore starts from the same state, and one visitor cannot make the reset run in a loop.
+- Given a reset that failed or ran longer than 20 seconds, when a tap follows, then no session starts and the app answers `demo.reset_unavailable` (503) with a text that asks for a new tap; a tap inside the next 30 seconds runs no reset again, and a reset never overlaps another one.
+- Given the session starts of all visitors together, when more than 20 come within one minute, then the next start is refused with 429 `request.rate_limited`. The count is not kept per visitor, so a caller cannot dodge it with new subjects.
 - Given a demo session, when it reads or writes data, then it reaches only the rows of the demo account; no row of another account is visible or changed (P-04, P-05).
+- Given a demo session, when it creates or redeems a friend code or a friend request, makes an invitation, registers with an invitation code, or makes or answers an offer, a match or a swap, then the app refuses with `demo.not_available` and nothing changes; the demo account links to no account of a real person (P-05). Reads of the demo account's own lists, feed and the public exchange still work.
 - Given a demo session token, when it is sent to a route other than the protected API routes, then it is refused with 401. The AI interface and the sign-in service never accept it.
 - Given a token that is not a demo session token of the current server (another subject, another issuer, another audience, expired, or signed with another key), then it is refused with 401, as before.
 - Given a demo session, when the person asks to delete the account or to sign out on all devices, then the app refuses with `demo.not_available` and nothing changes.
 - Given a visitor changed or deleted demo data, when the next visitor taps "Demo ausprobieren", then the data is the seed again.
 - Given the demo session expires (after 12 hours), when the person uses the app, then the app returns to the sign-in screen, where the demo button is offered again. No error page is shown.
 - Given the demo account, then it is admitted under invitation-only registration (US-ACC-05) without an invitation code.
-- Given the value of `DEMO_MODE` is neither `on`, `off` nor empty, or it is `on` while `PFLANZENDEX_ENV` is `prod` or `production`, then the API does not start, and the reason is written to the log (P-10).
+- Given the value of `DEMO_MODE` is neither `on`, `off` nor empty, or it is `on` while `PFLANZENDEX_ENV` is neither `test` nor `local` (unset counts as neither), then the API does not start, and the reason is written to the log (P-10).
 
 Details:
 
@@ -191,6 +194,8 @@ Details:
 - **Token lifetime:** 12 hours (starting value, assumption).
 - **Reset:** the seed of the three demo accounts (Anna, Ben, Clara) with synthetic subjects, plus the catalog species the seed plants point at. Photos are seeded only when object storage is configured.
 - **Demo subjects:** the demo accounts never sign in at the sign-in service and have no identity there.
+- **Shared sandbox:** the demo account is one account for every visitor. Visitors see each other's changes inside the 30 seconds of a reset window. A reset also ends the real friendships of the synthetic friends (Anna, Ben, Clara), because it removes their rows. The owner accepts this (security review #2972, item 4).
+- **Production guard:** the environment variable `PFLANZENDEX_ENV` is set to `test` by the test overlay only. The API refuses `DEMO_MODE=on` on any other value, so a copied overlay on another host does not open the demo.
 - **Out of scope:** a hardened public demo, rate limits for other routes, and the demo as a product feature.
 
 ## Requirements
