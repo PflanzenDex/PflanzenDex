@@ -9,6 +9,9 @@ import type { NameParts } from "../identity.ts";
 
 const GBIF_MATCH = "https://api.gbif.org/v1/species/match";
 const GBIF_SPECIES = "https://api.gbif.org/v1/species";
+/** The licence of the GBIF Backbone Taxonomy that the species match reads: its dataset record states CC BY 4.0
+ * (https://api.gbif.org/v1/dataset/d7dddbf4-2cf0-4f39-9b2a-bb099caae36c, fetched 2026-12-18). */
+export const GBIF_LICENSE = "CC-BY-4.0";
 /** A fuzzy GBIF match counts only at or above this confidence (GBIF scale 0 to 100). */
 export const FUZZY_MIN_CONFIDENCE = 98;
 const INFRASPECIFIC_RANKS = new Set(["SUBSPECIES", "VARIETY", "FORM"]);

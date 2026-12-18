@@ -8,6 +8,7 @@ import type { NameParts } from "../identity.ts";
 import type { SourceRef } from "../collect/collect.ts";
 import type { CultivarRow } from "../resolve/cultivars.ts";
 import type { Cited } from "../resolve/names.ts";
+import { GBIF_LICENSE } from "../resolve/match.ts";
 import type { Source } from "../resolve/match.ts";
 import { dedupeCultivars } from "./cultivar-rows.ts";
 import type {
@@ -23,7 +24,7 @@ const gbifCite = (value: string, s: Source): Cited => ({
   value,
   feed: "gbif",
   url: s.url,
-  license: null,
+  license: GBIF_LICENSE,
   retrievedAt: s.retrievedAt,
 });
 

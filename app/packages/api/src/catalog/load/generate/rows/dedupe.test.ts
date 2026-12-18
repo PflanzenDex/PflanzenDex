@@ -68,6 +68,17 @@ function cultivar(name: string, speciesKey: number): CultivarRow {
 }
 
 describe("US-BES-12 folds of one species", () => {
+  it("cites a GBIF value under the backbone licence CC-BY-4.0, not without a licence (US-BES-12, P-08)", () => {
+    const out = dedupe({
+      species: [enriched(matched("Monstera deliciosa", "Monstera deliciosa", 2868241))],
+      cultivars: [],
+      start: EMPTY_START,
+    });
+    expect(out.species[0]?.sources).toContainEqual(
+      expect.objectContaining({ feed: "gbif", license: "CC-BY-4.0" }),
+    );
+  });
+
   it("folds the names GBIF accepts as one species into one row, and keeps the synonym (US-BES-12)", () => {
     const out = dedupe({
       species: [
