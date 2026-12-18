@@ -1,0 +1,41 @@
+# Adding a catalog seed version
+
+How to add species and variegated cultivar entries to the shared catalog through a versioned seed file (US-BES-12, FR-BES-28, FR-BES-29, DM-BES-11, issue 2967). The file format and the rules of the check are in [catalog-seed-format.md](../reference/catalog-seed-format.md); this page is the procedure.
+
+## What runs when
+
+- The seed folder is `app/packages/db/seeds/catalog/`. The migrate one-shot of every deploy (`migrate` service, `kernel/migrate-cli.ts`) applies the schema migrations first and then the seeds, in version order.
+- Each seed runs once per database, in one transaction under an advisory lock, and its row goes into `catalog_seed_history` (name and checksum). A second start finds the seed there and changes nothing.
+- A seed file that the database has applied must not change. The runner compares the checksum and refuses the start when a byte differs, and it also refuses a folder that lacks an applied seed or holds a new seed below an applied one. Nothing is written in those cases.
+- `CATALOG_SEED=off` skips the seeds for one start (the migrate log says so). The test databases run with it: a test that needs seeded data calls `applySeeds` itself.
+- The existing `catalog:load` script (the start list of US-POK-02) is not a seed and is unchanged; a seed version does not replace it.
+
+## Add a version
+
+1. Find the next version: the highest `V<nnn>` in `app/packages/db/seeds/catalog/` plus one. Name it `V<nnn>__<name>.json`, `<name>` in kebab-case, for example `V002__variegated-monstera.json`.
+2. Write the rows as the format document says. Sort them by name key (`normalize` of `latin`), keep every key in every row, and give every set value its source: `gbif`, `wikidata` or `wikipedia`, with the `https` link that states it, the license, and the day you retrieved it (`YYYY-MM-DD`, not after today). A value without a source stays `null` or `[]`.
+3. A cultivar row needs its species row in the same file or in an earlier version. The check refuses a trade name that equals the name key of any row of the folder, or that two rows of the folder both list.
+4. Run the check. It is the test of the folder, so run it with the database of the test suite up (`make db-up`):
+
+   ```sh
+   make heavy RUN="cd app && pnpm --filter @pflanzendex/db exec vitest run src/catalog/seeds"
+   ```
+
+   The test `the committed seed files pass the check` names the file, the row and the rule of every finding. Fix the cause in the file; do not weaken the check.
+5. Commit the file with the change of the catalog it adds, as `feat(bes): …` with the story ID in the message, and open the pull request as usual. The seed file is data, not a gate file.
+
+## Check the result before a deploy
+
+- The duplicate rule refuses a name key twice in one file, and the GBIF rule refuses two species rows with one accepted key. A species whose key an approved entry already holds is folded into it as a synonym (FR-BES-29), so it creates nothing. The runner reports it.
+- A row whose name key an entry already has is skipped and reported. Look at the report of the run, not only at the count of created entries.
+- A trade name held by another entry is not stored and is reported (`heldTradeNames`).
+
+## What a deploy reports
+
+The migrate log prints one line per seed: `applied` with the counts (created, skipped, folded, held trade names) or `unchanged`. A refused start prints the findings and exits with an error; the schema migrations that ran before it stay applied, and the seeds run again on the next start.
+
+## Limits
+
+- Infraspecific taxa (`var.`, `subsp.`, `f.`, hybrids) are refused by the name rule. Whether the catalog takes them is an open question of US-BES-12.
+- A list value (synonyms or trade names) with several source objects stores the first one as its provenance row; the other objects are in the file only. A synonym folded into an existing entry gets no provenance row.
+- The trade names of a cultivar are searchable (US-VAR-02). The hit list shows a trade name as a synonym until it has its own label.

@@ -1,0 +1,5891 @@
+{
+  "format": 1,
+  "rows": [
+    {
+      "kind": "species",
+      "latin": "Adenium obesum",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Apocynaceae",
+      "familyGerman": "Hundsgiftgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 7155887,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7155887",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7155887",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7155887",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Hundsgiftgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Adiantum raddianum",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Pteridaceae",
+      "familyGerman": "Saumfarngewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2651826,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2651826",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2651826",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2651826",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Saumfarngew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Aechmea fasciata",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Bromeliaceae",
+      "familyGerman": "Ananasgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2698346,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2698346",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2698346",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2698346",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Bromeliengew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Agave americana",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Century plant",
+      "familyLatin": "Asparagaceae",
+      "familyGerman": "Spargelgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2767031,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2767031",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2767031",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2767031",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Agave_americana",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Spargelgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Aglaonema commutatum",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Araceae",
+      "familyGerman": "Aronstabgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2866467,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2866467",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2866467",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2866467",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Aronstabgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Alocasia mortfontanensis",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "African mask plant",
+      "familyLatin": "Araceae",
+      "familyGerman": "Aronstabgewächse",
+      "synonyms": ["Alocasia amazonica"],
+      "gbifAcceptedKey": 5532250,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5532250",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5532250",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5532250",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "synonyms": [
+          {
+            "source": "gbif",
+            "url": "https://www.gbif.org/species/5532250",
+            "license": "CC-BY-4.0",
+            "retrievedOn": "2026-12-18",
+            "items": ["Alocasia amazonica"]
+          }
+        ],
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Alocasia_%C3%97_mortfontanensis",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Aronstabgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Aloe arborescens",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Candelabra aloe",
+      "familyLatin": "Asphodelaceae",
+      "familyGerman": "Affodillgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2777537,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2777537",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2777537",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2777537",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Aloe_arborescens",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Affodillgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Aloe vera",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Aloe vera",
+      "familyLatin": "Asphodelaceae",
+      "familyGerman": "Affodillgewächse",
+      "synonyms": ["Aloe barbadensis"],
+      "gbifAcceptedKey": 2777724,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2777724",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2777724",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2777724",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "synonyms": [
+          {
+            "source": "gbif",
+            "url": "https://www.gbif.org/species/2777724",
+            "license": "CC-BY-4.0",
+            "retrievedOn": "2026-12-18",
+            "items": ["Aloe barbadensis"]
+          }
+        ],
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Aloe_vera",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Affodillgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Ananas comosus",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Bromeliaceae",
+      "familyGerman": "Ananasgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 5288819,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5288819",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5288819",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5288819",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Bromeliengew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Anthurium andraeanum",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Araceae",
+      "familyGerman": "Aronstabgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2872695,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2872695",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2872695",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2872695",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Aronstabgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Aphelandra squarrosa",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Zebra plant",
+      "familyLatin": "Acanthaceae",
+      "familyGerman": "Akanthusgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 7263987,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7263987",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7263987",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7263987",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Zebra_plant",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Akanthusgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Asparagus setaceus",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Asparagus fern",
+      "familyLatin": "Asparagaceae",
+      "familyGerman": "Spargelgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2768686,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2768686",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2768686",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2768686",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Asparagus_fern",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Spargelgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Aspidistra elatior",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Cast iron plant",
+      "familyLatin": "Asparagaceae",
+      "familyGerman": "Spargelgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2769937,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2769937",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2769937",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2769937",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Aspidistra_elatior",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Spargelgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Asplenium nidus",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Aspleniaceae",
+      "familyGerman": "Streifenfarngewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2650676,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2650676",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2650676",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2650676",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Streifenfarngew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Beaucarnea recurvata",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Ponytail palm",
+      "familyLatin": "Asparagaceae",
+      "familyGerman": "Spargelgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2768035,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2768035",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2768035",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2768035",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Beaucarnea_recurvata",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Spargelgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Begonia maculata",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Polka dot begonia",
+      "familyLatin": "Begoniaceae",
+      "familyGerman": "Schiefblattgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 7303475,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7303475",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7303475",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7303475",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Begonia_maculata",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Schiefblattgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Begonia rex",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Rex begonia",
+      "familyLatin": "Begoniaceae",
+      "familyGerman": "Schiefblattgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 4156721,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/4156721",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/4156721",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/4156721",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Begonia_rex",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Schiefblattgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Bougainvillea glabra",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Nyctaginaceae",
+      "familyGerman": "Wunderblumengewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 5384862,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5384862",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5384862",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5384862",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Wunderblumengew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Caladium bicolor",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Araceae",
+      "familyGerman": "Aronstabgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2868390,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2868390",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2868390",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2868390",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Aronstabgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Camellia japonica",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Japanese camellia",
+      "familyLatin": "Theaceae",
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 3189636,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3189636",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3189636",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3189636",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Camellia_japonica",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Catharanthus roseus",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Madagascar periwinkle",
+      "familyLatin": "Apocynaceae",
+      "familyGerman": "Hundsgiftgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 3169830,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3169830",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3169830",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3169830",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Catharanthus_roseus",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Hundsgiftgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Ceropegia woodii",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "String of hearts",
+      "familyLatin": "Apocynaceae",
+      "familyGerman": "Hundsgiftgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 3572767,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3572767",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3572767",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3572767",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Ceropegia_woodii",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Hundsgiftgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Chamaedorea elegans",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Parlor palm",
+      "familyLatin": "Arecaceae",
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 2734661,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2734661",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2734661",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2734661",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Chamaedorea_elegans",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Chamaerops humilis",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "European fan palm",
+      "familyLatin": "Arecaceae",
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 2736625,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2736625",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2736625",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2736625",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Chamaerops",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Chlorophytum comosum",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": "Grünlilie",
+      "english": "Spider plant",
+      "familyLatin": "Asparagaceae",
+      "familyGerman": "Spargelgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2774846,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2774846",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2774846",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2774846",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "german": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Gr%C3%BCnlilie",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Spider_plant",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Spargelgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Cissus alata",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Grape ivy",
+      "familyLatin": "Vitaceae",
+      "familyGerman": "Weinrebengewächse",
+      "synonyms": ["Cissus rhombifolia"],
+      "gbifAcceptedKey": 7760485,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7760485",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7760485",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7760485",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "synonyms": [
+          {
+            "source": "gbif",
+            "url": "https://www.gbif.org/species/7760485",
+            "license": "CC-BY-4.0",
+            "retrievedOn": "2026-12-18",
+            "items": ["Cissus rhombifolia"]
+          }
+        ],
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Cissus_alata",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Weinrebengew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Citrus limon",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Rutaceae",
+      "familyGerman": "Rautengewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 7647136,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7647136",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7647136",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7647136",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Rautengew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Clivia miniata",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Amaryllidaceae",
+      "familyGerman": "Amaryllisgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 9482657,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/9482657",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/9482657",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/9482657",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Amaryllisgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Codiaeum variegatum",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Euphorbiaceae",
+      "familyGerman": "Wolfsmilchgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 3071476,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3071476",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3071476",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3071476",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Wolfsmilchgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Coffea arabica",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Arabica coffee",
+      "familyLatin": "Rubiaceae",
+      "familyGerman": "Rötegewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2895345,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2895345",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2895345",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2895345",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Coffea_arabica",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/R%C3%B6tegew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Coleus scutellarioides",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Lamiaceae",
+      "familyGerman": null,
+      "synonyms": ["Plectranthus scutellarioides"],
+      "gbifAcceptedKey": 5341492,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5341492",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5341492",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5341492",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "synonyms": [
+          {
+            "source": "gbif",
+            "url": "https://www.gbif.org/species/5341492",
+            "license": "CC-BY-4.0",
+            "retrievedOn": "2026-12-18",
+            "items": ["Plectranthus scutellarioides"]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Colocasia esculenta",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Araceae",
+      "familyGerman": "Aronstabgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 5330776,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5330776",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5330776",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5330776",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Aronstabgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Cordyline fruticosa",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Ti plant",
+      "familyLatin": "Asparagaceae",
+      "familyGerman": "Spargelgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2766278,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2766278",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2766278",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2766278",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Cordyline_fruticosa",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Spargelgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Crassula ovata",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Jade plant",
+      "familyLatin": "Crassulaceae",
+      "familyGerman": "Dickblattgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 5362063,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5362063",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5362063",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5362063",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Crassula_ovata",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Dickblattgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Cryptanthus bivittatus",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Bromeliaceae",
+      "familyGerman": "Ananasgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 5287727,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5287727",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5287727",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5287727",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Bromeliengew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Ctenanthe burle-marxii",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Fishbone prayer plant",
+      "familyLatin": "Marantaceae",
+      "familyGerman": "Pfeilwurzgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2762406,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2762406",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2762406",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2762406",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Ctenanthe_burle-marxii",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Pfeilwurzgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Cycas revoluta",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Sago palm",
+      "familyLatin": "Cycadaceae",
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 2683217,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2683217",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2683217",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2683217",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Sago_palm",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Cyclamen persicum",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Primulaceae",
+      "familyGerman": "Primelgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 3169317,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3169317",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3169317",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3169317",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Primelgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Davallia canariensis",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Davalliaceae",
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 4204692,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/4204692",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/4204692",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/4204692",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Dendrobium nobile",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Noble dendrobium",
+      "familyLatin": "Orchidaceae",
+      "familyGerman": "Orchideengewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 5317489,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5317489",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5317489",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5317489",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Dendrobium_nobile",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Orchideen",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Dieffenbachia seguine",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Araceae",
+      "familyGerman": "Aronstabgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2869345,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2869345",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2869345",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2869345",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Aronstabgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Dionaea muscipula",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Droseraceae",
+      "familyGerman": "Sonnentaugewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 5421410,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5421410",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5421410",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5421410",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Sonnentaugew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Dracaena fragrans",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Asparagaceae",
+      "familyGerman": "Spargelgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 5304583,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5304583",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5304583",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5304583",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Spargelgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Dracaena marginata",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Asparagaceae",
+      "familyGerman": "Spargelgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 10818704,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10818704",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10818704",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10818704",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Spargelgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Dracaena sanderiana",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Lucky bamboo",
+      "familyLatin": "Asparagaceae",
+      "familyGerman": "Spargelgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 7431653,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7431653",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7431653",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7431653",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Dracaena_sanderiana",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Spargelgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Dracaena trifasciata",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Snake plant",
+      "familyLatin": "Asparagaceae",
+      "familyGerman": "Spargelgewächse",
+      "synonyms": ["Sansevieria trifasciata"],
+      "gbifAcceptedKey": 11041822,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/11041822",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/11041822",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/11041822",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "synonyms": [
+          {
+            "source": "gbif",
+            "url": "https://www.gbif.org/species/11041822",
+            "license": "CC-BY-4.0",
+            "retrievedOn": "2026-12-18",
+            "items": ["Sansevieria trifasciata"]
+          }
+        ],
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Snakeplant",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Spargelgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Dypsis lutescens",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Areca palm",
+      "familyLatin": "Arecaceae",
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 2735935,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2735935",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2735935",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2735935",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Areca_palm",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Echeveria elegans",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Crassulaceae",
+      "familyGerman": "Dickblattgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 8315197,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/8315197",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/8315197",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/8315197",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Dickblattgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Epipremnum aureum",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Golden pothos",
+      "familyLatin": "Araceae",
+      "familyGerman": "Aronstabgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2868323,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2868323",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2868323",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2868323",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Epipremnum_aureum",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Aronstabgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Euphorbia milii",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Euphorbiaceae",
+      "familyGerman": "Wolfsmilchgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 3067157,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3067157",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3067157",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3067157",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Wolfsmilchgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Euphorbia pulcherrima",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Euphorbiaceae",
+      "familyGerman": "Wolfsmilchgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 3066465,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3066465",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3066465",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3066465",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Wolfsmilchgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Euphorbia tirucalli",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Pencil cactus",
+      "familyLatin": "Euphorbiaceae",
+      "familyGerman": "Wolfsmilchgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 3069353,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3069353",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3069353",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3069353",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Pencil_cactus",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Wolfsmilchgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Euphorbia trigona",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "African milk tree",
+      "familyLatin": "Euphorbiaceae",
+      "familyGerman": "Wolfsmilchgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 3067098,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3067098",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3067098",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3067098",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Euphorbia_trigona",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Wolfsmilchgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Fatsia japonica",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Japanese aralia",
+      "familyLatin": "Araliaceae",
+      "familyGerman": "Araliengewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 3039046,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3039046",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3039046",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3039046",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Fatsia_japonica",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Araliengew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Ficus benjamina",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Weeping fig",
+      "familyLatin": "Moraceae",
+      "familyGerman": "Maulbeergewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 5361932,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5361932",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5361932",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5361932",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Ficus_benjamina",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Maulbeergew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Ficus elastica",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Rubber plant",
+      "familyLatin": "Moraceae",
+      "familyGerman": "Maulbeergewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 7835333,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7835333",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7835333",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7835333",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Rubber_plant",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Maulbeergew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Ficus lyrata",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Fiddle-leaf fig",
+      "familyLatin": "Moraceae",
+      "familyGerman": "Maulbeergewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 5361899,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5361899",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5361899",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5361899",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Ficus_lyrata",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Maulbeergew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Ficus pumila",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Creeping fig",
+      "familyLatin": "Moraceae",
+      "familyGerman": "Maulbeergewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 5361930,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5361930",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5361930",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5361930",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Ficus_pumila",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Maulbeergew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Fittonia albivenis",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Acanthaceae",
+      "familyGerman": "Akanthusgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 5574508,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5574508",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5574508",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5574508",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Akanthusgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Fuchsia magellanica",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Hardy fuchsia",
+      "familyLatin": "Onagraceae",
+      "familyGerman": "Nachtkerzengewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 5938224,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5938224",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5938224",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5938224",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Fuchsia_magellanica",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Nachtkerzengew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Gardenia jasminoides",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Cape jasmine",
+      "familyLatin": "Rubiaceae",
+      "familyGerman": "Rötegewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 5335125,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5335125",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5335125",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5335125",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Gardenia_jasminoides",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/R%C3%B6tegew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Goeppertia makoyana",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Peacock plant",
+      "familyLatin": "Marantaceae",
+      "familyGerman": "Pfeilwurzgewächse",
+      "synonyms": ["Calathea makoyana"],
+      "gbifAcceptedKey": 7708211,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7708211",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7708211",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7708211",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "synonyms": [
+          {
+            "source": "gbif",
+            "url": "https://www.gbif.org/species/7708211",
+            "license": "CC-BY-4.0",
+            "retrievedOn": "2026-12-18",
+            "items": ["Calathea makoyana"]
+          }
+        ],
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Goeppertia_makoyana",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Pfeilwurzgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Goeppertia orbifolia",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Calathea orbifolia",
+      "familyLatin": "Marantaceae",
+      "familyGerman": "Pfeilwurzgewächse",
+      "synonyms": ["Calathea orbifolia"],
+      "gbifAcceptedKey": 7476815,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7476815",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7476815",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7476815",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "synonyms": [
+          {
+            "source": "gbif",
+            "url": "https://www.gbif.org/species/7476815",
+            "license": "CC-BY-4.0",
+            "retrievedOn": "2026-12-18",
+            "items": ["Calathea orbifolia"]
+          }
+        ],
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Goeppertia_orbifolia",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Pfeilwurzgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Graptopetalum paraguayense",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Ghost plant",
+      "familyLatin": "Crassulaceae",
+      "familyGerman": "Dickblattgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 7334731,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7334731",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7334731",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7334731",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Ghost_plant",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Dickblattgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Guzmania lingulata",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Bromeliaceae",
+      "familyGerman": "Ananasgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2699095,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2699095",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2699095",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2699095",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Bromeliengew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Gymnocalycium mihanovichii",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Moon cactus",
+      "familyLatin": "Cactaceae",
+      "familyGerman": "Kakteengewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 7282762,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7282762",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7282762",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7282762",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Moon_cactus",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Kakteengew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Gynura aurantiaca",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Velvet plant",
+      "familyLatin": "Asteraceae",
+      "familyGerman": "Korbblütler",
+      "synonyms": [],
+      "gbifAcceptedKey": 3115470,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3115470",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3115470",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3115470",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Velvet_plant",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Korbbl%C3%BCtler",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Hatiora gaertneri",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Easter cactus",
+      "familyLatin": "Cactaceae",
+      "familyGerman": "Kakteengewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 7280947,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7280947",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7280947",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7280947",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Rhipsalidopsis_gaertneri",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Kakteengew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Haworthiopsis attenuata",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Zebra plant",
+      "familyLatin": "Asphodelaceae",
+      "familyGerman": "Affodillgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 9388529,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/9388529",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/9388529",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/9388529",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Zebra_plant",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Affodillgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Hedera helix",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "English ivy",
+      "familyLatin": "Araliaceae",
+      "familyGerman": "Araliengewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 8351737,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/8351737",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/8351737",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/8351737",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Hedera_helix",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Araliengew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Hibiscus rosa-sinensis",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Chinese hibiscus",
+      "familyLatin": "Malvaceae",
+      "familyGerman": "Malvengewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 3152559,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3152559",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3152559",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3152559",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Hibiscus_%C3%97_rosa-sinensis",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Malvengew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Howea forsteriana",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Kentia palm",
+      "familyLatin": "Arecaceae",
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 7857942,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7857942",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7857942",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7857942",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Howea_forsteriana",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Hoya carnosa",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Apocynaceae",
+      "familyGerman": "Hundsgiftgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 8658195,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/8658195",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/8658195",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/8658195",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Hundsgiftgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Hydrangea macrophylla",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Bigleaf hydrangea",
+      "familyLatin": "Hydrangeaceae",
+      "familyGerman": "Hortensiengewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2985994,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2985994",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2985994",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2985994",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Hydrangea_macrophylla",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Hortensiengew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Hypoestes phyllostachya",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Polka dot plant",
+      "familyLatin": "Acanthaceae",
+      "familyGerman": "Akanthusgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 3173196,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3173196",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3173196",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3173196",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Hypoestes_phyllostachya",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Akanthusgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Impatiens walleriana",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Busy Lizzie",
+      "familyLatin": "Balsaminaceae",
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 2891772,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2891772",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2891772",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2891772",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Impatiens_walleriana",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Jasminum polyanthum",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Pink jasmine",
+      "familyLatin": "Oleaceae",
+      "familyGerman": "Ölbaumgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 3682631,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3682631",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3682631",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3682631",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Jasminum_polyanthum",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/%C3%96lbaumgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Justicia brandegeeana",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Acanthaceae",
+      "familyGerman": "Akanthusgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 3173122,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3173122",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3173122",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3173122",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Akanthusgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Kalanchoe blossfeldiana",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": "Flammendes Käthchen",
+      "english": "Flaming Katy",
+      "familyLatin": "Crassulaceae",
+      "familyGerman": "Dickblattgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2985944,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2985944",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2985944",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2985944",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "german": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Kalanchoe_blossfeldiana",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Kalanchoe_blossfeldiana",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Dickblattgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Kalanchoe daigremontiana",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Mother of thousands",
+      "familyLatin": "Crassulaceae",
+      "familyGerman": "Dickblattgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2985936,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2985936",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2985936",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2985936",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Kalanchoe_daigremontiana",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Dickblattgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Kroenleinia grusonii",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": "Goldkugelkaktus",
+      "english": "Golden barrel cactus",
+      "familyLatin": "Cactaceae",
+      "familyGerman": "Kakteengewächse",
+      "synonyms": ["Echinocactus grusonii"],
+      "gbifAcceptedKey": 10911827,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10911827",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10911827",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10911827",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "synonyms": [
+          {
+            "source": "gbif",
+            "url": "https://www.gbif.org/species/10911827",
+            "license": "CC-BY-4.0",
+            "retrievedOn": "2026-12-18",
+            "items": ["Echinocactus grusonii"]
+          }
+        ],
+        "german": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Kroenleinia_grusonii",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Kroenleinia_grusonii",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Kakteengew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Laurus nobilis",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Bay laurel",
+      "familyLatin": "Lauraceae",
+      "familyGerman": "Lorbeergewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 3034015,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3034015",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3034015",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3034015",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Laurus_nobilis",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Lorbeergew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Livistona chinensis",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Chinese fan palm",
+      "familyLatin": "Arecaceae",
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 2733469,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2733469",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2733469",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2733469",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Livistona_chinensis",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Lutheria splendens",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Bromeliaceae",
+      "familyGerman": "Ananasgewächse",
+      "synonyms": ["Vriesea splendens"],
+      "gbifAcceptedKey": 9523461,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/9523461",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/9523461",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/9523461",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "synonyms": [
+          {
+            "source": "gbif",
+            "url": "https://www.gbif.org/species/9523461",
+            "license": "CC-BY-4.0",
+            "retrievedOn": "2026-12-18",
+            "items": ["Vriesea splendens"]
+          }
+        ],
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Bromeliengew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Mandevilla sanderi",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Brazilian jasmine",
+      "familyLatin": "Apocynaceae",
+      "familyGerman": "Hundsgiftgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 3616287,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3616287",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3616287",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3616287",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Mandevilla_sanderi",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Hundsgiftgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Maranta leuconeura",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": "Gebetspflanze",
+      "english": null,
+      "familyLatin": "Marantaceae",
+      "familyGerman": "Pfeilwurzgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2761337,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2761337",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2761337",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2761337",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "german": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Maranta_leuconeura",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Pfeilwurzgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Monstera adansonii",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Araceae",
+      "familyGerman": "Aronstabgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2868136,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2868136",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2868136",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2868136",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Aronstabgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Monstera deliciosa",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Swiss cheese plant",
+      "familyLatin": "Araceae",
+      "familyGerman": "Aronstabgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2868241,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2868241",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2868241",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2868241",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Swiss_cheese_plant",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Aronstabgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Murraya paniculata",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Orange jasmine",
+      "familyLatin": "Rutaceae",
+      "familyGerman": "Rautengewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 8190743,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/8190743",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/8190743",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/8190743",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Murraya_paniculata",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Rautengew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Nephrolepis exaltata",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Boston fern",
+      "familyLatin": "Nephrolepidaceae",
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 2650927,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2650927",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2650927",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2650927",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Nephrolepis_exaltata",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Nerium oleander",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Oleander",
+      "familyLatin": "Apocynaceae",
+      "familyGerman": "Hundsgiftgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 3169756,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3169756",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3169756",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3169756",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Nerium",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Hundsgiftgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Oceaniopteris gibba",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Blechnaceae",
+      "familyGerman": "Rippenfarngewächse",
+      "synonyms": ["Blechnum gibbum"],
+      "gbifAcceptedKey": 9348436,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/9348436",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/9348436",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/9348436",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "synonyms": [
+          {
+            "source": "gbif",
+            "url": "https://www.gbif.org/species/9348436",
+            "license": "CC-BY-4.0",
+            "retrievedOn": "2026-12-18",
+            "items": ["Blechnum gibbum"]
+          }
+        ],
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Rippenfarngew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Olea europaea",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Olive tree",
+      "familyLatin": "Oleaceae",
+      "familyGerman": "Ölbaumgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 5415040,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5415040",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5415040",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5415040",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Olive",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/%C3%96lbaumgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Oxalis triangularis",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Purple shamrock",
+      "familyLatin": "Oxalidaceae",
+      "familyGerman": "Sauerkleegewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 7156971,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7156971",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7156971",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7156971",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Oxalis_triangularis",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Sauerkleegew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Pachira aquatica",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": "Glückskastanie",
+      "english": null,
+      "familyLatin": "Malvaceae",
+      "familyGerman": "Malvengewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 3152235,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3152235",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3152235",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3152235",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "german": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Pachira_aquatica",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Malvengew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Paphiopedilum insigne",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Orchidaceae",
+      "familyGerman": "Orchideengewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2825576,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2825576",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2825576",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2825576",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Orchideen",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Passiflora caerulea",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Blue passionflower",
+      "familyLatin": "Passifloraceae",
+      "familyGerman": "Passionsblumengewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2874199,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2874199",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2874199",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2874199",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Passiflora_caerulea",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Passionsblumengew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Pelargonium zonale",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Zonal geranium",
+      "familyLatin": "Geraniaceae",
+      "familyGerman": "Storchschnabelgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 9609002,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/9609002",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/9609002",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/9609002",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Pelargonium_%C3%97_hortorum",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Storchschnabelgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Pellaea rotundifolia",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Button fern",
+      "familyLatin": "Pteridaceae",
+      "familyGerman": "Saumfarngewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 5566702,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5566702",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5566702",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5566702",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Button_fern",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Saumfarngew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Peperomia argyreia",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Watermelon peperomia",
+      "familyLatin": "Piperaceae",
+      "familyGerman": "Pfeffergewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 4189296,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/4189296",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/4189296",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/4189296",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Peperomia_argyreia",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Pfeffergew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Peperomia obtusifolia",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Baby rubber plant",
+      "familyLatin": "Piperaceae",
+      "familyGerman": "Pfeffergewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 3086423,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3086423",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3086423",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3086423",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Peperomia_obtusifolia",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Pfeffergew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Phalaenopsis amabilis",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Orchidaceae",
+      "familyGerman": "Orchideengewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 5311007,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5311007",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5311007",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5311007",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Orchideen",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Philodendron bipinnatifidum",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Araceae",
+      "familyGerman": "Aronstabgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 10965694,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10965694",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10965694",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/10965694",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Aronstabgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Philodendron hederaceum",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Heartleaf philodendron",
+      "familyLatin": "Araceae",
+      "familyGerman": "Aronstabgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2871003,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2871003",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2871003",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2871003",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Philodendron_hederaceum",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Aronstabgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Phoenix roebelenii",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Pygmy date palm",
+      "familyLatin": "Arecaceae",
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 5293153,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5293153",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5293153",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5293153",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Phoenix_roebelenii",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Phormium tenax",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "New Zealand flax",
+      "familyLatin": "Asphodelaceae",
+      "familyGerman": "Affodillgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2778511,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2778511",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2778511",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2778511",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Flax_in_New_Zealand",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Affodillgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Pilea cadierei",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Aluminium plant",
+      "familyLatin": "Urticaceae",
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 5671157,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5671157",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5671157",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5671157",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Pilea_cadierei",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Pilea peperomioides",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": "Ufopflanze",
+      "english": "Chinese money plant",
+      "familyLatin": "Urticaceae",
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 5669632,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5669632",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5669632",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5669632",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "german": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Pilea_peperomioides",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Pilea_peperomioides",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Platycerium bifurcatum",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Polypodiaceae",
+      "familyGerman": "Tüpfelfarngewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 7126767,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7126767",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7126767",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7126767",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/T%C3%BCpfelfarngew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Polyscias fruticosa",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Ming aralia",
+      "familyLatin": "Araliaceae",
+      "familyGerman": "Araliengewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 3035652,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3035652",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3035652",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3035652",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Polyscias_fruticosa",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Araliengew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Primula obconica",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Primulaceae",
+      "familyGerman": "Primelgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 7290874,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7290874",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7290874",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7290874",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Primelgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Pteris cretica",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Cretan brake fern",
+      "familyLatin": "Pteridaceae",
+      "familyGerman": "Saumfarngewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 5275404,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5275404",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5275404",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5275404",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Pteris_cretica",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Saumfarngew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Radermachera sinica",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Bignoniaceae",
+      "familyGerman": "Trompetenbaumgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 4092178,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/4092178",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/4092178",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/4092178",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Trompetenbaumgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Rhaphidophora tetrasperma",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Araceae",
+      "familyGerman": "Aronstabgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 5329745,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5329745",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5329745",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5329745",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Aronstabgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Rhapis excelsa",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Arecaceae",
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 2736747,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2736747",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2736747",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2736747",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Rhipsalis baccifera",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Mistletoe cactus",
+      "familyLatin": "Cactaceae",
+      "familyGerman": "Kakteengewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 3084036,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3084036",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3084036",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3084036",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Rhipsalis",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Kakteengew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Rhododendron simsii",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Ericaceae",
+      "familyGerman": "Heidekrautgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 7327627,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7327627",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7327627",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7327627",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Heidekrautgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Sarracenia purpurea",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Purple pitcher plant",
+      "familyLatin": "Sarraceniaceae",
+      "familyGerman": "Schlauchpflanzengewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 5421389,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5421389",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5421389",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5421389",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Sarracenia_purpurea",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Schlauchpflanzengew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Schefflera arboricola",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Araliaceae",
+      "familyGerman": "Araliengewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 8322892,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/8322892",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/8322892",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/8322892",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Araliengew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Schlumbergera truncata",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": "Weihnachtskaktus",
+      "english": null,
+      "familyLatin": "Cactaceae",
+      "familyGerman": "Kakteengewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 5383983,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5383983",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5383983",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5383983",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "german": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Schlumbergera_truncata",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Kakteengew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Scindapsus pictus",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Satin pothos",
+      "familyLatin": "Araceae",
+      "familyGerman": "Aronstabgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2873745,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2873745",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2873745",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2873745",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Scindapsus_pictus",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Aronstabgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Sedum morganianum",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Burro's tail",
+      "familyLatin": "Crassulaceae",
+      "familyGerman": "Dickblattgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 5690408,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5690408",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5690408",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/5690408",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Sedum_morganianum",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Dickblattgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Sempervivum tectorum",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Crassulaceae",
+      "familyGerman": "Dickblattgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2985949,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2985949",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2985949",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2985949",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Dickblattgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Senecio rowleyanus",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Asteraceae",
+      "familyGerman": "Korbblütler",
+      "synonyms": [],
+      "gbifAcceptedKey": 7638718,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7638718",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7638718",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/7638718",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Korbbl%C3%BCtler",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Sinningia speciosa",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": "Gloxinie",
+      "english": null,
+      "familyLatin": "Gesneriaceae",
+      "familyGerman": "Gesneriengewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 3825228,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3825228",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3825228",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3825228",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "german": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Gloxinie",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Gesneriengew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Soleirolia soleirolii",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Baby's tears",
+      "familyLatin": "Urticaceae",
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 2984366,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2984366",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2984366",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2984366",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Soleirolia",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Spathiphyllum wallisii",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Araceae",
+      "familyGerman": "Aronstabgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2869680,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2869680",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2869680",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2869680",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Aronstabgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Stephanotis floribunda",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Madagascar jasmine",
+      "familyLatin": "Apocynaceae",
+      "familyGerman": "Hundsgiftgewächse",
+      "synonyms": ["Marsdenia floribunda"],
+      "gbifAcceptedKey": 3573314,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3573314",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3573314",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/3573314",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "synonyms": [
+          {
+            "source": "gbif",
+            "url": "https://www.gbif.org/species/3573314",
+            "license": "CC-BY-4.0",
+            "retrievedOn": "2026-12-18",
+            "items": ["Marsdenia floribunda"]
+          }
+        ],
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Stephanotis_floribunda",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Hundsgiftgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Strelitzia reginae",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": "Strelitziaceae",
+      "familyGerman": "Strelitziengewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2763116,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2763116",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2763116",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2763116",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Strelitziengew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Syngonium podophyllum",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Arrowhead vine",
+      "familyLatin": "Araceae",
+      "familyGerman": "Aronstabgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2867866,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2867866",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2867866",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2867866",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Syngonium_podophyllum",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Aronstabgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Tillandsia ionantha",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Sky plant",
+      "familyLatin": "Bromeliaceae",
+      "familyGerman": "Ananasgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2695006,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2695006",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2695006",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2695006",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Tillandsia_ionantha",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Bromeliengew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Trachycarpus fortunei",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Chusan palm",
+      "familyLatin": "Arecaceae",
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": 2739071,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2739071",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2739071",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2739071",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Trachycarpus_fortunei",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Tradescantia zebrina",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Inch plant",
+      "familyLatin": "Commelinaceae",
+      "familyGerman": "Commelinagewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2765359,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2765359",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2765359",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2765359",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Tradescantia_zebrina",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Commelinagew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Yucca gigantea",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Spineless yucca",
+      "familyLatin": "Asparagaceae",
+      "familyGerman": "Spargelgewächse",
+      "synonyms": ["Yucca elephantipes"],
+      "gbifAcceptedKey": 2775716,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2775716",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2775716",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2775716",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "synonyms": [
+          {
+            "source": "gbif",
+            "url": "https://www.gbif.org/species/2775716",
+            "license": "CC-BY-4.0",
+            "retrievedOn": "2026-12-18",
+            "items": ["Yucca elephantipes"]
+          }
+        ],
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Yucca_gigantea",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Spargelgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Zamioculcas zamiifolia",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": "Glücksfeder",
+      "english": "ZZ plant",
+      "familyLatin": "Araceae",
+      "familyGerman": "Aronstabgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2869014,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2869014",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2869014",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2869014",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "german": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Zamioculcas_zamiifolia",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Zamioculcas",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Aronstabgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "kind": "species",
+      "latin": "Zantedeschia aethiopica",
+      "species": null,
+      "cultivar": null,
+      "tradeNames": [],
+      "german": null,
+      "english": "Calla lily",
+      "familyLatin": "Araceae",
+      "familyGerman": "Aronstabgewächse",
+      "synonyms": [],
+      "gbifAcceptedKey": 2868827,
+      "sources": {
+        "latin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2868827",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "gbifAcceptedKey": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2868827",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyLatin": {
+          "source": "gbif",
+          "url": "https://www.gbif.org/species/2868827",
+          "license": "CC-BY-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "english": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Calla_lily",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "familyGerman": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/wiki/Aronstabgew%C3%A4chse",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    }
+  ]
+}

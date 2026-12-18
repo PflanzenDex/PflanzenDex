@@ -13,6 +13,8 @@ export const CATALOG_TENANT_EXCEPTIONS: TenantExceptions = {
       "Raw answers of the open sources per species (US-BES-12, DM-BES-05): shared like the catalog, visible like the species (species_status()); read-only for the application role, written only by the fill job (owner role)",
     catalog_field_provenance:
       "Origin, source, license and date of every catalog value (US-BES-12, DM-BES-06, FR-BES-12): shared like the catalog, visible like the species (species_status()); read-only for the application role, written only by the fill job (owner role)",
+    catalog_seed_history:
+      "Applied catalog seed files of the installation (US-BES-12, DM-BES-11): one row per seed, written and read only by the seed runner with owner rights; the application role has no grant (migration 0015)",
   },
   ruleRequired: ["species", "species_name"],
 };

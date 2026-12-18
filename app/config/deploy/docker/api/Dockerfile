@@ -50,6 +50,8 @@ COPY --link --from=native /srv/native/node_modules node_modules
 COPY --link --from=build /srv/app/packages/api/dist packages/api/dist
 COPY --link --from=build /srv/app/packages/db/dist packages/db/dist
 COPY --link packages/db/migrations packages/db/migrations
+# The versioned catalog seeds (US-BES-12): the migrate one-shot applies them after the schema (kernel/migrate-cli.ts, CATALOG_SEED).
+COPY --link packages/db/seeds packages/db/seeds
 # The MCP realm setup (keycloak-mcp service): no file reads, one script with its two modules.
 COPY --link config/deploy/keycloak/mcp /mcp
 # The realm settings job (keycloak-realm service, US-QS-32, #2881): its script reads the realm file one folder up, so the file
