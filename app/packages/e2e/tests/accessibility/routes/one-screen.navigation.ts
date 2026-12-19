@@ -2,7 +2,7 @@ import { expect, type Browser, type BrowserContext } from "@playwright/test";
 import { WEB, test } from "../../../support/display/one-screen/sign-in";
 import { openScreen, settle } from "../../../support/display/one-screen/fit";
 import { settleSheet } from "../../../support/display/one-screen/fit.settle";
-import { applyFail, applyReply } from "../../../support/display/one-screen/fit.expect";
+import { applyScreenWrites } from "../../../support/display/one-screen/fit.expect";
 import { navigationOf } from "../../../support/display/one-screen/register.check";
 import type { Screen } from "../../../support/display/one-screen/register";
 import { activeSizeSet } from "../../../support/display/selection/size-set";
@@ -42,8 +42,7 @@ async function contextOf(
     route.request().method() === "GET" ? route.continue() : route.abort(),
   );
   if (screen) {
-    await applyFail(context, screen, api);
-    await applyReply(context, screen, api);
+    await applyScreenWrites(context, screen, api);
   }
   return context;
 }

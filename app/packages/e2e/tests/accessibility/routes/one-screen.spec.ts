@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 import { WEB, test } from "../../../support/display/one-screen/sign-in";
 import { readBaseline, saveResults } from "../../../support/display/reporter";
 import { openScreen } from "../../../support/display/one-screen/fit";
-import { applyFail, applyReply, checkExpect } from "../../../support/display/one-screen/fit.expect";
+import { applyScreenWrites, checkExpect } from "../../../support/display/one-screen/fit.expect";
 import { SCREENS, idsFromEnv, screensOf } from "../../../support/display/one-screen/register";
 import { sizesOf } from "../../../support/display/one-screen/register.check";
 import { activeSizeSet } from "../../../support/display/selection/size-set";
@@ -68,8 +68,7 @@ test.describe("US-QS-15 every screen fits the window (QG-U8)", () => {
       await context.route(`${API}/**`, (route) =>
         route.request().method() === "GET" ? route.continue() : route.abort(),
       );
-      await applyFail(context, screen, API);
-      await applyReply(context, screen, API);
+      await applyScreenWrites(context, screen, API);
       const page = await context.newPage();
       page.on("dialog", (dialog) => void dialog.dismiss().catch(() => undefined));
       try {

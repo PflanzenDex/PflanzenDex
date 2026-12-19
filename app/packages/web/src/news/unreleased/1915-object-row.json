@@ -1,3 +1,5 @@
 {
-  "line": "Sammlung: Jede Pflanze ist eine Zeile mit Bild, vollem Namen und einer Angabe darunter, auch unter „Nach Pflegephase“, und die ganze Zeile öffnet die Pflanze."
+  "line": "Sammlung: Jede Pflanze ist eine Zeile mit Bild, vollem Namen und einer Angabe darunter, auch unter „Nach Pflegephase“, und die ganze Zeile öffnet die Pflanze.",
+  "area": "Sammlung",
+  "kind": "fix"
 }

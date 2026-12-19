@@ -1,3 +1,5 @@
 {
-  "line": "Im Dunkelmodus wird die Seite hinter einem geöffneten Blatt oder Dialog wieder abgedunkelt, statt hell grau zu werden."
+  "line": "Im Dunkelmodus wird die Seite hinter einem geöffneten Blatt oder Dialog wieder abgedunkelt, statt hell grau zu werden.",
+  "area": "Überall",
+  "kind": "fix"
 }

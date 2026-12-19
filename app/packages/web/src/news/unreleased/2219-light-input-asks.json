@@ -1,3 +1,5 @@
 {
-  "line": "Lichtzonen und Standorte fragen jetzt nach, bevor eine noch nicht gesicherte Eingabe beim Schließen oder mit Zurück verworfen wird."
+  "line": "Lichtzonen und Standorte fragen jetzt nach, bevor eine noch nicht gesicherte Eingabe beim Schließen oder mit Zurück verworfen wird.",
+  "area": "Sammlung",
+  "kind": "fix"
 }
