@@ -53,7 +53,7 @@ describe("US-QS-32 · SG-BTN-01 Heute: the banner after an update", () => {
     // The first line is unseen: the banner shows.
     window.localStorage.setItem(
       "pflanzendex.news-seen-lines",
-      JSON.stringify(NEWS_ENTRIES.slice(1).map((entry) => lineKey(entry.text))),
+      JSON.stringify(NEWS_ENTRIES.slice(1).map((entry) => lineKey(entry.line))),
     );
     vi.stubGlobal(
       "fetch",
