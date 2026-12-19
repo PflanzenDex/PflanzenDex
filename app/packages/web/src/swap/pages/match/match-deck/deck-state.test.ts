@@ -32,15 +32,27 @@ const later = (card: MatchCard) => ({
 });
 
 describe("US-TAU-02 deck state", () => {
-  it("US-TAU-02 Nein and Später move on, create entries and can be taken back; a Yes cannot", () => {
+  it("US-TAU-02 Nein and Später move on, create entries and can be taken back", () => {
     let s = initialDeck([c("a"), c("b"), c("c")]);
     s = deckReducer(s, no(c("a")));
     s = deckReducer(s, later(c("b")));
     expect([s.pos, countOf(s, "no"), countOf(s, "later"), s.last]).toEqual([2, 1, 1, "later"]);
     s = deckReducer(s, { type: "undo" });
     expect([s.pos, countOf(s, "no"), countOf(s, "later"), s.last]).toEqual([1, 1, 0, null]);
-    s = deckReducer(s, { type: "yes", offerId: "b", notice: "y" });
-    expect([s.requested, s.last]).toEqual([1, null]);
+  });
+
+  it("US-TAU-02 US-TAU-03 a Yes that wrote the request can be taken back, and the take-back leaves no request counted", () => {
+    let s = initialDeck([c("a"), c("b")], [], 4);
+    s = deckReducer(s, { type: "yes", offerId: "a", notice: null });
+    expect([s.pos, s.requested, s.last, s.notice]).toEqual([1, 5, "yes", null]);
+    s = deckReducer(s, { type: "undo" });
+    expect([s.pos, s.requested, s.last]).toEqual([0, 4, null]);
+  });
+
+  it("US-TAU-03 a Yes that found the request already open writes nothing: it shows its notice and has nothing to take back", () => {
+    let s = initialDeck([c("a"), c("b")]);
+    s = deckReducer(s, { type: "yes", offerId: "a", notice: "Schon angefragt" });
+    expect([s.requested, s.last, s.notice]).toEqual([1, null, "Schon angefragt"]);
     expect(deckReducer(s, { type: "undo" })).toBe(s);
   });
 
@@ -58,13 +70,12 @@ describe("US-TAU-02 deck state", () => {
     expect(laterCards(s).map((x) => x.offerId)).toEqual(["a"]);
     s = deckReducer(s, { type: "again" });
     expect([s.round.map((x) => x.offerId), s.pos, laterCards(s).length]).toEqual([["a"], 0, 1]);
-    expect(deckReducer(s, { type: "confirm", on: true }).confirming).toBe(true);
   });
 
   it("US-TAU-02 P-10 a reload starts the count from the server, a Yes adds one and the next round keeps it", () => {
     let s = initialDeck([c("a"), c("b")], [], 4);
     expect(s.requested).toBe(4);
-    s = deckReducer(s, { type: "yes", offerId: "a", notice: "y" });
+    s = deckReducer(s, { type: "yes", offerId: "a", notice: null });
     expect(s.requested).toBe(5);
     // A Yes that finds the offer already requested counts too: the request exists now, so a reload would count it.
     s = deckReducer(s, { type: "yes", offerId: "b", notice: "already" });

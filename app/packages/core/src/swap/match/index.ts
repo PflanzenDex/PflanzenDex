@@ -12,6 +12,8 @@ export type {
 } from "./deck";
 export type { EmptyReason, MatchCounts } from "./empty";
 export { matchYes } from "./answer/yes";
+export { matchYesUndo } from "./answer/yes-undo";
+export { YES_UNDO_WINDOW_MS } from "./answer/hold";
 export type { MatchYesResult } from "./answer/yes";
 export { matchAnswer, matchUndo, MATCH_ANSWERS } from "./answer/answer";
 export type { MatchAnswer } from "./answer/answer";

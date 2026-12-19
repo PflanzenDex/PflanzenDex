@@ -84,6 +84,7 @@ export function FramedDeck(props: { long?: boolean }) {
         onYes={never}
         onAnswer={never}
         onUndo={never}
+        onUndoYes={never}
       />
     </PageFrame>
   );

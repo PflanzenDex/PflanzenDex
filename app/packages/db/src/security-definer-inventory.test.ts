@@ -62,6 +62,11 @@ const REGISTER: Record<string, readonly [Status, string]> = {
   friend_equipment: ["fixed", "chain 0091, now in the baseline"],
   friend_offers: ["fixed", "chain 0089, now in the baseline"],
   request_swap: ["fixed", "chain 0089, now in the baseline"],
+  request_swap_visible: ["scoped", "migration 0019, bound to current_account() like request_swap"],
+  undo_swap_request: [
+    "scoped",
+    "migration 0019, names the account of both sides in every read and write",
+  ],
   friend_wants: ["scoped", "wish of the friend by explicit account"],
   set_swap_state: ["fixed", "chain 0092, now in the baseline"],
   reopen_offer: ["fixed", "chain 0092, now in the baseline"],

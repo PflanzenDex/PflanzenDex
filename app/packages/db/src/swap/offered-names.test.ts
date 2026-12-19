@@ -53,7 +53,7 @@ async function offer(owner: string, type: "cutting" | "plant") {
 /** Anna offers a plant; Ben requests it and Anna accepts. */
 async function acceptedPlant() {
   const o = await offer(anna, "plant");
-  const r = await swaps.request(ben, o.offerId, null, null);
+  const r = await swaps.request(ben, o.offerId, { specimenId: null, text: null });
   const swapId = r.swapId as string;
   await swaps.answer(anna, swapId, { action: "accept", reason: null, proposal: null });
   return { ...o, swapId };
@@ -137,13 +137,18 @@ describe("US-SOZ-11 the offered specimen of a giver's plant (offeredNames, P-05)
 
   it("US-SOZ-11 a cutting, a requested plant and a declined plant name nothing; the recipient's own rows name nothing", async () => {
     const cutting = await offer(anna, "cutting");
-    const cuttingSwap = (await swaps.request(ben, cutting.offerId, null, null)).swapId as string;
+    const cuttingSwap = (
+      await swaps.request(ben, cutting.offerId, { specimenId: null, text: null })
+    ).swapId as string;
     await swaps.answer(anna, cuttingSwap, { action: "accept", reason: null, proposal: null });
     const requested = await offer(anna, "plant");
-    const requestedSwap = (await swaps.request(ben, requested.offerId, null, null))
-      .swapId as string;
+    const requestedSwap = (
+      await swaps.request(ben, requested.offerId, { specimenId: null, text: null })
+    ).swapId as string;
     const declined = await offer(anna, "plant");
-    const declinedSwap = (await swaps.request(ben, declined.offerId, null, null)).swapId as string;
+    const declinedSwap = (
+      await swaps.request(ben, declined.offerId, { specimenId: null, text: null })
+    ).swapId as string;
     await swaps.answer(anna, declinedSwap, { action: "decline", reason: null, proposal: null });
     const named = await swaps.offeredNames(anna);
     expect([cuttingSwap, requestedSwap, declinedSwap].map((id) => named.has(id))).toEqual([

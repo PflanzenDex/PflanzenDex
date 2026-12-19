@@ -71,7 +71,6 @@
     "POST /equipment/wishes",
     "POST /equipment/wishes/:id/buy",
     "POST /equipment/wishes/:id/discard",
-    "POST /exchange/match/:offerId/yes",
     "POST /locations/defaults",
     "POST /reminders/subscriptions",
     "POST /review/:id/decide",
@@ -139,7 +138,6 @@
     "specimen.set_location",
     "swap.match_answer",
     "swap.match_undo",
-    "swap.match_yes",
     "treatment.plan",
     "wish.set_visible_to_friends"
   ],

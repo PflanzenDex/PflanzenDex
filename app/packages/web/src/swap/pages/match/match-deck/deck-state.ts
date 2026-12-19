@@ -12,11 +12,13 @@ export interface DeckState {
   /** The stored answers No and Later with the state of their offer (US-TAU-06); the lists are derived from it. */
   readonly entries: readonly MatchEntry[];
   readonly requested: number;
-  /** The last answer that can still be taken back (No or Later, US-TAU-02); a Yes is withdrawn in "Requests". */
-  readonly last: "no" | "later" | null;
+  /**
+   * The last answer that can be taken back (US-TAU-02): No and Later until the next answer; a Yes that wrote a request only
+   * while its undo window is open (the line "Angefragt · Rückgängig"), after that it is withdrawn in "Requests" (US-SOZ-10).
+   */
+  readonly last: "no" | "later" | "yes" | null;
   readonly notice: string | null;
   readonly error: string | null;
-  readonly confirming: boolean;
   /** True once the keeper moved, so the focus follows to the new view (SC 2.4.3). */
   readonly moved: boolean;
 }
@@ -24,10 +26,10 @@ export interface DeckState {
 export type DeckAction =
   | { type: "no"; card: Card; answeredOn: string; notice: string }
   | { type: "later"; card: Card; answeredOn: string; notice: string }
-  | { type: "yes"; offerId: string; notice: string }
+  /** `notice` is `null` when the Yes wrote the request (the undo line holds it); else the reason it wrote nothing (US-TAU-03). */
+  | { type: "yes"; offerId: string; notice: string | null }
   | { type: "gone"; notice: string }
   | { type: "refused"; error: string }
-  | { type: "confirm"; on: boolean }
   | { type: "undo" }
   | { type: "reconsider"; offerId: string }
   | { type: "remove"; offerId: string }
@@ -46,7 +48,6 @@ export const initialDeck = (
   last: null,
   notice: null,
   error: null,
-  confirming: false,
   moved: false,
 });
 
@@ -59,15 +60,17 @@ export const countOf = (s: Pick<DeckState, "entries">, answer: "no" | "later") =
   s.entries.filter((e) => e.answer === answer).length;
 
 /** Moves on to the next card with a notice; the error of an earlier try is gone. */
-const next = (s: DeckState, notice: string, last: DeckState["last"]): DeckState => ({
+const next = (s: DeckState, notice: string | null, last: DeckState["last"]): DeckState => ({
   ...s,
   pos: s.pos + 1,
   notice,
   last,
   error: null,
-  confirming: false,
   moved: true,
 });
+
+/** Whether the last answer is a No or a Later, which the keeper takes back for as long as it is the last (US-TAU-02). */
+export const hasAnswerUndo = (s: Pick<DeckState, "last">) => s.last !== null && s.last !== "yes";
 
 const without = (entries: readonly MatchEntry[], offerId: string) =>
   entries.filter((e) => e.offerId !== offerId);
@@ -95,6 +98,8 @@ function undo(s: DeckState): DeckState {
   return {
     ...s,
     pos: s.pos - 1,
+    // A taken-back Yes leaves no open request, so it is not counted any more (US-TAU-02).
+    requested: s.last === "yes" ? s.requested - 1 : s.requested,
     entries: without(s.entries, card.offerId),
     last: null,
     notice: null,
@@ -141,14 +146,12 @@ export function deckReducer(s: DeckState, a: DeckAction): DeckState {
           entries: without(s.entries, a.offerId),
         },
         a.notice,
-        null,
+        a.notice === null ? "yes" : null,
       );
     case "gone":
       return next(s, a.notice, null);
     case "refused":
       return { ...s, error: a.error, last: null };
-    case "confirm":
-      return { ...s, confirming: a.on };
     case "undo":
       return undo(s);
     case "reconsider":
