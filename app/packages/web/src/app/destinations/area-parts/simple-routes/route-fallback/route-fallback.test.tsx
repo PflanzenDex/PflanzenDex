@@ -84,6 +84,11 @@ describe("routeFallbackOf: the routes of 'Freunde' and the species profile (US-Q
     expect(routeFallbackOf("/collection/labels", "", state)).toBeUndefined();
     expect(routeFallbackOf("/review", "", state)).toBeUndefined();
   });
+
+  it("US-QS-32 · US-TAU-01 the page of a match card keeps the generic skeleton, not the one of a friend's collection", () => {
+    expect(routeFallbackOf("/friends/match/card/o1", "", state)).toBeUndefined();
+    expect(routeFallbackOf("/friends/match/help", "", state)).toBeUndefined();
+  });
 });
 
 describe("routeFallbackOf: 'Sammlung' follows the mode the address names (US-QS-14, issue 1727)", () => {

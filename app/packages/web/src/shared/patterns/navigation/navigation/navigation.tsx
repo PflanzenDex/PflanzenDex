@@ -1,7 +1,7 @@
 import { DISPLAY_NAME, pageTitle } from "../nav-item";
 import { entryTitle, todaySectionTitle } from "./nav-list/nav-list";
 import { PATHS, type View } from "./paths";
-import { MATCH_HELP_PATH, isExchangePath } from "./friends-address";
+import { MATCH_HELP_PATH, isExchangePath, isMatchCardPath } from "./friends-address";
 import { COLLECTION_CARD_BASE, DISCOVER_CARD_BASE } from "./card-address";
 import { COLLECTION_DEVICE_BASE } from "./device-address";
 import { COLLECTION_WISH_BASE } from "./wish-address";
@@ -148,6 +148,7 @@ export function viewTitle(pathname: string): string {
   if (isExchangePath(pathname)) return pageTitle("Tauschbörse");
   if (pathname === MATCH_PATH) return pageTitle("Passende Angebote");
   if (pathname === MATCH_HELP_PATH) return pageTitle("So funktionieren Anfragen");
+  if (isMatchCardPath(pathname)) return pageTitle("Karte");
   if (pathname.startsWith(`${PATHS.friends}/`)) return pageTitle("Sammlung eines Freundes");
   if (pathname.startsWith("/unlock/")) return pageTitle("Funktion freischalten");
   if (pathname.startsWith(`${COLLECTION_PLANT_BASE}/`)) return pageTitle("Pflanze");

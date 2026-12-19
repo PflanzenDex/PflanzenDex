@@ -6,6 +6,7 @@
     }
   },
   "enabledPlugins": { "status-panel@pflanzendex": true },
+  "disabledMcpjsonServers": ["chrome-devtools-phone", "playwright"],
   "permissions": {
     "allow": [
       "Bash(make)",
