@@ -150,7 +150,9 @@ describe("US-BES-01 propose, search and view species", () => {
   });
 });
 
-describe("FR-BES-24 visible cap of the species search over HTTP", () => {
+// The tests of these two blocks propose 50 to 60 species over HTTP one by one; under load that
+// takes more than the default 5 s.
+describe("FR-BES-24 visible cap of the species search over HTTP", { timeout: 30_000 }, () => {
   // Letters only, one per species: the epithet of the proposal.
   const suffix = (i: number) => String.fromCharCode(97 + Math.floor(i / 26), 97 + (i % 26));
   const term = (base: string) => `${base}${run}`;
@@ -191,7 +193,7 @@ describe("FR-BES-24 visible cap of the species search over HTTP", () => {
   });
 });
 
-describe("FR-BES-24 paged species search and server filters over HTTP", () => {
+describe("FR-BES-24 paged species search and server filters over HTTP", { timeout: 30_000 }, () => {
   const suffix = (i: number) => String.fromCharCode(97 + Math.floor(i / 26), 97 + (i % 26));
   const term = (base: string) => `${base}${run}`;
   const propose = async (sub: string, t: string, count: number, extra = {}, from = 0) => {
