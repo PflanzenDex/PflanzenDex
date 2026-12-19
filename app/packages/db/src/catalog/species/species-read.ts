@@ -1,5 +1,5 @@
 import type { PoolClient } from "pg";
-import type { Species, SpeciesValues } from "@pflanzendex/core";
+import type { Species, SpeciesSearchOptions, SpeciesValues } from "@pflanzendex/core";
 
 // The read model of the species catalog (NFR-12, #1235): the columns, the rows a caller may see and the species search.
 // The row rules themselves live in the database (migration 0102: plain predicates on the stored review status and creator).
@@ -71,35 +71,75 @@ const mask = (norm: string) => `%${norm.replace(/[\\%_]/g, "\\$&")}%`;
 const HIT_FIELD = "case when n.field = 'trade' then 'synonym' else n.field end";
 
 /**
- * The visible cap of the species search (FR-BES-24): at most this many hits are shown. A starting value (assumption).
- * The search reads one row more to learn whether more species match; the rows past the cap are never shown.
+ * The visible cap of one part of the species search (FR-BES-24): at most this many hits are shown per part. A starting
+ * value (assumption). The search reads one row more to learn whether more species match; the rows past the cap are never
+ * shown.
  */
 export const SEARCH_LIMIT = 50;
 
 /** The rows of the species of a page (the ids and the matched name), read with the columns of `SELECTION`. */
 const withSelection = (page: string) =>
   `select ${SELECTION}, p.field, p.display from (${page}) p
-     join species a on a.id = p.id order by a.latin_name`;
+     join species a on a.id = p.id order by a.latin_name, a.id`;
+
+/** An account has caught a species when one of its specimens of it is not archived (the rule of the Pokedex). */
+const CAUGHT = `exists (select from specimen s where s.account_id = current_account()
+                          and s.species_id = a.id and s.status <> 'archived')`;
 
 /**
- * The species list and the search (`norm` null: the first visible species by name; otherwise the species with a name
- * that contains the normalized term). The search reads `species_name` first and only then the visible species; no
- * trigram index serves it under row security (open question, docs/guides/reference/app.md). Sorting and the cut come
- * before the per-species columns are read: the columns are computed for at most SEARCH_LIMIT + 1 species, never for the
- * whole visible catalog.
+ * The conditions of the filters and of the cursor, and their values (FR-BES-24). `first` is the number of the first free
+ * placeholder. They run in SQL over all visible species, so a filter never works on a part that was cut before.
  */
-export function searchQuery(norm: string | null): { text: string; values: unknown[] } {
+function conditions(
+  options: SpeciesSearchOptions,
+  first: number,
+): { sql: string; values: unknown[] } {
+  const parts: string[] = [];
+  const values: unknown[] = [];
+  const bind = (value: unknown, type: string) => {
+    values.push(value);
+    return "$" + String(first + values.length - 1) + "::" + type;
+  };
+  if (options.difficulty !== undefined)
+    parts.push(`a.difficulty = ${bind(options.difficulty, "int")}`);
+  if (options.own) parts.push("a.review_account = current_account()");
+  if (options.uncaught) parts.push(`not ${CAUGHT}`);
+  if (options.after) {
+    const name = bind(options.after.latinName, "text");
+    parts.push(`(a.latin_name, a.id) > (${name}, ${bind(options.after.id, "uuid")})`);
+  }
+  return { sql: parts.map((p) => ` and ${p}`).join(""), values };
+}
+
+/**
+ * The species list and the search (`norm` null: the visible species by name; otherwise the species with a name that
+ * contains the normalized term), one part of SEARCH_LIMIT species in the order of the Latin name and the ID. `options`
+ * filters in SQL (difficulty, own, uncaught) and `after` continues behind the last species of the part before (keyset, so
+ * a change between two parts neither repeats nor skips a species). The search reads `species_name` first and only then
+ * the visible species; no trigram index serves it under row security (open question, docs/guides/reference/app.md).
+ * Sorting and the cut come before the per-species columns are read: the columns are computed for at most
+ * SEARCH_LIMIT + 1 species, never for the whole visible catalog.
+ */
+export function searchQuery(
+  norm: string | null,
+  options: SpeciesSearchOptions = {},
+): { text: string; values: unknown[] } {
+  const filter = conditions(options, norm === null ? 1 : 2);
+  const order = `order by a.latin_name, a.id limit ${SEARCH_LIMIT + 1}`;
   const page =
     norm === null
       ? `select a.id, null::text as field, null::text as display from species a
-          where ${VISIBLE} order by a.latin_name limit ${SEARCH_LIMIT + 1}`
+          where ${VISIBLE}${filter.sql} ${order}`
       : `select a.id, t.field, t.display from species a
            join lateral (select ${HIT_FIELD} as field, n.display from species_name n
               where n.species_id = a.id and n.norm like $1::text
               order by array_position(array['latin','german','english','synonym','trade'], n.field) limit 1) t on true
-          where ${VISIBLE} and a.id in (select n.species_id from species_name n where n.norm like $1::text)
-          order by a.latin_name limit ${SEARCH_LIMIT + 1}`;
-  return { text: withSelection(page), values: norm === null ? [] : [mask(norm)] };
+          where ${VISIBLE} and a.id in (select n.species_id from species_name n where n.norm like $1::text)${filter.sql}
+          ${order}`;
+  return {
+    text: withSelection(page),
+    values: norm === null ? filter.values : [mask(norm), ...filter.values],
+  };
 }
 
 /**

@@ -1,4 +1,5 @@
 import {
+  parseSpeciesSearchParams,
   speciesLoad,
   speciesSearch,
   speciesPropose,
@@ -23,10 +24,24 @@ export function speciesRoutes(pool: Pool): Hono<AuthEnv> {
   const deps = { idempotency: new IdempotencyPostgres(pool) };
   const routes = new Hono<AuthEnv>();
 
-  // The answer: `species` (the shown hits, at most the cap of FR-BES-24) and `more`, true when more species match.
-  routes.get("/species", async (c) =>
-    c.json(await speciesSearch(species, c.get("account").id, c.req.query("q") ?? "")),
-  );
+  // One part of the search (FR-BES-24): `species` (at most the cap), `more` (true when more species match) and `next`, the
+  // opaque cursor for `after` (`null` on the last part). `difficulty`, `own` and `uncaught` filter over all species; a
+  // refused value is `species.invalid_query` (400) naming the field, nothing is corrected.
+  routes.get("/species", async (c) => {
+    const parsed = parseSpeciesSearchParams({
+      difficulty: c.req.query("difficulty"),
+      own: c.req.query("own"),
+      uncaught: c.req.query("uncaught"),
+      after: c.req.query("after"),
+    });
+    if (!parsed.ok) {
+      const details = [{ field: parsed.field, code: "species.invalid_query" as const }];
+      return c.json(errorBody(appError("species.invalid_query", { details })), 400);
+    }
+    return c.json(
+      await speciesSearch(species, c.get("account").id, c.req.query("q") ?? "", parsed.options),
+    );
+  });
   routes.get("/species/:id", async (c) => {
     const found = await speciesLoad(species, c.get("account").id, c.req.param("id"));
     return found ? c.json(found) : c.json(errorBody(appError("species.not_found")), 404);

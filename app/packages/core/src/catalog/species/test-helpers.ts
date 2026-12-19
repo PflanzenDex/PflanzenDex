@@ -2,7 +2,9 @@ import type {
   Species,
   SpeciesCreation,
   SpeciesName,
+  SpeciesPosition,
   SpeciesSearch,
+  SpeciesSearchOptions,
   SpeciesStore,
   SpeciesHit,
   SpeciesValues,
@@ -68,36 +70,46 @@ export class InMemorySpecies implements SpeciesStore {
     return { ...species, own: creator === userId };
   }
 
-  async search(userId: string, norm: string | null): Promise<SpeciesSearch> {
-    const hit: SpeciesHit[] = [];
+  /** The species each account has caught: the input of the `uncaught` filter. */
+  readonly caught = new Map<string, ReadonlySet<string>>();
+
+  /** The visible species with a name that `matches`; `listAll` keeps the others too, without a hit. */
+  private hitsOf(userId: string, matches: (n: SpeciesName) => boolean, listAll = false) {
+    const hits: SpeciesHit[] = [];
     for (const z of this.visible(userId)) {
-      const matching = z.names
-        .filter((n) => norm === null || n.norm.includes(norm))
-        .sort((a, b) => RANK[a.field] - RANK[b.field])[0];
-      if (norm === null || matching)
-        hit.push({
-          ...this.asValue(userId, z),
-          hit: matching ? { field: matching.field, display: matching.display } : null,
-        });
+      const matching = z.names.filter(matches).sort((a, b) => RANK[a.field] - RANK[b.field])[0];
+      const hit = matching ? { field: matching.field, display: matching.display } : null;
+      if (listAll || matching) hits.push({ ...this.asValue(userId, z), hit });
     }
-    const all = hit.sort((a, b) => a.latinName.localeCompare(b.latinName));
+    return hits;
+  }
+
+  async search(
+    userId: string,
+    norm: string | null,
+    options: SpeciesSearchOptions = {},
+  ): Promise<SpeciesSearch> {
+    const hits = this.hitsOf(userId, (n) => norm === null || n.norm.includes(norm), norm === null);
+    const order = (a: SpeciesPosition, b: SpeciesPosition) =>
+      a.latinName.localeCompare(b.latinName) || a.id.localeCompare(b.id);
+    const { difficulty, own, uncaught, after } = options;
+    const all = hits
+      .filter(
+        (z) =>
+          (difficulty === undefined || z.difficulty === difficulty) &&
+          (!own || z.own) &&
+          (!uncaught || !this.caught.get(userId)?.has(z.id)) &&
+          (!after || order(z, after) > 0),
+      )
+      .sort(order);
     return { species: all.slice(0, this.cap), more: all.length > this.cap };
   }
 
   /** Like the adapter: a name equal to `norm` as a whole, no cap (FR-BES-24). */
   async exact(userId: string, norm: string): Promise<SpeciesHit[]> {
-    const hit: SpeciesHit[] = [];
-    for (const z of this.visible(userId)) {
-      const matching = z.names
-        .filter((n) => n.norm === norm)
-        .sort((a, b) => RANK[a.field] - RANK[b.field])[0];
-      if (matching)
-        hit.push({
-          ...this.asValue(userId, z),
-          hit: { field: matching.field, display: matching.display },
-        });
-    }
-    return hit.sort((a, b) => a.latinName.localeCompare(b.latinName));
+    return this.hitsOf(userId, (n) => n.norm === norm).sort((a, b) =>
+      a.latinName.localeCompare(b.latinName),
+    );
   }
 
   async latinCandidates(userId: string, minLength: number, maxLength: number) {

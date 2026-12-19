@@ -25,6 +25,7 @@ import type {
   SpeciesHit,
   SpeciesName,
   SpeciesSearch,
+  SpeciesSearchOptions,
   SpeciesValues,
 } from "@pflanzendex/core";
 export interface SpeciesFacts {
@@ -73,9 +74,16 @@ export class SpeciesPostgres {
     return r.rows;
   }
 
-  /** The visible species that match; `more` is true when one more row came back, i.e. more match than the cap shows. */
-  async search(userId: string, norm: string | null): Promise<SpeciesSearch> {
-    const { text, values } = searchQuery(norm);
+  /**
+   * One part of the visible species that match, filtered and continued by `options` (FR-BES-24); `more` is true when one
+   * more row came back, i.e. more match than the cap shows.
+   */
+  async search(
+    userId: string,
+    norm: string | null,
+    options: SpeciesSearchOptions = {},
+  ): Promise<SpeciesSearch> {
+    const { text, values } = searchQuery(norm, options);
     const hits = await this.hits(userId, text, values);
     return { species: hits.slice(0, SEARCH_LIMIT), more: hits.length > SEARCH_LIMIT };
   }
