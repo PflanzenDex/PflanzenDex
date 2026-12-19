@@ -53,7 +53,8 @@ async function offer(owner: string, name: string) {
   return o.id;
 }
 
-const inFuture = () => new Date(Date.now() + 3_600_000).toISOString();
+// Inside the hold: the database refuses a request held more than a minute ahead (N3), so the window used here is 30 s.
+const inFuture = () => new Date(Date.now() + 30_000).toISOString();
 const inPast = "2020-01-01T00:00:00.000Z";
 const now = () => new Date().toISOString();
 
@@ -102,6 +103,45 @@ describe("US-TAU-03 the request keeps the instant the giver sees it", () => {
     const giver = (await swaps.list(anna)).find((s) => s.offerId === offerId);
     expect(Date.parse(giver?.visibleFrom ?? "")).toBeLessThanOrEqual(Date.now());
   });
+
+  it("N3 a request held more than a minute ahead is refused by the database and stored nowhere", async () => {
+    const offerId = await offer(anna, "Fuer zu weit");
+    const farAhead = new Date(Date.now() + 2 * 3_600_000).toISOString();
+    await expect(
+      swaps.request(ben, offerId, { specimenId: null, text: null }, farAhead),
+    ).rejects.toThrow();
+    expect((await swaps.list(anna)).some((s) => s.offerId === offerId)).toBe(false);
+    expect((await swaps.list(ben)).some((s) => s.offerId === offerId)).toBe(false);
+  });
+});
+
+describe("US-TAU-03 a request the giver has not seen is taken back without a trace", () => {
+  it("m1 a withdraw inside the window deletes both sides: the giver's list shows nothing", async () => {
+    const offerId = await offer(anna, "Fuer zurueckgezogen");
+    await swaps.request(ben, offerId, { specimenId: null, text: null }, inFuture());
+    const swapId = (await swaps.list(ben)).find((s) => s.offerId === offerId)?.swapId as string;
+    expect(
+      await swaps.answer(ben, swapId, { action: "withdraw", reason: null, proposal: null }),
+    ).toEqual({
+      outcome: "ok",
+      status: "withdrawn",
+    });
+    expect((await swaps.list(anna)).some((s) => s.offerId === offerId)).toBe(false);
+    expect((await swaps.list(ben)).some((s) => s.offerId === offerId)).toBe(false);
+  });
+
+  it("m1 a withdraw after visible_from is the ordinary one: the giver keeps the withdrawn row", async () => {
+    const offerId = await offer(anna, "Fuer spaeter Rueckzug");
+    await swaps.request(ben, offerId, { specimenId: null, text: null }, inPast);
+    const swapId = (await swaps.list(ben)).find((s) => s.offerId === offerId)?.swapId as string;
+    expect(
+      await swaps.answer(ben, swapId, { action: "withdraw", reason: null, proposal: null }),
+    ).toEqual({
+      outcome: "ok",
+      status: "withdrawn",
+    });
+    expect((await swaps.list(anna)).find((s) => s.offerId === offerId)?.status).toBe("withdrawn");
+  });
 });
 
 describe("US-TAU-02 a Yes can be taken back while the giver cannot see it", () => {
@@ -128,6 +168,25 @@ describe("US-TAU-02 a Yes can be taken back while the giver cannot see it", () =
     expect(await swaps.undoRequest(cleo, offerId, now())).toBe("not_found");
     expect((await swaps.list(anna)).some((s) => s.offerId === offerId)).toBe(true);
     expect((await swaps.list(ben)).some((s) => s.offerId === offerId)).toBe(true);
+  });
+
+  it("m2 undo decides by the database clock too: a core instant from before the window cannot reopen it", async () => {
+    const offerId = await offer(anna, "Fuer alter Takt");
+    await swaps.request(ben, offerId, { specimenId: null, text: null }, inPast);
+    expect(await swaps.undoRequest(ben, offerId, "2019-01-01T00:00:00.000Z")).toBe("window_closed");
+    expect((await swaps.list(anna)).some((s) => s.offerId === offerId)).toBe(true);
+  });
+
+  it("N2 undo without an instant counts as the database clock: after the window it is refused", async () => {
+    const offerId = await offer(anna, "Fuer ohne Takt");
+    await swaps.request(ben, offerId, { specimenId: null, text: null }, inPast);
+    const r = await withAccount(pool, ben, (c) =>
+      c.query<{ outcome: string }>(`select undo_swap_request($1, null::timestamptz) as outcome`, [
+        offerId,
+      ]),
+    );
+    expect(r.rows[0]?.outcome).toBe("window_closed");
+    expect((await swaps.list(anna)).some((s) => s.offerId === offerId)).toBe(true);
   });
 
   it("US-TAU-02 a missing request is not found, and nothing is deleted", async () => {
