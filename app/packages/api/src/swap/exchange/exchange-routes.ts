@@ -4,6 +4,7 @@ import {
   matchDeck,
   matchUndo,
   matchYes,
+  matchYesUndo,
   swapRequest,
   type OfferDependencies,
   type Result,
@@ -52,8 +53,12 @@ const publicOffer = <T extends { ownerId: string }>(offer: T) => withoutKey(offe
  *   from list"), 200 `{ undone: true }`; 404 `offer.not_found` when there is none
  * - POST /exchange/match/:offerId/yes `{ counterSpecimenId? }` (with `Idempotency-Key`; US-TAU-03, US-TAU-05): the same request
  *   as below, without a return unless an own offer is proposed on a card that fits both ways;
- *   201 `{ outcome: "requested", swapId }` or `{ outcome: "already_requested", swapId: null }` (no second request); the
+ *   201 `{ outcome: "requested", swapId, visibleFrom }` or `{ outcome: "already_requested", swapId: null, visibleFrom: null }`
+ *   (no second request); `visibleFrom` is the instant the giver sees the request, 8 s after the Yes (US-TAU-03); the
  *   refusals are those of the request: 404 `offer.not_found`, 409 `offer.not_active`, `swap.own_offer`
+ * - DELETE /exchange/match/:offerId/yes (with `Idempotency-Key`; US-TAU-02): takes a Yes back while the giver cannot see
+ *   it yet (8 s); 200 `{ undone: true }`; 409 `swap.undo_window_closed` once the giver sees it; 404 `swap.not_found` when
+ *   I have no open request on that offer
  * - POST /offers/:id/request `{ counterSpecimenId?, counterText? }` (with `Idempotency-Key`): 201 `{ swapId }`; 404
  *   `offer.not_found` (also for a foreign or unknown offer), 409 `swap.own_offer`, `offer.not_active`,
  *   `swap.already_requested`, `swap.counter_not_allowed`, `swap.counter_not_shared`, 404 `specimen.not_found`
@@ -71,8 +76,9 @@ export function exchangeRoutes(
     return {
       deps,
       context,
-      request: swapRequest(deps),
-      yes: matchYes(deps, context.answers),
+      request: swapRequest(deps, clock),
+      yes: matchYes(deps, context.answers, clock),
+      yesUndo: matchYesUndo(deps, clock),
       answer: matchAnswer(deps, context.answers, clock),
       undo: matchUndo(context.answers),
     };
@@ -105,6 +111,9 @@ export function exchangeRoutes(
       input: { ...(await body(c)), offerId: c.req.param("offerId") },
       success: 201,
     }),
+  );
+  routes.delete("/exchange/match/:offerId/yes", async (c) =>
+    write(c, idem, ports().yesUndo, { input: { offerId: c.req.param("offerId") } }),
   );
   routes.post("/offers/:id/request", async (c) =>
     write(c, idem, ports().request, {

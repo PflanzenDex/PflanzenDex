@@ -49,7 +49,7 @@ async function requested(by: string) {
     wish: null,
     note: null,
   })) as { id: string };
-  const r = await swaps.request(by, offer.id, null, null);
+  const r = await swaps.request(by, offer.id, { specimenId: null, text: null });
   return { specimen, offerId: offer.id, swapId: r.swapId as string };
 }
 const offerStatus = async (offerId: string) =>

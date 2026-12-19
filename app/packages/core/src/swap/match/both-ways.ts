@@ -1,4 +1,5 @@
 import type { ExchangeDependencies, ExchangeOffer } from "../exchange";
+import { visibleSides } from "../exchange/read/visible";
 
 /**
  * "Fits both ways" (US-TAU-05): the giver has an open request on one of the keeper's own open offers, or deliberately marked
@@ -50,10 +51,12 @@ export async function ownOffersAsked(
   deps: ExchangeDependencies,
   mine: MyOffers | undefined,
   userId: string,
-  friendWishes?: FriendWishes,
+  { clock, friendWishes }: { clock: () => Date; friendWishes?: FriendWishes },
 ): Promise<ReadonlyMap<string, readonly MyOffer[]>> {
   if (!mine) return new Map();
-  const [open, sides] = await Promise.all([mine.open(userId), deps.swaps.list(userId)]);
+  const [open, stored] = await Promise.all([mine.open(userId), deps.swaps.list(userId)]);
+  // A request the giver cannot see yet, or one taken back, is no ask (US-TAU-03).
+  const sides = visibleSides(stored, clock());
   const byOffer = new Map(open.map((o) => [o.offerId, o]));
   const asked = new Map<string, MyOffer[]>();
   for (const side of sides) {

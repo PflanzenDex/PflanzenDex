@@ -5,7 +5,8 @@ import type {
   OfferedSpecimen,
   OfferFacts,
   RequestOutcome,
-  SwapSide,
+  StoredSwapSide,
+  UndoOutcome,
   WishHints,
 } from "./types";
 
@@ -16,8 +17,11 @@ export class InMemoryExchange implements ExchangeStore {
     offerId: string;
     counter: string | null;
     text: string | null;
+    visibleFrom: string;
   }[] = [];
-  readonly sides: Record<string, SwapSide[]> = {};
+  readonly sides: Record<string, StoredSwapSide[]> = {};
+  /** Both sides of every request made here, with the account that holds each side (as the database keeps them). */
+  rows: { accountId: string; side: StoredSwapSide }[] = [];
   outcome: RequestOutcome = "requested";
   answerOutcome: SwapAnswerOutcome = "ok";
   readonly answers: {
@@ -35,9 +39,52 @@ export class InMemoryExchange implements ExchangeStore {
     return this.released[userId] ?? [];
   }
 
-  async request(userId: string, offerId: string, counter: string | null, text: string | null) {
-    this.requests.push({ userId, offerId, counter, text });
-    return { outcome: this.outcome, swapId: this.outcome === "requested" ? "s-1" : null };
+  async request(
+    userId: string,
+    offerId: string,
+    counter: { readonly specimenId: string | null; readonly text: string | null },
+    visibleFrom: string,
+  ) {
+    const { specimenId, text } = counter;
+    this.requests.push({ userId, offerId, counter: specimenId, text, visibleFrom });
+    if (this.outcome !== "requested") return { outcome: this.outcome, swapId: null };
+    const swapId = `s-${this.requests.length}`;
+    const giver = this.ownerOf(offerId);
+    const side = (role: "giver" | "recipient", otherId: string) =>
+      swapSide({
+        swapId,
+        role,
+        otherId,
+        offerId,
+        status: "requested",
+        requestedAt: visibleFrom,
+        visibleFrom,
+      });
+    this.rows.push({ accountId: giver, side: side("giver", userId) });
+    this.rows.push({ accountId: userId, side: side("recipient", giver) });
+    return { outcome: "requested" as const, swapId };
+  }
+
+  /** The owner of an offer, as the friends' offers released to any viewer name it; "unknown" if none does. */
+  private ownerOf(offerId: string): string {
+    const offer = Object.values(this.released)
+      .flat()
+      .find((o) => o.offerId === offerId);
+    return offer?.ownerId ?? "unknown";
+  }
+
+  async undoRequest(userId: string, offerId: string, now: string): Promise<UndoOutcome> {
+    const mine = this.rows.find(
+      (r) =>
+        r.accountId === userId &&
+        r.side.role === "recipient" &&
+        r.side.offerId === offerId &&
+        r.side.status === "requested",
+    );
+    if (!mine) return "not_found";
+    if (Date.parse(mine.side.visibleFrom) <= Date.parse(now)) return "window_closed";
+    this.rows = this.rows.filter((r) => r.side.swapId !== mine.side.swapId);
+    return "undone";
   }
 
   async answer(
@@ -64,8 +111,11 @@ export class InMemoryExchange implements ExchangeStore {
     return 0;
   }
 
-  async list(userId: string): Promise<readonly SwapSide[]> {
-    return this.sides[userId] ?? [];
+  async list(userId: string): Promise<readonly StoredSwapSide[]> {
+    return [
+      ...(this.sides[userId] ?? []),
+      ...this.rows.filter((r) => r.accountId === userId).map((r) => r.side),
+    ];
   }
 
   /** The offered specimens per user and swap ID (the giver's side), as the database would answer. */
@@ -118,7 +168,7 @@ export class StubWishHints implements WishHints {
 }
 
 /** One side of a swap for tests: Anna's offer `o1` requested by `ben`; override what the test needs. */
-export const swapSide = (extra: Partial<SwapSide> = {}): SwapSide => ({
+export const swapSide = (extra: Partial<StoredSwapSide> = {}): StoredSwapSide => ({
   swapId: "s1",
   role: "giver",
   otherId: "ben",
@@ -133,6 +183,7 @@ export const swapSide = (extra: Partial<SwapSide> = {}): SwapSide => ({
   counterText: null,
   status: "requested",
   requestedAt: "2026-10-09T10:00:00.000Z",
+  visibleFrom: "2026-10-09T10:00:00.000Z",
   reason: null,
   cause: null,
   proposal: false,

@@ -102,6 +102,8 @@ export const ERROR_TEXTS = {
   "swap.friendship_ended":
     "Ihr seid nicht mehr befreundet. Die Anfrage wurde abgebrochen; es wurde nichts übergeben.",
   "swap.own_offer": "Das ist dein eigenes Angebot. Du kannst es nicht selbst anfragen.",
+  "swap.undo_window_closed":
+    "Diese Anfrage ist schon bei deinem Freund angekommen und lässt sich nicht mehr zurücknehmen. Es wurde nichts geändert.",
   "swap.already_requested":
     "Du hast dieses Angebot schon angefragt. Warte auf die Antwort; es wurde nichts doppelt gesendet.",
   "swap.counter_not_allowed":

@@ -128,6 +128,7 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   "swap.already_requested": 409,
   "swap.counter_not_allowed": 409,
   "swap.counter_not_shared": 409,
+  "swap.undo_window_closed": 409,
   "offer.not_active": 409,
   "discover.not_suggested": 409,
   "discover.undo_not_last": 409,

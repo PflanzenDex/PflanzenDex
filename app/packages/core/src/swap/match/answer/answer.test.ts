@@ -111,11 +111,15 @@ describe("US-TAU-02 No and Later are stored privately", () => {
   it("US-TAU-02 a Yes after Later replaces the Later: the request is the only record (NFR-04)", async () => {
     const s = setup();
     await answer(s, { offerId: A, answer: "later", timeZone: TZ });
-    const r = await execute(matchYes(s.deps, s.answers), idem(), {
-      context: { userId: "anna" },
-      input: { offerId: A },
-      idempotencyKey: "y",
-    });
+    const r = await execute(
+      matchYes(s.deps, s.answers, () => new Date("2026-10-17T10:00:00.000Z")),
+      idem(),
+      {
+        context: { userId: "anna" },
+        input: { offerId: A },
+        idempotencyKey: "y",
+      },
+    );
     expect(r.ok).toBe(true);
     expect(s.answers.rows["anna"]?.has(A)).toBe(false);
   });
