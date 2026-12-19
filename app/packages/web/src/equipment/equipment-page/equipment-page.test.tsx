@@ -103,6 +103,7 @@ function fakeServer(
   post?: () => Promise<Response>,
   zones: unknown = NO_ZONES,
   light: unknown = NO_LIGHT,
+  recommendations: unknown[] = [],
 ) {
   let current = initial;
   const fetchFn = vi.fn<typeof fetch>(async (url, init) => {
@@ -116,7 +117,7 @@ function fakeServer(
     if (path === "/equipment/lamps") return response(200, light);
     if (path === "/equipment/sensors") return response(200, NO_SENSORS);
     if (path === "/equipment/needs") return response(200, { needs: [] });
-    if (path === "/equipment/recommendations") return response(200, { recommendations: [] });
+    if (path === "/equipment/recommendations") return response(200, { recommendations });
     if (path === "/equipment/wishes") return response(200, { open: [], bought: [], discarded: [] });
     if (path === "/equipment/sharing") return response(200, { shared: [] });
     if (path === "/equipment") return response(200, { equipment: current });
@@ -530,12 +531,34 @@ describe("US-EQU-01 equipment page", () => {
 });
 
 describe("US-EQU-10 recommendations on the equipment page", () => {
-  it("US-EQU-10 shows the block with its empty state while the switch is on", async () => {
-    fakeServer([]);
+  it("US-EQU-10 · F-0154 shows the section while the switch is on and a recommendation exists", async () => {
+    fakeServer([], undefined, NO_ZONES, NO_LIGHT, [
+      {
+        needId: "supply:1",
+        productId: "soil-1",
+        name: "Kakteenerde",
+        manufacturer: "Erdewerk",
+        reason: "„Erde“ wird knapp.",
+        label: "Empfehlung",
+        source: "https://example.org/erde",
+        retrievedOn: "2026-10-01",
+        price: null,
+        nextAction: "Vergleiche Kakteenerde.",
+      },
+    ]);
     view(<EquipmentPage api="http://api" token={token} />, "/?sheet=needs");
     expect(
       await screen.findByRole("heading", { name: "Empfehlungen zu deinem Bedarf" }),
     ).toBeTruthy();
+  });
+
+  it("US-EQU-10 · F-0154 shows no section while the switch is on and there is no recommendation", async () => {
+    fakeServer([]);
+    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=needs");
+    await screen.findByRole("dialog", { name: "Bedarf" });
+    await screen.findByText(/Der Bedarf ist unbekannt/);
+    expect(screen.queryByRole("heading", { name: "Empfehlungen zu deinem Bedarf" })).toBeNull();
+    expect(screen.queryByText(/Noch keine Empfehlung/)).toBeNull();
   });
 
   it("US-EQU-10 hides the block and does not ask the API while the switch is off", async () => {

@@ -42,6 +42,8 @@ const needs = async (sub: string) =>
   (await call(sub, "GET", "/equipment/needs")).body["needs"] as {
     id: string;
     kind: string;
+    title: string;
+    cause: string;
     nextAction: string;
   }[];
 
@@ -72,7 +74,15 @@ describe("US-EQU-07 what is missing through the API", () => {
     expect(list.map((n) => n.id).sort()).toEqual(
       [`replace:${timer.id}`, `supply:${soil.id}`].sort(),
     );
-    for (const n of list) expect(n.nextAction.length).toBeGreaterThan(0);
+    for (const n of list) {
+      expect(n.nextAction.length).toBeGreaterThan(0);
+      expect(n.title.length).toBeGreaterThan(0);
+      expect(n.cause.length).toBeGreaterThan(0);
+    }
+    expect(list.find((n) => n.id === `supply:${soil.id}`)).toMatchObject({
+      title: "Erde-Bedarf nachkaufen",
+      cause: "wird knapp",
+    });
     await call(subA, "POST", `/equipment/${soil.id}/supply`, { supply: "available" });
     expect((await needs(subA)).map((n) => n.id)).toEqual([`replace:${timer.id}`]);
   });
@@ -88,9 +98,14 @@ describe("US-EQU-07 what is missing through the API", () => {
       targetZoneId: zone,
     });
     expect(wish.status).toBe(201);
-    expect((await needs(subA)).map((n) => n.id)).toContain(`wish-zone:${zone}`);
+    const wished = (await needs(subA)).find((n) => n.id === `zone:${zone}`);
+    expect(wished).toMatchObject({
+      kind: "wish_without_lamp",
+      title: "Lampe für Zone 3 erfassen",
+      cause: "1 Wunsch ohne aktive Lampe",
+    });
     await create(subA, "Lamp", "Lampe-Bedarf", { lightZoneId: zone });
-    expect((await needs(subA)).map((n) => n.id)).not.toContain(`wish-zone:${zone}`);
+    expect((await needs(subA)).map((n) => n.id)).not.toContain(`zone:${zone}`);
   });
 
   it("P-04 another account sees none of it", async () => {

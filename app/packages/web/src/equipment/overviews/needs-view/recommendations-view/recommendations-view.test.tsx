@@ -52,15 +52,25 @@ describe("US-EQU-10 recommendations view", () => {
     expect(screen.queryByText(/Preis:/)).toBeNull();
   });
 
-  it("US-QS-32 issue 1940 says in one line that there is no recommendation yet, for a need without a catalog match", () => {
-    render(<RecommendationsView data={{ recommendations: [], needs: [{}, {}] }} />);
-    expect(screen.getByText("Noch keine Empfehlung zu deinem Bedarf.")).toBeTruthy();
+  it("US-QS-32 F-0154 the section is absent when there is no recommendation: no heading, no empty line, whether or not a need exists", () => {
+    const { container, rerender } = render(
+      <RecommendationsView data={{ recommendations: [], needs: [{}, {}] }} />,
+    );
+    expect(screen.queryByRole("heading", { name: "Empfehlungen zu deinem Bedarf" })).toBeNull();
+    expect(screen.queryByText(/Noch keine Empfehlung/)).toBeNull();
+    expect(container.querySelector("section")).toBeNull();
+    rerender(
+      <MemoryRouter>
+        <RecommendationsView data={{ recommendations: [], needs: [] }} />
+      </MemoryRouter>,
+    );
+    expect(container.querySelector("section")).toBeNull();
+    expect(screen.queryByText(/nichts fehlt/)).toBeNull();
   });
 
-  it("US-QS-32 issue 1940 makes no claim that nothing is missing when there is no need and no recommendation", () => {
-    render(<RecommendationsView data={{ recommendations: [], needs: [] }} />);
-    expect(screen.getByText("Noch keine Empfehlung zu deinem Bedarf.")).toBeTruthy();
-    expect(screen.queryByText(/nichts fehlt/)).toBeNull();
+  it("US-QS-32 F-0154 the section with its heading appears as soon as there is a recommendation", () => {
+    render(<RecommendationsView data={{ recommendations: [rec], needs: [{}] }} />);
+    expect(screen.getByRole("heading", { name: "Empfehlungen zu deinem Bedarf" })).toBeTruthy();
   });
 });
 
