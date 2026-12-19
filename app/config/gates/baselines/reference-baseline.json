@@ -29,7 +29,6 @@
     "GET /equipment/sharing",
     "GET /equipment/wishes",
     "GET /equipment/zones",
-    "GET /exchange/match",
     "GET /health",
     "GET /health/details",
     "GET /light-zones",

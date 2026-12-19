@@ -19,6 +19,12 @@ export interface DeckData {
   readonly requested?: number;
 }
 
+/**
+ * The key of the match deck in the data layer: the deck of the page and the page of the details of one card ("Mehr", US-TAU-01,
+ * US-QS-32) read the same copy, so opening a card asks nothing again.
+ */
+export const MATCH_DECK_KEY = ["swap", "match"] as const;
+
 /** The match deck (US-TAU-01): open offers of friends whose species is on the own wishlist, derived on every request. */
 export async function loadMatchDeck(
   api: string,

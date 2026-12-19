@@ -153,7 +153,7 @@ afterEach(() => {
 });
 
 describe("US-TAU-01 match card in the web app", () => {
-  it("US-TAU-01 · US-QS-32 shows one card with names, giver, the offer as one fact and the reason; the rest is in the sheet of Mehr, without any score", async () => {
+  it("US-TAU-01 · US-QS-32 shows one card with names, giver, the offer as one fact and the reason; the rest is on the page of Mehr, without any score", async () => {
     server([card(1), card(2)]);
     open();
     const c = within(await current());
@@ -166,10 +166,11 @@ describe("US-TAU-01 match card in the web app", () => {
     expect(screen.getByText("Karte 1 von 2")).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/%|Punkte|Sterne/);
     await userEvent.click(c.getByRole("button", { name: "Mehr: Echte Aloe 1" }));
-    const sheet = within(await screen.findByRole("dialog", { name: "Echte Aloe 1" }));
-    expect(sheet.getByText("Gut bewurzelt")).toBeTruthy();
-    expect(sheet.getByText("Zuletzt behandelt: Wollläuse, 10.09.2026")).toBeTruthy();
-    expect(sheet.getByText("Zurzeit in der Ruhephase.")).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Echte Aloe 1" })).toBeTruthy();
+    expect(await screen.findByText("Gut bewurzelt")).toBeTruthy();
+    expect(screen.getByText("Zuletzt behandelt: Wollläuse, 10.09.2026")).toBeTruthy();
+    expect(screen.getByText("Zurzeit in der Ruhephase.")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("US-TAU-04 shows the own reasoning of the wish exactly as written, and nothing when there is none", async () => {
@@ -183,9 +184,8 @@ describe("US-TAU-01 match card in the web app", () => {
     const c = within(await current());
     expect(c.getByText("Auf deiner Wunschliste")).toBeTruthy();
     await userEvent.click(c.getByRole("button", { name: "Mehr: Echte Aloe 1" }));
-    const sheet = within(await screen.findByRole("dialog", { name: "Echte Aloe 1" }));
-    expect(sheet.getByText("Dein Grund: Bleibt klein!")).toBeTruthy();
-    await userEvent.click(sheet.getByRole("button", { name: "Schließen" }));
+    expect(await screen.findByText("Dein Grund: Bleibt klein!")).toBeTruthy();
+    await press("Zurück zu Passende Angebote");
     await press(/^Ablehnen:/);
     await screen.findByRole("heading", { name: "Echte Aloe 2" });
     expect(screen.queryByText(/Dein Grund/)).toBeNull();
@@ -500,9 +500,8 @@ describe("US-TAU-05 fits both ways in the web app", () => {
     const c = within(await current());
     expect(c.getByText("Passt in beide Richtungen")).toBeTruthy();
     await userEvent.click(c.getByRole("button", { name: "Mehr: Echte Aloe 1" }));
-    const sheet = within(await screen.findByRole("dialog", { name: "Echte Aloe 1" }));
-    expect(sheet.getByText("Ben1 möchte Echeverie von dir.")).toBeTruthy();
-    await userEvent.click(sheet.getByRole("button", { name: "Schließen" }));
+    expect(await screen.findByText("Ben1 möchte Echeverie von dir.")).toBeTruthy();
+    await press("Zurück zu Passende Angebote");
     await press(/^Ablehnen:/);
     await screen.findByRole("heading", { name: "Echte Aloe 2" });
     expect(screen.queryByText("Passt in beide Richtungen")).toBeNull();
