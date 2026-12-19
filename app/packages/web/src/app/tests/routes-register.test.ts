@@ -16,6 +16,7 @@ import {
 } from "@/shared/patterns/navigation/navigation/navigation";
 import {
   EXCHANGE_ENTRIES,
+  MATCH_CARD_PATTERN,
   MATCH_HELP_PATH,
   exchangeEntryPattern,
 } from "@/shared/patterns/navigation/navigation/friends-address";
@@ -41,6 +42,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     IMPORT_PATH,
     EXCHANGE_PATH,
     MATCH_PATH,
+    MATCH_CARD_PATTERN,
     MATCH_HELP_PATH,
     ...EXCHANGE_ENTRIES.map(exchangeEntryPattern),
     ...FRIENDS_PAGES.map(friendsPageAddress),
@@ -80,6 +82,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     "IMPORT_PATH",
     "EXCHANGE_PATH",
     "MATCH_PATH",
+    "MATCH_CARD_PATTERN",
     "MATCH_HELP_PATH",
     "PATHS.discover",
     "PATHS.friends",

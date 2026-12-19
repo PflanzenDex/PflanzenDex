@@ -1,6 +1,12 @@
 import { useCallback } from "react";
+import { useLocation } from "react-router";
 import { EXCHANGE_PATH } from "@/shared/patterns/navigation/navigation/navigation";
+import {
+  isMatchCardPath,
+  matchCardIdOfPath,
+} from "@/shared/patterns/navigation/navigation/friends-address";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
+import { BarYield } from "@/shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot";
 import { entityKey, type Response, useRepeatKey } from "../../../shared/data";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
@@ -8,11 +14,13 @@ import { NO_NOTE, type DeckNoteHost } from "@/shared/patterns/elements/swipe-car
 import {
   answerYes,
   loadMatchDeck,
+  MATCH_DECK_KEY,
   saveAnswer,
   undoAnswer,
   undoYes,
   type DeckData,
 } from "../../api/match-api";
+import { MatchCardPage } from "./match-card-page/match-card-page";
 import { MatchDeck } from "./match-deck/match-deck";
 import { DeckSkeleton } from "./match.skeleton";
 import table from "../../swap.de.json";
@@ -20,7 +28,6 @@ import table from "../../swap.de.json";
 const t = texts(table);
 
 type Token = () => Promise<string | undefined>;
-const KEY = ["swap", "match"] as const;
 const SIGN_IN_NEEDED = {
   ok: false as const,
   error: { code: "access.not_signed_in", text: t("match.signInNeeded") },
@@ -81,18 +88,16 @@ function useWrites(api: string, token: Token) {
   return { yes, answer, undo, undoRequest };
 }
 
-/**
- * The match deck (US-TAU-01, epic TAU): open offers of friends that match the own wishlist, one card at a time with "Anfragen",
- * "Ablehnen" and "Später" or a swipe; Ablehnen and Später are stored privately (US-TAU-02). A second view on the data of the exchange (US-SOZ-09), no new way to reach strangers.
- * Private by default (P-05); no ranking, no score (FR-TAU-06).
- */
-export function MatchPage(props: {
+type PageProps = {
   api: string;
   token: Token;
   calm?: boolean;
   /** The host of the calm gesture note above the card stack (US-TAU-02, US-ONB-07); the app wires it. Absent: no note. */
   noteHost?: DeckNoteHost;
-}) {
+};
+
+/** The deck as a full view: the header, the host of the note and the deck on its request. */
+function DeckView(props: PageProps) {
   const { api, token } = props;
   const withNote = props.noteHost ?? NO_NOTE;
   const load = useCallback((tk: string) => loadMatchDeck(api, tk), [api]);
@@ -109,7 +114,7 @@ export function MatchPage(props: {
         {/* The host asks for the note while the deck loads, so the two requests run side by side (US-TAU-02). */}
         {withNote(({ note, decided }) => (
           <LoadFrame
-            queryKey={KEY}
+            queryKey={MATCH_DECK_KEY}
             token={token}
             load={load}
             loadingText={t("match.loading")}
@@ -135,5 +140,35 @@ export function MatchPage(props: {
         ))}
       </FullView>
     </div>
+  );
+}
+
+/**
+ * The match deck (US-TAU-01, epic TAU): open offers of friends that match the own wishlist, one card at a time with "Anfragen",
+ * "Ablehnen" and "Später" or a swipe; Ablehnen and Später are stored privately (US-TAU-02). A second view on the data of the exchange (US-SOZ-09), no new way to reach strangers.
+ * Private by default (P-05); no ranking, no score (FR-TAU-06).
+ *
+ * "Mehr" of a card opens the details as a page of its own, `/friends/match/card/<offerId>` (`MatchCardPage`, US-QS-32, issue 2931), as
+ * the collector card does. Both addresses show this one component, so the deck stays mounted while the page shows: the card the
+ * keeper stands on, the answers of this visit and the 8 s of "Rückgängig" live in the deck (`useDeck`, its timers) and in a
+ * query that is not kept after it closes (`fresh`), so a deck that unmounts under the page would lose all three, and Back would
+ * lead to a first card. The deck is hidden (`hidden`, `BarYield`: its header leaves the top bar to the page) and comes back
+ * as it was, which is why the match deck has no `deck-memory` as "Entdecken" has: that one rebuilds a deck from a copy, this
+ * one never leaves. The page comes first in the document, so the first heading of the view is the page's.
+ */
+export function MatchPage(props: PageProps) {
+  const { pathname } = useLocation();
+  // An id that cannot be read is an offer that is not there: the page says so (SG-NAV-09).
+  const cardId = matchCardIdOfPath(pathname) ?? (isMatchCardPath(pathname) ? "" : null);
+  const onCard = cardId !== null;
+  return (
+    <>
+      {cardId !== null && <MatchCardPage api={props.api} token={props.token} offerId={cardId} />}
+      <div hidden={onCard} className={onCard ? undefined : "contents"}>
+        <BarYield hidden={onCard}>
+          <DeckView {...props} />
+        </BarYield>
+      </div>
+    </>
   );
 }
