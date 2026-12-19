@@ -79,7 +79,7 @@ export const BRAND_HREF = "/today";
 
 /**
  * The classes of the shell's bars and of their rows (issue 2230): the top bar, the bottom bar, the row of a page's title in
- * the bar (`barRow`, `barTitle`) and in the content (`contentRow`), the brand and the words under the icons (`barWords`).
+ * the bar (`barRow`, `barTitle`) and in the content (`contentRow`) and the words under the icons (`barWords`).
  * The shell and the start frame use these strings, so the start draws the bars at the height the page's bars have.
  * The top bar stands below `lg`, as the bottom bar does (US-QS-32). */
 export const topBar =
@@ -93,8 +93,6 @@ export const topBar =
  */
 export const bottomBar =
   "inset-x-0 bottom-0 z-40 flex items-stretch gap-[2px] border-t border-border bg-card px-[4px] pb-[env(safe-area-inset-bottom)] tall-window:fixed lg:hidden";
-export const brandLink =
-  "flex min-h-[44px] items-center text-base font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 export const barRow = "flex min-h-[44px] w-full min-w-0 flex-wrap items-center gap-2";
 /** The title in the bar: Headline, 17 px semibold (SG-TYPE-02). */
 export const barTitle = "min-w-0 flex-1 break-words text-base font-semibold";

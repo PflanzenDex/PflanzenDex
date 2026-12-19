@@ -71,7 +71,7 @@ function useInBar(heading: "h1" | "h2", element: HTMLElement | null): boolean {
 /**
  * The one header of a sub-page or a full-view page (US-QS-14, issue 1031, US-QS-32): the way back, the one h1 with the page
  * name and up to two actions, in one row. Below `lg` inside an app shell the row goes into the top bar and the bar shows
- * the page's title instead of the brand (SG-HEAD-01); from `lg`, where the sidebar replaces the bars, it stays in the content. `heading="h2"` is a
+ * the page's title (SG-HEAD-01; the bar shows no brand, SG-HEAD-02); from `lg`, where the sidebar replaces the bars, it stays in the content. `heading="h2"` is a
  * section label and never goes into the bar.
  * `data-page-header` marks the row for tests and the page frame. `large` makes it the header of the start page of a tab: the
  * large title (`LargeTitle`).

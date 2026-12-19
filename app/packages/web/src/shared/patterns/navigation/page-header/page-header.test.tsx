@@ -19,7 +19,6 @@ function TestBar() {
   const bar = useAppBarSlot();
   return (
     <header>
-      {bar?.claimed ? null : <span>Marke</span>}
       <div data-app-bar-slot="" ref={bar?.setElement} />
     </header>
   );
@@ -466,7 +465,7 @@ describe("US-QS-32 PageHeader in the top bar below lg (SG-HEAD-01, SG-HEAD-04, S
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Neu", "Ansicht"]);
   });
 
-  it("US-QS-32 the claim is released when the header unmounts: the brand comes back", () => {
+  it("US-QS-32 · SG-HEAD-02 the claim is released when the header unmounts: the bar is empty again, with no brand", () => {
     const { rerender, container } = render(
       <InShell>
         <PageHeader title="Heute" />
@@ -479,6 +478,8 @@ describe("US-QS-32 PageHeader in the top bar below lg (SG-HEAD-01, SG-HEAD-04, S
       </InShell>,
     );
     expect(container.querySelector("[data-app-bar-slot] h1")).toBeNull();
+    expect(container.querySelector("[data-app-bar-slot]")?.children).toHaveLength(0);
+    expect(container.querySelector("header")?.textContent).toBe("");
   });
 });
 
@@ -578,7 +579,8 @@ describe("US-QS-32 · SG-HEAD-04 a header that is the bar of a pane (issue 1910)
     );
     const title = screen.getByRole("heading", { level: 2, name: "Aloe vera" });
     expect(title.closest("[data-app-bar-slot]")).toBeNull();
-    expect(screen.getByText("Marke")).toBeTruthy();
+    // No page claimed the bar: it stays empty, and shows no brand (SG-HEAD-02).
+    expect(document.querySelector("[data-app-bar-slot]")?.children).toHaveLength(0);
   });
 
   it("US-QS-32 without `bar` the row is the content row, as before", () => {

@@ -88,7 +88,7 @@ function SectionView(props: Props & { section: AccountSection; byDefault?: boole
         title={info.title}
         skeleton={<AccountSectionSkeleton section={rest.section} label={info.loading} />}
         heading={
-          // The section's name is the one h1, "Zurück zu Konto" its way back (issue 1031). Like every sub-page, below `md` both
+          // The section's name is the one h1, "Zurück zu Konto" its way back (issue 1031). Like every sub-page, below `lg` both
           // stand in the top bar, never the brand (SG-HEAD-01, SG-HEAD-02, SG-HEAD-04; owner decision 2026-12-17, issue 1910).
           <PageHeader
             headingId={id}

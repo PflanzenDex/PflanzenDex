@@ -89,15 +89,15 @@ describe("MobileNavBar (US-QS-07, DS-25, DS-22, DS-44)", () => {
 });
 
 describe("GlobalHeader (US-QS-07, US-QS-14, DS-25)", () => {
-  it("US-QS-14 · DS-25 · US-QS-32 the header carries only the brand and is hidden from lg, where the sidebar takes over; below lg the tab bar stands with it", () => {
+  it("US-QS-14 · DS-25 · US-QS-32 · SG-HEAD-02 the header carries no brand and no navigation, and is hidden from lg, where the sidebar takes over; below lg the tab bar stands with it", () => {
     at("/p1", <GlobalHeader />);
     const header = screen.getByRole("banner");
     expect(header.className).toContain("lg:hidden");
     expect(header.className).not.toContain("md:hidden");
     expect(within(header).queryByRole("navigation")).toBeNull();
-    expect(screen.getByRole("link", { name: "PflanzenDéx, zu Heute" }).getAttribute("href")).toBe(
-      "/today",
-    );
+    expect(within(header).queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("link", { name: "PflanzenDéx, zu Heute" })).toBeNull();
+    expect(header.textContent).not.toContain("PflanzenDéx");
   });
 });
 

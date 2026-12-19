@@ -104,8 +104,8 @@ function skipToContent(event: MouseEvent<HTMLAnchorElement>) {
 }
 
 /**
- * Page frame (US-QS-07, US-QS-14, US-QS-32, DS-21, DS-22, DS-25): below `lg` (1024 px) the top bar (the brand, or the page's
- * header), the content and the bottom bar, at 768 to 1023 px too; from `lg` a labelled sidebar stands next to the content, the
+ * Page frame (US-QS-07, US-QS-14, US-QS-32, DS-21, DS-22, DS-25): below `lg` (1024 px) the top bar (the page's
+ * header, empty and without a brand while no page claims it), the content and the bottom bar, at 768 to 1023 px too; from `lg` a labelled sidebar stands next to the content, the
  * page head stays in the content and the bars are gone. There is no rail (HIG: a tab bar in the
  * compact width, a sidebar in the regular width). `min-h-dvh`, no horizontal scroll, and `main` keeps bottom padding for
  * the bar (below `lg`) plus the safe area. Gutters 16, 24 and 40 px. Above 1920 px (`max-w-480`) the frame keeps its

@@ -13,7 +13,7 @@ afterEach(() => {
 });
 
 describe("US-QS-32 · SG-HEAD-01 the hints page on its own puts its title into the top bar", () => {
-  it('US-QS-32 below lg without a host the title "Hinweise" is the one h1, in the bar, and the brand waits', async () => {
+  it('US-QS-32 below lg without a host the title "Hinweise" is the one h1, in the bar, and no brand is shown', async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(async (url) => {

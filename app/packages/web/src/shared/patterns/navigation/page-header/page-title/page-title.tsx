@@ -72,7 +72,7 @@ export function TitleRow(props: {
 
 /**
  * The title of a loading page below and from `lg` (issue 2230). Inside a shell with a bar it claims the bar like a page
- * header, and renders into the bar while it holds the claim, so the brand does not show between the start and the page;
+ * header, and renders into the bar while it holds the claim, so the bar does not change between the start and the page;
  * without a bar, or from `lg`, it stays in the content. It is light (no button, no icon): the start frame and the Heute
  * skeleton both use it, and the start chunk must not load the page header. `large`: the start page of a tab, the title is
  * the large title in the content and the bar holds its hidden place (US-QS-32).

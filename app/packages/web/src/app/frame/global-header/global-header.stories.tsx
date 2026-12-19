@@ -16,7 +16,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-/** A page with its header claims the bar: the brand waits and the title, the way back and the actions take its place (US-QS-32). */
+/** A page with its header claims the bar: the title, the way back and the actions fill it (US-QS-32). Without a page the bar stays empty (the `Default` story): no brand, SG-HEAD-02. */
 export const WithPageHeader: Story = {
   decorators: [
     (Story) => (

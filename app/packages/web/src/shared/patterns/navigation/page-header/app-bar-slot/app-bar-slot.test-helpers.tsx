@@ -1,22 +1,17 @@
 import { render, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
-import { Link, MemoryRouter } from "react-router";
+import { MemoryRouter } from "react-router";
 import { expect } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
-import { BRAND_HREF, DISPLAY_NAME, brandLink, topBar } from "../../nav-item";
+import { topBar } from "../../nav-item";
 import { BRAND_LINK_LABEL } from "../../navigation/navigation";
 import { AppBarSlotProvider, useAppBarSlot } from "./app-bar-slot";
 
-/** The top bar of the shell, as `GlobalHeader` draws it: the brand while no page claims the bar, and the slot a header goes into. */
+/** The top bar of the shell, as `GlobalHeader` draws it: only the slot a header goes into, empty while no page claims it (SG-HEAD-02). */
 function TopBar() {
   const bar = useAppBarSlot();
   return (
     <header className={topBar}>
-      {bar?.claimed ? null : (
-        <Link to={BRAND_HREF} aria-label={BRAND_LINK_LABEL} className={brandLink}>
-          {DISPLAY_NAME}
-        </Link>
-      )}
       <div data-app-bar-slot="" ref={bar?.setElement} />
     </header>
   );

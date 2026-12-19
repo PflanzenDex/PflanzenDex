@@ -175,11 +175,13 @@ describe("US-QS-32 the start frame carries the title of the page where it is sho
   );
 
   it.each([768, 1023])(
-    "US-QS-32 · SG-HEAD-02 at %i px an address without a page title of its own keeps the brand in the top bar",
+    "US-QS-32 · SG-HEAD-02 at %i px an address without a page title of its own shows no brand in the top bar: the bar stays and holds its height",
     (width) => {
       setViewportWidth(width);
       const { container } = frameAt(PATHS.review);
-      expect(topBarOf(container)?.textContent).toContain("PflanzenDéx");
+      expect(topBarOf(container)).not.toBeNull();
+      expect(topBarOf(container)?.textContent).toBe("");
+      expect(topBarOf(container)?.querySelector("[class*='min-h-[44px]']")).not.toBeNull();
     },
   );
 
@@ -210,10 +212,11 @@ describe("US-QS-32 the start frame carries the title of the page where it is sho
     }
   });
 
-  it("US-QS-32 an address without a page title of its own keeps the brand in the top bar", () => {
+  it("US-QS-32 · SG-HEAD-02 an address without a page title of its own shows no brand in the top bar", () => {
     const { container } = frameAt(PATHS.review);
     expect(container.querySelector("[data-app-bar-slot]")).toBeNull();
-    expect(container.textContent).toContain("PflanzenDéx");
+    expect(container.textContent).not.toContain("PflanzenDéx");
+    expect(container.querySelector("a")).toBeNull();
   });
 });
 
