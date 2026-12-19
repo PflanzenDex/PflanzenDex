@@ -315,6 +315,8 @@ Assumptions, decided by the PO (revisable):
 - Not yet notified: the acceptance or decline of my own request (the sender sees the friend in the list, or "Nicht angenommen" under "Anfragen", US-SOZ-02), the triggers of the swap module (request for my offer, answer, the other side confirmed the handover: US-SOZ-08 to US-SOZ-11 do not exist), and the central "Today" list: its items are specimen-bound and `today` does not depend on `social` in the module matrix, so open requests are not part of it; changing the matrix is a reviewed decision of its own.
 - New feed events trigger no individual message, only the banner (unchanged, US-SOZ-06). The switch "friends" of the notification settings (US-ACC-02) is saved and will apply to push and mail; the in-app notice is not switched off by it, because it is no message.
 
+State of implementation (issue 3000): the notice for a swap request is built. The giver gets one notice per request, when the request becomes visible (the undo window of US-TAU-03 has ended). It runs through the occasion "swap" of epic MON: the switch "swap" of the profile (US-ACC-02), a pause of the occasion, quiet hours (held, never dropped) and calm mode (no push) decide over it. The text names the requester's display name and the species, nothing else (P-05), for example "Anna möchte deinen Ableger der Monstera." A request that is taken back or withdrawn before it becomes visible never notifies. The outcome is recorded once per request (column `visible_notice` of `swap`, migration 0021). The check runs every 30 seconds (starting value, assumption). Not built yet: the other triggers (friendship request, acceptance or decline, handover) and their texts.
+
 ### US-SOZ-13 · Swap history · ✅ new
 
 Acceptance criteria:

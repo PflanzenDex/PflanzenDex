@@ -34,6 +34,7 @@ export type {
   Context,
 } from "./ports/ports";
 export {
+  localClock,
   localToday,
   isTimeZone,
   isCalendarDate,
