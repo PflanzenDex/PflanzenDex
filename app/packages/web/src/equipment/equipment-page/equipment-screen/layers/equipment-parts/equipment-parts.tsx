@@ -8,7 +8,6 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { kindFill } from "../../../../equipment-form/kind-fill";
 import type { EquipmentFill } from "../../../../equipment-form/equipment-form";
 import type { EquipmentData, EquipmentRow } from "../../../../equipment-api";
-import { LampLightView } from "../../../../lamp-light/lamp-light";
 import { CostsView } from "../../../../overviews/costs-view/costs-view";
 import { SensorsView } from "../../../../overviews/sensors-view/sensors-view";
 import { ZonesView } from "../../../../overviews/zones-view/zones-view";
@@ -120,8 +119,13 @@ export function LampsPart({
     data.light.lamps.length === 0;
   return (
     <>
-      <ZonesView view={data.zones} actions={lamps.actions} fill={fill} />
-      <LampLightView view={data.light} actions={lamps.light} />
+      <ZonesView
+        view={data.zones}
+        light={data.light}
+        actions={lamps.actions}
+        lightActions={lamps.light}
+        fill={fill}
+      />
       {none ? (
         <Nothing
           text={t("lamps.none.line")}
