@@ -43,11 +43,11 @@ A care seed fills difficulty, watering hint, substrate and dormancy of existing 
 - The duplicate rule refuses a name key twice in one file, and the GBIF rule refuses two species rows with one accepted key. A species whose key an approved entry already holds is folded into it as a synonym (FR-BES-29), so it creates nothing. The runner reports it.
 - A row whose name key an entry already has is skipped and reported. Look at the report of the run, not only at the count of created entries.
 - A trade name held by another entry is not stored and is reported (`heldTradeNames`).
-- A care row whose name key matches two entries is reported as ambiguous and writes nothing. An entry whose values are all kept by the runner keeps its version.
+- A care row whose name key matches two entries is reported as ambiguous and writes nothing. A care row whose entry an earlier row of the same file already names (its Latin name and a synonym, say) is reported as a duplicate and writes nothing. An entry whose values are all kept by the runner keeps its version.
 
 ## What a deploy reports
 
-The migrate log prints one line per seed: `applied` with the counts (created, skipped, folded, held trade names, and for a care seed values set, kept and ambiguous; the care counts are 0 for a `V` seed) or `unchanged`. A refused start prints the findings and exits with an error; the schema migrations that ran before it stay applied, and the seeds run again on the next start.
+The migrate log prints one line per seed: `applied` with the counts (created, skipped, folded, held trade names, and for a care seed values set, kept, ambiguous and duplicate; the care counts are 0 for a `V` seed) or `unchanged`. A refused start prints the findings and exits with an error; the schema migrations that ran before it stay applied, and the seeds run again on the next start.
 
 ## Limits
 

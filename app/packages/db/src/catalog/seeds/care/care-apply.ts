@@ -14,12 +14,16 @@ import {
 } from "./care-store.ts";
 import type { CareRow, CareValueKey } from "./care-types.ts";
 
-/** What the rows of a care file did: values set, rows skipped (no entry), rows ambiguous (two entries), values kept. */
+/**
+ * What the rows of a care file did: values set, rows skipped (no entry), rows ambiguous (two entries), rows duplicate (an
+ * entry an earlier row of the file names already), values kept.
+ */
 export interface CareReport {
   set: number;
   readonly skipped: string[];
   readonly kept: string[];
   readonly ambiguous: string[];
+  readonly duplicate: string[];
 }
 
 /** One value of a row: its provenance field, the text stored, its source and whether the entry took it. */
@@ -85,15 +89,18 @@ async function tryFills(t: Target): Promise<Fill[]> {
 
 /**
  * Applies the rows of one care file in the order of the file. A row whose name key matches no approved entry is
- * skipped; one that matches two is ambiguous and writes nothing. An entry that takes at least one value rises one
- * version for the whole file (FR-BES-12) and gets one provenance row per value it takes (DM-BES-06).
+ * skipped; one that matches two is ambiguous and writes nothing. A row whose entry an earlier row of the file already
+ * named (its Latin name and a synonym of one entry, say) is a duplicate: it writes nothing and is not kept either. An
+ * entry that takes at least one value rises one version for the whole file (FR-BES-12) and gets one provenance row per
+ * value it takes (DM-BES-06).
  */
 export async function applyCareRows(
   client: PoolClient,
   rows: readonly CareRow[],
 ): Promise<CareReport> {
-  const report: CareReport = { set: 0, skipped: [], kept: [], ambiguous: [] };
+  const report: CareReport = { set: 0, skipped: [], kept: [], ambiguous: [], duplicate: [] };
   const bumped = new Map<string, number>();
+  const resolved = new Set<string>();
   for (const row of rows) {
     const ids = await matchSpeciesIds(client, nameKey(row.latin));
     const [id] = ids;
@@ -105,6 +112,11 @@ export async function applyCareRows(
       report.ambiguous.push(row.latin);
       continue;
     }
+    if (resolved.has(id)) {
+      report.duplicate.push(row.latin);
+      continue;
+    }
+    resolved.add(id);
     const fills = await tryFills({ client, id, row });
     for (const f of fills) if (!f.done) report.kept.push(`${row.latin}: ${f.field}`);
     const set = fills.filter((f) => f.done);
