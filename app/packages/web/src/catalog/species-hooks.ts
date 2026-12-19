@@ -13,6 +13,7 @@ import {
   useRepeatKey,
   withConflictDismiss,
 } from "../shared/data";
+import { SEARCH_TEXT_PARAM } from "@/shared/platform/routing/place-memory/place-address";
 import { REVIEW_KEY } from "./review/review-case/use-case-actions";
 import {
   loadSpecies,
@@ -38,9 +39,6 @@ function useDebounced(text: string, ms: number): string {
   return settled;
 }
 
-/** The address part that holds the search text of the catalog (US-QS-32, SG-NAV-02). */
-const SEARCH_PARAM = "q";
-
 /**
  * The text of the catalog search. It starts with the text of the address (`?q=`), else with `initial`, and follows the
  * typing into the address after the same short pause as the search, by replacing the entry (no new entry per letter,
@@ -51,15 +49,15 @@ const SEARCH_PARAM = "q";
  */
 export function useSearchText(initial: string | undefined): [string, (text: string) => void] {
   const [params, setParams] = useSearchParams();
-  const [text, setText] = useState(params.get(SEARCH_PARAM) ?? initial ?? "");
+  const [text, setText] = useState(params.get(SEARCH_TEXT_PARAM) ?? initial ?? "");
   const term = useDebounced(text, 250);
   const written = useRef(text);
   useEffect(() => {
     if (term === written.current) return;
     written.current = term;
     const next = new URLSearchParams(params);
-    if (term) next.set(SEARCH_PARAM, term);
-    else next.delete(SEARCH_PARAM);
+    if (term) next.set(SEARCH_TEXT_PARAM, term);
+    else next.delete(SEARCH_TEXT_PARAM);
     setParams(next, { replace: true, state: { keepFocus: true } });
   }, [term, params, setParams]);
   return [text, setText];

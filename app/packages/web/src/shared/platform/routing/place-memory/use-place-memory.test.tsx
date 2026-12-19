@@ -95,4 +95,23 @@ describe("US-QS-32 · SG-SYS-02 the place of the keeper is recorded while they u
     act(() => getByRole("button", { name: "Pflege" }).click());
     expect(storedPlace("a1", NOW)).toBe("/collection/plant/p7");
   });
+
+  it("US-QS-32 a page with a search is stored without its search text (q=)", () => {
+    open("/discover?view=catalog&q=rosa");
+    expect(storedPlace("a1", NOW)).toBe("/discover?view=catalog");
+  });
+
+  it("US-QS-32 the search text is left out when the keeper leaves the app as well", () => {
+    open("/discover?view=catalog&q=rosa");
+    vi.setSystemTime(NOW + 60 * 60 * 1000);
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+    expect(storedPlace("a1", NOW + 2 * 60 * 60 * 1000)).toBe("/discover?view=catalog");
+  });
+
+  it("US-QS-32 the browse of the Sammlung keeps its filter and sorting and drops only the search text", () => {
+    open("/collection?view=species&q=rosa&filter=caught&sort=family");
+    expect(storedPlace("a1", NOW)).toBe("/collection?view=species&filter=caught&sort=family");
+  });
 });

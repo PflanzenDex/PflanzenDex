@@ -64,4 +64,21 @@ describe("US-QS-32 · SG-SYS-02 the address a cold start restores", () => {
     rememberPlace("a1", "/collection/plant/p7?sheet=care", T0);
     expect(restorePlace("a1", T0 + 1000)).toBe("/collection/plant/p7");
   });
+
+  it("US-QS-32 a place stored with a search (a record of before the fix) restores without the search text", () => {
+    rememberPlace("a1", "/discover?view=catalog&q=rosa", T0);
+    const restored = restorePlace("a1", T0 + 1000);
+    expect(restored).toBe("/discover?view=catalog");
+    expect(new URLSearchParams(restored).has("q")).toBe(false);
+  });
+
+  it("US-QS-32 a stored browse restores with its filter and without its search text", () => {
+    rememberPlace("a1", "/collection?view=species&q=rosa&filter=caught", T0);
+    expect(restorePlace("a1", T0 + 1000)).toBe("/collection?view=species&filter=caught");
+  });
+
+  it("US-QS-32 a stored address whose only part is the search text restores the bare page", () => {
+    rememberPlace("a1", "/discover?q=rosa", T0);
+    expect(restorePlace("a1", T0 + 1000)).toBe("/discover");
+  });
 });

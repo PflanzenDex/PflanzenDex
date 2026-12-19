@@ -1,9 +1,9 @@
 import type { PokedexFilter, PokedexSort } from "@pflanzendex/core";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
+import { SEARCH_TEXT_PARAM } from "@/shared/platform/routing/place-memory/place-address";
 
 /** The address parts of the browse: `?q=ficus&filter=caught&sort=family` (US-QS-32, F-0143, SG-NAV-02). */
-const QUERY_PARAM = "q";
 const FILTER_PARAM = "filter";
 /**
  * The same part as the arrangement of the species of the Sammlung (`sort=difficulty` shows the comparison by difficulty, not
@@ -51,7 +51,7 @@ export function useBrowseAddress() {
     reset: () => {
       forget();
       write((next) => {
-        next.delete(QUERY_PARAM);
+        next.delete(SEARCH_TEXT_PARAM);
         next.delete(FILTER_PARAM);
       });
     },
@@ -67,7 +67,7 @@ function useQuery(
   params: URLSearchParams,
   setParams: SetParams,
 ): [string, (text: string) => void, () => void] {
-  const fromAddress = params.get(QUERY_PARAM) ?? "";
+  const fromAddress = params.get(SEARCH_TEXT_PARAM) ?? "";
   const [text, setText] = useState(fromAddress);
   const [settled, setSettled] = useState(fromAddress);
   // What the address holds or is about to hold: a text that differs from it is a change to write or to follow.
@@ -80,8 +80,8 @@ function useQuery(
     if (settled === written.current) return;
     written.current = settled;
     const next = new URLSearchParams(params);
-    if (settled) next.set(QUERY_PARAM, settled);
-    else next.delete(QUERY_PARAM);
+    if (settled) next.set(SEARCH_TEXT_PARAM, settled);
+    else next.delete(SEARCH_TEXT_PARAM);
     setParams(next, { replace: true, state: { keepFocus: true } });
   }, [settled, params, setParams]);
   useEffect(() => {
