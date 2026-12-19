@@ -44,7 +44,7 @@ export interface SpeciesSearchParams {
 
 export type SpeciesSearchField = "difficulty" | "own" | "uncaught" | "after";
 
-export type SpeciesSearchParse =
+type SpeciesSearchParse =
   | { readonly ok: true; readonly options: SpeciesSearchOptions }
   | { readonly ok: false; readonly field: SpeciesSearchField };
 

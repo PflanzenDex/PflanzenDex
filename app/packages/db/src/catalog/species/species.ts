@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import { withAccount } from "../../kernel/index.ts";
+import type { CaughtSpecies } from "./caught-species.ts";
 import { latinCandidates } from "./latin-candidates.ts";
 import { reproposeSpecies } from "./species-repropose.ts";
 import { readApprovedSynonyms } from "./species-synonyms.ts";
@@ -8,6 +9,7 @@ import {
   APPROVED_FACTS,
   COLUMN,
   FIELDS,
+  MERGED_INTO,
   NOT_MERGED,
   SEARCH_LIMIT,
   SELECTION,
@@ -43,7 +45,11 @@ const BY_IDS = `select ${SELECTION} from species a where a.id = any($1::uuid[]) 
  * and approved species are visible (FR-BES-11, P-04). The application can neither change nor delete.
  */
 export class SpeciesPostgres {
-  constructor(private readonly pool: Pool) {}
+  /** `caught`: the port of the filter `uncaught` of the search; the module `collection` implements it (ADR 0003). */
+  constructor(
+    private readonly pool: Pool,
+    private readonly caught?: CaughtSpecies,
+  ) {}
 
   /**
    * Latin names (genus and epithet, no cultivar) of the approved species: the input of the taxonomy build (US-POK-03).
@@ -83,7 +89,7 @@ export class SpeciesPostgres {
     norm: string | null,
     options: SpeciesSearchOptions = {},
   ): Promise<SpeciesSearch> {
-    const { text, values } = searchQuery(norm, options);
+    const { text, values } = searchQuery(norm, options, this.caught);
     const hits = await this.hits(userId, text, values);
     return { species: hits.slice(0, SEARCH_LIMIT), more: hits.length > SEARCH_LIMIT };
   }
@@ -139,13 +145,7 @@ export class SpeciesPostgres {
   /** The species a merged proposal of the account went into (US-BES-10); `null` for everything else. */
   async mergedInto(userId: string, id: string): Promise<{ id: string; latinName: string } | null> {
     const r = await withAccount(this.pool, userId, (c) =>
-      c.query<{ id: string; latinName: string }>(
-        `select t.id, t.latin_name as "latinName" from review_case v
-           join species t on t.id = v.merged_into
-          where v.object_kind = 'species' and v.object_id = $1 and v.status = 'merged'
-            and v.account_id = current_account()`,
-        [id],
-      ),
+      c.query<{ id: string; latinName: string }>(MERGED_INTO, [id]),
     );
     return r.rows[0] ?? null;
   }

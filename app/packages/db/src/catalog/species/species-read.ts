@@ -1,4 +1,5 @@
 import type { PoolClient } from "pg";
+import type { CaughtSpecies } from "./caught-species.ts";
 import type { Species, SpeciesSearchOptions, SpeciesValues } from "@pflanzendex/core";
 
 // The read model of the species catalog (NFR-12, #1235): the columns, the rows a caller may see and the species search.
@@ -82,10 +83,6 @@ const withSelection = (page: string) =>
   `select ${SELECTION}, p.field, p.display from (${page}) p
      join species a on a.id = p.id order by a.latin_name, a.id`;
 
-/** An account has caught a species when one of its specimens of it is not archived (the rule of the Pokedex). */
-const CAUGHT = `exists (select from specimen s where s.account_id = current_account()
-                          and s.species_id = a.id and s.status <> 'archived')`;
-
 /**
  * The conditions of the filters and of the cursor, and their values (FR-BES-24). `first` is the number of the first free
  * placeholder. They run in SQL over all visible species, so a filter never works on a part that was cut before.
@@ -93,6 +90,7 @@ const CAUGHT = `exists (select from specimen s where s.account_id = current_acco
 function conditions(
   options: SpeciesSearchOptions,
   first: number,
+  caught: CaughtSpecies | undefined,
 ): { sql: string; values: unknown[] } {
   const parts: string[] = [];
   const values: unknown[] = [];
@@ -103,7 +101,12 @@ function conditions(
   if (options.difficulty !== undefined)
     parts.push(`a.difficulty = ${bind(options.difficulty, "int")}`);
   if (options.own) parts.push("a.review_account = current_account()");
-  if (options.uncaught) parts.push(`not ${CAUGHT}`);
+  if (options.uncaught) {
+    // A search that asks for `uncaught` without the port is a wiring mistake: it is refused, never answered unfiltered (P-10).
+    if (!caught)
+      throw new Error("The filter uncaught needs the port CaughtSpecies of the module collection");
+    parts.push(`not ${caught.condition("a")}`);
+  }
   if (options.after) {
     const name = bind(options.after.latinName, "text");
     parts.push(`(a.latin_name, a.id) > (${name}, ${bind(options.after.id, "uuid")})`);
@@ -123,8 +126,9 @@ function conditions(
 export function searchQuery(
   norm: string | null,
   options: SpeciesSearchOptions = {},
+  caught?: CaughtSpecies,
 ): { text: string; values: unknown[] } {
-  const filter = conditions(options, norm === null ? 1 : 2);
+  const filter = conditions(options, norm === null ? 1 : 2, caught);
   const order = `order by a.latin_name, a.id limit ${SEARCH_LIMIT + 1}`;
   const page =
     norm === null
@@ -155,6 +159,12 @@ export function exactQuery(norm: string): { text: string; values: unknown[] } {
           where ${VISIBLE} and a.id in (select n.species_id from species_name n where n.norm = $1::text)`;
   return { text: withSelection(page), values: [norm] };
 }
+
+/** The species a merged proposal of the account went into (`$1`: the proposal; US-BES-10). */
+export const MERGED_INTO = `select t.id, t.latin_name as "latinName" from review_case v
+     join species t on t.id = v.merged_into
+    where v.object_kind = 'species' and v.object_id = $1 and v.status = 'merged'
+      and v.account_id = current_account()`;
 
 /** The species with `id` if the caller can see it (`where` is `VISIBLE` or `NOT_MERGED`); `null` otherwise. */
 export async function load(

@@ -3,7 +3,7 @@ import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { withAccount, migrate, openOwnerPool } from "../../kernel/index.ts";
 import { assignRole, createFixtureSpecimenOf, deleteAccountsWithCatalog } from "../../fixtures.ts";
-import { SpecimenPostgres } from "../../collection/index.ts";
+import { archiveFixtureSpecimen, speciesWithCaught } from "../../fixtures-caught-species.ts";
 import { ReviewPostgres } from "../index.ts";
 import { SpeciesPostgres, type SpeciesName, type SpeciesValues } from "./species.ts";
 import type { SpeciesSearchOptions } from "@pflanzendex/core";
@@ -86,7 +86,7 @@ const idsOf = (pages: Awaited<ReturnType<typeof pagesOf>>) =>
 beforeAll(async () => {
   pool = openOwnerPool();
   await migrate(pool);
-  species = new SpeciesPostgres(pool);
+  species = speciesWithCaught(pool);
   for (const id of [anna, ben, operator])
     await withAccount(pool, id, (c) => c.query("insert into account (id) values ($1)", [id]));
   await assignRole(pool, operator, "operator");
@@ -226,14 +226,14 @@ describe("FR-BES-24 the filters run on the server over all species", () => {
     const uncaught = async () =>
       (await species.search(anna, term.toLowerCase(), { uncaught: true })).species.map((s) => s.id);
     expect(await uncaught()).toEqual([free.id]);
-    const archived = await new SpecimenPostgres(pool).archive(
-      anna,
-      specimen,
-      "verkauft",
-      "2026-10-02",
-    );
-    expect(archived).not.toBeNull();
+    await archiveFixtureSpecimen(pool, anna, specimen);
     expect((await uncaught()).sort()).toEqual([caught.id, free.id].sort());
+  });
+
+  it("FR-BES-24 a search with uncaught but without the port of the collection is refused, not answered unfiltered (P-10)", async () => {
+    await expect(new SpeciesPostgres(pool).search(anna, null, { uncaught: true })).rejects.toThrow(
+      "needs the port CaughtSpecies",
+    );
   });
 
   it("FR-BES-24 uncaught reads only the specimens of the account: another account's specimen never hides a species (P-04)", async () => {

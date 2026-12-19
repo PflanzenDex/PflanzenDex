@@ -6,7 +6,7 @@ import {
   speciesRepropose,
   appError,
 } from "@pflanzendex/core";
-import { SpeciesPostgres, IdempotencyPostgres } from "@pflanzendex/db";
+import { SpeciesPostgres, IdempotencyPostgres, type CaughtSpecies } from "@pflanzendex/db";
 import { Hono } from "hono";
 import type { Pool } from "pg";
 import { errorBody, body, write, type AuthEnv } from "../kernel";
@@ -18,9 +18,10 @@ export const SPECIES_PATHS = ["/species"] as const;
  * Species catalog (US-BES-01). Reading returns what the account may see: approved species and its own
  * proposals (FR-BES-11). Writing goes only through `species.propose` and `catalog.repropose` (review status `proposal`,
  * P-03; a rejected proposal goes back to the queue in place, US-BES-10). A foreign or unknown species looks the same: 404.
+ * `caught` is the port of the filter `uncaught` that the module `collection` implements (ADR 0003); the root composes it.
  */
-export function speciesRoutes(pool: Pool): Hono<AuthEnv> {
-  const species = new SpeciesPostgres(pool);
+export function speciesRoutes(pool: Pool, caught: CaughtSpecies): Hono<AuthEnv> {
+  const species = new SpeciesPostgres(pool, caught);
   const deps = { idempotency: new IdempotencyPostgres(pool) };
   const routes = new Hono<AuthEnv>();
 

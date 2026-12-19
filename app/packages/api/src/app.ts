@@ -2,7 +2,7 @@ import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import type { Pool } from "pg";
-import { COLLECTION_REPOINTERS, isDatabaseUnavailable } from "@pflanzendex/db";
+import { CAUGHT_SPECIES, COLLECTION_REPOINTERS, isDatabaseUnavailable } from "@pflanzendex/db";
 import { ALL_FEATURES, appError, imageReader } from "@pflanzendex/core";
 import {
   OPERATOR_PATHS,
@@ -129,7 +129,7 @@ function bindApi(app: Hono, opt: AppOptions, reviewer: TokenVerifier, pool: Pool
     ),
   );
   for (const path of SPECIES_PATHS) app.use(`${path}/*`, auth);
-  app.route("/", speciesRoutes(pool));
+  app.route("/", speciesRoutes(pool, CAUGHT_SPECIES));
   for (const path of REVIEW_PATHS) app.use(`${path}/*`, auth);
   app.route("/", reviewRoutes(pool, COLLECTION_REPOINTERS));
   for (const path of GAP_PATHS) app.use(path, auth);
