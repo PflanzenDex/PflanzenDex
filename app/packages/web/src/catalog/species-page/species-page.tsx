@@ -76,7 +76,12 @@ function CatalogSearch(props: SpeciesPageProps) {
         quickFilters={props.quickFilters}
       >
         <LayerSheet id={PROPOSE_LAYER} title={t("propose.layer")}>
-          <ProposalForm start={searchText} onSend={send} onExisting={open} />
+          <ProposalForm
+            start={searchText}
+            {...(props.proposalZone === undefined ? {} : { startZone: props.proposalZone })}
+            onSend={send}
+            onExisting={open}
+          />
         </LayerSheet>
       </SpeciesSearch>
     </>

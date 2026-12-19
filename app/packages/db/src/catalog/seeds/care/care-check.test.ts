@@ -188,4 +188,12 @@ describe("US-BES-12 FR-BES-30 care seed check", () => {
     const cultivar = care("Monstera deliciosa 'Albo'", { difficulty: 1 });
     expect(rulesOf([careFile("C001__a.json", [cultivar])])).toEqual([]);
   });
+
+  it("FR-BES-30 latin names one species or one cultivar: a genus alone is refused with a name problem", () => {
+    // A genus alone matches no entry at apply; a cultivar of a genus alone names no species either.
+    for (const latin of ["Monstera", "Monstera 'Albo'"]) {
+      const row = care(latin, { difficulty: 1 });
+      expect(rulesOf([careFile("C001__a.json", [row])]), latin).toEqual(["name"]);
+    }
+  });
 });

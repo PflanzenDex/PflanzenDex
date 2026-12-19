@@ -300,7 +300,7 @@ A row has the keys `latin`, `values` and `sources`, and no other key.
 
 | Key       | Type   | Rule                                                                                      |
 | --------- | ------ | ----------------------------------------------------------------------------------------- |
-| `latin`   | text   | The Latin name of an approved catalog entry, in normal form (see "Latin name")            |
+| `latin`   | text   | Latin name of an approved entry: a species or a cultivar, not a genus (see "Latin name")  |
 | `values`  | object | The values that a source states. Each key is optional. A value without a source is absent |
 | `sources` | object | One source object per key of `values`, with the same key, and no other key                |
 
@@ -331,6 +331,7 @@ The seed check refuses a care seed file when one of these rules fails. It names 
 ### How the runner applies a care row
 
 - The name key of `latin` is matched against the Latin names and the synonyms of the approved entries (FR-BES-29). If it matches no entry, the runner skips the row and reports it. The start does not fail. If it matches two entries, the runner reports the row as ambiguous and writes nothing for it.
+- If the entry matches an earlier row of the same file (for example its Latin name in one row and a synonym in another), the runner reports the later row as a duplicate and writes nothing for it. The duplicate is not counted as kept, and the entry's version does not rise for it. The check compares name keys only, so it cannot see this pair; the runner does, because it reads the synonyms of the entries.
 - For each value, the runner sets the field of the entry only while the field is unknown (`null`). A value that is set already stays, and the runner reports it as kept. The dormancy counts as one field: the runner sets `from` and `until` together, or neither.
 - Each set value gets one provenance row (DM-BES-06) with origin `source` and the field name `difficulty`, `watering_hint`, `substrate` or `dormancy`.
 - The version of an entry rises once per care seed version that sets at least one of its values (FR-BES-12).
