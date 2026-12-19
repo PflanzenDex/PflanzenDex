@@ -89,8 +89,8 @@ function PartLayers(props: { data: EquipmentData; lamps: Lamps; fill: Fill; outc
           <RecommendationsView data={data} />
         </div>
       </LayerSheet>
-      <LayerSheet id={LAMPS_LAYER} title={t("layers.lamps")}>
-        {/* The two lists carry visible labels, 24 px apart (SG-HEAD-03, SG-SHAPE-07, issue 1939). */}
+      <LayerSheet id={LAMPS_LAYER} title={t("layers.lamps")} editsStored>
+        {/* One list: a section per zone with a visible label, 24 px apart (SG-HEAD-03, SG-SHAPE-07, issue 1939). The sheet edits stored values, so the title takes the focus on a touch screen (SG-SHEET-07). */}
         <div className="flex flex-col gap-6">
           {props.outcome}
           <LampsPart data={data} lamps={lamps} fill={fill} />

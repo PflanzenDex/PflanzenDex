@@ -91,3 +91,57 @@ describe("US-QS-32 · SG-SHEET-07 a sheet or dialog that edits stored values ope
     },
   );
 });
+
+describe("US-QS-32 · SG-SHEET-07 · issue 1939 a field inside a closed disclosure is not the first field of a layer", () => {
+  function Folded() {
+    return (
+      <MemoryRouter initialEntries={["/?sheet=lampen"]}>
+        <LayerHost>
+          <LayerSheet id="lampen" title="Lampen">
+            <details>
+              <summary>Growbox</summary>
+              <label>
+                Zustand
+                <select defaultValue="active">
+                  <option value="active">Aktiv</option>
+                </select>
+              </label>
+            </details>
+          </LayerSheet>
+        </LayerHost>
+      </MemoryRouter>
+    );
+  }
+
+  it.each(WIDTHS)(
+    "US-QS-32 · SG-SHEET-07 · issue 1939 %s opens on its title when its only field is folded away, so no row takes the ring",
+    async (_name, width, role) => {
+      setViewportWidth(width);
+      render(<Folded />);
+      const layer = await screen.findByRole(role, { name: "Lampen" });
+      const title = within(layer).getByRole("heading", { name: "Lampen" });
+      await waitFor(() => expect(document.activeElement).toBe(title));
+    },
+  );
+
+  it("US-QS-32 · SG-SHEET-07 · issue 1939 a field inside an opened disclosure still counts as the first field", async () => {
+    setViewportWidth(360);
+    render(
+      <MemoryRouter initialEntries={["/?sheet=lampen"]}>
+        <LayerHost>
+          <LayerSheet id="lampen" title="Lampen">
+            <details open>
+              <summary>Growbox</summary>
+              <label>
+                Name
+                <input defaultValue="Growbox" />
+              </label>
+            </details>
+          </LayerSheet>
+        </LayerHost>
+      </MemoryRouter>,
+    );
+    const field = await screen.findByLabelText("Name");
+    await waitFor(() => expect(document.activeElement).toBe(field));
+  });
+});

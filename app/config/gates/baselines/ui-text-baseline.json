@@ -134,10 +134,6 @@
       "count": 4
     },
     {
-      "file": "packages/web/src/equipment/lamp-light/lamp-light.tsx",
-      "count": 8
-    },
-    {
       "file": "packages/web/src/equipment/lamp-light/limit-form/limit-form.tsx",
       "count": 5
     },
