@@ -29,6 +29,8 @@ export interface SeedReport extends RowsReport {
   readonly kept: readonly string[];
   /** Care seeds: the Latin names that match two entries; nothing is written for them. */
   readonly ambiguous: readonly string[];
+  /** Care seeds: the Latin names whose entry an earlier row of the same file names; nothing is written for them. */
+  readonly duplicate: readonly string[];
 }
 
 /** The writes of one file, as the report shows them. */
@@ -71,7 +73,7 @@ async function writeV(client: PoolClient, seed: SeedFile, operator: string): Pro
   // Back to the owner of the transaction: provenance and history have no policy for the application role.
   await client.query("reset role");
   for (const p of provenance) await saveProvenance(client, p);
-  return { ...report, set: 0, kept: [], ambiguous: [] };
+  return { ...report, set: 0, kept: [], ambiguous: [], duplicate: [] };
 }
 
 /** The writes of one care seed: the fill of the unknown values, with the catalog fill policy (as the fill job does). */
@@ -86,6 +88,7 @@ async function writeC(client: PoolClient, seed: CareSeedFile): Promise<Writes> {
     set: report.set,
     kept: report.kept,
     ambiguous: report.ambiguous,
+    duplicate: report.duplicate,
   };
 }
 
@@ -106,6 +109,7 @@ async function applyOnce(
     set: 0,
     kept: [],
     ambiguous: [],
+    duplicate: [],
   };
   return inTransaction(pool, beginPlain, async (client) => {
     await client.query("select pg_advisory_xact_lock(hashtext($1))", [LOCK_KEY]);

@@ -1,5 +1,6 @@
 // The row rules of a care seed file (catalog-seed-format.md, "Rows of a care seed"): the keys of a row, its Latin name, its
 // values (difficulty, watering hint, substrate, dormancy) and one source per value. A light value is refused (P-08).
+import { parseLatin } from "@pflanzendex/core";
 import { isNormalLatin } from "../seed-row.ts";
 import { checkSource } from "../seed-source.ts";
 import { isRecord, isText, problem, sameKeys, type Loose, type Problem } from "../seed-problem.ts";
@@ -23,6 +24,16 @@ export function isMonthDay(text: unknown): boolean {
 }
 
 const isValueKey = (k: string): boolean => (CARE_VALUE_KEYS as readonly string[]).includes(k);
+
+/**
+ * A care row names one species: a Latin name in normal form with a genus and an epithet. A cultivar
+ * (`Genus epithet 'Name'`) is one too; a genus alone is not, because it matches no entry at apply (FR-BES-30, DM-BES-01).
+ */
+const isCareLatin = (text: unknown): text is string => {
+  if (!isNormalLatin(text)) return false;
+  const parsed = parseLatin(text);
+  return parsed !== null && parsed.epithet !== null;
+};
 
 /** The rule of one care value: its type and its range (catalog-seed-format.md, "The keys of values"). */
 function checkValue(key: string, v: unknown): Problem[] {
@@ -82,8 +93,13 @@ export function checkCareRow(
     return { row: null, problems: [problem("row", "values and sources are objects")] };
   }
   const problems: Problem[] = [];
-  if (!isNormalLatin(raw.latin)) {
-    problems.push(problem("name", `latin "${String(raw.latin)}" is a Latin name in normal form`));
+  if (!isCareLatin(raw.latin)) {
+    problems.push(
+      problem(
+        "name",
+        `latin "${String(raw.latin)}" is a species or a cultivar in normal form (Genus epithet)`,
+      ),
+    );
   }
   if (Object.keys(raw.values).length === 0) {
     problems.push(problem("row", "a row sets at least one value"));

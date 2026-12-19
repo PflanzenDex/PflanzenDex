@@ -314,6 +314,62 @@ describe("US-BES-12 FR-BES-30 care seeds: the fill of unknown values", () => {
     }
   });
 
+  it("FR-BES-30 two rows of one file that name one entry, by its Latin name and by a synonym, report the second as a duplicate and write nothing for it", async () => {
+    const db = await freshDb();
+    try {
+      const reports = await applySeeds(
+        db.owner,
+        [
+          monsteraV(),
+          cFile("C001__a.json", [
+            care("Monstera deliciosa", { difficulty: 1 }),
+            care("Philodendron pertusum", { substrate: "Loose, peaty mix." }),
+          ]),
+        ],
+        db.operator,
+        TODAY,
+      );
+      const report = reports.find((r) => r.name === "C001__a.json");
+      expect(report?.duplicate).toEqual(["Philodendron pertusum"]);
+      expect(report?.kept).toEqual([]);
+      expect(report?.set).toBe(1);
+      const after = await careOf(db, "Monstera deliciosa");
+      expect(after.substrate).toBeNull();
+      expect(after.version).toBe(2);
+      const fields = (await provenanceOf(db, "Monstera deliciosa")).map((p) => p.field);
+      expect(fields).toEqual(["difficulty"]);
+    } finally {
+      await db.drop();
+    }
+  });
+
+  it("FR-BES-30 a care file with a genus-only latin is refused by the check: nothing is written", async () => {
+    const db = await freshDb();
+    try {
+      const refused = await refusedWith(
+        applySeeds(
+          db.owner,
+          [
+            monsteraV(),
+            cFile("C001__a.json", [
+              care("Monstera", { difficulty: 1 }),
+              care("Monstera deliciosa", { substrate: "Bark." }),
+            ]),
+          ],
+          db.operator,
+          TODAY,
+        ),
+      );
+      expect(refused).toEqual(["name"]);
+      // The whole folder is refused before the first write: no seed is in the history and no entry exists.
+      expect(await historyNames(db)).toEqual([]);
+      const species = await db.admin.query("select id from species");
+      expect(species.rows).toEqual([]);
+    } finally {
+      await db.drop();
+    }
+  });
+
   it("FR-BES-30 the V seeds apply first and the C seeds after them, in the order of their version", async () => {
     const db = await freshDb();
     try {
