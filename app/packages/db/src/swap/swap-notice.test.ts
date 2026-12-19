@@ -6,13 +6,17 @@ import {
   createFixtureSpecimen,
   deleteAccountsWithCatalog,
 } from "../fixtures.ts";
-import { migrate, openFixturePool, openOwnerPool } from "../kernel/index.ts";
+import { migrate, openFixturePool, openOwnerPool, withAccount } from "../kernel/index.ts";
 import { FriendsPostgres, SharingPostgres } from "../social/index.ts";
 import { OffersPostgres, SwapsPostgres } from "./index.ts";
 import { SwapNoticePostgres, SwapNoticeRosterPostgres } from "./swap-notice.ts";
 
-// US-SOZ-12 (issue 3000): the giver's swap notice on real PostgreSQL (`make db-up`). The roster is the owner's view of
-// the due notices; the row and its outcome are the giver's own, never the requester's (P-04).
+// US-SOZ-12 (issue 3000) on real PostgreSQL (`make db-up`): the adapters of the swap notice. The roster, the due
+// requests, the outcome written once, and the giver's own rows only (P-04). The held cases (a pause, calm mode, the
+// switch `swap`, the push of several requests) run the core handler over the real adapters in
+// `api/src/monitoring/swap-notice-held.test.ts`: `db` may not read the tables of `account`, `monitoring` or
+// `achievements` from `swap` (AB-9, boundaries), and the api composes the modules.
+
 let pool: Pool;
 let admin: Pool; // superuser fixture pool: observes the rows across accounts
 let swaps: SwapsPostgres;
@@ -21,7 +25,9 @@ let sharing: SharingPostgres;
 let friends: FriendsPostgres;
 let roster: SwapNoticeRosterPostgres;
 let notices: SwapNoticePostgres;
-const [giver, requester] = [randomUUID(), randomUUID()];
+const accounts: string[] = [];
+const ago = (ms: number) => new Date(Date.now() - ms);
+const now = () => new Date();
 // Friend codes use the Crockford alphabet of the friends module (no I, L, O, U); hex digits map into it.
 const CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const newCode = () =>
@@ -30,7 +36,25 @@ const newCode = () =>
     (c) => CODE_ALPHABET[parseInt(c, 16)],
   ).join("");
 
-async function befriend(a: string, b: string) {
+interface Pair {
+  readonly giver: string;
+  readonly requester: string;
+}
+
+type OfferType = "cutting" | "plant" | "offshoot";
+
+/** Two accounts, befriended: the requester is "Anna", the giver has an open offer for each request (US-SOZ-08). */
+async function pair(): Promise<Pair> {
+  const giver = randomUUID();
+  const requester = randomUUID();
+  accounts.push(giver, requester);
+  await createAccountWithName(pool, giver, `G-${giver.slice(0, 4)}`);
+  await createAccountWithName(pool, requester, "Anna");
+  await befriend(giver, requester);
+  return { giver, requester };
+}
+
+async function befriend(a: string, b: string): Promise<void> {
   const code = newCode();
   await friends.createCode(a, { code, expiresAt: new Date(Date.now() + 86_400_000).toISOString() });
   await friends.requestWithCode(b, code);
@@ -39,12 +63,12 @@ async function befriend(a: string, b: string) {
 }
 
 /** An open offer of the giver, shared with friends (the precondition of a request, US-SOZ-08). */
-async function offer(name: string) {
-  const specimenId = await createFixtureSpecimen(pool, giver, name);
-  await sharing.set(giver, specimenId, true, false);
-  const o = (await offers.create(giver, {
+async function offer(p: Pair, name: string, type: OfferType = "cutting"): Promise<string> {
+  const specimenId = await createFixtureSpecimen(pool, p.giver, name);
+  await sharing.set(p.giver, specimenId, true, false);
+  const o = (await offers.create(p.giver, {
     specimenId,
-    type: "cutting",
+    type,
     mode: "swap",
     wish: null,
     note: null,
@@ -53,15 +77,28 @@ async function offer(name: string) {
 }
 
 /** The requester asks for the offer; the giver sees it from `visibleFrom` on (US-TAU-03). */
-async function request(offerId: string, visibleFrom: Date): Promise<string> {
+async function request(p: Pair, offerId: string, visibleFrom: Date): Promise<string> {
   const r = await swaps.request(
-    requester,
+    p.requester,
     offerId,
     { specimenId: null, text: "Gern" },
     visibleFrom.toISOString(),
   );
   if (!r.swapId) throw new Error(`request refused: ${r.outcome}`);
   return r.swapId;
+}
+
+/** A request the giver can see now, of the given kind. */
+const openRequest = async (p: Pair, name: string, type: OfferType = "cutting"): Promise<string> =>
+  request(p, await offer(p, name, type), ago(60_000));
+
+/** The outcome on the giver's row, read as the owner (the row is the giver's, P-04). */
+async function noticeOf(giver: string, swapId: string): Promise<string | null> {
+  const r = await admin.query<{ notice: string | null }>(
+    `select visible_notice as notice from swap where swap_id = $1 and role = 'giver' and account_id = $2`,
+    [swapId, giver],
+  );
+  return r.rows[0]?.notice ?? null;
 }
 
 beforeAll(async () => {
@@ -74,66 +111,51 @@ beforeAll(async () => {
   friends = new FriendsPostgres(pool);
   roster = new SwapNoticeRosterPostgres(pool);
   notices = new SwapNoticePostgres(pool);
-  await createAccountWithName(pool, giver, `G-${giver.slice(0, 4)}`);
-  await createAccountWithName(pool, requester, `R-${requester.slice(0, 4)}`);
-  await befriend(giver, requester);
 });
 afterAll(async () => {
-  await deleteAccountsWithCatalog([giver, requester]);
+  await deleteAccountsWithCatalog(accounts);
   await pool.end();
   await admin.end();
 });
 
-const ago = (ms: number) => new Date(Date.now() - ms);
-const ahead = (ms: number) => new Date(Date.now() + ms);
-
-describe("US-SOZ-12 the roster lists the giver's visible requests only", () => {
-  it("US-SOZ-12 a visible request is due for the giver, and not for the requester's own row", async () => {
-    const swapId = await request(await offer("Benachrichtigt"), ago(60_000));
-    const due = await roster.due(new Date());
-    expect(due).toContainEqual({ userId: giver, swapId });
-    expect(due.find((d) => d.swapId === swapId && d.userId === requester)).toBeUndefined();
+describe("US-SOZ-12 the adapters: the roster, the due requests and the outcome", () => {
+  it("US-SOZ-12 a visible request is due for the giver and for nobody else (P-04)", async () => {
+    const p = await pair();
+    const swapId = await openRequest(p, "Benachrichtigt");
+    expect(await roster.due(now())).toContain(p.giver);
+    expect(await notices.due(p.giver, now())).toEqual([
+      expect.objectContaining({ swapId, otherName: "Anna", type: "cutting" }),
+    ]);
+    expect(await notices.due(p.requester, now())).toEqual([]);
   });
 
-  it("US-SOZ-12 a request the giver cannot see yet is not due", async () => {
-    const swapId = await request(await offer("Noch verborgen"), ahead(30_000));
-    const due = await roster.due(new Date());
-    expect(due.map((d) => d.swapId)).not.toContain(swapId);
+  it("US-SOZ-12 a request the giver cannot see yet is not due (US-TAU-03)", async () => {
+    const p = await pair();
+    const hidden = await request(p, await offer(p, "Verborgen"), new Date(Date.now() + 30_000));
+    expect((await notices.due(p.giver, now())).map((d) => d.swapId)).not.toContain(hidden);
   });
 
-  it("US-SOZ-12 a request taken back inside its undo window never becomes due", async () => {
-    const o = await offer("Zurueckgenommen");
-    const swapId = await request(o, ahead(30_000));
-    expect(await swaps.undoRequest(requester, o, new Date().toISOString())).toBe("undone");
-    const due = await roster.due(new Date());
-    expect(due.map((d) => d.swapId)).not.toContain(swapId);
-  });
-});
-
-describe("US-SOZ-12 the giver reads and settles the notice of the own row only", () => {
-  it("US-SOZ-12 the giver's row carries the requester's name and the species, nothing else (P-05)", async () => {
-    const swapId = await request(await offer("Zeile lesen"), ago(60_000));
-    const row = await notices.find(giver, swapId);
-    expect(row).toMatchObject({ status: "requested", type: "cutting", notice: null });
-    expect(row?.otherName).toBe(`R-${requester.slice(0, 4)}`);
-    expect(await notices.find(requester, swapId)).toBeNull();
+  it("US-SOZ-12 a request undone inside its undo window never becomes due", async () => {
+    const p = await pair();
+    const o = await offer(p, "Zurueckgenommen");
+    const swapId = await request(p, o, new Date(Date.now() + 30_000));
+    expect(await swaps.undoRequest(p.requester, o, new Date().toISOString())).toBe("undone");
+    expect((await notices.due(p.giver, now())).map((d) => d.swapId)).not.toContain(swapId);
   });
 
-  it("US-SOZ-12 the outcome is written once and the request leaves the roster", async () => {
-    const swapId = await request(await offer("Einmal"), ago(60_000));
-    await notices.settle(giver, swapId, "delivered");
-    await notices.settle(giver, swapId, "failed");
-    expect((await notices.find(giver, swapId))?.notice).toBe("delivered");
-    expect((await roster.due(new Date())).map((d) => d.swapId)).not.toContain(swapId);
-  });
-
-  it("US-SOZ-12 the requester cannot settle the giver's notice (P-04)", async () => {
-    const swapId = await request(await offer("Fremd"), ago(60_000));
-    await notices.settle(requester, swapId, "delivered");
-    const stored = await admin.query<{ notice: string | null }>(
-      `select visible_notice as notice from swap where swap_id = $1 and role = 'giver'`,
-      [swapId],
+  it("US-SOZ-12 the outcome is written once, and the requester cannot write the giver's row (P-04)", async () => {
+    const p = await pair();
+    const swapId = await openRequest(p, "Einmal");
+    await withAccount(pool, p.requester, (c) =>
+      c.query(
+        `update swap set visible_notice = 'delivered' where swap_id = $1 and role = 'giver'`,
+        [swapId],
+      ),
     );
-    expect(stored.rows[0]?.notice).toBeNull();
+    expect(await noticeOf(p.giver, swapId)).toBeNull();
+    await notices.settle(p.giver, [swapId], "delivered");
+    await notices.settle(p.giver, [swapId], "failed");
+    expect(await noticeOf(p.giver, swapId)).toBe("delivered");
+    expect((await notices.due(p.giver, now())).map((d) => d.swapId)).not.toContain(swapId);
   });
 });

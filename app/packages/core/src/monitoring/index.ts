@@ -50,10 +50,11 @@ export {
   swapNoticeMessage,
 } from "./swap/swap-notice";
 export type {
-  GiverSwapRow,
+  DueSwapNotice,
   NoticeSwitchSource,
   NoticeSwitches,
   SwapNotice,
+  SwapNoticeDependencies,
   SwapNoticeRoster,
   SwapNoticeSchedulerDependencies,
   SwapNoticeStore,

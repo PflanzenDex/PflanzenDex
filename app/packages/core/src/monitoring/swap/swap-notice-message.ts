@@ -1,35 +1,47 @@
 // The text of the swap notice (US-SOZ-12): the requester's display name, the offer kind and the species, nothing else (P-05).
+// One request gives its sentence; several due requests give one count (owner decision 2026-12-19: no burst of pushes).
 import { productTitle } from "../../kernel";
 import type { ReminderMessage } from "../types";
-import type { GiverSwapRow } from "./swap-notice";
+import type { DueSwapNotice, SwapOfferType } from "./swap-notice";
 import { SWAP_NOTICE_TEXTS } from "./swap-notice-texts";
 
-/** What the notice may say: the name, the offer kind and the species of the giver's row. */
-export type NoticeSubject = Pick<
-  GiverSwapRow,
-  "otherName" | "speciesGerman" | "speciesLatin" | "type"
->;
+/** The offer kinds in the order the count names them. */
+const KIND_ORDER: readonly SwapOfferType[] = ["cutting", "plant", "offshoot"];
 
-/** The one message of a request: a title, the sentence as body, and the item the Today list shows as well (P-09). */
-export function swapNoticeMessage(row: NoticeSubject, swapId: string): ReminderMessage {
-  const text = noticeText(row);
+/** The message of the due requests of one account: a title, the body, and one item per request (P-09). */
+export function swapNoticeMessage(due: readonly DueSwapNotice[]): ReminderMessage {
+  const [only] = due;
+  const body = due.length === 1 && only ? sentenceOf(only) : countOf(due);
   return {
     title: productTitle(),
-    body: text,
-    items: [
-      {
-        id: `swap:${swapId}`,
-        occasion: "swap",
-        text,
-        nextAction: SWAP_NOTICE_TEXTS.nextAction,
-      },
-    ],
+    body,
+    items: due.map((d) => ({
+      id: `swap:${d.swapId}`,
+      occasion: "swap",
+      text: sentenceOf(d),
+      nextAction: SWAP_NOTICE_TEXTS.nextAction,
+    })),
   };
 }
 
-function noticeText(row: NoticeSubject): string {
-  const who = row.otherName || SWAP_NOTICE_TEXTS.someone;
-  const species = row.speciesGerman || row.speciesLatin;
-  const phrase = species ? ` ${SWAP_NOTICE_TEXTS.speciesLead} ${species}` : "";
-  return `${who} möchte ${SWAP_NOTICE_TEXTS.offer[row.type]}${phrase}.`;
+/** "Anna möchte deinen Ableger (Monstera)." The name falls back to "Ein Freund", the species is left out when unknown. */
+function sentenceOf(d: DueSwapNotice): string {
+  const who = d.otherName || SWAP_NOTICE_TEXTS.someone;
+  const species = d.speciesGerman || d.speciesLatin;
+  const named = species ? ` (${species})` : "";
+  return `${who} ${SWAP_NOTICE_TEXTS.wants} ${SWAP_NOTICE_TEXTS.offer[d.type]}${named}.`;
+}
+
+/** "3 neue Anfragen für deine Stecklinge, Pflanzen und Ableger." Each kind present is named once. */
+function countOf(due: readonly DueSwapNotice[]): string {
+  const kinds = KIND_ORDER.filter((k) => due.some((d) => d.type === k)).map(
+    (k) => SWAP_NOTICE_TEXTS.kinds[k],
+  );
+  return `${due.length} ${SWAP_NOTICE_TEXTS.count} ${joinKinds(kinds)}.`;
+}
+
+function joinKinds(kinds: readonly string[]): string {
+  const last = kinds[kinds.length - 1] ?? "";
+  if (kinds.length <= 1) return last;
+  return `${kinds.slice(0, -1).join(", ")} ${SWAP_NOTICE_TEXTS.and} ${last}`;
 }
