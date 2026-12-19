@@ -255,7 +255,7 @@ test("US-DEV-06 main lists the proposed highlights of the version and does not w
   assert.match(out, /3 proposed highlight\(s\)/);
   for (const text of ["Erste Neuerung", "Zweite Neuerung", "Dritte Neuerung"])
     assert.match(out, new RegExp(text));
-  assert.doesNotMatch(out, /Kleinigkeit\n|Kleinigkeit$/m);
+  assert.doesNotMatch(out, /Kleinigkeit$/m);
   assert.equal(warn, "");
 });
 
