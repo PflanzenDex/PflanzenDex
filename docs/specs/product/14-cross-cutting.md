@@ -116,6 +116,13 @@ Acceptance criteria:
 - Given any widget, when it has the focus, then the focus can always leave it again with the keys named above; there is no keyboard trap (2.1.2).
 - Given an everyday flow (US-QS-07: measuring with photo, confirming watering or location, ticking off a treatment, Today list), when its end-to-end test runs, then a keyboard-only variant of the test passes (guardrail, P-06).
 - Given the shortcut overview opened from its help button, when I press Esc, then the focus is back on that button; opened with `?`, the focus goes to the heading of the view and never stays on `body` (2.4.3, DS-40).
+- Given an endless list (SG-LIST-01), when I press Tab into it, then the whole list is one tab stop, and the focus goes to the last row I focused, or to the first loaded row when I have not focused a row yet (2.1.1, 2.4.3). The list is a one-column grid with a roving tabindex (owner decision 2026-12-19, issue 1991).
+- Given a row of an endless list has the focus, when I press Tab, then the focus goes to the next element after the list, the bottom bar; when I press Shift+Tab, then the focus goes to the element before the list (2.1.1, 2.4.3).
+- Given a row of an endless list has the focus, when I press Up or Down, then the focus moves one row and stops at the first and the last loaded row; it does not wrap. Home and End move the focus to the first and the last loaded row. Enter starts the focused control (2.1.1). When a row holds several controls (a friend request, an AI draft, a wish), Left and Right move the focus between them and stop at the first and the last control of the row.
+- Given an endless list is loading a part, then the loader row is no grid row and takes no focus; given a part failed, then the retry row is a grid row, and Enter on its button "Erneut versuchen" starts the load again (2.1.1, P-10).
+- Given the focus moves to the last loaded row of an endless list and more parts exist, then the next part loads as it does on scrolling, and the focus stays on its row until the part has loaded (2.4.3).
+- Given an endless list, then the accessibility tree gives its grid role and its accessible name, the visible title of the list; each row gives its position, and the total only when the count is known; the list is not a listbox (1.3.1, 4.1.2).
+- Given an endless list on a page with a bottom bar after `main`, when the keyboard walk of the accessibility route check reaches the list, then one Tab from the list reaches the bottom bar, whatever the number of loaded parts; the visual reading order does not change (2.4.3, P-06).
 
 ### US-QS-09 · Oriented and guided through the app · 🟨 new
 
