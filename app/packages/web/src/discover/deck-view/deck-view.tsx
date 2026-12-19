@@ -1,8 +1,9 @@
 import type { SuggestionDeck } from "@pflanzendex/core";
 import { useState, type ReactNode } from "react";
+import { Link } from "react-router";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
-import { CATALOG_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
+import { proposeAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import type { SwipeDirection } from "@/shared/patterns/elements/swipe-card/swipe-gesture";
 import table from "../discover.de.json";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -11,7 +12,7 @@ import { useDecisions, type Decision, type OnDecide, type OnUndo } from "./use-d
 import { firstCard, useDeckPosition } from "./use-deck-position";
 import { useFrontCard } from "./deck-memory";
 import { useDeckKeys } from "./use-deck-keys";
-import { Actions, DeckEmpty, DeckEnd } from "./deck-states/deck-states";
+import { Actions, DeckEmpty, DeckEnd, zoneName } from "./deck-states/deck-states";
 import { DecisionLine } from "./decision-line/decision-line";
 import { Stack } from "./deck-stack/deck-stack";
 import { useLargeText } from "@/shared/patterns/display/card/card-picture/use-large-text";
@@ -28,31 +29,24 @@ const DECISION: Record<SwipeDirection, Decision> = {
   down: "later",
 };
 
-/** The zone the deck is filtered to and, if the catalog does not suffice for it, what to do next (US-ENT-07, P-09). */
-function ZoneNotice(props: {
-  filter: NonNullable<SuggestionDeck["zoneFilter"]>;
-  /** The empty state below already offers the proposal. */
-  offerProposal: boolean;
-}) {
-  const { filter, offerProposal } = props;
+/**
+ * The zone a deck with cards is filtered to and, if the catalog has fewer species of it than the buffer, one plain line that
+ * says how many are left and the link to propose a species with the zone prefilled (US-ENT-07, P-09). Not amber: nothing is
+ * wrong, and the link is the one action (SG-COLOR-04, SG-COPY-05). A deck without a card has its own empty state instead.
+ */
+function ZoneNotice(props: { filter: NonNullable<SuggestionDeck["zoneFilter"]> }) {
+  const { filter } = props;
   const { shortfall } = filter;
   return (
-    <div className="grid gap-2">
-      <p className="m-0 font-semibold">
-        {t("deck.zone.title", {
-          name: filter.name ?? t("deck.zone.fallback", { zone: filter.zone }),
-        })}
-      </p>
+    <div className="grid justify-items-start gap-1">
+      <p className="m-0 font-semibold">{t("deck.zone.title", { name: zoneName(filter) })}</p>
       {shortfall !== null && (
-        <Banner variant="warning">
-          <p className="m-0">{shortfall.text}</p>
-          <p className="m-0">{shortfall.nextAction}</p>
-          {offerProposal && (
-            <Button asChild variant="tinted" size="touch" className="mt-2">
-              <a href={CATALOG_ADDRESS}>{t("deck.propose")}</a>
-            </Button>
-          )}
-        </Banner>
+        <>
+          <p className="m-0 text-sm text-muted-foreground">{shortfall.text}</p>
+          <Button asChild variant="tinted" size="touch">
+            <Link to={proposeAddress(filter.zone)}>{t("deck.propose")}</Link>
+          </Button>
+        </>
       )}
     </div>
   );
@@ -115,13 +109,7 @@ function Cards(props: DeckProps) {
     onUndo: canUndo ? takeBack : undefined,
   });
   if (deck.empty !== null)
-    return (
-      <DeckEmpty
-        empty={deck.empty}
-        compact={deck.zoneFilter?.shortfall != null}
-        titleRef={endTitle}
-      />
-    );
+    return <DeckEmpty empty={deck.empty} filter={deck.zoneFilter} titleRef={endTitle} />;
   if (current === undefined)
     return (
       // The keys of the deck act where the deck has the focus: here Backspace for "Rückgängig" (US-ENT-10). The result of
@@ -161,7 +149,7 @@ export function DeckView(props: DeckProps) {
   const filter = props.deck.zoneFilter;
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-2">
-      {filter !== null && <ZoneNotice filter={filter} offerProposal={props.deck.empty === null} />}
+      {filter !== null && props.deck.empty === null && <ZoneNotice filter={filter} />}
       <Cards {...props} />
     </div>
   );

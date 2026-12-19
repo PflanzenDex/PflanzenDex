@@ -20,9 +20,9 @@ import {
   type SuggestionDeck,
   type SuggestionOptions,
   type SuggestionsDependencies,
-  type ZoneFilter,
 } from "./types";
 import { EMPTY_CATALOG, exploringDeckOf } from "./deck";
+import { emptyOf, zoneFilterOf } from "./zone-filter";
 
 /** At most 3 reasons are shown (US-ENT-03). */
 const MAX_REASONS = 3;
@@ -139,33 +139,6 @@ export async function candidatesFor(
 }
 
 /**
- * The zone filter of US-ENT-07: how many candidates the zone has and whether that is fewer than the buffer of the
- * account (US-WUN-02), then the way on is the proposal of a species (P-09). Without a stock the zone has no name.
- */
-function zoneFilterOf(
-  zone: number,
-  available: number,
-  buffer: number,
-  stock: readonly ZoneStock[],
-): ZoneFilter {
-  const name = stock[zone - FIRST_ADULT_ZONE]?.name ?? null;
-  const label = name ?? `Zone ${zone}`;
-  const short = available < buffer;
-  return {
-    zone,
-    name,
-    available,
-    shortfall: short
-      ? {
-          text: `Für ${label} gibt es im Katalog nur ${available} passende ${available === 1 ? "Art" : "Arten"} (Puffer: ${buffer}).`,
-          nextAction:
-            "Du kannst eine neue Art für den Katalog vorschlagen (Katalog, „Art vorschlagen“).",
-        }
-      : null,
-  };
-}
-
-/**
  * Reads the suggestions of the account (P-04): ownership is derived live, the wishes are the only decisions so far.
  * With `options.zone` the deck holds only species of that light zone (US-ENT-07); the exploration picks of other zones
  * are left out, and the answer says whether the zone has fewer candidates than the buffer.
@@ -192,6 +165,7 @@ export async function suggestions(
   const picked = exploringDeckOf(inZone, plan, deck);
   const result = {
     ...picked,
+    empty: emptyOf(zone, inZone, picked.empty, { cards, stock }),
     suggestions: await withAttributes(picked.suggestions, deps.attributes),
   };
   if (zone === undefined) return result;

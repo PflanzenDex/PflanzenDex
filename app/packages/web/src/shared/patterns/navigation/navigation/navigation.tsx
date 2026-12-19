@@ -87,6 +87,11 @@ export const LABELS_PATH = `${PATHS.collection}/labels`;
 export const IMPORT_PATH = `${PATHS.collection}/import`;
 export const LEGACY_SPECIES_PATH = "/species";
 export const CATALOG_ADDRESS = `${PATHS.discover}?view=catalog`;
+/** The proposal layer of the catalog (`?sheet=propose`, US-QS-21): "Art vorschlagen" opens its form at once, not the list (F-0240). */
+export const PROPOSE_ADDRESS = `${CATALOG_ADDRESS}&sheet=propose`;
+/** The proposal form that starts with a light zone 2 to 4 (`&zone=<n>`): "Art vorschlagen" of a deck for one zone (US-ENT-07). */
+export const proposeAddress = (zone?: number): string =>
+  zone === undefined ? PROPOSE_ADDRESS : `${PROPOSE_ADDRESS}&zone=${zone}`;
 export const PROFILE_BASE = `${PATHS.discover}/species`;
 export const COLLECTION_PROFILE_BASE = `${PATHS.collection}/species`;
 export const profileAddress = (id: string) => `${PROFILE_BASE}/${encodeURIComponent(id)}`;

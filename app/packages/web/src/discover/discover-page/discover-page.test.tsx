@@ -208,7 +208,7 @@ describe("US-ENT-01 suggestions as a card", () => {
     ).toEqual(["1", "2"]);
   });
 
-  it("US-ENT-01 without candidates says why and offers to propose a species", async () => {
+  it("US-ENT-01 · F-0240 without candidates says why and offers to propose a species, at the form (not the list)", async () => {
     fakeServer(async () => response(200, nothing));
     render(<DiscoverPage api="http://api" token={token} />);
     expect(
@@ -218,7 +218,7 @@ describe("US-ENT-01 suggestions as a card", () => {
     ).toBeTruthy();
     expect(screen.getByText("Schlage eine neue Art für den Katalog vor.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Art vorschlagen" }).getAttribute("href")).toBe(
-      "/discover?view=catalog",
+      "/discover?view=catalog&sheet=propose",
     );
   });
 

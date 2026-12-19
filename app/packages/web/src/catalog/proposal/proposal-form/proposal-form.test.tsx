@@ -98,3 +98,39 @@ describe("US-BES-10 · Q-166 the form of a proposal that is proposed again", () 
     expect((screen.getByLabelText(/Lateinischer Name/) as HTMLInputElement).value).toBe("");
   });
 });
+
+describe("US-ENT-07 · F-0240 the form that 'Art vorschlagen' of a deck for one zone opens", () => {
+  const level = () => screen.getByLabelText("Standard-Lichtzone (optional)") as HTMLSelectElement;
+
+  it("US-ENT-07 · F-0240 starts with the zone of the deck as the light zone of the proposal, and shows it open (P-10)", () => {
+    render(
+      <ProposalForm
+        startStep={2}
+        startZone={2}
+        onSend={vi.fn(async () => null)}
+        onExisting={vi.fn()}
+      />,
+    );
+    expect(level().value).toBe("2");
+    expect(level().closest("details")?.open).toBe(true);
+  });
+
+  it("US-ENT-07 without a zone the light zone stays unknown and the group closed (P-08)", () => {
+    renderStep(2);
+    expect(level().value).toBe("");
+    expect(level().closest("details")?.open).toBe(false);
+  });
+
+  it("US-BES-10 the values of a proposal that is proposed again win over a zone to start with", () => {
+    render(
+      <ProposalForm
+        startStep={2}
+        startZone={2}
+        initial={{ ...EMPTY_PROPOSAL, latinName: "Echeveria elegans", standardLevel: "4" }}
+        onSend={vi.fn(async () => null)}
+        onExisting={vi.fn()}
+      />,
+    );
+    expect(level().value).toBe("4");
+  });
+});
