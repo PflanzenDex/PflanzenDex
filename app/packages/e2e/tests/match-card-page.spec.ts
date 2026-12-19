@@ -44,19 +44,25 @@ async function openSwapping(page: Page): Promise<void> {
     (url) => url.origin === API && url.pathname === "/onboarding/unlocks",
     async (route) => {
       if (route.request().method() !== "GET") return route.continue();
-      const response = await route.fetch();
-      const body = (await response.json()) as { functions: { id: string }[] };
-      return route.fulfill({
-        response,
-        json: {
-          ...body,
-          functions: body.functions.map((fn) =>
-            fn.id === "swapping"
-              ? { ...fn, state: "open", reasons: [], ways: [], mayUnlockNow: false }
-              : fn,
-          ),
-        },
-      });
+      try {
+        const response = await route.fetch();
+        const body = (await response.json()) as { functions: { id: string }[] };
+        return await route.fulfill({
+          response,
+          json: {
+            ...body,
+            functions: body.functions.map((fn) =>
+              fn.id === "swapping"
+                ? { ...fn, state: "open", reasons: [], ways: [], mayUnlockNow: false }
+                : fn,
+            ),
+          },
+        });
+      } catch {
+        // The app aborted this read (the sign-in redirect or a new page left it): nobody waits for the answer, and the
+        // next read of the unlock states goes through this handler again.
+        return undefined;
+      }
     },
   );
 }
