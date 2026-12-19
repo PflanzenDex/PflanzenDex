@@ -18,11 +18,13 @@ export function BelowCard(props: {
   busy: boolean;
   answer: (a: Answer) => void;
   lists: ReactNode;
+  /** The result line of a Yes: it stands in the decision row (US-TAU-02). */
+  line?: ReactNode;
 }) {
   const { c } = props;
   return (
     <>
-      <Actions card={c} busy={props.busy} onAnswer={props.answer} />
+      <Actions card={c} busy={props.busy} onAnswer={props.answer} line={props.line} />
       <section aria-label={t("deck.listsLabel")} className="flex min-w-0 flex-col">
         {props.lists}
       </section>

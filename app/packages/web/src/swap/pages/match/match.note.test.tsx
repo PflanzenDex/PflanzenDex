@@ -159,12 +159,12 @@ describe("US-TAU-02 the first answered card counts as the dismissal of the note"
     await waitFor(() => expect(decided).toHaveBeenCalledOnce());
   });
 
-  it("US-TAU-02 P-10 a swipe to the right only asks for confirmation: nothing is decided yet", async () => {
+  it("US-TAU-02 FR-TAU-03 a swipe to the right sends the request at once, so it decides like the button", async () => {
     const decided = vi.fn();
     open(hostWith(decided));
     drag(await current(), [50, 100], [250, 105]);
-    expect(await screen.findByText("Karte 1 von 3")).toBeTruthy();
-    expect(decided).not.toHaveBeenCalled();
+    await waitFor(() => expect(decided).toHaveBeenCalledOnce());
+    expect(await screen.findByText("Karte 2 von 3")).toBeTruthy();
   });
 
   it("US-TAU-02 P-10 a refused write keeps the card and does not count: the note stays", async () => {

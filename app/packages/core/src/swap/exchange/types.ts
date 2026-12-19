@@ -99,19 +99,35 @@ export type RequestOutcome =
   | "counter_unknown"
   | "counter_not_shared";
 
+/** A side as the store holds it: a giver's side is shown from `visibleFrom` on (US-TAU-03). */
+export interface StoredSwapSide extends SwapSide {
+  readonly visibleFrom: string;
+}
+
+/** `undone`: both sides are deleted; `window_closed`: the giver can see the request already; `not_found`: no open request of the caller. */
+export type UndoOutcome = "undone" | "window_closed" | "not_found";
+
 /** Port for persistence and for the release of friends' offers; the adapter lives in `db` (AB-1, P-04, P-05). */
 export interface ExchangeStore {
   /** Open offers of confirmed friends, shared specimens only, newest first; the database decides (P-05). */
   friendOffers(userId: string): Promise<readonly FriendOffer[]>;
-  /** Creates both sides of a swap in one step; nothing is written unless the outcome is `requested`. */
+  /** Creates both sides in one step; the giver sees the request from `visibleFrom` on (US-TAU-03). Nothing is written unless `requested`. */
   request(
     userId: string,
     offerId: string,
-    counterSpecimenId: string | null,
-    counterText: string | null,
+    counter: { readonly specimenId: string | null; readonly text: string | null },
+    visibleFrom: string,
   ): Promise<{ readonly outcome: RequestOutcome; readonly swapId: string | null }>;
-  /** The caller's own side of every swap, newest first. */
-  list(userId: string): Promise<readonly SwapSide[]>;
+  /**
+   * Takes back the caller's own open request (a Yes) while the giver cannot see it yet (US-TAU-02): both sides are
+   * deleted. `window_closed` when `visibleFrom` has passed (nothing is deleted); `not_found` for a missing or foreign one.
+   */
+  undoRequest(userId: string, offerId: string, now: string): Promise<UndoOutcome>;
+  /**
+   * Every side of the caller's swaps, newest first, with `visibleFrom`. Core decides what the giver sees of it
+   * (`visibleSides`); the store does not hide rows.
+   */
+  list(userId: string): Promise<readonly StoredSwapSide[]>;
   /** The offered specimen of each giver's accepted or handed-over plant, by swap ID (P-05); a gone specimen is absent. */
   offeredNames(userId: string): Promise<ReadonlyMap<string, OfferedSpecimen>>;
   /** Answers or changes a swap; both sides change together, nothing is written on a refusal. */

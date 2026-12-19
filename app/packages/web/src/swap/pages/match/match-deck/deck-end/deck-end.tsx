@@ -7,8 +7,9 @@ import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta"
 import { texts } from "@/shared/lib/text-rules/texts";
 import { EXCHANGE_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import table from "../../../../swap.de.json";
-import { countOf, laterCards, type DeckAction, type DeckState } from "../deck-state";
+import { countOf, hasAnswerUndo, laterCards, type DeckAction, type DeckState } from "../deck-state";
 import { UndoButton } from "../match-actions/match-actions";
+import { ResultLine } from "../result-line/result-line";
 
 const t = texts(table);
 
@@ -49,6 +50,8 @@ export function End(props: {
   calm: boolean;
   s: DeckState;
   undo: () => void;
+  /** The line "Angefragt · Rückgängig" of the last Yes is open (US-TAU-02); absent: closed. */
+  yesOpen?: boolean;
   lists: ReactNode;
   dispatch: (a: DeckAction) => void;
   heading: Ref<HTMLHeadingElement>;
@@ -74,7 +77,9 @@ export function End(props: {
         description={t("deck.end.description")}
         {...(action ? { action } : {})}
       />
-      {s.last !== null && <UndoButton onClick={props.undo} />}
+      {hasAnswerUndo(s) && <UndoButton onClick={props.undo} />}
+      {/* The last card was a Yes: its line keeps its room when the window ends, so nothing moves (SG-FEED-05, US-TAU-02). */}
+      <ResultLine open={props.yesOpen ?? false} reserve={s.last === "yes"} onUndo={props.undo} />
       {props.lists}
     </div>
   );

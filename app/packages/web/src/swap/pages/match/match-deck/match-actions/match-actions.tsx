@@ -1,8 +1,8 @@
 import { MATCH_ANSWERS, type EmptyReason, type MatchCard as Card } from "@pflanzendex/core";
 import { NetworkSlot } from "@/shared/ui/button.network-gate";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
-import { Banner } from "@/shared/patterns/states/banner/banner";
 import {
   EXCHANGE_PATH,
   MATCH_PATH,
@@ -19,14 +19,23 @@ export type Answer = "no" | "later" | "yes";
 const LATER = MATCH_ANSWERS[1];
 export const SIGN = (c: Card) =>
   t("match.sign", { title: title(c), name: c.ownerName ?? t("match.someone") });
-/** "Ablehnen · Später · Anfragen" as buttons with text; the buttons are the way without a swipe (NFR-13, FR-TAU-08). */
-export function Actions(props: { card: Card; onAnswer: (a: Answer) => void; busy: boolean }) {
+/**
+ * "Ablehnen · Später · Anfragen" as buttons with text; the buttons are the way without a swipe (NFR-13, FR-TAU-08). `line` is
+ * the result line of a Yes (US-TAU-02): it stands first in the row, so the pinned row carries it above the buttons.
+ */
+export function Actions(props: {
+  card: Card;
+  onAnswer: (a: Answer) => void;
+  busy: boolean;
+  line?: ReactNode;
+}) {
   const { card: c, busy } = props;
   const who = SIGN(c);
   return (
     <div className={decisionRowClass()}>
       <div className="mx-auto flex w-full max-w-md flex-wrap gap-2">
         <NetworkSlot visible={false}>
+          {props.line}
           <Button
             variant="plain"
             size="touch"
@@ -148,52 +157,5 @@ export function UndoButton(props: { onClick: () => void }) {
         {t("match.undo")}
       </Button>
     </div>
-  );
-}
-
-/** The question after a swipe to the right: a gesture alone never sends a request (FR-TAU-03). */
-export function Confirm(props: {
-  c: Card;
-  busy: boolean;
-  onYes: (counterSpecimenId: string | null) => void;
-  onCancel: () => void;
-}) {
-  const { c } = props;
-  const both = c.reasons.find((r) => r.kind === "both_ways");
-  const mine = both
-    ? (both.speciesGerman ?? both.speciesLatin ?? t("match.confirm.mineFallback"))
-    : "";
-  return (
-    <Banner variant="info">
-      <p className="m-0">
-        {t("match.confirm.question", {
-          name: c.ownerName ?? t("swap.friendFallback"),
-          title: title(c),
-        })}
-      </p>
-      {both && <p className="m-0 mt-1">{t("match.confirm.counter", { mine })}</p>}
-      <div className="mt-2 flex flex-wrap gap-2">
-        <Button
-          size="touch"
-          disabled={props.busy}
-          onClick={() => props.onYes(both ? both.specimenId : null)}
-        >
-          {both ? t("match.confirm.withMine", { mine }) : t("match.action.yes")}
-        </Button>
-        {both && (
-          <Button
-            variant="tinted"
-            size="touch"
-            disabled={props.busy}
-            onClick={() => props.onYes(null)}
-          >
-            {t("match.confirm.without")}
-          </Button>
-        )}
-        <Button variant="plain" size="touch" onClick={props.onCancel}>
-          {t("match.confirm.cancel")}
-        </Button>
-      </div>
-    </Banner>
   );
 }

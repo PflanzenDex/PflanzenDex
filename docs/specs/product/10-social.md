@@ -305,6 +305,7 @@ Acceptance criteria:
 
 - Triggers: new friendship request, request for my offer, acceptance/decline of my request, the other side confirmed the handover.
 - New feed events trigger **no** individual message, only the banner (US-SOZ-06).
+- Given a swap request has a visible-from time that has not passed (DM-SOZ-03, US-TAU-03), then no notification, notice or count tells the giver of it. Given the requester takes it back before that time, then the giver is never notified (owner decision 2026-12-14/15, issue 2768).
 - Delivery by the rules of epic MON (US-MON-01, -08): only when action is needed, once per occasion and day. Without push, "Today" shows open points.
 
 Assumptions, decided by the PO (revisable):
@@ -364,7 +365,7 @@ Scope and notes:
 
 ### DM-SOZ-03 Swap
 
-`Offer`, `Requester`, `Counter-offer` (specimen or free text), `Status` (`requested | accepted | handed over | declined | canceled | withdrawn`), `Confirmed_Giver`, `Confirmed_Recipient`, timestamp per transition.
+`Offer`, `Requester`, `Counter-offer` (specimen or free text), `Status` (`requested | accepted | handed over | declined | canceled | withdrawn`), `Confirmed_Giver`, `Confirmed_Recipient`, timestamp per transition, `Visible_From` (the giver reads the request only from this time on; a Yes of the match deck sets it to the time of the write plus 8 s, starting value, US-TAU-03; other requests set it to the time of the write).
 
 ### DM-SOZ-04 Event (derived)
 
