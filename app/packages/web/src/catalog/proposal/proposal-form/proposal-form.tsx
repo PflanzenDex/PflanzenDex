@@ -69,6 +69,11 @@ function useProposalSteps(
 export function ProposalForm(props: {
   start?: string;
   /**
+   * The light zone 2 to 4 the proposal starts with: the zone of the deck that the keeper left to propose a species for it
+   * (US-ENT-07, F-0240). It is shown in step 2, where "Mehr Angaben" opens for it; without it the light zone stays unknown (P-08).
+   */
+  startZone?: number;
+  /**
    * The values the form starts with: those of a rejected proposal that the keeper proposes again (US-BES-10). The Latin name
    * is among them, so `start` is not used with it.
    */
@@ -83,7 +88,11 @@ export function ProposalForm(props: {
   const formId = useId();
   const form = useFieldForm<ProposalFields>({
     resolver: zodResolver(proposalSchema),
-    defaultValues: props.initial ?? { ...EMPTY_PROPOSAL, latinName: props.start ?? "" },
+    defaultValues: props.initial ?? {
+      ...EMPTY_PROPOSAL,
+      latinName: props.start ?? "",
+      ...(props.startZone === undefined ? {} : { standardLevel: String(props.startZone) }),
+    },
   });
   const { error, step, setStep, submit, next } = useProposalSteps(form, props);
   const { alertRef, namesField, existing } = useRefusal(error, form.setError);

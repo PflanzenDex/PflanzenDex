@@ -15,7 +15,11 @@ import table from "./discover-area.de.json";
 
 const t = texts(table);
 
-/** The light zone of "Discover for <zone>" from the address (`?zone=3`, US-ENT-07); anything but 2 to 4 means no filter. */
+/**
+ * The light zone of "Discover for <zone>" from the address (`?zone=3`, US-ENT-07); anything but 2 to 4 means no filter, so
+ * `?zone=1` shows the plain deck without a zone line. In the catalog the same parameter is the zone the proposal form
+ * starts with.
+ */
 function zoneOf(value: string | null): number | undefined {
   const n = Number(value);
   return value !== null && Number.isInteger(n) && n >= 2 && n <= 4 ? n : undefined;
@@ -45,6 +49,8 @@ function CatalogMode(props: {
   onChoose: (species: Species) => void;
   profileSection: (species: Species) => ReactNode;
   searchStart?: string | undefined;
+  /** The light zone the proposal form starts with (`&zone=<n>` of "Art vorschlagen" of a deck for one zone, US-ENT-07). */
+  proposalZone?: number | undefined;
 }) {
   const quickFilters = useCaughtSpeciesIds(props.api, props.token);
   return (
@@ -57,6 +63,7 @@ function CatalogMode(props: {
       embedded
       quickFilters={quickFilters}
       {...(props.searchStart ? { initialSearch: props.searchStart } : {})}
+      {...(props.proposalZone === undefined ? {} : { proposalZone: props.proposalZone })}
     />
   );
 }
@@ -105,9 +112,12 @@ export function DiscoverArea(props: {
             onChoose={props.onChoose}
             profileSection={props.profileSection}
             searchStart={props.searchStart}
+            proposalZone={zone}
           />
         ) : (
           <DiscoverPage
+            // A deck of another zone starts at its first deck (US-ENT-07): "Alle Vorschläge zeigen" leaves the zone, not the number.
+            key={zone ?? "all"}
             api={props.api}
             token={props.token}
             embedded

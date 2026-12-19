@@ -14,6 +14,11 @@ export type SpeciesPageProps = {
   openId?: string | null;
   /** The tab whose stack holds the species page; "Entdecken" for a link that belongs to no tab. */
   tab?: PageTab;
+  /**
+   * The proposal form starts with this light zone 2 to 4 (US-ENT-07, F-0240): a deck for one zone that has no card sends the
+   * keeper here to propose a species for the zone; the app reads it from the address and wires it.
+   */
+  proposalZone?: number;
   /** Start the search with this text (a bought wish whose species is not in the catalog yet, US-WUN-05). */
   initialSearch?: string;
   /**

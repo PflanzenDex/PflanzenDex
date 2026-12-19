@@ -4,16 +4,13 @@ import { Button } from "@/shared/ui/button";
 import { SearchInput } from "@/shared/ui/search-input";
 import { Label } from "@/shared/ui/label";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { CATALOG_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
+import { PROPOSE_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
 import table from "../../wishlist.de.json";
 import { statusText, useSearch, type Outcome } from "./use-species-search";
 
 const ui = texts(table);
 
 type Token = () => Promise<string | undefined>;
-
-/** The catalog's proposal layer: `?sheet=propose` of the catalog (US-QS-21). */
-const PROPOSE_ADDRESS = `${CATALOG_ADDRESS}&sheet=propose`;
 
 /** The refusal of the pick, at the field it belongs to (SG-FORM-03). */
 function FieldError({ id, text }: { id: string; text: string | null }) {

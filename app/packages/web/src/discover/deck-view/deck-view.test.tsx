@@ -135,40 +135,156 @@ describe("US-ENT-07 deck for one zone", () => {
     expect(screen.queryByRole("link", { name: "Art vorschlagen" })).toBeNull();
   });
 
-  it("US-ENT-07 says the catalog does not suffice and offers the proposal of a species (P-09)", () => {
-    const text = "Für Lampe 3 gibt es im Katalog nur 2 passende Arten (Puffer: 3).";
-    render(
+  it("US-ENT-07 a short zone says in one plain line how many species are left, not in an amber notice (SG-COLOR-04, SG-COPY-05)", () => {
+    const text = "Für Lampe 3 sind nur noch 2 passende Arten offen.";
+    const { container } = render(
       <DeckView
-        deck={filtered({ text, nextAction: "Du kannst eine Art vorschlagen." })}
+        deck={filtered({
+          text,
+          nextAction: "Du kannst eine neue Art für den Katalog vorschlagen.",
+        })}
         onDecide={saveOk}
         onUndo={undoOk}
         onNewDeck={() => undefined}
       />,
     );
     expect(screen.getByText(text)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Art vorschlagen" })).toBeTruthy();
+    expect(container.querySelector("[class*='warning']")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+    // The action stands once, as the link; its sentence is not repeated as a second line.
+    expect(screen.queryByText(/neue Art für den Katalog vorschlagen/)).toBeNull();
+    expect(screen.getAllByRole("link", { name: "Art vorschlagen" })).toHaveLength(1);
   });
 
-  it("US-QS-21 an empty zone with a shortfall shows the compact empty state, without the icon tile (issue 1343)", () => {
-    const empty: SuggestionDeck = {
-      ...filtered({ text: "Zu wenige Arten.", nextAction: "Schlag eine vor." }),
-      suggestions: [],
-      empty: { reason: "all_decided", text: "Keine neuen Vorschläge.", nextAction: "Weiter." },
-    };
-    render(<DeckView deck={empty} onDecide={saveOk} onUndo={undoOk} onNewDeck={() => undefined} />);
-    expect(screen.getByRole("heading", { name: "Keine neuen Vorschläge." })).toBeTruthy();
-    expect(screen.queryByText("🌱")).toBeNull();
+  it("US-ENT-07 · F-0240 'Art vorschlagen' of a short zone opens the proposal form at once, with the zone as its light zone (P-09)", () => {
+    render(
+      <DeckView
+        deck={filtered({ text: "Für Lampe 3 ist nur noch 1 passende Art offen.", nextAction: "x" })}
+        onDecide={saveOk}
+        onUndo={undoOk}
+        onNewDeck={() => undefined}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Art vorschlagen" }).getAttribute("href")).toBe(
+      "/discover?view=catalog&sheet=propose&zone=3",
+    );
   });
 
-  it("US-ENT-07 an empty zone still shows the shortfall, not only the generic empty text (P-10)", () => {
-    const text = "Für Lampe 3 gibt es im Katalog nur 0 passende Arten (Puffer: 2).";
-    const empty: SuggestionDeck = {
-      ...filtered({ text, nextAction: "Du kannst eine Art vorschlagen." }),
-      suggestions: [],
-      empty: { reason: "all_decided", text: "Keine neuen Vorschläge.", nextAction: "Weiter." },
-    };
-    render(<DeckView deck={empty} onDecide={saveOk} onUndo={undoOk} onNewDeck={() => undefined} />);
+  const emptyZone = (
+    reason: "zone_catalog_empty" | "zone_all_decided" | "deck_exhausted",
+    text: string,
+    name: string | null = "Lampe 3",
+  ): SuggestionDeck => ({
+    deck: 1,
+    suggestions: [],
+    empty: { reason, text, nextAction: "Du kannst eine Art vorschlagen." },
+    zoneFilter: {
+      zone: 3,
+      name,
+      available: 0,
+      shortfall: { text: "Für Lampe 3 ist keine passende Art mehr offen.", nextAction: "x" },
+    },
+  });
+  const CATALOG_NONE = "Im Katalog passt noch keine Art zu Lampe 3.";
+
+  it("US-ENT-07 · F-0239 an empty zone deck is one empty state: the title names the zone, one line says the true cause (SG-STATE-01)", () => {
+    const { container } = render(
+      <DeckView
+        deck={emptyZone("zone_catalog_empty", CATALOG_NONE)}
+        onDecide={saveOk}
+        onUndo={undoOk}
+        onNewDeck={() => undefined}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Keine Vorschläge für Lampe 3" })).toBeTruthy();
+    expect(screen.getByText(CATALOG_NONE)).toBeTruthy();
+    // No second notice above it: no zone line, no amber banner, no text of the buffer or of a count of zero.
+    expect(screen.queryByText("Vorschläge für Lampe 3")).toBeNull();
+    expect(container.querySelector("[class*='warning']")).toBeNull();
+    expect(container.textContent).not.toMatch(/Puffer|nur 0|keine passende Art mehr/);
+    expect(screen.getAllByRole("heading")).toHaveLength(1);
+  });
+
+  it("US-ENT-07 · F-0239 an account that decided every species of the zone reads the other cause", () => {
+    const text = "Du hast alle passenden Arten schon entschieden.";
+    render(
+      <DeckView
+        deck={emptyZone("zone_all_decided", text)}
+        onDecide={saveOk}
+        onUndo={undoOk}
+        onNewDeck={() => undefined}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Keine Vorschläge für Lampe 3" })).toBeTruthy();
     expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.queryByText(CATALOG_NONE)).toBeNull();
+  });
+
+  it("US-ENT-07 an account without a zone of that number reads 'Zone n' in the title", () => {
+    render(
+      <DeckView
+        deck={emptyZone("zone_catalog_empty", "Im Katalog passt noch keine Art zu Zone 3.", null)}
+        onDecide={saveOk}
+        onUndo={undoOk}
+        onNewDeck={() => undefined}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Keine Vorschläge für Zone 3" })).toBeTruthy();
+  });
+
+  it("US-ENT-07 · F-0240 the empty zone deck has one filled action 'Art vorschlagen' to the form with the zone, and the plain 'Alle Vorschläge zeigen' (SG-BTN-01, SG-BTN-02)", () => {
+    const { container } = render(
+      <DeckView
+        deck={emptyZone("zone_catalog_empty", CATALOG_NONE)}
+        onDecide={saveOk}
+        onUndo={undoOk}
+        onNewDeck={() => undefined}
+      />,
+    );
+    const propose = screen.getByRole("link", { name: "Art vorschlagen" });
+    expect(propose.getAttribute("href")).toBe("/discover?view=catalog&sheet=propose&zone=3");
+    expect(filledIn(container)).toEqual([propose]);
+    const all = screen.getByRole("link", { name: "Alle Vorschläge zeigen" });
+    expect(all.getAttribute("href")).toBe("/discover?view=suggestions");
+    expect(isPlain(all)).toBe(true);
+    expect(hasOwnBorder(all)).toBe(false);
+    expect(screen.getAllByRole("link", { name: "Art vorschlagen" })).toHaveLength(1);
+  });
+
+  it("US-ENT-07 the last deck of a zone offers the same two ways on", () => {
+    render(
+      <DeckView
+        deck={emptyZone(
+          "deck_exhausted",
+          "Keine weiteren Vorschläge: Dieser Stapel ist der letzte.",
+        )}
+        onDecide={saveOk}
+        onUndo={undoOk}
+        onNewDeck={() => undefined}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Art vorschlagen" }).getAttribute("href")).toBe(
+      "/discover?view=catalog&sheet=propose&zone=3",
+    );
+    expect(screen.getByRole("link", { name: "Alle Vorschläge zeigen" })).toBeTruthy();
+  });
+
+  it("US-ENT-01 · F-0240 an empty deck without a zone links 'Art vorschlagen' to the proposal form, not to the list, and offers no 'Alle Vorschläge zeigen'", () => {
+    const empty: SuggestionDeck = {
+      deck: 1,
+      suggestions: [],
+      zoneFilter: null,
+      empty: {
+        reason: "all_decided",
+        text: "Keine neuen Vorschläge.",
+        nextAction: "Schlage eine neue Art für den Katalog vor.",
+      },
+    };
+    render(<DeckView deck={empty} onDecide={saveOk} onUndo={undoOk} onNewDeck={() => undefined} />);
+    expect(screen.getByRole("link", { name: "Art vorschlagen" }).getAttribute("href")).toBe(
+      "/discover?view=catalog&sheet=propose",
+    );
+    expect(screen.queryByRole("link", { name: "Alle Vorschläge zeigen" })).toBeNull();
   });
 });
 
