@@ -1,5 +1,5 @@
 {
-  "line": "Sammlerkarten und Entdecken: Die Quelle „GBIF“ öffnet jetzt die Seite der Art auf gbif.org, nicht mehr die rohe Antwort der Schnittstelle. Fehlt der Katalog der Schlüssel, steht nur der Name mit dem Abrufdatum. Der Stapel in „Entdecken“ öffnet wieder bei der Karte, die du zuletzt gesehen hast; das merkt sich nur dein Gerät.",
+  "line": "Sammlerkarten und Entdecken: Die Quelle „GBIF“ öffnet jetzt die Seite der Art auf gbif.org, nicht mehr die rohe Antwort der Schnittstelle. Fehlt im Katalog der Schlüssel, steht nur der Name mit dem Abrufdatum. Der Stapel in „Entdecken“ öffnet wieder bei der Karte, die du zuletzt gesehen hast; das merkt sich nur dein Gerät.",
   "area": "Entdecken",
   "kind": "fix"
 }

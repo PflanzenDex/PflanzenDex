@@ -40,7 +40,7 @@ test("US-DEV-06 QG-U3: feat that adds a fragment with a line passes", () => {
   const r = run({
     title: "feat(pha): add phase",
     changes: [added(FRAGMENT)],
-    texts: { [FRAGMENT]: '{ "line": "Neu: Phasen." }' },
+    texts: { [FRAGMENT]: '{ "line": "Neu: Phasen.", "area": "Sammlung", "kind": "feature" }' },
   });
   assert.equal(r.ok, true);
   assert.match(r.message, /1490-neu\.json/);
@@ -50,10 +50,10 @@ test("US-DEV-06 QG-U3: a fragment whose line is empty does not satisfy the gate"
   const r = run({
     title: "feat(pha): add phase",
     changes: [added(FRAGMENT)],
-    texts: { [FRAGMENT]: '{ "line": "  " }' },
+    texts: { [FRAGMENT]: '{ "line": "  ", "area": "Heute", "kind": "fix" }' },
   });
   assert.equal(r.ok, false);
-  assert.match(r.message, /1490-neu\.json has no non-empty "line"/);
+  assert.match(r.message, /1490-neu\.json has no valid "line"/);
 });
 
 test("US-DEV-06 QG-U3: a fragment that is not JSON does not satisfy the gate", () => {
@@ -63,7 +63,7 @@ test("US-DEV-06 QG-U3: a fragment that is not JSON does not satisfy the gate", (
     texts: { [FRAGMENT]: "Text ohne JSON" },
   });
   assert.equal(r.ok, false);
-  assert.match(r.message, /has no non-empty "line"/);
+  assert.match(r.message, /has no valid "line", "area" and "kind"/);
 });
 
 test("US-DEV-06 QG-U3: editing an existing fragment does not satisfy the gate", () => {
@@ -116,7 +116,7 @@ test("US-DEV-06 QG-U3: a feat PR that adds a fragment and also edits news.de.jso
   const r = run({
     title: "feat(pha): add phase",
     changes: [{ status: "M", path: CHANGELOG_FILE }, added(FRAGMENT)],
-    texts: { [FRAGMENT]: '{ "line": "Neu." }' },
+    texts: { [FRAGMENT]: '{ "line": "Neu.", "area": "Heute", "kind": "fix" }' },
   });
   assert.equal(r.ok, true);
 });
@@ -129,4 +129,39 @@ test("US-DEV-06 QG-U3: [skip-changelog] in the title or body passes", () => {
 test("US-DEV-06 QG-U3: other types need no entry", () => {
   for (const t of ["docs: x", "chore(deps): x", "refactor(core): x", "ci: x", "test(web): x"])
     assert.equal(run({ title: t }).ok, true, t);
+});
+
+test("US-DEV-06 QG-U3: a fragment without area or kind, or with an unknown one, does not satisfy the gate", () => {
+  for (const text of [
+    '{ "line": "Neu." }',
+    '{ "line": "Neu.", "area": "Heute" }',
+    '{ "line": "Neu.", "kind": "fix" }',
+    '{ "line": "Neu.", "area": "Pflanzen", "kind": "fix" }',
+    '{ "line": "Neu.", "area": "Heute", "kind": "bug" }',
+  ]) {
+    const r = run({
+      title: "fix(api): crash",
+      changes: [added(FRAGMENT)],
+      texts: { [FRAGMENT]: text },
+    });
+    assert.equal(r.ok, false, text);
+    assert.match(r.message, /"area" and "kind"/);
+  }
+});
+
+test("US-DEV-06 QG-U3: highlight is only true and only for a feature", () => {
+  const ok = '{ "line": "Neu.", "area": "Heute", "kind": "feature", "highlight": true }';
+  assert.equal(
+    run({ title: "feat(x): y", changes: [added(FRAGMENT)], texts: { [FRAGMENT]: ok } }).ok,
+    true,
+  );
+  for (const text of [
+    '{ "line": "Neu.", "area": "Heute", "kind": "fix", "highlight": true }',
+    '{ "line": "Neu.", "area": "Heute", "kind": "feature", "highlight": false }',
+  ])
+    assert.equal(
+      run({ title: "feat(x): y", changes: [added(FRAGMENT)], texts: { [FRAGMENT]: text } }).ok,
+      false,
+      text,
+    );
 });
