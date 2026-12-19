@@ -1,3 +1,5 @@
 {
-  "line": "Lampen und Zonen: Das Blatt ist jetzt eine Liste mit einem Abschnitt je Lichtzone. Jede Lampe steht einmal bei ihrer Zone, mit „Lampe erfassen“ am Ende des Abschnitts. Die Abweichungsgrenze hat einen eigenen Abschnitt „Prüfung“."
+  "line": "Lampen und Zonen: Das Blatt ist jetzt eine Liste mit einem Abschnitt je Lichtzone. Jede Lampe steht einmal bei ihrer Zone, mit „Lampe erfassen“ am Ende des Abschnitts. Die Abweichungsgrenze hat einen eigenen Abschnitt „Prüfung“.",
+  "area": "Sammlung",
+  "kind": "feature"
 }
