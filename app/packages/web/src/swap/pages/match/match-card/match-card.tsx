@@ -1,7 +1,10 @@
 import type { MatchCard as Card } from "@pflanzendex/core";
+import { useNavigate } from "react-router";
 import { CardPicture } from "@/shared/patterns/display/card/card-picture/card-picture";
 import { Fact, FactList } from "@/shared/patterns/display/card/card-facts/card-facts";
-import { CardMore } from "@/shared/patterns/display/card/card-more/card-more";
+import { MoreButton } from "@/shared/patterns/display/card/card-more/card-more";
+import { matchCardAddress } from "@/shared/patterns/navigation/navigation/friends-address";
+import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { WikipediaSource } from "@/pokedex";
 import { cn } from "@/shared/lib/utils";
 import { SCIENTIFIC } from "@/shared/species-name/species-name";
@@ -10,13 +13,12 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { MODE_TEXT, TYPE_TEXT } from "../../../parts/offer-form/health-text";
 import table from "../../../swap.de.json";
 import { cardTitle } from "../match-deck/deck-state";
-import { MatchDetails } from "./match-details/match-details";
 
 const t = texts(table);
 
 /**
  * The one reason on the front (US-TAU-04, US-TAU-05, F-0282): the most specific one, as one meta line
- * under the giver. "Passt in beide Richtungen" wins over "Auf deiner Wunschliste"; the other one is in the sheet of "Mehr". The
+ * under the giver. "Passt in beide Richtungen" wins over "Auf deiner Wunschliste"; the other one is on the page of "Mehr". The
  * wish names no species: it is the species of the card. A card with no reason has no line and no empty box.
  */
 function reasonOf(card: Card): string | null {
@@ -53,7 +55,7 @@ function Picture({ c }: { c: Card }) {
  * One offer of a friend as a two-level card (US-TAU-01, US-QS-32): the front shows the
  * catalog picture with its credit, the name, the giver, the one reason, the offer as one fact ("Steckling · Tauschen") and,
  * while a treatment is open, "Behandlung offen" as the second fact. The health, the note, the wish and the other reason are in
- * the sheet of "Mehr". No score; the gesture and its stamps are the shared `SwipeCard` around it (US-TAU-02). The card never
+ * the page of "Mehr" (`MatchCardPage`, #2931). No score; the gesture and its stamps are the shared `SwipeCard` around it (US-TAU-02). The card never
  * scrolls: it is as high as its content, so the chips are never squeezed under the frame, and the page scrolls as one view
  * (US-QS-32, issue 2777, the rule of the suggestion card).
  */
@@ -61,6 +63,7 @@ export function MatchCard(props: { card: Card }) {
   const c = props.card;
   const title = cardTitle(c);
   const reason = reasonOf(c);
+  const navigate = useNavigate();
   return (
     <article
       aria-labelledby="match-title"
@@ -98,9 +101,14 @@ export function MatchCard(props: { card: Card }) {
             <p className="m-0 break-words text-sm text-muted-foreground">{reason}</p>
           )}
         </div>
-        <CardMore name={title}>
-          <MatchDetails card={c} />
-        </CardMore>
+        <MoreButton
+          name={title}
+          onClick={(event) => {
+            // A tap does not focus a button in every browser (Safari): the focus is on "Mehr" when the page opens, so Back finds it again (SG-NAV-05).
+            event.currentTarget.focus();
+            void navigate(matchCardAddress(c.offerId), { state: pushedState() });
+          }}
+        />
       </div>
       <FactList>
         {/* The chip is a flex box: the type and the mode stand in a span of their own, so each is a part and no flex item (SG-TYPE-05, issue 2675). */}

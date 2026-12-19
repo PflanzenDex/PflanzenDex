@@ -407,6 +407,17 @@
     "title": "So funktionieren Anfragen"
   },
   {
+    "id": "friends-match-card-page",
+    "account": "test3",
+    "path": "/friends/match",
+    "kind": "overview",
+    "state": "many",
+    "tab": "friends",
+    "parent": "/friends/match",
+    "steps": [{ "role": "button", "re": "^Mehr: ", "nth": 0 }],
+    "route": "/friends/match/card/:id"
+  },
+  {
     "id": "friends-exchange-part-friends",
     "account": "test2",
     "path": "/friends/exchange?part=friends",
