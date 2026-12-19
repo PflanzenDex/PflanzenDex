@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import type { Species } from "@pflanzendex/core";
 import type { PageTab } from "@/shared/patterns/navigation/pushed-page/pushed-page";
-import type { QuickFilters } from "../search-view/search-filters/search-filters";
 
 export type SpeciesPageProps = {
   api: string;
@@ -29,9 +28,9 @@ export type SpeciesPageProps = {
   /** Shown below the title of a destination (Entdecken, mode Katalog): the headings are h2 (US-QS-14). */
   embedded?: boolean;
   /**
-   * The chips "Leicht" and "Noch nicht gefangen" under the search field, with the ids of the caught species that the app
-   * reads from `pokedex` (`null` while unknown); only "Entdecken" sets it, so the collection's hand-over has no chips
-   * (US-QS-15, US-QS-21, issue 2587).
+   * The chips "Leicht" and "Noch nicht gefangen" under the search field (the filter "Noch nicht gefangen" is applied by
+   * the server, FR-BES-24); only "Entdecken" sets it, so the collection's hand-over has no chips (US-QS-15, US-QS-21,
+   * issue 2587).
    */
-  quickFilters?: QuickFilters;
+  quickFilters?: boolean;
 };

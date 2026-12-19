@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
 import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
-import { HitList } from "./hit-list";
+import { HitList, type MoreHits } from "./hit-list";
 
 // A catalog hit is an object row (US-QS-32, SG-LIST-03, SG-TYPE-08): the German name leads, the scientific name in italics and the
 // family make the meta line; the difficulty stays on the page of the species (owner decision 2026-12-15, F-0243). At 360 px the
@@ -170,5 +170,67 @@ describe("US-QS-15 the focus ring of a catalog hit stays inside its row (issue 2
     expect(rowOf().className.split(" ")).toEqual(
       expect.arrayContaining(["focus-visible:ring-2", "focus-visible:ring-inset"]),
     );
+  });
+});
+
+describe("FR-BES-24 the catalog hits load in parts while the keeper scrolls", () => {
+  const rows = (n: number) =>
+    Array.from({ length: n }, (_, i) => hit({ id: `s${i}`, latinName: `Species ${i + 1}` }));
+  const parts = (over: Partial<MoreHits> = {}) => ({
+    available: true,
+    loading: false,
+    onMore: vi.fn(),
+    onRetry: vi.fn(),
+    ...over,
+  });
+  /** The list with its next part; jsdom has no IntersectionObserver, so the end of the list counts as reached. */
+  const paged = (hits: readonly SpeciesHit[], more: MoreHits) =>
+    render(
+      <MemoryRouter>
+        <HitList hit={hits} onOpen={vi.fn()} resetKey="" more={more} />
+      </MemoryRouter>,
+    );
+  const rowsShown = () =>
+    within(screen.getByRole("list", { name: "Treffer" })).getAllByRole("listitem");
+
+  it("FR-BES-24 when a next part follows and the end of the list is reached, the next part is asked for once", () => {
+    const more = parts();
+    paged(rows(3), more);
+    expect(more.onMore).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/^Das waren alle/)).toBeNull();
+  });
+
+  it("FR-BES-24 when no part follows, nothing more is asked for and the loaded hits are the whole list", () => {
+    const more = parts({ available: false });
+    paged(rows(3), more);
+    expect(more.onMore).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(rowsShown()).toHaveLength(3);
+  });
+
+  it("FR-BES-24 while a part is on its way it is not asked for again", () => {
+    const more = parts({ loading: true });
+    paged(rows(3), more);
+    expect(more.onMore).not.toHaveBeenCalled();
+    expect(rowsShown()).toHaveLength(3);
+  });
+
+  it("FR-BES-24 · P-10 a failed part keeps the loaded hits, says so with its cause and offers Erneut versuchen; the part is not asked for again by itself", async () => {
+    const more = parts({ failure: "Keine Verbindung zum Server." });
+    paged(rows(3), more);
+    expect(more.onMore).not.toHaveBeenCalled();
+    expect(rowsShown().filter((li) => li.querySelector("[data-object-row]"))).toHaveLength(3);
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("Der Rest konnte nicht geladen werden.");
+    expect(alert.textContent).toContain("Keine Verbindung zum Server.");
+    await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
+    expect(more.onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("FR-BES-24 without a next part to ask for (the picker lists) the list holds every hit it is given and has no loader or retry row", () => {
+    list(rows(5));
+    expect(rowsShown()).toHaveLength(5);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Erneut versuchen" })).toBeNull();
   });
 });

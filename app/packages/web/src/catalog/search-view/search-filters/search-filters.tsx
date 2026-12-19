@@ -1,4 +1,3 @@
-import type { SpeciesHit } from "@pflanzendex/core";
 import { useSearchParams } from "react-router";
 import { Button } from "@/shared/ui/button";
 import { Select } from "@/shared/ui/select";
@@ -22,27 +21,18 @@ export type Filters = { difficulty: 1 | 2 | 3 | null; own: boolean; uncaught: bo
 /** A changed filter moves the focus to the heading, unless the control stays and passes `keepFocus` (US-QS-15, issue 2628). */
 export type FilterChange = (patch: Partial<Filters>, options?: { keepFocus?: boolean }) => void;
 
-/**
- * The quick filters of "Entdecken" (US-QS-15, US-QS-21, issues 2587 and 2615): the chips "Leicht" and
- * "Noch nicht gefangen" above the list. `caught` holds the ids of the species the account has caught, which the app reads
- * (`catalog` does not know `pokedex`); `null` while that is not known, and then the filter "Noch nicht gefangen" is off
- * (P-08, P-10). `loading` (default false) says the species are still on their way: the chip waits without a reason, so the
- * row does not shift when they arrive; `null` with `loading` false means the load failed, and the chip says why.
- * Without this prop (the collection's hand-over) the page has no chips and no such filter.
- */
-export type QuickFilters = { caught: ReadonlySet<string> | null; loading?: boolean };
-
 function difficultyOf(raw: string | null): Filters["difficulty"] {
   return raw === "1" ? 1 : raw === "2" ? 2 : raw === "3" ? 3 : null;
 }
 
 /**
  * The chosen filters live in the address (`?difficulty=1&own=1&uncaught=1`), so a copied link shows the same list
- * (US-QS-21). `canUncaught` says whether "Noch nicht gefangen" can work (the caught species are known): without it the
- * filter reads as off, so no view claims or applies a filter that the list cannot keep; the address keeps its choice and
- * it takes effect as soon as the species are known.
+ * (US-QS-21, FR-BES-24). The server applies them (`useSearch`); the list is its answer, never filtered again in the browser.
+ * `canUncaught` says whether "Noch nicht gefangen" is a filter of this page (the quick filters of "Entdecken", issue 2587,
+ * are on): without it the filter reads as off, so no view claims a filter that the page does not offer; the address keeps
+ * its choice.
  */
-function useFilters(canUncaught: boolean) {
+export function useCatalogFilters(canUncaught: boolean) {
   const [params, setParams] = useSearchParams();
   const chosen: Filters = {
     difficulty: difficultyOf(params.get(DIFFICULTY_PARAM)),
@@ -74,30 +64,6 @@ function useFilters(canUncaught: boolean) {
     active:
       (filters.difficulty === null ? 0 : 1) + (filters.own ? 1 : 0) + (filters.uncaught ? 1 : 0),
   };
-}
-
-/**
- * The filters of the catalog list and the hits that pass them: "Noch nicht gefangen" works when `quick` holds the caught
- * species (US-QS-21, issue 2587).
- */
-export function useCatalogFilters(hits: readonly SpeciesHit[], quick: QuickFilters | undefined) {
-  const caught = quick?.caught ?? null;
-  const filtering = useFilters(caught !== null);
-  return { ...filtering, shown: applyFilters(hits, filtering.filters, caught) };
-}
-
-/** The hits that pass the filters; "Noch nicht gefangen" drops the species of `caught` (US-QS-21, issue 2587). */
-function applyFilters(
-  hits: readonly SpeciesHit[],
-  f: Filters,
-  caught: ReadonlySet<string> | null,
-): readonly SpeciesHit[] {
-  return hits.filter(
-    (h) =>
-      (f.difficulty === null || h.difficulty === f.difficulty) &&
-      (!f.own || h.own) &&
-      !(f.uncaught && caught?.has(h.id)),
-  );
 }
 
 /**
@@ -152,14 +118,9 @@ const CHOICES: readonly { value: Filters["difficulty"]; label: string }[] = [
 
 /**
  * The layer with the filters of the catalog list; the one filled action is "Fertig" (US-QS-21, US-QS-15). With the quick
- * filters on (`quick`) it also holds the checkbox "Noch nicht gefangen", the same filter as the chip; it is disabled while
- * the caught species are not known.
+ * filters on (`quick`) it also holds the checkbox "Noch nicht gefangen", the same filter as the chip.
  */
-export function FiltersLayer(props: {
-  filters: Filters;
-  quick: QuickFilters | undefined;
-  onChange: FilterChange;
-}) {
+export function FiltersLayer(props: { filters: Filters; quick: boolean; onChange: FilterChange }) {
   // The controls stay in the layer after a change, so the focus stays on the one that was used (issue 2628).
   const change = (patch: Partial<Filters>) => props.onChange(patch, { keepFocus: true });
   return (
@@ -184,7 +145,6 @@ export function FiltersLayer(props: {
         {props.quick && (
           <Checkbox
             checked={props.filters.uncaught}
-            disabled={props.quick.caught === null}
             onChange={(e) => change({ uncaught: e.target.checked })}
           >
             {t("quick.uncaught")}

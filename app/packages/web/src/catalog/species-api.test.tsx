@@ -20,13 +20,42 @@ describe("US-BES-01 client of the species API", () => {
     expect(header["Authorization"]).toBe("Bearer tok");
   });
 
-  it("FR-BES-24 the search page keeps the hits and says whether more species match", async () => {
+  it("FR-BES-24 the search page keeps the hits, the flag and the cursor of the next part", async () => {
     const fetchFn = vi.fn<typeof fetch>(async () =>
-      response(200, { species: [{ id: "a1" }], more: true }),
+      response(200, { species: [{ id: "a1" }], more: true, next: "c1" }),
     );
-    const r = await searchSpeciesPage("http://api", "tok", "Dra", fetchFn);
-    expect(r).toEqual({ ok: true, value: { species: [{ id: "a1" }], more: true } });
+    const r = await searchSpeciesPage("http://api", "tok", { text: "Dra" }, fetchFn);
+    expect(r).toEqual({
+      ok: true,
+      value: { species: [{ id: "a1" }], more: true, next: "c1" },
+    });
     expect(String(fetchFn.mock.calls[0]?.[0])).toBe("http://api/species?q=Dra");
+  });
+
+  it("FR-BES-24 the filters and the cursor go to the server as parameters; an unset filter sends nothing", async () => {
+    const fetchFn = vi.fn<typeof fetch>(async () => response(200, { species: [], next: null }));
+    await searchSpeciesPage(
+      "http://api",
+      "tok",
+      { text: "a b", difficulty: 2, own: true, uncaught: true, after: "%7B%22x%22%3A1%7D" },
+      fetchFn,
+    );
+    const url = new URL(String(fetchFn.mock.calls[0]?.[0]));
+    expect(url.pathname).toBe("/species");
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      q: "a b",
+      difficulty: "2",
+      own: "1",
+      uncaught: "1",
+      after: "%7B%22x%22%3A1%7D",
+    });
+    await searchSpeciesPage(
+      "http://api",
+      "tok",
+      { text: "", difficulty: null, own: false, uncaught: false },
+      fetchFn,
+    );
+    expect(String(fetchFn.mock.calls[1]?.[0])).toBe("http://api/species?q=");
   });
 
   it("loads a species; 404 arrives as an error with code", async () => {
