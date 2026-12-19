@@ -2312,6 +2312,24 @@
     }
   },
   {
+    "id": "today-news-banner",
+    "account": "test2",
+    "path": "/today",
+    "kind": "overview",
+    "state": "due-hints",
+    "tab": "today",
+    "parent": null,
+    "family": "today",
+    "title": "Heute",
+    "storage": {
+      "pflanzendex.news-seen-lines": "[]"
+    },
+    "expect": {
+      "text": "Neu in PflanzenDéx"
+    },
+    "sizes": ["360x640", "390x844", "768x1024", "1024x768", "1920x1080", "360x640@200%"]
+  },
+  {
     "id": "today-new-keeper",
     "account": "test7",
     "path": "/today",

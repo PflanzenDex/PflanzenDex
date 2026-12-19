@@ -92,8 +92,22 @@ export async function applyReply(
 }
 
 /**
- * Everything a screen needs answered in the browser, in one call (issues 2649, 2676): the refused GET of its `fail` path and the
- * reply to its one write. The emulated cells and the real phone both call this, so a screen's refused write is answered there and
+ * Presets the localStorage keys of the screen's `storage` before every document of the context loads (#2710, US-QS-27): the seen
+ * list of the news, empty, makes Heute show its banner. The value is set on every load and replaces what the session holds: the
+ * sign-in has opened "Heute" once already, and a first visit records every line as seen. A screen without `storage` registers
+ * nothing.
+ */
+export async function applyStorage(context: BrowserContext, screen: Screen): Promise<void> {
+  const entries = Object.entries(screen.storage ?? {});
+  if (entries.length === 0) return;
+  await context.addInitScript((pairs: [string, string][]) => {
+    for (const [key, value] of pairs) window.localStorage.setItem(key, value);
+  }, entries);
+}
+
+/**
+ * Everything a screen needs answered in the browser, in one call (issues 2649, 2676): the refused GET of its `fail` path, the
+ * reply to its one write and the storage it presets. The emulated cells and the real phone both call this, so a screen's refused write is answered there and
  * never reaches the API on either (a refused write on the phone would consume the shared demo state).
  */
 export async function applyScreenWrites(
@@ -103,4 +117,5 @@ export async function applyScreenWrites(
 ): Promise<void> {
   await applyFail(context, screen, api);
   await applyReply(context, screen, api);
+  await applyStorage(context, screen);
 }
