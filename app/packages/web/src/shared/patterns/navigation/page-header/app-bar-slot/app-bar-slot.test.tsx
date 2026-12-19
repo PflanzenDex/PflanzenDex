@@ -59,7 +59,7 @@ describe("US-QS-32 the top bar shows one title while several page headers are mo
     expect(barTitles()).toEqual(["Heute"]);
   });
 
-  it("US-QS-32 · a header that does not hold the bar renders no heading below md", () => {
+  it("US-QS-32 · a header that does not hold the bar renders no heading below lg", () => {
     render(
       shell(
         <>

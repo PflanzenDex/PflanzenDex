@@ -60,7 +60,7 @@ function frameAt(path: string, body?: ReactNode) {
 }
 
 /**
- * The title of a tab start page as the start draws it below md (US-QS-32, SG-HEAD-01): the large title is the one h1, in the
+ * The title of a tab start page as the start draws it below lg (US-QS-32, SG-HEAD-01): the large title is the one h1, in the
  * content; the bar holds the hidden place of the title's copy and no h1, so nothing moves when the page puts its header there.
  */
 const largeTitleOf = (container: HTMLElement) => ({
@@ -133,7 +133,7 @@ describe("US-QS-32 the start frame carries a failed account load inside the fram
 });
 
 describe("US-QS-32 the start frame carries the title of the page where it is shown (issue 2230)", () => {
-  it("US-QS-32 below md the title of Heute is the large title in the content, the bar holds its hidden place, and the brand is gone", () => {
+  it("US-QS-32 below lg the title of Heute is the large title in the content, the bar holds its hidden place, and the brand is gone", () => {
     const { container } = frameAt(PATHS.today);
     expect(largeTitleOf(container)).toEqual(LARGE("Heute"));
     expect(container.textContent).not.toContain("PflanzenDéx");
@@ -145,7 +145,45 @@ describe("US-QS-32 the start frame carries the title of the page where it is sho
     expect(container.textContent).not.toContain("PflanzenDéx");
   });
 
-  it("US-QS-32 from md the title is the h1 of the content, and the top bar holds no title", () => {
+  it.each([768, 1023])(
+    "US-QS-32 · SG-HEAD-01 at %i px (md to below lg) the start draws the top bar as on a phone: the large title of Heute in the content, its hidden place in the bar, no brand",
+    (width) => {
+      setViewportWidth(width);
+      const { container } = frameAt(PATHS.today);
+      expect(largeTitleOf(container)).toEqual(LARGE("Heute"));
+      expect(container.textContent).not.toContain("PflanzenDéx");
+    },
+  );
+
+  it.each([768, 1023])(
+    "US-QS-32 · SG-HEAD-01 at %i px the index of Konto is a start page and the Betreiber page shows its name in the bar",
+    (width) => {
+      setViewportWidth(width);
+      const account = frameAt(PATHS.account);
+      expect(largeTitleOf(account.container)).toEqual(LARGE("Konto"));
+      account.unmount();
+      const end = beginAppStart();
+      try {
+        const operator = frameAt(PATHS.operator);
+        expect(operator.container.querySelector("[data-app-bar-slot] h1")?.textContent).toBe(
+          "Betreiber",
+        );
+      } finally {
+        end();
+      }
+    },
+  );
+
+  it.each([768, 1023])(
+    "US-QS-32 · SG-HEAD-02 at %i px an address without a page title of its own keeps the brand in the top bar",
+    (width) => {
+      setViewportWidth(width);
+      const { container } = frameAt(PATHS.review);
+      expect(topBarOf(container)?.textContent).toContain("PflanzenDéx");
+    },
+  );
+
+  it("US-QS-32 from lg (1024 px) the title is the h1 of the content, and the top bar holds no title", () => {
     setViewportWidth(1024);
     const { container } = frameAt(PATHS.today);
     expect(container.querySelector("main h1")?.textContent).toBe("Heute");
@@ -332,7 +370,7 @@ describe("US-QS-32 the shell's start skeleton hands the title over to the route'
   );
   const shell = (content: ReactNode) => shellAt(PATHS.today, content);
 
-  it("US-QS-32 below md the start's title is the large title in the content, the bar holds its place, and no brand shows", () => {
+  it("US-QS-32 below lg the start's title is the large title in the content, the bar holds its place, and no brand shows", () => {
     const { container } = render(shell(<StartPageSkeleton />));
     expect(largeTitleOf(container)).toEqual(LARGE("Heute"));
     expect(container.textContent).not.toContain("PflanzenDéx");
@@ -363,7 +401,7 @@ const shapeOf = (root: Element) =>
 const fallbackState = { suggestionsOn: true, offered: () => true };
 
 describe("US-QS-32 the start frame draws the body of Freunde and Entdecken as their routes do (issue 2243)", () => {
-  it("US-QS-32 · issue 2243 /friends: the start frame draws the body of the route's skeleton of Freunde, its large title in the content below md", () => {
+  it("US-QS-32 · issue 2243 /friends: the start frame draws the body of the route's skeleton of Freunde, its large title in the content below lg", () => {
     const { container, end } = startingAt(PATHS.friends);
     try {
       const main = container.querySelector("main") as HTMLElement;

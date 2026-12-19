@@ -60,7 +60,7 @@ function barReserve(bar: Element | null | undefined): string {
 /**
  * Keeps the focused element out from under the sticky header and the fixed bottom bar (US-QS-08, WCAG 2.4.11): the
  * real heights of both are written as variables (`--header-clearance`, `--bar-clearance`, `--bar-height`, `--bar-reserve`), because they
- * change with wrapping, safe areas and the `md` breakpoint. tokens.css applies them as scroll padding and bottom padding
+ * change with wrapping, safe areas and the `lg` breakpoint. tokens.css applies them as scroll padding and bottom padding
  * of `main` only in the tall window (`tall-window`, from 30 rem of height, US-QS-14); below it the bars scroll with the
  * content. Variables, not inline padding, so the stylesheet decides; this component only measures.
  */
@@ -71,7 +71,7 @@ function useStickyScrollPadding(shell: RefObject<HTMLDivElement | null>) {
     const header = root.querySelector("header");
     const bar = root.querySelector("nav[data-bottom-bar]");
     const main = root.querySelector<HTMLElement>("main");
-    // The header is `display: none` from `md` and the bar from `lg`: they measure 0 there, so the sidebar adds no padding.
+    // The header and the bar are `display: none` from `lg`: they measure 0 there, so the sidebar adds no padding.
     const html = document.documentElement.style;
     const update = () => {
       html.setProperty("--header-clearance", clearance(header, FOCUS_RING_ROOM));
@@ -104,9 +104,9 @@ function skipToContent(event: MouseEvent<HTMLAnchorElement>) {
 }
 
 /**
- * Page frame (US-QS-07, US-QS-14, US-QS-32, DS-21, DS-22, DS-25): below `md` the brand header, the content and the bottom
- * bar; from `md` the header is gone and the page head stays in the content, the bottom bar stays until `lg`; from `lg`
- * (1024 px) a labelled sidebar stands next to the content and the bar is gone. There is no rail (HIG: a tab bar in the
+ * Page frame (US-QS-07, US-QS-14, US-QS-32, DS-21, DS-22, DS-25): below `lg` (1024 px) the top bar (the brand, or the page's
+ * header), the content and the bottom bar, at 768 to 1023 px too; from `lg` a labelled sidebar stands next to the content, the
+ * page head stays in the content and the bars are gone. There is no rail (HIG: a tab bar in the
  * compact width, a sidebar in the regular width). `min-h-dvh`, no horizontal scroll, and `main` keeps bottom padding for
  * the bar (below `lg`) plus the safe area. Gutters 16, 24 and 40 px. Above 1920 px (`max-w-480`) the frame keeps its
  * 1920 px layout and is centred; the page colour fills the sides (US-QS-14, issue 1160). One `items` list is the single

@@ -13,7 +13,7 @@ afterEach(() => {
 });
 
 describe("US-QS-32 · SG-HEAD-01 the treatments page on its own puts its title into the top bar", () => {
-  it('US-QS-32 below md without a host the title "Behandlung" is the one h1, in the bar, and the brand waits', () => {
+  it('US-QS-32 below lg without a host the title "Behandlung" is the one h1, in the bar, and the brand waits', () => {
     // The data never arrives: the title stands before it.
     vi.stubGlobal(
       "fetch",

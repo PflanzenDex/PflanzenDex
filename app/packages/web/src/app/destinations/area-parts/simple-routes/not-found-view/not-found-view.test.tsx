@@ -72,7 +72,7 @@ describe("US-QS-32 an unknown address shows the not-found view inside the frame"
 });
 
 describe("US-QS-32 · SG-HEAD-01 the not-found view puts its title into the top bar", () => {
-  it('US-QS-32 below md the page has one h1, "Seite nicht gefunden", in the bar, and the brand is not shown', () => {
+  it('US-QS-32 below lg the page has one h1, "Seite nicht gefunden", in the bar, and the brand is not shown', () => {
     renderInTopBar(<NotFoundView />, "/gibt-es-nicht");
     expectTitleInBar("Seite nicht gefunden");
     expect(

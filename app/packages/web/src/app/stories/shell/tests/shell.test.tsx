@@ -89,10 +89,11 @@ describe("MobileNavBar (US-QS-07, DS-25, DS-22, DS-44)", () => {
 });
 
 describe("GlobalHeader (US-QS-07, US-QS-14, DS-25)", () => {
-  it("US-QS-14 · DS-25 the header is hidden from md and carries only the brand, the tab bar and from lg the sidebar take over", () => {
+  it("US-QS-14 · DS-25 · US-QS-32 the header carries only the brand and is hidden from lg, where the sidebar takes over; below lg the tab bar stands with it", () => {
     at("/p1", <GlobalHeader />);
     const header = screen.getByRole("banner");
-    expect(header.className).toContain("md:hidden");
+    expect(header.className).toContain("lg:hidden");
+    expect(header.className).not.toContain("md:hidden");
     expect(within(header).queryByRole("navigation")).toBeNull();
     expect(screen.getByRole("link", { name: "PflanzenDéx, zu Heute" }).getAttribute("href")).toBe(
       "/today",
@@ -232,8 +233,10 @@ describe("AppShell (US-QS-07, DS-21, DS-22, DS-25)", () => {
     const root = container.firstElementChild as HTMLElement;
     expect(root.className).toContain("lg:flex-row");
     expect(root.className).not.toContain("md:flex-row");
-    // The brand header hides from md: the sidebar carries the brand from lg, the page head stays in the content.
-    expect(screen.getByRole("banner").className).toContain("md:hidden");
+    // The top bar stands below lg, with the tab bar (768 to 1023 px too): the sidebar carries the brand from lg, and the page
+    // head stays in the content there (US-QS-32, SG-HEAD-02).
+    expect(screen.getByRole("banner").className).toContain("lg:hidden");
+    expect(screen.getByRole("banner").className).not.toContain("md:hidden");
   });
 });
 

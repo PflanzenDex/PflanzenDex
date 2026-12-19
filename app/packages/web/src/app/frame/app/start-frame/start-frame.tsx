@@ -20,7 +20,6 @@ import {
   startTitleOf,
   topBar,
 } from "@/shared/patterns/navigation/nav-item";
-import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { PageSkeleton } from "@/shared/patterns/states/page-skeleton/page-skeleton";
 import { Skeleton } from "@/shared/ui/skeleton";
@@ -95,7 +94,7 @@ function StartBar() {
 
 /**
  * The page skeleton of the address while the shell's routes load (SG-STATE-02, issue 1876, issue 2230): the title in the top bar
- * below `md` (it claims the bar), from `md` in the content, then the body of the address. The shell shows it until the route's
+ * below `lg` (it claims the bar), from `lg` in the content, then the body of the address. The shell shows it until the route's
  * own skeleton is there, so the start is one picture.
  */
 export function StartPageSkeleton() {
@@ -111,8 +110,8 @@ export function StartPageSkeleton() {
 }
 
 /**
- * The frame of the signed-in app while it starts (SG-STATE-02, owner answer Q-27, issue 1876): the brand header below `md`,
- * the bottom bar below `lg` and the sidebar from `lg` (US-QS-32, no rail), with the page skeleton in the main column. It has
+ * The frame of the signed-in app while it starts (SG-STATE-02, owner answer Q-27, issue 1876): the brand header and the
+ * bottom bar below `lg` and the sidebar from `lg` (US-QS-32, no rail), with the page skeleton in the main column. It has
  * the boxes of `AppShell` (the same classes for frame, header, main and bar), so nothing moves when the shell replaces it,
  * and it shows through the session check and while the code of the shell loads. It is drawn, not operable: the bars have
  * no links yet, so it holds no control and no landmark for them. The top bar carries the title of the address where the
@@ -123,8 +122,7 @@ export function StartFrame({ body }: { body?: ReactNode }) {
   const { pathname, search } = useLocation();
   const narrow = !useIsLg();
   const title = startTitleOf(pathname, narrow);
-  const md = useIsMd();
-  const inBar = title !== null && !md;
+  const inBar = title !== null && narrow;
   // The start page of a tab shows its large title in the content, and the bar holds its hidden place (US-QS-32, SG-HEAD-01);
   // the start can be taller than the window, so the bar's copy and its hairline follow the scroll here too.
   const large = isTabStart(pathname, narrow);

@@ -33,7 +33,7 @@ const EMPTY_LIST = {
 };
 
 describe("US-QS-32 · SG-HEAD-01 the wishlist on its own puts its title into the top bar", () => {
-  it('US-QS-32 below md without a host the title "Wunschliste" is the one h1, in the bar, and the brand waits', async () => {
+  it('US-QS-32 below lg without a host the title "Wunschliste" is the one h1, in the bar, and the brand waits', async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(async (url) => {

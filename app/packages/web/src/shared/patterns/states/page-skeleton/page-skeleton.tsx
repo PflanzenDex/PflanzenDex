@@ -18,7 +18,7 @@ export type PageSkeletonProps = {
 export function PageSkeleton({ label = "Lädt …", heading }: PageSkeletonProps) {
   if (heading)
     return (
-      // The title sits where the destination's header puts it (in the top bar below md, in the content from md, US-QS-32), so
+      // The title sits where the destination's header puts it (in the top bar below lg, in the content from lg, US-QS-32), so
       // it does not move when the page arrives; the focus mover skips it and waits for the page's own heading (US-QS-09).
       <div className="mx-auto flex w-full min-w-0 max-w-180 flex-col gap-4">
         <PageTitle title={heading} large />

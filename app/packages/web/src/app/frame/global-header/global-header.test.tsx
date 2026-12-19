@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
@@ -51,10 +51,40 @@ describe("US-QS-32 GlobalHeader: the brand waits while a page claims the top bar
     expect(brand()).not.toBeNull();
   });
 
-  it("US-QS-32 from md up the header is not in the bar at all: the page keeps its header in the content", () => {
+  it.each([768, 1023])(
+    "US-QS-32 · SG-HEAD-02 at %i px (md to below lg) the bar shows the brand while no page claims it, as below md",
+    (width) => {
+      setViewportWidth(width);
+      render(<Shell />);
+      expect(brand()?.getAttribute("href")).toBe("/today");
+    },
+  );
+
+  it.each([768, 1023])(
+    "US-QS-32 · SG-HEAD-01 at %i px (md to below lg) the page's title, its way back and no brand stand in the bar",
+    (width) => {
+      setViewportWidth(width);
+      render(<Shell page />);
+      expect(brand()).toBeNull();
+      const bar = document.querySelector("[data-app-bar-slot]") as HTMLElement;
+      expect(bar.querySelector("h1")?.textContent).toBe("Tauschbörse");
+      expect(within(bar).getByRole("link", { name: "Zurück zu Freunde" })).toBeTruthy();
+      expect(document.querySelector("main h1")).toBeNull();
+    },
+  );
+
+  it("US-QS-32 · DS-25 the bar is hidden from lg (1024 px) and not from md: no `md:hidden`, `lg:hidden` instead", () => {
+    render(<Shell />);
+    const classes = screen.getByRole("banner").className.split(" ");
+    expect(classes).toContain("lg:hidden");
+    expect(classes).not.toContain("md:hidden");
+  });
+
+  it("US-QS-32 from lg (1024 px) the header is not in the bar at all: the page keeps its header in the content", () => {
     setViewportWidth(1024);
     render(<Shell page />);
     expect(brand()).not.toBeNull();
     expect(document.querySelector("[data-app-bar-slot]")?.children).toHaveLength(0);
+    expect(document.querySelector("main h1")?.textContent).toBe("Tauschbörse");
   });
 });

@@ -4,7 +4,7 @@ import { withRouter } from "../../stories/shell/shell.fixtures";
 import { AppBarSlotProvider } from "../../../shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot";
 import { PageHeader } from "../../../shared/patterns/navigation/page-header/page-header";
 
-// Catalog of the top bar (TE-18): it shows below `md` only, so the viewport stays on the phone preset (360 px).
+// Catalog of the top bar (TE-18): it shows below `lg` only, so the viewport stays on the phone preset (360 px).
 const meta = {
   title: "shared/GlobalHeader",
   component: GlobalHeader,

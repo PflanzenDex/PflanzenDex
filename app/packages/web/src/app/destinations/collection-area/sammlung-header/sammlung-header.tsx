@@ -14,7 +14,7 @@ import table from "./sammlung-header.de.json";
 const t = texts(table);
 
 /**
- * The title area of the destination "Sammlung" (US-QS-14, US-QS-32): the one main heading, in the top bar below `md`, and a
+ * The title area of the destination "Sammlung" (US-QS-14, US-QS-32): the one main heading, in the top bar below `lg`, and a
  * small count line when the shown view has loaded, then the switch between the views. With `reserveCaption` the line keeps
  * its height while there is no count yet, so the switch keeps its place when the count arrives (SG-STATE-02, F-0018). The
  * caller sets it only while the count is on its way: a view that has loaded without a count (an empty wishlist) or failed
@@ -32,7 +32,7 @@ export function SammlungHeader<V extends string>(props: {
   switchLabel?: string;
   /** A second control that belongs to the chosen view, e.g. the arrangement of the species. */
   children?: ReactNode;
-  /** A control beside the heading, e.g. the opener of the layer "Ansicht" (US-QS-19); it goes into the bar below `md`. */
+  /** A control beside the heading, e.g. the opener of the layer "Ansicht" (US-QS-19); it goes into the bar below `lg`. */
   action?: ReactNode;
   /** Up to two trailing actions of a list page: "+" and "Mehr" (SG-HEAD-05, US-WUN-03); they replace `action`. */
   actions?: PageActions;
@@ -41,8 +41,8 @@ export function SammlungHeader<V extends string>(props: {
   useTitleClearance(row);
   return (
     <>
-      {/* From `md` only the title row sticks (owner decision, round 8: the title stays, the controls scroll). The row is a direct child
-          of the column that holds the list, so it sticks for the whole list (SG-LIST-02). Below `md` the row is in the top bar and
+      {/* From `lg` only the title row sticks (owner decision, round 8: the title stays, the controls scroll). The row is a direct child
+          of the column that holds the list, so it sticks for the whole list (SG-LIST-02). Below `lg` the row is in the top bar and
           this wrapper is empty, so it adds no space there. The room under the text is padding, not a margin: the surface of the
           stuck row covers it, so no row of the list shows in the gap (issue 2797); the group headings of the list stick below
           the row by its height (`useTitleClearance`). The row lies one layer above those headings (`z-20`, they are `z-10`): it is a
@@ -50,7 +50,7 @@ export function SammlungHeader<V extends string>(props: {
       <div
         ref={row}
         data-title-row=""
-        className="md:sticky md:top-0 md:z-20 md:bg-background md:pb-1.5"
+        className="lg:sticky lg:top-0 lg:z-20 lg:bg-background lg:pb-1.5"
       >
         <PageHeader
           large
