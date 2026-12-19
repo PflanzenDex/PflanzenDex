@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 describe("US-QS-32 · SG-HEAD-01 Heute shows its large title", () => {
-  it('US-QS-32 · SG-HEAD-01 below md the title "Heute" is the large title in the content and the one h1, the bar holds its place, and the brand is not shown', async () => {
+  it('US-QS-32 · SG-HEAD-01 below lg the title "Heute" is the large title in the content and the one h1, the bar holds its place, and the brand is not shown', async () => {
     // The data never arrives: the title stands before it, as the page's header is outside the load frame.
     vi.stubGlobal(
       "fetch",

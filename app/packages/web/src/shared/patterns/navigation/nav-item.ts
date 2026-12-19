@@ -79,11 +79,11 @@ export const BRAND_HREF = "/today";
 
 /**
  * The classes of the shell's bars and of their rows (issue 2230): the top bar, the bottom bar, the row of a page's title in
- * the bar (`barRow`, `barTitle`) and in the content (`contentRow`), the brand and the words under the icons (`barWords`).
+ * the bar (`barRow`, `barTitle`) and in the content (`contentRow`) and the words under the icons (`barWords`).
  * The shell and the start frame use these strings, so the start draws the bars at the height the page's bars have.
- */
+ * The top bar stands below `lg`, as the bottom bar does (US-QS-32). */
 export const topBar =
-  "top-0 z-40 flex items-center gap-4 border-b border-border bg-card px-4 pt-[env(safe-area-inset-top)] tall-window:sticky md:hidden " +
+  "top-0 z-40 flex items-center gap-4 border-b border-border bg-card px-4 pt-[env(safe-area-inset-top)] tall-window:sticky lg:hidden " +
   // While a large title shows under the bar (`data-large="true"` on the bar title), the bar is the page itself: no hairline, no
   // card fill; the hairline and the fill come when the title moves into the bar (SG-HEAD-01).
   "has-[[data-bar-title][data-large=true]]:border-transparent has-[[data-bar-title][data-large=true]]:bg-background";
@@ -93,14 +93,12 @@ export const topBar =
  */
 export const bottomBar =
   "inset-x-0 bottom-0 z-40 flex items-stretch gap-[2px] border-t border-border bg-card px-[4px] pb-[env(safe-area-inset-bottom)] tall-window:fixed lg:hidden";
-export const brandLink =
-  "flex min-h-[44px] items-center text-base font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 export const barRow = "flex min-h-[44px] w-full min-w-0 flex-wrap items-center gap-2";
 /** The title in the bar: Headline, 17 px semibold (SG-TYPE-02). */
 export const barTitle = "min-w-0 flex-1 break-words text-base font-semibold";
 export const contentRow = "flex min-w-0 flex-wrap items-center gap-2";
-/** From `md` (no top bar) the head of a page stays on top (SG-LIST-02); `z-20`: above the sticky group headings (`z-10`), so its menus show. */
-export const stickyHead = "md:sticky md:top-0 md:z-20 md:bg-background";
+/** From `lg` (no top bar) the head of a page stays on top (SG-LIST-02); `z-20`: above the sticky group headings (`z-10`), so its menus show. */
+export const stickyHead = "lg:sticky lg:top-0 lg:z-20 lg:bg-background";
 /**
  * The words under an icon (SG-NAV-07, issue 2245): whole words that wrap at spaces to at most two lines and never break
  * inside a word (`hyphens-manual` and the default break, no syllables). A word wider than its slot shrinks: the font size is

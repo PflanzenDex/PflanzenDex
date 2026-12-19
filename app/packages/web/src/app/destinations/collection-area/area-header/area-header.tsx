@@ -28,7 +28,7 @@ const SHORTCUT_OF_VIEW: Partial<Record<SammlungView, ShortcutId>> = {
 
 /**
  * The title area of the Sammlung: the switch and, beside the heading, the menu "Ansicht" that arranges the plants or the
- * species (SG-HEAD-05, issue 1096, US-QS-32: in the top bar below `md`). Geräte has nothing to arrange, so it has no
+ * species (SG-HEAD-05, issue 1096, US-QS-32: in the top bar below `lg`). Geräte has nothing to arrange, so it has no
  * action: no invisible stand-in keeps an empty row (F-0112). The plants hand in their "+" and the wishlist its two trailing
  * actions, "+" and "Mehr" (`actions`, SG-HEAD-05, US-WUN-03), once their list is there; the plants' "+" stands before "Ansicht".
  */

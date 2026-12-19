@@ -20,7 +20,7 @@ export function DeckSkeleton({ label }: { label: string }) {
 
 /**
  * The route's fallback of "Passende Angebote" until its chunk is there (issue 1727): the page's header (the title as the one
- * h1 in the top bar below md, with its way back, US-QS-32), so the title does not move when the page arrives. The intro is
+ * h1 in the top bar below lg, with its way back, US-QS-32), so the title does not move when the page arrives. The intro is
  * the page's own text, and the deck waits for the delay (DS-57). The page is not framed in the content column, so the
  * fallback is not either.
  */

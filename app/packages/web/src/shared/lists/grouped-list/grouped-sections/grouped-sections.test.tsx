@@ -289,7 +289,7 @@ describe("US-QS-15 · SG-LIST-06 the headings are sticky, one at a time, on an o
     const wrapper = document.querySelector("[data-sticky]") as HTMLElement;
     // 3 x 120 = 360 of 400 px: the heading may stick.
     expect(wrapper.getAttribute("data-sticky")).toBe("on");
-    // The title row (`--title-clearance`, from md) is 60 px of the window: 3 x 120 of 340 px is too much.
+    // The title row (`--title-clearance`, from lg) is 60 px of the window: 3 x 120 of 340 px is too much.
     document.documentElement.style.setProperty("--title-clearance", "60px");
     act(() => observers.forEach((callback) => callback()));
     expect(wrapper.getAttribute("data-sticky")).toBe("off");

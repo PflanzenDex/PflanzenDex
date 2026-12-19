@@ -35,7 +35,7 @@ function ActionBlock({ className }: { className: string }) {
 
 /**
  * The route's fallback of "Freunde Tausch" until its chunk is there (issue 1727): the page's header (the title as the one h1
- * in the top bar below md, with its way back and the offer action, US-QS-32), so the title does not move when the page
+ * in the top bar below lg, with its way back and the offer action, US-QS-32), so the title does not move when the page
  * arrives. The link to the matching offers and the privacy line are the page's own (the line shows from the medium width, as
  * on the page), and the list waits for the delay (DS-57). The route shows the list's shape, not a part's.
  */

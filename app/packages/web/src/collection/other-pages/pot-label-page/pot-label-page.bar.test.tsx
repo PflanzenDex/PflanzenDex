@@ -68,7 +68,7 @@ const label = (id: string) =>
   );
 
 describe("US-QS-32 · SG-HEAD-01 the pot label puts its title into the top bar", () => {
-  it('US-QS-32 below md a label without a plant has the one h1 "Etikett" in the bar, and the state\'s title is a section', async () => {
+  it('US-QS-32 below lg a label without a plant has the one h1 "Etikett" in the bar, and the state\'s title is a section', async () => {
     serve(notFound);
     label("unbekannt");
     await screen.findByRole("heading", { level: 2, name: "Etikett ohne Pflanze" });

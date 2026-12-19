@@ -1,33 +1,29 @@
 import { render, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
-import { Link, MemoryRouter } from "react-router";
+import { MemoryRouter } from "react-router";
 import { expect } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
-import { BRAND_HREF, DISPLAY_NAME, brandLink, topBar } from "../../nav-item";
+import { topBar } from "../../nav-item";
 import { BRAND_LINK_LABEL } from "../../navigation/navigation";
 import { AppBarSlotProvider, useAppBarSlot } from "./app-bar-slot";
 
-/** The top bar of the shell, as `GlobalHeader` draws it: the brand while no page claims the bar, and the slot a header goes into. */
+/** The top bar of the shell, as `GlobalHeader` draws it: only the slot a header goes into, empty while no page claims it (SG-HEAD-02). */
 function TopBar() {
   const bar = useAppBarSlot();
   return (
     <header className={topBar}>
-      {bar?.claimed ? null : (
-        <Link to={BRAND_HREF} aria-label={BRAND_LINK_LABEL} className={brandLink}>
-          {DISPLAY_NAME}
-        </Link>
-      )}
       <div data-app-bar-slot="" ref={bar?.setElement} />
     </header>
   );
 }
 
 /**
- * Renders `page` on a phone (below `md`) in a shell with a top bar, at `entry` (US-QS-32, SG-HEAD-01): a header of the page
- * goes into the bar, as it does in the app. A test of one page calls `expectTitleInBar` after it.
+ * Renders `page` on a phone (below `lg`) in a shell with a top bar, at `entry` (US-QS-32, SG-HEAD-01): a header of the page
+ * goes into the bar, as it does in the app. `width` is the window's width, 360 px by default; the bar stands up to 1023 px.
+ * A test of one page calls `expectTitleInBar` after it.
  */
-export function renderInTopBar(page: ReactElement, entry = "/") {
-  setViewportWidth(360);
+export function renderInTopBar(page: ReactElement, entry = "/", width = 360) {
+  setViewportWidth(width);
   return render(
     <MemoryRouter initialEntries={[entry]}>
       <AppBarSlotProvider>
@@ -39,7 +35,7 @@ export function renderInTopBar(page: ReactElement, entry = "/") {
 }
 
 /**
- * SG-HEAD-01 and SG-HEAD-02: below `md` the page has exactly one h1, it is the title the page names, it stands in the top bar,
+ * SG-HEAD-01 and SG-HEAD-02: below `lg` the page has exactly one h1, it is the title the page names, it stands in the top bar,
  * and the brand is not shown there. A sub-page names the target of its back control (`back`, SG-HEAD-04).
  */
 export function expectTitleInBar(title: string | RegExp, back?: string): void {
@@ -60,7 +56,7 @@ export function expectTitleInBar(title: string | RegExp, back?: string): void {
 }
 
 /**
- * SG-HEAD-01 for the start page of a tab, below `md`: the page has exactly one h1, the title it names, it is the large title
+ * SG-HEAD-01 for the start page of a tab, below `lg`: the page has exactly one h1, the title it names, it is the large title
  * (Large Title, bold) in the content and not in the bar; the bar holds the title's hidden copy for the moment the content
  * scrolls, and the brand is not shown there.
  */

@@ -82,7 +82,7 @@ export const VALUE_ROW = "@container";
 /**
  * The heading of a group that stays at the top of its scroll region while the group passes (SG-LIST-06): an opaque surface, so
  * the rows do not show through, and a rest position under the next group's heading. `group-data-[sticky=off]/sections` is the
- * region's switch (`useStickyFit`). On a page the heading sticks below the top bar (SG-LIST-02) and, from `md`, below the
+ * region's switch (`useStickyFit`). On a page the heading sticks below the top bar (SG-LIST-02) and, from `lg`, below the
  * sticky title row (issue 2797): the shell writes both heights (`--header-clearance`, `--title-clearance`), 0 where there is none.
  */
 export const STICKY = "sticky z-10 py-1 group-data-[sticky=off]/sections:static";

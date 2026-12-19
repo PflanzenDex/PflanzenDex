@@ -16,7 +16,7 @@ afterEach(cleanup);
 const distribution = { zones: [], thinnest: [], hint: null } as unknown as Distribution;
 
 describe("US-QS-32 · SG-HEAD-01 the plants screen on its own puts its title into the top bar", () => {
-  it('US-QS-32 below md without a host the title "Sammlung" is the one h1, in the bar, and the brand waits', () => {
+  it('US-QS-32 below lg without a host the title "Sammlung" is the one h1, in the bar, and no brand is shown', () => {
     renderInTopBar(
       <PlantsScreen
         cards={[]}

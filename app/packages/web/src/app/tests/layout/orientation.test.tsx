@@ -91,12 +91,12 @@ describe("US-QS-09 · every view has a unique German title (2.4.2)", () => {
 
 describe("US-QS-09 · every view has one main heading and the regions (1.3.1, 2.4.6)", () => {
   it.each(VIEWS)(
-    "US-QS-09 the view %s has exactly one h1, in main or in the top bar below md (US-QS-32), plus header and navigation",
+    "US-QS-09 the view %s has exactly one h1, in main or in the top bar below lg (US-QS-32), plus header and navigation",
     async (_view, path) => {
       renderAt(path);
       const main = screen.getByRole("main");
       // The skeleton shows only after its delay (US-QS-14, DS-57, issue 1697), so the page has settled when it has its one
-      // h1 and no status: waiting for "no status" alone would pass before the delay has run. A page header below md sits
+      // h1 and no status: waiting for "no status" alone would pass before the delay has run. A page header below lg sits
       // in the top bar (SG-HEAD-01), so the one h1 is counted over the whole page.
       await waitFor(
         () => {

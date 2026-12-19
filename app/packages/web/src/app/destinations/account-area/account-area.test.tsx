@@ -107,12 +107,11 @@ function fakeServer(status = 200, calmMode = false) {
   return puts;
 }
 
-/** The top bar of the shell in miniature: the brand until a page claims it, then the page's header (GlobalHeader). */
+/** The top bar of the shell in miniature: empty until a page claims it, then the page's header (GlobalHeader). */
 function TestBar() {
   const bar = useAppBarSlot();
   return (
     <header>
-      {bar?.claimed ? null : <span>Marke</span>}
       <div data-app-bar-slot="" ref={bar?.setElement} />
     </header>
   );
@@ -598,7 +597,6 @@ describe("US-QS-14 · US-QS-17 Konto has exactly one h1 on every width", () => {
     const bar = container.querySelector("[data-app-bar-slot]") as HTMLElement;
     await within(bar).findByRole("heading", { level: 1, name: "Einstellungen" });
     expect(within(bar).getByRole("link", { name: "Zurück zu Konto" })).toBeTruthy();
-    expect(screen.queryByText("Marke")).toBeNull();
     expect(container.querySelector("main h1")).toBeNull();
     expect(headings1()).toEqual(["Einstellungen"]);
   });
@@ -635,7 +633,6 @@ describe("US-QS-14 · US-QS-17 Konto has exactly one h1 on every width", () => {
       const bar = container.querySelector("[data-app-bar-slot]") as HTMLElement;
       await within(bar).findByRole("heading", { level: 1, name: title });
       expect(within(bar).getByRole("link", { name: "Zurück zu Konto" })).toBeTruthy();
-      expect(screen.queryByText("Marke")).toBeNull();
       expect(container.querySelector("main h1")).toBeNull();
       expect(headings1()).toEqual([title]);
     },
@@ -668,7 +665,6 @@ describe("US-QS-14 · US-QS-17 Konto has exactly one h1 on every width", () => {
     const bar = container.querySelector("[data-app-bar-slot]") as HTMLElement;
     expect(bar.querySelector("h1")).toBeNull();
     expect(bar.querySelector("[data-bar-title]")?.textContent).toBe("Konto");
-    expect(screen.queryByText("Marke")).toBeNull();
     expect(headings1()).toEqual(["Konto"]);
   });
 

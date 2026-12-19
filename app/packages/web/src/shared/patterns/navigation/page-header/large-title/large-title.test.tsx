@@ -73,7 +73,7 @@ afterEach(() => {
 });
 
 describe("US-QS-32 · SG-HEAD-01 the large title of the start page of a tab", () => {
-  it("US-QS-32 · SG-HEAD-01 below md the large title is the page's one h1 in the content, Large Title 34 px bold, and the bar holds no h1", () => {
+  it("US-QS-32 · SG-HEAD-01 below lg the large title is the page's one h1 in the content, Large Title 34 px bold, and the bar holds no h1", () => {
     const { container } = render(shell(<PageHeader large title="Sammlung" />));
     const h1 = within(container.querySelector("main") as HTMLElement).getByRole("heading", {
       level: 1,
@@ -182,7 +182,33 @@ describe("US-QS-32 · SG-HEAD-01 the large title of the start page of a tab", ()
     expect(container.querySelector("a")?.getAttribute("href")).toBe("/");
   });
 
-  it("US-QS-32 · SG-HEAD-01 · SG-LIST-02 from md there is no bar: the large title and the actions stand in the content row, which stays at the top like the head of any page", () => {
+  it.each([768, 1023])(
+    "US-QS-32 · SG-HEAD-01 at %i px (md to below lg) the large title is the one h1 in the content and the bar holds its hidden copy and the actions, as below md",
+    (width) => {
+      setViewportWidth(width);
+      const { container } = render(
+        shell(
+          <PageHeader
+            large
+            title="Sammlung"
+            actions={[
+              <button key="add" type="button">
+                Pflanze anlegen
+              </button>,
+            ]}
+          />,
+        ),
+      );
+      const h1 = screen.getByRole("heading", { level: 1, name: "Sammlung" });
+      expect(container.querySelector("main")?.contains(h1)).toBe(true);
+      expect(bar(container).contains(h1)).toBe(false);
+      expect(bar(container).querySelector("[data-bar-title]")?.textContent).toBe("Sammlung");
+      expect(within(bar(container)).getByRole("button", { name: "Pflanze anlegen" })).toBeTruthy();
+      expect(container.querySelector("main [data-large-title]")?.className).not.toContain("sticky");
+    },
+  );
+
+  it("US-QS-32 · SG-HEAD-01 · SG-LIST-02 from lg there is no bar: the large title and the actions stand in the content row, which stays at the top like the head of any page", () => {
     setViewportWidth(1024);
     const { container } = render(
       shell(
@@ -200,7 +226,8 @@ describe("US-QS-32 · SG-HEAD-01 the large title of the start page of a tab", ()
     const row = container.querySelector("main [data-large-title]") as HTMLElement;
     expect(within(row).getByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
     expect(within(row).getByRole("button", { name: "Pflanze anlegen" })).toBeTruthy();
-    expect(row.className).toContain("md:sticky");
+    expect(row.className).toContain("lg:sticky");
+    expect(row.className).not.toContain("md:sticky");
     expect(bar(container).childElementCount).toBe(0);
   });
 
@@ -336,7 +363,17 @@ describe("US-QS-32 · SG-HEAD-01 the large title of a loading page (PageTitle)",
     expect(container.querySelector("main h1")).toBeNull();
   });
 
-  it("US-QS-32 from md the loading title of a tab start page is the large title in the content", () => {
+  it.each([768, 1023])(
+    "US-QS-32 at %i px (md to below lg) the loading title of a tab start page is the large title in the content, and the bar holds its place",
+    (width) => {
+      setViewportWidth(width);
+      const { container } = render(shell(<PageTitle large title="Heute" />));
+      expect(container.querySelector("main h1")?.className).toContain("text-large-title");
+      expect(barTitle(container).getAttribute("data-large")).toBe("true");
+    },
+  );
+
+  it("US-QS-32 from lg the loading title of a tab start page is the large title in the content", () => {
     setViewportWidth(1024);
     const { container } = render(shell(<PageTitle large title="Heute" />));
     expect(container.querySelector("main h1")?.className).toContain("text-large-title");
