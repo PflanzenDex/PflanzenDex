@@ -16,15 +16,15 @@ const t = texts(table);
 const NEEDS_PER_PART = 2;
 
 /**
- * One need as a row (US-QS-32, SG-TOUCH-02). The title is the core's next action, so the title says the step; the target
- * is where that step is done, and a row whose step happens outside the app (buying) is plain text with no chevron. The
- * reason and its source are the one meta line.
+ * One need as a flat row (US-QS-32, F-0153, SG-TOUCH-02): the step is the title, the cause the one meta line, a chevron shows
+ * that the whole row is its target. The step is done where the target points: the record of the device (a consumable to buy,
+ * a defective device), or the form "Neues Gerät" with the type Lampe and the zone filled in. No source line: the source stays in
+ * the data for the AI client and the recommendations.
  */
 function NeedRow(props: { need: Need; fill: (prefill: EquipmentFill, from: HTMLElement) => void }) {
   const { need } = props;
-  const meta = t("needs.meta", { reason: need.reason, source: need.source });
   const target = need.target;
-  if (target?.kind === "device")
+  if (target.kind === "device")
     // The needs are a layer: the link to the page of the device replaces the layer's entry, so Back lands on the equipment (SG-NAV-05).
     return (
       <GroupedRow
@@ -32,28 +32,28 @@ function NeedRow(props: { need: Need; fill: (prefill: EquipmentFill, from: HTMLE
         to={deviceAddress(target.id)}
         linkState={pushedState()}
         replace
-        title={need.nextAction}
-        meta={meta}
+        title={need.title}
+        meta={need.cause}
       />
     );
-  if (target?.kind === "zone")
-    return (
-      <GroupedRow
-        bare
-        haspopup="dialog"
-        onClick={(event) => props.fill(kindFill("Lamp", target.zoneId), event.currentTarget)}
-        title={need.nextAction}
-        meta={meta}
-      />
-    );
-  return <GroupedRow bare title={need.nextAction} meta={meta} />;
+  return (
+    <GroupedRow
+      bare
+      haspopup="dialog"
+      onClick={(event) => props.fill(kindFill("Lamp", target.zoneId), event.currentTarget)}
+      title={need.title}
+      meta={need.cause}
+    />
+  );
 }
 
 /**
- * "Fehlt / Nachkaufen" (US-EQU-07): what is missing, one flat row per item, titled by the step and opening the place where
- * the step is done (US-QS-32). Derived, no urgency and no prices (P-08), and no advertising: recommendations are a separate,
- * later story. When nothing is missing the block says so; with no device recorded it says that the need is unknown, never
- * "nothing is missing", and offers "Gerät erfassen" (US-QS-32, issue 1911, P-08, P-09).
+ * What is missing (US-EQU-07): one flat row per item, titled by the step and opening the place where the step is done
+ * (US-QS-32, F-0153). The sheet's own title says what the list is, so the list has no visible heading of its own; the section
+ * and the list carry the name for assistive technology. Derived, no urgency and no prices (P-08), and no advertising:
+ * recommendations are a section of their own below, only when there is one. When nothing is missing the block says so; with
+ * no device recorded it says that the need is unknown, never "nothing is missing", and offers "Gerät erfassen" (US-QS-32,
+ * issue 1911, P-08, P-09).
  */
 export function NeedsView(props: {
   needs: readonly Need[];
@@ -63,12 +63,9 @@ export function NeedsView(props: {
 }) {
   const { needs } = props;
   return (
-    // No min-h-0: a section that may shrink below its content lets the rows fall under the recommendations at 200 % text
-    // (issue 2272).
-    <section aria-labelledby="equipment-needs-title" className="flex min-w-0 flex-1 flex-col gap-3">
-      <h2 id="equipment-needs-title" className="text-base font-semibold">
-        {t("needs.title")}
-      </h2>
+    // No min-h-0 and no flex-1: the section is as high as its content, so the layer scrolls as a whole and the rows never fall
+    // under the recommendations at 200 % text (issues 2272, 1940, F-0144).
+    <section aria-label={t("needs.title")} className="flex min-w-0 flex-col gap-3">
       {needs.length === 0 && props.unknown ? (
         <EmptySection
           text={t("needs.unknown")}

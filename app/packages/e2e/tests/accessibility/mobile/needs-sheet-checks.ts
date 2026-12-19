@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "../../../support/fixtures";
+import { NEEDS, RECOMMENDATIONS } from "./needs-sheet-fixtures";
 
 // The checks of the "Bedarf" sheet at 200 % text (US-QS-32, issues 2272, 2280 and 2535), used by needs-sheet.spec.ts. The needs
 // come from a fixture of the route `/equipment/needs`: the layout depends on the needs and their texts only, so it is the same
@@ -8,42 +9,6 @@ import { expect } from "../../../support/fixtures";
 const API = `http://localhost:${process.env["E2E_API_PORT"] ?? "3000"}`;
 const WEB = `http://localhost:${process.env["E2E_WEB_PORT"] ?? "5173"}`;
 export const SHEET = "/collection?view=equipment&sheet=needs";
-
-/** Four needs with the texts the app shows: two to three lines per row at 200 % text, so the list is longer than its layer. */
-const NEEDS = [
-  {
-    id: "supply:soil",
-    kind: "supply_low",
-    reason: "„Erde“ wird knapp.",
-    source: "Vorrat unter Geräte",
-    nextAction: "Kaufe Nachschub und stelle den Vorrat danach wieder auf „Vorhanden“.",
-    target: null,
-  },
-  {
-    id: "replace:lamp-7",
-    kind: "no_replacement",
-    reason: "„Lampe Süd“ ist defekt und kein anderes aktives Gerät übernimmt.",
-    source: "Zustand unter Geräte",
-    nextAction: "Repariere das Gerät, erfasse ein Ersatzgerät oder wünsche dir eines.",
-    target: { kind: "device", id: "lamp-7" },
-  },
-  {
-    id: "zone:zone-3",
-    kind: "zone_without_lamp",
-    reason: "Die Lichtzone Zone 3 hat 14 Pflanzen, aber keine aktive Lampe.",
-    source: "Pflanzen je Lichtzone",
-    nextAction: "Ordne dieser Zone eine aktive Lampe zu oder erfasse eine neue Lampe.",
-    target: { kind: "zone", zoneId: "zone-3" },
-  },
-  {
-    id: "supply:water",
-    kind: "supply_low",
-    reason: "„Dünger flüssig“ ist leer.",
-    source: "Vorrat unter Geräte",
-    nextAction: "Kaufe Nachschub und stelle den Vorrat danach wieder auf „Vorhanden“.",
-    target: null,
-  },
-];
 
 /** 200 % text, set before the page loads (`addInitScript`), as the browser's own text size is: the first layout already uses it. */
 export async function textAt200(page: Page): Promise<void> {
@@ -77,20 +42,24 @@ async function hitsItself(target: Locator): Promise<boolean> {
   });
 }
 
-/** The needs come from the fixture of `/equipment/needs`; every other read and every write goes to the real API (as before). */
+/** The needs and the recommendations come from the fixture of their routes; every other read and every write goes to the real API (as before). */
 export async function routeNeeds(page: Page): Promise<void> {
-  await page.route(
-    (url) => url.href === `${API}/equipment/needs`,
-    (route) => {
-      if (route.request().method() !== "GET") return route.continue();
-      return route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        headers: { "access-control-allow-origin": WEB },
-        body: JSON.stringify({ needs: NEEDS }),
-      });
-    },
-  );
+  for (const [path, body] of [
+    ["needs", { needs: NEEDS }],
+    ["recommendations", { recommendations: RECOMMENDATIONS }],
+  ] as const)
+    await page.route(
+      (url) => url.href === `${API}/equipment/${path}`,
+      (route) => {
+        if (route.request().method() !== "GET") return route.continue();
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          headers: { "access-control-allow-origin": WEB },
+          body: JSON.stringify(body),
+        });
+      },
+    );
 }
 
 /**
@@ -123,6 +92,10 @@ export async function expectRowsAndRecommendationsApart(page: Page, size: string
   await expect(
     page.getByRole("status").filter({ hasText: /^Seite \d+ von \d+$/ }),
     `${size}: a list in a layer has no page number`,
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Fehlt / Nachkaufen" }),
+    `${size}: the sheet has no second heading beside its title (F-0153)`,
   ).toHaveCount(0);
   const count = await rows.count();
   // The list scrolls inside its layer: its rows may stand above or below the window, so the least bound must not be 0.

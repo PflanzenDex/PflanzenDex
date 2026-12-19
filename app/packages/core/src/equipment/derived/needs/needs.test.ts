@@ -76,17 +76,74 @@ describe("US-EQU-07 what is missing, derived from own data", () => {
     }
   });
 
-  it("US-QS-32 each need names where its step is done: a device, a light zone, or nothing in the app for buying", async () => {
+  it("US-QS-32 each need names where its step is done: a device record or the form of a new lamp for a zone (F-0153)", async () => {
     const s = setUp({ stock: { [Z2]: 4 }, wishZones: [Z3] });
     const soil = await s.add("Substrate", "Erde");
     await s.run(equipmentSetSupply({ equipment: s.equipment }), { id: soil, supply: "low" });
     const timer = await s.add("Timer", "Timer A");
     await s.run(equipmentSetStatus({ equipment: s.equipment }), { id: timer, status: "defective" });
     const targets = new Map((await s.needs()).map((n) => [n.id, n.target]));
-    expect(targets.get(`supply:${soil}`)).toBeNull();
+    expect(targets.get(`supply:${soil}`)).toEqual({ kind: "device", id: soil });
     expect(targets.get(`replace:${timer}`)).toEqual({ kind: "device", id: timer });
     expect(targets.get(`zone:${Z2}`)).toEqual({ kind: "zone", zoneId: Z2 });
-    expect(targets.get(`wish-zone:${Z3}`)).toEqual({ kind: "zone", zoneId: Z3 });
+    expect(targets.get(`zone:${Z3}`)).toEqual({ kind: "zone", zoneId: Z3 });
+  });
+
+  it("US-QS-32 F-0153 every need carries the step as its title and the cause as one short line, the source is not part of them", async () => {
+    const s = setUp({ stock: { [Z2]: 14 }, wishZones: [Z2, Z2, Z3] });
+    const soil = await s.add("Substrate", "Aroid-Mix");
+    await s.run(equipmentSetSupply({ equipment: s.equipment }), { id: soil, supply: "low" });
+    const feed = await s.add("Fertilizer", "Dünger");
+    await s.run(equipmentSetSupply({ equipment: s.equipment }), { id: feed, supply: "empty" });
+    const lamp = await s.add("Lamp", "Stecklingslampe 15 W", { lightZoneId: Z3 });
+    await s.run(equipmentSetStatus({ equipment: s.equipment }), { id: lamp, status: "defective" });
+    const byId = new Map((await s.needs()).map((n) => [n.id, n]));
+    expect(byId.get(`supply:${soil}`)).toMatchObject({
+      title: "Aroid-Mix nachkaufen",
+      cause: "wird knapp",
+    });
+    expect(byId.get(`supply:${feed}`)).toMatchObject({
+      title: "Dünger nachkaufen",
+      cause: "ist leer",
+    });
+    expect(byId.get(`zone:${Z2}`)).toMatchObject({
+      title: "Lampe für Zone 2 erfassen",
+      cause: "14 Pflanzen und 2 Wünsche ohne aktive Lampe",
+    });
+    expect(byId.get(`replace:${lamp}`)).toMatchObject({
+      title: "Stecklingslampe 15 W ersetzen",
+      cause: "defekt",
+    });
+    for (const n of byId.values()) {
+      expect(n.title).not.toMatch(/Quelle|[.„“]/);
+      expect(n.cause).not.toMatch(/Quelle|[.„“]/);
+    }
+  });
+
+  it("US-QS-32 F-0153 a zone with plants and wishes is one need, not two", async () => {
+    const s = setUp({ stock: { [Z2]: 1 }, wishZones: [Z2] });
+    const list = await s.needs();
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({
+      id: `zone:${Z2}`,
+      kind: "zone_without_lamp",
+      cause: "1 Pflanze und 1 Wunsch ohne aktive Lampe",
+    });
+    expect(list[0]?.reason).toContain("1 Pflanze");
+    expect(list[0]?.reason).toContain("1 Wunsch");
+  });
+
+  it("US-QS-32 F-0153 a zone with plants only and a zone with wishes only each say what they have", async () => {
+    const s = setUp({ stock: { [Z2]: 4 }, wishZones: [Z3, Z3] });
+    const byId = new Map((await s.needs()).map((n) => [n.id, n]));
+    expect(byId.get(`zone:${Z2}`)).toMatchObject({
+      kind: "zone_without_lamp",
+      cause: "4 Pflanzen ohne aktive Lampe",
+    });
+    expect(byId.get(`zone:${Z3}`)).toMatchObject({
+      kind: "wish_without_lamp",
+      cause: "2 Wünsche ohne aktive Lampe",
+    });
   });
 
   it("US-EQU-07 a zone with specimens but no active lamp is listed; without specimens it is not", async () => {
@@ -100,7 +157,7 @@ describe("US-EQU-07 what is missing, derived from own data", () => {
     const s = setUp({ wishZones: [Z3, Z3, null] });
     expect(await s.needs()).toMatchObject([
       {
-        id: `wish-zone:${Z3}`,
+        id: `zone:${Z3}`,
         kind: "wish_without_lamp",
         reason: expect.stringContaining("2 Wünsche"),
       },

@@ -4,15 +4,22 @@ const TEXT_FIELD =
 // the layer: they never count as the first control, nor does anything in the top bar (`data-top-bar`, US-QS-32).
 const CONTROL = `${TEXT_FIELD}, button:not([disabled]):not([data-close]):not([data-sheet-chrome]), a[href], [tabindex]:not([tabindex='-1']):not([data-sheet-chrome])`;
 
+/** A control inside a disclosure that is closed cannot take the focus: it is not the first control of the layer (issue 1939). */
+const folded = (el: HTMLElement): boolean => {
+  const details = el.closest("details:not([open])");
+  return details !== null && !el.closest("summary");
+};
+
 /**
  * The text field a layer starts with, when its first control is one; otherwise `null` (US-QS-15, issue 1104). The actions of
  * a form bar (`data-form-bar`, SG-SHEET-04) and the primary action of a layer are chrome like the close button: they never
- * count, wherever the bar stands (the top bar of the sheet, or after the last field of a page form).
+ * count, wherever the bar stands (the top bar of the sheet, or after the last field of a page form). A field inside a closed
+ * disclosure never counts either: the focus would fail and fall to the first row (issue 1939, SG-SHEET-07).
  */
 export function leadingTextField(layer: HTMLElement | null): HTMLElement | null {
   const first =
     Array.from(layer?.querySelectorAll<HTMLElement>(CONTROL) ?? []).find(
-      (el) => !el.closest("[data-form-bar], [data-top-bar]"),
+      (el) => !el.closest("[data-form-bar], [data-top-bar]") && !folded(el),
     ) ?? null;
   return first?.matches(TEXT_FIELD) ? first : null;
 }

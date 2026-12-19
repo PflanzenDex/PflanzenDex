@@ -437,6 +437,63 @@ describe("US-QS-15 · SG-LIST-06 a section of a long grouped list: sticky label,
     expect(heading.className).not.toContain("basis-");
   });
 
+  it("US-QS-32 · issue 1913 a secondary line stands under the heading, outside it: the heading stays the name, the line describes the section", () => {
+    render(
+      wrap(
+        <GroupedList label="Wohnzimmer" secondary="Zone 2 (Stecklingslicht) · 5 Pflanzen" level={3}>
+          {null}
+        </GroupedList>,
+      ),
+    );
+    const section = screen.getByRole("region", { name: "Wohnzimmer" });
+    const heading = screen.getByRole("heading", { name: "Wohnzimmer", level: 3 });
+    const line = screen.getByText("Zone 2 (Stecklingslicht) · 5 Pflanzen");
+    expect(heading.contains(line)).toBe(false);
+    expect(heading.textContent).toBe("Wohnzimmer");
+    // The line comes straight after the heading, is 14 px muted (SG-TYPE-02) and describes the section.
+    expect(heading.nextElementSibling).toBe(line);
+    expect(line.className).toContain("text-sm");
+    expect(line.className).toContain("text-muted-foreground");
+    expect(section.getAttribute("aria-describedby")).toBe(line.id);
+    expect(heading.className).toContain("text-base");
+    expect(heading.className).toContain("font-semibold");
+  });
+
+  it("US-QS-32 · issue 1913 a heading without a secondary line has no description", () => {
+    render(wrap(<GroupedList label="Konto">{null}</GroupedList>));
+    expect(screen.getByRole("region", { name: "Konto" }).hasAttribute("aria-describedby")).toBe(
+      false,
+    );
+  });
+
+  it("US-QS-32 · issue 1913 the secondary line goes with the heading into the sticky row and beside the action, which stays outside both", () => {
+    render(
+      wrap(
+        <GroupedList
+          label="Standort unbekannt"
+          secondary="3 Pflanzen"
+          sticky="page"
+          action={<button type="button">Standort setzen</button>}
+        >
+          {null}
+        </GroupedList>,
+      ),
+    );
+    const row = document.querySelector("[data-group-heading]");
+    const heading = screen.getByRole("heading", { name: "Standort unbekannt" });
+    const line = screen.getByText("3 Pflanzen");
+    const action = screen.getByRole("button", { name: "Standort setzen" });
+    expect(row?.className.split(/\s+/)).toEqual(expect.arrayContaining(["sticky", "flex-wrap"]));
+    // The heading and the line share one text box; the action is its sibling and keeps the trailing edge.
+    expect(heading.parentElement).toBe(line.parentElement);
+    expect(heading.parentElement?.parentElement).toBe(row);
+    expect(row?.contains(action)).toBe(true);
+    expect(heading.parentElement?.contains(action)).toBe(false);
+    expect(heading.parentElement?.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["min-w-0", "grow", "basis-32"]),
+    );
+  });
+
   it("US-QS-15 a free section brings its own list: the children are not wrapped in a group", () => {
     render(
       wrap(

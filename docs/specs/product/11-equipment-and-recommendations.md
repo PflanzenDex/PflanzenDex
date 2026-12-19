@@ -40,7 +40,7 @@ Decisions (assumption, decided by the PO): limits are starting values (name 80, 
 
 Acceptance criteria:
 
-- A lamp device belongs to exactly one light zone (selection, no text).
+- A lamp device belongs to exactly one light zone (selection, no text). Its row names this one zone and nothing else: there is no list of "other zones" a lamp lights (owner decision 2026-12-19, issue 1939).
 - The zone view shows per zone the assigned devices and their state (`active`, `defective`, `retired`).
 - Given a changed state of a device, when it is saved, then its row says the new state ("Zustand: Defekt") with "Rückgängig" for 8 s, which writes the previous state back, and the live region says it once (US-QS-32, SG-FEED-03, P-10).
 - Warning if a zone 2–4 has specimens but **no active lamp device** (P-10).
@@ -104,8 +104,11 @@ Acceptance criteria:
   3. Wish with a target zone without an active lamp device.
   4. Device `defective`/`retired` without replacement.
 - Every item says what to do (P-09), without invented urgency. Purely computed (NFR-04).
+- Given the needs, when the sheet "Bedarf" opens, then each item is one flat row: the step as its title ("Aroid-Mix nachkaufen", "Lampe für Zone 3 erfassen", "Stecklingslampe 15 W ersetzen"), one meta line with the cause ("wird knapp", "14 Pflanzen und 6 Wünsche ohne aktive Lampe", "defekt"), a chevron, and the whole row is the target: it opens the device (consumable, defective device) or the form "Neues Gerät" with the type Lampe and the zone preset (zone). The row shows no source line and the sheet no second heading (US-QS-32, F-0153).
+- Given a zone, when its plants and its wishes both lack an active lamp, then they make one row, not two. A zone with no lamp and no plant or wish is no item.
+- Given no recommendation exists, when the sheet opens, then it shows no section "Empfehlungen zu deinem Bedarf" (F-0154).
 
-Decisions (assumption, decided by the PO): the zone rule counts only zones 2 to 4 with specimens, as in US-EQU-02. A wish counts when its target zone has no active lamp, whether or not the zone holds specimens; wishes of one zone are one item. A defective or retired device has a replacement when another active device of the same type exists; for a lamp the replacement must serve the same zone. Items are listed by kind in the order above and carry no priority, urgency or price (P-08). The block also appears when nothing is missing and then says so. Showing the items in "Today" is open.
+Decisions (assumption, decided by the PO): the zone rule counts only zones 2 to 4 with specimens, as in US-EQU-02. A wish counts when its target zone has no active lamp, whether or not the zone holds specimens; the plants and the wishes of one zone are one item, whose cause counts both (owner decision 2026-12-19, issue 1940). The source stays in the data (reason, source and next action for the AI client and for recommendations) and is not shown in the row. A defective or retired device has a replacement when another active device of the same type exists; for a lamp the replacement must serve the same zone. Items are listed by kind in the order above and carry no priority, urgency or price (P-08). The block also appears when nothing is missing and then says so. Showing the items in "Today" is open.
 
 ### US-EQU-08 · Take over a purchase · 🟨 new
 

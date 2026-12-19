@@ -192,14 +192,19 @@ describe("US-QS-19 the plants can be grouped by care phase or by location", () =
     // No row of chips stands above the sections (SG-LIST-06, issue 2784): the sticky headings are the way through the list.
     expect(screen.queryByRole("group", { name: "Zum Standort springen" })).toBeNull();
     // Every place stands in the one list, in the order of the summary; no chooser hides one.
-    // The default text matcher turns the no-break space into a plain one, so the first heading is awaited by its place (SG-TYPE-07).
-    await screen.findByRole("heading", { level: 3, name: /^Flur · Lichtzone unbekannt/ });
+    await screen.findByRole("heading", { level: 3, name: "Flur" });
     // The heading level follows the page: the area's title is the h1 and "Pflanzen" its h2 (SG-HEAD-03), so the places are h3.
+    // The heading is the name of the place only (issue 1913, F-0123); the zone and the count stand on the line under it.
     const headings = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-    expect(headings).toEqual([
-      "Flur · Lichtzone unbekannt · 1\u00a0Pflanze",
-      "Wohnzimmer · Zone 2 · 2\u00a0Pflanzen",
-      "Standort unbekannt · 1\u00a0Pflanze",
+    expect(headings).toEqual(["Flur", "Wohnzimmer", "Standort unbekannt"]);
+    const facts = screen
+      .getAllByRole("region")
+      .filter((r) => r.hasAttribute("data-group-key"))
+      .map((r) => document.getElementById(r.getAttribute("aria-describedby") ?? "")?.textContent);
+    expect(facts).toEqual([
+      "Lichtzone unbekannt · 1\u00a0Pflanze",
+      "Zone 2 · 2\u00a0Pflanzen",
+      "1\u00a0Pflanze",
     ]);
     const sections = screen
       .getAllByRole("region")
@@ -244,13 +249,52 @@ describe("US-QS-19 the plants can be grouped by care phase or by location", () =
       (u) => seen.push(u),
     );
     renderAt("/collection?view=plants&group=location");
-    expect(await screen.findByRole("heading", { name: /^Wohnzimmer · Zone 2 · 120/ })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Wohnzimmer" })).toBeTruthy();
+    expect(screen.getByText(/^Zone 2 · 120/)).toBeTruthy();
     expect(screen.queryByRole("group", { name: "Zum Standort springen" })).toBeNull();
     expect(await screen.findAllByRole("list", { name: "Pflanzen" })).toHaveLength(2);
     expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
     const groupCalls = seen.filter((u) => u.pathname === "/specimens/cards");
     expect(groupCalls.some((u) => u.searchParams.get("location") === "Wohnzimmer")).toBe(true);
     expect(groupCalls.some((u) => u.searchParams.get("location") === "Flur")).toBe(true);
+  });
+
+  it("US-QS-32 · SG-STATE-02 · F-0124 · issue 1913 a location whose plants load shows rows in the shape of a plant row, and its list is aria-busy until they arrive", async () => {
+    const inner = globalThis.fetch;
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (url, init) => {
+        const u = new URL(String(url));
+        if (u.pathname === "/specimens/cards" && u.searchParams.get("location") === "Wohnzimmer")
+          await gate;
+        return inner(url, init);
+      }),
+    );
+    renderAt("/collection?view=plants&group=location");
+    const section = async (key: string) =>
+      (await screen.findAllByRole("region")).find(
+        (r) => r.getAttribute("data-group-key") === key,
+      ) as HTMLElement;
+    // The section that waits keeps its heading and its line; its list is busy and holds hidden rows of the plant row's height.
+    const waiting = await section("Wohnzimmer");
+    const list = await within(waiting).findByRole("list", { name: "Pflanzen" });
+    await waitFor(() => expect(list.getAttribute("aria-busy")).toBe("true"));
+    await waitFor(() =>
+      expect(list.querySelectorAll('li[aria-hidden="true"] [aria-hidden="true"]').length).toBe(2),
+    );
+    expect(list.querySelectorAll("a")).toHaveLength(0);
+    // The section next to it is not held back: its plant stands there while the other still loads.
+    const ready = await section("Flur");
+    expect(await within(ready).findAllByRole("link", { name: /^Pflanze 2/ })).toHaveLength(1);
+    expect(within(ready).getByRole("list", { name: "Pflanzen" }).hasAttribute("aria-busy")).toBe(
+      false,
+    );
+    release();
+    expect(await within(waiting).findAllByRole("link", { name: /^Pflanze [13]/ })).toHaveLength(2);
+    await waitFor(() => expect(list.hasAttribute("aria-busy")).toBe(false));
+    expect(list.querySelectorAll('li[aria-hidden="true"]')).toHaveLength(0);
   });
 
   it("US-QS-15 · US-QS-19 · US-PHA-01 · SG-LIST-06 grouped by care phase both phases stand in their fixed order; the empty one is a quiet line, not a control", async () => {

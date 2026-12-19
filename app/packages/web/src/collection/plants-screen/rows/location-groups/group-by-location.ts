@@ -8,17 +8,18 @@ const t = texts(table);
 const count = (n: number) => (n === 1 ? "1\u00a0Pflanze" : `${n}\u00a0Pflanzen`);
 
 /**
- * The heading of a group: the place, its zone and the number of plants (FR-BES-23: the full count of the server). The zone
- * is the one of the location, not of its first plant (US-QS-32, issue 1913). It reads "Lichtzone unbekannt" when it is `null`,
- * as on the plant row (owner answer Q08, P-08); `undefined` leaves the zone part out (the plants without a place have none).
- * The zone is one part of a line joined by " · ", so the cutting light reads with brackets (US-QS-32).
+ * The line under the name of a location: its zone and the number of plants (FR-BES-23: the full count of the server). The name
+ * of the place is the heading itself (issue 1913, F-0123). The zone is the one of the location, not of its first plant
+ * (US-QS-32). It reads "Lichtzone unbekannt" when it is `null`, as on the plant row (owner answer Q08, P-08); `undefined`
+ * leaves the zone part out (the plants without a place have none). The zone is one part of a line joined by " · ", so the
+ * cutting light reads with brackets (US-QS-32).
  */
-export function groupTitle(place: string, zone: string | null | undefined, n: number): string {
+export function groupFacts(zone: string | null | undefined, n: number): string {
   const zoneText =
     zone === undefined
       ? []
       : [zone === null ? t("zoneUnknown") : zoneLabel(zone, { inLine: true })];
-  return [place, ...zoneText, count(n)].join(" · ");
+  return [...zoneText, count(n)].join(" · ");
 }
 
 /** The place name of a group; the plants without a known place form "Standort unbekannt" (P-08, P-10). */

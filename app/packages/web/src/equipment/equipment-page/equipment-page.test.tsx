@@ -6,7 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FeaturesProvider } from "@/shared/data";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
-import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { setCoarsePointer, setViewportWidth } from "@/shared/testing/viewport-mock";
 import { plain } from "@/shared/testing/plain-text";
 import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
@@ -103,6 +103,7 @@ function fakeServer(
   post?: () => Promise<Response>,
   zones: unknown = NO_ZONES,
   light: unknown = NO_LIGHT,
+  recommendations: unknown[] = [],
 ) {
   let current = initial;
   const fetchFn = vi.fn<typeof fetch>(async (url, init) => {
@@ -116,7 +117,7 @@ function fakeServer(
     if (path === "/equipment/lamps") return response(200, light);
     if (path === "/equipment/sensors") return response(200, NO_SENSORS);
     if (path === "/equipment/needs") return response(200, { needs: [] });
-    if (path === "/equipment/recommendations") return response(200, { recommendations: [] });
+    if (path === "/equipment/recommendations") return response(200, { recommendations });
     if (path === "/equipment/wishes") return response(200, { open: [], bought: [], discarded: [] });
     if (path === "/equipment/sharing") return response(200, { shared: [] });
     if (path === "/equipment") return response(200, { equipment: current });
@@ -521,8 +522,8 @@ describe("US-EQU-01 equipment page", () => {
     answerAll(fetchFn, zones, NO_LIGHT);
     view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
     const user = userEvent.setup();
-    const list = await screen.findByRole("list", { name: "Lampen in Zone 2" });
-    await user.selectOptions(within(list).getByLabelText("Lichtzone"), "z3");
+    const section = await screen.findByRole("region", { name: /^Zone 2/ });
+    await user.selectOptions(within(section).getByLabelText("Lichtzone"), "z3");
     const post = await postsTo(fetchFn);
     expect(String(post[0])).toContain("/equipment/l1/zone");
     expect(JSON.parse(String(post[1]?.body))).toEqual({ lightZoneId: "z3" });
@@ -530,12 +531,34 @@ describe("US-EQU-01 equipment page", () => {
 });
 
 describe("US-EQU-10 recommendations on the equipment page", () => {
-  it("US-EQU-10 shows the block with its empty state while the switch is on", async () => {
-    fakeServer([]);
+  it("US-EQU-10 · F-0154 shows the section while the switch is on and a recommendation exists", async () => {
+    fakeServer([], undefined, NO_ZONES, NO_LIGHT, [
+      {
+        needId: "supply:1",
+        productId: "soil-1",
+        name: "Kakteenerde",
+        manufacturer: "Erdewerk",
+        reason: "„Erde“ wird knapp.",
+        label: "Empfehlung",
+        source: "https://example.org/erde",
+        retrievedOn: "2026-10-01",
+        price: null,
+        nextAction: "Vergleiche Kakteenerde.",
+      },
+    ]);
     view(<EquipmentPage api="http://api" token={token} />, "/?sheet=needs");
     expect(
       await screen.findByRole("heading", { name: "Empfehlungen zu deinem Bedarf" }),
     ).toBeTruthy();
+  });
+
+  it("US-EQU-10 · F-0154 shows no section while the switch is on and there is no recommendation", async () => {
+    fakeServer([]);
+    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=needs");
+    await screen.findByRole("dialog", { name: "Bedarf" });
+    await screen.findByText(/Der Bedarf ist unbekannt/);
+    expect(screen.queryByRole("heading", { name: "Empfehlungen zu deinem Bedarf" })).toBeNull();
+    expect(screen.queryByText(/Noch keine Empfehlung/)).toBeNull();
   });
 
   it("US-EQU-10 hides the block and does not ask the API while the switch is off", async () => {
@@ -905,6 +928,7 @@ describe("US-QS-22 the equipment fits one screen", () => {
 
 const NBSP = "\u00a0";
 const CUTTING = zone({ zoneId: "z1", name: "Zone 1 · Stecklingslicht", specimens: 0, lamps: [] });
+const CUTTING_WITH_LAMP = { ...CUTTING, lamps: [lampOf()] };
 
 describe("US-QS-32 zone names and a missing zone in equipment", () => {
   it("US-QS-32 a lamp row names its zone in brackets, a lamp without a zone reads 'Lichtzone fehlt'", async () => {
@@ -966,11 +990,15 @@ describe("US-QS-32 zone names and a missing zone in equipment", () => {
     expect(card.textContent).not.toContain("1500");
   });
 
-  it("US-QS-32 the lamp sheet reads '15 W · Zone 1 (Stecklingslicht)' with no break in the power, and 'Lichtzone fehlt' without a zone", async () => {
+  /** The sheet as the server sends it: a lamp in its zone, and a lamp without a zone that only the light view knows. */
+  const SHEET = () =>
     fakeServer(
       [],
       undefined,
-      { zones: [CUTTING], unassigned: [] },
+      {
+        zones: [CUTTING_WITH_LAMP],
+        unassigned: [lampOf({ id: "l2", name: "Lampe Keller" })],
+      },
       {
         limit: null,
         lamps: [
@@ -982,46 +1010,50 @@ describe("US-QS-32 zone names and a missing zone in equipment", () => {
         ],
       },
     );
+
+  it("US-QS-32 · issue 1939 the lamp sheet reads '15 W' under 'Zone 1 · Stecklingslicht' with no break in the power, and a lamp without a zone under 'Ohne Lichtzone'", async () => {
+    SHEET();
     view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
     const card = (await screen.findByText("Lampe Regal")).closest("details") as HTMLElement;
     expect(card.textContent).toContain(`15${NBSP}W`);
-    expect(plain(card.textContent)).toContain("15 W · Zone 1 (Stecklingslicht)");
+    expect(plain(card.querySelector("summary")?.textContent)).toBe("Lampe Regal15 W");
+    const zone1 = screen.getByRole("region", { name: /^Zone 1 · Stecklingslicht/ });
+    expect(within(zone1).getByText("Lampe Regal")).toBeTruthy();
     const keller = (await screen.findByText("Lampe Keller")).closest("details") as HTMLElement;
-    expect(keller.textContent).toContain(`20${NBSP}W`);
-    expect(plain(keller.textContent)).toContain("20 W · Lichtzone fehlt");
+    expect(plain(keller.querySelector("summary")?.textContent)).toBe("Lampe Keller20 W");
+    const loose = screen.getByRole("region", { name: "Ohne Lichtzone" });
+    expect(within(loose).getByText("Lampe Keller")).toBeTruthy();
+    expect(within(keller).getByRole("option", { name: "Lichtzone fehlt" })).toBeTruthy();
   });
 
-  it("US-QS-15 SG-TYPE-05 at 360 px the power and the zone of a lamp are one part each, in a span of their own beside the name (issue 2675)", async () => {
+  it("US-QS-15 SG-TYPE-05 at 360 px the count of a zone is two whole parts in its heading, the power of a lamp one text with a no-break space (issue 2675)", async () => {
     setViewportWidth(360);
-    fakeServer(
-      [],
-      undefined,
-      { zones: [CUTTING], unassigned: [] },
-      {
-        limit: null,
-        lamps: [
-          lightOf({
-            powerW: 15,
-            zone: { id: "z1", name: "Zone 1 · Stecklingslicht", luxCeiling: 1500 },
-          }),
-          lightOf({ id: "l2", name: "Lampe Keller", zone: null, powerW: null }),
-        ],
-      },
-    );
+    SHEET();
     view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
     const regal = (await screen.findByText("Lampe Regal")).closest("details") as HTMLElement;
-    const [first] = expectWholeParts(regal.querySelector("summary") as HTMLElement, [
-      "15 W ·",
-      "Zone 1 (Stecklingslicht)",
-    ]);
-    // The line is a span in the flex-wrap summary: the span is the flex item, its parts are inline boxes.
-    expect(first?.parentElement?.tagName).toBe("SPAN");
-    expect(first?.parentElement?.className).not.toMatch(/\bflex\b|\bgrid\b/);
+    const heading = screen.getByRole("heading", { level: 2, name: /^Zone 1 · Stecklingslicht/ });
+    expectWholeParts(heading, ["1 Lampe ·", "0 Pflanzen"]);
+    const power = regal.querySelector("summary [class*='text-muted-foreground']") as HTMLElement;
+    expect(power.textContent).toBe(`15${NBSP}W`);
+    expect(power.tagName).toBe("SPAN");
     const keller = (await screen.findByText("Lampe Keller")).closest("details") as HTMLElement;
-    expectWholeParts(keller.querySelector("summary") as HTMLElement, [
-      "unbekannt ·",
-      "Lichtzone fehlt",
-    ]);
+    expect(keller.querySelector("summary")?.textContent).toContain(`20${NBSP}W`);
+  });
+
+  it("US-QS-32 · SG-SHEET-07 · Q-106 the lamp sheet opens with its title focused and no lamp row framed, on a touch screen", async () => {
+    setCoarsePointer(true);
+    setViewportWidth(390);
+    try {
+      SHEET();
+      view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
+      const dialog = await screen.findByRole("dialog", { name: "Lampen und Zonen" });
+      await screen.findByText("Lampe Regal");
+      await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+      expect(document.activeElement?.textContent).toBe("Lampen und Zonen");
+      expect(document.activeElement?.closest("summary")).toBeNull();
+    } finally {
+      setCoarsePointer(false);
+    }
   });
 });
 

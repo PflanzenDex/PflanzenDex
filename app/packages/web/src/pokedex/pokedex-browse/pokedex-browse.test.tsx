@@ -232,25 +232,24 @@ describe("US-POK-08 sort", () => {
     expect(screen.queryByRole("group", { name: "Zur Familie springen" })).toBeNull();
     // Every family is on the page: no chooser hides one (owner decision 2026-11-22).
     expect(shown()).toEqual(["Aloe vera", "Ficus lyrata", "Ficus elastica"]);
-    // The caption names its nouns and says why there is no total: "n Arten gefangen · Artenzahl unbekannt" (SG-STATE-06, SG-FMT-03, P-08).
+    // The caption names the species of the family with their noun, "<Familie> · 2 Arten", and carries no hint about a total it
+    // does not know (SG-FMT-03, P-08, owner decision 2026-12-15/17, F-0142).
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(
-      expect.arrayContaining([
-        "Asphodelaceae · 1 Art gefangen · Artenzahl unbekannt",
-        "Moraceae (Maulbeergewächse) · 2 Arten gefangen · Artenzahl unbekannt",
-      ]),
+      expect.arrayContaining(["Asphodelaceae · 1 Art", "Moraceae (Maulbeergewächse) · 2 Arten"]),
     );
+    expect(document.body.textContent).not.toContain("Artenzahl unbekannt");
     const moraceae = screen.getByRole("region", { name: /^Moraceae/ });
     expect(
       [...moraceae.querySelectorAll("[data-species]")].map((el) => el.getAttribute("data-species")),
     ).toEqual(["Ficus lyrata", "Ficus elastica"]);
   });
 
-  it("US-POK-08 · SG-LIST-06 a species without a known family is grouped under 'Ohne bekannte Familie', last", async () => {
+  it("US-POK-08 · SG-LIST-06 · F-0142 a species without a known family is grouped under 'Familie unbekannt', last", async () => {
     await open([species("Citrus limon"), ...caught]);
     await sortBy("Familie");
     const sections = screen.getAllByRole("region").filter((r) => r.hasAttribute("data-group-key"));
     const last = sections.at(-1) as HTMLElement;
-    expect(last.querySelector("h2")?.textContent).toContain("Ohne bekannte Familie");
+    expect(last.querySelector("h2")?.textContent).toBe("Familie unbekannt · 1 Art");
     expect(
       [...last.querySelectorAll("[data-species]")].map((el) => el.getAttribute("data-species")),
     ).toEqual(["Citrus limon"]);
@@ -416,13 +415,12 @@ describe("US-QS-15 · SG-LIST-06 the letter index of the Pokédex: over 100 spec
 });
 
 describe("US-POK-09 · US-QS-22 the details of a species are a layer", () => {
-  it("US-POK-08 the group without a known family reads 'Ohne bekannte Familie' and does not say 'unbekannt' twice", async () => {
+  it("US-POK-08 · F-0142 the group without a known family reads 'Familie unbekannt · 1 Art' and says 'unbekannt' once", async () => {
     await open([species("Citrus limon")]);
     await sortBy("Familie");
-    const title = screen.getByRole("heading", { name: /Ohne bekannte Familie · / });
-    expect(title.textContent).toContain("1 Art");
-    expect(title.textContent).not.toContain("unbekannt");
-    expect(screen.queryByText(/Familie unbekannt/)).toBeNull();
+    const title = screen.getByRole("heading", { name: "Familie unbekannt · 1 Art" });
+    expect(title.textContent?.match(/unbekannt/g)).toHaveLength(1);
+    expect(screen.queryByText(/Ohne bekannte Familie/)).toBeNull();
   });
 
   it("US-QS-08 · WCAG 2.5.3 · US-QS-32 · SG-ICON-01 the species entry's accessible name is its visible text (no aria-label, the chevron is an icon, not text)", async () => {
