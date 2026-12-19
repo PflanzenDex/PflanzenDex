@@ -17,7 +17,7 @@ import { CardSectionLevel } from "../card-more/card-more";
 const headingOf = (embedded: boolean): "h1" | "h2" => (embedded ? "h2" : "h1");
 
 /**
- * The way back of a card that stands in no tab, as the match card of "Freunde" (US-TAU-01, #2931): the label of the chevron, what
+ * The way back of a card that stands in no tab, as the match card of "Freunde" (US-TAU-01, issue 2931): the label of the chevron, what
  * the chevron does (`usePlaceBack`: one entry back when the app pushed the page, else a replace by the parent) and the parent
  * that the empty state of a card that is not there leads to.
  */

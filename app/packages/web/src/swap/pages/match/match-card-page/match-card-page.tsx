@@ -24,9 +24,9 @@ function cardOf(deck: DeckData | undefined, offerId: string): MatchCard | undefi
 }
 
 /**
- * The page of the details of one match card, `/friends/match/card/<offerId>` (US-TAU-01, US-QS-32, HIG object details, #2931): the
+ * The page of the details of one match card, `/friends/match/card/<offerId>` (US-TAU-01, US-QS-32, HIG object details, issue 2931): the
  * place of "Mehr" on the card of the match deck, a page in the stack of the deck, not a sheet (the collector card has been one
- * since #2926). The header carries the way back, named after the deck, and the name of the card as its one h1; the sections
+ * since issue 2926). The header carries the way back, named after the deck, and the name of the card as its one h1; the sections
  * are the ones of the sheet it replaces (`MatchDetails`).
  *
  * The card comes from the deck in the data layer: the page reads the same key as the deck (`MATCH_DECK_KEY`), so it asks nothing

@@ -55,7 +55,7 @@ function Picture({ c }: { c: Card }) {
  * One offer of a friend as a two-level card (US-TAU-01, US-QS-32): the front shows the
  * catalog picture with its credit, the name, the giver, the one reason, the offer as one fact ("Steckling · Tauschen") and,
  * while a treatment is open, "Behandlung offen" as the second fact. The health, the note, the wish and the other reason are in
- * the page of "Mehr" (`MatchCardPage`, #2931). No score; the gesture and its stamps are the shared `SwipeCard` around it (US-TAU-02). The card never
+ * the page of "Mehr" (`MatchCardPage`, issue 2931). No score; the gesture and its stamps are the shared `SwipeCard` around it (US-TAU-02). The card never
  * scrolls: it is as high as its content, so the chips are never squeezed under the frame, and the page scrolls as one view
  * (US-QS-32, issue 2777, the rule of the suggestion card).
  */

@@ -148,7 +148,7 @@ function DeckView(props: PageProps) {
  * "Ablehnen" and "Später" or a swipe; Ablehnen and Später are stored privately (US-TAU-02). A second view on the data of the exchange (US-SOZ-09), no new way to reach strangers.
  * Private by default (P-05); no ranking, no score (FR-TAU-06).
  *
- * "Mehr" of a card opens the details as a page of its own, `/friends/match/card/<offerId>` (`MatchCardPage`, US-QS-32, #2931), as
+ * "Mehr" of a card opens the details as a page of its own, `/friends/match/card/<offerId>` (`MatchCardPage`, US-QS-32, issue 2931), as
  * the collector card does. Both addresses show this one component, so the deck stays mounted while the page shows: the card the
  * keeper stands on, the answers of this visit and the 8 s of "Rückgängig" live in the deck (`useDeck`, its timers) and in a
  * query that is not kept after it closes (`fresh`), so a deck that unmounts under the page would lose all three, and Back would

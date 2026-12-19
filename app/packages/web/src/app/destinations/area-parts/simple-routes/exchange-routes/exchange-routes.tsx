@@ -46,7 +46,7 @@ function ExchangeEntryRoute(props: { api: string; token: Token; entry: ExchangeE
 /**
  * The routes of the exchange, its entry pages, the match deck, the page of a match card and the help of the deck, behind the lock
  * page of "swapping" (US-SOZ-08, US-TAU-01, US-QS-32). The deck and the page of its card render the same element, so the deck
- * stays mounted while the page of "Mehr" shows (`MatchPage`): its position and the 8 s of "Rückgängig" survive Back (#2931).
+ * stays mounted while the page of "Mehr" shows (`MatchPage`): its position and the 8 s of "Rückgängig" survive Back (issue 2931).
  */
 export function exchangeRoutes(
   api: string,
