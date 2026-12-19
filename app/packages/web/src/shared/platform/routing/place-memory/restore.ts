@@ -1,9 +1,7 @@
 import { pageTitle } from "@/shared/patterns/navigation/nav-item";
 import { viewTitle } from "@/shared/patterns/navigation/navigation/navigation";
-import {
-  layerTakenOver,
-  withoutLayer,
-} from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
+import { layerTakenOver } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
+import { placeSearch } from "./place-address";
 import { forgetPlace, storedPlace } from "./place-store";
 
 /** The address a keeper never lands on by a start: the lock pages (they lead to the function that is locked, and a start is no step into it). */
@@ -26,13 +24,14 @@ export function isRestorable(address: string): boolean {
 /**
  * The address a cold start restores for `account` at `now` (SG-SYS-02, US-QS-32), or `undefined` for "Heute": nothing stored, a
  * long break, another account, or a place that is gone. A place that is gone is forgotten at once, so no later start asks for
- * it again. An open sheet is never part of the place: a start never opens with a dialog.
+ * it again. An open sheet is never part of the place: a start never opens with a dialog. The search text is never part of it
+ * either, also not in a place that was stored before issue 2932 (`placeSearch`): the page opens with an empty search.
  */
 export function restorePlace(account: string, now: number): string | undefined {
   const stored = storedPlace(account, now);
   if (stored === undefined) return undefined;
   const at = stored.search(/[?#]/);
-  const address = at < 0 ? stored : `${stored.slice(0, at)}${withoutLayer(stored.slice(at))}`;
+  const address = at < 0 ? stored : `${stored.slice(0, at)}${placeSearch(stored.slice(at))}`;
   if (isRestorable(address)) return address;
   forgetPlace();
   return undefined;
