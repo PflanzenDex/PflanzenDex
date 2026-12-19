@@ -54,8 +54,9 @@ export function emptyOf(
   catalog: { readonly cards: readonly CollectorCard[]; readonly stock: readonly ZoneStock[] },
 ): NoSuggestions | null {
   if (zone === undefined || inZone.length > 0) return deckEmpty;
+  // The no-break space keeps "Zone" and its number on one line (US-ENT-07). Only this label; `leftOf` keeps its own.
   return zoneEmptyOf(
-    zoneNameOf(zone, catalog.stock) ?? `Zone ${zone}`,
+    zoneNameOf(zone, catalog.stock) ?? `Zone\u00a0${zone}`,
     catalog.cards.some((c) => c.lightZone === zone),
   );
 }

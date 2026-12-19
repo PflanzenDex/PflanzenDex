@@ -339,7 +339,8 @@ describe("US-ENT-07 deck filtered to a light zone", () => {
     const deps = { ...depsWith({ "Ficus a": 4 }), stock: { stock: async () => [] } };
     const deck = await suggestions(deps, "anna", "Europe/Berlin", { zone: 2 });
     expect(deck.empty?.reason).toBe("zone_catalog_empty");
-    expect(deck.empty?.text).toBe("Im Katalog passt noch keine Art zu Zone 2.");
+    // The label holds a no-break space between "Zone" and the number (US-ENT-07): the line does not break inside it.
+    expect(deck.empty?.text).toBe("Im Katalog passt noch keine Art zu Zone\u00a02.");
   });
 
   it("US-ENT-07 an account that decided every species of the zone gets the other reason (F-0239)", async () => {
