@@ -44,7 +44,10 @@ export function WhatsNewDialog(props: {
             ))}
           </ul>
         )}
-        <Link to={accountAddress("news")} className="self-start underline">
+        <Link
+          to={accountAddress("news")}
+          className="inline-flex min-h-[44px] items-center self-start rounded-control px-1 text-sm underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           {t("dialog.all")}
         </Link>
       </DialogContent>
