@@ -7,12 +7,14 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../swap.de.json";
 import { MatchCard } from "../match-card/match-card";
 import { AnswerLists } from "./answer-lists/answer-lists";
-import type { DeckAction, DeckState } from "./deck-state";
-import { Confirm, Empty, UndoButton, type Answer } from "./match-actions/match-actions";
+import { hasAnswerUndo, type DeckState } from "./deck-state";
+import { Empty, UndoButton, type Answer } from "./match-actions/match-actions";
 import { End } from "./deck-end/deck-end";
 import { BelowCard } from "./below-card/below-card";
 import { DeckHelp } from "./deck-help/deck-help";
-import { useDeck, type OnAnswer, type OnUndo, type OnYes } from "./use-deck";
+import { ResultLine } from "./result-line/result-line";
+import type { OnAnswer, OnUndo, OnYes } from "./answer-writes";
+import { useDeck } from "./use-deck";
 
 const t = texts(table);
 
@@ -38,14 +40,14 @@ interface CurrentProps {
   exit: SwipeDirection | null;
   /** The calm gesture note above the stack while it is due (US-TAU-02, US-ONB-07). */
   note: ReactNode;
-  ask: (counter: string | null) => void;
+  /** The line "Angefragt · Rückgängig" is open (US-TAU-02). */
+  yesOpen: boolean;
   undo: () => void;
   lists: ReactNode;
-  dispatch: (a: DeckAction) => void;
 }
 
 function Current(props: CurrentProps) {
-  const { s, c, dispatch } = props;
+  const { s, c } = props;
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
       {props.note}
@@ -78,17 +80,15 @@ function Current(props: CurrentProps) {
       >
         <MatchCard card={c} />
       </SwipeCard>
-      {s.confirming && (
-        <Confirm
-          c={c}
-          busy={props.busy}
-          onYes={props.ask}
-          onCancel={() => dispatch({ type: "confirm", on: false })}
-        />
-      )}
       {s.error !== null && <Banner variant="error">{s.error}</Banner>}
-      {s.last !== null && <UndoButton onClick={props.undo} />}
-      <BelowCard c={c} busy={props.busy} answer={props.answer} lists={props.lists} />
+      {hasAnswerUndo(s) && <UndoButton onClick={props.undo} />}
+      <BelowCard
+        c={c}
+        busy={props.busy}
+        answer={props.answer}
+        lists={props.lists}
+        line={<ResultLine open={props.yesOpen} onUndo={props.undo} />}
+      />
     </div>
   );
 }
@@ -113,10 +113,13 @@ export function MatchDeck(props: {
   onDecided?: () => void;
   onYes: OnYes;
   onAnswer: OnAnswer;
+  /** Takes a stored No or Later back. */
   onUndo: OnUndo;
+  /** Takes a request back while the line "Angefragt · Rückgängig" is open (US-TAU-02). */
+  onUndoYes: OnUndo;
 }) {
-  const { s, dispatch, busy, current, heading, answer, swipe, finish, exit, ask, undo, takeBack } =
-    useDeck(props);
+  const deck = useDeck(props);
+  const { s, dispatch, busy, current } = deck;
   const lists = (
     <AnswerLists
       entries={s.entries}
@@ -124,8 +127,8 @@ export function MatchDeck(props: {
       laterAction={current !== undefined || s.requested > 0}
       busy={busy}
       onShowLater={() => dispatch({ type: "again" })}
-      onReconsider={(offerId) => takeBack(offerId, { type: "reconsider", offerId })}
-      onRemove={(offerId) => takeBack(offerId, { type: "remove", offerId })}
+      onReconsider={(offerId) => deck.takeBack(offerId, { type: "reconsider", offerId })}
+      onRemove={(offerId) => deck.takeBack(offerId, { type: "remove", offerId })}
     />
   );
   if (props.cards.length === 0 && props.entries.length === 0)
@@ -135,10 +138,11 @@ export function MatchDeck(props: {
       <End
         calm={props.calm ?? false}
         s={s}
-        undo={undo}
+        undo={deck.undo}
+        yesOpen={deck.yesOpen}
         lists={lists}
         dispatch={dispatch}
-        heading={heading}
+        heading={deck.heading}
       />
     );
   return (
@@ -146,15 +150,14 @@ export function MatchDeck(props: {
       s={s}
       c={current}
       busy={busy}
-      answer={answer}
-      swipe={swipe}
-      finish={finish}
-      exit={exit}
+      answer={deck.answer}
+      swipe={deck.swipe}
+      finish={deck.finish}
+      exit={deck.exit}
       note={props.note ?? null}
-      ask={ask}
-      undo={undo}
+      yesOpen={deck.yesOpen}
+      undo={deck.undo}
       lists={lists}
-      dispatch={dispatch}
     />
   );
 }
