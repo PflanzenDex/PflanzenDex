@@ -169,6 +169,7 @@
   "swap.not_allowed",
   "swap.not_found",
   "swap.own_offer",
+  "swap.undo_window_closed",
   "swap.wrong_state",
   "system.database_unavailable",
   "system.unexpected",

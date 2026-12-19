@@ -11,7 +11,7 @@ export type {
   SwapAction,
   SwapChange,
   SwapRow,
-} from "./swaps.ts";
+} from "./swap-rows.ts";
 export { FIXTURES_SWAP } from "./fixtures.ts";
 export { HandoverSession } from "./handover.ts";
 export type { HandoverContext, HandoverOutcome, ReceiveRefusal } from "./handover.ts";

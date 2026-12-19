@@ -10,6 +10,7 @@ import {
   loadMatchDeck,
   saveAnswer,
   undoAnswer,
+  undoYes,
   type DeckData,
 } from "../../api/match-api";
 import { MatchDeck } from "./match-deck/match-deck";
@@ -65,7 +66,19 @@ function useWrites(api: string, token: Token) {
     },
     [api, token, keys],
   );
-  return { yes, answer, undo };
+  const undoRequest = useCallback(
+    async (offerId: string) => {
+      const tk = await token();
+      return tk
+        ? keys.run(
+            (key) => undoYes(api, tk, offerId, { key }),
+            entityKey("offer", offerId, "undoYes"),
+          )
+        : (SIGN_IN_NEEDED as Response<never>);
+    },
+    [api, token, keys],
+  );
+  return { yes, answer, undo, undoRequest };
 }
 
 /**
@@ -83,7 +96,7 @@ export function MatchPage(props: {
   const { api, token } = props;
   const withNote = props.noteHost ?? NO_NOTE;
   const load = useCallback((tk: string) => loadMatchDeck(api, tk), [api]);
-  const { yes, answer, undo } = useWrites(api, token);
+  const { yes, answer, undo, undoRequest } = useWrites(api, token);
   return (
     // One screen (US-QS-15, DS-61): the deck fills the frame, so the card takes the free height and the page does not scroll;
     // at a large text size the frame scrolls inside itself (issue 2421).
@@ -115,6 +128,7 @@ export function MatchPage(props: {
                 onYes={yes}
                 onAnswer={answer}
                 onUndo={undo}
+                onUndoYes={undoRequest}
               />
             )}
           </LoadFrame>

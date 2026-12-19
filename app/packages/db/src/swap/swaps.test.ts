@@ -87,7 +87,7 @@ afterAll(async () => {
 describe("US-SOZ-09 the open offers of friends", () => {
   it("NFR-12 hasAny says whether the account has a swap request, and only its own (P-04)", async () => {
     const o = await offer(anna, "Fuer hasAny");
-    const r = await swaps.request(ben, o.offerId, null, "Gern");
+    const r = await swaps.request(ben, o.offerId, { specimenId: null, text: "Gern" });
     expect(r).toBeTruthy();
     expect(await swaps.hasAny(ben)).toBe(true);
     expect(await swaps.hasAny(randomUUID())).toBe(false);
@@ -141,7 +141,10 @@ describe("US-SOZ-09 the open offers of friends", () => {
 describe("US-SOZ-09 requesting an offer", () => {
   it("creates both sides in one transaction: each sees exactly its own row, with the data that outlives the offer", async () => {
     const o = await offer(anna, "Anfrage 1");
-    const r = await swaps.request(ben, o.offerId, null, "Gern gegen einen Ableger");
+    const r = await swaps.request(ben, o.offerId, {
+      specimenId: null,
+      text: "Gern gegen einen Ableger",
+    });
     expect(r.outcome).toBe("requested");
     const mine = (await swaps.list(ben)).find((s) => s.swapId === r.swapId);
     const theirs = (await swaps.list(anna)).find((s) => s.swapId === r.swapId);
@@ -171,14 +174,20 @@ describe("US-SOZ-09 requesting an offer", () => {
 
   it("only one open request per offer from the same account; another friend may request it too", async () => {
     const o = await offer(anna, "Anfrage 2");
-    expect((await swaps.request(ben, o.offerId, null, null)).outcome).toBe("requested");
-    expect((await swaps.request(ben, o.offerId, null, null)).outcome).toBe("already_requested");
-    expect((await swaps.request(cleo, o.offerId, null, null)).outcome).toBe("requested");
+    expect((await swaps.request(ben, o.offerId, { specimenId: null, text: null })).outcome).toBe(
+      "requested",
+    );
+    expect((await swaps.request(ben, o.offerId, { specimenId: null, text: null })).outcome).toBe(
+      "already_requested",
+    );
+    expect((await swaps.request(cleo, o.offerId, { specimenId: null, text: null })).outcome).toBe(
+      "requested",
+    );
   });
 
   it("the own offer cannot be requested", async () => {
     const o = await offer(anna, "Eigenes Angebot");
-    expect(await swaps.request(anna, o.offerId, null, null)).toEqual({
+    expect(await swaps.request(anna, o.offerId, { specimenId: null, text: null })).toEqual({
       outcome: "own_offer",
       swapId: null,
     });
@@ -190,10 +199,18 @@ describe("US-SOZ-09 requesting an offer", () => {
     const withdrawn = await offer(anna, "Anfrage 5");
     await offers.withdraw(anna, withdrawn.offerId);
     const before = await admin.query("select count(*)::int as n from swap");
-    expect((await swaps.request(dora, shared.offerId, null, null)).outcome).toBe("offer_unknown");
-    expect((await swaps.request(ben, randomUUID(), null, null)).outcome).toBe("offer_unknown");
-    expect((await swaps.request(ben, unshared.offerId, null, null)).outcome).toBe("offer_unknown");
-    expect((await swaps.request(ben, withdrawn.offerId, null, null)).outcome).toBe("not_open");
+    expect(
+      (await swaps.request(dora, shared.offerId, { specimenId: null, text: null })).outcome,
+    ).toBe("offer_unknown");
+    expect((await swaps.request(ben, randomUUID(), { specimenId: null, text: null })).outcome).toBe(
+      "offer_unknown",
+    );
+    expect(
+      (await swaps.request(ben, unshared.offerId, { specimenId: null, text: null })).outcome,
+    ).toBe("offer_unknown");
+    expect(
+      (await swaps.request(ben, withdrawn.offerId, { specimenId: null, text: null })).outcome,
+    ).toBe("not_open");
     const after = await admin.query("select count(*)::int as n from swap");
     expect(after.rows[0].n).toBe(before.rows[0].n);
   });
@@ -205,21 +222,21 @@ describe("US-SOZ-09 requesting an offer", () => {
     await sharing.set(ben, mineShared, true, false);
     const mineSecret = await specimen(ben, "Privat");
     const annasOwn = await specimen(anna, "Annas");
-    expect((await swaps.request(ben, swapOffer.offerId, mineSecret, null)).outcome).toBe(
-      "counter_not_shared",
-    );
-    expect((await swaps.request(ben, swapOffer.offerId, annasOwn, null)).outcome).toBe(
-      "counter_unknown",
-    );
-    expect((await swaps.request(ben, gift.offerId, mineShared, null)).outcome).toBe(
-      "counter_not_allowed",
-    );
-    expect((await swaps.request(ben, gift.offerId, null, "Tausch?")).outcome).toBe(
-      "counter_not_allowed",
-    );
+    expect(
+      (await swaps.request(ben, swapOffer.offerId, { specimenId: mineSecret, text: null })).outcome,
+    ).toBe("counter_not_shared");
+    expect(
+      (await swaps.request(ben, swapOffer.offerId, { specimenId: annasOwn, text: null })).outcome,
+    ).toBe("counter_unknown");
+    expect(
+      (await swaps.request(ben, gift.offerId, { specimenId: mineShared, text: null })).outcome,
+    ).toBe("counter_not_allowed");
+    expect(
+      (await swaps.request(ben, gift.offerId, { specimenId: null, text: "Tausch?" })).outcome,
+    ).toBe("counter_not_allowed");
     // The specimen carries the species of the fixtures, a private proposal of nobody else's: the counter-offer shows the
     // fixed text, never the stored name "Mein Gegenangebot" (US-SOZ-04).
-    const ok = await swaps.request(ben, swapOffer.offerId, mineShared, null);
+    const ok = await swaps.request(ben, swapOffer.offerId, { specimenId: mineShared, text: null });
     expect(ok.outcome).toBe("requested");
     expect((await swaps.list(ben)).find((s) => s.swapId === ok.swapId)).toMatchObject({
       counterName: UNKNOWN_SPECIES,
@@ -235,7 +252,9 @@ describe("US-SOZ-09 requesting an offer", () => {
     expect((await swaps.friendOffers(dora)).map((x) => x.offerId)).toContain(o.offerId);
     await friends.end(anna, link);
     expect((await swaps.friendOffers(dora)).map((x) => x.offerId)).not.toContain(o.offerId);
-    expect((await swaps.request(dora, o.offerId, null, null)).outcome).toBe("offer_unknown");
+    expect((await swaps.request(dora, o.offerId, { specimenId: null, text: null })).outcome).toBe(
+      "offer_unknown",
+    );
   });
 });
 
@@ -296,7 +315,7 @@ describe("US-SOZ-04 US-SOZ-09 a swap request shares only the species name", () =
     async (status) => {
       const sp = await species(anna, status);
       const o = await offered(anna, sp);
-      const r = await swaps.request(ben, o.offerId, null, null);
+      const r = await swaps.request(ben, o.offerId, { specimenId: null, text: null });
       expect(r.outcome).toBe("requested");
       const rows = await sides(r.swapId);
       for (const row of rows)
@@ -311,7 +330,7 @@ describe("US-SOZ-04 US-SOZ-09 a swap request shares only the species name", () =
     async (status) => {
       const sp = await species(anna, status);
       const o = await offered(anna, sp);
-      const r = await swaps.request(ben, o.offerId, null, null);
+      const r = await swaps.request(ben, o.offerId, { specimenId: null, text: null });
       expect(r.outcome).toBe("requested");
       const [giver, recipient] = await sides(r.swapId);
       // The giver's own card still shows the species; the recipient's row has none.
@@ -332,7 +351,7 @@ describe("US-SOZ-04 US-SOZ-09 a swap request shares only the species name", () =
       const o = await offered(anna, await species(anna, "reviewed"));
       const sp = await species(ben, status, withGerman);
       const mine = await shared(ben, sp);
-      const r = await swaps.request(ben, o.offerId, mine.id, "Gern tauschen");
+      const r = await swaps.request(ben, o.offerId, { specimenId: mine.id, text: "Gern tauschen" });
       expect(r.outcome).toBe("requested");
       const rows = await sides(r.swapId);
       for (const row of rows)
@@ -348,7 +367,7 @@ describe("US-SOZ-04 US-SOZ-09 a swap request shares only the species name", () =
       const o = await offered(anna, await species(anna, "reviewed"));
       const sp = await species(ben, status);
       const mine = await shared(ben, sp);
-      const r = await swaps.request(ben, o.offerId, mine.id, null);
+      const r = await swaps.request(ben, o.offerId, { specimenId: mine.id, text: null });
       expect(r.outcome).toBe("requested");
       const [giver, recipient] = await sides(r.swapId);
       expect(giver.counterName).toBe(UNKNOWN_SPECIES);
@@ -384,7 +403,10 @@ describe("US-SOZ-04 US-SOZ-09 a swap request shares only the species name", () =
         for (const secret of [o.name, o.marker, mine.name, mine.marker])
           expect(text(await stored(swapId, account))).not.toContain(secret);
     };
-    const r = await swaps.request(ben, o.offerId, mine.id, "Und etwas Dünger");
+    const r = await swaps.request(ben, o.offerId, {
+      specimenId: mine.id,
+      text: "Und etwas Dünger",
+    });
     await noCrossLeak(r.swapId as string);
     await swaps.answer(anna, r.swapId as string, {
       action: "accept",
@@ -393,7 +415,7 @@ describe("US-SOZ-04 US-SOZ-09 a swap request shares only the species name", () =
     });
     await noCrossLeak(r.swapId as string);
     const other = await offered(anna, await species(anna, "reviewed"));
-    const again = await swaps.request(ben, other.offerId, mine.id, null);
+    const again = await swaps.request(ben, other.offerId, { specimenId: mine.id, text: null });
     await swaps.answer(anna, again.swapId as string, {
       action: "propose",
       reason: null,
@@ -416,7 +438,7 @@ describe("US-SOZ-10 answering a swap request", () => {
     mode: "swap" | "give_away" = "swap",
   ) {
     const o = await offer(anna, name, mode);
-    const r = await swaps.request(by, o.offerId, null, null);
+    const r = await swaps.request(by, o.offerId, { specimenId: null, text: null });
     return { ...o, swapId: r.swapId as string, by };
   }
   const row = async (user: string, swapId: string) =>
@@ -441,7 +463,7 @@ describe("US-SOZ-10 answering a swap request", () => {
 
   it("accepting declines the other open requests for the same offer automatically, with the cause 'already given'", async () => {
     const first = await requested(ben);
-    const second = await swaps.request(cleo, first.offerId, null, null);
+    const second = await swaps.request(cleo, first.offerId, { specimenId: null, text: null });
     await swaps.answer(anna, first.swapId, { action: "accept", reason: null, proposal: null });
     expect(await row(cleo, second.swapId as string)).toMatchObject({
       status: "declined",
@@ -468,7 +490,9 @@ describe("US-SOZ-10 answering a swap request", () => {
       cause: null,
     });
     expect(await offerStatus(r.offerId)).toBe("open");
-    expect((await swaps.request(ben, r.offerId, null, null)).outcome).toBe("requested");
+    expect((await swaps.request(ben, r.offerId, { specimenId: null, text: null })).outcome).toBe(
+      "requested",
+    );
   });
 
   it("proposing something else replaces the counter-offer on both sides and keeps the request open", async () => {
@@ -578,7 +602,7 @@ describe("US-SOZ-10 answering a swap request", () => {
 
   it("withdrawing the offer cancels its open and accepted requests on both sides", async () => {
     const a = await requested(ben);
-    const b = await swaps.request(cleo, a.offerId, null, null);
+    const b = await swaps.request(cleo, a.offerId, { specimenId: null, text: null });
     await offers.withdraw(anna, a.offerId);
     for (const [user, id] of [
       [ben, a.swapId],
@@ -635,7 +659,7 @@ describe("US-SOZ-11 the handover in one transaction", () => {
   /** An accepted swap of a fresh offer of Anna, requested by `by`. */
   async function accepted(by = ben) {
     const o = await offer(anna, `Übergabe ${suffix()}`);
-    const r = await swaps.request(by, o.offerId, null, null);
+    const r = await swaps.request(by, o.offerId, { specimenId: null, text: null });
     await swaps.answer(anna, r.swapId as string, {
       action: "accept",
       reason: null,
@@ -794,7 +818,7 @@ describe("US-SOZ-11 the handover in one transaction", () => {
 
   it("only an accepted swap can be handed over; a stranger and an unknown id are not found (P-04); the friendship is checked", async () => {
     const o = await offer(anna, `Nicht angenommen ${suffix()}`);
-    const r = await swaps.request(ben, o.offerId, null, null);
+    const r = await swaps.request(ben, o.offerId, { specimenId: null, text: null });
     const waiting = { ...o, swapId: r.swapId as string, by: ben };
     expect(((await confirmAs(ben, waiting)) as { ctx: { outcome: string } }).ctx.outcome).toBe(
       "wrong_state",
@@ -954,11 +978,16 @@ describe("US-SOZ-09 / US-TAU-03 requesting a friend's offer with a superuser as 
     const sw = new SwapsPostgres(su);
     const listed = (await sw.friendOffers(clara)).map((o) => o.offerId);
     expect(listed).toEqual([bens.id]);
-    expect((await sw.request(clara, fremds.id, null, null)).outcome).toBe("offer_unknown");
-    expect((await sw.request(benno, bens.id, null, null)).outcome).toBe("own_offer");
-    expect((await sw.request(clara, bens.id, null, "Gern gegen einen Ableger")).outcome).toBe(
-      "requested",
+    expect((await sw.request(clara, fremds.id, { specimenId: null, text: null })).outcome).toBe(
+      "offer_unknown",
     );
+    expect((await sw.request(benno, bens.id, { specimenId: null, text: null })).outcome).toBe(
+      "own_offer",
+    );
+    expect(
+      (await sw.request(clara, bens.id, { specimenId: null, text: "Gern gegen einen Ableger" }))
+        .outcome,
+    ).toBe("requested");
   });
 
   // The superuser owner reads every species, so only the explicit check of the review status keeps a private name out.
@@ -993,7 +1022,7 @@ describe("US-SOZ-09 / US-TAU-03 requesting a friend's offer with a superuser as 
       note: null,
     })) as { id: string };
     const sw = new SwapsPostgres(su);
-    const r = await sw.request(clara, o.id, mine, null);
+    const r = await sw.request(clara, o.id, { specimenId: mine, text: null });
     expect(r.outcome).toBe("requested");
     const [recipient, giver] = [await sw.list(clara), await sw.list(benno)].map((list) =>
       list.find((x) => x.swapId === r.swapId),

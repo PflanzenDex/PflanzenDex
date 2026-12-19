@@ -1,3 +1,5 @@
 {
-  "line": "Sammlung: Die Pflege einer Pflanze ist ein Tab mit Abschnitten statt zwei Umschaltern. Die Pflegephase ist eine Zeile, das Pflegeprofil zeigt seine Werte, und ohne freien Topf kannst du gleich einen erfassen. Jede Angabe steht nur einmal."
+  "line": "Sammlung: Die Pflege einer Pflanze ist ein Tab mit Abschnitten statt zwei Umschaltern. Die Pflegephase ist eine Zeile, das Pflegeprofil zeigt seine Werte, und ohne freien Topf kannst du gleich einen erfassen. Jede Angabe steht nur einmal.",
+  "area": "Sammlung",
+  "kind": "fix"
 }

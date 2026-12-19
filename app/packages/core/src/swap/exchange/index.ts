@@ -25,8 +25,10 @@ export type {
   FriendOffer,
   OfferFacts,
   RequestOutcome,
+  StoredSwapSide,
   SwapSide,
   SwapStatus,
+  UndoOutcome,
   WishHints,
 } from "./types";
 export type {

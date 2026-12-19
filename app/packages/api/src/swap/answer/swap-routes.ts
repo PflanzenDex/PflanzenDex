@@ -50,14 +50,14 @@ export function swapRoutes(
   });
   const routes = new Hono<AuthEnv>();
   routes.get("/swaps", async (c) => {
-    const overview = await swapOverview({ swaps }, c.get("account").id);
+    const overview = await swapOverview({ swaps }, c.get("account").id, clock());
     return c.json({
       received: overview.received.map(publicSide),
       sent: overview.sent.map(publicSide),
     });
   });
   routes.get("/swaps/history", async (c) =>
-    c.json(await swapHistory({ swaps }, c.get("account").id)),
+    c.json(await swapHistory({ swaps }, c.get("account").id, clock())),
   );
   routes.post("/swaps/:id/answer", async (c) =>
     write(c, idem, answer, { input: { ...(await body(c)), swapId: c.req.param("id") } }),

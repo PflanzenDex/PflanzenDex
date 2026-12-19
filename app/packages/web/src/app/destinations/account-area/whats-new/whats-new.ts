@@ -1,5 +1,5 @@
 import news from "@/news/news.de.json";
-import { newsEntries, type NewsEntry } from "./news-lines.mjs";
+import { newsEntries, type Fragment, type NewsEntry, type NewsFile } from "./news-lines.mjs";
 import { capSeen, lineKey, parseKeys } from "./news-keys";
 import {
   readSessionStored,
@@ -14,20 +14,24 @@ import {
  * changelog lines. Only lazy parts import this module (the page Neu and the hint on "Heute"), so the lines stay out of
  * the first load (DS-08).
  */
-const fragmentModules = import.meta.glob<{ default: { line?: unknown } }>(
+const fragmentModules = import.meta.glob<{ default: object }>(
   "../../../../news/unreleased/*.json",
   { eager: true },
 );
-const fragments = Object.entries(fragmentModules).map(([path, mod]) => ({
-  name: path.slice(path.lastIndexOf("/") + 1),
-  line: typeof mod.default.line === "string" ? mod.default.line : null,
-}));
+// A file holds { line, area, kind, highlight? } (US-DEV-06). newsEntries leaves out a file that is not valid, and the release
+// and the QG-U3 gate refuse it, so the cast only names the shape that is expected.
+const fragments = Object.entries(fragmentModules).map(
+  ([path, mod]) => ({ ...mod.default, name: path.slice(path.lastIndexOf("/") + 1) }) as Fragment,
+);
 
-/** The changelog lines in display order: the unreleased lines first, then each version with its heading (US-DEV-06). */
-export const NEWS_ENTRIES: readonly NewsEntry[] = newsEntries(news, fragments);
+/**
+ * The changelog lines in display order: the unreleased lines first, then each version with its heading (US-DEV-06). A line
+ * carries its area, its kind and its highlight; its identity is the hash of its text only (US-QS-27).
+ */
+export const NEWS_ENTRIES: readonly NewsEntry[] = newsEntries(news as NewsFile, fragments);
 
 /** Each line with its key, in display order. */
-const KEYED = NEWS_ENTRIES.map((entry) => ({ entry, key: lineKey(entry.text) }));
+const KEYED = NEWS_ENTRIES.map((entry) => ({ entry, key: lineKey(entry.line) }));
 /** The keys of all lines, in display order. */
 const ALL_KEYS: readonly string[] = KEYED.map((item) => item.key);
 
@@ -133,7 +137,7 @@ export function bannerBatch(): NewsEntry[] {
       if (unseen.length === 0) return [];
     }
   }
-  writeStored(PENDING_KEY, JSON.stringify(unseen.map((entry) => lineKey(entry.text))));
+  writeStored(PENDING_KEY, JSON.stringify(unseen.map((entry) => lineKey(entry.line))));
   writeSessionStored(SESSION_KEY, "1");
   return unseen;
 }
@@ -143,7 +147,7 @@ export function bannerBatch(): NewsEntry[] {
  * this visit and on every later one.
  */
 export function endBanner(batch: readonly NewsEntry[]): boolean {
-  const recorded = markKeysSeen(batch.map((entry) => lineKey(entry.text)));
+  const recorded = markKeysSeen(batch.map((entry) => lineKey(entry.line)));
   clearPending();
   return recorded;
 }

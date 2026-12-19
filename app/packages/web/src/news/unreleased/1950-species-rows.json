@@ -1,3 +1,5 @@
 {
-  "line": "Pflanze anlegen: Die Vorschläge der Artsuche stehen jetzt als Zeilen da, mit dem deutschen Namen und dem wissenschaftlichen in Kursiv; ein Tipp auf eine Zeile wählt die Art und öffnet gleich den zweiten Schritt, „Weiter“ entfällt. Das lange Formular sagt „Standort unbekannt“ und „Lichtbedarf“ wie der zweite Schritt, und der Name steht als einfache Zeile."
+  "line": "Pflanze anlegen: Die Vorschläge der Artsuche stehen jetzt als Zeilen da, mit dem deutschen Namen und dem wissenschaftlichen in Kursiv; ein Tipp auf eine Zeile wählt die Art und öffnet gleich den zweiten Schritt, „Weiter“ entfällt. Das lange Formular sagt „Standort unbekannt“ und „Lichtbedarf“ wie der zweite Schritt, und der Name steht als einfache Zeile.",
+  "area": "Sammlung",
+  "kind": "fix"
 }

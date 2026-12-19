@@ -34,9 +34,9 @@ interface Input {
  * return open; for a gift there is nothing to attach. Only one open request per offer from me; an offer of mine cannot be
  * requested; an offer that is not an open, shared offer of a confirmed friend (also a foreign or unknown id) is
  * `offer.not_found`, so nothing is revealed (P-04, P-05). The same Idempotency-Key replays the first answer (US-QS-03).
- * The wishlist is never transmitted (FR-WUN-07). Nothing is written on a refusal.
+ * The wishlist is never transmitted (FR-WUN-07). Nothing is written on a refusal. The giver sees the request from `clock()` on.
  */
-export const swapRequest = (deps: Pick<ExchangeDependencies, "swaps">) =>
+export const swapRequest = (deps: Pick<ExchangeDependencies, "swaps">, clock: () => Date) =>
   defineOperation<Input, { readonly swapId: string }>({
     name: "swap.request",
     schema: shape({
@@ -45,12 +45,9 @@ export const swapRequest = (deps: Pick<ExchangeDependencies, "swaps">) =>
       counterText: orNull(textField("counterText", OFFER_LIMITS.note)),
     }),
     run: async ({ userId }, input) => {
-      const r = await deps.swaps.request(
-        userId,
-        input.offerId,
-        input.counterSpecimenId,
-        input.counterText,
-      );
+      // A request of the exchange is visible to the giver at once (US-SOZ-12); only a Yes is held (US-TAU-02).
+      const counter = { specimenId: input.counterSpecimenId, text: input.counterText };
+      const r = await deps.swaps.request(userId, input.offerId, counter, clock().toISOString());
       if (r.outcome === "requested" && r.swapId) return ok({ swapId: r.swapId });
       return failed(appError(REFUSAL[r.outcome === "requested" ? "offer_unknown" : r.outcome]));
     },
