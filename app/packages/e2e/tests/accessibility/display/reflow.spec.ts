@@ -114,7 +114,7 @@ test.describe("US-QS-12 adaptable display: reflow, zoom and orientation", () => 
 
 /** The first plant gets a last measurement "Vergeilt/dünn", so its tile shows the state that needs attention (US-QS-32). */
 async function etiolatedMeasurement(page: Page): Promise<void> {
-  await page.getByRole("list", { name: "Pflanzen" }).getByRole("link").first().click();
+  await page.getByRole("grid", { name: "Pflanzen" }).getByRole("link").first().click();
   await page.getByRole("button", { name: /^Messen: / }).click();
   await expect(page.getByRole("dialog", { name: "Messen" })).toBeVisible();
   const form = page.getByRole("form", { name: "Messung erfassen" });
@@ -153,7 +153,7 @@ test.describe("FR-BES-23 Sammlung tiles at 200 % text", () => {
     await page.setViewportSize({ width: 360, height: 640 });
     await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
 
-    const tile = page.getByRole("list", { name: "Pflanzen" }).getByRole("link").first();
+    const tile = page.getByRole("grid", { name: "Pflanzen" }).getByRole("link").first();
     await expect(tile).toBeVisible();
     // The state leads the meta line of the row (US-QS-32, #2266); a plant without an attention state shows none.
     const state = tile.getByText("Vergeilt/dünn", { exact: true });

@@ -84,8 +84,8 @@ describe("US-BES-05 page of the difficulty overview", () => {
     delayLoads();
     view(<DifficultyPage api="http://api" token={token} />);
     expect((await screen.findByRole("status")).textContent).toContain("geladen");
-    const list = await screen.findByRole("list", { name: "Artenvergleich" });
-    const entries = within(list).getAllByRole("listitem");
+    const list = await screen.findByRole("grid", { name: "Artenvergleich" });
+    const entries = within(list).getAllByRole("row");
     expect(entries).toHaveLength(2);
     expect(plain(entries[0]?.textContent)).toBe("Bogenhanf Dracaena trifasciata · Spargelgewächse");
     expect(plain(entries[1]?.textContent)).toBe("Gummibaum Ficus elastica · Maulbeergewächse");
@@ -101,7 +101,7 @@ describe("US-BES-05 page of the difficulty overview", () => {
       response(200, { rows: [row({ zone: null }), row({ speciesId: "sp2", zone: null })] }),
     );
     view(<DifficultyPage api="http://api" token={token} />);
-    await screen.findByRole("list", { name: "Artenvergleich" });
+    await screen.findByRole("grid", { name: "Artenvergleich" });
     expect(screen.queryByText(/die leichtesten zuerst/)).toBeNull();
     expect(screen.queryByText(/Bei keiner Art angegeben/)).toBeNull();
   });
@@ -207,8 +207,8 @@ describe("US-BES-05 page of the difficulty overview", () => {
     );
     view(<DifficultyPage api="http://api" token={token} />);
     const entries = within(
-      await screen.findByRole("list", { name: "Artenvergleich" }),
-    ).getAllByRole("listitem");
+      await screen.findByRole("grid", { name: "Artenvergleich" }),
+    ).getAllByRole("row");
     expect(entries[0]?.textContent).toContain("Erste");
     expect(entries[1]?.textContent).toContain("Zweite");
   });
@@ -247,13 +247,13 @@ describe("US-BES-05 page of the difficulty overview", () => {
     fakeServer(() => response(200, { rows: [] }));
     view(<DifficultyPage api="http://api" token={token} />);
     expect((await screen.findByText(/Noch keine Art/)).textContent).toContain("Pflanze");
-    expect(screen.queryByRole("list", { name: "Artenvergleich" })).toBeNull();
+    expect(screen.queryByRole("grid", { name: "Artenvergleich" })).toBeNull();
   });
 
   it("US-BES-05 · P-10 names the species that are missing because they cannot be read", async () => {
     fakeServer(() => response(200, { rows: [row()], unreadable: 2 }));
     view(<DifficultyPage api="http://api" token={token} />);
-    await screen.findByRole("list", { name: "Artenvergleich" });
+    await screen.findByRole("grid", { name: "Artenvergleich" });
     expect(screen.getByText(/2 Arten deiner Pflanzen kannst du nicht mehr lesen/)).toBeTruthy();
   });
 
@@ -268,7 +268,7 @@ describe("US-BES-05 page of the difficulty overview", () => {
   it("US-BES-05 without unreadable species there is no note", async () => {
     fakeServer(() => response(200, { rows: [row()], unreadable: 0 }));
     view(<DifficultyPage api="http://api" token={token} />);
-    await screen.findByRole("list", { name: "Artenvergleich" });
+    await screen.findByRole("grid", { name: "Artenvergleich" });
     expect(screen.queryByText(/nicht mehr lesen/)).toBeNull();
   });
 
@@ -280,7 +280,7 @@ describe("US-BES-05 page of the difficulty overview", () => {
     view(<DifficultyPage api="http://api" token={token} />);
     expect((await screen.findByRole("alert")).textContent).toContain("Der Server antwortet nicht.");
     await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
-    expect(await screen.findByRole("list", { name: "Artenvergleich" })).toBeTruthy();
+    expect(await screen.findByRole("grid", { name: "Artenvergleich" })).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -304,8 +304,8 @@ describe("US-QS-24 the comparison folds unknown values", () => {
     );
     view(<DifficultyPage api="http://api" token={token} />);
     const entries = within(
-      await screen.findByRole("list", { name: "Artenvergleich" }),
-    ).getAllByRole("listitem");
+      await screen.findByRole("grid", { name: "Artenvergleich" }),
+    ).getAllByRole("row");
     for (const entry of entries)
       expect(plain(entry.textContent)).not.toMatch(/Schwierigkeit|fehlt/);
     expect(plain(entries[1]?.textContent)).toBe("Gummibaum Dracaena trifasciata · Spargelgewächse");
@@ -333,8 +333,8 @@ describe("US-QS-24 the comparison folds unknown values", () => {
     );
     view(<DifficultyPage api="http://api" token={token} />);
     const entries = within(
-      await screen.findByRole("list", { name: "Artenvergleich" }),
-    ).getAllByRole("listitem");
+      await screen.findByRole("grid", { name: "Artenvergleich" }),
+    ).getAllByRole("row");
     expect(plain(entries[0]?.textContent)).toBe("Bogenhanf Dracaena trifasciata · Asparagaceae");
     expect(plain(entries[1]?.textContent)).toBe("Gummibaum Dracaena trifasciata");
     // Neither a German name nor a family: the italic scientific name stands alone, with no empty meta line.
@@ -382,8 +382,8 @@ describe("US-QS-22 the comparison fits one screen", () => {
     setViewportWidth(360);
     fakeServer(() => response(200, { rows: many(6) }));
     view(<DifficultyPage api="http://api" token={token} />);
-    const list = await screen.findByRole("list", { name: "Artenvergleich" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(6);
+    const list = await screen.findByRole("grid", { name: "Artenvergleich" });
+    expect(within(list).getAllByRole("row")).toHaveLength(6);
     expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Weiter" })).toBeNull();
     expect(await screen.findByText("Art 5")).toBeTruthy();
@@ -404,7 +404,7 @@ describe("US-QS-22 the comparison fits one screen", () => {
   it("US-QS-22 there is no table and no sideways scroll: the values of a species are in its layer", async () => {
     fakeServer(() => response(200, { rows: [row()] }));
     view(<DifficultyPage api="http://api" token={token} />);
-    await screen.findByRole("list", { name: "Artenvergleich" });
+    await screen.findByRole("grid", { name: "Artenvergleich" });
     expect(screen.queryByRole("table")).toBeNull();
     await userEvent.click(
       screen.getByRole("button", { name: /^Vergleichswerte: Bogenhanf Dracaena trifasciata/ }),
@@ -418,7 +418,7 @@ describe("US-QS-14 · US-BES-05 the comparison hosted by the Sammlung", () => {
     fakeServer(() => response(200, { rows: [row(), row({ speciesId: "sp2", difficulty: 3 })] }));
     const onCaption = vi.fn();
     const shown = view(<DifficultyPage api="http://api" token={token} host={{ onCaption }} />);
-    await screen.findByRole("list", { name: "Artenvergleich" });
+    await screen.findByRole("grid", { name: "Artenvergleich" });
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     expect(screen.getByRole("heading", { level: 2, name: "Artenvergleich" })).toBeTruthy();
     expect(onCaption).toHaveBeenLastCalledWith("2 Arten im Vergleich");

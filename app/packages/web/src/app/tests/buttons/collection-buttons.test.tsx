@@ -328,7 +328,7 @@ describe("US-QS-32 · SG-COLOR-02 'Sammlung': the list holds no archive opener, 
 
   it("US-QS-32 the list holds no archive button (the menu Ansicht opens it), and the add action is the one filled button of the screen", async () => {
     screenAt("/");
-    await screen.findByRole("list", { name: "Pflanzen" });
+    await screen.findByRole("grid", { name: "Pflanzen" });
     expect(screen.queryByRole("button", { name: /^Archiv/ })).toBeNull();
     expect(filledIn(document.body).map((b) => b.getAttribute("aria-label"))).toEqual([
       "Pflanze anlegen",

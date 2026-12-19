@@ -70,11 +70,11 @@ test.describe("US-QS-14 the page of a plant slides in and out", () => {
     await bar.getByRole("link", { name: "Heute", exact: true }).click();
     await expect(page).toHaveURL(/\/today/);
     await bar.getByRole("link", { name: "Sammlung", exact: true }).click();
-    await expect(page.getByRole("list", { name: "Pflanzen" })).toBeVisible();
+    await expect(page.getByRole("grid", { name: "Pflanzen" })).toBeVisible();
     expect(await seen(page)).toEqual([]);
 
     // The plant page is pushed below the tab; Back leaves it.
-    await page.getByRole("list", { name: "Pflanzen" }).getByRole("link", { name: latin }).click();
+    await page.getByRole("grid", { name: "Pflanzen" }).getByRole("link", { name: latin }).click();
     await expect(page.getByRole("tab", { name: "Überblick", selected: true })).toBeVisible();
     await expect.poll(() => seen(page)).toEqual(["push"]);
     await page.goBack();

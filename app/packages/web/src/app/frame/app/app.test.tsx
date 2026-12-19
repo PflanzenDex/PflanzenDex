@@ -475,7 +475,7 @@ describe("US-ACC-01 App", () => {
     const dialog = screen.getByRole("dialog", { name: "Freunde" });
     expect(within(dialog).queryByRole("checkbox")).toBeNull();
     // Behind the layer: the overview lists Freunde as Ausgeschaltet, and "Konto" is the one current tab, not "Freunde".
-    const list = screen.getByRole("list", { name: "Funktionen", hidden: true });
+    const list = screen.getByRole("grid", { name: "Funktionen", hidden: true });
     expect(
       within(list)
         .getAllByRole("button", { hidden: true })

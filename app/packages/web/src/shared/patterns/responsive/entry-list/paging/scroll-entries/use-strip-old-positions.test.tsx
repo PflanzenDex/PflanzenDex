@@ -33,7 +33,7 @@ describe("US-QS-15 · SG-LIST-01 · SG-NAV-02 an old address loses its position 
     expect(window.location.pathname).toBe("/pflanzen");
     expect(window.history.length).toBe(entries);
     // The list starts at its first entry: every loaded entry is there, nothing is cut into pages.
-    expect(screen.getAllByRole("listitem")).toHaveLength(12);
+    expect(screen.getAllByRole("row")).toHaveLength(12);
   });
 
   it("US-QS-15 · SG-LIST-01 every part of a list is stripped, the new and the old name, and the other parts stay", () => {
@@ -103,7 +103,7 @@ describe("US-QS-15 · SG-LIST-01 · SG-NAV-02 an old address loses its position 
     open("/x?from=4&y=2");
     render(<BrowserRouter>{list()}</BrowserRouter>);
     expect(window.location.search).toBe("?y=2");
-    expect(screen.getAllByRole("listitem")).toHaveLength(12);
+    expect(screen.getAllByRole("row")).toHaveLength(12);
   });
 
   it("US-QS-15 · SG-LIST-01 the list of a layer is one scroll list that strips the position as well (issue 2418)", () => {
@@ -115,6 +115,6 @@ describe("US-QS-15 · SG-LIST-01 · SG-NAV-02 an old address loses its position 
       </BrowserRouter>,
     );
     expect(window.location.search).toBe("?y=1");
-    expect(screen.getAllByRole("listitem")).toHaveLength(12);
+    expect(screen.getAllByRole("row")).toHaveLength(12);
   });
 });

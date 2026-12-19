@@ -88,7 +88,7 @@ describe("US-SOZ-09 offers of friends in the exchange", () => {
   it("US-QS-32 · #2050 an offer is a flat row: the species, one line with the giver, the kind, the mode and the one reason, and nothing else", async () => {
     server();
     show();
-    const list = await screen.findByRole("list", { name: "Angebote von Freunden" });
+    const list = await screen.findByRole("grid", { name: "Angebote von Freunden" });
     const [row] = rowsOf(list) as HTMLElement[];
     expect(rowShape(row as Element)).toEqual(FLAT_ROW);
     expect(title(row as Element)).toBe("Echte Aloe");
@@ -120,7 +120,7 @@ describe("US-SOZ-09 offers of friends in the exchange", () => {
       offers: [offer({ speciesLatin: null, speciesGerman: null, lack: null, onWishlist: false })],
     });
     show();
-    const list = await screen.findByRole("list", { name: "Angebote von Freunden" });
+    const list = await screen.findByRole("grid", { name: "Angebote von Freunden" });
     expect(title(rowsOf(list)[0] as Element)).toBe("Art unbekannt");
     expect(list.textContent).not.toContain("Fehlt dir");
   });
@@ -128,14 +128,14 @@ describe("US-SOZ-09 offers of friends in the exchange", () => {
   it("US-QS-32 · SG-BTN-01 F-0270 · the list has no button at all: the offer opens its page, the request starts there", async () => {
     server({ offers: [offer(), offer({ offerId: "o2", requested: true })] });
     show();
-    const list = await screen.findByRole("list", { name: "Angebote von Freunden" });
+    const list = await screen.findByRole("grid", { name: "Angebote von Freunden" });
     expect(within(list).queryAllByRole("button")).toEqual([]);
   });
 
   it("an offer I requested shows 'Angefragt' as the one trailing element of its row", async () => {
     server({ offers: [offer({ requested: true })] });
     show();
-    const list = await screen.findByRole("list", { name: "Angebote von Freunden" });
+    const list = await screen.findByRole("grid", { name: "Angebote von Freunden" });
     const [row] = rowsOf(list) as HTMLElement[];
     expect(within(row as HTMLElement).getByText("Angefragt")).toBeTruthy();
     expect(rowShape(row as Element)).toEqual(FLAT_ROW);
@@ -153,7 +153,7 @@ describe("US-SOZ-09 offers of friends in the exchange", () => {
   it("the filters ask the server: type and 'you lack it'", async () => {
     const { gets } = server();
     show();
-    await screen.findByRole("list", { name: "Angebote von Freunden" });
+    await screen.findByRole("grid", { name: "Angebote von Freunden" });
     await userEvent.selectOptions(screen.getByLabelText("Angebotsform"), "plant");
     await vi.waitFor(() => expect(gets.at(-1)).toContain("type=plant"));
     await userEvent.click(screen.getByLabelText("Nur was dir fehlt"));
@@ -165,7 +165,7 @@ describe("US-QS-32 #2004 · F-0054 the kind of an offer is named 'Angebotsform' 
   it("the label is visible, the first option is 'Alles' and no option contains the word 'Art'", async () => {
     server();
     show();
-    await screen.findByRole("list", { name: "Angebote von Freunden" });
+    await screen.findByRole("grid", { name: "Angebote von Freunden" });
     const select = screen.getByLabelText("Angebotsform");
     const label = select.closest("label") as HTMLElement;
     expect(label.className.split(/\s+/)).not.toContain("sr-only");
@@ -191,7 +191,7 @@ describe("US-QS-15 SG-TYPE-05 the line 'friend · type · mode · reason' of an 
     setViewportWidth(360);
     server();
     show();
-    const list = await screen.findByRole("list", { name: "Angebote von Freunden" });
+    const list = await screen.findByRole("grid", { name: "Angebote von Freunden" });
     const parts = Array.from(list.querySelectorAll<HTMLElement>("[data-meta-part]"));
     expect(parts.map((p) => plain(p.textContent))).toEqual([
       "Ben ·",

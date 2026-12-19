@@ -93,7 +93,7 @@ describe("US-ACH-02 achievements overview", () => {
       ],
     });
     // Every group is a section of the one list (US-QS-15, SG-LIST-06): no choice hides the group "Wachstum".
-    const [care, growth] = (await screen.findAllByRole("list", { name: "Erfolge" })) as [
+    const [care, growth] = (await screen.findAllByRole("grid", { name: "Erfolge" })) as [
       HTMLElement,
       HTMLElement,
     ];

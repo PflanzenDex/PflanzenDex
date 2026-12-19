@@ -41,7 +41,7 @@ async function withSpecimen(page: Page, species: string): Promise<void> {
 async function openHistory(page: Page): Promise<Locator> {
   await page.getByRole("link", { name: "Verlauf ansehen" }).click();
   await expect(page).toHaveURL(/[?&]page=verlauf\b/);
-  const readings = page.getByRole("list", { name: "Messungen und Fotos" });
+  const readings = page.getByRole("grid", { name: "Messungen und Fotos" });
   await expect(readings).toBeVisible();
   return readings;
 }
@@ -113,10 +113,10 @@ test.describe("US-WAC-01 Messung erfassen", () => {
 
     // The history is the page "Verlauf" of the plant: the readings as plain rows, the newest first, without a photo form each.
     const readings = await openHistory(page);
-    await expect(readings.getByRole("listitem")).toHaveCount(2);
-    await expect(readings.getByRole("listitem").nth(0)).toContainText(/^12,5\scm · /);
-    await expect(readings.getByRole("listitem").nth(0)).toContainText("nach dem Umtopfen");
-    await expect(readings.getByRole("listitem").nth(1)).toContainText("10 cm · 02.01.2026");
+    await expect(readings.getByRole("row")).toHaveCount(2);
+    await expect(readings.getByRole("row").nth(0)).toContainText(/^12,5\scm · /);
+    await expect(readings.getByRole("row").nth(0)).toContainText("nach dem Umtopfen");
+    await expect(readings.getByRole("row").nth(1)).toContainText("10 cm · 02.01.2026");
     await expect(page.getByText("Foto hinzufügen")).toHaveCount(0);
     await axeReport(page, info, "measure-verlauf");
     await backToMeasure(page);

@@ -55,12 +55,14 @@ describe("US-QS-32 a part on its way shows its entries' skeletons, not an empty 
       act(() => {
         vi.advanceTimersByTime(250);
       });
-      const ul = screen.getByRole("list", { name: "Pflanzen" });
+      const ul = screen.getByRole("grid", { name: "Pflanzen" });
       expect(ul.getAttribute("aria-busy")).toBe("true");
       expect(screen.getAllByTestId("tile-skeleton")).toHaveLength(3);
-      // The loader row says "Weitere werden geladen …" to a screen reader and shows no text (SG-STATE-02).
+      // The status says "Weitere werden geladen …" to a screen reader and shows no text (SG-STATE-02); it stands beside the
+      // grid, which has rows only (US-QS-08).
       const status = screen.getByText("Weitere werden geladen …");
-      expect(status.closest("[data-list-end]")?.className).toContain("sr-only");
+      expect(status.className).toContain("sr-only");
+      expect(ul.contains(status)).toBe(false);
     } finally {
       vi.useRealTimers();
     }
@@ -69,7 +71,7 @@ describe("US-QS-32 a part on its way shows its entries' skeletons, not an empty 
   it("US-QS-32 · P-10 a failed part shows no skeletons: the failure and its retry stand", () => {
     pending(paging(false, "Nicht geladen"));
     expect(screen.queryAllByTestId("tile-skeleton")).toHaveLength(0);
-    expect(screen.getByRole("list", { name: "Pflanzen" }).getAttribute("aria-busy")).toBeNull();
+    expect(screen.getByRole("grid", { name: "Pflanzen" }).getAttribute("aria-busy")).toBeNull();
     expect(screen.getByRole("button", { name: "Erneut versuchen" })).toBeTruthy();
   });
 
@@ -81,7 +83,7 @@ describe("US-QS-32 a part on its way shows its entries' skeletons, not an empty 
         vi.advanceTimersByTime(250);
       });
       expect(screen.queryAllByTestId("tile-skeleton")).toHaveLength(0);
-      expect(screen.getByRole("list", { name: "Pflanzen" }).getAttribute("aria-busy")).toBeNull();
+      expect(screen.getByRole("grid", { name: "Pflanzen" }).getAttribute("aria-busy")).toBeNull();
       expect(screen.getByText("Weitere werden geladen …")).toBeTruthy();
     } finally {
       vi.useRealTimers();
@@ -92,21 +94,21 @@ describe("US-QS-32 a part on its way shows its entries' skeletons, not an empty 
 describe("US-QS-32 a row keeps its content height: the rows of a list never shrink (issue 2315)", () => {
   it("US-QS-32 every row of a list on a page is a shrink-0 item, so a squeezed list cannot collapse it to its borders (issue 2315)", () => {
     plainRender(<Example />);
-    const rows = screen.getAllByRole("listitem");
+    const rows = screen.getAllByRole("row");
     expect(rows).toHaveLength(items.length);
     for (const row of rows) expect(row.classList.contains("shrink-0")).toBe(true);
   });
 
   it("US-QS-32 every row of a list in a layer is a shrink-0 item too (issue 2315)", () => {
     inLayer(<Example />);
-    const rows = screen.getAllByRole("listitem");
+    const rows = screen.getAllByRole("row");
     expect(rows).toHaveLength(items.length);
     for (const row of rows) expect(row.classList.contains("shrink-0")).toBe(true);
   });
 
   it("US-QS-32 the placeholders of a part on its way are shrink-0 items as well (issue 2315)", () => {
     pending(paging(true));
-    const ul = screen.getByRole("list", { name: "Pflanzen" });
+    const ul = screen.getByRole("grid", { name: "Pflanzen" });
     const placeholders = Array.from(ul.children).filter(
       (li) => li.getAttribute("aria-hidden") === "true",
     );

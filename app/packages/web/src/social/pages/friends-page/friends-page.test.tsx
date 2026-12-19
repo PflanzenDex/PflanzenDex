@@ -365,7 +365,7 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
   it("US-SOZ-02 a request I sent that was declined shows only 'Nicht angenommen'", async () => {
     fakeServer({ outgoing: [req({ direction: "sent", otherName: "Anna", status: "declined" })] });
     show("requests");
-    const list = await screen.findByRole("list", { name: "Anfragen" });
+    const list = await screen.findByRole("grid", { name: "Anfragen" });
     expect(within(list).getByText("Nicht angenommen")).toBeTruthy();
     expect(within(list).getByText("Anfrage an Anna")).toBeTruthy();
   });
@@ -397,7 +397,7 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(calls[0]).toEqual({ path: "/friends/requests", body: { code: "ABCD-EFGH" } });
     await userEvent.click(screen.getByRole("link", { name: /^Anfragen/ }));
-    const list = await screen.findByRole("list", { name: "Anfragen" });
+    const list = await screen.findByRole("grid", { name: "Anfragen" });
     expect(within(list).getByText("Anfrage an Anna")).toBeTruthy();
   });
 
@@ -518,7 +518,7 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
       friends: [{ id: "f1", name: "Ben", since: "2026-10-06T12:00:00.000Z", sharedSpecies: null }],
     });
     show("friends");
-    const list = await screen.findByRole("list", { name: "Freunde" });
+    const list = await screen.findByRole("grid", { name: "Freunde" });
     expect(plain(list.textContent)).toBe("BBen seit 06.10.2026 · gemeinsame Arten unbekannt");
   });
 
@@ -555,7 +555,7 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
       friends: [{ id: "f1", name: "Ben", since: "2026-10-06T12:00:00.000Z", sharedSpecies: null }],
     });
     show("friends");
-    const list = await screen.findByRole("list", { name: "Freunde" });
+    const list = await screen.findByRole("grid", { name: "Freunde" });
     expect(within(list).queryByRole("img")).toBeNull();
     expect(within(list).getByText("B").getAttribute("aria-hidden")).toBe("true");
     expect(within(list).getByText("Ben")).toBeTruthy();
@@ -736,8 +736,8 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
       friends: [{ id: "f1", name: "Ben", since: "2026-10-06T12:00:00.000Z", sharedSpecies: null }],
     });
     show("friends");
-    const list = await screen.findByRole("list", { name: "Freunde" });
-    const item = within(list).getByRole("listitem");
+    const list = await screen.findByRole("grid", { name: "Freunde" });
+    const item = within(list).getByRole("row");
     const link = within(item).getByRole("link", { name: /Ben/ });
     expect(link.className).toContain("min-h-11");
     expect(plain(link.querySelector("span.text-muted-foreground")?.textContent)).toBe(
@@ -1057,8 +1057,8 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     setViewportWidth(1024);
     fakeServer({ friends: [1, 2, 3, 4, 5].map(friend) });
     show();
-    const list = await screen.findByRole("list", { name: "Freunde" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(5);
+    const list = await screen.findByRole("grid", { name: "Freunde" });
+    expect(within(list).getAllByRole("row")).toHaveLength(5);
     expect(screen.getByRole("heading", { name: "Meine Freunde · 5" })).toBeTruthy();
     expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
     expect(screen.queryByRole("button", { name: /^(Zurück|Weiter)$/ })).toBeNull();
@@ -1405,7 +1405,7 @@ describe("US-SOZ-02 withdraw of a sent request on the page", () => {
       outgoing: [sent(), sent({ id: "o2", otherName: "Clara", status: "declined" })],
     });
     show("requests");
-    const list = await screen.findByRole("list", { name: "Anfragen" });
+    const list = await screen.findByRole("grid", { name: "Anfragen" });
     const text = read(list);
     expect(text.indexOf("Anfrage an Anna")).toBeLessThan(text.indexOf("Anfrage an Clara"));
     expect(text.indexOf("Anfrage an Clara")).toBeLessThan(text.indexOf("Ben möchte"));
@@ -1442,7 +1442,7 @@ describe("US-SOZ-02 withdraw of a sent request on the page", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Zurückziehen: Anfrage an Anna" }),
     );
-    const list = await screen.findByRole("list", { name: "Anfragen" });
+    const list = await screen.findByRole("grid", { name: "Anfragen" });
     await waitFor(() =>
       expect(within(list).getByText("Anfrage an Anna zurückgezogen.")).toBeTruthy(),
     );

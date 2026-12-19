@@ -156,8 +156,8 @@ describe("US-QS-32 · #1912 the app hands the history of an archived plant to it
 
   it("US-QS-32 · #1912 the readings of this plant stand as entries, newest first, with no button of a write", async () => {
     const asked = show([measured(2), measured(1)]);
-    const list = await screen.findByRole("list", { name: "Messungen und Fotos" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    const list = await screen.findByRole("grid", { name: "Messungen und Fotos" });
+    expect(within(list).getAllByRole("row")).toHaveLength(2);
     expect(screen.getByText("Neuer Trieb")).toBeTruthy();
     expect(asked).toEqual(["/specimens/e9/measurements"]);
     expect(screen.queryByRole("button")).toBeNull();

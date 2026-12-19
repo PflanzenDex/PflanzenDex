@@ -129,7 +129,7 @@ describe("US-QS-18 the most urgent item of Heute", () => {
     );
     render(<TodayPage api="http://api" token={token} onOpen={vi.fn()} />, "/today?sheet=tasks");
     const layer = await screen.findByRole("dialog", { name: "Weitere Aufgaben" });
-    const list = await within(layer).findByRole("list", { name: "Weitere Aufgaben" });
+    const list = await within(layer).findByRole("grid", { name: "Weitere Aufgaben" });
     expect(list.hasAttribute("data-page-fit")).toBe(false);
     expect(within(layer).queryByRole("button", { name: "Weiter" })).toBeNull();
   });
@@ -142,8 +142,8 @@ describe("US-QS-18 the most urgent item of Heute", () => {
     render(<TodayPage api="http://api" token={token} onOpen={() => undefined} />);
     expect(await screen.findByRole("link", { name: /^Abweichung „Efeu“/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /„Farn“/ })).toBeNull();
-    const layerRows = within(screen.getByRole("list", { name: "Weitere Aufgaben" })).getAllByRole(
-      "listitem",
+    const layerRows = within(screen.getByRole("grid", { name: "Weitere Aufgaben" })).getAllByRole(
+      "row",
     );
     expect(layerRows).toHaveLength(1);
   });
@@ -195,10 +195,10 @@ describe("US-QS-18 the most urgent item of Heute", () => {
     );
     fakeServer(() => response(200, { date: "2026-10-03", upcoming: 0, items: [OVERDUE, ...more] }));
     render(<TodayPage api="http://api" token={token} onOpen={() => undefined} />);
-    const list = await screen.findByRole("list", { name: "Weitere Aufgaben" });
+    const list = await screen.findByRole("grid", { name: "Weitere Aufgaben" });
     expect(screen.queryAllByText("Stelle es um.")).toHaveLength(0);
     // On a phone every further task is in the one list; no page is turned (US-QS-32).
-    expect(within(list).getAllByRole("listitem")).toHaveLength(5);
+    expect(within(list).getAllByRole("row")).toHaveLength(5);
     expect(within(list).getByRole("link", { name: /^Abweichung „Pflanze 1“/ })).toBeTruthy();
     expect(within(list).getByRole("link", { name: /^Abweichung „Pflanze 5“/ })).toBeTruthy();
     expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
@@ -297,11 +297,11 @@ describe("US-QS-15 · SG-LIST-01 a notice at the top of the further tasks (issue
     // The notice comes first, then the heading and the rows; its room is taken from the region, not from the frame.
     const [first] = Array.from(region.children);
     expect(first?.textContent).toBe("Neu in PflanzenDéx");
-    const list = within(region).getByRole("list", { name: "Weitere Aufgaben" });
+    const list = within(region).getByRole("grid", { name: "Weitere Aufgaben" });
     expect(
       within(region).getByRole("heading", { level: 2, name: "Weitere Aufgaben" }),
     ).toBeTruthy();
-    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(list).getAllByRole("row")).toHaveLength(2);
     expect(list.hasAttribute("data-page-fit")).toBe(false);
     expect(list.hasAttribute("data-scroll-region")).toBe(false);
     expect(list.className).not.toContain("overflow-y-auto");
@@ -333,7 +333,7 @@ describe("US-QS-15 · SG-LIST-01 a notice at the top of the further tasks (issue
   it("US-QS-32 · SG-LIST-02 without a notice the further tasks flow in the page: no scroll region of their own", async () => {
     fakeServer(() => response(200, { date: "2026-10-03", upcoming: 0, items: FURTHER }));
     render(<TodayPage api="http://api" token={token} onOpen={vi.fn()} />);
-    const list = await screen.findByRole("list", { name: "Weitere Aufgaben" });
+    const list = await screen.findByRole("grid", { name: "Weitere Aufgaben" });
     expect(document.querySelectorAll("[data-scroll-region]")).toHaveLength(0);
     expect(list.hasAttribute("data-scroll-region")).toBe(false);
     expect(screen.queryByRole("region", { name: "Aufgaben und Neuigkeiten" })).toBeNull();

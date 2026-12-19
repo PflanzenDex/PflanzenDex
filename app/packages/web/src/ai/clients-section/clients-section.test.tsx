@@ -113,7 +113,7 @@ describe("US-KI-07 connected AI clients", () => {
   it("US-KI-07 lists name, rights, since and last use", async () => {
     fakeServer([row()]);
     show();
-    const list = await screen.findByRole("list", { name: "Verbundene KI-Clients" });
+    const list = await screen.findByRole("grid", { name: "Verbundene KI-Clients" });
     expect(list.textContent).toContain("Claude");
     expect(list.textContent).toContain("Lesen und Entwürfe anlegen");
     expect(list.textContent).toContain("Verbunden seit");

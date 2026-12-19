@@ -77,7 +77,7 @@ describe("US-KI-09 inbox of AI drafts", () => {
   it("US-KI-09 shows type, name, connection, source and the label 'not reviewed' (KI-R5)", async () => {
     fakeServer([row()]);
     show();
-    const list = await screen.findByRole("list", { name: "KI-Entwürfe" });
+    const list = await screen.findByRole("grid", { name: "KI-Entwürfe" });
     expect(list.textContent).toContain("Wunsch: Aloe vera");
     expect(list.textContent).toContain("KI-Entwurf von Claude, noch nicht geprüft");
     expect(list.textContent).toContain("https://example.test/q");
@@ -89,7 +89,7 @@ describe("US-KI-09 inbox of AI drafts", () => {
       row({ id: "w1", type: "record_watering", content: {} }),
     ]);
     show();
-    const list = await screen.findByRole("list", { name: "KI-Entwürfe" });
+    const list = await screen.findByRole("grid", { name: "KI-Entwürfe" });
     expect(list.textContent).toContain("Messung");
     expect(list.textContent).toContain("Gießen");
   });
@@ -112,7 +112,7 @@ describe("US-KI-09 inbox of AI drafts", () => {
       row({ type: "discover_decision", content: { species: "Ficus carica", decision: "yes" } }),
     ]);
     show();
-    const list = await screen.findByRole("list", { name: "KI-Entwürfe" });
+    const list = await screen.findByRole("grid", { name: "KI-Entwürfe" });
     expect(list.textContent).toContain("Entscheidung bei Entdecken: Ficus carica (Ja)");
   });
 });
