@@ -1,3 +1,5 @@
 {
-  "line": "Freunde und Tauschbörse: Deine Freunde stehen als Zeilen mit Datum und gemeinsamen Arten. Anfragen, „Neu bei Freunden“ und „Was Freunde sehen“ sind eigene Seiten mit Pfeil zurück. „Freundschaft beenden“ fragt vorher nach und sagt, dass offene Tauschanfragen enden. In der Tauschbörse stehen fertige Anfragen unter „Verlauf“."
+  "line": "Freunde und Tauschbörse: Deine Freunde stehen als Zeilen mit Datum und gemeinsamen Arten. Anfragen, „Neu bei Freunden“ und „Was Freunde sehen“ sind eigene Seiten mit Pfeil zurück. „Freundschaft beenden“ fragt vorher nach und sagt, dass offene Tauschanfragen enden. In der Tauschbörse stehen fertige Anfragen unter „Verlauf“.",
+  "area": "Freunde",
+  "kind": "fix"
 }

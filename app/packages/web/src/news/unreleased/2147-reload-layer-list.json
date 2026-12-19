@@ -1,3 +1,5 @@
 {
-  "line": "Eine Pflanze, die nach einem Neuladen oder über einen Link offen war, lässt beim Schließen keinen Reiter und keine Seite zurück: Die nächste Pflanze öffnet auf „Überblick“ und auf der ersten Seite."
+  "line": "Eine Pflanze, die nach einem Neuladen oder über einen Link offen war, lässt beim Schließen keinen Reiter und keine Seite zurück: Die nächste Pflanze öffnet auf „Überblick“ und auf der ersten Seite.",
+  "area": "Sammlung",
+  "kind": "fix"
 }

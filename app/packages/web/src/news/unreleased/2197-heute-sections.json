@@ -1,3 +1,5 @@
 {
-  "line": "Heute: Die Anzahl der Behandlungen steht als eigene Zeile in der Karte der dringendsten Behandlung und öffnet die Liste aller Behandlungen."
+  "line": "Heute: Die Anzahl der Behandlungen steht als eigene Zeile in der Karte der dringendsten Behandlung und öffnet die Liste aller Behandlungen.",
+  "area": "Heute",
+  "kind": "feature"
 }

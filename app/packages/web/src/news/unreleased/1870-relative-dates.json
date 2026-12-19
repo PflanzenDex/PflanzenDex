@@ -1,3 +1,5 @@
 {
-  "line": "Datumsangaben in den Zusammenfassungen zeigen innerhalb von 7 Tagen „heute“, „gestern“ oder „vor 3 Tagen“, sonst TT.MM.JJJJ. Geräte und Meilensteine zeigen ihre Daten jetzt ebenso."
+  "line": "Datumsangaben in den Zusammenfassungen zeigen innerhalb von 7 Tagen „heute“, „gestern“ oder „vor 3 Tagen“, sonst TT.MM.JJJJ. Geräte und Meilensteine zeigen ihre Daten jetzt ebenso.",
+  "area": "Überall",
+  "kind": "fix"
 }

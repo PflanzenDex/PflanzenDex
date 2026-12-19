@@ -1,3 +1,5 @@
 {
-  "line": "Beim Start zeigt die App gleich den Titel der Seite oben und bleibt ruhig, bis alles geladen ist: nichts springt mehr."
+  "line": "Beim Start zeigt die App gleich den Titel der Seite oben und bleibt ruhig, bis alles geladen ist: nichts springt mehr.",
+  "area": "Überall",
+  "kind": "fix"
 }
