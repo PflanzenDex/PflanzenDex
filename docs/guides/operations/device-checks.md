@@ -21,6 +21,8 @@ CI runs the WebKit check in the job `device-check-webkit`: `ENGINE=webkit` at th
 
 `.mcp.json` shares two MCP servers with every Claude Code session in the repository. They are for checks step by step, by a person or an agent; the gates (`device-check`, `one-screen`, `a11y-routes`) stay the record.
 
+Both servers are off by default (owner decision 2026-12-19, issue 3010): `.claude/settings.json` lists them in `disabledMcpjsonServers`, so their tool lists do not fill the context of every session. To use one in a session, turn it on in `/mcp`.
+
 - **`playwright`** (`@playwright/mcp`, pinned): headless Chromium at 360 x 640 with a fresh profile per session. Use it for flows that need state and steps: focus order, forced colors, a text-size change, the match deck states. The server brings its own Playwright, which needs its own Chromium: the first browser call fails with "browser not installed"; then call its `browser_install` tool once (about 150 MB), or point it at a Chromium you have with a local entry (below).
 - **`chrome-devtools-phone`** (`chrome-devtools-mcp`, pinned): Chrome on a USB phone with USB debugging on. Run `adb forward tcp:9222 localabstract:chrome_devtools_remote` first; without a phone the server starts, and each call fails until the port answers. It gives the DOM, computed styles, the console and screenshots of the real device.
 - **First use:** Claude Code asks each person once to approve the project's MCP servers (`/mcp` shows their state). Node and access to the npm registry are needed at the first start.
