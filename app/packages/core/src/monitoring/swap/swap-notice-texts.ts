@@ -18,6 +18,13 @@ export const SWAP_NOTICE_TEXTS = {
   },
   /** "<n> neue Anfragen für deine <kinds>." */
   count: "neue Anfragen für deine",
+  /** A changed counter-offer (US-SOZ-10, issue 2999): "Anna hat das Gegenangebot für deinen Ableger (Monstera) geändert." */
+  changed: "hat das Gegenangebot für",
+  changedDone: "geändert",
+  /** "<n> geänderte Gegenangebote für deine <kinds>." */
+  changedCount: "geänderte Gegenangebote für deine",
+  /** "<n> Neuigkeiten zu deinen Anfragen." when new requests and changes are due together. */
+  mixedCount: "Neuigkeiten zu deinen Anfragen.",
   and: "und",
   nextAction: "Antworte unter „Anfragen“ in der Tauschbörse.",
 } as const;

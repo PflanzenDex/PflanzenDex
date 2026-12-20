@@ -1,9 +1,11 @@
 import type { AppError, ErrorCode } from "@pflanzendex/core";
+import { SWAP_STATUS } from "./error-http-swap";
 
 type Status = 400 | 401 | 403 | 404 | 409 | 413 | 415 | 422 | 429 | 500 | 502 | 503 | 504;
 
 // Stable mapping of error code -> HTTP status (FR-QG-11). Unknown codes are a server error, never a success.
 const STATUS: Partial<Record<ErrorCode, Status>> = {
+  ...SWAP_STATUS,
   "input.invalid": 400,
   "idempotency.key_missing": 400,
   "import.file_unreadable": 400,
@@ -120,16 +122,6 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   "offer.already_open": 409,
   "offer.treatment_open": 409,
   "offer.not_found": 404,
-  "swap.not_found": 404,
-  "swap.not_allowed": 409,
-  "swap.wrong_state": 409,
-  "swap.friendship_ended": 409,
-  "swap.not_visible_yet": 409,
-  "swap.own_offer": 409,
-  "swap.already_requested": 409,
-  "swap.counter_not_allowed": 409,
-  "swap.counter_not_shared": 409,
-  "swap.undo_window_closed": 409,
   "offer.not_active": 409,
   "discover.not_suggested": 409,
   "discover.undo_not_last": 409,

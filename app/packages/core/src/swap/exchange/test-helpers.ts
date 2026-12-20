@@ -1,14 +1,15 @@
 import type {
   SwapAnswerOutcome,
+  SwapCounterOutcome,
   ExchangeStore,
   FriendOffer,
   OfferedSpecimen,
-  OfferFacts,
   RequestOutcome,
   StoredSwapSide,
   UndoOutcome,
-  WishHints,
 } from "./types";
+
+export { StubFacts, StubWishHints } from "./test-stubs";
 
 /** In-memory exchange for tests only; the real one lives in `db`. `released` is what the database would release per viewer. */
 export class InMemoryExchange implements ExchangeStore {
@@ -32,6 +33,14 @@ export class InMemoryExchange implements ExchangeStore {
     proposal: string | null;
   }[] = [];
   orphaned = 0;
+  counterOutcome: SwapCounterOutcome = "ok";
+  counterChanged = true;
+  readonly counterChanges: {
+    userId: string;
+    swapId: string;
+    specimenId: string | null;
+    text: string | null;
+  }[] = [];
 
   constructor(private readonly released: Readonly<Record<string, readonly FriendOffer[]>>) {}
 
@@ -99,6 +108,18 @@ export class InMemoryExchange implements ExchangeStore {
     };
   }
 
+  async changeCounter(
+    userId: string,
+    swapId: string,
+    counter: { readonly specimenId: string | null; readonly text: string | null },
+  ) {
+    this.counterChanges.push({ userId, swapId, ...counter });
+    return {
+      outcome: this.counterOutcome,
+      changed: this.counterOutcome === "ok" && this.counterChanged,
+    };
+  }
+
   provenance: Record<string, Record<string, { from: string | null; date: string }>> = {};
 
   async provenanceFor(userId: string, ids: readonly string[]) {
@@ -139,34 +160,6 @@ export const friendOffer = (extra: Partial<FriendOffer> = {}): FriendOffer => ({
   ...extra,
 });
 
-export class StubFacts implements OfferFacts {
-  readonly asked: string[] = [];
-  constructor(
-    private readonly rows: Readonly<
-      Record<string, { name: string; speciesLatin: string | null; speciesGerman: string | null }>
-    >,
-  ) {}
-  async describe(ownerId: string, ids: readonly string[]) {
-    this.asked.push(ownerId);
-    return ids.flatMap((id) => (this.rows[id] ? [{ id, ...this.rows[id] }] : []));
-  }
-}
-
-export class StubWishHints implements WishHints {
-  constructor(
-    private readonly names: Readonly<Record<string, readonly string[]>> = {},
-    private readonly reasoning: Readonly<Record<string, Readonly<Record<string, string>>>> = {},
-  ) {}
-  async onWishlist(userId: string, latinNames: readonly string[]) {
-    const own = new Set(this.names[userId] ?? []);
-    return new Set(latinNames.filter((n) => own.has(n)));
-  }
-  async reasoningOf(userId: string, latinNames: readonly string[]) {
-    const own = this.reasoning[userId] ?? {};
-    return new Map(latinNames.flatMap((n) => (own[n] ? [[n, own[n] as string] as const] : [])));
-  }
-}
-
 /** One side of a swap for tests: Anna's offer `o1` requested by `ben`; override what the test needs. */
 export const swapSide = (extra: Partial<StoredSwapSide> = {}): StoredSwapSide => ({
   swapId: "s1",
@@ -184,6 +177,7 @@ export const swapSide = (extra: Partial<StoredSwapSide> = {}): StoredSwapSide =>
   status: "requested",
   requestedAt: "2026-10-09T10:00:00.000Z",
   visibleFrom: "2026-10-09T10:00:00.000Z",
+  counterChangedAt: null,
   reason: null,
   cause: null,
   proposal: false,

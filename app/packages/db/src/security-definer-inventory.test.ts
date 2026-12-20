@@ -81,6 +81,11 @@ const REGISTER: Record<string, readonly [Status, string]> = {
     "gated",
     "worker only, ids of giver rows whose swap notice is due, nothing else",
   ],
+  change_swap_counter: ["id-bound", "own request row; the giver's side is written by its swap id"],
+  swap_counter_notices_due: [
+    "gated",
+    "worker only, ids of giver rows whose counter-offer notice is due, nothing else",
+  ],
   features_of_account: ["scoped", "own switches"],
   rarity_participants: ["gated", "ids of accounts that consented, nothing else"],
   active_species_of: ["fixed", "chain 0093, now in the baseline"],

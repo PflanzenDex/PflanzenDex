@@ -29,7 +29,11 @@ export type SwapNotice = "delivered" | "in_app" | "failed";
 
 export type SwapOfferType = "cutting" | "plant" | "offshoot";
 
-/** One request of the giver that is due: visible, still requested and not decided. What the notice may say (P-05). */
+/**
+ * One request of the giver that is due: visible, still requested and not decided. What the notice may say (P-05). A
+ * request is due for its own notice (`newRequest`, US-SOZ-12) and/or for a change of its counter-offer that is not
+ * notified yet (`changedAt`, US-SOZ-10, issue 2999); both can be open at once and are settled together.
+ */
 export interface DueSwapNotice {
   readonly swapId: string;
   /** The requester's display name as the giver's account stores it; `null` when unknown. */
@@ -37,6 +41,10 @@ export interface DueSwapNotice {
   readonly speciesGerman: string | null;
   readonly speciesLatin: string | null;
   readonly type: SwapOfferType;
+  /** The notice of the request itself is still open. */
+  readonly newRequest: boolean;
+  /** The instant of a change of the counter-offer that is still to be notified; `null` = none is open. */
+  readonly changedAt: string | null;
 }
 
 /** The switches that decide over the notice, read for the giver's account (US-ACC-02, US-TAU-07). */
@@ -58,8 +66,11 @@ export interface NoticeSwitchSource {
 export interface SwapNoticeStore {
   /** The requests of the account that are visible at `now`, still requested and not decided, in list order. */
   due(userId: string, now: Date): Promise<readonly DueSwapNotice[]>;
-  /** Records the outcome once on the given requests; a request decided before keeps its outcome. */
-  settle(userId: string, swapIds: readonly string[], notice: SwapNotice): Promise<void>;
+  /**
+   * Records the outcome once: the notice of each request (`newRequest`) and of each change (`changedAt`) that is due. A
+   * request decided before keeps its outcome; a change that was replaced by a later one is not recorded as sent.
+   */
+  settle(userId: string, due: readonly DueSwapNotice[], notice: SwapNotice): Promise<void>;
 }
 
 /** Port: the accounts that have a due request (the worker's roster; ids only, P-05). */
@@ -139,12 +150,11 @@ export const swapNoticeHandler =
     if (due.length === 0) return;
     const blocked = await holdOrSend(deps, userId, now);
     if (blocked === "hold") return;
-    const swapIds = due.map((d) => d.swapId);
-    if (blocked === "in_app") return deps.notices.settle(userId, swapIds, "in_app");
+    if (blocked === "in_app") return deps.notices.settle(userId, due, "in_app");
     const subscriptions = await deps.channels.subscriptions(userId);
-    if (subscriptions.length === 0) return deps.notices.settle(userId, swapIds, "in_app");
+    if (subscriptions.length === 0) return deps.notices.settle(userId, due, "in_app");
     await sendNotice(deps, job, { userId, due, subscriptions });
-    await deps.notices.settle(userId, swapIds, "delivered");
+    await deps.notices.settle(userId, due, "delivered");
   };
 
 async function sendNotice(
@@ -160,11 +170,7 @@ async function sendNotice(
     await deps.channel.send(send.userId, swapNoticeMessage(send.due), send.subscriptions);
   } catch (error) {
     if (job.attempts >= REMINDER_LIMITS.deliveryAttempts)
-      await deps.notices.settle(
-        send.userId,
-        send.due.map((d) => d.swapId),
-        "failed",
-      );
+      await deps.notices.settle(send.userId, send.due, "failed");
     throw error;
   }
 }

@@ -28,6 +28,7 @@ const side = (extra: Partial<StoredSwapSide> = {}): StoredSwapSide => ({
   givenSpecimenId: "g1",
   receivedSpecimenId: null,
   handedOverAt: "2026-10-10T10:00:00.000Z",
+  counterChangedAt: null,
   ...extra,
 });
 

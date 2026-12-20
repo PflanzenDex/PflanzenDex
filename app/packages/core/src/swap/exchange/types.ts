@@ -3,8 +3,10 @@ import type { OwnSpeciesNames } from "../../social";
 import { ANSWER_ACCEPT, ANSWER_DECLINE } from "../../kernel";
 
 import type { FriendOffer } from "./friend-offer";
+import type { RequestOutcome, SwapAnswerOutcome, SwapCounterOutcome } from "./outcomes";
 
 export type { FriendOffer };
+export type { RequestOutcome, SwapAnswerOutcome, SwapCounterOutcome };
 
 export type SwapStatus =
   "requested" | "accepted" | "handed_over" | "declined" | "canceled" | "withdrawn";
@@ -40,6 +42,11 @@ export interface SwapSide {
    */
   readonly counterName: string | null;
   readonly counterText: string | null;
+  /**
+   * The giver's side only, with a time zone asked (issue 2999): the local calendar date (YYYY-MM-DD) of the last change
+   * of the counter-offer that the giver could see; `null` = no such change. Absent elsewhere.
+   */
+  readonly counterChangedOn?: string | null;
   readonly status: SwapStatus;
   readonly requestedAt: string;
   /** The reason a person gave with a decline or cancelation. */
@@ -73,28 +80,11 @@ export const SWAP_ACTION_PROPOSE = SWAP_ACTIONS[2];
 export const SWAP_ACTION_DECLINE = ANSWER_DECLINE;
 export const SWAP_ACTION_CANCEL = SWAP_ACTIONS[3];
 
-export type SwapAnswerOutcome =
-  | "ok"
-  | "not_found"
-  | "not_allowed"
-  | "wrong_state"
-  | "offer_not_open"
-  | "friendship_ended"
-  | "not_visible_yet";
-
-export type RequestOutcome =
-  | "requested"
-  | "offer_unknown"
-  | "own_offer"
-  | "not_open"
-  | "already_requested"
-  | "counter_not_allowed"
-  | "counter_unknown"
-  | "counter_not_shared";
-
 /** A side as the store holds it: a giver's side is shown from `visibleFrom` on (US-TAU-03). */
 export interface StoredSwapSide extends SwapSide {
   readonly visibleFrom: string;
+  /** When the requester last changed the counter-offer while the giver could see it (issue 2999); `null` = never. */
+  readonly counterChangedAt: string | null;
 }
 
 /** `undone`: both sides are deleted; `window_closed`: the giver can see the request already; `not_found`: no open request of the caller. */
@@ -129,6 +119,16 @@ export interface ExchangeStore {
     swapId: string,
     change: { action: SwapAction; reason: string | null; proposal: string | null },
   ): Promise<{ readonly outcome: SwapAnswerOutcome; readonly status: SwapStatus | null }>;
+  /**
+   * Replaces the counter-offer of the caller's open request (issue 2999, US-SOZ-10); both sides change together. A change
+   * the giver cannot see yet is silent; `changed` is false when the counter-offer stays as it is. Nothing is written
+   * on a refusal (`counter_closed` for a request that is no longer open).
+   */
+  changeCounter(
+    userId: string,
+    swapId: string,
+    counter: { readonly specimenId: string | null; readonly text: string | null },
+  ): Promise<{ readonly outcome: SwapCounterOutcome; readonly changed: boolean }>;
   /** From whom the caller received the given specimens (US-SOZ-13); specimens that were not received are missing. */
   provenanceFor(
     userId: string,
