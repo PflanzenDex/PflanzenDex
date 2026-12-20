@@ -48,6 +48,8 @@ export interface SwapRow {
   readonly requestedAt: string;
   /** The instant the giver sees the request (US-TAU-03): the request time, or 8 s later for a Yes. */
   readonly visibleFrom: string;
+  /** The last change of the counter-offer that the giver can see (US-SOZ-10); `null` = never changed. */
+  readonly counterChangedAt: string | null;
   /** The reason a person gave with a decline or cancelation. */
   readonly reason: string | null;
   /** Why the system ended the swap: another request was accepted, the friendship ended, the offer was withdrawn. */
@@ -90,11 +92,28 @@ export interface SwapCounter {
   readonly text: string | null;
 }
 
+/** The outcomes of `change_swap_counter()` (US-SOZ-10); `changed` is false for a refusal and for an unchanged counter-offer. */
+export type CounterOutcome =
+  | "ok"
+  | "not_found"
+  | "not_allowed"
+  | "counter_closed"
+  | "friendship_ended"
+  | "counter_not_allowed"
+  | "counter_unknown"
+  | "counter_not_shared";
+
+export interface CounterResult {
+  readonly outcome: CounterOutcome;
+  readonly changed: boolean;
+}
+
 export const SWAP_COLUMNS = `swap_id as "swapId", role, other_id as "otherId", other_name as "otherName", offer_id as "offerId",
   species_latin as "speciesLatin", species_german as "speciesGerman", type, mode, counter_name as "counterName",
   counter_text as "counterText", status,
   to_char(requested_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "requestedAt", reason, cause, proposal,
   to_char(visible_from at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "visibleFrom",
+  to_char(counter_changed_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "counterChangedAt",
   to_char(decided_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "decidedAt",
   confirmed_giver as "confirmedGiver", confirmed_recipient as "confirmedRecipient",
   given_specimen_id as "givenSpecimenId", received_specimen_id as "receivedSpecimenId",

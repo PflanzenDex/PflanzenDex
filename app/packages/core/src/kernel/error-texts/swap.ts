@@ -16,6 +16,8 @@ export const SWAP_ERROR_TEXTS = {
     "Diese Anfrage ist schon bei deinem Freund angekommen und lässt sich nicht mehr zurücknehmen. Es wurde nichts geändert.",
   "swap.already_requested":
     "Du hast dieses Angebot schon angefragt. Warte auf die Antwort; es wurde nichts doppelt gesendet.",
+  "swap.counter_closed":
+    "Diese Anfrage ist nicht mehr offen. Lade die Liste neu; es wurde nichts geändert.",
   "swap.counter_not_allowed":
     "Zu einem Geschenk gibt es kein Gegenangebot. Frage ohne Gegenangebot an; es wurde nichts gesendet.",
   "swap.counter_not_shared":

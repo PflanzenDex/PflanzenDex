@@ -1,22 +1,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useWatch, type Control, type ControllerRenderProps } from "react-hook-form";
+import { useWatch, type Control } from "react-hook-form";
 import { localToday, TREATMENT_LIMITS } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
-import { FieldLegend, FieldSet } from "@/shared/ui/field.set";
-import {
-  Form,
-  FormField,
-  FormItem,
-  FormMessage,
-  useFormField,
-  FormRoot,
-  useFieldForm,
-} from "@/shared/ui/form";
+import { Form, FormField, FormItem, FormRoot, useFieldForm } from "@/shared/ui/form";
 import { Input } from "@/shared/ui/input";
 import { DateField } from "@/shared/ui/input.date-field";
 import { currentTimeZone } from "../../../shared/data";
 import { Field } from "@/shared/ui/field";
+import { texts } from "@/shared/lib/text-rules/texts";
 import {
   toTreatmentInput,
   treatmentDefaults,
@@ -24,68 +16,29 @@ import {
   type TreatmentFields,
 } from "../../shared/schemas";
 import type { TreatableSpecimen, TreatmentInput } from "../../shared/api/treatments-api";
+import { Choice, type FocusRef } from "./treatment-form.choice";
+import table from "./treatment-form.de.json";
 
-type FocusRef = React.MutableRefObject<HTMLInputElement | null> | undefined;
-
-/** The checkboxes of the specimens as one group: the first takes the focus when none is chosen, the message names the group. */
-function Choice(props: {
-  specimens: readonly TreatableSpecimen[];
-  field: ControllerRenderProps<TreatmentFields, "specimenIds">;
-  focusRef: FocusRef;
-}) {
-  const { error, messageId } = useFormField();
-  const { field } = props;
-  const toggle = (id: string) =>
-    field.onChange(
-      field.value.includes(id) ? field.value.filter((x) => x !== id) : [...field.value, id],
-    );
-  return (
-    <FieldSet
-      aria-describedby={error ? messageId : undefined}
-      className="gap-0 rounded-lg border-2 border-border px-3 pb-2 pt-1"
-    >
-      <FieldLegend className="mb-0 px-1 font-semibold">Pflanzen</FieldLegend>
-      {props.specimens.map((z, i) => (
-        <Checkbox
-          key={z.id}
-          name={field.name}
-          ref={(el) => {
-            if (i !== 0) return;
-            field.ref(el);
-            if (props.focusRef) props.focusRef.current = el;
-          }}
-          onBlur={field.onBlur}
-          invalid={Boolean(error)}
-          aria-describedby={error ? messageId : undefined}
-          checked={field.value.includes(z.id)}
-          onChange={() => toggle(z.id)}
-        >
-          {z.name}
-        </Checkbox>
-      ))}
-      <FormMessage />
-    </FieldSet>
-  );
-}
+const ui = texts(table);
 
 /** The reason, the optional agent and the first date of a plan (US-BEH-01); the planning layer shows them as one view. */
 export function TermFields({ control }: { control: Control<TreatmentFields> }) {
   return (
     <>
-      <Field control={control} name="reason" label="Grund">
+      <Field control={control} name="reason" label={ui("reasonLabel")}>
         {(field) => (
           <Input
             {...field}
             autoComplete="off"
             maxLength={TREATMENT_LIMITS.reason.max}
-            placeholder="zum Beispiel Wollläuse"
+            placeholder={ui("reasonPlaceholder")}
           />
         )}
       </Field>
-      <Field control={control} name="agent" label="Mittel" optional>
+      <Field control={control} name="agent" label={ui("agentLabel")} optional>
         {(field) => <Input {...field} autoComplete="off" maxLength={TREATMENT_LIMITS.agent.max} />}
       </Field>
-      <Field control={control} name="date" label="Datum">
+      <Field control={control} name="date" label={ui("dateLabel")}>
         {(field) => <DateField {...field} />}
       </Field>
     </>
@@ -131,17 +84,22 @@ export function CourseFields({ control }: { control: Control<TreatmentFields> })
               checked={field.value}
               onChange={(e) => field.onChange(e.target.checked)}
             >
-              Kur planen (mehrere Termine)
+              {ui("courseLabel")}
             </Checkbox>
           </FormItem>
         )}
       />
       {isCourse && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Field control={control} name="count" label="Anzahl der Termine">
+          <Field control={control} name="count" label={ui("countLabel")}>
             {(field) => <Input {...field} inputMode="numeric" autoComplete="off" />}
           </Field>
-          <Field control={control} name="intervalDays" label="Abstand" suffix="Tage">
+          <Field
+            control={control}
+            name="intervalDays"
+            label={ui("intervalLabel")}
+            suffix={ui("intervalSuffix")}
+          >
             {(field) => <Input {...field} inputMode="numeric" autoComplete="off" />}
           </Field>
         </div>
@@ -177,7 +135,7 @@ export function TreatmentForm(props: {
   return (
     <Form {...form}>
       <FormRoot
-        aria-label="Behandlung planen"
+        aria-label={ui("formLabel")}
         onSubmit={submit}
         className="flex max-w-xl flex-col gap-4"
       >
@@ -189,7 +147,7 @@ export function TreatmentForm(props: {
           disabled={props.running || form.formState.isSubmitting}
           needsNetwork
         >
-          {isCourse ? "Kur planen" : "Behandlung sichern"}
+          {isCourse ? ui("submitCourse") : ui("submit")}
         </Button>
       </FormRoot>
     </Form>

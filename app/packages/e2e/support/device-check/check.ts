@@ -23,7 +23,7 @@ export type Boxes = Record<string, Box | null>;
 /** The px a control may move before it counts as moved (sub-pixel rounding). */
 export const MOVE_TOLERANCE_PX = 1;
 
-const px = (n: number) => `${Math.round(n)} px`;
+export const px = (n: number) => `${Math.round(n)} px`;
 
 /** Nothing moves under the finger: every named control that was shown before is still at its place after the action. */
 export function stillCheck(before: Boxes, after: Boxes, tolerance = MOVE_TOLERANCE_PX): Check {

@@ -5,6 +5,7 @@ import type { StoredSwapSide } from "../types";
 
 const side = (extra: Partial<StoredSwapSide> = {}): StoredSwapSide => ({
   visibleFrom: "2026-10-01T10:00:00.000Z",
+  counterChangedAt: null,
   swapId: "s1",
   role: "giver",
   otherId: "ben",
@@ -56,5 +57,37 @@ describe("US-SOZ-10 both sides see the state", () => {
     swaps.sides["ben"] = [side()];
     const r = await swapOverview({ swaps }, "anna", NOW);
     expect([r.received, r.sent]).toEqual([[], []]);
+  });
+});
+
+describe("US-SOZ-10 the giver sees the date of a changed counter-offer", () => {
+  // 23:30 UTC on 16 October is already 17 October in Berlin (CEST, UTC+2) and still 16 October in UTC.
+  const changed = "2026-10-16T23:30:00.000Z";
+
+  it("names the local calendar date of the change in the viewer's time zone, on the giver's side only", async () => {
+    const swaps = new InMemoryExchange({});
+    swaps.sides["anna"] = [
+      side({ swapId: "a", role: "giver", counterChangedAt: changed }),
+      side({ swapId: "b", role: "recipient", counterChangedAt: changed }),
+    ];
+    const r = await swapOverview({ swaps }, "anna", NOW, "Europe/Berlin");
+    expect(r.received[0]?.counterChangedOn).toBe("2026-10-17");
+    expect(r.sent[0]).not.toHaveProperty("counterChangedOn");
+  });
+
+  it("is null when the counter-offer was never changed in sight of the giver", async () => {
+    const swaps = new InMemoryExchange({});
+    swaps.sides["anna"] = [side({ swapId: "a", role: "giver" })];
+    const r = await swapOverview({ swaps }, "anna", NOW, "Europe/Berlin");
+    expect(r.received[0]?.counterChangedOn).toBeNull();
+  });
+
+  it("is absent without a time zone, and the internal instants never leave the core (P-05)", async () => {
+    const swaps = new InMemoryExchange({});
+    swaps.sides["anna"] = [side({ swapId: "a", role: "giver", counterChangedAt: changed })];
+    const r = await swapOverview({ swaps }, "anna", NOW);
+    expect(r.received[0]).not.toHaveProperty("counterChangedOn");
+    expect(r.received[0]).not.toHaveProperty("counterChangedAt");
+    expect(r.received[0]).not.toHaveProperty("visibleFrom");
   });
 });

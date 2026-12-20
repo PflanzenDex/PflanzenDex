@@ -165,6 +165,7 @@
   "specimen.repotted_before_caught",
   "specimen.repotted_in_future",
   "swap.already_requested",
+  "swap.counter_closed",
   "swap.counter_not_allowed",
   "swap.counter_not_shared",
   "swap.friendship_ended",

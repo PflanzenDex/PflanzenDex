@@ -8,6 +8,7 @@ import {
   type SwapSide,
 } from "@pflanzendex/core";
 import { entityKey, useInvalidate, useWriteAction } from "../../../shared/data";
+import { loadCounterChoices } from "../../api/exchange-api";
 import {
   answerSwap,
   confirmHandover,
@@ -17,8 +18,10 @@ import {
 } from "../../api/swaps-api";
 import { SwapCard } from "../../parts/swap-requests/swap-card/swap-card";
 import { isWaiting, PLANT_TYPE, swapTitle } from "../../parts/swap-requests/swap-text";
+import type { CounterEdit } from "../../parts/swap-requests/requester-actions/requester-actions";
 import { WriteNotice } from "../../parts/write-notice/write-notice";
 import { EntryPage, listAddress } from "../entry-page/entry-page";
+import { counterWrite } from "./counter-write";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../swap.de.json";
 
@@ -75,7 +78,8 @@ function handoverText(s: SwapSide, status: "waiting" | "handed_over"): string {
 function RequestBody(props: { s: SwapSide; api: string; token: Token; onWritten: () => void }) {
   const { s, api } = props;
   const write = useWriteAction(props.token, props.onWritten);
-  // The handover answers `waiting` or `handed_over`, so its message depends on the answer (P-09).
+  // The handover answers `waiting` or `handed_over`, and the change of the counter-offer `changed` or not, so their message
+  // depends on the answer (P-09).
   const [handed, setHanded] = useState<string | null>(null);
   // The field of the marker shows from the first refusal that asks for one; a later refusal of the marker keeps it, so the keeper
   // can change what was typed (issue 2005).
@@ -103,13 +107,22 @@ function RequestBody(props: { s: SwapSide; api: string; token: Token; onWritten:
       entityKey("swap", s.swapId, `handover:${marker}`),
     );
   };
+  const counter: CounterEdit = {
+    token: props.token,
+    load: useCallback((tk: string) => loadCounterChoices(api, tk), [api]),
+    onSend: (input) => {
+      setHanded(null);
+      return counterWrite(write, api, s, setHanded)(input);
+    },
+  };
   return (
     <div className="grid min-w-0 gap-3">
-      <WriteNotice message={write.message || handed} error={write.error} />
+      <WriteNotice message={handed || write.message} error={write.error} />
       <SwapCard
         s={s}
         busy={write.running}
         markerNeeded={askMarker}
+        counter={counter}
         onAnswer={answer}
         onHandover={handover}
       />

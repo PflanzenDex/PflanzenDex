@@ -11,7 +11,11 @@ import { Input, type InputProps } from "@/shared/ui/input";
 import { Select } from "@/shared/ui/select";
 import { Textarea } from "@/shared/ui/textarea";
 import { cn } from "@/shared/lib/utils";
+import { texts } from "@/shared/lib/text-rules/texts";
 import type { ProposalFields } from "../../shared/schemas";
+import table from "./field-controls.de.json";
+
+const ui = texts(table);
 
 type Base = {
   control: Control<ProposalFields>;
@@ -87,7 +91,7 @@ export function ChoiceField(props: Base & { options: [string, string][]; emptyLa
           <FormLabel optional={optional}>{label}</FormLabel>
           <FormControl>
             <Select {...field} required={required ?? false}>
-              <option value="">{emptyLabel ?? "Bitte wählen"}</option>
+              <option value="">{emptyLabel ?? ui("choose")}</option>
               {options.map(([value, text]) => (
                 <option key={value} value={value}>
                   {text}

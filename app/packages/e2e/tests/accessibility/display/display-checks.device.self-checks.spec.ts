@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
 import { layoutProblems } from "../../../support/display/display";
-import { cellName, type Cell } from "../../../support/device-check/device";
 import {
   addressCheck,
   boolCheck,
@@ -14,11 +13,11 @@ import {
   toastCheck,
   type Boxes,
 } from "../../../support/device-check/check";
-import type { CellRecord } from "../../../support/device-check/report.cells";
-import { countsOf, rowOf } from "../../../support/device-check/report.render";
+import { aboveCheck, apartCheck, inViewCheck } from "../../../support/device-check/check.placement";
 
-// Self-tests of the device check (US-DEV-01, issue 2504), part 2: the reusable checks judge fake measurements, and the summary
-// says what was measured. Pure: no browser, no server. Part 1 (filters, matrix, flows) is display-checks.device.self.spec.ts.
+// Self-tests of the device check (US-DEV-01, issue 2504), part 2: the reusable checks judge fake measurements, and the placement
+// checks (issue 3008) judge the boxes of the keyboard, the note and the overlap. Pure: no browser, no server. Part 1 (filters,
+// matrix, flows) is display-checks.device.self.spec.ts; part 3 (the summaries and the table) is display-checks.device.self-summary.spec.ts.
 
 /** Boxes of the named controls at the given positions (80 x 44 px each); a name without a position is not shown. */
 const boxes = (at: Record<string, { x: number; y: number }>, names: string[]): Boxes =>
@@ -105,65 +104,28 @@ test.describe("US-DEV-01 self-test: overflow, floors, text size and yes-or-no ch
   });
 });
 
-test.describe("US-DEV-01 self-test: the table and the counts of the summary", () => {
-  const cell: Cell = {
-    kind: "flow",
-    id: "water-plant",
-    screen: "collection-plant-overview",
-    device: "iphone16",
-    theme: "light",
-    text: "100",
-    forced: false,
-  };
-  const record = (over: Partial<CellRecord>): CellRecord => ({
-    key: cellName(cell),
-    cell,
-    status: "fail",
-    device: {
-      label: "iPhone 16",
-      width: 393,
-      height: 852,
-      measuredWidth: 393,
-      measuredHeight: 852,
-      rem: 16,
-    },
-    checks: [
-      {
-        name: "still: nothing moves under the finger",
-        ok: false,
-        measured: "5 controls compared",
-        detail: "messen moved 28 px up",
-      },
-      { name: "no toast for a success", ok: true, measured: "0 toasts" },
-    ],
-    shots: ["shots/water-plant-iphone16-light-100-screen.png"],
-    ms: 1000,
-    ...over,
+test.describe("US-DEV-01 self-test: the keyboard, the note and the overlap (issue 3008)", () => {
+  const view = { width: 360, height: 400 };
+  const at = (y: number, height = 44) => ({ x: 16, y, width: 200, height });
+
+  test("US-DEV-01 a control above the keyboard passes the in-view check; one under it fails", () => {
+    expect(inViewCheck("Sichern", at(300), view).ok).toBe(true);
+    const under = inViewCheck("Sichern", at(380), view);
+    expect(under.ok).toBe(false);
+    expect(under.detail).toContain("under the on-screen keyboard");
+    expect(inViewCheck("Sichern", null, view).ok).toBe(false);
   });
 
-  test("US-DEV-01 the table row names the flow, the device, the status and the failing check", () => {
-    expect(countsOf([record({}), record({ status: "pass", checks: [] })])).toEqual({
-      pass: 1,
-      fail: 1,
-      skipped: 0,
-      error: 0,
-    });
-    const row = rowOf(record({}));
-    expect(row).toContain("flow water-plant");
-    expect(row).toContain("still: nothing moves under the finger");
-    expect(row).toContain("fail");
+  test("US-DEV-01 a note under the title passes the above check; a note reaching into the title fails", () => {
+    expect(aboveCheck("note under title", at(60, 30), at(90, 20)).ok).toBe(true);
+    expect(aboveCheck("note under title", at(60, 40), at(80, 20)).ok).toBe(false);
+    expect(aboveCheck("note under title", null, at(80)).ok).toBe(false);
   });
 
-  test("US-DEV-01 a phone that is not attached is a skipped cell with its reason, not a failure", () => {
-    const phone: Cell = { ...cell, kind: "screen", id: "today", screen: "today", device: "phone" };
-    const skipped = record({
-      cell: phone,
-      status: "skipped",
-      reason: "no phone attached",
-      checks: [],
-    });
-    expect(countsOf([skipped]).skipped).toBe(1);
-    expect(rowOf(skipped)).toContain("skipped no phone attached");
+  test("US-DEV-01 two controls side by side pass the apart check; covered ones fail", () => {
+    expect(apartCheck("side by side", at(10), { ...at(10), x: 240 }).ok).toBe(true);
+    expect(apartCheck("covered", at(10), { ...at(20) }).ok).toBe(false);
+    expect(apartCheck("apart below", at(10), at(60)).ok).toBe(true);
   });
 });
 

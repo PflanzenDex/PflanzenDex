@@ -100,6 +100,50 @@ describe("US-SOZ-04 SN-1 SN-2 a swap card names the counter-offer it is given", 
   });
 });
 
+describe("US-SOZ-10 a swap card tells when the counter-offer changed and offers the change only with its action", () => {
+  it("US-SOZ-10 the giver's card of a changed counter-offer says the day in the app's date format", () => {
+    show({ counterChangedOn: "2026-10-17" });
+    expect(screen.getByText("Gegenangebot geändert am 17.10.2026")).toBeTruthy();
+  });
+
+  it("US-SOZ-10 the giver's card of a counter-offer that never changed says nothing about a change", () => {
+    show({ counterChangedOn: null });
+    expect(screen.queryByText(/Gegenangebot geändert/)).toBeNull();
+  });
+
+  it("US-SOZ-10 the giver's card of a proposal to the requester has no change line beside the proposal", () => {
+    show({
+      counterChangedOn: "2026-10-17",
+      proposal: true,
+      counterName: null,
+      counterText: "Ein Ableger",
+    });
+    expect(screen.queryByText(/Gegenangebot geändert/)).toBeNull();
+  });
+
+  it("US-SOZ-10 the requester's card has no 'Gegenangebot ändern' without the action the page gives it", () => {
+    show({ role: "recipient" });
+    expect(screen.queryByRole("button", { name: /Gegenangebot ändern/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /Anfrage zurückziehen/ })).toBeTruthy();
+  });
+
+  it("US-SOZ-10 the requester's card with the action has one tinted change button of 44 px and still one withdraw", () => {
+    const counter = { token: async () => "t", load: vi.fn(), onSend: vi.fn() };
+    render(
+      <SwapCard
+        s={side({ role: "recipient" })}
+        busy={false}
+        counter={counter as never}
+        onAnswer={vi.fn()}
+        onHandover={vi.fn()}
+      />,
+    );
+    const change = screen.getByRole("button", { name: /^Gegenangebot ändern/ });
+    expect(change.className).toContain("min-h-[44px]");
+    expect(screen.getAllByRole("button", { name: /Anfrage zurückziehen/ })).toHaveLength(1);
+  });
+});
+
 describe("US-QS-15 SG-TYPE-05 the facts line of a swap card breaks only between its parts (issue 2640)", () => {
   it("US-QS-15 at 360 px the friend, the type and the mode are one part each, and the text of the line is the same", () => {
     setViewportWidth(360);

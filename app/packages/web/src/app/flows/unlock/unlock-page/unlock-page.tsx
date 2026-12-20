@@ -50,7 +50,7 @@ function Unavailable(props: { name: string; status: "pending" | "error" | "unkno
         </p>
         <div>
           <Button type="button" onClick={retry}>
-            Erneut versuchen
+            {ui("retry")}
           </Button>
         </div>
       </section>
@@ -58,15 +58,15 @@ function Unavailable(props: { name: string; status: "pending" | "error" | "unkno
   return (
     <section aria-labelledby="unlock-title" className={CARD}>
       <h1 id="unlock-title" className="text-xl font-semibold">
-        Diese Funktion gibt es hier nicht
+        {ui("unknownHeading")}
       </h1>
-      <p>Unter dieser Adresse findest du keine Funktion.</p>
+      <p>{ui("unknownText")}</p>
       <div className="flex flex-col gap-3 sm:flex-row">
         <Button asChild>
-          <Link to={PATHS.today}>Zu Heute</Link>
+          <Link to={PATHS.today}>{ui("toToday")}</Link>
         </Button>
         <Button asChild variant="plain">
-          <Link to={accountAddress("functions")}>Alle Funktionen ansehen</Link>
+          <Link to={accountAddress("functions")}>{ui("allFunctions")}</Link>
         </Button>
       </div>
     </section>
@@ -83,12 +83,10 @@ function LockedBody(props: { entry: Entry; name: string; running: boolean; onUnl
         </span>
         {props.name}: {waysText(props.entry)}.
       </p>
-      <p className="text-sm text-muted-foreground">
-        Du kannst die Funktion jederzeit selbst freischalten, auch wenn das noch nicht erfüllt ist.
-      </p>
+      <p className="text-sm text-muted-foreground">{ui("selfUnlockHint")}</p>
       <div>
         <Button type="button" disabled={props.running} onClick={props.onUnlock}>
-          Jetzt freischalten
+          {ui("unlockNow")}
         </Button>
       </div>
     </>
@@ -173,20 +171,20 @@ export function UnlockPage(props: { api: string; token: Token; id?: string }) {
           onUnlock={() => void unlock()}
         />
       ) : (
-        !write.message && <p>{name} ist offen.</p>
+        !write.message && <p>{ui("isOpen", { name })}</p>
       )}
       <p className="m-0">{FUNCTION_PURPOSES[id as UnlockFunctionId]}</p>
       {/* Once open (or unlocked just now) the next step is the function itself (P-09). */}
       {(!locked || write.message) && !landing && (
         <div>
           <Button asChild>
-            <Link to={functionAddress(id)}>{name} öffnen</Link>
+            <Link to={functionAddress(id)}>{ui("open", { name })}</Link>
           </Button>
         </div>
       )}
       <div>
         <Button asChild variant="plain">
-          <Link to={accountAddress("functions")}>Alle Funktionen ansehen</Link>
+          <Link to={accountAddress("functions")}>{ui("allFunctions")}</Link>
         </Button>
       </div>
     </section>
