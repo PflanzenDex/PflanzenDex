@@ -2,17 +2,21 @@ import {
   DEVICE_IDS,
   ENGINES,
   ENGINE_DEVICES,
+  GROUP_NAMES,
   TEXT_SIZES,
   THEMES,
+  expandGroups,
   type Cell,
   type DeviceId,
   type Engine,
   type TextSize,
   type Theme,
 } from "./device";
+import { similarOf } from "./device.similar";
 
-// The filters of `make device-check` (US-DEV-01, issue 2504; ENGINE issue 2911): ENGINE, SCREEN, FLOW, DEVICE, THEME, TEXT and
-// FORCED, the lists as comma lists. A value that names nothing known is refused here, before a browser starts. Pure.
+// The filters of `make device-check` (US-DEV-01, issue 2504; ENGINE issue 2911; the device groups issue 3009): ENGINE, SCREEN, FLOW,
+// DEVICE, THEME, TEXT and FORCED, the lists as comma lists. A value that names nothing known is refused here, before a browser
+// starts. Pure.
 
 /** The raw settings as the environment holds them (DEVICE_CHECK_*); an unset or blank value means "all". */
 export type RawFilters = {
@@ -56,31 +60,7 @@ export function unknownOf(values: readonly string[], allowed: readonly string[])
   return values.filter((v) => !allowed.includes(v));
 }
 
-/** Up to three ids that look like the unknown one (a shared prefix or a small edit distance): hints for a typo. */
-export function similarOf(value: string, allowed: readonly string[]): string[] {
-  const scored = allowed.map((id) => ({ id, d: editDistance(value, id) }));
-  return scored
-    .filter((s) => s.d <= Math.max(2, Math.floor(value.length / 3)) || s.id.startsWith(value))
-    .sort((a, b) => a.d - b.d || (a.id < b.id ? -1 : 1))
-    .slice(0, 3)
-    .map((s) => s.id);
-}
-
-function editDistance(a: string, b: string): number {
-  const row = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    let diag = row[0] ?? 0;
-    row[0] = i;
-    for (let j = 1; j <= b.length; j++) {
-      const up = row[j] ?? 0;
-      row[j] = Math.min(up + 1, (row[j - 1] ?? 0) + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
-      diag = up;
-    }
-  }
-  return row[b.length] ?? 0;
-}
-
-/** Names the unknown values of one kind, with the closest known ones; `kind` is what the value is ("screen", "flow" …). */
+/** Names the unknown values of one kind, with the closest of `allowed`; `kind` is what the value is ("screen", "flow" …). */
 function refuse(
   kind: string,
   unknown: readonly string[],
@@ -95,14 +75,13 @@ function refuse(
   throw new Error(`device-check: unknown ${kind} ${parts.join(", ")}; ${hint}`);
 }
 
-/** The values of one axis: the given ones (validated), or the default when the setting is blank. */
+/** The values of one axis: the given ones (validated), or the fallback when the list is empty (a blank setting). */
 function axisOf<T extends string>(
   name: string,
-  raw: string | undefined,
+  given: readonly string[],
   allowed: readonly T[],
   fallback: readonly T[],
 ): T[] {
-  const given = listOf(raw);
   if (given.length === 0) return [...fallback];
   refuse(name, unknownOf(given, allowed), allowed, `the valid values are: ${allowed.join(", ")}`);
   return allowed.filter((v) => given.includes(v));
@@ -116,10 +95,22 @@ export function engineOf(raw: string | undefined): Engine {
   return value as Engine;
 }
 
-/** The devices of the run (issue 2911): the engine's default when blank; a device the engine does not run is refused by name. */
+/**
+ * The devices of the run (issue 2911): the engine's default when blank; a group (issue 3009) stands for its ids, before the check;
+ * a device the engine does not run is refused by name.
+ */
 function devicesOf(engine: Engine, raw: string | undefined): DeviceId[] {
   const { allowed, defaults } = ENGINE_DEVICES[engine];
-  const devices = axisOf<DeviceId>("device", raw, DEVICE_IDS, defaults);
+  const named = expandGroups(listOf(raw));
+  if (named.length === 0) return [...defaults];
+  const names: readonly string[] = [...DEVICE_IDS, ...GROUP_NAMES];
+  refuse(
+    "device",
+    unknownOf(named, names),
+    names,
+    `the valid values are: ${DEVICE_IDS.join(", ")}; the groups are: ${GROUP_NAMES.join(", ")}`,
+  );
+  const devices = DEVICE_IDS.filter((id) => named.includes(id));
   const outside = unknownOf(devices, allowed);
   if (outside.length)
     throw new Error(
@@ -130,8 +121,9 @@ function devicesOf(engine: Engine, raw: string | undefined): DeviceId[] {
 
 /**
  * Parses and checks the filters (US-DEV-01): ENGINE picks the browser (chromium, or webkit at the iPhone 16 size, issue 2911), SCREEN
- * and FLOW select what runs (at least one of them is needed: a run over the whole register is refused), DEVICE, THEME and TEXT
- * select the matrix (default: the emulated devices, both themes, 100 % text; TEXT=200 stays selectable). Throws an Error that names
+ * and FLOW select what runs (at least one of them is needed: a run over the whole register is refused), DEVICE (ids and the groups
+ * `tablets` and `desktops`, issue 3009), THEME and TEXT select the matrix (default: the emulated phones, both themes, 100 % text;
+ * TEXT=200 stays selectable). Throws an Error that names
  * every unknown value and the valid ones; nothing starts before this has passed.
  */
 export function parseFilters(raw: RawFilters, known: Known): Filters {
@@ -164,8 +156,8 @@ export function parseFilters(raw: RawFilters, known: Known): Filters {
     screens,
     flows,
     devices: devicesOf(engine, raw.DEVICE_CHECK_DEVICE),
-    themes: axisOf<Theme>("theme", raw.DEVICE_CHECK_THEME, THEMES, THEMES),
-    texts: axisOf<TextSize>("text size", raw.DEVICE_CHECK_TEXT, TEXT_SIZES, ["100"]),
+    themes: axisOf<Theme>("theme", listOf(raw.DEVICE_CHECK_THEME), THEMES, THEMES),
+    texts: axisOf<TextSize>("text size", listOf(raw.DEVICE_CHECK_TEXT), TEXT_SIZES, ["100"]),
     forced: forcedRaw === "1",
   };
 }
