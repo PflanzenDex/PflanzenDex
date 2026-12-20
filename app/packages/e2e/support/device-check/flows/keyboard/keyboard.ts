@@ -6,10 +6,12 @@ import { inViewCheck, type View } from "../../check.placement";
 import { boxesOf, focusOf, windowOf } from "../../check.page";
 import type { FlowContext } from "../../flow";
 
-// FX-36 (issue 3008): the on-screen keyboard of a phone takes the lower part of the window. The check shrinks the window (the
-// layout viewport of Android Chrome does this while a field has the focus), focuses the first field of the sheet, and judges
-// "Abbrechen" and "Sichern" and the field inside the window that is left. Then the window is restored (the keyboard closes) and the
-// height of the sheet must be the one it had before. iOS Safari moves the visual viewport instead; that is not emulated here.
+// FX-36 (issue 3008): the on-screen keyboard of a phone takes the lower part of the window. The check focuses the first field of
+// the sheet, as a tap does, and then shrinks the window (the layout viewport of Android Chrome does this while a field has the
+// focus). It judges "Abbrechen" and "Sichern" and the field inside the window that is left. Then the window is restored (the
+// keyboard closes) and the height of the sheet must be the one it had when the field had the focus and the keyboard was not yet
+// up: the focus can change the content (a field that loses it may show its error), and that is no effect of the keyboard. iOS
+// Safari moves the visual viewport instead; that is not emulated here.
 
 /** The share of the window the keyboard takes (a phone's keyboard is about 40 % of the height). */
 export const KEYBOARD_SHARE = 0.4;
@@ -19,6 +21,8 @@ const SHORT_MS = 10_000;
 interface SheetProbe {
   variable: string;
   max: string;
+  /** The inline `height` and `bottom` of the sheet: what a library wrote onto it, which beats the height classes. */
+  inline: string;
   computed: number;
   maxHeight: string;
   parent: string;
@@ -32,16 +36,20 @@ async function sheetHeight(sheet: Locator): Promise<number | null> {
   return (await boxesOf({ sheet })).sheet?.height ?? null;
 }
 
-/** The keyboard opens: the window shrinks, and the first field of the sheet takes the focus. */
-async function openKeyboard(page: Page, field: Locator, full: View): Promise<boolean> {
-  await page.setViewportSize({
-    width: full.width,
-    height: Math.round(full.height * (1 - KEYBOARD_SHARE)),
-  });
+/** The first field of the sheet takes the focus, as a tap gives it. */
+function focusField(field: Locator): Promise<boolean> {
   return field
     .focus({ timeout: SHORT_MS })
     .then(() => true)
     .catch(() => false);
+}
+
+/** The keyboard opens: the window shrinks. */
+async function openKeyboard(page: Page, full: View): Promise<void> {
+  await page.setViewportSize({
+    width: full.width,
+    height: Math.round(full.height * (1 - KEYBOARD_SHARE)),
+  });
 }
 
 /** Abbrechen, Sichern and the focused field stand in the window that the keyboard leaves. */
@@ -89,6 +97,7 @@ function probeSheet(sheet: Locator): Promise<SheetProbe | null> {
       return {
         variable: (el as HTMLElement).style.getPropertyValue("--sheet-height"),
         max: (el as HTMLElement).style.getPropertyValue("--sheet-max"),
+        inline: `height "${(el as HTMLElement).style.height}", bottom "${(el as HTMLElement).style.bottom}"`,
         computed: Math.round(parseFloat(style.height)),
         maxHeight: style.maxHeight,
         parent: parent ? `${parent.display} ${Math.round(parseFloat(parent.height))} px` : "none",
@@ -104,7 +113,7 @@ function probeSheet(sheet: Locator): Promise<SheetProbe | null> {
 function describeProbe(held: SheetProbe | null, nudged: number | null): string {
   if (held === null) return "no probe";
   const after = nudged === null ? "none" : `${Math.round(nudged)} px`;
-  return `--sheet-height "${held.variable}", --sheet-max "${held.max}", computed ${held.computed} px, max-height ${held.maxHeight}, parent ${held.parent}, transition ${held.transition}, running animations ${held.animations}, classes "${held.classes}", after a resize event ${after}`;
+  return `--sheet-height "${held.variable}", --sheet-max "${held.max}", inline ${held.inline}, computed ${held.computed} px, max-height ${held.maxHeight}, parent ${held.parent}, transition ${held.transition}, running animations ${held.animations}, classes "${held.classes}", after a resize event ${after}`;
 }
 
 /** One sheet of the keyboard check: its name as the dialog has it, and its first field, the one the keyboard opens for. */
@@ -114,15 +123,15 @@ export async function keyboardCheck(ctx: FlowContext, sheetName: string): Promis
   const field = sheet.getByRole("textbox").first();
   const full = await windowOf(page);
   await settle(page);
-  const sheetBefore = await sheetHeight(sheet);
+  const sheetShown = await sheetHeight(sheet);
   check(
     boolCheck(
       `keyboard: the sheet "${sheetName}" is shown with a text field`,
-      sheetBefore !== null && (await field.count()) > 0,
-      sheetBefore === null ? "the sheet is not shown" : `sheet ${Math.round(sheetBefore)} px high`,
+      sheetShown !== null && (await field.count()) > 0,
+      sheetShown === null ? "the sheet is not shown" : `sheet ${Math.round(sheetShown)} px high`,
     ),
   );
-  const focused = await openKeyboard(page, field, full);
+  const focused = await focusField(field);
   check(
     boolCheck(
       "keyboard: the first field of the sheet takes the focus",
@@ -130,6 +139,14 @@ export async function keyboardCheck(ctx: FlowContext, sheetName: string): Promis
       focused ? "focused" : "not focusable",
     ),
   );
+  // The focus can change the content (a field that loses it shows its error): the height to keep is the one with the focus in
+  // place and the keyboard not yet up.
+  await settle(page);
+  const sheetBefore = await sheetHeight(sheet);
+  await openKeyboard(page, full);
+  // A real keyboard takes a moment to come up, and the height of the sheet slides to its new size: the keeper looks at the
+  // window once both have stopped, so the judge does too.
+  await settle(page);
   await judgeAboveKeyboard(ctx, sheet, field);
   check(focusCheck(await focusOf(page)));
   await shot("keyboard-open");

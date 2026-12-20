@@ -12,6 +12,7 @@ import {
 } from "./sheet.detents";
 import { useContentSwipe } from "./sheet.content-swipe";
 import { useHandleDrag } from "./sheet.handle-drag";
+import { useKeyboardSafe } from "./sheet.keyboard";
 import { windowHeight } from "./sheet.cramped";
 import { useSheetKind } from "./sheet.measure";
 
@@ -100,6 +101,7 @@ export function useSheetHeight(o: Options) {
     o.halfHeight === true || o.fullHeight === true,
   );
   useScrollAccess(body);
+  useKeyboardSafe(o.sheet, body, visible);
   const [mode, setMode] = React.useState<Detent>(o.fullHeight === true ? "full" : "half");
   const [dragged, setDragged] = React.useState<number | null>(null);
   const announce = useAnnounce();
