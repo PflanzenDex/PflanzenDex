@@ -20,15 +20,19 @@ import {
   type FriendsPage as FriendsPageName,
   type View,
 } from "@/shared/patterns/navigation/navigation/navigation";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { CalmGate } from "../lazy-areas";
 import { exchangeRoutes } from "./exchange-routes/exchange-routes";
+import table from "./simple-routes.de.json";
+
+const ui = texts(table);
 
 type Token = () => Promise<string | undefined>;
 
 /** Shown on "Heute" when a role-bound address is opened without the role (P-10). */
 const NO_ACCESS: Partial<Record<View, string>> = {
-  review: "Die Prüfliste ist nur für Prüfende und den Betreiber sichtbar.",
-  operator: "Der Betreiberbereich ist nur für den Betreiber sichtbar.",
+  review: ui("noAccess.review"),
+  operator: ui("noAccess.operator"),
 };
 
 /**

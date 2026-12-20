@@ -62,7 +62,7 @@ function zoneWrites(api: string, write: Write, hushed: Hushed) {
     onZone: (lamp: LampRef, lightZoneId: string) =>
       void write.run(
         (t, opts) => setLampZone(api, t, { id: lamp.id, lightZoneId }, opts),
-        `Lampe „${lamp.name}“ umgezogen.`,
+        ui("writes.lampMoved", { name: lamp.name }),
         entityKey("lamp", lamp.id, `zone:${lightZoneId}`),
       ),
     onStatus: (lamp: LampRef, status: EquipmentStatus) =>
@@ -81,14 +81,14 @@ function maintenanceWrites(api: string, write: Write): MaintenanceActions {
     onSave: (item, input) =>
       void write.run(
         (t, opts) => setMaintenance(api, t, { id: item.id, input }, opts),
-        `Betriebsdaten von „${item.name}“ gesichert.`,
+        ui("writes.maintenance", { name: item.name }),
         // Set-state on the operation data (a whole form): the operation only (US-QS-03).
         entityKey("equipment", item.id, "maintenance"),
       ),
     onChecked: (item, checkedOn) =>
       void write.run(
         (t, opts) => markChecked(api, t, { id: item.id, checkedOn }, opts),
-        `„${item.name}“ als geprüft vermerkt.`,
+        ui("writes.checked", { name: item.name }),
         entityKey("equipment", item.id, `checked:${checkedOn}`),
       ),
   };
@@ -111,8 +111,8 @@ function supplyWrites(api: string, write: Write, hushed: Hushed): SupplyActions 
       void write.run(
         (t, opts) => linkAgent(api, t, { id: item.id, agentLink }, opts),
         agentLink === null
-          ? `Verknüpfung von „${item.name}“ entfernt.`
-          : `„${item.name}“ ist mit „${agentLink}“ verknüpft.`,
+          ? ui("writes.linkRemoved", { name: item.name })
+          : ui("writes.linked", { name: item.name, agent: agentLink }),
         entityKey("equipment", item.id, `link:${agentLink}`),
       ),
   };
@@ -129,7 +129,7 @@ function sensorWrites(api: string, write: Write, hushed: Hushed): SensorActions 
     onTarget: (sensor, target) =>
       saved(write, hushed, {
         send: (t, opts) => setSensorTarget(api, t, { id: sensor.id, ...target }, opts),
-        success: `Zuordnung von „${sensor.name}“ gesichert.`,
+        success: ui("writes.sensor", { name: sensor.name }),
         // Set-state on the sensor's place: the operation only, the target is the body (US-QS-03).
         scope: entityKey("sensor", sensor.id, "target"),
       }),
@@ -149,8 +149,8 @@ function sharingWrites(
       void write.run(
         (t, opts) => setEquipmentSharing(api, t, { id: item.id, share, note }, opts),
         share === EQUIPMENT_SHARE_FRIENDS
-          ? `„${item.name}“ ist für Freunde sichtbar.`
-          : `„${item.name}“ ist wieder privat.`,
+          ? ui("writes.shared", { name: item.name })
+          : ui("writes.unshared", { name: item.name }),
         // Set-state with a free-text note: the operation only, the note is the body (US-QS-03).
         entityKey("equipment", item.id, "share"),
       ),

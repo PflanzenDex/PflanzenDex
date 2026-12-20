@@ -8,7 +8,7 @@ import table from "./required-fields.de.json";
 
 const t = texts(table);
 
-const LEVELS = [2, 3, 4].map((s): [string, string] => [String(s), `Zone ${s}`]);
+const LEVELS = [2, 3, 4].map((s): [string, string] => [String(s), t("zone", { level: s })]);
 
 function LightFields({ control }: { control: Control<ProposalFields> }) {
   return (
@@ -36,7 +36,7 @@ function LightFields({ control }: { control: Control<ProposalFields> }) {
         name="lightDemandLux"
         label={FIELD_LABELS.lightDemandLux}
         optional
-        suffix="lx"
+        suffix={t("lux")}
         help={t("lightDemandLux.hint")}
         type="number"
         inputMode="numeric"
@@ -51,8 +51,8 @@ function LightFields({ control }: { control: Control<ProposalFields> }) {
         optional
         emptyLabel={t("unknown")}
         options={[
-          ["no", "Nein"],
-          ["yes", "Ja"],
+          ["no", t("no")],
+          ["yes", t("yes")],
         ]}
         help={t("softLeaf.hint")}
       />

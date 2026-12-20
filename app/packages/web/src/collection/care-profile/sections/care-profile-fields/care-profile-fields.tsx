@@ -15,18 +15,18 @@ export { Row };
 const t = texts(table);
 
 export const MONTHS = [
-  "Januar",
-  "Februar",
-  "März",
-  "April",
-  "Mai",
-  "Juni",
-  "Juli",
-  "August",
-  "September",
-  "Oktober",
-  "November",
-  "Dezember",
+  t("months.january"),
+  t("months.february"),
+  t("months.march"),
+  t("months.april"),
+  t("months.may"),
+  t("months.june"),
+  t("months.july"),
+  t("months.august"),
+  t("months.september"),
+  t("months.october"),
+  t("months.november"),
+  t("months.december"),
 ];
 
 /** `MM-DD` as the German short date "01.11." */

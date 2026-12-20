@@ -1,0 +1,4 @@
+{
+  "step": "Schritt {step} von {count}",
+  "named": "Schritt {step} von {count}: {name}"
+}

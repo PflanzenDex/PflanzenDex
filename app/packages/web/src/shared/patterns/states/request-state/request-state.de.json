@@ -1,4 +1,6 @@
 {
   "offline": "Diese Ansicht ist noch nicht geladen",
-  "offlineHint": "Sie lädt, sobald du wieder online bist."
+  "offlineHint": "Sie lädt, sobald du wieder online bist.",
+  "failed": "Das Laden ist fehlgeschlagen",
+  "retry": "Erneut versuchen"
 }

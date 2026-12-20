@@ -3,6 +3,10 @@ import { CircleCheck, Info, OctagonAlert, TriangleAlert, X, type LucideIcon } fr
 import * as React from "react";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./banner.de.json";
+
+const ui = texts(table);
 
 /** Banner looks (US-QS-07, DS-34). Colour only supports the meaning: every variant has an icon and text (DS-38). */
 const bannerVariants = cva(
@@ -32,7 +36,7 @@ const ICONS: Record<BannerVariant, LucideIcon> = {
 export type BannerAction = { label: string; onClick: () => void };
 
 /** The accessible name of the close control of a notice (German). */
-const DISMISS_LABEL = "Hinweis schließen";
+const DISMISS_LABEL = ui("dismiss");
 
 export type BannerProps = Omit<React.HTMLAttributes<HTMLDivElement>, "title"> &
   VariantProps<typeof bannerVariants> & {

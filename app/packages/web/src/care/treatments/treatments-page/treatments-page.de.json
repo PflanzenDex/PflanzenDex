@@ -1,5 +1,8 @@
 {
   "viewsLabel": "Behandlungen anzeigen",
   "plan": "Behandlung planen",
-  "pageTitle": "Behandlung"
+  "pageTitle": "Behandlung",
+  "views.open": "Offen",
+  "views.done": "Erledigt",
+  "emptyStep.plant": "Pflanze anlegen"
 }

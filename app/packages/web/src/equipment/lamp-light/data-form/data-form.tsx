@@ -2,7 +2,11 @@ import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { FormRoot } from "@/shared/ui/form";
 import { Input } from "@/shared/ui/input";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "../../equipment.de.json";
 import { wholeNumber } from "../parse";
+
+const t = texts(table);
 
 const LABEL = "flex min-w-0 flex-col gap-1 text-sm";
 
@@ -21,20 +25,19 @@ export function DataForm(props: {
     event.preventDefault();
     const powerW = wholeNumber(power);
     const luxStatement = wholeNumber(statement);
-    if (Number.isNaN(powerW) || Number.isNaN(luxStatement))
-      return setProblem("Gib ganze Zahlen an oder lass das Feld leer.");
+    if (Number.isNaN(powerW) || Number.isNaN(luxStatement)) return setProblem(t("data.problem"));
     setProblem(null);
     props.onSend({ powerW, luxStatement });
   };
   return (
     <FormRoot
       onSubmit={submit}
-      aria-label={`Herstellerangabe für ${props.lampName}`}
+      aria-label={t("data.form", { name: props.lampName })}
       className="flex flex-col gap-2"
     >
       <div className="grid grid-cols-2 gap-2">
         <label className={LABEL}>
-          Leistung (optional)
+          {t("data.power")}
           <Input
             inputMode="numeric"
             value={power}
@@ -43,11 +46,11 @@ export function DataForm(props: {
           />
         </label>
         <label className={LABEL}>
-          Lichtstärke laut Hersteller (optional)
+          {t("data.statement")}
           <Input
             inputMode="numeric"
             value={statement}
-            suffix="lx"
+            suffix={t("unit.lux")}
             onChange={(e) => setStatement(e.target.value)}
           />
         </label>
@@ -58,7 +61,7 @@ export function DataForm(props: {
         </p>
       ) : null}
       <Button type="submit" size="touch" variant="secondary" disabled={props.busy}>
-        Herstellerangabe sichern
+        {t("data.save")}
       </Button>
     </FormRoot>
   );

@@ -4,10 +4,14 @@ import { Link } from "react-router";
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import { accountAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { Button } from "@/shared/ui/button";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { LINE_HIT } from "@/shared/feedback/line-hit";
 import { useInvalidate, useRequest, WRITE_SUCCEEDED, newRepeatKey } from "../../shared/data";
 import { loadNews, markSeen } from "../achievements-api";
 import { ACHIEVEMENT_NAMES } from "../overview/texts";
+import table from "./news-banner.de.json";
+
+const ui = texts(table);
 
 type Token = () => Promise<string | undefined>;
 const NEWS_KEY = ["achievements", "news"] as const;
@@ -32,15 +36,15 @@ function Notice(props: { text: string; slot: HTMLElement | null; onClose: () => 
   }, [announce, text, shown]);
   if (!slot) return null;
   return createPortal(
-    <section aria-label="Erfolg" className="flex flex-wrap items-center gap-x-2 text-sm">
+    <section aria-label={ui("label")} className="flex flex-wrap items-center gap-x-2 text-sm">
       <p className="m-0 font-semibold">{text}</p>
       <Link to={accountAddress("achievements")} className="underline">
-        Zu den Erfolgen
+        {ui("toOverview")}
       </Link>
       {/* The button keeps its 44 px hit area; the margin keeps its row one text line high, also at 200 % text, where the
           row wraps and a margin in rem would run it under the link above (issue 2466). */}
       <Button variant="plain" size="sm" className={LINE_HIT} onClick={props.onClose}>
-        Schließen
+        {ui("close")}
       </Button>
     </section>,
     slot,
@@ -100,7 +104,7 @@ export function AchievementNewsBanner(props: {
   const names = announced.map((f) => ACHIEVEMENT_NAMES[f.id] ?? f.id).join(", ");
   return (
     <Notice
-      text={`Erfolg: ${names}`}
+      text={ui("text", { names })}
       slot={props.slot}
       onClose={() => setHidden(new Set([...hidden, ...announced.map((f) => f.id)]))}
     />

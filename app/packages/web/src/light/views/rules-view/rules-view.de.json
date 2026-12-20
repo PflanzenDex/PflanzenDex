@@ -10,5 +10,6 @@
   "zones.label": "Deine Lichtzonen",
   "indicators.lowest": "Die niedrigste Zone ist Stecklingslicht und nie Ziel für erwachsene Pflanzen.",
   "indicators.heading": "Indikatoren für höhere Zonen",
-  "warnings.heading": "Warnzeichen"
+  "warnings.heading": "Warnzeichen",
+  "indicators.more": "Eine Art steigt auf, wenn ihr Bedarf mindestens {promote}\u00a0% der Lux-Obergrenze ihrer Zone erreicht; liegt er mehr als {gap}\u00a0% unter der Obergrenze der nächsten Zone, bleibt sie, denn mehr Licht bringt dann Stress."
 }

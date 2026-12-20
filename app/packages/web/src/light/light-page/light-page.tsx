@@ -6,6 +6,7 @@ import { LightView } from "../views/light-view/light-view";
 import { buildActions } from "./light-actions";
 import { LightPageSkeleton } from "./light-page.skeleton";
 import { refusalText } from "@/shared/lib/error-text";
+import { texts } from "@/shared/lib/text-rules/texts";
 import {
   loadHints,
   loadLightOverview,
@@ -15,6 +16,9 @@ import {
   type Response,
 } from "../shared/light-api/light-api";
 import { LIGHT_KEY, sharedLocations, sharedZones } from "../shared/light-api/light-shared";
+import table from "../light.de.json";
+
+const ui = texts(table);
 
 type Loaded = { data: LightData; overview: Response<LightOverview> };
 
@@ -58,13 +62,13 @@ export function LightPage(props: {
     [api, token, load, say, keys],
   );
 
-  const loading = "Standorte und Lichtzonen werden geladen …";
+  const loading = ui("page.loading");
   const z = request.value;
   return (
     <RequestState
       status={request.status}
       onRetry={request.retry}
-      {...(props.hosted ? {} : { heading: "Standorte und Lichtzonen" })}
+      {...(props.hosted ? {} : { heading: ui("view.title") })}
       skeleton={<LightPageSkeleton label={loading} />}
       {...(request.error ? { errorText: errorTitle(request.error) } : {})}
     >
@@ -84,4 +88,4 @@ export function LightPage(props: {
 
 /** The failed load names what could not be loaded and why, in the German text of the code (P-10). */
 const errorTitle = (e: { code: string; text: string }) =>
-  `Standorte und Lichtzonen konnten nicht geladen werden. ${refusalText(e as ApiError)}`;
+  ui("page.loadFailed", { reason: refusalText(e as ApiError) });

@@ -2,6 +2,10 @@ import { PageTitle } from "@/shared/patterns/navigation/page-header/page-title/p
 import { PlantLoader } from "@/shared/patterns/states/plant-loader/plant-loader";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./page-skeleton.de.json";
+
+const ui = texts(table);
 
 export type PageSkeletonProps = {
   /** Loading text for assistive technology (German). */
@@ -15,7 +19,7 @@ export type PageSkeletonProps = {
  * blocks, no numbers (P-08). The blocks show only after the delay (US-QS-14, DS-57, issue 1697); the destination's heading
  * is text, not a loader, so it stands at once.
  */
-export function PageSkeleton({ label = "Lädt …", heading }: PageSkeletonProps) {
+export function PageSkeleton({ label = ui("loading"), heading }: PageSkeletonProps) {
   if (heading)
     return (
       // The title sits where the destination's header puts it (in the top bar below lg, in the content from lg, US-QS-32), so

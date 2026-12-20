@@ -22,13 +22,13 @@ const ui = texts(table);
 type Token = () => Promise<string | undefined>;
 
 const styleMessage = (style: string) =>
-  style === "many" ? "Alles ist jetzt offen." : "Neue Funktionen zeigt dir die App nach und nach.";
+  style === "many" ? ui("result.many") : ui("result.fewLocked");
 
 function StyleFieldset(props: { api: string; token: Token; state: KeeperStyleState }) {
   const change = useStyleChange(props, props.state.style);
   return (
     <FieldSet className="gap-0 rounded-lg border-2 border-border px-3 pb-2 pt-1">
-      <FieldLegend srOnly>Wie nutzt du die App?</FieldLegend>
+      <FieldLegend srOnly>{ui("question")}</FieldLegend>
       <StyleSelect
         value={change.style}
         busy={change.busy}
@@ -46,7 +46,7 @@ function StyleFieldset(props: { api: string; token: Token; state: KeeperStyleSta
           </>
         }
       >
-        Du kannst das jederzeit ändern.
+        {ui("changeAnytime")}
       </MoreHelp>
       <Refusal error={change.error} />
       <StyleResult line={change.line} onUndo={change.onUndo} busy={change.busy} />
@@ -57,7 +57,7 @@ function StyleFieldset(props: { api: string; token: Token; state: KeeperStyleSta
 /** "Wie nutzt du die App?" in the profile (US-ONB-03, US-ACC-02): the style can change at any time and takes effect at once. */
 export function KeeperStyleSection(props: { api: string; token: Token }) {
   const load = useCallback((t: string) => loadKeeperStyle(props.api, t), [props.api]);
-  const loading = "Einstellung wird geladen …";
+  const loading = ui("loading");
   return (
     <LoadFrame
       queryKey={["onboarding", "style"]}
@@ -79,8 +79,8 @@ export function KeeperStyleSection(props: { api: string; token: Token }) {
 function Question(props: { api: string; token: Token; onDone: (s: KeeperStyleState) => void }) {
   const { save, saving, error } = useSaveStyle(props, props.onDone);
   return (
-    <section aria-label="Wie nutzt du die App?" className="flex flex-col gap-2">
-      <h3 className="m-0 text-base font-semibold">Wie nutzt du die App?</h3>
+    <section aria-label={ui("question")} className="flex flex-col gap-2">
+      <h3 className="m-0 text-base font-semibold">{ui("question")}</h3>
       <StyleButtons disabled={saving} onPick={(s) => void save(s)} />
       <Refusal error={error} />
       <div>
@@ -90,7 +90,7 @@ function Question(props: { api: string; token: Token; onDone: (s: KeeperStyleSta
           disabled={saving}
           onClick={() => void save("few")}
         >
-          Später
+          {ui("later")}
         </Button>
       </div>
     </section>

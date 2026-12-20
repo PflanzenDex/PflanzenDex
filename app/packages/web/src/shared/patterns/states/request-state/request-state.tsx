@@ -86,7 +86,7 @@ function FailureState(props: { offline: boolean; text: string; onRetry: () => vo
       variant="error"
       title={props.offline ? offlineTitle : props.text}
       {...(props.offline ? { description: offlineHint } : {})}
-      action={{ label: "Erneut versuchen", onClick: props.onRetry }}
+      action={{ label: ui("retry"), onClick: props.onRetry }}
     />
   );
 }
@@ -139,7 +139,7 @@ export function RequestState(props: RequestStateProps) {
         ) : null}
         <FailureState
           offline={!online && !ownOffline}
-          text={errorText ?? "Das Laden ist fehlgeschlagen"}
+          text={errorText ?? ui("failed")}
           onRetry={onRetry}
         />
       </>

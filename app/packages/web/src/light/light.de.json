@@ -100,5 +100,7 @@
   "derive.lux": "Lichtbedarf der Art",
   "derive.level": "Standard-Lichtzone",
   "derive.zone": "Zone {level}",
-  "derive.softLeaf": "Sonnenliebende C3-Pflanze mit weichem Blatt"
+  "derive.softLeaf": "Sonnenliebende C3-Pflanze mit weichem Blatt",
+  "page.loading": "Standorte und Lichtzonen werden geladen …",
+  "page.loadFailed": "Standorte und Lichtzonen konnten nicht geladen werden. {reason}"
 }

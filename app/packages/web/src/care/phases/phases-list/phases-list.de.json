@@ -24,5 +24,8 @@
   "phaseNone": "Zurzeit keine Pflanze.",
   "list": "Pflanzen mit Pflegephase",
   "switchGroup": "Alle {count} nach {place} umstellen",
-  "noDeviation": "Keine Abweichung: Jede Pflanze mit bekanntem Soll-Standort steht dort."
+  "noDeviation": "Keine Abweichung: Jede Pflanze mit bekanntem Soll-Standort steht dort.",
+  "section.deviation": "Weichen vom Soll ab",
+  "section.inPlace": "Stimmen überein oder Soll unbekannt",
+  "sectionHeading": "{title} ({count})"
 }

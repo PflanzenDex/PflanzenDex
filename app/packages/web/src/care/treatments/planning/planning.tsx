@@ -66,7 +66,7 @@ export function usePlanning(api: string, token: Token, onPlanned: (message: stri
   return { running, message, error, send, reset };
 }
 
-const LOADING = "Pflanzen werden geladen …";
+const LOADING = ui("loading");
 
 /** The form to plan, with what the last attempt said; without a specimen it points to the collection (P-09). */
 export function Planning(props: {

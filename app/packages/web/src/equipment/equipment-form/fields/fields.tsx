@@ -23,7 +23,8 @@ import type { EquipmentFields } from "../../schemas";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../equipment.de.json";
 
-const lockedHint = texts(table)("form.typeLocked");
+const ui = texts(table);
+const lockedHint = ui("form.typeLocked");
 
 type FieldProps = { control: Control<EquipmentFields> };
 
@@ -71,10 +72,10 @@ export function ZoneField(props: {
       name="lightZoneId"
       render={({ field }) => (
         <FormItem>
-          <FormLabel>Lichtzone</FormLabel>
+          <FormLabel>{ui("lamp.zone")}</FormLabel>
           <FormControl>
             <Select {...field}>
-              <option value="">Bitte wählen</option>
+              <option value="">{ui("field.choose")}</option>
               {props.zones.map((z) => (
                 <option key={z.zoneId} value={z.zoneId}>
                   {zoneLabel(z.name)}
@@ -82,9 +83,7 @@ export function ZoneField(props: {
               ))}
             </Select>
           </FormControl>
-          <FormDescription>
-            Ohne Lichtzonen lege zuerst unter „Standorte verwalten“ die Zonen an.
-          </FormDescription>
+          <FormDescription>{ui("field.zoneHint")}</FormDescription>
           <FormMessage />
         </FormItem>
       )}
@@ -107,10 +106,10 @@ export function RequiredFields({
         name="type"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Art</FormLabel>
+            <FormLabel>{ui("field.type")}</FormLabel>
             <FormControl>
               <Select {...field} disabled={lockedType}>
-                <option value="">Bitte wählen</option>
+                <option value="">{ui("field.choose")}</option>
                 {EQUIPMENT_TYPES.map((t) => (
                   <option key={t} value={t}>
                     {TYPE_LABELS[t]}
@@ -126,9 +125,9 @@ export function RequiredFields({
       <TextField
         control={control}
         name="name"
-        label="Name"
+        label={ui("field.name")}
         max={EQUIPMENT_LIMITS.name.max}
-        hint="Der Name ist einmalig. Bei mehreren gleichen Geräten hänge eine Unterscheidung an, zum Beispiel „ – Regal 2“."
+        hint={ui("field.nameHint")}
       />
     </>
   );
@@ -150,37 +149,37 @@ export function OptionalFields({ control }: FieldProps) {
       <TextField
         control={control}
         name="manufacturer"
-        label="Hersteller"
+        label={ui("field.manufacturer")}
         optional
         max={EQUIPMENT_LIMITS.manufacturer.max}
       />
       <TextField
         control={control}
         name="model"
-        label="Modell"
+        label={ui("field.model")}
         optional
         max={EQUIPMENT_LIMITS.model.max}
       />
       <TextField
         control={control}
         name="productId"
-        label="Produkt-ID"
+        label={ui("field.productId")}
         optional
         max={EQUIPMENT_LIMITS.productId.max}
-        hint="GTIN/EAN oder Hersteller und Modell, keine Adresse."
+        hint={ui("field.productIdHint")}
       />
       <TextField
         control={control}
         name="priceEur"
-        label="Preis"
+        label={ui("field.price")}
         optional
         suffix="€"
         inputMode="decimal"
       />
-      <Field control={control} name="boughtAt" label="Kaufdatum" optional>
+      <Field control={control} name="boughtAt" label={ui("field.boughtAt")} optional>
         {(field) => <DateField {...field} />}
       </Field>
-      <Field control={control} name="note" label="Notiz" optional>
+      <Field control={control} name="note" label={ui("field.note")} optional>
         {(field) => <Textarea {...field} rows={3} maxLength={EQUIPMENT_LIMITS.note.max} />}
       </Field>
     </>

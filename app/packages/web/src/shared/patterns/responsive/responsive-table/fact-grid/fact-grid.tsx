@@ -1,6 +1,10 @@
 import * as React from "react";
 import { cn } from "@/shared/lib/utils";
 import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./fact-grid.de.json";
+
+const ui = texts(table);
 
 /**
  * One label and its value. A value is unknown when it is `null`, `undefined`, `false`, or a string that is empty or
@@ -30,7 +34,7 @@ export type FactGridProps = {
 
 /** The fold line of unknown facts with its German plural: "1 Angabe fehlt", "12 Angaben fehlen" (US-QS-24). */
 export const missingText = (count: number): string =>
-  count === 1 ? "1\u00a0Angabe fehlt" : `${count}\u00a0Angaben fehlen`;
+  ui(count === 1 ? "missing.one" : "missing.other", { count });
 
 /**
  * The known facts as a compact label/value grid; the unknown ones fold into ONE line with their count, their names
@@ -65,7 +69,7 @@ export function FactGrid({ facts, next, className, countText = missingText }: Fa
 
 /** The neutral next step of a fold without one of its own (P-09, US-QS-24). */
 export function FoldNext() {
-  return <span>Ergänzen, sobald du die Angaben kennst.</span>;
+  return <span>{ui("next")}</span>;
 }
 
 /** One line: the count opens the names of the missing facts, the next step stands beside it (US-QS-24). */
@@ -84,7 +88,7 @@ function UnknownFold({
         {/* `relative`: the sr-only name list is absolutely positioned; without a positioned box it escapes an inner scroll region and makes the page scroll (US-QS-15, DS-61). */}
         <DisclosureSummary className="relative inline-flex w-auto gap-2 rounded-sm tabular-nums focus-visible:ring-offset-2 focus-visible:ring-offset-background">
           <span>{countText(labels.length)}</span>
-          <span className="sr-only"> (Namen anzeigen)</span>
+          <span className="sr-only">{ui("names")}</span>
         </DisclosureSummary>
         <p className="m-0 break-words pb-2 text-foreground">{labels.join(", ")}</p>
       </details>

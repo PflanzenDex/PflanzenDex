@@ -65,15 +65,10 @@ export function InvitationPage(props: {
       className="flex w-full max-w-md min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-5"
     >
       <h1 id="invitation-title" className="text-xl font-semibold">
-        Einladungscode
+        {t("invitation.heading")}
       </h1>
-      <p className="text-muted-foreground">
-        Die Registrierung ist im Moment nur mit Einladung möglich. Gib den Code ein, den du bekommen
-        hast.
-      </p>
-      <p className="text-sm text-muted-foreground">
-        Du hast keinen Code? Bitte die Person, die PflanzenDéx betreibt, um eine Einladung.
-      </p>
+      <p className="text-muted-foreground">{t("invitation.intro")}</p>
+      <p className="text-sm text-muted-foreground">{t("invitation.noCode")}</p>
       {linkKept && (
         <p role="status" className="rounded-lg border border-border p-3">
           {t("invitation.friendLink")}
@@ -84,7 +79,7 @@ export function InvitationPage(props: {
           <TextField
             control={form.control}
             name="code"
-            label="Einladungscode"
+            label={t("invitation.codeLabel")}
             autoComplete="one-time-code"
             autoCapitalize="characters"
             spellCheck={false}
@@ -112,7 +107,7 @@ function InvitationButtons(props: { pending: boolean; onSignOut: () => void }) {
           className="sm:flex-1"
           needsNetwork
         >
-          Registrieren
+          {t("invitation.register")}
         </Button>
         <Button
           type="button"
@@ -121,7 +116,7 @@ function InvitationButtons(props: { pending: boolean; onSignOut: () => void }) {
           onClick={props.onSignOut}
           className="sm:flex-1"
         >
-          Abmelden
+          {t("invitation.signOut")}
         </Button>
       </div>
     </NetworkSlot>

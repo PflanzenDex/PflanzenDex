@@ -120,8 +120,8 @@ export function PlanForm(props: {
         <SegmentedControl
           label={ui("partsLabel")}
           options={[
-            { value: "pick", label: `Pflanzen (${chosen.length})` },
-            { value: "terms", label: "Termin" },
+            { value: "pick", label: ui("parts.pick", { count: chosen.length }) },
+            { value: "terms", label: ui("parts.terms") },
           ]}
           value={view}
           onChange={setView}
