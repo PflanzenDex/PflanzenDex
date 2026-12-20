@@ -121,6 +121,9 @@ serve({ fetch: app.fetch, port }, (info) => {
 // The schedules of the checks below in milliseconds (starting values, assumption).
 const HOUR_MS = 60 * 60 * MS_PER_SECOND;
 const REMINDER_CHECK_MS = 5 * 60 * MS_PER_SECOND;
+// The swap notices (US-SOZ-12) are ordered once a request has become visible: every 30 seconds (starting value,
+// assumption), so the giver hears of it within about half a minute of the undo window's end.
+const SWAP_NOTICE_CHECK_MS = 30 * MS_PER_SECOND;
 
 // Background jobs (TE-06) run in the same process; the queue hands out each job once, also with several processes.
 // Reminders (US-MON-01): the occasions come from the central status function; delivery is Web Push once the operator
@@ -173,5 +176,10 @@ scheduleChecks(
   () => reminders.tick(new Date()),
   REMINDER_CHECK_MS,
   (error) => console.error("reminder scheduling failed", error),
+);
+scheduleChecks(
+  () => reminders.swapTick(new Date()),
+  SWAP_NOTICE_CHECK_MS,
+  (error) => console.error("swap notice scheduling failed", error),
 );
 process.on("SIGTERM", () => void worker.stop().then(() => process.exit(0)));

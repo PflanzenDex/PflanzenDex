@@ -77,6 +77,10 @@ const REGISTER: Record<string, readonly [Status, string]> = {
   confirm_handover: ["fixed", "chain 0092, now in the baseline"],
   finish_handover: ["fixed", "chain 0092, now in the baseline"],
   reminder_accounts: ["gated", "worker only, id and time zone of accounts with a zone"],
+  swap_notices_due: [
+    "gated",
+    "worker only, ids of giver rows whose swap notice is due, nothing else",
+  ],
   features_of_account: ["scoped", "own switches"],
   rarity_participants: ["gated", "ids of accounts that consented, nothing else"],
   active_species_of: ["fixed", "chain 0093, now in the baseline"],
