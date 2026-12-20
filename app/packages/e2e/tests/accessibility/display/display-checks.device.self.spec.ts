@@ -4,6 +4,8 @@ import {
   cellName,
   DEFAULT_DEVICES,
   EMULATED_DEVICES,
+  emulatedOf,
+  ON_REQUEST_DEVICES,
   type Cell,
 } from "../../../support/device-check/device";
 import {
@@ -14,36 +16,14 @@ import {
   similarOf,
   type RawFilters,
 } from "../../../support/device-check/device.filters";
-import { checkFlow, flowFilesOf, loadFlows } from "../../../support/device-check/flow";
+import { flowFolderSelfTests } from "./display-checks.device.flows";
 import { writesSelfTests } from "./display-checks.device.writes";
 
 // Self-tests of the device check (US-DEV-01, issue 2504), part 1: the filters refuse an unknown value before anything starts, the
-// matrix and the flows. Pure: no browser, no server. The checks and the summary are in display-checks.device.self-checks.spec.ts.
+// matrix and the flows. Pure: no browser, no server. The flows of the folder are in display-checks.device.flows.ts; the checks and
+// the summary are in display-checks.device.self-checks.spec.ts and display-checks.device.self-summary.spec.ts.
 
 const SCREEN_IDS = SCREENS.map((s) => s.id);
-/** The flows of the folder (issue 2937 added the five navigation flows), sorted by name as loadFlows returns them. */
-const FLOW_NAMES = [
-  "archived-plant",
-  "back-at-tab-start",
-  "back-vs-chevron",
-  "cold-start-restore",
-  "empty-address-fallback",
-  "friend-request",
-  "friends-unlock-tap",
-  "growth-line-after-measure",
-  "import-result-d234",
-  "location-delete-undo",
-  "password-reset-view",
-  "plant-archive-reason",
-  "plant-create-step-two",
-  "rest-period-hint",
-  "sign-in-keyboard",
-  "sign-up-view",
-  "undo-show-all",
-  "water-plant",
-  "wish-bought-device",
-  "zone-delete",
-];
 const filtersOf = (raw: RawFilters, flows: string[] = []) =>
   parseFilters(raw, { screens: SCREEN_IDS, flows });
 const refusalOf = (raw: RawFilters, flows: string[] = []): string => {
@@ -79,7 +59,7 @@ test.describe("US-DEV-01 self-test: the filters refuse unknown values and defaul
 
   test("US-DEV-01 an unknown device, theme or text size is refused with the valid values", () => {
     expect(refusalOf({ DEVICE_CHECK_SCREEN: "today", DEVICE_CHECK_DEVICE: "pixel9" })).toContain(
-      "iphone16, oneplus15r, small-android, tablet, phone",
+      "iphone16, oneplus15r, small-android, phone-360x640, tablet, phone",
     );
     expect(refusalOf({ DEVICE_CHECK_SCREEN: "today", DEVICE_CHECK_THEME: "sepia" })).toContain(
       "light, dark",
@@ -126,6 +106,24 @@ test.describe("US-DEV-01 self-test: the device list and similar ids", () => {
     expect(filtersOf({ DEVICE_CHECK_SCREEN: "today" }).devices).toEqual(DEFAULT_DEVICES);
   });
 
+  test("US-DEV-01 the 360 x 640 phone (issue 3008) runs only when DEVICE names it, never in a blank DEVICE", () => {
+    const named = filtersOf({ DEVICE_CHECK_SCREEN: "today", DEVICE_CHECK_DEVICE: "phone-360x640" });
+    expect(named.devices).toEqual(["phone-360x640"]);
+    expect(cellCount(named)).toBe(2);
+    expect(DEFAULT_DEVICES).not.toContain("phone-360x640");
+    expect(ON_REQUEST_DEVICES).toEqual(["phone-360x640", "tablet"]);
+    expect(filtersOf({ DEVICE_CHECK_SCREEN: "today" }).devices).toEqual(DEFAULT_DEVICES);
+  });
+
+  test("US-DEV-01 the 360 x 640 phone is the 360 px wide, 640 px high, 3x Android phone (issue 3008)", () => {
+    const phone = emulatedOf("phone-360x640");
+    expect(phone).toMatchObject({ width: 360, height: 640, deviceScaleFactor: 3, phone: false });
+    expect(phone?.userAgent).toMatch(/Android/);
+    expect(
+      cellName({ id: "today", device: "phone-360x640", theme: "dark", text: "100", forced: false }),
+    ).toBe("today-phone-360x640-dark-100");
+  });
+
   test("US-DEV-01 DEVICE=phone is a device of the matrix, next to the emulated ones", () => {
     const f = filtersOf({ DEVICE_CHECK_SCREEN: "today", DEVICE_CHECK_DEVICE: "phone,iphone16" });
     expect(f.devices).toEqual(["iphone16", "phone"]);
@@ -165,28 +163,10 @@ test.describe("US-DEV-01 self-test: the matrix and the flows", () => {
     expect(cellName({ ...cell, forced: false })).toBe("today-small-android-dark-200");
   });
 
-  test("US-DEV-01 the flows folder loads: every flow has a kebab name and a screen of the register", async () => {
-    const flows = await loadFlows();
-    expect(flows.map((f) => f.name)).toEqual(FLOW_NAMES);
-    for (const flow of flows) expect(SCREEN_IDS).toContain(flow.screen);
-    expect(flowFilesOf().length).toBe(FLOW_NAMES.length);
-  });
-
-  test("US-DEV-01 a flow file that names an unknown screen, has no run or a bad name is refused", () => {
-    const run = async () => undefined;
-    expect(() =>
-      checkFlow("x.flow.ts", { name: "x", title: "x", screen: "nowhere", run }, SCREEN_IDS),
-    ).toThrow('opens screen "nowhere"');
-    expect(() =>
-      checkFlow("x.flow.ts", { name: "x", title: "x", screen: "today" }, SCREEN_IDS),
-    ).toThrow("defineFlow");
-    expect(() =>
-      checkFlow("x.flow.ts", { name: "Not Kebab", title: "x", screen: "today", run }, SCREEN_IDS),
-    ).toThrow("kebab");
-  });
-
   test("US-DEV-01 the emulated devices are 393, 424 and 360 px wide (issue 2908)", () => {
-    const widths = EMULATED_DEVICES.filter((d) => d.id !== "tablet").map((d) => d.width);
+    const widths = EMULATED_DEVICES.filter((d) => DEFAULT_DEVICES.includes(d.id)).map(
+      (d) => d.width,
+    );
     expect(widths).toEqual([393, 424, 360]);
   });
 
@@ -197,4 +177,5 @@ test.describe("US-DEV-01 self-test: the matrix and the flows", () => {
   });
 });
 
+flowFolderSelfTests();
 writesSelfTests();
