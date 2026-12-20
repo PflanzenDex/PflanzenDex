@@ -285,6 +285,130 @@ describe("US-LIC-05 tenant isolation via the API (P-04)", () => {
   });
 });
 
+describe("US-LIC-06 · Q-103 mark a light zone as daylight via the API", () => {
+  const zoneOf = async (sub: string, id: unknown) =>
+    ((await call(sub, "GET", "/light-zones")).body["zones"] as Record<string, unknown>[]).find(
+      (z) => z["id"] === id,
+    );
+
+  it("US-LIC-06 a new zone is no daylight zone unless asked; the read shows the mark", async () => {
+    const plain = await call(subA, "POST", "/light-zones", { name: "Tag Aus", luxCeiling: 3000 });
+    expect(plain.status).toBe(201);
+    expect(plain.body["daylight"]).toBe(false);
+    const day = await call(subA, "POST", "/light-zones", {
+      name: "Tag Ein",
+      luxCeiling: 9000,
+      daylight: true,
+    });
+    expect(day.status).toBe(201);
+    expect(day.body["daylight"]).toBe(true);
+    expect(await zoneOf(subA, plain.body["id"])).toMatchObject({ daylight: false });
+    expect(await zoneOf(subA, day.body["id"])).toMatchObject({ daylight: true });
+  });
+
+  it("US-LIC-06 an update sets and clears the mark; an update without the value keeps it", async () => {
+    const made = await call(subA, "POST", "/light-zones", {
+      name: "Tag Wechsel",
+      luxCeiling: 4000,
+    });
+    const id = made.body["id"];
+    const on = await call(subA, "PUT", `/light-zones/${id}`, {
+      name: "Tag Wechsel",
+      luxCeiling: 4000,
+      daylight: true,
+    });
+    expect(on).toMatchObject({ status: 200, body: { daylight: true } });
+    const renamed = await call(subA, "PUT", `/light-zones/${id}`, {
+      name: "Tag Wechsel 2",
+      luxCeiling: 4000,
+    });
+    expect(renamed).toMatchObject({ status: 200, body: { name: "Tag Wechsel 2", daylight: true } });
+    expect(await zoneOf(subA, id)).toMatchObject({ daylight: true });
+    const off = await call(subA, "PUT", `/light-zones/${id}`, {
+      name: "Tag Wechsel 2",
+      luxCeiling: 4000,
+      daylight: false,
+    });
+    expect(off).toMatchObject({ status: 200, body: { daylight: false } });
+    expect(await zoneOf(subA, id)).toMatchObject({ daylight: false });
+  });
+
+  it.each([["ja"], [1], ["true"], [{}]])(
+    "US-LIC-06 a value that is no yes or no (%j) is refused with 400 and the field; nothing is written",
+    async (bad) => {
+      const made = await call(subA, "POST", "/light-zones", {
+        name: `Tag Bad ${randomUUID()}`,
+        luxCeiling: 5000,
+      });
+      const id = made.body["id"];
+      const post = await call(subA, "POST", "/light-zones", {
+        name: `Tag Bad2 ${randomUUID()}`,
+        luxCeiling: 5000,
+        daylight: bad,
+      });
+      expect(post.status).toBe(400);
+      expect(post.body["error"]).toMatchObject({ code: "input.invalid" });
+      expect(post.body["error"].details.map((d: { field: string }) => d.field)).toEqual([
+        "daylight",
+      ]);
+      const put = await call(subA, "PUT", `/light-zones/${id}`, {
+        name: made.body["name"],
+        luxCeiling: 5000,
+        daylight: bad,
+      });
+      expect(put.status).toBe(400);
+      expect(put.body["error"].details.map((d: { field: string }) => d.field)).toEqual([
+        "daylight",
+      ]);
+      expect(await zoneOf(subA, id)).toMatchObject({ daylight: false });
+    },
+  );
+
+  it("US-LIC-06 · Q-122 the undo of a delete (a create with the old mark) gives the mark back", async () => {
+    const sub = `licht-${randomUUID()}`;
+    const made = await call(sub, "POST", "/light-zones", {
+      name: "Fensterbank",
+      luxCeiling: 8000,
+      ppfd: 90,
+      daylight: true,
+    });
+    expect((await call(sub, "DELETE", `/light-zones/${made.body["id"]}`)).status).toBe(200);
+    const back = await call(sub, "POST", "/light-zones", {
+      name: "Fensterbank",
+      luxCeiling: 8000,
+      ppfd: 90,
+      sortOrder: made.body["sortOrder"],
+      daylight: true,
+    });
+    expect(back).toMatchObject({ status: 201, body: { name: "Fensterbank", daylight: true } });
+    await admin.query("delete from account where subject = $1", [sub]);
+  });
+
+  it("US-LIC-06, P-04 a foreign account neither sees, nor sets, nor clears the mark", async () => {
+    const z = await call(subA, "POST", "/light-zones", {
+      name: "Tag Privat A",
+      luxCeiling: 6000,
+      daylight: true,
+    });
+    const id = z.body["id"];
+    const viewB = await call(subB, "GET", "/light-zones");
+    expect(JSON.stringify(viewB.body)).not.toContain("Tag Privat A");
+    const put = await call(subB, "PUT", `/light-zones/${id}`, {
+      name: "Tag Privat A",
+      luxCeiling: 6000,
+      daylight: false,
+    });
+    expect(put).toMatchObject({ status: 404, body: { error: { code: "light_zone.not_found" } } });
+    expect(await zoneOf(subA, id)).toMatchObject({ daylight: true });
+    const own = await call(subB, "POST", "/light-zones", {
+      name: "Tag Privat B",
+      luxCeiling: 6000,
+    });
+    expect(own.body["daylight"]).toBe(false);
+    expect(await zoneOf(subA, id)).toMatchObject({ name: "Tag Privat A", daylight: true });
+  });
+});
+
 describe("US-ONB-02 default location and removing locations", () => {
   const sub = `licht-${randomUUID()}`;
   const other = `licht-${randomUUID()}`;

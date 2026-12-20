@@ -13,8 +13,22 @@ afterEach(() => {
   cleanup();
 });
 
-const zone2 = { id: "z2", name: "Zone 2", luxCeiling: 15000, ppfd: 300, sortOrder: 1 };
-const zone3 = { id: "z3", name: "Zone 3", luxCeiling: 100000, ppfd: 1600, sortOrder: 2 };
+const zone2 = {
+  id: "z2",
+  name: "Zone 2",
+  luxCeiling: 15000,
+  ppfd: 300,
+  sortOrder: 1,
+  daylight: false,
+};
+const zone3 = {
+  id: "z3",
+  name: "Zone 3",
+  luxCeiling: 100000,
+  ppfd: 1600,
+  sortOrder: 2,
+  daylight: false,
+};
 const row = (extra: Partial<LightOverviewRow> = {}): LightOverviewRow => ({
   speciesId: "sp1",
   speciesName: "Monstera deliciosa",

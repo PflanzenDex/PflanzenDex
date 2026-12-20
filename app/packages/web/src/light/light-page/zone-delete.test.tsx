@@ -11,10 +11,14 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
+import { installResizeObserver } from "@/shared/testing/resize-observer-mock";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { LightPage } from "./light-page";
+
+// The zone form holds the daylight switch (US-LIC-06): a Radix switch in a `<form>` measures its hidden input.
+installResizeObserver();
 
 // US-LIC-05: delete a light zone from its sheet at once, with the undo; a zone in use is refused at the first tap and the
 // refusal names who uses it, each with a link (owner decision Q-122, issues 1952, 2072, 2745).
@@ -44,12 +48,34 @@ const said = () =>
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 
-const zone1 = { id: "z1", name: "Zone 1", luxCeiling: 5000, ppfd: 100, sortOrder: 1 };
-const zone2 = { id: "z2", name: "Zone 2", luxCeiling: 15000, ppfd: 300, sortOrder: 2 };
+const zone1 = {
+  id: "z1",
+  name: "Zone 1",
+  luxCeiling: 5000,
+  ppfd: 100,
+  sortOrder: 1,
+  daylight: false,
+};
+// Zone 2 is a daylight zone (US-LIC-06): the undo of its delete must bring the mark back.
+const zone2 = {
+  id: "z2",
+  name: "Zone 2",
+  luxCeiling: 15000,
+  ppfd: 300,
+  sortOrder: 2,
+  daylight: true,
+};
 const bad = { id: "s1", name: "Bad", lightZoneId: "z2", kind: "indoor" as const };
 
 interface Server {
-  zones: { id: string; name: string; luxCeiling: number; ppfd: number | null; sortOrder: number }[];
+  zones: {
+    id: string;
+    name: string;
+    luxCeiling: number;
+    ppfd: number | null;
+    sortOrder: number;
+    daylight: boolean;
+  }[];
   /** The answer of `DELETE /light-zones/z2`: `null` deletes it, else the refusal. */
   refuse: { status: number; error: Record<string, unknown> } | null;
   /** The answer of `GET /light-zones/z2/users` (issue 1917): the users, or `null` for a failed read. */
@@ -171,7 +197,7 @@ describe("US-LIC-05 the button 'Lichtzone löschen' in the sheet of a zone", () 
     expect(document.activeElement).toBe(undo);
   });
 
-  it("US-LIC-05 · SG-FEED-03 'Rückgängig' sets the zone up again with its name, limits and place", async () => {
+  it("US-LIC-05 · US-LIC-06 · SG-FEED-03 'Rückgängig' sets the zone up again with its name, limits, place and daylight mark", async () => {
     const { calls } = fakeServer();
     render(page());
     await userEvent.click(await openSheet());
@@ -182,6 +208,7 @@ describe("US-LIC-05 the button 'Lichtzone löschen' in the sheet of a zone", () 
       luxCeiling: 15000,
       ppfd: 300,
       sortOrder: 2,
+      daylight: true,
     });
     expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
     expect(said()).toBe("Lichtzone „Zone 2“ ist wieder da.");

@@ -5,10 +5,10 @@ import { zoneUsersOf } from "./zone-users";
 
 /** Default light zones from the specification (03-light-and-locations.md), applies to new accounts. */
 export const ZONE_DEFAULT: readonly ZoneValues[] = [
-  { name: "Zone 1 · Stecklingslicht", luxCeiling: 1_500, ppfd: 36, sortOrder: 1 },
-  { name: "Zone 2", luxCeiling: 15_000, ppfd: 300, sortOrder: 2 },
-  { name: "Zone 3", luxCeiling: 100_000, ppfd: 1_600, sortOrder: 3 },
-  { name: "Zone 4", luxCeiling: 110_000, ppfd: 2_000, sortOrder: 4 },
+  { name: "Zone 1 · Stecklingslicht", luxCeiling: 1_500, ppfd: 36, sortOrder: 1, daylight: false },
+  { name: "Zone 2", luxCeiling: 15_000, ppfd: 300, sortOrder: 2, daylight: false },
+  { name: "Zone 3", luxCeiling: 100_000, ppfd: 1_600, sortOrder: 3, daylight: false },
+  { name: "Zone 4", luxCeiling: 110_000, ppfd: 2_000, sortOrder: 4, daylight: false },
 ];
 
 const DEFAULT_NAME = /^(?:Lampe|Zone) ([1-9])(?: · Stecklingslicht)?$/;
@@ -32,6 +32,13 @@ export function zoneLabel(name: string, options: ZoneLabelOptions = {}): string 
   if (m[1] !== "1") return `Zone ${m[1]}`;
   return options.inLine ? "Zone 1 (Stecklingslicht)" : "Zone 1 · Stecklingslicht";
 }
+
+/**
+ * The mark "daylight is enough" of a write: no value in the input means a new zone is no daylight zone and an
+ * update keeps the stored mark (US-LIC-06).
+ */
+const markOf = (given: boolean | null | undefined, current?: LightZone): boolean =>
+  given ?? current?.daylight ?? false;
 
 const save = (r: LightZone | "name_taken" | "not_found"): Result<LightZone> => {
   if (r === "name_taken") return failed(appError("light_zone.name_taken"));
@@ -91,6 +98,7 @@ async function moveUp(
       luxCeiling: z.luxCeiling,
       ppfd: z.ppfd,
       sortOrder,
+      daylight: z.daylight,
     });
   }
 }
@@ -106,10 +114,11 @@ export const lightZoneCreate = (zones: ZoneStore) =>
     run: async (context, input) => {
       const own = [...(await zones.list(context.userId))].sort(byOrder);
       const placed = input.sortOrder === null ? place(own, input.luxCeiling) : null;
+      const values = { ...input, daylight: markOf(input.daylight) };
       const made = save(
         await zones.create(
           context.userId,
-          placed ? { ...input, sortOrder: placed.sortOrder } : input,
+          placed ? { ...values, sortOrder: placed.sortOrder } : values,
         ),
       );
       if (made.ok && placed) await moveUp(zones, context.userId, own, placed.moves);
@@ -125,10 +134,11 @@ export const lightZoneUpdate = (zones: ZoneStore) =>
   defineOperation({
     name: "light_zone.update",
     schema: zoneUpdateSchema,
-    run: async (context, { id, ...values }) => {
+    run: async (context, { id, ...given }) => {
       const own = [...(await zones.list(context.userId))].sort(byOrder);
       const now = own.findIndex((z) => z.id === id);
       const current = own[now];
+      const values = { ...given, daylight: markOf(given.daylight, current) };
       const moving =
         values.sortOrder === null && now > 0 && current?.luxCeiling !== values.luxCeiling;
       const others = own.filter((z) => z.id !== id);

@@ -141,7 +141,7 @@ describe("US-BES-19 pot fields in the database (DM-EQU-05, P-08)", () => {
 
 const zoneValues = { luxCeiling: 15000, ppfd: null, sortOrder: null };
 const zoneOf = async (user: string, name: string) => {
-  const z = await zones.create(user, { ...zoneValues, name });
+  const z = await zones.create(user, { ...zoneValues, name, daylight: false });
   if (typeof z === "string") throw new Error(z);
   return z.id;
 };

@@ -28,8 +28,8 @@ const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 const token = async () => "tok";
 const ZONES = [
-  { id: "z2", name: "Zone 2", luxCeiling: 15000, ppfd: null, sortOrder: 2 },
-  { id: "z4", name: "Zone 4", luxCeiling: 60000, ppfd: null, sortOrder: 4 },
+  { id: "z2", name: "Zone 2", luxCeiling: 15000, ppfd: null, sortOrder: 2, daylight: false },
+  { id: "z4", name: "Zone 4", luxCeiling: 60000, ppfd: null, sortOrder: 4, daylight: false },
 ];
 const LOCATIONS = [
   { id: "l1", name: "Zuhause", lightZoneId: null, kind: "indoor" },
@@ -202,6 +202,7 @@ describe("US-ONB-01 · US-BES-04 the first-plant steps (issue 1045)", () => {
       luxCeiling: 1500,
       ppfd: null,
       sortOrder: 1,
+      daylight: false,
     };
     const box = { id: "l3", name: "Stecklingsbox", lightZoneId: "z1", kind: "indoor" };
     server(
@@ -766,8 +767,8 @@ describe("US-BES-02 · US-QS-32 · SG-SHEET-09 a species handed over turns the s
 });
 
 const LEGACY_ZONES = [
-  { id: "z2", name: "Lampe 2", luxCeiling: 15000, ppfd: null, sortOrder: 2 },
-  { id: "z4", name: "Lampe 4", luxCeiling: 60000, ppfd: null, sortOrder: 4 },
+  { id: "z2", name: "Lampe 2", luxCeiling: 15000, ppfd: null, sortOrder: 2, daylight: false },
+  { id: "z4", name: "Lampe 4", luxCeiling: 60000, ppfd: null, sortOrder: 4, daylight: false },
 ];
 
 describe("US-ONB-01 the derived light need names its zone the plain way (US-QS-24, issue 897)", () => {

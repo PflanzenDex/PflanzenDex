@@ -65,7 +65,13 @@ const made = async (user: string, values: Partial<Bare> & { name: string }) => {
   return row;
 };
 const zoneOf = async (user: string, name: string) => {
-  const z = await zones.create(user, { name, luxCeiling: 15000, ppfd: null, sortOrder: null });
+  const z = await zones.create(user, {
+    name,
+    luxCeiling: 15000,
+    ppfd: null,
+    sortOrder: null,
+    daylight: false,
+  });
   if (typeof z === "string") throw new Error(z);
   return z.id;
 };

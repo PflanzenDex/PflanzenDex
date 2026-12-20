@@ -385,9 +385,13 @@ describe("US-BES-06 · FR-BES-23 one card and the summary", () => {
   });
 
   it("US-QS-32 a group of the summary names the light zone of its place, null while the place has none or its zone is unknown (P-08)", async () => {
-    const zone = await light
-      .zoneAdapter()
-      .create("anna", { name: "Zone 2", luxCeiling: 8000, ppfd: null, sortOrder: null });
+    const zone = await light.zoneAdapter().create("anna", {
+      name: "Zone 2",
+      luxCeiling: 8000,
+      ppfd: null,
+      sortOrder: null,
+      daylight: false,
+    });
     if (typeof zone === "string") throw new Error(zone);
     const placed = await light
       .locationAdapter()

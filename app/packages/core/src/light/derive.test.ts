@@ -9,6 +9,7 @@ const zones: readonly LightZone[] = ZONE_DEFAULT.map((z, i) => ({
   luxCeiling: z.luxCeiling,
   ppfd: z.ppfd,
   sortOrder: z.sortOrder ?? i + 1,
+  daylight: z.daylight,
 }));
 const derive = (lightDemandLux: number | null, standardLevel: number, softLeaf = false) =>
   zoneDerive({ lightDemandLux, standardLevel, softLeaf }, zones);

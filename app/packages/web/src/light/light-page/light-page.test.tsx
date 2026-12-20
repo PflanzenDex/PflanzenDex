@@ -14,6 +14,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation, useNavigate, type NavigateFunction } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
+import { installResizeObserver } from "@/shared/testing/resize-observer-mock";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
@@ -21,6 +22,9 @@ import { LAYER_GUARD, stateFlag } from "@/shared/patterns/responsive/layer-sheet
 import { filledIn, hasOwnBorder, isTinted } from "@/shared/ui/button.roles";
 import { LightPage } from "./light-page";
 import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
+
+// The zone form holds the daylight switch (US-LIC-06): a Radix switch in a `<form>` measures its hidden input.
+installResizeObserver();
 
 /** The navigator and the address of the page, so a test can press Back (US-QS-32); the guard flag is the committed one. */
 const route: { navigate: NavigateFunction | null; search: string; guarded: boolean } = {
@@ -62,7 +66,14 @@ const said = () => document.querySelector(".sr-only[aria-live=polite]")?.textCon
 const SIGNED_OUT = "Du bist nicht angemeldet. Bitte melde dich an.";
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
-const zone = { id: "z1", name: "Zone 2", luxCeiling: 15000, ppfd: 300, sortOrder: 2 };
+const zone = {
+  id: "z1",
+  name: "Zone 2",
+  luxCeiling: 15000,
+  ppfd: 300,
+  sortOrder: 2,
+  daylight: false,
+};
 const location = { id: "s1", name: "Balkon", lightZoneId: null, kind: "outdoor" as const };
 
 type Data = { zones: unknown[]; locations: unknown[] };
@@ -254,6 +265,7 @@ describe("US-LIC-05 page locations and light zones", () => {
       luxCeiling: 8000,
       ppfd: null,
       sortOrder: null,
+      daylight: false,
     });
     expect(post?.key).toBeTruthy();
   });

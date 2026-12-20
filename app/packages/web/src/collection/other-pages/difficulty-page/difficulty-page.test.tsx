@@ -19,7 +19,14 @@ const view = (ui: ReactElement, url = "/") =>
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
-const zone = { id: "z2", name: "Zone 2", luxCeiling: 15000, ppfd: 300, sortOrder: 1 };
+const zone = {
+  id: "z2",
+  name: "Zone 2",
+  luxCeiling: 15000,
+  ppfd: 300,
+  sortOrder: 1,
+  daylight: false,
+};
 const row = (extra: Record<string, unknown> = {}) => ({
   speciesId: "sp1",
   speciesName: "Bogenhanf",

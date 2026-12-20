@@ -7,6 +7,7 @@ const zone = (id: string, sortOrder: number) => ({
   luxCeiling: 1000 * sortOrder,
   ppfd: null,
   sortOrder,
+  daylight: false,
 });
 
 describe("US-BES-04 cutting light", () => {

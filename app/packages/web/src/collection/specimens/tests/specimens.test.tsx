@@ -118,7 +118,16 @@ describe('US-BES-02 form "Create specimen"', () => {
   it("US-LIC-02: offers the own light zone from the own zones; without a choice it is derived", () => {
     const h = html({
       zones: {
-        items: [{ id: "z3", name: "Zone 3", luxCeiling: 40000, ppfd: null, sortOrder: 3 }],
+        items: [
+          {
+            id: "z3",
+            name: "Zone 3",
+            luxCeiling: 40000,
+            ppfd: null,
+            sortOrder: 3,
+            daylight: false,
+          },
+        ],
         failed: false,
       },
     });

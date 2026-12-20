@@ -18,7 +18,7 @@ let zones: ZonePostgres;
 let locations: LocationPostgres;
 const anna = randomUUID();
 const ben = randomUUID();
-const values = { name: "Lampe 2", luxCeiling: 15000, ppfd: 300, sortOrder: 2 };
+const values = { name: "Lampe 2", luxCeiling: 15000, ppfd: 300, sortOrder: 2, daylight: false };
 
 beforeAll(async () => {
   pool = openOwnerPool();
@@ -83,6 +83,68 @@ describe("US-LIC-05 light zones in the database", () => {
   it("rejects values outside the limits already in the database", async () => {
     await expect(
       zones.create(anna, { ...values, name: "Zu hell", luxCeiling: 0 }),
+    ).rejects.toThrow();
+  });
+});
+
+describe("US-LIC-06 · Q-103 the daylight mark of a light zone in the database", () => {
+  it("US-LIC-06 a zone is stored without the mark by default, and with it when asked", async () => {
+    const plain = await created(anna, "Tag-ohne");
+    expect(plain.daylight).toBe(false);
+    const day = await zones.create(anna, {
+      ...values,
+      name: "Tag-mit",
+      sortOrder: null,
+      daylight: true,
+    });
+    expect(day).toMatchObject({ name: "Tag-mit", daylight: true });
+    const listed = await zones.list(anna);
+    expect(listed.find((z) => z.name === "Tag-ohne")?.daylight).toBe(false);
+    expect(listed.find((z) => z.name === "Tag-mit")?.daylight).toBe(true);
+  });
+
+  it("US-LIC-06 an update sets and clears the mark; the other values stay as given", async () => {
+    const z = await created(anna, "Tag-wechsel");
+    const on = await zones.update(anna, z.id, {
+      ...values,
+      name: "Tag-wechsel",
+      sortOrder: null,
+      daylight: true,
+    });
+    expect(on).toMatchObject({
+      id: z.id,
+      name: "Tag-wechsel",
+      sortOrder: z.sortOrder,
+      daylight: true,
+    });
+    const off = await zones.update(anna, z.id, {
+      ...values,
+      name: "Tag-wechsel",
+      sortOrder: null,
+      daylight: false,
+    });
+    expect(off).toMatchObject({ id: z.id, daylight: false });
+  });
+
+  it("US-LIC-06, P-04 another account neither changes nor sees the mark", async () => {
+    const z = await zones.create(anna, {
+      ...values,
+      name: "Tag-privat",
+      sortOrder: null,
+      daylight: true,
+    });
+    if (typeof z === "string") throw new Error(z);
+    expect(await zones.update(ben, z.id, { ...values, name: "Tag-privat", daylight: false })).toBe(
+      "not_found",
+    );
+    expect((await zones.list(ben)).map((x) => x.name)).not.toContain("Tag-privat");
+    expect((await zones.list(anna)).find((x) => x.id === z.id)?.daylight).toBe(true);
+  });
+
+  it("US-LIC-06 the database refuses a missing value: the column is never null", async () => {
+    const z = await created(anna, "Tag-null");
+    await expect(
+      admin.query("update light_zone set daylight = null where id = $1", [z.id]),
     ).rejects.toThrow();
   });
 });

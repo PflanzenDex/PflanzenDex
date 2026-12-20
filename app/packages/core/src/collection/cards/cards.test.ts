@@ -65,6 +65,7 @@ beforeEach(async () => {
     luxCeiling: 30000,
     ppfd: null,
     sortOrder: null,
+    daylight: false,
   });
   zone = typeof z === "string" ? "" : z.id;
   const s = await light
@@ -169,9 +170,13 @@ describe("US-BES-04 card: a cutting stands under cutting light", () => {
   });
 
   it("US-BES-04: a cutting at a location of a higher zone still shows the lowest zone", async () => {
-    const high = await light
-      .zoneAdapter()
-      .create("anna", { name: "Zone 4", luxCeiling: 50000, ppfd: null, sortOrder: null });
+    const high = await light.zoneAdapter().create("anna", {
+      name: "Zone 4",
+      luxCeiling: 50000,
+      ppfd: null,
+      sortOrder: null,
+      daylight: false,
+    });
     const zoneId = typeof high === "string" ? "" : high.id;
     const s = await light
       .locationAdapter()
@@ -196,9 +201,13 @@ describe("US-BES-04 card: a cutting stands under cutting light", () => {
 describe("US-BES-06 · #592 card: the same effective zone as the distribution", () => {
   // Zone 3 is the cutting light; Zone 4 is the only zone for adult plants.
   const adultZone = async () => {
-    const z = await light
-      .zoneAdapter()
-      .create("anna", { name: "Zone 4", luxCeiling: 50000, ppfd: null, sortOrder: null });
+    const z = await light.zoneAdapter().create("anna", {
+      name: "Zone 4",
+      luxCeiling: 50000,
+      ppfd: null,
+      sortOrder: null,
+      daylight: false,
+    });
     return typeof z === "string" ? "" : z.id;
   };
 
