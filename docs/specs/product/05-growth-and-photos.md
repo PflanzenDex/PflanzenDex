@@ -110,7 +110,7 @@ Rule: "Blatt entfernen" removes the leaf at once, asks no question and offers th
 
 Decision (owner, 2026-11-06): the leaves sit behind a switch "Messungen | Blätter" in "Verlauf" of the plant layer. One list is shown at a time, and the address keeps the choice. With the keeper switch off, the switch is not shown.
 
-### US-WAC-08 · Correct and delete a measurement · ⬜ new
+### US-WAC-08 · Correct and delete a measurement · 🟨 new
 
 As a **plant keeper** I want to correct or delete a saved measurement, so that a typing slip does not distort the growth of my plant.
 

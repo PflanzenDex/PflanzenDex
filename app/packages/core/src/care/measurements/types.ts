@@ -37,6 +37,15 @@ export interface MeasurementRow {
 /** A new measurement has no photo yet; the photo is attached by `measurement.photo` (US-WAC-06). */
 export type MeasurementValues = Omit<MeasurementRow, "id" | "photo">;
 
+/** The object name of a processed photo, `<uuid>.webp` (US-WAC-06); the pattern of the database check and of `media`. */
+export const PHOTO_NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}\.webp$/;
+
+/** The values a correction sets (US-WAC-08); quality, note, photo and the rater are not part of it. */
+export interface MeasurementChange {
+  readonly date: string;
+  readonly value: number;
+}
+
 /** Every call applies to the account `userId` only (P-04). */
 export interface MeasurementStore {
   /** All measurements of the specimen, newest first (date, with the same date the one recorded last). */
@@ -81,6 +90,25 @@ export interface MeasurementStore {
   setPhoto(userId: string, measurementId: string, photo: string): Promise<boolean>;
   /** All or nothing; a specimen of another account counts as unknown and writes nothing. */
   create(userId: string, values: MeasurementValues): Promise<MeasurementRow | "specimen_unknown">;
+  /** Sets date and value (US-WAC-08); `null` if the measurement is gone or not the account's (nothing written, P-04). */
+  correct(
+    userId: string,
+    measurementId: string,
+    change: MeasurementChange,
+  ): Promise<MeasurementRow | null>;
+  /**
+   * Removes the account's measurement and returns the row it had, the snapshot that `measurement.restore` takes back
+   * (US-WAC-08). The photo object stays in the storage. `null` if the measurement is gone or not the account's.
+   */
+  remove(userId: string, measurementId: string): Promise<MeasurementRow | null>;
+  /**
+   * Writes a row again with its id and values (US-WAC-08). `"id_taken"` if a row with that id exists, of any account;
+   * `"specimen_unknown"` if the specimen is not the account's. Nothing is written in either case.
+   */
+  restore(
+    userId: string,
+    row: MeasurementRow,
+  ): Promise<MeasurementRow | "specimen_unknown" | "id_taken">;
 }
 
 /** The "Measure" view of a specimen (US-WAC-01); rate and trend are derived in `growth` (US-WAC-03, US-WAC-04). */
