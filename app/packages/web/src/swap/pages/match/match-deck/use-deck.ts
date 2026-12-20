@@ -1,5 +1,5 @@
 import type { MatchCard as Card, MatchEntry } from "@pflanzendex/core";
-import { useEffect, useReducer, useRef, useState } from "react";
+import { useReducer, useState } from "react";
 import type { SwipeDirection } from "@/shared/patterns/elements/swipe-card/swipe-gesture";
 import { deckReducer, initialDeck, type DeckAction } from "./deck-state";
 import {
@@ -13,6 +13,7 @@ import {
   type OnYes,
 } from "./answer-writes";
 import type { Answer } from "./match-actions/match-actions";
+import { useDeckFocus } from "./result-line/use-deck-focus";
 
 /** A button answers the way its swipe would fly the card, so a button and a gesture show the same flight (US-TAU-02). */
 const FLIGHT: Record<Answer, SwipeDirection> = { no: "left", yes: "right", later: "up" };
@@ -59,12 +60,9 @@ export function useDeck(props: DeckProps) {
   const [busy, setBusy] = useState(false);
   /** The direction the card flies to while its answer is written; `null` while it rests in its place. */
   const [exit, setExit] = useState<SwipeDirection | null>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const request = useRequestHold();
-  useEffect(() => {
-    // The next card or the end view: its heading gets the focus, never the page body (SC 2.4.3).
-    if (s.moved) (heading.current ?? document.getElementById("match-title"))?.focus();
-  }, [s.pos, s.round, s.moved]);
+  // The focus follows the deck: a new request puts it on the badge of its line, every other move on a heading (SG-BASE-01).
+  const { heading, badge, toBadge } = useDeckFocus(s);
+  const request = useRequestHold(toBadge);
   const current = s.round[s.pos];
   const run = (write: () => Promise<DeckAction>, after?: (action: DeckAction) => void) => {
     setBusy(true);
@@ -108,6 +106,7 @@ export function useDeck(props: DeckProps) {
     busy,
     current,
     heading,
+    badge,
     answer,
     swipe,
     finish,

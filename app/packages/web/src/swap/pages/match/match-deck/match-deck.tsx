@@ -1,5 +1,5 @@
 import type { EmptyReason, MatchCard as Card, MatchEntry } from "@pflanzendex/core";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { SwipeCard } from "@/shared/patterns/elements/swipe-card/swipe-card";
 import type { SwipeDirection } from "@/shared/patterns/elements/swipe-card/swipe-gesture";
@@ -43,6 +43,8 @@ interface CurrentProps {
   /** The line "Angefragt · Rückgängig" is open (US-TAU-02). */
   yesOpen: boolean;
   undo: () => void;
+  /** The ref of the badge "Angefragt" of the line, which takes the focus after a new request (SG-BASE-01). */
+  badge: Ref<HTMLSpanElement>;
   lists: ReactNode;
 }
 
@@ -95,7 +97,7 @@ function Current(props: CurrentProps) {
             </Banner>
           ) : null
         }
-        line={<ResultLine open={props.yesOpen} onUndo={props.undo} />}
+        line={<ResultLine open={props.yesOpen} onUndo={props.undo} badge={props.badge} />}
       />
     </div>
   );
@@ -148,6 +150,7 @@ export function MatchDeck(props: {
         s={s}
         undo={deck.undo}
         yesOpen={deck.yesOpen}
+        badge={deck.badge}
         lists={lists}
         dispatch={dispatch}
         heading={deck.heading}
@@ -164,6 +167,7 @@ export function MatchDeck(props: {
       exit={deck.exit}
       note={props.note ?? null}
       yesOpen={deck.yesOpen}
+      badge={deck.badge}
       undo={deck.undo}
       lists={lists}
     />
