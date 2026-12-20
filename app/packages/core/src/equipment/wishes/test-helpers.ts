@@ -9,7 +9,11 @@ import type {
 
 /** In-memory adapter for tests only; the real adapter lives in `db`. */
 export class InMemoryEquipmentWishes implements EquipmentWishStore {
-  readonly rows: (Omit<EquipmentWishRow, "status"> & { status: WishStatus; userId: string })[] = [];
+  readonly rows: (Omit<EquipmentWishRow, "status" | "boughtAt"> & {
+    status: WishStatus;
+    boughtAt: string | null;
+    userId: string;
+  })[] = [];
   writes = 0;
 
   async create(userId: string, v: EquipmentWishValues): Promise<EquipmentWishRow | "name_taken"> {
@@ -23,6 +27,7 @@ export class InMemoryEquipmentWishes implements EquipmentWishStore {
       productId: v.productId,
       priceEur: v.priceEur,
       status: "wishlist" as const,
+      boughtAt: null,
     };
     this.rows.push({ ...row, userId });
     return row;
@@ -32,21 +37,22 @@ export class InMemoryEquipmentWishes implements EquipmentWishStore {
     return this.rows.filter((r) => r.userId === userId);
   }
 
-  private change(userId: string, id: string, to: "bought" | "discarded") {
+  private change(userId: string, id: string, to: "bought" | "discarded", boughtAt: string | null) {
     const row = this.rows.find((r) => r.userId === userId && r.id === id);
     if (!row) return "not_found" as const;
     if (row.status === to) return { wish: row, changed: false } satisfies EquipmentWishChange;
     if (row.status !== "wishlist") return "not_open" as const;
     this.writes += 1;
     row.status = to;
+    if (to === "bought") row.boughtAt = boughtAt;
     return { wish: row, changed: true } satisfies EquipmentWishChange;
   }
 
-  async buy(userId: string, id: string) {
-    return this.change(userId, id, "bought");
+  async buy(userId: string, id: string, on: string | null) {
+    return this.change(userId, id, "bought", on);
   }
 
   async discard(userId: string, id: string) {
-    return this.change(userId, id, "discarded");
+    return this.change(userId, id, "discarded", null);
   }
 }
