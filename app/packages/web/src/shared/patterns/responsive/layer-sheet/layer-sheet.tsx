@@ -1,6 +1,8 @@
 import * as React from "react";
 import { useLocation, useNavigationType } from "react-router";
 import { Button } from "@/shared/ui/button";
+import { texts } from "@/shared/lib/text-rules/texts";
+import sheetTable from "@/shared/ui/sheet.de.json";
 import { ResponsiveModal } from "@/shared/patterns/responsive/responsive-modal/responsive-modal";
 import { UnsavedQuestion } from "@/shared/patterns/responsive/unsaved-input-dialog/unsaved-question/unsaved-question";
 import { layerOpenerId, useLayer } from "./use-layer";
@@ -14,6 +16,8 @@ import {
   useLeavingBody,
 } from "./layer-sheet.leave";
 import { LayerBody } from "./layer-host/layer-pane/layer-pane";
+
+const ui = texts(sheetTable);
 
 export { useExitValue, useLayer } from "./use-layer";
 export { useUnsavedInput } from "./use-layer.unsaved";
@@ -110,7 +114,7 @@ export function LayerSheet({
   title,
   primaryAction,
   topAction,
-  closeLabel = "Schließen",
+  closeLabel = ui("sheet.close"),
   editsStored = false,
   children,
   ...heights

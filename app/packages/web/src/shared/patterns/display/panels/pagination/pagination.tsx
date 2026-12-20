@@ -1,6 +1,10 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./pagination.de.json";
+
+const ui = texts(table);
 
 export type PaginationProps = {
   /** Current page, 1-based. */
@@ -32,7 +36,7 @@ function PageButton(props: { n: number; current: boolean; onSelect: (n: number) 
       type="button"
       variant={props.current ? "default" : "ghost"}
       size="icon"
-      aria-label={`Seite ${props.n}`}
+      aria-label={ui("page", { page: props.n })}
       aria-current={props.current ? "page" : undefined}
       onClick={() => props.onSelect(props.n)}
       className="rounded-full tabular-nums"
@@ -52,14 +56,14 @@ export function Pagination(props: PaginationProps) {
   const { page, pageCount, onPageChange } = props;
   if (pageCount < 1) return null;
   return (
-    <nav aria-label={props.label ?? "Seitennavigation"} className={cn("w-full", props.className)}>
+    <nav aria-label={props.label ?? ui("nav")} className={cn("w-full", props.className)}>
       <ul className="flex items-center justify-center gap-1">
         <li>
           <Button
             type="button"
             variant="plain"
             size="icon"
-            aria-label="Vorherige Seite"
+            aria-label={ui("previous")}
             disabled={page <= 1}
             onClick={() => onPageChange(page - 1)}
           >
@@ -67,7 +71,7 @@ export function Pagination(props: PaginationProps) {
           </Button>
         </li>
         <li className="min-w-[8.5rem] text-center text-sm font-semibold sm:hidden">
-          Seite {page} von {pageCount}
+          {ui("of", { page, count: pageCount })}
         </li>
         {pageSlots(page, pageCount).map((slot) =>
           typeof slot === "number" ? (
@@ -85,7 +89,7 @@ export function Pagination(props: PaginationProps) {
             type="button"
             variant="plain"
             size="icon"
-            aria-label="Nächste Seite"
+            aria-label={ui("next")}
             disabled={page >= pageCount}
             onClick={() => onPageChange(page + 1)}
           >

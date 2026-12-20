@@ -1,0 +1,7 @@
+{
+  "nav": "Seitennavigation",
+  "page": "Seite {page}",
+  "previous": "Vorherige Seite",
+  "next": "Nächste Seite",
+  "of": "Seite {page} von {count}"
+}

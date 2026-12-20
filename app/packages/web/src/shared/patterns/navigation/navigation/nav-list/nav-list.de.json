@@ -9,5 +9,21 @@
   "friends.requests": "Anfragen",
   "friends.news": "Neu bei Freunden",
   "friends.sharing": "Was Freunde sehen",
-  "friends.help": "Freunde und Freigaben"
+  "friends.help": "Freunde und Freigaben",
+  "entry.today": "Heute",
+  "entry.collection": "Sammlung",
+  "entry.discover": "Entdecken",
+  "entry.friends": "Freunde",
+  "entry.account": "Konto",
+  "role.review": "Prüfliste",
+  "title.exchange": "Tauschbörse",
+  "title.match": "Passende Angebote",
+  "title.matchHelp": "So funktionieren Anfragen",
+  "title.card": "Karte",
+  "title.friend": "Sammlung eines Freundes",
+  "title.unlock": "Funktion freischalten",
+  "title.plant": "Pflanze",
+  "title.wish": "Wunsch",
+  "title.device": "Gerät",
+  "title.species": "Artprofil"
 }

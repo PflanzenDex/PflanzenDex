@@ -1,19 +1,23 @@
 import * as React from "react";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { Select, type SelectProps } from "./select";
+import table from "./input.month-field.de.json";
+
+const ui = texts(table);
 
 const MONTHS = [
-  "Januar",
-  "Februar",
-  "März",
-  "April",
-  "Mai",
-  "Juni",
-  "Juli",
-  "August",
-  "September",
-  "Oktober",
-  "November",
-  "Dezember",
+  ui("month.january"),
+  ui("month.february"),
+  ui("month.march"),
+  ui("month.april"),
+  ui("month.may"),
+  ui("month.june"),
+  ui("month.july"),
+  ui("month.august"),
+  ui("month.september"),
+  ui("month.october"),
+  ui("month.november"),
+  ui("month.december"),
 ];
 
 /** `YYYY-MM` as "Oktober 2026". */

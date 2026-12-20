@@ -14,16 +14,16 @@ const t = texts(table);
  * the Sammlung (US-QS-14); "Prüfliste" and "Betreiber" are rows in "Konto" (`rolePages`), where "Konto" is the current tab.
  */
 const ENTRIES: { id: View; text: string; icon: LucideIcon }[] = [
-  { id: "today", text: "Heute", icon: CalendarCheck },
-  { id: "collection", text: "Sammlung", icon: Package },
-  { id: "discover", text: "Entdecken", icon: Compass },
-  { id: "friends", text: "Freunde", icon: Users },
-  { id: "account", text: "Konto", icon: User },
+  { id: "today", text: t("entry.today"), icon: CalendarCheck },
+  { id: "collection", text: t("entry.collection"), icon: Package },
+  { id: "discover", text: t("entry.discover"), icon: Compass },
+  { id: "friends", text: t("entry.friends"), icon: Users },
+  { id: "account", text: t("entry.account"), icon: User },
 ];
 
 /** The pages only a role opens, in the order of their rows in "Konto" (US-BES-10, US-ACC-05). */
 const ROLE_PAGES: { id: "review" | "operator"; text: string; role: "reviewer" | "operator" }[] = [
-  { id: "review", text: "Prüfliste", role: "reviewer" },
+  { id: "review", text: t("role.review"), role: "reviewer" },
   { id: "operator", text: OPERATOR_HEADING, role: "operator" },
 ];
 

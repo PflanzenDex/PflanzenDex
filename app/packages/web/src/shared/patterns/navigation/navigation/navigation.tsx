@@ -1,3 +1,4 @@
+import { texts } from "@/shared/lib/text-rules/texts";
 import { DISPLAY_NAME, pageTitle } from "../nav-item";
 import { entryTitle, todaySectionTitle } from "./nav-list/nav-list";
 import { PATHS, type View } from "./paths";
@@ -7,6 +8,9 @@ import { COLLECTION_DEVICE_BASE } from "./device-address";
 import { COLLECTION_WISH_BASE } from "./wish-address";
 import { COLLECTION_PLANT_BASE } from "./plant-address";
 import { todaySectionOf } from "./today-sections";
+import table from "./nav-list/nav-list.de.json";
+
+const ui = texts(table);
 
 // The destinations and the addresses of their views live in `nav-list/nav-list.tsx` and `paths.ts`; they are re-exported here, the one door.
 export { navItems, rolePages, todaySectionTitle } from "./nav-list/nav-list";
@@ -145,17 +149,17 @@ export function viewTitle(pathname: string): string {
   if (entry) return pageTitle(entry);
   const section = todaySectionOf(pathname);
   if (section !== null) return pageTitle(todaySectionTitle(section));
-  if (isExchangePath(pathname)) return pageTitle("Tauschbörse");
-  if (pathname === MATCH_PATH) return pageTitle("Passende Angebote");
-  if (pathname === MATCH_HELP_PATH) return pageTitle("So funktionieren Anfragen");
-  if (isMatchCardPath(pathname)) return pageTitle("Karte");
-  if (pathname.startsWith(`${PATHS.friends}/`)) return pageTitle("Sammlung eines Freundes");
-  if (pathname.startsWith("/unlock/")) return pageTitle("Funktion freischalten");
-  if (pathname.startsWith(`${COLLECTION_PLANT_BASE}/`)) return pageTitle("Pflanze");
-  if (pathname.startsWith(`${COLLECTION_WISH_BASE}/`)) return pageTitle("Wunsch");
-  if (pathname.startsWith(`${COLLECTION_DEVICE_BASE}/`)) return pageTitle("Gerät");
+  if (isExchangePath(pathname)) return pageTitle(ui("title.exchange"));
+  if (pathname === MATCH_PATH) return pageTitle(ui("title.match"));
+  if (pathname === MATCH_HELP_PATH) return pageTitle(ui("title.matchHelp"));
+  if (isMatchCardPath(pathname)) return pageTitle(ui("title.card"));
+  if (pathname.startsWith(`${PATHS.friends}/`)) return pageTitle(ui("title.friend"));
+  if (pathname.startsWith("/unlock/")) return pageTitle(ui("title.unlock"));
+  if (pathname.startsWith(`${COLLECTION_PLANT_BASE}/`)) return pageTitle(ui("title.plant"));
+  if (pathname.startsWith(`${COLLECTION_WISH_BASE}/`)) return pageTitle(ui("title.wish"));
+  if (pathname.startsWith(`${COLLECTION_DEVICE_BASE}/`)) return pageTitle(ui("title.device"));
   if ([COLLECTION_CARD_BASE, DISCOVER_CARD_BASE].some((b) => pathname.startsWith(`${b}/`)))
-    return pageTitle("Karte");
+    return pageTitle(ui("title.card"));
   const species = [PROFILE_BASE, COLLECTION_PROFILE_BASE].some((b) => pathname.startsWith(`${b}/`));
-  return species ? pageTitle("Artprofil") : pageTitle();
+  return species ? pageTitle(ui("title.species")) : pageTitle();
 }
