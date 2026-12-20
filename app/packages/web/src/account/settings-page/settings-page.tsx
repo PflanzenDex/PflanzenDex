@@ -1,4 +1,5 @@
 import { useCallback, type ReactNode } from "react";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { LayerHost, LayerSheet } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { CalmModeSection } from "../../achievements";
@@ -9,6 +10,9 @@ import { SettingsRow } from "./groups/settings-row/settings-row";
 import { SettingsPageSkeleton } from "./settings-page.skeleton";
 import { SETTINGS_LAYER } from "../index";
 import { useSettingsLayers, type SettingsLayer } from "./use-settings-layers/use-settings-layers";
+import table from "./settings-page.de.json";
+
+const ui = texts(table);
 
 type Token = () => Promise<string | undefined>;
 
@@ -75,7 +79,7 @@ export function SettingsPage(props: {
   after?: ReactNode;
 }) {
   const load = useCallback((t: string) => loadProfile(props.api, t), [props.api]);
-  const loading = "Einstellungen werden geladen …";
+  const loading = ui("loading");
   return (
     // The layers beside the list, not inside it (US-QS-15).
     // A hosted page sits in the frame of "Konto", which has a given height: from 1024 px the host may be lower than its content
@@ -90,7 +94,7 @@ export function SettingsPage(props: {
             : "flex min-w-0 flex-col gap-4"
         }
       >
-        {props.host !== true && <PageHeader title="Einstellungen" />}
+        {props.host !== true && <PageHeader title={ui("page.heading")} />}
         <LoadFrame
           queryKey={["account", "profile"]}
           fresh

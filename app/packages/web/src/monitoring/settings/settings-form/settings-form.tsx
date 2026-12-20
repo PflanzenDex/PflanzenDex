@@ -27,10 +27,9 @@ const PAUSES_FORM = "reminder-pauses-form";
 
 /** A complaint about the input that the server would refuse too, in words that name the fix (P-09); `null` when fine. */
 function complaint(quietFrom: string, quietTo: string, days: string): string | null {
-  if ((quietFrom === "") !== (quietTo === ""))
-    return "Die Ruhezeit braucht Beginn und Ende. Fülle beide Zeiten aus oder lösche beide.";
+  if ((quietFrom === "") !== (quietTo === "")) return ui("times.quietPair");
   if (!/^\d+$/.test(days) || Number(days) < min || Number(days) > max)
-    return `Die Tage bis zur überfälligen Messung sind eine ganze Zahl von ${min} bis ${max}.`;
+    return ui("times.daysProblem", { min, max });
   return null;
 }
 
@@ -73,7 +72,7 @@ function TimesForm(props: { api: string; token: Token; saved: ReminderSettings }
     };
     void write.run(
       (t, opts) => saveReminderSettings(props.api, t, next, opts),
-      "Erinnerungen gesichert.",
+      ui("times.saved"),
       // Set-state on the times form: its own action, so the pauses form never shares its key (US-QS-03).
       accountKey("reminders:times"),
     );
@@ -82,7 +81,7 @@ function TimesForm(props: { api: string; token: Token; saved: ReminderSettings }
   return (
     <FormRoot
       id={TIMES_FORM}
-      aria-label="Erinnerungen einstellen"
+      aria-label={ui("times.form")}
       onSubmit={submit}
       className="flex min-w-0 flex-col gap-4"
     >
@@ -118,7 +117,7 @@ function PausesForm(props: { api: string; token: Token; saved: ReminderSettings 
     const next: ReminderSettings = { ...saved, paused };
     void write.run(
       (t, opts) => saveReminderSettings(props.api, t, next, opts),
-      "Pausen gesichert.",
+      ui("pauses.saved"),
       // Set-state on the pauses form: its own action, so the times form never shares its key (US-QS-03).
       accountKey("reminders:pauses"),
     );
@@ -128,7 +127,7 @@ function PausesForm(props: { api: string; token: Token; saved: ReminderSettings 
   return (
     <FormRoot
       id={PAUSES_FORM}
-      aria-label="Erinnerungen aussetzen"
+      aria-label={ui("pauses.form")}
       onSubmit={submit}
       className="flex min-w-0 flex-col gap-4"
     >

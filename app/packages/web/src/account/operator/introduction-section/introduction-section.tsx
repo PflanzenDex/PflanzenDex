@@ -83,22 +83,21 @@ function Figures(props: { figures: IntroductionFigures }) {
     <>
       <GroupedList>
         <Figure
-          title="Mediane Zeit bis zur ersten Pflanze"
+          title={t("figures.median")}
           figure={f.medianSecondsToFirstPlant}
           format={duration}
           target={secondsTarget}
         />
         <Figure
-          title={`Konten ohne Pflanze nach ${f.settleDays} Tagen`}
+          title={t("figures.withoutPlant", { days: f.settleDays })}
           figure={f.withoutPlantPercent}
           format={(n) => withUnit(n, t("unit.percent"))}
           target={percentTarget}
         />
         <GroupedRow
-          title="Schritte bis zur ersten Pflanze"
+          title={t("figures.steps")}
           trailing={<span className="font-semibold tabular-nums">{f.steps.value}</span>}
-          // The steps keep their line as it was ("Ziel: höchstens 3 · erreicht"): this file holds its literal
-          // count in the ui-text ratchet (FR-QG-26) until its texts move to the table.
+          // The steps keep their line as it was ("Ziel: höchstens 3 · erreicht").
           meta={
             <span className="inline-flex items-center gap-1">
               {f.steps.targetMet ? (
@@ -109,21 +108,23 @@ function Figures(props: { figures: IntroductionFigures }) {
               {/* The text stands in a span of its own: the flex box above would make each part an item (SG-TYPE-05, issue 2675). */}
               <span>
                 {metaParts(
-                  <>{`Ziel: höchstens 3 · ${t(f.steps.targetMet ? "figure.met" : "figure.notMet")}`}</>,
+                  <>
+                    {t("figures.stepsTarget", {
+                      verdict: t(f.steps.targetMet ? "figure.met" : "figure.notMet"),
+                    })}
+                  </>,
                 )}
               </span>
             </span>
           }
         />
       </GroupedList>
-      <MoreHelp
-        className="mt-3"
-        more={keepTogether(
-          `Die Zeit läuft von der Anlage des Kontos bis zur Anlage der ersten Pflanze, nicht ab dem ersten Öffnen. Eine Zahl erscheint erst ab ${f.minAccounts} Konten; es wird kein einzelnes Konto und kein Klick erfasst. Die Schritte ergeben sich aus dem Aufbau des Einstiegs.`,
-        )}
-      >
+      <MoreHelp className="mt-3" more={keepTogether(t("figures.help", { min: f.minAccounts }))}>
         {keepTogether(
-          `Gezählt werden Konten der letzten ${f.windowDays} Tage (${f.accounts ?? `unbekannt, weniger als ${f.minAccounts}`}).`,
+          t("figures.counted", {
+            days: f.windowDays,
+            accounts: f.accounts ?? t("figures.accountsUnknown", { min: f.minAccounts }),
+          }),
         )}
       </MoreHelp>
     </>
@@ -139,13 +140,13 @@ export function IntroductionSection(props: { api: string; token: Token }) {
   const { api, token } = props;
   const load = useCallback((t: string) => loadIntroduction(api, t), [api]);
   return (
-    <section aria-label="Einstieg" className="@container flex flex-col gap-3">
+    <section aria-label={t("layer.label")} className="@container flex flex-col gap-3">
       <LoadFrame
         queryKey={["account", "operator", "introduction"]}
         token={token}
         load={load}
-        loadingText="Einstiegszahlen werden geladen …"
-        loadingStatus={<p role="status">Einstiegszahlen werden geladen …</p>}
+        loadingText={t("loading")}
+        loadingStatus={<p role="status">{t("loading")}</p>}
       >
         {(figures: IntroductionFigures) => <Figures figures={figures} />}
       </LoadFrame>

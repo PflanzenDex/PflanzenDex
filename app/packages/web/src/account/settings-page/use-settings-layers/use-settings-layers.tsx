@@ -30,7 +30,7 @@ const t = texts(table);
 type Token = () => Promise<string | undefined>;
 
 /** The value of the row while it loads; it shows after the delay (DS-57, issue 1726). */
-const STYLE_LOADING = "wird geladen …";
+const STYLE_LOADING = t("layer.loading");
 
 /**
  * The value of the row "Wie nutzt du die App?": loaded on its own, so a failure stays with this row (P-10). A summary that failed
@@ -76,19 +76,19 @@ export function useSettingsLayers(api: string, token: Token, profile: AccountPro
   return {
     notifications: {
       id: ids.notifications,
-      title: "Benachrichtigungen",
+      title: t("layer.notifications"),
       value: notificationsValue,
       body: <NotificationsGroup saver={saver} />,
     },
     privacy: {
       id: ids.privacy,
-      title: "Datenschutz und Empfehlungen",
+      title: t("layer.privacy"),
       value: privacyValue(p),
       body: <PrivacyGroup saver={saver} />,
     },
     style: {
       id: ids.style,
-      title: "Wie nutzt du die App?",
+      title: t("layer.style"),
       value: style,
       body: <KeeperStyleSection api={api} token={token} />,
     },
@@ -100,13 +100,13 @@ export function useSettingsLayers(api: string, token: Token, profile: AccountPro
     },
     wishlist: {
       id: ids.wishlist,
-      title: "Wunschliste",
+      title: t("layer.wishlist"),
       value: wishlistValue(p),
       body: <WishlistGroup saver={saver} />,
     },
     light: {
       id: ids.light,
-      title: "Licht",
+      title: t("layer.light"),
       value: lightValue(p),
       body: <LightGroup saver={saver} />,
     },

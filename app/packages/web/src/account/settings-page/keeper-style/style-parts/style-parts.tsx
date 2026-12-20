@@ -24,13 +24,13 @@ export const KEEPER_STYLE_CHOICES: readonly {
 }[] = [
   {
     style: "few",
-    label: "Ich pflege ein paar Pflanzen",
-    hint: "Neue Funktionen zeigt die App dir nach und nach.",
+    label: ui("choice.few.label"),
+    hint: ui("choice.few.hint"),
   },
   {
     style: "many",
-    label: "Ich verwalte viel, zeig mir alles",
-    hint: "Alles ist sofort offen, ohne Hinweise.",
+    label: ui("choice.many.label"),
+    hint: ui("choice.many.hint"),
   },
 ];
 
@@ -122,7 +122,7 @@ export function StyleSelect(props: {
   return (
     <Select
       ref={props.selectRef}
-      aria-label="Wie nutzt du die App?"
+      aria-label={ui("question")}
       className={BUSY_LOOK}
       value={props.value}
       aria-disabled={props.busy || undefined}

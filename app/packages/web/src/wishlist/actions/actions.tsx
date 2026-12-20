@@ -46,10 +46,10 @@ export function CreateSpecimenButton(props: {
       variant={props.variant}
       size="touch"
       className={props.flush ? undefined : "mt-2"}
-      aria-label={props.named ? `Pflanze anlegen: ${props.wish.title}` : "Pflanze anlegen"}
+      aria-label={props.named ? t("create.label", { title: props.wish.title }) : t("create.button")}
       onClick={() => props.onCreate(props.wish)}
     >
-      Pflanze anlegen
+      {t("create.button")}
     </Button>
   );
 }
@@ -171,7 +171,7 @@ export function PathNotes(props: {
           {notice.retry && (
             <div>
               <Button type="button" variant="tinted" size="touch" onClick={notice.retry}>
-                Erneut verknüpfen
+                {t("path.retry")}
               </Button>
             </div>
           )}

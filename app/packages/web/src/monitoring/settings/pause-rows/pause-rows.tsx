@@ -4,19 +4,23 @@ import { DateField } from "@/shared/ui/input.date-field";
 import { FieldLegend, FieldSet } from "@/shared/ui/field.set";
 import { Label } from "@/shared/ui/label";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { currentTimeZone } from "../../../shared/data";
+import table from "../../monitoring.de.json";
 import { addDays, localToday } from "./pause";
+
+const ui = texts(table);
 
 export type Paused = Readonly<Partial<Record<ReminderOccasion, string>>>;
 
 export const OCCASION_TEXT: Record<ReminderOccasion, string> = {
-  phase: "Pflegephasen",
-  treatment: "Behandlungen",
-  measurement: "Messungen",
-  watering: "Gießen",
-  swap: "Tausch",
-  friends: "Freunde",
-  equipment: "Geräte-Prüfung",
+  phase: ui("occasion.phase"),
+  treatment: ui("occasion.treatment"),
+  measurement: ui("occasion.measurement"),
+  watering: ui("occasion.watering"),
+  swap: ui("occasion.swap"),
+  friends: ui("occasion.friends"),
+  equipment: ui("occasion.equipment"),
 };
 
 /** `paused` with the pause of `o` set to `until`, or removed when `until` is empty. */
@@ -36,27 +40,27 @@ export function PauseRow(props: {
   return (
     <div className="flex flex-wrap items-end gap-2">
       <div className="flex flex-col gap-1">
-        <Label htmlFor={id}>{OCCASION_TEXT[o]} pausiert bis</Label>
+        <Label htmlFor={id}>{ui("pause.until", { occasion: OCCASION_TEXT[o] })}</Label>
         <DateField id={id} value={until} onChange={(e) => props.onChange(o, e.target.value)} />
       </div>
       <Button
         type="button"
         variant="tinted"
         size="sm"
-        aria-label={`${OCCASION_TEXT[o]}: eine Woche pausieren`}
+        aria-label={ui("pause.weekLabel", { occasion: OCCASION_TEXT[o] })}
         onClick={() => props.onChange(o, addDays(localToday(currentTimeZone()), 7))}
       >
-        Eine Woche
+        {ui("pause.week")}
       </Button>
       {until !== "" && (
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          aria-label={`${OCCASION_TEXT[o]}: Pause beenden`}
+          aria-label={ui("pause.endLabel", { occasion: OCCASION_TEXT[o] })}
           onClick={() => props.onChange(o, "")}
         >
-          Pause beenden
+          {ui("pause.end")}
         </Button>
       )}
     </div>
@@ -73,16 +77,12 @@ export function PauseRows(props: {
 }) {
   return (
     <FieldSet className="gap-3">
-      <FieldLegend srOnly>Erinnerungen aussetzen</FieldLegend>
-      <p className="m-0 text-sm text-muted-foreground">
-        Eine Pause gilt bis zum gewählten Tag einschließlich. Die Heute-Liste zeigt weiterhin alles,
-        was fällig ist; Daten gehen nicht verloren. Einen Anlass ganz auszuschalten geht unter
-        Einstellungen.
-      </p>
+      <FieldLegend srOnly>{ui("pause.legend")}</FieldLegend>
+      <p className="m-0 text-sm text-muted-foreground">{ui("pause.intro")}</p>
       <ScrollEntries
         items={REMINDER_OCCASIONS}
         pageSize={PAUSE_PAGE}
-        label="Anlässe"
+        label={ui("pause.list")}
         getKey={(o) => o}
         renderItem={(o) => (
           <PauseRow occasion={o} until={props.paused[o] ?? ""} onChange={props.onChange} />

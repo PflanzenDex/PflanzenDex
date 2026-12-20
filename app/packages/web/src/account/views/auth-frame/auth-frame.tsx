@@ -5,11 +5,7 @@ import table from "../views.de.json";
 const t = texts(table);
 
 /** The three value lines of the frame; the sign-in theme shows the same three (app/config/dev/keycloak-theme, US-QS-14). */
-const VALUE_LINES = [
-  "Sammle deine Pflanzen wie Karten",
-  "Miss Wachstum gegen deine eigene Geschichte",
-  "Tausche Stecklinge mit Freunden",
-] as const;
+const VALUE_LINES = [t("frame.collect"), t("frame.measure"), t("frame.swap")] as const;
 
 /**
  * The shelf of pots as line art in the brand green (US-QS-14, owner decision 2026-10-30). Decorative, so it is hidden

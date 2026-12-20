@@ -101,5 +101,8 @@
   "form.imageSource": "Bildquelle",
   "form.imageHint": "Das Bild wird erst auf dein Tippen geöffnet.",
   "form.plants.one": "1 Pflanze",
-  "form.plants.other": "{n} Pflanzen"
+  "form.plants.other": "{n} Pflanzen",
+  "create.label": "Pflanze anlegen: {title}",
+  "create.button": "Pflanze anlegen",
+  "path.retry": "Erneut verknüpfen"
 }
