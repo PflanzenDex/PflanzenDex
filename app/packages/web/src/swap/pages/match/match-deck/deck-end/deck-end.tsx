@@ -52,6 +52,8 @@ export function End(props: {
   undo: () => void;
   /** The line "Angefragt · Rückgängig" of the last Yes is open (US-TAU-02); absent: closed. */
   yesOpen?: boolean;
+  /** The ref of the badge "Angefragt" of that line, which takes the focus after a new request (SG-BASE-01). */
+  badge?: Ref<HTMLSpanElement>;
   lists: ReactNode;
   dispatch: (a: DeckAction) => void;
   heading: Ref<HTMLHeadingElement>;
@@ -79,7 +81,12 @@ export function End(props: {
       />
       {hasAnswerUndo(s) && <UndoButton onClick={props.undo} />}
       {/* The last card was a Yes: its line keeps its room when the window ends, so nothing moves (SG-FEED-05, US-TAU-02). */}
-      <ResultLine open={props.yesOpen ?? false} reserve={s.last === "yes"} onUndo={props.undo} />
+      <ResultLine
+        open={props.yesOpen ?? false}
+        reserve={s.last === "yes"}
+        onUndo={props.undo}
+        {...(props.badge ? { badge: props.badge } : {})}
+      />
       {props.lists}
     </div>
   );
