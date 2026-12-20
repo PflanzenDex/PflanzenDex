@@ -124,7 +124,7 @@ const M2 = () => row("m2", "2026-11-13", 26);
 const M1 = () => row("m1", "2026-10-05", 25);
 const openRow = async (user: ReturnType<typeof userEvent.setup>, name: RegExp) =>
   user.click(
-    within(await screen.findByRole("list", { name: "Messungen und Fotos" })).getByRole("button", {
+    within(await screen.findByRole("grid", { name: "Messungen und Fotos" })).getByRole("button", {
       name,
     }),
   );
@@ -136,7 +136,7 @@ describe("US-WAC-08 a reading of the page Verlauf opens its actions", () => {
     server([M2(), M1()]);
     const user = userEvent.setup();
     show();
-    const list = await screen.findByRole("list", { name: "Messungen und Fotos" });
+    const list = await screen.findByRole("grid", { name: "Messungen und Fotos" });
     expect(within(list).getAllByRole("button")).toHaveLength(2);
     await openRow(user, NEWEST);
     const sheet = await screen.findByRole("dialog", { name: "26\u00a0cm · 13.11.2026" });
@@ -215,9 +215,9 @@ describe("US-WAC-08 Bearbeiten corrects the value and the date", () => {
     });
     expect(calls[0]?.key).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    const list = screen.getByRole("list", { name: "Messungen und Fotos" });
+    const list = screen.getByRole("grid", { name: "Messungen und Fotos" });
     await waitFor(() =>
-      expect(plain(within(list).getAllByRole("listitem")[0]?.textContent)).toContain(
+      expect(plain(within(list).getAllByRole("row")[0]?.textContent)).toContain(
         "27,5 cm · 13.11.2026",
       ),
     );
@@ -308,8 +308,8 @@ describe("US-WAC-08 Löschen deletes at once, with the undo in the place of the 
     await remove(user);
     const undo = await screen.findByRole("button", { name: UNDO });
     expect(undo.textContent).toBe("Rückgängig");
-    const list = screen.getByRole("list", { name: "Messungen und Fotos" });
-    const items = within(list).getAllByRole("listitem");
+    const list = screen.getByRole("grid", { name: "Messungen und Fotos" });
+    const items = within(list).getAllByRole("row");
     expect(items).toHaveLength(3);
     expect(plain(items[0]?.textContent)).toBe("Gelöscht · Rückgängig");
     expect(plain(items[1]?.textContent)).toContain("25 cm · 05.10.2026");
@@ -360,9 +360,9 @@ describe("US-WAC-08 Löschen deletes at once, with the undo in the place of the 
     expect(calls[1]?.key).toBeTruthy();
     expect(calls[1]?.key).not.toBe(calls[0]?.key);
     await waitFor(() => expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull());
-    const list = screen.getByRole("list", { name: "Messungen und Fotos" });
+    const list = screen.getByRole("grid", { name: "Messungen und Fotos" });
     await waitFor(() =>
-      expect(plain(within(list).getAllByRole("listitem")[0]?.textContent)).toContain(
+      expect(plain(within(list).getAllByRole("row")[0]?.textContent)).toContain(
         "26 cm · 13.11.2026",
       ),
     );
@@ -378,11 +378,11 @@ describe("US-WAC-08 Löschen deletes at once, with the undo in the place of the 
     show();
     await remove(user);
     await user.click(await screen.findByRole("button", { name: UNDO }));
-    const list = screen.getByRole("list", { name: "Messungen und Fotos" });
+    const list = screen.getByRole("grid", { name: "Messungen und Fotos" });
     await waitFor(() =>
       expect(within(list).getByRole("alert").textContent).toContain("Diese Messung gibt es schon."),
     );
-    expect(plain(within(list).getAllByRole("listitem")[0]?.textContent)).toContain("Gelöscht");
+    expect(plain(within(list).getAllByRole("row")[0]?.textContent)).toContain("Gelöscht");
     expect(screen.getByRole("button", { name: UNDO })).toBeTruthy();
   });
 
