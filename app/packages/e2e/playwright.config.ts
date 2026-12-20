@@ -51,7 +51,7 @@ if (!process.env["DEVICE_CHECK_RUN_DIR"]) {
 const webBuild = process.env["E2E_WEB_BUILD"] === "1";
 /** The specs of the read-only gates and of the device check have their own projects and are not part of `make e2e` (anchored on the file name). */
 const GATE_SPECS =
-  /(one-screen|merge-shards|touched-screens|selection|offline-shell|a11y-routes(-self-test)?|display-checks\.device(\.self|\.self-checks|\.self-summary|\.self-phone|\.self-engine)?)\.spec\.ts$/;
+  /(one-screen|merge-shards|touched-screens|selection|offline-shell|a11y-routes(-self-test)?|display-checks\.device(\.self|\.self-checks|\.self-summary|\.self-phone|\.self-engine|\.self-groups)?)\.spec\.ts$/;
 // US-QS-30 (issue 1687): the offline start runs against the production build only (the worker exists there). `make ui-gates SHARD=i/n`
 // sets ONE_SCREEN_SHARD to "i/n": the spec runs in shard 1 only, so one run of the gates has it once. Unset (a local run) it runs;
 // any other shard matches no spec, and Playwright then has nothing to run for that project.
@@ -133,7 +133,7 @@ export default defineConfig({
     {
       name: "device-check",
       testMatch:
-        /display-checks\.device(\.self|\.self-checks|\.self-summary|\.self-phone|\.self-engine)?\.spec\.ts$/,
+        /display-checks\.device(\.self|\.self-checks|\.self-summary|\.self-phone|\.self-engine|\.self-groups)?\.spec\.ts$/,
       outputDir: "test-results/device-check",
       use: {
         ...devices["Desktop Chrome"],

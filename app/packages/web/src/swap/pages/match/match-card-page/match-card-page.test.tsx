@@ -77,8 +77,8 @@ describe("US-TAU-01 · US-QS-32 the page of the details of a match card ('Mehr')
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(String(fetchFn.mock.calls[0]?.[0])).toContain("/exchange/match");
     expect(await screen.findByText("Gut bewurzelt")).toBeTruthy();
-    expect(screen.getByText("Zuletzt behandelt: Wollläuse, 10.09.2026")).toBeTruthy();
-    expect(screen.getByText("Zurzeit in der Ruhephase.")).toBeTruthy();
+    expect(await screen.findByText("Zuletzt behandelt: Wollläuse, 10.09.2026")).toBeTruthy();
+    expect(await screen.findByText("Zurzeit in der Ruhephase.")).toBeTruthy();
     const sections = screen.getAllByRole("heading", { level: 2 });
     expect(sections.length).toBeGreaterThan(0);
     expect(screen.queryByRole("dialog")).toBeNull();
