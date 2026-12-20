@@ -37,6 +37,7 @@ export function CreateWithSiblings(p: {
           zones={p.create.zones}
           onSend={p.create.send}
           onDismissRefusal={p.create.dismissRefusal}
+          onKeep={p.create.keep}
         />
       )}
     </RequestState>

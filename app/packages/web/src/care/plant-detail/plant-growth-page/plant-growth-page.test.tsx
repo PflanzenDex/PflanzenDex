@@ -88,7 +88,7 @@ describe("US-QS-32 · #1889 the page Verlauf of a plant: the growth line, the cu
   it("US-QS-32 · SG-CHART-01 the curve has its axes: first and last date, the range with its unit and the newest value", async () => {
     serve(view(SHORT, NO_RATE));
     show();
-    const chart = await screen.findByRole("img");
+    const chart = await screen.findByRole("group", { name: /Messverlauf/ });
     expect(chart.getAttribute("aria-label")).toMatch(
       /2 Messungen von 05\.10\.2026 bis 13\.11\.2026/,
     );
@@ -123,12 +123,14 @@ describe("US-QS-32 · #1889 the page Verlauf of a plant: the growth line, the cu
     );
   });
 
-  it("US-QS-32 · SG-TOUCH-02 · SG-LIST-04 a reading is no control yet: no link, no button, no chevron, and no photo form per row (F-0205 is a later step)", async () => {
+  it("US-WAC-08 · SG-TOUCH-02 · SG-LIST-04 a reading is a button that opens its sheet, no link, and still no photo form per row (F-0205 is a later step)", async () => {
     serve(view(SHORT, NO_RATE));
     show();
     const list = await screen.findByRole("grid", { name: "Messungen und Fotos" });
     expect(within(list).queryAllByRole("link")).toHaveLength(0);
-    expect(within(list).queryAllByRole("button")).toHaveLength(0);
+    const rows = within(list).getAllByRole("button");
+    expect(rows).toHaveLength(2);
+    for (const r of rows) expect(r.getAttribute("aria-haspopup")).toBe("dialog");
     expect(screen.queryByText(/Foto aufnehmen|Foto wählen|Foto hinzufügen/)).toBeNull();
   });
 
@@ -190,7 +192,7 @@ describe("US-QS-32 · #1889 the page Verlauf of a plant: the growth line, the cu
   it("US-QS-32 the readings sit under one heading 'Messungen' and the curve is not a second 'Verlauf'", async () => {
     serve(view(SHORT, NO_RATE));
     show();
-    await screen.findByRole("img");
+    await screen.findByRole("group", { name: /Messverlauf/ });
     expect(screen.getByRole("heading", { name: "Messungen" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Verlauf" })).toBeNull();
   });

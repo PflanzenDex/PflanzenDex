@@ -4,6 +4,7 @@ import { WUN_ERROR_TEXTS } from "./error-texts/wun";
 import { IMPORT_ERROR_TEXTS, REVIEW_ERROR_TEXTS } from "./error-texts/catalog";
 import { ACCOUNT_ERROR_TEXTS } from "./error-texts/account";
 import { DEMO_ERROR_TEXTS } from "./error-texts/demo";
+import { CARE_ERROR_TEXTS } from "./error-texts/care";
 import { SWAP_ERROR_TEXTS } from "./error-texts/swap";
 export const ERROR_TEXTS = {
   "input.invalid": "Die Eingabe ist ungültig. Bitte prüfe die markierten Felder.",
@@ -49,11 +50,6 @@ export const ERROR_TEXTS = {
   "specimen.not_archived": "Diese Pflanze ist nicht archiviert.",
   "specimen.archived":
     "Diese Pflanze ist archiviert. Stelle sie zuerst wieder her, dann kannst du damit arbeiten.",
-  "measurement.not_found":
-    "Für diesen Tag gibt es noch keine Messung. Erfasse zuerst die Messung, dann kannst du das Foto dazu speichern; es wurde nichts gespeichert.",
-  "measurement.photo_not_found": "Zu dieser Messung gibt es kein Foto.",
-  "measurement.photo_exists":
-    "Zu dieser Messung gibt es schon ein Foto. Bestätige, dass es ersetzt werden soll; bis dahin bleibt das alte Foto unverändert.",
   "treatment.not_found": "Diese Behandlung gibt es nicht.",
   "treatment.not_reopenable": "Nur heute erledigte Behandlungen lassen sich wieder öffnen.",
   "friend.unknown_code":
@@ -109,6 +105,7 @@ export const ERROR_TEXTS = {
     "Diese Art hast du nicht auf einer Entdecken-Karte entschieden. Es wurde nichts zurückgenommen; ändere sie in der Wunschliste.",
   ...ACCOUNT_ERROR_TEXTS,
   ...DEMO_ERROR_TEXTS,
+  ...CARE_ERROR_TEXTS,
   ...ONBOARDING_ERROR_TEXTS,
   ...WUN_ERROR_TEXTS,
   ...REVIEW_ERROR_TEXTS,

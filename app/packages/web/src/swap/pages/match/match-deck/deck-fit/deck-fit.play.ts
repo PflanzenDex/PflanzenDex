@@ -24,11 +24,11 @@ const MIN_LINE = 44;
  */
 const MAX_GAP = 40 + MIN_LINE + 8;
 /** Sub-pixel rounding of a box is no overlap. */
-const TOLERANCE = 1;
+export const TOLERANCE = 1;
 
 const height = (box: Box) => box.bottom - box.top;
 
-const CARD = "article[aria-labelledby='match-title']";
+export const CARD = "article[aria-labelledby='match-title']";
 
 /** The root font size of 200 % text is twice the normal one (16 px): the card's text takes it. */
 const LARGE_FONT_PX = 24;
@@ -54,7 +54,7 @@ export async function waitForTextSize(canvas: HTMLElement, size: TextSize): Prom
 }
 
 /** The parts of the deck the play measures: the card with its name and byline, the result line and the three decision buttons below it. */
-function partsOf(canvas: HTMLElement) {
+export function partsOf(canvas: HTMLElement) {
   const card = must(canvas.querySelector(CARD), "the card of the deck");
   const byline = t("card.byline", { name: OWNER });
   const buttons = [t("stamp.no"), t("stamp.later"), t("stamp.yes")].map((label) => ({

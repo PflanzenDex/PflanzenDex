@@ -44,6 +44,15 @@ const LONG: MatchCard = {
 
 const never = <T,>() => new Promise<T>(() => undefined);
 
+/** A Yes that is written at once, and an undo that the server refuses (US-TAU-02, issue 3002). */
+const answered = () =>
+  Promise.resolve({ ok: true as const, value: { outcome: "requested" as const } } as never);
+const refused = () =>
+  Promise.resolve({
+    ok: false as const,
+    error: { code: "swap.not_found", message: "x" },
+  } as never);
+
 /** The root text size of 200 % while a story runs, set before the deck mounts and put back afterwards (`beforeEach` of a story). */
 export function atLargeText() {
   const root = document.documentElement;
@@ -75,16 +84,16 @@ function PageFrame(props: { children: ReactNode }) {
 }
 
 /** The deck with two cards in the frame of the page; no answer ever arrives. `long` puts the card with the long word in front. */
-export function FramedDeck(props: { long?: boolean }) {
+export function FramedDeck(props: { long?: boolean; undoFails?: boolean }) {
   return (
     <PageFrame>
       <MatchDeck
         cards={props.long === true ? [LONG, SECOND] : [CARD, SECOND]}
         entries={[]}
-        onYes={never}
+        onYes={props.undoFails === true ? answered : never}
         onAnswer={never}
         onUndo={never}
-        onUndoYes={never}
+        onUndoYes={props.undoFails === true ? refused : never}
       />
     </PageFrame>
   );

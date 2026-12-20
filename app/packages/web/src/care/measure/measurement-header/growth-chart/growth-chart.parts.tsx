@@ -3,6 +3,7 @@ import { QUALITY_ETIOLATED, type MeasurementRow } from "@pflanzendex/core";
 import { dateText, valueText } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
 import type { Plot } from "./chart-plot";
+import { PointButtons } from "./growth-chart.points";
 
 /*
  * Two layouts, one document order (issue 2707). The wide one has the value axis, the plot and the newest value in three
@@ -12,6 +13,9 @@ import type { Plot } from "./chart-plot";
  * of its point (issue 2729), zero and the dates under it. The `order-*` classes move the picture only, not the reading order. The
  * wide layout keeps the plot at 5 rem or more.
  */
+
+/** Opens the reading of a point (US-WAC-08); `opener` is the point's button, where the focus returns. */
+export type PickReading = (row: MeasurementRow, opener: HTMLElement) => void;
 
 /** A share from 0 to 1 as a CSS percent: the place of a point in the plot box. */
 const percent = (share: number) => `${share * 100}%`;
@@ -43,7 +47,7 @@ function Marker(props: { x: number; y: number; etiolated: boolean }) {
  * line of the labels beside it, so that a label is centred on the head line or on the foot line. The compact layout adds
  * 0.5 rem at both sides: half a marker, so that the first and the last point stay inside the box of the chart.
  */
-export function PlotBox({ plot }: { plot: Plot }) {
+export function PlotBox({ plot, onPick }: { plot: Plot; onPick?: PickReading | undefined }) {
   const { points, high, x, y } = plot;
   return (
     <div className="relative my-2 h-(--plot) @max-[14rem]:mx-2 @max-[14rem]:my-1">
@@ -83,6 +87,7 @@ export function PlotBox({ plot }: { plot: Plot }) {
       {points.map((p) => (
         <Marker key={p.id} x={x(p)} y={y(p)} etiolated={p.quality === QUALITY_ETIOLATED} />
       ))}
+      {onPick && <PointButtons plot={plot} onPick={onPick} />}
     </div>
   );
 }
@@ -134,12 +139,12 @@ function NewestLabel(props: { last: MeasurementRow; level: number; below: boolea
  * plot in the middle column, the label in the third); in the compact layout it is the one line of the plot, on which the label
  * lies, so the label can follow its point.
  */
-export function PlotArea({ plot }: { plot: Plot }) {
+export function PlotArea({ plot, onPick }: { plot: Plot; onPick?: PickReading | undefined }) {
   const { points, last } = plot;
   const previous = points[points.length - 2];
   return (
     <div className="contents @max-[14rem]:relative @max-[14rem]:order-3 @max-[14rem]:block @max-[14rem]:basis-full">
-      <PlotBox plot={plot} />
+      <PlotBox plot={plot} onPick={onPick} />
       <NewestLabel
         last={last}
         level={plot.y(last)}

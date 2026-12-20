@@ -1,5 +1,6 @@
 import { texts } from "@/shared/lib/text-rules/texts";
 import { isKeyConflict, type ApiError } from "../../api";
+import { savedOf } from "./saved-of";
 import table from "../write-action.de.json";
 
 const t = texts(table);
@@ -14,10 +15,9 @@ export function describeConflict(
   describeSaved: (saved: unknown) => string,
 ): ApiError {
   if (!isKeyConflict(error)) return error;
-  const data: unknown = error.data;
-  if (data === null || typeof data !== "object" || !("saved" in data)) return error;
-  if (data.saved === null || data.saved === undefined) return error;
-  const described = describeSaved(data.saved);
+  const saved = savedOf(error);
+  if (saved === undefined) return error;
+  const described = describeSaved(saved);
   if (described === "") return error;
   return { ...error, conflictText: t("keyConflictSaved", { saved: described }) };
 }

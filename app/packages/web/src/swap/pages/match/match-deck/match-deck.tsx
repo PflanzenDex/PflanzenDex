@@ -80,13 +80,21 @@ function Current(props: CurrentProps) {
       >
         <MatchCard card={c} />
       </SwipeCard>
-      {s.error !== null && <Banner variant="error">{s.error}</Banner>}
       {hasAnswerUndo(s) && <UndoButton onClick={props.undo} />}
       <BelowCard
         c={c}
         busy={props.busy}
         answer={props.answer}
         lists={props.lists}
+        // The error stands in the pinned decision row, above the line and the buttons: it is read at once (role alert) and the
+        // row never covers it (P-10, US-TAU-02, issue 3002).
+        notice={
+          s.error !== null ? (
+            <Banner variant="error" className="w-full">
+              {s.error}
+            </Banner>
+          ) : null
+        }
         line={<ResultLine open={props.yesOpen} onUndo={props.undo} />}
       />
     </div>
