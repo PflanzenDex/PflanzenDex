@@ -28,6 +28,7 @@ const REFUSAL: Record<Exclude<SwapAnswerOutcome, "ok">, ErrorCode> = {
   wrong_state: "swap.wrong_state",
   offer_not_open: "offer.not_active",
   friendship_ended: "swap.friendship_ended",
+  not_visible_yet: "swap.not_visible_yet",
 };
 
 const REASON_LIMITS = { min: 1, max: 200 } as const;
