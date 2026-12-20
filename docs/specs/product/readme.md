@@ -87,7 +87,7 @@ The table is generated from the spec files: `node app/tools/dev/agent/spec-statu
 | VAR Variegated cultivars         | 8       | 0      | 2       | 6      | 0 · 1 · 8                 | 0                      | 8       |
 | SUB Substrate                    | 10      | 0      | 0       | 10     | 0 · 0 · 9                 | 0                      | 10      |
 | DEAL Shop offers and sale alerts | 6       | 0      | 0       | 6      | 0 · 0 · 10                | 0                      | 6       |
-| **Total**                        | **232** | **46** | **151** | **35** |                           | **50**                 | **182** |
+| **Total**                        | **233** | **47** | **151** | **35** |                           | **50**                 | **183** |
 
 <!-- spec-status:end -->
 
