@@ -96,4 +96,58 @@ describe("US-EQU-08 equipment wishes through the API", () => {
     expect(foreign.status).toBe(404);
     expect(foreign.body["error"].code).toBe("wish.not_found");
   });
+
+  it("US-EQU-08 Bought with the body `on` stores the keeper's purchase date, the list shows it", async () => {
+    const made = await call(subB, "POST", "/equipment/wishes", {
+      equipmentType: "Sensor",
+      name: "Feuchtesensor Datum",
+    });
+    const id = made.body["wish"].id as string;
+    const bought = await call(subB, "POST", `/equipment/wishes/${id}/buy`, { on: "2026-12-19" });
+    expect(bought.status).toBe(200);
+    expect(bought.body).toMatchObject({ changed: true, wish: { boughtAt: "2026-12-19" } });
+    const list = await call(subB, "GET", "/equipment/wishes");
+    expect(list.body["bought"].find((w: { id: string }) => w.id === id)).toMatchObject({
+      boughtAt: "2026-12-19",
+    });
+  });
+
+  it("US-EQU-08 Bought without a body still works and stores no date (P-08)", async () => {
+    const made = await call(subB, "POST", "/equipment/wishes", {
+      equipmentType: "Pot",
+      name: "Topf ohne Körper",
+    });
+    const id = made.body["wish"].id as string;
+    const bought = await call(subB, "POST", `/equipment/wishes/${id}/buy`);
+    expect(bought.status).toBe(200);
+    expect(bought.body).toMatchObject({ changed: true, wish: { boughtAt: null } });
+  });
+
+  it("US-EQU-08 Bought with an `on` that is not a calendar date is refused and the wish stays open", async () => {
+    const made = await call(subB, "POST", "/equipment/wishes", {
+      equipmentType: "Pump",
+      name: "Pumpe falsches Datum",
+    });
+    const id = made.body["wish"].id as string;
+    const bad = await call(subB, "POST", `/equipment/wishes/${id}/buy`, { on: "2026-02-30" });
+    expect(bad.status).toBe(400);
+    expect(bad.body["error"].code).toBe("input.invalid");
+    const list = await call(subB, "GET", "/equipment/wishes");
+    expect(list.body["open"].map((w: { id: string }) => w.id)).toContain(id);
+    expect(list.body["bought"].map((w: { id: string }) => w.id)).not.toContain(id);
+  });
+
+  it("US-EQU-08 P-04: a foreign Bought with a date is refused and shows no date to the owner", async () => {
+    const made = await call(subA, "POST", "/equipment/wishes", {
+      equipmentType: "Ventilation",
+      name: "Lüfter privat Datum",
+    });
+    const id = made.body["wish"].id as string;
+    const foreign = await call(subB, "POST", `/equipment/wishes/${id}/buy`, { on: "2026-12-20" });
+    expect(foreign.status).toBe(404);
+    expect(foreign.body["error"].code).toBe("wish.not_found");
+    const mine = await call(subA, "GET", "/equipment/wishes");
+    expect(mine.body["open"].find((w: { id: string }) => w.id === id)).toBeDefined();
+    expect(mine.body["bought"].find((w: { id: string }) => w.id === id)).toBeUndefined();
+  });
 });
