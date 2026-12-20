@@ -1,4 +1,5 @@
 import * as React from "react";
+import { windowHeight } from "./sheet.cramped";
 
 /** The controls the keyboard of a phone is for: the same as the focus margin of `tokens.css` (`scroll-margin-bottom`, SG-FORM-02). */
 const FIELDS = "input, select, textarea";
@@ -10,24 +11,36 @@ const FIELDS = "input, select, textarea";
 const SETTLE_MS = 600;
 
 /**
- * The sheet's height is its own (US-QS-15, US-QS-32, FX-36, issue 3032): Vaul writes an inline `height` and `bottom` onto its content
- * when the visual viewport changes while a field has the focus (`repositionInputs`). The inline height beats the classes of the
- * sheet, and Vaul takes it from the height the sheet had at the first change, so it stayed at the height of the window with the
- * keyboard open (a sheet of 394 px was 256 px after the keyboard closed) and no height of the sheet's own reached the screen.
- * The sheet takes the height back at once, before the browser draws a frame. Its `bottom` stays Vaul's, which lifts the sheet
- * over a keyboard that leaves the layout viewport as it is (iOS Safari).
+ * The sheet's height is its own when Vaul's pin does not serve (US-QS-15, US-QS-32, FX-36, issue 3032): Vaul writes an inline `height`
+ * and `bottom` onto its content when the visual viewport changes while a field has the focus (`repositionInputs`). The inline
+ * height beats the classes of the sheet. Two cases of it do harm, and the sheet takes it back at once, before the browser draws a
+ * frame. The pin is higher than the window (a sheet of full height under a keyboard that shrinks the window, Android Chrome: the
+ * field stays under the keyboard). Or the window is as high as it ever was while the sheet is open, so no keyboard is there (the
+ * pin is left over from the time the keyboard was open: a sheet of 394 px was 256 px high after it). A pin that fits a window that
+ * is lower than its highest stays: the sheet keeps the room it has, as it did before this hook, so a screen that resizes the
+ * window with a field in focus keeps its frame. Vaul's `bottom` stays Vaul's, which lifts the sheet over a keyboard that leaves
+ * the layout viewport as it is (iOS Safari).
  */
-function useOwnHeight(sheet: HTMLElement | null): void {
+function useOwnHeight(sheet: HTMLElement | null, visible: number): void {
+  // The highest the window has been while this sheet is open: the window without a keyboard.
+  const seen = React.useRef<{ sheet: HTMLElement | null; peak: number }>({ sheet: null, peak: 0 });
   React.useLayoutEffect(() => {
     if (!sheet) return;
-    const takeBack = () => {
-      if (sheet.style.height !== "") sheet.style.removeProperty("height");
+    if (seen.current.sheet !== sheet) seen.current = { sheet, peak: 0 };
+    const check = () => {
+      const now = windowHeight();
+      const record = seen.current;
+      record.peak = Math.max(record.peak, now);
+      const pin = parseFloat(sheet.style.height);
+      if (!Number.isNaN(pin) && (pin > now || now >= record.peak)) {
+        sheet.style.removeProperty("height");
+      }
     };
-    takeBack();
-    const observer = new MutationObserver(takeBack);
+    check();
+    const observer = new MutationObserver(check);
     observer.observe(sheet, { attributes: true, attributeFilter: ["style"] });
     return () => observer.disconnect();
-  }, [sheet]);
+  }, [sheet, visible]);
 }
 
 /** The field of the body that has the focus, or null: a button or a link is no cause to scroll. */
@@ -46,12 +59,12 @@ function focusedField(body: HTMLElement): HTMLElement | null {
  * view again, with the margin of 1.5 rem that `tokens.css` gives a focused field (`scroll-margin-bottom`). Nothing runs without a
  * change of the window, so the scroll of the keeper is left alone.
  */
-function useFieldInView(body: HTMLElement | null, windowHeight: number): void {
+function useFieldInView(body: HTMLElement | null, visible: number): void {
   const last = React.useRef<{ body: HTMLElement | null; height: number } | null>(null);
   React.useLayoutEffect(() => {
     const before = last.current;
-    last.current = { body, height: windowHeight };
-    if (!body || before?.body !== body || before.height === windowHeight) return;
+    last.current = { body, height: visible };
+    if (!body || before?.body !== body || before.height === visible) return;
     const reveal = () =>
       focusedField(body)?.scrollIntoView({ block: "nearest", behavior: "instant" });
     reveal();
@@ -62,19 +75,19 @@ function useFieldInView(body: HTMLElement | null, windowHeight: number): void {
       clearTimeout(stop);
       resize?.disconnect();
     };
-  }, [body, windowHeight]);
+  }, [body, visible]);
 }
 
 /**
  * What the keyboard of a phone must not change at a sheet with a field (US-QS-32, FX-36, SG-FORM-02): the sheet keeps its own
- * height, and the field that has the focus stays in view. `sheet` is the sheet's element, `body` its scroll region, `windowHeight`
+ * height, and the field that has the focus stays in view. `sheet` is the sheet's element, `body` its scroll region, `visible`
  * the height of the visible window.
  */
 export function useKeyboardSafe(
   sheet: HTMLElement | null,
   body: HTMLElement | null,
-  windowHeight: number,
+  visible: number,
 ): void {
-  useOwnHeight(sheet);
-  useFieldInView(body, windowHeight);
+  useOwnHeight(sheet, visible);
+  useFieldInView(body, visible);
 }

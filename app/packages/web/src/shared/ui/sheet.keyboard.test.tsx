@@ -117,11 +117,55 @@ describe("US-QS-32 · FX-36 (issue 3032) a sheet keeps its own height while the 
     await userEvent.click(screen.getByLabelText("Name"));
     phone.resize(480);
     await waitFor(() => expect(heightOf(sheet)).toBe("240px"));
-    // Vaul writes a `height` for the field that has the focus; it beats the classes of the sheet.
-    expect(sheet.style.height).toBe("");
     phone.resize(800);
     await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
-    expect(sheet.style.height).toBe("");
+    // Vaul writes a `height` for the field that has the focus; it beats the classes of the sheet and would outlive the keyboard.
+    await waitFor(() => expect(sheet.style.height).toBe(""));
+  });
+
+  it("US-QS-32 · FX-36 a pin that fits the lower window stays while the field has the focus: the frame of a screen that resizes the window is the one it had", async () => {
+    const phone = mockViewport();
+    layout.content = 1200;
+    render(<Form />);
+    const sheet = await sheetOf();
+    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    await userEvent.click(screen.getByLabelText("Name"));
+    phone.resize(640);
+    await waitFor(() => expect(heightOf(sheet)).toBe("320px"));
+    // The pin of Vaul is 400 px, and 400 px fit a window of 640 px: the sheet is not made lower than the room it has
+    // (`account-achievements-pause` shows its action in the body at 360 x 640, below the half height of the sheet).
+    await act(async () => {});
+    expect(sheet.style.height).toBe("400px");
+    phone.resize(800);
+    await waitFor(() => expect(sheet.style.height).toBe(""));
+  });
+
+  it("US-QS-32 · FX-36 a pin that is higher than the window is taken back at once", async () => {
+    const phone = mockViewport();
+    layout.content = 1200;
+    render(<Form />);
+    const sheet = await sheetOf();
+    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    await userEvent.click(screen.getByLabelText("Name"));
+    phone.resize(480);
+    // A sheet of full height under a keyboard that shrinks the window: Vaul keeps its old height (780 px in a window of 468 px).
+    act(() => {
+      sheet.style.height = "700px";
+    });
+    await waitFor(() => expect(sheet.style.height).toBe(""));
+    expect(heightOf(sheet)).toBe("240px");
+  });
+
+  it("US-QS-32 · FX-36 a pin that Vaul writes while the window is as high as it has been is taken back: no keyboard is open", async () => {
+    mockViewport();
+    layout.content = 1200;
+    render(<Form />);
+    const sheet = await sheetOf();
+    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    act(() => {
+      sheet.style.height = "256px";
+    });
+    await waitFor(() => expect(sheet.style.height).toBe(""));
   });
 
   it("US-QS-32 · FX-36 a sheet as high as its content has no inline height after the keyboard closed", async () => {
