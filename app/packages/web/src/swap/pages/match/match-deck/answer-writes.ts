@@ -74,8 +74,9 @@ const YES_HOLD = "yes";
  * The undo window of a Yes (SG-FEED-03, US-TAU-02): `after(card)` is the step after the answer of the card was written; a new
  * request opens the window for 8 s and announces itself once, with its next step (US-TAU-03); one that existed already has no
  * notice to undo. `open` is true while the window lasts. It holds the offer only as a mark: the write stays with the deck.
+ * `onOpen` runs when a new request opened the window (the deck puts the focus on the badge of the line, SG-BASE-01).
  */
-export function useRequestHold() {
+export function useRequestHold(onOpen?: () => void) {
   const hold = useUndo<string>();
   const start = (card: Card) =>
     hold.hold(
@@ -84,7 +85,10 @@ export function useRequestHold() {
       t("match.requestedSaid", { title: title(card), name: card.ownerName ?? t("match.someone") }),
     );
   const after = (card: Card) => (action: DeckAction) => {
-    if (action.type === "yes" && action.notice === null) start(card);
+    if (action.type === "yes" && action.notice === null) {
+      start(card);
+      onOpen?.();
+    }
   };
   return { open: hold.held.length > 0, after };
 }
