@@ -32,11 +32,16 @@ const now = new Date("2026-10-10T20:00:00Z");
 const visible = new Date("2026-10-10T19:59:00Z");
 
 /** One stored request of a giver: its open state and its outcome, as the giver's row holds them. */
-interface Stored extends DueSwapNotice {
+interface Stored extends Omit<DueSwapNotice, "newRequest" | "changedAt"> {
   readonly userId: string;
   readonly visibleFrom: Date;
   status: "requested" | "accepted" | "withdrawn";
+  /** The outcome of the notice of the request (`visible_notice`). */
   notice: SwapNotice | null;
+  /** The instant of the last visible change of the counter-offer (`counter_changed_at`), `null` = none. */
+  changedAt: string | null;
+  /** The outcome of the notice of that change (`counter_notice`). */
+  counterNotice: SwapNotice | null;
 }
 
 const stored = (over: Partial<Stored> = {}): Stored => ({
@@ -45,6 +50,8 @@ const stored = (over: Partial<Stored> = {}): Stored => ({
   visibleFrom: visible,
   status: "requested",
   notice: null,
+  changedAt: null,
+  counterNotice: null,
   otherName: "Anna",
   speciesGerman: "Monstera",
   speciesLatin: "Monstera deliciosa",
@@ -52,11 +59,19 @@ const stored = (over: Partial<Stored> = {}): Stored => ({
   ...over,
 });
 
+/** A due item of a new request, as the store hands it to the message (no change of the counter-offer). */
+const dueNew = (over: Partial<Stored> = {}): DueSwapNotice => ({
+  ...stored(over),
+  newRequest: true,
+  changedAt: null,
+});
+
 class InMemoryNotices implements SwapNoticeStore {
   readonly settled: { userId: string; swapIds: readonly string[]; notice: SwapNotice }[] = [];
 
   constructor(readonly rows: Stored[]) {}
 
+  /** A request is due while its notice is open, and a change is due while its own notice is open (US-SOZ-10). */
   async due(userId: string, at: Date): Promise<readonly DueSwapNotice[]> {
     return this.rows
       .filter(
@@ -64,23 +79,35 @@ class InMemoryNotices implements SwapNoticeStore {
           r.userId === userId &&
           r.status === "requested" &&
           r.visibleFrom <= at &&
-          r.notice === null,
+          (r.notice === null || (r.changedAt !== null && r.counterNotice === null)),
       )
-      .map(({ swapId, otherName, speciesGerman, speciesLatin, type }) => ({
-        swapId,
-        otherName,
-        speciesGerman,
-        speciesLatin,
-        type,
+      .map((r) => ({
+        swapId: r.swapId,
+        otherName: r.otherName,
+        speciesGerman: r.speciesGerman,
+        speciesLatin: r.speciesLatin,
+        type: r.type,
+        newRequest: r.notice === null,
+        changedAt: r.counterNotice === null ? r.changedAt : null,
       }));
   }
 
-  async settle(userId: string, swapIds: readonly string[], notice: SwapNotice): Promise<void> {
-    const hit = this.rows.filter(
-      (r) => r.userId === userId && swapIds.includes(r.swapId) && r.notice === null,
-    );
-    for (const r of hit) r.notice = notice;
-    if (hit.length > 0) this.settled.push({ userId, swapIds: hit.map((r) => r.swapId), notice });
+  async settle(userId: string, due: readonly DueSwapNotice[], notice: SwapNotice): Promise<void> {
+    const swapIds = due.map((d) => d.swapId);
+    let touched = 0;
+    for (const d of due) {
+      const r = this.rows.find((x) => x.userId === userId && x.swapId === d.swapId);
+      if (!r) continue;
+      if (d.newRequest && r.notice === null) {
+        r.notice = notice;
+        touched += 1;
+      }
+      if (d.changedAt !== null && r.changedAt === d.changedAt && r.counterNotice === null) {
+        r.counterNotice = notice;
+        touched += 1;
+      }
+    }
+    if (touched > 0) this.settled.push({ userId, swapIds, notice });
   }
 
   withdraw(swapId: string): void {
@@ -399,7 +426,7 @@ describe("US-SOZ-12 the notice belongs to the giver's own account", () => {
 
 describe("US-SOZ-12 the text of the notice", () => {
   it("US-SOZ-12 a single request gives the sentence as body and as its one item", () => {
-    const message = swapNoticeMessage([stored({ otherName: "Ben" })]);
+    const message = swapNoticeMessage([dueNew({ otherName: "Ben" })]);
     expect(message.body).toBe("Ben möchte deinen Ableger (Monstera).");
     expect(message.items).toHaveLength(1);
     expect(message.items[0]?.nextAction).toBe("Antworte unter „Anfragen“ in der Tauschbörse.");
@@ -407,11 +434,137 @@ describe("US-SOZ-12 the text of the notice", () => {
 
   it("US-SOZ-12 two requests of one kind name that kind once in the count", () => {
     const message = swapNoticeMessage([
-      stored({ swapId: S1 }),
-      stored({ swapId: S2, type: "offshoot" }),
+      dueNew({ swapId: S1 }),
+      dueNew({ swapId: S2, type: "offshoot" }),
     ]);
     expect(message.body).toBe("2 neue Anfragen für deine Ableger.");
     expect(message.items).toHaveLength(2);
+  });
+});
+
+// US-SOZ-10 (issue 2999): the requester changes the counter-offer of a request the giver can see. Each visible change is
+// one notice of its own (one notice per change), held and released like the notice of a new request, and it names the
+// requester and the species only (P-05).
+const CHANGED_AT = "2026-10-10T19:59:30.000Z";
+
+describe("US-SOZ-10 a change of the counter-offer is notified once per change", () => {
+  it("US-SOZ-10 a visible change of a request that was notified before sends one notice naming the requester and the species", async () => {
+    const t = await setup({ rows: [stored({ notice: "delivered", changedAt: CHANGED_AT })] });
+    await t.run(job(), now);
+    expect(t.channel.sent).toHaveLength(1);
+    expect(t.channel.sent[0]?.message.body).toBe(
+      "Anna hat das Gegenangebot für deinen Ableger (Monstera) geändert.",
+    );
+    expect(t.notices.settled).toEqual([{ userId: anna, swapIds: [S1], notice: "delivered" }]);
+    await t.run(job(anna, 2), now);
+    expect(t.channel.sent).toHaveLength(1);
+  });
+
+  it("US-SOZ-10 a change held by the switch 'swap' is sent when the switch is on again, and recorded once", async () => {
+    const t = await setup({
+      rows: [stored({ notice: "delivered", changedAt: CHANGED_AT })],
+      switches: switchOff,
+    });
+    await t.run(job(), now);
+    expect(t.channel.sent).toHaveLength(0);
+    expect(t.notices.settled).toHaveLength(0);
+    t.switches.values.set(anna, open);
+    await t.run(job(), now);
+    await t.run(job(anna, 2), now);
+    expect(t.channel.sent).toHaveLength(1);
+    expect(t.notices.settled).toEqual([{ userId: anna, swapIds: [S1], notice: "delivered" }]);
+  });
+
+  it("US-SOZ-10 a change made while the request itself is still held goes out with the request, and both are recorded", async () => {
+    const t = await setup({ rows: [stored({ changedAt: CHANGED_AT })], switches: calm });
+    await t.run(job(), now);
+    expect(t.channel.sent).toHaveLength(0);
+    t.switches.values.set(anna, open);
+    await t.run(job(), now);
+    expect(t.channel.sent).toHaveLength(1);
+    expect(t.channel.sent[0]?.message.body).toBe("Anna möchte deinen Ableger (Monstera).");
+    expect(t.notices.rows[0]).toMatchObject({ notice: "delivered", counterNotice: "delivered" });
+  });
+
+  it("US-SOZ-10 a change of a request that is withdrawn before the release is never sent", async () => {
+    const t = await setup({
+      rows: [stored({ notice: "delivered", changedAt: CHANGED_AT, status: "withdrawn" })],
+      switches: calm,
+    });
+    t.switches.values.set(anna, open);
+    await t.run(job(), now);
+    expect(t.channel.sent).toHaveLength(0);
+  });
+
+  it("US-SOZ-10 two changes held together become one count of changed counter-offers, not one push each", async () => {
+    const t = await setup({
+      rows: [
+        stored({ swapId: S1, notice: "delivered", changedAt: CHANGED_AT, type: "offshoot" }),
+        stored({ swapId: S2, notice: "delivered", changedAt: CHANGED_AT, type: "plant" }),
+      ],
+      switches: calm,
+    });
+    await t.run(job(), now);
+    t.switches.values.set(anna, open);
+    await t.run(job(), now);
+    expect(t.channel.sent).toHaveLength(1);
+    expect(t.channel.sent[0]?.message.body).toBe(
+      "2 geänderte Gegenangebote für deine Pflanzen und Ableger.",
+    );
+    expect(t.channel.sent[0]?.message.items).toHaveLength(2);
+  });
+
+  it("US-SOZ-10 a new request and a change held together are one count with the neutral text", async () => {
+    const t = await setup({
+      rows: [
+        stored({ swapId: S1 }),
+        stored({ swapId: S2, notice: "delivered", changedAt: CHANGED_AT }),
+      ],
+      switches: calm,
+    });
+    await t.run(job(), now);
+    t.switches.values.set(anna, open);
+    await t.run(job(), now);
+    expect(t.channel.sent).toHaveLength(1);
+    expect(t.channel.sent[0]?.message.body).toBe("2 Anfragen an dich sind neu oder geändert.");
+  });
+});
+
+describe("US-SOZ-10 the text of a changed counter-offer", () => {
+  const change = (over: Partial<DueSwapNotice> = {}): DueSwapNotice => ({
+    swapId: S1,
+    otherName: "Anna",
+    speciesGerman: "Monstera",
+    speciesLatin: "Monstera deliciosa",
+    type: "offshoot",
+    newRequest: false,
+    changedAt: CHANGED_AT,
+    ...over,
+  });
+
+  it("US-SOZ-10 a single change says that the counter-offer was changed, with the requester and the species only", () => {
+    const message = swapNoticeMessage([change()]);
+    expect(message.body).toBe("Anna hat das Gegenangebot für deinen Ableger (Monstera) geändert.");
+    expect(message.items[0]?.text).toBe(message.body);
+  });
+
+  it("US-SOZ-10 a change without a stored name says 'Ein Freund' and leaves out an unknown species (P-08)", () => {
+    const message = swapNoticeMessage([
+      change({ otherName: null, speciesGerman: null, speciesLatin: null, type: "plant" }),
+    ]);
+    expect(message.body).toBe("Ein Freund hat das Gegenangebot für deine Pflanze geändert.");
+  });
+
+  it("US-SOZ-10 a request and a change together name the count neutrally, and each item keeps its own sentence", () => {
+    const message = swapNoticeMessage([
+      change({ swapId: S1, newRequest: true, changedAt: null }),
+      change({ swapId: S2, type: "cutting" }),
+    ]);
+    expect(message.body).toBe("2 Anfragen an dich sind neu oder geändert.");
+    expect(message.items.map((i) => i.text)).toEqual([
+      "Anna möchte deinen Ableger (Monstera).",
+      "Anna hat das Gegenangebot für deinen Steckling (Monstera) geändert.",
+    ]);
   });
 });
 

@@ -227,3 +227,95 @@ describe("US-SOZ-10 swaps through the API", () => {
     expect(status.rows[0].status).toBe("open");
   });
 });
+
+describe("US-SOZ-10 the requester changes the counter-offer through the API", () => {
+  const counter = (sub: string | null, swapId: string, body: unknown, key?: string | null) =>
+    call(sub, "POST", `/swaps/${swapId}/counter`, body, key);
+  const findWithZone = async (sub: string, swapId: string) => {
+    const o = (await call(sub, "GET", "/swaps?timeZone=Europe%2FBerlin")).body as {
+      received: { swapId: string }[];
+      sent: { swapId: string }[];
+    };
+    return [...o.received, ...o.sent].find((s) => s.swapId === swapId) as
+      Record<string, unknown> | undefined;
+  };
+
+  it("the requester changes an open counter-offer (200, changed); the giver sees the text and the local date; a foreign account sees nothing", async () => {
+    const o = await offer(subA, "C1");
+    const s = await request(subB, o);
+    expect(await counter(subB, s, { counterText: "Ein Ableger bitte" })).toMatchObject({
+      status: 200,
+      body: { swapId: s, changed: true },
+    });
+    expect(await find(subB, s)).toMatchObject({
+      counterText: "Ein Ableger bitte",
+      proposal: false,
+    });
+    expect(await findWithZone(subA, s)).toMatchObject({
+      role: "giver",
+      counterText: "Ein Ableger bitte",
+      counterChangedOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+    });
+    expect(await find(subA, s)).not.toHaveProperty("counterChangedOn");
+    expect(await find(subC, s)).toBeUndefined();
+  });
+
+  it("the same counter-offer again changes nothing (changed false); the same key answers once with the same body", async () => {
+    const o = await offer(subA, "C2");
+    const s = await request(subB, o);
+    const key = randomUUID();
+    const first = await counter(subB, s, { counterText: "Eine Aloe" }, key);
+    expect(first).toMatchObject({ status: 200, body: { swapId: s, changed: true } });
+    expect((await counter(subB, s, { counterText: "Eine Aloe" }, key)).body).toEqual(first.body);
+    expect(await counter(subB, s, { counterText: "Eine Aloe" })).toMatchObject({
+      status: 200,
+      body: { swapId: s, changed: false },
+    });
+  });
+
+  it("a refused counter change writes nothing: 409 for the giver, 404 for a foreign or unknown id, 400 without a key, 409 counter_closed once answered", async () => {
+    const o = await offer(subA, "C3");
+    const s = await request(subB, o);
+    expect(await counter(subA, s, { counterText: "Vom Geber" })).toMatchObject({
+      status: 409,
+      body: { error: { code: "swap.not_allowed" } },
+    });
+    expect(await counter(subC, s, { counterText: "Fremd" })).toMatchObject({
+      status: 404,
+      body: { error: { code: "swap.not_found" } },
+    });
+    expect(await counter(subB, randomUUID(), { counterText: "Unbekannt" })).toMatchObject({
+      status: 404,
+      body: { error: { code: "swap.not_found" } },
+    });
+    expect((await counter(subB, s, { counterText: "Ohne Schlüssel" }, null)).status).toBe(400);
+    expect(await find(subB, s)).toMatchObject({ counterText: null, proposal: false });
+    await answer(subA, s, { action: "accept" });
+    expect(await counter(subB, s, { counterText: "Zu spät" })).toMatchObject({
+      status: 409,
+      body: { error: { code: "swap.counter_closed" } },
+    });
+    expect(await find(subB, s)).toMatchObject({ status: "accepted", counterText: null });
+  });
+
+  it("US-SOZ-10 a counter-offer on a Yes the giver cannot see yet changes silently: the giver gets no row", async () => {
+    const o = await offer(subA, "C4");
+    const yes = await call(subB, "POST", `/exchange/match/${o}/yes`, {});
+    const s = yes.body.swapId as string;
+    expect(await counter(subB, s, { counterText: "Noch verborgen" })).toMatchObject({
+      status: 200,
+      body: { changed: true },
+    });
+    expect(await find(subA, s)).toBeUndefined();
+    expect(await find(subB, s)).toMatchObject({ role: "recipient", counterText: "Noch verborgen" });
+  });
+
+  it("US-SOZ-10 the date line needs a valid time zone; an unknown zone is 400 input.invalid", async () => {
+    expect(await call(subA, "GET", "/swaps?timeZone=Mars%2FOlympus")).toMatchObject({
+      status: 400,
+      body: {
+        error: { code: "input.invalid", details: [{ field: "timeZone", code: "input.invalid" }] },
+      },
+    });
+  });
+});

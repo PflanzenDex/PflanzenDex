@@ -14,15 +14,22 @@ export interface DueSwapNoticeDb {
   readonly speciesGerman: string | null;
   readonly speciesLatin: string | null;
   readonly type: "cutting" | "plant" | "offshoot";
+  /** The notice of the request itself is still open (US-SOZ-12). */
+  readonly newRequest: boolean;
+  /** The instant of a change of the counter-offer that is not notified yet (US-SOZ-10, issue 2999); `null` = none. */
+  readonly changedAt: string | null;
 }
 
 export class SwapNoticeRosterPostgres {
   constructor(private readonly pool: Pool) {}
 
-  /** The accounts with at least one due request; the ids only (P-05). */
+  /** The accounts with at least one due request or changed counter-offer; the ids only (P-05). */
   async due(now: Date): Promise<string[]> {
     const r = await this.pool.query<{ userId: string }>(
-      `select distinct account_id as "userId" from swap_notices_due($1::timestamptz)`,
+      `select distinct account_id as "userId"
+         from (select account_id from swap_notices_due($1::timestamptz)
+               union all
+               select account_id from swap_counter_notices_due($1::timestamptz)) due`,
       [now.toISOString()],
     );
     return r.rows.map((row) => row.userId);
@@ -32,15 +39,23 @@ export class SwapNoticeRosterPostgres {
 export class SwapNoticePostgres {
   constructor(private readonly pool: Pool) {}
 
-  /** The giver's requests of the account that are visible at `now`, still requested and not decided. */
+  /**
+   * The giver's requests of the account that are visible at `now` and still requested, with a notice open: the request
+   * itself (`visible_notice` not decided) and/or a change of its counter-offer not notified yet (US-SOZ-10).
+   */
   async due(userId: string, now: Date): Promise<DueSwapNoticeDb[]> {
     const r = await withAccount(this.pool, userId, (c) =>
       c.query<DueSwapNoticeDb>(
         `select swap_id as "swapId", other_name as "otherName", species_german as "speciesGerman",
-                species_latin as "speciesLatin", type
+                species_latin as "speciesLatin", type,
+                visible_notice is null as "newRequest",
+                case when counter_changed_at is not null and counter_notice is null
+                     then to_char(counter_changed_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+                end as "changedAt"
            from swap
           where role = 'giver' and status = 'requested'
-            and visible_from <= $1::timestamptz and visible_notice is null
+            and visible_from <= $1::timestamptz
+            and (visible_notice is null or (counter_changed_at is not null and counter_notice is null))
           order by visible_from, swap_id`,
         [now.toISOString()],
       ),
@@ -48,18 +63,32 @@ export class SwapNoticePostgres {
     return r.rows;
   }
 
-  /** Records the outcome once on the given requests: a request decided before keeps its outcome. */
+  /**
+   * Records the outcome once: the new request of each due item with `newRequest`, and the change of each item with a
+   * `changedAt` that is still the last change. A request decided before keeps its outcome; a change replaced by a later
+   * one stays open for its own notice.
+   */
   async settle(
     userId: string,
-    swapIds: readonly string[],
+    due: readonly DueSwapNoticeDb[],
     notice: SwapNoticeOutcome,
   ): Promise<void> {
-    await withAccount(this.pool, userId, (c) =>
-      c.query(
-        `update swap set visible_notice = $2
-          where role = 'giver' and swap_id = any($1::uuid[]) and visible_notice is null`,
-        [[...swapIds], notice],
-      ),
-    );
+    const requests = due.filter((d) => d.newRequest).map((d) => d.swapId);
+    const changes = due.filter((d) => d.changedAt !== null);
+    await withAccount(this.pool, userId, async (c) => {
+      if (requests.length > 0)
+        await c.query(
+          `update swap set visible_notice = $2
+            where role = 'giver' and swap_id = any($1::uuid[]) and visible_notice is null`,
+          [requests, notice],
+        );
+      for (const change of changes)
+        await c.query(
+          `update swap set counter_notice = $3
+            where role = 'giver' and swap_id = $1 and counter_changed_at = $2::timestamptz
+              and counter_notice is null`,
+          [change.swapId, change.changedAt, notice],
+        );
+    });
   }
 }

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { ExchangeOffer } from "@pflanzendex/core";
+import type { OfferMode } from "@pflanzendex/core";
 import { OFFER_LIMITS, OFFER_MODE_SWAP } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { BUSY_LOOK } from "@/shared/lib/utils";
@@ -47,24 +47,31 @@ function CounterFields(props: {
 }
 
 /**
- * The request of one offer (US-SOZ-09). For the mode swap the requester may attach one own specimen that is shared with
- * friends as the counter-offer and/or write what is offered in return, or leave the return open; a gift has nothing to
- * attach. The server decides again (P-03); a refusal is shown by the parent and keeps the form (P-10). While a request goes
- * out the button is `aria-disabled`, not `disabled`, and a second press sends nothing: a disabled button drops the focus to
- * the body (F-0094, issue 2464).
+ * The counter-offer choice of a request (US-SOZ-09) and of the change of an open request (US-SOZ-10, issue 2999): the same form
+ * for both, the caller names it (`label`, `submit`) and may start it with the text of the stored counter-offer. For the mode
+ * swap the requester may attach one own specimen that is shared with friends as the counter-offer and/or write what is
+ * offered in return, or leave the return open; a gift has nothing to attach. The server decides again (P-03); a refusal is
+ * shown by the parent and keeps the form (P-10). While a request goes out the button is `aria-disabled`, not `disabled`,
+ * and a second press sends nothing: a disabled button drops the focus to the body (F-0094, issue 2464).
  */
 export function RequestForm(props: {
-  offer: ExchangeOffer;
-  title: string;
+  mode: OfferMode;
+  /** The accessible name of the form. */
+  label: string;
+  /** The text of the send button. */
+  submit: string;
+  /** A line above the fields, for what the keeper must know before sending. */
+  hint?: string;
+  /** The text the field starts with (the stored counter-offer). */
+  initialText?: string;
   choices: readonly { id: string; name: string }[];
   busy: boolean;
   onSend: (input: RequestInput) => void;
   onCancel: () => void;
 }) {
-  const { offer } = props;
   const [specimen, setSpecimen] = useState("");
-  const [text, setText] = useState("");
-  const swap = offer.mode === OFFER_MODE_SWAP;
+  const [text, setText] = useState(props.initialText ?? "");
+  const swap = props.mode === OFFER_MODE_SWAP;
   const send = () => {
     if (props.busy) return;
     const input: RequestInput = {};
@@ -73,11 +80,8 @@ export function RequestForm(props: {
     props.onSend(input);
   };
   return (
-    <FormRoot
-      aria-label={t("request.label", { title: props.title })}
-      className="grid gap-2"
-      onSubmit={send}
-    >
+    <FormRoot aria-label={props.label} className="grid gap-2" onSubmit={send}>
+      {props.hint && <p className="text-sm text-muted-foreground">{props.hint}</p>}
       {swap && (
         <CounterFields
           choices={props.choices}
@@ -94,7 +98,7 @@ export function RequestForm(props: {
           aria-disabled={props.busy || undefined}
           className={BUSY_LOOK}
         >
-          {t("request.send")}
+          {props.submit}
         </Button>
         <Button type="button" size="touch" variant="plain" onClick={props.onCancel}>
           {t("request.cancel")}

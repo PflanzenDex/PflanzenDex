@@ -145,6 +145,7 @@ describe("US-SOZ-09 the exchange list", () => {
         givenSpecimenId: null,
         receivedSpecimenId: null,
         handedOverAt: null,
+        counterChangedAt: null,
       },
     ];
     const r = await list(deps);
