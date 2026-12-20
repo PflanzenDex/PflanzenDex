@@ -14,12 +14,12 @@ const TEXTS: [name: keyof ProposalFields, help?: string][] = [
   ["englishName"],
   ["familyGerman"],
   ["familyLatin"],
-  ["locationHint", "z. B. „Fensterbank kühl“"],
-  ["wateringHint", "ein Satz"],
-  ["substrate", "ein Satz"],
-  ["pruning", "ein Satz"],
-  ["growthHacks", "ein Satz"],
-  ["source", "Woher stammen die Angaben? Für die Freigabe nötig."],
+  ["locationHint", ui("locationHint.hint")],
+  ["wateringHint", ui("oneSentence.hint")],
+  ["substrate", ui("oneSentence.hint")],
+  ["pruning", ui("oneSentence.hint")],
+  ["growthHacks", ui("oneSentence.hint")],
+  ["source", ui("source.hint")],
 ];
 
 /** Every optional field of step 2: the light demand and the details. A value or a refusal in one opens "Mehr Angaben". */

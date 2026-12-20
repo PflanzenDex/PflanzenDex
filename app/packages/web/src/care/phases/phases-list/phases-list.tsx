@@ -72,9 +72,9 @@ export function Groups(props: {
 }
 
 const SECTIONS: readonly { status: PhaseStatus; title: string }[] = [
-  { status: "deviation", title: "Weichen vom Soll ab" },
-  { status: "location_missing", title: "Standort fehlt" },
-  { status: "in_place", title: "Stimmen überein oder Soll unbekannt" },
+  { status: "deviation", title: ui("section.deviation") },
+  { status: "location_missing", title: ui("locationMissing") },
+  { status: "in_place", title: ui("section.inPlace") },
 ];
 
 /** Deviations first (US-PHA-02): the server sends the rows in that order, the groups only name it. */
@@ -98,7 +98,7 @@ function Sections(props: {
             className="flex flex-col gap-3"
           >
             <h2 id={`care-phases-${status}`} className="text-base font-semibold">
-              {`${title} (${rows.length})`}
+              {ui("sectionHeading", { title, count: rows.length })}
             </h2>
             <ul className={LIST_CLASSES}>
               {rows.map((z) => (

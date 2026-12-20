@@ -19,8 +19,8 @@ const ui = texts(table);
 type Token = () => Promise<string | undefined>;
 type View = "open" | "done";
 const VIEWS = [
-  { value: "open", label: "Offen" },
-  { value: "done", label: "Erledigt" },
+  { value: "open", label: ui("views.open") },
+  { value: "done", label: ui("views.done") },
 ] as const;
 
 /**
@@ -61,8 +61,8 @@ function emptyStep(
   canPlan: boolean,
   plan: () => void,
 ): EmptyStateAction | undefined {
-  if (host) return canPlan ? undefined : { label: "Pflanze anlegen", href: ADD_PLANT_ADDRESS };
-  return canPlan ? { label: "Behandlung planen", onClick: plan } : undefined;
+  if (host) return canPlan ? undefined : { label: ui("emptyStep.plant"), href: ADD_PLANT_ADDRESS };
+  return canPlan ? { label: ui("plan"), onClick: plan } : undefined;
 }
 
 function TreatmentsList(props: { api: string; token: Token; host?: boolean; onPlan?: () => void }) {

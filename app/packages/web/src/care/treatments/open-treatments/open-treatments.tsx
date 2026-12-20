@@ -29,9 +29,10 @@ export function nextStepText(rows: readonly TreatmentListRow[]): string | null {
   if (overdue === 0 && today === 0) return null;
   const parts = [];
   if (overdue > 0)
-    parts.push(overdue === 1 ? "1 Termin ist überfällig" : `${overdue} Termine sind überfällig`);
-  if (today > 0) parts.push(today === 1 ? "1 ist heute fällig" : `${today} sind heute fällig`);
-  return `${parts.join(", ")}. Behandle diese Pflanzen zuerst.`;
+    parts.push(ui(overdue === 1 ? "next.overdue.one" : "next.overdue.other", { count: overdue }));
+  if (today > 0)
+    parts.push(ui(today === 1 ? "next.today.one" : "next.today.other", { count: today }));
+  return ui("next.line", { parts: parts.join(", ") });
 }
 
 /**

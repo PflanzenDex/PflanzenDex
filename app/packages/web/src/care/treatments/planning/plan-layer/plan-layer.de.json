@@ -8,5 +8,6 @@
   "pick.unknownPlace": "Standort unbekannt",
   "pick.none": "Keine Pflanze passt. Ändere die Suche oder den Standort.",
   "pick.label": "Pflanzen",
-  "layerTitle": "Behandlung planen"
+  "layerTitle": "Behandlung planen",
+  "loading": "Pflanzen werden geladen …"
 }

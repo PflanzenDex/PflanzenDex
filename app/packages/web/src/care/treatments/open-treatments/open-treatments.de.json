@@ -13,5 +13,10 @@
   "section.count.other": "{count} Termine",
   "noAgent": "kein Mittel",
   "checkLabel": "{reason} bei {name} als erledigt abhaken",
-  "loading": "Offene Behandlungen werden geladen …"
+  "loading": "Offene Behandlungen werden geladen …",
+  "next.overdue.one": "1 Termin ist überfällig",
+  "next.overdue.other": "{count} Termine sind überfällig",
+  "next.today.one": "1 ist heute fällig",
+  "next.today.other": "{count} sind heute fällig",
+  "next.line": "{parts}. Behandle diese Pflanzen zuerst."
 }
