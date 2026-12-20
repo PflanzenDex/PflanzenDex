@@ -3,13 +3,19 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useWatch } from "react-hook-form";
 import type { CareProfileChanges, CareProfileEntry } from "@pflanzendex/core";
 import { FormBar } from "@/shared/ui/form-bar";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
 import { changesOf, draftOf } from "../../care-profile-draft";
 import type { Lists } from "../care-profile-sections/care-profile-sections";
 import { Quiet } from "../../../specimens/cards/parts/parts";
 import { careProfileSchema, type CareProfileFields } from "../../../specimens/model/schemas";
+import table from "./care-profile-card.de.json";
 import { ProfileFields } from "./profile-fields/profile-fields";
+
+const ui = texts(table);
+
+const activeText = (count: number) => ui(count === 1 ? "active.one" : "active.other", { count });
 
 export type Save = (changes: CareProfileChanges, success: string) => void;
 
@@ -34,7 +40,7 @@ export function CareProfileCard(props: {
   const name = entry.speciesName;
   const outcome = changesOf(initial, draft);
   const reset = (changes: CareProfileChanges, label: string) =>
-    props.onSave(changes, `„${label}“ für „${name}“ gilt wieder nach Katalog.`);
+    props.onSave(changes, ui("resetDone", { label, name }));
   const submit = form.handleSubmit((values) => {
     const result = changesOf(initial, values);
     if (result.problem) {
@@ -42,7 +48,7 @@ export function CareProfileCard(props: {
       // `shouldFocus` scrolls the first empty dormancy field into view, so the message is seen (P-10).
       form.setError(first, { type: "problem", message: result.problem }, { shouldFocus: true });
     } else if (result.changes) {
-      props.onSave(result.changes, `Pflegeprofil für „${name}“ gesichert.`);
+      props.onSave(result.changes, ui("saved", { name }));
     }
   });
   const shared = { entry, control: form.control, reset, busy };
@@ -55,9 +61,9 @@ export function CareProfileCard(props: {
       <Quiet>
         {metaParts(
           <>
-            {`${entry.activeSpecimens} aktive${entry.activeSpecimens === 1 ? " Pflanze" : " Pflanzen"}`}
+            {activeText(entry.activeSpecimens)}
             {entry.deviates && " · "}
-            {entry.deviates && <strong>Meine Abweichung gilt</strong>}
+            {entry.deviates && <strong>{ui("deviates")}</strong>}
           </>,
         )}
       </Quiet>
@@ -67,10 +73,10 @@ export function CareProfileCard(props: {
           {/* "Abbrechen" and the one save stand after the last field, in the bar of a phone sheet; filled once a value changed (US-QS-32, issue 1969). */}
           <FormBar
             formId={formId}
-            confirmName={`Sichern: ${name}`}
+            confirmName={ui("confirm", { name })}
             disabled={busy || !(outcome.changes || outcome.problem)}
           >
-            Sichern
+            {ui("save")}
           </FormBar>
         </FormRoot>
       </Form>

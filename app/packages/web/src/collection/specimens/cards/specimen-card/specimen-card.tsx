@@ -7,22 +7,26 @@ import {
 } from "@pflanzendex/core";
 import { Quiet } from "../parts/parts";
 import { dateText, valueText } from "../../model/text";
-import { NBSP, NO_OPEN_TREATMENT, overdueChip, summaryDate } from "@/shared/lib/format";
+import { NO_OPEN_TREATMENT, overdueChip, summaryDate } from "@/shared/lib/format";
 import { currentTimeZone } from "../../../../shared/data";
 import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./specimen-card.de.json";
+
+const ui = texts(table);
 
 // The facts of a specimen card (US-BES-06): the last measurement, the open treatment and the provenance. The plant layer
 // (US-QS-23) places them in its tabs; derived data only.
 
 export const STATUS_TEXT = {
-  plant: "Pflanze",
-  cutting: "Steckling",
-  archived: "Archiviert",
+  plant: ui("status.plant"),
+  cutting: ui("status.cutting"),
+  archived: ui("status.archived"),
 } as const;
 const QUALITY_TEXT: Record<MeasurementQuality, string> = {
-  healthy: "Gesund",
-  etiolated: "Vergeilt/dünn",
+  healthy: ui("quality.healthy"),
+  etiolated: ui("quality.etiolated"),
 };
 
 /** Etiolated growth is marked by the warning tokens plus the word, never by colour alone (DS-38, P-08). */
@@ -45,7 +49,7 @@ const dueMark = cva("", {
 
 export function Measurement({ card }: { card: SpecimenCard }) {
   const m = card.lastMeasurement;
-  if (!m) return <Quiet>noch keine Messung</Quiet>;
+  if (!m) return <Quiet>{ui("noMeasurement")}</Quiet>;
   // Within 7 days the relative word stands alone ("vor 6 Tagen"); beyond, the absolute date keeps its "am" (SG-FMT-01).
   const when = summaryDate(m.date, localToday(new Date(), currentTimeZone()));
   return (
@@ -54,23 +58,23 @@ export function Measurement({ card }: { card: SpecimenCard }) {
       <p>
         {metaParts(
           <>
-            Letzte Messung: {valueText(m.value)}
+            {ui("last", { value: valueText(m.value) })}
             {" · "}
             <strong data-quality={m.quality} className={qualityMark({ quality: m.quality })}>
               {QUALITY_TEXT[m.quality]}
             </strong>{" "}
-            {when === dateText(m.date) ? <>am {when}</> : when}
+            {when === dateText(m.date) ? ui("on", { date: when }) : when}
           </>,
         )}
       </p>
       {m.quality === QUALITY_ETIOLATED && (
         <p className="border-l-4 border-warning-border bg-warning px-2 py-1.5 text-sm text-warning-foreground">
-          Vergeilt/dünn: kein Erfolgssignal, auch bei Wachstum. Siehe Erfolgskriterien der Art.
+          {ui("etiolatedNote")}
         </p>
       )}
       {m.note && (
         <details>
-          <DisclosureSummary className="rounded-md">Notiz der Messung</DisclosureSummary>
+          <DisclosureSummary className="rounded-md">{ui("noteSummary")}</DisclosureSummary>
           <p>{m.note}</p>
         </details>
       )}
@@ -83,7 +87,10 @@ export function Provenance({ value }: { value: SpecimenCard["provenance"] }) {
   if (!value) return null;
   return (
     <Quiet>
-      Erhalten von {value.from ?? "einem Freund"} am {dateText(value.date.slice(0, 10))}
+      {ui("received", {
+        from: value.from ?? ui("aFriend"),
+        date: dateText(value.date.slice(0, 10)),
+      })}
     </Quiet>
   );
 }
@@ -95,7 +102,7 @@ export function Treatment({ card }: { card: SpecimenCard }) {
     <p>
       {metaParts(
         <>
-          Behandlung: {b.reason}
+          {ui("treatment", { reason: b.reason })}
           {" · "}
           <span data-due={b.dueDate.kind} className={dueMark({ kind: b.dueDate.kind })}>
             {(b.dueDate.kind === "overdue" ? overdueChip(b.dueDate.text) : null) ?? b.dueDate.text}
@@ -103,8 +110,7 @@ export function Treatment({ card }: { card: SpecimenCard }) {
           {card.moreTreatments > 0 && " · "}
           {card.moreTreatments > 0 && (
             <span className="text-muted-foreground">
-              +{card.moreTreatments}
-              {NBSP}weitere
+              {ui("moreTreatments", { count: card.moreTreatments })}
             </span>
           )}
         </>,

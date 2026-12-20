@@ -1,6 +1,8 @@
 import { useInvalidate } from "../../shared/data";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import { useSay } from "@/shared/platform/announcer/use-say";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./collection-page.de.json";
 import { CollectionPageSkeleton } from "./collection-page.skeleton";
 import { PageFrame, Plain } from "../specimens/cards/parts/parts";
 import type { Props } from "./collection-props";
@@ -15,6 +17,8 @@ import { useCardPages } from "../specimens/cards/use-card-pages";
 import { usePageAddress } from "../plants-screen/plant-layers/plant-forms/use-page-address";
 import { useFormMirrors } from "../plants-screen/plant-layers/plant-forms/mirror/use-form-mirrors";
 import { Views } from "../plants-screen/plant-layers/plant-forms/collection-views/collection-views";
+
+const ui = texts(table);
 
 /** The state of the page from its two reads: ready only when both are ready, pending while one waits, else an error. */
 function pageStatus(summary: string, first: string): "ready" | "pending" | "error" {
@@ -71,9 +75,9 @@ export function CollectionPage(props: Props) {
           request.retry();
           plants.retry();
         }}
-        {...(props.host ? {} : { heading: "Sammlung" })}
+        {...(props.host ? {} : { heading: ui("heading") })}
         {...(props.host?.onSettled ? { onSettled: props.host.onSettled } : {})}
-        skeleton={<CollectionPageSkeleton label="Sammlung wird geladen …" />}
+        skeleton={<CollectionPageSkeleton label={ui("loading")} />}
       >
         {request.value && (
           <Views

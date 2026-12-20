@@ -1,0 +1,12 @@
+{
+  "name.growth": "Soll-Standort Wachstumsphase",
+  "name.dormancy": "Soll-Standort Ruhephase",
+  "name.zone": "Lichtzone",
+  "name.period": "Ruhephase",
+  "name.wateringGrowth": "Gießintervall Wachstumsphase",
+  "name.wateringDormancy": "Gießintervall Ruhephase",
+  "name.hints": "Eigene Hinweise",
+  "unknown": "unbekannt",
+  "hint": "Hinweis der Art: {hint}",
+  "dormancy": "{from} bis {until}"
+}

@@ -1,15 +1,19 @@
 import type { LightLocation, SpecimenHint } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { Actions, CARD, NextAction } from "../../../specimens/cards/parts/parts";
 import { LocateControl } from "../../../markers/locate/locate-control/locate-control";
+import table from "./hint-card.de.json";
+
+const ui = texts(table);
 
 /** Where a hint is fixed: the app wires the target to a tab (the modules do not know each other). */
 export type HintTarget = "collection" | "light";
 
 /** Hints with a link to the place that fixes them; "location missing" is fixed right here (US-PHA-03). */
 const ACTION: Partial<Record<SpecimenHint["kind"], { target: HintTarget; label: string }>> = {
-  species_missing: { target: "collection", label: "Zur Sammlung" },
-  location_without_zone: { target: "light", label: "Standorte verwalten" },
+  species_missing: { target: "collection", label: ui("toCollection") },
+  location_without_zone: { target: "light", label: ui("manageLocations") },
 };
 
 /** A hint of the section "Fehlt noch": the warning tokens say it needs a step, the text says which (US-QS-14). */
