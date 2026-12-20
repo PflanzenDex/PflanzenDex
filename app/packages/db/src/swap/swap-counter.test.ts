@@ -6,7 +6,7 @@ import {
   createFixtureSpecimen,
   deleteAccountsWithCatalog,
 } from "../fixtures.ts";
-import { migrate, openFixturePool, openOwnerPool } from "../kernel/index.ts";
+import { migrate, openFixturePool, openOwnerPool, withAccount } from "../kernel/index.ts";
 import { FriendsPostgres, SharingPostgres } from "../social/index.ts";
 import { OffersPostgres, SwapsPostgres } from "./index.ts";
 import { SwapNoticePostgres, SwapNoticeRosterPostgres } from "./swap-notice.ts";
@@ -322,5 +322,55 @@ describe("US-SOZ-10 changing the counter-offer of an open request", () => {
       status: "canceled",
       cause: "friendship_ended",
     });
+  });
+
+  it("an accept of the giver that commits first refuses the change with counter_closed; the accepted request keeps its counter-offer", async () => {
+    const p = await pair();
+    const r = await requested(p, "Gegen 13");
+    let announce = (): void => undefined;
+    const accepted = new Promise<void>((resolve) => {
+      announce = resolve;
+    });
+    let openGate = (): void => undefined;
+    const gate = new Promise<void>((resolve) => {
+      openGate = resolve;
+    });
+    // The giver's accept stays uncommitted until the gate opens: its row locks are held meanwhile (two connections).
+    const accepting = withAccount(pool, p.giver, async (c) => {
+      const res = await c.query<{ outcome: string }>(
+        "select outcome from answer_swap($1, 'accept', null, null)",
+        [r.swapId],
+      );
+      announce();
+      await gate;
+      return res.rows[0]?.outcome;
+    });
+    await Promise.race([accepted, accepting]);
+    const changing = swaps.changeCounter(p.requester, r.swapId, {
+      specimenId: null,
+      text: "Zu spät",
+    });
+    try {
+      // The change must wait for the giver's lock; a lock wait of the change is the race under test.
+      let waiting = 0;
+      for (let i = 0; i < 100 && waiting === 0; i++) {
+        await new Promise((done) => setTimeout(done, 50));
+        const w = await admin.query<{ n: number }>(
+          `select count(*)::int as n from pg_stat_activity
+            where wait_event_type = 'Lock' and query like '%change_swap_counter%' and pid <> pg_backend_pid()`,
+        );
+        waiting = w.rows[0]?.n ?? 0;
+      }
+      expect(waiting).toBe(1);
+    } finally {
+      openGate();
+    }
+    expect(await accepting).toBe("ok");
+    expect(await changing).toEqual({ outcome: "counter_closed", changed: false });
+    expect(await row(p.requester, r.swapId)).toMatchObject({
+      status: "accepted",
+      counterText: null,
+    });
+    expect((await stored(r.swapId)).giver?.changed).toBe(false);
   });
 });
