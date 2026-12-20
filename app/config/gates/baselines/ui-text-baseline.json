@@ -1,5 +1,5 @@
 {
-  "maxTotal": 266,
+  "maxTotal": 189,
   "entries": [
     {
       "file": "packages/web/src/account/invitation-page/invitation-page.tsx",
@@ -40,54 +40,6 @@
     {
       "file": "packages/web/src/achievements/news-banner/news-banner.tsx",
       "count": 4
-    },
-    {
-      "file": "packages/web/src/app/flows/unlock/unlock-page/unlock-page.tsx",
-      "count": 10
-    },
-    {
-      "file": "packages/web/src/care/phases/phases-list/phases-list.tsx",
-      "count": 2
-    },
-    {
-      "file": "packages/web/src/care/plant-detail/plant-care/open-row/open-row.tsx",
-      "count": 2
-    },
-    {
-      "file": "packages/web/src/care/treatments/open-treatments/open-treatments.tsx",
-      "count": 2
-    },
-    {
-      "file": "packages/web/src/care/treatments/open-treatments/treatment-row/treatment-row.tsx",
-      "count": 2
-    },
-    {
-      "file": "packages/web/src/care/treatments/planning/plan-layer/plan-form/plan-form.tsx",
-      "count": 2
-    },
-    {
-      "file": "packages/web/src/care/treatments/planning/plan-layer/plan-layer.tsx",
-      "count": 1
-    },
-    {
-      "file": "packages/web/src/care/treatments/treatment-form/treatment-form.tsx",
-      "count": 11
-    },
-    {
-      "file": "packages/web/src/care/treatments/treatments-page/treatments-page.tsx",
-      "count": 4
-    },
-    {
-      "file": "packages/web/src/catalog/proposal/field-controls/field-controls.tsx",
-      "count": 1
-    },
-    {
-      "file": "packages/web/src/catalog/proposal/more-details/more-details.tsx",
-      "count": 3
-    },
-    {
-      "file": "packages/web/src/catalog/proposal/required-fields/required-fields.tsx",
-      "count": 7
     },
     {
       "file": "packages/web/src/collection/care-profile/care-profile-list/care-profile-list.tsx",
@@ -148,18 +100,6 @@
     {
       "file": "packages/web/src/equipment/overviews/wishes-view/wish-form/wish-form.tsx",
       "count": 4
-    },
-    {
-      "file": "packages/web/src/light/shared/ui/message/message.tsx",
-      "count": 1
-    },
-    {
-      "file": "packages/web/src/light/views/rules-view/rules-view.tsx",
-      "count": 7
-    },
-    {
-      "file": "packages/web/src/light/zones/derivation-view/derivation-view.tsx",
-      "count": 8
     },
     {
       "file": "packages/web/src/monitoring/reminders-section/reminders-section.tsx",

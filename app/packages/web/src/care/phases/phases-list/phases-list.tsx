@@ -63,7 +63,7 @@ export function Groups(props: {
               )
             }
           >
-            {`Alle ${g.rows.length} nach ${place} umstellen`}
+            {ui("switchGroup", { count: g.rows.length, place })}
           </Button>
         );
       })}
@@ -87,11 +87,7 @@ function Sections(props: {
   const deviations = props.rows.some((z) => phaseStatus(z) === "deviation");
   return (
     <div className="flex flex-col gap-6">
-      {!deviations && (
-        <p className="text-muted-foreground">
-          Keine Abweichung: Jede Pflanze mit bekanntem Soll-Standort steht dort.
-        </p>
-      )}
+      {!deviations && <p className="text-muted-foreground">{ui("noDeviation")}</p>}
       {SECTIONS.map(({ status, title }) => {
         const rows = props.rows.filter((z) => phaseStatus(z) === status);
         if (rows.length === 0) return null;

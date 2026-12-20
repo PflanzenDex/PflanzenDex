@@ -8,5 +8,7 @@
   "doneLabel": "Erledigte Behandlungen",
   "doneOn": "erledigt am {date}",
   "plan": "Behandlung planen",
-  "planCancel": "Planen abbrechen"
+  "planCancel": "Planen abbrechen",
+  "checkLabel": "{reason} bei {name} als erledigt abhaken",
+  "dueOn": "Fällig am {date}"
 }
