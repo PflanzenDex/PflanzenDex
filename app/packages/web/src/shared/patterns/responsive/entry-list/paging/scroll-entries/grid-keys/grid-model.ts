@@ -31,19 +31,27 @@ export function rowsOf(box: HTMLElement): HTMLElement[] {
   );
 }
 
-/** A control of a row: not disabled, not hidden, and not one its component keeps out of the tab order with a `tabindex` of -1. */
-function isControl(el: HTMLElement): boolean {
-  if (el.matches(":disabled") || el.closest("[hidden], [inert]")) return false;
+/**
+ * A control of a row: not disabled, not in a closed part of its row, and not one its component keeps out of the tab order
+ * with a `tabindex` of -1. A closed area around the whole row or list (a page behind a layer, a view that is not shown yet)
+ * is a state of the whole list, not of this control: its controls stay in the grid, so the list has its one tab stop from
+ * the first render and keeps it when the area opens.
+ */
+function isControl(el: HTMLElement, row: Element): boolean {
+  if (el.matches(":disabled")) return false;
+  const closed = el.closest("[hidden], [inert]");
+  if (closed && row.contains(closed)) return false;
   return el.getAttribute("tabindex") !== "-1" || el.hasAttribute(TAKEN);
 }
 
 /** The controls of a row in reading order, seen or not. */
 export function controlsOf(row: Element): HTMLElement[] {
-  return Array.from(row.querySelectorAll<HTMLElement>(CONTROLS)).filter(isControl);
+  return Array.from(row.querySelectorAll<HTMLElement>(CONTROLS)).filter((el) => isControl(el, row));
 }
 
 /** Whether the browser draws the element: a control inside a closed area or with `display: none` cannot take the focus. */
 function isShown(el: HTMLElement): boolean {
+  if (el.closest("[hidden], [inert]")) return false;
   return typeof el.checkVisibility !== "function" || el.checkVisibility();
 }
 
@@ -64,16 +72,26 @@ function rowAt(rows: readonly HTMLElement[], place: Place): number {
   return byKey >= 0 ? byKey : Math.min(place.row, rows.length - 1);
 }
 
-/** The control that holds the one tab stop: the remembered one, else the first of the next row that has one, else of the nearest before. */
-function stopOf(rows: readonly HTMLElement[], place: Place): HTMLElement | undefined {
-  const start = rowAt(rows, place);
-  const order = [...rows.keys()]
+/** The numbers of the rows in the order the stop looks at them: the row at `start` and the rows after it, then the rows before it, nearest first. */
+function inOrder(rows: readonly HTMLElement[], start: number): number[] {
+  return [...rows.keys()]
     .filter((i) => i >= start)
     .concat([...rows.keys()].filter((i) => i < start).reverse());
-  for (const i of order) {
-    const controls = reachableOf(rows[i] as HTMLElement);
-    if (controls.length > 0)
-      return controls[i === start ? Math.min(place.control, controls.length - 1) : 0];
+}
+
+/**
+ * The control that holds the one tab stop: the remembered one, else the first of the next row that has one, else of the
+ * nearest before. Only a control that can take the focus now counts, unless no control can (the list is in a closed area):
+ * then the stop is the first control anyway, so the list is one stop in the moment its area opens.
+ */
+function stopOf(rows: readonly HTMLElement[], place: Place): HTMLElement | undefined {
+  const start = rowAt(rows, place);
+  for (const found of [reachableOf, controlsOf]) {
+    for (const i of inOrder(rows, start)) {
+      const controls = found(rows[i] as HTMLElement);
+      if (controls.length > 0)
+        return controls[i === start ? Math.min(place.control, controls.length - 1) : 0];
+    }
   }
   return undefined;
 }

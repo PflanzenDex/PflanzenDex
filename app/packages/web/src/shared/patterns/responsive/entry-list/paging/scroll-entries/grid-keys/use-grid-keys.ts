@@ -15,7 +15,7 @@ import {
 const hasModifier = (e: KeyboardEvent) => e.shiftKey || e.altKey || e.ctrlKey || e.metaKey;
 
 /** The attributes whose change can add or remove a control of a row. */
-const WATCHED = ["tabindex", "disabled", "hidden"];
+const WATCHED = ["tabindex", "disabled", "hidden", "inert"];
 
 /**
  * The keyboard of an endless list (US-QS-08, SG-LIST-01; WAI-ARIA APG layout grid with a roving tabindex). The whole list is
@@ -26,7 +26,8 @@ const WATCHED = ["tabindex", "disabled", "hidden"];
  *
  * The list is read from the DOM, so a row holds any content, and a control that a row gets later (a part arrives, a button
  * appears) is taken into the grid by a MutationObserver before the next key. The `list` is the element with the grid role,
- * whose children are the rows (`role="row"`).
+ * whose children are the rows (`role="row"`). A list in a closed area (a page behind a layer, `hidden` or `inert` around the
+ * list) has its stop already, so it is one tab stop the moment the area opens.
  */
 export function useGridKeys(
   list: React.RefObject<HTMLElement | null>,
@@ -37,7 +38,8 @@ export function useGridKeys(
   React.useEffect(() => {
     last.current = onLast;
   }, [onLast]);
-  React.useEffect(() => {
+  // A layout effect: the list is one tab stop in the first frame, with no moment in which every control of it is a stop.
+  React.useLayoutEffect(() => {
     const box = list.current;
     if (!box) return;
     let place: Place = START;

@@ -171,6 +171,37 @@ describe("US-QS-08 · SG-LIST-01 the whole list is one tab stop", () => {
     expect(stops).toHaveLength(1);
   });
 
+  it.each(["hidden", "inert"])(
+    "US-QS-08 a list built in a closed area (%s) is one tab stop at once, and still one when the area opens",
+    async (closed) => {
+      const user = userEvent.setup();
+      const view = render(<div {...{ [closed]: true }}>{page(plants)}</div>);
+      const stops = () =>
+        Array.from(view.container.querySelectorAll<HTMLElement>('[role="row"] a'))
+          .filter((control) => control.tabIndex === 0)
+          .map((control) => control.textContent);
+      expect(stops()).toEqual(["Pflanze 1"]);
+      (view.container.firstElementChild as HTMLElement).removeAttribute(closed);
+      expect(stops()).toEqual(["Pflanze 1"]);
+      await enter(user);
+      expect(focused()).toBe("Pflanze 1");
+      await user.tab();
+      expect(focused()).toBe("Unten");
+    },
+  );
+
+  it("US-QS-08 rows that arrive while the list is in a closed area are one tab stop when it opens", async () => {
+    const view = render(<div hidden>{page(plants.slice(0, 2))}</div>);
+    view.rerender(<div hidden>{page(plants)}</div>);
+    await Promise.resolve();
+    (view.container.firstElementChild as HTMLElement).removeAttribute("hidden");
+    const stops = Array.from(grid().querySelectorAll<HTMLElement>("a")).filter(
+      (control) => control.tabIndex === 0,
+    );
+    expect(stops.map((control) => control.textContent)).toEqual(["Pflanze 1"]);
+    expect(grid().querySelectorAll("a[data-grid-tab]")).toHaveLength(6);
+  });
+
   it("US-QS-08 Tab back into the list returns to the last row that had the focus", async () => {
     const user = userEvent.setup();
     render(page(plants));
