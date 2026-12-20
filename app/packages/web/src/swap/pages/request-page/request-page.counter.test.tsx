@@ -10,7 +10,7 @@ import { RequestPage } from "./request-page";
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 const token = async () => "tok";
-const CLOSED = "Die Anfrage ist nicht mehr offen, ihr Gegenangebot lässt sich nicht mehr ändern.";
+const CLOSED = "Diese Anfrage ist nicht mehr offen. Lade die Liste neu; es wurde nichts geändert.";
 
 /** One side of a swap as the server sends it: by default the requester's own row of an open swap request. */
 const side = (extra: Record<string, unknown> = {}) => ({
@@ -136,9 +136,9 @@ describe("US-SOZ-10 the requester changes the counter-offer of an open request",
     await userEvent.clear(within(form).getByLabelText(/Was bietest du an/));
     await userEvent.type(within(form).getByLabelText(/Was bietest du an/), "Ein Ableger dazu");
     const swapReads = seen.gets.filter((g) => g.path === "/swaps").length;
-    await userEvent.click(within(form).getByRole("button", { name: "Gegenangebot speichern" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Gegenangebot senden" }));
     expect(
-      await screen.findByText("Dein Gegenangebot an Anna ist geändert. Die Anfrage bleibt offen."),
+      await screen.findByText("Dein Gegenangebot ist geändert. Die Anfrage bleibt offen."),
     ).toBeTruthy();
     expect(seen.posts).toEqual([
       {
@@ -162,8 +162,8 @@ describe("US-SOZ-10 the requester changes the counter-offer of an open request",
     await userEvent.click(await opener());
     const form = await screen.findByRole("form", { name: "Gegenangebot für Echte Aloe" });
     await userEvent.clear(within(form).getByLabelText(/Was bietest du an/));
-    await userEvent.click(within(form).getByRole("button", { name: "Gegenangebot speichern" }));
-    await screen.findByText(/Dein Gegenangebot an Anna ist geändert/);
+    await userEvent.click(within(form).getByRole("button", { name: "Gegenangebot senden" }));
+    await screen.findByText(/Dein Gegenangebot ist geändert/);
     expect(seen.posts[0]?.body).toEqual({});
   });
 
@@ -171,11 +171,9 @@ describe("US-SOZ-10 the requester changes the counter-offer of an open request",
     server({ sent: [side()] }, () => response(200, { swapId: "s1", changed: false }));
     show();
     await userEvent.click(await opener());
-    await userEvent.click(await screen.findByRole("button", { name: "Gegenangebot speichern" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Gegenangebot senden" }));
     expect(
-      await screen.findByText(
-        "Dein Gegenangebot ist schon so gespeichert. Es wurde nichts geändert.",
-      ),
+      await screen.findByText("Dein Gegenangebot ist unverändert. Die Anfrage bleibt offen."),
     ).toBeTruthy();
   });
 
@@ -210,7 +208,7 @@ describe("US-SOZ-10 the refusals of a counter-offer change show by their code (P
     );
     show();
     await userEvent.click(await opener());
-    await userEvent.click(await screen.findByRole("button", { name: "Gegenangebot speichern" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Gegenangebot senden" }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain(CLOSED);
     expect(alert.textContent).toContain("es wurde nichts geändert");
@@ -224,7 +222,7 @@ describe("US-SOZ-10 the refusals of a counter-offer change show by their code (P
       server({ sent: [side()] }, () => response(409, { error: { code, text: "raw server text" } }));
       show();
       await userEvent.click(await opener());
-      await userEvent.click(await screen.findByRole("button", { name: "Gegenangebot speichern" }));
+      await userEvent.click(await screen.findByRole("button", { name: "Gegenangebot senden" }));
       const alert = await screen.findByRole("alert");
       expect(alert.textContent).toBe(errorText(code));
       expect(alert.textContent).not.toContain("raw server text");

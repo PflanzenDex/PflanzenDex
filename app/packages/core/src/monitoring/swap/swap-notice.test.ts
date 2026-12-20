@@ -526,7 +526,7 @@ describe("US-SOZ-10 a change of the counter-offer is notified once per change", 
     t.switches.values.set(anna, open);
     await t.run(job(), now);
     expect(t.channel.sent).toHaveLength(1);
-    expect(t.channel.sent[0]?.message.body).toBe("2 Neuigkeiten zu deinen Anfragen.");
+    expect(t.channel.sent[0]?.message.body).toBe("2 Anfragen an dich sind neu oder geändert.");
   });
 });
 
@@ -560,7 +560,7 @@ describe("US-SOZ-10 the text of a changed counter-offer", () => {
       change({ swapId: S1, newRequest: true, changedAt: null }),
       change({ swapId: S2, type: "cutting" }),
     ]);
-    expect(message.body).toBe("2 Neuigkeiten zu deinen Anfragen.");
+    expect(message.body).toBe("2 Anfragen an dich sind neu oder geändert.");
     expect(message.items.map((i) => i.text)).toEqual([
       "Anna möchte deinen Ableger (Monstera).",
       "Anna hat das Gegenangebot für deinen Steckling (Monstera) geändert.",

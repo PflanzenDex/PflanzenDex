@@ -41,7 +41,7 @@ function sentenceOf(d: DueSwapNotice): string {
 
 /**
  * The count of several due items: "3 neue Anfragen für deine Stecklinge, Pflanzen und Ableger." for new requests only;
- * "2 geänderte Gegenangebote für deine Pflanzen und Ableger." for changes only; "2 Neuigkeiten zu deinen Anfragen." when
+ * "2 geänderte Gegenangebote für deine Pflanzen und Ableger." for changes only; "2 Anfragen an dich sind neu oder geändert." when
  * both are due. Each kind present is named once.
  */
 function countOf(due: readonly DueSwapNotice[]): string {

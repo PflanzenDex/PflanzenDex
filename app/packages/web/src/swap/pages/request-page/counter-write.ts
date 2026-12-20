@@ -19,7 +19,6 @@ export function counterWrite(
   s: SwapSide,
   tell: (text: string) => void,
 ): (input: RequestInput) => Promise<boolean> {
-  const who = s.otherName ?? t("swap.friendFallback");
   return async (input) => {
     let written = false;
     await write.run(
@@ -31,7 +30,7 @@ export function counterWrite(
         }
         return r;
       },
-      t("swap.done.counter", { who }),
+      t("swap.done.counter"),
       // Set-state of one swap: the operation only; the whole counter-offer is the body (US-QS-03).
       entityKey("swap", s.swapId, "counter"),
     );

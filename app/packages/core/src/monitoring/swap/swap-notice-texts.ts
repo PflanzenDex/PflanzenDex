@@ -23,8 +23,8 @@ export const SWAP_NOTICE_TEXTS = {
   changedDone: "geändert",
   /** "<n> geänderte Gegenangebote für deine <kinds>." */
   changedCount: "geänderte Gegenangebote für deine",
-  /** "<n> Neuigkeiten zu deinen Anfragen." when new requests and changes are due together. */
-  mixedCount: "Neuigkeiten zu deinen Anfragen.",
+  /** "<n> Anfragen an dich sind neu oder geändert." when new requests and changes are due together. */
+  mixedCount: "Anfragen an dich sind neu oder geändert.",
   and: "und",
   nextAction: "Antworte unter „Anfragen“ in der Tauschbörse.",
 } as const;
