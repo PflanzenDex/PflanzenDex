@@ -15,7 +15,7 @@ import { catalogFillEnabled, catalogFillJobHandlers, checkCatalogFill } from "./
 import { checkTaxonomy, pokedexJobHandlers, scheduleChecks, taxonomyBuildEnabled } from "./pokedex";
 import { reminderChannelFromEnv, remindersRuntime } from "./monitoring";
 import { reminderOccasionsFor } from "./today";
-import { measurementSourceFor } from "./care";
+import { measurementPurgeHandlers, measurementSourceFor } from "./care";
 import { zoneStockFor } from "./zone-stock";
 import {
   REDEEM_LIMIT,
@@ -145,6 +145,7 @@ const worker = createJobWorker({
     ...(attributeFill ? attributeFillJobHandlers({ pool }) : {}),
     ...reminders.handlers,
     ...deleteAccountHandlers(pool, media?.store ?? NO_STORE, identityRemovalFor(identityConfig)),
+    ...measurementPurgeHandlers(pool, media?.store ?? NO_STORE),
   },
 });
 worker.start();

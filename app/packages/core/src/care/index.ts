@@ -24,6 +24,13 @@ export { measurementDelete, measurementDeleteSchema } from "./measurements/edit/
 export type { DeleteDependencies } from "./measurements/edit/delete";
 export { measurementRestore, measurementRestoreSchema } from "./measurements/edit/restore";
 export type { RestoreDependencies } from "./measurements/edit/restore";
+export {
+  MEASUREMENT_PURGE_AFTER_MS,
+  MEASUREMENT_PURGE_JOB,
+  measurementPurgeJob,
+  orderMeasurementPurge,
+} from "./measurements/edit/purge";
+export type { PhotoRemoval, PurgeDependencies } from "./measurements/edit/purge";
 export { measurementPhoto } from "./measurements/capture/photo";
 export type { PhotoDependencies, PhotoResult, PhotoStorage } from "./measurements/capture/photo";
 export { measurementPhotoFile } from "./measurements/capture/file";
@@ -38,6 +45,8 @@ export type {
   MeasurementValues,
   MeasurementRow,
   Quality,
+  RestoreRefusal,
+  RestoreValues,
 } from "./measurements/types";
 export {
   CARE_PHASES,

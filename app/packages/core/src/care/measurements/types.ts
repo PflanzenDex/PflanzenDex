@@ -97,19 +97,35 @@ export interface MeasurementStore {
     change: MeasurementChange,
   ): Promise<MeasurementRow | null>;
   /**
-   * Removes the account's measurement and returns the row it had, the snapshot that `measurement.restore` takes back
-   * (US-WAC-08). The photo object stays in the storage. `null` if the measurement is gone or not the account's.
+   * Removes the account's measurement and keeps it as a deleted row (US-WAC-08) with its photo name and first-created
+   * time, until `purgeDeleted` drops it. Returns the row it had, the snapshot that `measurement.restore` takes back.
+   * `null` if the measurement is gone or not the account's (nothing written, P-04).
    */
-  remove(userId: string, measurementId: string): Promise<MeasurementRow | null>;
+  remove(userId: string, measurementId: string, deletedAt: Date): Promise<MeasurementRow | null>;
   /**
-   * Writes a row again with its id and values (US-WAC-08). `"id_taken"` if a row with that id exists, of any account;
-   * `"specimen_unknown"` if the specimen is not the account's. Nothing is written in either case.
+   * Writes a deleted measurement back with its id, values, photo name and first-created time (US-WAC-08): the photo
+   * and the time come from the deleted row, never from the caller. `"not_found"` if the account has no deleted row with
+   * that id; `"id_taken"` if a row with that id exists, of any account; `"specimen_unknown"` if the specimen is not the
+   * account's. Nothing is written in the refusals.
    */
-  restore(
+  restore(userId: string, values: RestoreValues): Promise<MeasurementRow | RestoreRefusal>;
+  /**
+   * Drops a deleted row for good (US-WAC-08, the purge job). The photo object goes first through `removePhoto`; if that
+   * throws, the row stays and the job retries. `false` if the account has no deleted row with that id and deletion time,
+   * for instance because it was restored or deleted again (nothing written, P-04).
+   */
+  purgeDeleted(
     userId: string,
-    row: MeasurementRow,
-  ): Promise<MeasurementRow | "specimen_unknown" | "id_taken">;
+    measurementId: string,
+    deletedAt: Date,
+    removePhoto: (photo: string) => Promise<void>,
+  ): Promise<boolean>;
 }
+
+/** What a restore takes from the caller: the values of the snapshot; the photo and the first-created time are stored. */
+export type RestoreValues = Omit<MeasurementRow, "photo">;
+
+export type RestoreRefusal = "not_found" | "id_taken" | "specimen_unknown";
 
 /** The "Measure" view of a specimen (US-WAC-01); rate and trend are derived in `growth` (US-WAC-03, US-WAC-04). */
 export interface MeasurementView {

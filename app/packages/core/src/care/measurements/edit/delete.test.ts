@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { execute } from "../../../kernel/operation";
 import { InMemoryIdempotencyStore } from "../../../kernel/test-helpers";
+import { InMemoryJobQueue } from "../../../jobs/test-helpers";
 import { SpecimenStub, InMemoryMeasurements } from "../../shared/test-helpers";
 import { measurementDelete } from "./delete";
+import { MEASUREMENT_PURGE_AFTER_MS, MEASUREMENT_PURGE_JOB } from "./purge";
 
 const E1 = "00000000-0000-4000-8000-000000000001";
 const E2 = "00000000-0000-4000-8000-000000000002";
@@ -10,16 +12,24 @@ const E3 = "00000000-0000-4000-8000-000000000003";
 const anna = { userId: "anna" };
 const ben = { userId: "ben" };
 const PHOTO = "0b1c2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d.webp";
+/** 2026-10-02 23:30 UTC is 2026-10-03 in Berlin. */
+const NOW = new Date("2026-10-02T23:30:00Z");
 
 const ownership = { anna: [E1, E3], ben: [E2] };
 
 let measurements: InMemoryMeasurements;
+let queue: InMemoryJobQueue;
 let idem: InMemoryIdempotencyStore;
 let counter = 0;
 let MEASURED = "";
 
 const operation = (archived: readonly string[] = []) =>
-  measurementDelete({ measurements, specimens: new SpecimenStub(ownership, archived) });
+  measurementDelete({
+    measurements,
+    specimens: new SpecimenStub(ownership, archived),
+    queue,
+    clock: () => NOW,
+  });
 
 const remove = (
   input: unknown,
@@ -36,6 +46,7 @@ const target = (extra: Record<string, unknown> = {}) => ({
 
 beforeEach(async () => {
   measurements = new InMemoryMeasurements(ownership);
+  queue = new InMemoryJobQueue();
   idem = new InMemoryIdempotencyStore();
   const row = await measurements.create("anna", {
     specimenId: E1,
@@ -73,6 +84,38 @@ describe("US-WAC-08 measurement.delete returns the snapshot", () => {
     const r = await remove(target());
     expect(r.ok && r.value.photo).toBe(PHOTO);
   });
+
+  it("US-WAC-08 keeps the deleted row with its photo name and the time of the deletion until the purge", async () => {
+    await remove(target());
+    expect(measurements.deleted).toEqual([
+      expect.objectContaining({
+        userId: "anna",
+        deletedAt: NOW,
+        row: expect.objectContaining({ id: MEASURED, photo: PHOTO }),
+      }),
+    ]);
+  });
+
+  it("US-WAC-08 orders the purge of the deleted row after the undo window", async () => {
+    await remove(target());
+    const notYet = await queue.claim("w", NOW, 1000);
+    expect(notYet).toBeNull();
+    const due = await queue.claim("w", new Date(NOW.getTime() + MEASUREMENT_PURGE_AFTER_MS), 1000);
+    expect(due).toMatchObject({
+      type: MEASUREMENT_PURGE_JOB,
+      runAt: new Date(NOW.getTime() + MEASUREMENT_PURGE_AFTER_MS),
+      payload: { accountId: "anna", measurementId: MEASURED, deletedAt: NOW.toISOString() },
+    });
+  });
+
+  it("US-WAC-08 orders the purge before the row is removed, so a removed row always has its purge", async () => {
+    const enqueue = vi.spyOn(queue, "enqueue");
+    const remove$ = vi.spyOn(measurements, "remove");
+    await remove(target());
+    expect(enqueue.mock.invocationCallOrder[0]).toBeLessThan(
+      remove$.mock.invocationCallOrder[0] ?? 0,
+    );
+  });
 });
 
 describe("US-WAC-08 measurement.delete refusals", () => {
@@ -82,6 +125,8 @@ describe("US-WAC-08 measurement.delete refusals", () => {
     expect(!foreign.ok && foreign.error.code).toBe("measurement.not_found");
     expect(!unknown.ok && unknown.error.code).toBe("measurement.not_found");
     expect(measurements.rows).toHaveLength(1);
+    expect(measurements.deleted).toHaveLength(0);
+    expect(await queue.counts()).toMatchObject({ queued: 0 });
   });
 
   it("US-WAC-08 a measurement of another specimen of the same account is not found", async () => {
@@ -94,6 +139,7 @@ describe("US-WAC-08 measurement.delete refusals", () => {
     const r = await remove(target(), anna, "archived-key", [E1]);
     expect(!r.ok && r.error.code).toBe("specimen.archived");
     expect(measurements.rows).toHaveLength(1);
+    expect(await queue.counts()).toMatchObject({ queued: 0 });
   });
 
   it("US-WAC-08 a call without an Idempotency-Key is refused before anything is removed", async () => {
