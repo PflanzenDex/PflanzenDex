@@ -11,7 +11,7 @@ Texts in message tables can be reviewed, translated and kept consistent; a liter
 
 ## How it is measured
 
-Literal UI texts per file, counted by the ESLint rule `ui-text/no-literal-text`, and in total. The baseline `app/config/gates/baselines/ui-text-baseline.json` allows `maxTotal` 1283 literals over 207 file entries today; the total only goes down. Target: no literal outside the baseline and no file above its count.
+Literal UI texts per file, counted by the ESLint rule `ui-text/no-literal-text`, and in total. The baseline `app/config/gates/baselines/ui-text-baseline.json` holds `maxTotal` 0 and no file entry (issue 2944): every `.tsx` file of `app/packages/web` reads its texts from a message table, and a new literal fails the gate. Texts in `.ts` modules (text maps, schema messages) are outside the rule.
 
 ## Checked by
 
