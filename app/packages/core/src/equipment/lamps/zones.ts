@@ -54,7 +54,8 @@ const lampOf = (e: EquipmentRow): Lamp => ({
 function noteFor(zone: LightZone, count: number | null, lamps: readonly Lamp[]): ZoneNote | null {
   if (count === null) return null;
   const active = lamps.some((l) => l.status === EQUIPMENT_STATUS_ACTIVE);
-  if (count > 0 && !active)
+  // A daylight zone needs no lamp, so it gets no warning for plants without one (US-LIC-06, Q-103).
+  if (count > 0 && !active && !zone.daylight)
     return {
       kind: "no_active_lamp",
       text: `Die Lichtzone ${zoneLabel(zone.name)} hat ${plants(count)}, aber keine aktive Lampe.`,

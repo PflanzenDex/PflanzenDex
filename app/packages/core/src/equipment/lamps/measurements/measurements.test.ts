@@ -13,7 +13,9 @@ import {
 const Z2 = "00000000-0000-4000-8000-0000000000a2";
 const anna = { userId: "anna" };
 const zones = {
-  list: async () => [{ id: Z2, name: "Lampe 2", luxCeiling: 15000, ppfd: 300, sortOrder: 2 }],
+  list: async () => [
+    { id: Z2, name: "Lampe 2", luxCeiling: 15000, ppfd: 300, sortOrder: 2, daylight: false },
+  ],
 };
 let equipment: InMemoryEquipment;
 let log: InMemoryLampLog;

@@ -66,7 +66,7 @@ The table is generated from the spec files: `node app/tools/dev/agent/spec-statu
 | -------------------------------- | ------- | ------ | ------- | ------ | ------------------------- | ---------------------- | ------- |
 | ACC Accounts                     | 7       | 2      | 4       | 1      | 2 · 0 · 4                 | 0                      | 7       |
 | BES Collection                   | 19      | 2      | 17      | 0      | 3 · 11 · 14               | 8                      | 11      |
-| LIC Light and locations          | 5       | 5      | 0       | 0      | 1 · 5 · 0                 | 4                      | 1       |
+| LIC Light and locations          | 6       | 6      | 0       | 0      | 2 · 5 · 0                 | 4                      | 2       |
 | PHA Care phases                  | 4       | 3      | 1       | 0      | 1 · 0 · 5                 | 4                      | 0       |
 | WAC Growth/photos                | 7       | 4      | 3       | 0      | 5 · 0 · 1                 | 6                      | 1       |
 | BEH Treatments                   | 4       | 4      | 0       | 0      | 4 · 0 · 2                 | 4                      | 0       |
@@ -87,7 +87,7 @@ The table is generated from the spec files: `node app/tools/dev/agent/spec-statu
 | VAR Variegated cultivars         | 8       | 0      | 2       | 6      | 0 · 1 · 8                 | 0                      | 8       |
 | SUB Substrate                    | 10      | 0      | 0       | 10     | 0 · 0 · 9                 | 0                      | 10      |
 | DEAL Shop offers and sale alerts | 6       | 0      | 0       | 6      | 0 · 0 · 10                | 0                      | 6       |
-| **Total**                        | **231** | **45** | **151** | **35** |                           | **50**                 | **181** |
+| **Total**                        | **232** | **46** | **151** | **35** |                           | **50**                 | **182** |
 
 <!-- spec-status:end -->
 

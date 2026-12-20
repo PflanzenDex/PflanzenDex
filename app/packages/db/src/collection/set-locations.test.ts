@@ -125,7 +125,13 @@ describe("US-PHA-03 set locations in the database", () => {
 
 // US-LIC-02, US-BES-04, QG-D1, P-04: the own light zone of a specimen.
 const zone = async (account: string, name: string) => {
-  const z = await zones.create(account, { name, luxCeiling: 20_000, ppfd: null, sortOrder: null });
+  const z = await zones.create(account, {
+    name,
+    luxCeiling: 20_000,
+    ppfd: null,
+    sortOrder: null,
+    daylight: false,
+  });
   if (typeof z === "string") throw new Error(z);
   return z.id;
 };

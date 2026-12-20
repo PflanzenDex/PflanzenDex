@@ -40,7 +40,13 @@ const location = async (account: string, name: string) => {
   return s.id;
 };
 const zone = async (account: string, name: string) => {
-  const z = await zones.create(account, { name, luxCeiling: 20000, ppfd: null, sortOrder: null });
+  const z = await zones.create(account, {
+    name,
+    luxCeiling: 20000,
+    ppfd: null,
+    sortOrder: null,
+    daylight: false,
+  });
   if (typeof z === "string") throw new Error(z);
   return z.id;
 };

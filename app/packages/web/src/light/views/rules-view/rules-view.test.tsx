@@ -12,8 +12,15 @@ beforeEach(() => setViewportWidth(1024));
 afterEach(() => cleanup());
 
 const zones: LightZone[] = [
-  { id: "z2", name: "Fensterbank", luxCeiling: 15000, ppfd: 300, sortOrder: 2 },
-  { id: "z1", name: "Zone 1 · Stecklingslicht", luxCeiling: 1500, ppfd: null, sortOrder: 1 },
+  { id: "z2", name: "Fensterbank", luxCeiling: 15000, ppfd: 300, sortOrder: 2, daylight: false },
+  {
+    id: "z1",
+    name: "Zone 1 · Stecklingslicht",
+    luxCeiling: 1500,
+    ppfd: null,
+    sortOrder: 1,
+    daylight: false,
+  },
 ];
 
 describe("US-LIC-04 look up the classification rules (view)", () => {

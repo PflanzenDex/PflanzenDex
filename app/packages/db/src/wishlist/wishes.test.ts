@@ -46,7 +46,13 @@ const IMAGE = {
 };
 
 async function zone(account: string, name: string): Promise<string> {
-  const z = await zones.create(account, { name, luxCeiling: 15000, ppfd: null, sortOrder: null });
+  const z = await zones.create(account, {
+    name,
+    luxCeiling: 15000,
+    ppfd: null,
+    sortOrder: null,
+    daylight: false,
+  });
   if (typeof z === "string") throw new Error(z);
   return z.id;
 }

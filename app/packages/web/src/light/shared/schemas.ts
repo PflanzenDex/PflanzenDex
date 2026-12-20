@@ -25,6 +25,8 @@ export const zoneSchema = z.object({
   name,
   luxCeiling: required(LUX_LIMITS),
   ppfd: optional(PPFD_LIMITS),
+  /** "Tageslicht reicht" (US-LIC-06): a switch, so it is always yes or no. */
+  daylight: z.boolean(),
 });
 export type ZoneFields = z.infer<typeof zoneSchema>;
 
@@ -48,6 +50,7 @@ export const toZoneInput = (f: ZoneFields) => ({
   name: f.name,
   luxCeiling: Number(f.luxCeiling),
   ppfd: numberOrNull(f.ppfd),
+  daylight: f.daylight,
   // The form never sets the place: the operation puts the zone by its lux ceiling (Q-123).
   sortOrder: null,
 });

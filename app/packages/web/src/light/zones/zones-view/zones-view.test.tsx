@@ -2,9 +2,12 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { installResizeObserver } from "@/shared/testing/resize-observer-mock";
 import { isPlain, isTinted } from "@/shared/ui/button.roles";
 import { ZoneForm, type ZoneInput } from "./zones-view";
 
+// The daylight switch sits in the form: a Radix switch in a `<form>` measures its hidden input (US-LIC-06).
+installResizeObserver();
 afterEach(cleanup);
 
 describe("US-LIC-05 zone form (US-QS-32 · F-0186)", () => {
@@ -36,11 +39,19 @@ describe("US-LIC-05 zone form (US-QS-32 · F-0186)", () => {
       luxCeiling: 300,
       ppfd: null,
       sortOrder: null,
+      daylight: false,
     });
   });
 });
 
-const zone = { id: "z1", name: "Zone 2", luxCeiling: 15000, ppfd: 300, sortOrder: 2 };
+const zone = {
+  id: "z1",
+  name: "Zone 2",
+  luxCeiling: 15000,
+  ppfd: 300,
+  sortOrder: 2,
+  daylight: false,
+};
 
 describe("US-QS-32 · issue 2454 the cancel of the zone form (SG-BTN-06)", () => {
   it("US-QS-32 · issue 2454 'Abbrechen' of the new zone form is plain, not tinted", () => {
@@ -92,6 +103,7 @@ describe("US-LIC-05 · issue 1955 the zone form", () => {
       luxCeiling: 15000,
       ppfd: 300,
       sortOrder: null,
+      daylight: false,
     });
   });
 
@@ -101,5 +113,58 @@ describe("US-LIC-05 · issue 1955 the zone form", () => {
     await userEvent.type(screen.getByRole("spinbutton", { name: "Lux-Obergrenze" }), "300000");
     await userEvent.click(screen.getByRole("button", { name: "Lichtzone anlegen" }));
     expect(await screen.findByText("Gib eine ganze Zahl zwischen 1 und 200.000 ein.")).toBeTruthy();
+  });
+});
+
+describe("US-LIC-06 · Q-103 the daylight switch of the zone form", () => {
+  it("US-LIC-06 the form has a switch 'Tageslicht reicht' with the line 'Diese Zone braucht keine Lampe.', off for a new zone", () => {
+    render(<ZoneForm onSave={vi.fn(async () => null)} />);
+    const sw = screen.getByRole("switch", { name: "Tageslicht reicht" });
+    expect(sw.getAttribute("aria-checked")).toBe("false");
+    expect(screen.getByText("Diese Zone braucht keine Lampe.")).toBeTruthy();
+    expect(sw.getAttribute("aria-describedby")).toBe(
+      screen.getByText("Diese Zone braucht keine Lampe.").id,
+    );
+  });
+
+  it("US-LIC-06 the switch shows the stored mark of a zone", () => {
+    render(<ZoneForm start={{ ...zone, daylight: true }} onSave={vi.fn(async () => null)} />);
+    expect(
+      screen.getByRole("switch", { name: "Tageslicht reicht" }).getAttribute("aria-checked"),
+    ).toBe("true");
+  });
+
+  it("US-LIC-06 the switch applies with 'Sichern', not at once: the mark goes out with the save", async () => {
+    const onSave = vi.fn<(input: ZoneInput) => Promise<null>>(async () => null);
+    render(<ZoneForm start={zone} onSave={onSave} />);
+    await userEvent.click(screen.getByRole("switch", { name: "Tageslicht reicht" }));
+    expect(
+      screen.getByRole("switch", { name: "Tageslicht reicht" }).getAttribute("aria-checked"),
+    ).toBe("true");
+    expect(onSave).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Sichern" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0]?.[0]).toEqual({
+      name: "Zone 2",
+      luxCeiling: 15000,
+      ppfd: 300,
+      sortOrder: null,
+      daylight: true,
+    });
+  });
+
+  it("US-LIC-06 the keeper reaches and turns the switch with the keyboard", async () => {
+    const onSave = vi.fn<(input: ZoneInput) => Promise<null>>(async () => null);
+    render(<ZoneForm onSave={onSave} />);
+    await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "Fenster");
+    await userEvent.type(screen.getByRole("spinbutton", { name: "Lux-Obergrenze" }), "8000");
+    await userEvent.tab();
+    const sw = screen.getByRole("switch", { name: "Tageslicht reicht" });
+    expect(document.activeElement).toBe(sw);
+    await userEvent.keyboard(" ");
+    expect(sw.getAttribute("aria-checked")).toBe("true");
+    await userEvent.click(screen.getByRole("button", { name: "Lichtzone anlegen" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0]?.[0]).toMatchObject({ name: "Fenster", daylight: true });
   });
 });

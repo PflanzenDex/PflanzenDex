@@ -25,7 +25,7 @@ type Story = StoryObj<typeof meta>;
 
 /** Zone 1, the cutting light, with `count` plants (the plants themselves are listed on the page behind the row). */
 const cuttingLight = (count: number): ZoneCount => ({
-  zone: { id: "z1", name: "Zone 1", luxCeiling: 20000, ppfd: null, sortOrder: 1 },
+  zone: { id: "z1", name: "Zone 1", luxCeiling: 20000, ppfd: null, sortOrder: 1, daylight: false },
   count,
   plants: [],
 });

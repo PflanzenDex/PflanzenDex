@@ -7,6 +7,7 @@ const zone = (id: string, name: string, luxCeiling: number, sortOrder: number): 
   luxCeiling,
   ppfd: null,
   sortOrder,
+  daylight: false,
 });
 export const zones = [
   zone("z1", "Zone 1", 20000, 1),

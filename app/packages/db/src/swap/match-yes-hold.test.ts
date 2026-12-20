@@ -195,3 +195,49 @@ describe("US-TAU-02 a Yes can be taken back while the giver cannot see it", () =
     expect((await swaps.list(anna)).some((s) => s.offerId === offerId)).toBe(false);
   });
 });
+
+// The rows of both sides of one offer, as the store holds them (the giver's list hides nothing in the store).
+const sides = async (offerId: string) => ({
+  giver: (await swaps.list(anna)).find((s) => s.offerId === offerId),
+  recipient: (await swaps.list(ben)).find((s) => s.offerId === offerId),
+});
+const offerStatus = async (offerId: string) =>
+  (await admin.query<{ status: string }>("select status from offer where id = $1", [offerId]))
+    .rows[0]?.status;
+
+describe("US-SOZ-10 the giver accepts only a request the giver can see", () => {
+  it("US-SOZ-10 accepting a hidden Yes is refused not_visible_yet; nothing is written and the offer stays open", async () => {
+    const offerId = await offer(anna, "Fuer nicht sichtbar");
+    await swaps.request(ben, offerId, { specimenId: null, text: null }, inFuture());
+    const swapId = (await swaps.list(ben)).find((s) => s.offerId === offerId)?.swapId as string;
+    const before = await sides(offerId);
+    expect(
+      await swaps.answer(anna, swapId, { action: "accept", reason: null, proposal: null }),
+    ).toEqual({ outcome: "not_visible_yet", status: "requested" });
+    expect(await sides(offerId)).toEqual(before);
+    expect(before.giver?.status).toBe("requested");
+    expect(before.recipient?.status).toBe("requested");
+    expect(await offerStatus(offerId)).toBe("open");
+  });
+
+  it("US-SOZ-10 the same request is accepted once its visible_from has passed, by the database clock", async () => {
+    const offerId = await offer(anna, "Fuer spaeter sichtbar");
+    // Three seconds ahead of the database clock: refused now, accepted after the wait (inside the N3 limit of a minute).
+    const { rows } = await admin.query<{ t: Date }>(
+      "select clock_timestamp() + interval '3 seconds' as t",
+    );
+    const visible = rows[0]?.t as Date;
+    await swaps.request(ben, offerId, { specimenId: null, text: null }, visible.toISOString());
+    const swapId = (await swaps.list(ben)).find((s) => s.offerId === offerId)?.swapId as string;
+    const accept = () =>
+      swaps.answer(anna, swapId, { action: "accept", reason: null, proposal: null });
+    expect(await accept()).toEqual({ outcome: "not_visible_yet", status: "requested" });
+    await new Promise((resolve) =>
+      setTimeout(resolve, Math.max(0, visible.getTime() - Date.now()) + 300),
+    );
+    expect(await accept()).toEqual({ outcome: "ok", status: "accepted" });
+    expect((await sides(offerId)).giver?.status).toBe("accepted");
+    expect((await sides(offerId)).recipient?.status).toBe("accepted");
+    expect(await offerStatus(offerId)).toBe("reserved");
+  }, 15_000);
+});
