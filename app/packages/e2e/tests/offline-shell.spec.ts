@@ -3,7 +3,8 @@ import { expect, signIn, test } from "../support/fixtures";
 
 // US-QS-30 · The installed app starts without network (issue 1687). The worker answers a navigation that the network fails for
 // with the app shell of the running build, so the app opens instead of Chrome's offline page. The worker is part of the
-// production build only (E2E_WEB_BUILD=1, `vite preview`): on the dev server the test is skipped.
+// production build only (E2E_WEB_BUILD=1, `vite preview`): on the dev server the test is skipped. It runs in the project
+// `offline-shell`: shard 1 of `make ui-gates` (once per run; the other shards match no spec), and `pnpm run offline-shell` locally.
 
 /** "online" or "offline" as the page's own request sees it. Under the worker the request passes to the network. */
 const networkOf = (page: Page) =>
