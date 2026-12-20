@@ -373,4 +373,20 @@ describe("US-SOZ-10 changing the counter-offer of an open request", () => {
     });
     expect((await stored(r.swapId)).giver?.changed).toBe(false);
   });
+  it("US-SOZ-10 a withdraw and a change of the same request at the same time end without 40P01: one has its domain outcome", async () => {
+    // Both paths lock the giver's row first (issue 3029); two connections, repeated to hit the timing window.
+    for (let i = 0; i < 20; i++) {
+      const p = await pair();
+      const r = await requested(p, `Wettlauf ${i}`);
+      const [changed, withdrawn] = await Promise.allSettled([
+        swaps.changeCounter(p.requester, r.swapId, { specimenId: null, text: `Text ${i}` }),
+        swaps.answer(p.requester, r.swapId, { action: "withdraw", reason: null, proposal: null }),
+      ]);
+      expect(changed.status, `change ${i}`).toBe("fulfilled");
+      expect(withdrawn.status, `withdraw ${i}`).toBe("fulfilled");
+      const outcome = (changed as PromiseFulfilledResult<{ outcome: string }>).value.outcome;
+      expect(["ok", "counter_closed"]).toContain(outcome);
+      expect(await row(p.requester, r.swapId)).toMatchObject({ status: "withdrawn" });
+    }
+  });
 });
