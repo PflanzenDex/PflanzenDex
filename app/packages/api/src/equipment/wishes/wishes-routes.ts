@@ -35,8 +35,10 @@ export function addWishRoutes(
       wrapper: (wish: EquipmentWishRow) => ({ wish }),
     }),
   );
+  // The body is optional (AI clients and old callers send none); `on` is the keeper's local purchase date (US-EQU-08).
+  // The path names the wish, so a `wishId` in the body never replaces it.
   routes.post("/equipment/wishes/:id/buy", async (c) =>
-    write(c, deps, buy, { input: { wishId: c.req.param("id") } }),
+    write(c, deps, buy, { input: { ...(await body(c)), wishId: c.req.param("id") } }),
   );
   routes.post("/equipment/wishes/:id/discard", async (c) =>
     write(c, deps, discard, { input: { wishId: c.req.param("id") } }),
