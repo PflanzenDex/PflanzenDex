@@ -92,6 +92,7 @@
   "wishes.empty.discarded": "Noch kein Geräte-Wunsch verworfen.",
   "wishes.productId": "Produkt-ID {productId}",
   "wishes.price": "Preis {price}",
+  "wishes.boughtOn": "gekauft {date}",
   "wishes.unknown": "unbekannt",
   "wishes.buy": "Gekauft: {name}",
   "wishes.discard": "Verwerfen: {name}",

@@ -1,5 +1,6 @@
 import {
   appError,
+  calendarDateField,
   choiceField,
   defineOperation,
   failed,
@@ -73,20 +74,23 @@ export interface EquipmentWishBuyResult {
 }
 
 const idSchema = shape({ wishId: idField("wishId") });
+/** `on` is optional: an AI client or an old caller that sends none leaves the purchase date empty (P-08). */
+const buySchema = shape({ wishId: idField("wishId"), on: orNull(calendarDateField("on")) });
 const ERROR = { not_found: "wish.not_found", not_open: "wish.not_open" } as const;
 
 /**
  * "Bought" for an equipment wish (US-EQU-08): the open wish becomes `bought` (kept under the bought wishes, P-10) and
  * the answer carries the prefill for the equipment form: name, product id, type and the price if the wish had one. The
  * price goes into the cost view (US-EQU-09) only once the equipment is recorded; without a price nothing is invented.
- * Idempotent like `wish.buy`; a discarded wish is `wish.not_open`.
+ * The keeper's local purchase date `on` (`YYYY-MM-DD`) is stored with the change; without it the date stays empty. A
+ * repeated call changes nothing, its date included. Idempotent like `wish.buy`; a discarded wish is `wish.not_open`.
  */
 export const equipmentWishBuy = (deps: EquipmentWishDependencies) =>
   defineOperation({
     name: "equipment_wish.buy",
-    schema: idSchema,
+    schema: buySchema,
     run: async ({ userId }, input) => {
-      const r = await deps.wishes.buy(userId, input.wishId);
+      const r = await deps.wishes.buy(userId, input.wishId, input.on);
       if (typeof r === "string") return failed(appError(ERROR[r]));
       const { wish } = r;
       return ok<EquipmentWishBuyResult>({
