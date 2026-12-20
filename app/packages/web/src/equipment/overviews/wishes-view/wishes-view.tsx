@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { WISH_STATUS_BOUGHT } from "@pflanzendex/core";
+import { WISH_STATUS_BOUGHT, localToday } from "@pflanzendex/core";
 import { LayerOpener } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
 import { Button } from "@/shared/ui/button";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { onDate } from "@/shared/lib/format";
+import { currentTimeZone } from "../../../shared/data";
 import table from "../../equipment.de.json";
 import { TYPE_LABELS } from "../../labels";
 import type { EquipmentWishInput, EquipmentWishList, EquipmentWishRow } from "./wishes-api";
@@ -31,6 +33,16 @@ const PAGE_SIZE = 2;
 const price = (w: EquipmentWishRow) =>
   w.priceEur === null ? t("wishes.unknown") : `${w.priceEur.toFixed(2).replace(".", ",")} €`;
 
+/** "gekauft vor 3 Tagen" or "gekauft am 03.10.2026" under "Gekauft"; no date is stored, so none is shown (P-08, US-EQU-08). */
+const boughtOn = (w: EquipmentWishRow): string[] =>
+  w.status === WISH_STATUS_BOUGHT && w.boughtAt !== null
+    ? [
+        t("wishes.boughtOn", {
+          date: onDate(w.boughtAt, localToday(new Date(), currentTimeZone())),
+        }),
+      ]
+    : [];
+
 function WishCard(props: { wish: EquipmentWishRow; actions?: WishActions | undefined }) {
   const { wish: w, actions } = props;
   return (
@@ -43,6 +55,7 @@ function WishCard(props: { wish: EquipmentWishRow; actions?: WishActions | undef
             TYPE_LABELS[w.equipmentType],
             t("wishes.productId", { productId: w.productId ?? t("wishes.unknown") }),
             t("wishes.price", { price: price(w) }),
+            ...boughtOn(w),
           ].join(" · "),
         )}
       </p>
