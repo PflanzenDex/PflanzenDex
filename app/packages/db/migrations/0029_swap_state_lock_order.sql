@@ -45,4 +45,3 @@ begin
 end
 $$;
 revoke all on function public.set_swap_state(p_swap_id uuid, p_other uuid, p_status text, p_reason text, p_cause text, p_proposal text) from public;
-grant all on function public.set_swap_state(p_swap_id uuid, p_other uuid, p_status text, p_reason text, p_cause text, p_proposal text) to pflanzendex_app;
