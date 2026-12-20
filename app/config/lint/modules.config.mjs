@@ -99,8 +99,8 @@ const MODULES = [
   {
     name: "care",
     epics: ["PHA", "BEH", "WAC"],
-    tables: ["treatment", "measurement", "leaf"],
-    dependsOn: ["kernel", "catalog", "light", "collection", "monitoring", "achievements"],
+    tables: ["treatment", "measurement", "measurement_deleted", "leaf"],
+    dependsOn: ["kernel", "catalog", "light", "collection", "monitoring", "achievements", "jobs"],
     ports: [],
   },
   {

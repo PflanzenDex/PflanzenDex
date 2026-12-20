@@ -3,6 +3,8 @@ import type {
   MeasurementStore,
   MeasurementValues,
   MeasurementRow,
+  RestoreRefusal,
+  RestoreValues,
 } from "../measurements/types";
 
 /** Digits of the counter part of a generated test id (a UUID's last group). */
@@ -124,7 +126,11 @@ export class InMemoryMeasurements implements MeasurementStore {
     return rest;
   }
 
-  async remove(userId: string, measurementId: string): Promise<MeasurementRow | null> {
+  async remove(
+    userId: string,
+    measurementId: string,
+    deletedAt: Date,
+  ): Promise<MeasurementRow | null> {
     this.edits += 1;
     const index = this.rows.findIndex((z) => z.userId === userId && z.id === measurementId);
     if (index < 0) return null;
@@ -132,17 +138,45 @@ export class InMemoryMeasurements implements MeasurementStore {
     if (!removed) return null;
     const { userId: owner, ...rest } = removed;
     void owner;
+    this.deleted.push({ userId, row: rest, deletedAt });
     return rest;
   }
 
-  async restore(
-    userId: string,
-    row: MeasurementRow,
-  ): Promise<MeasurementRow | "specimen_unknown" | "id_taken"> {
+  /** Deleted rows until the purge: the snapshot `restore` takes back (US-WAC-08). */
+  readonly deleted: {
+    readonly userId: string;
+    readonly row: MeasurementRow;
+    readonly deletedAt: Date;
+  }[] = [];
+
+  async restore(userId: string, values: RestoreValues): Promise<MeasurementRow | RestoreRefusal> {
     this.edits += 1;
-    if (this.rows.some((z) => z.id === row.id)) return "id_taken";
-    if (!this.ownership[userId]?.includes(row.specimenId)) return "specimen_unknown";
+    if (this.rows.some((z) => z.id === values.id)) return "id_taken";
+    const deleted = this.deleted.find((d) => d.userId === userId && d.row.id === values.id);
+    if (!deleted) return "not_found";
+    if (!this.ownership[userId]?.includes(values.specimenId)) return "specimen_unknown";
+    this.deleted.splice(this.deleted.indexOf(deleted), 1);
+    const row: MeasurementRow = { ...values, photo: deleted.row.photo };
     this.rows.push({ ...row, userId });
     return row;
+  }
+
+  async purgeDeleted(
+    userId: string,
+    measurementId: string,
+    deletedAt: Date,
+    removePhoto: (photo: string) => Promise<void>,
+  ): Promise<boolean> {
+    this.edits += 1;
+    const deleted = this.deleted.find(
+      (d) =>
+        d.userId === userId &&
+        d.row.id === measurementId &&
+        d.deletedAt.getTime() === deletedAt.getTime(),
+    );
+    if (!deleted) return false;
+    if (deleted.row.photo) await removePhoto(deleted.row.photo);
+    this.deleted.splice(this.deleted.indexOf(deleted), 1);
+    return true;
   }
 }

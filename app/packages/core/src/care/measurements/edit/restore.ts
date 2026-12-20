@@ -17,8 +17,8 @@ import {
   MEASUREMENT_LIMITS,
   QUALITIES,
   RATED_BY,
-  type MeasurementRow,
   type MeasurementStore,
+  type RestoreValues,
 } from "../types";
 import { FUTURE_DATE, openSpecimen } from "./guard";
 
@@ -44,9 +44,11 @@ const schema = shape({
 
 /**
  * Takes back a deleted measurement with its id and values (US-WAC-08). The snapshot is validated like a new
- * measurement, so a tampered snapshot is refused (P-03). A same-day restore is accepted: a day may hold several
- * measurements (FR-WAC-07). An id that exists again, of any account, gives `measurement.exists` and writes nothing;
- * a specimen that is not the account's, or archived, is refused as in `measurement.record`.
+ * measurement, so a tampered snapshot is refused (P-03). Only a measurement the account deleted can come back: any
+ * other id gives `measurement.not_found`, and so does a deleted row of another account (P-04). A same-day restore is
+ * accepted: a day may hold several measurements (FR-WAC-07). An id that exists again, of any account, gives
+ * `measurement.exists` and writes nothing; a specimen that is not the account's, or archived, is refused as in
+ * `measurement.record`.
  */
 export const measurementRestore = (deps: RestoreDependencies) =>
   defineOperation({
@@ -57,17 +59,19 @@ export const measurementRestore = (deps: RestoreDependencies) =>
       if (!open.ok) return open;
       const today = localToday(deps.clock(), input.timeZone);
       if (input.date > today) return FUTURE_DATE;
-      const row: MeasurementRow = {
+      // The photo and the first-created time come from the deleted row, and the rating is the keeper's as in
+      // `measurement.record`: the snapshot is not a way to store a photo name or an AI rating.
+      const values: RestoreValues = {
         id: input.id,
         specimenId: input.specimenId,
         date: input.date,
         value: input.value,
         quality: input.quality,
         note: input.note,
-        ratedBy: input.ratedBy,
-        photo: input.photo,
+        ratedBy: "keeper",
       };
-      const restored = await deps.measurements.restore(userId, row);
+      const restored = await deps.measurements.restore(userId, values);
+      if (restored === "not_found") return failed(appError("measurement.not_found"));
       if (restored === "specimen_unknown") return failed(appError("specimen.not_found"));
       if (restored === "id_taken") return failed(appError("measurement.exists"));
       return ok(restored);

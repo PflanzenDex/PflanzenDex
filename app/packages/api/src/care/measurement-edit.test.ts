@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { InMemoryObjectStore, MEASUREMENT_PURGE_JOB, type JobRow } from "@pflanzendex/core";
 import { migrate, openOwnerPool, openFixturePool } from "@pflanzendex/db";
 import { createApp, type AppOptions } from "../app";
+import { measurementPurgeHandlers } from "./measurement-operations";
 
 type TokenVerifier = NonNullable<AppOptions["reviewer"]>;
 
@@ -273,5 +275,72 @@ describe("US-WAC-08 deletion and restore through the API", () => {
     expect(put).toMatchObject({ status: 409, body: { error: { code: "specimen.archived" } } });
     expect(del).toMatchObject({ status: 409, body: { error: { code: "specimen.archived" } } });
     expect(restore).toMatchObject({ status: 409, body: { error: { code: "specimen.archived" } } });
+  });
+
+  it("US-WAC-08 a restore of an id that never existed: 404 measurement.not_found, nothing is written", async () => {
+    const e = await newSpecimen(subA, label("Unbekannt"));
+    const created = (await measure(subA, e, { value: 10 })).body;
+    const r = await call(subA, "POST", `/specimens/${e}/measurements/restore`, {
+      ...created,
+      id: randomUUID(),
+      timeZone: "Europe/Berlin",
+    });
+    expect(r).toMatchObject({ status: 404, body: { error: { code: "measurement.not_found" } } });
+    expect(await listed(subA, e)).toMatchObject([{ id: created["id"] }]);
+  });
+
+  it("US-WAC-08 a deleted measurement of another account is not_found for B, and A still restores it", async () => {
+    const e = await newSpecimen(subA, label("Ausgeblendet"));
+    const eB = await newSpecimen(subB, label("Nachbar"));
+    const id = (await measure(subA, e, { value: 10 })).body["id"] as string;
+    const snapshot = (await call(subA, "DELETE", rowPath(e, id))).body;
+    const foreign = await call(subB, "POST", `/specimens/${eB}/measurements/restore`, {
+      ...snapshot,
+      timeZone: "Europe/Berlin",
+    });
+    expect(foreign).toMatchObject({
+      status: 404,
+      body: { error: { code: "measurement.not_found" } },
+    });
+    expect(await listed(subB, eB)).toEqual([]);
+    const own = await call(subA, "POST", `/specimens/${e}/measurements/restore`, {
+      ...snapshot,
+      timeZone: "Europe/Berlin",
+    });
+    expect(own).toMatchObject({ status: 201, body: { id } });
+  });
+
+  it("US-WAC-08 the purge job drops the deleted row and its photo object; a restore after it is not_found", async () => {
+    const e = await newSpecimen(subA, label("Endgueltig"));
+    const id = (await measure(subA, e, { value: 10, date: "2026-09-01" })).body["id"] as string;
+    const photo = `${randomUUID()}.webp`;
+    await admin.query("update measurement set photo = $2 where id = $1", [id, photo]);
+    const snapshot = (await call(subA, "DELETE", rowPath(e, id))).body;
+    const account = await admin.query<{ id: string }>("select id from account where subject = $1", [
+      subA,
+    ]);
+    const accountId = account.rows[0]?.id ?? "";
+    const store = new InMemoryObjectStore();
+    await store.put(accountId, photo, new Uint8Array([1]), "image/webp");
+    const job: JobRow = {
+      id: randomUUID(),
+      type: MEASUREMENT_PURGE_JOB,
+      dedupeKey: `${id}:${NOW.toISOString()}`,
+      payload: { accountId, measurementId: id, deletedAt: NOW.toISOString() },
+      status: "running",
+      attempts: 1,
+      maxAttempts: 12,
+      runAt: NOW,
+      expiresAt: null,
+      lastError: null,
+    };
+    await measurementPurgeHandlers(pool, store)[MEASUREMENT_PURGE_JOB](job, NOW);
+    expect(store.objectCount()).toBe(0);
+    expect(await listed(subA, e)).toEqual([]);
+    const late = await call(subA, "POST", `/specimens/${e}/measurements/restore`, {
+      ...snapshot,
+      timeZone: "Europe/Berlin",
+    });
+    expect(late).toMatchObject({ status: 404, body: { error: { code: "measurement.not_found" } } });
   });
 });

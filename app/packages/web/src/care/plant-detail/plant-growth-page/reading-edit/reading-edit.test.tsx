@@ -266,7 +266,7 @@ describe("US-WAC-08 Bearbeiten corrects the value and the date", () => {
     await user.type(value, "27");
     await user.click(screen.getByRole("button", { name: "Messung sichern" }));
     const alert = await within(sheet).findByRole("alert");
-    expect(alert.textContent).toContain("Diese Messung gibt es schon.");
+    expect(alert.textContent).toContain("Diese Messung steht schon wieder im Verlauf.");
     expect(alert.textContent).not.toContain("raw");
     expect((value as HTMLInputElement).value).toBe("27");
     expect(screen.getByRole("dialog", { name: "Messung bearbeiten" })).toBeTruthy();
@@ -380,7 +380,9 @@ describe("US-WAC-08 Löschen deletes at once, with the undo in the place of the 
     await user.click(await screen.findByRole("button", { name: UNDO }));
     const list = screen.getByRole("grid", { name: "Messungen und Fotos" });
     await waitFor(() =>
-      expect(within(list).getByRole("alert").textContent).toContain("Diese Messung gibt es schon."),
+      expect(within(list).getByRole("alert").textContent).toContain(
+        "Diese Messung steht schon wieder im Verlauf.",
+      ),
     );
     expect(plain(within(list).getAllByRole("row")[0]?.textContent)).toContain("Gelöscht");
     expect(screen.getByRole("button", { name: UNDO })).toBeTruthy();
@@ -396,7 +398,7 @@ describe("US-WAC-08 Löschen deletes at once, with the undo in the place of the 
     await remove(user);
     const sheet = screen.getByRole("dialog");
     expect((await within(sheet).findByRole("alert")).textContent).toContain(
-      "Diese Messung gibt es nicht.",
+      "Diese Messung gibt es nicht mehr.",
     );
     expect(within(sheet).queryByText("raw")).toBeNull();
     expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
