@@ -134,7 +134,9 @@ describe("US-QS-23 Gießen of a plant", () => {
     show();
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Gießen: Aloe" }));
-    await within(host).findByRole("alert");
+    const notice = await within(host).findByRole("alert");
+    // Only the measurement and the plant create can take the change over: this write stays dismiss-only (#2460, #2461).
+    expect(within(notice).queryByRole("button", { name: "Änderung sichern" })).toBeNull();
     // The key is held while the notice stands: the next tap repeats it.
     await user.click(screen.getByRole("button", { name: "Gießen: Aloe" }));
     await vi.waitFor(() => expect(keys).toHaveLength(2));
