@@ -39,7 +39,7 @@ describe("US-QS-32 · F-0163 the page of a wish", () => {
     expect(screen.getByText("Zone 3 — 1 Pflanze")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Gekauft" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Wunsch verwerfen" })).toBeTruthy();
-    expect(screen.queryByRole("list", { name: "Offene Kandidaten" })).toBeNull();
+    expect(screen.queryByRole("grid", { name: "Offene Kandidaten" })).toBeNull();
   });
 
   it("US-QS-32 · F-0163 · P-09 the page of a wish that is not open says so and leads back to the wishlist", async () => {
@@ -56,7 +56,7 @@ describe("US-QS-32 · F-0163 the page of a wish", () => {
     fakeServer(list([candidate()]));
     view(page(), WISH);
     await userEvent.click(await screen.findByRole("button", { name: "Zurück zur Sammlung" }));
-    expect(await screen.findByRole("list", { name: "Offene Kandidaten" })).toBeTruthy();
+    expect(await screen.findByRole("grid", { name: "Offene Kandidaten" })).toBeTruthy();
     expect(screen.queryByRole("heading", { level: 1, name: "Korbmarante" })).toBeNull();
   });
 });
@@ -123,7 +123,7 @@ describe("US-WUN-03 · US-QS-32 'Gekauft' on the page of the wish", () => {
     expect(screen.queryByRole("heading", { level: 1, name: "Korbmarante" })).toBeNull();
     await userEvent.click(await screen.findByRole("button", { name: "Mehr" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Gekauft (1)" }));
-    const history = await screen.findByRole("list", { name: "Gekaufte Wünsche" });
+    const history = await screen.findByRole("grid", { name: "Gekaufte Wünsche" });
     expect(within(history).getByText("Korbmarante (Calathea orbifolia)")).toBeTruthy();
   });
 
@@ -271,7 +271,7 @@ describe("US-QS-32 · Q-109 'Gekauft' and 'Verworfen' are pages from the menu 'M
     expect(screen.queryByRole("dialog")).toBeNull();
     // The chevron leads back to the wishes.
     await userEvent.click(screen.getByRole("button", { name: "Zurück zur Sammlung" }));
-    expect(await screen.findByRole("list", { name: "Offene Kandidaten" })).toBeTruthy();
+    expect(await screen.findByRole("grid", { name: "Offene Kandidaten" })).toBeTruthy();
   });
 
   it("US-QS-32 · Q-109 'Verworfen' opens its own page, empty as well", async () => {
@@ -290,7 +290,7 @@ describe("US-QS-32 · Q-109 'Gekauft' and 'Verworfen' are pages from the menu 'M
     };
     stub(NONE_BOUGHT, discarded);
     view(page(), "/collection?view=wishlist&list=discarded");
-    const history = await screen.findByRole("list", { name: "Verworfene Wünsche" });
+    const history = await screen.findByRole("grid", { name: "Verworfene Wünsche" });
     expect(within(history).getByText("Hoya")).toBeTruthy();
     expect(within(history).getByRole("button", { name: /Wieder offen/ })).toBeTruthy();
   });
@@ -298,7 +298,7 @@ describe("US-QS-32 · Q-109 'Gekauft' and 'Verworfen' are pages from the menu 'M
   it("US-QS-32 · Q-109 a list name that is none leads to the list of the wishes", async () => {
     stub();
     view(page(), "/collection?view=wishlist&list=other");
-    expect(await screen.findByRole("list", { name: "Offene Kandidaten" })).toBeTruthy();
+    expect(await screen.findByRole("grid", { name: "Offene Kandidaten" })).toBeTruthy();
   });
 });
 
@@ -360,7 +360,7 @@ describe("FR-WUN-06 #303 · US-QS-32 repair of duplicate wish names on the page 
   it("US-QS-32 · FR-WUN-06 the row says 'doppelter Name'; the page shows the hint and the actions", async () => {
     repairServer();
     view(page());
-    const rows = await screen.findAllByRole("listitem");
+    const rows = await screen.findAllByRole("row");
     expect(rows.some((r) => (r.textContent ?? "").includes("doppelter Name"))).toBe(true);
     cleanup();
     repairServer();

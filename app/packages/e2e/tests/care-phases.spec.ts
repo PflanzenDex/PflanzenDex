@@ -121,12 +121,12 @@ async function expectPhases(
   // The plant at its target shows no place (owner answer Q-82).
   await expect(row(profil)).toContainText("Nächster Wechsel zur Wachstumsphase:");
   await expect(row(profil)).not.toContainText("Standort");
-  await expect(dormancy.getByRole("listitem")).toHaveCount(2);
+  await expect(dormancy.getByRole("row")).toHaveCount(2);
   await axeReport(page, info, "carePhases-list", { blocking: true });
   // Growth today: no target location, so it is unknown and the view says what to do (P-08, P-09); the keeper scrolls to its section.
   await growth.getByRole("heading", { level: 3 }).scrollIntoViewIfNeeded();
   await expect(growth.getByRole("heading", { level: 3 })).toBeInViewport();
-  await expect(growth.getByRole("listitem")).toHaveCount(1);
+  await expect(growth.getByRole("row")).toHaveCount(1);
   await expect(row(wachs)).toContainText("Nächster Wechsel zur Ruhephase:");
   await expect(
     growth.getByText("Wähle im Pflegeprofil der Art einen Soll-Standort für die Wachstumsphase."),

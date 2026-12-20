@@ -131,9 +131,9 @@ describe("US-QS-32 F-0265 F-0256 the line is the one shared-fields text of the f
 describe("US-SOZ-07 a friend's shared collection", () => {
   it("US-SOZ-07 US-QS-32 a species is one flat row: German name as title, scientific name in italics and the counts and the date on the meta line (P-08)", async () => {
     const fetchFn = show({ friend: { name: "Anna" }, cards: CARDS });
-    const list = await screen.findByRole("list", { name: "Sammlung von Anna" });
+    const list = await screen.findByRole("grid", { name: "Sammlung von Anna" });
     expect(String(fetchFn.mock.calls[0]?.[0])).toBe("http://api/friends/f1/collection");
-    const [zebra, aloe, unknown] = within(list).getAllByRole("listitem");
+    const [zebra, aloe, unknown] = within(list).getAllByRole("row");
     // A German name leads, upright; the scientific name opens the meta line in italics (SG-TYPE-08, Q-76).
     expect(zebra?.querySelector("[data-row-name]")?.textContent).toBe("Zebra-Haworthie");
     expect(zebra?.querySelector("i")?.textContent).toBe("Haworthia fasciata");
@@ -155,9 +155,9 @@ describe("US-SOZ-07 a friend's shared collection", () => {
       card({ speciesLatin: "Art d", speciesGerman: null, specimens: 2, cuttings: 1 }),
     ];
     show({ friend: { name: "Anna" }, cards: rows });
-    const list = await screen.findByRole("list", { name: "Sammlung von Anna" });
+    const list = await screen.findByRole("grid", { name: "Sammlung von Anna" });
     const lines = within(list)
-      .getAllByRole("listitem")
+      .getAllByRole("row")
       .map((li) => plain(li));
     expect(lines[0]).toContain("3 Pflanzen, 2 Stecklinge · seit 01.05.2026");
     expect(lines[1]).toContain("2 Stecklinge · seit 01.05.2026");
@@ -167,8 +167,8 @@ describe("US-SOZ-07 a friend's shared collection", () => {
 
   it("US-SOZ-07 US-QS-32 SG-TOUCH-02 the whole row is one link to the species page of the collection; a species without page is no link (P-08)", async () => {
     show({ friend: { name: "Anna" }, cards: CARDS });
-    const list = await screen.findByRole("list", { name: "Sammlung von Anna" });
-    const [zebra, aloe, unknown] = within(list).getAllByRole("listitem");
+    const list = await screen.findByRole("grid", { name: "Sammlung von Anna" });
+    const [zebra, aloe, unknown] = within(list).getAllByRole("row");
     const zebraLink = within(zebra as HTMLElement).getByRole("link");
     expect(zebraLink.getAttribute("href")).toBe("/collection/species/sp-zebra");
     // The row's name is its visible content in its visible order: title, meta, trailing (WCAG 2.5.3).
@@ -186,8 +186,8 @@ describe("US-SOZ-07 a friend's shared collection", () => {
 
   it("US-SOZ-07 US-QS-32 SG-LIST-03 SG-COLOR-04 a row has one trailing element: a neutral 'Hast du', the wish action, or 'Vergleich unbekannt'", async () => {
     show({ friend: { name: "Anna" }, cards: CARDS });
-    const list = await screen.findByRole("list", { name: "Sammlung von Anna" });
-    const [zebra, aloe, unknown] = within(list).getAllByRole("listitem");
+    const list = await screen.findByRole("grid", { name: "Sammlung von Anna" });
+    const [zebra, aloe, unknown] = within(list).getAllByRole("row");
     // I have it: the neutral badge, no button; open states are neutral, neither amber nor primary.
     const have = within(zebra as HTMLElement).getByText("Hast du", { exact: true });
     expect(have.className).toContain("bg-secondary");
@@ -245,8 +245,8 @@ describe("US-SOZ-07 a friend's shared collection", () => {
         <FriendCollectionPage api="http://api" token={token} friendId="f1" />
       </MemoryRouter>,
     );
-    const list = await screen.findByRole("list", { name: "Sammlung von Anna" });
-    const [a, b, c] = within(list).getAllByRole("listitem");
+    const list = await screen.findByRole("grid", { name: "Sammlung von Anna" });
+    const [a, b, c] = within(list).getAllByRole("row");
     await waitFor(() =>
       expect(a?.querySelector("img")?.getAttribute("src")).toBe("blob:friend-photo"),
     );
@@ -266,8 +266,8 @@ describe("US-SOZ-07 a friend's shared collection", () => {
   it("US-SOZ-07 US-QS-32 an answer kept offline before the new fields existed still shows its rows: no photo, no picture, no link", async () => {
     const old = { ...card(), speciesId: undefined, photo: undefined, imageUrl: undefined };
     show({ friend: { name: "Anna" }, cards: [old] });
-    const list = await screen.findByRole("list", { name: "Sammlung von Anna" });
-    const row = within(list).getByRole("listitem");
+    const list = await screen.findByRole("grid", { name: "Sammlung von Anna" });
+    const row = within(list).getByRole("row");
     expect(row.querySelector("img")).toBeNull();
     expect(within(row).queryByRole("link")).toBeNull();
     expect(row.textContent).toContain("Zebra-Haworthie");
@@ -279,8 +279,8 @@ describe("US-SOZ-07 a friend's shared collection", () => {
     const many = Array.from({ length: 20 }, (_, n) => card({ speciesLatin: `Art ${n}` }));
     show({ friend: { name: "Clara" }, cards: many });
     expect(await screen.findByRole("heading", { level: 1, name: "Claras Sammlung" })).toBeTruthy();
-    const list = await screen.findByRole("list", { name: "Sammlung von Clara" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(20);
+    const list = await screen.findByRole("grid", { name: "Sammlung von Clara" });
+    expect(within(list).getAllByRole("row")).toHaveLength(20);
     expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
     expect(collectionTitle("Lars")).toBe("Lars' Sammlung");
     expect(collectionTitle(null)).toBe("Sammlung eines Freundes");
@@ -288,28 +288,28 @@ describe("US-SOZ-07 a friend's shared collection", () => {
 
   it("US-SOZ-07 · US-QS-32 the filters 'Fehlen dir' and 'Hast du auch' narrow the cards", async () => {
     show({ friend: { name: "Anna" }, cards: CARDS });
-    await screen.findByRole("list", { name: "Sammlung von Anna" });
+    await screen.findByRole("grid", { name: "Sammlung von Anna" });
     await userEvent.click(screen.getByRole("button", { name: "Fehlen dir" }));
-    const lack = within(screen.getByRole("list", { name: "Sammlung von Anna" })).getAllByRole(
-      "listitem",
+    const lack = within(screen.getByRole("grid", { name: "Sammlung von Anna" })).getAllByRole(
+      "row",
     );
     expect(lack).toHaveLength(1);
     expect(lack[0]?.textContent).toContain("Aloe vera");
     await userEvent.click(screen.getByRole("button", { name: "Hast du auch" }));
-    const both = within(screen.getByRole("list", { name: "Sammlung von Anna" })).getAllByRole(
-      "listitem",
+    const both = within(screen.getByRole("grid", { name: "Sammlung von Anna" })).getAllByRole(
+      "row",
     );
     expect(both).toHaveLength(1);
     expect(both[0]?.textContent).toContain("Haworthia fasciata");
     await userEvent.click(screen.getByRole("button", { name: "Alle" }));
     expect(
-      within(screen.getByRole("list", { name: "Sammlung von Anna" })).getAllByRole("listitem"),
+      within(screen.getByRole("grid", { name: "Sammlung von Anna" })).getAllByRole("row"),
     ).toHaveLength(3);
   });
 
   it("US-SOZ-07 a filter without result and a friend who shares nothing say what to do next (P-09)", async () => {
     show({ friend: { name: "Anna" }, cards: [card()] });
-    await screen.findByRole("list", { name: "Sammlung von Anna" });
+    await screen.findByRole("grid", { name: "Sammlung von Anna" });
     await userEvent.click(screen.getByRole("button", { name: "Fehlen dir" }));
     expect(screen.getByText(/Du hast schon alle Arten/)).toBeTruthy();
     expect(screen.getByText(/Wähle „Alle“/)).toBeTruthy();
@@ -327,7 +327,7 @@ describe("US-SOZ-07 a friend's shared collection", () => {
 
   it("US-QS-32 F-0265 the line names the friend and only the fields the friend shares, with no word about rating or comparison", async () => {
     show({ friend: { name: "Anna" }, cards: [card()] });
-    await screen.findByRole("list", { name: "Sammlung von Anna" });
+    await screen.findByRole("grid", { name: "Sammlung von Anna" });
     expect(screen.getByText(`Anna teilt ${sharedFieldsText()}.`)).toBeTruthy();
     expect(document.body.textContent).not.toContain("Geteilt:");
     expect(document.body.textContent).not.toMatch(/Wertung|Vergleich(?! unbekannt)/);
@@ -336,7 +336,7 @@ describe("US-SOZ-07 a friend's shared collection", () => {
   it("US-QS-32 F-0265 a long display name stays in the line and wraps with it; the line is no heading and the title names the friend once", async () => {
     const name = "Maximiliane-Friederike von Hohenzollern";
     show({ friend: { name }, cards: [card()] });
-    await screen.findByRole("list", { name: `Sammlung von ${name}` });
+    await screen.findByRole("grid", { name: `Sammlung von ${name}` });
     const line = screen.getByText(`${name} teilt ${sharedFieldsText()}.`);
     expect(line.tagName).toBe("P");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(collectionTitle(name));
@@ -344,7 +344,7 @@ describe("US-SOZ-07 a friend's shared collection", () => {
 
   it("US-SOZ-07 facts only: no rank, no score, no comparison between friends; the way back is offered", async () => {
     show({ friend: { name: null }, cards: CARDS });
-    await screen.findByRole("list", { name: "Sammlung von Name unbekannt" });
+    await screen.findByRole("grid", { name: "Sammlung von Name unbekannt" });
     // One line naming the friend and only what the friend shares (US-QS-32, F-0265); no rank, no comparison.
     expect(screen.getByText(`Name unbekannt teilt ${sharedFieldsText()}.`)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Zurück zu Freunde" }).getAttribute("href")).toBe(
@@ -407,11 +407,11 @@ describe("US-SOZ-07 a friend's shared collection", () => {
         },
       ],
     });
-    const list = await screen.findByRole("list", { name: "Geräte von Anna" });
+    const list = await screen.findByRole("grid", { name: "Geräte von Anna" });
     expect(fetchFn.mock.calls.some(([u]) => String(u) === "http://api/equipment/friends/f1")).toBe(
       true,
     );
-    const [lamp, timer] = within(list).getAllByRole("listitem");
+    const [lamp, timer] = within(list).getAllByRole("row");
     expect(lamp?.textContent).toContain("Lampe Alpha");
     expect(lamp?.textContent).toContain("GL-9");
     expect(lamp?.textContent).toMatch(/bis 15\.000\u00a0lx/);
@@ -435,13 +435,15 @@ describe("US-SOZ-07 a friend's shared collection", () => {
         },
       ],
     });
-    const list = await screen.findByRole("list", { name: "Geräte von Anna" });
-    const [lamp] = within(list).getAllByRole("listitem");
+    const list = await screen.findByRole("grid", { name: "Geräte von Anna" });
+    const [lamp] = within(list).getAllByRole("row");
     expect(lamp?.textContent).toContain("bis 5.000\u00a0lx");
     const facts = lamp?.querySelector("dl");
     expect(facts?.className.split(" ")).toContain("grid-cols-1");
     expect(facts?.className).toContain("@min-[12rem]:grid-cols-[auto_minmax(0,1fr)]");
-    expect(lamp?.firstElementChild?.className.split(" ")).toContain("@container");
+    expect(lamp?.firstElementChild?.firstElementChild?.className.split(" ")).toContain(
+      "@container",
+    );
   });
 
   it("US-EQU-12 a friend who shares no device says what to do next (P-09)", async () => {
@@ -461,7 +463,7 @@ describe("US-SOZ-07 a friend's shared collection", () => {
 
   it("US-QS-20 · US-QS-32 the devices open from the link 'Geräte' to their own page, not stacked below the cards", async () => {
     show({ friend: { name: "Anna" }, cards: CARDS });
-    await screen.findByRole("list", { name: "Sammlung von Anna" });
+    await screen.findByRole("grid", { name: "Sammlung von Anna" });
     expect(screen.queryByText(/Anna teilt keine Geräte\./)).toBeNull();
     expect(screen.getByRole("link", { name: "Geräte" }).getAttribute("href")).toBe(
       "/friends/f1/devices",
@@ -479,7 +481,7 @@ describe("US-QS-14 · US-QS-15 a friend's collection is a sub-page with one page
     expect(screen.getByRole("link", { name: "Zurück zu Freunde" }).getAttribute("href")).toBe(
       "/friends",
     );
-    await screen.findByRole("list", { name: "Sammlung von Anna" });
+    await screen.findByRole("grid", { name: "Sammlung von Anna" });
     expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual([
       "Annas Sammlung",
     ]);
@@ -576,7 +578,7 @@ describe("US-QS-32 · SG-SHEET-05 ending a friendship is in the menu of the frie
   it("US-QS-32 the top bar's 'Mehr' holds 'Freundschaft beenden' as a red menu action, and the body has no end button", async () => {
     endServer();
     showAt();
-    await screen.findByRole("list", { name: "Sammlung von Anna" });
+    await screen.findByRole("grid", { name: "Sammlung von Anna" });
     expect(screen.queryByRole("button", { name: /Freundschaft beenden/ })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Mehr" }));
     const item = screen.getByRole("menuitem", { name: "Freundschaft beenden" });
@@ -586,7 +588,7 @@ describe("US-QS-32 · SG-SHEET-05 ending a friendship is in the menu of the frie
   it("US-QS-32 · SG-SHEET-05 the menu opens an alert first: two verb buttons, 'Abbrechen' focused first, and 'Abbrechen' ends nothing (US-SOZ-03, P-10)", async () => {
     const { calls } = endServer();
     showAt();
-    await screen.findByRole("list", { name: "Sammlung von Anna" });
+    await screen.findByRole("grid", { name: "Sammlung von Anna" });
     await userEvent.click(screen.getByRole("button", { name: "Mehr" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Freundschaft beenden" }));
     const alert = await screen.findByRole("dialog", { name: "Freundschaft mit Anna beenden?" });
@@ -601,7 +603,7 @@ describe("US-QS-32 · SG-SHEET-05 ending a friendship is in the menu of the frie
   it("US-QS-32 the verb 'Freundschaft beenden' ends the friendship and the friends page says so (US-SOZ-03, P-10)", async () => {
     const { calls } = endServer();
     showAt();
-    await screen.findByRole("list", { name: "Sammlung von Anna" });
+    await screen.findByRole("grid", { name: "Sammlung von Anna" });
     await userEvent.click(screen.getByRole("button", { name: "Mehr" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Freundschaft beenden" }));
     await userEvent.click(await screen.findByRole("button", { name: "Freundschaft beenden" }));
@@ -618,7 +620,7 @@ describe("US-QS-32 · SG-SHEET-05 ending a friendship is in the menu of the frie
   it("US-QS-32 a refused end keeps the alert on screen with its error and does not leave the page (P-10)", async () => {
     endServer(404);
     showAt();
-    await screen.findByRole("list", { name: "Sammlung von Anna" });
+    await screen.findByRole("grid", { name: "Sammlung von Anna" });
     await userEvent.click(screen.getByRole("button", { name: "Mehr" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Freundschaft beenden" }));
     await userEvent.click(await screen.findByRole("button", { name: "Freundschaft beenden" }));
@@ -631,7 +633,7 @@ describe("US-QS-32 · SG-SHEET-05 ending a friendship is in the menu of the frie
   it("US-QS-32 Abbrechen returns the focus to the 'Mehr' trigger, not to the menu item that unmounted (WCAG 2.4.3)", async () => {
     endServer();
     showAt();
-    await screen.findByRole("list", { name: "Sammlung von Anna" });
+    await screen.findByRole("grid", { name: "Sammlung von Anna" });
     const more = screen.getByRole("button", { name: "Mehr" });
     await userEvent.click(more);
     await userEvent.click(screen.getByRole("menuitem", { name: "Freundschaft beenden" }));
@@ -640,7 +642,7 @@ describe("US-QS-32 · SG-SHEET-05 ending a friendship is in the menu of the frie
   });
 
   const openAlert = async () => {
-    await screen.findByRole("list", { name: "Sammlung von Anna" });
+    await screen.findByRole("grid", { name: "Sammlung von Anna" });
     await userEvent.click(screen.getByRole("button", { name: "Mehr" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Freundschaft beenden" }));
     return screen.findByRole("dialog", { name: "Freundschaft mit Anna beenden?" });
@@ -705,7 +707,7 @@ describe("US-QS-32 · SG-SHEET-05 ending a friendship is in the menu of the frie
   it("US-SOZ-03 US-QS-32 F-0261 the swaps are read when the alert opens, not with the page", async () => {
     const { calls } = endServer();
     showAt();
-    await screen.findByRole("list", { name: "Sammlung von Anna" });
+    await screen.findByRole("grid", { name: "Sammlung von Anna" });
     expect(calls.some((c) => c.path === "/swaps")).toBe(false);
   });
 
@@ -726,7 +728,7 @@ describe("US-QS-32 · SG-SHEET-05 ending a friendship is in the menu of the frie
     const { calls } = endServer();
     const online = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
     showAt({ announcer: true });
-    await screen.findByRole("list", { name: "Sammlung von Anna" });
+    await screen.findByRole("grid", { name: "Sammlung von Anna" });
     await userEvent.click(screen.getByRole("button", { name: "Mehr" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Freundschaft beenden" }));
     await userEvent.click(await screen.findByRole("button", { name: "Freundschaft beenden" }));
@@ -747,7 +749,7 @@ describe("US-QS-32 · SG-SHEET-05 ending a friendship is in the menu of the frie
   it("US-QS-32 a friendship that has ended drops the friend's cached collection, devices and open swaps, so none of it shows again (P-05)", async () => {
     endServer();
     const { client } = showAt();
-    await screen.findByRole("list", { name: "Sammlung von Anna" });
+    await screen.findByRole("grid", { name: "Sammlung von Anna" });
     client.setQueryData(["social", "friend-equipment", "f1"], NO_DEVICES);
     client.setQueryData(["social", "friend-open-swaps", "f1"], ["Echte Aloe"]);
     await userEvent.click(screen.getByRole("button", { name: "Mehr" }));
@@ -765,7 +767,7 @@ describe("US-QS-32 · SG-SHEET-05 ending a friendship is in the menu of the frie
 describe("US-QS-32 · SG-BTN-01 the buttons of a friend's collection are tinted or plain, none has a border", () => {
   it("US-QS-32 · SG-BTN-02 each row's 'Wunsch erfassen' is tinted, never filled, and 'Geräte' in the bar is plain", async () => {
     show({ friend: { name: "Anna" }, cards: CARDS });
-    await screen.findByRole("list", { name: "Sammlung von Anna" });
+    await screen.findByRole("grid", { name: "Sammlung von Anna" });
     const wish = screen.getByRole("button", { name: "Wunsch erfassen: Aloe vera" });
     expect(isTinted(wish)).toBe(true);
     expect(hasOwnBorder(wish)).toBe(false);
@@ -777,7 +779,7 @@ describe("US-QS-32 · SG-BTN-01 the buttons of a friend's collection are tinted 
 
   it("US-QS-32 · SG-BTN-03 the alert to end a friendship has a red plain verb and a filled 'Abbrechen' (SG-SHEET-05)", async () => {
     show({ friend: { name: "Anna" }, cards: CARDS });
-    await screen.findByRole("list", { name: "Sammlung von Anna" });
+    await screen.findByRole("grid", { name: "Sammlung von Anna" });
     await userEvent.click(screen.getByRole("button", { name: "Mehr" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Freundschaft beenden" }));
     const verb = await screen.findByRole("button", { name: "Freundschaft beenden" });

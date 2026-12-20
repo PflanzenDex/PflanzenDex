@@ -93,7 +93,7 @@ async function boxOf(locator: Locator): Promise<Box> {
  */
 async function expectRowsApart(page: Page, size: string): Promise<number> {
   // The rows are the entries; the end marker "Das waren alle n" is the last item of the last list but no row.
-  const rows = page.getByRole("list", { name: LIST }).locator("li:not([data-list-end])");
+  const rows = page.getByRole("grid", { name: LIST }).locator("li:not([data-list-end])");
   const count = await rows.count();
   expect(count, `${size}: the layer shows every row, ${ROWS} of them`).toBe(ROWS);
   let previousBottom = Number.NEGATIVE_INFINITY;
@@ -112,7 +112,7 @@ async function expectRowsApart(page: Page, size: string): Promise<number> {
     ).toBeGreaterThanOrEqual(previousBottom - 0.5);
     previousBottom = box.bottom;
   }
-  const sections = page.getByRole("region").filter({ has: page.getByRole("list", { name: LIST }) });
+  const sections = page.getByRole("region").filter({ has: page.getByRole("grid", { name: LIST }) });
   for (let i = 0; i < (await sections.count()); i++) {
     const section = sections.nth(i);
     const heading = await boxOf(section.getByRole("heading", { level: 2 }));

@@ -144,8 +144,9 @@ function zoneNeed(zone: LightZone, plants: number, wishes: number): Need {
 /**
  * "Missing / Rebuy" (US-EQU-07), purely derived on every request from the keeper's own data (P-01, NFR-04): a consumable
  * that is low or empty, a zone 2 to 4 with specimens but no active lamp, a wish whose target zone has no active lamp and
- * a broken device without replacement. Every item names reason, source and next action (P-09) and says nothing about
- * urgency or price (P-08). No recommendation arises here (stage 2).
+ * a broken device without replacement. A zone marked as daylight (US-LIC-06) raises none of the zone and wish items. Every
+ * item names reason, source and next action (P-09) and says nothing about urgency or price (P-08). No recommendation
+ * arises here (stage 2).
  */
 export async function equipmentNeeds(deps: NeedsDependencies, userId: string): Promise<Need[]> {
   const [items, zoneView, zones, wishes] = await Promise.all([
@@ -174,6 +175,8 @@ export async function equipmentNeeds(deps: NeedsDependencies, userId: string): P
     ),
   );
   const zoneNeeds = zones.flatMap((z): Need[] => {
+    // A daylight zone needs no lamp, with or without one, so it raises no need (US-LIC-06, Q-103).
+    if (z.daylight) return [];
     const plants = plantsOf.get(z.id) ?? 0;
     const wishCount = wished.get(z.id) ?? 0;
     return plants > 0 || wishCount > 0 ? [zoneNeed(z, plants, wishCount)] : [];

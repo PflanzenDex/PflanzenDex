@@ -5,6 +5,7 @@ import { IMPORT_ERROR_TEXTS, REVIEW_ERROR_TEXTS } from "./error-texts/catalog";
 import { ACCOUNT_ERROR_TEXTS } from "./error-texts/account";
 import { DEMO_ERROR_TEXTS } from "./error-texts/demo";
 import { CARE_ERROR_TEXTS } from "./error-texts/care";
+import { SWAP_ERROR_TEXTS } from "./error-texts/swap";
 export const ERROR_TEXTS = {
   "input.invalid": "Die Eingabe ist ungültig. Bitte prüfe die markierten Felder.",
   "idempotency.key_missing": "Der Wiederholungsschutz-Schlüssel fehlt.",
@@ -90,22 +91,6 @@ export const ERROR_TEXTS = {
     "Für diese Pflanze gibt es schon ein offenes Angebot. Ziehe es zurück, bevor du ein neues erstellst.",
   "offer.treatment_open":
     "Für diese Pflanze läuft noch eine Behandlung. Bestätige ausdrücklich, dass du sie trotzdem anbieten willst.",
-  "swap.not_found": "Diese Anfrage gibt es nicht. Lade die Liste neu.",
-  "swap.not_allowed":
-    "Diese Antwort ist hier nicht möglich. Die Anfrage kann nur die andere Seite so beantworten.",
-  "swap.wrong_state":
-    "Die Anfrage ist schon beantwortet und kann so nicht mehr geändert werden. Lade die Liste neu.",
-  "swap.friendship_ended":
-    "Ihr seid nicht mehr befreundet. Die Anfrage wurde abgebrochen; es wurde nichts übergeben.",
-  "swap.own_offer": "Das ist dein eigenes Angebot. Du kannst es nicht selbst anfragen.",
-  "swap.undo_window_closed":
-    "Diese Anfrage ist schon bei deinem Freund angekommen und lässt sich nicht mehr zurücknehmen. Es wurde nichts geändert.",
-  "swap.already_requested":
-    "Du hast dieses Angebot schon angefragt. Warte auf die Antwort; es wurde nichts doppelt gesendet.",
-  "swap.counter_not_allowed":
-    "Zu einem Geschenk gibt es kein Gegenangebot. Frage ohne Gegenangebot an; es wurde nichts gesendet.",
-  "swap.counter_not_shared":
-    "Dein Gegenangebot muss für Freunde freigegeben sein. Gib die Pflanze frei oder wähle eine andere; es wurde nichts gesendet.",
   "offer.not_found": "Dieses Angebot gibt es nicht. Lade die Liste neu.",
   "offer.not_active":
     "Dieses Angebot ist schon übergeben und kann nicht mehr zurückgezogen werden. Es wurde nichts geändert.",
@@ -123,6 +108,7 @@ export const ERROR_TEXTS = {
   ...ONBOARDING_ERROR_TEXTS,
   ...WUN_ERROR_TEXTS,
   ...REVIEW_ERROR_TEXTS,
+  ...SWAP_ERROR_TEXTS,
   ...IMPORT_ERROR_TEXTS,
   "pokedex.not_caught":
     "Diese Art hast du noch nicht gefangen und kann deshalb nicht als gesehen vermerkt werden. Lade den Pokédex neu; es wurde nichts geändert.",

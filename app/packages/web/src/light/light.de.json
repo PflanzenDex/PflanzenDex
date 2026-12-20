@@ -87,6 +87,8 @@
   "zone.ppfd": "PPFD",
   "zone.ppfdUnit": "µmol/m²/s",
   "zone.ppfdHelp": "PPFD ist die Lichtstärke, die Lampen für Pflanzen angeben. Du kannst sie leer lassen.",
+  "zone.daylight": "Tageslicht reicht",
+  "zone.daylightHelp": "Diese Zone braucht keine Lampe.",
   "zone.save": "Sichern",
   "zone.createLabel": "Lichtzone anlegen",
   "zone.editLabel": "{name} ändern",

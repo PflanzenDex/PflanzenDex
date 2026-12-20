@@ -2,22 +2,9 @@ import type { OfferDependencies, OfferHealth, OfferMode, OfferType } from "../of
 import type { OwnSpeciesNames } from "../../social";
 import { ANSWER_ACCEPT, ANSWER_DECLINE } from "../../kernel";
 
-/** An open offer of a friend as the database releases it (US-SOZ-09): only what the exchange list needs. */
-export interface FriendOffer {
-  readonly ownerId: string;
-  /** The name as the caller stored it for the friend; `null` = none (P-08). */
-  readonly ownerName: string | null;
-  readonly offerId: string;
-  readonly specimenId: string;
-  readonly type: OfferType;
-  readonly mode: OfferMode;
-  readonly wish: string | null;
-  readonly note: string | null;
-  /** UTC instant (ISO 8601). */
-  readonly offeredAt: string;
-  /** The giver shares the photos of this specimen (the photo itself follows with its own story). */
-  readonly photosShared: boolean;
-}
+import type { FriendOffer } from "./friend-offer";
+
+export type { FriendOffer };
 
 export type SwapStatus =
   "requested" | "accepted" | "handed_over" | "declined" | "canceled" | "withdrawn";
@@ -87,7 +74,13 @@ export const SWAP_ACTION_DECLINE = ANSWER_DECLINE;
 export const SWAP_ACTION_CANCEL = SWAP_ACTIONS[3];
 
 export type SwapAnswerOutcome =
-  "ok" | "not_found" | "not_allowed" | "wrong_state" | "offer_not_open" | "friendship_ended";
+  | "ok"
+  | "not_found"
+  | "not_allowed"
+  | "wrong_state"
+  | "offer_not_open"
+  | "friendship_ended"
+  | "not_visible_yet";
 
 export type RequestOutcome =
   | "requested"

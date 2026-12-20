@@ -105,7 +105,7 @@ test.describe("US-QS-08 keyboard-only everyday flows: light and measuring", () =
     test.setTimeout(120_000);
     await signInByKeyboard(page, account);
     await specimenByKeyboard(page, "Echeveria elegans");
-    await press(page, page.getByRole("list", { name: "Pflanzen" }).getByRole("link").first());
+    await press(page, page.getByRole("grid", { name: "Pflanzen" }).getByRole("link").first());
     await press(page, page.getByRole("button", { name: /^Messen: / }));
     await expect(page.getByRole("dialog", { name: "Messen" })).toBeVisible();
     const form = page.getByRole("form", { name: "Messung erfassen" });
@@ -118,8 +118,8 @@ test.describe("US-QS-08 keyboard-only everyday flows: light and measuring", () =
     await press(page, page.getByRole("link", { name: "Verlauf ansehen" }));
     await expect(
       page
-        .getByRole("list", { name: "Messungen und Fotos" })
-        .getByRole("listitem")
+        .getByRole("grid", { name: "Messungen und Fotos" })
+        .getByRole("row")
         .filter({ hasText: /^12,5\scm · / }),
     ).toBeVisible();
   });

@@ -72,7 +72,13 @@ export interface SwapChange {
 
 export type SwapAction = "accept" | "decline" | "propose" | "cancel" | "withdraw";
 export type AnswerOutcome =
-  "ok" | "not_found" | "not_allowed" | "wrong_state" | "offer_not_open" | "friendship_ended";
+  | "ok"
+  | "not_found"
+  | "not_allowed"
+  | "wrong_state"
+  | "offer_not_open"
+  | "friendship_ended"
+  | "not_visible_yet";
 export interface AnswerResult {
   readonly outcome: AnswerOutcome;
   readonly status: SwapRow["status"] | null;

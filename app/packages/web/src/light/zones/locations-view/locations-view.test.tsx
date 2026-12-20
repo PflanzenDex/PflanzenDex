@@ -28,13 +28,20 @@ describe("US-LIC-05 location form (US-QS-32 · F-0186)", () => {
   });
 });
 
-const zone = { id: "z1", name: "Zone 2", luxCeiling: 15000, ppfd: 300, sortOrder: 2 };
+const zone = {
+  id: "z1",
+  name: "Zone 2",
+  luxCeiling: 15000,
+  ppfd: 300,
+  sortOrder: 2,
+  daylight: false,
+};
 /** The four standard zones as an account has them: the first is the cutting light, 2 to 4 are for adult plants. */
 const zones = [
-  { id: "a", name: "Zone 1", luxCeiling: 3000, ppfd: 60, sortOrder: 1 },
-  { id: "b", name: "Zone 2", luxCeiling: 15000, ppfd: 300, sortOrder: 2 },
-  { id: "c", name: "Zone 3", luxCeiling: 30000, ppfd: 600, sortOrder: 3 },
-  { id: "d", name: "Zone 4", luxCeiling: 60000, ppfd: 1200, sortOrder: 4 },
+  { id: "a", name: "Zone 1", luxCeiling: 3000, ppfd: 60, sortOrder: 1, daylight: false },
+  { id: "b", name: "Zone 2", luxCeiling: 15000, ppfd: 300, sortOrder: 2, daylight: false },
+  { id: "c", name: "Zone 3", luxCeiling: 30000, ppfd: 600, sortOrder: 3, daylight: false },
+  { id: "d", name: "Zone 4", luxCeiling: 60000, ppfd: 1200, sortOrder: 4, daylight: false },
 ];
 
 describe("US-LIC-05 · issue 1953 the light zone of a location", () => {

@@ -84,7 +84,7 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
     fakeServer({ open: [wish({ priceEur: null, productId: null })], bought: [], discarded: [] });
     view();
     expect(await screen.findByText(/1 offener Geräte-Wunsch, getrennt/)).toBeTruthy();
-    const list = screen.getByRole("list", { name: "Offene Geräte-Wünsche" });
+    const list = screen.getByRole("grid", { name: "Offene Geräte-Wünsche" });
     expect(plain(list.textContent)).toContain("Produkt-ID unbekannt");
     expect(plain(list.textContent)).toContain("Preis unbekannt");
   });
@@ -93,8 +93,8 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
     setViewportWidth(360);
     fakeServer({ open: [wish({ priceEur: null, productId: null })], bought: [], discarded: [] });
     view();
-    const list = await screen.findByRole("list", { name: "Offene Geräte-Wünsche" });
-    expectWholeParts(within(list).getByRole("listitem"), [
+    const list = await screen.findByRole("grid", { name: "Offene Geräte-Wünsche" });
+    expectWholeParts(within(list).getByRole("row"), [
       "Lampe ·",
       "Produkt-ID unbekannt ·",
       "Preis unbekannt",
@@ -200,7 +200,7 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
       discarded: [],
     });
     view();
-    const list = await screen.findByRole("list", { name: "Offene Geräte-Wünsche" });
+    const list = await screen.findByRole("grid", { name: "Offene Geräte-Wünsche" });
     expect(
       within(list)
         .getAllByRole("button")
@@ -253,7 +253,7 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
     });
     view();
     const user = userEvent.setup();
-    const open = await screen.findByRole("list", { name: "Offene Geräte-Wünsche" });
+    const open = await screen.findByRole("grid", { name: "Offene Geräte-Wünsche" });
     // US-QS-15: the list is the scroll content of the layer, it does not page by a free height.
     expect(open.hasAttribute("data-page-fit")).toBe(false);
     const segment = screen.getByRole("group", { name: "Geräte-Wünsche nach Stand" });
@@ -263,7 +263,7 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
         .getAttribute("aria-pressed"),
     ).toBe("true");
     await user.click(within(segment).getByRole("button", { name: /Gekauft \(1\)/ }));
-    const bought = screen.getByRole("list", { name: "Gekaufte Geräte-Wünsche" });
+    const bought = screen.getByRole("grid", { name: "Gekaufte Geräte-Wünsche" });
     expect(within(bought).getByText("Heizmatte")).toBeTruthy();
     // A bought wish offers no buy or discard again.
     expect(within(bought).queryByRole("button")).toBeNull();
@@ -274,7 +274,7 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
   it("US-EQU-08 · issue 1154 the layer does not repeat its title as a visible heading", async () => {
     fakeServer({ open: [wish()], bought: [], discarded: [] });
     view();
-    await screen.findByRole("list", { name: "Offene Geräte-Wünsche" });
+    await screen.findByRole("grid", { name: "Offene Geräte-Wünsche" });
     // The layer's own title is the visible one; the section heading is for screen readers only.
     const heading = document.getElementById("equipment-wishes-title") as HTMLElement;
     expect(heading.className).toContain("sr-only");

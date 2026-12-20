@@ -58,39 +58,38 @@ function listOf(canvas: HTMLElement): HTMLElement {
   return list;
 }
 
-/**
- * The box that scrolls: the marked region around the list (DS-61). The list itself is no scroll box any more, the page or the
- * region scrolls it (US-QS-32), so the overflow and the end are measured on the region.
- */
+/** The box that scrolls: the marked region around the list (DS-61); the list itself is no scroll box (US-QS-32). */
 function scrollerOf(list: HTMLElement): HTMLElement {
   return list.closest<HTMLElement>("[data-scroll-region]") ?? list;
 }
 
 const marker = (list: HTMLElement) => /Das waren alle/.test(list.textContent ?? "");
 
-// A part is on its way (the default story): a spinner without visible text; a screen reader hears "Weitere werden geladen …", and the row
-// takes no focus (SG-LIST-01). Reduced motion stops the spinner (the conformance run emulates it).
+// A part is on its way: a spinner without visible text; a screen reader hears "Weitere werden geladen …" from a status
+// beside the grid, and the loader row is no grid row and takes no focus (SG-LIST-01, US-QS-08).
 export const Loading: Story = {
   args: { paging: paging({ loading: true }) },
   play: async ({ canvasElement }) => {
+    const find = (css: string) => canvasElement.querySelector<HTMLElement>(css);
     await waitUntil(
-      () => canvasElement.querySelector('[role="status"]') !== null,
-      "the loader row shows",
+      () => find('[role="status"]') !== null && find("[data-list-end] svg") !== null,
+      "the loader shows",
       3000,
     );
-    const status = canvasElement.querySelector<HTMLElement>('[role="status"]');
-    const row = status?.closest("li");
-    if (!status || !row) throw new Error("play: the loader row is missing");
+    const status = find('[role="status"]');
+    const row = find("[data-list-end] svg")?.closest("li");
+    if (!status || !row) throw new Error("play: the loader is missing");
     if (status.textContent !== "Weitere werden geladen …")
-      throw new Error(`play: the loader row says "${status.textContent}"`);
-    if (row.querySelector("a, button, input, select, textarea, [tabindex]"))
-      throw new Error("play: the loader row has a focusable part");
+      throw new Error(`play: the loader says "${status.textContent}"`);
+    // The grid has rows only: the status stands outside it, the picture row is hidden and holds no control.
+    if (listOf(canvasElement).contains(status) || row.hasAttribute("role"))
+      throw new Error("play: the status or the loader row stands in the grid as a row");
+    if (row.getAttribute("aria-hidden") !== "true" || row.querySelector("a, button, [tabindex]"))
+      throw new Error("play: the loader row is not hidden or has a focusable part");
     if (!hasLayout(row)) return;
-    const text = status.querySelector<HTMLElement>(".sr-only")?.getBoundingClientRect();
-    if (!text || text.width > 1 || text.height > 1)
-      throw new Error("play: the loader row shows text to the eye");
-    if (!row.querySelector("svg")?.getClientRects().length)
-      throw new Error("play: the loader row shows no spinner");
+    const text = status.getBoundingClientRect();
+    if (text.width > 1 || text.height > 1 || !row.querySelector("svg")?.getClientRects().length)
+      throw new Error("play: the loader shows text to the eye or no spinner");
   },
 };
 

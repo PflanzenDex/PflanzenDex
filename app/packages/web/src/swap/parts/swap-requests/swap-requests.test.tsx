@@ -70,7 +70,7 @@ describe("US-SOZ-10 the requests that wait (Anfragen)", () => {
       sent: [side({ swapId: "s2", role: "recipient", otherName: "Anna" })],
     });
     show();
-    const list = await screen.findByRole("list", { name: "Anfragen" });
+    const list = await screen.findByRole("grid", { name: "Anfragen" });
     const rows = rowsOf(list);
     expect(rows).toHaveLength(2);
     for (const row of rows) expect(rowShape(row)).toEqual(FLAT_ROW);
@@ -83,7 +83,7 @@ describe("US-SOZ-10 the requests that wait (Anfragen)", () => {
   it("US-QS-32 · #2050 a row opens the page of its request", async () => {
     server({ received: [side()], sent: [side({ swapId: "s2", role: "recipient" })] });
     show();
-    const list = await screen.findByRole("list", { name: "Anfragen" });
+    const list = await screen.findByRole("grid", { name: "Anfragen" });
     expect(
       within(list)
         .getAllByRole("link")
@@ -97,7 +97,7 @@ describe("US-SOZ-10 the requests that wait (Anfragen)", () => {
       sent: [side({ swapId: "s2", role: "recipient" })],
     });
     show();
-    await screen.findByRole("list", { name: "Anfragen" });
+    await screen.findByRole("grid", { name: "Anfragen" });
     expect(screen.queryAllByRole("button")).toEqual([]);
   });
 
@@ -112,7 +112,7 @@ describe("US-SOZ-10 the requests that wait (Anfragen)", () => {
       sent: [side({ swapId: "e", role: "recipient", status: "withdrawn" })],
     });
     show();
-    const list = await screen.findByRole("list", { name: "Anfragen" });
+    const list = await screen.findByRole("grid", { name: "Anfragen" });
     expect(
       within(list)
         .getAllByRole("link")
@@ -147,7 +147,7 @@ describe("US-SOZ-10 the requests that wait (Anfragen)", () => {
       sent: [side({ swapId: "asked", role: "recipient" })],
     });
     show();
-    const list = await screen.findByRole("list", { name: "Anfragen" });
+    const list = await screen.findByRole("grid", { name: "Anfragen" });
     const [mine, theirs] = rowsOf(list) as HTMLElement[];
     const badge = (row: HTMLElement) => within(row).getByText("Angefragt").className.split(/\s+/);
     expect(badge(mine as HTMLElement)).toContain("bg-secondary");
@@ -164,7 +164,7 @@ describe("US-SOZ-10 the requests that wait (Anfragen)", () => {
       ],
     });
     show();
-    const list = await screen.findByRole("list", { name: "Anfragen" });
+    const list = await screen.findByRole("grid", { name: "Anfragen" });
     const row = rowsOf(list)[0] as HTMLElement;
     expect(row.className).toMatch(/min-w-0|overflow-hidden/);
     expect(row.querySelector("[data-row-name]")?.className).toMatch(/break-words|\[overflow-wrap/);

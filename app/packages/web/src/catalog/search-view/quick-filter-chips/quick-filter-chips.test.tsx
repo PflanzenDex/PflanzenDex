@@ -59,7 +59,7 @@ function search(quick: Quick, at = "/discover?view=catalog", hits: readonly Spec
 const chip = (name: string) => screen.getByRole("button", { name });
 const pressed = (name: string) => chip(name).getAttribute("aria-pressed");
 const shown = () =>
-  within(screen.getByRole("list", { name: "Treffer" }))
+  within(screen.getByRole("grid", { name: "Treffer" }))
     .getAllByRole("button")
     .map((b) => /Species (\w)/.exec(b.textContent ?? "")?.[1]);
 

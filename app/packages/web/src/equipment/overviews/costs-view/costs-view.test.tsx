@@ -30,8 +30,8 @@ describe("US-EQU-09 cost view", () => {
     expect(section.textContent).toContain("62,40 €");
     expect(section.textContent).toContain("Summe über 2 von 3 Geräten");
     expect(section.textContent).toContain("Bei 1 Gerät ist der Preis unbekannt.");
-    const lamp = within(screen.getByRole("list", { name: "Kosten je Art" })).getAllByRole(
-      "listitem",
+    const lamp = within(screen.getByRole("grid", { name: "Kosten je Art" })).getAllByRole(
+      "row",
     )[0] as HTMLElement;
     expect(lamp.textContent).toContain("49,90 €");
     expect(lamp.textContent).toContain("Preis bekannt bei 1 von 2");
@@ -39,7 +39,7 @@ describe("US-EQU-09 cost view", () => {
 
   it("US-EQU-09 · US-QS-15 · issue 1182 the types page by the free height of the layer", () => {
     render(<CostsView items={[item("Lamp", 49.9), item("Timer", 12.5)]} />);
-    expect(screen.getByRole("list", { name: "Kosten je Art" }).hasAttribute("data-page-fit")).toBe(
+    expect(screen.getByRole("grid", { name: "Kosten je Art" }).hasAttribute("data-page-fit")).toBe(
       false,
     );
   });
