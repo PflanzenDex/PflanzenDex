@@ -110,6 +110,35 @@ Rule: "Blatt entfernen" removes the leaf at once, asks no question and offers th
 
 Decision (owner, 2026-11-06): the leaves sit behind a switch "Messungen | Blätter" in "Verlauf" of the plant layer. One list is shown at a time, and the address keeps the choice. With the keeper switch off, the switch is not shown.
 
+### US-WAC-08 · Correct and delete a measurement · ⬜ new
+
+As a **plant keeper** I want to correct or delete a saved measurement, so that a typing slip does not distort the growth of my plant.
+
+Decisions (owner, 2026-12-14, issues 2460 and 2461): the keeper corrects the value and the date of a saved measurement. Quality, note and photo stay unchanged by the correction; the photo has its own operation (`measurement.photo`, US-WAC-06). A deleted measurement comes back with "Rückgängig" (P-10, SG-FEED-03). Measuring is core, so no keeper switch applies (P-12).
+
+Acceptance criteria (operations):
+
+- Given a saved measurement, when the keeper sends a new value and a new date to `measurement.correct`, then the operation changes value and date of that measurement. It validates them exactly as `measurement.record` does (US-WAC-01): the value is a finite number from 0 to 10000 in steps of 0.5, and the date is a real calendar day, not after today in the keeper's time zone (both bounds are assumptions, as in US-WAC-01). An emptied date is refused with `input.invalid`.
+- Given a corrected date falls on a day with another measurement of the same specimen, when the keeper saves, then the operation accepts it, because `measurement.record` allows more than one measurement on a day (FR-WAC-07). The two measurements of that day yield no rate (Δ days = 0, US-WAC-03).
+- Given a correction, then quality, note, photo and `Assessed_By` of the measurement stay unchanged, and the measurement keeps its id.
+- Given invalid input, when the keeper saves, then `measurement.correct` writes nothing and answers with a stable code `<domain>.<reason>` (`input.invalid` on the field; FR-QG-11, P-03).
+- Given a measurement of another account, or an unknown one, when `measurement.correct` or `measurement.delete` receives its id, then the answer is `measurement.not_found` and nothing changes (P-04).
+- Given a saved measurement, when the keeper sends it to `measurement.delete`, then the operation removes it and returns a snapshot of the removed row: id, specimen, date, value, quality, note, photo and `Assessed_By`.
+- Given that snapshot, when the keeper sends it to `measurement.restore`, then the operation writes the same row again: the same id and the same values, the photo included. Assumption (lead, owner absent, to be confirmed by the owner): the photo object stays in the storage while the measurement is deleted, so a restore loses nothing. When the photo object goes away for good is an open question (see the note below).
+- Given a restore of a measurement whose id exists already, or whose specimen is foreign or unknown, when it is sent, then it writes nothing and answers with a stable code (P-03, P-04).
+- Given the same `Idempotency-Key` comes back with the same body, when `measurement.correct`, `measurement.delete` or `measurement.restore` receives it, then the operation writes once (US-QS-03).
+- Given a corrected, deleted or restored measurement, when the plant is read next, then the growth, the trend, the etiolation signal, the growth moment and the personal record come from the changed series. They use the one derivation `growthRate` (US-WAC-03, US-ACH-05); nothing stores a derived value.
+
+Acceptance criteria (web):
+
+- Given the page "Verlauf" of a plant, when the keeper taps a measurement row or a point of the growth chart, then a sheet opens with "Bearbeiten" and "Löschen" for that measurement.
+- Given that sheet, when the keeper chooses "Bearbeiten", then a form opens with the value and the date of the measurement, filled in. Saving the form sends `measurement.correct`; a refusal shows the German text of its code and keeps the input (P-10).
+- Given that sheet, when the keeper chooses "Löschen", then the measurement is deleted at once, without a question (SG-SHEET-06). For 8 s (`UNDO_MS`, starting value and assumption) its row turns in place into "Gelöscht · Rückgängig", the same pattern as "Gegossen heute · Rückgängig" (SG-FEED-03).
+- Given that undo row, when the keeper chooses "Rückgängig", then the web sends the snapshot of the delete to `measurement.restore`, and the row comes back with its values and its photo. A refused undo shows the German text of its code in place (P-10).
+- Given the web shows a text of this story, then the text comes from the message tables only.
+
+Open question (lead recommendation): the photo object of a deleted measurement stays in the storage while the undo is possible. Recommendation: a background job removes the object of a measurement that stays deleted after the undo window. Until the owner decides, the object stays, so no photo is lost (P-10).
+
 ## Data model
 
 ### DM-WAC-01 Measurement
