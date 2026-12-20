@@ -50,6 +50,21 @@ export function pageHeightOf(page: Page): Promise<number> {
   return page.evaluate(() => (document.scrollingElement ?? document.documentElement).scrollHeight);
 }
 
+/**
+ * The height of the content that holds an element, in CSS pixels: the scroll height of its nearest ancestor that scrolls by its own
+ * style (the body of a sheet), or of the document when none does. A layer lies over a page that may change under it (a note that a
+ * save adds to the card behind the sheet), so what a keeper sees move in a layer is the content of that layer, not the page.
+ */
+export function contentHeightOf(inside: Locator): Promise<number> {
+  return inside.first().evaluate((element) => {
+    for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+      const { overflowY } = getComputedStyle(parent);
+      if (overflowY === "auto" || overflowY === "scroll") return parent.scrollHeight;
+    }
+    return (document.scrollingElement ?? document.documentElement).scrollHeight;
+  });
+}
+
 /** The root font size in px, read from the page: 16 at 100 %, 32 at 200 % (the text size of the cell). */
 export function rootFontOf(page: Page): Promise<number> {
   return page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));

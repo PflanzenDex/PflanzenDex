@@ -130,3 +130,58 @@ describe("US-QS-32 · issue 2940 · the fact line of the measure sheet has one s
     expect(line?.previousElementSibling?.tagName).toBe("DL");
   });
 });
+
+describe("US-QS-32 · issue 3035 · the growth line has a fixed place beside the link", () => {
+  const GROWTH = "12,5 cm seit 22.08.2026";
+  const withGrowth = (growthSince: string | null) => {
+    const { container } = render(
+      <MeasurementHeader
+        view={view("plant", row(112.5, TODAY))}
+        growthSince={growthSince}
+        action={<a href="/verlauf">Verlauf ansehen</a>}
+      />,
+    );
+    const line = container.querySelector("[data-slot='history-line']");
+    if (!line) throw new Error("the link line is missing");
+    return { container, line };
+  };
+
+  it("US-QS-32 the link line is the same line with and without the growth: one row, no wrap", () => {
+    const before = withGrowth(null);
+    const beforeClasses = before.line.className;
+    cleanup();
+    const after = withGrowth(GROWTH);
+    expect(after.line.className).toBe(beforeClasses);
+    expect(after.line.className).toContain("items-center");
+    expect(after.line.className).not.toMatch(/flex-wrap|flex-col|grid/);
+  });
+
+  it("US-QS-32 the link keeps its box when the growth arrives: it comes first and never shrinks", () => {
+    const before = withGrowth(null);
+    const linkBefore = shapeOf(before.line.firstElementChild as Element);
+    cleanup();
+    const after = withGrowth(GROWTH);
+    expect(shapeOf(after.line.firstElementChild as Element)).toBe(linkBefore);
+    expect(after.line.firstElementChild?.className).toContain("shrink-0");
+    expect(after.line.firstElementChild?.textContent).toBe("Verlauf ansehen");
+  });
+
+  it("US-QS-32 the growth takes the room that is left in the same line and ends in an ellipsis, so it adds no row", () => {
+    const { line } = withGrowth(GROWTH);
+    const growth = line.lastElementChild;
+    expect(growth?.textContent).toBe(GROWTH);
+    expect(growth?.className).toMatch(/\bmin-w-0\b/);
+    expect(growth?.className).toMatch(/\btruncate\b/);
+    expect(line.children).toHaveLength(2);
+  });
+
+  it("US-QS-32 the fact block above the link line is the same shape with the growth and without it", () => {
+    const shapeOfFact = (growthSince: string | null) => {
+      const { container } = withGrowth(growthSince);
+      const dl = container.querySelector("dl");
+      cleanup();
+      return shapeOf(dl as Element);
+    };
+    expect(shapeOfFact(GROWTH)).toBe(shapeOfFact(null));
+  });
+});
