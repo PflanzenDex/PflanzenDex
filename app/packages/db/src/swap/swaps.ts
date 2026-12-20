@@ -5,6 +5,7 @@ import { offeredNamesOf } from "./offered-names.ts";
 import {
   SWAP_COLUMNS,
   type AnswerResult,
+  type CounterResult,
   type FriendOfferRow,
   type RequestOutcome,
   type RequestResult,
@@ -83,6 +84,25 @@ export class SwapsPostgres {
       ]),
     );
     return r.rows[0] as AnswerResult;
+  }
+
+  /**
+   * The requester changes the counter-offer of an open request (US-SOZ-10, issue 2999; see `change_swap_counter()`). Both
+   * rows change together; nothing is written on a refusal or when the counter-offer stays as it is.
+   */
+  async changeCounter(
+    userId: string,
+    swapId: string,
+    counter: SwapCounter,
+  ): Promise<CounterResult> {
+    const r = await withAccount(this.pool, userId, (c) =>
+      c.query<CounterResult>(`select outcome, changed from change_swap_counter($1, $2, $3)`, [
+        swapId,
+        counter.specimenId,
+        counter.text,
+      ]),
+    );
+    return r.rows[0] as CounterResult;
   }
 
   /** Cancels the open swaps of the caller whose friendship is gone (the hook after ending a friendship); the count. */

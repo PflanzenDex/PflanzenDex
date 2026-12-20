@@ -1,0 +1,126 @@
+import { useEffect, useRef, useState } from "react";
+import { OFFER_MODE_SWAP, type SwapSide } from "@pflanzendex/core";
+import { Button } from "@/shared/ui/button";
+import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
+import { texts } from "@/shared/lib/text-rules/texts";
+import type { Response } from "../../../../shared/data";
+import {
+  COUNTER_CHOICES_KEY,
+  type CounterChoice,
+  type RequestInput,
+} from "../../../api/exchange-api";
+import { RequestForm } from "../../friend-offers/request-form/request-form";
+import { swapTitle } from "../swap-text";
+import table from "../../../swap.de.json";
+
+const t = texts(table);
+
+/** What the change of the counter-offer needs from the page: my shareable plants and the write (US-SOZ-10, issue 2999). */
+export interface CounterEdit {
+  token: () => Promise<string | undefined>;
+  load: (token: string) => Promise<Response<readonly CounterChoice[]>>;
+  /** Sends the whole counter-offer; `true` once it is written, and the choice then closes. */
+  onSend: (input: RequestInput) => Promise<boolean>;
+}
+
+/**
+ * The counter-offer choice of the request form, for my open request: my plants shared with friends and the free text, filled
+ * with the stored text. It loads when the keeper opens it and never keeps the list (it fills a form).
+ */
+function CounterChange(props: {
+  s: SwapSide;
+  counter: CounterEdit;
+  busy: boolean;
+  onClose: () => void;
+}) {
+  const { s, counter } = props;
+  return (
+    <LoadFrame
+      queryKey={COUNTER_CHOICES_KEY}
+      token={counter.token}
+      load={counter.load}
+      fresh
+      loadingText={t("counter.loading")}
+      loadingStatus={
+        <p role="status" className="text-sm text-muted-foreground">
+          {t("counter.loading")}
+        </p>
+      }
+    >
+      {(choices: readonly CounterChoice[]) => (
+        <RequestForm
+          mode={s.mode}
+          label={t("counter.label", { title: swapTitle(s) })}
+          submit={t("counter.submit")}
+          hint={t("counter.hint")}
+          // The giver's proposal replaced the text of the requester: it is not the requester's own text.
+          initialText={s.proposal ? "" : (s.counterText ?? "")}
+          choices={choices}
+          busy={props.busy}
+          onSend={(input) => void counter.onSend(input).then((done) => done && props.onClose())}
+          onCancel={props.onClose}
+        />
+      )}
+    </LoadFrame>
+  );
+}
+
+/**
+ * The actions of the requester on its waiting request (US-SOZ-10): "Gegenangebot ändern" while the request is open (state
+ * `requested`, mode swap, never a gift) and "Anfrage zurückziehen". The change opens in place below its button, which stays
+ * where the keyboard is (`aria-expanded`); closing it returns the focus to that button. The server decides again (P-03): a
+ * request that closed in the meantime is refused by its code and the form stays (P-10).
+ */
+export function RequesterActions(props: {
+  s: SwapSide;
+  busy: boolean;
+  counter: CounterEdit | undefined;
+  onWithdraw: () => void;
+}) {
+  const { s, counter } = props;
+  const [open, setOpen] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (wasOpen.current && !open) opener.current?.focus();
+    wasOpen.current = open;
+  }, [open]);
+  const title = swapTitle(s);
+  const change = counter !== undefined && s.status === "requested" && s.mode === OFFER_MODE_SWAP;
+  const editing = change && open;
+  return (
+    <div className="mt-1 grid gap-2">
+      <div className="flex flex-wrap gap-2">
+        {change && (
+          <Button
+            ref={opener}
+            type="button"
+            variant="tinted"
+            className="w-full sm:w-auto"
+            aria-expanded={open}
+            aria-disabled={props.busy || undefined}
+            aria-label={t("swap.counterChangeAria", { title })}
+            onClick={() => !props.busy && setOpen(!open)}
+          >
+            {t("swap.counterChange")}
+          </Button>
+        )}
+        {!editing && (
+          <Button
+            type="button"
+            variant="plain"
+            className="w-full sm:w-auto"
+            disabled={props.busy}
+            aria-label={t("swap.withdrawAria", { title })}
+            onClick={props.onWithdraw}
+          >
+            {t("swap.withdraw")}
+          </Button>
+        )}
+      </div>
+      {editing && (
+        <CounterChange s={s} counter={counter} busy={props.busy} onClose={() => setOpen(false)} />
+      )}
+    </div>
+  );
+}

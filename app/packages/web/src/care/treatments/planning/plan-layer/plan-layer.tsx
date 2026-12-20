@@ -76,7 +76,7 @@ export function PlanLayer(props: { api: string; token: Token }) {
     return ok;
   };
   return (
-    <LayerSheet id={PLAN_LAYER} title="Behandlung planen">
+    <LayerSheet id={PLAN_LAYER} title={ui("layerTitle")}>
       <PlanBody
         api={api}
         token={token}

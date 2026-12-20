@@ -1,9 +1,13 @@
 import type { Control } from "react-hook-form";
 import { FormMoreFields } from "@/shared/ui/form.more-fields";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { AreaField, TextField } from "../field-controls/field-controls";
 import { LightStepFields } from "../required-fields/required-fields";
 import { FIELD_LABELS } from "../../shared/proposal-fields";
 import type { ProposalFields } from "../../shared/schemas";
+import table from "./more-details.de.json";
+
+const ui = texts(table);
 
 const TEXTS: [name: keyof ProposalFields, help?: string][] = [
   ["germanName"],
@@ -53,7 +57,7 @@ function DetailFields({ control }: { control: Control<ProposalFields> }) {
         optional
         inputMode="numeric"
         placeholder="11-15"
-        help="Monat und Tag, z. B. 11-15."
+        help={ui("dormancyFrom.hint")}
       />
       <TextField
         control={control}
@@ -62,13 +66,13 @@ function DetailFields({ control }: { control: Control<ProposalFields> }) {
         optional
         inputMode="numeric"
         placeholder="02-28"
-        help="Beide Angaben zusammen oder keine."
+        help={ui("dormancyUntil.hint")}
       />
       <AreaField
         control={control}
         name="synonyms"
         label={FIELD_LABELS.synonyms}
-        help="Eins pro Zeile."
+        help={ui("synonyms.hint")}
         optional
         wide
         rows={2}

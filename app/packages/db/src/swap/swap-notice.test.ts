@@ -153,8 +153,9 @@ describe("US-SOZ-12 the adapters: the roster, the due requests and the outcome",
       ),
     );
     expect(await noticeOf(p.giver, swapId)).toBeNull();
-    await notices.settle(p.giver, [swapId], "delivered");
-    await notices.settle(p.giver, [swapId], "failed");
+    const stale = (await notices.due(p.giver, now())).filter((d) => d.swapId === swapId);
+    await notices.settle(p.giver, stale, "delivered");
+    await notices.settle(p.giver, stale, "failed");
     expect(await noticeOf(p.giver, swapId)).toBe("delivered");
     expect((await notices.due(p.giver, now())).map((d) => d.swapId)).not.toContain(swapId);
   });

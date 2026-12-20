@@ -6,19 +6,25 @@ import {
   type Response,
   type WriteOptions,
 } from "../../shared/data";
+import type { RequestInput } from "./exchange-api";
 
 type FetchFn = typeof fetch;
 
 /** The request of "Anfragen" and of the request page: one cached copy for both (US-QS-32). */
 export const SWAPS_KEY = ["swap", "swaps"] as const;
 
-/** Loads my side of every swap (US-SOZ-10); a swap behind an ended friendship is already canceled by the server. */
+/**
+ * Loads my side of every swap (US-SOZ-10); a swap behind an ended friendship is already canceled by the server. The
+ * account's time zone goes along: the giver's side then carries `counterChangedOn`, the local date of a change of the
+ * counter-offer (NFR-08, issue 2999).
+ */
 export function loadSwaps(
   api: string,
   token: string,
   fetchFn: FetchFn = fetch,
 ): Promise<Response<SwapOverview>> {
-  return call<SwapOverview>(fetchFn, `${api}/swaps`, token);
+  const zone = encodeURIComponent(currentTimeZone());
+  return call<SwapOverview>(fetchFn, `${api}/swaps?timeZone=${zone}`, token);
 }
 
 export interface AnswerInput {
@@ -40,6 +46,24 @@ export async function answerSwap(
     input,
   );
   return r.ok ? { ok: true, value: r.value as { status: string } } : r;
+}
+
+/**
+ * Changes the counter-offer of my open request (US-SOZ-10, issue 2999): the whole counter-offer each time, a missing part
+ * means none. `changed` is false when it equals the stored one. The repeat-guard key is the caller's (`options.key`).
+ */
+export async function changeCounter(
+  access: { api: string; token: string },
+  swapId: string,
+  input: RequestInput,
+  options: WriteOptions,
+): Promise<Response<{ swapId: string; changed: boolean }>> {
+  const r = await createWrite(access.api, access.token, options)(
+    "POST",
+    `/swaps/${encodeURIComponent(swapId)}/counter`,
+    input,
+  );
+  return r.ok ? { ok: true, value: r.value as { swapId: string; changed: boolean } } : r;
 }
 
 /** Confirms the handover (US-SOZ-11) with the keeper's time zone for the local date; `marker` only for the recipient. */

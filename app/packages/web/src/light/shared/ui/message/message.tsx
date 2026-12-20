@@ -1,7 +1,11 @@
 import type { ApiError } from "../../light-api/light-api";
 import { refusalText } from "@/shared/lib/error-text";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { fieldNames, userText } from "../../texts";
+import table from "../../../light.de.json";
+
+const ui = texts(table);
 
 /**
  * Server error with what to do next (P-09); for a used zone with all users (P-10). Text by error code (DS-49). A refusal is
@@ -13,7 +17,7 @@ export function ErrorMessage({ error }: { error: ApiError }) {
     <Banner variant="error" className="mt-3 break-words">
       <div className="flex min-w-0 flex-col gap-1">
         <p>{refusalText(error)}</p>
-        {fields.length > 0 && <p>Prüfe: {fields.join(", ")}.</p>}
+        {fields.length > 0 && <p>{ui("message.check", { fields: fields.join(", ") })}</p>}
         {error.data && error.data.length > 0 && (
           <ul className="list-disc pl-5">
             {error.data.map((n) => (

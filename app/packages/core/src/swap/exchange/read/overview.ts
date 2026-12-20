@@ -18,14 +18,16 @@ export async function swapOverview(
   deps: Pick<ExchangeDependencies, "swaps">,
   userId: string,
   now: Date,
+  timeZone?: string,
 ): Promise<SwapOverview> {
   await deps.swaps.cancelOrphaned(userId);
   const [mine, names] = await Promise.all([
     deps.swaps.list(userId),
     deps.swaps.offeredNames(userId),
   ]);
-  // The offered specimen of the giver's side only (P-05); the recipient's side names nothing.
-  const sides = visibleSides(mine, now).map((s) => {
+  // The offered specimen of the giver's side only (P-05); the recipient's side names nothing. The date of a changed
+  // counter-offer is the viewer's local date, when the viewer's time zone is known (US-SOZ-10, issue 2999).
+  const sides = visibleSides(mine, now, timeZone).map((s) => {
     const offered = s.role === "giver" ? names.get(s.swapId) : undefined;
     return {
       ...s,
