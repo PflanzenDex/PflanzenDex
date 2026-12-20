@@ -1,10 +1,11 @@
 import { useEffect } from "react";
-import type { Species, LightLocation, LightZone } from "@pflanzendex/core";
+import type { Species, LightLocation, LightZone, Specimen } from "@pflanzendex/core";
 import { FormBar } from "@/shared/ui/form-bar";
 import { Form, FormRoot } from "@/shared/ui/form";
-import { isKeyConflict, type ApiError } from "../../../../shared/data";
+import { isKeyConflict, useKeepChange, type ApiError } from "../../../../shared/data";
 import { NamePreview, OtherFields, SpeciesLine } from "../create-fields/create-fields";
 import type { CreateInput } from "../create-input";
+import type { KeepOffer } from "../create-keep/plan-keep";
 import { MarkerFields } from "../../../markers/marker/marker-fields/marker-fields";
 import type { Sibling } from "../../../markers/marker/marker-rule";
 import { ErrorNotice } from "../../cards/parts/parts";
@@ -18,19 +19,29 @@ const ui = texts(table);
 /** The id of the create form; the bar of its sheet submits it through the `form` attribute (US-BES-02, SG-SHEET-04). */
 const FORM_ID = "create-form";
 
-/** A key conflict keeps its one control, which closes it and frees the key (US-QS-03); other refusals stay until acted on. */
+/**
+ * A key conflict keeps "Hinweis schließen", which closes it and frees the key (US-QS-03), and, where the saved plant can take
+ * the keeper's change through its setters, "Änderung sichern" (US-QS-03). When a changed field has no setter after the create, the
+ * banner says which and stays dismiss-only. Other refusals stay until acted on.
+ */
 function ErrorBox({
   text,
   error,
+  offer,
+  onKeep,
   onDismiss,
 }: {
   text: string;
   error: ApiError;
+  offer: KeepOffer | null;
+  onKeep: () => Promise<string | null>;
   onDismiss: () => void;
 }) {
   const conflict = nameConflict(error);
+  const { action, problem } = useKeepChange(error, offer?.kind === "keep" ? onKeep : undefined);
+  const note = problem ?? (offer?.kind === "fixed" ? offer.text : null);
   return (
-    <ErrorNotice {...(isKeyConflict(error) ? { onDismiss } : {})}>
+    <ErrorNotice {...(action ? { action } : {})} {...(isKeyConflict(error) ? { onDismiss } : {})}>
       <p>{text}</p>
       {conflict && (
         <>
@@ -40,6 +51,7 @@ function ErrorBox({
           <p>{ui("withMarker", { name: conflict.name })}</p>
         </>
       )}
+      {note && <p>{note}</p>}
     </ErrorNotice>
   );
 }
@@ -81,8 +93,10 @@ export function CreateForm(props: {
   errorStart?: ApiError;
   /** Frees the key of the create when the keeper dismisses a key conflict (US-QS-03). */
   onDismissRefusal?: () => void;
+  /** "Änderung sichern" of a key conflict (US-QS-03). */
+  onKeep?: (saved: Specimen, input: CreateInput) => Promise<string | null>;
 }) {
-  const { form, rule, error, alertText, dismiss, speciesName, submit, today } =
+  const { form, rule, error, alertText, dismiss, offer, keep, speciesName, submit, today } =
     useCreateFormState(props);
   useFocusFirstField(FORM_ID);
   return (
@@ -111,7 +125,13 @@ export function CreateForm(props: {
             today={today}
           />
           {error && alertText !== null && (
-            <ErrorBox text={alertText} error={error} onDismiss={dismiss} />
+            <ErrorBox
+              text={alertText}
+              error={error}
+              offer={offer}
+              onKeep={keep}
+              onDismiss={dismiss}
+            />
           )}
           <FormBar formId={FORM_ID} pending={form.formState.isSubmitting} needsNetwork>
             {ui("submit")}

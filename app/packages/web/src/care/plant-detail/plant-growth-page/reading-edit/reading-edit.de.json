@@ -1,0 +1,17 @@
+{
+  "name": "{value} · {date}",
+  "close": "Schließen",
+  "edit": "Bearbeiten",
+  "delete": "Löschen",
+  "form.title": "Messung bearbeiten",
+  "form.value": "Messwert (cm, in Schritten von 0,5)",
+  "form.placeholder": "zum Beispiel 12,5",
+  "form.date": "Datum",
+  "form.save": "Sichern",
+  "form.saveName": "Messung sichern",
+  "saved": "Messung vom {date} gesichert.",
+  "removed": "Gelöscht",
+  "removedSaid": "Messung vom {date} gelöscht.",
+  "undoSubject": "Messung vom {date}",
+  "restored": "Messung vom {date} ist wieder eingetragen."
+}

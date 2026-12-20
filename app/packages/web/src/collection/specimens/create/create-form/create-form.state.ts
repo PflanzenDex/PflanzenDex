@@ -1,13 +1,14 @@
 import { useCallback, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { type UseFormReturn } from "react-hook-form";
-import { speciesDisplayName, type Species } from "@pflanzendex/core";
+import { speciesDisplayName, type Species, type Specimen } from "@pflanzendex/core";
 import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { useFieldForm } from "@/shared/ui/form";
-import { isKeyConflict, type ApiError } from "../../../../shared/data";
+import { isKeyConflict, todayLocal, type ApiError } from "../../../../shared/data";
 import { refusesCatchDate } from "../../../markers/catch-date/catch-date-field/catch-date-field";
 import { useToday } from "../../../markers/catch-date/use-today";
 import { toCreateInput, type CreateInput } from "../create-input";
+import { keepOffer } from "../create-keep/plan-keep";
 import { markerRule, type Sibling } from "../../../markers/marker/marker-rule";
 import { useEdited, useRefusal } from "../../model/refusal";
 import { createSchema, type CreateFields } from "../../model/schemas";
@@ -50,6 +51,8 @@ export function useCreateFormState(props: {
   onSend: (input: CreateInput) => Promise<ApiError | null>;
   errorStart?: ApiError;
   onDismissRefusal?: () => void;
+  /** "Änderung sichern" of a key conflict (US-QS-03, #2461): the saved plant takes the form; the text of what is not saved, or `null`. */
+  onKeep?: (saved: Specimen, input: CreateInput) => Promise<string | null>;
 }) {
   const rule = markerRule(props.siblings);
   const today = useToday();
@@ -66,9 +69,21 @@ export function useCreateFormState(props: {
     useCallback(() => setError((e) => (e && isKeyConflict(e) ? e : null)), [setError]),
   );
   useUnsavedInput(form.formState.isDirty);
-  const submit = form.handleSubmit(async (values) =>
-    setError(await props.onSend(inputOf(form, values, rule.missing))),
-  );
+  // The input of the last send: "Änderung sichern" of a key conflict takes it to the saved plant (US-QS-03).
+  const [sent, setSent] = useState<CreateInput | null>(null);
+  const submit = form.handleSubmit(async (values) => {
+    const input = inputOf(form, values, rule.missing);
+    setSent(input);
+    setError(await props.onSend(input));
+  });
+  const offer = error && sent ? keepOffer(error, sent, todayLocal()) : null;
+  /** Saves the change in the saved plant; on success the banner closes (the create is complete). */
+  const keep = async (): Promise<string | null> => {
+    if (offer?.kind !== "keep" || !sent || !props.onKeep) return null;
+    const problem = await props.onKeep(offer.saved, sent);
+    if (problem === null) setError(null);
+    return problem;
+  };
   return {
     form,
     rule,
@@ -76,6 +91,8 @@ export function useCreateFormState(props: {
     error,
     alertText,
     dismiss,
+    offer,
+    keep,
     submit,
     speciesName: speciesDisplayName(props.species),
   };

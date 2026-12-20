@@ -110,7 +110,7 @@ Rule: "Blatt entfernen" removes the leaf at once, asks no question and offers th
 
 Decision (owner, 2026-11-06): the leaves sit behind a switch "Messungen | Blätter" in "Verlauf" of the plant layer. One list is shown at a time, and the address keeps the choice. With the keeper switch off, the switch is not shown.
 
-### US-WAC-08 · Correct and delete a measurement · 🟨 new
+### US-WAC-08 · Correct and delete a measurement · ✅ new
 
 As a **plant keeper** I want to correct or delete a saved measurement, so that a typing slip does not distort the growth of my plant.
 
@@ -136,6 +136,8 @@ Acceptance criteria (web):
 - Given that sheet, when the keeper chooses "Löschen", then the measurement is deleted at once, without a question (SG-SHEET-06). For 8 s (`UNDO_MS`, starting value and assumption) its row turns in place into "Gelöscht · Rückgängig", the same pattern as "Gegossen heute · Rückgängig" (SG-FEED-03).
 - Given that undo row, when the keeper chooses "Rückgängig", then the web sends the snapshot of the delete to `measurement.restore`, and the row comes back with its values and its photo. A refused undo shows the German text of its code in place (P-10).
 - Given the web shows a text of this story, then the text comes from the message tables only.
+
+State of implementation: the page "Verlauf" of a plant opens one sheet for a measurement row and for a point of the growth chart (the chart points are buttons of at least 44 px, reachable by Tab and by the arrow keys, Home and End). The sheet has "Bearbeiten" (a form with value and date, sent to `measurement.correct`) and "Löschen" (at once, no question). A deleted row stays in its place for `UNDO_MS` as "Gelöscht · Rückgängig"; "Rückgängig" sends the snapshot to `measurement.restore`. A refusal shows the German text of its code in the sheet or in the row, and the input stays (P-10). The web calls are in `care/shared/api/measurements-api.ts` (`correctMeasurement`, `deleteMeasurement`, `restoreMeasurement`), the sheet and its hooks in `care/plant-detail/plant-growth-page/reading-edit/`. The list "Verlauf" of the plant tab (`PlantHistory`, `PlantCourse`) shows no sheet: it is a summary and opens the page "Verlauf". Where a chart has points that lie closer than 44 px, the buttons overlap, and the list below stays the sure way to a reading.
 
 Open question (lead recommendation): the photo object of a deleted measurement stays in the storage while the undo is possible. Recommendation: a background job removes the object of a measurement that stays deleted after the undo window. Until the owner decides, the object stays, so no photo is lost (P-10).
 

@@ -1051,6 +1051,8 @@ describe("US-BES-03 · US-QS-15 the marker of a further plant in the short form 
     save().focus();
     await userEvent.keyboard("{Enter}");
     const note = await screen.findByRole("alert");
+    // The flow's create stays dismiss-only: "Änderung sichern" belongs to the plant create form (#2461).
+    expect(within(note).queryByRole("button", { name: "Änderung sichern" })).toBeNull();
     await userEvent.click(within(note).getByRole("button", { name: "Hinweis schließen" }));
     expect(screen.queryByRole("alert")).toBeNull();
     expect(document.activeElement).toBe(save());
