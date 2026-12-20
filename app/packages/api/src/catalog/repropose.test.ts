@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { migrate, openFixturePool, openOwnerPool } from "@pflanzendex/db";
+import { holdTaxonLock, migrate, openFixturePool, openOwnerPool } from "@pflanzendex/db";
 import { createApp, type AppOptions } from "../app";
 
 type TokenVerifier = NonNullable<AppOptions["reviewer"]>;
@@ -10,6 +10,9 @@ type Response = { status: number; body: Record<string, any> }; // eslint-disable
 // US-BES-10 (Q-166) over HTTP with real PostgreSQL (`make db-up`): a keeper proposes a rejected species again, in place.
 let pool: Pool;
 let admin: Pool; // superuser fixture pool: the operator role and cleanup (QG-D1)
+// The approved species of this file change the fingerprint of the taxonomy build, so the file holds the shared taxon
+// lock (see `holdTaxonLock`) while it owns them; the build file waits for it (issue 3040).
+let releaseTaxa: (() => Promise<void>) | undefined;
 // Letters only: a Latin name contains no digits.
 const run = randomUUID()
   .replace(/[0-9]/g, (z) => "ghijklmnop"[Number(z)] ?? "x")
@@ -85,6 +88,7 @@ async function reject(sub: string, name: string): Promise<string> {
 beforeAll(async () => {
   pool = openOwnerPool();
   admin = openFixturePool();
+  releaseTaxa = await holdTaxonLock(admin);
   await migrate(pool);
   app = createApp({ reviewer: verifier, pool });
   for (const sub of [subKeeper, subOther, subOperator]) await call(sub, "GET", "/species");
@@ -101,6 +105,7 @@ afterAll(async () => {
     [subs],
   );
   await admin.query("delete from account where subject = any($1)", [subs]);
+  await releaseTaxa?.();
   await pool.end();
   await admin.end();
 });
