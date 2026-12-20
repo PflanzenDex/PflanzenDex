@@ -184,8 +184,7 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   "source.response_invalid": 502,
   "source.request_rejected": 502,
   "source.timeout": 504,
-  // The database did not answer in time or cannot be reached (NFR-12): retry later, the request itself is fine.
-  "system.database_unavailable": 503,
+  "system.database_unavailable": 503, // NFR-12: the database did not answer or cannot be reached; retry later.
 };
 /** HTTP 500: an error code without a status in the table is an unexpected failure. */
 const INTERNAL_ERROR_STATUS = 500;
