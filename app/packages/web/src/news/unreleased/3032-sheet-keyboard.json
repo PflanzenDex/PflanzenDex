@@ -1,0 +1,5 @@
+{
+  "line": "Fenster mit Eingabefeldern bleiben nach dem Schließen der Tastatur so hoch wie vorher, und das Feld, in das du tippst, bleibt über der Tastatur sichtbar.",
+  "area": "Überall",
+  "kind": "fix"
+}
