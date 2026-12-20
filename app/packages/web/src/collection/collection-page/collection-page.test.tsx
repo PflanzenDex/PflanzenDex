@@ -247,7 +247,7 @@ describe("US-QS-32 the page hosted by Sammlung has no frame of its own", () => {
   it("US-QS-32 with a host the list group sits without a padded frame, so it starts at the destination's gutter", async () => {
     fakeServer({ specimens: [specimen({ locationId: "s1" })] });
     render(page({ host: { onCaption: vi.fn(), onFullView: vi.fn() } }));
-    const list = await screen.findByRole("list", { name: "Pflanzen" });
+    const list = await screen.findByRole("grid", { name: "Pflanzen" });
     expect(paddedAncestors(list)).toEqual([]);
   });
 
@@ -263,7 +263,7 @@ describe("US-QS-32 the page hosted by Sammlung has no frame of its own", () => {
   it("US-QS-32 without a host the page keeps its own frame (PageFrame: px-4 and py-6 around the list)", async () => {
     fakeServer({ specimens: [specimen({ locationId: "s1" })] });
     render(page());
-    const list = await screen.findByRole("list", { name: "Pflanzen" });
+    const list = await screen.findByRole("grid", { name: "Pflanzen" });
     const frames = paddedAncestors(list);
     expect(frames.some((c) => /(^|\s)px-4(\s|$)/.test(c) && /(^|\s)py-6(\s|$)/.test(c))).toBe(true);
   });
@@ -328,7 +328,7 @@ describe("US-BES-06 · FR-BES-23 the server list of the collection page scrolls 
   beforeEach(() => setViewportWidth(1024));
   afterEach(() => setViewportWidth(360));
 
-  const plants = () => screen.getByRole("list", { name: "Pflanzen" });
+  const plants = () => screen.getByRole("grid", { name: "Pflanzen" });
   /** The plant rows of the list, without the loader, retry and end rows at its end (counted on the list, no role query). */
   const rows = () => plants().querySelectorAll(":scope > li:not([data-list-end])");
 

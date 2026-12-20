@@ -111,7 +111,7 @@ describe("US-WUN-03 · SG-HEAD-05 the bar of the wishlist carries '+' and 'Mehr'
   it("US-WUN-03 · SG-HEAD-05 the bar holds the '+' named 'Wunsch erfassen' and the menu 'Mehr'; the content holds no such button", async () => {
     stubWishlist(ONE_WISH);
     renderInTopBar(<WishlistPage api="http://api" token={async () => "tok"} />);
-    await screen.findByRole("list", { name: "Offene Kandidaten" });
+    await screen.findByRole("grid", { name: "Offene Kandidaten" });
     const bar = within(barOf());
     expect(bar.getByRole("button", { name: "Wunsch erfassen" })).toBeTruthy();
     expect(bar.getByRole("button", { name: "Mehr" })).toBeTruthy();
@@ -125,7 +125,7 @@ describe("US-WUN-03 · SG-HEAD-05 the bar of the wishlist carries '+' and 'Mehr'
   it("US-QS-32 · Q-109 'Gekauft (n)' and 'Verworfen (n)' stay in the menu while their lists are empty, and 'Gekauft' opens its page with what to do next (P-09)", async () => {
     stubWishlist(ONE_WISH);
     renderInTopBar(<WishlistPage api="http://api" token={async () => "tok"} />);
-    await screen.findByRole("list", { name: "Offene Kandidaten" });
+    await screen.findByRole("grid", { name: "Offene Kandidaten" });
     const more = within(barOf()).getByRole("button", { name: "Mehr" });
     await waitFor(() => expect((more as HTMLButtonElement).disabled).toBe(false));
     await userEvent.click(more);
@@ -145,7 +145,7 @@ describe("US-WUN-03 · SG-HEAD-05 the bar of the wishlist carries '+' and 'Mehr'
   it("US-QS-32 · Q-109 the menu entry 'Verworfen (n)' opens the page of the discarded wishes, empty as well", async () => {
     stubWishlist(ONE_WISH);
     renderInTopBar(<WishlistPage api="http://api" token={async () => "tok"} />);
-    await screen.findByRole("list", { name: "Offene Kandidaten" });
+    await screen.findByRole("grid", { name: "Offene Kandidaten" });
     const more = within(barOf()).getByRole("button", { name: "Mehr" });
     await waitFor(() => expect((more as HTMLButtonElement).disabled).toBe(false));
     await userEvent.click(more);
@@ -157,7 +157,7 @@ describe("US-WUN-03 · SG-HEAD-05 the bar of the wishlist carries '+' and 'Mehr'
   it("US-WUN-03 · SG-HEAD-05 the '+' opens the form as a layer", async () => {
     stubWishlist(ONE_WISH);
     renderInTopBar(<WishlistPage api="http://api" token={async () => "tok"} />);
-    await screen.findByRole("list", { name: "Offene Kandidaten" });
+    await screen.findByRole("grid", { name: "Offene Kandidaten" });
     const plus = within(barOf()).getByRole("button", { name: "Wunsch erfassen" });
     await waitFor(() => expect((plus as HTMLButtonElement).disabled).toBe(false));
     await userEvent.click(plus);

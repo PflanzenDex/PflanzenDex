@@ -248,7 +248,7 @@ describe("US-BES-17 printing QR pot labels", () => {
   it("US-BES-17 the page flows in the page (US-QS-32, SG-LIST-02): its list is no box of its own and lists every entry", async () => {
     server([card()]);
     show();
-    const list = await screen.findByRole("list", { name: "Pflanzen" });
+    const list = await screen.findByRole("grid", { name: "Pflanzen" });
     expect(list.closest("[data-scroll-region]")).toBeNull();
     expect(list.hasAttribute("data-page-fit")).toBe(false);
   });

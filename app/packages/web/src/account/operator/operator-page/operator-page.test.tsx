@@ -503,8 +503,8 @@ describe("US-ACC-05 invitation codes", () => {
     serve();
     await open();
     await topic(/^Einladungscodes/);
-    const items = within(await screen.findByRole("list", { name: "Einladungen" })).getAllByRole(
-      "listitem",
+    const items = within(await screen.findByRole("grid", { name: "Einladungen" })).getAllByRole(
+      "row",
     );
     expect(items.map((i) => /offen|eingelöst|abgelaufen/.exec(i.textContent ?? "")?.[0])).toEqual([
       "offen",
@@ -540,7 +540,7 @@ describe("US-ACC-05 invitation codes", () => {
     // 2026-10-11T12:00Z is 12 Oct 01:00 in Auckland (UTC+13 in October).
     await waitFor(() =>
       expect(
-        within(screen.getByRole("list", { name: "Einladungen" })).getByText(/12\.10\.2026/),
+        within(screen.getByRole("grid", { name: "Einladungen" })).getByText(/12\.10\.2026/),
       ).toBeTruthy(),
     );
     setProfileTimeZone(null);
@@ -759,8 +759,8 @@ describe("US-QS-15 operator overview: one row per topic; a read view is a page, 
     serve();
     await open();
     const dialog = await topic(/^Einladungscodes/);
-    const list = await within(dialog).findByRole("list", { name: "Einladungen" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(7);
+    const list = await within(dialog).findByRole("grid", { name: "Einladungen" });
+    expect(within(list).getAllByRole("row")).toHaveLength(7);
     expect(within(dialog).queryByText(/Seite \d+ von \d+/)).toBeNull();
     expect(within(dialog).queryByRole("button", { name: "Weiter" })).toBeNull();
   });
@@ -1193,8 +1193,8 @@ describe("US-QS-15 SG-TYPE-05 the lines of the operator area break only between 
     serve();
     await open();
     await topic(/^Einladungscodes/);
-    const list = await screen.findByRole("list", { name: "Einladungen" });
-    const item = within(list).getByRole("listitem");
+    const list = await screen.findByRole("grid", { name: "Einladungen" });
+    const item = within(list).getByRole("row");
     const parts = expectWholeParts(item, [
       "eingelöst ·",
       /^erstellt 03\.10\.2026, \d\d:00 ·$/,
@@ -1247,7 +1247,7 @@ describe("US-ACC-05 issue 2080 an open code is withdrawn in its place, and Rück
   const list = async () => {
     await open();
     await topic(/^Einladungscodes/);
-    return screen.findByRole("list", { name: "Einladungen" });
+    return screen.findByRole("grid", { name: "Einladungen" });
   };
 
   afterEach(() => vi.useRealTimers());
@@ -1263,8 +1263,8 @@ describe("US-ACC-05 issue 2080 an open code is withdrawn in its place, and Rück
     serve();
     await open();
     await topic(/^Einladungscodes/);
-    const items = within(await screen.findByRole("list", { name: "Einladungen" })).getAllByRole(
-      "listitem",
+    const items = within(await screen.findByRole("grid", { name: "Einladungen" })).getAllByRole(
+      "row",
     );
     expect(items).toHaveLength(3);
     const button = within(items[0] as HTMLElement).getByRole("button", withdraw);
@@ -1294,7 +1294,7 @@ describe("US-ACC-05 issue 2080 an open code is withdrawn in its place, and Rück
         calls.filter((c) => c.path.startsWith("/operator/invitations?")).length,
       ).toBeGreaterThan(1),
     );
-    expect(within(codes).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(codes).getAllByRole("row")).toHaveLength(1);
     expect(within(codes).getByRole("button", undo)).toBeTruthy();
     // The focus moved from the pressed button to the undo, so it is not lost to the body.
     expect(document.activeElement).toBe(within(codes).getByRole("button", undo));
@@ -1327,7 +1327,7 @@ describe("US-ACC-05 issue 2080 an open code is withdrawn in its place, and Rück
       vi.advanceTimersByTime(8000);
     });
     await waitFor(() => expect(within(codes).queryByRole("button", undo)).toBeNull());
-    const row = within(codes).getByRole("listitem");
+    const row = within(codes).getByRole("row");
     expect(within(row).getByText("zurückgezogen")).toBeTruthy();
     expect(within(row).queryByRole("button")).toBeNull();
   });
@@ -1381,8 +1381,8 @@ describe("US-ACC-05 issue 1613 the list reaches every invitation in pages of 20,
       "45 insgesamt",
     );
     await topic(/^Einladungscodes/);
-    const codes = await screen.findByRole("list", { name: "Einladungen" });
-    await waitFor(() => expect(within(codes).getAllByRole("listitem")).toHaveLength(45));
+    const codes = await screen.findByRole("grid", { name: "Einladungen" });
+    await waitFor(() => expect(within(codes).getAllByRole("row")).toHaveLength(45));
     const asked = calls
       .filter((c) => c.path.startsWith("/operator/invitations?"))
       .map((c) => c.path);
@@ -1416,7 +1416,7 @@ describe("US-ACC-05 issue 1613 the list reaches every invitation in pages of 20,
     expect(alert.textContent).toBe("Darauf hast du keinen Zugriff.");
     failing = false;
     await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
-    expect(await screen.findByRole("list", { name: "Einladungen" })).toBeTruthy();
+    expect(await screen.findByRole("grid", { name: "Einladungen" })).toBeTruthy();
   });
 });
 

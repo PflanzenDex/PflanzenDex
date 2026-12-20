@@ -101,8 +101,8 @@ describe("US-QS-32 · #1889 the page Verlauf of a plant: the growth line, the cu
   it("US-QS-32 the readings are rows with value and date as title and the condition as meta, newest first", async () => {
     serve(view([row("m3", "2026-11-13", 27, { quality: "etiolated" }), ...SHORT], NO_RATE));
     show();
-    const list = await screen.findByRole("list", { name: "Messungen und Fotos" });
-    const items = within(list).getAllByRole("listitem");
+    const list = await screen.findByRole("grid", { name: "Messungen und Fotos" });
+    const items = within(list).getAllByRole("row");
     expect(items).toHaveLength(3);
     expect(plain(items[0]?.textContent)).toBe("27 cm · 13.11.2026 Vergeilt/dünn");
     expect(plain(items[1]?.textContent)).toBe("26 cm · 13.11.2026 Gesund");
@@ -117,8 +117,8 @@ describe("US-QS-32 · #1889 the page Verlauf of a plant: the growth line, the cu
       ),
     );
     show();
-    const list = await screen.findByRole("list", { name: "Messungen und Fotos" });
-    expect(plain(within(list).getAllByRole("listitem")[0]?.textContent)).toContain(
+    const list = await screen.findByRole("grid", { name: "Messungen und Fotos" });
+    expect(plain(within(list).getAllByRole("row")[0]?.textContent)).toContain(
       "Gesund · neues Blatt",
     );
   });
@@ -126,7 +126,7 @@ describe("US-QS-32 · #1889 the page Verlauf of a plant: the growth line, the cu
   it("US-QS-32 · SG-TOUCH-02 · SG-LIST-04 a reading is no control yet: no link, no button, no chevron, and no photo form per row (F-0205 is a later step)", async () => {
     serve(view(SHORT, NO_RATE));
     show();
-    const list = await screen.findByRole("list", { name: "Messungen und Fotos" });
+    const list = await screen.findByRole("grid", { name: "Messungen und Fotos" });
     expect(within(list).queryAllByRole("link")).toHaveLength(0);
     expect(within(list).queryAllByRole("button")).toHaveLength(0);
     expect(screen.queryByText(/Foto aufnehmen|Foto wählen|Foto hinzufügen/)).toBeNull();
@@ -135,7 +135,7 @@ describe("US-QS-32 · #1889 the page Verlauf of a plant: the growth line, the cu
   it("US-QS-32 · SG-LIST-03 readings without any photo are plain rows of a settings list: no thumbnail box, no space kept for one", async () => {
     serve(view(SHORT, NO_RATE));
     show();
-    const list = await screen.findByRole("list", { name: "Messungen und Fotos" });
+    const list = await screen.findByRole("grid", { name: "Messungen und Fotos" });
     expect(list.querySelector("[data-thumbnail], [data-thumbnail-space]")).toBeNull();
     // The hairline of the list starts at the text, 16 px, as the rows do (ROW_GROUP), not after a thumbnail that is not there.
     expect(list.className).toContain("[&>li+li]:before:inset-x-4");
@@ -154,8 +154,8 @@ describe("US-QS-32 · #1889 the page Verlauf of a plant: the growth line, the cu
       ),
     );
     show();
-    const list = await screen.findByRole("list", { name: "Messungen und Fotos" });
-    const [first, withPhoto, last] = within(list).getAllByRole("listitem");
+    const list = await screen.findByRole("grid", { name: "Messungen und Fotos" });
+    const [first, withPhoto, last] = within(list).getAllByRole("row");
     // The thumbnail box is there at once (a placeholder until the private picture is loaded, SG-PHOTO-01).
     expect(withPhoto?.querySelector("[data-thumbnail]")).not.toBeNull();
     expect(withPhoto?.querySelector("[data-thumbnail-space]")).toBeNull();

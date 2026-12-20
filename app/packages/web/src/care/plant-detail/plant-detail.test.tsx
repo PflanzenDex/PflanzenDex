@@ -145,8 +145,8 @@ describe("US-QS-23 Verlauf", () => {
     setViewportWidth(1024);
     server({ "GET /specimens/e1/measurements": () => json(200, view({ measurements })) });
     show();
-    const list = await screen.findByRole("list", { name: "Messungen und Fotos" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(7);
+    const list = await screen.findByRole("grid", { name: "Messungen und Fotos" });
+    expect(within(list).getAllByRole("row")).toHaveLength(7);
     expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
     expect(screen.queryByRole("button", { name: /^(Zurück|Weiter)$/ })).toBeNull();
     expect(screen.getByTestId("address").textContent).toBe("");
@@ -156,8 +156,8 @@ describe("US-QS-23 Verlauf", () => {
     setViewportWidth(1024);
     server({ "GET /specimens/e1/measurements": () => json(200, view({ measurements })) });
     show(undefined, true);
-    const list = await screen.findByRole("list", { name: "Messungen und Fotos" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(7);
+    const list = await screen.findByRole("grid", { name: "Messungen und Fotos" });
+    expect(within(list).getAllByRole("row")).toHaveLength(7);
     expect(
       within(list)
         .getAllByText(/\d\d\.10\.2026/)
@@ -178,8 +178,8 @@ describe("US-QS-23 Verlauf", () => {
     setViewportWidth(360);
     server({ "GET /specimens/e1/measurements": () => json(200, view({ measurements })) });
     show();
-    const list = await screen.findByRole("list", { name: "Messungen und Fotos" });
-    const first = within(list).getAllByRole("listitem")[0] as HTMLElement;
+    const list = await screen.findByRole("grid", { name: "Messungen und Fotos" });
+    const first = within(list).getAllByRole("row")[0] as HTMLElement;
     const parts = Array.from(first.querySelectorAll<HTMLElement>("[data-meta-part]"));
     expect(parts.map((p) => plain(p.textContent))).toEqual(["17 cm ·", "07.10.2026"]);
     for (const part of parts)
@@ -278,12 +278,12 @@ describe("US-QS-23 Pflege", () => {
   it("US-QS-23 lists the open treatments of this plant only, the done ones as history", async () => {
     server(base);
     show();
-    const open = await screen.findByRole("list", { name: "Offene Behandlungen" });
-    expect(within(open).getAllByRole("listitem")).toHaveLength(1);
+    const open = await screen.findByRole("grid", { name: "Offene Behandlungen" });
+    expect(within(open).getAllByRole("row")).toHaveLength(1);
     expect(within(open).getByText("Neem")).toBeTruthy();
     expect(screen.queryByText("Schmierseife")).toBeNull();
-    const history = await screen.findByRole("list", { name: "Erledigte Behandlungen" });
-    expect(plain(within(history).getByRole("listitem").textContent)).toBe(
+    const history = await screen.findByRole("grid", { name: "Erledigte Behandlungen" });
+    expect(plain(within(history).getByRole("row").textContent)).toBe(
       "Wollläuse · erledigt am 02.09.2026",
     );
   });
@@ -292,13 +292,13 @@ describe("US-QS-23 Pflege", () => {
     setViewportWidth(360);
     server(base);
     show();
-    const open = await screen.findByRole("list", { name: "Offene Behandlungen" });
+    const open = await screen.findByRole("grid", { name: "Offene Behandlungen" });
     // "Neem" stays with its dot; the status is the second part (the due date is its own block below).
     const status = within(open).getByText("Neem").closest("[data-meta-part]")
       ?.parentElement as HTMLElement;
     expectWholeParts(status, ["Neem ·", "in 1 Tag"]);
-    const history = await screen.findByRole("list", { name: "Erledigte Behandlungen" });
-    const done = within(history).getByRole("listitem");
+    const history = await screen.findByRole("grid", { name: "Erledigte Behandlungen" });
+    const done = within(history).getByRole("row");
     expectWholeParts(
       done,
       ["Wollläuse ·", "erledigt am 02.09.2026"],
@@ -352,7 +352,7 @@ describe("US-QS-23 Pflege", () => {
   it("US-QS-32 · #1968 F-0197 · SG-HEAD-03 'Behandlungen' and 'Pflegephase' are visible 16 px semibold headings of two sections, not hidden h3", async () => {
     server({ ...base, "GET /care-phases": () => json(200, { phases: [phase] }) });
     show();
-    await screen.findByRole("list", { name: "Offene Behandlungen" });
+    await screen.findByRole("grid", { name: "Offene Behandlungen" });
     for (const name of ["Behandlungen", "Pflegephase"]) {
       const heading = screen.getByRole("heading", { name });
       expect(heading.tagName).toBe("H2");
@@ -420,7 +420,7 @@ describe("US-QS-23 Pflege", () => {
       </MemoryRouter>,
     );
     expect(await screen.findByRole("heading", { name: "Behandlungen" })).toBeTruthy();
-    await screen.findByRole("list", { name: "Offene Behandlungen" });
+    await screen.findByRole("grid", { name: "Offene Behandlungen" });
     expect(screen.queryByRole("heading", { name: "Pflegephase" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Ruhephase eintragen" })).toBeNull();
     const asked = vi.mocked(fetch).mock.calls.map(([url]) => new URL(String(url)).pathname);

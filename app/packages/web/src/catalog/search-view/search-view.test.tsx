@@ -143,7 +143,7 @@ describe("US-QS-21 the catalog list scrolls", () => {
   it("US-QS-21 · US-QS-15 · US-QS-32 shows every result as an object row with name, scientific name and family, on one list with no pages, at a tablet width too", () => {
     setViewportWidth(1024);
     search(many(45));
-    const list = screen.getByRole("list", { name: "Treffer" });
+    const list = screen.getByRole("grid", { name: "Treffer" });
     expect(within(list).getAllByRole("button")).toHaveLength(45);
     expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
     expect(screen.queryByRole("button", { name: /^(Zurück|Weiter)$/ })).toBeNull();
@@ -158,7 +158,7 @@ describe("US-QS-21 the catalog list scrolls", () => {
 
   it("US-QS-21 · US-QS-32 every result row has the thumbnail of an object row, 56 px square, so the names share one left edge", () => {
     search(many(3));
-    const rows = within(screen.getByRole("list", { name: "Treffer" })).getAllByRole("button");
+    const rows = within(screen.getByRole("grid", { name: "Treffer" })).getAllByRole("button");
     expect(rows).toHaveLength(3);
     for (const row of rows) {
       const slot = row.querySelector("span.size-\\[56px\\]");
@@ -195,7 +195,7 @@ describe("US-QS-21 the catalog list scrolls", () => {
         <Address />
       </MemoryRouter>,
     );
-    const list = screen.getByRole("list", { name: "Treffer" });
+    const list = screen.getByRole("grid", { name: "Treffer" });
     expect(within(list).getAllByRole("button")).toHaveLength(4);
     expect(address()).toBe("/discover?view=catalog");
   });

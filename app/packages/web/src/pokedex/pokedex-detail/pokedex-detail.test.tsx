@@ -144,7 +144,7 @@ describe("US-POK-09 view details of a species", () => {
     expect(screen.getAllByRole("region", { name: /Details/ })).toHaveLength(1);
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("region", { name: /Details/ })).toBeNull();
-    expect(screen.getAllByRole("listitem").length).toBeGreaterThan(1);
+    expect(screen.getAllByRole("row").length).toBeGreaterThan(1);
   });
 
   it("US-POK-09 Escape closes the details and the focus returns to the entry", async () => {

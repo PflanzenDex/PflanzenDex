@@ -103,11 +103,11 @@ describe("US-QS-15 · SG-LIST-06 · SG-LIST-08 every group is a section of one s
       "Standort unbekannt · 1 Pflanzen",
     ]);
     expect(sections().map((s) => s.getAttribute("data-group-key"))).toEqual(["a", "b", "c"]);
-    expect(within(nth(sections(), 1)).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(nth(sections(), 1)).getAllByRole("row")).toHaveLength(2);
     // Each section is named by its own heading, so the sections can be reached by heading.
     expect(screen.getByRole("region", { name: "Küche · 2 Pflanzen" })).toBeTruthy();
     // Every entry is on the page at once: no chooser, no pages.
-    expect(screen.getAllByRole("listitem")).toHaveLength(4);
+    expect(screen.getAllByRole("row")).toHaveLength(4);
     expect(screen.queryByRole("combobox")).toBeNull();
   });
 
@@ -139,7 +139,7 @@ describe("US-QS-15 · SG-LIST-06 · SG-LIST-08 every group is a section of one s
     expect(line.tagName).toBe("P");
     expect(within(growth).queryByRole("button")).toBeNull();
     expect(within(growth).queryByRole("link")).toBeNull();
-    expect(within(growth).queryByRole("list")).toBeNull();
+    expect(within(growth).queryByRole("grid")).toBeNull();
     expect(line.className).toContain("text-muted-foreground");
     expect(line.className).not.toMatch(/\b(bg|border|underline)-?/);
   });
@@ -147,7 +147,7 @@ describe("US-QS-15 · SG-LIST-06 · SG-LIST-08 every group is a section of one s
   it("US-QS-15 a group without entries and without a quiet line has its heading only (an open set leaves it out)", () => {
     show([group("a", "Flur", ["Ficus"]), group("b", "Leer", [])]);
     const empty = screen.getByRole("region", { name: /^Leer/ });
-    expect(within(empty).queryByRole("list")).toBeNull();
+    expect(within(empty).queryByRole("grid")).toBeNull();
     expect(empty.querySelectorAll("p")).toHaveLength(0);
   });
 

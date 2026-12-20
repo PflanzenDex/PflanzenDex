@@ -124,8 +124,8 @@ describe("US-WAC-07 the new-leaf log of a plant", () => {
     });
     show(true, true);
     expect(await screen.findByText("2 Blätter")).toBeTruthy();
-    const list = screen.getByRole("list", { name: "Neue Blätter" });
-    const rows = within(list).getAllByRole("listitem");
+    const list = screen.getByRole("grid", { name: "Neue Blätter" });
+    const rows = within(list).getAllByRole("row");
     expect(rows).toHaveLength(2);
     expect(rows[0]?.textContent).toContain("09.10.2026");
     expect(plain(rows[0]?.textContent)).toContain("Länge 40 mm · Breite 12 mm");
@@ -140,8 +140,8 @@ describe("US-WAC-07 the new-leaf log of a plant", () => {
     server({ "GET /specimens/e1/leaves": () => json(200, view([leaf(9), leaf(2)])) });
     show();
     expect(await screen.findByText("2 Blätter")).toBeTruthy();
-    const list = screen.getByRole("list", { name: "Neue Blätter" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    const list = screen.getByRole("grid", { name: "Neue Blätter" });
+    expect(within(list).getAllByRole("row")).toHaveLength(2);
     expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
   });
 
@@ -171,9 +171,7 @@ describe("US-WAC-07 the new-leaf log of a plant", () => {
         json(200, view([leaf(9, { lengthMm: 40, widthMm: 12, note: null })])),
     });
     show();
-    const row = within(await screen.findByRole("list", { name: "Neue Blätter" })).getByRole(
-      "listitem",
-    );
+    const row = within(await screen.findByRole("grid", { name: "Neue Blätter" })).getByRole("row");
     const remove = within(row).getByRole("button", { name: "Blatt entfernen: 09.10.2026" });
     expect(remove.textContent).toBe("Blatt entfernen");
     // The accessible name starts with the visible label (WCAG 2.5.3, axe label-content-name-mismatch, issue 1853).
@@ -188,9 +186,7 @@ describe("US-WAC-07 the new-leaf log of a plant", () => {
         json(200, view([leaf(9, { lengthMm: 40, widthMm: 12, note: "Fensterung" })])),
     });
     show();
-    const row = within(await screen.findByRole("list", { name: "Neue Blätter" })).getByRole(
-      "listitem",
-    );
+    const row = within(await screen.findByRole("grid", { name: "Neue Blätter" })).getByRole("row");
     const remove = within(row).getByRole("button", { name: "Blatt entfernen: 09.10.2026" });
     // The button sits in the top line with the date and the sizes; the note is a line of its own below it.
     const line = remove.parentElement;
@@ -229,7 +225,7 @@ describe("US-WAC-07 the new-leaf log of a plant", () => {
     show();
     await screen.findByText("2 Blätter");
     expect(screen.queryByText(/Größer als das letzte Blatt/)).toBeNull();
-    const list = screen.getByRole("list", { name: "Neue Blätter" });
+    const list = screen.getByRole("grid", { name: "Neue Blätter" });
     // The count is the one line above the list: nothing stands between them.
     expect(screen.getByText("2 Blätter").nextElementSibling?.contains(list)).toBe(true);
   });
@@ -394,8 +390,8 @@ describe("US-WAC-07 removing a leaf is at once, with the undo in place of its ro
     expect(await screen.findByText("2 Blätter")).toBeTruthy();
     await removeNine(user);
     expect(await screen.findByText("1 Blatt")).toBeTruthy();
-    const list = screen.getByRole("list", { name: "Neue Blätter" });
-    const rows = within(list).getAllByRole("listitem");
+    const list = screen.getByRole("grid", { name: "Neue Blätter" });
+    const rows = within(list).getAllByRole("row");
     // The undo row keeps the place of the removed leaf, the older leaf stands below it.
     expect(rows).toHaveLength(2);
     expect(plain(rows[0]?.textContent)).toContain("Blatt vom 09.10.2026 entfernt · Rückgängig");
@@ -585,8 +581,8 @@ describe("US-QS-15 SG-TYPE-05 the sizes of a leaf break only between their parts
         ),
     });
     show(true, true);
-    const list = await screen.findByRole("list", { name: "Neue Blätter" });
-    const [first, second] = within(list).getAllByRole("listitem");
+    const list = await screen.findByRole("grid", { name: "Neue Blätter" });
+    const [first, second] = within(list).getAllByRole("row");
     expectWholeParts(first as HTMLElement, ["Länge 40 mm ·", "Breite 12 mm"]);
     expectWholeParts(second as HTMLElement, ["Länge unbekannt ·", "Breite unbekannt"]);
   });

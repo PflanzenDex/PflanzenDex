@@ -584,7 +584,7 @@ describe("US-QS-15 · SG-LIST-01 the notice that the app wires in stands in the 
     );
     const region = await screen.findByRole("region", { name: "Aufgaben und Neuigkeiten" });
     expect(within(region).getByRole("status").textContent).toBe("Neu in PflanzenDéx");
-    expect(within(region).getByRole("list", { name: "Weitere Aufgaben" })).toBeTruthy();
+    expect(within(region).getByRole("grid", { name: "Weitere Aufgaben" })).toBeTruthy();
     expect(document.querySelectorAll("[data-scroll-region]")).toHaveLength(0);
   });
 });
@@ -726,7 +726,7 @@ describe("US-QS-18 the pages keep the actions of their items", () => {
     });
     show("/today/treatments");
     const layer = within(await page("Behandlungen"));
-    await layer.findAllByRole("list", { name: "Offene Behandlungen" });
+    await layer.findAllByRole("grid", { name: "Offene Behandlungen" });
     // One list of due items: the sections in the order of SG-LIST-10, each with its count, and every row on it at once.
     expect(layer.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
       "Überfällig · 2\u00a0Termine",
@@ -753,7 +753,7 @@ describe("US-QS-18 the pages keep the actions of their items", () => {
     fakeServer({ treatments: ten, items: [todayItem, ...FURTHER_TASKS] });
     show("/today/treatments");
     const layer = await page("Behandlungen");
-    const [list] = await within(layer).findAllByRole("list", { name: "Offene Behandlungen" });
+    const [list] = await within(layer).findAllByRole("grid", { name: "Offene Behandlungen" });
     expect(within(list as HTMLElement).getAllByRole("heading", { level: 4 })).toHaveLength(10);
     expect(within(layer).queryByRole("button", { name: "Weiter" })).toBeNull();
     expect(within(layer).queryByText(/^Seite \d+ von \d+$/)).toBeNull();
@@ -802,15 +802,15 @@ describe("US-QS-18 the pages keep the actions of their items", () => {
     await user.click(await screen.findByRole("button", { name: "Behandlung planen" }));
     const form = await dialog("Behandlung planen");
     // A list in a layer is its scroll content (US-QS-15): every plant, no pages, search and location filter above the list.
-    expect(within(form).getByRole("list", { name: "Pflanzen" }).children).toHaveLength(9);
+    expect(within(form).getByRole("grid", { name: "Pflanzen" }).children).toHaveLength(9);
     expect(within(form).queryByText(/Seite \d+ von \d+/)).toBeNull();
     await user.type(within(form).getByRole("searchbox", { name: "Pflanze suchen" }), "EFE");
     expect(within(form).queryByRole("checkbox", { name: /^Aloe/ })).toBeNull();
     expect(within(form).getByRole("checkbox", { name: /^Efeu/ })).toBeTruthy();
     await user.clear(within(form).getByRole("searchbox", { name: "Pflanze suchen" }));
     await user.selectOptions(within(form).getByRole("combobox", { name: "Standort" }), "Balkon");
-    const balcony = within(form).getByRole("list", { name: "Pflanzen" });
-    expect(within(balcony).getAllByRole("listitem")).toHaveLength(4);
+    const balcony = within(form).getByRole("grid", { name: "Pflanzen" });
+    expect(within(balcony).getAllByRole("row")).toHaveLength(4);
     await user.selectOptions(within(form).getByRole("combobox", { name: "Standort" }), "");
     await user.click(within(form).getByRole("checkbox", { name: /^Aloe/ }));
     // The date and the reason are one view further; the save is in the bar of the layer (SG-SHEET-04), not in a footer.
@@ -854,7 +854,7 @@ describe("US-QS-18 the pages keep the actions of their items", () => {
       expect(pinned.closest("[data-form-bar]")).not.toBeNull();
       expect(pinned.closest("[data-top-bar]")).not.toBeNull();
       expect(
-        within(layer).getByRole("list", { name: "Pflanzen" }).closest("[data-top-bar]"),
+        within(layer).getByRole("grid", { name: "Pflanzen" }).closest("[data-top-bar]"),
       ).toBeNull();
       expect(layer.querySelector("[data-layer-bar]")).toBeNull();
       expect(within(layer).getAllByRole("button", { name: "Abbrechen" })).toHaveLength(1);
@@ -1094,7 +1094,7 @@ describe("US-QS-18 SG-FEED-01 a write in a sheet of Heute changes the first card
       expect(screen.queryByRole("dialog", { name: "Behandlung planen" })).toBeNull(),
     );
     const open = within(await page("Behandlungen"));
-    await open.findAllByRole("list", { name: "Offene Behandlungen" });
+    await open.findAllByRole("grid", { name: "Offene Behandlungen" });
     const list = open.getByRole("region", { name: "Offene Behandlungen" });
     expect(open.queryByText(/^Keine offenen Behandlungen\.$/)).toBeNull();
     expect(within(list).getByRole("heading", { level: 4, name: "Aloe" })).toBeTruthy();
@@ -1170,7 +1170,7 @@ describe("US-QS-18 SG-FEED-01 a write in a sheet of Heute changes the first card
     );
     const reopened = within(await page("Behandlungen"));
     release();
-    const list = await reopened.findByRole("list", { name: "Offene Behandlungen" });
+    const list = await reopened.findByRole("grid", { name: "Offene Behandlungen" });
     expect(within(list).getByText(/Läuse/)).toBeTruthy();
   });
 

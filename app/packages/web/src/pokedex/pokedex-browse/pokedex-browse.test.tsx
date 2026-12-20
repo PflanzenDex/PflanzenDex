@@ -379,7 +379,7 @@ describe("US-QS-15 · SG-LIST-06 the letter index of the Pokédex: over 100 spec
     expect(strip()).not.toBeNull();
     expect(document.querySelectorAll("[data-letter-index]")).toHaveLength(1);
     // The species list keeps its box: the strip is its sibling, not a cover.
-    const list = screen.getByRole("list", { name: "Gefangene Arten" });
+    const list = screen.getByRole("grid", { name: "Gefangene Arten" });
     expect(strip()?.parentElement?.contains(list)).toBe(true);
   });
 
@@ -410,7 +410,7 @@ describe("US-QS-15 · SG-LIST-06 the letter index of the Pokédex: over 100 spec
     await open(many);
     await search("Ahorn");
     expect(strip()).toBeNull();
-    expect(screen.getByRole("list", { name: "Gefangene Arten" })).toBeTruthy();
+    expect(screen.getByRole("grid", { name: "Gefangene Arten" })).toBeTruthy();
   });
 });
 
@@ -508,8 +508,8 @@ describe("US-QS-32 the species sheet's title follows the rule of its body (F-011
 describe("US-QS-32 each caught species is one object row in one group (FX-35, SG-LIST-03)", () => {
   it("US-QS-32 each caught species is one row with a 56 px placeholder thumbnail, in one group of object rows", async () => {
     await open();
-    const group = screen.getByRole("list", { name: "Gefangene Arten" });
-    expect(within(group).getAllByRole("listitem")).toHaveLength(3);
+    const group = screen.getByRole("grid", { name: "Gefangene Arten" });
+    expect(within(group).getAllByRole("row")).toHaveLength(3);
     // The group of object rows: the card and its corners sit on the rows (OBJECT_GROUP), not on tiles in a grid.
     expect(group.className).toContain("[&>li:first-child]:rounded-t-card");
     expect(group.className).not.toContain("md:grid-cols-2");

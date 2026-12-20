@@ -76,7 +76,7 @@ describe("US-SOZ-13 swap history", () => {
       }),
     ]);
     show();
-    const list = await screen.findByRole("list", { name: "Tauschverlauf" });
+    const list = await screen.findByRole("grid", { name: "Tauschverlauf" });
     const rows = Array.from(list.querySelectorAll("[data-object-row]"));
     // On a phone all four entries are in the one list, in order (US-QS-32).
     expect(rows).toHaveLength(4);
@@ -98,7 +98,7 @@ describe("US-SOZ-13 swap history", () => {
   it("US-QS-32 · #2050 every row has a picture box, one title, one meta line and one trailing element, and opens the page of its swap", async () => {
     server([entry(), entry({ swapId: "s2", status: "declined" })]);
     show();
-    const list = await screen.findByRole("list", { name: "Tauschverlauf" });
+    const list = await screen.findByRole("grid", { name: "Tauschverlauf" });
     const rows = Array.from(list.querySelectorAll("[data-object-row]"));
     expect(rows).toHaveLength(2);
     for (const row of rows) expect(rowShape(row)).toEqual(FLAT_ROW);
@@ -160,7 +160,7 @@ describe("US-QS-15 SG-TYPE-05 the line of a history entry breaks only between it
     setViewportWidth(360);
     server([entry()]);
     show();
-    const list = await screen.findByRole("list", { name: "Tauschverlauf" });
+    const list = await screen.findByRole("grid", { name: "Tauschverlauf" });
     const parts = Array.from(list.querySelectorAll<HTMLElement>("[data-meta-part]"));
     expect(parts.map((p) => plain(p.textContent))).toEqual(["Übergeben an Ben ·", "10.10.2026"]);
     for (const part of parts)

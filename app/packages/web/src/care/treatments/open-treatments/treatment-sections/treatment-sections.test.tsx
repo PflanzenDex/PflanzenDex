@@ -69,7 +69,7 @@ describe("US-QS-15 · SG-LIST-10 the due items are grouped under Überfällig, H
       "Später · 2 Termine",
     ]);
     const later = screen.getByRole("region", { name: /^Später/ });
-    expect(within(later).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(later).getAllByRole("row")).toHaveLength(2);
     expect(within(later).getByText("Pflanze d: in 2 Tagen")).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByRole("group")).toBeNull();

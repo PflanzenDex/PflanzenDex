@@ -180,7 +180,7 @@ const open = async () => {
       <App />
     </MemoryRouter>,
   );
-  const list = await screen.findByRole("list", { name: "Gekaufte Wünsche" });
+  const list = await screen.findByRole("grid", { name: "Gekaufte Wünsche" });
   await userEvent.click(within(list).getByRole("button", { name: /^Pflanze anlegen: / }));
 };
 

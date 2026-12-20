@@ -34,7 +34,7 @@ describe("US-LIC-04 look up the classification rules (view)", () => {
     expect(rows[1]?.textContent).toMatch(/^Fensterbank/);
     expect(plain(rows[1]?.textContent)).toMatch(/bis 15\.000\s+Lux · PPFD 300\s+µmol\/m²\/s/);
     expect(document.body.textContent).not.toContain("Zone Zone");
-    expect(screen.queryByRole("row")).toBeNull();
+    expect(screen.queryByRole("table")).toBeNull();
   });
 
   it("US-QS-15 SG-TYPE-05 at 360 px the lux and the PPFD of a zone are one part each, so '300 µmol/m²/s' never breaks inside (issue 2640)", () => {

@@ -123,19 +123,19 @@ describe("US-SOZ-08 US-QS-20 exchange page: my offers and the dialog", () => {
       offers: [1, 2, 3, 4].map((n) => offer({ id: `o${n}`, specimenName: `Pflanze ${n}` })),
     });
     view();
-    const list = await screen.findByRole("list", { name: "Meine Angebote" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(4);
+    const list = await screen.findByRole("grid", { name: "Meine Angebote" });
+    expect(within(list).getAllByRole("row")).toHaveLength(4);
     expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
     expect(screen.queryByRole("heading", { name: "Tauschverlauf" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Verlauf" }));
     expect(await screen.findByRole("heading", { name: "Tauschverlauf" })).toBeTruthy();
-    expect(screen.queryByRole("list", { name: "Meine Angebote" })).toBeNull();
+    expect(screen.queryByRole("grid", { name: "Meine Angebote" })).toBeNull();
   });
 
   it("US-QS-20 · US-QS-15 · issue 1157 the exchange fills one screen and its lists page by the free height", async () => {
     server({ offers: [offer()] });
     const { container } = view();
-    const list = await screen.findByRole("list", { name: "Meine Angebote" });
+    const list = await screen.findByRole("grid", { name: "Meine Angebote" });
     expect(list.hasAttribute("data-page-fit")).toBe(false);
     expect(container.querySelector("[data-scroll-region]")).toBeNull();
   });
@@ -143,8 +143,8 @@ describe("US-SOZ-08 US-QS-20 exchange page: my offers and the dialog", () => {
   it("US-SOZ-08 US-QS-32 · F-0276 an offer is one flat row: the plant, one line with kind, mode and state, and a link to its page", async () => {
     server({ offers: [offer()] });
     view();
-    const list = await screen.findByRole("list", { name: "Meine Angebote" });
-    const row = within(list).getByRole("listitem");
+    const list = await screen.findByRole("grid", { name: "Meine Angebote" });
+    const row = within(list).getByRole("row");
     expect(within(row).getByText("Haworthia")).toBeTruthy();
     expect(plain(row.querySelector("[data-row-meta]")?.textContent)).toBe(
       "Steckling · Tauschen · Offen",

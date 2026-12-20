@@ -32,14 +32,14 @@ async function chooseFirstHit(page: Page): Promise<boolean> {
     page.getByLabel("Art", { exact: true }).fill(SPECIES_QUERY, { timeout: SHORT_MS }),
   );
   if (!typed) return false;
-  const hits = page.getByRole("list", { name: "Treffer", exact: true });
+  const hits = page.getByRole("grid", { name: "Treffer", exact: true });
   const shown = await hits
-    .getByRole("listitem")
+    .getByRole("row")
     .first()
     .waitFor({ timeout: LONG_MS })
     .then(() => true)
     .catch(() => false);
-  if (shown) await hits.getByRole("listitem").first().click({ timeout: SHORT_MS });
+  if (shown) await hits.getByRole("row").first().click({ timeout: SHORT_MS });
   return shown;
 }
 

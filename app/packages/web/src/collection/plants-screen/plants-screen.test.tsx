@@ -81,8 +81,7 @@ afterEach(releaseSheetExits);
 afterEach(() => setViewportWidth(360));
 
 /** The rows of the plant list ("Pflanzen"); the light-zone row above it is a list item of its own (F-0114). */
-const plantItems = () =>
-  within(screen.getByRole("list", { name: "Pflanzen" })).getAllByRole("listitem");
+const plantItems = () => within(screen.getByRole("grid", { name: "Pflanzen" })).getAllByRole("row");
 
 describe("US-QS-19 tiles of the plants", () => {
   it("US-QS-08 · WCAG 2.5.3 the plant row's accessible name is its visible title (no aria-label, no decorative glyph in the text)", () => {
@@ -194,7 +193,7 @@ describe("US-QS-19 tiles of the plants", () => {
   it("US-QS-15 a swipe turns no page: the list scrolls and has no pages", () => {
     setViewportWidth(1024);
     screenWith(many(20));
-    const list = screen.getByRole("list", { name: "Pflanzen" });
+    const list = screen.getByRole("grid", { name: "Pflanzen" });
     fireEvent.pointerDown(list, { clientX: 200, clientY: 10 });
     fireEvent.pointerUp(list, { clientX: 100, clientY: 10 });
     expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
@@ -206,7 +205,7 @@ describe("US-QS-32 the plants flow in the page (tiles, SG-LIST-02)", () => {
   it("US-QS-32 · SG-LIST-02 the list flows in the page, at 1024 px as on a phone: no region of its own, every plant listed", () => {
     setViewportWidth(1024);
     screenWith(many(8));
-    const list = screen.getByRole("list", { name: "Pflanzen" });
+    const list = screen.getByRole("grid", { name: "Pflanzen" });
     expect(list.closest("[data-scroll-region]")).toBeNull();
     expect(list.className).not.toContain("overflow-y-auto");
     expect(list.className).not.toContain("flex-1");
@@ -244,7 +243,7 @@ describe("US-QS-19 the layers of the plants", () => {
     const onMeasure = vi.fn();
     screenWith([card(1, { name: "Aloe" })], { onMeasure, plantId: "e1" });
     expect(await screen.findByRole("heading", { level: 1, name: "Aloe" })).toBeTruthy();
-    expect(screen.queryByRole("list", { name: "Pflanzen" })).toBeNull();
+    expect(screen.queryByRole("grid", { name: "Pflanzen" })).toBeNull();
     expect(screen.getByText(metaLine("Art: Bogenhanf · Status: Pflanze"))).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Messen: Aloe" }));
     expect(onMeasure).toHaveBeenCalledOnce();
