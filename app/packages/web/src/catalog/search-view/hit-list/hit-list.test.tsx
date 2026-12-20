@@ -190,8 +190,7 @@ describe("FR-BES-24 the catalog hits load in parts while the keeper scrolls", ()
         <HitList hit={hits} onOpen={vi.fn()} resetKey="" more={more} />
       </MemoryRouter>,
     );
-  const rowsShown = () =>
-    within(screen.getByRole("list", { name: "Treffer" })).getAllByRole("listitem");
+  const rowsShown = () => within(screen.getByRole("grid", { name: "Treffer" })).getAllByRole("row");
 
   it("FR-BES-24 when a next part follows and the end of the list is reached, the next part is asked for once", () => {
     const more = parts();
