@@ -69,15 +69,19 @@ export async function signInOnPage(page: Page, base: string, account: string): P
   await shell.waitFor({ state: "visible", timeout: 30_000 });
 }
 
-/** Options of the context of an emulated device: viewport, scale, user agent, touch, locale and the theme of the cell. */
+/**
+ * Options of the context of an emulated device: viewport, scale, user agent, touch, locale and the theme of the cell. The touch
+ * flag of the device sets both `isMobile` and `hasTouch` (issue 3009): the phones and the tablets are touch devices in the mobile
+ * mode, the desktops are neither.
+ */
 export function contextOptionsOf(device: Device, cell: Cell, state?: SignedInState) {
   return {
     locale: "de-DE",
     viewport: { width: device.width, height: device.height },
     deviceScaleFactor: device.deviceScaleFactor,
     userAgent: device.userAgent,
-    isMobile: true,
-    hasTouch: true,
+    isMobile: device.touch,
+    hasTouch: device.touch,
     colorScheme: cell.theme,
     ...(state ? { storageState: state } : {}),
   };

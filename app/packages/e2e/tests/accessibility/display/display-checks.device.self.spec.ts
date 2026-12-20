@@ -13,15 +13,16 @@ import {
   cellsOf,
   listOf,
   parseFilters,
-  similarOf,
   type RawFilters,
 } from "../../../support/device-check/device.filters";
+import { similarOf } from "../../../support/device-check/device.similar";
 import { flowFolderSelfTests } from "./display-checks.device.flows";
 import { writesSelfTests } from "./display-checks.device.writes";
 
 // Self-tests of the device check (US-DEV-01, issue 2504), part 1: the filters refuse an unknown value before anything starts, the
 // matrix and the flows. Pure: no browser, no server. The flows of the folder are in display-checks.device.flows.ts; the checks and
-// the summary are in display-checks.device.self-checks.spec.ts and display-checks.device.self-summary.spec.ts.
+// the summary are in display-checks.device.self-checks.spec.ts and display-checks.device.self-summary.spec.ts; the tablets, the
+// desktops and the device groups (issue 3009) are in display-checks.device.self-groups.spec.ts.
 
 const SCREEN_IDS = SCREENS.map((s) => s.id);
 const filtersOf = (raw: RawFilters, flows: string[] = []) =>
@@ -59,7 +60,10 @@ test.describe("US-DEV-01 self-test: the filters refuse unknown values and defaul
 
   test("US-DEV-01 an unknown device, theme or text size is refused with the valid values", () => {
     expect(refusalOf({ DEVICE_CHECK_SCREEN: "today", DEVICE_CHECK_DEVICE: "pixel9" })).toContain(
-      "iphone16, oneplus15r, small-android, phone-360x640, tablet, phone",
+      "iphone16, oneplus15r, small-android, phone-360x640, tablet, tablet-portrait, tablet-air, tablet-landscape, laptop, desktop, wide, phone",
+    );
+    expect(refusalOf({ DEVICE_CHECK_SCREEN: "today", DEVICE_CHECK_DEVICE: "pixel9" })).toContain(
+      "the groups are: tablets, desktops",
     );
     expect(refusalOf({ DEVICE_CHECK_SCREEN: "today", DEVICE_CHECK_THEME: "sepia" })).toContain(
       "light, dark",
@@ -111,7 +115,16 @@ test.describe("US-DEV-01 self-test: the device list and similar ids", () => {
     expect(named.devices).toEqual(["phone-360x640"]);
     expect(cellCount(named)).toBe(2);
     expect(DEFAULT_DEVICES).not.toContain("phone-360x640");
-    expect(ON_REQUEST_DEVICES).toEqual(["phone-360x640", "tablet"]);
+    expect(ON_REQUEST_DEVICES).toEqual([
+      "phone-360x640",
+      "tablet",
+      "tablet-portrait",
+      "tablet-air",
+      "tablet-landscape",
+      "laptop",
+      "desktop",
+      "wide",
+    ]);
     expect(filtersOf({ DEVICE_CHECK_SCREEN: "today" }).devices).toEqual(DEFAULT_DEVICES);
   });
 
