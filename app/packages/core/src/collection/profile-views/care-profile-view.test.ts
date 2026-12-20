@@ -15,6 +15,7 @@ const zone = (id: string, sortOrder: number, luxCeiling: number): LightZone => (
   luxCeiling,
   ppfd: null,
   sortOrder,
+  daylight: false,
 });
 // Level 3 for a species with a low need: the derived catalog zone is Zone 3 (z3), see US-LIC-01.
 const ZONES = [

@@ -348,7 +348,14 @@ describe("US-QS-32 · SG-COLOR-02 'Sammlung': the list holds no archive opener, 
 });
 
 describe("US-QS-32 · SG-COLOR-02 the species comparison: every entry is a neutral row with a chevron", () => {
-  const zone = { id: "z2", name: "Zone 2", luxCeiling: 15000, ppfd: 300, sortOrder: 1 };
+  const zone = {
+    id: "z2",
+    name: "Zone 2",
+    luxCeiling: 15000,
+    ppfd: 300,
+    sortOrder: 1,
+    daylight: false,
+  };
   const row = (id: string, name: string) => ({
     speciesId: id,
     speciesName: name,

@@ -24,6 +24,7 @@ beforeEach(async () => {
       luxCeiling: [1_500, 15_000, 100_000, 110_000][i] ?? 1,
       ppfd: null,
       sortOrder: null,
+      daylight: false,
     });
     zoneId[name] = typeof z === "string" ? "" : z.id;
   }

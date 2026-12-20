@@ -11,7 +11,14 @@ const Z2 = "00000000-0000-4000-8000-0000000000a2";
 const Z3 = "00000000-0000-4000-8000-0000000000a3";
 const anna = { userId: "anna" };
 
-function setUp(opts: { stock?: Record<string, number>; wishZones?: (string | null)[] } = {}) {
+function setUp(
+  opts: {
+    stock?: Record<string, number>;
+    wishZones?: (string | null)[];
+    /** The zones the keeper marked as daylight (US-LIC-06). */
+    daylight?: string[];
+  } = {},
+) {
   const equipment = new InMemoryEquipment({ anna: [Z2, Z3] });
   const idem = new InMemoryIdempotencyStore();
   let n = 0;
@@ -27,8 +34,22 @@ function setUp(opts: { stock?: Record<string, number>; wishZones?: (string | nul
       list: async (u: string) =>
         u === "anna"
           ? [
-              { id: Z2, name: "Lampe 2", luxCeiling: 15000, ppfd: 300, sortOrder: 2 },
-              { id: Z3, name: "Lampe 3", luxCeiling: 8000, ppfd: 150, sortOrder: 3 },
+              {
+                id: Z2,
+                name: "Lampe 2",
+                luxCeiling: 15000,
+                ppfd: 300,
+                sortOrder: 2,
+                daylight: opts.daylight?.includes(Z2) ?? false,
+              },
+              {
+                id: Z3,
+                name: "Lampe 3",
+                luxCeiling: 8000,
+                ppfd: 150,
+                sortOrder: 3,
+                daylight: opts.daylight?.includes(Z3) ?? false,
+              },
             ]
           : [],
     },
@@ -183,6 +204,38 @@ describe("US-EQU-07 what is missing, derived from own data", () => {
     expect((await s.needs()).map((n) => n.id)).toEqual([`replace:${a}`]);
     await s.add("Lamp", "Lampe C", { lightZoneId: Z2 });
     expect(await s.needs()).toEqual([]);
+  });
+
+  it("US-LIC-06 · Q-103 a daylight zone raises no need, for its plants and for the wishes that aim at it", async () => {
+    const s = setUp({ stock: { [Z2]: 4 }, wishZones: [Z3, Z3], daylight: [Z2, Z3] });
+    expect(await s.needs()).toEqual([]);
+  });
+
+  it("US-LIC-06 · Q-103 a daylight zone with a lamp raises no need, and a zone that is not daylight still does", async () => {
+    const s = setUp({ stock: { [Z2]: 2, [Z3]: 1 }, daylight: [Z2] });
+    await s.add("Lamp", "Fensterlampe", { lightZoneId: Z2 });
+    expect((await s.needs()).map((n) => n.id)).toEqual([`zone:${Z3}`]);
+  });
+
+  it("US-LIC-06 · Q-103 only the zone of the mark is spared: another zone with plants and wishes is one need as before", async () => {
+    const s = setUp({ stock: { [Z2]: 3, [Z3]: 5 }, wishZones: [Z2, Z3], daylight: [Z2] });
+    expect(await s.needs()).toMatchObject([
+      { id: `zone:${Z3}`, cause: "5 Pflanzen und 1 Wunsch ohne aktive Lampe" },
+    ]);
+  });
+
+  it("US-LIC-06 · Q-103 a daylight zone does not hide the other needs: a defective lamp of it is still to be replaced", async () => {
+    const s = setUp({ daylight: [Z2] });
+    const lamp = await s.add("Lamp", "Fensterlampe", { lightZoneId: Z2 });
+    await s.run(equipmentSetStatus({ equipment: s.equipment }), { id: lamp, status: "defective" });
+    expect((await s.needs()).map((n) => n.id)).toEqual([`replace:${lamp}`]);
+  });
+
+  it("US-LIC-06 · Q-103 a zone that the keeper marks as daylight no longer raises its need, and raises it again when the mark is off", async () => {
+    const plain = setUp({ stock: { [Z2]: 4 } });
+    expect((await plain.needs()).map((n) => n.id)).toEqual([`zone:${Z2}`]);
+    const marked = setUp({ stock: { [Z2]: 4 }, daylight: [Z2] });
+    expect(await marked.needs()).toEqual([]);
   });
 
   it("US-EQU-07 another account sees none of it (P-04)", async () => {

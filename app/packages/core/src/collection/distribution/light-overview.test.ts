@@ -37,9 +37,13 @@ const deps = () => ({ specimens, species, zones: light.zoneAdapter() });
 const zones = async (userId: string, names: readonly string[]) => {
   const ceilings = [1_500, 15_000, 100_000, 110_000];
   for (const [i, name] of names.entries())
-    await light
-      .zoneAdapter()
-      .create(userId, { name, luxCeiling: ceilings[i] ?? 1, ppfd: null, sortOrder: null });
+    await light.zoneAdapter().create(userId, {
+      name,
+      luxCeiling: ceilings[i] ?? 1,
+      ppfd: null,
+      sortOrder: null,
+      daylight: false,
+    });
 };
 const plant = async (userId: string, speciesId: string, status?: "archived") => {
   n += 1;

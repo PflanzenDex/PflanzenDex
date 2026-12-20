@@ -4,7 +4,14 @@ import { refreshLight, sharedLocations, sharedZones } from "./light-shared";
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
 const LOCATION = { id: "l1", name: "Fenster Süd", lightZoneId: null, kind: "indoor" };
-const ZONE = { id: "z1", name: "Stecklingslicht", luxCeiling: 5000, ppfd: null, sortOrder: 1 };
+const ZONE = {
+  id: "z1",
+  name: "Stecklingslicht",
+  luxCeiling: 5000,
+  ppfd: null,
+  sortOrder: 1,
+  daylight: false,
+};
 
 /** The API of the light data, counting what is asked: the answer per path. */
 function server() {

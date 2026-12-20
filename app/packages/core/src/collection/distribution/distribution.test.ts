@@ -45,9 +45,13 @@ const deps = (): DistributionDependencies => ({
 const zoneCreate = async (userId: string, names: readonly string[]) => {
   const luxCover = [1_500, 15_000, 100_000, 110_000];
   for (const [i, name] of names.entries()) {
-    const z = await light
-      .zoneAdapter()
-      .create(userId, { name, luxCeiling: luxCover[i] ?? 1, ppfd: null, sortOrder: null });
+    const z = await light.zoneAdapter().create(userId, {
+      name,
+      luxCeiling: luxCover[i] ?? 1,
+      ppfd: null,
+      sortOrder: null,
+      daylight: false,
+    });
     if (typeof z === "string") throw new Error(z);
     zoneId[`${userId}:${name}`] = z.id;
   }
