@@ -1,4 +1,12 @@
-import { integerField, idField, shape, orNull, textField, choiceField } from "../kernel";
+import {
+  booleanField,
+  choiceField,
+  idField,
+  integerField,
+  orNull,
+  shape,
+  textField,
+} from "../kernel";
 import { LIMITS, LOCATION_KINDS } from "./types";
 
 const zoneFields = {
@@ -6,6 +14,8 @@ const zoneFields = {
   luxCeiling: integerField("luxCeiling", LIMITS.luxCeiling),
   ppfd: orNull(integerField("ppfd", LIMITS.ppfd)),
   sortOrder: orNull(integerField("sortOrder", LIMITS.sortOrder)),
+  /** "Tageslicht reicht" (US-LIC-06): no value means "not given", so the create says no and the update keeps the stored mark. */
+  daylight: orNull(booleanField("daylight")),
 };
 export const zoneSchema = shape(zoneFields);
 export const zoneUpdateSchema = shape({ id: idField("id"), ...zoneFields });

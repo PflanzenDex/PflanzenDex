@@ -1,8 +1,8 @@
 import {
   CENTS_PER_EUR,
+  booleanField,
   calendarDateField,
   choiceField,
-  described,
   idField,
   numberField,
   orNull,
@@ -52,14 +52,6 @@ export function sizeCmField(field: string) {
       : { field, code: "input.invalid" };
   };
 }
-
-/** Yes or no (DM-EQU-05, drainage of a pot). */
-export const booleanField = (field: string) =>
-  described(
-    (value: unknown): boolean | ErrorDetail =>
-      typeof value === "boolean" ? value : { field, code: "input.invalid" },
-    { type: "boolean" },
-  );
 
 /** The fields of a record; the update adds the id and the state (US-EQU-01, US-QS-32). */
 export const recordFields = {

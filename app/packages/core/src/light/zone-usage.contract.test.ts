@@ -40,6 +40,7 @@ zoneUsageContract("locations (in-memory)", async () => {
     luxCeiling: 20000,
     ppfd: null,
     sortOrder: null,
+    daylight: false,
   });
   if (typeof zone === "string") throw new Error(zone);
   await light

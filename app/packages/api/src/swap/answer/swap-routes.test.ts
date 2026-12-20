@@ -211,4 +211,19 @@ describe("US-SOZ-10 swaps through the API", () => {
     const status = await admin.query("select status from offer where id = $1", [o2]);
     expect(status.rows[0].status).toBe("open");
   });
+
+  it("US-SOZ-10 accepting a Yes the giver cannot see yet is refused 409 swap.not_visible_yet; nothing changes on either side", async () => {
+    const o = await offer(subA, "S7");
+    const yes = await call(subB, "POST", `/exchange/match/${o}/yes`, {});
+    expect(yes.status).toBe(201);
+    const s = yes.body.swapId as string;
+    expect(await answer(subA, s, { action: "accept" })).toMatchObject({
+      status: 409,
+      body: { error: { code: "swap.not_visible_yet" } },
+    });
+    expect(await find(subA, s)).toBeUndefined();
+    expect(await find(subB, s)).toMatchObject({ role: "recipient", status: "requested" });
+    const status = await admin.query("select status from offer where id = $1", [o]);
+    expect(status.rows[0].status).toBe("open");
+  });
 });

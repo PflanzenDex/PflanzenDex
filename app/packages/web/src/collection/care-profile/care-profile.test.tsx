@@ -23,9 +23,9 @@ const none = <T,>(): Layered<T> => ({
 const living = { id: "l1", name: "Wohnzimmer", lightZoneId: "z2", kind: "indoor" };
 const hall = { id: "l2", name: "Kühler Flur", lightZoneId: null, kind: "indoor" };
 const zones = [
-  { id: "z1", name: "Zone 1", luxCeiling: 5000, ppfd: null, sortOrder: 0 },
-  { id: "z2", name: "Zone 2", luxCeiling: 15000, ppfd: null, sortOrder: 1 },
-  { id: "z3", name: "Zone 3", luxCeiling: 30000, ppfd: null, sortOrder: 2 },
+  { id: "z1", name: "Zone 1", luxCeiling: 5000, ppfd: null, sortOrder: 0, daylight: false },
+  { id: "z2", name: "Zone 2", luxCeiling: 15000, ppfd: null, sortOrder: 1, daylight: false },
+  { id: "z3", name: "Zone 3", luxCeiling: 30000, ppfd: null, sortOrder: 2, daylight: false },
 ];
 
 /** An entry as the API delivers it: the catalog says Zone 3 and 01.11. to 15.03., I deviate in nothing yet. */

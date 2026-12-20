@@ -55,7 +55,7 @@ async function expectBannerInRegion(page: Page, size: string, rowAtLoad: boolean
   const area = await boxOf(tasksRegion(page));
   const bar = await boxOf(page.locator("nav[data-bottom-bar]"));
   expect(inside(await boxOf(banner), area), `${size}: the banner is in the section`).toBe(true);
-  const row = page.getByRole("list", { name: "Weitere Aufgaben" }).getByRole("listitem").first();
+  const row = page.getByRole("grid", { name: "Weitere Aufgaben" }).getByRole("row").first();
   if (rowAtLoad)
     expect(
       (await boxOf(row)).y + (await boxOf(row)).height <= bar.y + 0.5,

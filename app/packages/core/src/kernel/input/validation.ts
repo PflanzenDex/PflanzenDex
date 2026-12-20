@@ -40,6 +40,13 @@ export function integerField(field: string, limits: { min: number; max: number }
   return described(check, { type: "integer", minimum: limits.min, maximum: limits.max });
 }
 
+/** Yes or no: a real boolean, never a text or a number that looks like one (P-03). */
+export function booleanField(field: string) {
+  const check = (value: unknown): boolean | ErrorDetail =>
+    typeof value === "boolean" ? value : invalid(field);
+  return described(check, { type: "boolean" });
+}
+
 export function choiceField<const W extends string>(field: string, allowed: readonly W[]) {
   const check = (value: unknown): W | ErrorDetail =>
     allowed.find((e) => e === value) ?? invalid(field);

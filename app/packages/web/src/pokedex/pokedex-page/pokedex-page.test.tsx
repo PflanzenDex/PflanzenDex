@@ -79,8 +79,8 @@ describe("US-POK-06 page of the caught species", () => {
     view(<PokedexPage api="http://api" token={token} />);
     expect((await screen.findByRole("status")).textContent).toContain("geladen");
     expect(await screen.findByRole("heading", { level: 1, name: "Arten" })).toBeTruthy();
-    const entries = within(screen.getByRole("list", { name: "Gefangene Arten" })).getAllByRole(
-      "listitem",
+    const entries = within(screen.getByRole("grid", { name: "Gefangene Arten" })).getAllByRole(
+      "row",
     );
     expect(entries).toHaveLength(2);
     expect(within(entries[0] as HTMLElement).getByText("Citrus limon")).toBeTruthy();
@@ -205,7 +205,7 @@ describe("US-POK-06 page of the caught species", () => {
     expect(screen.getByRole("link", { name: "Pflanze anlegen" }).getAttribute("href")).toBe(
       "/collection",
     );
-    expect(screen.queryByRole("list", { name: "Gefangene Arten" })).toBeNull();
+    expect(screen.queryByRole("grid", { name: "Gefangene Arten" })).toBeNull();
     expect(screen.getByRole("button", { name: "Keimling – Fortschritt" })).toBeTruthy();
   });
 
@@ -403,8 +403,8 @@ describe("US-POK-07 catch date in the details of the species", () => {
     fakeServer(() => response(200, { ownership: { caught, unidentified: [] } }));
     view(<PokedexPage api="http://api" token={token} />);
     const entries = within(
-      await screen.findByRole("list", { name: "Gefangene Arten" }),
-    ).getAllByRole("listitem");
+      await screen.findByRole("grid", { name: "Gefangene Arten" }),
+    ).getAllByRole("row");
     for (const entry of entries) expect(entry.textContent).not.toMatch(/gefangen|Datum/);
   });
 
@@ -471,8 +471,8 @@ describe("US-QS-22 the species fit one screen", () => {
     ];
     fakeServer(() => response(200, { ownership: { caught: twelve, unidentified: [] } }));
     view(<PokedexPage api="http://api" token={token} />);
-    const list = await screen.findByRole("list", { name: "Gefangene Arten" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(12);
+    const list = await screen.findByRole("grid", { name: "Gefangene Arten" });
+    expect(within(list).getAllByRole("row")).toHaveLength(12);
     expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
     expect(screen.queryByRole("button", { name: /^(Zurück|Weiter)$/ })).toBeNull();
   });
@@ -489,7 +489,7 @@ describe("US-QS-22 the species fit one screen", () => {
   it("US-QS-22 the collector cards load only while their layer is open", async () => {
     const fetchFn = fakeServer(() => response(200, { ownership: { caught, unidentified: [] } }));
     view(<PokedexPage api="http://api" token={token} />);
-    await screen.findByRole("list", { name: "Gefangene Arten" });
+    await screen.findByRole("grid", { name: "Gefangene Arten" });
     expect(fetchFn.mock.calls.some(([url]) => String(url).includes("/pokedex/cards"))).toBe(false);
     cleanup();
     view(<PokedexPage api="http://api" token={token} />, "/?sheet=cards");
@@ -502,7 +502,7 @@ describe("US-QS-22 the species fit one screen", () => {
   it("US-QS-22 without the tree no filter 'Fehlend' is shown as a chip and the progress names the missing total (P-08)", async () => {
     fakeServer(() => response(200, { ownership: { caught, unidentified: [] } }));
     view(<PokedexPage api="http://api" token={token} />);
-    await screen.findByRole("list", { name: "Gefangene Arten" });
+    await screen.findByRole("grid", { name: "Gefangene Arten" });
     expect(screen.queryByRole("button", { name: "Fehlend" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Artenarm" })).toBeNull();
     expect(screen.getByRole("button", { name: "Keimling – Fortschritt" })).toBeTruthy();

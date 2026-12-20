@@ -74,7 +74,7 @@ function show(functions: unknown[], status = 200) {
 
 /** The rows of the list, in order: name and state word. On a phone the list holds every function (US-QS-32). */
 async function rows(): Promise<{ name: string; state: string }[]> {
-  const list = await screen.findByRole("list", { name: "Funktionen" });
+  const list = await screen.findByRole("grid", { name: "Funktionen" });
   return within(list)
     .getAllByRole("button")
     .map((b) => ({
@@ -85,7 +85,7 @@ async function rows(): Promise<{ name: string; state: string }[]> {
 
 /** Opens the layer of one function: the row is chosen by its name. */
 async function openFunction(name: string) {
-  const list = await screen.findByRole("list", { name: "Funktionen" });
+  const list = await screen.findByRole("grid", { name: "Funktionen" });
   const row = within(list)
     .queryAllByRole("button")
     .find((b) => b.querySelector(".font-semibold")?.textContent === name);
@@ -190,7 +190,7 @@ describe("US-QS-17 the version in Was die App kann", () => {
 describe("US-QS-15 issue 2691 · the overview keeps its boxes whole at 200 % text", () => {
   it("US-QS-32 the list flows in the overview: no size containment, and the version line stays below the list", async () => {
     show(many);
-    const list = await screen.findByRole("list", { name: "Funktionen" });
+    const list = await screen.findByRole("grid", { name: "Funktionen" });
     // The page scrolls as one view (SG-LIST-02): the rows count towards the height of the overview, and the version line follows them.
     expect(list.className).not.toContain("[contain:size]");
     const version = screen.getByText("Version unbekannt");

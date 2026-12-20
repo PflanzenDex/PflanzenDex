@@ -141,9 +141,9 @@ describe("US-QS-14 · US-BES-08 the hints as a section of Heute (host)", () => {
         </LayerScope.Provider>
       </MemoryRouter>,
     );
-    const list = await screen.findByRole("list", { name: "Fehlende Angaben" });
+    const list = await screen.findByRole("grid", { name: "Fehlende Angaben" });
     expect(list.hasAttribute("data-page-fit")).toBe(false);
-    expect(within(list).getAllByRole("listitem")).toHaveLength(4);
+    expect(within(list).getAllByRole("row")).toHaveLength(4);
     expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
     expect(screen.queryByRole("button", { name: /^(Zurück|Weiter)$/ })).toBeNull();
   });

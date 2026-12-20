@@ -27,7 +27,8 @@ export const SWAP_PATHS = ["/swaps"] as const;
  *   status, reason and cause (US-SOZ-13); a route before `/swaps/:id/...` is not needed, the paths differ
  * - POST /swaps/:id/answer `{ action: accept|decline|propose|cancel|withdraw, reason?, proposal? }` (with
  *   `Idempotency-Key`): 200 `{ status }`; 404 `swap.not_found`, 409 `swap.not_allowed`, `swap.wrong_state`,
- *   `offer.not_active` (the offer is withdrawn or reserved for another), `swap.friendship_ended`
+ *   `offer.not_active` (the offer is withdrawn or reserved for another), `swap.friendship_ended`, `swap.not_visible_yet`
+ *   (an accept of a request the giver cannot see yet; nothing is written)
  * - POST /swaps/:id/handover `{ timeZone, marker? }` (with `Idempotency-Key`, US-SOZ-11): confirms the handover of an
  *   accepted swap; 200 `{ status: "waiting" }` until both sides confirmed, then `{ status: "handed_over",
  *   receivedSpecimenId }` (the giver's specimen is archived and the recipient gets a new one, in one transaction);

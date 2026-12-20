@@ -574,9 +574,9 @@ describe("US-BES-18 the import is one filled action that says what is missing", 
       "Fehlerhaft: 2",
     ]);
     expect(screen.queryByText(/Abgelehnt/)).toBeNull();
-    const list = screen.getByRole("list", { name: "Ergebnis je Zeile" });
+    const list = screen.getByRole("grid", { name: "Ergebnis je Zeile" });
     const lines = within(list)
-      .getAllByRole("listitem")
+      .getAllByRole("row")
       .map((el) => plain(el.textContent));
     expect(lines).toEqual([
       "Zeile 4: Diesen Standort gibt es nicht.",

@@ -59,6 +59,7 @@ export function useZoneResults(data: LightData, actions: LightActions): ZoneResu
         luxCeiling: z.luxCeiling,
         ppfd: z.ppfd,
         sortOrder: z.sortOrder,
+        daylight: z.daylight,
       };
       void actions
         .zoneRestore(z.id, input, () => deleted.release(z.id))

@@ -83,7 +83,7 @@ describe("US-QS-32 · SG-LIST-01 a list on a phone scrolls instead of paging", (
   it("US-QS-32 · SG-LIST-01 on a phone every entry is on the page and there is no Weiter button", () => {
     setViewportWidth(360);
     render(list(plants));
-    expect(screen.getAllByRole("listitem")).toHaveLength(20);
+    expect(screen.getAllByRole("row")).toHaveLength(20);
     expect(screen.queryByRole("button", { name: "Weiter" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Zurück" })).toBeNull();
   });
@@ -91,7 +91,7 @@ describe("US-QS-32 · SG-LIST-01 a list on a phone scrolls instead of paging", (
   it("US-QS-32 · SG-LIST-02 a list on a page flows in the page: it is no box of its own, no tab stop and no fit mark", () => {
     setViewportWidth(360);
     render(list(plants));
-    const box = screen.getByRole("list", { name: "Pflanzen" });
+    const box = screen.getByRole("grid", { name: "Pflanzen" });
     expect(box.hasAttribute("data-scroll-region")).toBe(false);
     expect(box.hasAttribute("data-page-fit")).toBe(false);
     expect(box.hasAttribute("tabindex")).toBe(false);
@@ -103,9 +103,9 @@ describe("US-QS-32 · SG-LIST-01 a list on a phone scrolls instead of paging", (
     for (const width of [360, 768, 1280]) {
       setViewportWidth(width);
       const { unmount } = render(<LayerScope.Provider value>{list(plants)}</LayerScope.Provider>);
-      expect(screen.getAllByRole("listitem")).toHaveLength(plants.length);
+      expect(screen.getAllByRole("row")).toHaveLength(plants.length);
       expect(screen.queryByRole("button", { name: "Weiter" })).toBeNull();
-      const box = screen.getByRole("list", { name: "Pflanzen" });
+      const box = screen.getByRole("grid", { name: "Pflanzen" });
       // The layer scrolls its content: the list takes no marker of a scroll region, no tab stop and no marker of the gate.
       expect(box.hasAttribute("tabindex")).toBe(false);
       expect(box.hasAttribute("data-page-fit")).toBe(false);
@@ -115,7 +115,7 @@ describe("US-QS-32 · SG-LIST-01 a list on a phone scrolls instead of paging", (
 
   it("US-QS-32 · SG-LIST-02 a list in a layer takes no box of its own: the layer scrolls", () => {
     render(<LayerScope.Provider value>{list(plants)}</LayerScope.Provider>);
-    const box = screen.getByRole("list", { name: "Pflanzen" });
+    const box = screen.getByRole("grid", { name: "Pflanzen" });
     expect(box.hasAttribute("data-scroll-region")).toBe(false);
     expect(box.hasAttribute("tabindex")).toBe(false);
     expect(box.className).not.toContain("overflow-y-auto");
@@ -135,7 +135,7 @@ describe("US-QS-32 · SG-LIST-01 a list on a phone scrolls instead of paging", (
     for (const width of [768, 1024, 1920]) {
       setViewportWidth(width);
       const view = render(list(plants));
-      expect(screen.getAllByRole("listitem")).toHaveLength(plants.length);
+      expect(screen.getAllByRole("row")).toHaveLength(plants.length);
       expect(screen.queryByRole("button", { name: "Weiter" })).toBeNull();
       view.unmount();
     }
@@ -184,7 +184,7 @@ describe("US-QS-32 · SG-LIST-01 a list on a phone scrolls instead of paging", (
     expect(onRetry).toHaveBeenCalledTimes(1);
     view.rerender(list(plants.slice(0, 12), serverPaging(12, vi.fn())));
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(document.activeElement).toBe(screen.getByRole("list", { name: "Pflanzen" }));
+    expect(document.activeElement).toBe(screen.getByRole("grid", { name: "Pflanzen" }));
   });
 
   it("US-QS-32 · SG-LIST-01 the second part is asked for once the first has arrived and the end shows again", () => {
@@ -218,13 +218,13 @@ describe("US-QS-32 · SG-LIST-01 a list on a phone scrolls instead of paging", (
   it("US-QS-32 · SG-LIST-02 the rows of a list keep their height: a row never shrinks in its flow", () => {
     setViewportWidth(360);
     render(list(plants));
-    for (const row of screen.getAllByRole("listitem")) expect(row.className).toContain("shrink-0");
+    for (const row of screen.getAllByRole("row")) expect(row.className).toContain("shrink-0");
   });
 
   it("US-QS-32 · SG-LIST-01 a list that fits its page has no tab stop of its own", () => {
     setViewportWidth(360);
     render(list(plants));
-    expect(screen.getByRole("list", { name: "Pflanzen" }).hasAttribute("tabindex")).toBe(false);
+    expect(screen.getByRole("grid", { name: "Pflanzen" }).hasAttribute("tabindex")).toBe(false);
   });
 
   it("US-QS-32 · SG-LIST-01 the end of a list in a marked region is watched inside the region, the end of a list on a page against the window", () => {

@@ -23,6 +23,7 @@ export const lamp = (n: number): LightZone => ({
   luxCeiling: 1000 * n,
   ppfd: null,
   sortOrder: n,
+  daylight: false,
 });
 
 /** A zone with `count` plants named "Pflanze z<n>-<i>" that stand at "Regal" (tests only). */

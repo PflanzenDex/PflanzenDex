@@ -24,9 +24,13 @@ const deps = (): HintsDependencies => ({
 const location = async (userId: string, name: string, withZone: boolean) => {
   let lightZoneId: string | null = null;
   if (withZone) {
-    const z = await light
-      .zoneAdapter()
-      .create(userId, { name: `Zone ${name}`, luxCeiling: 15_000, ppfd: null, sortOrder: null });
+    const z = await light.zoneAdapter().create(userId, {
+      name: `Zone ${name}`,
+      luxCeiling: 15_000,
+      ppfd: null,
+      sortOrder: null,
+      daylight: false,
+    });
     if (typeof z === "string") throw new Error(z);
     lightZoneId = z.id;
   }

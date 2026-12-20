@@ -107,8 +107,7 @@ const renderAt = (path: string) =>
   );
 
 /** The rows of the plant list ("Pflanzen"); the light-zone row above it is a list item of its own (F-0114). */
-const plantItems = () =>
-  within(screen.getByRole("list", { name: "Pflanzen" })).getAllByRole("listitem");
+const plantItems = () => within(screen.getByRole("grid", { name: "Pflanzen" })).getAllByRole("row");
 
 /** The entry of the menu "Ansicht" that is the current choice (SG-CTRL-02): a radio entry, checked. */
 const checked = (name: string | RegExp) =>
@@ -215,8 +214,8 @@ describe("US-QS-19 the plants can be grouped by care phase or by location", () =
       "unplaced",
     ]);
     // Every group loads its own plants, so the rows arrive after the headings.
-    expect(await within(sections[1]).findAllByRole("listitem")).toHaveLength(2);
-    expect(await within(sections[0]).findAllByRole("listitem")).toHaveLength(1);
+    expect(await within(sections[1]).findAllByRole("row")).toHaveLength(2);
+    expect(await within(sections[0]).findAllByRole("row")).toHaveLength(1);
     // The group of the unknown value carries one plain action that sets it (SG-LIST-06), and no other group does.
     const unknown = within(sections[2]);
     // The plants of the group are links to their pages (FX-41.2); the one action is the only link that is no plant.
@@ -252,7 +251,7 @@ describe("US-QS-19 the plants can be grouped by care phase or by location", () =
     expect(await screen.findByRole("heading", { name: "Wohnzimmer" })).toBeTruthy();
     expect(screen.getByText(/^Zone 2 · 120/)).toBeTruthy();
     expect(screen.queryByRole("group", { name: "Zum Standort springen" })).toBeNull();
-    expect(await screen.findAllByRole("list", { name: "Pflanzen" })).toHaveLength(2);
+    expect(await screen.findAllByRole("grid", { name: "Pflanzen" })).toHaveLength(2);
     expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
     const groupCalls = seen.filter((u) => u.pathname === "/specimens/cards");
     expect(groupCalls.some((u) => u.searchParams.get("location") === "Wohnzimmer")).toBe(true);
@@ -279,7 +278,7 @@ describe("US-QS-19 the plants can be grouped by care phase or by location", () =
       ) as HTMLElement;
     // The section that waits keeps its heading and its line; its list is busy and holds hidden rows of the plant row's height.
     const waiting = await section("Wohnzimmer");
-    const list = await within(waiting).findByRole("list", { name: "Pflanzen" });
+    const list = await within(waiting).findByRole("grid", { name: "Pflanzen" });
     await waitFor(() => expect(list.getAttribute("aria-busy")).toBe("true"));
     await waitFor(() =>
       expect(list.querySelectorAll('li[aria-hidden="true"] [aria-hidden="true"]').length).toBe(2),
@@ -288,7 +287,7 @@ describe("US-QS-19 the plants can be grouped by care phase or by location", () =
     // The section next to it is not held back: its plant stands there while the other still loads.
     const ready = await section("Flur");
     expect(await within(ready).findAllByRole("link", { name: /^Pflanze 2/ })).toHaveLength(1);
-    expect(within(ready).getByRole("list", { name: "Pflanzen" }).hasAttribute("aria-busy")).toBe(
+    expect(within(ready).getByRole("grid", { name: "Pflanzen" }).hasAttribute("aria-busy")).toBe(
       false,
     );
     release();
