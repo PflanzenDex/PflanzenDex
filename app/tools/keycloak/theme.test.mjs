@@ -277,13 +277,23 @@ test("US-QS-14: the drawing and the three value lines of the sign-in theme equal
     join(app, "packages", "web", "src", "account", "views", "auth-frame", "auth-frame.tsx"),
     "utf8",
   );
+  // The three lines live in the message table of the account views (FR-QG-26), read by auth-frame.tsx.
+  const table = JSON.parse(
+    readFileSync(join(app, "packages", "web", "src", "account", "views", "views.de.json"), "utf8"),
+  );
+  const shown = [table["frame.collect"], table["frame.measure"], table["frame.swap"]];
   const paths = (text) => [...text.matchAll(/\sd="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(paths(webFrame), paths(template), "the same drawing paths in both frames");
-  const lines = [...messages.matchAll(/^pdxValue\d=(.+)$/gm)].map((m) => m[1]);
-  for (const line of lines) {
-    assert.ok(webFrame.includes(`"${line}"`), `the welcome page shows "${line}"`);
+  for (const key of ["frame.collect", "frame.measure", "frame.swap"]) {
+    assert.ok(webFrame.includes(`t("${key}")`), `the welcome page reads "${key}" from the table`);
   }
+  const lines = [...messages.matchAll(/^pdxValue\d=(.+)$/gm)].map((m) => m[1]);
   assert.equal(lines.length, 3);
+  assert.deepEqual(
+    shown,
+    lines,
+    "the welcome page shows the three value lines of the sign-in theme",
+  );
 });
 
 test('US-QS-32 · Q-44: the sign-in theme marks its page as not to translate (translate="no" on html, google notranslate meta)', () => {
