@@ -1,10 +1,17 @@
-import type {
-  EquipmentPrefill,
-  EquipmentWishBuyResult,
-  EquipmentWishList,
-  EquipmentWishRow,
+import {
+  localToday,
+  type EquipmentPrefill,
+  type EquipmentWishBuyResult,
+  type EquipmentWishList,
+  type EquipmentWishRow,
 } from "@pflanzendex/core";
-import { call, createWrite, type Response, type WriteOptions } from "../../../shared/data";
+import {
+  call,
+  createWrite,
+  currentTimeZone,
+  type Response,
+  type WriteOptions,
+} from "../../../shared/data";
 
 export type { EquipmentPrefill, EquipmentWishBuyResult, EquipmentWishList, EquipmentWishRow };
 
@@ -37,8 +44,9 @@ export async function createEquipmentWish(
 }
 
 /**
- * Marks the wish bought once the device is saved (US-EQU-08): idempotent, the answer says whether it changed. The prefill of the
- * answer is the AI interface's; the app builds its own from the wish row (`equipmentPrefillOf`).
+ * Marks the wish bought once the device is saved (US-EQU-08): idempotent, the answer says whether it changed. The request names
+ * the purchase date `on`, the local calendar date of the keeper (NFR-08, never the UTC date); a repeated call keeps the first
+ * date. The prefill of the answer is the AI interface's; the app builds its own from the wish row (`equipmentPrefillOf`).
  */
 export async function buyEquipmentWish(
   api: string,
@@ -49,7 +57,7 @@ export async function buyEquipmentWish(
   const r = await createWrite(api, token, options)(
     "POST",
     `/equipment/wishes/${encodeURIComponent(wishId)}/buy`,
-    {},
+    { on: localToday(new Date(), currentTimeZone()) },
   );
   return r.ok ? { ok: true, value: r.value as EquipmentWishBuyResult } : r;
 }

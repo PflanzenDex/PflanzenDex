@@ -1134,3 +1134,114 @@ describe("US-TAU-02 · US-TAU-03 · US-TAU-05 the result line of a Yes: 'Angefra
     await waitFor(() => expect(posts.undone).toEqual(["/exchange/match/o1/yes"]));
   });
 });
+
+describe("US-TAU-02 · US-QS-32 the focus after an answer of the match deck (SG-BASE-01, issue 3034)", () => {
+  const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  /** The badge "Angefragt" of the result line (the text of the line next to "Rückgängig"). */
+  const badge = () => within(resultLine() as HTMLElement).getByText("Angefragt");
+  const heading = (name: string) => screen.getByRole("heading", { name });
+
+  it("US-TAU-02 SG-BASE-01 after Anfragen the focus lands on the badge 'Angefragt' of the line, not on the heading of the next card", async () => {
+    server([card(1), card(2)]);
+    open();
+    await current();
+    await press(/^Anfragen:/);
+    await screen.findByRole("heading", { name: "Echte Aloe 2" });
+    expect(resultText()).toBe("Angefragt · Rückgängig");
+    expect(document.activeElement).toBe(badge());
+    expect(document.activeElement).not.toBe(heading("Echte Aloe 2"));
+    // The badge takes the focus by script only: it is no stop of the keyboard walk (tabindex -1).
+    expect(badge().getAttribute("tabindex")).toBe("-1");
+  });
+
+  it("US-TAU-02 SG-BASE-01 from the badge the next Tab stop is Rückgängig, then the decision buttons", async () => {
+    server([card(1), card(2)]);
+    open();
+    await current();
+    await press(/^Anfragen:/);
+    await screen.findByRole("heading", { name: "Echte Aloe 2" });
+    await userEvent.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Rückgängig" }));
+    await userEvent.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Ablehnen:/ }));
+  });
+
+  it("US-TAU-02 SG-BASE-01 a swipe to the right puts the focus on the badge too", async () => {
+    server([card(1), card(2)]);
+    open();
+    await swipe(50, 250);
+    await screen.findByRole("heading", { name: "Echte Aloe 2" });
+    expect(document.activeElement).toBe(badge());
+  });
+
+  it("US-TAU-02 SG-BASE-01 the Yes of the last card puts the focus on the badge below 'Für jetzt durch'", async () => {
+    server([card(1)]);
+    open();
+    await current();
+    await press(/^Anfragen:/);
+    await screen.findByRole("heading", { name: "Für jetzt durch" });
+    expect(document.activeElement).toBe(badge());
+  });
+
+  it("US-TAU-02 SC 2.4.3 an answer that is no new request keeps the focus on the heading of the next card", async () => {
+    server([card(1), card(2)]);
+    open();
+    await current();
+    await press(/^Ablehnen:/);
+    const next = await screen.findByRole("heading", { name: "Echte Aloe 2" });
+    expect(document.activeElement).toBe(next);
+  });
+
+  it("US-TAU-03 SC 2.4.3 an offer that was requested already has no line: the focus goes to the heading of the next card", async () => {
+    server([card(1), card(2)], async () =>
+      response(201, { outcome: "already_requested", swapId: null }),
+    );
+    open();
+    await current();
+    await press(/^Anfragen:/);
+    const next = await screen.findByRole("heading", { name: "Echte Aloe 2" });
+    expect(resultText()).toBe("");
+    expect(document.activeElement).toBe(next);
+  });
+
+  it("US-TAU-02 SG-BASE-01 Rückgängig brings the card back and the focus to its heading", async () => {
+    server([card(1), card(2)]);
+    open();
+    await current();
+    await press(/^Anfragen:/);
+    await screen.findByRole("heading", { name: "Echte Aloe 2" });
+    await press("Rückgängig");
+    const back = await screen.findByRole("heading", { name: "Echte Aloe 1" });
+    expect(document.activeElement).toBe(back);
+  });
+
+  it("US-TAU-02 SG-BASE-01 when the 8 s window ends under the focus, the focus moves to the heading of the card and never falls to the body", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    server([card(1), card(2)]);
+    open();
+    await current();
+    await press(/^Anfragen:/);
+    await screen.findByRole("heading", { name: "Echte Aloe 2" });
+    // The fake clock holds back the effects of React: run them before the focus is read.
+    await advance(0);
+    expect(document.activeElement).toBe(badge());
+    await advance(UNDO_MS + 500);
+    expect(resultText()).toBe("");
+    expect(document.activeElement).toBe(heading("Echte Aloe 2"));
+  });
+
+  it("US-TAU-02 SG-BASE-01 a focus that sits elsewhere when the window ends stays where it is", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    server([card(1), card(2)]);
+    open();
+    await current();
+    await press(/^Anfragen:/);
+    await screen.findByRole("heading", { name: "Echte Aloe 2" });
+    await advance(0);
+    const no = screen.getByRole("button", { name: /^Ablehnen:/ });
+    no.focus();
+    await advance(UNDO_MS + 500);
+    expect(resultText()).toBe("");
+    expect(document.activeElement).toBe(no);
+  });
+});

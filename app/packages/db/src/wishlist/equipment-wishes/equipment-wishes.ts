@@ -6,14 +6,16 @@ import type { EquipmentWishChange, EquipmentWishRow, EquipmentWishValues } from 
 
 const UNIQUE = "23505";
 
+// The purchase date is text `YYYY-MM-DD` (to_char), never a JS Date: a date column would shift by the driver's time zone.
 const COLUMNS = `id, name, equipment_type as "equipmentType", product_id as "productId",
-  price_eur::float8 as "priceEur", status`;
+  price_eur::float8 as "priceEur", status, to_char(bought_at, 'YYYY-MM-DD') as "boughtAt"`;
 
 /**
  * Adapter for the wishes of type equipment (US-EQU-08); every call runs as the account of the caller under the row
  * rules (P-04, P-05). They share the table `wish` with the plant wishes, but every query here filters on
  * `type = 'equipment'` and every plant query on `type = 'plant'`: the two never mix. The name is unique among all
- * wishes of the account (FR-WUN-06).
+ * wishes of the account (FR-WUN-06). The purchase date (`bought_at`) is set only by the one update that turns an open
+ * wish into bought.
  */
 export class EquipmentWishesPostgres {
   constructor(private readonly pool: Pool) {}
@@ -46,27 +48,31 @@ export class EquipmentWishesPostgres {
     return r.rows;
   }
 
-  buy(userId: string, wishId: string) {
-    return this.change(userId, wishId, "bought");
+  /** `on` is the keeper's local purchase date (`YYYY-MM-DD`) or null when the caller sent none (P-08). */
+  buy(userId: string, wishId: string, on: string | null) {
+    return this.change(userId, wishId, "bought", on);
   }
 
   discard(userId: string, wishId: string) {
-    return this.change(userId, wishId, "discarded");
+    return this.change(userId, wishId, "discarded", null);
   }
 
   /**
    * Sets an open equipment wish to `to` in one statement; a second call (also a concurrent one) finds no open wish and
-   * returns the wish with `changed: false` when it has that status already. The row rules hide a foreign wish.
+   * returns the wish with `changed: false` when it has that status already, its purchase date unchanged. The row rules
+   * hide a foreign wish. Only `buy` passes a purchase date; a discard writes null, which an open wish already holds.
    */
   private async change(
     userId: string,
     wishId: string,
     to: "bought" | "discarded",
+    boughtAt: string | null,
   ): Promise<EquipmentWishChange | "not_found" | "not_open"> {
     return withAccount(this.pool, userId, async (c: PoolClient) => {
       const changed = await c.query<EquipmentWishRow>(
-        `update wish set status = $2 where id = $1 and type = 'equipment' and status = 'wishlist' returning ${COLUMNS}`,
-        [wishId, to],
+        `update wish set status = $2, bought_at = $3::date
+          where id = $1 and type = 'equipment' and status = 'wishlist' returning ${COLUMNS}`,
+        [wishId, to, boughtAt],
       );
       if (changed.rows[0]) return { wish: changed.rows[0], changed: true };
       const seen = await c.query<EquipmentWishRow>(
