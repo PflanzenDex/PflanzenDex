@@ -7,6 +7,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { SpeciesSearch } from "./search-view";
+import type { MoreHits } from "./hit-list/hit-list";
 import { hasOwnBorder, isTinted } from "@/shared/ui/button.roles";
 
 const species: Species = {
@@ -208,7 +209,7 @@ describe("US-QS-21 the catalog list scrolls", () => {
 });
 
 describe("US-QS-21 filters live in a layer and show as chips", () => {
-  it("US-QS-21 the filter button opens the layer (?sheet=filters), a choice shows as a removable chip", async () => {
+  it("US-QS-21 · FR-BES-24 the filter button opens the layer (?sheet=filters), a choice shows as a removable chip; the list is the answer of the server and is not filtered again", async () => {
     search([
       ...many(4, { difficulty: 1 }),
       hit({ ...species, id: "h", latinName: "Hard one", difficulty: 3 }),
@@ -225,7 +226,7 @@ describe("US-QS-21 filters live in a layer and show as chips", () => {
     const chips = await screen.findByRole("list", { name: "Gewählte Filter" });
     expect(within(chips).getByText(/Schwierigkeit: Schwierig/)).toBeTruthy();
     expect(screen.getByText("Hard one")).toBeTruthy();
-    expect(screen.queryByText("Species 1")).toBeNull();
+    expect(screen.getByText("Species 1")).toBeTruthy();
     await userEvent.click(
       screen.getByRole("button", { name: "Filter entfernen: Schwierigkeit: Schwierig" }),
     );
@@ -242,12 +243,38 @@ describe("US-QS-21 filters live in a layer and show as chips", () => {
     await vi.waitFor(() => expect(address()).not.toContain("from=6"));
   });
 
-  it("US-QS-21 filters that match nothing say so and offer to reset them (P-09)", async () => {
-    search(many(3), "/discover?view=catalog&own=1");
+  it("US-QS-21 · FR-BES-24 filters that match nothing say so and offer to reset them (P-09)", async () => {
+    // The server answered the filters with no species at all.
+    search([], "/discover?view=catalog&own=1");
     expect(screen.getByText("Keine Art passt zu den Filtern")).toBeTruthy();
+    expect(screen.queryByText("Der gemeinsame Katalog ist noch leer")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Filter zurücksetzen" }));
     expect(address()).not.toContain("own=1");
-    expect(screen.getByText("Species 1")).toBeTruthy();
+  });
+
+  it("FR-BES-24 Keine Art passt zu den Filtern shows only from a complete answer: not while the answer loads, and not when it failed (P-10)", () => {
+    const render1 = (state: { loading?: boolean; failed?: boolean }) =>
+      render(
+        <MemoryRouter initialEntries={["/discover?view=catalog&own=1"]}>
+          <SpeciesSearch
+            searchText=""
+            hit={[]}
+            {...state}
+            onSearch={onSearch}
+            onOpen={onOpen}
+            onPropose={onPropose}
+            embedded
+          />
+        </MemoryRouter>,
+      );
+    render1({ loading: true });
+    expect(screen.queryByText("Keine Art passt zu den Filtern")).toBeNull();
+    cleanup();
+    render1({ failed: true });
+    expect(screen.queryByText("Keine Art passt zu den Filtern")).toBeNull();
+    cleanup();
+    render1({});
+    expect(screen.getByText("Keine Art passt zu den Filtern")).toBeTruthy();
   });
 
   it("US-QS-21 the layer has exactly one filled primary action", async () => {
@@ -280,8 +307,8 @@ describe("US-QS-21 states name their next action", () => {
   });
 });
 
-describe("FR-BES-24 the search says when more species match", () => {
-  function searchWith(more: boolean | undefined, hits: readonly SpeciesHit[]) {
+describe("FR-BES-24 the search has no cap notice: the next part loads while the keeper scrolls", () => {
+  function searchWith(more: MoreHits | undefined, hits: readonly SpeciesHit[]) {
     return render(
       <MemoryRouter>
         <SpeciesSearch
@@ -296,21 +323,26 @@ describe("FR-BES-24 the search says when more species match", () => {
       </MemoryRouter>,
     );
   }
+  const FAIL = "Der Rest konnte nicht geladen werden.";
+  const asked = () => ({ onMore: vi.fn(), onRetry: vi.fn() });
 
-  it("FR-BES-24 shows the notice next to the shown hits when more species match", () => {
-    searchWith(true, many(3));
-    expect(screen.getByText("Mehr als 50 Treffer. Suche genauer.")).toBeTruthy();
+  it("FR-BES-24 says nothing about a limit of hits, whether more parts follow or not", () => {
+    searchWith({ available: true, loading: false, ...asked() }, many(3));
+    expect(screen.queryByText(/Mehr als \d+ Treffer/)).toBeNull();
+    expect(screen.queryByText(/Suche genauer/)).toBeNull();
+    cleanup();
+    searchWith({ available: false, loading: false, ...asked() }, many(3));
+    expect(screen.queryByText(/Mehr als \d+ Treffer/)).toBeNull();
     expect(screen.getAllByRole("button", { name: /Species/ })).toHaveLength(3);
   });
 
-  it("FR-BES-24 no notice when every match is shown (exactly as many as the search shows)", () => {
-    searchWith(false, many(3));
-    expect(screen.queryByText("Mehr als 50 Treffer. Suche genauer.")).toBeNull();
-  });
-
-  it("FR-BES-24 no notice without hits, even when the flag is set", () => {
-    searchWith(true, []);
-    expect(screen.queryByText("Mehr als 50 Treffer. Suche genauer.")).toBeNull();
+  it("FR-BES-24 a failed part shows the retry row under the loaded rows, and Erneut versuchen asks it again (P-10)", async () => {
+    const more = { available: true, loading: false, failure: "Netz weg.", ...asked() };
+    searchWith(more, many(3));
+    expect(screen.getAllByRole("button", { name: /Species/ })).toHaveLength(3);
+    expect(screen.getByRole("alert").textContent).toContain(FAIL);
+    await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
+    expect(more.onRetry).toHaveBeenCalledTimes(1);
   });
 });
 

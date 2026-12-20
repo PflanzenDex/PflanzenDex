@@ -19,13 +19,8 @@ import { useShortcuts } from "@/shared/platform/device/keyboard/shortcut-provide
 import { DelayedSkeleton, useHeldLoader } from "@/shared/ui/skeleton.delayed";
 import { searchSchema, type SearchFields } from "../shared/schemas";
 import { SearchResultsSkeleton } from "./search-view.skeleton";
-import { HitList } from "./hit-list/hit-list";
-import {
-  FILTERS_LAYER,
-  FiltersLayer,
-  useCatalogFilters,
-  type QuickFilters,
-} from "./search-filters/search-filters";
+import { HitList, type MoreHits } from "./hit-list/hit-list";
+import { FILTERS_LAYER, FiltersLayer, useCatalogFilters } from "./search-filters/search-filters";
 import { FilterRows } from "./filter-rows/filter-rows";
 import table from "./search-view.de.json";
 
@@ -116,9 +111,10 @@ function SearchTitle(props: { Heading: "h1" | "h2"; hasHits: boolean }) {
 
 type SpeciesSearchProps = {
   searchText: string;
+  /** The hits loaded so far: the answer of the server to the text and the filters, in order, as many parts as were asked for. */
   hit: readonly SpeciesHit[];
-  /** More species match than the hits show (FR-BES-24): a one-line notice above the list. */
-  more?: boolean | undefined;
+  /** The next part of the hits (FR-BES-24): asked for while the keeper scrolls; a failed part keeps the loaded hits. */
+  more?: MoreHits | undefined;
   loading?: boolean;
   /** The search failed: the page shows the error with a retry instead of "no hits". */
   failed?: boolean;
@@ -128,7 +124,7 @@ type SpeciesSearchProps = {
   /** Below a destination title the search is a section: its name is then an h2 (US-QS-14). */
   embedded?: boolean | undefined;
   /** "Entdecken" only: the chips "Leicht" and "Noch nicht gefangen" under the search field (US-QS-21, issue 2587). */
-  quickFilters?: QuickFilters | undefined;
+  quickFilters?: boolean | undefined;
   children?: ReactNode;
 };
 
@@ -139,8 +135,8 @@ type SpeciesSearchProps = {
  */
 export function SpeciesSearch(props: SpeciesSearchProps) {
   const Heading = props.embedded ? "h2" : "h1";
-  const quick = props.quickFilters;
-  const { filters, change, clear, key, active, shown } = useCatalogFilters(props.hit, quick);
+  const quick = props.quickFilters === true;
+  const { filters, change, clear, key, active } = useCatalogFilters(quick);
   const hasHits = props.hit.length > 0;
   // The search runs beside the hits it already has: its status holds once shown (D5). The hits stay on screen, so they
   // are not held: the status is an annotation, not what the hits replace.
@@ -169,18 +165,23 @@ export function SpeciesSearch(props: SpeciesSearchProps) {
             </p>
           </DelayedSkeleton>
         )}
-        {props.more && hasHits && <p className="text-sm text-muted-foreground">{t("more")}</p>}
-        {!hasHits ? (
-          !props.loading &&
-          !props.failed && <Empty searchText={props.searchText} onPropose={props.onPropose} />
-        ) : shown.length === 0 ? (
-          <NoMatch onClear={clear} />
-        ) : (
+        {hasHits ? (
           <HitList
-            hit={shown}
+            hit={props.hit}
+            more={props.more}
             onOpen={props.onOpen}
             resetKey={`${props.searchText.trim()}|${key}`}
           />
+        ) : (
+          // Nothing is said before the answer is complete: no hit and no filter is a catalog without a match; no hit with
+          // filters is "no species fits the filters" (FR-BES-24).
+          !props.loading &&
+          !props.failed &&
+          (active > 0 ? (
+            <NoMatch onClear={clear} />
+          ) : (
+            <Empty searchText={props.searchText} onPropose={props.onPropose} />
+          ))
         )}
       </section>
       <FiltersLayer filters={filters} quick={quick} onChange={change} />

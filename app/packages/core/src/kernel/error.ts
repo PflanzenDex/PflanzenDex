@@ -21,6 +21,7 @@ export const ERROR_TEXTS = {
   "species.duplicate":
     "Diese Art gibt es schon (gleicher Name oder Synonym). Wähle die vorhandene Art, statt eine zweite anzulegen.",
   "species.not_found": "Diese Art gibt es nicht.",
+  "species.invalid_query": "Diese Suche ist ungültig. Lade den Katalog neu.",
   "catalog.name_hybrid":
     "Hybridzeichen (× oder x) gehören nicht in den Katalog. Trage die Art ohne Hybridzeichen ein, zum Beispiel „Citrus limon“ statt „Citrus x limon“.",
   "catalog.name_addition":

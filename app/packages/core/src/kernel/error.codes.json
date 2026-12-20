@@ -148,6 +148,7 @@
   "source.timeout",
   "source.unavailable",
   "species.duplicate",
+  "species.invalid_query",
   "species.not_found",
   "specimen.already_archived",
   "specimen.archived",

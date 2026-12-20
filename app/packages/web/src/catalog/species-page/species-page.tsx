@@ -11,6 +11,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { refusalText } from "@/shared/lib/error-text";
 import type { ApiError } from "../../shared/data";
 import { useProfile, useSearch, useSearchText, useSend } from "../species-hooks";
+import { useCatalogFilters } from "../search-view/search-filters/search-filters";
 import { SpeciesProfile } from "../profile-view/profile-view";
 import { SpeciesSearch } from "../search-view/search-view";
 import { ProposalForm } from "../proposal/proposal-form/proposal-form";
@@ -54,7 +55,9 @@ function SearchFailure(props: { error: ApiError; onRetry: () => void }) {
 function CatalogSearch(props: SpeciesPageProps) {
   const [searchText, setSearchText] = useSearchText(props.initialSearch);
   const propose = useLayer(PROPOSE_LAYER);
-  const search = useSearch(props.api, props.token, searchText);
+  // The filters live in the address; the server applies them to the search and the list is its answer (FR-BES-24).
+  const { filters } = useCatalogFilters(props.quickFilters === true);
+  const search = useSearch(props.api, props.token, searchText, filters);
   const openPage = useOpenPage();
   // A page opened from the proposal layer replaces the layer's entry (`useOpenPage`), so Back never returns to the form.
   const open = (id: string, saved = false) =>

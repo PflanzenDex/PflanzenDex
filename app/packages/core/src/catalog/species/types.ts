@@ -103,13 +103,44 @@ export interface SpeciesSearch {
   readonly more: boolean;
 }
 
+/** One part of the species search: the shown hits, whether more match, and the cursor of the next part (FR-BES-24). */
+export interface SpeciesSearchPage extends SpeciesSearch {
+  /** Opaque cursor for the next part (`after`); `null` on the last part (`more` is then false). */
+  readonly next: string | null;
+}
+
+/** Where a species search resumes: the species after this Latin name and ID in the order of the search (FR-BES-24). */
+export interface SpeciesPosition {
+  readonly latinName: string;
+  readonly id: string;
+}
+
+/**
+ * What a species search keeps and where it starts (FR-BES-24): the species of one difficulty, the own ones (the creator's
+ * proposals and what the account proposed and got approved), the ones the account has no active specimen of, and the part
+ * after `after`. The store applies all of them over all visible species, never over a cut list.
+ */
+export interface SpeciesSearchOptions {
+  readonly difficulty?: number | undefined;
+  readonly own?: boolean | undefined;
+  readonly uncaught?: boolean | undefined;
+  readonly after?: SpeciesPosition | undefined;
+}
+
 /**
  * Persistence port. All calls apply to the account `userId` and return only what it may see
  * (own proposals and approved species, FR-BES-11); the adapter additionally enforces this via row rule.
  */
 export interface SpeciesStore {
-  /** `norm`: normalized search text, `null` lists all visible species. Shows at most the cap; `more` says if others match. */
-  search(userId: string, norm: string | null): Promise<SpeciesSearch>;
+  /**
+   * `norm`: normalized search text, `null` lists all visible species. One part of at most the cap, in the order of the
+   * Latin name and the ID; `options.after` is the last species of the part before. `more` says if others match.
+   */
+  search(
+    userId: string,
+    norm: string | null,
+    options?: SpeciesSearchOptions,
+  ): Promise<SpeciesSearch>;
   /**
    * The visible species with a name (Latin, German, English or synonym) that equals `norm` as a whole, with no cap:
    * an exact match beyond the cap of `search` is found too (FR-BES-24). Same visibility, same hit as `search`.

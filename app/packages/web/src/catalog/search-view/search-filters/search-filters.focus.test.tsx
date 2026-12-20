@@ -43,7 +43,7 @@ function Address() {
 const address = () => screen.getByTestId("address").textContent ?? "";
 const keepsFocus = () => screen.getByTestId("address").getAttribute("data-keep-focus") === "true";
 
-function page(at: string) {
+function page(at: string, hits: readonly SpeciesHit[] = HITS) {
   return render(
     <AnnouncerProvider>
       <MemoryRouter initialEntries={[at]}>
@@ -51,11 +51,11 @@ function page(at: string) {
           <RouteFocus titleOf={() => "Entdecken – PflanzenDéx"} />
           <SpeciesSearch
             searchText=""
-            hit={HITS}
+            hit={hits}
             onSearch={() => undefined}
             onOpen={() => undefined}
             onPropose={() => undefined}
-            quickFilters={{ caught: new Set(["a"]) }}
+            quickFilters
           />
         </main>
         <Address />
@@ -202,7 +202,8 @@ describe("US-QS-15 · issue 2628 a control that goes away with its filter still 
   });
 
   it("US-QS-15 · issue 2628 the reset of filters that match nothing does not ask to keep the focus either", async () => {
-    page("/discover?view=catalog&difficulty=1&uncaught=1&own=1");
+    // The server answered the three filters with no species at all (FR-BES-24).
+    page("/discover?view=catalog&difficulty=1&uncaught=1&own=1", []);
     await userEvent.click(screen.getByRole("button", { name: "Filter zurücksetzen" }));
     await waitFor(() => expect(address()).toBe("/discover?view=catalog"));
     expect(keepsFocus()).toBe(false);

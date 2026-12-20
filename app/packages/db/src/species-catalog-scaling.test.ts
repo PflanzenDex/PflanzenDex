@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { APPROVED_FACTS, searchQuery } from "./catalog/species/species-read.ts";
+import { CAUGHT_SPECIES } from "./collection/index.ts";
 import { TEST_OWNER_ROLE } from "./kernel/connection/connection.ts";
 import {
   enterApplicationRole,
@@ -62,6 +63,20 @@ const READS: readonly Read[] = [
   { name: "species list", ...searchQuery(null) },
   { name: 'species search (term "gatea")', ...searchQuery("gatea") },
   { name: 'species search (term "gatea 1")', ...searchQuery("gatea 1") },
+  // FR-BES-24: the filters and the cursor run in the same statement; the viewer owns 10 species and has caught none.
+  { name: "species list (own filter)", ...searchQuery(null, { own: true }) },
+  {
+    name: "species list (difficulty and uncaught filter, second part)",
+    ...searchQuery(
+      null,
+      {
+        difficulty: 1,
+        uncaught: true,
+        after: { latinName: "Gatea 0500", id: "00000000-0000-4000-8000-000000000000" },
+      },
+      CAUGHT_SPECIES,
+    ),
+  },
   { name: "Pokedex facts (approved species)", text: APPROVED_FACTS, values: [] },
 ];
 

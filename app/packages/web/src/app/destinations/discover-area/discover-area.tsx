@@ -5,7 +5,6 @@ import { DiscoverPage } from "@/discover";
 import { DeckNoteHost } from "@/app/flows";
 import type { DeckNoteHost as NoteHost } from "@/shared/patterns/elements/swipe-card/deck-note";
 import { SpeciesPage } from "@/catalog";
-import { useCaughtSpeciesIds } from "@/pokedex";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { SammlungHeader } from "@/app/destinations/collection-area/sammlung-header/sammlung-header";
 import { DISCOVER_VIEWS, useDiscoverView, useSuggestionsOn } from "./discover-view";
@@ -40,8 +39,8 @@ const deckNoteHost =
   );
 
 /**
- * The mode "Katalog" (US-QS-21): the species page with the chips "Leicht" and "Noch nicht gefangen" (US-QS-15, issue 2587). The app wires them: it reads the caught species from `pokedex` and hands the ids to `catalog`, which does
- * not know `pokedex`. They load only while this mode shows, and the chip waits for them (`null`, disabled, quiet while `loading`) instead of guessing.
+ * The mode "Katalog" (US-QS-21): the species page with the chips "Leicht" and "Noch nicht gefangen" (US-QS-15, issue 2587).
+ * The server applies the filters, "Noch nicht gefangen" included, so the page reads no caught species itself (FR-BES-24).
  */
 function CatalogMode(props: {
   api: string;
@@ -52,7 +51,6 @@ function CatalogMode(props: {
   /** The light zone the proposal form starts with (`&zone=<n>` of "Art vorschlagen" of a deck for one zone, US-ENT-07). */
   proposalZone?: number | undefined;
 }) {
-  const quickFilters = useCaughtSpeciesIds(props.api, props.token);
   return (
     <SpeciesPage
       api={props.api}
@@ -61,7 +59,7 @@ function CatalogMode(props: {
       openId={null}
       profileSection={props.profileSection}
       embedded
-      quickFilters={quickFilters}
+      quickFilters
       {...(props.searchStart ? { initialSearch: props.searchStart } : {})}
       {...(props.proposalZone === undefined ? {} : { proposalZone: props.proposalZone })}
     />

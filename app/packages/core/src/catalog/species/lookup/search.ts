@@ -1,19 +1,33 @@
 import { isId } from "../../../kernel";
 import { normalize } from "../naming/name";
-import type { Species, SpeciesHit, SpeciesSearch, SpeciesStore } from "../types";
+import type {
+  Species,
+  SpeciesHit,
+  SpeciesSearchOptions,
+  SpeciesSearchPage,
+  SpeciesStore,
+} from "../types";
+import { encodeSpeciesCursor } from "./search-params";
 import { DECISION_STATUS_REJECTED } from "../../types";
 
 /**
  * Searches by Latin, German, English name or synonym (a partial word suffices, case and
- * accents ignored). An empty search text lists all visible species. What is seen is what the user may see. The answer
- * shows at most the cap and says whether more species match (FR-BES-24).
+ * accents ignored). An empty search text lists all visible species. What is seen is what the user may see. The answer is
+ * one part of at most the cap in the order of the Latin name (FR-BES-24): `more` says whether more species match and
+ * `next` is the opaque cursor of the next part (`options.after`), `null` on the last part. `options` filters over all
+ * species, never over the shown part.
  */
-export function speciesSearch(
+export async function speciesSearch(
   store: SpeciesStore,
   userId: string,
   text: string,
-): Promise<SpeciesSearch> {
-  return store.search(userId, normalize(text) || null);
+  options: SpeciesSearchOptions = {},
+): Promise<SpeciesSearchPage> {
+  const found = await store.search(userId, normalize(text) || null, options);
+  const last = found.species.at(-1);
+  const next =
+    found.more && last ? encodeSpeciesCursor({ latinName: last.latinName, id: last.id }) : null;
+  return { ...found, next };
 }
 
 /**

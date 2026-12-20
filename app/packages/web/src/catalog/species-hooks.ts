@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import type { SpeciesSearch } from "@pflanzendex/core";
+import type { SpeciesSearchPage } from "@pflanzendex/core";
 import {
   createKey,
   entityKey,
@@ -8,11 +8,13 @@ import {
   useInvalidate,
   useReload,
   useRequest,
+  useRequestPages,
   type ApiError,
   type Request,
   useRepeatKey,
   withConflictDismiss,
 } from "../shared/data";
+import { refusalText } from "@/shared/lib/error-text";
 import { SEARCH_TEXT_PARAM } from "@/shared/platform/routing/place-memory/place-address";
 import { REVIEW_KEY } from "./review/review-case/use-case-actions";
 import {
@@ -63,28 +65,44 @@ export function useSearchText(initial: string | undefined): [string, (text: stri
   return [text, setText];
 }
 
+/** The filters the server applies to a search (FR-BES-24); the catalog page reads them from its address. */
+export type SearchFilters = {
+  difficulty: number | null;
+  own: boolean;
+  uncaught: boolean;
+};
+
 /**
- * Searches after a short pause after typing; the result stays until the next one is there (cached per text). `more` says
- * that more species match than the hits show (FR-BES-24).
+ * Searches after a short pause after typing and reads the hits in parts of the server (FR-BES-24): the first part
+ * comes with the text and the filters, `more.onMore` asks for the part after the loaded ones. Each text and each filter set
+ * is its own cached list; the hits of the last one stay until the new first part is there. `error` is the failure of the
+ * first part (the page fails as a whole); `more.failure` is the failure of a later part, the loaded hits stay on screen
+ * (P-10) and `retry` asks for that part again.
  */
-export function useSearch(api: string, token: Token, searchText: string) {
+export function useSearch(api: string, token: Token, searchText: string, filters: SearchFilters) {
   const term = useDebounced(searchText, 250);
-  const key = [...SEARCH_KEY, term];
-  const load = useCallback((t: string) => searchSpeciesPage(api, t, term), [api, term]);
-  const r = useRequest<SpeciesSearch>({
-    queryKey: key,
+  const { difficulty, own, uncaught } = filters;
+  const r = useRequestPages<SpeciesSearchPage>({
+    queryKey: [...SEARCH_KEY, term, difficulty, own, uncaught],
     token,
-    load,
     keepPrevious: true,
+    load: (t, after) => searchSpeciesPage(api, t, { text: term, difficulty, own, uncaught, after }),
   });
+  const hit = useMemo(() => r.pages.flatMap((p) => p.species), [r.pages]);
   return {
-    hit: r.value?.species ?? [],
-    more: r.value?.more ?? false,
+    hit,
     // The hits of the previous term (`placeholder`) count as loading until the new ones are there (US-QS-07). Not
     // `isFetching`: a background refetch of the term on screen must not flash the status.
     loading: r.status === "pending" || r.placeholder || term !== searchText,
-    error: r.error ?? null,
-    offline: r.offline,
+    error: r.status === "error" ? (r.error ?? null) : null,
+    /** The next part of the hits, as `SpeciesSearch` reads it: a failed part carries its German text (P-10). */
+    more: {
+      available: r.hasMore,
+      loading: r.loadingMore,
+      failure: r.status === "ready" && r.error ? refusalText(r.error) : undefined,
+      onMore: r.loadMore,
+      onRetry: r.retry,
+    },
     retry: r.retry,
   };
 }

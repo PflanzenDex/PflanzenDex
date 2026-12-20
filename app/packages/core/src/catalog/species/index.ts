@@ -3,6 +3,8 @@ export { speciesRepropose } from "./naming/repropose";
 export { speciesSchema } from "./naming/fields";
 export { speciesExact, speciesLoad, speciesSearch, withExactBeyondCap } from "./lookup/search";
 export { speciesHints } from "./lookup/hints";
+export { parseSpeciesSearchParams } from "./lookup/search-params";
+export type { SpeciesSearchField, SpeciesSearchParams } from "./lookup/search-params";
 export type { SpeciesHint } from "./lookup/hints";
 export { LATIN_NAME_RULE, normalize, parseLatin } from "./naming/name";
 export { editDistanceWithin, NEAR_SPELLING_MAX_DISTANCE } from "./naming/distance";
@@ -16,6 +18,9 @@ export type {
   SpeciesStore,
   SpeciesHit,
   SpeciesSearch,
+  SpeciesSearchOptions,
+  SpeciesSearchPage,
+  SpeciesPosition,
   SpeciesCreation,
   SpeciesValues,
   NameField,
