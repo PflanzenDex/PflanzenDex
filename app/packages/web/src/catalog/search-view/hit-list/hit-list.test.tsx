@@ -34,7 +34,7 @@ function list(hits: readonly SpeciesHit[], onOpen = vi.fn()) {
   return onOpen;
 }
 /** The one row of the list: its button. */
-const rowOf = () => within(screen.getByRole("list", { name: "Treffer" })).getByRole("button");
+const rowOf = () => within(screen.getByRole("grid", { name: "Treffer" })).getByRole("button");
 
 beforeEach(() => setViewportWidth(360));
 afterEach(cleanup);
@@ -55,7 +55,7 @@ describe("US-QS-32 a catalog hit is an object row (F-0243, SG-LIST-03, SG-TYPE-0
       hit({ id: "s2", familyGerman: null }),
       hit({ id: "s3", familyGerman: null, familyLatin: null }),
     ]);
-    const rows = within(screen.getByRole("list", { name: "Treffer" })).getAllByRole("button");
+    const rows = within(screen.getByRole("grid", { name: "Treffer" })).getAllByRole("button");
     expect(rows.map((r) => plain(r.textContent))).toEqual([
       "Frauenhaarfarn Adiantum raddianum · Saumfarngewächse",
       "Frauenhaarfarn Adiantum raddianum · Pteridaceae",
@@ -100,11 +100,11 @@ describe("US-QS-32 a catalog hit is an object row (F-0243, SG-LIST-03, SG-TYPE-0
 
   it("US-QS-32 the hits stand in one flat group of object rows, no card around each row (SG-SHAPE-03)", () => {
     list([hit(), hit({ id: "s2" })]);
-    const items = within(screen.getByRole("list", { name: "Treffer" })).getAllByRole("listitem");
+    const items = within(screen.getByRole("grid", { name: "Treffer" })).getAllByRole("row");
     expect(items).toHaveLength(2);
     for (const item of items)
-      expect(item.querySelector(":scope > [data-object-row]")).not.toBeNull();
-    expect(screen.getByRole("list", { name: "Treffer" }).className).toContain("rounded-t-card");
+      expect(item.querySelector(":scope > [role=gridcell] > [data-object-row]")).not.toBeNull();
+    expect(screen.getByRole("grid", { name: "Treffer" }).className).toContain("rounded-t-card");
   });
 });
 
@@ -144,7 +144,7 @@ describe("US-QS-32 · US-QS-15 the meta line of a catalog hit breaks only betwee
       hit({ reviewStatus: "proposal" }),
       hit({ id: "s2", reviewStatus: "rejected", hit: { field: "english", display: "Maidenhair" } }),
     ]);
-    const rows = within(screen.getByRole("list", { name: "Treffer" })).getAllByRole("button");
+    const rows = within(screen.getByRole("grid", { name: "Treffer" })).getAllByRole("button");
     expect(plain(rows[0]?.textContent)).toBe(
       "Frauenhaarfarn Adiantum raddianum · Saumfarngewächse · Vorschlag, nur für dich sichtbar",
     );

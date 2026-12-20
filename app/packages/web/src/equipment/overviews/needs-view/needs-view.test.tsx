@@ -28,8 +28,8 @@ describe("US-EQU-07 what is missing", () => {
     render(
       <NeedsView needs={[need({ id: "a" }), need({ id: "b" }), need({ id: "c" })]} fill={noop} />,
     );
-    const list = screen.getByRole("list", { name: "Fehlt / Nachkaufen" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(3);
+    const list = screen.getByRole("grid", { name: "Fehlt / Nachkaufen" });
+    expect(within(list).getAllByRole("row")).toHaveLength(3);
     expect(list.hasAttribute("data-page-fit")).toBe(false);
     expect(list.hasAttribute("data-scroll-region")).toBe(false);
     expect(screen.queryByRole("button", { name: /^(Weiter|Zurück)$/ })).toBeNull();
@@ -81,7 +81,7 @@ describe("US-QS-32 F-0153 needs are flat rows titled by the step, opening where 
     render(<NeedsView needs={[need({ id: "a" })]} fill={noop} />);
     expect(screen.queryByRole("heading", { name: "Fehlt / Nachkaufen" })).toBeNull();
     expect(screen.queryByRole("heading")).toBeNull();
-    expect(screen.getByRole("list", { name: "Fehlt / Nachkaufen" })).toBeTruthy();
+    expect(screen.getByRole("grid", { name: "Fehlt / Nachkaufen" })).toBeTruthy();
   });
 
   it("US-QS-32 F-0153 a consumable or a defective device is one link to the device's record, with a chevron", () => {
@@ -184,8 +184,8 @@ describe("US-QS-32 F-0153 needs are flat rows titled by the step, opening where 
         fill={noop}
       />,
     );
-    const list = screen.getByRole("list", { name: "Fehlt / Nachkaufen" });
-    for (const row of within(list).getAllByRole("listitem")) {
+    const list = screen.getByRole("grid", { name: "Fehlt / Nachkaufen" });
+    for (const row of within(list).getAllByRole("row")) {
       expect(
         within(row).queryAllByRole("link").length + within(row).queryAllByRole("button").length,
       ).toBe(1);
@@ -195,8 +195,8 @@ describe("US-QS-32 F-0153 needs are flat rows titled by the step, opening where 
 
   it("US-QS-32 the needs form one flat group of rows, not a box per need", () => {
     render(<NeedsView needs={[need({ id: "a" }), need({ id: "b" })]} fill={noop} />);
-    const list = screen.getByRole("list", { name: "Fehlt / Nachkaufen" });
-    const rows = within(list).getAllByRole("listitem");
+    const list = screen.getByRole("grid", { name: "Fehlt / Nachkaufen" });
+    const rows = within(list).getAllByRole("row");
     expect(rows).toHaveLength(2);
     expect(list.className).toContain("[&>li:first-child]:rounded-t-card");
     for (const row of rows) expect(row.className).not.toContain("rounded-lg");
@@ -204,12 +204,12 @@ describe("US-QS-32 F-0153 needs are flat rows titled by the step, opening where 
 
   it("US-QS-32 · issue 2535 · F-0144 the list of the needs is as high as its rows (no size containment), and the section never shrinks below its content, so the rows never lie under the recommendations at 200 % text (issues 2272, 2535)", () => {
     render(<NeedsView needs={[need({ id: "a" }), need({ id: "b" })]} fill={noop} />);
-    const list = screen.getByRole("list", { name: "Fehlt / Nachkaufen" });
+    const list = screen.getByRole("grid", { name: "Fehlt / Nachkaufen" });
     // Size containment would make the list 0 px high in the layer: its rows would run over what stands below the list.
     expect(list.className).not.toContain("contain:size");
     // A row never shrinks below its content, so a squeezed list cannot collapse it to its borders (issue 2272). The list
     // gives each of its rows that rule (issue 2315), so the list needs no rule of its own.
-    for (const row of within(list).getAllByRole("listitem"))
+    for (const row of within(list).getAllByRole("row"))
       expect(row.classList.contains("shrink-0")).toBe(true);
     const section = list.closest("section") as HTMLElement;
     const classes = section.className.split(" ");

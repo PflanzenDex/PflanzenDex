@@ -14,7 +14,7 @@ const t = texts(table);
 export function DiscoverRouteSkeleton({ view }: { view: DiscoverView }) {
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-180 flex-col gap-4">
-      {/* The title is the page's header: in the top bar below md, where the page puts it (issue 2230). */}
+      {/* The title is the page's header: in the top bar below lg, where the page puts it (issue 2230). */}
       <PageHeader large fallback title={t("page.title")} />
       <DiscoverBody view={view} />
     </div>

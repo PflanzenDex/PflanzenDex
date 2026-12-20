@@ -25,7 +25,7 @@ export function NotFoundView() {
   }, []);
   return (
     <>
-      {/* The title of the page is the bar's below md (US-QS-32, SG-HEAD-01); the state below says what happened. */}
+      {/* The title of the page is the bar's below lg (US-QS-32, SG-HEAD-01); the state below says what happened. */}
       <PageHeader title={ui("pageTitle")} />
       <EmptyState
         level={2}

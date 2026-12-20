@@ -452,7 +452,7 @@ describe("US-BES-07 · US-QS-32 · P-10 · #1977 the undo of an archive is reach
     fakeServer();
     render(pageIn(["/start", LIST]));
     await archiveBogenhanf();
-    const row = (await undoButton()).closest("li")?.firstElementChild as HTMLElement;
+    const row = (await undoButton()).closest("[role=gridcell]")?.firstElementChild as HTMLElement;
     expect(row.className.split(" ")).toEqual(
       expect.arrayContaining(["flex", "min-h-11", "items-center", "px-4", "py-3"]),
     );

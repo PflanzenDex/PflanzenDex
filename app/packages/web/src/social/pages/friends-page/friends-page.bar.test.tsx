@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 describe("US-QS-32 · SG-HEAD-01 Freunde puts its title into the top bar", () => {
-  it('US-QS-32 below md the page has one h1, "Freunde", in the bar, and the brand is not shown', () => {
+  it('US-QS-32 below lg the page has one h1, "Freunde", in the bar, and the brand is not shown', () => {
     // The data never arrives: the title stands before it, as the page's header is outside the load frame.
     vi.stubGlobal(
       "fetch",

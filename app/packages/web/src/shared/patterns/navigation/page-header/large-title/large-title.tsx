@@ -28,9 +28,9 @@ function LargeBarRow(props: { title: ReactNode; gone: boolean; actions: readonly
 }
 
 /**
- * The header of the start page of a tab (US-QS-32, SG-HEAD-01): the large title, the page's one h1, in the content. Below `md`
+ * The header of the start page of a tab (US-QS-32, SG-HEAD-01): the large title, the page's one h1, in the content. Below `lg`
  * inside the shell the trailing actions and the title's copy go into the top bar (the bar claims it like any header); from
- * `md`, where no top bar is, the actions stand beside the large title, and the row stays at the top of the window as the head of every page does (SG-LIST-02). A header that
+ * `lg`, where no top bar is, the actions stand beside the large title, and the row stays at the top of the window as the head of every page does (SG-LIST-02). A header that
  * does not hold the bar's claim renders nothing, so the page has one h1 while a skeleton and the page are mounted together.
  */
 export function LargeTitle(props: {

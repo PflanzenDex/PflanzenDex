@@ -60,7 +60,7 @@ describe("routeFallbackOf: the routes of 'Freunde' and the species profile (US-Q
   );
 
   it.each(ROUTES.filter(([, heading]) => heading !== "none"))(
-    "US-QS-32 · SG-HEAD-01 %s: the skeleton's title is in the top bar below md, as the page's will be, so it does not move when the page arrives",
+    "US-QS-32 · SG-HEAD-01 %s: the skeleton's title is in the top bar below lg, as the page's will be, so it does not move when the page arrives",
     (path, heading) => {
       renderInTopBar(<>{routeFallbackOf(path, "", state)}</>, path);
       // "Freunde" is the start page of a tab: its title is the large title in the content (SG-HEAD-01); the sub-pages keep theirs in the bar.

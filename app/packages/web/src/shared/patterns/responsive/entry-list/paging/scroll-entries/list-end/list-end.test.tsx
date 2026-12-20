@@ -73,31 +73,43 @@ const settle = () =>
 
 const marker = () => screen.queryByText(/^Das waren alle/);
 
+/** The row of the loader's picture: a list item the grid does not count (it is hidden, no row, no cell). */
+const loaderRow = () =>
+  waitFor(() => {
+    const row = document.querySelector<HTMLElement>("[data-list-end] svg")?.closest("li");
+    if (!row) throw new Error("the loader picture is not there yet");
+    return row;
+  });
+
 describe("US-QS-15 · SG-LIST-01 the loader row", () => {
   it("US-QS-15 · SG-LIST-01 shows a spinner without visible text and a screen reader hears 'Weitere werden geladen …'", async () => {
     setViewportWidth(360);
     render(list(plants.slice(0, 8), paging({ loading: true })));
     const status = await screen.findByRole("status");
     expect(status.textContent).toBe("Weitere werden geladen …");
-    // The only text is the screen reader text: nothing the eye can read, only the spinner drawing.
-    const row = status.closest("li") as HTMLElement;
-    expect(row.querySelector(".sr-only")?.textContent).toBe("Weitere werden geladen …");
+    // The text is the screen reader text, beside the grid (US-QS-08: the grid has rows only). The row of the picture shows
+    // the spinner and no text, and is hidden from assistive technology.
+    expect(status.className).toContain("sr-only");
+    expect(screen.getByRole("grid", { name: "Pflanzen" }).contains(status)).toBe(false);
+    const row = await loaderRow();
     expect(row.querySelector("svg")).not.toBeNull();
-    expect(row.textContent).toBe("Weitere werden geladen …");
+    expect(row.textContent).toBe("");
+    expect(row.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("US-QS-15 · SG-LIST-01 takes no focus: no control, no tab stop", async () => {
+  it("US-QS-15 · SG-LIST-01 takes no focus and is no grid row: no control, no tab stop", async () => {
     setViewportWidth(360);
     render(list(plants.slice(0, 8), paging({ loading: true })));
-    const row = (await screen.findByRole("status")).closest("li") as HTMLElement;
+    const row = await loaderRow();
     expect(row.querySelector("a, button, input, select, textarea, [tabindex]")).toBeNull();
     expect(row.hasAttribute("tabindex")).toBe(false);
+    expect(row.hasAttribute("role")).toBe(false);
   });
 
   it("US-QS-15 · SG-LIST-01 stands still under reduced motion", async () => {
     setViewportWidth(360);
     render(list(plants.slice(0, 8), paging({ loading: true })));
-    const row = (await screen.findByRole("status")).closest("li") as HTMLElement;
+    const row = await loaderRow();
     const moving = Array.from(row.querySelectorAll("g[class*='animate-']"));
     expect(moving.length).toBeGreaterThan(0);
     for (const part of moving)
@@ -109,8 +121,10 @@ describe("US-QS-15 · SG-LIST-01 the loader row", () => {
     const withSkeleton = paging({ loading: true, placeholder: <span>Karte</span> });
     render(list(plants.slice(0, 8), withSkeleton));
     const status = await screen.findByText("Weitere werden geladen …");
-    expect(status.closest("li")?.className).toContain("sr-only");
-    expect(status.closest("li")?.querySelector("svg")).toBeNull();
+    expect(status.className).toContain("sr-only");
+    expect(screen.getByRole("grid", { name: "Pflanzen" }).contains(status)).toBe(false);
+    expect(document.querySelector("[data-list-end]")).toBeNull();
+    expect(document.querySelector("svg")).toBeNull();
   });
 
   it("US-QS-15 · SG-LIST-01 is not there when no part is missing, and there is no 'Mehr laden' button in any state", async () => {
@@ -186,7 +200,7 @@ describe("US-QS-15 · SG-LIST-01 the end marker 'Das waren alle n'", () => {
     stubLayout();
     render(list(plants.slice(0, 3)));
     await settle();
-    expect(screen.getByRole("list", { name: "Pflanzen" }).children).toHaveLength(3);
+    expect(screen.getByRole("grid", { name: "Pflanzen" }).children).toHaveLength(3);
     expect(document.querySelector("[data-list-end]")).toBeNull();
     expect(marker()).toBeNull();
   });
@@ -244,7 +258,7 @@ describe("US-QS-15 · SG-LIST-01 the retry row of a failed part (P-10)", () => {
     const alert = screen.getByRole("alert");
     expect(alert.textContent).toBe("Der Rest konnte nicht geladen werden. Keine Verbindung.");
     expect(screen.getByRole("button", { name: "Erneut versuchen" })).toBeTruthy();
-    expect(screen.getAllByRole("listitem").length).toBeGreaterThanOrEqual(8);
+    expect(screen.getAllByRole("row").length).toBeGreaterThanOrEqual(8);
     expect(screen.getByText("Pflanze 8")).toBeTruthy();
     expect(onMore).not.toHaveBeenCalled();
   });
@@ -265,7 +279,8 @@ describe("US-QS-15 · SG-LIST-01 the retry row of a failed part (P-10)", () => {
     expect(
       sentence.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(button.closest("li")?.className).toContain("flex-col");
+    expect(button.closest("[role='gridcell']")?.className).toContain("flex-col");
+    expect(button.closest("[role='row']")?.hasAttribute("data-list-end")).toBe(true);
     fireEvent.click(button);
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
@@ -277,7 +292,7 @@ describe("US-QS-15 · SG-LIST-01 the retry row of a failed part (P-10)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
     view.rerender(list(plants.slice(0, 12), paging({ total: 12 })));
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(document.activeElement).toBe(screen.getByRole("list", { name: "Pflanzen" }));
+    expect(document.activeElement).toBe(screen.getByRole("grid", { name: "Pflanzen" }));
   });
 
   it("US-QS-15 · SG-LIST-01 there is no 'Mehr laden' button next to the retry", () => {

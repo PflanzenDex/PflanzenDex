@@ -617,11 +617,11 @@ describe("US-QS-32 the rows of the page on Heute keep their height at 200 % text
     server(twoFriends());
     render(<Today at="/today/news" />);
     const layer = await page();
-    const lists = await within(layer).findAllByRole("list", { name: "Neuigkeiten" });
+    const lists = await within(layer).findAllByRole("grid", { name: "Neuigkeiten" });
     expect(lists).toHaveLength(2);
     // A squeezed list must not collapse a clipped row to its borders: every row keeps its content (issue 2293, as issue 2272).
     // The list gives each of its rows that rule (issue 2315), so it needs no rule of its own.
-    const rows = lists.flatMap((list) => within(list).getAllByRole("listitem"));
+    const rows = lists.flatMap((list) => within(list).getAllByRole("row"));
     expect(rows).toHaveLength(3);
     for (const row of rows) expect(row.classList.contains("shrink-0")).toBe(true);
   });

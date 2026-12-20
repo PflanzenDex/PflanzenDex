@@ -48,7 +48,7 @@ describe("US-LIC-03: light overview view", () => {
 
   it("US-LIC-03 · issue 1155 shows plant, zone, lux demand (de-DE) and position on one row", () => {
     show([row()]);
-    const item = screen.getAllByRole("listitem")[0] as HTMLElement;
+    const item = screen.getAllByRole("row")[0] as HTMLElement;
     expect(item.textContent).toContain("Monstera deliciosa");
     expect(plain(item.textContent)).toContain("Zone 2 · Lichtbedarf 15.000");
     expect(item.textContent).toContain("sehr nah (~10 cm)");
@@ -66,7 +66,7 @@ describe("US-LIC-03: light overview view", () => {
         lightNeedUnknown: false,
       }),
     ]);
-    const items = screen.getAllByRole("listitem");
+    const items = screen.getAllByRole("row");
     expect(plain(items[0]?.textContent)).toContain("Lichtzone unbekannt · Lichtbedarf unbekannt");
     expect(items[0]?.textContent).not.toMatch(/\b0\b/);
     const link = within(items[0] as HTMLElement).getByRole("link", {
@@ -87,7 +87,7 @@ describe("US-LIC-03: light overview view", () => {
       row({ speciesId: "a", speciesName: "Erste", lightDemandLux: 100000, zone: zone3 }),
       row({ speciesId: "b", speciesName: "Zweite", lightDemandLux: 2000 }),
     ]);
-    const names = screen.getAllByRole("listitem").map((r) => r.textContent);
+    const names = screen.getAllByRole("row").map((r) => r.textContent);
     expect(names[0]).toContain("Erste");
     expect(names[1]).toContain("Zweite");
   });
@@ -95,7 +95,7 @@ describe("US-LIC-03: light overview view", () => {
   it("US-LIC-03 · US-QS-15 · issue 1155 the species are rows paged by the free height of the layer, not a table", () => {
     show([row()]);
     expect(screen.queryByRole("table")).toBeNull();
-    const list = screen.getByRole("list", { name: "Lichtbedarf der Arten" });
+    const list = screen.getByRole("grid", { name: "Lichtbedarf der Arten" });
     expect(list.hasAttribute("data-page-fit")).toBe(false);
   });
 });
@@ -104,14 +104,14 @@ describe("US-QS-15 SG-TYPE-05 the facts line of a species breaks only between it
   it("US-QS-15 at 360 px the zone and the light need are one part each", () => {
     setViewportWidth(360);
     show([row({ zone: { ...zone2, name: "Zone 1 · Stecklingslicht" } })]);
-    const item = screen.getAllByRole("listitem")[0] as HTMLElement;
+    const item = screen.getAllByRole("row")[0] as HTMLElement;
     expectWholeParts(item, ["Zone 1 (Stecklingslicht) ·", "Lichtbedarf 15.000"]);
   });
 
   it("US-QS-15 an unknown zone and an unknown need stay one part each", () => {
     setViewportWidth(360);
     show([row({ lightDemandLux: null, position: null, zone: null, lightNeedUnknown: true })]);
-    const item = screen.getAllByRole("listitem")[0] as HTMLElement;
+    const item = screen.getAllByRole("row")[0] as HTMLElement;
     expectWholeParts(item, ["Lichtzone unbekannt ·", "Lichtbedarf unbekannt"]);
   });
 });

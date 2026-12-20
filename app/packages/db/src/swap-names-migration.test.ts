@@ -235,10 +235,12 @@ async function seedLegacyRows(db: Pool): Promise<void> {
   }
 }
 
-// `visible_from` comes with migration 0019, after the two migrations under test, so it is not compared here.
+// `visible_from` comes with migration 0019 and `visible_notice` with migration 0021 (US-SOZ-12), both after the two
+// migrations under test, so neither is compared here.
 const readRows = async (db: Pool): Promise<Row[]> =>
   (await db.query<Row>("select * from swap order by swap_id, role")).rows.map((r) => {
     delete (r as Record<string, unknown>).visible_from;
+    delete (r as Record<string, unknown>).visible_notice;
     return r;
   });
 /** The rows of one swap by role (absent where the row is gone). */

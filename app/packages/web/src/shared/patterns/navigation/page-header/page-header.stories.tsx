@@ -51,7 +51,7 @@ export const WithSubject: Story = {
   },
 };
 
-/** The top bar of the shell in miniature: below `md` the page header goes into it and claims it (US-QS-32, SG-HEAD-01). */
+/** The top bar of the shell in miniature: below `lg` the page header goes into it and claims it (US-QS-32, SG-HEAD-01). */
 function TopBar(props: { children: ReactNode }) {
   const bar = useAppBarSlot();
   return (

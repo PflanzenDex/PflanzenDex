@@ -69,7 +69,7 @@ describe("PageSkeleton delay (US-QS-14, DS-57, issue 1697)", () => {
 });
 
 describe("PageSkeleton: the destination's title in the top bar (US-QS-32, SG-HEAD-01)", () => {
-  it("US-QS-32 below md the title of a loading destination is the large title, the one h1, in the content, the bar holds its place, and the brand waits", () => {
+  it("US-QS-32 below lg the title of a loading destination is the large title, the one h1, in the content, the bar holds its place, and the brand waits", () => {
     renderInTopBar(<PageSkeleton heading="Sammlung" />);
     expectLargeTitle("Sammlung");
   });

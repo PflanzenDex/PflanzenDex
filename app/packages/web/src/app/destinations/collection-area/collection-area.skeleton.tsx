@@ -88,7 +88,7 @@ export function CollectionRouteSkeleton({ shape }: { shape: SammlungShape }) {
     <LayerHost placeholder className="min-h-0">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="mb-1.5 flex flex-col gap-1.5">
-          {/* The title is the page's header (US-QS-32): in the top bar below md, where the page's own header goes. */}
+          {/* The title is the page's header (US-QS-32): in the top bar below lg, where the page's own header goes. */}
           <PageHeader
             large
             fallback

@@ -51,7 +51,7 @@ describe("FR-BES-23 the focus after a retry of a further page (issue 1304)", () 
     const view = render(<Paged loaded={3} failure="Fehlgeschlagen." plain />);
     await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
     view.rerender(<Paged loaded={6} plain />);
-    expect(document.activeElement).toBe(screen.getByRole("list", { name: "Pflanzen" }));
+    expect(document.activeElement).toBe(screen.getByRole("grid", { name: "Pflanzen" }));
   });
 
   it("P-10 a retry that failed again leaves the focus on Erneut versuchen", async () => {

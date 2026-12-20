@@ -339,8 +339,8 @@ describe("US-QS-32 · RequestState failed while the device is offline (issue 188
   });
 });
 
-describe("US-QS-32 · RequestState: the heading of a failed page is the bar's below md (SG-HEAD-01)", () => {
-  it("US-QS-32 a failed page's heading is the one h1, in the top bar, and the brand waits", () => {
+describe("US-QS-32 · RequestState: the heading of a failed page is the bar's below lg (SG-HEAD-01)", () => {
+  it("US-QS-32 a failed page's heading is the one h1, in the top bar, and no brand is shown", () => {
     renderInTopBar(
       <RequestState {...props} status="error" errorText="Nicht erreichbar." heading="Sammlung" />,
     );

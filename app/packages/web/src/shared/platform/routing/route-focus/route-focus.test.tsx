@@ -541,7 +541,7 @@ describe("US-QS-15 · issue 2165 a listed entry is taken off the list by its fir
   });
 });
 
-describe("US-QS-32 · the view's heading is the one in the top bar below md (SG-HEAD-01)", () => {
+describe("US-QS-32 · the view's heading is the one in the top bar below lg (SG-HEAD-01)", () => {
   afterEach(() => {
     document.body.innerHTML = "";
   });
@@ -558,7 +558,7 @@ describe("US-QS-32 · the view's heading is the one in the top bar below md (SG-
     expect(mainHeading()?.parentElement?.closest("main")).not.toBeNull();
   });
 
-  it("US-QS-32 without a heading in the bar (from md up) the main region's heading is the view's", () => {
+  it("US-QS-32 without a heading in the bar (from lg up) the main region's heading is the view's", () => {
     document.body.innerHTML =
       '<header><div data-app-bar-slot=""></div></header><main id="inhalt"><h1>Heute</h1></main>';
     expect(mainHeading()?.textContent).toBe("Heute");

@@ -21,7 +21,7 @@ const PART = "2";
 const PHONE = { width: 360, height: 640 } as const;
 
 /** The plants of the Sammlung: the list of the page, in a column on a phone. */
-const plantList = (page: Page) => page.getByRole("list", { name: "Pflanzen" });
+const plantList = (page: Page) => page.getByRole("grid", { name: "Pflanzen" });
 /** The entries of the list: rows that are no loader, retry or end row. */
 const entries = (page: Page) =>
   plantList(page).locator("li:not([data-list-end]):not([aria-hidden])");
@@ -95,10 +95,17 @@ test.describe("US-QS-15 the end of a list on a phone", () => {
     await expect(alert).toBeHidden();
     const last = entries(page).last();
 
-    // The keyboard reaches the last row and its control ends above the bottom bar; scrolled to the end, the row does too
-    // (SG-LIST-02, 2.4.11). The row is measured at the end, not at the focus: a focus clears the control, not the border.
+    // The list is one tab stop (US-QS-08): Tab reaches its first row, End the last one, and Tab leaves the list at once.
+    // Its control ends above the bottom bar; scrolled to the end, the row does too (SG-LIST-02, 2.4.11). The row is measured
+    // at the end, not at the focus: a focus clears the control, not the border.
     const control = last.locator("a[href], button").first();
-    await tabTo(page, control);
+    await tabTo(page, entries(page).first().locator("a[href], button").first());
+    await page.keyboard.press("End");
+    await expect(control).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(plantList(page).locator(":focus")).toHaveCount(0);
+    await page.keyboard.press("Shift+Tab");
+    await expect(control).toBeFocused();
     const bar = page.getByRole("navigation", { name: "Navigation unten" });
     const barTop = (await bar.boundingBox())?.y ?? Number.POSITIVE_INFINITY;
     expect(

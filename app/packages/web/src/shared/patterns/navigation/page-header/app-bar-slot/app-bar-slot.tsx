@@ -9,13 +9,13 @@ import {
   type ReactNode,
 } from "react";
 
-/** The top bar below `md` as the place a page's header goes (US-QS-32, SG-HEAD-01); see `AppBarSlotProvider`. */
+/** The top bar below `lg` as the place a page's header goes (US-QS-32, SG-HEAD-01); see `AppBarSlotProvider`. */
 export type AppBarSlot = {
   /** The element of the bar that takes the header's row; `null` until the bar has mounted. */
   element: HTMLElement | null;
   /** The bar hands in its element (a ref callback). */
   setElement: (element: HTMLElement | null) => void;
-  /** Whether a page has claimed the bar: then the bar shows the page's header and no brand. */
+  /** Whether a page has claimed the bar: then the bar shows the page's header; the bar never shows a brand (SG-HEAD-02). */
   claimed: boolean;
   /**
    * The claim that shows in the bar: the first header that is still mounted (issue 2230). Several headers can be mounted at
@@ -29,11 +29,11 @@ export type AppBarSlot = {
 const AppBarSlotContext = createContext<AppBarSlot | null>(null);
 
 /**
- * The top bar below `md` can carry the header of the page (US-QS-32, SG-HEAD-01, SG-HEAD-02). The shell mounts this provider.
- * The bar renders the element it hands in (`data-app-bar-slot`); a `PageHeader` below `md` claims the bar while it is
+ * The top bar below `lg` can carry the header of the page (US-QS-32, SG-HEAD-01, SG-HEAD-02). The shell mounts this provider.
+ * The bar renders the element it hands in (`data-app-bar-slot`); a `PageHeader` below `lg` claims the bar while it is
  * mounted, and the first claim that is still mounted is the one whose row the bar shows, so one title is in the bar at a time
- * (issue 2230). While no page claims the bar, the bar shows the brand. Without a provider a header stays in the content, as
- * it does from `md` up.
+ * (issue 2230). While no page claims the bar, the bar stays empty and shows no brand. Without a provider a header stays in the content, as
+ * it does from `lg` up.
  */
 export function AppBarSlotProvider(props: { children: ReactNode }) {
   const [element, setElement] = useState<HTMLElement | null>(null);

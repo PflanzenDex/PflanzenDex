@@ -21,7 +21,7 @@ test.describe("US-QS-32 the focus stays in the app after a sheet is left or its 
     await signIn(page, account);
     await proposeSpecies(page, uniqueLatin("Echeveria"));
     await saveNewPlant(page);
-    const row = page.getByRole("list", { name: "Pflanzen" }).getByRole("link").first();
+    const row = page.getByRole("grid", { name: "Pflanzen" }).getByRole("link").first();
     await openFirstPlant(page);
     await page.getByRole("button", { name: /^Messen: / }).click();
     const sheet = page.getByRole("dialog", { name: "Messen" });

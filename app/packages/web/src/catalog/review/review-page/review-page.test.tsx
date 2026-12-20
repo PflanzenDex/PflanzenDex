@@ -36,7 +36,7 @@ const show = (at: InitialEntry = "/review") =>
   );
 
 const rowNames = (label: string) =>
-  within(screen.getByRole("list", { name: label }))
+  within(screen.getByRole("grid", { name: label }))
     .getAllByRole("link")
     .map((a) => a.textContent ?? "");
 
@@ -179,7 +179,7 @@ describe("US-BES-10 Entschieden holds every decided case", () => {
   it("US-BES-10 every decision stands in one list, newest first, with the decision and its day; a batch stands among them", async () => {
     server(list([batch]), undefined, decided);
     show("/review?show=decided");
-    await screen.findByRole("list", { name: "Entschiedene Vorschläge" });
+    await screen.findByRole("grid", { name: "Entschiedene Vorschläge" });
     const rows = rowNames("Entschiedene Vorschläge");
     expect(rows).toHaveLength(4);
     expect(rows[0]).toContain("Aloe verra");
@@ -207,7 +207,7 @@ describe("US-BES-10 Entschieden holds every decided case", () => {
   it("US-BES-10 the earlier address ?show=approved leads to the same list", async () => {
     server(list([], 0), undefined, decided);
     show("/review?show=approved");
-    expect(await screen.findByRole("list", { name: "Entschiedene Vorschläge" })).toBeTruthy();
+    expect(await screen.findByRole("grid", { name: "Entschiedene Vorschläge" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Entschieden" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
@@ -234,7 +234,7 @@ describe("US-BES-10 Entschieden holds every decided case", () => {
     delayLoads();
     show("/review?show=decided");
     expect(await screen.findAllByRole("status")).toHaveLength(1);
-    await screen.findByRole("list", { name: "Entschiedene Vorschläge" });
+    await screen.findByRole("grid", { name: "Entschiedene Vorschläge" });
   });
 
   it("US-BES-10 a keeper's rejected case shows its Latin name only when the server sends it, else 'Name unbekannt' (P-08)", async () => {
@@ -274,7 +274,7 @@ describe("US-QS-15 the list is a page of the app", () => {
     );
     server(list(many, 10));
     show();
-    const rows = await screen.findByRole("list", { name: "Offene Vorschläge" });
+    const rows = await screen.findByRole("grid", { name: "Offene Vorschläge" });
     expect(rows.closest("[data-scroll-region]")).toBeNull();
     expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
     expect(address()).not.toContain("from=");

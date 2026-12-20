@@ -630,7 +630,7 @@ describe("US-QS-19 management on one screen", () => {
     fakeServer({ zones: [zone], locations: [location] });
     render(<LightPage api="http://api" token={async () => "tok"} />);
     for (const name of ["Lichtzonen", "Standorte"]) {
-      const list = await screen.findByRole("list", { name });
+      const list = await screen.findByRole("grid", { name });
       expect(list.hasAttribute("data-page-fit")).toBe(false);
     }
   });
@@ -663,8 +663,8 @@ describe("US-QS-19 management on one screen", () => {
     fakeServer({ zones: [zone], locations: locationsSeven });
     render(<LightPage api="http://api" token={async () => "tok"} />);
     await userEvent.click(await screen.findByRole("button", { name: "Standorte (7)" }));
-    const list = screen.getByRole("list", { name: "Standorte" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(7);
+    const list = screen.getByRole("grid", { name: "Standorte" });
+    expect(within(list).getAllByRole("row")).toHaveLength(7);
     expect(within(list).getByText("Standort 7")).toBeTruthy();
     expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Weiter" })).toBeNull();
@@ -709,7 +709,7 @@ describe("US-QS-19 management on one screen", () => {
       (await screen.findByRole("button", { name: "Übersicht" })).getAttribute("aria-pressed"),
     ).toBe("true");
     // The species are the scroll content of the layer (US-QS-15): no page of its own, no marker of a paging list.
-    const list = screen.getByRole("list", { name: "Lichtbedarf der Arten" });
+    const list = screen.getByRole("grid", { name: "Lichtbedarf der Arten" });
     expect(list.hasAttribute("data-page-fit")).toBe(false);
     expect(screen.queryByRole("button", { name: "Weiter" })).toBeNull();
     for (const name of ["Art a", "Art b", "Art c"])

@@ -19,7 +19,6 @@ function TestBar() {
   const bar = useAppBarSlot();
   return (
     <header>
-      {bar?.claimed ? null : <span>Marke</span>}
       <div data-app-bar-slot="" ref={bar?.setElement} />
     </header>
   );
@@ -253,7 +252,7 @@ describe("US-QS-14 · US-QS-15 PageHeader, the one header of a sub-page", () => 
   });
 });
 
-describe("US-QS-32 PageHeader in the top bar below md (SG-HEAD-01, SG-HEAD-04, SG-HEAD-05)", () => {
+describe("US-QS-32 PageHeader in the top bar below lg (SG-HEAD-01, SG-HEAD-04, SG-HEAD-05)", () => {
   const back = { label: "Zurück zu Freunde", to: "/friends" };
 
   it("US-QS-32 below md the h1, the way back and the actions go into the bar, and the content keeps none of them", () => {
@@ -289,7 +288,7 @@ describe("US-QS-32 PageHeader in the top bar below md (SG-HEAD-01, SG-HEAD-04, S
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 
-  it("US-QS-32 below md the bar title is Headline (17 px semibold) and wraps instead of being cut, the row is at least 44 px high", () => {
+  it("US-QS-32 below lg the bar title is Headline (17 px semibold) and wraps instead of being cut, the row is at least 44 px high", () => {
     render(
       <InShell>
         <PageHeader title="Tauschbörse" back={back} />
@@ -363,7 +362,26 @@ describe("US-QS-32 PageHeader in the top bar below md (SG-HEAD-01, SG-HEAD-04, S
     expect(link.parentElement?.firstElementChild).toBe(link);
   });
 
-  it("US-QS-32 wide (md and up) the header stays in the content, as before, even with a bar", () => {
+  it.each([768, 1023])(
+    "US-QS-32 · SG-HEAD-01 at %i px (md to below lg) the header goes into the bar, as on a phone: the tab bar stands there too",
+    (width) => {
+      setViewportWidth(width);
+      const { container } = render(
+        <InShell>
+          <PageHeader title="Tauschbörse" back={back} />
+        </InShell>,
+      );
+      expect(container.querySelector("[data-app-bar-slot] h1")?.textContent).toBe("Tauschbörse");
+      expect(container.querySelector("main h1")).toBeNull();
+      expect(
+        within(container.querySelector("[data-app-bar-slot]") as HTMLElement).getByRole("link", {
+          name: "Zurück zu Freunde",
+        }),
+      ).toBeTruthy();
+    },
+  );
+
+  it("US-QS-32 wide (lg and up) the header stays in the content, as before, even with a bar", () => {
     setViewportWidth(1024);
     const { container } = render(
       <InShell>
@@ -447,7 +465,7 @@ describe("US-QS-32 PageHeader in the top bar below md (SG-HEAD-01, SG-HEAD-04, S
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Neu", "Ansicht"]);
   });
 
-  it("US-QS-32 the claim is released when the header unmounts: the brand comes back", () => {
+  it("US-QS-32 · SG-HEAD-02 the claim is released when the header unmounts: the bar is empty again, with no brand", () => {
     const { rerender, container } = render(
       <InShell>
         <PageHeader title="Heute" />
@@ -460,6 +478,8 @@ describe("US-QS-32 PageHeader in the top bar below md (SG-HEAD-01, SG-HEAD-04, S
       </InShell>,
     );
     expect(container.querySelector("[data-app-bar-slot] h1")).toBeNull();
+    expect(container.querySelector("[data-app-bar-slot]")?.children).toHaveLength(0);
+    expect(container.querySelector("header")?.textContent).toBe("");
   });
 });
 
@@ -511,20 +531,20 @@ describe("US-QS-32 the catalog stories of PageHeader render (TE-18, DS-64)", () 
   });
 });
 
-describe("US-QS-32 · SG-LIST-02 from md the head of a page stays at the top of the window", () => {
-  it("US-QS-32 · SG-LIST-02 the head of a page is sticky from md, and a head inside a layer or a card is not", () => {
+describe("US-QS-32 · SG-LIST-02 from lg the head of a page stays at the top of the window", () => {
+  it("US-QS-32 · SG-LIST-02 the head of a page is sticky from lg, and a head inside a layer or a card is not", () => {
     const { rerender } = render(<PageHeader title="Heute" />);
     expect(
       screen.getByRole("heading", { level: 1 }).closest("[data-page-header]")?.className,
-    ).toContain("md:sticky");
+    ).toContain("lg:sticky");
     rerender(<PageHeader title="Heute" sticky={false} />);
     expect(
       screen.getByRole("heading", { level: 1 }).closest("[data-page-header]")?.className,
-    ).not.toContain("md:sticky");
+    ).not.toContain("lg:sticky");
     rerender(<LayerHeader />);
     expect(
       screen.getByRole("heading", { level: 1 }).closest("[data-page-header]")?.className,
-    ).not.toContain("md:sticky");
+    ).not.toContain("lg:sticky");
   });
 });
 
@@ -559,7 +579,8 @@ describe("US-QS-32 · SG-HEAD-04 a header that is the bar of a pane (issue 1910)
     );
     const title = screen.getByRole("heading", { level: 2, name: "Aloe vera" });
     expect(title.closest("[data-app-bar-slot]")).toBeNull();
-    expect(screen.getByText("Marke")).toBeTruthy();
+    // No page claimed the bar: it stays empty, and shows no brand (SG-HEAD-02).
+    expect(document.querySelector("[data-app-bar-slot]")?.children).toHaveLength(0);
   });
 
   it("US-QS-32 without `bar` the row is the content row, as before", () => {

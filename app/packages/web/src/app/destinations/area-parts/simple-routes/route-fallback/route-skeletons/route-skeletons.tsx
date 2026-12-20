@@ -24,7 +24,7 @@ export function FriendsRouteSkeleton() {
   return (
     <LayerHost placeholder className="min-h-0">
       <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-        {/* The title is the page's header: in the top bar below md, where the page puts it (issue 2230). */}
+        {/* The title is the page's header: in the top bar below lg, where the page puts it (issue 2230). */}
         <PageHeader large fallback title={t("friends.title")} />
         <FriendsPageBody />
       </section>
@@ -34,7 +34,7 @@ export function FriendsRouteSkeleton() {
 
 /**
  * The route's fallback of "Freundes Sammlung" until its chunk is there (issue 1727): the page's header (the title as the one
- * h1 in the top bar below md, named like the page before the friend's name is known (P-08), with its way back and the devices
+ * h1 in the top bar below lg, named like the page before the friend's name is known (P-08), with its way back and the devices
  * action, US-QS-32); the action keeps its box from the first frame, and the blocks wait for the delay (DS-57).
  */
 export function FriendCollectionRouteSkeleton() {

@@ -30,7 +30,7 @@ async function expectNoCover(page: Page, size: string): Promise<void> {
   const tile = await boxOf(anniversariesTile(page));
   const later = page.getByText("3 Termine später", { exact: true });
   const parts: Record<string, Locator> = {
-    "the further tasks": page.getByRole("list", { name: "Weitere Aufgaben" }),
+    "the further tasks": page.getByRole("grid", { name: "Weitere Aufgaben" }),
     "the later line": later,
   };
   for (const [name, part] of Object.entries(parts)) {
@@ -108,8 +108,8 @@ test.describe("US-QS-14 Heute taller than the window", () => {
     );
     const bar = await boxOf(page.locator("nav[data-bottom-bar]"));
     // The further tasks flow in the page (issue 2777): the last one is the last row above the bar.
-    const list = page.getByRole("list", { name: "Weitere Aufgaben" });
-    const last = await boxOf(list.getByRole("listitem").last());
+    const list = page.getByRole("grid", { name: "Weitere Aufgaben" });
+    const last = await boxOf(list.getByRole("row").last());
     expect(
       last.y + last.height,
       "the bottom of the last further task against the top of the bar",

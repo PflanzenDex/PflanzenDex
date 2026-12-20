@@ -37,7 +37,7 @@ describe("US-QS-15 SG-TYPE-05 the meta line of a plant that does not count yet b
         nextAction: "Name prüfen.",
       }),
     ]);
-    const [first, second] = within(screen.getByRole("list")).getAllByRole("listitem");
+    const [first, second] = within(screen.getByRole("grid")).getAllByRole("row");
     expectWholeParts(first as HTMLElement, ["Monstera deliciosa ·", "Art im Katalog wählen."]);
     expectWholeParts(second as HTMLElement, ["Art nicht lesbar ·", "Name prüfen."]);
   });

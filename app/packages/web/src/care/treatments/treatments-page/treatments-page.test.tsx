@@ -48,7 +48,7 @@ function fakeServer(
 }
 /** The section of the open treatments, once its lists are there: one list per section of due items (SG-LIST-10). */
 async function openList() {
-  await screen.findAllByRole("list", { name: "Offene Behandlungen" });
+  await screen.findAllByRole("grid", { name: "Offene Behandlungen" });
   return screen.getByRole("region", { name: "Offene Behandlungen" });
 }
 const show = () =>
@@ -245,7 +245,7 @@ describe("US-BEH-02 offene Behandlungen", () => {
     );
     show();
     const list = await openList();
-    const items = within(list).getAllByRole("listitem");
+    const items = within(list).getAllByRole("row");
     expect(items).toHaveLength(3);
     expect(items[0]?.textContent).toContain("Aloe");
     expect(items[0]?.textContent).toContain("Grund a");
@@ -411,7 +411,7 @@ describe("US-BEH-03 Behandlung abhaken", () => {
     expect(ticks[0]?.body).toEqual({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
     expect(ticks[0]?.key).toBeTruthy();
     const list = screen.getByRole("region", { name: "Offene Behandlungen" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(list).getAllByRole("row")).toHaveLength(2);
     expect(within(list).getByText("Aloe")).toBeTruthy();
   });
 
