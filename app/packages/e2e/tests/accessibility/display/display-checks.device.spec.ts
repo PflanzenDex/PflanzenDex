@@ -63,7 +63,9 @@ const flowOf = (cell: Cell): Flow | undefined =>
   cell.kind === "flow" ? FLOWS.find((f) => f.name === cell.id) : undefined;
 const planOf = (cell: Cell) => ({ cell, screen: screenOf(cell.screen), flow: flowOf(cell) });
 
-test.describe.configure({ mode: "parallel", timeout: 240_000 });
+// A flow that shares a lock (`oneAtATime`, issue 3041: the swap flows share `friends-swap`) runs its cells one after another, so a
+// cell may wait for five others of its flow and the other flow's cells: the budget covers that queue, as the phone group does.
+test.describe.configure({ mode: "parallel", timeout: 900_000 });
 test.describe("US-DEV-01 device check: the emulated devices", () => {
   for (const cell of CELLS.filter((c) => c.device !== "phone")) {
     test(
