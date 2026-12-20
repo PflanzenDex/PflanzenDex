@@ -3,15 +3,42 @@ import { SWAP_ACTION_DECLINE, SWAP_ACTION_PROPOSE, type SwapSide } from "@pflanz
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
+import { dateText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { AnswerInput } from "../../../api/swaps-api";
 import { MODE_TEXT, TYPE_TEXT } from "../../offer-form/health-text";
 import { HandoverBox } from "../handover-box/handover-box";
 import { ReasonForm } from "../reason-form/reason-form";
+import { RequesterActions, type CounterEdit } from "../requester-actions/requester-actions";
 import { CAUSE_TEXT, STATUS_TEXT, isWaiting, swapTitle } from "../swap-text";
 import table from "../../../swap.de.json";
 
 const t = texts(table);
+
+/** The counter-offer or proposal lines of a card and, for the giver, when the requester last changed the counter-offer (US-SOZ-10). */
+function CounterLines({ s, who }: { s: SwapSide; who: string }) {
+  const proposalToMe = s.proposal && s.role === "recipient";
+  return (
+    <>
+      {proposalToMe && s.counterText && (
+        <span className="text-sm">{t("swap.proposalFrom", { who, text: s.counterText })}</span>
+      )}
+      {!proposalToMe && s.counterName && (
+        <span className="text-sm">{t("swap.counterOffer", { name: s.counterName })}</span>
+      )}
+      {!proposalToMe && s.counterText && (
+        <span className="text-sm">
+          {t(s.proposal ? "swap.yourProposal" : "swap.offerText", { text: s.counterText })}
+        </span>
+      )}
+      {s.role === "giver" && s.counterChangedOn && !s.proposal && (
+        <span className="text-sm text-muted-foreground">
+          {t("swap.counterChanged", { date: dateText(s.counterChangedOn) })}
+        </span>
+      )}
+    </>
+  );
+}
 
 /** What the card says about the state: the reason of a decline, the cause of an automatic end, the giver's proposal. */
 function Facts({ s }: { s: SwapSide }) {
@@ -21,17 +48,7 @@ function Facts({ s }: { s: SwapSide }) {
       <span className="text-sm">
         {metaParts(`${who} · ${TYPE_TEXT[s.type]} · ${MODE_TEXT[s.mode]}`)}
       </span>
-      {s.proposal && s.role === "recipient" && s.counterText && (
-        <span className="text-sm">{t("swap.proposalFrom", { who, text: s.counterText })}</span>
-      )}
-      {!(s.proposal && s.role === "recipient") && s.counterName && (
-        <span className="text-sm">{t("swap.counterOffer", { name: s.counterName })}</span>
-      )}
-      {!(s.proposal && s.role === "recipient") && s.counterText && (
-        <span className="text-sm">
-          {t(s.proposal ? "swap.yourProposal" : "swap.offerText", { text: s.counterText })}
-        </span>
-      )}
+      <CounterLines s={s} who={who} />
       {s.cause && <span className="text-sm text-muted-foreground">{CAUSE_TEXT[s.cause]}.</span>}
       {s.reason && (
         <span className="text-sm text-muted-foreground">
@@ -149,6 +166,8 @@ export function SwapCard(props: {
   busy: boolean;
   /** The server asked for a marker of the new plant: the field of the handover shows (issue 2005). */
   markerNeeded?: boolean;
+  /** The change of my counter-offer (US-SOZ-10, issue 2999); without it the request has no such action. */
+  counter?: CounterEdit;
   onAnswer: (a: AnswerInput) => void;
   onHandover: (marker: string | null) => void;
 }) {
@@ -161,18 +180,12 @@ export function SwapCard(props: {
       </span>
       <Facts s={s} />
       {s.role === "recipient" && waiting && (
-        <span className="mt-1 flex">
-          <Button
-            type="button"
-            variant="plain"
-            className="w-full sm:w-auto"
-            disabled={props.busy}
-            aria-label={t("swap.withdrawAria", { title: swapTitle(s) })}
-            onClick={() => props.onAnswer({ action: "withdraw" })}
-          >
-            {t("swap.withdraw")}
-          </Button>
-        </span>
+        <RequesterActions
+          s={s}
+          busy={props.busy}
+          counter={props.counter}
+          onWithdraw={() => props.onAnswer({ action: "withdraw" })}
+        />
       )}
       <HandoverBox
         s={s}

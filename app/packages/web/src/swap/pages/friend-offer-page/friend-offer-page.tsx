@@ -73,8 +73,9 @@ function RequestArea(props: {
     );
   return (
     <RequestForm
-      offer={o}
-      title={offerTitle(o)}
+      mode={o.mode}
+      label={t("request.label", { title: offerTitle(o) })}
+      submit={t("request.send")}
       choices={props.choices}
       busy={props.busy}
       onSend={props.onSend}
