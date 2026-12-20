@@ -142,7 +142,7 @@ describe("US-EQU-08 equipment wishes in the wish table", () => {
     expect(stored.rows[0]?.boughtAt).toBeNull();
   });
 
-  it("US-EQU-08 the migration 0026 adds bought_at as a nullable date column", async () => {
+  it("US-EQU-08 the migration 0027 adds bought_at as a nullable date column", async () => {
     const r = await admin.query<{ data_type: string; is_nullable: string }>(
       `select data_type, is_nullable from information_schema.columns
         where table_schema = 'public' and table_name = 'wish' and column_name = 'bought_at'`,
