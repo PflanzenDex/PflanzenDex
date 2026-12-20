@@ -21,12 +21,15 @@ export const SIGN = (c: Card) =>
   t("match.sign", { title: title(c), name: c.ownerName ?? t("match.someone") });
 /**
  * "Ablehnen · Später · Anfragen" as buttons with text; the buttons are the way without a swipe (NFR-13, FR-TAU-08). `line` is
- * the result line of a Yes (US-TAU-02): it stands first in the row, so the pinned row carries it above the buttons.
+ * the result line of a Yes (US-TAU-02): it stands in the row above the buttons, so the pinned row carries it. `notice` is the
+ * error banner of a refused answer or undo: it stands first in the row, so the pinned row carries it and never covers it (P-10,
+ * US-TAU-02, issue 3002).
  */
 export function Actions(props: {
   card: Card;
   onAnswer: (a: Answer) => void;
   busy: boolean;
+  notice?: ReactNode;
   line?: ReactNode;
 }) {
   const { card: c, busy } = props;
@@ -35,6 +38,7 @@ export function Actions(props: {
     <div className={decisionRowClass()}>
       <div className="mx-auto flex w-full max-w-md flex-wrap gap-2">
         <NetworkSlot visible={false}>
+          {props.notice}
           {props.line}
           <Button
             variant="plain"
