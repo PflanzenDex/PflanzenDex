@@ -8,5 +8,7 @@
   "selfUnlockHint": "Du kannst die Funktion jederzeit selbst freischalten, auch wenn das noch nicht erfüllt ist.",
   "unlockNow": "Jetzt freischalten",
   "isOpen": "{name} ist offen.",
-  "open": "{name} öffnen"
+  "open": "{name} öffnen",
+  "unlocked": "{name} ist jetzt freigeschaltet. {rest}",
+  "ways": "{name}: {ways}."
 }

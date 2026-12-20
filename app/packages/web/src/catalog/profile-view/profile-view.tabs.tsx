@@ -17,25 +17,25 @@ const text = (value: string): string | null => (value === UNKNOWN ? null : value
 /** The short facts of the Steckbrief tab; `null` is unknown and folds into one line (P-08, P-10). */
 function basics(species: Species): Fact[] {
   return [
-    { label: "Deutscher Name", value: known(species.germanName) },
-    { label: "Englischer Name", value: known(species.englishName) },
-    { label: "Schwierigkeit", value: text(difficultyText(species.difficulty)) },
-    { label: "Standard-Lichtzone", value: text(levelText(species.standardLevel)) },
-    { label: "Lichtbedarf", value: text(lux(species.lightDemandLux)) },
-    { label: "Ruhephase", value: text(dormancyPhase(species)) },
-    { label: "Wachstumsmaß", value: text(growthText(species.growthMeasure)) },
-    { label: "Standort-Hinweis", value: known(species.locationHint) },
+    { label: t("fact.germanName"), value: known(species.germanName) },
+    { label: t("fact.englishName"), value: known(species.englishName) },
+    { label: t("fact.difficulty"), value: text(difficultyText(species.difficulty)) },
+    { label: t("fact.zone"), value: text(levelText(species.standardLevel)) },
+    { label: t("fact.lux"), value: text(lux(species.lightDemandLux)) },
+    { label: t("fact.dormancy"), value: text(dormancyPhase(species)) },
+    { label: t("fact.growth"), value: text(growthText(species.growthMeasure)) },
+    { label: t("fact.location"), value: known(species.locationHint) },
   ];
 }
 
 function care(species: Species): Fact[] {
   return [
-    { label: "Gießhinweis", value: known(species.wateringHint) },
-    { label: "Substrat", value: known(species.substrate) },
-    { label: "Rückschnitt", value: known(species.pruning) },
-    { label: "Wuchs-Hacks", value: known(species.growthHacks) },
-    { label: "Vergeilungsanzeichen", value: known(species.etiolationSigns) },
-    { label: "Erfolgskriterien", value: known(species.successCriteria) },
+    { label: t("fact.watering"), value: known(species.wateringHint) },
+    { label: t("fact.substrate"), value: known(species.substrate) },
+    { label: t("fact.pruning"), value: known(species.pruning) },
+    { label: t("fact.hacks"), value: known(species.growthHacks) },
+    { label: t("fact.etiolation"), value: known(species.etiolationSigns) },
+    { label: t("fact.success"), value: known(species.successCriteria) },
   ];
 }
 
@@ -46,10 +46,13 @@ function origin(species: Species): Fact[] {
       ? `${species.familyGerman} (${species.familyLatin})`
       : species.familyGerman || species.familyLatin || null;
   return [
-    { label: "Familie", value: family },
-    { label: "Synonyme", value: species.synonyms.length > 0 ? species.synonyms.join(", ") : null },
-    { label: "Botanische Story", value: known(species.botanicalStory) },
-    { label: "Quelle", value: known(species.source) },
+    { label: t("fact.family"), value: family },
+    {
+      label: t("fact.synonyms"),
+      value: species.synonyms.length > 0 ? species.synonyms.join(", ") : null,
+    },
+    { label: t("fact.story"), value: known(species.botanicalStory) },
+    { label: t("fact.source"), value: known(species.source) },
   ];
 }
 
@@ -76,17 +79,17 @@ export function ProfileTabs({ species }: { species: Species }) {
       tabs={[
         {
           value: "basics",
-          label: "Steckbrief",
+          label: t("tab.basics"),
           content: <FactGrid facts={basics(species)} />,
         },
         {
           value: "care",
-          label: "Pflege",
+          label: t("tab.care"),
           content: <FactGrid facts={care(species)} />,
         },
         {
           value: "origin",
-          label: "Herkunft",
+          label: t("tab.origin"),
           content: <FactGrid facts={origin(species)} />,
         },
       ]}

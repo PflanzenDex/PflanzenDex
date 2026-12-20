@@ -20,7 +20,7 @@ const ui = texts(table);
 type Token = () => Promise<string | undefined>;
 
 /** The loading text of the measure page (also its skeleton label). */
-const LOADING = "Messungen werden geladen …";
+const LOADING = ui("loading");
 
 /**
  * Measure (US-WAC-01): a modal sheet at full height (US-QS-32, SG-SHEET-02) with the plant's name as its first line, the one

@@ -2,12 +2,16 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import * as React from "react";
 import { X } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { StatusBarDim } from "@/shared/platform/device/status-bar/status-bar";
 import type { BarState } from "./form-bar.host";
 import { LayerScope } from "./layer-scope";
 import { focusOnOpen } from "./sheet.open-focus";
 import { EXIT_LOOK, TITLE_LOOK, TopBar } from "./top-bar";
 import { useScrollAccess } from "./dialog.scroll-access";
+import table from "./sheet.de.json";
+
+const ui = texts(table);
 
 const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;
@@ -89,7 +93,7 @@ const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(
       className,
       title,
       description,
-      closeLabel = "Schließen",
+      closeLabel = ui("sheet.close"),
       bar,
       onOpenAutoFocus,
       children,

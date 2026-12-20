@@ -1,8 +1,12 @@
 import { equipmentCosts } from "@pflanzendex/core";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { layerOpenerId } from "@/shared/patterns/responsive/layer-sheet/use-layer";
 import type { EquipmentData } from "../../../../equipment-api";
+import table from "../../../../equipment.de.json";
+
+const ui = texts(table);
 
 export const ITEMS_LAYER = "items";
 export const COSTS_LAYER = "costs";
@@ -14,7 +18,8 @@ export const NEW_LAYER = "new";
 /** The form of "Bearbeiten" above the page of a device (US-EQU-01, US-QS-32): its own layer, never the blank "Neues Gerät". */
 export const EDIT_LAYER = "edit";
 
-const count = (n: number, one: string, many: string) => `${n}\u00a0${n === 1 ? one : many}`;
+const count = (n: number, kind: "device" | "lamp" | "sensor") =>
+  ui(`tiles.${kind}.${n === 1 ? "one" : "other"}`, { count: n });
 
 /**
  * One part of the equipment as one row of the flat grouped list (US-QS-22, US-QS-32, FX-35 step 5, issue 2302): its name, its
@@ -41,8 +46,8 @@ function Part(props: { id: string; name: string; info: string }) {
  * (P-08, US-QS-32, issue 1911).
  */
 function needsInfo(data: EquipmentData): string {
-  if (data.needs.length > 0) return `${data.needs.length} offen`;
-  return data.items.length === 0 ? "unbekannt" : "nichts fehlt";
+  if (data.needs.length > 0) return ui("tiles.open", { count: data.needs.length });
+  return data.items.length === 0 ? ui("tiles.unknown") : ui("tiles.nothingMissing");
 }
 
 /**
@@ -55,20 +60,24 @@ export function EquipmentTiles({ data }: { data: EquipmentData }) {
   const lamps = data.light.lamps.length + data.zones.unassigned.length;
   return (
     <GroupedList>
-      <Part id={ITEMS_LAYER} name="Geräte" info={count(data.items.length, "Gerät", "Geräte")} />
+      <Part id={ITEMS_LAYER} name={ui("tiles.devices")} info={count(data.items.length, "device")} />
       <Part
         id={COSTS_LAYER}
-        name="Kosten"
-        info={sum === null ? "unbekannt" : `${sum.toFixed(2).replace(".", ",")} €`}
+        name={ui("tiles.costs")}
+        info={sum === null ? ui("tiles.unknown") : `${sum.toFixed(2).replace(".", ",")} €`}
       />
-      <Part id={NEEDS_LAYER} name="Bedarf" info={needsInfo(data)} />
-      <Part id={LAMPS_LAYER} name="Lampen und Zonen" info={count(lamps, "Lampe", "Lampen")} />
+      <Part id={NEEDS_LAYER} name={ui("tiles.needs")} info={needsInfo(data)} />
+      <Part id={LAMPS_LAYER} name={ui("tiles.lamps")} info={count(lamps, "lamp")} />
       <Part
         id={SENSORS_LAYER}
-        name="Sensoren"
-        info={count(data.sensors.sensors.length, "Sensor", "Sensoren")}
+        name={ui("tiles.sensors")}
+        info={count(data.sensors.sensors.length, "sensor")}
       />
-      <Part id={WISHES_LAYER} name="Geräte-Wünsche" info={`${data.wishes.open.length} offen`} />
+      <Part
+        id={WISHES_LAYER}
+        name={ui("tiles.wishes")}
+        info={ui("tiles.open", { count: data.wishes.open.length })}
+      />
     </GroupedList>
   );
 }

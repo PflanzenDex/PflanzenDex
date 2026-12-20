@@ -1,5 +1,26 @@
 {
   "tabs.label": "Angaben zur Art",
   "choose": "Diese Art wählen",
-  "loading": "Art wird geladen …"
+  "loading": "Art wird geladen …",
+  "fact.germanName": "Deutscher Name",
+  "fact.englishName": "Englischer Name",
+  "fact.difficulty": "Schwierigkeit",
+  "fact.zone": "Standard-Lichtzone",
+  "fact.lux": "Lichtbedarf",
+  "fact.dormancy": "Ruhephase",
+  "fact.growth": "Wachstumsmaß",
+  "fact.location": "Standort-Hinweis",
+  "fact.watering": "Gießhinweis",
+  "fact.substrate": "Substrat",
+  "fact.pruning": "Rückschnitt",
+  "fact.hacks": "Wuchs-Hacks",
+  "fact.etiolation": "Vergeilungsanzeichen",
+  "fact.success": "Erfolgskriterien",
+  "fact.family": "Familie",
+  "fact.synonyms": "Synonyme",
+  "fact.story": "Botanische Story",
+  "fact.source": "Quelle",
+  "tab.basics": "Steckbrief",
+  "tab.care": "Pflege",
+  "tab.origin": "Herkunft"
 }

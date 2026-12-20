@@ -68,7 +68,7 @@ export function DerivationForm({ onDerive }: { onDerive: Derive }) {
           control={control}
           name="lightDemandLux"
           label={ui("derive.lux")}
-          suffix="lx"
+          suffix={ui("zone.luxUnit")}
           type="number"
           inputMode="numeric"
           min={LUX_LIMITS[0]}

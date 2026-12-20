@@ -81,7 +81,7 @@ function LockedBody(props: { entry: Entry; name: string; running: boolean; onUnl
         <span className="mr-2 rounded-control border border-border px-2 text-sm font-semibold">
           {lockMark(props.entry)}
         </span>
-        {props.name}: {waysText(props.entry)}.
+        {ui("ways", { name: props.name, ways: waysText(props.entry) })}
       </p>
       <p className="text-sm text-muted-foreground">{ui("selfUnlockHint")}</p>
       <div>
@@ -146,7 +146,7 @@ export function UnlockPage(props: { api: string; token: Token; id?: string }) {
     () =>
       run(
         (t, opts) => unlockFunction(props.api, t, id, opts),
-        `${name} ist jetzt freigeschaltet. ${functionEmpty(id)}`.trim(),
+        ui("unlocked", { name, rest: functionEmpty(id) }).trim(),
         accountKey(`unlock:${id}`),
       ),
     [run, props.api, id, name],

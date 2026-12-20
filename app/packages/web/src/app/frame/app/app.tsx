@@ -14,6 +14,8 @@ import { useClearOnSignOut } from "../../../shared/data";
 import { RouteBoundary } from "@/shared/platform/routing/route-boundary/route-boundary";
 import { lazyPage } from "@/shared/platform/routing/lazy-page/lazy-page";
 import { pageTitle } from "@/shared/patterns/navigation/nav-item";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./app.de.json";
 import { useAccountMotion } from "@/shared/platform/device/motion/motion-setting";
 import { StartFrame } from "./start-frame/start-frame";
 
@@ -36,12 +38,14 @@ const api = apiUrl(import.meta.env as Record<string, string | undefined>);
 type Session = ReturnType<typeof useSession>;
 type SignedOut = Extract<State, { kind: "signedOut" }>;
 
+const ui = texts(table);
+
 /** The page title before there is an account to work with (US-QS-09, WCAG 2.4.2); signed in, the shell sets it per view. */
 const ENTRY_TITLES: Record<Exclude<State["kind"], "signedIn">, string | undefined> = {
   loading: undefined,
-  error: "Fehler",
-  signedOut: "Anmelden",
-  invitationNeeded: "Einladungscode",
+  error: ui("error"),
+  signedOut: ui("signedOut"),
+  invitationNeeded: ui("invitationNeeded"),
 };
 
 function useEntryTitle(kind: State["kind"]) {

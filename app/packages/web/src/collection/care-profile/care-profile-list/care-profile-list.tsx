@@ -10,6 +10,10 @@ import { CareProfileCard } from "../sections/care-profile-card/care-profile-card
 import { KeptProfileCard } from "../sections/kept-profile-card/kept-profile-card";
 import { NextAction, PROFILE_GRID, Status, ErrorNotice } from "../../specimens/cards/parts/parts";
 import { refusalText } from "@/shared/lib/error-text";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./care-profile-list.de.json";
+
+const ui = texts(table);
 
 export interface ProfileData {
   readonly entries: readonly CareProfileEntry[];
@@ -34,17 +38,11 @@ export function ProfileList(props: {
       )}
       {data.locations.length === 0 && (
         <div className="mb-3">
-          <NextAction>
-            Du hast noch keinen Standort angelegt. Lege zuerst in der Sammlung unter „Standorte
-            verwalten“ einen Standort an, dann kannst du Soll-Standorte je Phase wählen.
-          </NextAction>
+          <NextAction>{ui("noLocation")}</NextAction>
         </div>
       )}
       {data.entries.length === 0 ? (
-        <EmptyState
-          title="Du hast noch keine Pflanze dieser Art"
-          description="Lege zuerst mit „Diese Art wählen“ eine Pflanze an, dann kannst du hier das Pflegeprofil der Art anpassen."
-        />
+        <EmptyState title={ui("empty.title")} description={ui("empty.description")} />
       ) : (
         <ul className={PROFILE_GRID}>
           {data.entries.map((entry) => (

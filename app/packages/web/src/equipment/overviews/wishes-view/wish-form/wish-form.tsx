@@ -15,9 +15,13 @@ import {
 import { Input } from "@/shared/ui/input";
 import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { Select } from "@/shared/ui/select";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { TYPE_LABELS } from "../../../labels";
 import { EMPTY_WISH, toWishInput, wishSchema, type WishFields } from "../../../schemas";
+import table from "../../../equipment.de.json";
 import type { EquipmentWishInput } from "../wishes-api";
+
+const ui = texts(table);
 
 type TextName = "name" | "productId" | "priceEur";
 
@@ -30,14 +34,14 @@ const TEXTS: {
   max?: number;
   decimal?: boolean;
 }[] = [
-  { name: "name", label: "Name des Wunsches", max: EQUIPMENT_LIMITS.name.max },
+  { name: "name", label: ui("wishes.field.name"), max: EQUIPMENT_LIMITS.name.max },
   {
     name: "productId",
-    label: "Produkt-ID des Wunsches",
+    label: ui("wishes.field.productId"),
     optional: true,
     max: EQUIPMENT_LIMITS.productId.max,
   },
-  { name: "priceEur", label: "Geplanter Preis", optional: true, suffix: "€", decimal: true },
+  { name: "priceEur", label: ui("wishes.field.price"), optional: true, suffix: "€", decimal: true },
 ];
 
 function TypeField({ control }: { control: Control<WishFields> }) {
@@ -47,10 +51,10 @@ function TypeField({ control }: { control: Control<WishFields> }) {
       name="type"
       render={({ field }) => (
         <FormItem>
-          <FormLabel>Art des Wunsches</FormLabel>
+          <FormLabel>{ui("wishes.field.type")}</FormLabel>
           <FormControl>
             <Select {...field}>
-              <option value="">Bitte wählen</option>
+              <option value="">{ui("field.choose")}</option>
               {EQUIPMENT_TYPES.map((t) => (
                 <option key={t} value={t}>
                   {TYPE_LABELS[t]}
@@ -85,7 +89,7 @@ export function WishForm(props: {
       <FormRoot
         onSubmit={submit}
         className="flex max-w-xl flex-col gap-3"
-        aria-label="Geräte-Wunsch erfassen"
+        aria-label={ui("wishes.create")}
       >
         <TypeField control={form.control} />
         {TEXTS.map((t) => (
@@ -111,7 +115,7 @@ export function WishForm(props: {
           />
         ))}
         <Button type="submit" size="touch" disabled={props.busy || form.formState.isSubmitting}>
-          Wunsch sichern
+          {ui("wishes.save")}
         </Button>
       </FormRoot>
     </Form>

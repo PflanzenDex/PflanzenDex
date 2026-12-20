@@ -129,7 +129,7 @@ const TypedDate = React.forwardRef<HTMLInputElement, DateProps>((props, ref) => 
         ref={ref}
         {...TYPED}
         {...rest}
-        placeholder={rest.placeholder ?? "TT.MM.JJJJ"}
+        placeholder={rest.placeholder ?? t("placeholder")}
         {...typedKeys(typed, rest)}
         value={typed.shown}
         aria-invalid={callerInvalid || message ? true : undefined}

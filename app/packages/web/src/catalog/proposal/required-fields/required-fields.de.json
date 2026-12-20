@@ -5,5 +5,9 @@
   "lightDemandLux.hint": "Nur mit Beleg in „Quelle“; leer bleibt der Wert unbekannt.",
   "softLeaf.hint": "Bei „Ja“ steigt die Art nie automatisch in die stärkere Zone auf; leer bleibt der Wert unbekannt.",
   "latinName.placeholder": "z. B. Dracaena trifasciata",
-  "latinName.hint": "Gattung, Epitheton, Sorte nur in Anführungszeichen."
+  "latinName.hint": "Gattung, Epitheton, Sorte nur in Anführungszeichen.",
+  "zone": "Zone {level}",
+  "no": "Nein",
+  "yes": "Ja",
+  "lux": "lx"
 }
