@@ -1024,6 +1024,36 @@ describe("US-TAU-02 · US-TAU-03 · US-TAU-05 the result line of a Yes: 'Angefra
     expect(undoButton()).toBeNull();
   });
 
+  it("US-TAU-02 P-10 the error of a refused Rückgängig stands in the pinned decision row, above the result line and the buttons, as an alert (issue 3002)", async () => {
+    server([card(1), card(2)], undefined, [], undefined, async () =>
+      response(404, { error: { code: "swap.not_found", text: "x" } }),
+    );
+    open();
+    await askFirst();
+    await press("Rückgängig");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Diese Anfrage gibt es nicht.");
+    // The row carries the alert: the pinned row never covers it, because it is part of the row.
+    const rowContent = resultLine()?.parentElement;
+    expect(alert.parentElement).toBe(rowContent);
+    const line = resultLine();
+    expect(
+      line && alert.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const buttons = [/^Ablehnen:/, /^Später:/, /^Anfragen:/].map((name) =>
+      screen.getByRole("button", { name }),
+    );
+    for (const button of buttons) {
+      expect(button.parentElement).toBe(rowContent);
+      expect(alert.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    // The one alert stands once, and the next answer takes it away.
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    await press(/^Ablehnen:/);
+    await screen.findByRole("heading", { name: "Für jetzt durch" });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("US-TAU-02 SG-FEED-03 the line and its Rückgängig go after 8 s, the room and the request stay", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const posts = server([card(1), card(2)]);
