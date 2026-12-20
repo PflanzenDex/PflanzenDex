@@ -41,27 +41,29 @@ function Block(props: { recommendations: readonly Recommendation[] }) {
       <ScrollEntries
         items={recommendations}
         pageSize={PER_PAGE}
-        label="Empfehlungen"
+        label={t("recommendations.list")}
         getKey={(r) => `${r.needId}:${r.productId}`}
         renderItem={(r) => (
           <div className="min-w-0 rounded-lg border border-border p-3">
             <p className="m-0 text-xs font-semibold uppercase text-muted-foreground">{r.label}</p>
             <h3 className="m-0 break-words font-semibold">{r.name}</h3>
             <p className="m-0 text-sm text-muted-foreground">{r.manufacturer}</p>
-            <p className="m-0 mt-2 break-words text-sm">Grund: {r.reason}</p>
+            <p className="m-0 mt-2 break-words text-sm">
+              {t("recommendations.reason", { reason: r.reason })}
+            </p>
             {/* The source and the date of the state break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */}
             <p className="m-0 mt-1 break-words text-sm text-muted-foreground">
               {metaParts(
-                <>
-                  Quelle: {r.source}
-                  {" · "}Stand {date(r.retrievedOn)}
-                </>,
+                t("recommendations.sourceLine", { source: r.source, date: date(r.retrievedOn) }),
               )}
             </p>
             {r.price ? (
               <p className="m-0 mt-1 break-words text-sm">
-                Preis: {eur(r.price.cents)} (Quelle: {r.price.source}, Stand{" "}
-                {date(r.price.retrievedOn)})
+                {t("recommendations.price", {
+                  price: eur(r.price.cents),
+                  source: r.price.source,
+                  date: date(r.price.retrievedOn),
+                })}
               </p>
             ) : null}
             <p className="m-0 mt-1 text-sm">{r.nextAction}</p>

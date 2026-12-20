@@ -65,13 +65,13 @@ export function ItemCard(props: {
     item.priceEur === null ? null : `${item.priceEur.toFixed(2).replace(".", ",")}\u00a0€`;
   // Known values are rows; what is unknown is folded into one line (P-08), until the shared fold (#1030).
   const all: [string, string | null | undefined][] = [
-    ["Hersteller und Modell", maker || null],
-    ["Produkt-ID", item.productId],
+    [t("fact.maker"), maker || null],
+    [t("fact.productId"), item.productId],
     ...(item.type === LAMP_TYPE
-      ? ([["Lichtzone", zone ?? t("zone.missing")]] as [string, string][])
+      ? ([[t("fact.zone"), zone ?? t("zone.missing")]] as [string, string][])
       : []),
-    ["Preis", price],
-    ["Gekauft am", item.boughtAt ? dateText(item.boughtAt) : null],
+    [t("fact.price"), price],
+    [t("fact.boughtAt"), item.boughtAt ? dateText(item.boughtAt) : null],
   ];
   const facts = [...(all.filter(([, v]) => v) as [string, string][]), ...potRows(item)];
   const unknown = all.filter(([, v]) => !v).map(([l]) => l);

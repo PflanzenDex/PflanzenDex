@@ -24,19 +24,17 @@ export function LimitForm(props: {
     event.preventDefault();
     const percent = wholeNumber(text);
     if (percent !== null && (Number.isNaN(percent) || percent < 1 || percent > 100))
-      return setProblem("Die Grenze ist eine ganze Zahl von 1 bis 100.");
+      return setProblem(t("limit.problem"));
     setProblem(null);
     props.onSend(percent);
   };
   return (
-    <FormRoot onSubmit={submit} aria-label="Abweichungsgrenze" className="flex flex-col gap-2">
+    <FormRoot onSubmit={submit} aria-label={t("check.limit")} className="flex flex-col gap-2">
       <p className="text-sm text-muted-foreground">
-        {props.limit === null
-          ? "Noch keine Grenze festgelegt: Die App prüft nichts. Lege fest, ab welcher Abweichung von der Zone du gewarnt werden willst."
-          : `Du wirst gewarnt, wenn die letzte Messung um mehr als ${props.limit} % von der Obergrenze der Zone abweicht.`}
+        {props.limit === null ? t("limit.notSet") : t("limit.set", { limit: props.limit })}
       </p>
       <label className="flex min-w-0 flex-col gap-1 text-sm">
-        Abweichungsgrenze (optional)
+        {t("limit.label")}
         <Input
           inputMode="numeric"
           value={text}
@@ -54,7 +52,7 @@ export function LimitForm(props: {
         </p>
       ) : null}
       <Button type="submit" size="touch" variant="secondary" disabled={props.busy}>
-        Grenze sichern
+        {t("limit.save")}
       </Button>
     </FormRoot>
   );

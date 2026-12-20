@@ -1,6 +1,10 @@
+import { texts } from "@/shared/lib/text-rules/texts";
 import { accountKey, appendKey, todayLocal, entityKey, useWriteAction } from "../../../shared/data";
 import { describeLamp, measureLamp, setDeviationLimit } from "../../equipment-api";
 import type { LampLightActions } from "../../lamp-light/lamp-light";
+import table from "../../equipment.de.json";
+
+const ui = texts(table);
 
 type Write = ReturnType<typeof useWriteAction>;
 
@@ -19,7 +23,7 @@ export function lightWrites(api: string, write: Write): LampLightActions {
           saved = r.ok;
           return r;
         },
-        `Messung für „${lamp.name}“ gesichert.`,
+        ui("writes.measured", { name: lamp.name }),
         // An append (a measurement is added to the lamp): the operation and the local day, the values are the body (US-QS-03).
         appendKey("lamp", lamp.id, `measure:${todayLocal()}`),
       );
@@ -28,14 +32,14 @@ export function lightWrites(api: string, write: Write): LampLightActions {
     onData: (lamp, data) =>
       void write.run(
         (t, opts) => describeLamp(api, t, { id: lamp.id, ...data }, opts),
-        `Herstellerangabe für „${lamp.name}“ gesichert.`,
+        ui("writes.data", { name: lamp.name }),
         // Set-state on the manufacturer's statement (a whole form): the operation only (US-QS-03).
         entityKey("lamp", lamp.id, "data"),
       ),
     onLimit: (percent) =>
       void write.run(
         (t, opts) => setDeviationLimit(api, t, percent, opts),
-        percent === null ? "Die Prüfung ist aus." : `Grenze von ${percent} % gesichert.`,
+        percent === null ? ui("writes.limitOff") : ui("writes.limit", { percent }),
         accountKey(`limit:${percent}`),
       ),
   };

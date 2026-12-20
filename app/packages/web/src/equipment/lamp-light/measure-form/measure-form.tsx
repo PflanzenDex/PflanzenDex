@@ -5,9 +5,13 @@ import { FormRoot } from "@/shared/ui/form";
 import { Input } from "@/shared/ui/input";
 import { DateField } from "@/shared/ui/input.date-field";
 import { isHandedDate } from "@/shared/ui/input.date-schema";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { currentTimeZone } from "../../../shared/data";
 import type { MeasurementInput } from "../../equipment-api";
+import table from "../../equipment.de.json";
 import { wholeNumber } from "../parse";
+
+const t = texts(table);
 
 const LABEL = "flex min-w-0 flex-col gap-1 text-sm";
 
@@ -21,9 +25,8 @@ function toInput(
   const value = wholeNumber(luxText);
   const cm = wholeNumber(distance);
   if (value === null || Number.isNaN(value) || value < 1)
-    return { problem: "Gib die Lux-Messung als ganze Zahl an." };
-  if (cm !== null && (Number.isNaN(cm) || cm < 1))
-    return { problem: "Der Abstand ist eine ganze Zahl in Zentimetern." };
+    return { problem: t("measure.problemLux") };
+  if (cm !== null && (Number.isNaN(cm) || cm < 1)) return { problem: t("measure.problemDistance") };
   const trimmed = method.trim();
   return {
     input: {
@@ -49,20 +52,20 @@ function MeasureFields(props: {
   return (
     <div className="grid grid-cols-2 gap-2">
       <label className={LABEL}>
-        Datum
+        {t("measure.date")}
         <DateField value={props.date} onChange={(e) => props.onDate(e.target.value)} required />
       </label>
       <label className={LABEL}>
-        Lichtstärke
+        {t("measure.lux")}
         <Input
           inputMode="numeric"
           value={props.lux}
-          suffix="lx"
+          suffix={t("unit.lux")}
           onChange={(e) => props.onLux(e.target.value)}
         />
       </label>
       <label className={LABEL}>
-        Abstand (optional)
+        {t("measure.distance")}
         <Input
           inputMode="numeric"
           value={props.distance}
@@ -71,7 +74,7 @@ function MeasureFields(props: {
         />
       </label>
       <label className={LABEL}>
-        Methode (optional)
+        {t("measure.method")}
         <Input
           value={props.method}
           maxLength={60}
@@ -113,7 +116,7 @@ export function MeasureForm(props: MeasureFormProps) {
   return (
     <FormRoot
       onSubmit={submit}
-      aria-label={`Messung für ${props.lampName}`}
+      aria-label={t("measure.form", { name: props.lampName })}
       className="flex flex-col gap-2"
     >
       <MeasureFields
@@ -132,7 +135,7 @@ export function MeasureForm(props: MeasureFormProps) {
         </p>
       ) : null}
       <Button type="submit" variant="tinted" size="touch" disabled={props.busy}>
-        Messung sichern
+        {t("measure.save")}
       </Button>
     </FormRoot>
   );

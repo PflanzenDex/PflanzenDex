@@ -42,17 +42,17 @@ function LinkForm(props: { item: EquipmentRow; actions: SupplyActions }) {
   return (
     <FormRoot
       onSubmit={submit}
-      aria-label={`Verknüpfung für ${item.name}`}
+      aria-label={t("link.form", { name: item.name })}
       className="mt-2 flex flex-col gap-2"
     >
       <label className={LABEL}>
-        Text in der Behandlung (optional)
+        {t("link.text")}
         <Input value={text} onChange={(e) => setText(e.target.value)} />
       </label>
       {/* One line at 14 px (SG-COPY-05, SG-TYPE-03; the sentence was 12 px); the rest sits behind Mehr erfahren. */}
-      <MoreHelp more={t("link.more")}>Dein Behandlungstext bleibt, wie er ist.</MoreHelp>
+      <MoreHelp more={t("link.more")}>{t("link.help")}</MoreHelp>
       <Button type="submit" size="touch" variant="secondary" disabled={actions.busy}>
-        Verknüpfung sichern
+        {t("link.save")}
       </Button>
     </FormRoot>
   );
@@ -82,7 +82,7 @@ export function Supply(props: { item: EquipmentRow; actions: SupplyActions }) {
       <div className="flex flex-col gap-1">
         <p className="font-semibold">{t("supply.label")}</p>
         <SegmentedControl
-          label={`Vorrat von ${item.name}`}
+          label={t("supply.group", { name: item.name })}
           options={LEVEL_OPTIONS}
           value={item.supply}
           disabled={actions.busy}
@@ -101,7 +101,9 @@ export function Supply(props: { item: EquipmentRow; actions: SupplyActions }) {
       {item.type === EQUIPMENT_TYPE_PLANT_AGENT ? (
         <details>
           <DisclosureSummary>
-            Verknüpfung mit Behandlungen{item.agentLink ? `: ${item.agentLink}` : " (keine)"}
+            {item.agentLink
+              ? t("link.summaryWith", { link: item.agentLink })
+              : t("link.summaryNone")}
           </DisclosureSummary>
           <LinkForm key={`${item.id}:${item.agentLink}`} item={item} actions={actions} />
         </details>

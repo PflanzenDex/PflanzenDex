@@ -36,19 +36,19 @@ export function Sharing(props: { item: EquipmentRow; actions: SharingActions }) 
   return (
     <FormRoot
       onSubmit={submit}
-      aria-label={`Freigabe für ${item.name}`}
+      aria-label={t("share.form", { name: item.name })}
       className="mt-2 flex flex-col gap-2 text-sm"
     >
       <label className="flex min-w-0 flex-col gap-1">
-        Freigabe für Freunde
+        {t("share.audience")}
         <Select value={share} onChange={(e) => setShare(e.target.value as "private" | "friends")}>
-          <option value="private">Privat</option>
-          <option value="friends">Für Freunde sichtbar</option>
+          <option value="private">{t("share.private")}</option>
+          <option value="friends">{t("share.friends")}</option>
         </Select>
       </label>
       {share === EQUIPMENT_SHARE_FRIENDS ? (
         <label className="flex min-w-0 flex-col gap-1">
-          Erfahrung für Freunde (optional)
+          {t("share.note")}
           <Input
             value={note}
             maxLength={SHARE_NOTE_LIMITS.max}
@@ -57,9 +57,9 @@ export function Sharing(props: { item: EquipmentRow; actions: SharingActions }) 
         </label>
       ) : null}
       {/* One line at 14 px (SG-COPY-05, SG-TYPE-03); the full list and the withdrawal sit behind Mehr erfahren. */}
-      <MoreHelp more={t("share.more")}>Freunde sehen nie den Preis.</MoreHelp>
+      <MoreHelp more={t("share.more")}>{t("share.help")}</MoreHelp>
       <Button type="submit" size="touch" variant="secondary" disabled={actions.busy}>
-        Freigabe sichern
+        {t("share.save")}
       </Button>
     </FormRoot>
   );
