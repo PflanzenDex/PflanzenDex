@@ -78,11 +78,20 @@ describe("US-SOZ-10 answering a swap request", () => {
     ["wrong_state", "swap.wrong_state"],
     ["offer_not_open", "offer.not_active"],
     ["friendship_ended", "swap.friendship_ended"],
+    ["not_visible_yet", "swap.not_visible_yet"],
   ] as const)("the outcome %s is the stable error %s", async (outcome, code) => {
     const { swaps, run } = setup();
     swaps.answerOutcome = outcome;
     const r = await run({ swapId: S1, action: "accept" });
     expect(!r.ok && r.error.code).toBe(code);
+  });
+
+  it("US-SOZ-10 accepting a request the giver cannot see yet is refused with swap.not_visible_yet, not reported as done", async () => {
+    const { swaps, run } = setup();
+    swaps.answerOutcome = "not_visible_yet";
+    const r = await run({ swapId: S1, action: "accept" });
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.error.code).toBe("swap.not_visible_yet");
   });
 
   it("needs sign-in; the same Idempotency-Key answers once", async () => {
