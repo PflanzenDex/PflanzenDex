@@ -1,0 +1,14 @@
+{
+  "plantsLegend": "Pflanzen",
+  "reasonLabel": "Grund",
+  "reasonPlaceholder": "zum Beispiel Wollläuse",
+  "agentLabel": "Mittel",
+  "dateLabel": "Datum",
+  "courseLabel": "Kur planen (mehrere Termine)",
+  "countLabel": "Anzahl der Termine",
+  "intervalLabel": "Abstand",
+  "intervalSuffix": "Tage",
+  "formLabel": "Behandlung planen",
+  "submitCourse": "Kur planen",
+  "submit": "Behandlung sichern"
+}

@@ -19,7 +19,7 @@ function LightFields({ control }: { control: Control<ProposalFields> }) {
           name="difficulty"
           label={FIELD_LABELS.difficulty}
           optional
-          emptyLabel="Unbekannt"
+          emptyLabel={t("unknown")}
           options={Object.entries(DIFFICULTY)}
         />
         <ChoiceField
@@ -27,7 +27,7 @@ function LightFields({ control }: { control: Control<ProposalFields> }) {
           name="standardLevel"
           label={FIELD_LABELS.standardLevel}
           optional
-          emptyLabel="Unbekannt"
+          emptyLabel={t("unknown")}
           options={LEVELS}
         />
       </div>
@@ -37,7 +37,7 @@ function LightFields({ control }: { control: Control<ProposalFields> }) {
         label={FIELD_LABELS.lightDemandLux}
         optional
         suffix="lx"
-        help="Nur mit Beleg in „Quelle“; leer bleibt der Wert unbekannt."
+        help={t("lightDemandLux.hint")}
         type="number"
         inputMode="numeric"
         min={1}
@@ -49,12 +49,12 @@ function LightFields({ control }: { control: Control<ProposalFields> }) {
         name="softLeaf"
         label={FIELD_LABELS.softLeaf}
         optional
-        emptyLabel="Unbekannt"
+        emptyLabel={t("unknown")}
         options={[
           ["no", "Nein"],
           ["yes", "Ja"],
         ]}
-        help="Bei „Ja“ steigt die Art nie automatisch in die stärkere Zone auf; leer bleibt der Wert unbekannt."
+        help={t("softLeaf.hint")}
       />
     </>
   );
@@ -72,8 +72,8 @@ export function NameStepFields({ control }: { control: Control<ProposalFields> }
         wide
         maxLength={120}
         autoComplete="off"
-        placeholder="z. B. Dracaena trifasciata"
-        help="Gattung, Epitheton, Sorte nur in Anführungszeichen."
+        placeholder={t("latinName.placeholder")}
+        help={t("latinName.hint")}
       />
       <ChoiceField
         control={control}

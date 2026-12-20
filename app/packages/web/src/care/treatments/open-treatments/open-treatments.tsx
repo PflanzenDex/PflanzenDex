@@ -171,14 +171,14 @@ export function OpenTreatments(props: {
   return (
     <section aria-labelledby="open-treatments-title" className="flex flex-col gap-3">
       <h2 id="open-treatments-title" className={host ? "sr-only" : "text-base font-semibold"}>
-        Offene Behandlungen
+        {ui("list")}
       </h2>
       {completion.failure && <RefusalAlert error={completion.failure} />}
       <LoadFrame
         queryKey={OPEN_KEY}
         token={token}
         load={load}
-        loadingText="Offene Behandlungen werden geladen …"
+        loadingText={ui("loading")}
         loadingFallback={<OpenTreatmentsSkeleton />}
       >
         {(all) => <OpenList all={all} completion={completion} next={props.next} host={host} />}

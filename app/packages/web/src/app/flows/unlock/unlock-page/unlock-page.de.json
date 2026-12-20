@@ -1,3 +1,12 @@
 {
-  "loading": "Funktion wird geladen …"
+  "loading": "Funktion wird geladen …",
+  "retry": "Erneut versuchen",
+  "unknownHeading": "Diese Funktion gibt es hier nicht",
+  "unknownText": "Unter dieser Adresse findest du keine Funktion.",
+  "toToday": "Zu Heute",
+  "allFunctions": "Alle Funktionen ansehen",
+  "selfUnlockHint": "Du kannst die Funktion jederzeit selbst freischalten, auch wenn das noch nicht erfüllt ist.",
+  "unlockNow": "Jetzt freischalten",
+  "isOpen": "{name} ist offen.",
+  "open": "{name} öffnen"
 }

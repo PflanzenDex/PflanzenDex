@@ -113,12 +113,12 @@ export function PlanForm(props: {
     <Form {...form}>
       <FormRoot
         id={PLAN_FORM_ID}
-        aria-label="Behandlung planen"
+        aria-label={ui("formLabel")}
         onSubmit={submit}
         className="flex flex-col gap-3"
       >
         <SegmentedControl
-          label="Teile der Behandlung"
+          label={ui("partsLabel")}
           options={[
             { value: "pick", label: `Pflanzen (${chosen.length})` },
             { value: "terms", label: "Termin" },

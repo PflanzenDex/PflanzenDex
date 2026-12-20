@@ -7,7 +7,11 @@ import { cn } from "@/shared/lib/utils";
 import { ROW_ACTION } from "@/shared/lists/grouped-list/group-classes";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { ATTENTION_CLASSES } from "../../../shared/notices";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { dateText } from "../../../shared/text";
+import table from "../open-treatments.de.json";
+
+const ui = texts(table);
 
 /** The status chip of an overdue or due-today row: the status text says it first, the tint only underlines it (never by colour alone). */
 const CHIP = new Set(["overdue", "today"]);
@@ -34,7 +38,7 @@ function Details(props: { row: TreatmentListRow; Name: "h4" }) {
       <p className="text-sm text-muted-foreground">
         {metaParts(
           <>
-            {row.reason} · {row.agent ?? "kein Mittel"}
+            {row.reason} · {row.agent ?? ui("noAgent")}
           </>,
         )}
       </p>
@@ -83,7 +87,7 @@ export function Row(props: {
         ) : (
           <RoundCheck
             busy={props.running}
-            aria-label={`${row.reason} bei ${row.specimenName} als erledigt abhaken`}
+            aria-label={ui("checkLabel", { reason: row.reason, name: row.specimenName })}
             onClick={done}
           />
         )}

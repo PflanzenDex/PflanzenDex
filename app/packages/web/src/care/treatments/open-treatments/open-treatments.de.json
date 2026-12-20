@@ -10,5 +10,8 @@
   "section.today": "Heute",
   "section.later": "Später",
   "section.count.one": "{count} Termin",
-  "section.count.other": "{count} Termine"
+  "section.count.other": "{count} Termine",
+  "noAgent": "kein Mittel",
+  "checkLabel": "{reason} bei {name} als erledigt abhaken",
+  "loading": "Offene Behandlungen werden geladen …"
 }
