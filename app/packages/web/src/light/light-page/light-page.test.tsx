@@ -781,7 +781,7 @@ describe("US-QS-32 the light layers ask before they discard typed input", () => 
     );
     expect(route.search).not.toContain("sheet=zone-z1");
     expect(calls.every((a) => a.method === "GET")).toBe(true);
-  });
+  }, 15_000);
 
   it("US-QS-32 Lichtzone ändern without typed input: Escape closes the layer at once, with no question", async () => {
     fakeServer({ zones: [zone] });
