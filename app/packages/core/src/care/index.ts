@@ -18,6 +18,12 @@ export {
   measurementPhotoById,
 } from "./measurements/write/assess";
 export type { RecordDependencies } from "./measurements/write/record";
+export { measurementCorrect, measurementCorrectSchema } from "./measurements/edit/correct";
+export type { CorrectDependencies } from "./measurements/edit/correct";
+export { measurementDelete, measurementDeleteSchema } from "./measurements/edit/delete";
+export type { DeleteDependencies } from "./measurements/edit/delete";
+export { measurementRestore, measurementRestoreSchema } from "./measurements/edit/restore";
+export type { RestoreDependencies } from "./measurements/edit/restore";
 export { measurementPhoto } from "./measurements/capture/photo";
 export type { PhotoDependencies, PhotoResult, PhotoStorage } from "./measurements/capture/photo";
 export { measurementPhotoFile } from "./measurements/capture/file";

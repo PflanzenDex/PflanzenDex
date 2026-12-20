@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { withRouter } from "@/shared/testing/story-frame/story-frame";
 import { atLargeText, FramedDeck } from "./deck-fit.frame";
 import { judgeDeckFit, judgeNoSidewaysOverflow } from "./deck-fit.play";
+import { judgeUndoError } from "./undo-error.play";
 
 // The card of the match deck in the frame of the phone, 360 x 640 px (US-QS-15, US-TAU-01, SG-TYPE-04, issue 2637): at the normal
 // text size the card takes the free height and the decision buttons sit below it; at 200 % text the card keeps the height of its
@@ -36,4 +37,10 @@ export const LongNameStaysInCardAtLargeText: Story = {
   render: () => <FramedDeck long />,
   beforeEach: atLargeText,
   play: async ({ canvasElement }) => judgeNoSidewaysOverflow(canvasElement),
+};
+
+// The undo of a Yes is refused (US-TAU-02, issue 3002, P-10): the error banner stands whole in the window, in the pinned decision row, not behind it.
+export const UndoErrorIsVisible: Story = {
+  render: () => <FramedDeck undoFails />,
+  play: async ({ canvasElement }) => judgeUndoError(canvasElement),
 };

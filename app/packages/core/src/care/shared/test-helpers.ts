@@ -1,11 +1,12 @@
 import type { SpeciesSource, SpecimenStore, SpecimenRow } from "../../collection";
 import type { Species, GrowthMeasure } from "../../catalog";
-import type { MeasurementStore, MeasurementValues, MeasurementRow } from "../measurements/types";
 import { appError, failed, ok } from "../../kernel";
 import type { ErrorCode, Result } from "../../kernel";
 import type { PhotoStorage } from "../measurements/capture/photo";
 import type { CarePhase } from "../phases/phase";
 import type { PhaseLocationSource } from "../phases/phase-location";
+
+export { InMemoryMeasurements } from "./in-memory-measurements";
 
 /**
  * Locations per account, species and phase for tests only (the real source is the care profile, US-BES-09).
@@ -64,101 +65,6 @@ export const speciesStub = (
 });
 const one = (growthMeasure: GrowthMeasure | null, etiolationSigns: string) =>
   growthMeasure ? ({ id: "species-1", growthMeasure, etiolationSigns } as Species) : null;
-
-/** In-memory adapter for tests only; the real adapter lives in `db`. */
-export class InMemoryMeasurements implements MeasurementStore {
-  readonly rows: (MeasurementRow & { userId: string })[] = [];
-  writes = 0;
-
-  constructor(private readonly ownership: Readonly<Record<string, readonly string[]>>) {}
-
-  async list(userId: string, specimenId: string): Promise<readonly MeasurementRow[]> {
-    return this.rows
-      .map((z, i) => ({ z, i }))
-      .filter(({ z }) => z.userId === userId && z.specimenId === specimenId)
-      .sort((a, b) => b.z.date.localeCompare(a.z.date) || b.i - a.i)
-      .map(({ z: { userId: owner, ...row } }) => {
-        void owner;
-        return row;
-      });
-  }
-
-  async listMany(
-    userId: string,
-    specimenIds: readonly string[],
-  ): Promise<ReadonlyMap<string, readonly MeasurementRow[]>> {
-    const found = new Map<string, readonly MeasurementRow[]>();
-    for (const id of specimenIds) {
-      const rows = await this.list(userId, id);
-      if (rows.length > 0) found.set(id, rows);
-    }
-    return found;
-  }
-
-  async lastFor(
-    userId: string,
-    specimenIds: readonly string[],
-  ): Promise<ReadonlyMap<string, MeasurementRow>> {
-    const last = new Map<string, MeasurementRow>();
-    for (const id of specimenIds) {
-      const [newest] = await this.list(userId, id);
-      if (newest) last.set(id, newest);
-    }
-    return last;
-  }
-
-  async lastPhotoFor(userId: string, specimenIds: readonly string[]) {
-    const found = new Map<string, { id: string; date: string; photo: string }>();
-    for (const id of specimenIds) {
-      const [newest] = (await this.list(userId, id)).filter((z) => z.photo);
-      if (newest?.photo) found.set(id, { id: newest.id, date: newest.date, photo: newest.photo });
-    }
-    return found;
-  }
-
-  async findOnDate(userId: string, specimenId: string, date: string) {
-    const [newest] = (await this.list(userId, specimenId)).filter((z) => z.date === date);
-    return newest ?? null;
-  }
-
-  async get(userId: string, measurementId: string): Promise<MeasurementRow | null> {
-    const row = this.rows.find((z) => z.userId === userId && z.id === measurementId);
-    if (!row) return null;
-    const { userId: owner, ...rest } = row;
-    void owner;
-    return rest;
-  }
-
-  async assess(
-    userId: string,
-    measurementId: string,
-    rating: {
-      quality: MeasurementRow["quality"];
-      note: string | null;
-      ratedBy: MeasurementRow["ratedBy"];
-    },
-  ): Promise<boolean> {
-    const row = this.rows.find((z) => z.userId === userId && z.id === measurementId);
-    if (!row) return false;
-    this.rows[this.rows.indexOf(row)] = { ...row, ...rating };
-    return true;
-  }
-
-  async setPhoto(userId: string, measurementId: string, photo: string): Promise<boolean> {
-    const row = this.rows.find((z) => z.userId === userId && z.id === measurementId);
-    if (!row) return false;
-    this.rows[this.rows.indexOf(row)] = { ...row, photo };
-    return true;
-  }
-
-  async create(userId: string, w: MeasurementValues): Promise<MeasurementRow | "specimen_unknown"> {
-    this.writes += 1;
-    if (!this.ownership[userId]?.includes(w.specimenId)) return "specimen_unknown";
-    const row: MeasurementRow = { ...w, id: `m${this.rows.length + 1}`, photo: null };
-    this.rows.push({ ...row, userId });
-    return row;
-  }
-}
 
 /** In-memory `PhotoStorage` for tests only; the real one is `imageStorage` of `media`, composed in the API. */
 export class PhotoStorageStub implements PhotoStorage {

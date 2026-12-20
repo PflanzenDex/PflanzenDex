@@ -51,6 +51,7 @@ type MeasuredProps = {
   growthSince: string | null;
   specimen: { id: string; name: string };
   send: ReturnType<typeof useMeasureSend>["send"];
+  keep: ReturnType<typeof useMeasureSend>["keep"];
   photoStatus: string | null;
   photoFailure: string | null;
   dismissRefusal: () => void;
@@ -65,7 +66,7 @@ type MeasuredProps = {
  * (SG-FEED-05, issue 1877).
  */
 function MeasuredView(props: MeasuredProps) {
-  const { view, specimen, send, valueRef, photoStatus, photoFailure } = props;
+  const { view, specimen, send, keep, valueRef, photoStatus, photoFailure } = props;
   return (
     <>
       <MeasurementHeader
@@ -78,6 +79,7 @@ function MeasuredView(props: MeasuredProps) {
         unit="cm"
         signs={view.etiolationSigns}
         onSend={send}
+        onKeep={keep}
         focusRef={valueRef}
         photoStatus={photoStatus}
         photoFailure={photoFailure}
@@ -100,13 +102,14 @@ function MeasureBody(props: MeasurePageProps) {
     [api, specimen.id],
   );
   const say = useSay();
-  const { send, saves, confirmed, photoStatus, photoFailure, dismissRefusal } = useMeasureSend({
-    api,
-    token,
-    specimenId: specimen.id,
-    invalidate,
-    ...(props.onSaved ? { onSaved: props.onSaved } : {}),
-  });
+  const { send, keep, saves, confirmed, photoStatus, photoFailure, dismissRefusal } =
+    useMeasureSend({
+      api,
+      token,
+      specimenId: specimen.id,
+      invalidate,
+      ...(props.onSaved ? { onSaved: props.onSaved } : {}),
+    });
   const moments = useGrowthMoments(api, token, specimen.id);
   // One announcement per save: the confirmation with its growth note (US-QS-08, issue 2323).
   const { growthSince } = useSaveAnnouncement({ saves, confirmed, moments, say });
@@ -127,6 +130,7 @@ function MeasureBody(props: MeasurePageProps) {
             growthSince={growthSince}
             specimen={specimen}
             send={send}
+            keep={keep}
             photoStatus={photoStatus}
             photoFailure={photoFailure}
             dismissRefusal={dismissRefusal}

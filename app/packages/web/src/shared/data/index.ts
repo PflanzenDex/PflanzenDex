@@ -45,6 +45,8 @@ export {
   type KeyScope,
 } from "./write-action/repeat-key";
 export { withConflictDismiss } from "./write-action/conflict/key-conflict-dismiss";
+export { savedOf } from "./write-action/conflict/saved-of";
+export { useKeepChange } from "./write-action/conflict/use-keep-change";
 export { FeaturesProvider, useFeature, useFeatures } from "./client/features/features";
 export type { FeatureStates } from "./client/features/features";
 export { currentTimeZone, deviceTimeZone, setProfileTimeZone, todayLocal } from "./time-zone";

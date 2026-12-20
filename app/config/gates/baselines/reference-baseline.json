@@ -133,8 +133,6 @@
     "privacy.cancel_deletion",
     "privacy.request_deletion",
     "species.propose",
-    "specimen.set_light_zone",
-    "specimen.set_location",
     "swap.match_answer",
     "swap.match_undo",
     "treatment.plan",

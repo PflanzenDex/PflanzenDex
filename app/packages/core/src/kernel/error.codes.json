@@ -98,6 +98,7 @@
   "location.name_taken",
   "location.not_empty",
   "location.not_found",
+  "measurement.exists",
   "measurement.not_found",
   "measurement.photo_exists",
   "measurement.photo_not_found",
