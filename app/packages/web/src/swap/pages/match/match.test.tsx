@@ -1201,7 +1201,7 @@ describe("US-TAU-02 · US-QS-32 the focus after an answer of the match deck (SG-
     await press(/^Anfragen:/);
     const next = await screen.findByRole("heading", { name: "Echte Aloe 2" });
     expect(resultText()).toBe("");
-    expect(document.activeElement).toBe(next);
+    await waitFor(() => expect(document.activeElement).toBe(next));
   });
 
   it("US-TAU-02 SG-BASE-01 Rückgängig brings the card back and the focus to its heading", async () => {
