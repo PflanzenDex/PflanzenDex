@@ -7,6 +7,7 @@ import type { ApiError } from "../../../../shared/data";
 import { MarkerInput } from "../marker-fields/marker-fields";
 import { PlantTask, ErrorNotice, Quiet } from "../../../specimens/cards/parts/parts";
 import { FormBar } from "@/shared/ui/form-bar";
+import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { refusalText } from "@/shared/lib/error-text";
 import { useEdited } from "../../../specimens/model/refusal";
 import { markerSchema, type MarkerFields } from "../../../specimens/model/schemas";
@@ -35,6 +36,8 @@ export function MarkerForm(props: {
     resolver: zodResolver(markerSchema),
     defaultValues: { marker: props.marker ?? "" },
   });
+  // The form tells its address whether it differs from its start value: that arms the guard against Back (SG-FORM-06).
+  useUnsavedInput(form.formState.isDirty);
   const [error, setError] = useState<ApiError | null>(null);
   const typed = useWatch({ control: form.control, name: "marker" }).trim();
   useEdited(

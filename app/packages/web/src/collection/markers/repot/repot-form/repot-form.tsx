@@ -20,6 +20,7 @@ import {
 } from "@/shared/ui/form";
 import { DateField } from "@/shared/ui/input.date-field";
 import { LoadingNote, PlantTask, ErrorNotice } from "../../../specimens/cards/parts/parts";
+import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { useEdited, useRefusal } from "../../../specimens/model/refusal";
 import { repotSchema, type RepotFields } from "../../../specimens/model/schemas";
 import type { RepotTarget, useRepot } from "../../../specimens/hooks/use-repot";
@@ -105,6 +106,7 @@ function RepotFormBody(props: FormState & { plan: RepotPlanView | null; reload: 
     resolver: zodResolver(repotSchema),
     defaultValues: { date: today, potId: defaultPot(plan) },
   });
+  useUnsavedInput(form.formState.isDirty);
   useFollowPlanPot(form, plan);
   const alertText = useRefusal(error, form.setError, repotFields);
   useEdited(

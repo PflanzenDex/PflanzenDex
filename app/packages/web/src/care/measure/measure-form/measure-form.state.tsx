@@ -2,6 +2,7 @@ import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { localToday } from "@pflanzendex/core";
 import { useFieldForm } from "@/shared/ui/form";
+import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { currentTimeZone, type ApiError } from "../../../shared/data";
 import type { MeasurementRow } from "@pflanzendex/core";
 import { refusalText } from "@/shared/lib/error-text";
@@ -63,6 +64,8 @@ export function useMeasureForm(props: FormProps) {
   });
   const { refusal, setRefusal, close } = useSaveRefusal(props.onDismissRefusal);
   const [photo, setPhoto] = useState<File | null>(null);
+  // A field or a picked photo differs from the start: the form tells its address, which arms the guard against Back (SG-FORM-06).
+  useUnsavedInput(form.formState.isDirty || photo !== null);
   const [problem, setProblem] = useState<string | null>(null);
   const [inputKey, setInputKey] = useState(0);
   // The input of the last send: "Änderung sichern" of a key conflict takes it to the saved measurement (US-QS-03).

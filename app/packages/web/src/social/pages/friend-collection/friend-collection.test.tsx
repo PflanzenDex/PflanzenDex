@@ -2,8 +2,16 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, Route, Routes, useLocation, useNavigationType } from "react-router";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  BrowserRouter,
+  Link,
+  MemoryRouter,
+  Route,
+  Routes,
+  useLocation,
+  useNavigationType,
+} from "react-router";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { drainOutbox } from "@/shared/testing/test-setup/drain-outbox";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { filledIn, hasOwnBorder, isPlain, isTinted } from "@/shared/ui/button.roles";
@@ -761,6 +769,73 @@ describe("US-QS-32 · SG-SHEET-05 ending a friendship is in the menu of the frie
     expect(client.getQueryData(["social", "friend-collection", "f1"])).toBeUndefined();
     expect(client.getQueryData(["social", "friend-equipment", "f1"])).toBeUndefined();
     expect(client.getQueryData(["social", "friend-open-swaps", "f1"])).toBeUndefined();
+  });
+});
+
+/** The real browser history, with "Meine Freunde" below the collection of a friend (issue 2011). */
+function inBrowserHistory() {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<typeof fetch>(async (url) =>
+      String(url).includes("/equipment/friends/")
+        ? response(200, NO_DEVICES)
+        : response(200, { friend: { name: "Anna" }, cards: CARDS }),
+    ),
+  );
+  render(
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Link to="/friends">Zu den Freunden</Link>} />
+        <Route path="/friends" element={<Link to="/friends/f1">Zu Annas Sammlung</Link>} />
+        <Route
+          path="/friends/f1"
+          element={<FriendCollectionPage api="http://api" token={token} friendId="f1" />}
+        />
+      </Routes>
+    </BrowserRouter>,
+  );
+}
+const at = () => window.location.pathname;
+
+describe("US-QS-32 · SG-NAV-05 the chevron of a friend's collection goes where system Back goes (issue 2011)", () => {
+  beforeEach(() => window.history.replaceState(null, "", "/"));
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  async function intoTheCollection() {
+    inBrowserHistory();
+    await userEvent.click(screen.getByRole("link", { name: "Zu den Freunden" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Zu Annas Sammlung" }));
+    await screen.findByRole("link", { name: "Zurück zu Freunde" });
+    expect(at()).toBe("/friends/f1");
+  }
+
+  it("US-QS-32 SG-NAV-05 from Meine Freunde into a friend's collection, the chevron and system Back lead to the same address", async () => {
+    await intoTheCollection();
+    window.history.back();
+    await waitFor(() => expect(at()).toBe("/friends"));
+    window.history.forward();
+    await waitFor(() => expect(at()).toBe("/friends/f1"));
+    await screen.findByRole("link", { name: "Zurück zu Freunde" });
+    await userEvent.click(screen.getByRole("link", { name: "Zurück zu Freunde" }));
+    await waitFor(() => expect(at()).toBe("/friends"));
+  });
+
+  it("US-QS-32 SG-NAV-05 after the chevron, system Back does not return to the collection it left", async () => {
+    await intoTheCollection();
+    await userEvent.click(screen.getByRole("link", { name: "Zurück zu Freunde" }));
+    await waitFor(() => expect(at()).toBe("/friends"));
+    window.history.back();
+    await waitFor(() => expect(at()).toBe("/"));
+  });
+
+  it("US-QS-32 SG-NAV-05 opened by a direct link, the chevron replaces the entry with Meine Freunde and adds none", async () => {
+    window.history.replaceState(null, "", "/friends/f1");
+    const entries = window.history.length;
+    inBrowserHistory();
+    await userEvent.click(await screen.findByRole("link", { name: "Zurück zu Freunde" }));
+    await screen.findByRole("link", { name: "Zu Annas Sammlung" });
+    expect(at()).toBe("/friends");
+    expect(window.history.length).toBe(entries);
   });
 });
 

@@ -383,6 +383,7 @@ Acceptance criteria:
 - Given a printed label, when I scan it signed in as its keeper, then the plant opens with the large actions "Gegossen" and "Messen".
 - Given the plant open from a scan, when I tap "Gegossen", then the watering is logged for today in my time zone in the watering log of US-MON-05, through the same validating operation as everywhere else (P-03), and the view confirms it; a refused write says why (P-10).
 - Given the plant open from a scan, when I tap "Messen", then the measurement form of that plant opens.
+- Given the measurement form open from a scan, then it has its own history entry above the label page (`?form=measure&plant=<id>`): system Back, "Abbrechen", Escape and the swipe return to the label page, and a typed value asks first (SG-NAV-05, SG-FORM-06, issue 1979).
 - Given the plant open from a scan, then it also offers "Gedüngt" and shows when the plant was last fertilized; a tap logs fertilizing for today (US-MON-09).
 - Given I scan a label and am not signed in, then I am asked to sign in and see nothing of the plant before that; after sign-in as its keeper the plant opens with the quick actions.
 - Given I open an address with a query while signed out (such as `/collection?view=plants` or `/today?sheet=hints`), when I sign in, silently or with "Anmelden", then the sign-in returns me to that address with its query, without the sign-in's own parameters; an address that leads to another origin returns to the start page (issue 1639).

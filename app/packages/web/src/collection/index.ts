@@ -79,6 +79,7 @@ export {
   type FormPlant,
 } from "./plants-screen/plant-layers/plant-forms/address/form-address";
 export { usePlantForm } from "./plants-screen/plant-layers/plant-forms/address/use-plant-form";
+export { FormGuard } from "./plants-screen/plant-layers/plant-forms/form-guard/form-guard";
 export { UnsavedInputDialog } from "@/shared/patterns/responsive/unsaved-input-dialog/unsaved-input-dialog";
 // The skeleton of the hints in the shape of their cards, the layer's skeleton on "Heute" (US-QS-14, issue 1697).
 export { HintsPageSkeleton } from "./other-pages/hints-page/hints-page.skeleton";

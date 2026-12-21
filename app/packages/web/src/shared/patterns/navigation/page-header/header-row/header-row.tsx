@@ -1,9 +1,16 @@
-import { isValidElement, type CSSProperties, type ReactNode } from "react";
-import { Link } from "react-router";
+import {
+  isValidElement,
+  type ComponentProps,
+  type CSSProperties,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
+import { Link, useLocation, useNavigate } from "react-router";
 import { ChevronLeft } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
 import { barRow, barTitle, contentRow, contentTitle } from "../../nav-item";
+import { inAppBelow } from "../../pushed-page/pushed-page";
 import { parentTitle } from "./back-title";
 
 /**
@@ -56,6 +63,28 @@ const BACK_TITLE_WIDTH =
 /** The row that holds a way back with a title is the size container the title measures itself by (`BACK_TITLE_WIDTH`). */
 const BACK_ROW = "[container-type:inline-size] w-full";
 
+/**
+ * The link of a chevron that leads to an address does the step system Back does (SG-NAV-05, issue 2011): with an entry of the
+ * app below the page it goes one entry back, so the history gets no entry and Back from the parent does not return to the
+ * page the chevron left; without one (a direct link, a reload of the first entry) it replaces the page by its parent, so it
+ * never leaves the app. A click that asks for something else (a new tab, a new window, a download: a modifier key or another
+ * button) stays with the browser, and the `href` stays for it. It takes the props `Button asChild` passes to its child.
+ */
+function StepLink(props: ComponentProps<typeof Link>) {
+  const { to, state: toState, onClick, ...rest } = props;
+  const navigate = useNavigate();
+  const { state } = useLocation();
+  const step = (event: MouseEvent<HTMLAnchorElement>) => {
+    onClick?.(event);
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    if (inAppBelow(state)) void navigate(-1);
+    else void navigate(to, { replace: true, state: toState });
+  };
+  return <Link {...rest} to={to} state={toState} onClick={step} />;
+}
+
 /** The way back: the chevron, and the title of the parent when it fits. It carries no `title`: a native tooltip cannot be closed with Esc (US-QS-12, 1.4.13). */
 function BackControl(props: { back: PageBack; title: string | null }) {
   const { back, title } = props;
@@ -79,9 +108,9 @@ function BackControl(props: { back: PageBack; title: string | null }) {
   if ("to" in back)
     return (
       <Button asChild variant="ghost" size="sm" aria-label={back.label} className={classes}>
-        <Link to={back.to} state={back.state} style={style}>
+        <StepLink to={back.to} state={back.state} style={style}>
           {content}
-        </Link>
+        </StepLink>
       </Button>
     );
   return (

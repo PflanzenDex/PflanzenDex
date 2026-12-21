@@ -38,9 +38,9 @@ describe("US-QS-15 a settle leaves no guard entry ahead of the form (issue 2165)
     const { result } = renderHook(useHarness, { wrapper: Gated });
     act(() => result.current.form.open("measure", "e1"));
     expect(result.current.form.kind).toBe("measure");
-    // The first input pushes the guard entry, and the router holds it back: the settle runs while it is still pending.
+    // The first change pushes the guard entry, and the router holds it back: the settle runs while it is still pending.
     hold.on = true;
-    act(() => result.current.form.typed());
+    act(() => result.current.form.changed(true));
     expect(hold.queued).not.toBeNull();
     kinds = [];
     act(() => result.current.form.settle());
@@ -63,5 +63,34 @@ describe("US-QS-15 a settle leaves no guard entry ahead of the form (issue 2165)
     act(() => result.current.navigate(1));
     expect(result.current.location.key).toBe(key);
     expect(stateFlag(result.current.location.state, GUARD)).toBe(false);
+  });
+});
+
+describe("US-QS-15 SG-FORM-06 the guard arms from the form's own changed state, in any window (issue 3064)", () => {
+  /** The form is open, saved with a guard and settled: its entry is pushed again, and that push is held back (about 200 ms under load). */
+  async function openHeld() {
+    const view = renderHook(useHarness, { wrapper: Gated });
+    act(() => view.result.current.form.open("measure", "e1"));
+    act(() => view.result.current.form.changed(true));
+    expect(stateFlag(view.result.current.location.state, GUARD)).toBe(true);
+    hold.on = true;
+    act(() => view.result.current.form.settle());
+    // The form stays on screen while the address names the list below it: the window of issue 3064.
+    expect(view.result.current.form.kind).toBe("measure");
+    expect(view.result.current.location.search).not.toContain("form=measure");
+    expect(hold.queued).not.toBeNull();
+    return view;
+  }
+
+  it("US-QS-15 a change reported while the held form waits for its entry arms the guard once the entry commits: Back asks", async () => {
+    const { result } = await openHeld();
+    act(() => result.current.form.changed(true));
+    await releaseHold();
+    await act(async () => {});
+    expect(result.current.location.search).toContain("form=measure");
+    expect(stateFlag(result.current.location.state, GUARD)).toBe(true);
+    act(() => result.current.navigate(-1));
+    expect(result.current.form.asking).toBe(true);
+    expect(result.current.form.kind).toBe("measure");
   });
 });
