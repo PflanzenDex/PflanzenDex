@@ -19,14 +19,15 @@ import {
   type FormKind,
 } from "./form-address";
 import {
+  armGuard,
   isHeldForm,
-  pushGuard,
+  useArmGuard,
   useKeepNamed,
   useLatest,
-  usePopGuard,
   type Latest,
   type Refs,
 } from "./use-form-history";
+import { usePopGuard } from "./use-pop-guard";
 import { useOrdering } from "../use-form-ordering";
 
 /**
@@ -105,7 +106,7 @@ function useCloseActions(
   };
 }
 
-/** The handlers that open a form and note its input: the first input arms the guard, a save settles it. */
+/** The handlers that open a form and note its changed state: a changed form arms the guard, a save settles it. */
 function useFormInput(
   latest: { current: Latest },
   refs: Refs,
@@ -129,16 +130,16 @@ function useFormInput(
     },
     [latest, setNotice],
   );
-  const typed = useCallback(() => {
-    const c = latest.current;
-    if (!c.current || refs.dirty.current) return;
-    refs.dirty.current = true;
-    if (refs.guarded.current) return;
-    refs.guarded.current = true;
-    pushGuard(c, refs);
-  }, [latest, refs]);
+  // The form reports whether it differs from its start value, whatever the address names at that moment (issue 3064).
+  const changed = useCallback(
+    (dirty: boolean) => {
+      refs.dirty.current = dirty;
+      if (dirty) armGuard(latest.current, refs);
+    },
+    [latest, refs],
+  );
   const settle = useCallback(() => {
-    if (!refs.dirty.current) return;
+    // The save is the form's input written: nothing is unsaved, with or without a guard entry above the form.
     refs.dirty.current = false;
     if (!refs.guarded.current) return;
     refs.guarded.current = false;
@@ -149,7 +150,7 @@ function useFormInput(
     quietFrom(latest.current.location.key);
     void latest.current.navigate(-2);
   }, [latest, refs]);
-  return { open, typed, settle };
+  return { open, changed, settle };
 }
 
 /** The forms of a plant as full views with an address (US-QS-15, DS-59, DS-68); the history guard is `usePopGuard`. */
@@ -167,6 +168,7 @@ export function useFormAddress(enabled: boolean): FormAddress {
     leaving: { current: false },
     named: { current: null },
     settling: { current: false },
+    pushing: { current: false },
   }));
   // A Back that passes the form with unsaved input holds it on screen until its question is answered (issue 2145).
   const landed = { pathname: location.pathname, search: location.search };
@@ -180,6 +182,7 @@ export function useFormAddress(enabled: boolean): FormAddress {
   useKeepNamed(refs, location, current);
   useOrdering(latest, fromApp, location.key, current !== null);
   usePopGuard(latest, refs, setAsking, location.key);
+  useArmGuard(latest, refs, location.key);
   return {
     kind: shown?.kind ?? null,
     plantId: shown?.plantId ?? null,

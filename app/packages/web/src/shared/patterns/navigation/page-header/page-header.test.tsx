@@ -2,7 +2,14 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
-import { MemoryRouter, Route, Routes } from "react-router";
+import {
+  MemoryRouter,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+  useNavigationType,
+} from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { composeStories } from "@storybook/react-vite";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
@@ -10,6 +17,7 @@ import { AppBarSlotProvider, useAppBarSlot } from "./app-bar-slot/app-bar-slot";
 import { PageHeader, type PageActions } from "./page-header";
 import * as stories from "./page-header.stories";
 import { LayerScope } from "@/shared/ui/layer-scope";
+import { pushedState } from "../pushed-page/pushed-page";
 
 /** Renders inside a router, because the back control of a page is a link to its address. */
 const inRouter = (ui: ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
@@ -589,5 +597,74 @@ describe("US-QS-32 · SG-HEAD-04 a header that is the bar of a pane (issue 1910)
     inRouter(<PageHeader heading="h2" sticky={false} title="Aloe vera" back={back} />);
     const title = screen.getByRole("heading", { level: 2, name: "Aloe vera" });
     expect(title.className).toContain("basis-[230px]");
+  });
+});
+
+/** Where the router stands and how it got there; a probe button takes the step that system Back takes. */
+function Where() {
+  const location = useLocation();
+  const how = useNavigationType();
+  const navigate = useNavigate();
+  return (
+    <div>
+      <p data-testid="where">{`${location.pathname} ${how}`}</p>
+      <button type="button" onClick={() => navigate(-1)}>
+        System Back
+      </button>
+    </div>
+  );
+}
+
+/** The exchange page below "Freunde", opened at the last of `entries`. */
+function exchangeAt(entries: ReadonlyArray<string | { pathname: string; state: unknown }>) {
+  render(
+    <MemoryRouter initialEntries={[...entries]} initialIndex={entries.length - 1}>
+      <Where />
+      <Routes>
+        <Route
+          path="/friends/exchange"
+          element={
+            <PageHeader title="Tauschbörse" back={{ label: "Zurück zu Freunde", to: "/friends" }} />
+          }
+        />
+        <Route path="/friends" element={<p>Freunde-Liste</p>} />
+        <Route path="/start" element={<p>Start</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+const where = () => screen.getByTestId("where").textContent;
+
+describe("US-QS-32 · SG-NAV-05 the chevron of a page goes where system Back goes (issue 2011)", () => {
+  beforeEach(() => window.history.replaceState(null, "", "/"));
+
+  it("US-QS-32 SG-NAV-05 with a page of the app below, the chevron steps back and adds no entry", async () => {
+    exchangeAt(["/start", "/friends", { pathname: "/friends/exchange", state: pushedState() }]);
+    await userEvent.click(screen.getByRole("link", { name: "Zurück zu Freunde" }));
+    expect(await screen.findByText("Freunde-Liste")).toBeTruthy();
+    expect(where()).toBe("/friends POP");
+    // One entry fewer, not one more: Back from the list goes below it, never into the page the chevron left.
+    await userEvent.click(screen.getByRole("button", { name: "System Back" }));
+    expect(await screen.findByText("Start")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Tauschbörse" })).toBeNull();
+  });
+
+  it("US-QS-32 SG-NAV-05 without a page of the app below (a link opened directly), the chevron replaces the entry with its parent", async () => {
+    exchangeAt(["/friends/exchange"]);
+    await userEvent.click(screen.getByRole("link", { name: "Zurück zu Freunde" }));
+    expect(await screen.findByText("Freunde-Liste")).toBeTruthy();
+    expect(where()).toBe("/friends REPLACE");
+  });
+
+  it("US-QS-32 SG-NAV-05 the chevron stays a link to its parent for a new tab, and a click with a modifier key is left to the browser", async () => {
+    exchangeAt(["/start", "/friends", { pathname: "/friends/exchange", state: pushedState() }]);
+    const back = screen.getByRole("link", { name: "Zurück zu Freunde" });
+    expect(back.getAttribute("href")).toBe("/friends");
+    const user = userEvent.setup();
+    await user.keyboard("{Control>}");
+    await user.click(back);
+    await user.keyboard("{/Control}");
+    expect(where()).toBe("/friends/exchange POP");
   });
 });

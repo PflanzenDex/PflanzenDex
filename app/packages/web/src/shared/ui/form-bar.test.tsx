@@ -101,6 +101,22 @@ describe("US-QS-32 · SG-SHEET-04 the form bar: Abbrechen leading, the confirmin
     expect(bar.className.split(/\s+/)).toContain("flex-wrap");
   });
 
+  it("US-QS-15 · SG-SHAPE-02 · issue 3068 the confirming action sets no height of 48 or 56 px: its height is the 44 px of one line", () => {
+    render(
+      <FormBar formId="f" onCancel={() => undefined}>
+        Behandlung sichern
+      </FormBar>,
+    );
+    for (const name of ["Abbrechen", "Behandlung sichern"]) {
+      const heights = screen
+        .getByRole("button", { name })
+        .className.split(/\s+/)
+        .filter((token) => /^(min-|max-)?h-/.test(token));
+      // `h-auto` lets a label that wraps at 200 % text grow the button; `min-h-[44px]` is the one line.
+      expect(heights.filter((token) => token !== "h-auto")).toEqual(["min-h-[44px]"]);
+    }
+  });
+
   it("US-QS-32 · SG-SHEET-04 a pending action shows its pending text, is disabled and cannot be pressed twice", async () => {
     const onSubmit = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
     render(

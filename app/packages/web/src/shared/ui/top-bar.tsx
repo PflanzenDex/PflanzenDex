@@ -42,10 +42,12 @@ export const EXIT_LOOK =
  * title, the trailing control. A form's "Abbrechen" and the layer's close control stand at the leading edge, its
  * confirming action at the trailing edge, one row at every width. The bar is a grid of three columns that keeps the title
  * in the middle (`1fr auto 1fr`); when the title does not fit between the controls the bar is `data-title="below"` and the
- * title takes a row of its own under them (`useTitleFit`).
+ * title takes a row of its own under them, 8 px under the buttons (`useTitleFit`, SG-SHAPE-07). In that form the controls do
+ * not share fixed halves: the leading cell is as wide as its label (`auto`) and the trailing cell takes the rest of the row,
+ * so "Behandlung sichern" stands on one line of 44 px at 360 px and does not wrap into a two-line pill (issue 3068, SG-SHAPE-02).
  */
 const BAR =
-  "group/top-bar grid min-w-0 grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-x-2 data-[title=below]:grid-cols-2";
+  "group/top-bar grid min-w-0 grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-x-2 data-[title=below]:grid-cols-[auto_minmax(0,1fr)] data-[title=below]:gap-y-2";
 const LEADING = "col-start-1 row-start-1 flex items-center justify-start gap-2";
 const TRAILING =
   "col-start-3 row-start-1 flex items-center justify-end gap-2 group-data-[title=below]/top-bar:col-start-2";

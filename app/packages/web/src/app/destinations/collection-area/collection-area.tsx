@@ -134,10 +134,7 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
   );
 }
 
-/**
- * The notice of the last close of a form, and the frame in which input is noted for Back: typed text or a picked file
- * asks before Back leaves the form (US-QS-15).
- */
+/** The notice of the last close of a form, above the mode. The forms report their changed state through `FormGuard` (issue 3064). */
 function FormFrame(p: { form: FormAddress; children: ReactNode }) {
   const { form } = p;
   return (
@@ -148,13 +145,7 @@ function FormFrame(p: { form: FormAddress; children: ReactNode }) {
           {form.notice}
         </Banner>
       ) : null}
-      <div
-        className="flex min-h-0 min-w-0 flex-1 flex-col"
-        onInput={form.typed}
-        onChange={form.typed}
-      >
-        {p.children}
-      </div>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">{p.children}</div>
     </>
   );
 }

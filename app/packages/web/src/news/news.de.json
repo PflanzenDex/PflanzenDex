@@ -311,7 +311,32 @@
           "kind": "fix"
         },
         {
-          "line": "KI-Clients: Dein KI-Client kann jetzt auch Pflegephasen, Behandlungen, fällige Wassergaben, Erinnerungen, Wünsche, Pokédex, Erfolge, deine Pflegeprofile, die Lichtverteilung, Schwierigkeit und Hinweise deiner Sammlung, deine Katalog-Korrekturen, freigeschaltete Funktionen sowie sein eigenes Protokoll und seine Entwürfe lesen, mit genau den Werten, die die App zeigt. Daten von Freunden, Freigaben, Angebote, Tausch und Empfehlungen bleiben für ihn gesperrt.",
+          "title": "KI-Client liest Pflege",
+          "line": "Dein KI-Client kann jetzt auch Pflegephasen, Behandlungen, fällige Wassergaben, Erinnerungen und deine Pflegeprofile lesen.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "KI-Client liest Sammlung",
+          "line": "Dein KI-Client kann jetzt auch Wünsche, Pokédex, Erfolge, die Lichtverteilung, Schwierigkeit und Hinweise deiner Sammlung lesen.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "KI-Client liest Konto",
+          "line": "Dein KI-Client kann jetzt auch deine Katalog-Korrekturen, freigeschaltete Funktionen sowie sein eigenes Protokoll und seine Entwürfe lesen.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Werte wie in der App",
+          "line": "Dein KI-Client liest alles mit genau den Werten, die die App zeigt.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Gesperrte Daten",
+          "line": "Daten von Freunden, Freigaben, Angebote, Tausch und Empfehlungen bleiben für deinen KI-Client gesperrt.",
           "area": "Konto",
           "kind": "feature"
         },
@@ -526,7 +551,26 @@
           "kind": "fix"
         },
         {
-          "line": "KI-Clients: Dein KI-Client kann jetzt im Katalog nach Arten suchen (lateinischer oder deutscher Name, Synonym) und deine Pflanzen, Standorte, Lichtzonen und Messungen lesen, jeweils mit Namen statt nur interner Nummern. So sieht er vor einem Vorschlag, dass es eine Art schon gibt; schlägt er sie trotzdem vor, nennt die App ihm die vorhandene Art. Er sieht nur deine eigenen Daten und braucht dafür das Recht „Lesen“.",
+          "title": "KI-Client sucht Arten",
+          "line": "Dein KI-Client kann jetzt im Katalog nach Arten suchen (lateinischer oder deutscher Name, Synonym).",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "KI-Client liest Pflanzen",
+          "line": "Dein KI-Client kann jetzt deine Pflanzen, Standorte, Lichtzonen und Messungen lesen, jeweils mit Namen statt nur interner Nummern.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Art schon vorhanden",
+          "line": "So sieht dein KI-Client vor einem Vorschlag, dass es eine Art schon gibt; schlägt er sie trotzdem vor, nennt die App ihm die vorhandene Art.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Nur deine eigenen Daten",
+          "line": "Dein KI-Client sieht nur deine eigenen Daten und braucht dafür das Recht „Lesen“.",
           "area": "Konto",
           "kind": "feature"
         },
@@ -546,7 +590,38 @@
           "kind": "fix"
         },
         {
-          "line": "KI-Clients: Dein eigener KI-Client (zum Beispiel Claude oder ChatGPT) kann sich jetzt über die Adresse „https://<deine App>/api/mcp“ mit PflanzenDéx verbinden. Die Anleitung dafür heißt „So verbindest du einen KI-Client“. Er sieht dann Werkzeuge für den Tagesstatus, deine Aufträge, Entwürfe, Vorschläge aus „Entdecken“ und die Fotos deiner Messungen, mit genau den Rechten, die du unter „Konto“ → „KI-Clients“ erlaubst. Was er liefert, bleibt ein Entwurf, bis du ihn übernimmst. Der kopierte Auftragstext nennt jetzt auch die Werkzeuge.",
+          "title": "KI-Client verbinden",
+          "line": "Dein eigener KI-Client (zum Beispiel Claude oder ChatGPT) kann sich jetzt über die Adresse „https://<deine App>/api/mcp“ mit PflanzenDéx verbinden.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Anleitung zum Verbinden",
+          "line": "Die Anleitung dafür heißt „So verbindest du einen KI-Client“.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Werkzeuge des KI-Clients",
+          "line": "Dein KI-Client sieht dann Werkzeuge für den Tagesstatus, deine Aufträge, Entwürfe, Vorschläge aus „Entdecken“ und die Fotos deiner Messungen.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Rechte des KI-Clients",
+          "line": "Dein KI-Client hat genau die Rechte, die du unter „Konto“ → „KI-Clients“ erlaubst.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Ergebnis bleibt Entwurf",
+          "line": "Was dein KI-Client liefert, bleibt ein Entwurf, bis du ihn übernimmst.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Auftragstext mit Werkzeugen",
+          "line": "Der kopierte Auftragstext nennt jetzt auch die Werkzeuge.",
           "area": "Konto",
           "kind": "feature"
         },
@@ -596,12 +671,74 @@
           "kind": "fix"
         },
         {
-          "line": "Große Schrift: Bei 200 % Textgröße laufen Texte nicht mehr über den rechten Rand und überlappen sich nicht mehr. Die Zeilen von Heute, Freunden und Konto passen sich an, die Kacheln stapeln sich, und die Schalter von Sammlung und Entdecken scrollen in ihrer Zeile, statt die Seite zu verschieben. Der Schalter der Sammlung heißt jetzt „Pflanzen“, „Arten“, „Wünsche“ und „Geräte“ und passt bei normaler Schrift in eine Zeile. „Diese Art wählen“ bleibt im Artprofil immer sichtbar.",
+          "title": "Große Schrift: Texte",
+          "line": "Bei 200 % Textgröße laufen Texte nicht mehr über den rechten Rand und überlappen sich nicht mehr.",
           "area": "Überall",
           "kind": "fix"
         },
         {
-          "line": "Feinschliff: Die Ansicht der Sammlung und ihre Reiter sind im Dunkelmodus gut zu erkennen, das Schließkreuz der Dialoge ist groß genug, und „Abmelden…“ steht als Zeile in der Liste. Arten im Artenvergleich und im Pokédex sehen gleich aus. Die Wunschliste bleibt in einer Zeile, Hinweise auf eine Nachschub-Zone sind nicht mehr rot, und die Seitenschaltung bleibt lesbar, auch wenn sie deaktiviert ist.",
+          "title": "Große Schrift: Zeilen",
+          "line": "Bei 200 % Textgröße passen sich die Zeilen von Heute, Freunden und Konto an, und die Kacheln stapeln sich.",
+          "area": "Überall",
+          "kind": "fix"
+        },
+        {
+          "title": "Große Schrift: Schalter",
+          "line": "Bei 200 % Textgröße scrollen die Schalter von Sammlung und Entdecken in ihrer Zeile, statt die Seite zu verschieben.",
+          "area": "Überall",
+          "kind": "fix"
+        },
+        {
+          "title": "Schalter der Sammlung",
+          "line": "Der Schalter der Sammlung heißt jetzt „Pflanzen“, „Arten“, „Wünsche“ und „Geräte“ und passt bei normaler Schrift in eine Zeile.",
+          "area": "Überall",
+          "kind": "fix"
+        },
+        {
+          "title": "Diese Art wählen",
+          "line": "„Diese Art wählen“ bleibt im Artprofil immer sichtbar.",
+          "area": "Überall",
+          "kind": "fix"
+        },
+        {
+          "title": "Sammlung im Dunkelmodus",
+          "line": "Die Ansicht der Sammlung und ihre Reiter sind im Dunkelmodus gut zu erkennen.",
+          "area": "Überall",
+          "kind": "fix"
+        },
+        {
+          "title": "Schließkreuz der Dialoge",
+          "line": "Das Schließkreuz der Dialoge ist groß genug.",
+          "area": "Überall",
+          "kind": "fix"
+        },
+        {
+          "title": "Abmelden in der Liste",
+          "line": "„Abmelden…“ steht als Zeile in der Liste.",
+          "area": "Überall",
+          "kind": "fix"
+        },
+        {
+          "title": "Arten sehen gleich aus",
+          "line": "Arten im Artenvergleich und im Pokédex sehen gleich aus.",
+          "area": "Überall",
+          "kind": "fix"
+        },
+        {
+          "title": "Wunschliste in einer Zeile",
+          "line": "Die Wunschliste bleibt in einer Zeile.",
+          "area": "Überall",
+          "kind": "fix"
+        },
+        {
+          "title": "Nachschub-Zone nicht rot",
+          "line": "Hinweise auf eine Nachschub-Zone sind nicht mehr rot.",
+          "area": "Überall",
+          "kind": "fix"
+        },
+        {
+          "title": "Seitenschaltung lesbar",
+          "line": "Die Seitenschaltung bleibt lesbar, auch wenn sie deaktiviert ist.",
           "area": "Überall",
           "kind": "fix"
         },
@@ -616,12 +753,62 @@
           "kind": "fix"
         },
         {
-          "line": "Eintopfen und Zustände: „Eingetopft“ auf einer Pflanzenkarte öffnet jetzt ein kleines Formular mit dem Datum, voreingestellt auf heute. Erst „Speichern“ trägt es ein; „Abbrechen“ lässt alles, wie es war. Wenn du den Zustand einer Lampe oder den Vorrat eines Verbrauchsmaterials änderst, bietet der Hinweis unten „Rückgängig“ an. Ein Datum in der Zukunft geht beim Eintopfen nicht. Ebenen öffnen mit der Überschrift im Fokus, nie mit einem Knopf, der etwas beendet.",
+          "title": "Eintopfen mit Datum",
+          "line": "„Eingetopft“ auf einer Pflanzenkarte öffnet jetzt ein kleines Formular mit dem Datum, voreingestellt auf heute.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
-          "line": "Entdecken → Katalog: Das Artprofil hat oben Name, Bild-Platz und „Diese Art wählen“, darunter die bekannten Angaben als Raster in drei Reitern (Steckbrief, Pflege, Herkunft); was noch fehlt, steht in einer Zeile als „Noch unbekannt: …“. „Art vorschlagen“ geht in zwei Schritten (Name und Wachstum, dann Texte und Licht) mit einem kurzen Hinweis, und die Trefferzeilen haben einen festen Platz für ein Bild, damit alle Namen bündig stehen.",
+          "title": "Eintopfen speichern",
+          "line": "Beim Eintopfen trägt erst „Speichern“ das Datum ein; „Abbrechen“ lässt alles, wie es war.",
+          "area": "Sammlung",
+          "kind": "feature"
+        },
+        {
+          "title": "Rückgängig bei Zuständen",
+          "line": "Wenn du den Zustand einer Lampe oder den Vorrat eines Verbrauchsmaterials änderst, bietet der Hinweis unten „Rückgängig“ an.",
+          "area": "Sammlung",
+          "kind": "feature"
+        },
+        {
+          "title": "Kein Datum in der Zukunft",
+          "line": "Ein Datum in der Zukunft geht beim Eintopfen nicht.",
+          "area": "Sammlung",
+          "kind": "feature"
+        },
+        {
+          "title": "Ebenen öffnen mit Überschrift",
+          "line": "Ebenen öffnen mit der Überschrift im Fokus, nie mit einem Knopf, der etwas beendet.",
+          "area": "Sammlung",
+          "kind": "feature"
+        },
+        {
+          "title": "Kopf des Artprofils",
+          "line": "Das Artprofil hat oben Name, Bild-Platz und „Diese Art wählen“.",
+          "area": "Entdecken",
+          "kind": "fix"
+        },
+        {
+          "title": "Artprofil in drei Reitern",
+          "line": "Im Artprofil stehen die bekannten Angaben als Raster in drei Reitern (Steckbrief, Pflege, Herkunft).",
+          "area": "Entdecken",
+          "kind": "fix"
+        },
+        {
+          "title": "Noch unbekannt",
+          "line": "Was im Artprofil noch fehlt, steht in einer Zeile als „Noch unbekannt: …“.",
+          "area": "Entdecken",
+          "kind": "fix"
+        },
+        {
+          "title": "Art vorschlagen in zwei Schritten",
+          "line": "„Art vorschlagen“ geht in zwei Schritten (Name und Wachstum, dann Texte und Licht) mit einem kurzen Hinweis.",
+          "area": "Entdecken",
+          "kind": "fix"
+        },
+        {
+          "title": "Trefferzeilen bündig",
+          "line": "Die Trefferzeilen haben einen festen Platz für ein Bild, damit alle Namen bündig stehen.",
           "area": "Entdecken",
           "kind": "fix"
         },
@@ -636,7 +823,38 @@
           "kind": "fix"
         },
         {
-          "line": "Heute: „Behandlung planen“ öffnet jetzt als Ebene mit Suche, Standortfilter und Seiten; „Behandlung speichern“ bleibt unten sichtbar. Die Behandlungen trennen „Offen“ und „Erledigt“, und „Weitere Aufgaben“ sind kompakte Zeilen. Die Seiten zum Freischalten sind Karten mit Knöpfen; ist eine Funktion schon offen, führt der Knopf direkt zu ihr. Ein alter Link zu „Weitere Funktionen“, wenn nichts mehr gesperrt ist, wird bereinigt statt eine leere Ebene zu zeigen.",
+          "title": "Behandlung planen als Ebene",
+          "line": "„Behandlung planen“ öffnet jetzt als Ebene mit Suche, Standortfilter und Seiten.",
+          "area": "Heute",
+          "kind": "fix"
+        },
+        {
+          "title": "Behandlung speichern sichtbar",
+          "line": "„Behandlung speichern“ bleibt unten sichtbar.",
+          "area": "Heute",
+          "kind": "fix"
+        },
+        {
+          "title": "Offen und Erledigt",
+          "line": "Die Behandlungen trennen „Offen“ und „Erledigt“.",
+          "area": "Heute",
+          "kind": "fix"
+        },
+        {
+          "title": "Weitere Aufgaben",
+          "line": "„Weitere Aufgaben“ sind kompakte Zeilen.",
+          "area": "Heute",
+          "kind": "fix"
+        },
+        {
+          "title": "Seiten zum Freischalten",
+          "line": "Die Seiten zum Freischalten sind Karten mit Knöpfen; ist eine Funktion schon offen, führt der Knopf direkt zu ihr.",
+          "area": "Heute",
+          "kind": "fix"
+        },
+        {
+          "title": "Alter Link zu Weitere Funktionen",
+          "line": "Ein alter Link zu „Weitere Funktionen“, wenn nichts mehr gesperrt ist, wird bereinigt statt eine leere Ebene zu zeigen.",
           "area": "Heute",
           "kind": "fix"
         },
@@ -671,7 +889,56 @@
           "kind": "fix"
         },
         {
-          "line": "Freunde: Die Tauschbörse, „Was Freunde sehen“ und die Sammlung eines Freundes passen jetzt auf einen Bildschirm. In der Tauschbörse blätterst du durch deine Angebote, „Zum Tausch anbieten“ öffnet das Formular über der Seite, und Angebote von Freunden, Anfragen und Verlauf sind getrennte Bereiche, die du umschaltest. „Was Freunde sehen“ hat einen Schalter pro Pflanze, nach Art gruppiert, und oben eine Aktion für alle; sie fragt immer erst nach, und nichts wird ohne dein „Ja“ für Freunde sichtbar. Die Sammlung eines Freundes zeigt kompakte Karten in zwei Spalten zum Blättern, und die Überschrift nennt den Namen („Claras Sammlung“), und die Geräte des Freundes öffnen über „Geräte“. Die leere Ansicht „Passende Angebote“ hat nur noch eine Hauptaktion.",
+          "title": "Freunde auf einem Bildschirm",
+          "line": "Die Tauschbörse, „Was Freunde sehen“ und die Sammlung eines Freundes passen jetzt auf einen Bildschirm.",
+          "area": "Freunde",
+          "kind": "fix"
+        },
+        {
+          "title": "Tauschbörse: Angebote blättern",
+          "line": "In der Tauschbörse blätterst du durch deine Angebote, und „Zum Tausch anbieten“ öffnet das Formular über der Seite.",
+          "area": "Freunde",
+          "kind": "fix"
+        },
+        {
+          "title": "Tauschbörse: Bereiche",
+          "line": "In der Tauschbörse sind Angebote von Freunden, Anfragen und Verlauf getrennte Bereiche, die du umschaltest.",
+          "area": "Freunde",
+          "kind": "fix"
+        },
+        {
+          "title": "Schalter je Pflanze",
+          "line": "„Was Freunde sehen“ hat einen Schalter pro Pflanze, nach Art gruppiert, und oben eine Aktion für alle.",
+          "area": "Freunde",
+          "kind": "fix"
+        },
+        {
+          "title": "Aktion für alle fragt nach",
+          "line": "Die Aktion für alle fragt immer erst nach, und nichts wird ohne dein „Ja“ für Freunde sichtbar.",
+          "area": "Freunde",
+          "kind": "fix"
+        },
+        {
+          "title": "Sammlung eines Freundes",
+          "line": "Die Sammlung eines Freundes zeigt kompakte Karten in zwei Spalten zum Blättern.",
+          "area": "Freunde",
+          "kind": "fix"
+        },
+        {
+          "title": "Überschrift mit dem Namen",
+          "line": "Die Überschrift der Sammlung eines Freundes nennt den Namen („Claras Sammlung“).",
+          "area": "Freunde",
+          "kind": "fix"
+        },
+        {
+          "title": "Geräte des Freundes",
+          "line": "Die Geräte des Freundes öffnen über „Geräte“.",
+          "area": "Freunde",
+          "kind": "fix"
+        },
+        {
+          "title": "Leere Passende Angebote",
+          "line": "Die leere Ansicht „Passende Angebote“ hat nur noch eine Hauptaktion.",
           "area": "Freunde",
           "kind": "fix"
         },
@@ -696,7 +963,50 @@
           "kind": "fix"
         },
         {
-          "line": "Auf dem Handy passt jetzt wirklich alles auf einen Bildschirm: „Heute“ zeigt das Dringendste als eine kompakte Zeile und die Kacheln gleich darunter, bei „Entdecken“ nimmt die Karte den übrigen Platz und „Nein“, „Später“ und „Ja“ bleiben immer sichtbar, bei „Arten“ steht der Fortschritt in einer Zeile, die Anordnung ist neben dem Titel, und die Einträge haben einen neutralen Rahmen statt grüner Umrandung. „Konto“ hat dichtere Zeilen, in der Pflanze steht der Trend in einer Zeile, und eine überfällige Behandlung heißt „11 Tage überfällig“ statt „11 Tg.“.",
+          "title": "Alles auf einem Bildschirm",
+          "line": "Auf dem Handy passt jetzt wirklich alles auf einen Bildschirm.",
+          "area": "Überall",
+          "kind": "fix"
+        },
+        {
+          "title": "Heute kompakt",
+          "line": "„Heute“ zeigt das Dringendste als eine kompakte Zeile und die Kacheln gleich darunter.",
+          "area": "Überall",
+          "kind": "fix"
+        },
+        {
+          "title": "Entdecken: Karte",
+          "line": "Bei „Entdecken“ nimmt die Karte den übrigen Platz, und „Nein“, „Später“ und „Ja“ bleiben immer sichtbar.",
+          "area": "Überall",
+          "kind": "fix"
+        },
+        {
+          "title": "Arten: Fortschritt",
+          "line": "Bei „Arten“ steht der Fortschritt in einer Zeile, und die Anordnung ist neben dem Titel.",
+          "area": "Überall",
+          "kind": "fix"
+        },
+        {
+          "title": "Arten: neutraler Rahmen",
+          "line": "Bei „Arten“ haben die Einträge einen neutralen Rahmen statt grüner Umrandung.",
+          "area": "Überall",
+          "kind": "fix"
+        },
+        {
+          "title": "Konto: dichtere Zeilen",
+          "line": "„Konto“ hat dichtere Zeilen.",
+          "area": "Überall",
+          "kind": "fix"
+        },
+        {
+          "title": "Pflanze: Trend",
+          "line": "In der Pflanze steht der Trend in einer Zeile.",
+          "area": "Überall",
+          "kind": "fix"
+        },
+        {
+          "title": "Überfällig mit Tagen",
+          "line": "Eine überfällige Behandlung heißt „11 Tage überfällig“ statt „11 Tg.“.",
           "area": "Überall",
           "kind": "fix"
         },
@@ -711,22 +1021,176 @@
           "kind": "fix"
         },
         {
-          "line": "Sammlung: „Arten“, „Wunschliste“ und „Geräte“ passen jetzt auf einen Bildschirm. Bei den Arten steht der Fortschritt in einer Zeile („Blüher · 41 gefangen“), daneben Suche und „Filter“; Filter, die noch nicht gehen, sind keine Knöpfe mehr, ihr Grund steht in der Ansicht „Filter“. Die Arten, die Wünsche und der Artenvergleich nach Schwierigkeit sind kurze Einträge zum Blättern; ein Eintrag öffnet seine Einzelheiten über der Seite. „Wunsch erfassen“ und „Gerät erfassen“ sind je der eine Hauptknopf und öffnen das Formular über der Seite; die Geräte sind eine Reihe von Kacheln mit Zahlen (Geräte, Kosten, Bedarf, Lampen und Zonen, Sensoren, Wunschliste).",
+          "title": "Sammlung auf einem Bildschirm",
+          "line": "„Arten“, „Wunschliste“ und „Geräte“ passen jetzt auf einen Bildschirm.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
-          "line": "Sammlung: Eine Pflanze öffnet jetzt als Ansicht mit vier Reitern statt als lange Karte. „Überblick“ passt auf den Bildschirm: letztes Foto, letzte Messung mit Datum, Wachstum nur im Vergleich mit deinem eigenen Verlauf, der Zustand und „Messen“ als Hauptknopf, dazu „Gießen“ und „Behandeln“. „Verlauf“ blättert durch Messungen und Fotos, „Pflege“ zeigt Behandlungen, Pflegephase und dein Pflegeprofil, „Standort“ den Standort und die Lichtzone mit der Herkunft. Kennzeichen, Fangdatum, Eingetopft und Archivieren stehen im Menü „Mehr“; Archivieren fragt weiter nach. Der Reiter steht in der Adresse, so führt auch ein kopierter Link dorthin. Ab 1024 Pixel steht die Ansicht neben den Kacheln.",
+          "title": "Arten: Fortschritt und Suche",
+          "line": "Bei den Arten steht der Fortschritt in einer Zeile („Blüher · 41 gefangen“), daneben Suche und „Filter“.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
-          "line": "Entdecken: „Katalog“ passt jetzt auf einen Bildschirm. Die Suche zeigt wenige Treffer pro Seite (Name, lateinischer Name und eine Angabe) mit „Zurück“ und „Weiter“; die Seite steht in der Adresse. Die Filter (Schwierigkeit, nur meine Vorschläge) öffnen sich über „Filter“, und gewählte Filter stehen als Chips darüber, die du einzeln entfernst. „Art vorschlagen“ öffnet das Formular über der Liste und hat dort genau einen Hauptknopf.",
+          "title": "Filter, die noch nicht gehen",
+          "line": "Filter, die noch nicht gehen, sind keine Knöpfe mehr, ihr Grund steht in der Ansicht „Filter“.",
+          "area": "Sammlung",
+          "kind": "fix"
+        },
+        {
+          "title": "Kurze Einträge zum Blättern",
+          "line": "Die Arten, die Wünsche und der Artenvergleich nach Schwierigkeit sind kurze Einträge zum Blättern.",
+          "area": "Sammlung",
+          "kind": "fix"
+        },
+        {
+          "title": "Einzelheiten über der Seite",
+          "line": "Ein Eintrag öffnet seine Einzelheiten über der Seite.",
+          "area": "Sammlung",
+          "kind": "fix"
+        },
+        {
+          "title": "Wunsch und Gerät erfassen",
+          "line": "„Wunsch erfassen“ und „Gerät erfassen“ sind je der eine Hauptknopf und öffnen das Formular über der Seite.",
+          "area": "Sammlung",
+          "kind": "fix"
+        },
+        {
+          "title": "Geräte als Kacheln",
+          "line": "Die Geräte sind eine Reihe von Kacheln mit Zahlen (Geräte, Kosten, Bedarf, Lampen und Zonen, Sensoren, Wunschliste).",
+          "area": "Sammlung",
+          "kind": "fix"
+        },
+        {
+          "title": "Pflanze mit vier Reitern",
+          "line": "Eine Pflanze öffnet jetzt als Ansicht mit vier Reitern statt als lange Karte.",
+          "area": "Sammlung",
+          "kind": "fix"
+        },
+        {
+          "title": "Reiter Überblick",
+          "line": "„Überblick“ passt auf den Bildschirm: letztes Foto, letzte Messung mit Datum, Wachstum nur im Vergleich mit deinem eigenen Verlauf und der Zustand.",
+          "area": "Sammlung",
+          "kind": "fix"
+        },
+        {
+          "title": "Messen, Gießen, Behandeln",
+          "line": "Im „Überblick“ ist „Messen“ der Hauptknopf, dazu gibt es „Gießen“ und „Behandeln“.",
+          "area": "Sammlung",
+          "kind": "fix"
+        },
+        {
+          "title": "Reiter Verlauf",
+          "line": "„Verlauf“ blättert durch Messungen und Fotos.",
+          "area": "Sammlung",
+          "kind": "fix"
+        },
+        {
+          "title": "Reiter Pflege",
+          "line": "„Pflege“ zeigt Behandlungen, Pflegephase und dein Pflegeprofil.",
+          "area": "Sammlung",
+          "kind": "fix"
+        },
+        {
+          "title": "Reiter Standort",
+          "line": "„Standort“ zeigt den Standort und die Lichtzone mit der Herkunft.",
+          "area": "Sammlung",
+          "kind": "fix"
+        },
+        {
+          "title": "Menü Mehr",
+          "line": "Kennzeichen, Fangdatum, Eingetopft und Archivieren stehen im Menü „Mehr“; Archivieren fragt weiter nach.",
+          "area": "Sammlung",
+          "kind": "fix"
+        },
+        {
+          "title": "Reiter in der Adresse",
+          "line": "Der Reiter steht in der Adresse, so führt auch ein kopierter Link dorthin.",
+          "area": "Sammlung",
+          "kind": "fix"
+        },
+        {
+          "title": "Pflanze neben den Kacheln",
+          "line": "Ab 1024 Pixel steht die Ansicht neben den Kacheln.",
+          "area": "Sammlung",
+          "kind": "fix"
+        },
+        {
+          "title": "Katalog auf einem Bildschirm",
+          "line": "„Katalog“ passt jetzt auf einen Bildschirm.",
           "area": "Entdecken",
           "kind": "fix"
         },
         {
-          "line": "Heute: Die Seite passt jetzt auf einen Bildschirm, ohne zu scrollen. Oben stehen das Datum, eine Zusammenfassung (zum Beispiel „3 Behandlungen offen, davon 1 überfällig“), das Dringendste unter „Jetzt dran“ und je eine Kachel für „Behandeln“, „Gießen“ und „Fehlt noch“ mit der Zahl der Einträge. Eine Kachel öffnet ihre Einträge in einem Fenster über der Übersicht (auf großen Bildschirmen daneben); viele Einträge sind auf Seiten verteilt, Zurück und Weiter oder Wischen blättern. Überfällige Einträge zeigen nur noch eine kurze Marke wie „10 Tage überfällig“. Die noch nicht geöffneten Funktionen sind eine Zeile „n Funktionen noch nicht geöffnet“, die ihre Liste öffnet. Alte Adressen wie „/today#behandlungen“ öffnen das passende Fenster.",
+          "title": "Suche mit wenigen Treffern",
+          "line": "Die Suche zeigt wenige Treffer pro Seite (Name, lateinischer Name und eine Angabe) mit „Zurück“ und „Weiter“; die Seite steht in der Adresse.",
+          "area": "Entdecken",
+          "kind": "fix"
+        },
+        {
+          "title": "Filter als Chips",
+          "line": "Die Filter (Schwierigkeit, nur meine Vorschläge) öffnen sich über „Filter“, und gewählte Filter stehen als Chips darüber, die du einzeln entfernst.",
+          "area": "Entdecken",
+          "kind": "fix"
+        },
+        {
+          "title": "Art vorschlagen über der Liste",
+          "line": "„Art vorschlagen“ öffnet das Formular über der Liste und hat dort genau einen Hauptknopf.",
+          "area": "Entdecken",
+          "kind": "fix"
+        },
+        {
+          "title": "Heute auf einem Bildschirm",
+          "line": "Die Seite „Heute“ passt jetzt auf einen Bildschirm, ohne zu scrollen.",
+          "area": "Heute",
+          "kind": "fix"
+        },
+        {
+          "title": "Datum und Zusammenfassung",
+          "line": "Oben stehen das Datum und eine Zusammenfassung (zum Beispiel „3 Behandlungen offen, davon 1 überfällig“).",
+          "area": "Heute",
+          "kind": "fix"
+        },
+        {
+          "title": "Jetzt dran",
+          "line": "Das Dringendste steht unter „Jetzt dran“.",
+          "area": "Heute",
+          "kind": "fix"
+        },
+        {
+          "title": "Kacheln mit Zahlen",
+          "line": "Je eine Kachel für „Behandeln“, „Gießen“ und „Fehlt noch“ zeigt die Zahl der Einträge.",
+          "area": "Heute",
+          "kind": "fix"
+        },
+        {
+          "title": "Kachel öffnet ein Fenster",
+          "line": "Eine Kachel öffnet ihre Einträge in einem Fenster über der Übersicht (auf großen Bildschirmen daneben).",
+          "area": "Heute",
+          "kind": "fix"
+        },
+        {
+          "title": "Einträge blättern",
+          "line": "Viele Einträge sind auf Seiten verteilt, Zurück und Weiter oder Wischen blättern.",
+          "area": "Heute",
+          "kind": "fix"
+        },
+        {
+          "title": "Kurze Marke bei Überfälligem",
+          "line": "Überfällige Einträge zeigen nur noch eine kurze Marke wie „10 Tage überfällig“.",
+          "area": "Heute",
+          "kind": "fix"
+        },
+        {
+          "title": "Funktionen noch nicht geöffnet",
+          "line": "Die noch nicht geöffneten Funktionen sind eine Zeile „n Funktionen noch nicht geöffnet“, die ihre Liste öffnet.",
+          "area": "Heute",
+          "kind": "fix"
+        },
+        {
+          "title": "Alte Adressen",
+          "line": "Alte Adressen wie „/today#behandlungen“ öffnen das passende Fenster.",
           "area": "Heute",
           "kind": "fix"
         },
@@ -736,17 +1200,92 @@
           "kind": "fix"
         },
         {
-          "line": "Freunde: Die Seite passt jetzt auf einen Bildschirm. Oben steht „Freund hinzufügen“, darunter Kacheln für Anfragen, Neues bei Freunden, Tauschbörse und passende Angebote, dazu „Meine Freunde“ und „Was Freunde sehen“. Einladen und Code eingeben, die Anfragen, die Neuigkeiten, deine Freunde und die Freigaben öffnen als eigene Ansicht über der Seite; lange Listen blätterst du seitenweise. Im ruhigen Modus zeigen die Kacheln keine Zahlen.",
+          "title": "Freunde auf einem Bildschirm",
+          "line": "Die Seite „Freunde“ passt jetzt auf einen Bildschirm.",
           "area": "Freunde",
           "kind": "fix"
         },
         {
-          "line": "Konto: „Konto“ ist jetzt eine übersichtliche Liste. Jeder Teil (Profil, Einstellungen, Erfolge, Erinnerungen, KI-Clients, Nutzungsdaten, Was die App kann, Meine Daten) öffnet sich auf einer eigenen Seite, mit dem aktuellen Wert gleich in der Liste, und „Abmelden…“ fragt vorher nach. Die Versionsangabe steht jetzt unter „Was die App kann“ statt am Ende jeder Seite. Alte Links auf einen Abschnitt von „Konto“ funktionieren weiter.",
+          "title": "Kacheln bei Freunden",
+          "line": "Oben steht „Freund hinzufügen“, darunter Kacheln für Anfragen, Neues bei Freunden, Tauschbörse und passende Angebote, dazu „Meine Freunde“ und „Was Freunde sehen“.",
+          "area": "Freunde",
+          "kind": "fix"
+        },
+        {
+          "title": "Eigene Ansichten",
+          "line": "Einladen und Code eingeben, die Anfragen, die Neuigkeiten, deine Freunde und die Freigaben öffnen als eigene Ansicht über der Seite; lange Listen blätterst du seitenweise.",
+          "area": "Freunde",
+          "kind": "fix"
+        },
+        {
+          "title": "Ruhiger Modus ohne Zahlen",
+          "line": "Im ruhigen Modus zeigen die Kacheln keine Zahlen.",
+          "area": "Freunde",
+          "kind": "fix"
+        },
+        {
+          "title": "Konto als Liste",
+          "line": "„Konto“ ist jetzt eine übersichtliche Liste.",
           "area": "Konto",
           "kind": "fix"
         },
         {
-          "line": "Heute: Die App öffnet jetzt auf „Heute“. Eine eigene Startseite gibt es nicht mehr: Wenn du den Namen oben antippst oder die Adresse ohne Pfad aufrufst, landest du auf „Heute“. Dorthin ist auch die Einführung gezogen: der Weg zur ersten Pflanze für neue Konten (statt der Aufgaben des Tages), die ruhigen Hinweise („Okay“) über den Aufgaben und die noch nicht geöffneten Funktionen unter den Aufgaben.",
+          "title": "Teile auf eigenen Seiten",
+          "line": "Jeder Teil (Profil, Einstellungen, Erfolge, Erinnerungen, KI-Clients, Nutzungsdaten, Was die App kann, Meine Daten) öffnet sich auf einer eigenen Seite.",
+          "area": "Konto",
+          "kind": "fix"
+        },
+        {
+          "title": "Aktueller Wert in der Liste",
+          "line": "In der Liste von „Konto“ steht der aktuelle Wert gleich dabei.",
+          "area": "Konto",
+          "kind": "fix"
+        },
+        {
+          "title": "Abmelden fragt nach",
+          "line": "„Abmelden…“ fragt vorher nach.",
+          "area": "Konto",
+          "kind": "fix"
+        },
+        {
+          "title": "Versionsangabe",
+          "line": "Die Versionsangabe steht jetzt unter „Was die App kann“ statt am Ende jeder Seite.",
+          "area": "Konto",
+          "kind": "fix"
+        },
+        {
+          "title": "Alte Links",
+          "line": "Alte Links auf einen Abschnitt von „Konto“ funktionieren weiter.",
+          "area": "Konto",
+          "kind": "fix"
+        },
+        {
+          "title": "App öffnet auf Heute",
+          "line": "Die App öffnet jetzt auf „Heute“.",
+          "area": "Heute",
+          "kind": "feature"
+        },
+        {
+          "title": "Keine eigene Startseite",
+          "line": "Eine eigene Startseite gibt es nicht mehr: Wenn du den Namen oben antippst oder die Adresse ohne Pfad aufrufst, landest du auf „Heute“.",
+          "area": "Heute",
+          "kind": "feature"
+        },
+        {
+          "title": "Weg zur ersten Pflanze",
+          "line": "Der Weg zur ersten Pflanze steht für neue Konten auf „Heute“, statt der Aufgaben des Tages.",
+          "area": "Heute",
+          "kind": "feature"
+        },
+        {
+          "title": "Ruhige Hinweise",
+          "line": "Die ruhigen Hinweise („Okay“) stehen auf „Heute“ über den Aufgaben.",
+          "area": "Heute",
+          "kind": "feature"
+        },
+        {
+          "title": "Funktionen unter den Aufgaben",
+          "line": "Die noch nicht geöffneten Funktionen stehen auf „Heute“ unter den Aufgaben.",
           "area": "Heute",
           "kind": "feature"
         },
@@ -761,7 +1300,104 @@
           "kind": "fix"
         },
         {
-          "line": "Passende Angebote: Unter „Freunde“ → „Passende Angebote“ siehst du die offenen Angebote deiner Freunde, deren Art auf deiner Wunschliste steht, eins nach dem anderen als Karte. „Ja“ fragt das Angebot an (genau wie in der Tauschbörse), „Nein“ und „Später“ bleiben bei dir gespeichert, und dein Freund erfährt davon nichts. Karten, die du auf „Später“ gesetzt hast, findest du unter „Später ansehen“, und „Rückgängig“ nimmt die letzte Antwort zurück. Eine Karte auf „Später“ kommt am nächsten Tag von selbst wieder in den Stapel. Abgelehnte Angebote findest du unter „Abgelehnt“ und kannst sie mit „Wieder ansehen“ zurückholen. Endet ein Angebot oder ist dein Wunsch erledigt, bleibt der Eintrag mit Hinweis stehen, bis du ihn selbst entfernst. Per Wischen nach links sagst du „Nein“, nach rechts fragst du erst nach einer Bestätigung an. Auf jeder Karte steht, warum sie erscheint (die Art steht auf deiner Wunschliste), und dein eigener Grund zum Wunsch, genau so, wie du ihn notiert hast. Ist kein Angebot da, steht dort, woran es liegt (noch keine Freunde, leere Wunschliste, keine Angebote) und was du als Nächstes tun kannst. Im Ruhemodus zeigt die Ansicht keine Zähler. Hat der Freund eine Anfrage auf eines deiner Angebote gestellt, steht auf der Karte „Passt in beide Richtungen“; mit „Ja“ schlägst du dein Angebot als Gegengabe vor, nach einer Bestätigung, in der du es auch weglassen kannst. Es gibt keine Punkte und keine Rangfolge. In der Wunschliste kannst du pro Wunsch „Für Freunde als gesucht zeigen“ einschalten (standardmäßig aus): Dann sehen bestätigte Freunde bei ihrem Angebot dieser Art „Passt in beide Richtungen“, aber nie deine Liste. Du kannst es jederzeit wieder ausschalten.",
+          "title": "Passende Angebote",
+          "line": "Unter „Freunde“ → „Passende Angebote“ siehst du die offenen Angebote deiner Freunde, deren Art auf deiner Wunschliste steht, eins nach dem anderen als Karte.",
+          "area": "Freunde",
+          "kind": "feature"
+        },
+        {
+          "title": "Ja, Nein und Später",
+          "line": "„Ja“ fragt das Angebot an (genau wie in der Tauschbörse), „Nein“ und „Später“ bleiben bei dir gespeichert, und dein Freund erfährt davon nichts.",
+          "area": "Freunde",
+          "kind": "feature"
+        },
+        {
+          "title": "Später ansehen",
+          "line": "Karten, die du auf „Später“ gesetzt hast, findest du unter „Später ansehen“.",
+          "area": "Freunde",
+          "kind": "feature"
+        },
+        {
+          "title": "Rückgängig",
+          "line": "„Rückgängig“ nimmt die letzte Antwort zurück.",
+          "area": "Freunde",
+          "kind": "feature"
+        },
+        {
+          "title": "Später kommt wieder",
+          "line": "Eine Karte auf „Später“ kommt am nächsten Tag von selbst wieder in den Stapel.",
+          "area": "Freunde",
+          "kind": "feature"
+        },
+        {
+          "title": "Abgelehnte Angebote",
+          "line": "Abgelehnte Angebote findest du unter „Abgelehnt“ und kannst sie mit „Wieder ansehen“ zurückholen.",
+          "area": "Freunde",
+          "kind": "feature"
+        },
+        {
+          "title": "Angebot endet",
+          "line": "Endet ein Angebot oder ist dein Wunsch erledigt, bleibt der Eintrag mit Hinweis stehen, bis du ihn selbst entfernst.",
+          "area": "Freunde",
+          "kind": "feature"
+        },
+        {
+          "title": "Wischen",
+          "line": "Per Wischen nach links sagst du „Nein“, nach rechts fragst du erst nach einer Bestätigung an.",
+          "area": "Freunde",
+          "kind": "feature"
+        },
+        {
+          "title": "Grund auf der Karte",
+          "line": "Auf jeder Karte steht, warum sie erscheint (die Art steht auf deiner Wunschliste), und dein eigener Grund zum Wunsch, genau so, wie du ihn notiert hast.",
+          "area": "Freunde",
+          "kind": "feature"
+        },
+        {
+          "title": "Leere Ansicht",
+          "line": "Ist kein Angebot da, steht dort, woran es liegt (noch keine Freunde, leere Wunschliste, keine Angebote) und was du als Nächstes tun kannst.",
+          "area": "Freunde",
+          "kind": "feature"
+        },
+        {
+          "title": "Ruhemodus ohne Zähler",
+          "line": "Im Ruhemodus zeigt die Ansicht keine Zähler.",
+          "area": "Freunde",
+          "kind": "feature"
+        },
+        {
+          "title": "Passt in beide Richtungen",
+          "line": "Hat der Freund eine Anfrage auf eines deiner Angebote gestellt, steht auf der Karte „Passt in beide Richtungen“.",
+          "area": "Freunde",
+          "kind": "feature"
+        },
+        {
+          "title": "Gegengabe vorschlagen",
+          "line": "Bei „Passt in beide Richtungen“ schlägst du mit „Ja“ dein Angebot als Gegengabe vor, nach einer Bestätigung, in der du es auch weglassen kannst.",
+          "area": "Freunde",
+          "kind": "feature"
+        },
+        {
+          "title": "Keine Punkte, keine Rangfolge",
+          "line": "Es gibt keine Punkte und keine Rangfolge.",
+          "area": "Freunde",
+          "kind": "feature"
+        },
+        {
+          "title": "Als gesucht zeigen",
+          "line": "In der Wunschliste kannst du pro Wunsch „Für Freunde als gesucht zeigen“ einschalten (standardmäßig aus).",
+          "area": "Freunde",
+          "kind": "feature"
+        },
+        {
+          "title": "Nie deine Liste",
+          "line": "Ist „Für Freunde als gesucht zeigen“ an, sehen bestätigte Freunde bei ihrem Angebot dieser Art „Passt in beide Richtungen“, aber nie deine Liste.",
+          "area": "Freunde",
+          "kind": "feature"
+        },
+        {
+          "title": "Jederzeit ausschalten",
+          "line": "Du kannst „Für Freunde als gesucht zeigen“ jederzeit wieder ausschalten.",
           "area": "Freunde",
           "kind": "feature"
         },
@@ -776,7 +1412,32 @@
           "kind": "feature"
         },
         {
-          "line": "Einstieg: Nach deiner ersten Pflanze fragt die App einmal „Wie nutzt du die App?“: „Ich pflege ein paar Pflanzen“ oder „Ich verwalte viel, zeig mir alles“. „Später“ heißt „ein paar Pflanzen“. Du kannst das jederzeit unter „Konto“ in den Einstellungen ändern; was du schon geöffnet hast, bleibt offen. Bestehende Konten stehen auf „alles sofort“, damit niemand etwas verliert. Es gibt keine Stufen und keine Ränge, und Freunde sehen die Einstellung nie.",
+          "title": "Frage nach der Nutzung",
+          "line": "Nach deiner ersten Pflanze fragt die App einmal „Wie nutzt du die App?“: „Ich pflege ein paar Pflanzen“ oder „Ich verwalte viel, zeig mir alles“.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Später heißt ein paar Pflanzen",
+          "line": "„Später“ heißt „ein paar Pflanzen“.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Jederzeit änderbar",
+          "line": "Du kannst diese Einstellung jederzeit unter „Konto“ in den Einstellungen ändern; was du schon geöffnet hast, bleibt offen.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Bestehende Konten",
+          "line": "Bestehende Konten stehen auf „alles sofort“, damit niemand etwas verliert.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Keine Stufen und Ränge",
+          "line": "Es gibt keine Stufen und keine Ränge, und Freunde sehen die Einstellung nie.",
           "area": "Konto",
           "kind": "feature"
         },
@@ -791,12 +1452,56 @@
           "kind": "feature"
         },
         {
-          "line": "Jahresrückblick: Unter „Konto“ → „Erfolge“ findest du jetzt den „Jahresrückblick“ auf dein Pflanzenjahr: gefangene Arten, bewurzelte Stecklinge, erledigte Behandlungen, Messungen, Abgaben, erreichte Erfolge und die Pflanze mit dem größten gesunden Wachstum. Zu jeder Zahl steht, woher sie stammt; Unbekanntes bleibt „unbekannt“. Der Rückblick ist nur für dich sichtbar, enthält keine Wertung und keinen Vergleich, und im Ruhemodus ist er ausgeblendet.",
+          "title": "Jahresrückblick",
+          "line": "Unter „Konto“ → „Erfolge“ findest du jetzt den „Jahresrückblick“ auf dein Pflanzenjahr.",
           "area": "Konto",
           "kind": "feature"
         },
         {
-          "line": "Pflegerhythmus: Unter „Konto“ → „Erfolge“ siehst du jetzt, wie regelmäßig du pflegst: die letzten 12 Wochen, den aktuellen und den längsten Rhythmus bisher. Gezählt werden Behandlungstermine und Messungen, die wegen deiner Pflanzen fällig sind. Eine verpasste Woche ist kein Verlust: Der Rhythmus beginnt mit der nächsten pünktlichen Woche neu, der längste bleibt, und es steht dabei, welche Termine noch offen sind. Wochen ohne Termine zählen weder dafür noch dagegen. Im Ruhemodus ist alles ausgeblendet.",
+          "title": "Was der Rückblick zeigt",
+          "line": "Der Jahresrückblick zeigt gefangene Arten, bewurzelte Stecklinge, erledigte Behandlungen, Messungen, Abgaben, erreichte Erfolge und die Pflanze mit dem größten gesunden Wachstum.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Herkunft jeder Zahl",
+          "line": "Zu jeder Zahl steht, woher sie stammt; Unbekanntes bleibt „unbekannt“.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Nur für dich",
+          "line": "Der Rückblick ist nur für dich sichtbar, enthält keine Wertung und keinen Vergleich, und im Ruhemodus ist er ausgeblendet.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Pflegerhythmus",
+          "line": "Unter „Konto“ → „Erfolge“ siehst du jetzt, wie regelmäßig du pflegst: die letzten 12 Wochen, den aktuellen und den längsten Rhythmus bisher.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Was gezählt wird",
+          "line": "Gezählt werden Behandlungstermine und Messungen, die wegen deiner Pflanzen fällig sind.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Verpasste Woche",
+          "line": "Eine verpasste Woche ist kein Verlust: Der Rhythmus beginnt mit der nächsten pünktlichen Woche neu, der längste bleibt, und es steht dabei, welche Termine noch offen sind.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Wochen ohne Termine",
+          "line": "Wochen ohne Termine zählen weder dafür noch dagegen.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Pflegerhythmus im Ruhemodus",
+          "line": "Im Ruhemodus ist der Pflegerhythmus ausgeblendet.",
           "area": "Konto",
           "kind": "feature"
         },
@@ -816,12 +1521,62 @@
           "kind": "feature"
         },
         {
-          "line": "Meine Daten: Unter „Konto“ → „Meine Daten“ lädst du jetzt alle deine Daten als ZIP-Archiv herunter (data.json im offenen Format, dazu deine Fotos). Dort kannst du auch dein Konto löschen: Die App nennt vorher, was gelöscht wird und was bleibt, und verlangt eine Bestätigung. Danach wartet sie 7 Tage, in denen du die Löschung zurücknehmen kannst; erst dann werden Konto, Daten und Fotos endgültig gelöscht. Abgeschlossene Tausche bleiben bei deinem Tauschpartner mit dem gespeicherten Namen stehen, laufende werden abgebrochen.",
+          "title": "Daten herunterladen",
+          "line": "Unter „Konto“ → „Meine Daten“ lädst du jetzt alle deine Daten als ZIP-Archiv herunter (data.json im offenen Format, dazu deine Fotos).",
           "area": "Konto",
           "kind": "feature"
         },
         {
-          "line": "Seltenheit: Auf den Sammelkarten steht jetzt auch, wie viele der teilnehmenden Konten eine Art besitzen, zum Beispiel „In PflanzenDéx: 40 % (2 von 5 Konten)“, immer mit der Zahl dahinter. Teilnehmen musst du selbst: Unter „Konto“ gibt es den Schalter „Meine Sammlung in die Seltenheit in PflanzenDéx einrechnen“. Eingeschaltet zählt deine Sammlung für die Seltenheit mit; zunächst ist er aus. Es fließt nur eine Zahl pro Art ein, nie wer eine Art besitzt. Ohne teilnehmende Konten steht dort „unbekannt“. Die Seltenheit sortiert, bewertet und belohnt nichts.",
+          "title": "Konto löschen",
+          "line": "Unter „Meine Daten“ kannst du auch dein Konto löschen: Die App nennt vorher, was gelöscht wird und was bleibt, und verlangt eine Bestätigung.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "7 Tage Wartezeit",
+          "line": "Nach der Bestätigung wartet die App 7 Tage, in denen du die Löschung zurücknehmen kannst; erst dann werden Konto, Daten und Fotos endgültig gelöscht.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Abgeschlossene Tausche",
+          "line": "Abgeschlossene Tausche bleiben bei deinem Tauschpartner mit dem gespeicherten Namen stehen, laufende werden abgebrochen.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Seltenheit auf Sammelkarten",
+          "line": "Auf den Sammelkarten steht jetzt auch, wie viele der teilnehmenden Konten eine Art besitzen, zum Beispiel „In PflanzenDéx: 40 % (2 von 5 Konten)“, immer mit der Zahl dahinter.",
+          "area": "Entdecken",
+          "kind": "feature"
+        },
+        {
+          "title": "Teilnahme selbst wählen",
+          "line": "Teilnehmen musst du selbst: Unter „Konto“ gibt es den Schalter „Meine Sammlung in die Seltenheit in PflanzenDéx einrechnen“.",
+          "area": "Entdecken",
+          "kind": "feature"
+        },
+        {
+          "title": "Schalter zunächst aus",
+          "line": "Eingeschaltet zählt deine Sammlung für die Seltenheit mit; zunächst ist der Schalter aus.",
+          "area": "Entdecken",
+          "kind": "feature"
+        },
+        {
+          "title": "Nur eine Zahl pro Art",
+          "line": "Es fließt nur eine Zahl pro Art ein, nie wer eine Art besitzt.",
+          "area": "Entdecken",
+          "kind": "feature"
+        },
+        {
+          "title": "Ohne teilnehmende Konten",
+          "line": "Ohne teilnehmende Konten steht bei der Seltenheit „unbekannt“.",
+          "area": "Entdecken",
+          "kind": "feature"
+        },
+        {
+          "title": "Keine Wertung",
+          "line": "Die Seltenheit sortiert, bewertet und belohnt nichts.",
           "area": "Entdecken",
           "kind": "feature"
         },
@@ -831,7 +1586,32 @@
           "kind": "feature"
         },
         {
-          "line": "Wachstumsmomente: Nach dem Speichern einer Messung zeigt die App, wie viel eine Pflanze seit der ersten Messung gewachsen ist, und markiert einen neuen persönlichen Rekord, wenn die Wachstumsrate besser ist als jede frühere derselben Pflanze. Verglichen wird nur mit dem eigenen Verlauf, nie mit anderen Pflanzen oder Freunden. Vergeiltes oder langsameres Wachstum zählt nie; im Ruhemodus erscheint nichts.",
+          "title": "Wachstum seit der ersten Messung",
+          "line": "Nach dem Speichern einer Messung zeigt die App, wie viel eine Pflanze seit der ersten Messung gewachsen ist.",
+          "area": "Sammlung",
+          "kind": "feature"
+        },
+        {
+          "title": "Neuer persönlicher Rekord",
+          "line": "Die App markiert einen neuen persönlichen Rekord, wenn die Wachstumsrate besser ist als jede frühere derselben Pflanze.",
+          "area": "Sammlung",
+          "kind": "feature"
+        },
+        {
+          "title": "Nur der eigene Verlauf",
+          "line": "Verglichen wird nur mit dem eigenen Verlauf, nie mit anderen Pflanzen oder Freunden.",
+          "area": "Sammlung",
+          "kind": "feature"
+        },
+        {
+          "title": "Vergeiltes Wachstum zählt nie",
+          "line": "Vergeiltes oder langsameres Wachstum zählt nie.",
+          "area": "Sammlung",
+          "kind": "feature"
+        },
+        {
+          "title": "Wachstumsmomente im Ruhemodus",
+          "line": "Im Ruhemodus erscheinen die Wachstumsmomente nicht.",
           "area": "Sammlung",
           "kind": "feature"
         },
@@ -851,7 +1631,26 @@
           "kind": "feature"
         },
         {
-          "line": "Geräte mit Freunden teilen: Unter „Geräte“ kannst du je Gerät festlegen, ob Freunde es sehen, und eine Erfahrung dazuschreiben. Freunde sehen nur Art, Name, Modell, Lichtstufe und diese Erfahrung, nie Preis, Kaufort, Seriennummer, Standort oder Kaufdatum, und nur auf der Sammlungsseite des Freundes, nicht im Feed. Standardmäßig ist alles privat; „Alles privat“ und das Beenden einer Freundschaft blenden es sofort aus.",
+          "title": "Geräte teilen",
+          "line": "Unter „Geräte“ kannst du je Gerät festlegen, ob Freunde es sehen, und eine Erfahrung dazuschreiben.",
+          "area": "Sammlung",
+          "kind": "feature"
+        },
+        {
+          "title": "Was Freunde von Geräten sehen",
+          "line": "Freunde sehen nur Art, Name, Modell, Lichtstufe und diese Erfahrung, nie Preis, Kaufort, Seriennummer, Standort oder Kaufdatum.",
+          "area": "Sammlung",
+          "kind": "feature"
+        },
+        {
+          "title": "Nicht im Feed",
+          "line": "Geteilte Geräte stehen nur auf der Sammlungsseite des Freundes, nicht im Feed.",
+          "area": "Sammlung",
+          "kind": "feature"
+        },
+        {
+          "title": "Standardmäßig privat",
+          "line": "Standardmäßig ist alles privat; „Alles privat“ und das Beenden einer Freundschaft blenden es sofort aus.",
           "area": "Sammlung",
           "kind": "feature"
         },
@@ -881,17 +1680,80 @@
           "kind": "feature"
         },
         {
-          "line": "Betrieb und Wartung: Unter „Geräte“ kannst du je Gerät eintragen, seit wann es läuft und wie oft du es prüfen willst. Eine Lebensdauer erscheint nur als Herstellerangabe mit Quelle. Mit „Jetzt geprüft“ startet das Intervall neu; bei einer Lampe zählt auch die letzte Messung. Ist eine Prüfung fällig, steht sie unter „Heute“ und erinnert dich, sofern du „Geräte-Prüfung“ in den Einstellungen nicht ausgeschaltet hast. Ohne Intervall gibt es keinen Termin.",
+          "title": "Laufzeit und Prüfintervall",
+          "line": "Unter „Geräte“ kannst du je Gerät eintragen, seit wann es läuft und wie oft du es prüfen willst.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
-          "line": "Gemessene Lichtstärke: Unter „Geräte“ trägst du je Lampe Messungen ein (Datum und Lux sind nötig, Abstand und Methode freiwillig). Die Herstellerangabe steht getrennt von deiner Messung; ohne Messung steht „nicht gemessen“ und es gilt der Wert der Zone. Legst du eine Abweichungsgrenze fest, zeigt die App „Zone prüfen“, wenn die letzte Messung zu weit von der Obergrenze der Zone abweicht. Ohne Grenze prüft die App nichts.",
+          "title": "Lebensdauer mit Quelle",
+          "line": "Eine Lebensdauer erscheint nur als Herstellerangabe mit Quelle.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
-          "line": "Lampen und Lichtzonen: Jede Lampe gehört zu genau einer Lichtzone, die du aus der Liste wählst. Unter „Geräte“ siehst du je Zone die Lampen mit ihrem Zustand (aktiv, defekt, ausgemustert) und kannst beides ändern. Hat eine Zone 2 bis 4 Pflanzen, aber keine aktive Lampe, warnt dich die App und sagt, was zu tun ist; eine aktive Lampe über einer leeren Zone ist nur ein Hinweis. Eine Zone mit Lampe lässt sich nicht löschen.",
+          "title": "Jetzt geprüft",
+          "line": "Mit „Jetzt geprüft“ startet das Intervall neu; bei einer Lampe zählt auch die letzte Messung.",
+          "area": "Sammlung",
+          "kind": "feature"
+        },
+        {
+          "title": "Fällige Prüfung",
+          "line": "Ist eine Prüfung fällig, steht sie unter „Heute“ und erinnert dich, sofern du „Geräte-Prüfung“ in den Einstellungen nicht ausgeschaltet hast.",
+          "area": "Sammlung",
+          "kind": "feature"
+        },
+        {
+          "title": "Ohne Intervall",
+          "line": "Ohne Intervall gibt es keinen Termin.",
+          "area": "Sammlung",
+          "kind": "feature"
+        },
+        {
+          "title": "Lichtmessung je Lampe",
+          "line": "Unter „Geräte“ trägst du je Lampe Messungen ein (Datum und Lux sind nötig, Abstand und Methode freiwillig).",
+          "area": "Sammlung",
+          "kind": "feature"
+        },
+        {
+          "title": "Hersteller und Messung getrennt",
+          "line": "Die Herstellerangabe steht getrennt von deiner Messung; ohne Messung steht „nicht gemessen“ und es gilt der Wert der Zone.",
+          "area": "Sammlung",
+          "kind": "feature"
+        },
+        {
+          "title": "Zone prüfen",
+          "line": "Legst du eine Abweichungsgrenze fest, zeigt die App „Zone prüfen“, wenn die letzte Messung zu weit von der Obergrenze der Zone abweicht.",
+          "area": "Sammlung",
+          "kind": "feature"
+        },
+        {
+          "title": "Ohne Grenze",
+          "line": "Ohne Grenze prüft die App nichts.",
+          "area": "Sammlung",
+          "kind": "feature"
+        },
+        {
+          "title": "Lampe gehört zu einer Zone",
+          "line": "Jede Lampe gehört zu genau einer Lichtzone, die du aus der Liste wählst.",
+          "area": "Sammlung",
+          "kind": "feature"
+        },
+        {
+          "title": "Lampen je Zone",
+          "line": "Unter „Geräte“ siehst du je Zone die Lampen mit ihrem Zustand (aktiv, defekt, ausgemustert) und kannst beides ändern.",
+          "area": "Sammlung",
+          "kind": "feature"
+        },
+        {
+          "title": "Zone ohne aktive Lampe",
+          "line": "Hat eine Zone 2 bis 4 Pflanzen, aber keine aktive Lampe, warnt dich die App und sagt, was zu tun ist; eine aktive Lampe über einer leeren Zone ist nur ein Hinweis.",
+          "area": "Sammlung",
+          "kind": "feature"
+        },
+        {
+          "title": "Zone mit Lampe",
+          "line": "Eine Zone mit Lampe lässt sich nicht löschen.",
           "area": "Sammlung",
           "kind": "feature"
         },
@@ -901,7 +1763,20 @@
           "kind": "feature"
         },
         {
-          "line": "KI-Protokoll und Tageslimit: Unter „Konto“ zeigt der neue Abschnitt „Protokoll“, was dein KI-Client getan hat, mit Aktion, Wirkung und Zeit. Jede Verbindung hat ein Tageslimit an Aufrufen (Startwert 500); ist es erreicht, wartet nur der KI-Client bis zum nächsten Tag, alle Formulare der App funktionieren weiter. Die Anleitung zum Verbinden sagt jetzt, dass dein KI-Anbieter die abgerufenen Daten erhält und die App selbst nichts an einen KI-Dienst sendet.",
+          "title": "KI-Protokoll",
+          "line": "Unter „Konto“ zeigt der neue Abschnitt „Protokoll“, was dein KI-Client getan hat, mit Aktion, Wirkung und Zeit.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Tageslimit",
+          "line": "Jede Verbindung hat ein Tageslimit an Aufrufen (Startwert 500); ist es erreicht, wartet nur der KI-Client bis zum nächsten Tag, alle Formulare der App funktionieren weiter.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Daten an den KI-Anbieter",
+          "line": "Die Anleitung zum Verbinden sagt jetzt, dass dein KI-Anbieter die abgerufenen Daten erhält und die App selbst nichts an einen KI-Dienst sendet.",
           "area": "Konto",
           "kind": "feature"
         },
@@ -911,7 +1786,26 @@
           "kind": "feature"
         },
         {
-          "line": "Aufträge an den KI-Client: Unter „Konto“ im Abschnitt „Aufträge“ bittest du deinen KI-Client um ein Artprofil, um Wunschkandidaten für eine Lichtzone oder um die Beurteilung eines Fotos. Du siehst den Status (offen, in Arbeit, erledigt, abgelehnt, abgelaufen) und den Text des Auftrags; „In KI-Client öffnen“ kopiert ihn in die Zwischenablage. Ist kein KI-Client verbunden, legt die App keinen Auftrag an, sagt das und bietet „Auftrag als Text kopieren“. Das Ergebnis kommt als Entwurf und zählt erst, wenn du es übernimmst.",
+          "title": "Aufträge an den KI-Client",
+          "line": "Unter „Konto“ im Abschnitt „Aufträge“ bittest du deinen KI-Client um ein Artprofil, um Wunschkandidaten für eine Lichtzone oder um die Beurteilung eines Fotos.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Status und Text",
+          "line": "Du siehst den Status (offen, in Arbeit, erledigt, abgelehnt, abgelaufen) und den Text des Auftrags; „In KI-Client öffnen“ kopiert ihn in die Zwischenablage.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Ohne KI-Client",
+          "line": "Ist kein KI-Client verbunden, legt die App keinen Auftrag an, sagt das und bietet „Auftrag als Text kopieren“.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Ergebnis als Entwurf",
+          "line": "Das Ergebnis kommt als Entwurf und zählt erst, wenn du es übernimmst.",
           "area": "Konto",
           "kind": "feature"
         },
@@ -931,7 +1825,26 @@
           "kind": "feature"
         },
         {
-          "line": "KI-Clients verbinden: Unter „Konto“ gibt es den neuen Abschnitt „KI-Clients“. Dort siehst du, welche KI-Clients mit deinem Konto verbunden sind, mit Recht, Verbindungsdatum und letzter Nutzung. Neue Clients starten mit dem Recht „Entwürfe“; fragt ein Client nach mehr, erlaubst du das ausdrücklich. „Trennen“ wirkt sofort, „Wieder zulassen“ verbindet den Client erneut. Ein KI-Client sieht nur deine eigenen Daten.",
+          "title": "Abschnitt KI-Clients",
+          "line": "Unter „Konto“ gibt es den neuen Abschnitt „KI-Clients“, in dem du siehst, welche KI-Clients verbunden sind, mit Recht, Verbindungsdatum und letzter Nutzung.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Neue Clients: nur Entwürfe",
+          "line": "Neue KI-Clients starten mit dem Recht „Entwürfe“; fragt ein Client nach mehr, erlaubst du das ausdrücklich.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Trennen und Wieder zulassen",
+          "line": "„Trennen“ wirkt sofort, „Wieder zulassen“ verbindet den Client erneut.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Nur deine eigenen Daten",
+          "line": "Ein KI-Client sieht nur deine eigenen Daten.",
           "area": "Konto",
           "kind": "feature"
         },
@@ -946,7 +1859,38 @@
           "kind": "feature"
         },
         {
-          "line": "Erinnerungen steuern: Unter „Konto“ gibt es den neuen Abschnitt „Erinnerungen“. Dort siehst du den Posteingang mit allen Erinnerungen, stellst Uhrzeit, Ruhezeiten und die Tage bis zur überfälligen Messung ein, pausierst einen Anlass bis zu einem Tag oder für eine Woche und meldest Browser für Push wieder ab. Die Heute-Liste zeigt weiterhin alles, was fällig ist. Der Versand per Push ist noch nicht eingerichtet.",
+          "title": "Abschnitt Erinnerungen",
+          "line": "Unter „Konto“ gibt es den neuen Abschnitt „Erinnerungen“ mit dem Posteingang aller Erinnerungen.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Zeiten einstellen",
+          "line": "Im Abschnitt „Erinnerungen“ stellst du Uhrzeit, Ruhezeiten und die Tage bis zur überfälligen Messung ein.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Anlass pausieren",
+          "line": "Du kannst einen Anlass bis zu einem Tag oder für eine Woche pausieren.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Browser abmelden",
+          "line": "Du kannst Browser für Push wieder abmelden.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Heute-Liste",
+          "line": "Die Heute-Liste zeigt weiterhin alles, was fällig ist.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Push noch nicht eingerichtet",
+          "line": "Der Versand per Push ist noch nicht eingerichtet.",
           "area": "Konto",
           "kind": "feature"
         },
@@ -1106,7 +2050,26 @@
           "kind": "feature"
         },
         {
-          "line": "Entdecken: Im neuen Reiter „Entdecken“ siehst du Arten aus dem Katalog einzeln als große Karte, die du weder besitzt noch auf der Wunschliste hast. Die Karte zeigt Bild (als Link zur Quelle), Namen, Kurztext, Lichtzone, Schwierigkeit und weitere Merkmale; was unbekannt ist, steht als „unbekannt“ da. Darunter stehen die Gründe für den Vorschlag. Mit „Nein“, „Später“ und „Ja“ oder per Wischen nach links und rechts blätterst du weiter; nach dem Stapel folgt „Neuer Stapel“.",
+          "title": "Reiter Entdecken",
+          "line": "Im neuen Reiter „Entdecken“ siehst du Arten aus dem Katalog einzeln als große Karte, die du weder besitzt noch auf der Wunschliste hast.",
+          "area": "Entdecken",
+          "kind": "feature"
+        },
+        {
+          "title": "Karte einer Art",
+          "line": "Die Karte zeigt Bild (als Link zur Quelle), Namen, Kurztext, Lichtzone, Schwierigkeit und weitere Merkmale; was unbekannt ist, steht als „unbekannt“ da.",
+          "area": "Entdecken",
+          "kind": "feature"
+        },
+        {
+          "title": "Gründe für den Vorschlag",
+          "line": "Unter der Karte stehen die Gründe für den Vorschlag.",
+          "area": "Entdecken",
+          "kind": "feature"
+        },
+        {
+          "title": "Nein, Später und Ja",
+          "line": "Mit „Nein“, „Später“ und „Ja“ oder per Wischen nach links und rechts blätterst du weiter; nach dem Stapel folgt „Neuer Stapel“.",
           "area": "Entdecken",
           "kind": "feature"
         },
@@ -1126,7 +2089,26 @@
           "kind": "fix"
         },
         {
-          "line": "Pokédex: Unter „Sammlerkarten“ siehst du zu jeder Art des Katalog-Baums eine Karte mit Nummer, Namen, Kurztext, Schwierigkeit, Lichtzone und der Zahl der Arten der Gattung. Gefangene Arten sind farbig und zeigen Fangdatum und Pflanzen, fehlende Arten stehen als „noch nicht gefangen“ da. Artenarme Gattungen tragen ein Kennzeichen, gefangene einen besonderen Rahmen. Das Bild ist nur ein Link zur Quelle (Wikipedia, CC BY-SA); was unbekannt ist, steht als „unbekannt“ da.",
+          "title": "Sammlerkarten",
+          "line": "Unter „Sammlerkarten“ siehst du zu jeder Art des Katalog-Baums eine Karte mit Nummer, Namen, Kurztext, Schwierigkeit, Lichtzone und der Zahl der Arten der Gattung.",
+          "area": "Entdecken",
+          "kind": "feature"
+        },
+        {
+          "title": "Gefangene und fehlende Arten",
+          "line": "Gefangene Arten sind farbig und zeigen Fangdatum und Pflanzen, fehlende Arten stehen als „noch nicht gefangen“ da.",
+          "area": "Entdecken",
+          "kind": "feature"
+        },
+        {
+          "title": "Kennzeichen und Rahmen",
+          "line": "Artenarme Gattungen tragen ein Kennzeichen, gefangene einen besonderen Rahmen.",
+          "area": "Entdecken",
+          "kind": "feature"
+        },
+        {
+          "title": "Bild als Link",
+          "line": "Das Bild ist nur ein Link zur Quelle (Wikipedia, CC BY-SA); was unbekannt ist, steht als „unbekannt“ da.",
           "area": "Entdecken",
           "kind": "feature"
         },
@@ -1141,12 +2123,56 @@
           "kind": "feature"
         },
         {
-          "line": "Orientierung: Jede Ansicht hat jetzt einen eigenen Titel im Browser-Tab (zum Beispiel „Sammlung – PflanzenDéx“) und genau eine Hauptüberschrift. Wechselst du die Ansicht, springt der Fokus auf deren Überschrift und der neue Titel wird vorgelesen; mit „Zurück“ landest du wieder auf dem Element, mit dem du die Ansicht geöffnet hast. Der Einstieg nennt jeden Schritt („Schritt 2 von 2: Pflanze speichern“) und hat einen Knopf „Zurück“. Den Einladungscode kannst du einfügen.",
+          "title": "Titel im Browser-Tab",
+          "line": "Jede Ansicht hat jetzt einen eigenen Titel im Browser-Tab (zum Beispiel „Sammlung – PflanzenDéx“) und genau eine Hauptüberschrift.",
           "area": "Überall",
           "kind": "fix"
         },
         {
-          "line": "Wunschliste: Nach „Gekauft“ führt „Pflanze anlegen“ dich direkt zur neuen Pflanze: Die Art ist vorgewählt, und fehlt sie im Katalog, startet die Artensuche mit dem Namen des Wunsches. Der Wunsch wird mit der Pflanze verknüpft („Gekauft → Pflanze angelegt“). Neu ist auch „Verwerfen“ bei jedem Kandidaten; verworfene Wünsche bleiben im Abschnitt „Verworfen“ erhalten. Preis und Kaufdatum übernimmt die App noch nicht, weil es die Kostenansicht noch nicht gibt.",
+          "title": "Fokus auf der Überschrift",
+          "line": "Wechselst du die Ansicht, springt der Fokus auf deren Überschrift und der neue Titel wird vorgelesen.",
+          "area": "Überall",
+          "kind": "fix"
+        },
+        {
+          "title": "Zurück zum Element",
+          "line": "Mit „Zurück“ landest du wieder auf dem Element, mit dem du die Ansicht geöffnet hast.",
+          "area": "Überall",
+          "kind": "fix"
+        },
+        {
+          "title": "Einstieg nennt jeden Schritt",
+          "line": "Der Einstieg nennt jeden Schritt („Schritt 2 von 2: Pflanze speichern“) und hat einen Knopf „Zurück“.",
+          "area": "Überall",
+          "kind": "fix"
+        },
+        {
+          "title": "Einladungscode einfügen",
+          "line": "Den Einladungscode kannst du einfügen.",
+          "area": "Überall",
+          "kind": "fix"
+        },
+        {
+          "title": "Gekauft: Pflanze anlegen",
+          "line": "Nach „Gekauft“ führt „Pflanze anlegen“ dich direkt zur neuen Pflanze: Die Art ist vorgewählt, und fehlt sie im Katalog, startet die Artensuche mit dem Namen des Wunsches.",
+          "area": "Sammlung",
+          "kind": "feature"
+        },
+        {
+          "title": "Wunsch mit Pflanze verknüpft",
+          "line": "Der Wunsch wird mit der Pflanze verknüpft („Gekauft → Pflanze angelegt“).",
+          "area": "Sammlung",
+          "kind": "feature"
+        },
+        {
+          "title": "Verwerfen",
+          "line": "Neu ist auch „Verwerfen“ bei jedem Kandidaten; verworfene Wünsche bleiben im Abschnitt „Verworfen“ erhalten.",
+          "area": "Sammlung",
+          "kind": "feature"
+        },
+        {
+          "title": "Preis und Kaufdatum",
+          "line": "Preis und Kaufdatum übernimmt die App noch nicht, weil es die Kostenansicht noch nicht gibt.",
           "area": "Sammlung",
           "kind": "feature"
         },
@@ -1216,17 +2242,104 @@
           "kind": "fix"
         },
         {
-          "line": "Pokédex und Wunschliste: Wenn du die Detailansicht einer Art schließt, bleiben zugeklappte Familien zugeklappt und die Liste steht wieder an derselben Stelle; der Zurück-Knopf des Browsers schließt die Detailansicht, und ein Pfeil auf jeder Karte zeigt, dass sie sich öffnen lässt. Die Gruppe der Arten ohne bekannte Familie heißt jetzt „Ohne bekannte Familie“. In der Wunschliste gelten Namen auch dann als gleich, wenn sie sich nur in Akzenten unterscheiden (Café und Cafe); die Fehlermeldung am Feld verschwindet, sobald du das Feld änderst. Markierte Felder in den Einstellungen verschieben das Layout nicht mehr. Heute zählt deine Pflanzen schneller und hat auch im Einstieg eine Hauptüberschrift.",
+          "title": "Detailansicht schließen",
+          "line": "Wenn du die Detailansicht einer Art schließt, bleiben zugeklappte Familien zugeklappt und die Liste steht wieder an derselben Stelle.",
           "area": "Entdecken",
           "kind": "fix"
         },
         {
-          "line": "Wunschliste: Im neuen Reiter „Wunschliste“ legst du Pflanzenwünsche an und siehst deine offenen Kandidaten nach Platzbedarf geordnet: oben steht, was in die Lichtzone mit den wenigsten Pflanzen gehört. Jede Karte zeigt deutschen Namen, Zone mit Pflanzenzahl, Schwierigkeit, Begründung und – wenn angegeben – einen Link zum Bild mit Quelle; das Bild selbst wird aus Datenschutzgründen nicht von fremden Servern geladen. Was unbekannt ist, steht als „unbekannt“ da. „Gekauft“ und „Verworfen“ folgen später.",
+          "title": "Zurück-Knopf und Pfeil",
+          "line": "Der Zurück-Knopf des Browsers schließt die Detailansicht, und ein Pfeil auf jeder Karte zeigt, dass sie sich öffnen lässt.",
+          "area": "Entdecken",
+          "kind": "fix"
+        },
+        {
+          "title": "Ohne bekannte Familie",
+          "line": "Die Gruppe der Arten ohne bekannte Familie heißt jetzt „Ohne bekannte Familie“.",
+          "area": "Entdecken",
+          "kind": "fix"
+        },
+        {
+          "title": "Namen ohne Akzente",
+          "line": "In der Wunschliste gelten Namen auch dann als gleich, wenn sie sich nur in Akzenten unterscheiden (Café und Cafe).",
+          "area": "Entdecken",
+          "kind": "fix"
+        },
+        {
+          "title": "Fehlermeldung am Feld",
+          "line": "In der Wunschliste verschwindet die Fehlermeldung am Feld, sobald du das Feld änderst.",
+          "area": "Entdecken",
+          "kind": "fix"
+        },
+        {
+          "title": "Markierte Felder",
+          "line": "Markierte Felder in den Einstellungen verschieben das Layout nicht mehr.",
+          "area": "Entdecken",
+          "kind": "fix"
+        },
+        {
+          "title": "Heute zählt schneller",
+          "line": "Heute zählt deine Pflanzen schneller.",
+          "area": "Entdecken",
+          "kind": "fix"
+        },
+        {
+          "title": "Hauptüberschrift im Einstieg",
+          "line": "Heute hat auch im Einstieg eine Hauptüberschrift.",
+          "area": "Entdecken",
+          "kind": "fix"
+        },
+        {
+          "title": "Reiter Wunschliste",
+          "line": "Im neuen Reiter „Wunschliste“ legst du Pflanzenwünsche an und siehst deine offenen Kandidaten nach Platzbedarf geordnet: oben steht, was in die Lichtzone mit den wenigsten Pflanzen gehört.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
-          "line": "Betreiber: Der Betreiber stellt die Registrierung auf „nur mit Einladungscode“ um und erstellt Einladungscodes, die einmal gelten und ablaufen (voreingestellt 7 Tage). Neue Personen geben nach der Anmeldung den Code ein; bestehende Konten melden sich wie gewohnt an. Im Reiter „Betreiber“ siehst du die Zahl der Konten und aktiven Nutzer, aber keine Inhalte; die Kosten pro Nutzer stehen bei „unbekannt“, bis es eine Kostenmessung gibt.",
+          "title": "Karte eines Wunsches",
+          "line": "Jede Karte zeigt deutschen Namen, Zone mit Pflanzenzahl, Schwierigkeit, Begründung und – wenn angegeben – einen Link zum Bild mit Quelle.",
+          "area": "Sammlung",
+          "kind": "feature"
+        },
+        {
+          "title": "Bild nicht von fremden Servern",
+          "line": "Das Bild selbst wird aus Datenschutzgründen nicht von fremden Servern geladen.",
+          "area": "Sammlung",
+          "kind": "feature"
+        },
+        {
+          "title": "Unbekanntes",
+          "line": "Was unbekannt ist, steht als „unbekannt“ da.",
+          "area": "Sammlung",
+          "kind": "feature"
+        },
+        {
+          "title": "Gekauft und Verworfen",
+          "line": "„Gekauft“ und „Verworfen“ folgen später.",
+          "area": "Sammlung",
+          "kind": "feature"
+        },
+        {
+          "title": "Registrierung mit Einladungscode",
+          "line": "Der Betreiber stellt die Registrierung auf „nur mit Einladungscode“ um und erstellt Einladungscodes, die einmal gelten und ablaufen (voreingestellt 7 Tage).",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Code nach der Anmeldung",
+          "line": "Neue Personen geben nach der Anmeldung den Code ein; bestehende Konten melden sich wie gewohnt an.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Reiter Betreiber",
+          "line": "Im Reiter „Betreiber“ siehst du die Zahl der Konten und aktiven Nutzer, aber keine Inhalte.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Kosten pro Nutzer",
+          "line": "Die Kosten pro Nutzer stehen bei „unbekannt“, bis es eine Kostenmessung gibt.",
           "area": "Konto",
           "kind": "feature"
         },
@@ -1351,7 +2464,32 @@
           "kind": "feature"
         },
         {
-          "line": "Prüfliste: Betreiber und Prüfer sehen unter „Prüfliste“ die Artvorschläge mit Angaben, Quellen und Dublettenhinweis. Sie geben Vorschläge frei, weisen sie mit Begründung zurück oder führen sie mit einer vorhandenen Art zusammen; dabei wandern die Pflanzen und Pflegeprofile des Erstellers mit. Hatte er für die Zielart schon ein Pflegeprofil, bleibt das andere erhalten: Er sieht es unter „Pflegeprofil“ mit einem Hinweis, was zu tun ist. Wer einen Vorschlag gemacht hat, sieht das Ergebnis und einen Ablehnungsgrund in der Artenansicht.",
+          "title": "Artvorschläge prüfen",
+          "line": "Betreiber und Prüfer sehen unter „Prüfliste“ die Artvorschläge mit Angaben, Quellen und Dublettenhinweis.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Freigeben oder zurückweisen",
+          "line": "Betreiber und Prüfer geben Vorschläge frei, weisen sie mit Begründung zurück oder führen sie mit einer vorhandenen Art zusammen.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Zusammenführen nimmt Pflanzen mit",
+          "line": "Beim Zusammenführen wandern die Pflanzen und Pflegeprofile des Erstellers mit.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Zwei Pflegeprofile",
+          "line": "Hatte der Ersteller für die Zielart schon ein Pflegeprofil, bleibt das andere erhalten: Er sieht es unter „Pflegeprofil“ mit einem Hinweis, was zu tun ist.",
+          "area": "Konto",
+          "kind": "feature"
+        },
+        {
+          "title": "Ergebnis für den Ersteller",
+          "line": "Wer einen Vorschlag gemacht hat, sieht das Ergebnis und einen Ablehnungsgrund in der Artenansicht.",
           "area": "Konto",
           "kind": "feature"
         },
@@ -1376,7 +2514,32 @@
           "kind": "feature"
         },
         {
-          "line": "Freunde: Unter „Was Freunde sehen“ bestimmst du je Pflanze, ob Freunde sie sehen. Standardmäßig ist alles privat. Freunde sehen nur Art, Namen, Fangdatum und ob es ein Steckling ist, nie Standort, Messwerte, Behandlungen, Kennzeichen oder Preise. Du kannst alle Pflanzen einer Art auf einmal freigeben oder zurückziehen. Bei jedem Freund steht jetzt die Zahl der gemeinsamen Arten, soweit er etwas freigegeben hat.",
+          "title": "Pflanzen für Freunde freigeben",
+          "line": "Unter „Was Freunde sehen“ bestimmst du je Pflanze, ob Freunde sie sehen.",
+          "area": "Freunde",
+          "kind": "feature"
+        },
+        {
+          "title": "Standardmäßig privat",
+          "line": "Standardmäßig ist alles privat.",
+          "area": "Freunde",
+          "kind": "feature"
+        },
+        {
+          "title": "Was Freunde sehen",
+          "line": "Freunde sehen nur Art, Namen, Fangdatum und ob es ein Steckling ist, nie Standort, Messwerte, Behandlungen, Kennzeichen oder Preise.",
+          "area": "Freunde",
+          "kind": "feature"
+        },
+        {
+          "title": "Alle Pflanzen einer Art",
+          "line": "Du kannst alle Pflanzen einer Art auf einmal freigeben oder zurückziehen.",
+          "area": "Freunde",
+          "kind": "feature"
+        },
+        {
+          "title": "Gemeinsame Arten",
+          "line": "Bei jedem Freund steht jetzt die Zahl der gemeinsamen Arten, soweit er etwas freigegeben hat.",
           "area": "Freunde",
           "kind": "feature"
         },
@@ -1416,7 +2579,44 @@
           "kind": "fix"
         },
         {
-          "line": "Zurück und Überschriften: Unterseiten haben jetzt alle dieselbe Kopfzeile: links ein Pfeil „Zurück zu …“, daneben die eine Überschrift und höchstens eine Schaltfläche. Das gilt für „Freunde“ (die Sammlung einer Freundin oder eines Freundes, Tauschbörse, Passende Angebote), das Profil einer Art, die Abschnitte von „Konto“, das Messen einer Pflanze, „Standorte und Lichtzonen“ und „Pflanze anlegen“. Die Prüfliste steht ohne Karte um ihre Überschrift. Die Seiten zum Freischalten einer Funktion sind eine Karte mit Überschrift und Schaltflächen. Schaltflächen haben feste Rollen: die Hauptaktion gefüllt, Nebenaktionen umrandet, weitere Wege nur Text (zum Beispiel „Mehr Angaben“). Auf „Heute“ und bei „Pflanze anlegen“ steht keine graue Schaltfläche mehr neben umrandeten.",
+          "title": "Einheitliche Kopfzeile",
+          "line": "Unterseiten haben jetzt alle dieselbe Kopfzeile: links ein Pfeil „Zurück zu …“, daneben die eine Überschrift und höchstens eine Schaltfläche.",
+          "area": "Überall",
+          "kind": "fix"
+        },
+        {
+          "title": "Kopfzeile bei Freunden",
+          "line": "Die Kopfzeile gilt für „Freunde“ (die Sammlung einer Freundin oder eines Freundes, Tauschbörse, Passende Angebote) und das Profil einer Art.",
+          "area": "Überall",
+          "kind": "fix"
+        },
+        {
+          "title": "Kopfzeile in weiteren Ansichten",
+          "line": "Die Kopfzeile gilt auch für die Abschnitte von „Konto“, das Messen einer Pflanze, „Standorte und Lichtzonen“ und „Pflanze anlegen“.",
+          "area": "Überall",
+          "kind": "fix"
+        },
+        {
+          "title": "Prüfliste ohne Karte",
+          "line": "Die Prüfliste steht ohne Karte um ihre Überschrift.",
+          "area": "Überall",
+          "kind": "fix"
+        },
+        {
+          "title": "Seiten zum Freischalten",
+          "line": "Die Seiten zum Freischalten einer Funktion sind eine Karte mit Überschrift und Schaltflächen.",
+          "area": "Überall",
+          "kind": "fix"
+        },
+        {
+          "title": "Feste Rollen der Schaltflächen",
+          "line": "Schaltflächen haben feste Rollen: die Hauptaktion gefüllt, Nebenaktionen umrandet, weitere Wege nur Text (zum Beispiel „Mehr Angaben“).",
+          "area": "Überall",
+          "kind": "fix"
+        },
+        {
+          "title": "Keine graue Schaltfläche",
+          "line": "Auf „Heute“ und bei „Pflanze anlegen“ steht keine graue Schaltfläche mehr neben umrandeten.",
           "area": "Überall",
           "kind": "fix"
         },

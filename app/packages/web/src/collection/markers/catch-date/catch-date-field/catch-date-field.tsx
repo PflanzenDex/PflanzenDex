@@ -17,6 +17,7 @@ import { DateField } from "@/shared/ui/input.date-field";
 import type { ApiError } from "../../../../shared/data";
 import { PlantTask, ErrorNotice } from "../../../specimens/cards/parts/parts";
 import { FormBar } from "@/shared/ui/form-bar";
+import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { useEdited, useRefusal } from "../../../specimens/model/refusal";
 import {
   catchDateSchema,
@@ -135,6 +136,7 @@ export function CatchDateForm(props: {
     resolver: zodResolver(catchDateSchema),
     defaultValues: { catchDate: open.caughtAt ?? today },
   });
+  useUnsavedInput(form.formState.isDirty);
   const alertText = useRefusal(error, form.setError, catchDateFields);
   useEdited(
     form,

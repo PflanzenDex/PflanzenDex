@@ -92,13 +92,54 @@ describe("US-DEV-06 the lines of the files carry an area and a kind", () => {
     expect(invalid).toEqual([]);
   });
 
-  it("US-DEV-06 a line has no other field than line, area, kind and highlight", () => {
+  it("US-DEV-06 a line has no other field than title, line, area, kind and highlight", () => {
     const extra = files.filter((file) =>
       Object.keys(file.value as object).some(
-        (key) => !["line", "area", "kind", "highlight"].includes(key),
+        (key) => !["title", "line", "area", "kind", "highlight"].includes(key),
       ),
     );
     expect(extra.map((file) => file.where)).toEqual([]);
+  });
+
+  // Issue 2015: a line that bundled several changes in one text of 400 and more characters is split into one line for each
+  // change. Each has a short title and one sentence, so the page shows a row (SG-LIST-04) and no clamp "Mehr anzeigen".
+  const lineOf = (file: { value: unknown }) => (file.value as { line: string }).line;
+  const titleOf = (file: { value: unknown }) => (file.value as { title?: string }).title;
+  const titled = files.filter((file) => titleOf(file) !== undefined);
+
+  it("US-DEV-06 · issue 2015 no line of the changelog needs the clamp: a bundle of changes is split into titled lines", () => {
+    const tooLong = files.filter((file) => lineOf(file).length > 400).map((file) => file.where);
+    expect(tooLong).toEqual([]);
+  });
+
+  it("US-DEV-06 · issue 2015 the split lines carry a title", () => {
+    expect(titled.length).toBeGreaterThanOrEqual(45);
+  });
+
+  it("US-DEV-06 · SG-COPY-01 · issue 2015 a title is short and has no full stop at the end", () => {
+    const bad = titled.filter((file) => {
+      const title = titleOf(file) ?? "";
+      return title.length > 40 || title !== title.trim() || /[.!?:;,]$/.test(title);
+    });
+    expect(bad.map((file) => file.where)).toEqual([]);
+  });
+
+  it("US-DEV-06 · SG-COPY-01 · issue 2015 a titled line holds one change: one sentence of at most 200 characters", () => {
+    const bad = titled.filter((file) => {
+      const line = lineOf(file);
+      // One sentence ends once, at its end; the dots of an abbreviation ("z. B.") and of a number do not count.
+      const sentences = line
+        .replace(/\b(z|d|u)\. ?(B|h|a)\./g, "$1$2")
+        .replace(/\b(bzw|ca)\./g, "$1")
+        .split(/[.!?](?:\s|$)/);
+      return line.length > 200 || sentences.filter((part) => part.trim() !== "").length > 1;
+    });
+    expect(bad.map((file) => file.where)).toEqual([]);
+  });
+
+  it("US-DEV-06 · issue 2015 the list shows the title of every titled line of the files", () => {
+    const shown = NEWS_ENTRIES.filter((entry) => entry.title !== undefined).length;
+    expect(shown).toBe(titled.length);
   });
 
   it("US-DEV-06 the area is one of the six areas and the kind one of the two kinds", () => {

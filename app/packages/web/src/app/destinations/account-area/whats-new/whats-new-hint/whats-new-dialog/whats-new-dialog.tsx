@@ -11,9 +11,10 @@ const t = texts(table);
 
 /**
  * The dialog the banner of "Heute" opens (US-QS-27): at most three features of the unseen lines, the marked ones first
- * (`dialogLines`), without version headings and without fixes, and the link "Alle Neuerungen" to the full page. A batch
- * without a feature says so in one sentence. Closing it returns the focus to the opener when that is still on the page,
- * else to the start of the view (`returnFocus`). Its own lazy part: the dialog code loads on the first open (DS-08).
+ * (`dialogLines`), without version headings and without fixes, and the link "Alle Neuerungen" to the full page. A line with a
+ * title shows it above its sentence (issue 2015). A batch without a feature says so in one sentence. Closing it returns the
+ * focus to the opener when that is still on the page, else to the start of the view (`returnFocus`). Its own lazy part: the
+ * dialog code loads on the first open (DS-08).
  */
 export function WhatsNewDialog(props: {
   open: boolean;
@@ -39,6 +40,9 @@ export function WhatsNewDialog(props: {
           <ul className="m-0 flex list-none flex-col gap-3 p-0">
             {shown.map((entry, index) => (
               <li key={index} className="min-w-0">
+                {entry.title !== undefined && (
+                  <span className="block break-words text-sm font-semibold">{entry.title}</span>
+                )}
                 <p className="m-0 break-words text-sm">{entry.line}</p>
               </li>
             ))}
