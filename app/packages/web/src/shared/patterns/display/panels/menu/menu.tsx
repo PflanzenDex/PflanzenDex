@@ -1,6 +1,7 @@
 import * as React from "react";
 import { cn } from "@/shared/lib/utils";
 import { ITEM, MenuRow, MenuSeparator, type MenuItem } from "./menu.row";
+import { useMenuOverflow } from "./menu.overflow";
 import { MenuTrigger } from "./menu.trigger";
 import { popupAlignClass, popupPanelClass, usePopup, type PopupAlign } from "../popover/use-popup";
 
@@ -36,6 +37,12 @@ function moveFocus(event: React.KeyboardEvent<HTMLElement>) {
   list[to]?.focus();
 }
 
+/** The entries that a header row handed over, then the menu's own after a separator (SG-HEAD-05); unchanged without any. */
+function withOverflow(handed: readonly MenuItem[], own: readonly MenuItem[]): readonly MenuItem[] {
+  if (handed.length === 0) return own;
+  return [...handed, ...own.map((item, at) => (at === 0 ? { ...item, separated: true } : item))];
+}
+
 /**
  * Dropdown menu for overflow actions (US-QS-07, DS-34): an icon button with `aria-haspopup="menu"` and a `menu` of
  * `menuitem` buttons with roving focus. Enter, Space, a click or ArrowDown on the trigger opens it on the first item;
@@ -53,10 +60,14 @@ function moveFocus(event: React.KeyboardEvent<HTMLElement>) {
  * above it, and when it fits in neither place it takes the side with more room, is cut to that room and scrolls, so
  * every entry stays reachable (`placeInWindow`). Escape and a press outside close the menu only, not a dialog or sheet
  * around it (`usePopup`).
+ *
+ * US-QS-15 (SG-HEAD-04, issue 3067): in the row of a top bar the menu also takes the entries that the row could not fit as
+ * buttons (`MenuOverflow`); they stand first, and a separator divides them from the menu's own entries.
  */
 export function Menu(props: MenuProps) {
   const { open, setOpen, close, rootRef, triggerRef, panelRef } = usePopup();
   const id = React.useId();
+  const items = withOverflow(useMenuOverflow(), props.items);
   React.useEffect(() => {
     if (open) entryToFocus(panelRef.current)?.focus();
   }, [open, panelRef]);
@@ -86,7 +97,7 @@ export function Menu(props: MenuProps) {
             "grid min-w-[min(12rem,calc(100vw-32px))] gap-1",
           )}
         >
-          {props.items.map((item) => (
+          {items.map((item) => (
             <React.Fragment key={item.label}>
               {item.separated ? <MenuSeparator /> : null}
               <MenuRow item={item} onChoose={close} />

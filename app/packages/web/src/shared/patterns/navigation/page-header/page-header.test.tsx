@@ -288,7 +288,7 @@ describe("US-QS-32 PageHeader in the top bar below lg (SG-HEAD-01, SG-HEAD-04, S
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 
-  it("US-QS-32 below lg the bar title is Headline (17 px semibold) and wraps instead of being cut, the row is at least 44 px high", () => {
+  it("US-QS-32 · US-QS-15 below lg the bar title is Headline (17 px semibold), one line first and never cut by an ellipsis, the row is at least 44 px high", () => {
     render(
       <InShell>
         <PageHeader title="Tauschbörse" back={back} />
@@ -297,12 +297,13 @@ describe("US-QS-32 PageHeader in the top bar below lg (SG-HEAD-01, SG-HEAD-04, S
     const title = screen.getByRole("heading", { level: 1 });
     expect(title.className).toContain("text-base");
     expect(title.className).toContain("font-semibold");
-    expect(title.className).toContain("break-words");
+    // The row yields before the title wraps (SG-HEAD-04, issue 3067): one line first, a second one only as the last step.
+    expect(title.className).toContain("whitespace-nowrap");
     expect(title.className).not.toContain("truncate");
     expect(document.querySelector("[data-page-header]")?.className).toContain("min-h-[44px]");
   });
 
-  it("US-QS-32 in the bar an action wraps below the title and the title keeps its longest word, so no bar row squeezes the title to nothing at 200 % text (FX-44)", () => {
+  it("US-QS-15 · SG-HEAD-04 in the bar an action never wraps below the title: the row is one row, the title gives way, the action keeps its size (issue 3067)", () => {
     render(
       <InShell>
         <PageHeader
@@ -313,23 +314,24 @@ describe("US-QS-32 PageHeader in the top bar below lg (SG-HEAD-01, SG-HEAD-04, S
       </InShell>,
     );
     const row = document.querySelector("[data-app-bar-slot] [data-page-header]") as HTMLElement;
-    expect(row.className.split(" ")).toContain("flex-wrap");
+    expect(row.className.split(" ")).toContain("flex-nowrap");
+    expect(row.className.split(" ")).not.toContain("flex-wrap");
     const title = within(row).getByRole("heading", { level: 1 });
-    expect(title.className.split(" ")).toContain("min-w-min");
-    expect(title.className.split(" ")).not.toContain("min-w-0");
+    expect(title.className.split(" ")).toContain("min-w-0");
+    expect(title.className.split(" ")).not.toContain("min-w-min");
     expect(title.className).toContain("text-base");
+    expect(within(row).getByRole("button").parentElement?.className).toContain("shrink-0");
   });
 
-  it("US-QS-32 a bar title beside an action is never hyphenated, so its longest word stays whole and the action wraps under it at 200 % text (issue 2231)", () => {
+  it("US-QS-32 a bar title beside an action is never hyphenated, so a word stays whole when the title takes its second line (issue 2231)", () => {
     render(
       <InShell>
         <PageHeader title="Sammlung" action={<button type="button">Ansicht</button>} />
       </InShell>,
     );
-    // The base layer hyphenates every h1 (issue 1315); a hyphenation point would lower the title's minimum to "Samm-".
+    // The base layer hyphenates every h1 (issue 1315); a hyphenation point would break "Sammlung" into "Samm-" and "lung".
     const title = screen.getByRole("heading", { level: 1 });
     expect(title.className.split(" ")).toContain("hyphens-manual");
-    expect(title.className.split(" ")).toContain("min-w-min");
   });
 
   it("NFR-13 a content title that keeps its longest word is never hyphenated, with an action or a way back (issue 2231)", () => {

@@ -1,11 +1,11 @@
-import { useCallback } from "react";
-import { Link } from "react-router";
+import { useCallback, type ReactElement } from "react";
+import type { NavigateFunction } from "react-router";
 import { EQUIPMENT_TYPE_LAMP, type SharedDevice } from "@pflanzendex/core";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { withUnit } from "@/shared/lib/format";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
-import { Button } from "@/shared/ui/button";
+import { BarTextAction } from "@/shared/patterns/navigation/page-header/page-header";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { loadFriendEquipment } from "../../../api/friends-api";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -37,12 +37,22 @@ const label = (type: string) =>
 export const friendDevicesAddress = (friendId: string) =>
   `${PATHS.friends}/${encodeURIComponent(friendId)}/devices`;
 
-/** "Geräte" in the bar of a friend's collection opens the page with the devices the friend shares (US-EQU-12). */
-export function FriendEquipmentOpener(props: { friendId: string }) {
+/**
+ * "Geräte" in the bar of a friend's collection opens the page with the devices the friend shares (US-EQU-12). It is a link as
+ * long as the bar has room; when it has none it moves into the menu "Mehr" of the bar, where `navigate` takes the keeper to the
+ * page (US-QS-15, SG-HEAD-04).
+ */
+export function friendEquipmentAction(friendId: string, navigate: NavigateFunction): ReactElement {
+  const to = friendDevicesAddress(friendId);
   return (
-    <Button asChild variant="plain" size="sm">
-      <Link to={friendDevicesAddress(props.friendId)}>{t("friendCollection.devices")}</Link>
-    </Button>
+    <BarTextAction
+      key="equipment"
+      label={t("friendCollection.devices")}
+      to={to}
+      variant="plain"
+      size="sm"
+      onSelect={() => void navigate(to)}
+    />
   );
 }
 
