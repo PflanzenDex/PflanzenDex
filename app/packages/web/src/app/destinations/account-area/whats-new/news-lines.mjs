@@ -1,9 +1,10 @@
 // US-DEV-06 (#1486, #2409): the changelog lines. Shared by the app (whats-new.ts), the release tool (tools/repo/news-release.mjs)
 // and the QG-U3 gate (tools/check/delivery/release/check-changelog.mjs), so the order and the fragment rule are defined once.
 // One fragment per PR lives in unreleased/; news.de.json keeps the lines that predate the fragments (unreleased) and each
-// released version (versions, newest first). A line is an object { line, area, kind, highlight? }: `line` is the German text,
-// `area` the part of the app it belongs to, `kind` says feature or fix, `highlight` (only `true`, only with a feature) proposes
-// the line for the dialog on "Heute". Pure functions only: no file system, no network.
+// released version (versions, newest first). A line is an object { title?, line, area, kind, highlight? }: `line` is the German
+// text (one sentence), `title` an optional short name of the change (issue 2015: the page shows it as the title of the row and
+// `line` under it), `area` the part of the app it belongs to, `kind` says feature or fix, `highlight` (only `true`, only with a
+// feature) proposes the line for the dialog on "Heute". Pure functions only: no file system, no network.
 
 /** Repo path of the fragment folder; the layout config (collection) and the gate use the same name pattern. */
 export const FRAGMENT_DIR = "app/packages/web/src/news/unreleased";
@@ -26,26 +27,39 @@ const issueOf = (name) => {
   return match ? Number(match[1]) : -1;
 };
 
+/** True when a title is absent or a non-empty text (issue 2015). */
+const isTitleOrAbsent = (title) =>
+  title === undefined || (typeof title === "string" && title.trim() !== "");
+
 /**
  * The line object a value stands for, or null when it is not one: `line` is a non-empty text (trimmed), `area` one of AREAS,
  * `kind` one of KINDS, and `highlight` is absent or `true` and `true` only with the kind `feature` (`false` is refused, so a
- * file has one way to say "no highlight"). The result always has `highlight` as a boolean.
+ * file has one way to say "no highlight"). `title` is absent or a non-empty text (trimmed); an empty or another value is
+ * refused, so a file has one way to say "no title" (issue 2015). The result always has `highlight` as a boolean and has
+ * `title` only when the line has one.
  * @param {unknown} value
- * @returns {{line: string, area: string, kind: string, highlight: boolean} | null}
+ * @returns {{title?: string, line: string, area: string, kind: string, highlight: boolean} | null}
  */
 export function lineObject(value) {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
-  const { line, area, kind, highlight } = value;
+  const { title, line, area, kind, highlight } = value;
   if (typeof line !== "string" || line.trim() === "") return null;
+  if (!isTitleOrAbsent(title)) return null;
   if (!AREAS.includes(area) || !KINDS.includes(kind)) return null;
   if (highlight !== undefined && highlight !== true) return null;
   if (highlight === true && kind !== "feature") return null;
-  return { line: line.trim(), area, kind, highlight: highlight === true };
+  const parsed = { line: line.trim(), area, kind, highlight: highlight === true };
+  return title === undefined ? parsed : { title: title.trim(), ...parsed };
 }
 
-/** The shape of a line in a JSON file: the fields in a fixed order, `highlight` only when it is `true`. */
-const toJson = ({ line, area, kind, highlight }) =>
-  highlight ? { line, area, kind, highlight: true } : { line, area, kind };
+/** The shape of a line in a JSON file: the fields in a fixed order, `title` only when the line has one, `highlight` only when it is `true`. */
+const toJson = ({ title, line, area, kind, highlight }) => ({
+  ...(title === undefined ? {} : { title }),
+  line,
+  area,
+  kind,
+  ...(highlight ? { highlight: true } : {}),
+});
 
 /**
  * The fragments in display order: the newest issue first (the higher number), a tie by file name. The order follows from
