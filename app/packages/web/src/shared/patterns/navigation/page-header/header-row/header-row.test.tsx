@@ -61,6 +61,27 @@ function layout(stageOf: (title: string) => number, row = () => 300) {
   });
 }
 
+/** A `ResizeObserver` that the test fires itself: `to` gives the row another width, as turning the phone does. */
+function resizableRow(start: number) {
+  let width = start;
+  let notify: () => void = () => undefined;
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(callback: () => void) {
+        notify = callback;
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  const to = (next: number) => {
+    width = next;
+    act(() => notify());
+  };
+  return { width: () => width, to };
+}
+
 const stage = () => document.querySelector("[data-page-header]")?.getAttribute("data-bar-stage");
 const row = () => document.querySelector("[data-page-header]") as HTMLElement;
 const title = () => screen.getByRole("heading", { level: 1 });
@@ -267,30 +288,57 @@ describe("US-QS-15 · SG-HEAD-04 the top bar is one row: what yields, and in whi
   });
 
   it("US-QS-15 a row that gets wider or narrower starts again from the full row (turning the phone, a window resize)", () => {
-    let width = 300;
-    let notify: () => void = () => undefined;
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        constructor(callback: () => void) {
-          notify = callback;
-        }
-        observe() {}
-        disconnect() {}
-      },
-    );
-    layout(
-      () => (width < 400 ? 3 : 0),
-      () => width,
-    );
+    const room = resizableRow(300);
+    layout(() => (room.width() < 400 ? 3 : 0), room.width);
     render(inBar(<PageHeader title="Pflanzenlampe LED" back={BACK} actions={deviceActions()} />));
     expect(stage()).toBe("3");
-    width = 500;
-    act(() => notify());
+    room.to(500);
     expect(stage()).toBe("0");
-    width = 300;
-    act(() => notify());
+    room.to(300);
     expect(stage()).toBe("3");
+  });
+
+  it("US-QS-15 the menu button stays the same focused element while the text action yields into the menu and returns", () => {
+    const room = resizableRow(500);
+    layout(() => (room.width() < 400 ? 2 : 0), room.width);
+    render(inBar(<PageHeader title="Pflanzenlampe LED" back={BACK} actions={deviceActions()} />));
+    const more = screen.getByRole("button", { name: "Mehr" });
+    more.focus();
+    for (const [width, expected] of [
+      [300, "2"],
+      [500, "0"],
+    ] as const) {
+      room.to(width);
+      expect(stage()).toBe(expected);
+      expect(screen.getByRole("button", { name: "Mehr" })).toBe(more);
+      expect(document.activeElement).toBe(more);
+    }
+  });
+
+  it("US-QS-15 an open menu stays open, with its focus, while the text action yields into it and returns", async () => {
+    const room = resizableRow(500);
+    layout(() => (room.width() < 400 ? 2 : 0), room.width);
+    render(inBar(<PageHeader title="Pflanzenlampe LED" back={BACK} actions={deviceActions()} />));
+    await userEvent.click(screen.getByRole("button", { name: "Mehr" }));
+    const remove = screen.getByRole("menuitem", { name: "Löschen" });
+    const entries = () => screen.queryAllByRole("menuitem").map((entry) => entry.textContent);
+    room.to(300);
+    expect(entries()).toEqual(["Bearbeiten", "Löschen"]);
+    expect(document.activeElement).toBe(remove);
+    room.to(500);
+    expect(entries()).toEqual(["Löschen"]);
+    expect(document.activeElement).toBe(remove);
+  });
+
+  it("US-QS-15 an action that joins the row after the menu does not mount the menu again", () => {
+    layout(() => 0);
+    const menu = <Menu key="more" label="Mehr" items={[{ label: "Löschen", onSelect: vi.fn() }]} />;
+    const page = (actions: PageActions) =>
+      inBar(<PageHeader title="Lampe" back={BACK} actions={actions} />);
+    const view = render(page([menu]));
+    const more = screen.getByRole("button", { name: "Mehr" });
+    view.rerender(page([menu, <button key="add" type="button" aria-label="Neu" />]));
+    expect(screen.getByRole("button", { name: "Mehr" })).toBe(more);
   });
 
   it("US-QS-15 from lg the header stays in the content: no stages, the row wraps as before and the text action stays", () => {
