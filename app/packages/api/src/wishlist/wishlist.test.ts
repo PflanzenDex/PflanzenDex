@@ -616,6 +616,25 @@ describe("US-WUN-03 'Wieder offen' through the API", () => {
     expect(await reopen(subA, id)).toMatchObject({ status: 200, body: { changed: false } });
   });
 
+  it("FR-WUN-06 US-WUN-03 a discarded wish whose name an open wish holds again: 409 wish.name_taken, nothing changes", async () => {
+    const id = await made(subA, `Name frei ${run}`, "discard");
+    await made(subA, `Name frei ${run}`);
+    expect(await reopen(subA, id)).toMatchObject({
+      status: 409,
+      body: { error: { code: "wish.name_taken" } },
+    });
+    expect(
+      (await call(subA, "GET", "/wishes/discarded")).body["discarded"].map(
+        (w: { id: string }) => w.id,
+      ),
+    ).toContain(id);
+  });
+
+  it("FR-WUN-06 US-WUN-01 a name that a discarded wish holds is free: a new wish is 201 (FR-WUN-06)", async () => {
+    await made(subA, `Wieder frei ${run}`, "discard");
+    expect(await wish(subA, { name: `Wieder frei ${run}` })).toMatchObject({ status: 201 });
+  });
+
   it("US-WUN-03 a wish of another account or an unknown id: 404 wish.not_found, a bad id 400 (P-04)", async () => {
     const theirs = await made(subB, `Bens verworfen ${run}`, "discard");
     expect(await reopen(subA, theirs)).toMatchObject({

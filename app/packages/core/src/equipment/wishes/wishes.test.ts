@@ -69,6 +69,35 @@ describe("US-EQU-08 record an equipment wish", () => {
   });
 });
 
+describe("FR-WUN-06 US-EQU-08 only open equipment wishes hold a name", () => {
+  it("FR-WUN-06 US-EQU-08 a name of a discarded or a bought equipment wish is free for a new open wish", async () => {
+    const d = await create({ equipmentType: "Lamp", name: "Growlight Alt" });
+    if (!d.ok) throw new Error(d.error.code);
+    await run(equipmentWishDiscard({ wishes }), { wishId: d.value.id });
+    expect(await create({ equipmentType: "Lamp", name: "growlight alt" })).toMatchObject({
+      ok: true,
+      value: { status: "wishlist" },
+    });
+    const b = await create({ equipmentType: "Pot", name: "Topf Gekauft" });
+    if (!b.ok) throw new Error(b.error.code);
+    await buy(b.value.id);
+    expect(await create({ equipmentType: "Pot", name: "Topf Gekauft" })).toMatchObject({
+      ok: true,
+      value: { status: "wishlist" },
+    });
+  });
+
+  it("FR-WUN-06 US-EQU-08 an open equipment wish still refuses the name, folded; another account is not blocked", async () => {
+    await create({ equipmentType: "Lamp", name: "Growlight Offen" });
+    expect(errorOf(await create({ equipmentType: "Pot", name: "GROWLIGHT offen" }))).toBe(
+      "wish.name_taken",
+    );
+    expect(await create({ equipmentType: "Pot", name: "Growlight Offen" }, ben)).toMatchObject({
+      ok: true,
+    });
+  });
+});
+
 describe("US-EQU-08 Bought", () => {
   it("US-EQU-08 'Bought' sets the status and returns name, product id, type and price as prefill", async () => {
     const made = await create({

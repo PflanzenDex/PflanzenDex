@@ -71,6 +71,43 @@ describe("US-EQU-08 equipment wishes in the wish table", () => {
     expect(await eq.create(anna, wish("Aloe vera"))).toBe("name_taken");
   });
 
+  it("FR-WUN-06 US-EQU-08 a new open equipment wish may reuse the name of a discarded or a bought wish, plant or equipment", async () => {
+    const d = await eq.create(anna, wish("Lampe Verworfen"));
+    if (typeof d === "string") throw new Error(d);
+    await eq.discard(anna, d.id);
+    expect(await eq.create(anna, wish("lampe verworfen"))).toMatchObject({ status: "wishlist" });
+    const b = await eq.create(anna, wish("Lampe Gekauft"));
+    if (typeof b === "string") throw new Error(b);
+    await eq.buy(anna, b.id, null);
+    expect(await eq.create(anna, wish("Lampe Gekauft"))).toMatchObject({ status: "wishlist" });
+    const p = await plants.create(anna, {
+      name: "Pumpe Plant Verworfen",
+      nameKey: "pumpe plant verworfen",
+      german: null,
+      targetZoneId: null,
+      difficulty: null,
+      reasoning: null,
+      imageUrl: null,
+      imageSource: null,
+      license: null,
+    });
+    if (typeof p === "string") throw new Error(p);
+    await plants.discard(anna, p.id);
+    expect(await eq.create(anna, wish("Pumpe Plant Verworfen"))).toMatchObject({
+      status: "wishlist",
+    });
+  });
+
+  it("FR-WUN-06 US-EQU-08 an open equipment wish still blocks the name, also folded, and another account is not blocked", async () => {
+    expect(await eq.create(anna, wish("Timer Offen"))).toMatchObject({ status: "wishlist" });
+    expect(await eq.create(anna, wish("TIMER offen"))).toBe("name_taken");
+    const foreign = await eq.create(ben, wish("Timer Offen"));
+    expect(foreign).toMatchObject({ name: "Timer Offen" });
+    // Remove the foreign row again: the P-04 test below expects ben's list to stay empty.
+    const foreignId = typeof foreign === "string" ? "" : foreign.id;
+    await admin.query("delete from wish where id = $1", [foreignId]);
+  });
+
   it("US-EQU-08 Bought changes an open wish once, a second call changes nothing", async () => {
     const made = await eq.create(anna, wish("Pumpe Z", { equipmentType: "Pump" }));
     const id = typeof made === "string" ? "" : made.id;
