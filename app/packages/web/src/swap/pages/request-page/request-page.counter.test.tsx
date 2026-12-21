@@ -10,7 +10,7 @@ import { RequestPage } from "./request-page";
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 const token = async () => "tok";
-const CLOSED = "Diese Anfrage ist nicht mehr offen. Lade die Liste neu; es wurde nichts geändert.";
+const CLOSED = "Diese Anfrage ist nicht mehr offen. Lade die Seite neu; es wurde nichts geändert.";
 
 /** One side of a swap as the server sends it: by default the requester's own row of an open swap request. */
 const side = (extra: Record<string, unknown> = {}) => ({

@@ -92,7 +92,7 @@ export const ERROR_TEXTS = {
     "Für diese Pflanze gibt es schon ein offenes Angebot. Ziehe es zurück, bevor du ein neues erstellst.",
   "offer.treatment_open":
     "Für diese Pflanze läuft noch eine Behandlung. Bestätige ausdrücklich, dass du sie trotzdem anbieten willst.",
-  "offer.not_found": "Dieses Angebot gibt es nicht. Lade die Liste neu.",
+  "offer.not_found": "Dieses Angebot gibt es nicht. Sieh in der Tauschbörse nach, was offen ist.",
   "offer.not_active":
     "Dieses Angebot ist schon übergeben und kann nicht mehr zurückgezogen werden. Es wurde nichts geändert.",
   "discover.not_suggested":
