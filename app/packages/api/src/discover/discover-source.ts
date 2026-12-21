@@ -2,7 +2,7 @@ import { execute, suggestions, type DiscoverSource, type ZoneStockSource } from 
 import { IdempotencyPostgres } from "@pflanzendex/db";
 import type { Pool } from "pg";
 import { zoneStockFor } from "../zone-stock";
-import { discoverDependencies } from "./discover-routes";
+import { discoverDependencies } from "./discover-deps";
 
 /** The suggestions and the decision of Discover for the AI interface (US-ENT-08): the same code as the view. */
 export function discoverSourceFor(

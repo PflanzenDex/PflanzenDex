@@ -1,0 +1,51 @@
+import {
+  discoverDecide,
+  discoverUndo,
+  NO_APP_RARITY,
+  type SuggestionsDependencies,
+  type ZoneStockSource,
+} from "@pflanzendex/core";
+import {
+  DecisionsPostgres,
+  SpeciesPostgres,
+  SpecimenPostgres,
+  TaxonAttributesPostgres,
+  TaxonomyPostgres,
+  WishesPostgres,
+} from "@pflanzendex/db";
+import type { Pool } from "pg";
+import { sharedFindMany, sharedReads } from "../kernel";
+
+/**
+ * The ports and the decision operations of Discover. Lives apart from the routes so that `zone-stock.ts` can read the
+ * undecided species without an import cycle (the routes import the zone stock for their default). `stock` feeds the
+ * space reasons of the suggestions only; a caller that reads candidates alone (`discoverableZones`) passes none.
+ */
+export function discoverDependencies(pool: Pool, stock?: ZoneStockSource) {
+  // The reads that the zone stock also makes share their label, so one request sends each of them once (NFR-12).
+  const specimens = sharedReads(new SpecimenPostgres(pool), "specimen", ["list"]);
+  const species = new SpeciesPostgres(pool);
+  const taxa = new TaxonomyPostgres(pool);
+  const base = {
+    ownership: { specimens, species: sharedFindMany(species, "species") },
+    tree: {
+      tree: () => taxa.tree(),
+      facts: (userId: string) => species.approvedFacts(userId),
+      // Discover never uses the rarity (US-POK-13/14: not a criterion): an empty basis.
+      appRarity: async () => NO_APP_RARITY,
+    },
+    wishes: sharedReads(new WishesPostgres(pool), "wish", ["open", "bought", "discarded"]),
+    // The researched attributes with their sources (US-ENT-09); the shared table is readable by every account.
+    // The cast only joins the `db` record and the `core` fact types, which are separate packages.
+    attributes: new TaxonAttributesPostgres(pool) as NonNullable<
+      SuggestionsDependencies["attributes"]
+    >,
+  };
+  // A union, not an explicit `stock: undefined`: `exactOptionalPropertyTypes` rejects that for the optional port.
+  const deps = stock === undefined ? base : { ...base, stock };
+  return {
+    deps,
+    decide: discoverDecide({ ...deps, clock: () => new Date() }),
+    undo: discoverUndo({ decisions: new DecisionsPostgres(pool) }),
+  };
+}

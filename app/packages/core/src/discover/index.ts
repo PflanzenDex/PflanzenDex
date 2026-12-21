@@ -4,6 +4,7 @@ export {
   DECK_SIZE,
   ZONE_FILTER_MAX,
   ZONE_FILTER_MIN,
+  candidatesFor,
   candidatesOf,
   deckOf,
   suggestions,
