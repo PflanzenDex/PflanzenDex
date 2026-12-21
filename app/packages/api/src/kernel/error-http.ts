@@ -129,6 +129,7 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   "discover.undo_changed": 409,
   "discover.not_a_decision": 409,
   "wish.name_taken": 409,
+  "wish.reopen_name_taken": 409,
   "equipment.name_taken": 409,
   "equipment.pot_not_found": 404,
   "equipment.pot_taken": 409,

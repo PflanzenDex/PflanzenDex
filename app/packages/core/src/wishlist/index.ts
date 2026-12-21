@@ -60,9 +60,6 @@ export type {
   WishStatus,
   WishStore,
   WishValues,
-  OutsideZone,
-  ZoneStock,
-  ZoneStockSource,
 } from "./types";
 export type {
   Candidate,
@@ -72,7 +69,10 @@ export type {
   UnfitWish,
   Replenishment,
   DuplicateWish,
+  OutsideZone,
   PriorityKind,
+  ZoneStock,
+  ZoneStockSource,
 } from "./candidates";
 export { wishVisibility, wishVisibleList } from "./visibility";
 export type {

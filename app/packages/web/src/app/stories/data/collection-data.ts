@@ -92,7 +92,8 @@ const candidates: CandidateList = {
   replenishment: {
     buffer: 3,
     zones: [],
-    actions: { discover: true, suggestions: false },
+    discoverZone: null,
+    actions: { discover: false, suggestions: false },
     nextAction: null,
   },
 };

@@ -130,6 +130,33 @@ describe("US-WUN-01 record a wish (FR-WUN-01, FR-WUN-04, FR-WUN-06)", () => {
     expect(await create(input(), { userId: "ben" })).toMatchObject({ ok: true });
   });
 
+  it("FR-WUN-06 US-WUN-01 a name that a discarded wish holds is free: a new open wish takes it", async () => {
+    wishes.seed("anna", { id: "w-discarded", name: "Haworthia fasciata", status: "discarded" });
+    expect(await create(input())).toMatchObject({
+      ok: true,
+      value: { name: "Haworthia fasciata", status: "wishlist" },
+    });
+  });
+
+  it("FR-WUN-06 US-WUN-01 a name that a bought wish holds is free too, also in another letter case", async () => {
+    wishes.seed("anna", { id: "w-bought", name: "Haworthia fasciata", status: "bought" });
+    expect(await create(input({ name: "HAWORTHIA FASCIATA" }))).toMatchObject({
+      ok: true,
+      value: { status: "wishlist" },
+    });
+  });
+
+  it("FR-WUN-06 US-WUN-01 two open wishes still share no name, also when one was discarded in between", async () => {
+    await create(input());
+    const first = wishes.rows.find((r) => r.name === "Haworthia fasciata");
+    if (!first) throw new Error("no row");
+    await wishes.discard("anna", first.id);
+    expect(await create(input())).toMatchObject({ ok: true });
+    expect(errorOf(await create(input({ name: "haworthia  fasciata" })))?.code).toBe(
+      "wish.name_taken",
+    );
+  });
+
   it("US-WUN-01 a zone of another account looks like an unknown zone (P-04)", async () => {
     const r = await create(input({ targetZoneId: FOREIGN_ZONE }));
     expect(errorOf(r)?.code).toBe("light_zone.not_found");

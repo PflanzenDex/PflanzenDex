@@ -30,7 +30,7 @@ import { IdempotencyPostgres, WishesPostgres, WishVisibilityPostgres } from "@pf
 import { Hono } from "hono";
 import type { Pool } from "pg";
 import { randomUUID } from "node:crypto";
-import { body, errorBody, statusFor, write, type AuthEnv } from "../kernel";
+import { body, errorBody, readOnly, sharedReads, statusFor, write, type AuthEnv } from "../kernel";
 
 /** Paths the sign-in guard (bearer token) must cover. */
 export const WISH_PATHS = ["/wishes"] as const;
@@ -75,8 +75,11 @@ export function wishRoutes(
   const setZone = wishSetZone({ wishes });
   const deps = { idempotency: new IdempotencyPostgres(pool) };
   const routes = new Hono<AuthEnv>();
-  routes.get("/wishes/candidates", async (c) =>
-    c.json(await wishCandidates({ wishes, stock: zoneStock }, c.get("account").id)),
+  // One read of the open wishes per request for the candidates and the buffer warning (US-WUN-02, NFR-12, `readOnly`).
+  const listDeps = { wishes: sharedReads(wishes, "wish", ["open"]), stock: zoneStock };
+  routes.get(
+    "/wishes/candidates",
+    readOnly(async (c) => c.json(await wishCandidates(listDeps, c.get("account").id))),
   );
   routes.post("/wishes", async (c) =>
     write(c, deps, create, {

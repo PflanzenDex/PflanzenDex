@@ -4,6 +4,8 @@ export const WUN_ERROR_TEXTS = {
   "wish.not_found": "Diesen Wunsch gibt es nicht. Lade die Wunschliste neu.",
   "wish.name_taken":
     "Einen Wunsch mit diesem Namen gibt es schon. Prüfe die Wunschliste, statt ihn doppelt anzulegen.",
+  "wish.reopen_name_taken":
+    "Ein offener Wunsch heißt schon so. Benenne ihn erst um oder verwirf ihn, dann kannst du diesen wieder öffnen.",
   "wish.image_source_unsupported":
     "Das Bild kann nur von Wikimedia Commons gespeichert werden. Trage die Adresse einer Datei von commons.wikimedia.org ein; es wurde nichts gespeichert.",
   "wish.image_not_found":

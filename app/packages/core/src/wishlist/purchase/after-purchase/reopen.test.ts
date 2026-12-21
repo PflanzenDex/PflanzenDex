@@ -116,6 +116,41 @@ describe("US-WUN-03 a bought wish without a specimen becomes open again", () => 
   });
 });
 
+// FR-WUN-06: only open wishes hold a name, so a reopen whose name an open wish holds again is refused with the
+// stable code `wish.reopen_name_taken` (its own text, not the one of a create), and nothing is written.
+const HOLDER = "00000000-0000-4000-8000-00000000d006";
+const HOLDER_FOLDED = "00000000-0000-4000-8000-00000000d007";
+describe("FR-WUN-06 US-WUN-03 reopening a name that an open wish holds (wish.reopen_name_taken)", () => {
+  it("FR-WUN-06 US-WUN-03 a discarded wish whose name an open wish holds is wish.reopen_name_taken and changes nothing", async () => {
+    wishes.seed("anna", { id: HOLDER, name: "Haworthia", status: "wishlist" });
+    const writes = wishes.writes;
+    expect(code(await reopen(DISCARDED))).toBe("wish.reopen_name_taken");
+    expect(row(DISCARDED)).toMatchObject({ status: "discarded" });
+    expect(row(HOLDER)).toMatchObject({ status: "wishlist" });
+    expect(wishes.writes).toBe(writes);
+  });
+
+  it("FR-WUN-06 US-WUN-03 a bought wish whose name an open wish holds in another letter case is wish.reopen_name_taken", async () => {
+    wishes.seed("anna", { id: HOLDER_FOLDED, name: "CEREUS", status: "wishlist" });
+    expect(code(await reopen(BOUGHT))).toBe("wish.reopen_name_taken");
+    expect(row(BOUGHT)).toMatchObject({ status: "bought" });
+  });
+
+  it("FR-WUN-06 P-04 US-WUN-03 an open wish of another account does not block the reopen", async () => {
+    wishes.seed("ben", { id: HOLDER, name: "Haworthia", status: "wishlist" });
+    expect(await reopen(DISCARDED)).toMatchObject({
+      ok: true,
+      value: { changed: true, wish: { status: "wishlist" } },
+    });
+  });
+
+  it("FR-WUN-06 US-WUN-03 the refusal carries the German text of wish.reopen_name_taken", () => {
+    expect(ERROR_TEXTS["wish.reopen_name_taken"]).toBe(
+      "Ein offener Wunsch heißt schon so. Benenne ihn erst um oder verwirf ihn, dann kannst du diesen wieder öffnen.",
+    );
+  });
+});
+
 describe("US-WUN-03 a bought wish with a specimen stays bought (wish.has_specimen)", () => {
   it("US-WUN-03 a wish linked to a specimen is refused with wish.has_specimen and nothing changes", async () => {
     const writes = wishes.writes;
