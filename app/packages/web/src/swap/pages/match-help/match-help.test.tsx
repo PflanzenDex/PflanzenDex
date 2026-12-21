@@ -38,7 +38,7 @@ describe("US-QS-32 issue 2769 item 8 the page 'So funktionieren Anfragen'", () =
     );
     expect(paragraphs).toEqual([
       "Ein Freund erfährt nur von einer Anfrage.",
-      "„Anfragen“ fragt das Angebot an, „Ablehnen“ und „Später“ bleiben bei dir gespeichert. Bei Tauschangeboten ergänzt du die Gegengabe unter Anfragen.",
+      "„Anfragen“ fragt das Angebot an, „Ablehnen“ und „Später“ bleiben bei dir gespeichert. Bei Tauschangeboten ergänzt du das Gegenangebot unter Anfragen.",
       "Mit „Später“ legst du eine Karte unter „Später ansehen“ ab; sie kommt am nächsten Tag wieder in den Stapel.",
       "Mit „Ablehnen“ sortierst du eine Karte aus; unter „Abgelehnt“ findest du sie wieder und kannst sie dir noch einmal überlegen.",
     ]);

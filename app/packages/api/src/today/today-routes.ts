@@ -56,7 +56,9 @@ export function todayDependencies(pool: Pool, opt: TodayOptions) {
     measurements: opt.measurements,
     equipment: new EquipmentPostgres(pool),
     lampMeasurements: new LampMeasurementsPostgres(pool),
-    wishes: new WishesPostgres(pool),
+    // The open wishes of the buffer warning and of the Discover candidates (`zoneStock.discoverable`) are one read per
+    // request (NFR-12): same label and method as in `discoverDependencies`, so both are answered from one scope.
+    wishes: sharedReads(new WishesPostgres(pool), "wish", ["open"]),
     stock: opt.zoneStock,
   };
 }

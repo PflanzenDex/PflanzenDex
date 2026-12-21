@@ -344,9 +344,6 @@ importers:
       markdownlint-cli2:
         specifier: 0.25.0
         version: 0.25.0(supports-color@10.2.2)
-      minimatch:
-        specifier: 11.0.9
-        version: 11.0.9
       playwright:
         specifier: 'catalog:'
         version: 1.65.1

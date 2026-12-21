@@ -194,5 +194,6 @@
   "wish.not_found",
   "wish.not_open",
   "wish.not_open_for_friends",
-  "wish.not_open_for_zone"
+  "wish.not_open_for_zone",
+  "wish.reopen_name_taken"
 ]

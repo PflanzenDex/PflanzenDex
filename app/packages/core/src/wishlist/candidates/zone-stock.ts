@@ -20,6 +20,12 @@ export interface ZoneStockSource {
    * method the default applies.
    */
   buffer?(userId: string): Promise<number>;
+  /**
+   * The zone numbers 2 to 4 (`FIRST_ADULT_ZONE` based, the order of `stock`) that have at least one catalog species the
+   * account has neither caught nor decided (US-WUN-02, US-ENT-07). Provided by the app root; without this method
+   * nothing is known to be findable, so "Discover for <zone>" is not offered (P-08).
+   */
+  discoverable?(userId: string): Promise<readonly number[]>;
 }
 
 /** A zone that is not among zones 2 to 4 (the cutting light, FR-LIC-02). */

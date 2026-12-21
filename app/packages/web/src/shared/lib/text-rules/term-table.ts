@@ -21,6 +21,7 @@ export const RETIRED_WORDS: ReadonlyArray<{ concept: string; use: string; patter
     pattern: /\b(?:Speichern|Speichert|Gespeichert)\b/,
   },
   { concept: "Light zone", use: "Zone <n> (Zone 1 · Stecklingslicht)", pattern: /\bLampe [1-9]\b/ },
+  { concept: "Counter-offer", use: "Gegenangebot", pattern: /\b(?:Gegengabe|Gegengaben)\b/ },
 ];
 
 /**

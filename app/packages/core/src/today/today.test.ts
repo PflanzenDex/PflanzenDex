@@ -50,6 +50,8 @@ interface Extra {
   readonly stock?: readonly ZoneStock[];
   /** The buffer of the account (US-WUN-02); without it the default applies. */
   readonly buffer?: number;
+  /** The zone numbers with an undecided catalog species (US-ENT-07); without it the port does not exist. */
+  readonly discoverable?: readonly number[];
   /** Devices of the account (US-EQU-04); only what the check derivation reads. */
   readonly devices?: readonly {
     readonly id: string;
@@ -61,6 +63,8 @@ interface Extra {
   }[];
 }
 const asked: string[][] = [];
+/** The accounts the `discoverable` port was asked for. */
+const askedDiscoverable: string[] = [];
 
 async function setUp(
   rows: readonly SpecimenRow[],
@@ -122,6 +126,14 @@ async function setUp(
     stock: {
       stock: async () => extra.stock ?? [],
       ...(extra.buffer === undefined ? {} : { buffer: async () => extra.buffer as number }),
+      ...(extra.discoverable === undefined
+        ? {}
+        : {
+            discoverable: async (u: string) => {
+              askedDiscoverable.push(u);
+              return extra.discoverable as readonly number[];
+            },
+          }),
     },
   };
   return (zone: unknown = "Europe/Berlin", user = "anna") => todayStatus(deps, user, zone);
@@ -295,6 +307,21 @@ describe("US-QS-04 deviations become visible in the today list", () => {
       target: "wishlist",
     });
     expect(r.value.items[0]?.nextAction).toContain("Zone 3");
+  });
+
+  it("US-WUN-02 US-ENT-07 the Today buffer warning reads the discoverable zones of the account from the same port as the wishlist", async () => {
+    askedDiscoverable.length = 0;
+    const stock = [
+      { zoneId: "z2", name: "Lampe 2", count: 3 },
+      { zoneId: "z3", name: "Lampe 3", count: 1 },
+    ];
+    const wishes = [{ targetZoneId: "z2" }, { targetZoneId: "z2" }];
+    const today = await setUp([row("e1", "Aloe")], [], { stock, wishes, discoverable: [3] });
+    const r = await today();
+    expect(askedDiscoverable).toEqual(["anna"]);
+    expect(kinds(r)).toEqual(["buffer_low:null"]);
+    if (!r.ok) throw new Error("failed");
+    expect(r.value.items[0]).toMatchObject({ id: "buffer:z3", target: "wishlist" });
   });
 
   it("US-QS-04 with enough open candidates in every zone there is no buffer warning", async () => {

@@ -182,7 +182,7 @@ describe("US-QS-32 · F-0165 no wish: the empty state alone", () => {
 });
 
 describe("US-QS-32 · F-0162 Nachschub dissolves the hints of the toolbar", () => {
-  const short = (open: number, numbers: number[], discover = false) =>
+  const short = (open: number, numbers: number[], discoverZone: number | null = null) =>
     list([candidate()], {
       replenishment: {
         buffer: 2,
@@ -193,7 +193,8 @@ describe("US-QS-32 · F-0162 Nachschub dissolves the hints of the toolbar", () =
           open,
           text: `Zone ${n} braucht Nachschub.`,
         })),
-        actions: { discover, suggestions: false },
+        discoverZone,
+        actions: { discover: discoverZone !== null, suggestions: false },
         nextAction: null,
       },
     });
@@ -226,12 +227,12 @@ describe("US-QS-32 · F-0162 Nachschub dissolves the hints of the toolbar", () =
   });
 
   it("US-QS-32 · F-0162 'Entdecken' is offered only when the catalog has a species for the zone", async () => {
-    fakeServer(short(1, [4], true));
+    fakeServer(short(1, [4], 4));
     view(page());
     const row = await screen.findByRole("region", { name: "Nachschub" });
     expect(within(row).getByRole("link", { name: /Entdecken für Zone 4/ })).toBeTruthy();
     cleanup();
-    fakeServer(short(1, [4], false));
+    fakeServer(short(1, [4], null));
     view(page());
     const without = await screen.findByRole("region", { name: "Nachschub" });
     expect(within(without).queryByRole("link", { name: /Entdecken/ })).toBeNull();

@@ -3,9 +3,9 @@ import globals from "globals";
 import { defineConfig } from "eslint/config";
 import tseslint from "typescript-eslint";
 import fs from "node:fs";
+import { matchesGlob } from "node:path";
 import sonarjs from "eslint-plugin-sonarjs";
 import security from "eslint-plugin-security";
-import { minimatch } from "minimatch";
 import { walkCode, hasMarker } from "./tools/check/code/check-boundaries.mjs";
 import uiText from "./tools/check/code/ui-text/eslint-ui-text.mjs";
 import { constantsConfigs } from "./tools/check/code/constants/constants-config.mjs";
@@ -47,7 +47,7 @@ const baseline =
       ).entries;
 const baselineOverrides = [...new Set(baseline.map((e) => e.file))].map((file) => {
   const own = baseline.filter((e) => e.file === file);
-  const area = areaOverrides.find((a) => minimatch(file, a.files[0]));
+  const area = areaOverrides.find((a) => matchesGlob(file, a.files[0]));
   const current = area?.rules ?? rulesFor(limits.default);
   const rules = {};
   for (const rule of new Set(own.map((e) => e.rule))) {

@@ -18,7 +18,12 @@ export class InMemoryEquipmentWishes implements EquipmentWishStore {
 
   async create(userId: string, v: EquipmentWishValues): Promise<EquipmentWishRow | "name_taken"> {
     this.writes += 1;
-    if (this.rows.some((r) => r.userId === userId && wishNameKey(r.name) === v.nameKey))
+    // Only open wishes hold a name (FR-WUN-06), as the partial unique indexes in the database do.
+    if (
+      this.rows.some(
+        (r) => r.userId === userId && r.status === "wishlist" && wishNameKey(r.name) === v.nameKey,
+      )
+    )
       return "name_taken";
     const row = {
       id: `00000000-0000-4000-8000-${String(this.rows.length + 1).padStart(12, "0")}`,

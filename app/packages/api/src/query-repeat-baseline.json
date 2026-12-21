@@ -42,8 +42,5 @@
   "GET /specimens/:id/measurements": [
     "select id from account where subject = $1",
     "select invitation_required() as required"
-  ],
-  "GET /wishes/candidates": [
-    "select id, name, lux_ceiling as \"luxCeiling\", ppfd, sort_order as \"sortOrder\", daylight from light_z"
   ]
 }

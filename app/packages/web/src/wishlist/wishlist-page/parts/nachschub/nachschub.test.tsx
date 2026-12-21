@@ -16,10 +16,15 @@ const zone = (zoneNumber: number, open: number) => ({
   open,
   text: `Zone ${zoneNumber} braucht Nachschub.`,
 });
-const replenishment = (zones: ReturnType<typeof zone>[], discover = true): Replenishment => ({
+/** `discoverZone` defaults to the first zone; `null` = no warned zone has an undecided species (US-ENT-07). */
+const replenishment = (
+  zones: ReturnType<typeof zone>[],
+  discoverZone: number | null = zones[0]?.zoneNumber ?? null,
+): Replenishment => ({
   buffer: 2,
   zones,
-  actions: { discover, suggestions: false },
+  discoverZone,
+  actions: { discover: discoverZone !== null, suggestions: false },
   nextAction: zones.length ? "Erfasse einen Wunsch." : null,
 });
 
@@ -85,8 +90,22 @@ describe("US-QS-32 F-0162 Q-110 the Nachschub row", () => {
   });
 
   it("US-QS-32 Q-110 'Entdecken' is offered only when the catalog offers species for the zone", () => {
-    view(replenishment([zone(4, 0)], false));
+    view(replenishment([zone(4, 0)], null));
     expect(screen.queryByRole("link", { name: /Entdecken/ })).toBeNull();
+  });
+
+  it("US-WUN-02 US-ENT-07 'Entdecken' links to the discoverZone, not to the first or the emptiest warned zone", () => {
+    view(replenishment([zone(2, 1), zone(3, 1), zone(4, 0)], 3));
+    const discover = screen.getByRole("link", { name: "Entdecken für Zone 3" });
+    expect(discover.getAttribute("href")).toBe("/discover?view=suggestions&zone=3");
+    expect(screen.queryByRole("link", { name: "Entdecken für Zone 2" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Entdecken für Zone 4" })).toBeNull();
+  });
+
+  it("US-WUN-02 US-ENT-07 no action 'Entdecken' while discoverZone is null, 'Wunsch erfassen' stays", () => {
+    view(replenishment([zone(2, 1), zone(4, 0)], null));
+    expect(screen.queryByRole("link", { name: /Entdecken/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Wunsch erfassen" })).toBeTruthy();
   });
 
   it("US-QS-32 P-09 without a shortage the row does not exist", () => {

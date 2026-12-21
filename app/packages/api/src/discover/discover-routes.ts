@@ -3,27 +3,15 @@ import {
   ZONE_FILTER_MAX,
   ZONE_FILTER_MIN,
   appError,
-  discoverDecide,
-  discoverUndo,
   isTimeZone,
-  NO_APP_RARITY,
   suggestions,
-  type SuggestionsDependencies,
   type ZoneStockSource,
 } from "@pflanzendex/core";
-import {
-  DecisionsPostgres,
-  IdempotencyPostgres,
-  SpeciesPostgres,
-  SpecimenPostgres,
-  TaxonAttributesPostgres,
-  TaxonomyPostgres,
-  WishesPostgres,
-} from "@pflanzendex/db";
+import { IdempotencyPostgres } from "@pflanzendex/db";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import type { Pool } from "pg";
 import { body, errorBody, write, type AuthEnv } from "../kernel";
-import { zoneStockFor } from "../zone-stock";
+import { discoverDependencies } from "./discover-deps";
 
 /** Paths the sign-in guard (bearer token) must cover. */
 const DISCOVER_PATHS = ["/discover"] as const;
@@ -44,37 +32,10 @@ const DISCOVER_PATHS = ["/discover"] as const;
  * answers `{ undone }`; it takes back the account's last Yes or No only (409 `discover.undo_not_last`, `undo_changed`,
  * `not_a_decision`), and a species without such a decision answers `undone: false`.
  */
-export function discoverDependencies(pool: Pool, stock: ZoneStockSource = zoneStockFor(pool)) {
-  const specimens = new SpecimenPostgres(pool);
-  const species = new SpeciesPostgres(pool);
-  const taxa = new TaxonomyPostgres(pool);
-  const deps = {
-    ownership: { specimens, species },
-    tree: {
-      tree: () => taxa.tree(),
-      facts: (userId: string) => species.approvedFacts(userId),
-      // Discover never uses the rarity (US-POK-13/14: not a criterion): an empty basis.
-      appRarity: async () => NO_APP_RARITY,
-    },
-    wishes: new WishesPostgres(pool),
-    stock,
-    // The researched attributes with their sources (US-ENT-09); the shared table is readable by every account.
-    // The cast only joins the `db` record and the `core` fact types, which are separate packages.
-    attributes: new TaxonAttributesPostgres(pool) as NonNullable<
-      SuggestionsDependencies["attributes"]
-    >,
-  };
-  return {
-    deps,
-    decide: discoverDecide({ ...deps, clock: () => new Date() }),
-    undo: discoverUndo({ decisions: new DecisionsPostgres(pool) }),
-  };
-}
-
 export function discoverRoutes(
   pool: Pool,
   auth: MiddlewareHandler,
-  stock: ZoneStockSource = zoneStockFor(pool),
+  stock: ZoneStockSource,
 ): Hono<AuthEnv> {
   const { deps, decide, undo } = discoverDependencies(pool, stock);
   const writes = { idempotency: new IdempotencyPostgres(pool) };

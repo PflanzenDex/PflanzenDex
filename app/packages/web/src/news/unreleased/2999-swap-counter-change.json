@@ -1,5 +1,5 @@
 {
-  "line": "Tauschbörse: Wer eine Anfrage gestellt hat, kann das Gegenangebot ändern, solange die Anfrage offen ist. Die andere Seite bekommt eine Benachrichtigung – einmal pro Änderung, mit Name und Art.",
+  "line": "Tauschbörse: Solange deine Anfrage offen ist, kannst du dein Gegenangebot ändern. Dein Freund bekommt zu jeder Änderung einmal eine Benachrichtigung, mit deinem Namen und der Art.",
   "area": "Freunde",
   "kind": "feature"
 }

@@ -197,6 +197,25 @@ describe("US-SOZ-10 answering a request for my offer", () => {
     expect(posts[0]?.body).toEqual({ action: "propose", proposal: "Lieber eine Aloe" });
   });
 
+  it("US-SOZ-10 a proposal to a friend without a name says 'an den Freund'", async () => {
+    const posts = server({ received: [side({ otherName: null })] });
+    show();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Anderes vorschlagen: Echte Aloe" }),
+    );
+    await userEvent.type(
+      screen.getByLabelText("Was möchtest du statt dessen?"),
+      "Lieber eine Aloe",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Vorschlag senden" }));
+    expect(
+      await screen.findByText(
+        "Dein Vorschlag an den Freund ist gesendet. Die Anfrage bleibt offen.",
+      ),
+    ).toBeTruthy();
+    expect(posts[0]?.body).toEqual({ action: "propose", proposal: "Lieber eine Aloe" });
+  });
+
   it("an accepted request can be canceled again", async () => {
     const posts = server({ received: [side({ status: "accepted" })] });
     show();

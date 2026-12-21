@@ -1,5 +1,5 @@
-import type { OutsideZone, WishRow, ZoneStock } from "../../types";
-import type { UnfitWish } from "../types";
+import type { WishRow } from "../../types";
+import type { OutsideZone, UnfitWish, ZoneStock } from "../types";
 
 /**
  * The open wishes that do not count in the space question (FR-WUN-03): no target zone, or a zone that is not among

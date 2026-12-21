@@ -52,7 +52,7 @@ function doneText(s: SwapSide, a: AnswerInput): string {
     case ANSWER_DECLINE:
       return t("swap.done.decline", { who, title });
     case SWAP_ACTION_PROPOSE:
-      return t("swap.done.propose", { who });
+      return t("swap.done.propose", { who: s.otherName ?? t("swap.friendFallbackAcc") });
     case SWAP_ACTION_CANCEL:
       return t("swap.done.cancel");
     default:
