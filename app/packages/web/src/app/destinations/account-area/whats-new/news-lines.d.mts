@@ -4,15 +4,25 @@
 export type Area = "Heute" | "Sammlung" | "Entdecken" | "Freunde" | "Konto" | "Überall";
 /** A feature is something the keeper can do now; a fix is a smaller improvement. */
 export type Kind = "feature" | "fix";
-/** A line in a JSON file (fragment or news.de.json): `highlight` is only ever `true`, and only with a feature. */
+/**
+ * A line in a JSON file (fragment or news.de.json): `highlight` is only ever `true`, and only with a feature. `title` is the
+ * short name of the change (issue 2015); a line with a title shows as a row with the title and the one sentence `line`.
+ */
 export type LineObject = {
+  title?: string;
   line: string;
   area: Area;
   kind: Kind;
   highlight?: true;
 };
-/** A valid line read from a file: `highlight` is always a boolean here. */
-export type ParsedLine = { line: string; area: Area; kind: Kind; highlight: boolean };
+/** A valid line read from a file: `highlight` is always a boolean here, `title` is there only when the file has one. */
+export type ParsedLine = {
+  title?: string;
+  line: string;
+  area: Area;
+  kind: Kind;
+  highlight: boolean;
+};
 export type NewsVersion = { version: string; date: string; lines: LineObject[] };
 export type NewsFile = { unreleased: LineObject[]; versions: NewsVersion[] };
 /** A fragment file: its name and its line object; the fields are unusable (`line` null) when the file is not valid. */

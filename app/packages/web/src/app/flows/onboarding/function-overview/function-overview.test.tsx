@@ -44,10 +44,12 @@ const keeperOff = (id: string, keeperSwitch: string) =>
 
 /** What the API sends for style `many` (everything open) or `few` (a few locked); switched-off ones are missing. */
 const allIds = UNLOCK_FUNCTIONS.map((f) => f.id as string);
+/** The name of a function as the keeper reads it (the id itself would fail the label tests below, so no fallback hides a gap). */
+const nameOf = (id: string): string =>
+  FUNCTION_NAMES[id as keyof typeof FUNCTION_NAMES] ?? `?${id}`;
 const many = allIds.map((id) => entry(id, "open"));
-const few = allIds.map((id) =>
-  entry(id, ["friends", "swapping", "ai_access"].includes(id) ? "locked" : "open"),
-);
+const LOCKED_IN_FEW = ["friends", "swapping", "ai_access"];
+const few = allIds.map((id) => entry(id, LOCKED_IN_FEW.includes(id) ? "locked" : "open"));
 
 function show(functions: unknown[], status = 200) {
   const posts: string[] = [];
@@ -230,6 +232,26 @@ describe("US-ONB-06 function overview", () => {
     expect(open.textContent).toBe("Heute öffnen");
     expect(within(dialog).queryByRole("link", { name: "Öffnen" })).toBeNull();
   });
+
+  it.each(allIds)(
+    "US-QS-32 · F-0298 the layer of %s ends with its action: a button style, labelled with the function, no underlined link",
+    async (id) => {
+      show(few);
+      const name = nameOf(id);
+      await openFunction(name);
+      const dialog = await screen.findByRole("dialog");
+      const locked = LOCKED_IN_FEW.includes(id);
+      const label = locked ? `${name} ansehen` : `${name} öffnen`;
+      const action = within(dialog).getByRole("link", { name: label });
+      expect(action.textContent).toBe(label);
+      // The last control of the layer's body is this one action (SG-COPY-02): object and verb, never a bare "Öffnen".
+      const links = within(dialog).getAllByRole("link");
+      expect(links[links.length - 1]).toBe(action);
+      // One of the three button styles (SG-BTN-01): plain, green text; the link look (underline) is not an action look.
+      expect(action.className).toContain("text-primary");
+      expect(action.className).not.toContain("underline");
+    },
+  );
 
   it("US-ONB-06 shows the same list for style many, all aktiv, and says Alles ist offen with the next step", async () => {
     show(many);
@@ -443,6 +465,23 @@ describe("US-ONB-09 keeper switches in Was die App kann", () => {
     ).toBeTruthy();
     expect(within(dialog).queryByRole("checkbox")).toBeNull();
   });
+});
+
+describe("US-QS-32 · SG-COPY-03 · P-12 the core note of a layer names its own function (F-0299)", () => {
+  it.each(allIds)(
+    "US-ONB-09 · US-QS-32 the core note of the layer of %s names that function and no other, in one sentence",
+    async (id) => {
+      showWrites(many);
+      const name = nameOf(id);
+      await openFunction(name);
+      const dialog = await screen.findByRole("dialog");
+      const note = within(dialog).getByText(/gehört zum Kern der App/);
+      expect(note.textContent).toBe(`${name} gehört zum Kern der App und bleibt immer an.`);
+      const rest = (note.textContent ?? "").replace(name, "");
+      const others = Object.values(FUNCTION_NAMES).filter((n) => n !== name && rest.includes(n));
+      expect(others).toEqual([]);
+    },
+  );
 });
 
 /** The lock states as the API sends them while the operator switched `social` off: "Freunde" and "Tauschbörse" are left out. */
