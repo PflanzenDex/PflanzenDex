@@ -77,6 +77,15 @@ describe("US-WUN-03 a discarded wish becomes open again (Wieder offen)", () => {
     );
     expect(r.value.hint.nextAction.length).toBeGreaterThan(0);
   });
+
+  it("US-WUN-03 the next action names the 'Wunsch verwerfen' button the keeper sees, not the removed 'Verwerfen'", async () => {
+    const r = await reopen(DISCARDED);
+    if (!r.ok) throw new Error(r.error.code);
+    expect(r.value.hint.nextAction).toBe(
+      "Öffne ihn dort und tippe auf „Gekauft“ oder „Wunsch verwerfen“, sobald du dich entschieden hast.",
+    );
+    expect(r.value.hint.nextAction).not.toContain("„Verwerfen“");
+  });
 });
 
 describe("US-WUN-03 a bought wish without a specimen becomes open again", () => {

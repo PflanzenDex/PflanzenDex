@@ -300,7 +300,18 @@ describe("FR-WUN-03 hints for wishes without a fitting zone", () => {
     });
     expect(unfit[0]?.reason).toContain("Stecklingslicht");
     expect(unfit[0]?.nextAction).toContain("Zone prüfen");
-    expect(unfit[0]?.nextAction).toContain("aus der Liste");
+    expect(unfit[0]?.nextAction).toContain("„Wunsch verwerfen“");
+  });
+
+  it("US-WUN-05 the next action names the 'Wunsch verwerfen' button the keeper sees, not the removed 'Verwerfen'", async () => {
+    withStub();
+    wishes.seed("anna", { id: "a", name: "Aloe", targetZoneId: "zone-1" });
+    wishes.seed("anna", { id: "b", name: "Bryophyllum", targetZoneId: null });
+    const { unfit } = await candidates();
+    const text =
+      "Zone prüfen: Erfasse den Wunsch mit einer Zone 2 bis 4 neu, oder öffne ihn und tippe auf „Wunsch verwerfen“. Er bleibt dann unter „Verworfen“ gespeichert.";
+    expect(unfit.map((u) => u.nextAction)).toEqual([text, text]);
+    expect(unfit.every((u) => !u.nextAction.includes("„Verwerfen“"))).toBe(true);
   });
 
   it("a wish without a zone says so and invents none (P-08)", async () => {
