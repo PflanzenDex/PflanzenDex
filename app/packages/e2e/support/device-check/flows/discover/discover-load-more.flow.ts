@@ -19,9 +19,13 @@ type Page = FlowContext["page"];
 async function scrollForMore(page: Page, before: number): Promise<number> {
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await page
-    .waitForFunction((n) => document.querySelectorAll("a[data-grid-tab]").length > n, before, {
-      timeout: 2_000,
-    })
+    .waitForFunction(
+      (n) => document.querySelectorAll('[role="grid"] [data-grid-tab]').length > n,
+      before,
+      {
+        timeout: 2_000,
+      },
+    )
     .catch(() => undefined);
   return page.locator(CELL).count();
 }
@@ -74,9 +78,13 @@ export default defineFlow({
     );
 
     await page
-      .waitForFunction((n) => document.querySelectorAll("a[data-grid-tab]").length < n, grown, {
-        timeout: LONG_MS,
-      })
+      .waitForFunction(
+        (n) => document.querySelectorAll('[role="grid"] [data-grid-tab]').length < n,
+        grown,
+        {
+          timeout: LONG_MS,
+        },
+      )
       .catch(() => undefined);
     const rows = await page.locator(CELL).count();
     check(
