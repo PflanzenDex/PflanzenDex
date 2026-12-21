@@ -795,6 +795,7 @@ describe("US-WUN-03 · SG-HEAD-05 the wishlist mode puts '+' and 'Mehr' into the
     replenishment: {
       buffer: 2,
       zones: [],
+      discoverZone: null,
       actions: { discover: false, suggestions: false },
       nextAction: null,
     },

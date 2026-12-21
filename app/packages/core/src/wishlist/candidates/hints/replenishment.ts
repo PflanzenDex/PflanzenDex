@@ -17,7 +17,8 @@ const candidates = (n: number): string =>
 
 /**
  * The zones below the buffer, each with the warning text; `nextAction` is `null` while nothing is missing. `discoverable`
- * holds the zone numbers that have an undecided catalog species (`ZoneStockSource.discoverable`, US-ENT-07).
+ * holds the zone numbers that have an undecided catalog species (`ZoneStockSource.discoverable`, US-ENT-07). Entdecken is
+ * decided per zone: `discoverZone` is the first warned zone in it, `null` when no warned zone is.
  */
 export function replenishment(
   open: readonly WishRow[],
@@ -35,12 +36,14 @@ export function replenishment(
       open: n,
       text: `${zoneLabel(z.name)} braucht Nachschub (${candidates(n)}).`,
     }));
+  const discoverZone = low.find((l) => discoverable.includes(l.zoneNumber))?.zoneNumber ?? null;
   return {
     buffer,
     zones: low,
-    // "Discover for <zone>" (US-ENT-07) only where a warned zone has an undecided catalog species; "Fetch suggestions"
-    // (US-WUN-04) does not yet exist and is not offered.
-    actions: { discover: low.some((l) => discoverable.includes(l.zoneNumber)), suggestions: false },
+    discoverZone,
+    // "Discover for <zone>" (US-ENT-07) only where a warned zone has an undecided catalog species, linked to the first
+    // one; "Fetch suggestions" (US-WUN-04) does not yet exist and is not offered.
+    actions: { discover: discoverZone !== null, suggestions: false },
     nextAction:
       low.length === 0
         ? null

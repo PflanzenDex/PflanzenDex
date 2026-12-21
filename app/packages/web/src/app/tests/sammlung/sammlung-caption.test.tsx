@@ -24,6 +24,7 @@ const emptyWishlist = {
   replenishment: {
     buffer: 2,
     zones: [],
+    discoverZone: null,
     actions: { discover: false, suggestions: false },
     nextAction: null,
   },

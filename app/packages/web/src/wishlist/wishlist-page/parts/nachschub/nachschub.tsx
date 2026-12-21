@@ -42,7 +42,8 @@ function lineOf(open: number, zones: readonly ReplenishZone[]): string {
 /**
  * The restock row above the wishes (F-0162, Q-110): what the hints about zones below the buffer said, as one short card.
  * One line per count ("Für Zone 4 ist nur 1 Wunsch da."), "Wunsch erfassen" with the emptiest zone prefilled, and "Entdecken"
- * for that zone when the catalog offers species for it. Without a shortage the row does not exist (P-09).
+ * for the first warned zone that has an undecided catalog species (`discoverZone`, US-ENT-07), which is not always the
+ * emptiest zone. Without a shortage the row does not exist (P-09).
  */
 export function Nachschub({ replenishment }: { replenishment: Replenishment }) {
   const heading = useId();
@@ -73,11 +74,13 @@ export function Nachschub({ replenishment }: { replenishment: Replenishment }) {
         >
           {t("nachschub.add")}
         </Button>
-        {replenishment.actions.discover ? (
+        {replenishment.discoverZone !== null ? (
           <Button asChild variant="plain" size="touch">
             <Link
-              to={`/discover?view=suggestions&zone=${first.zoneNumber}`}
-              aria-label={t("nachschub.discoverLabel", { zones: zonesText([first.zoneNumber]) })}
+              to={`/discover?view=suggestions&zone=${replenishment.discoverZone}`}
+              aria-label={t("nachschub.discoverLabel", {
+                zones: zonesText([replenishment.discoverZone]),
+              })}
             >
               {t("nachschub.discover")}
             </Link>
