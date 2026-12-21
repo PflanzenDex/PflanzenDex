@@ -1,0 +1,5 @@
+{
+  "line": "Die obere Leiste bleibt auf dem Handy eine Zeile hoch, auch wenn Titel und Aktionen lang sind; „Bearbeiten“ und „Geräte“ rücken dann bei Bedarf ins Menü.",
+  "area": "Überall",
+  "kind": "fix"
+}
