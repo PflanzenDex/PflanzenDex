@@ -14,7 +14,9 @@ export type {
 } from "./image";
 export { wishRemove, wishRename } from "./repair";
 export type { RepairDependencies, WishRemoveResult, WishRenameResult } from "./repair";
-export { wishZoneUsage } from "./zone-usage";
+export { wishSetZone } from "./zone";
+export type { WishSetZoneDependencies, WishSetZoneResult } from "./zone";
+export { wishZoneUsage } from "./zone";
 export {
   wishBought,
   wishBuy,
@@ -39,7 +41,7 @@ export type {
   WishLinkResult,
   WishReopenResult,
 } from "./purchase";
-export type { WishZoneUsageDependencies } from "./zone-usage";
+export type { WishZoneUsageDependencies } from "./zone";
 export type { CreateWishDependencies } from "./create";
 export {
   DISCOVER_SOURCE,

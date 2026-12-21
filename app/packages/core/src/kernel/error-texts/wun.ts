@@ -14,6 +14,8 @@ export const WUN_ERROR_TEXTS = {
     "Dieser Wunsch ist verworfen und nicht mehr offen. Nur ein offener Wunsch kann als gekauft vermerkt werden; es wurde nichts geändert.",
   "wish.not_open_for_friends":
     "Dieser Wunsch ist gekauft oder verworfen und kann nicht mehr für Freunde sichtbar gemacht werden. Es wurde nichts geändert.",
+  "wish.not_open_for_zone":
+    "Dieser Wunsch ist gekauft oder verworfen. Die Ziel-Lichtzone lässt sich nur bei einem offenen Wunsch ändern; es wurde nichts geändert.",
   "wish.already_bought":
     "Dieser Wunsch ist schon als gekauft vermerkt und lässt sich nicht mehr verwerfen. Es wurde nichts geändert.",
   "wish.has_specimen":

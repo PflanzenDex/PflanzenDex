@@ -49,7 +49,7 @@ export async function wishDiscarded(
             : `${count} Wünsche sind verworfen.`,
       nextAction:
         count === 0
-          ? "Tippe bei einem Kandidaten auf „Verwerfen“, wenn du ihn nicht mehr willst."
+          ? "Willst du einen Wunsch nicht mehr, öffne ihn und tippe auf „Wunsch verwerfen“."
           : NEXT,
     },
   };

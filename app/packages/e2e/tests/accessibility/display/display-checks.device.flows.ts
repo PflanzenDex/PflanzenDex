@@ -8,16 +8,21 @@ import { checkFlow, flowFilesOf, loadFlows } from "../../../support/device-check
 
 const SCREEN_IDS = SCREENS.map((s) => s.id);
 /**
- * The flows of the folder (issue 2937 added the five navigation flows; issue 3008 the keyboard, offline and match flows), sorted by
- * name as loadFlows returns them.
+ * The flows of the folder (issue 2937 added the five navigation flows; issue 3008 the keyboard, offline and match flows; issue 3041
+ * the flows of the device-check list), sorted by name as loadFlows returns them.
  */
 const FLOW_NAMES = [
   "archived-plant",
   "back-at-tab-start",
   "back-vs-chevron",
+  "catalog-grid-keyboard",
+  "cold-start-no-q",
   "cold-start-restore",
   "collector-card-sources",
+  "counter-offer-changed-notice",
+  "daylight-zone-no-lamp-need",
   "deck-reopens-at-last-card",
+  "discover-load-more",
   "empty-address-fallback",
   "friend-request",
   "friends-unlock-tap",
@@ -29,18 +34,24 @@ const FLOW_NAMES = [
   "keyboard-measure-sheet",
   "keyboard-profile-sheet",
   "location-delete-undo",
+  "match-card-more-back",
   "match-yes-line",
+  "measurement-row-sheet",
+  "news-dialog-highlights",
   "offline-layer",
   "offline-pages",
   "offline-sheet",
   "password-reset-view",
   "plant-archive-reason",
   "plant-create-step-two",
+  "repot-form-top-bar",
+  "request-hidden-8s-window",
   "rest-period-hint",
   "sign-in-keyboard",
   "sign-up-view",
   "swap-request-focus",
   "switched-off-functions",
+  "tablet-band-768-1023",
   "undo-show-all",
   "water-plant",
   "wish-bought-device",

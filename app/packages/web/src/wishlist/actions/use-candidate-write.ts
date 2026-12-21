@@ -5,6 +5,7 @@ import { germanNameOf } from "@/shared/species-name/species-name";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { entityKey } from "../../shared/data";
 import { buyWish, discardWish, reopenWish, storeWishImage } from "../wishlist-api";
+import { setWishZone } from "./set-wish-zone";
 import table from "../wishlist.de.json";
 import { imageStored, useWishRun, type Token, type WishToPlant } from "./use-wish-run";
 
@@ -20,7 +21,8 @@ const shortName = (c: Candidate): string => germanNameOf(c.name, c.german) ?? c.
  * discarded wish: the answer of the server says what happened and what comes next (P-09, P-10). A discard is not asked
  * about: it works at once, and its row stays in its place as "Wunsch „Name“ verworfen · Rückgängig" for the undo window
  * (`held`, SG-FEED-01, SG-FEED-03, US-QS-32); "Rückgängig" runs "Wieder offen". Each of `buy` and `discard` resolves with
- * whether the write worked, so the page of the wish can leave once it did.
+ * whether the write worked, so the page of the wish can leave once it did. `setZone` (US-WUN-01) changes the target zone of
+ * an open wish (`null` clears it) and resolves the same way; the page stays, and the reload shows the new zone and rank.
  */
 export function useCandidateWrite(
   api: string,
@@ -47,6 +49,13 @@ export function useCandidateWrite(
             t("discard.done", { name: shortName(c) }),
           );
         },
+      ),
+    /** The key carries the zone, so a repeat of the same pick keeps its key and another zone is another write (US-QS-03). */
+    setZone: (c: Candidate, zoneId: string | null) =>
+      run(
+        c,
+        (tok, o) => setWishZone(api, tok, { wishId: c.id, targetZoneId: zoneId }, o),
+        `zone:${zoneId ?? "unknown"}`,
       ),
     reopen: (w: WishToPlant) => run(w, (tok, o) => reopenWish(api, tok, w.id, o), "reopen"),
     /** The undo of a held row: the wish is open again and its row comes back (P-03: through "Wieder offen"). */

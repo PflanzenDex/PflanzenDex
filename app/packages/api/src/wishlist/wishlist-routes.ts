@@ -18,6 +18,7 @@ import {
   wishRemove,
   wishRename,
   wishReopen,
+  wishSetZone,
   wishVisibility,
   wishVisibleList,
   wishZoneUsage,
@@ -55,6 +56,10 @@ export function wishZoneUsageFor(pool: Pool): ZoneUsage {
  * The flag "visible to friends as wanted" (DM-TAU-02, US-TAU-05): `GET /wishes/visible-to-friends` lists the IDs of the open
  * wishes that carry it; `POST /wishes/:id/visibility { visible: boolean }` sets or takes it back through
  * `wish.set_visible_to_friends` (with `Idempotency-Key`; 404 `wish.not_found`, 409 `wish.not_open_for_friends`).
+ * The target zone of an open wish (US-WUN-01, US-QS-32): `POST /wishes/:id/zone { targetZoneId: string | null }` runs
+ * `wish.set_zone` (with `Idempotency-Key`) and sets the zone, or clears it with `null`; the key must be given. The zone the
+ * wish has already answers `changed: false`; a zone that is unknown or of another account is 404 `light_zone.not_found`, an
+ * unknown or foreign wish 404 `wish.not_found`, a bought or discarded wish 409 `wish.not_open_for_zone`. It is not an AI operation.
  */
 export function wishRoutes(
   pool: Pool,
@@ -67,18 +72,14 @@ export function wishRoutes(
   const removeDuplicate = wishRemove({ wishes });
   const visibility = new WishVisibilityPostgres(pool);
   const setVisible = wishVisibility({ visibility });
+  const setZone = wishSetZone({ wishes });
   const deps = { idempotency: new IdempotencyPostgres(pool) };
   const routes = new Hono<AuthEnv>();
-  // The candidates read the open wishes, and so do the Discover candidates of the buffer warning (US-WUN-02): one read
-  // per request (NFR-12, `readOnly`), so the warning does not send the same statement twice.
-  const candidateWishes = sharedReads(wishes, "wish", ["open"]);
+  // One read of the open wishes per request for the candidates and the buffer warning (US-WUN-02, NFR-12, `readOnly`).
+  const listDeps = { wishes: sharedReads(wishes, "wish", ["open"]), stock: zoneStock };
   routes.get(
     "/wishes/candidates",
-    readOnly(async (c) =>
-      c.json(
-        await wishCandidates({ wishes: candidateWishes, stock: zoneStock }, c.get("account").id),
-      ),
-    ),
+    readOnly(async (c) => c.json(await wishCandidates(listDeps, c.get("account").id))),
   );
   routes.post("/wishes", async (c) =>
     write(c, deps, create, {
@@ -104,6 +105,9 @@ export function wishRoutes(
   );
   routes.post("/wishes/:id/visibility", async (c) =>
     write(c, deps, setVisible, { input: { ...(await body(c)), wishId: c.req.param("id") } }),
+  );
+  routes.post("/wishes/:id/zone", async (c) =>
+    write(c, deps, setZone, { input: { ...(await body(c)), wishId: c.req.param("id") } }),
   );
   addOutcomeRoutes(routes, wishes, deps);
   if (image) addImageRoutes(routes, wishes, deps, image);

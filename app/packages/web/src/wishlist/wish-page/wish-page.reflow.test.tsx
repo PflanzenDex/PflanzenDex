@@ -46,6 +46,10 @@ const render = (c: Candidate) =>
         onBuy={vi.fn(async () => true)}
         onDiscard={vi.fn(async () => true)}
         onStoreImage={vi.fn()}
+        zone={{
+          zones: [{ zoneId: "z1", name: "Lampe 3", count: 1 }],
+          onPick: vi.fn(async () => true),
+        }}
         outcome={null}
         duplicate={null}
       />

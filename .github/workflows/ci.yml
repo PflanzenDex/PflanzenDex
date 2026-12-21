@@ -494,6 +494,18 @@ jobs:
           if-no-files-found: ignore
           overwrite: true
           retention-days: 14
+      # Issue 3052: shard 1 runs the offline start (US-QS-30, OFFLINE_SHELL_HERE). A failed shard 1 keeps its traces and the
+      # Playwright report, so a red offline-shell run can be inspected without a rerun.
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() && matrix.shard == 1 }}
+        with:
+          name: offline-shell-shard-${{ matrix.shard }}
+          path: |
+            app/packages/e2e/playwright-report
+            app/packages/e2e/test-results/offline-shell
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
 
   # The end of the app suite in one job (issue 1608). The coverage ratchet (`make ci-coverage`, once both test jobs passed),
   # the merge of the one-screen shards and the merge of the a11y-routes shards (US-QG-01) were three jobs, each queued on its

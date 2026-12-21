@@ -204,6 +204,14 @@ describe("US-WUN-05 'Discarded' can be set by an action", () => {
     expect(hint.text).toContain("Kein Wunsch");
     expect(hint.nextAction.length).toBeGreaterThan(0);
   });
+
+  it("US-WUN-05 the empty list names the 'Wunsch verwerfen' button the keeper sees, not the removed 'Verwerfen'", async () => {
+    const { hint } = await wishDiscarded({ wishes }, "anna");
+    expect(hint.nextAction).toBe(
+      "Willst du einen Wunsch nicht mehr, öffne ihn und tippe auf „Wunsch verwerfen“.",
+    );
+    expect(hint.nextAction).not.toContain("„Verwerfen“");
+  });
 });
 
 describe("US-WUN-05 the way to the plant", () => {
