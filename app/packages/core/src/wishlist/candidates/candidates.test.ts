@@ -309,7 +309,7 @@ describe("FR-WUN-03 hints for wishes without a fitting zone", () => {
     wishes.seed("anna", { id: "b", name: "Bryophyllum", targetZoneId: null });
     const { unfit } = await candidates();
     const text =
-      "Zone prüfen: Erfasse den Wunsch mit einer Zone 2 bis 4 neu, oder öffne ihn und tippe auf „Wunsch verwerfen“. Er bleibt dann unter „Verworfen“ gespeichert.";
+      "Zone prüfen: Öffne den Wunsch und wähle bei „Ziel-Lichtzone“ eine Zone 2 bis 4, oder tippe dort auf „Wunsch verwerfen“. Er bleibt dann unter „Verworfen“ gespeichert.";
     expect(unfit.map((u) => u.nextAction)).toEqual([text, text]);
     expect(unfit.every((u) => !u.nextAction.includes("„Verwerfen“"))).toBe(true);
   });

@@ -39,4 +39,4 @@ export function unfitWishes(
 }
 
 const NEXT =
-  "Zone prüfen: Erfasse den Wunsch mit einer Zone 2 bis 4 neu, oder öffne ihn und tippe auf „Wunsch verwerfen“. Er bleibt dann unter „Verworfen“ gespeichert.";
+  "Zone prüfen: Öffne den Wunsch und wähle bei „Ziel-Lichtzone“ eine Zone 2 bis 4, oder tippe dort auf „Wunsch verwerfen“. Er bleibt dann unter „Verworfen“ gespeichert.";
