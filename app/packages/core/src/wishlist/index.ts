@@ -14,6 +14,8 @@ export type {
 } from "./image";
 export { wishRemove, wishRename } from "./repair";
 export type { RepairDependencies, WishRemoveResult, WishRenameResult } from "./repair";
+export { wishSetZone } from "./set-zone";
+export type { WishSetZoneDependencies, WishSetZoneResult } from "./set-zone";
 export { wishZoneUsage } from "./zone-usage";
 export {
   wishBought,

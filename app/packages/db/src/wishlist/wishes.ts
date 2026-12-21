@@ -4,12 +4,14 @@ import {
   COLUMNS,
   findWish,
   insertWish,
+  moveWish,
   type WishChange,
   type WishPurchase,
   type WishRow,
   type WishValues,
 } from "./wish-row.ts";
 import { discardedWishes, discardWish, linkWish, reopenWish } from "./wish-outcome.ts";
+import { setWishZone } from "./wish-zone.ts";
 
 export type { WishChange, WishPurchase, WishRow, WishValues } from "./wish-row.ts";
 
@@ -74,16 +76,14 @@ export class WishesPostgres {
    * discarded wish is `not_open`; a wish the row rules hide (another account) is `not_found`, like an unknown one.
    */
   async buy(userId: string, wishId: string): Promise<WishPurchase | "not_found" | "not_open"> {
-    return withAccount(this.pool, userId, async (c) => {
-      const changed = await c.query<WishRow>(
+    return withAccount(this.pool, userId, (c) =>
+      moveWish<"not_open">(
+        c,
         `update wish set status = 'bought' where id = $1 and type = 'plant' and status = 'wishlist' returning ${COLUMNS}`,
         [wishId],
-      );
-      if (changed.rows[0]) return { wish: changed.rows[0], changed: true };
-      const wish = await findWish(c, wishId);
-      if (!wish) return "not_found";
-      return wish.status === "bought" ? { wish, changed: false } : "not_open";
-    });
+        (wish) => (wish.status === "bought" ? { wish, changed: false } : "not_open"),
+      ),
+    );
   }
 
   /** Sets an open wish to `discarded` (US-WUN-05); see `discardWish`. */
@@ -99,6 +99,11 @@ export class WishesPostgres {
   /** Discarded plant wishes, by name; the row rules show only the own ones. */
   discarded(userId: string): Promise<readonly WishRow[]> {
     return discardedWishes(this.pool, userId);
+  }
+
+  /** Sets the target zone of an open wish, or clears it (US-WUN-01); see `setWishZone`. */
+  setZone(userId: string, wishId: string, zoneId: string | null) {
+    return setWishZone(this.pool, userId, wishId, zoneId);
   }
 
   /** Links a bought wish to its specimen (US-WUN-05); see `linkWish`. */

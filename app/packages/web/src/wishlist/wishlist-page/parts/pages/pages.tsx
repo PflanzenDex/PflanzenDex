@@ -99,6 +99,7 @@ export function Pages({ pushed, data, access, writes, outcome, onCreateSpecimen 
         )
       }
       onStoreImage={candidate.storeImage}
+      zone={{ zones: data.list.zones, onPick: candidate.setZone }}
       outcome={outcome}
       duplicate={<DuplicateNote wishId={c.id} list={data.list} repair={repair} />}
     />

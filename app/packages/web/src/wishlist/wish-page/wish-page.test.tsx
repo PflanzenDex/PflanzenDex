@@ -10,7 +10,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Candidate } from "@pflanzendex/core";
+import type { Candidate, ZoneStock } from "@pflanzendex/core";
 import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { classesOf, filledIn, hasOwnBorder, isPlain, isTinted } from "@/shared/ui/button.roles";
@@ -43,6 +43,11 @@ const mockCandidate = (overrides: Partial<Candidate> = {}): Candidate => ({
 
 type Props = Parameters<typeof WishPage>[0];
 
+const ZONES: readonly ZoneStock[] = [
+  { zoneId: "z1", name: "Lampe 3", count: 1 },
+  { zoneId: "z2", name: "Lampe 4", count: 0 },
+];
+
 /** The page with the props of a wish that counts (rank 1 of 3); a test changes what it looks at. */
 const pageProps = (over: Partial<Props> = {}): Props => ({
   c: mockCandidate(),
@@ -54,6 +59,7 @@ const pageProps = (over: Partial<Props> = {}): Props => ({
   onBuy: vi.fn(async () => true),
   onDiscard: vi.fn(async () => true),
   onStoreImage: vi.fn(),
+  zone: { zones: ZONES, onPick: vi.fn(async () => true) },
   outcome: null,
   duplicate: null,
   ...over,
@@ -162,7 +168,10 @@ describe("US-QS-32 · F-0163 the facts of the wish are one flat group of rows", 
       HTMLElement,
       HTMLElement,
     ];
-    expect(within(zone).getByText("Lampe 3 — 1 Pflanze")).toBeTruthy();
+    expect(within(zone).getByRole("combobox", { name: "Ziel-Lichtzone" })).toHaveProperty(
+      "value",
+      "z1",
+    );
     expect(within(difficulty).getByText("Mittel")).toBeTruthy();
     expect(within(reasoning).getByText("Mehr Platz in Lampe 4")).toBeTruthy();
   });
@@ -184,7 +193,22 @@ describe("US-QS-32 · F-0163 the facts of the wish are one flat group of rows", 
     });
     expect(screen.queryByText(/^Rang /)).toBeNull();
     const zone = screen.getByText("Ziel-Lichtzone").closest("li") as HTMLElement;
-    expect(within(zone).getByText("unbekannt")).toBeTruthy();
+    const select = within(zone).getByRole("combobox", { name: "Ziel-Lichtzone" });
+    expect((select as HTMLSelectElement).selectedOptions[0]?.textContent).toBe("unbekannt");
+  });
+
+  it("US-WUN-01 · US-QS-32 a pick in the zone row goes to the page with the wish and the zone, and the page stays", async () => {
+    const { props } = render();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Ziel-Lichtzone" }), "z2");
+    expect(props.zone.onPick).toHaveBeenCalledWith(expect.objectContaining({ id: "w1" }), "z2");
+    expect(props.back.onBack).not.toHaveBeenCalled();
+  });
+
+  it("US-WUN-01 · US-QS-32 the zone row is inactive while a write of the page runs, like the two actions", () => {
+    render({ busy: true });
+    expect(
+      screen.getByRole("combobox", { name: "Ziel-Lichtzone" }).getAttribute("aria-disabled"),
+    ).toBe("true");
   });
 
   it("US-QS-32 one line says why the wish stands where it stands", () => {
