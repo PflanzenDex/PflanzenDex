@@ -20,7 +20,7 @@ const schema = shape({ wishId: idField("wishId") });
 const ERROR = {
   not_found: "wish.not_found",
   has_specimen: "wish.has_specimen",
-  name_taken: "wish.name_taken",
+  name_taken: "wish.reopen_name_taken",
 } as const;
 
 const NEXT_ACTION =
@@ -42,7 +42,7 @@ function hintFor(wish: WishRow, changed: boolean): WishReopenResult["hint"] {
  * field stays (P-10). No confirmation is asked, because "Gekauft" and "Wunsch verwerfen" undo it. Idempotent: an open
  * wish is answered with `changed: false` and not written; the same Idempotency-Key replays the first answer (US-QS-03).
  * A bought wish that is linked to a specimen is refused with `wish.has_specimen` and stays bought: the plant exists.
- * Only open wishes hold a name (FR-WUN-06): when another open wish holds it, the answer is `wish.name_taken` and nothing
+ * Only open wishes hold a name (FR-WUN-06): when another open wish holds it, the answer is `wish.reopen_name_taken` and nothing
  * changes. A wish of another account looks like an unknown one: `wish.not_found` (P-04). Not offered to the AI client.
  */
 export const wishReopen = (deps: WishReopenDependencies) =>
