@@ -1,6 +1,7 @@
 import type { WishChange, WishPurchase, WishRow, WishStatus, WishStore, WishValues } from "./types";
 import { wishNameKey } from "./repair/name-key";
 import { bare, holdsOpenName, type Stored } from "./candidates/stored-wish-test-helpers";
+import { setZoneInMemory } from "./zone/set-zone-test-helpers";
 
 export { bare };
 
@@ -9,7 +10,7 @@ export class InMemoryWishes implements WishStore {
   readonly rows: Stored[] = [];
   writes = 0;
 
-  constructor(private readonly zones: Readonly<Record<string, readonly string[]>> = {}) {}
+  constructor(readonly zones: Readonly<Record<string, readonly string[]>> = {}) {}
 
   async create(
     userId: string,
@@ -124,6 +125,9 @@ export class InMemoryWishes implements WishStore {
     row.status = "wishlist";
     return { wish: bare(row), changed: true };
   }
+
+  setZone = (userId: string, wishId: string, zoneId: string | null) =>
+    setZoneInMemory(this, userId, wishId, zoneId);
 
   readonly specimens: Record<string, readonly string[]> = {};
 

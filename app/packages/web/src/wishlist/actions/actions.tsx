@@ -17,7 +17,9 @@ const t = texts(table);
 function Done(props: { done: Outcome; onCreateSpecimen?: (w: WishToPlant) => void }) {
   const { done, onCreateSpecimen } = props;
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => ref.current?.focus(), [done]);
+  useEffect(() => {
+    if (!done.keepFocus) ref.current?.focus();
+  }, [done]);
   return (
     <div ref={ref} tabIndex={-1} role="status" className="rounded-lg border border-primary p-3">
       <p>{done.hint.text}</p>

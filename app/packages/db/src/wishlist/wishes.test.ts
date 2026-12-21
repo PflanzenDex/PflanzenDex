@@ -481,6 +481,73 @@ describe("US-WUN-03 'Wieder offen' in the database", () => {
   });
 });
 
+describe("US-WUN-01 the target zone of a wish changes in the database", () => {
+  const open = async (account: string, name: string, targetZoneId: string | null) => {
+    const w = await wishes.create(
+      account,
+      values({ name, german: `${name} deutsch`, targetZoneId }),
+    );
+    if (typeof w === "string") throw new Error(w);
+    return w;
+  };
+
+  it("US-WUN-01 an open wish gets another zone, or none, and keeps all its other fields (P-10)", async () => {
+    const other = await zone(anna, "Lampe 4");
+    const w = await open(anna, "Zonenwechsel", zoneAnna);
+    expect(await wishes.setZone(anna, w.id, other)).toEqual({
+      changed: true,
+      wish: { ...w, targetZoneId: other },
+    });
+    expect(await wishes.setZone(anna, w.id, null)).toEqual({
+      changed: true,
+      wish: { ...w, targetZoneId: null },
+    });
+    expect((await wishes.find(anna, w.id))?.targetZoneId).toBeNull();
+    expect((await wishes.open(anna)).map((x) => x.id)).toContain(w.id);
+  });
+
+  it("US-WUN-01 the zone it has already answers changed false; two equal calls at once give one change", async () => {
+    const other = await zone(anna, "Lampe 5");
+    const w = await open(anna, "Zone schon gesetzt", zoneAnna);
+    expect(await wishes.setZone(anna, w.id, zoneAnna)).toMatchObject({ changed: false });
+    const both = await Promise.all([
+      wishes.setZone(anna, w.id, other),
+      wishes.setZone(anna, w.id, other),
+    ]);
+    expect(both.map((r) => typeof r !== "string" && r.changed).sort()).toEqual([false, true]);
+  });
+
+  it("US-WUN-01 a bought or discarded wish is not_open and keeps its zone", async () => {
+    const bought = await open(anna, "Gekauft Zone", zoneAnna);
+    await wishes.buy(anna, bought.id);
+    const discarded = await open(anna, "Verworfen Zone", zoneAnna);
+    await wishes.discard(anna, discarded.id);
+    expect(await wishes.setZone(anna, bought.id, null)).toBe("not_open");
+    expect(await wishes.setZone(anna, discarded.id, null)).toBe("not_open");
+    expect((await wishes.find(anna, bought.id))?.targetZoneId).toBe(zoneAnna);
+    expect((await wishes.find(anna, discarded.id))?.targetZoneId).toBe(zoneAnna);
+  });
+
+  it("US-WUN-01 an unknown zone, or a zone of another account, is zone_unknown and the zone stays (P-04)", async () => {
+    const w = await open(anna, "Fremde Zone", zoneAnna);
+    expect(await wishes.setZone(anna, w.id, randomUUID())).toBe("zone_unknown");
+    expect(await wishes.setZone(anna, w.id, zoneBen)).toBe("zone_unknown");
+    expect((await wishes.find(anna, w.id))?.targetZoneId).toBe(zoneAnna);
+    const none = await open(anna, "Ohne Zone", null);
+    expect(await wishes.setZone(anna, none.id, zoneBen)).toBe("zone_unknown");
+    expect((await wishes.find(anna, none.id))?.targetZoneId).toBeNull();
+  });
+
+  it("US-WUN-01 a wish of another account or an unknown id is not_found and stays as it was (P-04)", async () => {
+    const theirs = await open(ben, "Bens Zonenwunsch", zoneBen);
+    expect(await wishes.setZone(anna, theirs.id, null)).toBe("not_found");
+    expect(await wishes.setZone(anna, theirs.id, zoneAnna)).toBe("not_found");
+    expect(await wishes.setZone(anna, randomUUID(), null)).toBe("not_found");
+    expect((await wishes.find(ben, theirs.id))?.targetZoneId).toBe(zoneBen);
+    await admin.query("delete from wish where id = $1", [theirs.id]);
+  });
+});
+
 // FR-WUN-06 / #303: wishes without a name key (exempt since migration 0020) are found, renamed (which sets the key)
 // or deleted, only by their own account. Such a row can only come from the migration, so the test inserts it as the
 // migration left it.

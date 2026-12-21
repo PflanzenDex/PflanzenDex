@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Candidate } from "@pflanzendex/core";
+import type { Candidate, ZoneStock } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
@@ -10,6 +10,7 @@ import { isPlainHttps } from "../schemas";
 import { LazyFriendsSwitch } from "./lazy-friends-switch/lazy-friends-switch";
 import { Picture, StoredPicture } from "./picture/picture";
 import { SourceCredit, sourceLineOf } from "./source-credit/source-credit";
+import { ZoneRow } from "./zone-row/zone-row";
 import table from "../wishlist.de.json";
 
 const t = texts(table);
@@ -20,16 +21,26 @@ const LEVELS: Record<number, string> = {
   3: t("card.level.hard"),
 };
 
-/** The facts of the wish (F-0163): a flat group of rows, each only where the value is known (P-08). */
-function Facts(props: { c: Candidate; rank: number | null; total: number }) {
+/** The zone of a wish is changed on its page: the zones 2 to 4 to pick from, and the write of a pick (US-WUN-01). */
+export interface ZoneChange {
+  readonly zones: readonly ZoneStock[];
+  /** Resolves with whether the write worked; the refusal shows above the page (P-10). */
+  readonly onPick: (c: Candidate, zoneId: string | null) => Promise<boolean>;
+}
+
+/** The facts of the wish (F-0163): a flat group of rows, each only where the value is known (P-08); the zone is the one to change. */
+function Facts(props: {
+  c: Candidate;
+  rank: number | null;
+  total: number;
+  busy: boolean;
+  zone: ZoneChange;
+}) {
   const { c, rank, total } = props;
   const level = c.difficulty ? LEVELS[c.difficulty] : undefined;
   return (
     <GroupedList>
-      <GroupedRow
-        title={t("wish.zone")}
-        meta={c.priority.kind === "zone_unknown" ? t("wish.zoneUnknown") : c.zoneText}
-      />
+      <ZoneRow c={c} zones={props.zone.zones} busy={props.busy} onPick={props.zone.onPick} />
       {rank !== null && <GroupedRow title={t("wish.rank", { rank, total })} />}
       {level && <GroupedRow title={t("wish.difficulty")} meta={level} />}
       {c.reasoning && <GroupedRow title={t("wish.reasoning")} meta={c.reasoning} />}
@@ -74,6 +85,8 @@ export function WishPage(props: {
   onBuy: (c: Candidate) => Promise<boolean>;
   onDiscard: (c: Candidate) => Promise<boolean>;
   onStoreImage: (c: Candidate) => void;
+  /** The zone row picks a new target zone (US-WUN-01). */
+  zone: ZoneChange;
   /** The outcome of the last write, above the page (P-10). */
   outcome: ReactNode;
   /** The line and the repair of a duplicate name, where the wish has one (FR-WUN-06). */
@@ -98,7 +111,7 @@ export function WishPage(props: {
         busy={props.busy}
         onStoreImage={props.onStoreImage}
       />
-      <Facts c={c} rank={props.rank} total={props.total} />
+      <Facts {...props} />
       <p className="m-0 text-sm text-muted-foreground">{c.priority.text}</p>
       {props.duplicate}
       <LazyFriendsSwitch {...props.access} wishId={c.id} title={c.title} />

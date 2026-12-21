@@ -105,6 +105,9 @@ export interface DecisionStore {
   ): Promise<WishRow | "not_found" | "not_last" | "changed">;
 }
 
+/** What `WishStore.setZone` answers: the wish, or why there is none (a bought or discarded wish, a zone of no account). */
+type SetZoneAnswer = WishChange | "not_found" | "not_open" | "zone_unknown";
+
 /** Every call applies to the account `userId` only (P-04). */
 export interface WishStore {
   /** `name_taken`: a wish of the account has that name (FR-WUN-06); `zone_unknown`: not a zone of the account. */
@@ -144,6 +147,8 @@ export interface WishStore {
     userId: string,
     wishId: string,
   ): Promise<WishChange | "not_found" | "has_specimen" | "name_taken">;
+  /** Sets the target zone of an open wish, `null` clears it, and nothing else (US-WUN-01); `changed: false` when it is set already. */
+  setZone(userId: string, wishId: string, zoneId: string | null): Promise<SetZoneAnswer>;
   /**
    * Links a bought wish to the specimen it became (US-WUN-05). Linking the same specimen again changes nothing.
    * `not_found`: no wish of the account (a foreign one looks the same, P-04); `not_bought`: only a bought wish is linked;

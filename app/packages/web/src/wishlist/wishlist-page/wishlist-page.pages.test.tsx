@@ -15,6 +15,7 @@ import {
   response,
   token,
   view,
+  withoutZone,
 } from "./wishlist-page.test-helpers";
 
 // US-QS-32 (F-0163, F-0164, F-0166, F-0167, Q-109): the page of a wish and the pages "Gekauft" and "Verworfen" are pushed
@@ -477,5 +478,118 @@ describe("FR-WUN-06 #303 · US-QS-32 repair of duplicate wish names on the page 
       }),
     );
     await vi.waitFor(() => expect(posts(fetchFn)).toHaveLength(1));
+  });
+});
+
+describe("US-WUN-01 · US-QS-32 the zone row of the wish page changes the target zone", () => {
+  const HINT = {
+    text: "„Korbmarante“ hat jetzt eine neue Ziel-Lichtzone.",
+    nextAction: "Die Wunschliste ordnet den Wunsch jetzt nach dieser Zone ein.",
+  };
+  const inZone2 = candidate({
+    zone: { id: "z2", name: "Zone 2" },
+    stock: 3,
+    zoneText: "Zone 2 · 3 Pflanzen",
+    priority: { kind: "other", text: "Hier stehen schon 3 Pflanzen." },
+  });
+  const zoneSelect = () => screen.findByRole("combobox", { name: "Ziel-Lichtzone" });
+
+  /** A server whose wish moves to `after` once the zone is posted, or whose post is refused with `refusal`. */
+  function zoneServer(after: unknown, refusal?: { status: number; code: string }) {
+    let moved = false;
+    const fetchFn = vi.fn<typeof fetch>(async (url, init) => {
+      const path = new URL(String(url)).pathname;
+      if (path === "/wishes/candidates") return response(200, list([moved ? after : candidate()]));
+      if (path === "/wishes/w1/zone" && init?.method === "POST") {
+        if (refusal)
+          return response(refusal.status, {
+            error: { code: refusal.code, text: "roh vom Server" },
+          });
+        moved = true;
+        return response(200, { changed: true, wish: { id: "w1" }, hint: HINT });
+      }
+      return fallback(url);
+    });
+    vi.stubGlobal("fetch", fetchFn);
+    return fetchFn;
+  }
+
+  it("US-WUN-01 · US-QS-32 the zone row shows the zone of the wish and offers 'unbekannt' and the zones with their stock", async () => {
+    zoneServer(inZone2);
+    view(page(), WISH);
+    const select = (await zoneSelect()) as HTMLSelectElement;
+    expect(select.value).toBe("z3");
+    expect(
+      within(select)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["unbekannt", "Zone 2 — 3 Pflanzen", "Zone 3 — 1 Pflanze"]);
+  });
+
+  it("US-WUN-01 · US-QS-32 · US-QS-03 a pick posts the zone once with a repeat-guard key, says what happened, and the page shows the new zone and rank", async () => {
+    const fetchFn = zoneServer(inZone2);
+    view(page(), WISH);
+    const select = await zoneSelect();
+    await userEvent.selectOptions(select, "z2");
+    const done = await screen.findByText(HINT.text);
+    expect((done.closest('[role="status"]') as HTMLElement).textContent).toContain(HINT.nextAction);
+    // A select changes nothing but its setting: the focus stays on it (WCAG 3.2.2, US-QS-08), the hint does not take it.
+    expect(document.activeElement).toBe(select);
+    const sent = posts(fetchFn);
+    expect(sent).toHaveLength(1);
+    expect(String(sent[0]?.[0])).toBe("http://api/wishes/w1/zone");
+    expect(JSON.parse(String(sent[0]?.[1]?.body))).toEqual({ targetZoneId: "z2" });
+    expect(new Headers(sent[0]?.[1]?.headers).get("Idempotency-Key")).toBeTruthy();
+    await vi.waitFor(() => expect(screen.getByText("Hier stehen schon 3 Pflanzen.")).toBeTruthy());
+    expect((await zoneSelect()) as HTMLSelectElement).toHaveProperty("value", "z2");
+    expect(screen.getByRole("heading", { level: 1, name: "Korbmarante" })).toBeTruthy();
+  });
+
+  it("US-WUN-01 · P-08 'unbekannt' clears the zone: the wish loses its rank and says it does not count", async () => {
+    const fetchFn = zoneServer(withoutZone("w1", "Calathea orbifolia"));
+    view(page(), WISH);
+    expect(await screen.findByText("Rang 1 von 1")).toBeTruthy();
+    await userEvent.selectOptions(await zoneSelect(), "");
+    await vi.waitFor(() => expect(screen.queryByText(/^Rang /)).toBeNull());
+    expect(JSON.parse(String(posts(fetchFn)[0]?.[1]?.body))).toEqual({ targetZoneId: null });
+    expect(screen.getByText("Ohne Zone zählt der Wunsch nicht mit.")).toBeTruthy();
+  });
+
+  it("US-WUN-01 · P-10 a refusal shows the German text of its code, never the raw text, and the select shows the stored zone again", async () => {
+    zoneServer(inZone2, { status: 409, code: "wish.not_open_for_zone" });
+    view(page(), WISH);
+    await userEvent.selectOptions(await zoneSelect(), "z2");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("gekauft oder verworfen");
+    expect(alert.textContent).not.toContain("roh vom Server");
+    await vi.waitFor(() =>
+      expect(
+        (screen.getByRole("combobox", { name: "Ziel-Lichtzone" }) as HTMLSelectElement).value,
+      ).toBe("z3"),
+    );
+    expect(screen.getByRole("heading", { level: 1, name: "Korbmarante" })).toBeTruthy();
+  });
+
+  it("US-WUN-01 · DS-50 the zone row is inactive while a write runs, so a second pick writes nothing more", async () => {
+    let release: (r: Response) => void = () => {};
+    const fetchFn = vi.fn<typeof fetch>(async (url, init) => {
+      const path = new URL(String(url)).pathname;
+      if (path === "/wishes/candidates") return response(200, list([candidate()]));
+      if (init?.method === "POST") return new Promise<Response>((resolve) => (release = resolve));
+      return fallback(url);
+    });
+    vi.stubGlobal("fetch", fetchFn);
+    view(page(), WISH);
+    const select = (await zoneSelect()) as HTMLSelectElement;
+    await userEvent.selectOptions(select, "z2");
+    await vi.waitFor(() => expect(select.getAttribute("aria-disabled")).toBe("true"));
+    await userEvent.selectOptions(select, "");
+    release(
+      new Response(JSON.stringify({ changed: true, wish: { id: "w1" }, hint: HINT }), {
+        status: 200,
+      }),
+    );
+    await screen.findByText(HINT.text);
+    expect(posts(fetchFn)).toHaveLength(1);
   });
 });

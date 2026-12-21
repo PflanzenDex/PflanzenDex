@@ -193,5 +193,6 @@
   "wish.not_duplicate",
   "wish.not_found",
   "wish.not_open",
-  "wish.not_open_for_friends"
+  "wish.not_open_for_friends",
+  "wish.not_open_for_zone"
 ]
