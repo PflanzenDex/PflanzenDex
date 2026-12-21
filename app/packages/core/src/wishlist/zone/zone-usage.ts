@@ -1,5 +1,5 @@
-import type { ZoneUsage } from "../light";
-import type { WishStore } from "./types";
+import type { ZoneUsage } from "../../light";
+import type { WishStore } from "../types";
 
 export interface WishZoneUsageDependencies {
   readonly wishes: Pick<WishStore, "usingZone">;

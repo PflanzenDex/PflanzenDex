@@ -22,6 +22,8 @@ export interface WishToPlant {
 export interface Outcome {
   readonly hint: Hint;
   readonly toPlant: WishToPlant | null;
+  /** The write changed a setting at a control (a zone, US-WUN-01): the hint shows, but the focus stays on that control. */
+  readonly keepFocus?: boolean;
 }
 
 /** What "Bild sichern" (US-WUN-04) says when the copy is stored: what happened and the next step (P-09, P-10). */
@@ -30,7 +32,8 @@ export const imageStored = (c: Candidate): Outcome => ({
   toPlant: null,
 });
 
-type Action = "buy" | "discard" | "reopen";
+/** The action names the repeat-guard key (US-QS-03): a set-state write carries its value, so another zone is another write. */
+type Action = "buy" | "discard" | "reopen" | `zone:${string}`;
 
 /**
  * One write on a wish (US-WUN-03, US-WUN-05): the answer of the server becomes the outcome shown (P-09, P-10), except for a
@@ -57,6 +60,7 @@ export function useWishRun(token: Token, onWritten: () => void, onRun: () => voi
               ? {
                   hint: r.value.hint,
                   toPlant: action === "buy" ? { id: c.id, name: c.name, title: c.title } : null,
+                  ...(action.startsWith("zone:") ? { keepFocus: true } : {}),
                 }
               : null,
           );

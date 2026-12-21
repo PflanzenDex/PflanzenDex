@@ -18,6 +18,7 @@ import {
   wishRemove,
   wishRename,
   wishReopen,
+  wishSetZone,
   wishVisibility,
   wishVisibleList,
   wishZoneUsage,
@@ -55,6 +56,10 @@ export function wishZoneUsageFor(pool: Pool): ZoneUsage {
  * The flag "visible to friends as wanted" (DM-TAU-02, US-TAU-05): `GET /wishes/visible-to-friends` lists the IDs of the open
  * wishes that carry it; `POST /wishes/:id/visibility { visible: boolean }` sets or takes it back through
  * `wish.set_visible_to_friends` (with `Idempotency-Key`; 404 `wish.not_found`, 409 `wish.not_open_for_friends`).
+ * The target zone of an open wish (US-WUN-01, US-QS-32): `POST /wishes/:id/zone { targetZoneId: string | null }` runs
+ * `wish.set_zone` (with `Idempotency-Key`) and sets the zone, or clears it with `null`; the key must be given. The zone the
+ * wish has already answers `changed: false`; a zone that is unknown or of another account is 404 `light_zone.not_found`, an
+ * unknown or foreign wish 404 `wish.not_found`, a bought or discarded wish 409 `wish.not_open_for_zone`. It is not an AI operation.
  */
 export function wishRoutes(
   pool: Pool,
@@ -67,6 +72,7 @@ export function wishRoutes(
   const removeDuplicate = wishRemove({ wishes });
   const visibility = new WishVisibilityPostgres(pool);
   const setVisible = wishVisibility({ visibility });
+  const setZone = wishSetZone({ wishes });
   const deps = { idempotency: new IdempotencyPostgres(pool) };
   const routes = new Hono<AuthEnv>();
   routes.get("/wishes/candidates", async (c) =>
@@ -96,6 +102,9 @@ export function wishRoutes(
   );
   routes.post("/wishes/:id/visibility", async (c) =>
     write(c, deps, setVisible, { input: { ...(await body(c)), wishId: c.req.param("id") } }),
+  );
+  routes.post("/wishes/:id/zone", async (c) =>
+    write(c, deps, setZone, { input: { ...(await body(c)), wishId: c.req.param("id") } }),
   );
   addOutcomeRoutes(routes, wishes, deps);
   if (image) addImageRoutes(routes, wishes, deps, image);
