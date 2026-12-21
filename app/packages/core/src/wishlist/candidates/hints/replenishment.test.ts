@@ -12,6 +12,17 @@ let wishes: InMemoryWishes;
 const replenishment = async () =>
   (await wishCandidates({ wishes, stock: new ZoneStockStub({ anna: stock(5, 1, 3) }) }, "anna"))
     .replenishment;
+/** The warning with the zone numbers that have an undecided catalog species (US-ENT-07). */
+const replenishmentWith = async (discoverable: readonly number[]) =>
+  (
+    await wishCandidates(
+      {
+        wishes,
+        stock: new ZoneStockStub({ anna: stock(5, 1, 3) }, {}, {}, { anna: discoverable }),
+      },
+      "anna",
+    )
+  ).replenishment;
 const open = (zone: string | null, n: number, prefix = zone ?? "x") => {
   for (let i = 0; i < n; i += 1)
     wishes.seed("anna", { id: `${prefix}${i}`, name: `${prefix}-${i}`, targetZoneId: zone });
@@ -69,11 +80,93 @@ describe("US-WUN-02 warning before the list is empty", () => {
     expect(r.zones.find((z) => z.zoneId === "z2")?.open).toBe(1);
   });
 
-  it("US-ENT-07 offers Discover for the zone, with its number, while Fetch suggestions does not exist yet (P-09)", async () => {
-    const r = await replenishment();
+  it("US-ENT-07 offers Discover when a warned zone has an undecided species; the zone numbers and the next action stay (P-09)", async () => {
+    const r = await replenishmentWith([3]);
     expect(r.nextAction).toContain("Wunsch erfassen");
     expect(r.actions).toEqual({ discover: true, suggestions: false });
+    expect(r.discoverZone).toBe(3);
     expect(r.zones.map((z) => z.zoneNumber)).toEqual([2, 3, 4]);
+  });
+
+  it("US-ENT-07 Discover is offered for a warned zone by its zone number, and Fetch suggestions still does not exist (P-09)", async () => {
+    open("z2", 2);
+    open("z4", 2);
+    const r = await replenishmentWith([3]);
+    expect(r.zones.map((z) => z.zoneNumber)).toEqual([3]);
+    expect(r.actions).toEqual({ discover: true, suggestions: false });
+    expect(r.discoverZone).toBe(3);
+  });
+
+  it("US-ENT-07 Discover stays off when only a zone with enough candidates has an undecided species (P-08)", async () => {
+    open("z2", 2);
+    open("z4", 2);
+    const r = await replenishmentWith([2]);
+    expect(r.zones.map((z) => z.zoneNumber)).toEqual([3]);
+    expect(r.actions).toEqual({ discover: false, suggestions: false });
+    expect(r.discoverZone).toBeNull();
+    expect(r.nextAction).toContain("Wunsch erfassen");
+  });
+
+  it("US-WUN-02 Discover stays off when the source has no discoverable port: nothing is known to be findable (P-08)", async () => {
+    const stub = new ZoneStockStub({ anna: stock(5, 1, 3) });
+    const source = { stock: (userId: string) => stub.stock(userId) };
+    const r = (await wishCandidates({ wishes, stock: source }, "anna")).replenishment;
+    expect(r.zones.map((z) => z.zoneNumber)).toEqual([2, 3, 4]);
+    expect(r.actions).toEqual({ discover: false, suggestions: false });
+    expect(r.discoverZone).toBeNull();
+    expect(r.nextAction).toContain("Wunsch erfassen");
+  });
+
+  it("US-ENT-07 Discover stays off when the account has no zone with an undecided species (empty list)", async () => {
+    const r = await replenishmentWith([]);
+    expect(r.zones).toHaveLength(3);
+    expect(r.actions).toEqual({ discover: false, suggestions: false });
+    expect(r.discoverZone).toBeNull();
+  });
+
+  it("US-ENT-07 Discover stays off when no zone is warned, even if species are undecided (P-09)", async () => {
+    open("z2", 2);
+    open("z3", 2);
+    open("z4", 2);
+    const r = await replenishmentWith([2, 3, 4]);
+    expect(r.zones).toEqual([]);
+    expect(r.actions).toEqual({ discover: false, suggestions: false });
+    expect(r.discoverZone).toBeNull();
+    expect(r.nextAction).toBeNull();
+  });
+
+  it("US-WUN-02 US-ENT-07 Entdecken is decided per zone: discoverZone is the first warned zone, in zone order, with an undecided species", async () => {
+    // Zone 2 is warned but has no undecided species; zones 3 and 4 have (the port lists them in any order).
+    const r = await replenishmentWith([4, 3]);
+    expect(r.zones.map((z) => z.zoneNumber)).toEqual([2, 3, 4]);
+    expect(r.discoverZone).toBe(3);
+    expect(r.actions.discover).toBe(true);
+  });
+
+  it("US-WUN-02 US-ENT-07 discoverZone is the lowest zone number, not the emptiest zone", async () => {
+    open("z3", 1);
+    const r = await replenishmentWith([3, 4]);
+    expect(r.zones.map((z) => [z.zoneNumber, z.open])).toEqual([
+      [2, 0],
+      [3, 1],
+      [4, 0],
+    ]);
+    expect(r.discoverZone).toBe(3);
+  });
+
+  it("US-WUN-02 US-ENT-07 discoverZone is null when only a zone that is not warned has an undecided species", async () => {
+    open("z2", 2);
+    open("z3", 2);
+    const r = await replenishmentWith([2, 3]);
+    expect(r.zones.map((z) => z.zoneNumber)).toEqual([4]);
+    expect(r.discoverZone).toBeNull();
+    expect(r.actions.discover).toBe(false);
+  });
+
+  it("US-WUN-02 US-ENT-07 Entdecken is hidden when no warned zone has an undecided species", async () => {
+    const r = await replenishmentWith([]);
+    expect(r.discoverZone).toBeNull();
+    expect(r.actions).toEqual({ discover: false, suggestions: false });
   });
 });
 

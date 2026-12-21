@@ -1,5 +1,8 @@
 // Shapes of the prioritized candidate list (US-WUN-01): derived on every request, never stored (P-01).
-import type { WishStore, ZoneStock, ZoneStockSource } from "../types";
+import type { WishStore } from "../types";
+import type { ZoneStock, ZoneStockSource } from "./zone-stock";
+
+export type { OutsideZone, ZoneStock, ZoneStockSource } from "./zone-stock";
 
 /**
  * Why a candidate stands where it stands (the "why" of the priority, P-09). `thinnest`: its zone has the fewest
@@ -74,7 +77,15 @@ export interface Replenishment {
   readonly buffer: number;
   /** Zones below the buffer, in zone order; empty = nothing to warn about. */
   readonly zones: readonly ReplenishZone[];
-  /** Which actions of the warning exist: "Discover for <zone>" (US-ENT-07), "Fetch suggestions" (US-WUN-04). */
+  /**
+   * The zone number "Discover for <zone>" links to (US-ENT-07): the first warned zone, in zone order, that has an
+   * undecided catalog species. `null` when no warned zone has one; then there is no Discover action.
+   */
+  readonly discoverZone: number | null;
+  /**
+   * Which actions of the warning exist: "Discover for <zone>" (US-ENT-07; true exactly when `discoverZone` is set),
+   * "Fetch suggestions" (US-WUN-04).
+   */
   readonly actions: { readonly discover: boolean; readonly suggestions: boolean };
   /** What to do now; `null` without a warning (P-09). */
   readonly nextAction: string | null;

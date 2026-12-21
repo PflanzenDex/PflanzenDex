@@ -181,5 +181,3 @@ export interface WishStore {
   /** Wishes of any status that point at the zone (so a zone in use is not deleted unnoticed). */
   usingZone(userId: string, zoneId: string): Promise<readonly WishRow[]>;
 }
-
-export type { OutsideZone, ZoneStock, ZoneStockSource } from "./candidates/zone-stock";
