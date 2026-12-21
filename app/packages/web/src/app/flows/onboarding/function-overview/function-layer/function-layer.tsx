@@ -172,9 +172,9 @@ export function FunctionLayer(props: {
           <p className="m-0 text-sm text-muted-foreground">{t("way", { ways: waysText(entry) })}</p>
         )}
         {!off && (
-          // The link is a button of the quiet "link" look (US-QS-32, F-0298): it names its function, and it keeps the
-          // 44 px hit area the underlined link had.
-          <Button asChild variant="link" size="sm" className="self-start">
+          // The one action of the layer is a plain button (SG-BTN-01, US-QS-32, F-0298): green text, no underline. It names its
+          // function (SG-COPY-02) and keeps the 44 px hit area; -ml-3 puts its text on the edge of the text above.
+          <Button asChild variant="plain" size="sm" className="-ml-3 self-start">
             <Link
               to={locked ? lockAddress(entry.id) : functionAddress(entry.id)}
               aria-label={locked ? t("link.lookAria", { name }) : t("link.openAria", { name })}
