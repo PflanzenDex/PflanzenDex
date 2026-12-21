@@ -10,8 +10,9 @@ import type {
   DuplicateWish,
   PriorityKind,
   WishImage,
+  ZoneStock,
 } from "./types";
-import type { WishRow, ZoneStock } from "../types";
+import type { WishRow } from "../types";
 import { zoneLabel } from "../../light";
 
 const plants = (n: number): string => `${n} ${n === 1 ? "Pflanze" : "Pflanzen"}`;
@@ -163,12 +164,13 @@ export async function wishCandidates(
   deps: CandidatesDependencies,
   userId: string,
 ): Promise<CandidateList> {
-  const [open, zones, keyless, outside, buffer] = await Promise.all([
+  const [open, zones, keyless, outside, buffer, discoverable] = await Promise.all([
     deps.wishes.open(userId),
     deps.stock.stock(userId),
     deps.wishes.keyless(userId),
     deps.stock.uncounted?.(userId) ?? [],
     deps.stock.buffer?.(userId),
+    deps.stock.discoverable?.(userId) ?? [],
   ]);
   const s = standing(zones);
   const candidates = open.map((w) => candidate(w, zones, s)).sort(byStock(zones));
@@ -179,7 +181,7 @@ export async function wishCandidates(
     hint: hintFor(candidates),
     duplicates,
     unfit: unfitWishes(open, zones, outside, titleOf),
-    replenishment: replenishment(open, zones, buffer),
+    replenishment: replenishment(open, zones, buffer, discoverable),
     duplicateHint: duplicates.length > 0 ? DUPLICATE_HINT : null,
   };
 }
