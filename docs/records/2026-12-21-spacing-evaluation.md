@@ -78,3 +78,5 @@ About 60 screens pass for spacing, among them `operator-zahlen`, `operator-frist
 ## Not seen on the way (not spacing)
 
 Half sheets that hold long lists (SG-SHEET-01/02), chevron rows in sheets (SG-SHEET-03), shadows on flow cards (SG-SHAPE-05): listed in `findings-part-1.md`; not filed here.
+
+CI note: the first push of this branch ran with every change flag set, so `layout` and `docs-gates` were skipped; this follow-up commit changes only documentation and runs them.
