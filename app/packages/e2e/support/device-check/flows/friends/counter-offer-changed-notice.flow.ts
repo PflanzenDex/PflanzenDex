@@ -8,9 +8,8 @@ import {
   LONG_MS,
   SHORT_MS,
   WINDOW_MS,
-  cardTitleOf,
+  listed,
   openRequest,
-  sendFirstCard,
   sideOf,
   todayShown,
   withdrawRequest,
@@ -18,18 +17,42 @@ import {
 } from "./steps";
 
 // US-SOZ-10 (issue 3041, q-253): the requester changes the counter-offer of an open request, and the owner sees "Gegenangebot
-// geändert am <Datum>" on the received request. The screen account is the owner (test2, Ben) of the swap offer. The requester
-// (test3, Clara) sends the card on top of her deck first: Anna's gift (give_away) has no counter-offer, and a sent card leaves the
-// deck, so Ben's swap offer comes up next. She waits out the undo window, changes the counter-offer on her request page to her
-// second plant (index 0 is "Offen lassen"), and the owner reads the notice. Both requests are taken back in the finally blocks.
+// geändert am <Datum>" on the received request. The screen account is the owner (test2, Ben) and gives the swap offer
+// "Philodendron hederaceum". The requester (test3, Clara) sends the request from the friends' offers ("Pflanze anfragen" on the
+// offer page), not from her match deck: the match deck is shared with request-hidden-8s-window, and a deck that this round empties
+// fails that cell's screen precondition (seed gap). Clara waits out the undo window, changes the counter-offer on her request page
+// to her second plant (index 0 is "Offen lassen"), and the owner reads the notice. The request is taken back in the finally block.
 
 const REQUESTER = "test3";
 const LOCK = "friends-swap";
 const PLANT_INDEX = 1;
 const COUNTER_TEXT = "DC Gegenangebot";
-// The two cards of the deck. A request that an earlier run left open (its cleanup could not run) hides its card from the deck,
-// so both are taken back before the round.
-const LEFTOVERS = ["Monstera deliciosa", "Philodendron hederaceum"];
+const OFFER_TITLE = "Philodendron hederaceum";
+const OFFERS_PATH = "/friends/exchange?part=friends";
+// The requests an earlier run may have left open: the swap offer, and the gift of the match deck (request-hidden).
+const LEFTOVERS = [OFFER_TITLE, "Monstera deliciosa"];
+
+/** The requester sends the swap request for the friend's offer `title`; true when the offer page then shows "Angefragt". */
+async function sendOffer(req: Page, base: string, title: string): Promise<boolean> {
+  await req.goto(`${base}${OFFERS_PATH}`);
+  await settle(req);
+  const offer = req
+    .locator('main a[href^="/friends/exchange/friend-offers/"]')
+    .filter({ hasText: title })
+    .first();
+  if (!(await offer.isVisible({ timeout: LONG_MS }).catch(() => false))) return false;
+  await offer.click({ timeout: SHORT_MS });
+  await req.waitForURL(/\/friends\/exchange\/friend-offers\//, { timeout: SHORT_MS });
+  await settle(req);
+  await req
+    .getByRole("button", { name: "Pflanze anfragen", exact: true })
+    .click({ timeout: SHORT_MS });
+  await req
+    .getByRole("form", { name: `Anfrage: ${title}`, exact: true })
+    .getByRole("button", { name: "Anfrage senden", exact: true })
+    .click({ timeout: SHORT_MS });
+  return shownWithin(req.getByText("Angefragt", { exact: true }).first(), LONG_MS);
+}
 
 /** The requester changes the counter-offer of the request `title` in place; true when the form closes after the send. */
 async function changeCounter(req: Page, base: string, title: string): Promise<boolean> {
@@ -58,12 +81,20 @@ async function ownerSees(owner: Page, base: string, title: string): Promise<bool
   return shownWithin(notice, LONG_MS);
 }
 
-/** The swap request on top of the deck: send, wait out the window, change the counter-offer, read the owner's notice. */
+/** The swap round: send the request, wait out the undo window, change the counter-offer, read the owner's notice, take it back. */
 async function swapRound(ctx: FlowContext, owner: Page, req: Side, title: string): Promise<void> {
   const { base, check, shot } = ctx;
   try {
-    const sentAt = await sendFirstCard(req.page);
-    await req.page.waitForTimeout(Math.max(0, WINDOW_MS - (Date.now() - sentAt)));
+    const sent = await sendOffer(req.page, base, title);
+    check(
+      boolCheck(
+        "request: the requester sends the swap request from the friends' offers",
+        sent,
+        sent ? "sent" : "not sent",
+      ),
+    );
+    if (!sent) return;
+    await req.page.waitForTimeout(WINDOW_MS);
     const changed = await changeCounter(req.page, base, title);
     check(
       boolCheck(
@@ -94,34 +125,6 @@ async function swapRound(ctx: FlowContext, owner: Page, req: Side, title: string
   }
 }
 
-/** One round: the gift on top leaves the deck, the swap offer comes up, and the swap round runs on it. */
-async function round(ctx: FlowContext, owner: Page, req: Side, gift: string): Promise<void> {
-  const { base, check } = ctx;
-  try {
-    await sendFirstCard(req.page);
-    await settle(req.page);
-    const swap = await cardTitleOf(req.page);
-    check(
-      boolCheck(
-        "deck: the next card is a swap offer (its counter-offer can change)",
-        swap !== null && swap !== gift,
-        swap ?? "none",
-      ),
-    );
-    if (swap === null || swap === gift) return;
-    await swapRound(ctx, owner, req, swap);
-  } finally {
-    const taken = await withdrawRequest(req.page, base, gift);
-    check(
-      boolCheck(
-        "cleanup: the requester takes the gift request back",
-        taken,
-        taken ? "withdrawn" : "open",
-      ),
-    );
-  }
-}
-
 export default defineFlow({
   name: "counter-offer-changed-notice",
   title:
@@ -137,12 +140,10 @@ export default defineFlow({
     }
     try {
       await oneAtATime(page, LOCK, async () => {
-        for (const title of LEFTOVERS) await withdrawRequest(req.page, base, title);
-        await req.page.goto(`${base}/friends/match`);
-        await settle(req.page);
-        const gift = await cardTitleOf(req.page);
-        check(boolCheck("deck: the first card shows its plant", gift !== null, gift ?? "none"));
-        if (gift !== null) await round(ctx, page, req, gift);
+        for (const title of LEFTOVERS) {
+          if (await listed(req.page, base, title, 0)) await withdrawRequest(req.page, base, title);
+        }
+        await swapRound(ctx, page, req, OFFER_TITLE);
       });
     } finally {
       await req.close();
