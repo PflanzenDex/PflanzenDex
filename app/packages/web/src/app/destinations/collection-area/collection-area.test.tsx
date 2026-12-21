@@ -157,11 +157,14 @@ const route: {
   pathname: string;
   search: string;
   guarded: boolean;
+  /** The search of the committed location (`search` is set by the render, which a transition may throw away, issue 2955). */
+  committedSearch: string;
 } = {
   navigate: null,
   pathname: "",
   search: "",
   guarded: false,
+  committedSearch: "",
 };
 function Address() {
   const navigate = useNavigate();
@@ -169,9 +172,10 @@ function Address() {
   route.navigate = navigate;
   route.pathname = location.pathname;
   route.search = location.search;
-  // The guard flag comes from the committed location only: a render that React throws away must not set it.
+  // The guard flag and the address come from the committed location only: a render that React throws away must not set them.
   useLayoutEffect(() => {
     route.guarded = stateFlag(location.state, GUARD);
+    route.committedSearch = location.search;
   }, [location]);
   return null;
 }
@@ -593,12 +597,15 @@ describe("US-QS-15 a save that keeps the form open leaves no guard entry ahead (
     await userEvent.click(await findCardButton("Messen: Bogenhanf"));
     await screen.findByRole("heading", { name: "Messen" });
     await typeAndSave(saves);
-    await userEvent.type(screen.getByLabelText(/^Messwert/), "7");
+    // The settle pushes the form again one commit after the save (issue 2955). Until that commit the form is on screen but the
+    // address names the plant, and input typed then does not arm the guard. So the test waits for the committed address.
+    await waitFor(() => expect(route.committedSearch).toContain("form=measure"));
+    await userEvent.type(await screen.findByLabelText(/^Messwert/), "7");
     await waitFor(() => expect(route.guarded).toBe(true));
     back();
     await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
     // The question is modal, so the form is hidden from the accessibility tree: the form is found by its title element.
-    expect(screen.getByRole("heading", { name: "Messen", hidden: true })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Messen", hidden: true })).toBeTruthy();
   }, 20_000);
 });
 
