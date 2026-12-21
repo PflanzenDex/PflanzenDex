@@ -13,7 +13,7 @@ import {
   ZonePostgres,
 } from "@pflanzendex/db";
 import type { Pool } from "pg";
-import { discoverableZones } from "./discover/discover-zones";
+import { discoverableZones } from "./discover";
 import { sharedFindMany, sharedReads } from "./kernel";
 
 /**

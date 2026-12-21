@@ -17,9 +17,9 @@ import type { Pool } from "pg";
 import { sharedFindMany, sharedReads } from "../kernel";
 
 /**
- * The ports and the decision operations of Discover. Lives apart from the routes so that `zone-stock.ts` can read the
- * undecided species without an import cycle (the routes import the zone stock for their default). `stock` feeds the
- * space reasons of the suggestions only; a caller that reads candidates alone (`discoverableZones`) passes none.
+ * The ports and the decision operations of Discover, apart from the routes: the undecided zones (`discoverableZones`)
+ * read them without the routes. `stock` feeds the space reasons of the suggestions only; a caller that reads candidates
+ * alone (`discoverableZones`) passes none.
  */
 export function discoverDependencies(pool: Pool, stock?: ZoneStockSource) {
   // The reads that the zone stock also makes share their label, so one request sends each of them once (NFR-12).

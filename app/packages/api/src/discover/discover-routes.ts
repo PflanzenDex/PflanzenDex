@@ -11,7 +11,6 @@ import { IdempotencyPostgres } from "@pflanzendex/db";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import type { Pool } from "pg";
 import { body, errorBody, write, type AuthEnv } from "../kernel";
-import { zoneStockFor } from "../zone-stock";
 import { discoverDependencies } from "./discover-deps";
 
 /** Paths the sign-in guard (bearer token) must cover. */
@@ -36,7 +35,7 @@ const DISCOVER_PATHS = ["/discover"] as const;
 export function discoverRoutes(
   pool: Pool,
   auth: MiddlewareHandler,
-  stock: ZoneStockSource = zoneStockFor(pool),
+  stock: ZoneStockSource,
 ): Hono<AuthEnv> {
   const { deps, decide, undo } = discoverDependencies(pool, stock);
   const writes = { idempotency: new IdempotencyPostgres(pool) };

@@ -1,14 +1,13 @@
 import { execute, suggestions, type DiscoverSource, type ZoneStockSource } from "@pflanzendex/core";
 import { IdempotencyPostgres } from "@pflanzendex/db";
 import type { Pool } from "pg";
-import { zoneStockFor } from "../zone-stock";
 import { discoverDependencies } from "./discover-deps";
 
-/** The suggestions and the decision of Discover for the AI interface (US-ENT-08): the same code as the view. */
-export function discoverSourceFor(
-  pool: Pool,
-  stock: ZoneStockSource = zoneStockFor(pool),
-): DiscoverSource {
+/**
+ * The suggestions and the decision of Discover for the AI interface (US-ENT-08): the same code as the view. The stock is
+ * passed in by the app root: the discover module does not import the zone stock (AB-7, no cycle with it).
+ */
+export function discoverSourceFor(pool: Pool, stock: ZoneStockSource): DiscoverSource {
   const { deps, decide } = discoverDependencies(pool, stock);
   const writes = { idempotency: new IdempotencyPostgres(pool) };
   return {
