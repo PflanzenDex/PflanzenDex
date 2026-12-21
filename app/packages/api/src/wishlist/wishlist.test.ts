@@ -617,12 +617,12 @@ describe("US-WUN-03 'Wieder offen' through the API", () => {
     expect(await reopen(subA, id)).toMatchObject({ status: 200, body: { changed: false } });
   });
 
-  it("FR-WUN-06 US-WUN-03 a discarded wish whose name an open wish holds again: 409 wish.name_taken, nothing changes", async () => {
+  it("FR-WUN-06 US-WUN-03 a discarded wish whose name an open wish holds again: 409 wish.reopen_name_taken, nothing changes", async () => {
     const id = await made(subA, `Name frei ${run}`, "discard");
     await made(subA, `Name frei ${run}`);
     expect(await reopen(subA, id)).toMatchObject({
       status: 409,
-      body: { error: { code: "wish.name_taken" } },
+      body: { error: { code: "wish.reopen_name_taken" } },
     });
     expect(
       (await call(subA, "GET", "/wishes/discarded")).body["discarded"].map(
