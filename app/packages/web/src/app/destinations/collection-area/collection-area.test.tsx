@@ -157,14 +157,11 @@ const route: {
   pathname: string;
   search: string;
   guarded: boolean;
-  /** The search of the committed location (`search` is set by the render, which a transition may throw away, issue 2955). */
-  committedSearch: string;
 } = {
   navigate: null,
   pathname: "",
   search: "",
   guarded: false,
-  committedSearch: "",
 };
 function Address() {
   const navigate = useNavigate();
@@ -172,10 +169,9 @@ function Address() {
   route.navigate = navigate;
   route.pathname = location.pathname;
   route.search = location.search;
-  // The guard flag and the address come from the committed location only: a render that React throws away must not set them.
+  // The guard flag comes from the committed location only: a render that React throws away must not set it.
   useLayoutEffect(() => {
     route.guarded = stateFlag(location.state, GUARD);
-    route.committedSearch = location.search;
   }, [location]);
   return null;
 }
@@ -597,15 +593,58 @@ describe("US-QS-15 a save that keeps the form open leaves no guard entry ahead (
     await userEvent.click(await findCardButton("Messen: Bogenhanf"));
     await screen.findByRole("heading", { name: "Messen" });
     await typeAndSave(saves);
-    // The settle pushes the form again one commit after the save (issue 2955). Until that commit the form is on screen but the
-    // address names the plant, and input typed then does not arm the guard. So the test waits for the committed address.
-    await waitFor(() => expect(route.committedSearch).toContain("form=measure"));
+    // No wait for the settle's push of the form: the guard arms from the form's own changed state in any window (issue 3064).
     await userEvent.type(await screen.findByLabelText(/^Messwert/), "7");
     await waitFor(() => expect(route.guarded).toBe(true));
     back();
     await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
     // The question is modal, so the form is hidden from the accessibility tree: the form is found by its title element.
     expect(await screen.findByRole("heading", { name: "Messen", hidden: true })).toBeTruthy();
+  }, 20_000);
+
+  it("US-QS-15 SG-FORM-06 input typed while the saved form waits for its entry arms the guard once it commits: Back asks (issue 3064)", async () => {
+    const saves: string[] = [];
+    stubCollection(saves);
+    renderHeldAt("/collection?view=plants&form=measure&plant=e1");
+    await screen.findByRole("heading", { name: "Messen" }, { timeout: 5_000 });
+    await userEvent.type(await screen.findByLabelText(/^Messwert/), "44");
+    await waitFor(() => expect(route.guarded).toBe(true));
+    // The push of the form after the settle stays pending: the form is on screen while the address names the list below it.
+    hold.on = true;
+    await userEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
+    await waitFor(() => expect(saves).toHaveLength(1), { timeout: 5_000 });
+    await waitFor(() => expect(hold.queued).not.toBeNull());
+    expect(route.search).not.toContain("form=measure");
+    const value = await screen.findByLabelText(/^Messwert/);
+    await userEvent.type(value, "7");
+    expect((value as HTMLInputElement).value).toBe("7");
+    await releaseHold();
+    // The entry of the form commits, and the guard arms from the typed value on its own.
+    await waitFor(() => expect(route.guarded).toBe(true));
+    expect(route.search).toContain("form=measure");
+    back();
+    await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
+    expect(screen.getByRole("heading", { name: "Messen", hidden: true })).toBeTruthy();
+    expect((screen.getByLabelText(/^Messwert/) as HTMLInputElement).value).toBe("7");
+  }, 20_000);
+
+  it("US-QS-15 SG-FORM-06 a value typed and then set back to its start value leaves with Back and asks nothing (issue 3064)", async () => {
+    stubCollection();
+    renderAt("/collection?view=plants");
+    await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
+    await userEvent.click(await findCardButton("Messen: Bogenhanf"));
+    const value = await screen.findByLabelText(/^Messwert/);
+    await userEvent.type(value, "44");
+    await waitFor(() => expect(route.guarded).toBe(true));
+    // The field equals its start value again: nothing is unsaved, so Back leaves the form in one step.
+    await userEvent.clear(value);
+    back();
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Messen" })).toBeNull(), {
+      timeout: 5_000,
+    });
+    expect(screen.queryByRole("dialog", { name: "Eingabe verwerfen?" })).toBeNull();
+    expect(route.search).not.toContain("form=measure");
+    expect(route.guarded).toBe(false);
   }, 20_000);
 });
 

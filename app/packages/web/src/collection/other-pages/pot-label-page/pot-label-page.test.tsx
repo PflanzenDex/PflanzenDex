@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ERROR_TEXTS, type Specimen } from "@pflanzendex/core";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FeaturesProvider } from "@/shared/data";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
@@ -87,6 +87,36 @@ const show = (id = "e1", on = true) =>
     </AnnouncerProvider>,
   );
 
+/** The step system Back takes (the back button of the phone): a button of the page would sit behind the open sheet. */
+const system = { back: () => {} };
+
+/** The address the router shows. */
+function Where() {
+  const at = useLocation();
+  const navigate = useNavigate();
+  system.back = () => void navigate(-1);
+  return <p data-testid="where">{`${at.pathname}${at.search}`}</p>;
+}
+
+/** The label opened at the last of `entries`, with the plants below it as the list shows them. */
+const showWithHistory = (entries: string[]) =>
+  render(
+    <AnnouncerProvider>
+      <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
+        <FeaturesProvider features={{ pot_labels: true }}>
+          <Where />
+          <Routes>
+            <Route path="/label/:id" element={<PotLabelPage api={API} token={TOKEN} />} />
+            <Route path="/collection" element={<p>Pflanzenliste</p>} />
+          </Routes>
+        </FeaturesProvider>
+      </MemoryRouter>
+    </AnnouncerProvider>,
+  );
+const where = () => screen.getByTestId("where").textContent;
+const systemBack = () => act(() => system.back());
+const MEASURE_ADDRESS = "/label/e1?form=measure&plant=e1";
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -147,6 +177,87 @@ describe("US-BES-17 a scanned pot label opens the plant with quick actions", () 
     // The form waits for the measurement view (its skeleton shows until then).
     expect(await screen.findByLabelText(/Messwert/)).toBeTruthy();
     expect(await screen.findByRole("button", { name: "Messung sichern" })).toBeTruthy();
+  });
+
+  it("US-BES-17 SG-NAV-05 Messen has its own history entry above the label, and system Back returns to the label and drops the form (issue 1979)", async () => {
+    server({
+      "GET /specimens/e1": () => json(200, specimen()),
+      "GET /specimens/e1/measurements": () => json(200, measurementView),
+    });
+    showWithHistory(["/label/e1"]);
+    await userEvent.click(await screen.findByRole("button", { name: "Messen" }));
+    expect(await screen.findByLabelText(/^Messwert/)).toBeTruthy();
+    expect(where()).toBe(MEASURE_ADDRESS);
+    await systemBack();
+    expect(await screen.findByRole("button", { name: "Messen" })).toBeTruthy();
+    expect(where()).toBe("/label/e1");
+    expect(screen.queryByLabelText(/^Messwert/)).toBeNull();
+  });
+
+  it("US-BES-17 SG-NAV-05 Abbrechen and Escape return to the label like Back, without a question when nothing is typed (issue 1979)", async () => {
+    server({
+      "GET /specimens/e1": () => json(200, specimen()),
+      "GET /specimens/e1/measurements": () => json(200, measurementView),
+    });
+    showWithHistory(["/label/e1"]);
+    await userEvent.click(await screen.findByRole("button", { name: "Messen" }));
+    await screen.findByLabelText(/^Messwert/);
+    await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+    expect(await screen.findByRole("button", { name: "Messen" })).toBeTruthy();
+    expect(where()).toBe("/label/e1");
+    await userEvent.click(screen.getByRole("button", { name: "Messen" }));
+    await screen.findByLabelText(/^Messwert/);
+    await userEvent.keyboard("{Escape}");
+    expect(await screen.findByRole("button", { name: "Messen" })).toBeTruthy();
+    expect(where()).toBe("/label/e1");
+    expect(screen.queryByRole("dialog", { name: "Eingabe verwerfen?" })).toBeNull();
+  });
+
+  it("US-BES-17 SG-FORM-06 a typed value asks before Back leaves the form, and Weiter bearbeiten keeps it (issue 1979)", async () => {
+    server({
+      "GET /specimens/e1": () => json(200, specimen()),
+      "GET /specimens/e1/measurements": () => json(200, measurementView),
+    });
+    showWithHistory(["/label/e1"]);
+    await userEvent.click(await screen.findByRole("button", { name: "Messen" }));
+    // No wait between the input and Back: the form's own changed state arms the guard (issue 3064).
+    await userEvent.type(await screen.findByLabelText(/^Messwert/), "44");
+    await systemBack();
+    const dialog = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
+    expect(where()).toBe(MEASURE_ADDRESS);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Weiter bearbeiten" }));
+    expect((screen.getByLabelText(/^Messwert/) as HTMLInputElement).value).toBe("44");
+    expect(screen.queryByRole("dialog", { name: "Eingabe verwerfen?" })).toBeNull();
+    // Typed input and Back flush slowly in jsdom (about 5 s, as in the collection-area tests): a longer timeout, like theirs.
+  }, 20_000);
+
+  it("US-BES-17 SG-FORM-06 Abbrechen with a typed value asks the same question, and Eingabe verwerfen returns to the label (issue 1979)", async () => {
+    server({
+      "GET /specimens/e1": () => json(200, specimen()),
+      "GET /specimens/e1/measurements": () => json(200, measurementView),
+    });
+    showWithHistory(["/label/e1"]);
+    await userEvent.click(await screen.findByRole("button", { name: "Messen" }));
+    await userEvent.type(await screen.findByLabelText(/^Messwert/), "44");
+    await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+    const dialog = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Eingabe verwerfen" }));
+    expect(await screen.findByRole("button", { name: "Messen" })).toBeTruthy();
+    await waitFor(() => expect(where()).toBe("/label/e1"));
+  });
+
+  it("US-BES-17 SG-NAV-05 a reload at the form address shows the form; Back returns to the label, one more to the plants (issue 1979)", async () => {
+    server({
+      "GET /specimens/e1": () => json(200, specimen()),
+      "GET /specimens/e1/measurements": () => json(200, measurementView),
+    });
+    showWithHistory([MEASURE_ADDRESS]);
+    expect(await screen.findByLabelText(/^Messwert/)).toBeTruthy();
+    await systemBack();
+    expect(await screen.findByRole("button", { name: "Messen" })).toBeTruthy();
+    expect(where()).toBe("/label/e1");
+    await systemBack();
+    expect(await screen.findByText("Pflanzenliste")).toBeTruthy();
   });
 
   it("US-BES-17 a foreign and an unknown label look exactly the same: the same not-found view, without the plant", async () => {

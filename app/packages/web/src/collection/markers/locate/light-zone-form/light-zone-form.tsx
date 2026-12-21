@@ -16,6 +16,7 @@ import { Select } from "@/shared/ui/select";
 import type { ApiError } from "../../../../shared/data";
 import { loadCard } from "../../../specimens/cards/cards-api";
 import { PlantTask, ErrorNotice } from "../../../specimens/cards/parts/parts";
+import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { FormBar } from "@/shared/ui/form-bar";
 import { useZones } from "../../../specimens/create/use-create";
 import { SIGN_IN, type Token } from "../../../specimens/hooks/use-collection";
@@ -133,6 +134,7 @@ export function LightZoneForm(props: {
   const { open: card, send, setOpen, zones } = props.state;
   const [error, setError] = useState<ApiError | null>(null);
   const form = useFieldForm<ZoneFields>({ values: { lightZoneId: ownZoneId(card, zones.items) } });
+  useUnsavedInput(form.formState.isDirty);
   const submit = form.handleSubmit(async ({ lightZoneId }) =>
     setError(await send(lightZoneId === "" ? null : lightZoneId)),
   );

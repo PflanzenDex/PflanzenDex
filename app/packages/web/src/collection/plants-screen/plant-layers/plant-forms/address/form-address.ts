@@ -37,7 +37,7 @@ export type FormKind = (typeof FORM_KINDS)[number];
 
 /** History state of the entry the app pushed for a form: Back from it returns to the entry below it, the plant's page (US-QS-32). */
 export const FROM_APP = "formFromApp";
-/** History state of the entry above a form whose typed input is unsaved: Back from the form then asks first. */
+/** History state of the entry above a form that differs from its start value: Back from the form then asks first. */
 export const GUARD = "formGuard";
 
 /** The form the address names, if the plant is named too. */
@@ -88,6 +88,13 @@ export const onPlantPage = (pathname: string): boolean =>
   pathname.startsWith(`${COLLECTION_PLANT_BASE}/`);
 
 /**
+ * Whether the address is the page a scanned pot label opens (`/label/<id>`, US-BES-17, issue 1979): the other page a form of
+ * a plant sits above. The form stays at the address of the label, with `?form=measure&plant=<id>`, so its entry below is the
+ * label itself.
+ */
+const onLabelPage = (pathname: string): boolean => pathname.startsWith("/label/");
+
+/**
  * The search of the plant's page, the entry below a form (US-QS-32, SG-NAV-05, owner answer Q-46): the form's own address
  * without the form and its plant. The tab the form was opened from stays in the address, so the page opens on it.
  */
@@ -116,12 +123,13 @@ export function archiveSearch(search: string): string {
 
 /**
  * The entry below a form that the history does not name yet (a reload): the Archiv layer when the address says the form came
- * from there, else the page of the plant (the form is opened on it, or its address names the plant), else the list.
+ * from there, else the page of the plant or its label (the form is opened on it, or its address names the plant), else the list.
  */
 export function fallbackBelow(location: { pathname: string; search: string }, plantId?: string) {
   const { pathname, search } = location;
   if (originIsArchive(search)) return { pathname, search: archiveSearch(search) };
-  if (onPlantPage(pathname)) return { pathname, search: pageSearch(search) };
+  if (onPlantPage(pathname) || onLabelPage(pathname))
+    return { pathname, search: pageSearch(search) };
   if (plantId) return { pathname: plantAddress(plantId), search: pageSearch(search) };
   return { pathname, search: listSearch(search) };
 }
@@ -154,8 +162,11 @@ export type FormAddress = {
   leave: (notice?: string, toList?: boolean) => void;
   /** Leaves on purpose (a cancel or back control): asks first when typed input is unsaved, then closes to the plant's layer. */
   requestLeave: () => void;
-  /** Notes input in the open form (typed text, a picked file); the first one arms the guard against Back. */
-  typed: () => void;
+  /**
+   * The form reports whether it differs from its start value (typed text, a picked file, a changed choice). A changed form arms
+   * the guard against Back as soon as the address names it, whenever it was changed (issue 3064, SG-FORM-06).
+   */
+  changed: (dirty: boolean) => void;
   /** Input has been saved and the form stays open: nothing is unsaved any more. */
   settle: () => void;
   /** The question "Eingabe verwerfen?" is open. */
