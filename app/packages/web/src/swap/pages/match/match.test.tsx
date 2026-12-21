@@ -1018,7 +1018,9 @@ describe("US-TAU-02 · US-TAU-03 · US-TAU-05 the result line of a Yes: 'Angefra
     await askFirst();
     await press("Rückgängig");
     expect(
-      await screen.findByText("Diese Anfrage gibt es nicht. Lade die Liste neu."),
+      await screen.findByText(
+        "Diese Anfrage gibt es nicht. Sieh in der Tauschbörse unter „Anfragen“ nach.",
+      ),
     ).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Echte Aloe 2" })).toBeTruthy();
     expect(undoButton()).toBeNull();
