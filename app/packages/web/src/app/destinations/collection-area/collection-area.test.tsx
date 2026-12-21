@@ -593,12 +593,13 @@ describe("US-QS-15 a save that keeps the form open leaves no guard entry ahead (
     await userEvent.click(await findCardButton("Messen: Bogenhanf"));
     await screen.findByRole("heading", { name: "Messen" });
     await typeAndSave(saves);
-    await userEvent.type(screen.getByLabelText(/^Messwert/), "7");
+    // The input is waited for: the settle re-pushes the form, and the route's address can be ahead of the DOM (issue 2955).
+    await userEvent.type(await screen.findByLabelText(/^Messwert/), "7");
     await waitFor(() => expect(route.guarded).toBe(true));
     back();
     await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
     // The question is modal, so the form is hidden from the accessibility tree: the form is found by its title element.
-    expect(screen.getByRole("heading", { name: "Messen", hidden: true })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Messen", hidden: true })).toBeTruthy();
   }, 20_000);
 });
 
