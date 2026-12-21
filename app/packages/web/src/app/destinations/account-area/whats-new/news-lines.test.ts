@@ -335,3 +335,85 @@ describe("US-DEV-06 a release moves the lines and shows each line once", () => {
     ).toThrow(/no unreleased line/);
   });
 });
+
+describe("US-DEV-06 · US-QS-32 the optional title of a line (issue 2015)", () => {
+  const entry = (content: object) => fragmentEntry(JSON.stringify(content));
+  const withTitle = (title: unknown) => ({
+    title,
+    line: "Eine Zeile.",
+    area: "Heute",
+    kind: "feature",
+  });
+
+  it("US-DEV-06 a line may hold a title, the short name of the change, and it is trimmed", () => {
+    expect(entry(withTitle(" Offline-Hinweis "))).toEqual({
+      title: "Offline-Hinweis",
+      line: "Eine Zeile.",
+      area: "Heute",
+      kind: "feature",
+      highlight: false,
+    });
+  });
+
+  it("US-DEV-06 a line without a title has no title field, not an empty one", () => {
+    const parsed = entry({ line: "Eine Zeile.", area: "Heute", kind: "feature" });
+    expect(parsed).not.toBeNull();
+    expect(Object.keys(parsed ?? {})).not.toContain("title");
+  });
+
+  it("US-DEV-06 QG-U3 a title that is empty or no text is refused, so a file has one way to say 'no title'", () => {
+    for (const title of ["", "   ", 3, null, true, ["Titel"]])
+      expect(entry(withTitle(title))).toBeNull();
+  });
+
+  it("US-DEV-06 the list keeps the title of a fragment, an unreleased line and a released line", () => {
+    const titled = (line: string, title: string): LineObject => ({ title, ...obj(line) });
+    const entries = newsEntries(
+      news(
+        [titled("Alt", "Titel Alt")],
+        [{ version: "1.0.0", date: "2026-10-01", lines: [titled("V0", "Titel V0")] }],
+      ),
+      [{ name: "1490-neu.json", ...titled("Neu", "Titel Neu") } as Fragment],
+    );
+    expect(entries.map((e) => [e.title, e.line])).toEqual([
+      ["Titel Neu", "Neu"],
+      ["Titel Alt", "Alt"],
+      ["Titel V0", "V0"],
+    ]);
+  });
+
+  it("US-DEV-06 a release keeps the title of every line, as the first field of the line in the file", () => {
+    const before = news([{ title: "Titel Alt", ...obj("Alt", "Konto", "feature", true) }]);
+    const fragments = [
+      { name: "1490-neu.json", title: "Titel Neu", ...obj("Neu") } as Fragment,
+      { name: "1480-ohne.json", ...obj("Ohne Titel") } as Fragment,
+    ];
+    const plan = planRelease({ news: before, fragments, version: "1.1.0", date: "2026-11-06" });
+    expect(plan.news.versions[0]?.lines).toEqual([
+      { title: "Titel Neu", line: "Neu", area: "Heute", kind: "feature" },
+      { line: "Ohne Titel", area: "Heute", kind: "feature" },
+      { title: "Titel Alt", line: "Alt", area: "Konto", kind: "feature", highlight: true },
+    ]);
+    expect((plan.news.versions[0]?.lines ?? []).map((line) => Object.keys(line))).toEqual([
+      ["title", "line", "area", "kind"],
+      ["line", "area", "kind"],
+      ["title", "line", "area", "kind", "highlight"],
+    ]);
+    expect(newsEntries(plan.news, []).map((e) => e.title)).toEqual([
+      "Titel Neu",
+      undefined,
+      "Titel Alt",
+    ]);
+  });
+
+  it("US-DEV-06 a fragment with an empty title blocks the release, so no line vanishes", () => {
+    expect(() =>
+      planRelease({
+        news: news([obj("Alt")]),
+        fragments: [broken("1499-kaputt.json", withTitle(""))],
+        version: "1.1.0",
+        date: "2026-11-06",
+      }),
+    ).toThrow(/1499-kaputt\.json.*nothing was changed/);
+  });
+});

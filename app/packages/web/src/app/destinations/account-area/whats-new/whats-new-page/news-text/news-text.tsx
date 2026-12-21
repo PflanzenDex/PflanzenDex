@@ -17,9 +17,20 @@ const LONG = 400;
  * The text of one line of the changelog; a long one is clamped to three lines until the keeper asks for all of it. While clamped,
  * the text carries `data-clamped`, so the display check reads the clamp as deliberate (US-QS-12, see layoutProblems). It is the
  * content of a row or a list item, so it stands in the host's own element (US-DEV-06, US-QS-27).
+ *
+ * A line with a `title` (issue 2015) holds one change in one sentence: the title stands first in the semibold weight (SG-TYPE-01), the sentence
+ * under it, muted (SG-LIST-04), and nothing is clamped, so there is no stop "Mehr anzeigen" (US-QS-15).
  */
-export function NewsText({ line }: { line: string }) {
+export function NewsText({ line, title }: { line: string; title?: string | undefined }) {
   const [open, setOpen] = useState(false);
+  if (title !== undefined) {
+    return (
+      <>
+        <span className="block min-w-0 break-words font-semibold">{title}</span>
+        <span className="block min-w-0 break-words text-muted-foreground">{line}</span>
+      </>
+    );
+  }
   const long = line.length > LONG;
   const clamped = long && !open;
   return (

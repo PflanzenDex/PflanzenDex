@@ -1,0 +1,6 @@
+{
+  "title": "Link ohne Ansicht",
+  "line": "Ein Link, der zu keiner Ansicht passt, zeigt eine Meldung mit „Schließen“ statt einer leeren Seite.",
+  "area": "Überall",
+  "kind": "fix"
+}

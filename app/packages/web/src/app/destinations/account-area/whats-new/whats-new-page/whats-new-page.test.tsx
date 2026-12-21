@@ -224,6 +224,57 @@ describe("US-DEV-06 · US-QS-12 a long line", () => {
   });
 });
 
+describe("US-DEV-06 · US-QS-27 · issue 2015 an entry with a title is a row of the title and one sentence", () => {
+  const TITLE = "Offline-Hinweis";
+  const SENTENCE = "Ohne Verbindung sagt ein Hinweis, dass deine Eingaben warten.";
+  /** The entries as `newsEntries` gives them for lines that carry a `title`: built by hand, so the test needs no release logic. */
+  const titledEntries = (
+    lines: { title?: string; line: string; area: Area; kind: Kind }[],
+  ): ReturnType<typeof entriesOf> =>
+    lines.map((line, index) => ({
+      ...line,
+      highlight: false,
+      heading: index === 0 ? { version: null, date: null } : null,
+    }));
+
+  it("US-QS-27 a feature with a title shows the title as the name of its row and the sentence under it", () => {
+    renderList(titledEntries([{ title: TITLE, line: SENTENCE, area: "Heute", kind: "feature" }]));
+    const row = screen.getByRole("listitem");
+    expect(within(row).getByText(TITLE)).toBeTruthy();
+    expect(within(row).getByText(SENTENCE)).toBeTruthy();
+    expect(row.textContent).toBe(`${TITLE} ${SENTENCE}`);
+  });
+
+  it("US-DEV-06 · SG-LIST-04 a titled line has no clamp and no Mehr anzeigen, whatever its length (P-10)", () => {
+    const longSentence = Array(120).fill("Wort").join(" ");
+    renderList(
+      titledEntries([{ title: TITLE, line: longSentence, area: "Heute", kind: "feature" }]),
+    );
+    expect(screen.queryByRole("button", { name: "Mehr anzeigen" })).toBeNull();
+    expect(screen.getByText(longSentence).hasAttribute("data-clamped")).toBe(false);
+  });
+
+  it("US-QS-27 a fix with a title shows title and sentence in the opened disclosure, without a clamp button", async () => {
+    renderList(titledEntries([{ title: TITLE, line: SENTENCE, area: "Heute", kind: "fix" }]));
+    await userEvent.click(fixesButton(1));
+    const item = screen.getAllByRole("listitem")[0] as HTMLElement;
+    expect(within(item).getByText(TITLE)).toBeTruthy();
+    expect(within(item).getByText(SENTENCE)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Mehr anzeigen" })).toBeNull();
+  });
+
+  it("US-QS-27 a line without a title stays as it was: one text, clamped only above 400 characters", () => {
+    renderList(
+      titledEntries([
+        { title: TITLE, line: SENTENCE, area: "Sammlung", kind: "feature" },
+        { line: "Eine ältere Zeile ohne Titel.", area: "Sammlung", kind: "feature" },
+      ]),
+    );
+    const rows = screen.getAllByRole("listitem").map((li) => li.textContent);
+    expect(rows).toEqual([`${TITLE} ${SENTENCE}`, "Eine ältere Zeile ohne Titel."]);
+  });
+});
+
 describe("US-QS-27 the page of the real changelog", () => {
   it("US-QS-27 every feature of the changelog is a row and every area's fixes are one disclosure; no line is left out (P-10)", () => {
     render(
