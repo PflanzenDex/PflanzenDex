@@ -139,8 +139,14 @@ export interface WishStore {
   discard(userId: string, wishId: string): Promise<WishChange | "not_found" | "not_open">;
   /** Discarded plant wishes, so a discarded wish stays readable (P-10); by name. */
   discarded(userId: string): Promise<readonly WishRow[]>;
-  /** Sets a discarded wish, or a bought one without a specimen, back to open (US-WUN-03); `has_specimen`: it stays bought. */
-  reopen(userId: string, wishId: string): Promise<WishChange | "not_found" | "has_specimen">;
+  /**
+   * Sets a discarded wish, or a bought one without a specimen, back to open (US-WUN-03); `has_specimen`: it stays bought.
+   * Only open wishes hold a name (FR-WUN-06): `name_taken` when another open wish of the account holds it; nothing changes.
+   */
+  reopen(
+    userId: string,
+    wishId: string,
+  ): Promise<WishChange | "not_found" | "has_specimen" | "name_taken">;
   /** Sets the target zone of an open wish, `null` clears it, and nothing else (US-WUN-01); `changed: false` when it is set already. */
   setZone(userId: string, wishId: string, zoneId: string | null): Promise<SetZoneAnswer>;
   /**

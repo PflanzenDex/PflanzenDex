@@ -92,7 +92,10 @@ export class WishesPostgres {
   }
 
   /** Sets a discarded or bought wish back to open (US-WUN-03, "Wieder offen"); see `reopenWish`. */
-  reopen(userId: string, wishId: string): Promise<WishChange | "not_found" | "has_specimen"> {
+  reopen(
+    userId: string,
+    wishId: string,
+  ): Promise<WishChange | "not_found" | "has_specimen" | "name_taken"> {
     return reopenWish(this.pool, userId, wishId);
   }
 

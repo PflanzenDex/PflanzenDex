@@ -28,21 +28,30 @@ export async function discardWish(
  * Sets a discarded wish, or a bought wish without a specimen, back to `wishlist` (US-WUN-03, "Wieder offen") in one
  * statement, so two calls cannot both change it; every other field stays (P-10). An open wish is returned unchanged; a
  * bought wish with a specimen is `has_specimen` (the plant exists, the check `wish_specimen_only_when_bought` would
- * refuse an open wish with a link anyway); a wish the row rules hide (another account) is `not_found`.
+ * refuse an open wish with a link anyway); a wish the row rules hide (another account) is `not_found`. Only open wishes
+ * hold a name (FR-WUN-06): when another open wish of the account holds it, the unique index refuses the update and the
+ * answer is `name_taken`; the transaction rolls back, so the wish keeps its status.
  */
 export async function reopenWish(
   pool: Pool,
   userId: string,
   wishId: string,
-): Promise<WishChange | "not_found" | "has_specimen"> {
-  return withAccount(pool, userId, (c) =>
-    moveWish<"has_specimen">(
-      c,
-      `update wish set status = 'wishlist' where id = $1 and type = 'plant' and status <> 'wishlist' and specimen_id is null returning ${COLUMNS}`,
-      [wishId],
-      (wish) => (wish.specimenId !== null ? "has_specimen" : { wish, changed: false }),
-    ),
-  );
+): Promise<WishChange | "not_found" | "has_specimen" | "name_taken"> {
+  try {
+    return await withAccount(pool, userId, (c) =>
+      moveWish<"has_specimen">(
+        c,
+        `update wish set status = 'wishlist' where id = $1 and type = 'plant' and status <> 'wishlist' and specimen_id is null returning ${COLUMNS}`,
+        [wishId],
+        (wish) => (wish.specimenId !== null ? "has_specimen" : { wish, changed: false }),
+      ),
+    );
+  } catch (e) {
+    const f = e as { code?: string; constraint?: string };
+    if (f.code === UNIQUE && (f.constraint === "wish_name" || f.constraint === "wish_name_key"))
+      return "name_taken";
+    throw e;
+  }
 }
 
 /** Discarded plant wishes, by name; the row rules show only the own ones. */
