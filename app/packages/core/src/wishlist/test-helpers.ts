@@ -1,7 +1,7 @@
 import type { WishChange, WishPurchase, WishRow, WishStatus, WishStore, WishValues } from "./types";
 import { wishNameKey } from "./repair/name-key";
 import { bare, type Stored } from "./candidates/stored-wish-test-helpers";
-import { setZoneInMemory } from "./set-zone/set-zone-test-helpers";
+import { setZoneInMemory } from "./zone/set-zone-test-helpers";
 
 export { bare };
 
