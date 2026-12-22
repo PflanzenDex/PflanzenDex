@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import type { Replenishment, ReplenishZone } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { useFeature } from "@/shared/data";
 import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import table from "../../../wishlist.de.json";
 import { NEW_WISH_LAYER, ZONE_PARAM } from "../../layers/wishlist-layers/wishlist-layers";
@@ -43,11 +44,14 @@ function lineOf(open: number, zones: readonly ReplenishZone[]): string {
  * The restock row above the wishes (F-0162, Q-110): what the hints about zones below the buffer said, as one short card.
  * One line per count ("Für Zone 4 ist nur 1 Wunsch da."), "Wunsch erfassen" with the emptiest zone prefilled, and "Entdecken"
  * for the first warned zone that has an undecided catalog species (`discoverZone`, US-ENT-07), which is not always the
- * emptiest zone. Without a shortage the row does not exist (P-09).
+ * emptiest zone. "Entdecken" goes while the function "discover" is switched off (US-ONB-09, P-12). Without a shortage the
+ * row does not exist (P-09).
  */
 export function Nachschub({ replenishment }: { replenishment: Replenishment }) {
   const heading = useId();
   const { openLayer } = useLayer(NEW_WISH_LAYER);
+  const discover = useFeature("discover");
+  const discoverZone = discover ? replenishment.discoverZone : null;
   const groups = groupsOf(replenishment.zones);
   const first = groups[0]?.zones[0];
   if (!first) return null;
@@ -74,13 +78,11 @@ export function Nachschub({ replenishment }: { replenishment: Replenishment }) {
         >
           {t("nachschub.add")}
         </Button>
-        {replenishment.discoverZone !== null ? (
+        {discoverZone !== null ? (
           <Button asChild variant="plain" size="touch">
             <Link
-              to={`/discover?view=suggestions&zone=${replenishment.discoverZone}`}
-              aria-label={t("nachschub.discoverLabel", {
-                zones: zonesText([replenishment.discoverZone]),
-              })}
+              to={`/discover?view=suggestions&zone=${discoverZone}`}
+              aria-label={t("nachschub.discoverLabel", { zones: zonesText([discoverZone]) })}
             >
               {t("nachschub.discover")}
             </Link>

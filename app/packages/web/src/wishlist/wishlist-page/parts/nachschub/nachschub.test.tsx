@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Replenishment } from "@pflanzendex/core";
+import { FeaturesProvider } from "@/shared/data";
 import { isPlain, isTinted } from "@/shared/ui/button.roles";
 import { groupsOf, Nachschub, zonesText } from "./nachschub";
 
@@ -32,12 +33,15 @@ function Where() {
   const { search } = useLocation();
   return <output data-testid="where">{search}</output>;
 }
-const view = (r: Replenishment) =>
+/** `features` are the keeper's switches as the shell provides them (US-ONB-09); without any, every function is on. */
+const view = (r: Replenishment, features?: Record<string, boolean>) =>
   render(
-    <MemoryRouter initialEntries={["/collection?view=wishlist"]}>
-      <Nachschub replenishment={r} />
-      <Where />
-    </MemoryRouter>,
+    <FeaturesProvider features={features}>
+      <MemoryRouter initialEntries={["/collection?view=wishlist"]}>
+        <Nachschub replenishment={r} />
+        <Where />
+      </MemoryRouter>
+    </FeaturesProvider>,
   );
 
 describe("US-QS-32 F-0162 Q-110 the Nachschub row", () => {
@@ -105,6 +109,20 @@ describe("US-QS-32 F-0162 Q-110 the Nachschub row", () => {
   it("US-WUN-02 US-ENT-07 no action 'Entdecken' while discoverZone is null, 'Wunsch erfassen' stays", () => {
     view(replenishment([zone(2, 1), zone(4, 0)], null));
     expect(screen.queryByRole("link", { name: /Entdecken/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Wunsch erfassen" })).toBeTruthy();
+  });
+
+  it("US-ONB-09 US-WUN-02 no 'Entdecken' while the function 'discover' is off, 'Wunsch erfassen' stays", () => {
+    view(replenishment([zone(4, 0)]), { discover: false });
+    expect(screen.queryByRole("link", { name: /Entdecken/ })).toBeNull();
+    expect(screen.getByText("Für Zone 4 ist noch kein Wunsch da.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Wunsch erfassen" })).toBeTruthy();
+  });
+
+  it("US-ONB-09 US-WUN-02 'Entdecken' stands while the function 'discover' is on", () => {
+    view(replenishment([zone(4, 0)]), { discover: true });
+    const discover = screen.getByRole("link", { name: "Entdecken für Zone 4" });
+    expect(discover.getAttribute("href")).toBe("/discover?view=suggestions&zone=4");
     expect(screen.getByRole("button", { name: "Wunsch erfassen" })).toBeTruthy();
   });
 
