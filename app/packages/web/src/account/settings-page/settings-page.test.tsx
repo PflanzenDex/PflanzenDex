@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, useLocation, useNavigate } from "react-router";
+import { Link, MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { setCoarsePointer, setViewportWidth } from "@/shared/testing/viewport-mock";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
@@ -11,6 +11,8 @@ import {
   useShortcuts,
 } from "@/shared/platform/device/keyboard/shortcut-provider/shortcut-provider";
 import { SettingsPage } from "./settings-page";
+import { PRIVACY_SWITCH_ADDRESS } from "../index";
+import { FROM_APP } from "@/shared/patterns/responsive/layer-sheet/use-layer";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -557,6 +559,52 @@ const showWithBack = () =>
       <SettingsPage api="http://api" token={token} />
     </MemoryRouter>,
   );
+
+/** A page with the link to the switch, and the settings at their address, as the app routes them. */
+function LinkAndSettings() {
+  const navigate = useNavigate();
+  const { pathname, search, state } = useLocation();
+  // The layer has put the settings list below itself in the history (the entry it pushed says so).
+  const ordered = (state as Record<string, unknown> | null)?.[FROM_APP] === true;
+  return (
+    <>
+      <output data-testid="address" data-ordered={ordered}>
+        {pathname + search}
+      </output>
+      <button onClick={() => void navigate(-1)}>Browser zurück</button>
+      <Routes>
+        <Route path="/elsewhere" element={<Link to={PRIVACY_SWITCH_ADDRESS}>Alles privat</Link>} />
+        <Route path="/account/settings" element={<SettingsPage api="http://api" token={token} />} />
+      </Routes>
+    </>
+  );
+}
+
+describe("US-SOZ-04 the link to the switch 'Alles privat' (F-0373, issue 2960)", () => {
+  it("US-SOZ-04 opens the layer that holds the switch; closing it leaves the settings, and Back then returns to the page before", async () => {
+    fakeServer();
+    const user = userEvent.setup();
+    render(
+      <AnnouncerProvider>
+        <MemoryRouter initialEntries={["/elsewhere"]}>
+          <LinkAndSettings />
+        </MemoryRouter>
+      </AnnouncerProvider>,
+    );
+    const address = () => screen.getByTestId("address").textContent;
+    await user.click(screen.getByRole("link", { name: "Alles privat" }));
+    const layer = await screen.findByRole("dialog");
+    expect(await within(layer).findByRole("switch", { name: "Alles privat" })).toBeTruthy();
+    expect(address()).toBe("/account/settings?sheet=privacy");
+    // The router commits in a transition: close only after the pushed entry is on screen, as a person can.
+    await waitFor(() => expect(screen.getByTestId("address").dataset.ordered).toBe("true"));
+    await user.click(within(layer).getByRole("button", { name: "Schließen" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(address()).toBe("/account/settings");
+    await user.click(screen.getByText("Browser zurück"));
+    await waitFor(() => expect(address()).toBe("/elsewhere"));
+  });
+});
 
 describe("US-QS-17 settings as a list of groups", () => {
   const row = (title: string) =>
