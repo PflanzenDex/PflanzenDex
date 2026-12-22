@@ -8,6 +8,8 @@ import { Button } from "@/shared/ui/button";
 import { LayerPart } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part";
 import { GroupSections } from "@/shared/lists/grouped-list/grouped-sections/grouped-sections";
 import type { SectionGroup } from "@/shared/lists/grouped-list/grouped-sections/group-section/group-section";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { errorText } from "@/shared/lib/error-text";
 import { useInvalidate, useWriteAction } from "../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
@@ -27,27 +29,26 @@ function NewNotice(props: { api: string; token: Token; ids: string[] }) {
   const reload = useInvalidate(["achievements"]);
   const write = useWriteAction(token, reload);
   return (
-    <div
-      role="status"
-      className="flex flex-wrap items-center gap-2 rounded-lg border border-primary p-3"
-    >
-      <p className="m-0">
-        {ids.length === 1 ? text("new.one") : text("new.many", { count: ids.length })}
-      </p>
-      <Button
-        variant="tinted"
-        pending={write.running}
-        pendingLabel={text("new.pending")}
-        // A seen mark: a background write with its own key, it frees no held key (US-QS-03).
-        onClick={() => void write.runSilent((t, opts) => markSeen(api, t, ids, opts), "")}
-      >
-        {text("new.mark")}
-      </Button>
-      {write.error && (
-        <p role="alert" className="m-0 text-destructive">
-          {errorText(write.error.code)}
+    <div role="status" className="rounded-lg border border-primary p-3">
+      <ControlRow>
+        <p className="m-0">
+          {ids.length === 1 ? text("new.one") : text("new.many", { count: ids.length })}
         </p>
-      )}
+        <Button
+          variant="tinted"
+          pending={write.running}
+          pendingLabel={text("new.pending")}
+          // A seen mark: a background write with its own key, it frees no held key (US-QS-03).
+          onClick={() => void write.runSilent((t, opts) => markSeen(api, t, ids, opts), "")}
+        >
+          {text("new.mark")}
+        </Button>
+        {write.error && (
+          <p role="alert" className="m-0 text-destructive">
+            {errorText(write.error.code)}
+          </p>
+        )}
+      </ControlRow>
     </div>
   );
 }
@@ -90,7 +91,7 @@ function Groups({ overview, api, token }: { overview: Shown; api: string; token:
         title={text("title")}
         value={earned === 0 ? text("value.none") : text("value.some", { count: earned })}
       >
-        <div className="flex min-w-0 flex-col gap-2">
+        <Stack dense>
           <GroupSections
             label={text("title")}
             in="layer"
@@ -113,7 +114,7 @@ function Groups({ overview, api, token }: { overview: Shown; api: string; token:
             .
           </p>
           {allEarned && <p className="m-0 text-sm text-muted-foreground">{text("allEarned")}</p>}
-        </div>
+        </Stack>
       </LayerPart>
     </>
   );
@@ -136,9 +137,11 @@ export function AchievementsOverviewSection(props: { api: string; token: Token }
       load={load}
       loadingText={loading}
       loadingFallback={
-        <SkeletonGroup label={loading} className="flex min-w-0 max-w-xl flex-col gap-2">
-          <Skeleton className="h-20 w-full" />
-          <Skeleton className="h-20 w-full" />
+        <SkeletonGroup label={loading} className="min-w-0 max-w-xl">
+          <Stack dense>
+            <Skeleton className="h-20 w-full" />
+            <Skeleton className="h-20 w-full" />
+          </Stack>
         </SkeletonGroup>
       }
     >

@@ -219,7 +219,7 @@ describe("US-QS-32 · F-0070 · SG-FEED-05 the achievement notice takes a place 
     await earn(s);
     const region = await notice();
     // The row of the notice may wrap (flex-wrap); the button hangs over its line by half the difference to 44 px, in lh.
-    expect(region.className.split(" ")).toContain("flex-wrap");
+    expect(region.firstElementChild?.className.split(" ")).toContain("flex-wrap");
     const close = screen.getByRole("button", { name: "Schließen" });
     expect(close.className.split(" ")).toContain(LINE_HIT);
     expect(close.className.split(" ")).not.toContain("-my-3");

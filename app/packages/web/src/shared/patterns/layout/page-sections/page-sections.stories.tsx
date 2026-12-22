@@ -4,7 +4,7 @@ import { Section } from "@/shared/patterns/elements/section-label/section/sectio
 import { check, hasLayout, must } from "@/shared/testing/story-frame/story-play";
 import { Button } from "@/shared/ui/button";
 import { ControlRow } from "../control-row/control-row";
-import { blocksOf, checkColumn, checkRows } from "../distance.play";
+import { blocksOf, checkColumn, checkLine, checkRows } from "../distance.play";
 import { Stack } from "../stack/stack";
 import { TextPair } from "../text-pair/text-pair";
 import { PageSections } from "./page-sections";
@@ -97,5 +97,41 @@ export const PageFromParts: Story = {
     checkColumn(Array.from(pair.children), 4, "the lines of the text pair");
     const row = must(stack.lastElementChild, "the control row");
     checkRows(Array.from(row.children), 8, "the buttons");
+  },
+};
+
+/** In a flex column of a set height the sections take all of it (`fill`). */
+export const Filling: Story = {
+  args: { fill: true, children: <p className="m-0 rounded-card bg-card p-3">Liste</p> },
+  render: (args) => (
+    <div className="flex h-[400px] flex-col">
+      <PageSections {...args} />
+    </div>
+  ),
+  play: ({ canvasElement }) => {
+    const column = must(canvasElement.querySelector("p")?.parentElement, "the page column");
+    if (!hasLayout(column)) return;
+    check(
+      Math.round(column.getBoundingClientRect().height) === 400,
+      "the column takes the whole height",
+    );
+  },
+};
+
+/** Two panes side by side (`side`), 24 px apart and as tall as each other. */
+export const Side: Story = {
+  args: {
+    side: true,
+    children: ["Liste", "Einzelheiten der gewählten Art"].map((name) => (
+      <p key={name} data-block className="m-0 rounded-card bg-card p-3">
+        {name}
+      </p>
+    )),
+  },
+  play: ({ canvasElement }) => {
+    const panes = blocksOf(canvasElement);
+    checkLine(panes, 24, "the panes");
+    const heights = panes.map((pane) => Math.round(pane.getBoundingClientRect().height));
+    check(new Set(heights).size === 1, "the panes are as tall as each other");
   },
 };

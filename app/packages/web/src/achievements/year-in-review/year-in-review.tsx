@@ -1,6 +1,10 @@
 import { useCallback, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { LayerPart } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { dateText, valueText } from "@/shared/lib/format";
 import { useStoredPhoto } from "@/shared/platform/browser/use-stored-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -19,7 +23,7 @@ function Photo(props: { api: string; token: Token; url: string; photo: YearPhoto
   // A photo that cannot be loaded is left out; the facts do not depend on it.
   if (state === null || typeof state === "object") return null;
   return (
-    <figure className="m-0 flex flex-col gap-1">
+    <TextPair as="figure">
       <img
         src={state}
         alt={t("photoAlt", { label: props.label, date: dateText(props.photo.date) })}
@@ -28,7 +32,7 @@ function Photo(props: { api: string; token: Token; url: string; photo: YearPhoto
       <figcaption className="text-sm text-muted-foreground">
         {t("photoCaption", { label: props.label, date: dateText(props.photo.date) })}
       </figcaption>
-    </figure>
+    </TextPair>
   );
 }
 
@@ -40,14 +44,14 @@ function Facts({ v }: { v: Year }) {
   }
   return (
     <>
-      <ul className="m-0 flex list-none flex-col gap-1 p-0">
+      <TextPair as="ul">
         {FACTS.map(([key, label, basis]) => (
           <li key={key}>
             <span className="font-semibold tabular-nums">{v.counts[key]}</span> {t(label)}{" "}
             <span className="text-sm text-muted-foreground">({t(basis)})</span>
           </li>
         ))}
-      </ul>
+      </TextPair>
       <p className="m-0">
         {v.growth ? (
           <>
@@ -73,7 +77,7 @@ function Facts({ v }: { v: Year }) {
 function Photos(props: { api: string; token: Token; photos: NonNullable<Year["photos"]> }) {
   const { api, token, photos } = props;
   return (
-    <div className="flex flex-wrap gap-3">
+    <ControlRow align="top">
       <Photo
         api={api}
         token={token}
@@ -88,7 +92,7 @@ function Photos(props: { api: string; token: Token; photos: NonNullable<Year["ph
         photo={photos.last}
         label={t("lastPhoto", { name: photos.name })}
       />
-    </div>
+    </ControlRow>
   );
 }
 
@@ -111,19 +115,21 @@ function YearBody(props: { api: string; token: Token }) {
   if (v.calmMode || !v.counts) return null;
   const running = new Date().getFullYear();
   return (
-    <div className="flex min-w-0 flex-col gap-3">
+    <Stack>
       {/* The status sits beside the year, so the buttons below do not move while the other year loads (US-QS-07). */}
-      <p className="m-0 flex flex-wrap items-baseline gap-x-2 font-semibold">
-        {t("heading", { year: v.year })}
-        {refreshing && (
-          <DelayedSkeleton>
-            <span role="status" className="text-sm font-normal text-muted-foreground">
-              {t("refreshing")}
-            </span>
-          </DelayedSkeleton>
-        )}
+      <p className="m-0 font-semibold">
+        <MetaLine as="span" align="baseline">
+          {t("heading", { year: v.year })}
+          {refreshing && (
+            <DelayedSkeleton>
+              <span role="status" className="text-sm font-normal text-muted-foreground">
+                {t("refreshing")}
+              </span>
+            </DelayedSkeleton>
+          )}
+        </MetaLine>
       </p>
-      <div className="flex flex-wrap gap-2">
+      <ControlRow>
         <Button type="button" variant="plain" onClick={() => setYear(v.year - 1)}>
           {t("previous")}
         </Button>
@@ -135,10 +141,10 @@ function YearBody(props: { api: string; token: Token }) {
         >
           {t("next")}
         </Button>
-      </div>
+      </ControlRow>
       <Facts v={v} />
       {v.photos && <Photos api={api} token={token} photos={v.photos} />}
-    </div>
+    </Stack>
   );
 }
 

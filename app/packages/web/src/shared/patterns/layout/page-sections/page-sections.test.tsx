@@ -28,4 +28,27 @@ describe("US-QS-15 · SG-SHAPE-07 the sections of a page", () => {
     render(passed);
     expect(screen.getByText("Inhalt").parentElement?.className).not.toContain("gap-9");
   });
+
+  it("US-QS-15 · with `fill` takes the rest of a flex column", () => {
+    render(
+      <PageSections fill>
+        <p>Liste</p>
+      </PageSections>,
+    );
+    expect(screen.getByText("Liste").parentElement?.className).toBe(
+      "flex min-w-0 max-w-xl flex-col gap-6 min-h-0 flex-1",
+    );
+  });
+
+  it("US-QS-15 · with `side` sets panes side by side, 24 px apart, as tall as each other and as wide as the page", () => {
+    render(
+      <PageSections side>
+        <div>Liste</div>
+        <div>Einzelheiten</div>
+      </PageSections>,
+    );
+    const row = screen.getByText("Liste").parentElement as HTMLElement;
+    expect(row.className).toBe("flex min-w-0 gap-6");
+    expect(row.children).toHaveLength(2);
+  });
 });

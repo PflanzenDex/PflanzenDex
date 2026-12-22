@@ -15,6 +15,7 @@ import {
   useRepeatKey,
 } from "../../shared/data";
 import { FailedValue } from "@/shared/patterns/states/request-state/failed-value/failed-value";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import {
   loadAchievementSettings,
   setCalmMode,
@@ -74,10 +75,7 @@ function CalmModeSwitch(props: { api: string; token: Token; settings: Achievemen
 }
 
 /** A row of the settings list that is not a switch: the `li` takes the hairline and the 16 px sides of its neighbours. */
-const ROW = cn(
-  HAIRLINE,
-  "flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-x-3 px-4 py-1",
-);
+const ROW = cn(HAIRLINE, "flex min-h-12 min-w-0 flex-col justify-center px-4 py-1");
 
 /**
  * Calm mode (US-ACH-08), a switch row of the settings list (US-ACC-02, US-QS-32): hides every game element of epic ACH. It is
@@ -96,8 +94,10 @@ export function CalmModeSection(props: { api: string; token: Token }) {
   if (settings.status === "error")
     return (
       <li className={ROW}>
-        <span>{t("label")}</span>
-        <FailedValue name={t("label")} onRetry={settings.retry} />
+        <ControlRow justify="split">
+          <span>{t("label")}</span>
+          <FailedValue name={t("label")} onRetry={settings.retry} />
+        </ControlRow>
       </li>
     );
   if (settings.value === undefined)

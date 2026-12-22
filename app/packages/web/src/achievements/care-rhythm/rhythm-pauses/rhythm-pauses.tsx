@@ -3,6 +3,9 @@ import { RefusalClose } from "@/shared/patterns/states/banner/banner";
 import { localToday, MAX_PAUSE_DAYS } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { DateField } from "@/shared/ui/input.date-field";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { isHandedDate } from "@/shared/ui/input.date-schema";
 import { dateText } from "@/shared/lib/format";
 import { errorText } from "@/shared/lib/error-text";
@@ -27,21 +30,23 @@ const ui = texts(table);
 function PauseList(props: { pauses: RhythmPauseItem[]; remove: (id: string) => void }) {
   if (props.pauses.length === 0) return null;
   return (
-    <ul aria-label={ui("list.label")} className="m-0 mt-2 flex list-none flex-col gap-1 p-0">
+    <TextPair as="ul" label={ui("list.label")}>
       {props.pauses.map((p) => (
-        <li key={p.id} className="flex items-center gap-2">
-          <span>{ui("list.range", { from: dateText(p.from), until: dateText(p.until) })}</span>
-          <Button
-            type="button"
-            variant="destructive-plain"
-            size="sm"
-            onClick={() => props.remove(p.id)}
-          >
-            {ui("list.remove", { from: dateText(p.from) })}
-          </Button>
+        <li key={p.id}>
+          <ControlRow nowrap>
+            <span>{ui("list.range", { from: dateText(p.from), until: dateText(p.until) })}</span>
+            <Button
+              type="button"
+              variant="destructive-plain"
+              size="sm"
+              onClick={() => props.remove(p.id)}
+            >
+              {ui("list.remove", { from: dateText(p.from) })}
+            </Button>
+          </ControlRow>
         </li>
       ))}
-    </ul>
+    </TextPair>
   );
 }
 
@@ -74,17 +79,19 @@ const UntilField = forwardRef<
   const messageId = useId();
   return (
     <>
-      <label className="flex flex-col gap-1">
-        {ui("until.label")}
-        <DateField
-          ref={ref}
-          value={until}
-          onChange={(e) => onChange(e.target.value)}
-          onBlur={onLeave}
-          max={from !== "" && isHandedDate(from) ? lastPauseDay(from) : undefined}
-          invalid={message !== null}
-          aria-describedby={message ? messageId : undefined}
-        />
+      <label>
+        <Stack dense as="span">
+          {ui("until.label")}
+          <DateField
+            ref={ref}
+            value={until}
+            onChange={(e) => onChange(e.target.value)}
+            onBlur={onLeave}
+            max={from !== "" && isHandedDate(from) ? lastPauseDay(from) : undefined}
+            invalid={message !== null}
+            aria-describedby={message ? messageId : undefined}
+          />
+        </Stack>
       </label>
       {message && (
         <p id={messageId} role="alert" className="text-sm font-semibold text-destructive">
@@ -140,37 +147,37 @@ export function RhythmPauses(props: { api: string; token: Token; pauses: RhythmP
     add(from, until);
   };
   return (
-    <div className="flex min-w-0 flex-col gap-3 text-sm">
-      <div className="flex flex-col gap-2">
-        <p className="m-0 text-muted-foreground">{ui("intro")}</p>
-        <label className="flex flex-col gap-1">
-          {ui("from.label")}
-          <DateField value={from} onChange={(e) => setFrom(e.target.value)} />
-        </label>
-        <UntilField
-          ref={untilRef}
-          from={from}
-          until={until}
-          message={stop}
-          onChange={setUntil}
-          onLeave={() => setUntilLeft(true)}
-        />
-        <Button type="button" onClick={submit} disabled={write.running} className="self-start">
-          {ui("add")}
-        </Button>
-      </div>
-      <PauseList pauses={pauses} remove={remove} />
-      {write.error && write.error.code !== TOO_LONG && (
-        <p role="alert" className="mt-2 text-destructive">
-          {errorText(write.error.code)}
-          <RefusalClose error={write.error} />
-        </p>
-      )}
-      {write.message && (
-        <p role="status" className="mt-2">
-          {write.message}
-        </p>
-      )}
+    <div className="min-w-0 text-sm">
+      <Stack>
+        <Stack dense>
+          <p className="m-0 text-muted-foreground">{ui("intro")}</p>
+          <label>
+            <Stack dense as="span">
+              {ui("from.label")}
+              <DateField value={from} onChange={(e) => setFrom(e.target.value)} />
+            </Stack>
+          </label>
+          <UntilField
+            ref={untilRef}
+            from={from}
+            until={until}
+            message={stop}
+            onChange={setUntil}
+            onLeave={() => setUntilLeft(true)}
+          />
+          <Button type="button" onClick={submit} disabled={write.running} className="self-start">
+            {ui("add")}
+          </Button>
+        </Stack>
+        <PauseList pauses={pauses} remove={remove} />
+        {write.error && write.error.code !== TOO_LONG && (
+          <p role="alert" className="text-destructive">
+            {errorText(write.error.code)}
+            <RefusalClose error={write.error} />
+          </p>
+        )}
+        {write.message && <p role="status">{write.message}</p>}
+      </Stack>
     </div>
   );
 }
