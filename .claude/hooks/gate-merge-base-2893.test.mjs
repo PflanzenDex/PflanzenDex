@@ -155,6 +155,7 @@ test("US-QG-07, issue 3095: a subagent fast-forwards the main checkout on dev to
   for (const [command, cwd] of [
     ["git merge --ff-only origin/dev", "/repo"],
     ["git fetch origin dev && git merge --ff-only origin/dev", "/repo"],
+    ["git fetch -q origin; git status -sb; git merge --ff-only origin/dev", "/repo"],
     ["cd /repo && git merge --ff-only origin/dev", "/repo/.worktrees/x"],
   ])
     assert.equal(inMain(command, cwd), null, command);
@@ -173,6 +174,15 @@ test("US-QG-07, issue 3095: every other merge in the main checkout is refused fo
     ["git switch fix/other && git merge --ff-only origin/dev", "/repo"],
     ["git -C /repo switch fix/other; git merge --ff-only origin/dev", "/repo"],
     ["git branch -m other && git merge --ff-only origin/dev", "/repo"],
+    [
+      "git fetch origin +fix/other:refs/remotes/origin/dev && git merge --ff-only origin/dev",
+      "/repo",
+    ],
+    ["git fetch --refmap=x origin dev && git merge --ff-only origin/dev", "/repo"],
+    ["git fetch . dev && git merge --ff-only origin/dev", "/repo"],
+    ["git fetch $REMOTE dev && git merge --ff-only origin/dev", "/repo"],
+    ["git -c remote.origin.url=/x fetch origin dev && git merge --ff-only origin/dev", "/repo"],
+    ["git update-ref refs/remotes/origin/dev fix/other && git merge --ff-only origin/dev", "/repo"],
     ["git pull --ff-only origin dev", "/repo"],
     ["cd /repo && git merge origin/dev", "/repo/.worktrees/x"],
     ["cd $DIR && git merge --ff-only origin/dev", "/repo"],

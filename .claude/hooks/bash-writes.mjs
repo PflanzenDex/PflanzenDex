@@ -644,10 +644,19 @@ function judgeXargs(args, ctx, depth) {
 // of the branch that dev changed too). Only plain options are allowed, no other ref, no `-C` and no strategy option.
 // Issue 3095: in the main checkout only the exact `git merge --ff-only origin/dev` passes, and only while dev is checked out there:
 // a ticket lead brings it to the new dev after a merge, and a fast-forward adds only merged commits. The branch is read before the
-// command runs, so an earlier git command on the line that can move it (`git switch`) refuses the merge. A folder that is not
-// known keeps the old answer.
+// command runs, so an earlier git command on the line that can move it (`git switch`) or origin/dev (a fetch with a refspec)
+// refuses the merge. A folder that is not known keeps the old answer.
 const MERGE_OPTIONS = new Set(["--ff-only", "--ff", "--no-ff", "--no-edit", "-q", "--quiet"]);
-const KEEPS_BRANCH = new Set(["diff", "fetch", "log", "merge-base", "rev-parse", "show", "status"]);
+const READS_ONLY = new Set(["diff", "log", "merge-base", "rev-parse", "show", "status"]);
+const PLAIN_FETCH = /^(origin( dev)?)?$/;
+// Whether a git command leaves the branch of the main checkout and origin/dev as they are; a plain fetch of origin counts.
+function keepsRefs(sub, i, args) {
+  if (i !== 0) return false;
+  if (READS_ONLY.has(sub)) return true;
+  if (sub !== "fetch") return false;
+  const words = args.slice(1).map((a) => (a.dynamic ? "<unknown>" : a.value));
+  return PLAIN_FETCH.test(words.filter((w) => !["-q", "--quiet"].includes(w)).join(" "));
+}
 const inLinkedWorktree = (base, linked) =>
   base !== null && linked.some((top) => base === top || base.startsWith(top + path.sep));
 function mergesOriginDev(args, ctx) {
@@ -656,7 +665,7 @@ function mergesOriginDev(args, ctx) {
   const fastForward = words.join(" ") === "--ff-only origin/dev";
   const allowed = (base) =>
     inLinkedWorktree(base, ctx.linkedWorktrees) ||
-    (fastForward && !ctx.branchMoved && base !== null && base === ctx.mainOnDev);
+    (fastForward && !ctx.refsMoved && base !== null && base === ctx.mainOnDev);
   if (![...ctx.bases].every(allowed)) return false;
   const refs = words.filter((w) => !MERGE_OPTIONS.has(w));
   return refs.length === 1 && refs[0] === "origin/dev";
@@ -669,7 +678,7 @@ function judgeGit(args, ctx) {
     i += ["-C", "-c", "--git-dir", "--work-tree"].includes(args[i].value) ? 2 : 1;
   const sub = args[i]?.value;
   if (sub === "merge" && i === 0 && mergesOriginDev(args.slice(1), ctx)) return undefined;
-  if (!KEEPS_BRANCH.has(sub)) ctx.branchMoved = true;
+  if (!keepsRefs(sub, i, args)) ctx.refsMoved = true;
   if (WHOLE_TREE_GIT.has(sub)) return ctx.found.push(askWholeTree(ctx, `git ${sub}`));
   if (GIT_PATH_OPS.has(sub))
     operands(args.slice(i + 1)).forEach((a) =>
@@ -788,8 +797,8 @@ export function bashGateWrite(raw, cwd, isGate, opts = {}) {
     linkedWorktrees: opts.linkedWorktrees ?? [],
     // The main checkout as an absolute path while dev is checked out there, otherwise null (issue 3095).
     mainOnDev: opts.mainOnDev ?? null,
-    // An earlier git command on the line can have moved the branch since mainOnDev was read (issue 3095).
-    branchMoved: false,
+    // An earlier git command on the line can have moved the branch or origin/dev since mainOnDev was read (issue 3095).
+    refsMoved: false,
     // The text of a script file that the command runs: undefined when it is missing, null when it cannot be read.
     readScript: opts.readScript ?? (() => undefined),
     aliases: new Map(),
