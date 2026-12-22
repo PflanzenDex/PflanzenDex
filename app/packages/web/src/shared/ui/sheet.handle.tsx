@@ -8,6 +8,8 @@ const t = texts(table);
 /** What the handle of a sheet with two heights does with the keyboard (US-QS-15). */
 export type HandleKeys = {
   mode: Detent;
+  /** The opening height as a percentage of full height: the lowest value of the handle (`aria-valuemin`). */
+  opening: number;
   /** What a screen reader reads as the value of the handle: the title and the height ("Details, Vollbild"). */
   valueText: string;
   select: (detent: Detent) => void;
@@ -20,17 +22,17 @@ type SheetHandleProps = {
   keys?: HandleKeys | undefined;
 };
 
-/** Arrow up grows the sheet to full height, arrow down returns it to half height; at half height it stays (never closes). Enter and Space switch. */
+/** Arrow up grows the sheet to full height, arrow down returns it to its opening height, where it stays (never closes). Enter and Space switch. */
 function onKeyDown(keys: HandleKeys) {
   return (event: React.KeyboardEvent<HTMLElement>) => {
     const next =
       event.key === "ArrowUp"
         ? "full"
         : event.key === "ArrowDown"
-          ? "half"
+          ? "partial"
           : event.key === "Enter" || event.key === " "
             ? keys.mode === "full"
-              ? "half"
+              ? "partial"
               : "full"
             : null;
     if (next === null) return;
@@ -60,9 +62,9 @@ export function SheetHandle({ drag, keys }: SheetHandleProps) {
         tabIndex: 0,
         "aria-label": t("sheet.handle"),
         "aria-orientation": "horizontal",
-        "aria-valuemin": 50,
+        "aria-valuemin": keys.opening,
         "aria-valuemax": 100,
-        "aria-valuenow": keys.mode === "full" ? 100 : 50,
+        "aria-valuenow": keys.mode === "full" ? 100 : keys.opening,
         "aria-valuetext": keys.valueText,
         onKeyDown: onKeyDown(keys),
       } as const)

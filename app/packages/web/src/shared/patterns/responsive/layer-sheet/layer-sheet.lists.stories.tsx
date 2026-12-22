@@ -60,7 +60,7 @@ export const ListScrollsInLayer: Story = {
     const sheet = sheetOf();
     if (sheet && hasLayout(sheet)) {
       await waitForKind(sheet, "two");
-      await waitForHeight(sheet, visibleHeight() / 2, "the sheet opens at half height");
+      await waitForHeight(sheet, Math.round(visibleHeight() * 0.75), "the sheet opens at 3/4");
     }
     await closeLayer();
   },

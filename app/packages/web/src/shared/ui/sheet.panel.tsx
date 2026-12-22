@@ -31,7 +31,7 @@ export type SheetPanelProps = Omit<
    * them the sheet has a close control and no form actions.
    */
   bar?: BarState;
-  /** Opens at half height at least, also with a short content (US-QS-15, owner decision 2026-11-22, issue 2424). */
+  /** At least half a window high, also with a short content: a list that loads (US-QS-15, owner decision 2026-11-22, issue 2424). */
   halfHeight?: boolean;
   /** Opens at full height and keeps both heights ("Messen", the forms of a plant, SG-SHEET-02). */
   fullHeight?: boolean;
@@ -44,11 +44,11 @@ const NO_BAR: BarState = {
 };
 
 /**
- * The look of the sheet. Its height comes from two CSS variables that `useSheetHeight` sets (`--sheet-height`, `--sheet-max`;
- * without them the sheet is as high as its content, at most 90 %).
+ * The look of the sheet. Its height comes from the CSS variables that `useSheetHeight` sets (`--sheet-height`, `--sheet-max`,
+ * `--sheet-min`; without them the sheet is as high as its content, at most 90 %).
  */
 const SHEET =
-  "fixed inset-x-0 bottom-0 z-50 mt-24 flex h-(--sheet-height) max-h-[var(--sheet-max,90dvh)] flex-col rounded-t-card bg-card shadow-elevation-2 pb-[env(safe-area-inset-bottom)] text-foreground";
+  "fixed inset-x-0 bottom-0 z-50 mt-24 flex h-(--sheet-height) max-h-[var(--sheet-max,90dvh)] min-h-(--sheet-min) flex-col rounded-t-card bg-card shadow-elevation-2 pb-[env(safe-area-inset-bottom)] text-foreground";
 
 /** The backdrop; it dims the status bar as long as it is on screen. */
 function Scrim(props: { overlay: React.Ref<HTMLDivElement> }) {

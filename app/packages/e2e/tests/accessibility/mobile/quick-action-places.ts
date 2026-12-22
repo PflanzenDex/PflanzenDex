@@ -41,7 +41,7 @@ export async function settledPlaces(page: Page): Promise<unknown[]> {
 
 /**
  * The quick actions stand at the top of the plant (SG-SHEET-08, owner decision): they are the pinned part of the layer, right
- * under its top bar and above the scroll region of its content, at half height and at full height. This replaces the rule "a main
+ * under its top bar and above the scroll region of its content, at the opening height and at full height. This replaces the rule "a main
  * action lies in the lower half of the window" for them: the layer's own top is where a keeper looks for them.
  */
 export async function expectQuickActionsAtTop(

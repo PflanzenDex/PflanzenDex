@@ -148,7 +148,7 @@ function ProgressSheet({ api, token, ownership }: LayerProps) {
   );
 }
 
-/** The sheet "Meilensteine" (US-QS-32): its skeleton shows at once and has the height of the loaded sheet (half height). */
+/** The sheet "Meilensteine" (US-QS-32): its skeleton shows at once in a sheet half high at least, which follows the content. */
 function MilestonesSheet({ api, token, ownership }: LayerProps) {
   const load = useCallback((t: string) => loadTree(api, t), [api]);
   return (

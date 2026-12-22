@@ -50,9 +50,23 @@ const reducedMotion: Decorator = (Story) => {
   return <Story />;
 };
 
-// 200 % text: title and actions do not fit within half height, so the sheet opens at full height and keeps one height.
+// 200 % text in a phone held sideways: title and actions do not fit within 3/4 of the window, so the sheet opens at full
+// height and keeps one height.
 export const LargeText: Story = {
   decorators: [largeText],
+  // A phone held sideways. A viewport of its own, because the test run ignores `isRotated`.
+  parameters: {
+    viewport: {
+      options: {
+        sideways: {
+          name: "Phone 640x360",
+          styles: { width: "640px", height: "360px" },
+          type: "mobile",
+        },
+      },
+    },
+  },
+  globals: { viewport: { value: "sideways", isRotated: false } },
   render: () => <Layer long />,
   play: async ({ canvasElement }) => {
     await openLayer(canvasElement);
@@ -133,7 +147,7 @@ const question = () =>
       d.textContent?.includes("Eingabe verwerfen?"),
   ) ?? null;
 
-// Unsaved input: Escape asks "Eingabe verwerfen?" at half height too, "Weiter bearbeiten" keeps the layer.
+// Unsaved input: Escape asks "Eingabe verwerfen?" below full height too, "Weiter bearbeiten" keeps the layer.
 export const UnsavedInputAsks: Story = {
   render: () => (
     <Layer>

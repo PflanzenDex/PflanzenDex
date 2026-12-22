@@ -44,8 +44,9 @@ describe("US-QS-15 · the plays of the sheet heights run with the layout of a ph
   for (const [name, Story] of Object.entries(catalog))
     it(`US-QS-15 · play ${name} passes`, async () => {
       layout.content = name === "FitsContent" ? 60 : 1200;
-      // At 200 % text the header fills more than half of the window.
+      // The story of the large text is a phone held sideways: there its title and actions fill more than 3/4 of the window.
       layout.header = name === "LargeText" ? 150 : 90;
+      if (name === "LargeText") setWindowHeight(360);
       await Story.run();
     });
 });
