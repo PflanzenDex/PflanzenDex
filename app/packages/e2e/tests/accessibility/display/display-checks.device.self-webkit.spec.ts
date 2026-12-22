@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { bounceBodyOf, httpCookieOf } from "../../../support/display/one-screen/sign-in.webkit";
+import {
+  answerHeadersOf,
+  bounceBodyOf,
+  httpCookieOf,
+} from "../../../support/display/one-screen/sign-in.webkit";
 
 // Self-tests of the WebKit sign-in (US-DEV-01, issue 2918): the realm cookies and the redirect page that keep a sign-in over http
 // working in WebKit. Pure (no servers); the device check runs them with the other self-tests (playwright.config.ts, testMatch).
@@ -20,6 +24,27 @@ test.describe("US-DEV-01 self-test: the realm cookies of a WebKit sign-in (issue
     expect(httpCookieOf("KC_RESTART=y; Path=/realms/pflanzendex/; HttpOnly; SameSite=Lax")).toBe(
       "KC_RESTART=y; Path=/realms/pflanzendex/; HttpOnly; SameSite=Lax",
     );
+  });
+});
+
+test.describe("US-DEV-01 self-test: the answer headers of a WebKit sign-in (issue 2918)", () => {
+  test("US-DEV-01 the length and the encoding of the original answer are dropped, the cookies rewritten, repeated headers joined", () => {
+    expect(
+      answerHeadersOf([
+        { name: "Content-Length", value: "1234" },
+        { name: "Content-Encoding", value: "gzip" },
+        { name: "Content-Type", value: "text/html" },
+        { name: "Set-Cookie", value: "KC_RESTART=y; Path=/; Secure; SameSite=None" },
+        { name: "Set-Cookie", value: "AUTH_SESSION_ID=z; Path=/; Secure; HttpOnly; SameSite=None" },
+        { name: "Cache-Control", value: "no-store" },
+        { name: "Cache-Control", value: "private" },
+      ]),
+    ).toEqual({
+      "content-type": "text/html",
+      "set-cookie":
+        "KC_RESTART=y; Path=/; SameSite=Lax\nAUTH_SESSION_ID=z; Path=/; HttpOnly; SameSite=Lax",
+      "cache-control": "no-store, private",
+    });
   });
 });
 
