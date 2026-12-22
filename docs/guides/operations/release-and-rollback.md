@@ -92,7 +92,7 @@ If a phase after `preflight` fails (`pull`, `up`, `wait`, `jobs` or `smoke`; for
 
 A failed `preflight` step changes nothing, so the rollback step does not run. On the first deploy the host has no previous GHCR version: the rollback step is red with `ERROR: no previous GHCR version`, and the interim local images are not restored.
 
-Limits: database migrations are not reverted. Migrations must be expand/contract so the previous version still works (US-DEV-07). If data was damaged, restore the pre-deploy backup with `app/config/deploy/scripts/restore/restore.sh`.
+Limits: database migrations are not reverted. Migrations must be expand/contract so the previous version still works (US-DEV-07). If data was damaged, restore the backup from before the release (release checklist, step 6) with `app/config/deploy/scripts/restore/restore.sh`.
 
 ## Manual rollback
 
