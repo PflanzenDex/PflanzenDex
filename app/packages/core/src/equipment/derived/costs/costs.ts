@@ -7,6 +7,8 @@ export interface CostLine {
   readonly count: number;
   /** How many of them have a price. */
   readonly priced: number;
+  /** How many of them have none: the gap the view names and leads to (P-09); 0 when the type is complete. */
+  readonly missing: number;
   /** Sum in euro over the priced records; `null` when none has a price: unknown, never 0 (P-08). */
   readonly sumEur: number | null;
 }
@@ -17,8 +19,6 @@ export interface CostView {
   readonly byType: readonly (CostLine & { readonly type: EquipmentType })[];
   /** The coverage in the keeper's words, e.g. "Summe über 7 von 11 Geräten". */
   readonly coverage: string;
-  /** What to do next (P-09); empty when every record has a price or there is no record. */
-  readonly nextAction: string | null;
   /** What this view does not contain: no estimate without input (FR-EQU-01, P-08). */
   readonly note: string;
 }
@@ -32,6 +32,7 @@ function line(items: readonly EquipmentRow[]): CostLine {
   return {
     count: items.length,
     priced: prices.length,
+    missing: items.length - prices.length,
     sumEur: prices.length === 0 ? null : cents / CENTS_PER_EUR,
   };
 }
@@ -44,7 +45,6 @@ function line(items: readonly EquipmentRow[]): CostLine {
  */
 export function equipmentCosts(items: readonly EquipmentRow[]): CostView {
   const total = line(items);
-  const missing = total.count - total.priced;
   return {
     total: { ...total, type: null },
     byType: EQUIPMENT_TYPES.flatMap((type) => {
@@ -55,10 +55,6 @@ export function equipmentCosts(items: readonly EquipmentRow[]): CostView {
       total.count === 0
         ? "Noch kein Gerät erfasst."
         : `Summe über ${total.priced} von ${total.count} ${total.count === 1 ? "Gerät" : "Geräten"}`,
-    nextAction:
-      missing === 0
-        ? null
-        : `Bei ${missing} ${missing === 1 ? "Gerät" : "Geräten"} ist der Preis unbekannt.`,
     note: NOTE,
   };
 }
