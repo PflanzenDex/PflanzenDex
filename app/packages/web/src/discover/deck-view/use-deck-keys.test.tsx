@@ -69,7 +69,7 @@ describe("US-ENT-10 the stack names the position in text and hides the cards bel
   it("US-ENT-10 the buttons No, Later, Yes stay as tap targets of at least 44 px", () => {
     setup();
     for (const name of ["Kein Interesse", "Später", "Wünschen"])
-      expect(screen.getByRole("button", { name }).className).toContain("min-h-[48px]");
+      expect(screen.getByRole("button", { name }).className).toContain("min-h-[44px]");
   });
 });
 

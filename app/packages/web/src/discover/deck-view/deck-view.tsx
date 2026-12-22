@@ -113,10 +113,10 @@ function Cards(props: DeckProps) {
   if (current === undefined)
     return (
       // The keys of the deck act where the deck has the focus: here Backspace for "Rückgängig" (US-ENT-10). The result of
-      // the last card stands under the end card, in the line that keeps its "Rückgängig" (F-0231).
+      // the last card stands under the end card, in the line that keeps its "Rückgängig" (F-0231); no card is there to lie on.
       <div className="contents" onKeyDown={onKeyDown}>
         <DeckEnd saved={saved} error={error} titleRef={endTitle} onNewDeck={props.onNewDeck} />
-        <DecisionLine result={result} onUndo={takeBack} large={large} />
+        <DecisionLine result={result} onUndo={takeBack} />
       </div>
     );
   return (
@@ -135,11 +135,13 @@ function Cards(props: DeckProps) {
           onExited={(d) => void decide(current, DECISION[d])}
           onMore={onLeave && (() => onLeave(current.species))}
           large={large}
+          line={<DecisionLine result={result} onUndo={takeBack} over />}
         />
-        {error !== null && <Banner variant="error">{error}</Banner>}
-        <DecisionLine result={result} onUndo={takeBack} large={large} />
         <p className="sr-only">{t("deck.hint")}</p>
-        <Actions onDecide={(d) => fly(FLIGHT[d])} />
+        <Actions
+          onDecide={(d) => fly(FLIGHT[d])}
+          notice={error !== null ? <Banner variant="error">{error}</Banner> : null}
+        />
       </div>
     </>
   );

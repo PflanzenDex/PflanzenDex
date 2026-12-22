@@ -48,21 +48,27 @@ describe("US-QS-21 the card takes the remaining height", () => {
     const card = screen.getByRole("article");
     expect(card.className).toContain("flex-none");
     expect(card.className).not.toMatch(/overflow-(y-)?(auto|scroll)/);
-    const row = screen.getByRole("button", { name: "Kein Interesse" }).parentElement?.parentElement;
+    const row = screen
+      .getByRole("button", { name: "Kein Interesse" })
+      .closest("[data-decision-row]");
     expect(row?.className).toContain("shrink-0");
     expect(row?.parentElement?.lastElementChild).toBe(row);
   });
 });
 
 describe("US-QS-21 large text scrolls instead of clipping (WCAG 1.4.4, 1.4.10)", () => {
-  const rowOf = () => screen.getByRole("button", { name: "Wünschen" }).parentElement;
+  const rowOf = () =>
+    screen.getByRole("button", { name: "Wünschen" }).closest("[data-decision-row]");
   it("US-QS-21 wraps the buttons, keeps their 44 px size and gives the card and the stack a minimum height", () => {
     render(<DeckView deck={deck} onDecide={saveOk} onUndo={undoOk} onNewDeck={() => undefined} />);
-    expect(rowOf()?.className).toContain("flex-wrap");
+    // No and Später share one line that wraps: two labels that do not fit side by side stack (SG-BTN-08).
+    expect(screen.getByRole("button", { name: "Später" }).parentElement?.className).toContain(
+      "flex-wrap",
+    );
     for (const name of ["Kein Interesse", "Später", "Wünschen"]) {
       const button = screen.getByRole("button", { name });
-      expect(button.className).toContain("min-w-24");
-      expect(button.className).toContain("min-h-[48px]");
+      expect(button.className).toContain("min-h-[44px]");
+      expect(button.className).toContain("whitespace-nowrap");
     }
     // The card keeps the least height its content needs with the picture at its floor (issue 2421), so it never cuts.
     expect(screen.getByRole("article").className).toContain("min-h-[15.5rem]");
@@ -76,7 +82,7 @@ describe("US-QS-21 large text scrolls instead of clipping (WCAG 1.4.4, 1.4.10)",
       .mockReturnValue({ fontSize: "32px" } as CSSStyleDeclaration);
     render(<DeckView deck={deck} onDecide={saveOk} onUndo={undoOk} onNewDeck={() => undefined} />);
     size.mockRestore();
-    const row = rowOf()?.parentElement;
+    const row = rowOf();
     // The row is pinned above the tab bar in a tall window at every text size (owner decision 2026-12-04).
     expect(row?.classList).toContain("tall-window:sticky");
     expect(row?.classList).not.toContain("tall-window:mb-20");
@@ -84,11 +90,13 @@ describe("US-QS-21 large text scrolls instead of clipping (WCAG 1.4.4, 1.4.10)",
 });
 
 describe("US-QS-14 decision buttons stay with the card", () => {
-  it("US-QS-14 keeps Kein Interesse, Später and Wünschen in a sticky row at the bottom of the deck frame", () => {
+  it("US-QS-14 keeps Wünschen, Kein Interesse and Später in one sticky row at the bottom of the deck frame", () => {
     render(<DeckView deck={deck} onDecide={saveOk} onUndo={undoOk} onNewDeck={() => undefined} />);
-    const row = screen.getByRole("button", { name: "Kein Interesse" }).parentElement?.parentElement;
+    const row = screen
+      .getByRole("button", { name: "Kein Interesse" })
+      .closest("[data-decision-row]");
     for (const name of ["Kein Interesse", "Später", "Wünschen"])
-      expect(screen.getByRole("button", { name }).parentElement?.parentElement).toBe(row);
+      expect(screen.getByRole("button", { name }).closest("[data-decision-row]")).toBe(row);
     expect(row?.className).toContain("sticky");
     // The row sticks on the bar's real height; its own bottom padding carries the focus ring room (issues 2421, 2777).
     expect(row?.className).toContain("bottom-[var(--bar-height,0px)]");
@@ -98,7 +106,9 @@ describe("US-QS-14 decision buttons stay with the card", () => {
 
   it("US-QS-14 puts the row after the card and the honesty line, so no content sits behind it at the end", () => {
     render(<DeckView deck={deck} onDecide={saveOk} onUndo={undoOk} onNewDeck={() => undefined} />);
-    const row = screen.getByRole("button", { name: "Kein Interesse" }).parentElement?.parentElement;
+    const row = screen
+      .getByRole("button", { name: "Kein Interesse" })
+      .closest("[data-decision-row]");
     const grid = row?.parentElement;
     expect(grid?.lastElementChild).toBe(row);
     expect(screen.getByRole("article").compareDocumentPosition(row as Node)).toBe(
@@ -108,7 +118,7 @@ describe("US-QS-14 decision buttons stay with the card", () => {
 
   it("US-QS-14 keeps the row in the flow in a window lower than 30 rem (400 % zoom) and sticky from 30 rem of height", () => {
     render(<DeckView deck={deck} onDecide={saveOk} onUndo={undoOk} onNewDeck={() => undefined} />);
-    const row = screen.getByRole("button", { name: "Wünschen" }).parentElement?.parentElement;
+    const row = screen.getByRole("button", { name: "Wünschen" }).closest("[data-decision-row]");
     // Base style: no sticky class; the tall-window variant (from 30 rem of height) makes it sticky at the bottom of the frame.
     expect(row?.classList).toContain("tall-window:sticky");
     expect(row?.classList).not.toContain("sticky");
@@ -418,7 +428,8 @@ describe("US-QS-32 · SG-TYPE-04 at 200 % text the deck scrolls as a whole", () 
     const { container } = render(
       <DeckView deck={deck} onDecide={saveOk} onUndo={undoOk} onNewDeck={() => undefined} />,
     );
-    const row = () => screen.getByRole("button", { name: "Wünschen" }).parentElement?.parentElement;
+    const row = () =>
+      screen.getByRole("button", { name: "Wünschen" }).closest("[data-decision-row]");
     const front = () => screen.getByRole("article");
     expect(row()?.className).toContain("tall-window:sticky");
     expect(front().className).toContain("flex-none");
