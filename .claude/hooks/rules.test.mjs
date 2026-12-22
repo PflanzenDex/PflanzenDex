@@ -176,12 +176,12 @@ test("US-QG-07: an agent edit to a threshold or exception list asks a human; an 
     assert.equal(out.hookSpecificOutput.permissionDecision, "ask", f);
   }
   // A baseline edit that changes nothing passes; it is read only, so it writes nothing.
-  const baseline = `${root}/app/config/gates/baselines/ui-text-baseline.json`;
+  const baseline = `${root}/app/config/gates/baselines/scroll-markers-baseline.json`;
   assert.equal(guard(root, baseline, { content: readFileSync(baseline, "utf8") }), "");
 });
 
 // A small baseline with unique counts, so that each old_string below occurs exactly once.
-const UI_TEXT = `{
+const SAMPLE_BASELINE = `{
   "maxTotal": 10,
   "entries": [
     { "file": "app/packages/web/src/a.tsx", "count": 6 },
@@ -197,8 +197,8 @@ function baselineProject(t) {
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const folder = join(root, "app/config/gates/baselines");
   mkdirSync(folder, { recursive: true });
-  const file = join(folder, "ui-text-baseline.json");
-  writeFileSync(file, UI_TEXT);
+  const file = join(folder, "scroll-markers-baseline.json");
+  writeFileSync(file, SAMPLE_BASELINE);
   const hook = fileURLToPath(new URL("./run.mjs", import.meta.url));
   // The hook swallows its own errors (exit 0, message on stderr): a silent failure must not pass as "no question".
   const guard = (tool_input) => {
@@ -231,7 +231,7 @@ test("US-QG-07: an Edit that raises a count, adds an entry or raises maxTotal as
   const file_path = project.file;
   project.asks(
     { file_path, old_string: '"count": 6', new_string: '"count": 7' },
-    /ui-text-baseline\.json.*a\.tsx: count rose from 6 to 7/,
+    /scroll-markers-baseline\.json.*a\.tsx: count rose from 6 to 7/,
   );
   project.asks(
     {

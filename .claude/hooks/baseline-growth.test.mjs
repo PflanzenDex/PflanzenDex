@@ -84,9 +84,6 @@ const DS_C = { rule: "DS-12", file: "app/packages/web/src/c.tsx", count: 1 };
 const CON_A = { file: "app/packages/api/src/a.ts", numbers: 2 };
 const CON_B = { file: "app/packages/core/src/b.ts", numbers: 1, enums: 1 };
 const CON_C = { file: "app/packages/web/src/c.ts", enums: 1 };
-const UI_A = { file: "app/packages/web/src/a.tsx", count: 6 };
-const UI_B = { file: "app/packages/web/src/b.tsx", count: 4 };
-const UI_C = { file: "app/packages/web/src/c.tsx", count: 1 };
 // FR-QG-17, issue 2430: the scroll region lines outside the shared components.
 const SM_A = { file: "app/packages/web/src/a.tsx", count: 2 };
 const SM_B = { file: "app/packages/web/src/b.tsx", count: 1 };
@@ -412,22 +409,6 @@ const CASES = {
       "a lowered maxTotal": { maxTotal: 3, entries: [CON_A, CON_B] },
     },
   },
-  "ui-text-baseline.json": {
-    base: { maxTotal: 10, entries: [UI_A, UI_B] },
-    grow: {
-      "a new entry": { maxTotal: 11, entries: [UI_A, UI_B, UI_C] },
-      "a higher count": {
-        maxTotal: 11,
-        entries: [{ ...UI_A, count: 7 }, UI_B],
-      },
-      "a raised maxTotal": { maxTotal: 11, entries: [UI_A, UI_B] },
-    },
-    shrink: {
-      "a removed entry": { maxTotal: 6, entries: [UI_A] },
-      "a lower count": { maxTotal: 9, entries: [{ ...UI_A, count: 5 }, UI_B] },
-      "a lowered maxTotal": { maxTotal: 9, entries: [UI_A, UI_B] },
-    },
-  },
   "scroll-markers-baseline.json": {
     base: { maxTotal: 3, entries: [SM_A, SM_B] },
     grow: {
@@ -515,7 +496,7 @@ const CASES = {
 
 test("US-QG-07: every baseline file has a growth format, and the formats name exactly those files", () => {
   assert.deepEqual(Object.keys(BASELINE_FORMATS).sort(), Object.keys(CASES).sort());
-  assert.equal(Object.keys(BASELINE_FORMATS).length, 15);
+  assert.equal(Object.keys(BASELINE_FORMATS).length, 14);
 });
 
 test("US-QG-06: the quarantine list grows on a new entry or a raised maxEntries, and shrinks when an entry is removed", () => {
@@ -625,7 +606,7 @@ test("US-QG-07: hooks-baseline.json: malformed text counts as growth (a count th
 });
 
 test("US-QG-07: isBaselineFile covers the whole baseline folder and nothing else", () => {
-  assert.equal(isBaselineFile(at("ui-text-baseline.json")), true);
+  assert.equal(isBaselineFile(at("scroll-markers-baseline.json")), true);
   assert.equal(isBaselineFile(at("new-thing.txt")), true);
   assert.equal(isBaselineFile("app/config/gates/quality-limits.json"), false);
   assert.equal(isBaselineFile("app/config/gates/baselinesX/x.json"), false);
@@ -689,20 +670,23 @@ test("US-QG-07: a format this module does not know counts as growth, also a name
 });
 
 test("US-QG-07: a new baseline file counts as growth, whatever its text", () => {
-  const result = grows("ui-text-baseline.json", null, text({ maxTotal: 0, entries: [] }));
+  const result = grows("scroll-markers-baseline.json", null, text({ maxTotal: 0, entries: [] }));
   assert.equal(result.grows, true);
   assert.match(result.reasons.join(), /new baseline file/);
 });
 
 test("US-QG-07: a deleted baseline counts as shrinking only when its gate no longer names it, otherwise as growth", () => {
-  const before = text(CASES["ui-text-baseline.json"].base);
+  const before = text(CASES["scroll-markers-baseline.json"].base);
   assert.equal(
-    grows("ui-text-baseline.json", before, null).grows,
+    grows("scroll-markers-baseline.json", before, null).grows,
     true,
     "unclear counts as growth by default",
   );
-  assert.equal(grows("ui-text-baseline.json", before, null, { gateNamesFile: true }).grows, true);
-  assert.deepEqual(grows("ui-text-baseline.json", before, null, { gateNamesFile: false }), {
+  assert.equal(
+    grows("scroll-markers-baseline.json", before, null, { gateNamesFile: true }).grows,
+    true,
+  );
+  assert.deepEqual(grows("scroll-markers-baseline.json", before, null, { gateNamesFile: false }), {
     grows: false,
     reasons: [],
   });
@@ -710,12 +694,12 @@ test("US-QG-07: a deleted baseline counts as shrinking only when its gate no lon
 
 test("US-QG-07: the reason names the entry, the value and the old and new number", () => {
   const result = grows(
-    "ui-text-baseline.json",
-    text(CASES["ui-text-baseline.json"].base),
-    text({ maxTotal: 10, entries: [{ ...UI_A, count: 7 }, UI_B] }),
+    "scroll-markers-baseline.json",
+    text(CASES["scroll-markers-baseline.json"].base),
+    text({ maxTotal: 3, entries: [{ ...SM_A, count: 3 }, SM_B] }),
   );
   assert.equal(result.grows, true);
-  assert.deepEqual(result.reasons, ["app/packages/web/src/a.tsx: count rose from 6 to 7"]);
+  assert.deepEqual(result.reasons, ["app/packages/web/src/a.tsx: count rose from 2 to 3"]);
 });
 
 test("US-QG-07: a missing optional number counts as its default, as the checkers read it", () => {
@@ -754,9 +738,13 @@ test("US-QG-07: a missing optional number counts as its default, as the checkers
 });
 
 test("US-QG-07: a duplicate entry counts as growth, a change of the date alone does not", () => {
-  const dupe = { maxTotal: 10, entries: [UI_A, { ...UI_A, count: 1 }] };
+  const dupe = { maxTotal: 3, entries: [SM_A, { ...SM_A, count: 1 }] };
   assert.equal(
-    grows("ui-text-baseline.json", text(CASES["ui-text-baseline.json"].base), text(dupe)).grows,
+    grows(
+      "scroll-markers-baseline.json",
+      text(CASES["scroll-markers-baseline.json"].base),
+      text(dupe),
+    ).grows,
     true,
   );
   const base = { maxEntries: 1, entries: [QUAL_A] };
@@ -771,12 +759,12 @@ test("US-QG-07: a duplicate entry counts as growth, a change of the date alone d
 });
 
 test("US-QG-07: an unknown field of an entry counts as growth, fail closed", () => {
-  const base = { maxTotal: 10, entries: [UI_A] };
+  const base = { maxTotal: 3, entries: [SM_A] };
   assert.equal(
     grows(
-      "ui-text-baseline.json",
+      "scroll-markers-baseline.json",
       text(base),
-      text({ maxTotal: 10, entries: [{ ...UI_A, note: "x" }] }),
+      text({ maxTotal: 3, entries: [{ ...SM_A, note: "x" }] }),
     ).grows,
     true,
   );
