@@ -3,17 +3,19 @@ import { LayerSheet, useLayer } from "../layer-sheet";
 import { OpenRow } from "./layer-part.row";
 
 /**
- * A row of a list that opens its layer (US-QS-15, US-QS-17): the name, one line of value or help and a chevron. The whole
- * row is the hit area (44 px and more); the layer it opens is `?sheet=<id>`.
+ * A row of a list that opens its layer (US-QS-15, US-QS-17): the name, where given a sentence about it (`body`), one line of
+ * value or help and a chevron. The whole row is the hit area (44 px and more); the layer it opens is `?sheet=<id>`.
  */
 export function LayerOpenRow({
   id,
   title,
+  body,
   value,
   className,
 }: {
   id: string;
   title: string;
+  body?: React.ReactNode;
   value?: React.ReactNode;
   className?: string;
 }) {
@@ -21,6 +23,7 @@ export function LayerOpenRow({
   return (
     <OpenRow
       title={title}
+      {...(body === undefined ? {} : { body })}
       {...(value === undefined ? {} : { value })}
       {...(className === undefined ? {} : { className })}
       aria-haspopup="dialog"

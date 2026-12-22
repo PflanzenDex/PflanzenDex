@@ -262,7 +262,11 @@ function fakeServer(initial: Initial = {}) {
   return { fetchFn, calls };
 }
 
-type Options = { calm?: boolean; swapMark?: string; token?: () => Promise<string | undefined> };
+type Options = {
+  calm?: boolean;
+  swapLock?: { purpose: string; condition: string };
+  token?: () => Promise<string | undefined>;
+};
 
 /** The pages below "Freunde" (US-QS-32, HIG: a list is a pushed page), by the name in their address. */
 const SUBPAGES = ["requests", "news", "sharing", "help"];
@@ -898,14 +902,16 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     expect(fetchFn.mock.calls.some(([u]) => String(u).includes("/feed/banner"))).toBe(false);
   });
 
-  it("US-QS-20 · US-ONB-05 locked exchange rows show the text mark, no count, and still lead to the lock page", async () => {
+  it("US-QS-20 · US-ONB-05 locked exchange rows say what they do and what is missing, show no count, and still lead to the lock page", async () => {
     const { fetchFn } = fakeServer({ friends: [friend(1)], offers: 4, matching: 2 });
-    show(undefined, { swapMark: "Noch gesperrt" });
+    show(undefined, {
+      swapLock: { purpose: "Tausche Pflanzen.", condition: "Braucht noch 3 Pflanzen." },
+    });
     const exchange = await screen.findByRole("link", { name: /^Tauschbörse/ });
-    expect(read(exchange)).toBe("Tauschbörse , Noch gesperrt");
+    expect(read(exchange)).toBe("Tauschbörse Tausche Pflanzen. Braucht noch 3 Pflanzen.");
     expect(exchange.getAttribute("href")).toBe("/friends/exchange");
-    expect(read(screen.getByRole("link", { name: /^Passende Angebote/ }))).toBe(
-      "Passende Angebote , Noch gesperrt",
+    expect(read(screen.getByRole("link", { name: /^Passende Angebote/ }))).toContain(
+      "Braucht noch 3 Pflanzen.",
     );
     expect(fetchFn.mock.calls.some(([u]) => String(u).includes("/exchange/"))).toBe(false);
   });

@@ -147,6 +147,7 @@
   "friendsPage.add": "Freund hinzufügen",
   "friendsPage.exchange": "Tauschbörse",
   "friendsPage.match": "Passende Angebote",
+  "friendsPage.match.purpose": "Sieh die Angebote deiner Freunde, die zu deiner Wunschliste passen.",
   "friendsPage.help": "Ohne deine Freigabe sieht niemand etwas.",
   "sharing.photo": "Foto von {name} teilen",
   "sharing.photoNeedsShare": "Nur für geteilte Pflanzen.",

@@ -17,6 +17,8 @@ type RowButton = Pick<
 
 export type OpenRowProps = RowButton & {
   title: string;
+  /** A sentence under the title: what the layer of the row is about (SG-LIST-04); it wraps and is never cut. */
+  body?: React.ReactNode;
   /** One line of value or help under the title; it wraps and is never cut (SG-TYPE-05). */
   value?: React.ReactNode;
   /** The ids of the title and of the value, for a name that adds a word to the visible text (`aria-labelledby`). */
@@ -30,7 +32,15 @@ export type OpenRowProps = RowButton & {
  * US-QS-17, US-QS-32). The whole row is the hit area (44 px and more). `LayerOpenRow` opens the layer of `?sheet=<id>`; a
  * caller with a layer of its own (a pick list in a sheet) passes `onClick`, `aria-expanded` and the name.
  */
-export function OpenRow({ title, value, titleId, valueId, className, ...button }: OpenRowProps) {
+export function OpenRow({
+  title,
+  body,
+  value,
+  titleId,
+  valueId,
+  className,
+  ...button
+}: OpenRowProps) {
   return (
     <Button
       type="button"
@@ -46,6 +56,12 @@ export function OpenRow({ title, value, titleId, valueId, className, ...button }
         <span id={titleId} className="block font-semibold hyphens-auto [overflow-wrap:anywhere]">
           {title}
         </span>
+        {body === undefined ? null : (
+          <>
+            {" "}
+            <span className="block hyphens-auto [overflow-wrap:anywhere]">{body}</span>
+          </>
+        )}
         {value === undefined ? null : (
           <>
             {/* A space between the two blocks, as in `RowContent`: a check that reads the text by tag name adds none. */}{" "}

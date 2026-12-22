@@ -1,6 +1,7 @@
 import { useId, type MouseEventHandler, type ReactNode, type Ref } from "react";
 import { cn } from "@/shared/lib/utils";
-import { RowContent, RowElement } from "./row-parts/row-parts";
+import { RowContent } from "./row-parts/row-parts";
+import { RowElement } from "./row-parts/row-parts.element";
 import { GroupHead } from "./group-head/group-head";
 import {
   FOCUS,
@@ -122,6 +123,8 @@ export type GroupedRowProps = {
   leading?: ReactNode;
   /** The row's name: 16 px, wraps and is never cut (SG-TYPE-05). */
   title: ReactNode;
+  /** A sentence under the title, body text: what the thing does (SG-LIST-04, three levels). The title is then semibold. */
+  body?: ReactNode | undefined;
   /** The line under the title, 14 px muted (SG-TYPE-02); it wraps between its " · " parts and never inside one (SG-TYPE-05). */
   meta?: ReactNode | undefined;
   /** A value (16 px, tabular) or another trailing element; neutral, never green (SG-COLOR-02). */
@@ -162,7 +165,7 @@ export function GroupedRow(props: GroupedRowProps) {
     destructive && "text-destructive",
     warning && "bg-warning text-warning-foreground",
   );
-  const body = (
+  const row = (
     <RowElement
       id={props.id}
       to={props.to}
@@ -178,6 +181,7 @@ export function GroupedRow(props: GroupedRowProps) {
       <RowContent
         leading={props.leading}
         title={props.title}
+        body={props.body}
         meta={props.meta}
         trailing={props.trailing}
         value={props.value}
@@ -189,5 +193,5 @@ export function GroupedRow(props: GroupedRowProps) {
       />
     </RowElement>
   );
-  return props.bare ? body : <li className={HAIRLINE}>{body}</li>;
+  return props.bare ? row : <li className={HAIRLINE}>{row}</li>;
 }

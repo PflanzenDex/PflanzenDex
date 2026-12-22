@@ -225,6 +225,21 @@ describe("US-ONB-06 function overview", () => {
     expect(look.getAttribute("href")).toBe("/unlock/swapping");
   });
 
+  it("US-ONB-05 · US-QS-32 every row says what the function does, between its name and its state, all rows alike", async () => {
+    show(few);
+    const list = await screen.findByRole("grid", { name: "Funktionen" });
+    const texts = within(list)
+      .getAllByRole("button")
+      .map((b) => b.textContent);
+    const states = (await rows()).map((r) => r.state);
+    expect(texts).toEqual(
+      allIds.map((id, i) => {
+        const key = id as keyof typeof FUNCTION_NAMES;
+        return `${FUNCTION_NAMES[key]} ${FUNCTION_PURPOSES[key]} ${states[i]}`;
+      }),
+    );
+  });
+
   it("US-QS-32 · F-0298 the link of an open function names the function: Heute öffnen", async () => {
     show(few);
     await openFunction("Heute");

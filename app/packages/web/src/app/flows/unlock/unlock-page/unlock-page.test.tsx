@@ -313,10 +313,12 @@ describe("US-ONB-05 lock page", () => {
 });
 
 describe("US-ONB-05 locked rows", () => {
-  it("US-ONB-05 · F-0031 locked functions stay visible as rows with the function's name and the condition as a sentence, and link to the lock page", async () => {
+  it("US-ONB-05 · F-0031 locked functions stay visible as rows with the function's name, its purpose and the condition as a sentence, and link to the lock page", async () => {
     server(() => [open("pokedex"), swapping()]);
     page("/");
-    const row = await screen.findByRole("link", { name: /Tauschbörse Braucht noch 3.Pflanzen\./ });
+    const row = await screen.findByRole("link", {
+      name: /Tauschbörse Tausche .*Braucht noch 3.Pflanzen\./,
+    });
     expect(within(row).getByText(/^Braucht noch 3.Pflanzen\.$/)).toBeTruthy();
     expect(row.getAttribute("href")).toBe("/unlock/swapping");
     expect(screen.queryByText(/Pokédex/)).toBeNull();
@@ -353,13 +355,18 @@ describe("US-ONB-05 locked rows", () => {
       open("year_in_review"),
     ]);
     page("/inside");
-    const row = await screen.findByRole("link", { name: /KI-Zugang Braucht noch 3.Pflanzen\./ });
+    const row = await screen.findByRole("link", {
+      name: /KI-Zugang Gib .*Braucht noch 3.Pflanzen\./,
+    });
     expect(row.getAttribute("href")).toBe("/unlock/ai_access");
     expect(screen.getByRole("heading", { level: 3, name: "Noch gesperrt" })).toBeTruthy();
     expect(screen.queryByText(/Tauschbörse/)).toBeNull();
     expect(screen.queryByText(/Jahresrückblick/)).toBeNull();
   });
 });
+
+/** The group of the page `/today/locked` whose rows open with plants (US-ONB-05, Q-53). */
+const PLANTS_GROUP = "Öffnet sich mit deinen Pflanzen";
 
 describe("US-QS-18 locked functions on Heute", () => {
   beforeAll(() => {
@@ -384,21 +391,21 @@ describe("US-QS-18 locked functions on Heute", () => {
     await userEvent.click(row);
     await waitFor(() => expect(address).toBe("/today/locked"));
     expect(screen.queryByRole("dialog")).toBeNull();
-    const rows = await screen.findByRole("region", { name: "Noch gesperrt" });
+    const rows = await screen.findByRole("region", { name: PLANTS_GROUP });
     expect(within(rows).getAllByRole("link")).toHaveLength(2);
     // The rows are the scroll content of the page, no pages (US-QS-15).
     expect(rows.querySelector("[data-page-fit]")).toBeNull();
     expect(screen.queryByRole("button", { name: "Weiter" })).toBeNull();
   });
 
-  it("US-QS-32 · SG-COPY-03 · F-0029 the tile, the heading of the rows and the mark of the bar are one name: 'Noch gesperrt'", async () => {
+  it("US-QS-32 · SG-COPY-03 · F-0029 the tile and the mark of the bar are one name, 'Noch gesperrt'; its page says how the rows open (Q-53)", async () => {
     server(() => [swapping(), swapping({ id: "ai_access" })]);
     page("/collapsed");
     const tile = await screen.findByRole("link", { name: "2 Noch gesperrt" });
     expect(tile.textContent).toContain("Noch gesperrt");
     expect(screen.queryByRole("link", { name: /Noch nicht geöffnet|Ungeöffnet/ })).toBeNull();
     await userEvent.click(tile);
-    expect(await screen.findByRole("region", { name: "Noch gesperrt" })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: PLANTS_GROUP })).toBeTruthy();
   });
 
   it("US-QS-32 · F-0099 the tile counts only the functions that are really locked: the wishlist, the suggestions and the devices that work are not among them", async () => {
@@ -412,7 +419,7 @@ describe("US-QS-18 locked functions on Heute", () => {
     page("/collapsed");
     const tile = await screen.findByRole("link", { name: "2 Noch gesperrt" });
     await userEvent.click(tile);
-    const rows = await screen.findByRole("region", { name: "Noch gesperrt" });
+    const rows = await screen.findByRole("region", { name: PLANTS_GROUP });
     const names = within(rows)
       .getAllByRole("link")
       .map((l) => l.getAttribute("href"));
@@ -653,7 +660,7 @@ describe("US-QS-32 the lock view is a pushed page (issue 1949, F-0193)", () => {
     async (from, label) => {
       server(() => [swapping()]);
       page(from);
-      await userEvent.click(await screen.findByRole("link", { name: /Tauschbörse Braucht/ }));
+      await userEvent.click(await screen.findByRole("link", { name: /Tauschbörse Tausche/ }));
       await userEvent.click(await screen.findByRole("link", { name: label }));
       expect(address).toBe(from);
       expect(arrival).toBe("POP");
