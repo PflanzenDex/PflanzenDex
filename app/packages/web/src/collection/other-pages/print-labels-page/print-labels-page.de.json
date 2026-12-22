@@ -20,6 +20,7 @@
   "printCount.one": "{count} Etikett drucken",
   "printCount.other": "{count} Etiketten drucken",
   "printRegion": "Etiketten zum Drucken",
+  "sample": "Beispieletikett",
   "unreadable": "Die Sorte konnte nicht für alle Etiketten geladen werden. Diese Etiketten zeigen nur den Namen.",
   "loading": "Pflanzen werden geladen …"
 }

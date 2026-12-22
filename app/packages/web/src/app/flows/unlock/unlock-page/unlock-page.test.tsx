@@ -85,6 +85,12 @@ function FriendsAtItsAddress() {
   return lock.page("friends") ?? <h1>Freunde-Seite</h1>;
 }
 
+/** A function's page at its own address as the app draws it: the lock page while locked, the page itself once open. */
+function AtItsAddress({ id }: { id: string }) {
+  const lock = useLockPages("http://api", token);
+  return lock.page(id) ?? <h1>Seite</h1>;
+}
+
 /** The tile as "Heute" draws it (count and name in one link) and its page `/today/locked`. */
 function Collapsed() {
   return (
@@ -98,14 +104,22 @@ function Collapsed() {
   );
 }
 
-const page = (path: string) =>
+/** An entry of the history of the test router: an address, or an address with the state its link carried. */
+type Entry = string | { pathname: string; state?: unknown };
+
+/** Renders the app's routes at `path`; `before` are the entries below it, so a chevron can go one step back. */
+const page = (path: Entry, before: string[] = []) =>
   render(
-    <MemoryRouter initialEntries={[path]}>
+    <MemoryRouter initialEntries={[...before, path]} initialIndex={before.length}>
       <Address />
       <UnlocksProvider api="http://api" token={token}>
         <Routes>
           <Route path="/unlock/:id" element={<UnlockPage api="http://api" token={token} />} />
           <Route path="/friends" element={<FriendsAtItsAddress />} />
+          <Route path="/friends/exchange" element={<AtItsAddress id="swapping" />} />
+          <Route path="/collection/labels" element={<AtItsAddress id="pot_labels" />} />
+          <Route path="/collection" element={<LockedRows only={["swapping"]} />} />
+          <Route path="/account/functions" element={<p>Funktionsübersicht</p>} />
           <Route path="/" element={<LockedRows />} />
           <Route path="/collapsed" element={<Collapsed />} />
           <Route path="/today" element={<Collapsed />} />
@@ -125,10 +139,10 @@ describe("US-ONB-05 lock page", () => {
   it("US-ONB-05 a direct link to a locked function shows reason and way and the unlock button", async () => {
     server(() => [swapping()]);
     page("/unlock/swapping");
-    expect(await screen.findByRole("heading", { level: 1, name: "Tauschbörse" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Jetzt freischalten" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Tauschbörse" })).toBeTruthy();
     expect(screen.getByText(/Tauschbörse: lege noch 3 Pflanzen an\./)).toBeTruthy();
     expect(screen.getByText("Noch gesperrt")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Jetzt freischalten" })).toBeTruthy();
   });
 
   it("US-ONB-05 the lock page says in one sentence what the function is for and leads back to the overview", async () => {
@@ -251,7 +265,8 @@ describe("US-ONB-05 lock page", () => {
     expect(screen.getByRole("link", { name: "Freunde öffnen" })).toBeTruthy();
     cleanup();
     page("/unlock/nonsense");
-    expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
+    const unknown = { name: "Diese Funktion gibt es hier nicht" };
+    expect(await screen.findByRole("heading", unknown)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Zu Heute" }).getAttribute("href")).toBe("/today");
     expect(screen.getByText("Unter dieser Adresse findest du keine Funktion.")).toBeTruthy();
     expect(screen.queryByText(/Start/)).toBeNull();
@@ -432,13 +447,14 @@ describe("US-QS-18 locked functions on Heute", () => {
 });
 
 describe("US-QS-14 · US-ONB-05 the unlock pages are one card with buttons", () => {
-  it("US-QS-14 an unknown function is one card: its one h1, the sentence and two buttons, none of them underlined", async () => {
+  it("US-QS-14 an unknown function is one card: the sentence and two buttons, none of them underlined", async () => {
     server(() => [open("friends")]);
     page("/unlock/nonsense");
-    const heading = await screen.findByRole("heading", { level: 1 });
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    const card = heading.closest("section") as HTMLElement;
-    expect(card.className).toContain("bg-card");
+    const heading = await screen.findByRole("heading", {
+      level: 2,
+      name: "Diese Funktion gibt es hier nicht",
+    });
+    const card = heading.closest(".bg-card") as HTMLElement;
     const start = within(card).getByRole("link", { name: "Zu Heute" });
     const all = within(card).getByRole("link", { name: "Alle Funktionen ansehen" });
     expect(start.className).not.toContain("underline");
@@ -447,7 +463,7 @@ describe("US-QS-14 · US-ONB-05 the unlock pages are one card with buttons", () 
     expect(isFilled(start)).toBe(true);
   });
 
-  it("US-QS-14 a failed unlock page is a card too: one h1, the alert and the retry button (P-10)", async () => {
+  it("US-QS-14 a failed unlock page is a card too: the alert and the retry button (P-10)", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(async () =>
@@ -455,11 +471,8 @@ describe("US-QS-14 · US-ONB-05 the unlock pages are one card with buttons", () 
       ),
     );
     page("/unlock/swapping");
-    await screen.findByRole("alert");
-    const heading = screen.getByRole("heading", { level: 1 });
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    const card = heading.closest("section") as HTMLElement;
-    expect(card.className).toContain("bg-card");
+    const alert = await screen.findByRole("alert");
+    const card = alert.closest(".bg-card") as HTMLElement;
     expect(within(card).getByRole("button", { name: "Erneut versuchen" })).toBeTruthy();
   });
 });
@@ -522,5 +535,156 @@ describe("US-QS-32 · SG-BTN-01 the unlock pages have one filled button and a pl
     const all = screen.getByRole("link", { name: "Alle Funktionen ansehen" });
     expect(isPlain(all)).toBe(true);
     expect(filledIn(document.body)).toEqual([start]);
+  });
+});
+
+/** The one h1 of the page: it stands in the header row of the frame, never inside a card (SG-HEAD-03, SG-HEAD-04). */
+async function frameTitle(): Promise<HTMLElement> {
+  const title = await screen.findByRole("heading", { level: 1 });
+  expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  expect(title.closest("[data-page-header]")).not.toBeNull();
+  expect(title.closest(".bg-card")).toBeNull();
+  return title;
+}
+
+const labels = (): UnlockEntry => swapping({ id: "pot_labels" } as Partial<UnlockEntry>);
+
+describe("US-QS-32 the lock view is a pushed page (issue 1949, F-0193)", () => {
+  it.each([
+    ["a locked function", "/unlock/swapping", () => [swapping()]],
+    ["an open function", "/unlock/friends", () => [open("friends")]],
+    ["an unknown function", "/unlock/nonsense", () => [open("friends")]],
+  ] as const)(
+    "US-QS-32 · SG-HEAD-03 the title of %s is the one h1 of the frame, not a card title",
+    async (_, path, list) => {
+      server(list);
+      page(path);
+      await screen.findByRole("link", { name: "Alle Funktionen ansehen" });
+      await frameTitle();
+    },
+  );
+
+  it("US-QS-32 · SG-HEAD-04 the frame keeps its one h1 while the states load and when they fail", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(() => new Promise<Response>(() => undefined)),
+    );
+    page("/unlock/swapping");
+    expect((await frameTitle()).textContent).toBe("Tauschbörse");
+    cleanup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () =>
+        response(500, { error: { code: "input.invalid", text: "x" } }),
+      ),
+    );
+    page("/unlock/swapping");
+    await screen.findByRole("alert");
+    expect((await frameTitle()).textContent).toBe("Tauschbörse");
+  });
+
+  it.each(["/collection/labels", "/unlock/pot_labels"])(
+    "US-QS-32 · US-BES-17 the lock view of the label page at %s is titled like the page it locks",
+    async (path) => {
+      server(() => [labels()]);
+      page(path);
+      await screen.findByRole("button", { name: "Jetzt freischalten" });
+      expect((await frameTitle()).textContent).toBe("Etiketten drucken");
+    },
+  );
+
+  it("US-QS-32 · SG-NAV-09 an unknown function says so in its title and in its card, and leads on", async () => {
+    server(() => [open("friends")]);
+    page("/unlock/nonsense");
+    await screen.findByRole("heading", { level: 2, name: "Diese Funktion gibt es hier nicht" });
+    expect((await frameTitle()).textContent).toBe("Seite nicht gefunden");
+  });
+
+  it("US-QS-32 · SG-HEAD-04 the locked label page has the chevron to the Sammlung", async () => {
+    server(() => [labels()]);
+    page("/collection/labels");
+    const back = await screen.findByRole("link", { name: "Zurück zur Sammlung" });
+    expect(back.getAttribute("href")).toBe("/collection");
+  });
+
+  it("US-QS-32 · SG-NAV-05 the locked destination Freunde has its title and no way back", async () => {
+    server(() => [friends()]);
+    page("/friends");
+    await screen.findByRole("button", { name: "Jetzt freischalten" });
+    expect((await frameTitle()).textContent).toBe("Freunde");
+    expect(screen.queryByRole("link", { name: /^Zurück/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Zurück/ })).toBeNull();
+  });
+
+  it("US-QS-32 · SG-HEAD-04 the locked exchange leads back to Freunde", async () => {
+    server(() => [swapping()]);
+    page("/friends/exchange");
+    const back = await screen.findByRole("link", { name: "Zurück zu Freunde" });
+    expect(back.getAttribute("href")).toBe("/friends");
+  });
+
+  it("US-QS-32 · Q-161 a direct link to a lock view leads back to Heute, replacing the entry", async () => {
+    server(() => [swapping()]);
+    page("/unlock/swapping");
+    await userEvent.click(await screen.findByRole("button", { name: "Zurück zu Heute" }));
+    expect(address).toBe("/today");
+    expect(arrival).toBe("REPLACE");
+  });
+
+  it("US-QS-32 · Q-161 the chevron names the destination the lock view was opened from and goes one step back", async () => {
+    server(() => [swapping()]);
+    page(
+      {
+        pathname: "/unlock/swapping",
+        state: { pagePushed: true, lockOrigin: "/account/functions" },
+      },
+      ["/account/functions"],
+    );
+    await userEvent.click(await screen.findByRole("link", { name: "Zurück zu Konto" }));
+    expect(address).toBe("/account/functions");
+    expect(arrival).toBe("POP");
+  });
+
+  it.each([
+    ["/today/locked", "Zurück zu Heute"],
+    ["/collection", "Zurück zur Sammlung"],
+  ])(
+    "US-QS-32 · Q-161 a locked row at %s carries its origin, so the chevron leads back there",
+    async (from, label) => {
+      server(() => [swapping()]);
+      page(from);
+      await userEvent.click(await screen.findByRole("link", { name: /Tauschbörse Braucht/ }));
+      await userEvent.click(await screen.findByRole("link", { name: label }));
+      expect(address).toBe(from);
+      expect(arrival).toBe("POP");
+    },
+  );
+
+  it("US-QS-32 · SG-STATE-04 the purpose stands before the condition and the condition before the actions", async () => {
+    server(() => [swapping()]);
+    page("/unlock/swapping");
+    const unlock = await screen.findByRole("button", { name: "Jetzt freischalten" });
+    const purpose = screen.getByText("Tausche Pflanzen und Stecklinge mit deinen Freunden.");
+    const condition = screen.getByText(/Tauschbörse: lege noch 3 Pflanzen an\./);
+    const follows = Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(purpose.compareDocumentPosition(condition) & follows).toBeTruthy();
+    expect(condition.compareDocumentPosition(unlock) & follows).toBeTruthy();
+  });
+
+  it("US-QS-32 · Q-116 while the first plant is the condition, 'Pflanze anlegen' is filled and 'Jetzt freischalten' plain", async () => {
+    server(() => [swapping({ ways: [{ kind: "add_first_specimen" }] } as Partial<UnlockEntry>)]);
+    page("/unlock/swapping");
+    const add = await screen.findByRole("link", { name: "Pflanze anlegen" });
+    expect(add.getAttribute("href")).toBe("/collection?view=plants&sheet=new-plant");
+    expect(isFilled(add)).toBe(true);
+    expect(isPlain(screen.getByRole("button", { name: "Jetzt freischalten" }))).toBe(true);
+    expect(isPlain(screen.getByRole("link", { name: "Alle Funktionen ansehen" }))).toBe(true);
+  });
+
+  it("US-QS-32 · Q-116 any other condition keeps 'Jetzt freischalten' as the one filled action", async () => {
+    server(() => [swapping()]);
+    page("/unlock/swapping");
+    expect(isFilled(await screen.findByRole("button", { name: "Jetzt freischalten" }))).toBe(true);
+    expect(screen.queryByRole("link", { name: "Pflanze anlegen" })).toBeNull();
   });
 });
