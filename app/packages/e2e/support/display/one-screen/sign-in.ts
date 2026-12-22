@@ -1,6 +1,7 @@
 import { test as base, type Browser, type BrowserContext } from "@playwright/test";
 import { settle } from "./fit";
 import { signInFailureMessage, watchSetCookies } from "./sign-in.diagnose";
+import { keepRealmCookiesOnHttp } from "./sign-in.webkit";
 
 // Sign-in of the one-screen gate (issue 1137, QG-U8): the dev accounts test, test2 and test3 of the realm import and the
 // accounts test4, test5 and test6 that the states profile creates, and the empty account test7 that both profiles create
@@ -30,6 +31,8 @@ export async function signInState(browser: Browser, account: string): Promise<Si
   const context = await browser.newContext({ locale: "de-DE" });
   context.setDefaultTimeout(STEP_MS);
   context.setDefaultNavigationTimeout(NAV_MS);
+  // WebKit keeps no Secure cookie from http://localhost (issue 2918); Chromium needs no rewrite and runs unchanged.
+  if (browser.browserType().name() === "webkit") await keepRealmCookiesOnHttp(context);
   const page = await context.newPage();
   const setCookies = watchSetCookies(page);
   let step = "open the start page";

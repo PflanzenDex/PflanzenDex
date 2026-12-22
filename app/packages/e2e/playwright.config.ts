@@ -135,7 +135,7 @@ export default defineConfig({
     {
       name: "device-check",
       testMatch:
-        /display-checks\.device(\.self|\.self-checks|\.self-summary|\.self-phone|\.self-engine|\.self-groups)?\.spec\.ts$/,
+        /display-checks\.device(\.self|\.self-checks|\.self-summary|\.self-phone|\.self-engine|\.self-groups|\.self-webkit)?\.spec\.ts$/,
       outputDir: "test-results/device-check",
       use: {
         ...devices["Desktop Chrome"],
