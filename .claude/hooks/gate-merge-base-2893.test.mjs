@@ -1,6 +1,7 @@
 // Tests of issue 2893 (US-QG-07). First: a fresh worktree cut from an older dev (dev moved after the claim) is verified when every
 // gate file equals its blob in the merge base of HEAD and origin/dev. A dirty gate file or a gate change of the branch still blocks.
-// Second: `git merge origin/dev` in a linked worktree passes the Bash guard, also for a subagent; any other merge keeps the old answer.
+// Second: `git merge origin/dev` in a linked worktree passes the Bash guard, also for a subagent, and so does
+// `git merge --ff-only origin/dev` in the main checkout on dev (issue 3095); any other merge keeps the old answer.
 // Real git and temporary repositories for the first part, pure functions for the second.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -37,13 +38,14 @@ function repo(t) {
   return root;
 }
 
-function call(root) {
+function call(root, command = "pnpm test", who = {}) {
   const result = spawnSync("node", [HOOK, "guard-bash"], {
     input: JSON.stringify({
       tool_name: "Bash",
       cwd: root,
-      tool_input: { command: "pnpm test" },
+      tool_input: { command },
       transcript_path: "/x/projects/p/main.jsonl",
+      ...who,
     }),
     env: { ...ENV, CLAUDE_PROJECT_DIR: root },
     encoding: "utf8",
@@ -137,4 +139,60 @@ test("US-QG-07, issue 2893: every other merge keeps the old answer (a subagent i
   ])
     assert.equal(verdict(command, cwd)?.decision, "deny", command);
   assert.equal(verdict("git merge origin/main", "/repo/.worktrees/x", false)?.decision, "ask");
+});
+
+// Issue 3095: a ticket lead brings the main checkout to the new dev after its merge. `mainOnDev` is the main checkout while the
+// branch dev is checked out there, and null in every other state.
+const inMain = (command, cwd, mainOnDev = "/repo") =>
+  bashGateWrite(command, cwd, isGate, {
+    subagent: true,
+    linkedWorktrees: LINKED,
+    mainOnDev,
+    readScript: () => "",
+  });
+
+test("US-QG-07, issue 3095: a subagent fast-forwards the main checkout on dev to origin/dev", () => {
+  for (const [command, cwd] of [
+    ["git merge --ff-only origin/dev", "/repo"],
+    ["git fetch origin dev && git merge --ff-only origin/dev", "/repo"],
+    ["cd /repo && git merge --ff-only origin/dev", "/repo/.worktrees/x"],
+  ])
+    assert.equal(inMain(command, cwd), null, command);
+});
+
+test("US-QG-07, issue 3095: every other merge in the main checkout is refused for a subagent", () => {
+  for (const [command, cwd] of [
+    ["git merge origin/dev", "/repo"],
+    ["git merge --no-ff origin/dev", "/repo"],
+    ["git merge --ff-only --no-ff origin/dev", "/repo"],
+    ["git merge --ff-only origin/main", "/repo"],
+    ["git merge --ff-only fix/other", "/repo"],
+    ["git merge --ff-only origin/dev fix/other", "/repo"],
+    ["git merge --ff-only $REF", "/repo"],
+    ["git -C /repo merge --ff-only origin/dev", "/repo"],
+    ["git switch fix/other && git merge --ff-only origin/dev", "/repo"],
+    ["git -C /repo switch fix/other; git merge --ff-only origin/dev", "/repo"],
+    ["git branch -m other && git merge --ff-only origin/dev", "/repo"],
+    ["git pull --ff-only origin dev", "/repo"],
+    ["cd /repo && git merge origin/dev", "/repo/.worktrees/x"],
+    ["cd $DIR && git merge --ff-only origin/dev", "/repo"],
+    ["git merge --ff-only origin/dev", "/elsewhere"],
+  ])
+    assert.equal(inMain(command, cwd)?.decision, "deny", command);
+  assert.equal(
+    inMain("git merge --ff-only origin/dev", "/repo", null)?.decision,
+    "deny",
+    "the main checkout is not on dev",
+  );
+});
+
+test("US-QG-07, issue 3095: the hook reads the branch of the main checkout (dev passes; another branch and a detached HEAD do not)", (t) => {
+  const root = repo(t);
+  baseline(root);
+  const merge = () => call(root, "git merge --ff-only origin/dev", { agent_id: "lead-1" });
+  assert.equal(merge()?.permissionDecision, "deny", "the branch main");
+  git(root, ["checkout", "-q", "-b", "dev"]);
+  assert.equal(merge(), null, "the branch dev");
+  git(root, ["checkout", "-q", "--detach"]);
+  assert.equal(merge()?.permissionDecision, "deny", "a detached HEAD");
 });

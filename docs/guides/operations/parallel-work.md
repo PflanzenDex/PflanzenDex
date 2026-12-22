@@ -179,7 +179,7 @@ The roles are indexed in `CLAUDE.md` ("Agent sessions and models"); each subagen
 - The number of items it runs at once is not fixed. Before it starts another lead, it checks the capacity:
   - Machine resources: free RAM of the 16 GB that Colima and the builds share, CPU, and the queue of the heavy lock. Heavy jobs still go through `make heavy` and `make heavy-lock`.
   - The session and weekly usage limit that is left.
-  - The orchestrator bottleneck. Only the main session does story snapshot runs, gate edits, merges into `dev` and fast-forwards of the checkout.
+  - The orchestrator bottleneck. Only the main session does story snapshot runs and gate edits. After its merge, a lead brings the main checkout to the new `dev` itself, with exactly `git merge --ff-only origin/dev` while `dev` is checked out there (issue 3095).
   - Open owner questions that wait for an answer.
   - File collisions. Compare `git diff --name-only origin/dev...<branch>` of each running item with the files of the new one. Shared hot files count too: the counters in the product readme, the gate baselines and the design-system inventory. A collision stays a hard stop.
   - The CI queue and the free disk. Each worktree has its own `node_modules` and test database.

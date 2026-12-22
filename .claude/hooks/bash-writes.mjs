@@ -641,15 +641,23 @@ function judgeXargs(args, ctx, depth) {
 
 // Issue 2893: `git merge origin/dev` in a linked worktree brings reviewed dev work into the branch. It passes, also for a subagent:
 // the after-bash check still compares every gate file with origin/dev and blocks a file that differs (a conflict, or a gate change
-// of the branch that dev changed too). Only plain options are allowed, no other ref, no `-C` and no strategy option; the main
-// checkout (or a folder that is not known) keeps the old answer.
+// of the branch that dev changed too). Only plain options are allowed, no other ref, no `-C` and no strategy option.
+// Issue 3095: in the main checkout only the exact `git merge --ff-only origin/dev` passes, and only while dev is checked out there:
+// a ticket lead brings it to the new dev after a merge, and a fast-forward adds only merged commits. The branch is read before the
+// command runs, so an earlier git command on the line that can move it (`git switch`) refuses the merge. A folder that is not
+// known keeps the old answer.
 const MERGE_OPTIONS = new Set(["--ff-only", "--ff", "--no-ff", "--no-edit", "-q", "--quiet"]);
+const KEEPS_BRANCH = new Set(["diff", "fetch", "log", "merge-base", "rev-parse", "show", "status"]);
 const inLinkedWorktree = (base, linked) =>
   base !== null && linked.some((top) => base === top || base.startsWith(top + path.sep));
 function mergesOriginDev(args, ctx) {
-  if (![...ctx.bases].every((base) => inLinkedWorktree(base, ctx.linkedWorktrees))) return false;
   const words = args.map((a) => (a.dynamic ? null : a.value));
   if (words.includes(null)) return false;
+  const fastForward = words.join(" ") === "--ff-only origin/dev";
+  const allowed = (base) =>
+    inLinkedWorktree(base, ctx.linkedWorktrees) ||
+    (fastForward && !ctx.branchMoved && base !== null && base === ctx.mainOnDev);
+  if (![...ctx.bases].every(allowed)) return false;
   const refs = words.filter((w) => !MERGE_OPTIONS.has(w));
   return refs.length === 1 && refs[0] === "origin/dev";
 }
@@ -661,6 +669,7 @@ function judgeGit(args, ctx) {
     i += ["-C", "-c", "--git-dir", "--work-tree"].includes(args[i].value) ? 2 : 1;
   const sub = args[i]?.value;
   if (sub === "merge" && i === 0 && mergesOriginDev(args.slice(1), ctx)) return undefined;
+  if (!KEEPS_BRANCH.has(sub)) ctx.branchMoved = true;
   if (WHOLE_TREE_GIT.has(sub)) return ctx.found.push(askWholeTree(ctx, `git ${sub}`));
   if (GIT_PATH_OPS.has(sub))
     operands(args.slice(i + 1)).forEach((a) =>
@@ -764,7 +773,8 @@ function judgeScript(raw, ctx, depth) {
 // The verdict for a Bash command: null when it writes no gate file, else { decision, reason, file }. A deny wins over an ask.
 // `cwd` is the folder the shell is in. `isGate(absolutePath)` answers for a gate file (case-corrected, links followed). `opts`:
 // subagent (the actor), gatesIn(absolutePath) (a folder holds gate files), linked(absolutePath) (a hard link), gatePaths (the gate
-// files as absolute paths, for globs), linkedWorktrees (the linked worktrees as absolute paths).
+// files as absolute paths, for globs), linkedWorktrees (the linked worktrees as absolute paths), mainOnDev (the main checkout
+// while dev is checked out there).
 export function bashGateWrite(raw, cwd, isGate, opts = {}) {
   const ctx = {
     bases: new Set([path.resolve(cwd)]),
@@ -776,6 +786,10 @@ export function bashGateWrite(raw, cwd, isGate, opts = {}) {
     gatePaths: opts.gatePaths ?? [],
     // The linked worktrees of the repository as absolute paths (issue 2893): where `git merge origin/dev` passes.
     linkedWorktrees: opts.linkedWorktrees ?? [],
+    // The main checkout as an absolute path while dev is checked out there, otherwise null (issue 3095).
+    mainOnDev: opts.mainOnDev ?? null,
+    // An earlier git command on the line can have moved the branch since mainOnDev was read (issue 3095).
+    branchMoved: false,
     // The text of a script file that the command runs: undefined when it is missing, null when it cannot be read.
     readScript: opts.readScript ?? (() => undefined),
     aliases: new Map(),
