@@ -11,7 +11,8 @@ import {
   useShortcuts,
 } from "@/shared/platform/device/keyboard/shortcut-provider/shortcut-provider";
 import { SettingsPage } from "./settings-page";
-import { PRIVACY_SWITCH_ADDRESS } from "../index";
+import { PRIVACY_SWITCH_ADDRESS, SETTINGS_LAYER } from "../index";
+import { accountAddress } from "@/shared/patterns/navigation/navigation/paths";
 import { FROM_APP } from "@/shared/patterns/responsive/layer-sheet/use-layer";
 
 const response = (status: number, body: unknown) =>
@@ -581,6 +582,12 @@ function LinkAndSettings() {
 }
 
 describe("US-SOZ-04 the link to the switch 'Alles privat' (F-0373, issue 2960)", () => {
+  it("US-SOZ-04 the address is the settings page with the layer of 'Privatsphäre'", () => {
+    expect(PRIVACY_SWITCH_ADDRESS).toBe(
+      `${accountAddress("settings")}?sheet=${SETTINGS_LAYER.privacy}`,
+    );
+  });
+
   it("US-SOZ-04 opens the layer that holds the switch; closing it leaves the settings, and Back then returns to the page before", async () => {
     fakeServer();
     const user = userEvent.setup();
