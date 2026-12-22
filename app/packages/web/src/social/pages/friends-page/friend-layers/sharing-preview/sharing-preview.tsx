@@ -1,12 +1,12 @@
 import { useCallback, useId } from "react";
 import { previewPhotoPath } from "@pflanzendex/core";
+import { PRIVACY_SWITCH_ADDRESS } from "@/account";
 import { HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { ObjectRow } from "@/shared/lists/object-row/object-row";
 import { useObjectPhoto } from "@/shared/lists/object-row/use-object-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
-import { accountAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { RetryFailedLoad } from "@/shared/patterns/states/request-state/failed-value/failed-value";
 import { Badge } from "@/shared/ui/badge";
@@ -115,7 +115,7 @@ function Answer(props: {
     return (
       <EmptySection
         text={tx("preview.everythingPrivate")}
-        action={{ label: tx("preview.toSettings"), href: accountAddress("settings") }}
+        action={{ label: tx("preview.toSettings"), href: PRIVACY_SWITCH_ADDRESS }}
       />
     );
   if (preview.specimens.length === 0)

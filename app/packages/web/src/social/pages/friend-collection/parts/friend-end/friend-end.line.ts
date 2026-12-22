@@ -11,9 +11,10 @@ const NAMED = 3;
 
 /**
  * The line of the alert that ends a friendship (US-SOZ-03, US-QS-32, F-0261, F-0363): what follows for the open swaps with
- * this friend, named by their species. Without an open swap, or when they are not known, it is the short line.
+ * this friend `name`, counted and named by their species (issue 2960). Without an open swap, or when they are not known, it
+ * is the short line.
  */
-export function endLine(titles: readonly (string | null)[]): string {
+export function endLine(titles: readonly (string | null)[], name: string): string {
   if (titles.length === 0) return tx("friendEnd.line");
   const named = titles
     .slice(0, NAMED)
@@ -21,9 +22,8 @@ export function endLine(titles: readonly (string | null)[]): string {
     .join(", ");
   const rest = titles.length - NAMED;
   const list = rest > 0 ? tx("friendEnd.swapsMore", { titles: named, count: rest }) : named;
-  return titles.length === 1
-    ? tx("friendEnd.swaps.one", { titles: list })
-    : tx("friendEnd.swaps.other", { count: titles.length, titles: list });
+  const key = titles.length === 1 ? "friendEnd.swaps.one" : "friendEnd.swaps.other";
+  return tx(key, { count: titles.length, name, titles: list });
 }
 
 /**
@@ -34,6 +34,7 @@ export function useEndLine(props: {
   api: string;
   token: () => Promise<string | undefined>;
   friendId: string;
+  name: string;
   open: boolean;
 }): string {
   const { api, friendId } = props;
@@ -44,5 +45,5 @@ export function useEndLine(props: {
     load,
     enabled: props.open,
   });
-  return endLine(swaps.value ?? []);
+  return endLine(swaps.value ?? [], props.name);
 }

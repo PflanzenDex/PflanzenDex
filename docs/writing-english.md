@@ -1,6 +1,6 @@
 # Writing English
 
-How we write English in specs, docs, code comments, issues and PRs. The rules come from the writing rules of ASD-STE100 (Simplified Technical English). We adopt the rules, not the dictionary (E-32). They apply to new and touched text; do not rewrite old text for them. No gate checks them.
+How we write English in specs and docs. The rules come from the writing rules of ASD-STE100 (Simplified Technical English). We adopt the rules, not the dictionary (E-32). They apply to new and touched text; do not rewrite old text for them. No gate checks them.
 
 ## Rules
 

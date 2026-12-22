@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { Link } from "react-router";
+import { PRIVACY_SWITCH_ADDRESS } from "@/account";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { accountAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { buttonVariants } from "@/shared/ui/button";
 import { hasSwitches } from "../../parts/sharing-panel/sharing-panel";
 import { FriendsSubPage, type Token } from "../friends-subpage/friends-subpage";
@@ -21,7 +21,7 @@ function PausedNote() {
     <p role="status" className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
       {tx("preview.everythingPrivate")}
       <Link
-        to={accountAddress("settings")}
+        to={PRIVACY_SWITCH_ADDRESS}
         className={buttonVariants({ variant: "plain", size: "sm" })}
       >
         {tx("preview.toSettings")}

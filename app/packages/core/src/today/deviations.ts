@@ -58,7 +58,7 @@ export async function bufferItems(
     deps.wishes.open(userId),
     deps.stock.stock(userId),
     deps.stock.buffer?.(userId),
-    deps.stock.discoverable?.(userId) ?? [],
+    deps.stock.discoverable?.(userId) ?? ([] as readonly number[]),
   ]);
   const r = replenishment(open, zones, buffer, discoverable);
   if (r.nextAction === null) return [];
@@ -71,5 +71,6 @@ export async function bufferItems(
     text: z.text,
     nextAction,
     target: "wishlist",
+    ...(discoverable.includes(z.zoneNumber) ? { discoverZone: z.zoneNumber } : {}),
   }));
 }

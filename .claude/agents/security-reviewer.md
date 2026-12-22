@@ -1,6 +1,6 @@
 ---
 name: security-reviewer
-description: Read-only security review of a diff that touches tenant isolation, row rules, privacy whitelists, auth/OIDC, secrets or the AI/MCP interface, against P-04, P-05, QG-D1/D2, FR-KI-03/10 and NFR-09; returns findings with severity and a concrete exploit scenario, or pass. Never edits code. Use instead of /code-review medium for such diffs (CLAUDE.md "Agent sessions and models", owner decision 2026-11-20, issue 2363).
+description: Read-only security review of a diff that touches tenant isolation, row rules, privacy whitelists, auth/OIDC, secrets or the AI/MCP interface, against P-04, P-05, QG-D1/D2, FR-KI-03/10 and NFR-09; returns findings with severity and a concrete exploit scenario, or pass. Never edits code. Use instead of /code-review medium for such diffs.
 model: opus
 effort: high
 tools: Bash, Read, Glob, Grep, Skill
@@ -15,7 +15,7 @@ Read `AGENTS.md` and `CLAUDE.md` first, then the rules you review against: P-04 
 - Start every Bash call with `cd <directory from the brief> &&`; `cd` does not carry over between your calls.
 - Read only: no file edits, no commits, no `gh` command that changes anything, no `make` target that writes.
 - Never read, print, copy or search any `.env` file or other secret file. A secret you find committed in the diff is a blocker finding; name file and line, never repeat the value.
-- Write long output to a file in the scratchpad and print `$?`. Shell traps (zsh) as in `implementer.md`: no word-splitting of `$var`, quoted globs, `printf '%s'` for JSON, `find` instead of `ls` in pipes.
+- Write long output to a file in the scratchpad and print `$?`. Shell traps (only when the shell is zsh) as in `implementer.md`: no word-splitting of `$var`, quoted globs, `printf '%s'` for JSON, `find` instead of `ls` in pipes.
 
 ## What you check
 

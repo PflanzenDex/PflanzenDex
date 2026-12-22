@@ -50,6 +50,22 @@ describe("US-KI-02 daily status for the AI client", () => {
     expect(r.ok && r.value.dataFields).toContain("items[].text");
   });
 
+  it("US-KI-02 US-WUN-02 passes the zone of Entdecken on a buffer item on to the client", async () => {
+    const buffer = {
+      id: "buffer:z3",
+      kind: "buffer_low" as const,
+      specimenId: null,
+      specimenName: null,
+      text: "Zone 3 braucht Nachschub.",
+      nextAction: "Kandidaten für Zone 3 ergänzen.",
+      target: "wishlist" as const,
+      discoverZone: 3,
+    };
+    const status: StatusSource = async () => ok({ ...list, items: [buffer] });
+    const r = await aiStatus({ status, log: new InMemoryAiLog() }, call());
+    expect(r.ok && r.value.items[0]?.discoverZone).toBe(3);
+  });
+
   it("US-KI-02 logs the call with the connection and the count only, per account", async () => {
     const log = new InMemoryAiLog();
     await aiStatus({ status: source([]), log }, call());
