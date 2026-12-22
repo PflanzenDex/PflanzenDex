@@ -1,4 +1,4 @@
-import { useFeature } from "@/shared/data/client/features/features";
+import { useFeature } from "@/shared/data";
 
 // The mode of "Entdecken" as a plain module: the start frame reads it before the shell loads. It holds no router hook, so the
 // start imports only this file: with `discover-view.ts` (which has the switching hook) the start chunk grew by about 2.6 kB

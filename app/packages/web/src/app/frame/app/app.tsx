@@ -10,7 +10,7 @@ import {
   useDemoOffered,
   type State,
 } from "../../../account";
-import { useClearOnSignOut } from "../../../shared/data/client/clear-on-sign-out";
+import { useClearOnSignOut } from "../../../shared/data";
 import { RouteBoundary } from "@/shared/platform/routing/route-boundary/route-boundary";
 import { lazyPage } from "@/shared/platform/routing/lazy-page/lazy-page";
 import { pageTitle } from "@/shared/patterns/navigation/nav-item";
