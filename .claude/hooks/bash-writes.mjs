@@ -655,10 +655,11 @@ function mergesOriginDev(args, ctx) {
 }
 
 // Issue 3095: after its merge a ticket lead brings the main checkout to the new dev. Only this whole command passes, and only while
-// dev is checked out there (`mainOnDev`). It merges what it has just fetched, so a ref or a tag that an earlier command moved
-// (`git update-ref`, a fetch with a refspec) cannot bring in another commit.
+// dev is checked out there (`mainOnDev`). It merges what it has just fetched, so a local ref that an earlier command moved
+// (`git update-ref`, a fetch with a refspec) cannot bring in another commit. The full name of the branch is needed: for the short
+// name `dev`, git takes a remote tag `dev` before the branch.
 const FAST_FORWARD =
-  /^(?:cd (\S+) && )?git fetch (?:-q )?origin dev && git merge --ff-only FETCH_HEAD$/;
+  /^(?:cd (\S+) && )?git fetch (?:-q )?origin refs\/heads\/dev && git merge --ff-only FETCH_HEAD$/;
 function fastForwardsMain(raw, cwd, mainOnDev) {
   const match = FAST_FORWARD.exec(raw.trim());
   return match !== null && mainOnDev !== null && (match[1] ?? path.resolve(cwd)) === mainOnDev;

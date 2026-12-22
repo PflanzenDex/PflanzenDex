@@ -151,11 +151,14 @@ const inMain = (command, cwd, mainOnDev = "/repo") =>
     readScript: () => "",
   });
 
-test("US-QG-07, issue 3095: a subagent fast-forwards the main checkout on dev to origin/dev", () => {
+const FETCH = "git fetch origin refs/heads/dev";
+const MERGE = "git merge --ff-only FETCH_HEAD";
+
+test("US-QG-07, issue 3095: a subagent fast-forwards the main checkout on dev to the fetched dev", () => {
   for (const [command, cwd] of [
-    ["git fetch origin dev && git merge --ff-only FETCH_HEAD", "/repo"],
-    ["git fetch -q origin dev && git merge --ff-only FETCH_HEAD", "/repo"],
-    ["cd /repo && git fetch origin dev && git merge --ff-only FETCH_HEAD", "/repo/.worktrees/x"],
+    [`${FETCH} && ${MERGE}`, "/repo"],
+    [`git fetch -q origin refs/heads/dev && ${MERGE}`, "/repo"],
+    [`cd /repo && ${FETCH} && ${MERGE}`, "/repo/.worktrees/x"],
   ])
     assert.equal(inMain(command, cwd), null, command);
 });
@@ -164,26 +167,28 @@ test("US-QG-07, issue 3095: every other merge in the main checkout is refused fo
   for (const [command, cwd] of [
     ["git merge origin/dev", "/repo"],
     ["git merge --ff-only origin/dev", "/repo"],
-    ["git merge --ff-only FETCH_HEAD", "/repo"],
-    ["git fetch origin dev && git merge --ff-only origin/dev", "/repo"],
-    ["git fetch origin dev && git merge FETCH_HEAD", "/repo"],
-    ["git fetch origin dev; git merge --ff-only FETCH_HEAD", "/repo"],
-    ["git fetch origin dev\ngit merge --ff-only FETCH_HEAD", "/repo"],
-    ["git fetch origin fix/other && git merge --ff-only FETCH_HEAD", "/repo"],
-    ["git fetch origin dev fix/other && git merge --ff-only FETCH_HEAD", "/repo"],
-    ["git fetch . dev && git merge --ff-only FETCH_HEAD", "/repo"],
-    ["git -c remote.origin.url=/x fetch origin dev && git merge --ff-only FETCH_HEAD", "/repo"],
-    ["git switch fix/other && git fetch origin dev && git merge --ff-only FETCH_HEAD", "/repo"],
-    ["git fetch origin dev && git merge --ff-only FETCH_HEAD fix/other", "/repo"],
+    [MERGE, "/repo"],
+    [`git fetch origin dev && ${MERGE}`, "/repo"], // git takes a remote tag `dev` before the branch
+    [`git fetch origin refs/tags/dev && ${MERGE}`, "/repo"],
+    [`git fetch origin refs/heads/fix/other && ${MERGE}`, "/repo"],
+    [`${FETCH} refs/heads/fix/other && ${MERGE}`, "/repo"],
+    [`git fetch . refs/heads/dev && ${MERGE}`, "/repo"],
+    [`git -c remote.origin.url=/x fetch origin refs/heads/dev && ${MERGE}`, "/repo"],
+    [`${FETCH} && git merge --ff-only origin/dev`, "/repo"],
+    [`${FETCH} && git merge FETCH_HEAD`, "/repo"],
+    [`${FETCH} && ${MERGE} fix/other`, "/repo"],
+    [`${FETCH}; ${MERGE}`, "/repo"],
+    [`${FETCH}\n${MERGE}`, "/repo"],
+    [`git switch fix/other && ${FETCH} && ${MERGE}`, "/repo"],
     ["git pull --ff-only origin dev", "/repo"],
-    ["cd /elsewhere && git fetch origin dev && git merge --ff-only FETCH_HEAD", "/repo"],
-    ["cd $DIR && git fetch origin dev && git merge --ff-only FETCH_HEAD", "/repo"],
-    ["git fetch origin dev && git merge --ff-only FETCH_HEAD", "/repo/.worktrees/x"],
-    ["git fetch origin dev && git merge --ff-only FETCH_HEAD", "/elsewhere"],
+    [`cd /elsewhere && ${FETCH} && ${MERGE}`, "/repo"],
+    [`cd $DIR && ${FETCH} && ${MERGE}`, "/repo"],
+    [`${FETCH} && ${MERGE}`, "/repo/.worktrees/x"],
+    [`${FETCH} && ${MERGE}`, "/elsewhere"],
   ])
     assert.equal(inMain(command, cwd)?.decision, "deny", command);
   assert.equal(
-    inMain("git fetch origin dev && git merge --ff-only FETCH_HEAD", "/repo", null)?.decision,
+    inMain(`${FETCH} && ${MERGE}`, "/repo", null)?.decision,
     "deny",
     "the main checkout is not on dev",
   );
@@ -192,8 +197,7 @@ test("US-QG-07, issue 3095: every other merge in the main checkout is refused fo
 test("US-QG-07, issue 3095: the hook reads the branch of the main checkout (dev passes; another branch and a detached HEAD do not)", (t) => {
   const root = repo(t);
   baseline(root);
-  const command = "git fetch origin dev && git merge --ff-only FETCH_HEAD";
-  const merge = () => call(root, command, { agent_id: "lead-1" });
+  const merge = () => call(root, `${FETCH} && ${MERGE}`, { agent_id: "lead-1" });
   assert.equal(merge()?.permissionDecision, "deny", "the branch main");
   git(root, ["checkout", "-q", "-b", "dev"]);
   assert.equal(merge(), null, "the branch dev");
