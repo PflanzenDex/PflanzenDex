@@ -326,6 +326,20 @@ describe("US-QS-32 · US-QS-23 'Gießen' turns into 'Rückgängig' in the same s
     expect(requests(fetchFn)).toEqual(["/watering", "/watering/unwater"]);
   });
 
+  it("US-QS-23 · US-QS-32 a held Enter writes once and never takes the entry back", async () => {
+    const fetchFn = newEntry();
+    vi.stubGlobal("fetch", fetchFn);
+    show();
+    const button = waterButton();
+    button.focus();
+    // Four keydowns of one press, 50 ms apart: the write has answered before the first repeat.
+    await userEvent.setup({ delay: 50 }).keyboard("{Enter>4/}");
+    expect(await undoButton()).toBe(button);
+    expect(requests(fetchFn)).toEqual(["/watering"]);
+    // Only Enter is held back: a held Tab that arrives here still moves on.
+    expect(fireEvent.keyDown(button, { key: "Tab", repeat: true })).toBe(true);
+  });
+
   it("US-QS-32 the second tap of a double tap does not undo what the first one entered", async () => {
     const fetchFn = newEntry();
     vi.stubGlobal("fetch", fetchFn);

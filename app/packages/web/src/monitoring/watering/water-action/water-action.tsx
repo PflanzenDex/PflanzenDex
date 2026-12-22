@@ -38,13 +38,13 @@ function WaterLabels({ undo }: { undo: boolean }) {
  * "Gießen" for one plant (US-MON-05, US-QS-32): writes today's entry through the same operation as the list on "Heute".
  * When the write made the entry, the same button reads "Rückgängig" for 8 s and takes it back (SG-FEED-03, issue 3069,
  * owner decision 2026-12-22), then it reads "Gießen" again: nothing under the finger moves and the focus stays on it
- * (SG-FEED-05). A second click of a double tap does nothing, so it cannot take back what the first one wrote. While a write
- * runs the button is `aria-disabled`, not `disabled` (F-0094). The result is said once, by the shared live region (`useUndo`,
- * `useSay`, SG-FEED-04). What the label cannot say is drawn into `resultHost`, right below the quick actions of the page (or
- * next to the button without a host): "Zuletzt gegossen: heute" when the write made no entry, one line over the gap under the
- * row until the next write (SG-SHAPE-09), read against the keeper's today when it renders, so the word follows the day; and a
- * refused write or undo, as an alert with the German text of its code (never a toast, US-QS-32, P-10): a key conflict carries
- * "Hinweis schließen", which frees its key.
+ * (SG-FEED-05). A second click of a double tap does nothing, so it cannot take back what the first one wrote; nor does a
+ * held Enter, whose key repeats would click again. While a write runs the button is `aria-disabled`, not `disabled`
+ * (F-0094). The result is said once, by the shared live region (`useUndo`, `useSay`, SG-FEED-04). What the label cannot say
+ * is drawn into `resultHost`, right below the quick actions of the page (or next to the button without a host): "Zuletzt
+ * gegossen: heute" when the write made no entry, one line over the gap under the row until the next write (SG-SHAPE-09), read
+ * against the keeper's today when it renders, so the word follows the day; and a refused write or undo, as an alert with the
+ * German text of its code (never a toast, US-QS-32, P-10): a key conflict carries "Hinweis schließen", which frees its key.
  */
 export function WaterAction(props: {
   api: string;
@@ -80,6 +80,10 @@ export function WaterAction(props: {
         aria-disabled={write.running || restore.running || undefined}
         className={BUSY_LOOK}
         aria-label={t(held ? "undoLabel" : "label", { name: specimen.name })}
+        onKeyDown={(event) => {
+          // A repeated Enter clicks with `detail` 0, which the check below cannot tell apart. Only Enter: a held Tab moves on.
+          if (event.repeat && event.key === "Enter") event.preventDefault();
+        }}
         onClick={(event) => {
           if (event.detail > 1) return;
           if (held) undoWater();
