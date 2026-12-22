@@ -1,17 +1,58 @@
 import { check } from "@/shared/testing/story-frame/story-play";
 import { boxOf, type Box } from "@/shared/testing/story-frame/table-measure";
 
-// What the play of the result line judges about the button "Rückgängig" (US-ENT-04, SG-TOUCH-01, SC 2.4.7): a 44 px target that is
-// on top at its centre, whose focus ring is whole in the window that shows, and whose hit area keeps its room to the decision buttons.
+// What the plays of both card decks judge about the decision row and the result line (US-QS-15, US-ENT-04, US-TAU-02, issue 3072):
+// at the normal text size the row is 113 px high and stands 24 px under the card, before and with a result; the result line lies
+// over the card and covers no control of it; its "Rückgängig" is a 44 px target, on top at its centre, with a whole focus ring.
 
 /** Sub-pixel rounding of a box is no overlap. */
 export const TOLERANCE = 1;
+/** Border 1, padding 8, button 44, gap 8, button 44, padding 8, in px at the normal text size (SG-BTN-07, SG-BTN-08). */
+export const ROW_HEIGHT = 113;
+/** The room between the card and the row: the stack reserve of the card (16) and the gap of the column (8). */
+export const CARD_GAP = 24;
 /** The size of a touch target (SG-TOUCH-01, DS-15). */
 const TARGET = 44;
 /** How far the focus ring of a button reaches past its box, in px: the ring of 2 px and its offset of 2 px (`Button`, DS-37). */
 const RING = 4;
 /** The room between the hit area of a target and the next target (SG-TOUCH-01). */
 const GAP = 8;
+
+/** The decision row under `card`, at the normal text size: its height and the room between the two (`when` names the state). */
+export function judgeRowUnderCard(card: Element, row: Element, when: string): void {
+  const [cardBox, rowBox] = [boxOf(card), boxOf(row)];
+  const height = rowBox.bottom - rowBox.top;
+  check(
+    Math.abs(height - ROW_HEIGHT) <= TOLERANCE,
+    `the decision row is ${ROW_HEIGHT} px high ${when}: it is ${height} px`,
+  );
+  const gap = rowBox.top - cardBox.bottom;
+  check(
+    Math.abs(gap - CARD_GAP) <= TOLERANCE,
+    `${CARD_GAP} px lie between the card and the decision row ${when}: ${gap} px do`,
+  );
+}
+
+/** The result line lies over the card, inside its box, and covers none of its links and buttons (issue 3072). */
+export function judgeLineOverCard(card: Element, line: Element, when: string): void {
+  const [cardBox, lineBox] = [boxOf(card), boxOf(line)];
+  check(
+    lineBox.top >= cardBox.top - TOLERANCE && lineBox.bottom <= cardBox.bottom + TOLERANCE,
+    `the result line lies over the card ${when}: it spans ${lineBox.top} to ${lineBox.bottom} px, the card ${cardBox.top} to ${cardBox.bottom} px`,
+  );
+  for (const control of Array.from(card.querySelectorAll("a, button"))) {
+    const box = boxOf(control);
+    const apart =
+      box.bottom <= lineBox.top + TOLERANCE ||
+      box.top >= lineBox.bottom - TOLERANCE ||
+      box.right <= lineBox.left + TOLERANCE ||
+      box.left >= lineBox.right - TOLERANCE;
+    check(
+      apart,
+      `the result line covers no control of the card ${when}: it spans ${lineBox.top} to ${lineBox.bottom} px, a control ${box.top} to ${box.bottom} px`,
+    );
+  }
+}
 
 /** The window of an element that shows: the viewport cut by every ancestor that clips on an axis (`overflow` is not `visible`). */
 function windowOf(element: Element): Box {

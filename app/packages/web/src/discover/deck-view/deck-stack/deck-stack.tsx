@@ -1,5 +1,6 @@
 import type { SuggestionDeck } from "@pflanzendex/core";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
+import { OverCard } from "@/shared/patterns/elements/swipe-card/over-card/over-card";
 import { SwipeCard } from "@/shared/patterns/elements/swipe-card/swipe-card";
 import type { SwipeDirection } from "@/shared/patterns/elements/swipe-card/swipe-gesture";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -32,6 +33,8 @@ export function Stack(props: {
   onMore: (() => void) | undefined;
   /** Large text: the card takes its own height and the deck scrolls as a whole (US-QS-32). */
   large: boolean;
+  /** The result of the last decision, which lies over the top of the stack and takes no room (US-ENT-04). */
+  line: ReactNode;
 }) {
   const { suggestions } = props.deck;
   const current = suggestions[props.position];
@@ -42,24 +45,26 @@ export function Stack(props: {
       <p aria-live="polite" className="m-0 text-center text-sm text-muted-foreground">
         {t("deck.position", { position: props.position + 1, total: suggestions.length })}
       </p>
-      <SwipeCard
-        key={current.species}
-        exit={props.exit}
-        stamps={STAMPS}
-        depth={suggestions.length - props.position - 1}
-        enterFrom={props.returned}
-        under={next && <SuggestionCard suggestion={next} fill={!props.large} preview />}
-        onSwipe={props.onSwipe}
-        onExited={props.onExited}
-        className="mx-auto flex w-full max-w-md flex-none"
-      >
-        <SuggestionCard
-          suggestion={current}
-          titleRef={props.frontTitle}
-          fill={!props.large}
-          {...(props.onMore ? { onMore: props.onMore } : {})}
-        />
-      </SwipeCard>
+      <OverCard className="mx-auto max-w-md flex-none" line={props.line}>
+        <SwipeCard
+          key={current.species}
+          exit={props.exit}
+          stamps={STAMPS}
+          depth={suggestions.length - props.position - 1}
+          enterFrom={props.returned}
+          under={next && <SuggestionCard suggestion={next} fill={!props.large} preview />}
+          onSwipe={props.onSwipe}
+          onExited={props.onExited}
+          className="flex-none"
+        >
+          <SuggestionCard
+            suggestion={current}
+            titleRef={props.frontTitle}
+            fill={!props.large}
+            {...(props.onMore ? { onMore: props.onMore } : {})}
+          />
+        </SwipeCard>
+      </OverCard>
     </>
   );
 }

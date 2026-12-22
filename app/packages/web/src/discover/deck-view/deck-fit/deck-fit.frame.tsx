@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router";
 import { DeckView } from "../deck-view";
 
 // The Entdecken deck in the frame of the page, for the story that judges the result line in the browser (US-ENT-04, US-QS-15,
-// F-0231): the card, the line under it and the row of decision buttons stand in the same frame as in the app.
+// F-0231): the card, the line over it and the row of decision buttons stand in the same frame as in the app.
 
 /** A suggestion of the deck: a short card, as the deck shows it. */
 const suggestion = (species: string, germanName: string | null): Suggestion => ({

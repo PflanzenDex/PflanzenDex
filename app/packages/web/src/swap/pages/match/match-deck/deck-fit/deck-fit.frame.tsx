@@ -83,15 +83,29 @@ function PageFrame(props: { children: ReactNode }) {
   );
 }
 
-/** The deck with two cards in the frame of the page; no answer ever arrives. `long` puts the card with the long word in front. */
-export function FramedDeck(props: { long?: boolean; undoFails?: boolean }) {
+/** A No or a Later that is stored at once. */
+const stored = () =>
+  Promise.resolve({ ok: true as const, value: { answeredOn: "2026-10-09" } } as never);
+
+/**
+ * The deck with two cards in the frame of the page; no answer arrives unless `answers` is set (or the undo is refused). `long`
+ * puts the card with the long word in front, `single` shows one card only (the last of a round).
+ */
+export function FramedDeck(props: {
+  long?: boolean;
+  single?: boolean;
+  answers?: boolean;
+  undoFails?: boolean;
+}) {
+  const front = props.long === true ? LONG : CARD;
+  const yes = props.answers === true || props.undoFails === true;
   return (
     <PageFrame>
       <MatchDeck
-        cards={props.long === true ? [LONG, SECOND] : [CARD, SECOND]}
+        cards={props.single === true ? [front] : [front, SECOND]}
         entries={[]}
-        onYes={props.undoFails === true ? answered : never}
-        onAnswer={never}
+        onYes={yes ? answered : never}
+        onAnswer={props.answers === true ? stored : never}
         onUndo={never}
         onUndoYes={props.undoFails === true ? refused : never}
       />

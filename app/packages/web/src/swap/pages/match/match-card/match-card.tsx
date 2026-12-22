@@ -70,7 +70,7 @@ export function MatchCard(props: { card: Card }) {
       className={cn(
         // One column that shrinks to the card: a credit or a name at 200 % text wraps instead of widening the card (US-QS-32).
         "grid w-full min-w-0 grid-cols-[minmax(0,1fr)] touch-pan-y content-start gap-2 break-words",
-        "rounded-card border border-border bg-card p-4 text-card-foreground",
+        "rounded-card border border-border bg-card p-3 text-card-foreground",
       )}
     >
       <Picture c={c} />

@@ -1,5 +1,5 @@
 {
-  "line": "Passende Angebote: Anfragen (per Knopf oder Wischen nach rechts) schickt die Anfrage sofort ab, auch bei Karten mit „Passt in beide Richtungen“: Dein passendes Angebot geht dabei als Gegenangebot mit. Unter der Karte steht 8 Sekunden lang „Angefragt · Rückgängig“; mit Rückgängig nimmst du die Anfrage zurück und die Karte liegt wieder oben.",
+  "line": "Passende Angebote: Anfragen (per Knopf oder Wischen nach rechts) schickt die Anfrage sofort ab, auch bei Karten mit „Passt in beide Richtungen“: Dein passendes Angebot geht dabei als Gegenangebot mit. Oben auf der Karte steht 8 Sekunden lang „Angefragt · Rückgängig“; mit Rückgängig nimmst du die Anfrage zurück und die Karte liegt wieder oben.",
   "area": "Freunde",
   "kind": "feature"
 }

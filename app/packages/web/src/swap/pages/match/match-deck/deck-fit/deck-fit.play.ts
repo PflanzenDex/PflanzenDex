@@ -1,6 +1,7 @@
 import { texts } from "@/shared/lib/text-rules/texts";
 import { check, hasLayout, must, waitUntil } from "@/shared/testing/story-frame/story-play";
 import { boxOf, settle, type Box } from "@/shared/testing/story-frame/table-measure";
+import { judgeRowUnderCard } from "@/shared/patterns/elements/swipe-card/decision-row/decision-row.measure";
 import table from "../../../../swap.de.json";
 import { OWNER } from "./deck-fit.frame";
 
@@ -15,14 +16,6 @@ export type TextSize = "normal" | "large";
 
 /** The least height of a card whose content (picture, name, byline, facts) is whole: far above the 32 px of a squeezed card. */
 const MIN_CARD = 150;
-/** The hit area of "Rückgängig" in the result line of a Yes (SG-TOUCH-01); the line reserves its room from the first card on. */
-const MIN_LINE = 44;
-/**
- * At the normal size the card ends this close above the buttons, in px: the stack reserve of the card (16), the gap of the column
- * (8), the border and the padding of the row (9), the room of the result line (44) and its gap (8), and some room for rounding.
- * A row that stands further away leaves more.
- */
-const MAX_GAP = 40 + MIN_LINE + 8;
 /** Sub-pixel rounding of a box is no overlap. */
 export const TOLERANCE = 1;
 
@@ -53,7 +46,7 @@ export async function waitForTextSize(canvas: HTMLElement, size: TextSize): Prom
   );
 }
 
-/** The parts of the deck the play measures: the card with its name and byline, the result line and the three decision buttons below it. */
+/** The parts of the deck the play measures: the card with its name and byline, the decision row and its three buttons below it. */
 export function partsOf(canvas: HTMLElement) {
   const card = must(canvas.querySelector(CARD), "the card of the deck");
   const byline = t("card.byline", { name: OWNER });
@@ -63,7 +56,7 @@ export function partsOf(canvas: HTMLElement) {
   }));
   return {
     card,
-    line: must(canvas.querySelector("[data-result-line]"), "the result line"),
+    row: must(canvas.querySelector("[data-decision-row]"), "the row of decision buttons"),
     buttons,
     lines: [
       {
@@ -84,15 +77,16 @@ export function partsOf(canvas: HTMLElement) {
 
 /**
  * The card of the deck in the frame of the page. At every size the card is whole (as high as its content, the name and the
- * byline inside it) and the decision buttons stand below it at the normal size, and never cover its name or byline at 200 % text.
- * The page is one scroll view (US-QS-32, issue 2777).
+ * byline inside it). At the normal size the decision row is 113 px high and 24 px under the card: the line of a Yes takes no room
+ * of it (issue 3072, SG-FEED-05). At 200 % text the pinned row never covers the name or byline. The page is one scroll view
+ * (US-QS-32, issue 2777).
  */
 export async function judgeDeckFit(canvas: HTMLElement, size: TextSize): Promise<void> {
   const first = must(canvas.querySelector(CARD), "the card of the deck");
   if (!hasLayout(first)) return;
   await waitForTextSize(canvas, size);
   await settle();
-  const { card, lines, frame, line: resultLine, ...rest } = partsOf(canvas);
+  const { card, lines, frame, row, ...rest } = partsOf(canvas);
   // The boxes are read after the layout has settled: a box read before the fonts are in and the text size is followed is stale.
   const buttons = rest.buttons.map(({ label, element }) => ({ label, box: boxOf(element) }));
   const box = boxOf(card);
@@ -111,18 +105,6 @@ export async function judgeDeckFit(canvas: HTMLElement, size: TextSize): Promise
       `${label} is inside the card: it spans ${line.top} to ${line.bottom} px, the card ${box.top} to ${box.bottom} px (text ${size})`,
     );
   }
-  // The line of a Yes keeps the room of its 44 px button before any Yes, so the result moves nothing (SG-FEED-05, US-TAU-02),
-  // and the buttons stand below it.
-  const room = boxOf(resultLine);
-  check(
-    height(room) >= MIN_LINE - TOLERANCE,
-    `the result line keeps the room of its ${MIN_LINE} px button: it is ${height(room)} px high (text ${size})`,
-  );
-  for (const { label, box: button } of buttons)
-    check(
-      button.top >= room.bottom - TOLERANCE,
-      `the button ${label} is below the result line: it starts at ${button.top} px, the line ends at ${room.bottom} px (text ${size})`,
-    );
   // At the normal size the row stands below the card. At 200 % text the row is pinned above the tab bar (owner decision
   // 2026-12-04, issue 2777): it may cover the lower part of the card, so the play checks only that it can be reached below.
   if (size === "normal")
@@ -146,12 +128,7 @@ export async function judgeDeckFit(canvas: HTMLElement, size: TextSize): Promise
     frame.closest("[data-scroll-region]") === null,
     `the deck is no scroll region: the page scrolls as one view (text ${size})`,
   );
-  if (size === "large") return;
-  const gap = Math.min(...buttons.map((button) => button.box.top)) - box.bottom;
-  check(
-    gap <= MAX_GAP,
-    `the buttons stand right below the card: ${gap} px lie between the card and the buttons (at most ${MAX_GAP})`,
-  );
+  if (size === "normal") judgeRowUnderCard(card, row, "(text normal)");
 }
 
 /**

@@ -120,6 +120,16 @@ const press = (name: RegExp | string) => userEvent.click(screen.getByRole("butto
 /** The reserved line of the decision row, the one place of the result of a Yes (US-TAU-02, SG-FEED-03). */
 const resultLine = () => document.querySelector<HTMLElement>("[data-result-line]");
 const resultText = () => plain(resultLine()?.textContent);
+/** `el` lies over the card: its holder is absolute at the top of the relative wrapper that holds the card. */
+const isOverCard = (el: Element | null | undefined) => {
+  const holder = el?.parentElement;
+  return (
+    holder?.classList.contains("absolute") === true &&
+    holder.classList.contains("top-2") &&
+    holder.parentElement?.classList.contains("relative") === true &&
+    holder.parentElement.querySelector("article") !== null
+  );
+};
 
 /** A drag from one x to another on the current card; the threshold is 120 px at the width below (US-TAU-02). */
 const swipe = async (from: number, to: number) => {
@@ -793,7 +803,8 @@ describe("US-QS-32 · SG-TYPE-04 at 200 % text the match deck scrolls as a whole
     server([card(1)]);
     open();
     await current();
-    const sticky = () => screen.getByRole("button", { name: /^Ablehnen:/ }).closest("div.border-t");
+    const sticky = () =>
+      screen.getByRole("button", { name: /^Ablehnen:/ }).closest("[data-decision-row]");
     expect(sticky()?.className).toContain("sticky");
     const size = vi
       .spyOn(window, "getComputedStyle")
@@ -807,7 +818,7 @@ describe("US-QS-32 · SG-TYPE-04 at 200 % text the match deck scrolls as a whole
 
   it("US-QS-32 · SG-TYPE-04 the decision row is pinned above the tab bar at large text too (owner decision 2026-12-04)", async () => {
     await openAt200();
-    const row = screen.getByRole("button", { name: /^Ablehnen:/ }).closest("div.border-t");
+    const row = screen.getByRole("button", { name: /^Ablehnen:/ }).closest("[data-decision-row]");
     expect(row).not.toBeNull();
     expect(row?.className).toContain("tall-window:sticky");
   });
@@ -845,7 +856,7 @@ describe("US-QS-32 · SG-TYPE-04 at 200 % text the match deck scrolls as a whole
     server([card(1)]);
     open();
     await current();
-    const row = screen.getByRole("button", { name: /^Ablehnen:/ }).closest("div.border-t");
+    const row = screen.getByRole("button", { name: /^Ablehnen:/ }).closest("[data-decision-row]");
     expect(row?.className).toContain("tall-window:sticky");
   });
 });
@@ -910,26 +921,52 @@ describe("US-TAU-02 · US-TAU-03 · US-TAU-05 the result line of a Yes: 'Angefra
     await screen.findByRole("heading", { name: "Echte Aloe 2" });
   };
 
-  it("US-TAU-02 SG-FEED-05 the room of the line is reserved before the first answer: it stands in the pinned decision row, between the card and the buttons, and the Yes moves nothing", async () => {
+  it("US-TAU-02 SG-FEED-05 the line reserves no room: it lies over the top of the card, empty until the Yes, and the Yes moves nothing", async () => {
     server([card(1), card(2)]);
     open();
     const article = await current();
     const line = resultLine() as HTMLElement;
     expect(line).not.toBeNull();
     expect(line.textContent).toBe("");
-    expect(line.className).toContain("min-h-11");
-    const no = screen.getByRole("button", { name: /^Ablehnen:/ });
-    const row = no.closest("div.border-t") as HTMLElement;
-    // The row is pinned above the tab bar (z-10) and holds the line, so neither the stack nor the row covers it (NFR-13).
-    expect(row.contains(line)).toBe(true);
+    expect(line.className).not.toContain("min-h");
+    expect(isOverCard(line)).toBe(true);
+    const yes = screen.getByRole("button", { name: /^Anfragen:/ });
+    const row = yes.closest("[data-decision-row]") as HTMLElement;
+    // Over the card, not in the pinned row: neither the stack nor the row covers it (NFR-13).
+    expect(row.contains(line)).toBe(false);
     expect(row.className).toContain("tall-window:sticky");
     expect(article.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(line.compareDocumentPosition(no) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(line.compareDocumentPosition(yes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await press(/^Anfragen:/);
     await screen.findByRole("heading", { name: "Echte Aloe 2" });
-    // The same element holds the result: it was there, empty, and grows no new row.
+    // The same element holds the result: it was there, empty, and now takes a card surface.
     expect(resultLine()).toBe(line);
-    expect(line.className).toContain("min-h-11");
+    expect(line.className).not.toContain("min-h");
+    expect(line.className).toContain("bg-card");
+  });
+
+  it("US-TAU-02 SG-FEED-05 'Rückgängig' after Ablehnen lies over the next card too and takes no room of the deck", async () => {
+    server([card(1), card(2)]);
+    open();
+    await current();
+    await press(/^Ablehnen:/);
+    await screen.findByRole("heading", { name: "Echte Aloe 2" });
+    const undo = screen.getByRole("button", { name: "Rückgängig" });
+    expect(isOverCard(undo.parentElement)).toBe(true);
+    expect(undo.closest("[data-decision-row]")).toBeNull();
+    expect(undo.className).toContain("min-h-[44px]");
+    expect(undo.parentElement?.className).toContain("bg-card");
+  });
+
+  it("US-TAU-02 SG-FEED-05 the Yes of the last card stands in the flow under the end card and keeps its room, so the lists do not move when the window ends", async () => {
+    server([card(1)]);
+    open();
+    await current();
+    await press(/^Anfragen:/);
+    await screen.findByRole("heading", { name: "Für jetzt durch" });
+    expect(isOverCard(resultLine())).toBe(false);
+    expect(resultLine()?.className).toContain("min-h-11");
+    expect(resultLine()?.className).not.toContain("bg-card");
   });
 
   it("US-TAU-02 after Anfragen the line says 'Angefragt · Rückgängig' and the Yes sends exactly once", async () => {
@@ -1026,7 +1063,7 @@ describe("US-TAU-02 · US-TAU-03 · US-TAU-05 the result line of a Yes: 'Angefra
     expect(undoButton()).toBeNull();
   });
 
-  it("US-TAU-02 P-10 the error of a refused Rückgängig stands in the pinned decision row, above the result line and the buttons, as an alert (issue 3002)", async () => {
+  it("US-TAU-02 P-10 the error of a refused Rückgängig stands above the decision buttons inside the pinned element, as an alert (issue 3002)", async () => {
     server([card(1), card(2)], undefined, [], undefined, async () =>
       response(404, { error: { code: "swap.not_found", text: "x" } }),
     );
@@ -1035,18 +1072,16 @@ describe("US-TAU-02 · US-TAU-03 · US-TAU-05 the result line of a Yes: 'Angefra
     await press("Rückgängig");
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Diese Anfrage gibt es nicht.");
-    // The row carries the alert: the pinned row never covers it, because it is part of the row.
-    const rowContent = resultLine()?.parentElement;
-    expect(alert.parentElement).toBe(rowContent);
-    const line = resultLine();
-    expect(
-      line && alert.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    const buttons = [/^Ablehnen:/, /^Später:/, /^Anfragen:/].map((name) =>
-      screen.getByRole("button", { name }),
-    );
-    for (const button of buttons) {
-      expect(button.parentElement).toBe(rowContent);
+    // The pinned element carries the alert, so the row never covers it; it stands above the row's top edge and takes no
+    // height of the row.
+    const row = screen.getByRole("button", { name: /^Anfragen:/ }).closest("[data-decision-row]");
+    const holder = alert.parentElement as HTMLElement;
+    expect(holder.parentElement).toBe(row);
+    expect(holder.className).toContain("absolute");
+    expect(holder.className).toContain("bottom-full");
+    expect(row?.contains(resultLine())).toBe(false);
+    for (const name of [/^Anfragen:/, /^Ablehnen:/, /^Später:/]) {
+      const button = screen.getByRole("button", { name });
       expect(alert.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }
     // The one alert stands once, and the next answer takes it away.
@@ -1056,7 +1091,7 @@ describe("US-TAU-02 · US-TAU-03 · US-TAU-05 the result line of a Yes: 'Angefra
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("US-TAU-02 SG-FEED-03 the line and its Rückgängig go after 8 s, the room and the request stay", async () => {
+  it("US-TAU-02 SG-FEED-03 the line and its Rückgängig go after 8 s, the card shows again and the request stays", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const posts = server([card(1), card(2)]);
     open();
@@ -1068,7 +1103,7 @@ describe("US-TAU-02 · US-TAU-03 · US-TAU-05 the result line of a Yes: 'Angefra
     expect(undoButton()).toBeNull();
     expect(resultText()).toBe("");
     expect(resultLine()).toBe(line);
-    expect(line?.className).toContain("min-h-11");
+    expect(line?.className).not.toContain("bg-card");
     expect([...posts]).toEqual(["/exchange/match/o1/yes"]);
     expect(posts.undone).toEqual([]);
   });
@@ -1164,8 +1199,10 @@ describe("US-TAU-02 · US-QS-32 the focus after an answer of the match deck (SG-
     await screen.findByRole("heading", { name: "Echte Aloe 2" });
     await userEvent.tab();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Rückgängig" }));
-    await userEvent.tab();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Ablehnen:/ }));
+    for (const name of [/^Anfragen:/, /^Ablehnen:/, /^Später:/]) {
+      await userEvent.tab();
+      expect(document.activeElement).toBe(screen.getByRole("button", { name }));
+    }
   });
 
   it("US-TAU-02 SG-BASE-01 a swipe to the right puts the focus on the badge too", async () => {

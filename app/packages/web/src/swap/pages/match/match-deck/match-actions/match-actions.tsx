@@ -1,5 +1,4 @@
 import { MATCH_ANSWERS, type EmptyReason, type MatchCard as Card } from "@pflanzendex/core";
-import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
@@ -10,73 +9,46 @@ import {
   WISHLIST_MODE_ADDRESS,
 } from "@/shared/patterns/navigation/navigation/navigation";
 import { Button } from "@/shared/ui/button";
+import { DecisionRow } from "@/shared/patterns/elements/swipe-card/decision-row/decision-row";
+import { overCardSurface } from "@/shared/patterns/elements/swipe-card/over-card/over-card";
+import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../../swap.de.json";
 import { cardTitle as title } from "../deck-state";
-import { decisionRowClass } from "./decision-row";
 const t = texts(table);
 export type Answer = "no" | "later" | "yes";
 const LATER = MATCH_ANSWERS[1];
 export const SIGN = (c: Card) =>
   t("match.sign", { title: title(c), name: c.ownerName ?? t("match.someone") });
 /**
- * "Ablehnen · Später · Anfragen" as buttons with text; the buttons are the way without a swipe (NFR-13, FR-TAU-08). `line` is
- * the result line of a Yes (US-TAU-02): it stands in the row above the buttons, so the pinned row carries it. `notice` is the
- * error banner of a refused answer or undo: it stands first in the row, so the pinned row carries it and never covers it (P-10,
- * US-TAU-02, issue 3002).
+ * "Anfragen", and below it "Ablehnen · Später", as the decision row of the decks; the buttons are the way without a swipe
+ * (NFR-13, FR-TAU-08). Each button names the plant and the friend. `notice` is the error banner of a refused answer or undo:
+ * it stands above the row, inside the pinned element, so it is read at once and never covered (P-10, US-TAU-02, issue 3002).
  */
 export function Actions(props: {
   card: Card;
   onAnswer: (a: Answer) => void;
   busy: boolean;
   notice?: ReactNode;
-  line?: ReactNode;
 }) {
-  const { card: c, busy } = props;
-  const who = SIGN(c);
+  const who = SIGN(props.card);
+  const answer = (label: string, a: Answer) => ({
+    label,
+    name: t("match.action.aria", { action: label, who }),
+    onClick: () => props.onAnswer(a),
+    needsNetwork: true,
+  });
   return (
-    <div className={decisionRowClass()}>
-      <div className="mx-auto flex w-full max-w-md flex-wrap gap-2">
-        <NetworkSlot visible={false}>
-          {props.notice}
-          {props.line}
-          <Button
-            variant="plain"
-            size="touch"
-            className="min-w-24 flex-1"
-            disabled={busy}
-            needsNetwork
-            aria-label={t("match.action.aria", { action: t("match.action.no"), who })}
-            onClick={() => props.onAnswer("no")}
-          >
-            {t("match.action.no")}
-          </Button>
-          <Button
-            variant="tinted"
-            size="touch"
-            className="min-w-24 flex-1"
-            disabled={busy}
-            needsNetwork
-            aria-label={t("match.action.aria", { action: t("match.action.later"), who })}
-            onClick={() => props.onAnswer(LATER)}
-          >
-            {t("match.action.later")}
-          </Button>
-          <Button
-            size="touch"
-            className="min-w-24 flex-1"
-            disabled={busy}
-            needsNetwork
-            aria-label={t("match.action.aria", { action: t("match.action.yes"), who })}
-            onClick={() => props.onAnswer("yes")}
-          >
-            {t("match.action.yes")}
-          </Button>
-        </NetworkSlot>
-      </div>
-    </div>
+    <DecisionRow
+      yes={answer(t("match.action.yes"), "yes")}
+      no={answer(t("match.action.no"), "no")}
+      later={answer(t("match.action.later"), LATER)}
+      disabled={props.busy}
+      notice={props.notice}
+    />
   );
 }
+
 /** The text and the one filled action (label and href) of each empty reason (US-TAU-07, P-09); the texts of the two reasons of US-TAU-03 come from the message table. */
 type EmptyText = { title: string; description: string; action: string; href: string };
 const EMPTY_TEXT: Record<EmptyReason, EmptyText> = {
@@ -154,10 +126,14 @@ export function Empty(props: { reason?: EmptyReason | null }) {
     </div>
   );
 }
-export function UndoButton(props: { onClick: () => void }) {
+/**
+ * "Rückgängig" of the last "Ablehnen" or "Später" (US-TAU-02). While a card is shown it lies over the top of the card (`over`,
+ * `OverCard`), where the answered card stood, so it takes no room and moves nothing; after the last card it stands in the flow.
+ */
+export function UndoButton(props: { onClick: () => void; over?: boolean }) {
   return (
-    <div className="text-center">
-      <Button variant="plain" size="touch" onClick={props.onClick}>
+    <div className={cn("text-center", props.over === true && overCardSurface)}>
+      <Button variant="plain" size={props.over === true ? "sm" : "touch"} onClick={props.onClick}>
         {t("match.undo")}
       </Button>
     </div>

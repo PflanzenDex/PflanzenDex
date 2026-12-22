@@ -146,7 +146,7 @@ describe("US-ENT-01 suggestions as a card", () => {
     expect(c.queryByRole("link")).toBeNull();
   });
 
-  it("US-ENT-01 offers Kein Interesse, Später and Wünschen as buttons and moves to the next card", async () => {
+  it("US-ENT-01 offers Wünschen, and below it Kein Interesse and Später, as buttons and moves to the next card", async () => {
     fakeServer(async () =>
       response(200, deckOf(suggestion("Aspidistra elatior"), suggestion("Ficus lyrata"))),
     );
@@ -155,9 +155,9 @@ describe("US-ENT-01 suggestions as a card", () => {
     await card();
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
       "Mehr",
+      "Wünschen",
       "Kein Interesse",
       "Später",
-      "Wünschen",
     ]);
     await user.click(screen.getByRole("button", { name: "Später" }));
     expect(await screen.findByRole("heading", { name: "Ficus lyrata" })).toBeTruthy();

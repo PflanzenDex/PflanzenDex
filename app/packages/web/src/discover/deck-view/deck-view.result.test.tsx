@@ -62,6 +62,16 @@ function setup(deck = two()) {
 const line = () => document.querySelector<HTMLElement>("[data-decision-line]");
 const text = () => plain(line()?.textContent);
 const undoButton = () => screen.queryByRole("button", { name: "Rückgängig" });
+/** The line lies over the card: its holder is absolute at the top of the relative wrapper that holds the card. */
+const isOverCard = (el: HTMLElement | null) => {
+  const holder = el?.parentElement;
+  return (
+    holder?.classList.contains("absolute") === true &&
+    holder.classList.contains("top-2") &&
+    holder.parentElement?.classList.contains("relative") === true &&
+    holder.parentElement.querySelector("article") !== null
+  );
+};
 const decide = (name: "Wünschen" | "Kein Interesse" | "Später") =>
   userEvent.click(screen.getByRole("button", { name }));
 
@@ -107,33 +117,35 @@ describe("US-ENT-04 · US-QS-32 one result line after a decision (F-0231)", () =
     expect(line()?.querySelector("i")?.textContent).toBe("Ficus lyrata");
   });
 
-  it("US-ENT-04 the room of the line (three text lines, a long name wraps) is reserved before the first decision, so no card moves when it appears", async () => {
+  it("US-ENT-04 SG-FEED-05 the line reserves no room: it is empty before the first decision and lies over the top of the card, so nothing moves when it appears", async () => {
     setup();
     const before = line();
     expect(before).not.toBeNull();
     expect(before?.textContent).toBe("");
-    expect(before?.className).toContain("min-h-[3lh]");
+    expect(before?.className).not.toContain("min-h");
+    expect(isOverCard(before)).toBe(true);
     await decide("Wünschen");
     await screen.findByRole("heading", { name: "Aloe vera" });
-    // The same element holds the result: it was there, empty, and grows no new row.
+    // The same element holds the result: it was there, empty, and now takes a card surface over the picture.
     expect(line()).toBe(before);
-    expect(line()?.className).toContain("min-h-[3lh]");
+    expect(line()?.className).not.toContain("min-h");
+    expect(line()?.className.split(" ")).toEqual(expect.arrayContaining(["bg-card", "border"]));
   });
 
-  it("US-ENT-04 SG-TOUCH-01 issue 2769 item 4 the line keeps 4 px of room below it, so 8 px stay between the hit area of 'Rückgängig' and the decision buttons when the line wraps", () => {
-    setup();
-    // The hit area hangs 12 px past the last line; the column gap (8 px) and the row's top edge (9 px) leave 5 px, 4 px of room make 9 px.
-    expect(line()?.className.split(" ")).toContain("mb-1");
-    cleanup();
-    setup(deckOf([suggestion("Ficus lyrata")]));
-    expect(line()?.className.split(" ")).toContain("mb-1");
-  });
-
-  it("US-ENT-04 the line stands between the card and the decision row, and the stack and the row cannot cover it", async () => {
+  it("US-ENT-04 SG-TOUCH-01 the 44 px hit area of 'Rückgängig' stays inside the surface of the line: 12 px of room above and below its text", async () => {
     setup();
     await decide("Wünschen");
     await screen.findByRole("heading", { name: "Aloe vera" });
-    const row = screen.getByRole("button", { name: "Kein Interesse" }).parentElement?.parentElement;
+    expect(line()?.className.split(" ")).toContain("py-3");
+  });
+
+  it("US-ENT-04 the line comes after the card and before the decision row, so it is over the card and neither covers 'Rückgängig'", async () => {
+    setup();
+    await decide("Wünschen");
+    await screen.findByRole("heading", { name: "Aloe vera" });
+    const row = screen
+      .getByRole("button", { name: "Kein Interesse" })
+      .closest("[data-decision-row]");
     const card = screen.getByRole("article");
     expect(
       card.compareDocumentPosition(line() as Node) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -141,10 +153,10 @@ describe("US-ENT-04 · US-QS-32 one result line after a decision (F-0231)", () =
     expect(line()?.compareDocumentPosition(row as Node) ?? 0).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
-    // The decision row is z-10; the line lies above it and above the stack, in the flow, never sticky.
-    expect(line()?.className).toContain("relative");
-    expect(line()?.className).toContain("z-20");
+    expect(isOverCard(line())).toBe(true);
+    // The pinned row is z-10 and never takes the line in.
     expect(row?.className).toContain("z-10");
+    expect(row?.contains(line())).toBe(false);
   });
 
   it("US-ENT-04 SG-TOUCH-01 the Rückgängig of the line is a plain button of 44 px without a border", async () => {
@@ -210,7 +222,7 @@ describe("US-ENT-04 the result stays 8 seconds (SG-FEED-03, UNDO_MS)", () => {
   /** The test clock runs on, so the waits of the test library still end; `advance` jumps the 8 s. */
   const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
-  it("US-ENT-04 the line and its Rückgängig go after the undo window, and the room stays", async () => {
+  it("US-ENT-04 the line and its Rückgängig go after the undo window, and the card shows again", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     setup();
     const before = line();
@@ -443,7 +455,7 @@ describe("US-ENT-04 · P-10 a refused Rückgängig keeps the line, so the keeper
   });
 });
 
-describe("US-QS-32 · SG-FEED-05 the reserved room of the line follows the text size (200 %: a long result wraps to four lines)", () => {
+describe("US-QS-32 · SG-FEED-05 the line reserves no room at any text size", () => {
   /** Runs `run` while the root text size reads `size`, as the keeper's setting gives it (WCAG 1.4.4). */
   const at = (size: string, run: () => void) => {
     const spy = vi
@@ -453,29 +465,18 @@ describe("US-QS-32 · SG-FEED-05 the reserved room of the line follows the text 
     spy.mockRestore();
   };
 
-  it("US-QS-32 at the normal text size the room is three lines, and at 200 % text four lines of the larger text, so the buttons do not move", () => {
-    at("16px", () => setup());
-    expect(line()?.className).toContain("min-h-[3lh]");
-    expect(line()?.className).not.toContain("min-h-[4lh]");
-    cleanup();
+  it("US-QS-32 at 200 % text the line has no minimum height either and still lies over the card", () => {
     at("32px", () => setup());
-    expect(line()?.className).toContain("min-h-[4lh]");
-    expect(line()?.className).not.toContain("min-h-[3lh]");
+    expect(line()?.className).not.toContain("min-h");
+    expect(isOverCard(line())).toBe(true);
   });
 
-  it("US-QS-32 a text size that is raised after the deck has mounted raises the room too, and back", () => {
-    setup();
-    expect(line()?.className).toContain("min-h-[3lh]");
-    at("32px", () => act(() => void window.dispatchEvent(new Event("resize"))));
-    expect(line()?.className).toContain("min-h-[4lh]");
-    act(() => void window.dispatchEvent(new Event("resize")));
-    expect(line()?.className).toContain("min-h-[3lh]");
-  });
-
-  it("US-QS-32 the end card has the same room as the card, at 200 % text too", async () => {
+  it("US-QS-32 the end card has no card to lie over: its line stands in the flow, without a card surface and without room", async () => {
     at("32px", () => setup(deckOf([suggestion("Ficus lyrata")])));
     await decide("Wünschen");
     await screen.findByRole("heading", { name: "Für heute durch" });
-    expect(line()?.className).toContain("min-h-[4lh]");
+    expect(isOverCard(line())).toBe(false);
+    expect(line()?.className).not.toContain("min-h");
+    expect(line()?.className).not.toContain("bg-card");
   });
 });

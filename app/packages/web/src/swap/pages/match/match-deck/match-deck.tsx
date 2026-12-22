@@ -1,6 +1,7 @@
 import type { EmptyReason, MatchCard as Card, MatchEntry } from "@pflanzendex/core";
 import type { ReactNode, Ref } from "react";
 import { Banner } from "@/shared/patterns/states/banner/banner";
+import { OverCard } from "@/shared/patterns/elements/swipe-card/over-card/over-card";
 import { SwipeCard } from "@/shared/patterns/elements/swipe-card/swipe-card";
 import type { SwipeDirection } from "@/shared/patterns/elements/swipe-card/swipe-gesture";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -68,28 +69,39 @@ function Current(props: CurrentProps) {
           {s.notice}
         </p>
       )}
-      <SwipeCard
-        key={c.offerId}
-        exit={props.exit}
-        stamps={STAMPS}
-        stacked={s.pos + 1 < s.round.length}
-        disabled={props.busy}
-        onSwipe={props.swipe}
-        onExited={props.finish}
-        // The card keeps the height of its content at every size (issue 2777): a card that takes the free height squeezes its
-        // chips under the frame, and the page scrolls as one view (US-QS-32), as the card of the suggestion deck does.
-        className="mx-auto flex w-full min-w-0 max-w-md flex-none"
+      {/* The last answer lies over the top of the card and takes no room, so nothing moves (US-TAU-02, SG-FEED-05). */}
+      <OverCard
+        className="mx-auto max-w-md flex-none"
+        line={
+          hasAnswerUndo(s) ? (
+            <UndoButton over onClick={props.undo} />
+          ) : (
+            <ResultLine over open={props.yesOpen} onUndo={props.undo} badge={props.badge} />
+          )
+        }
       >
-        <MatchCard card={c} />
-      </SwipeCard>
-      {hasAnswerUndo(s) && <UndoButton onClick={props.undo} />}
+        <SwipeCard
+          key={c.offerId}
+          exit={props.exit}
+          stamps={STAMPS}
+          stacked={s.pos + 1 < s.round.length}
+          disabled={props.busy}
+          onSwipe={props.swipe}
+          onExited={props.finish}
+          // The card keeps the height of its content at every size (issue 2777): a card that takes the free height squeezes its
+          // chips under the frame, and the page scrolls as one view (US-QS-32), as the card of the suggestion deck does.
+          className="flex-none"
+        >
+          <MatchCard card={c} />
+        </SwipeCard>
+      </OverCard>
       <BelowCard
         c={c}
         busy={props.busy}
         answer={props.answer}
         lists={props.lists}
-        // The error stands in the pinned decision row, above the line and the buttons: it is read at once (role alert) and the
-        // row never covers it (P-10, US-TAU-02, issue 3002).
+        // The error stands above the decision row, inside the pinned element: it is read at once (role alert) and nothing
+        // covers it (P-10, US-TAU-02, issue 3002).
         notice={
           s.error !== null ? (
             <Banner variant="error" className="w-full">
@@ -97,7 +109,6 @@ function Current(props: CurrentProps) {
             </Banner>
           ) : null
         }
-        line={<ResultLine open={props.yesOpen} onUndo={props.undo} badge={props.badge} />}
       />
     </div>
   );

@@ -2,10 +2,10 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FramedDeck, NAMES_33, NAMES_47 } from "./deck-fit.frame";
 import { judgeResultLine } from "./deck-fit.play";
 
-// The result line of the Entdecken deck in the frame of the phone, 360 x 640 px (US-ENT-04, US-QS-15, F-0231): after "Wünschen" the
-// line stands between the card and the row of decision buttons, with a "Rückgängig" of 44 px that neither the card nor the row
-// covers, and the frame does not scroll at the normal text size. The play measures the real boxes, so the browser run
-// (`make sb-test`, the conformance) judges it; jsdom has no layout and the play returns before its first measure.
+// The result line of the Entdecken deck in the frame of the phone, 360 x 640 px (US-ENT-04, US-QS-15, F-0231, issue 3072): after
+// "Wünschen" the line lies over the top of the card, with a "Rückgängig" of 44 px that nothing covers, the decision row stays 113 px
+// high and 24 px under the card, and the frame does not scroll at the normal text size. The play measures the real boxes, so the
+// browser run (`make sb-test`, the conformance) judges it; jsdom has no layout and the play returns before its first measure.
 const meta = {
   title: "discover/DeckView/DeckFit",
   component: FramedDeck,
@@ -14,13 +14,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// At the normal text size: the line takes the room that was reserved for it, so the frame still does not scroll.
+// At the normal text size: the line takes no room, so the frame does not scroll and nothing moves.
 export const ResultLineAtNormalText: Story = {
   render: () => <FramedDeck />,
   play: async ({ canvasElement }) => judgeResultLine(canvasElement, "normal"),
 };
 
-// At 200 % text (set before the deck mounts): the line follows the card in the flow and its button is not covered.
+// At 200 % text (set before the deck mounts): the line lies over the card and its button is not covered.
 export const ResultLineAtLargeText: Story = {
   render: () => <FramedDeck />,
   beforeEach: () => {
@@ -31,8 +31,8 @@ export const ResultLineAtLargeText: Story = {
   play: async ({ canvasElement }) => judgeResultLine(canvasElement, "large"),
 };
 
-// Long German names (33 to 48 characters, issue 2769 item 3, SG-FEED-05): the result line wraps to a second or third line, and the
-// decision row neither moves when the line comes and goes nor lies closer than 8 px to the hit area of "Rückgängig" (SG-TOUCH-01).
+// Long German names (33 to 48 characters, issue 2769 item 3, SG-FEED-05): the result line wraps to a second or third line, the
+// decision row does not move when the line comes and goes, and the line covers no control of the card (issue 3072).
 // The two phone widths of the design check are 360 x 640 px and 393 x 852 px. The frame of the story has the width itself (`width`),
 // because the conformance opens every story in a window of 360 px and does not apply the viewport of a story; the viewport below
 // only shows the story at its width in the catalog and in the browser test run, and the play fails when the frame has another width.
