@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { layoutProblems } from "../../../support/display/display";
 import {
   addressCheck,
+  barCheck,
   boolCheck,
   floorCheck,
   focusCheck,
@@ -87,6 +88,21 @@ test.describe("US-DEV-01 self-test: overflow, floors, text size and yes-or-no ch
     expect(textCheck(32, "200").ok).toBe(true);
     expect(textCheck(16, "200").ok).toBe(false);
     expect(textCheck(16, "100").ok).toBe(true);
+  });
+
+  test("US-QS-15 · SG-HEAD-04 the top bar is one row of 45 px: 48.6 px or a bar of two rows fails, 45 px passes", () => {
+    expect(barCheck(45, "100").ok).toBe(true);
+    expect(barCheck(45.4, "100").ok).toBe(true);
+    const grown = barCheck(100.6, "100");
+    expect(grown.ok).toBe(false);
+    expect(grown.measured).toBe("100.6 px");
+    expect(grown.detail).toContain("56 px too high");
+    expect(barCheck(48.6, "100").ok).toBe(false);
+  });
+
+  test("US-QS-15 · SG-HEAD-04 no bar from lg, and no judgement at 200 % text (optional, owner decision 2026-12-13)", () => {
+    expect(barCheck(null, "100")).toMatchObject({ ok: true, measured: "no top bar shown" });
+    expect(barCheck(97, "200").ok).toBe(true);
   });
 
   test("US-DEV-01 a yes-or-no property fails when the page reports no", () => {

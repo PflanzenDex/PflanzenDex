@@ -9,6 +9,7 @@ import { LargeTitle } from "./large-title/large-title";
 import { stickyHead } from "../nav-item";
 
 export type { PageActions };
+export { BarTextAction } from "./header-row/bar-text-action/bar-text-action";
 
 type HeaderBase = {
   /** The page name: the one h1 of the page, unless `heading` is "h2" (a section below another page's h1). */
