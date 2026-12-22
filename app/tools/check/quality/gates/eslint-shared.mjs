@@ -1,11 +1,11 @@
-// One ESLint pass for the three checks that count ESLint findings with their baseline allowance switched off:
-// baseline (code metrics, FR-QG-17), constants (FR-QG-12) and ui-text (FR-QG-26). Each check needs its findings with
-// its switch off (QUALITY_BASELINE, CONSTANTS_BASELINE, UI_TEXT_BASELINE, see app/eslint.config.js). A rule depends
-// only on its own switch, so one pass with all three off gives each check what it would get alone (US-QG-01).
+// One ESLint pass for the three checks that count ESLint findings without a baseline allowance: baseline (code metrics,
+// FR-QG-17), constants (FR-QG-12) and ui-text (FR-QG-26). The first two need their findings with their switch off
+// (QUALITY_BASELINE, CONSTANTS_BASELINE, see app/eslint.config.js); ui-text has no allowance and so no switch (issue
+// 2944). A rule depends only on its own switch, so one pass with both off gives each check what it would get alone (US-QG-01).
 // `make gates` runs that pass once as step eslint-shared (eslint-shared-run.mjs) and names its file in
 // GATES_ESLINT_RESULTS; the checks read that file. Run alone (`pnpm run baseline`), a check runs the pass itself.
-// The step also runs every other rule and gives the verdict of `lint` (issue 2921, splitPass). Of the allowances only
-// ui-text-baseline.json has entries, and its check keeps that list exact, so the checks are as strict as `lint`.
+// The step also runs every other rule and gives the verdict of `lint` (issue 2921, splitPass). The checks allow no more
+// than the allowances of `lint`, so they are at least as strict.
 // Both use an ESLint cache whose file name is a key over every input of a result that ESLint's own cache does not see
 // (eslintCacheFile, issue 1608). The shared pass and each check that runs alone have a cache file of their own per rule
 // set (issue 1685): ESLint's cache does not see the rule filter, so a run with other rules must not answer from it.
@@ -17,7 +17,7 @@ import { isEntryPoint } from "../../shared/entry-point.mjs";
 
 const APP_DIR = fileURLToPath(new URL("../../../../", import.meta.url));
 export const RESULTS_ENV = "GATES_ESLINT_RESULTS";
-const SWITCHES = ["QUALITY_BASELINE", "CONSTANTS_BASELINE", "UI_TEXT_BASELINE"];
+const SWITCHES = ["QUALITY_BASELINE", "CONSTANTS_BASELINE"];
 
 // What a result depends on beyond the file itself (issue 1608): the config and the locked dependencies, the rule code, the
 // rule filter of the shared pass (the gates folder), the source of core, which the constants rule reads when it loads
@@ -87,7 +87,7 @@ export async function lintEverythingWithoutBaselines(dirs) {
 }
 
 // Splits the one pass (issue 2921) in two. `shared`: the messages of `sharedRules`, for the baseline, constants and
-// ui-text checks, which keep their lists exact and so are stricter than the allowances of `lint`. `failures`: the errors
+// ui-text checks, which are at least as strict as the allowances of `lint`. `failures`: the errors
 // of every other rule and the parse errors, after the suppressions of hooks-baseline.json (`suppressions`, keyed by the
 // file relative to app/) as `eslint --suppressions-location` applies them: a rule with at most its count of errors in a
 // file is suppressed there. `unused`: the suppressions that no error uses any more, which fail as in the ESLint CLI.

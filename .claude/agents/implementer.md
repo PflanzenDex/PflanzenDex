@@ -44,7 +44,6 @@ CI runs checks that `make gates` (the pre-push hook) does not. Each one missed c
 
 - **A new or changed function in `app/packages/db/` or `core/`:** write its test, then `make heavy RUN="pnpm run ci:tests:db"` (or `ci:tests:core`) in `app/`. The coverage thresholds (99 % functions in db) fail in CI, not in the hook.
 - **A new import into web code that loads at start** (the shell, `main.tsx`, shared hooks, a `core` import): `make heavy RUN="pnpm run build && pnpm run bundle-budget"` in `app/`. The entry bundle has a gzip budget, and one `core` import added 15 kB.
-- **Moved or removed literal UI text:** the ui-text baseline must shrink in the same commit. Run `pnpm run ui-text` in `app/`, and lower the counts it names in `app/config/gates/baselines/ui-text-baseline.json`.
 - **A component file near 200 lines or a function near 60:** split it before the push; ESLint's size limits fail the hook after the work is done.
 - **Changed API or core behaviour:** run the api and core suites, not only the web suite.
 

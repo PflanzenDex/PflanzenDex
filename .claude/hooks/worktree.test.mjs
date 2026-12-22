@@ -180,7 +180,7 @@ test("US-QG-07, US-DEV-07: a migration that git cannot judge is denied (fail clo
 
 test("US-QG-07, FR-QG-17: a baseline in a worktree is judged by its own text, not by the copy in the main checkout", (t) => {
   const { main, wt } = checkout(t);
-  const rel = "app/config/gates/baselines/ui-text-baseline.json";
+  const rel = "app/config/gates/baselines/scroll-markers-baseline.json";
   // The copies differ (count 3 in the main checkout, 6 in the worktree), so each answer shows which copy was read.
   for (const [dir, count] of [
     [main, 3],
