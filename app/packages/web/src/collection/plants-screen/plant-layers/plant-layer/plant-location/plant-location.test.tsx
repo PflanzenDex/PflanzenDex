@@ -228,3 +228,39 @@ describe("US-QS-32 · #1889 F-0042 the select follows the plant, compares by id,
     client.mockRestore();
   });
 });
+
+describe("US-QS-32 · SG-SHAPE-07 the tab 'Standort' keeps the gap scale: 24 px between its two parts, 8 px inside each (J0-43)", () => {
+  const SHELF = { id: "s1", name: "Regal Süd", lightZoneId: null, kind: "indoor" as const };
+  const HALL = { id: "s2", name: "Flur", lightZoneId: null, kind: "indoor" as const };
+
+  it("US-QS-32 the light zone and its button form one part, the select and 'Standort setzen' the other, and no child adds its own margin", () => {
+    render(
+      <MemoryRouter>
+        <PlantLocation
+          card={{ ...CARD, location: "Regal Süd" }}
+          locations={[SHELF, HALL]}
+          onLocate={vi.fn(async () => null)}
+          onLightZone={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    const zone = screen.getByRole("button", { name: "Lichtzone ändern: Birkenfeige" });
+    const set = screen.getByRole("button", { name: "Standort setzen: Birkenfeige" });
+    const first = zone.parentElement?.parentElement as HTMLElement;
+    const second = set.parentElement?.parentElement as HTMLElement;
+    expect(second).not.toBe(first);
+    expect(second.parentElement).toBe(first.parentElement);
+    expect((first.parentElement as HTMLElement).className.split(" ")).toContain("gap-6");
+    for (const part of [first, second])
+      expect(part.className.split(" ")).toEqual(expect.arrayContaining(["gap-2", "[&>*]:mt-0"]));
+  });
+
+  it("US-QS-32 without locations to choose from the tab has one part only and no empty box under it", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <PlantLocation card={CARD} />
+      </MemoryRouter>,
+    );
+    expect(container.firstElementChild?.children).toHaveLength(1);
+  });
+});

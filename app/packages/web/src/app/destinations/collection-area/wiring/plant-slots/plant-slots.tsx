@@ -32,20 +32,9 @@ export function plantSlots(api: string, token: Token, client: QueryClient): Plan
         {children}
       </ContextHint>
     ),
-    // A plant without a measurement reserves one line for its growth line, one with a measurement the longest reading
-    // (US-QS-23, US-QS-32): the card knows it before the request, so the first note under "Messen" fits the overview.
-    growth: (card) => (
-      <PlantGrowth
-        api={api}
-        token={token}
-        specimenId={card.id}
-        measured={card.lastMeasurement !== null}
-      />
-    ),
-    // The growth line keeps the height of its loaded line while its chunk loads (US-QS-32, issue 2318).
-    growthFallback: (label, card) => (
-      <PlantGrowthSkeleton label={label} measured={card.lastMeasurement !== null} />
-    ),
+    growth: (card) => <PlantGrowth api={api} token={token} specimenId={card.id} />,
+    // The growth line keeps its place while its chunk loads (US-QS-32, issue 2318).
+    growthFallback: (label) => <PlantGrowthSkeleton label={label} />,
     history: (card, ctx) => (
       <PlantCourse api={api} token={token} specimenId={card.id} onMeasure={ctx.measure} />
     ),
@@ -64,7 +53,7 @@ export function plantSlots(api: string, token: Token, client: QueryClient): Plan
         phase={card.status === PLANT_STATUS}
       />
     ),
-    // The result of "Gießen" takes the place of a line of the overview, so no button moves (SG-FEED-05, issue 2462).
+    // "Gießen" turns into "Rückgängig" in its place; what it cannot say goes under the quick actions (SG-FEED-05, issue 3069).
     water: (card, ctx) => (
       <WaterAction
         api={api}

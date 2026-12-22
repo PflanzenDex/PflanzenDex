@@ -13,8 +13,8 @@ const ui = texts(table);
  * from a control that is gone, the focus goes to the undo, so it is not lost to the body; a focus another control holds
  * stays where it is. A control that stays on the page (`from`, the button that caused the change) holds the focus until the
  * undo appears: the undo takes it from there too, unless the row sets `keepFocus`: it never takes the focus, so the keeper's
- * place and the scroll position of the view stay (the quick action "Gießen" with its result in the pinned line under the
- * row, US-QS-15, SG-FEED-05, issue 2536); the undo is the next stop of the keyboard, and the screen reader hears the result
+ * place and the scroll position of the view stay (the select of the keeper style, the value of one item in `ChangeLine`;
+ * US-QS-15, SG-FEED-05, issue 2536); the undo is the next stop of the keyboard, and the screen reader hears the result
  * from the shared live region, not from the row. Without `onUndo` the row says its result only, because a bulk write shows its
  * undo on one row. `compact` keeps the row one text line high: the button keeps its 44 px hit area through a negative
  * margin of half its overhang (`LINE_HIT`), as the achievement notice does, so a line of a view can give its place to the
