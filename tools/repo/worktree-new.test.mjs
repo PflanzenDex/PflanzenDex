@@ -175,3 +175,36 @@ test("US-DEV-08: a make setup that fails leaves the worktree, exits 1 and names 
   assert.match(res.stderr, /make setup failed in .*feat-gate-broken: run make setup there/);
   assert.ok(existsSync(path.join(main, ".worktrees", "feat-gate-broken", ".env.worktree")));
 });
+
+test("US-DEV-08: a branch that is not on origin yet gets no upstream, and its first push goes to its own name, never to dev (#3106)", () => {
+  const { root, main } = fixture();
+  const { bin } = stubMake(root);
+  const branch = "feat/gate-upstream";
+  assert.equal(worktreeNew(main, branch, bin).status, 0);
+  assert.equal(
+    git(main, "for-each-ref", "--format=%(upstream)", `refs/heads/${branch}`).trim(),
+    "",
+    "the new branch does not track dev",
+  );
+
+  const dir = path.join(main, ".worktrees", "feat-gate-upstream");
+  const devBefore = git(main, "ls-remote", "origin", "refs/heads/dev");
+  git(dir, "commit", "-q", "--allow-empty", "-m", "chore(dev): first commit");
+  git(dir, "-c", "push.default=upstream", "push", "-q", "-u", "origin", branch);
+  assert.equal(git(main, "ls-remote", "origin", "refs/heads/dev"), devBefore, "dev did not move");
+  assert.match(
+    git(main, "ls-remote", "origin", `refs/heads/${branch}`),
+    new RegExp(`^${git(dir, "rev-parse", "HEAD").trim()}\\s`),
+  );
+});
+
+test("US-DEV-08: a branch from make claim still tracks its own branch on origin (#3106)", () => {
+  const { root, main } = fixture();
+  const { bin } = stubMake(root);
+  git(main, "push", "-q", "origin", "dev:refs/heads/feat/gate-claimed");
+  assert.equal(worktreeNew(main, "feat/gate-claimed", bin).status, 0);
+  assert.equal(
+    git(main, "for-each-ref", "--format=%(upstream)", "refs/heads/feat/gate-claimed").trim(),
+    "refs/remotes/origin/feat/gate-claimed",
+  );
+});
