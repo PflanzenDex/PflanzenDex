@@ -324,6 +324,41 @@ describe("US-QS-04 deviations become visible in the today list", () => {
     expect(r.value.items[0]).toMatchObject({ id: "buffer:z3", target: "wishlist" });
   });
 
+  const threeEmptyZones = [2, 3, 4].map((n) => ({
+    zoneId: `z${n}`,
+    name: `Lampe ${n}`,
+    count: 0,
+  }));
+  const discoverZones = async (extra: Extra) => {
+    const r = await (await setUp([], [], extra))();
+    if (!r.ok) throw new Error("failed");
+    return r.value.items.map((i) => [i.id, i.discoverZone]);
+  };
+
+  it("US-WUN-02 US-ENT-07 each warned zone with an undecided species carries the zone Entdecken opens, the others none", async () => {
+    const got = await discoverZones({ stock: threeEmptyZones, wishes: [], discoverable: [3, 4] });
+    expect(got).toEqual([
+      ["buffer:z2", undefined],
+      ["buffer:z3", 3],
+      ["buffer:z4", 4],
+    ]);
+  });
+
+  it("US-WUN-02 US-ENT-07 no buffer item carries a zone for Entdecken without the port or without an undecided species", async () => {
+    for (const discoverable of [undefined, []]) {
+      const r = await (
+        await setUp([], [], {
+          stock: threeEmptyZones,
+          wishes: [],
+          ...(discoverable ? { discoverable } : {}),
+        })
+      )();
+      if (!r.ok) throw new Error("failed");
+      expect(r.value.items).toHaveLength(3);
+      for (const item of r.value.items) expect(item).not.toHaveProperty("discoverZone");
+    }
+  });
+
   it("US-QS-04 with enough open candidates in every zone there is no buffer warning", async () => {
     const stock = [{ zoneId: "z2", name: "Lampe 2", count: 0 }];
     const today = await setUp([], [], {
