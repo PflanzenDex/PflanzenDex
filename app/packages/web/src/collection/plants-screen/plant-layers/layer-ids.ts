@@ -66,9 +66,14 @@ export type Handlers = {
  * its own may stand. `resultHost` is the place directly below the quick actions of the page (issue 2536); a slot draws what its
  * button cannot say into it (a portal) instead of adding a line to the row, so no button moves (SG-FEED-05, issues 2462, 2536,
  * 2734, 3069). It takes no height while it is empty (SG-SHAPE-09). It is `null` until the quick actions have mounted it and for
- * every part outside them.
+ * every part outside them. `lastHost` is the place in "Überblick" beside the photo, under the last measurement, for "Zuletzt
+ * gegossen" (issue 3110): it is `null` while that tab is not shown, and then the line is nowhere to see.
  */
-export type SlotContext = { measure: () => void; resultHost?: HTMLElement | null };
+export type SlotContext = {
+  measure: () => void;
+  resultHost?: HTMLElement | null;
+  lastHost?: HTMLElement | null;
+};
 export type SlotRender = (card: SpecimenCard, context: SlotContext) => ReactNode;
 /**
  * The shape of a part while its chunk loads; it gets the layer's loading label, which the layer owns (`slot.loading`), and

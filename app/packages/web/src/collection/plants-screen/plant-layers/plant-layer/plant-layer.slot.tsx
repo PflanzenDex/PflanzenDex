@@ -53,12 +53,15 @@ export function Slot(props: {
   fallback?: SlotFallback | undefined;
   card: SpecimenCard;
   measure: () => void;
+  /** The place in "Überblick" for "Zuletzt gegossen" (`SlotContext.lastHost`), for the slot "Gießen". */
+  lastHost?: HTMLElement | null;
 }) {
   const resultHost = useContext(ResultHost);
+  const { measure, lastHost = null } = props;
   if (!props.render) return null;
   return (
     <Suspense fallback={slotFallback(props.part, t("slot.loading"), props.fallback, props.card)}>
-      {props.render(props.card, { measure: props.measure, resultHost })}
+      {props.render(props.card, { measure, resultHost, lastHost })}
     </Suspense>
   );
 }

@@ -182,7 +182,11 @@ export async function repotInto(page: Page, name: string): Promise<string | null
 /** The facts of the plant overview: the last repot and the pot, shown whether the repot switch is on or off. */
 export async function factsShown(page: Page): Promise<{ last: boolean; pot: boolean }> {
   return {
-    last: await shownWithin(page.getByText(/^Zuletzt umgetopft: /).first(), LONG_MS),
+    // The labels stand before the read has answered, so only an answered value counts (issue 3109).
+    last: await shownWithin(
+      page.getByText(/^Zuletzt umgetopft: (?!nicht geladen)/).first(),
+      LONG_MS,
+    ),
     pot: await shownWithin(page.getByText(/^Topf: DC /).first(), LONG_MS),
   };
 }
