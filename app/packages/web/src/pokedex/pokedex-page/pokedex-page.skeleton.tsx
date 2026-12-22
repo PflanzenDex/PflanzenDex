@@ -53,15 +53,18 @@ export function ProgressSkeleton({ label, openers }: { label: string; openers: n
   );
 }
 
+/** More rows than the sheet shows at 3/4 of a phone: the loaded list is longer, so the sheet does not move (US-QS-32). */
+const MILESTONE_ROWS = [0, 1, 2, 3, 4, 5];
+
 /**
- * The sheet "Meilensteine" while the tree loads (US-QS-32, SG-STATE-02, DS-52, DS-57, F-0139): two open entries with their
+ * The sheet "Meilensteine" while the tree loads (US-QS-32, SG-STATE-02, DS-52, DS-57, F-0139): open entries with their
  * name, bar and a text of two lines, as the loaded list starts. It shows at once (`skeletonAtOnce`).
  */
 export function MilestonesSkeleton({ label }: { label: string }) {
   return (
     <SkeletonGroup label={label} className="grid min-w-0 gap-3">
       <div className="flex min-w-0 flex-col gap-2">
-        {[0, 1].map((i) => (
+        {MILESTONE_ROWS.map((i) => (
           <div
             key={i}
             aria-hidden="true"
