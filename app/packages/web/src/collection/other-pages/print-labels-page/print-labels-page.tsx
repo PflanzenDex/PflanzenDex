@@ -2,49 +2,28 @@
 import { useState } from "react";
 import { Navigate } from "react-router";
 import type { SpecimenCard } from "@pflanzendex/core";
-import { CheckRow } from "@/shared/lists/check-row/check-row";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { ADD_PLANT_ADDRESS, PATHS } from "@/shared/patterns/navigation/navigation/navigation";
-import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
-import type { EntriesPaging } from "@/shared/patterns/responsive/entry-list/paging/paging";
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
-import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
-import { Button } from "@/shared/ui/button";
 import { errorText } from "@/shared/lib/error-text";
-import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import { useFeature } from "@/shared/data";
-import { useCardPages, type CardPages } from "../../specimens/cards/use-card-pages";
-import { PrintRegion, type LabelFormat, type LabelPlant } from "./label-sheet/label-sheet";
-import { useLabelFormatChoice, type LabelFormatProps } from "./label-sheet/label-sheet";
-import { useLabelCultivars, type LabelCultivars } from "./use-label-cultivars";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { useCardPages } from "../../specimens/cards/use-card-pages";
+import { ChoicePanel } from "./choice-panel/choice-panel";
+import { PrintRegion } from "./label-sheet/label-sheet";
+import {
+  useLabelFormatChoice,
+  type LabelFormatProps,
+  type LabelPlant,
+} from "./label-sheet/label-sheet";
+import { useLabelCultivars } from "./use-label-cultivars";
 import table from "./print-labels-page.de.json";
 import { PrintLabelsSkeleton } from "./print-labels-page.skeleton";
 
 type Token = () => Promise<string | undefined>;
 const ui = texts(table);
-const plural = plurals(table);
-
-/** The server paging of the plant list for the list (FR-BES-23): the total, the loading state and a failure's text. */
-function pagingOf(list: CardPages): EntriesPaging {
-  return {
-    total: list.total ?? 0,
-    loading: list.status === "pending" || list.loadingMore,
-    ...(list.error === undefined ? {} : { failure: list.error.text || ui("failed") }),
-    onMore: list.loadMore,
-    onRetry: list.retry,
-    loadingText: ui("loadingMore"),
-    retryText: ui("retry"),
-  };
-}
-
-/** What the next step is (P-09): the missing plant, or the print once everything is ready (the format is always chosen). */
-function nextStep(chosen: number, preparing: boolean): string {
-  if (chosen === 0) return ui("noPlant");
-  if (preparing) return ui("preparing");
-  return ui("ready");
-}
 
 /**
  * The print page of the keeper's plants. The switch "pot_labels" off sends the address to the collection (P-12). The
@@ -63,13 +42,15 @@ function LabelsView(props: { api: string; token: Token } & LabelFormatProps) {
   // The chosen plants are kept as cards: the choice survives a reload of the list and the printed plant stays exact.
   const [chosen, setChosen] = useState<SpecimenCard[]>([]);
   const [format, chooseFormat] = useLabelFormatChoice(props);
-  const speciesIds = chosen.map((c) => c.speciesId);
+  // The sample label shows the first chosen plant, else the first of the list: its species is read too.
+  const shown = chosen[0] ?? list.cards[0];
+  const speciesIds = [...chosen, ...(shown ? [shown] : [])].map((c) => c.speciesId);
   const cultivars = useLabelCultivars(api, token, speciesIds);
-  const plants: LabelPlant[] = chosen.map((c) => ({
+  const labelOf = (c: SpecimenCard): LabelPlant => ({
     id: c.id,
     name: c.name,
     cultivar: cultivars.cultivarOf(c.speciesId),
-  }));
+  });
   const toggle = (card: SpecimenCard) =>
     setChosen((cur) =>
       cur.some((c) => c.id === card.id) ? cur.filter((c) => c.id !== card.id) : [...cur, card],
@@ -98,99 +79,23 @@ function LabelsView(props: { api: string; token: Token } & LabelFormatProps) {
           }
         >
           <ChoicePanel
+            api={api}
+            token={token}
             list={list}
             rows={rows}
             chosen={chosen}
             onToggle={toggle}
+            onChoose={(cards) => setChosen([...cards])}
+            sample={shown ? labelOf(shown) : undefined}
             format={format}
             onFormat={chooseFormat}
             cultivars={cultivars}
           />
         </RequestState>
         {chosen.length > 0 ? (
-          <PrintRegion label={ui("printRegion")} plants={plants} format={format} />
+          <PrintRegion label={ui("printRegion")} plants={chosen.map(labelOf)} format={format} />
         ) : null}
       </FullView>
-    </div>
-  );
-}
-
-/** The choice: the format, the plants in pages as check rows (SG-CTRL-02), and the print button with the next step (P-09). */
-function ChoicePanel(props: {
-  list: CardPages;
-  rows: number;
-  chosen: readonly SpecimenCard[];
-  onToggle: (card: SpecimenCard) => void;
-  format: LabelFormat;
-  onFormat: (format: LabelFormat) => void;
-  cultivars: LabelCultivars;
-}) {
-  const { list, rows, chosen, onToggle, format, onFormat, cultivars } = props;
-  const ready = chosen.length > 0 && cultivars.status === "ready";
-  return (
-    // min-h-0: the list takes the free height and scrolls in its box, the print button stays below it; at a larger text size
-    // the list keeps its minimum and the frame scrolls (issue 1113).
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
-      <p className="text-sm text-muted-foreground">{ui("intro")}</p>
-      <div className="flex flex-col gap-1">
-        <p className="font-semibold">{ui("format")}</p>
-        <SegmentedControl
-          label={ui("format")}
-          options={[
-            { value: "sheet", label: ui("formatSheet") },
-            { value: "single", label: ui("formatSingle") },
-          ]}
-          value={format}
-          onChange={onFormat}
-        />
-      </div>
-      <ScrollEntries
-        items={list.cards}
-        pageSize={rows}
-        label={ui("list")}
-        getKey={(card) => card.id}
-        paging={pagingOf(list)}
-        renderItem={(card) => (
-          <CheckRow
-            bare
-            plain
-            title={card.name}
-            meta={card.location ?? ui("unknownLocation")}
-            checked={chosen.some((c) => c.id === card.id)}
-            onChange={() => onToggle(card)}
-          />
-        )}
-      />
-      <PrintAction
-        ready={ready}
-        count={chosen.length}
-        unreadable={cultivars.unreadable}
-        hint={nextStep(chosen.length, cultivars.status === "pending")}
-      />
-    </div>
-  );
-}
-
-/** Printing opens the print dialog once everything is chosen; its label counts the labels (US-QS-32); the hint says what is missing (P-09, P-10). */
-function PrintAction(props: { ready: boolean; unreadable: boolean; count: number; hint: string }) {
-  return (
-    <div className="flex flex-col gap-2">
-      {props.unreadable ? (
-        <p role="status" className="text-sm">
-          {ui("unreadable")}
-        </p>
-      ) : null}
-      <Button
-        type="button"
-        disabled={!props.ready}
-        aria-describedby="print-labels-hint"
-        onClick={() => window.print()}
-      >
-        {props.count === 0 ? ui("print") : plural.counted("printCount", props.count)}
-      </Button>
-      <p id="print-labels-hint" className="text-sm text-muted-foreground">
-        {props.hint}
-      </p>
     </div>
   );
 }

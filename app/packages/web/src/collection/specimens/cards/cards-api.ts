@@ -49,13 +49,13 @@ export async function loadCard(
 }
 
 /**
- * Every active plant of one species (US-BES-03): the marker rule of the create form needs all of them, so the pages are
- * read to the end. A failed page fails the whole read (P-10).
+ * Every active plant the filter matches, read page by page to the end; a failed page fails the whole read (P-10).
+ * No filter means every active plant (US-BES-17, "Alle auswählen").
  */
-export async function loadAllCardsOf(
+export async function loadAllCards(
   api: string,
   token: string,
-  speciesId: string,
+  filter: CardFilter = {},
   fetchFn: FetchFn = fetch,
 ): Promise<Response<SpecimenCard[]>> {
   const cards: SpecimenCard[] = [];
@@ -65,7 +65,7 @@ export async function loadAllCardsOf(
     const r = await loadCardPage(
       api,
       token,
-      { species: speciesId, limit: 200, ...(after === undefined ? {} : { after }) },
+      { ...filter, limit: 200, ...(after === undefined ? {} : { after }) },
       fetchFn,
     );
     if (!r.ok) return r;
@@ -75,6 +75,14 @@ export async function loadAllCardsOf(
   }
   return { ok: true, value: cards };
 }
+
+/** Every active plant of one species (US-BES-03): the marker rule of the create form needs all of them. */
+export const loadAllCardsOf = (
+  api: string,
+  token: string,
+  speciesId: string,
+  fetchFn: FetchFn = fetch,
+): Promise<Response<SpecimenCard[]>> => loadAllCards(api, token, { species: speciesId }, fetchFn);
 
 /** How many active and archived specimens the account has (for the start page); one cheap count on the server. */
 export async function loadSpecimenCount(
