@@ -50,7 +50,7 @@ export async function waitForHeight(element: Element, expected: number, what: st
   );
 }
 
-/** Waits for the sheet to name its heights: `two` once the content is measured as longer than half. */
+/** Waits for the sheet to name its heights: `two` once the content is measured as longer than 3/4 of the window. */
 export const waitForKind = (sheet: HTMLElement, kind: string) =>
   waitUntil(
     () => sheet.getAttribute("data-sheet-height") === kind,

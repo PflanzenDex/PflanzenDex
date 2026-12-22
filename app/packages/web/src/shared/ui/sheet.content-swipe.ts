@@ -23,7 +23,7 @@ function scrolledToTop(target: Element, sheet: HTMLElement | null): boolean {
 }
 
 /**
- * What the listeners read at each event: the current drag options and, at half height, the way to grow the sheet. `growing`: the
+ * What the listeners read at each event: the current drag options and, at the opening height, the way to grow the sheet. `growing`: the
  * wheel has grown the sheet and the render that takes `grow` away has not come yet, so the turns in between grow nothing again.
  */
 type Latest = {
@@ -133,11 +133,11 @@ function listen(body: HTMLElement, latest: Latest): () => void {
 
 /**
  * What a swipe on the content of a sheet does (US-QS-15, owner decision 2026-11-23, issue 2418; US-QS-32, SG-SHEET-02; as iOS
- * and Maps do it). A swipe up at half height (`grow` is given) first grows the sheet to full height, and the content does not
- * scroll under that swipe; the next one scrolls it. A downward swipe at the top of the content drags the sheet by the same
- * rules as the handle (it snaps to half or full height, a long drag down past half closes it); in any other case, and for a
+ * and Maps do it). A swipe up at the opening height (`grow` is given) first grows the sheet to full height, and the content does
+ * not scroll under that swipe; the next one scrolls it. A downward swipe at the top of the content drags the sheet by the same
+ * rules as the handle (it snaps to the opening or full height, a long drag down closes it); in any other case, and for a
  * sideways swipe, the content scrolls as it always did and the sheet does not move. The wheel does the same as the swipe up: the
- * first turn down at half height grows the sheet. The drag and the growth claim the touch (`touchmove` is not passive), so
+ * first turn down at the opening height grows the sheet. The drag and the growth claim the touch (`touchmove` is not passive), so
  * the browser does not scroll under them. The code is in the lazy chunk of the sheet.
  */
 export function useContentSwipe(

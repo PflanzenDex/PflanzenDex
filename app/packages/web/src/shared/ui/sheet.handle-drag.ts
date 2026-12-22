@@ -22,7 +22,7 @@ export type Drag = {
 
 /** The heights a drag moves between: a sheet with two heights between them, a sheet with one height at that one. */
 function boundsOf(kind: SheetKind, heights: Heights, start: number): DragBounds {
-  if (kind === "two") return { lowest: heights.half, highest: heights.full };
+  if (kind === "two") return { lowest: heights.partial, highest: heights.full };
   return { lowest: start, highest: start };
 }
 
@@ -31,7 +31,7 @@ export type Session = { move: (y: number) => void; end: (cancelled: boolean) => 
 
 /**
  * Starts a drag of the sheet at the finger's height `startY` (US-QS-15), from the handle or from a swipe on the content. Between
- * half and full height the sheet follows the finger in height; below the lowest height it keeps that height and slides down.
+ * the opening and full height the sheet follows the finger in height; below the lowest height it keeps that height and slides down.
  * The slide is written to the element, because it is the pointer's, not the render's, and it stays while a close that the
  * parent has not yet answered runs (the exit animation starts there). `latest` gives the current options at each step.
  */

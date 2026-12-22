@@ -83,9 +83,9 @@ export type LayerSheetProps = {
   /** Accessible name of the close button (German). */
   closeLabel?: string;
   /**
-   * The layer opens at half height at least below 768 px, also while its content is short (US-QS-15, owner decision 2026-11-22, issue 2424): for
-   * a layer with a list of unknown length, such as the news, so it does not grow from a small sheet to half height while the
-   * list loads. A dialog is not affected.
+   * The layer is half high at least below 768 px, also while its content is short (US-QS-15, owner decision 2026-11-22, issue 2424): for
+   * a layer with a list of unknown length, such as the news, so it does not grow from a small sheet while the list loads. Its
+   * height follows the content up to 3/4 of the window (SG-SHEET-02, issue 3074). A dialog is not affected.
    */
   halfHeight?: boolean;
   /**

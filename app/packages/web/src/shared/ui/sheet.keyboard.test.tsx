@@ -7,7 +7,8 @@ import { heightOf, layout, stubBoxes, stubSheetLayout } from "./sheet.test-helpe
 
 // US-QS-32, FX-36 (issues 3032 and 3033), SG-FORM-02: a sheet with a field in it, while the keyboard of a phone opens and closes.
 // An Android phone (`interactive-widget=resizes-content`) shrinks the window and the visual viewport together; the test does the
-// same. jsdom has no layout: `stubSheetLayout` gives the sheet the sizes of `layout`, and a window of 800 px (half is 400 px).
+// same. jsdom has no layout: `stubSheetLayout` gives the sheet the sizes of `layout`, and a window of 800 px (the opening
+// height of a long sheet is 600 px, 3/4).
 
 /** The visual viewport of a phone: a target with a height that the test sets, as the keyboard does. */
 function mockViewport() {
@@ -113,12 +114,12 @@ describe("US-QS-32 · FX-36 (issue 3032) a sheet keeps its own height while the 
     layout.content = 1200;
     render(<Form />);
     const sheet = await sheetOf();
-    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    await waitFor(() => expect(heightOf(sheet)).toBe("600px"));
     await userEvent.click(screen.getByLabelText("Name"));
     phone.resize(480);
-    await waitFor(() => expect(heightOf(sheet)).toBe("240px"));
+    await waitFor(() => expect(heightOf(sheet)).toBe("360px"));
     phone.resize(800);
-    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    await waitFor(() => expect(heightOf(sheet)).toBe("600px"));
     // Vaul writes a `height` for the field that has the focus; it beats the classes of the sheet and would outlive the keyboard.
     await waitFor(() => expect(sheet.style.height).toBe(""));
   });
@@ -128,14 +129,14 @@ describe("US-QS-32 · FX-36 (issue 3032) a sheet keeps its own height while the 
     layout.content = 1200;
     render(<Form />);
     const sheet = await sheetOf();
-    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    await waitFor(() => expect(heightOf(sheet)).toBe("600px"));
     await userEvent.click(screen.getByLabelText("Name"));
     phone.resize(640);
-    await waitFor(() => expect(heightOf(sheet)).toBe("320px"));
-    // The pin of Vaul is 400 px, and 400 px fit a window of 640 px: the sheet is not made lower than the room it has
-    // (`account-achievements-pause` shows its action in the body at 360 x 640, below the half height of the sheet).
+    await waitFor(() => expect(heightOf(sheet)).toBe("480px"));
+    // The pin of Vaul is 600 px, and 600 px fit a window of 640 px: the sheet is not made lower than the room it has
+    // (a sheet shows its action in the body, below the opening height of the lower window).
     await act(async () => {});
-    expect(sheet.style.height).toBe("400px");
+    expect(sheet.style.height).toBe("600px");
     phone.resize(800);
     await waitFor(() => expect(sheet.style.height).toBe(""));
   });
@@ -145,7 +146,7 @@ describe("US-QS-32 · FX-36 (issue 3032) a sheet keeps its own height while the 
     layout.content = 1200;
     render(<Form />);
     const sheet = await sheetOf();
-    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    await waitFor(() => expect(heightOf(sheet)).toBe("600px"));
     await userEvent.click(screen.getByLabelText("Name"));
     phone.resize(480);
     // A sheet of full height under a keyboard that shrinks the window: Vaul keeps its old height (780 px in a window of 468 px).
@@ -153,7 +154,7 @@ describe("US-QS-32 · FX-36 (issue 3032) a sheet keeps its own height while the 
       sheet.style.height = "700px";
     });
     await waitFor(() => expect(sheet.style.height).toBe(""));
-    expect(heightOf(sheet)).toBe("240px");
+    expect(heightOf(sheet)).toBe("360px");
   });
 
   it("US-QS-32 · FX-36 a pin that Vaul writes while the window is as high as it has been is taken back: no keyboard is open", async () => {
@@ -161,7 +162,7 @@ describe("US-QS-32 · FX-36 (issue 3032) a sheet keeps its own height while the 
     layout.content = 1200;
     render(<Form />);
     const sheet = await sheetOf();
-    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    await waitFor(() => expect(heightOf(sheet)).toBe("600px"));
     act(() => {
       sheet.style.height = "256px";
     });
@@ -187,12 +188,12 @@ describe("US-QS-32 · SG-FORM-02 · FX-36 (issue 3033) the focused field stays i
     layout.content = 1200;
     render(<Form />);
     const sheet = await sheetOf();
-    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    await waitFor(() => expect(heightOf(sheet)).toBe("600px"));
     const field = screen.getByLabelText("Name");
     await userEvent.click(field);
     scrollIntoView.mockClear();
     phone.resize(480);
-    await waitFor(() => expect(heightOf(sheet)).toBe("240px"));
+    await waitFor(() => expect(heightOf(sheet)).toBe("360px"));
     expect(scrollIntoView.mock.contexts).toContain(field);
     expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "nearest", behavior: "instant" });
     // The body slides to its new height: each frame of it takes the field in view again.

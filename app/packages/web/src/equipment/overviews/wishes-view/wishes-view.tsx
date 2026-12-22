@@ -113,6 +113,7 @@ export function WishesView(props: { wishes: EquipmentWishList; actions: WishActi
         options={GROUPS.map((g) => ({
           value: g,
           label: t(`wishes.group.${g}`, { count: wishes[g].length }),
+          shortLabel: t(`wishes.group.${g}.short`),
         }))}
         value={group}
         onChange={setGroup}

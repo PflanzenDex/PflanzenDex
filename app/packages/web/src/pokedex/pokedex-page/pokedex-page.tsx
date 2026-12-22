@@ -148,11 +148,11 @@ function ProgressSheet({ api, token, ownership }: LayerProps) {
   );
 }
 
-/** The sheet "Meilensteine" (US-QS-32): its skeleton shows at once and has the height of the loaded sheet (half height). */
+/** The sheet "Meilensteine" (US-QS-15, US-QS-32): it opens at full height, so the loaded list neither moves it nor ends inside a row. */
 function MilestonesSheet({ api, token, ownership }: LayerProps) {
   const load = useCallback((t: string) => loadTree(api, t), [api]);
   return (
-    <LayerSheet id={MILESTONES_LAYER} title={ui("milestonesTitle")} halfHeight>
+    <LayerSheet id={MILESTONES_LAYER} title={ui("milestonesTitle")} fullHeight>
       <LoadFrame
         queryKey={TREE_KEY}
         token={token}

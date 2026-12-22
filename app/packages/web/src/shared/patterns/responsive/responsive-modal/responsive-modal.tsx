@@ -25,7 +25,7 @@ export type ResponsiveModalProps = {
   onExited?: () => void;
   /** How often the parent refused a close (US-QS-32): a sheet snaps back to its place at each one; a dialog does not move. */
   closeRefusals?: number;
-  /** A sheet opens at half height at least, also with a short content (US-QS-15, owner decision 2026-11-22, issue 2424); a dialog is not affected. */
+  /** A sheet is half high at least, also with a short content (US-QS-15, owner decision 2026-11-22, issue 2424); a dialog is not affected. */
   halfHeight?: boolean;
   /** A sheet opens at full height and keeps both heights ("Messen", the forms of a plant, SG-SHEET-02); a dialog is not affected. */
   fullHeight?: boolean;
