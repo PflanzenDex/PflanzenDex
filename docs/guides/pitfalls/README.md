@@ -405,3 +405,11 @@ IDs are never renumbered.
 - **Fix:** Export a function and call it from an entry (`app/main.tsx`, `sw.ts`), as `restoreMotion()` is; do not rely on an import for an effect. A file that must act on import is added to `sideEffects`.
 - **Can it become a gate?** Yes: a check that refuses bare non-CSS imports and top-level calls outside the entries; until R1 a new gate needs a finding (E-30).
 - **Source:** Issue #2470, PR #3113.
+
+## PF-050 A write during the first read keeps the old answer on screen
+
+- **Symptom:** A value read from the server stays as it was before a write, when the write was answered while the first read of that value was still loading.
+- **Cause:** `invalidateQueries` of TanStack Query cancels a running fetch only when the query already has data; without data it hands out the running request, whose answer may be from before the write.
+- **Fix:** Cancel the query before the invalidation (`cancelQueries`, then invalidate), as `useWaterWrite` does; test it by holding the first read open across the write.
+- **Can it become a gate?** No: whether a read can overlap a write depends on the view.
+- **Source:** Issue #3124, PR #3126 (found in review).
