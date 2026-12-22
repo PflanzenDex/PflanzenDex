@@ -7,6 +7,10 @@ import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { RouteFocus } from "@/shared/platform/routing/route-focus/route-focus";
 import { TransitionRouter } from "./transition-router";
 
+// The transition logic loads lazily (DS-08). Loaded before the tests, no load is still running when a test ends and reaches
+// the teardown of the file (issue 3099).
+await import("../view-transitions");
+
 const doc = document as unknown as { startViewTransition?: unknown };
 afterEach(() => {
   cleanup();
