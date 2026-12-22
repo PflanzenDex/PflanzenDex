@@ -5,6 +5,8 @@ import {
   cellCount,
   engineOf,
   parseFilters,
+  runLimitOf,
+  WEBKIT_CI_RUN_MS,
   type RawFilters,
 } from "../../../support/device-check/device.filters";
 import {
@@ -173,5 +175,19 @@ test.describe("US-DEV-01 self-test: the message of a refused sign-in (issue 2918
     expect(message).toContain("Cookies held: none.");
     expect(message).toContain("Set-Cookie seen: none.");
     expect(message).toContain('Visible text: "(empty)".');
+  });
+});
+
+test.describe("US-DEV-01 self-test: the time limit of a run (issue 2918)", () => {
+  test("US-DEV-01 a WebKit run in CI ends by itself after 18 minutes, below the 25-minute job limit", () => {
+    expect(runLimitOf("webkit", true)).toBe(WEBKIT_CI_RUN_MS);
+    expect(WEBKIT_CI_RUN_MS).toBe(18 * 60_000);
+    expect(WEBKIT_CI_RUN_MS).toBeLessThan(25 * 60_000);
+  });
+
+  test("US-DEV-01 a local run and a Chromium run have no run limit, so a full local matrix is not cut", () => {
+    expect(runLimitOf("webkit", false)).toBe(0);
+    expect(runLimitOf("chromium", true)).toBe(0);
+    expect(runLimitOf("chromium", false)).toBe(0);
   });
 });

@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
 // @ts-expect-error TS7016: clean-ports.checkout.mjs has no declaration file; its exports are typed by E2eGuard below (US-DEV-08).
 import * as guard from "../../tools/workflow/worktree/clean-ports.checkout.mjs";
-import { engineOf } from "./support/device-check/device.filters";
+import { engineOf, runLimitOf } from "./support/device-check/device.filters";
 
 // The checkout check of the e2e ports (US-DEV-08, issue 2390) is plain Node code of the tools. A .d.mts beside it would be an
 // unused file for knip, and config/lint/knip.json is a gate file, so its exports are typed here.
@@ -89,6 +89,8 @@ export default defineConfig({
   testDir: "tests",
   outputDir: "test-results",
   timeout: 60_000,
+  // The run of a WebKit check in CI ends by itself before the job limit (issue 2918); every other run has no limit.
+  globalTimeout: runLimitOf(DEVICE_CHECK_ENGINE, inCi),
   expect: { timeout: 10_000 },
   retries: inCi ? 1 : 0,
   workers: 1, // both projects share one database; every test creates its own account
