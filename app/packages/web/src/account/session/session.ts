@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { User, UserManager } from "oidc-client-ts";
-import { setProfileTimeZone, tabAccount } from "../../shared/data";
+import { setProfileTimeZone } from "../../shared/data/time-zone";
+import { tabAccount } from "../../shared/data/api";
 import { apiUrl, getAccount, type Account } from "../api/account-api";
 import { here, hereState, newManager, processReturn } from "../api/sign-in-client";
 import { expiredDemo } from "./session-demo";

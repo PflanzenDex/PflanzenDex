@@ -1,4 +1,4 @@
-import { deviceTimeZone } from "../../../shared/data";
+import { deviceTimeZone } from "../../../shared/data/time-zone";
 import { texts } from "../../../shared/lib/text-rules/texts";
 import type { AccountProfile } from "../../api/account-api";
 import table from "../../views/views.de.json";

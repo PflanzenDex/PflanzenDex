@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { UserManager } from "oidc-client-ts";
-import { forgetRepeatKeys } from "../../shared/data";
+import { forgetRepeatKeys } from "../../shared/data/write-action/repeat-key";
 import { detachFriendCode } from "@/shared/platform/browser/friend-link";
 import { forgetDeckPositions } from "@/shared/platform/browser/deck-position";
 import { forgetPlace } from "@/shared/platform/routing/place-memory/place-store";

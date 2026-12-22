@@ -1,13 +1,8 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { User, UserManager } from "oidc-client-ts";
-import {
-  setProfileTimeZone,
-  type ApiError,
-  type Response,
-  accountKey,
-  runRepeat,
-  tabRefusal,
-} from "../../shared/data";
+import { setProfileTimeZone } from "../../shared/data/time-zone";
+import { type ApiError, type Response, tabRefusal } from "../../shared/data/api";
+import { accountKey, runRepeat } from "../../shared/data/write-action/repeat-key";
 import { SIGN_OUT_UNREACHABLE, signOutEverywhere } from "../api/account-api";
 import { forgetFriendCode } from "@/shared/platform/browser/friend-link";
 import { forgetDeckPositions } from "@/shared/platform/browser/deck-position";

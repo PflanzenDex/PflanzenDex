@@ -30,3 +30,9 @@ The ticket for freeing room (#2470) measured the entry chunk. The sheets, achiev
 - PR #2474 can merge once this PR is merged and `dev` is merged into its branch.
 - The goal of 125 kB stays and is reported in every PR. `dev` is about 15 kB above it.
 - QG-U6 in `18-architecture-and-quality-gates.md`, DS-08 and `app/tools/check/delivery/supply/README.md` name 142 kB and point here.
+
+## Note 2026-12-22 (issue #2470, PR #3113): measured savings
+
+This note changes no decision. Measured with `pnpm run build` and `bundle-budget` (gzip level 9, as the gate counts it): the entry chunk fell from 124.2 kB to 120.1 kB, and the initial JavaScript from 142.0 kB to 137.8 kB (4.2 kB under the limit). The cut is eight import edits in the entry graph: the modules read `shared/data` through concrete paths instead of the barrel. No module of the entry imports the barrel any more; the barrel stays for the lazy pages. The estimate in Context (about 150 import sites, 2.4 to 4.3 kB) was too wide: the entry needed eight edits. The `react-router` question of decision 3 is answered too: no server-only module (`server-runtime`, `dom/server`, RSC) reaches the entry.
+
+The freed amount is above the 2 kB of decision 3, so the owner can decide the ceiling in its own PR. The rest of the gap to the aim of 132 kB (about 5.8 kB) is structural: `react-dom` (66 kB), `react-router` (12 kB), the `QueryClient` of `@tanstack/query-core` (8 kB) and the first-paint code of our own packages are needed at start.

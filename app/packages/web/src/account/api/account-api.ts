@@ -5,7 +5,7 @@ import {
   type ApiError,
   type Response,
   type WriteOptions,
-} from "../../shared/data";
+} from "../../shared/data/api";
 
 export type Account = {
   id: string;
