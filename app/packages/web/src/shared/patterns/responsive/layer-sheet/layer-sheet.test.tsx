@@ -1116,9 +1116,11 @@ describe("US-QS-15 a layer keeps its input through a second Back; the hold stays
     // Three entries back: the entry below the layer is the one at /start, the jump lands on /before.
     window.history.go(-3);
     await waitFor(() => expect(seen.pathname).toBe("/before"));
+    // The probe reads the address in the render that the page may not have committed yet, and the sheet leaves after its
+    // close: wait for the dialog to be gone, then assert the question and the address.
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Notiz" })).toBeNull());
     expect(seen.search).toBe("");
     expect(screen.queryByRole("dialog", QUESTION)).toBeNull();
-    expect(screen.queryByRole("dialog", { name: "Notiz" })).toBeNull();
     expect(window.location.pathname).toBe("/before");
   });
 

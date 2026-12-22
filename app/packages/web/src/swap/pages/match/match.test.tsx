@@ -1200,7 +1200,8 @@ describe("US-TAU-02 · US-QS-32 the focus after an answer of the match deck (SG-
     await press(/^Anfragen:/);
     await screen.findByRole("heading", { name: "Echte Aloe 2" });
     expect(resultText()).toBe("Angefragt · Rückgängig");
-    expect(document.activeElement).toBe(badge());
+    // The focus moves in an effect after the card is shown: wait for it, do not read it at once.
+    await waitFor(() => expect(document.activeElement).toBe(badge()));
     expect(document.activeElement).not.toBe(heading("Echte Aloe 2"));
     // The badge takes the focus by script only: it is no stop of the keyboard walk (tabindex -1).
     expect(badge().getAttribute("tabindex")).toBe("-1");
@@ -1212,6 +1213,8 @@ describe("US-TAU-02 · US-QS-32 the focus after an answer of the match deck (SG-
     await current();
     await press(/^Anfragen:/);
     await screen.findByRole("heading", { name: "Echte Aloe 2" });
+    // Tab starts from the badge: wait for the focus to be on it, or the Tab starts from the body.
+    await waitFor(() => expect(document.activeElement).toBe(badge()));
     await userEvent.tab();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Rückgängig" }));
     for (const name of [/^Anfragen:/, /^Ablehnen:/, /^Später:/]) {
@@ -1225,7 +1228,7 @@ describe("US-TAU-02 · US-QS-32 the focus after an answer of the match deck (SG-
     open();
     await swipe(50, 250);
     await screen.findByRole("heading", { name: "Echte Aloe 2" });
-    expect(document.activeElement).toBe(badge());
+    await waitFor(() => expect(document.activeElement).toBe(badge()));
   });
 
   it("US-TAU-02 SG-BASE-01 the Yes of the last card puts the focus on the badge below 'Für jetzt durch'", async () => {
@@ -1234,7 +1237,7 @@ describe("US-TAU-02 · US-QS-32 the focus after an answer of the match deck (SG-
     await current();
     await press(/^Anfragen:/);
     await screen.findByRole("heading", { name: "Für jetzt durch" });
-    expect(document.activeElement).toBe(badge());
+    await waitFor(() => expect(document.activeElement).toBe(badge()));
   });
 
   it("US-TAU-02 SC 2.4.3 an answer that is no new request keeps the focus on the heading of the next card", async () => {
@@ -1243,7 +1246,7 @@ describe("US-TAU-02 · US-QS-32 the focus after an answer of the match deck (SG-
     await current();
     await press(/^Ablehnen:/);
     const next = await screen.findByRole("heading", { name: "Echte Aloe 2" });
-    expect(document.activeElement).toBe(next);
+    await waitFor(() => expect(document.activeElement).toBe(next));
   });
 
   it("US-TAU-03 SC 2.4.3 an offer that was requested already has no line: the focus goes to the heading of the next card", async () => {

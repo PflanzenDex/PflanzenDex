@@ -224,11 +224,19 @@ describe("US-QS-32 the start hands over to Freunde and Entdecken in one picture 
 });
 
 describe("US-QS-32 the start hands over to Heute in one picture (SG-STATE-02, issue 2230)", () => {
-  it("US-QS-32 · the title and the skeleton of Heute hold through every stage of the start: one title in the bar, never an empty main", async () => {
-    // A fresh module graph: an earlier test may have started the idle preload of "Heute", whose mock then still waits on that
-    // test's closed gate, and a later import would get that pending module (seen with vitest 5.1).
+  // A fresh module graph for each test of this describe (an earlier test may have started the idle preload of "Heute", whose
+  // mock then still waits on that test's closed gate, and a later import would get that pending module, seen with vitest 5.1).
+  // The code of "Heute" is evaluated before the test, so its load does not run inside the steps (PF-031). The shell and the route
+  // table stay gated: their stages are the same as before, and the gates of "Heute" still hold its content.
+  beforeEach(async () => {
     vi.resetModules();
     holdChunks();
+    await import("./app");
+    await import("@/shared/platform/routing/route-transition/transition-router/transition-router");
+    await vi.importActual("@/app/destinations/today-area/today-area");
+  });
+
+  it("US-QS-32 · the title and the skeleton of Heute hold through every stage of the start: one title in the bar, never an empty main", async () => {
     const { beginAppStart: startApp } = await import("@/shared/ui/skeleton.delayed");
     const { App: FreshApp } = await import("./app");
     const end = startApp();
@@ -277,12 +285,9 @@ describe("US-QS-32 the start hands over to Heute in one picture (SG-STATE-02, is
   });
 
   it("US-QS-32 · the sign-in return hands over in one picture: the code exchange, the address put back and the redirect keep main on a skeleton, never empty (issue 2244)", async () => {
-    // A fresh module graph, so the chunks load in the order this test opens the gates: `resetModules` keeps the mocks, so the
-    // three gated chunks are registered again (`holdChunks`). The return is the real one: the address carries the code and
-    // the state, the sign-in library stores the user when the exchange ends, and the router is the app's own (TransitionRouter),
-    // which reads the address again after the address is put back (issue 1823).
-    vi.resetModules();
-    holdChunks();
+    // The fresh module graph and the preload of "Heute" come from beforeEach (PF-031). The return is the real one: the address
+    // carries the code and the state, the sign-in library stores the user when the exchange ends, and the router is the app's
+    // own (TransitionRouter), which reads the address again after the address is put back (issue 1823).
     const { beginAppStart: startApp } = await import("@/shared/ui/skeleton.delayed");
     const { App: ReturnApp } = await import("./app");
     const { TransitionRouter } =
