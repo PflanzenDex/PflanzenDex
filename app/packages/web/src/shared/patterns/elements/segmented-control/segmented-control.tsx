@@ -1,5 +1,5 @@
 import { OctagonAlert } from "lucide-react";
-import { cn } from "@/shared/lib/utils";
+import { BUSY_LOOK, cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { LabelProbe, useStacked } from "./label-probe/label-probe";
 
@@ -27,8 +27,9 @@ export type SegmentedControlProps<V extends string> = {
    */
   alerts?: Readonly<Partial<Record<V, string | undefined>>>;
   /**
-   * Locks every segment while an action runs (the busy state of a write). The chosen level stays pressed (aria-pressed)
-   * while the group is locked; the others cannot be chosen.
+   * Locks every segment while an action runs (the busy state of a write): each is `aria-disabled` and ignores a press, so
+   * it keeps the focus (F-0094, US-QS-15); a `disabled` control would lose it. The chosen level stays pressed
+   * (aria-pressed) while the group is locked; the others cannot be chosen.
    */
   disabled?: boolean;
   className?: string;
@@ -96,11 +97,13 @@ export function SegmentedControl<V extends string>(props: SegmentedControlProps<
             key={o.value}
             type="button"
             variant="ghost"
-            disabled={disabled}
+            data-value={o.value}
+            aria-disabled={disabled || undefined}
             aria-pressed={selected}
             aria-keyshortcuts={o.keyHint?.aria}
-            onClick={() => onChange(o.value)}
+            onClick={disabled ? undefined : () => onChange(o.value)}
             className={cn(
+              BUSY_LOOK,
               // The segment is 44 px high at least (the button's minimum); its vertical padding is 4 px, not the button's 8 px,
               // so that two rows of four at 200 % text fit on a 360 x 640 window (issue 1858, round 3).
               "min-w-[44px] gap-1 rounded-full border px-1 py-1",

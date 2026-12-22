@@ -129,6 +129,7 @@ function fakeServer(
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   setViewportWidth(360);
 });
@@ -366,13 +367,16 @@ describe("US-EQU-01 equipment page", () => {
         }),
       ],
     });
+    // A date of up to 7 days back reads relative (SG-FMT-01), so the day of the run is fixed.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-01T12:00:00Z"));
     view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Zone prüfen.");
     expect(alert.textContent).toContain("Prüfe die Zone.");
     const card = alert.closest("li") as HTMLElement;
     expect(card.textContent).toContain("20.000 lx");
-    expect(card.textContent).toContain("6.000 lx am 2026-10-01 (Abstand 30\u00a0cm, Luxmeter)");
+    expect(card.textContent).toContain("6.000 lx am 01.10.2026 (Abstand 30\u00a0cm, Luxmeter)");
     expect(card.textContent).toContain("Obergrenze der Zone15.000 lx");
   });
 
@@ -501,7 +505,7 @@ describe("US-EQU-01 equipment page", () => {
     view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
     const user = userEvent.setup();
     await user.click(await screen.findByText("Alle Messungen (2)"));
-    expect(screen.getByText("2026-10-01: 12.000 lx")).toBeTruthy();
+    expect(screen.getByText("01.10.2026: 12.000 lx")).toBeTruthy();
     const form = screen.getByRole("form", { name: "Messung für Lampe Regal" });
     await user.type(within(form).getByRole("textbox", { name: "Lichtstärke" }), "500");
     await user.type(within(form).getByLabelText(/^Abstand \(optional\)/), "x");

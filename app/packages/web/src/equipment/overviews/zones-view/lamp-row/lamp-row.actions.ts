@@ -15,4 +15,6 @@ export interface LampRowActions {
   onZone: (lamp: Lamp, lightZoneId: string) => void;
   onStatus: (lamp: Lamp, status: EquipmentStatus) => void;
   resultOf: (lamp: Lamp) => ChangeResult | null;
+  /** True once for the new row of a lamp the keeper just moved: it stands in the section of `zoneId` (US-QS-15). */
+  takeMoved: (lampId: string, zoneId: string) => boolean;
 }

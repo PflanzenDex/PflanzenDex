@@ -1,9 +1,10 @@
-import type { LampLight, ZoneCheck } from "@pflanzendex/core";
+import { localToday, type LampLight, type ZoneCheck } from "@pflanzendex/core";
 import { DataForm } from "./data-form/data-form";
 import { MeasureForm } from "./measure-form/measure-form";
 import { lux } from "./parse";
 import type { MeasurementInput } from "../equipment-api";
-import { keepTogether } from "@/shared/lib/format";
+import { currentTimeZone } from "@/shared/data";
+import { dateText, keepTogether, onDate } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
 import table from "../equipment.de.json";
@@ -23,6 +24,7 @@ export interface LampLightActions {
  * is gone: the measurement and the zone value say what applies (FR-LIC-06, P-08). The values stand first in the opened lamp,
  * above its two fields (owner decision 2026-12-22, issue 3119). They also stand while the light view does not know the lamp:
  * they read "unbekannt", so each row has its place from the first paint (SG-FEED-05); `zoned` keeps the one of the ceiling.
+ * The measurement is a summary line: its date is relative up to 7 days, else "am TT.MM.JJJJ" (SG-FMT-01).
  */
 export function LampValues({ lamp, zoned }: { lamp: LampLight | undefined; zoned: boolean }) {
   const last = lamp?.last;
@@ -36,8 +38,9 @@ export function LampValues({ lamp, zoned }: { lamp: LampLight | undefined; zoned
         last.method,
       ].filter(Boolean)
     : [];
+  const today = localToday(new Date(), currentTimeZone());
   const measured = last
-    ? `${t("light.measuredOn", { lux: lux(last.lux), date: last.measuredOn })}${detail.length ? ` (${detail.join(", ")})` : ""}`
+    ? `${t("light.measuredOn", { lux: lux(last.lux), date: onDate(last.measuredOn, today) })}${detail.length ? ` (${detail.join(", ")})` : ""}`
     : t("light.unknown");
   return (
     <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm tabular-nums">
@@ -64,7 +67,9 @@ function History({ lamp }: { lamp: LampLight }) {
       </DisclosureSummary>
       <ul className="m-0 mt-1 list-none p-0">
         {lamp.measurements.map((m) => (
-          <li key={m.id}>{t("light.historyEntry", { date: m.measuredOn, lux: lux(m.lux) })}</li>
+          <li key={m.id}>
+            {t("light.historyEntry", { date: dateText(m.measuredOn), lux: lux(m.lux) })}
+          </li>
         ))}
       </ul>
     </details>

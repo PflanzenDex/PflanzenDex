@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Context, type Api } from "@/shared/platform/announcer/context";
-import type { EquipmentRow } from "../../../equipment-api";
+import { UNDO_MS } from "@/shared/feedback/undo-row/use-undo";
+import type { EquipmentRow, SupplyLevel } from "../../../equipment-api";
 import { Supply } from "./supply";
 
 const consumable = (extra: Partial<EquipmentRow> = {}): EquipmentRow => ({
@@ -38,7 +40,10 @@ const consumable = (extra: Partial<EquipmentRow> = {}): EquipmentRow => ({
 
 const actions = () => ({ busy: false, onSupply: vi.fn(async () => true), onLink: vi.fn() });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe("US-EQU-05 supply of a consumable", () => {
   it("US-EQU-05 marks the current level and sends the tapped one", async () => {
@@ -84,7 +89,7 @@ describe("US-EQU-05 supply of a consumable", () => {
       "true",
     );
     for (const name of ["Vorhanden", "Wird knapp", "Leer"])
-      expect((screen.getByRole("button", { name }) as HTMLButtonElement).disabled).toBe(true);
+      expect(screen.getByRole("button", { name }).getAttribute("aria-disabled")).toBe("true");
     await userEvent.setup().click(screen.getByRole("button", { name: "Leer" }));
     expect(a.onSupply).not.toHaveBeenCalled();
   });
@@ -218,5 +223,94 @@ describe("US-QS-15 SG-SHAPE-07 SG-SHAPE-09 the distances of a consumable (issues
     const save = screen.getByRole("button", { name: "Verknüpfung sichern", hidden: true });
     expect(classesOf(save.parentElement).filter((c) => /^(gap|mt)-/.test(c))).toEqual([]);
     expect(classesOf(save.previousElementSibling)).toContain("[&>details[open]]:mb-3");
+  });
+});
+
+/** The supply as the page runs it: a write keeps the actions busy until it is answered, then the reload shows its level. */
+function WrittenSupply(props: { send: (level: SupplyLevel) => Promise<void> }) {
+  const [item, setItem] = useState(consumable());
+  const [busy, setBusy] = useState(false);
+  const onSupply = async (_: EquipmentRow, supply: SupplyLevel) => {
+    setBusy(true);
+    await props.send(supply);
+    setItem((i) => ({ ...i, supply }));
+    setBusy(false);
+    return true;
+  };
+  return <Supply item={item} actions={{ busy, onSupply, onLink: vi.fn() }} />;
+}
+
+/** Writes that stay unresolved until `finish` answers the oldest one. */
+function pending() {
+  const open: (() => void)[] = [];
+  const sent: SupplyLevel[] = [];
+  return {
+    sent,
+    send: (level: SupplyLevel) => {
+      sent.push(level);
+      return new Promise<void>((resolve) => open.push(resolve));
+    },
+    finish: () => act(async () => open.shift()?.()),
+  };
+}
+
+async function tabTo(user: UserEvent, target: HTMLElement) {
+  for (let i = 0; i < 20 && document.activeElement !== target; i++) await user.tab();
+  expect(document.activeElement).toBe(target);
+}
+
+describe("US-QS-15 the keyboard focus stays on the supply while it is saved and undone (issue 3130)", () => {
+  const level = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
+  const undo = () => screen.getByRole("button", { name: /^Rückgängig/ });
+
+  it("US-QS-15 a keyboard save keeps the focus on the chosen segment, during the write and after it, and a second Enter sends nothing", async () => {
+    const write = pending();
+    render(<WrittenSupply send={write.send} />);
+    const user = userEvent.setup();
+    await tabTo(user, level("Wird knapp"));
+    await user.keyboard("{Enter}");
+    expect(document.activeElement).toBe(level("Wird knapp"));
+    expect(level("Wird knapp").disabled).toBe(false);
+    expect(level("Wird knapp").getAttribute("aria-disabled")).toBe("true");
+    await user.keyboard("{Enter}");
+    expect(write.sent).toEqual(["low"]);
+    await write.finish();
+    expect(document.activeElement).toBe(level("Wird knapp"));
+    expect(level("Wird knapp").getAttribute("aria-pressed")).toBe("true");
+    expect(level("Wird knapp").getAttribute("aria-disabled")).toBeNull();
+  });
+
+  it("US-QS-15 Enter on 'Rückgängig' puts the focus on the level that comes back, during the undo write and after it", async () => {
+    const write = pending();
+    render(<WrittenSupply send={write.send} />);
+    const user = userEvent.setup();
+    await tabTo(user, level("Leer"));
+    await user.keyboard("{Enter}");
+    await write.finish();
+    await tabTo(user, undo());
+    await user.keyboard("{Enter}");
+    // The focus is not on the level pressed when the undo was taken ("Leer"), but on the restored one.
+    expect(document.activeElement).toBe(level("Vorhanden"));
+    expect(level("Vorhanden").disabled).toBe(false);
+    await write.finish();
+    expect(write.sent).toEqual(["empty", "available"]);
+    expect(document.activeElement).toBe(level("Vorhanden"));
+    expect(level("Vorhanden").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("US-QS-15 when the undo window ends with the focus on 'Rückgängig', the focus goes to the chosen level", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const write = pending();
+    render(<WrittenSupply send={write.send} />);
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await tabTo(user, level("Wird knapp"));
+    await user.keyboard("{Enter}");
+    await write.finish();
+    await tabTo(user, undo());
+    await act(async () => {
+      vi.advanceTimersByTime(UNDO_MS);
+    });
+    expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
+    expect(document.activeElement).toBe(level("Wird knapp"));
   });
 });

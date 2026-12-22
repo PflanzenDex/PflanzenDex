@@ -177,3 +177,63 @@ describe("US-QS-32 · SG-FEED-03 a change stays in place with its undo", () => {
     expect(document.activeElement).toBe(control());
   });
 });
+
+describe("US-QS-15 the focus of 'Rückgängig' goes back to the control (issue 3130)", () => {
+  const byName = (name: string) => screen.getByRole("button", { name });
+
+  it("US-QS-15 Enter on the undo puts the focus on the control, not nowhere", async () => {
+    render(<Item revert={vi.fn(async () => true)} />);
+    const user = userEvent.setup();
+    await user.tab();
+    await user.keyboard("{Enter}");
+    await user.tab();
+    expect(document.activeElement).toBe(undo());
+    await user.keyboard("{Enter}");
+    expect(noUndo()).toBeNull();
+    expect(document.activeElement).toBe(byName("Ändern"));
+  });
+
+  it("US-QS-15 a refused undo keeps the focus on the control as well", async () => {
+    render(<Item revert={vi.fn(async () => false)} />);
+    const user = userEvent.setup();
+    await user.tab();
+    await user.keyboard("{Enter}");
+    await user.tab();
+    await user.keyboard("{Enter}");
+    expect(document.activeElement).toBe(byName("Ändern"));
+  });
+
+  it("US-QS-15 when the window ends with the focus on the undo, the control takes it", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    render(<Item revert={vi.fn(async () => true)} />);
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await user.tab();
+    await user.keyboard("{Enter}");
+    await user.tab();
+    await act(async () => {
+      vi.advanceTimersByTime(UNDO_MS);
+    });
+    expect(noUndo()).toBeNull();
+    expect(document.activeElement).toBe(byName("Ändern"));
+  });
+
+  it("US-QS-15 a focus that is elsewhere stays where it is when the window ends or the undo is tapped", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    render(
+      <>
+        <Item revert={vi.fn(async () => true)} />
+        <button type="button">Woanders</button>
+      </>,
+    );
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await user.tab();
+    await user.keyboard("{Enter}");
+    await user.tab();
+    await user.tab();
+    expect(document.activeElement).toBe(byName("Woanders"));
+    await act(async () => {
+      vi.advanceTimersByTime(UNDO_MS);
+    });
+    expect(document.activeElement).toBe(byName("Woanders"));
+  });
+});
