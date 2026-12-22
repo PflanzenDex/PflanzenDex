@@ -16,6 +16,7 @@
   "chips.treatment": "Behandeln",
   "slot.loading": "Lädt …",
   "slot.water": "Gießen",
+  "slot.lastWatered": "Zuletzt gegossen:",
   "overview.measure": "Messen",
   "overview.measureLabel": "Messen: {name}",
   "overview.photo": "Foto",

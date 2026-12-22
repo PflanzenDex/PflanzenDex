@@ -444,3 +444,55 @@ describe("US-MON-05 WL-2 WL-3 the plan of the page Gießen (GET /watering/plan)"
     expect(rows.find((r) => r.specimenId === second)?.photo).toEqual({ url: `/photos/${second}` });
   });
 });
+
+// US-QS-32 (issue 3124): the page of a plant asks for its latest watering on every opening.
+describe("US-MON-05 · US-QS-32 the last watering of one plant", () => {
+  const read = (sub: string | null, id: string) => call(sub, "GET", `/specimens/${id}/watering`);
+  const water = (id: string) =>
+    call(subA, "POST", "/watering", { specimenIds: [id], timeZone: "Europe/Berlin" });
+  let asked = "";
+
+  beforeAll(async () => {
+    asked = await specimen(await species("Zuletzt"), "zuletzt");
+  });
+
+  it("US-MON-05 answers 401 without a token", async () => {
+    expect((await read(null, asked)).status).toBe(401);
+  });
+
+  it("US-MON-05 is null without an entry and the day of the latest entry after watering (P-08)", async () => {
+    at("2027-06-01");
+    expect(await read(subA, asked)).toEqual({ status: 200, body: { lastWateredOn: null } });
+    await water(asked);
+    at("2027-06-04");
+    await water(asked);
+    at("2027-06-09");
+    expect(await read(subA, asked)).toEqual({ status: 200, body: { lastWateredOn: "2027-06-04" } });
+  });
+
+  it("US-MON-05 shows the server's entry again after the undo took today's away (US-QS-32)", async () => {
+    at("2027-06-10");
+    await water(asked);
+    expect((await read(subA, asked)).body["lastWateredOn"]).toBe("2027-06-10");
+    await call(subA, "POST", "/watering/unwater", {
+      specimenIds: [asked],
+      timeZone: "Europe/Berlin",
+    });
+    expect((await read(subA, asked)).body["lastWateredOn"]).toBe("2027-06-04");
+  });
+
+  it("US-MON-05 gives another account no date: 404 specimen.not_found, like an unknown id (P-04)", async () => {
+    for (const [sub, id] of [
+      [subB, asked],
+      [subA, randomUUID()],
+      [subA, "not-an-id"],
+    ] as const) {
+      const answer = await read(sub, id);
+      expect(answer).toMatchObject({
+        status: 404,
+        body: { error: { code: "specimen.not_found" } },
+      });
+      expect(JSON.stringify(answer.body)).not.toContain("2027-06");
+    }
+  });
+});

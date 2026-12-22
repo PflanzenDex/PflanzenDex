@@ -1,4 +1,5 @@
 import { createContext, Suspense, useContext, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -11,12 +12,17 @@ const t = texts(table);
 /**
  * "Gießen" while its part loads (SG-STATE-02, F-0082, issue 1889): the same tinted button in its place, disabled and
  * busy, from the first frame, so the action row has all its buttons at once and nothing moves when the part arrives.
+ * In the same way the label "Zuletzt gegossen:" stands in "Überblick" (`lastHost`), where the part then writes its line
+ * (US-MON-05, US-QS-32, issue 3124).
  */
-function WaterPlaceholder() {
+function WaterPlaceholder({ lastHost }: { lastHost: HTMLElement | null }) {
   return (
-    <Button type="button" variant="tinted" disabled aria-busy="true">
-      {t("slot.water")}
-    </Button>
+    <>
+      <Button type="button" variant="tinted" disabled aria-busy="true">
+        {t("slot.water")}
+      </Button>
+      {lastHost ? createPortal(<p>{t("slot.lastWatered")}</p>, lastHost) : null}
+    </>
   );
 }
 
@@ -25,14 +31,13 @@ function WaterPlaceholder() {
  * growth line in the height of its loaded line, US-QS-32); otherwise the part's shape (US-QS-14).
  */
 function slotFallback(
-  part: SlotPart,
-  label: string,
-  fallback: SlotFallback | undefined,
-  card: SpecimenCard,
+  props: { part: SlotPart; fallback?: SlotFallback | undefined; card: SpecimenCard },
+  lastHost: HTMLElement | null,
 ): ReactNode {
-  if (part === "water") return <WaterPlaceholder />;
-  if (fallback) return fallback(label, card);
-  return <PlantSlotSkeleton part={part} label={label} />;
+  const label = t("slot.loading");
+  if (props.part === "water") return <WaterPlaceholder lastHost={lastHost} />;
+  if (props.fallback) return props.fallback(label, props.card);
+  return <PlantSlotSkeleton part={props.part} label={label} />;
 }
 
 /**
@@ -60,7 +65,7 @@ export function Slot(props: {
   const { measure, lastHost = null } = props;
   if (!props.render) return null;
   return (
-    <Suspense fallback={slotFallback(props.part, t("slot.loading"), props.fallback, props.card)}>
+    <Suspense fallback={slotFallback(props, lastHost)}>
       {props.render(props.card, { measure, resultHost, lastHost })}
     </Suspense>
   );

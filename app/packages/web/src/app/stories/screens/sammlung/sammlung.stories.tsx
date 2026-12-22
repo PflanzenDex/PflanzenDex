@@ -47,7 +47,11 @@ const aloeMeasurements: MeasurementView = {
   lastRating: "healthy",
   growth: { count: 1, ratePerYear: null, trend: null, signal: null },
 };
-const plantRoutes = { ...collectionRoutes, "/specimens/a/measurements": aloeMeasurements };
+const plantRoutes = {
+  ...collectionRoutes,
+  "/specimens/a/measurements": aloeMeasurements,
+  "/specimens/a/watering": { lastWateredOn: null },
+};
 const plants = variants(
   screenStory({ path: "/collection?view=plants", routes: plantRoutes, screen }),
 );

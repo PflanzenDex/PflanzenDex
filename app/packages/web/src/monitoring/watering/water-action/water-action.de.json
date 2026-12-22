@@ -6,6 +6,9 @@
   "undoLabel": "Rückgängig: {name}",
   "resultSaid": "Gegossen heute. Rückgängig möglich.",
   "last": "Zuletzt gegossen: {when}",
+  "lastUnknown": "Zuletzt gegossen: unbekannt",
+  "lastOpen": "Zuletzt gegossen:",
+  "lastFailed": "Zuletzt gegossen: nicht geladen",
   "restored": "Rückgängig gemacht.",
   "nothingToUndo": "Nichts mehr rückgängig zu machen – der Eintrag ist schon weg."
 }

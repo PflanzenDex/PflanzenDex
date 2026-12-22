@@ -55,30 +55,52 @@ const UNDO = "Rückgängig: Aloe";
 const waterButton = () => screen.getByRole("button", { name: WATER });
 const undoButton = () => screen.findByRole("button", { name: UNDO });
 
-const requests = (fetchFn: ReturnType<typeof vi.fn<typeof fetch>>) =>
-  fetchFn.mock.calls.map(([url]) => new URL(String(url)).pathname);
+/** The read of the plant's latest watering (issue 3124); every other request of these tests is a write. */
+const READ = "/specimens/e1/watering";
+const pathOf = (url: unknown) => new URL(String(url)).pathname;
 
-/** A server whose watering made a new entry, so there is something to undo. */
-const newEntry = () =>
-  vi.fn<typeof fetch>(async (url) =>
-    new URL(String(url)).pathname === "/watering/unwater"
-      ? Response.json({ date: "2026-11-20", specimens: ["e1"], removed: 1 })
-      : Response.json({ date: "2026-11-20", specimens: ["e1"], created: 1 }),
+/** A server that answers the read with `lastWateredOn` and hands every write to `write`. */
+const serving = (write: typeof fetch, lastWateredOn: () => string | null = () => null) =>
+  vi.fn<typeof fetch>(async (url, init) =>
+    pathOf(url) === READ ? Response.json({ lastWateredOn: lastWateredOn() }) : write(url, init),
   );
+
+/** The writes only, in the order they were sent. */
+const writes = (fetchFn: ReturnType<typeof serving>) =>
+  fetchFn.mock.calls.filter(([url]) => pathOf(url) !== READ);
+const requests = (fetchFn: ReturnType<typeof serving>) =>
+  writes(fetchFn).map(([url]) => pathOf(url));
+
+/** A server whose watering made a new entry, so there is something to undo; its read follows its own log. */
+const newEntry = (before: string | null = null) => {
+  let last = before;
+  return serving(
+    async (url) => {
+      const undo = pathOf(url) === "/watering/unwater";
+      last = undo ? before : "2026-11-20";
+      const count = undo ? { removed: 1 } : { created: 1 };
+      return Response.json({ date: "2026-11-20", specimens: ["e1"], ...count });
+    },
+    () => last,
+  );
+};
 
 /** A server that finds the entry of the day already there: the write makes nothing. */
 const alreadyThere = (date = "2026-11-20") =>
-  vi.fn<typeof fetch>(async () => Response.json({ date, specimens: ["e1"], created: 0 }));
+  serving(
+    async () => Response.json({ date, specimens: ["e1"], created: 0 }),
+    () => date,
+  );
 
 describe("US-QS-23 Gießen of a plant", () => {
   it("US-QS-23 · US-QS-32 enters the watering through the existing operation and says what it found (SG-FEED-01)", async () => {
-    const fetchFn = vi.fn<typeof fetch>(async () => Response.json({ watered: [] }));
+    const fetchFn = serving(async () => Response.json({ watered: [] }));
     vi.stubGlobal("fetch", fetchFn);
     show();
     await userEvent.click(waterButton());
-    await screen.findByText("Zuletzt gegossen: heute", { selector: "p" });
-    const [url, init] = fetchFn.mock.calls[0] ?? [];
-    expect(new URL(String(url)).pathname).toBe("/watering");
+    await waitFor(() => expect(said()).toBe("Zuletzt gegossen: heute"));
+    const [url, init] = writes(fetchFn)[0] ?? [];
+    expect(pathOf(url)).toBe("/watering");
     expect(JSON.parse(String(init?.body))).toMatchObject({ specimenIds: ["e1"] });
   });
 
@@ -87,7 +109,7 @@ describe("US-QS-23 Gießen of a plant", () => {
     const gate = new Promise<void>((done) => {
       release = done;
     });
-    const fetchFn = vi.fn<typeof fetch>(async () => {
+    const fetchFn = serving(async () => {
       await gate;
       return Response.json({ watered: [] });
     });
@@ -101,15 +123,15 @@ describe("US-QS-23 Gießen of a plant", () => {
     expect(document.activeElement).toBe(button);
     // A second tap while the write runs sends no second write.
     await userEvent.click(button);
-    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(writes(fetchFn)).toHaveLength(1);
     release();
-    await screen.findByText("Zuletzt gegossen: heute", { selector: "p" });
+    await waitFor(() => expect(said()).toBe("Zuletzt gegossen: heute"));
   });
 
   it("US-QS-23 · US-QS-32 · P-10 a refusal stays visible under the row with the German text of its code, never as a toast (SG-FEED-01)", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn<typeof fetch>(async () =>
+      serving(async () =>
         Response.json({ error: { code: "access.not_signed_in", text: "raw" } }, { status: 401 }),
       ),
     );
@@ -125,7 +147,8 @@ describe("US-QS-23 Gießen of a plant", () => {
     expect(document.querySelector('[aria-live="assertive"]')).toBeNull();
     expect(screen.queryByRole("button", { name: "Meldung schließen" })).toBeNull();
     // The refusal stays at the control: the place in "Überblick" holds the line "Zuletzt gegossen" only.
-    expect(overview.childElementCount).toBe(0);
+    expect(overview.childElementCount).toBe(1);
+    expect(overview.textContent).toBe("Zuletzt gegossen: unbekannt");
     expect(document.activeElement).toBe(button);
     expect(waterButton()).toBe(button);
   });
@@ -148,7 +171,7 @@ describe("US-QS-23 Gießen of a plant", () => {
     const keys: string[] = [];
     vi.stubGlobal(
       "fetch",
-      vi.fn<typeof fetch>(async (_url, init) => {
+      serving(async (_url, init) => {
         keys.push((init?.headers as Record<string, string>)["Idempotency-Key"] ?? "");
         return Response.json(
           { error: { code: "idempotency.key_conflict", text: "raw" } },
@@ -183,7 +206,7 @@ function wateringServer(lost: number) {
   const keys: string[] = [];
   const records: string[] = [];
   let left = lost;
-  const fetchFn = vi.fn<typeof fetch>(async (_url, init) => {
+  const fetchFn = serving(async (_url, init) => {
     const key = (init?.headers as Record<string, string>)["Idempotency-Key"] ?? "";
     const body = String(init?.body ?? "");
     keys.push(key);
@@ -208,11 +231,11 @@ describe("US-QS-03 · a daily watering names its local day in its key", () => {
       vi.stubGlobal("fetch", server.fetchFn);
       show();
       fireEvent.click(waterButton());
-      await waitFor(() => expect(server.fetchFn).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(server.keys).toHaveLength(1));
       await waitFor(() => expect(waterButton().getAttribute("aria-disabled")).not.toBe("true"));
       vi.setSystemTime(new Date(2026, 10, 21, 8, 0));
       fireEvent.click(waterButton());
-      await waitFor(() => expect(server.fetchFn).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(server.keys).toHaveLength(2));
       expect(server.keys[1]).not.toBe(server.keys[0]);
       expect(server.records).toHaveLength(2);
     } finally {
@@ -222,7 +245,7 @@ describe("US-QS-03 · a daily watering names its local day in its key", () => {
 });
 
 describe("US-QS-32 · US-QS-23 'Gießen' turns into 'Rückgängig' in the same spot (SG-FEED-03, owner decision 2026-12-22)", () => {
-  it("US-QS-32 a new entry turns the same button into 'Rückgängig', and no result line is drawn anywhere", async () => {
+  it("US-QS-32 a new entry turns the same button into 'Rückgängig', and nothing is drawn under it or under the row", async () => {
     vi.stubGlobal("fetch", newEntry());
     const { container } = show();
     const button = waterButton();
@@ -269,7 +292,7 @@ describe("US-QS-32 · US-QS-23 'Gießen' turns into 'Rückgängig' in the same s
     await userEvent.click(button);
     await waitFor(() => expect(waterButton()).toBe(button));
     expect(requests(fetchFn)).toEqual(["/watering", "/watering/unwater"]);
-    expect(JSON.parse(String(fetchFn.mock.calls[1]?.[1]?.body))).toMatchObject({
+    expect(JSON.parse(String(writes(fetchFn)[1]?.[1]?.body))).toMatchObject({
       specimenIds: ["e1"],
       date: "2026-11-20",
     });
@@ -292,9 +315,9 @@ describe("US-QS-32 · US-QS-23 'Gießen' turns into 'Rückgängig' in the same s
       expect(waterButton()).toBe(button);
       expect(visible(button)).toBe("Gießen");
       expect(requests(fetchFn)).toEqual(["/watering"]);
-      // The result is said once; no second line follows the window.
+      // The result is said once; nothing else follows the window.
       expect(said()).toBe("Gegossen heute. Rückgängig möglich.");
-      expect(screen.queryByText("Zuletzt gegossen: heute", { selector: "p" })).toBeNull();
+      expect(host.childElementCount).toBe(0);
     } finally {
       vi.useRealTimers();
     }
@@ -365,8 +388,8 @@ describe("US-QS-32 · US-QS-23 'Gießen' turns into 'Rückgängig' in the same s
     const gate = new Promise<void>((done) => {
       release = done;
     });
-    const fetchFn = vi.fn<typeof fetch>(async (url) => {
-      if (new URL(String(url)).pathname !== "/watering/unwater")
+    const fetchFn = serving(async (url) => {
+      if (pathOf(url) !== "/watering/unwater")
         return Response.json({ date: "2026-11-20", specimens: ["e1"], created: 1 });
       await gate;
       return Response.json({ date: "2026-11-20", specimens: ["e1"], removed: 1 });
@@ -407,8 +430,8 @@ describe("US-QS-32 · US-QS-23 'Gießen' turns into 'Rückgängig' in the same s
   });
 
   it("US-QS-32 'Rückgängig' with nothing left to remove says so honestly, not as restored", async () => {
-    const fetchFn = vi.fn<typeof fetch>(async (url) =>
-      new URL(String(url)).pathname === "/watering/unwater"
+    const fetchFn = serving(async (url) =>
+      pathOf(url) === "/watering/unwater"
         ? Response.json({ date: "2026-11-19", specimens: ["e1"], removed: 0 })
         : Response.json({ date: "2026-11-19", specimens: ["e1"], created: 1 }),
     );
@@ -421,7 +444,7 @@ describe("US-QS-32 · US-QS-23 'Gießen' turns into 'Rückgängig' in the same s
     await vi.waitFor(() =>
       expect(said()).toBe("Nichts mehr rückgängig zu machen – der Eintrag ist schon weg."),
     );
-    expect(JSON.parse(String(fetchFn.mock.calls[1]?.[1]?.body))).toMatchObject({
+    expect(JSON.parse(String(writes(fetchFn)[1]?.[1]?.body))).toMatchObject({
       specimenIds: ["e1"],
       date: "2026-11-19",
     });
@@ -473,31 +496,6 @@ describe("US-QS-32 a watering that was already entered today: 'Zuletzt gegossen:
     }
   });
 
-  it("US-QS-32 · SG-FEED-02 the line of an earlier write does not come back after a later watering that made an entry", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      let created = 0;
-      vi.stubGlobal(
-        "fetch",
-        vi.fn<typeof fetch>(async () =>
-          Response.json({ date: "2026-11-20", specimens: ["e1"], created }),
-        ),
-      );
-      vi.setSystemTime(new Date(2026, 10, 20, 12));
-      show();
-      await userEvent.click(waterButton());
-      await screen.findByText("Zuletzt gegossen: heute", { selector: "p" });
-      created = 1;
-      await userEvent.click(waterButton());
-      await undoButton();
-      expect(screen.queryByText(/Zuletzt gegossen/, { selector: "p" })).toBeNull();
-      act(() => vi.advanceTimersByTime(8000));
-      expect(screen.queryByText(/Zuletzt gegossen/, { selector: "p" })).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
   it("US-QS-32 · SG-FEED-04 on a tab without that place no line is drawn anywhere; the live region still says it (issue 3110)", async () => {
     vi.stubGlobal("fetch", alreadyThere());
     const view = show(host, null);
@@ -513,8 +511,68 @@ describe("US-QS-32 a watering that was already entered today: 'Zuletzt gegossen:
   });
 });
 
+describe("US-MON-05 · US-QS-32 'Zuletzt gegossen' stands from the opening of the page and shows the server's value (issue 3124)", () => {
+  const line = () => overview.textContent;
+  const freeze = () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 20, 12));
+  };
+  afterEach(() => vi.useRealTimers());
+
+  it("US-MON-05 the label stands alone while the read is on its way, then the day of the latest entry", async () => {
+    freeze();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((done) => {
+      release = done;
+    });
+    const fetchFn = vi.fn<typeof fetch>(async () => {
+      await gate;
+      return Response.json({ lastWateredOn: "2026-11-19" });
+    });
+    vi.stubGlobal("fetch", fetchFn);
+    show();
+    expect(line()).toBe("Zuletzt gegossen:");
+    release();
+    await waitFor(() => expect(line()).toBe("Zuletzt gegossen: gestern"));
+    expect(fetchFn.mock.calls.map(([url]) => pathOf(url))).toEqual([READ]);
+  });
+
+  it("US-MON-05 P-08 without an entry it says 'unbekannt'", async () => {
+    vi.stubGlobal("fetch", newEntry(null));
+    show();
+    await waitFor(() => expect(line()).toBe("Zuletzt gegossen: unbekannt"));
+  });
+
+  it("US-MON-05 P-10 a failed read says 'nicht geladen', not 'unbekannt'", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () =>
+        Response.json({ error: { code: "specimen.not_found", text: "raw" } }, { status: 404 }),
+      ),
+    );
+    show();
+    await waitFor(() => expect(line()).toBe("Zuletzt gegossen: nicht geladen"));
+  });
+
+  it("US-MON-05 after 'Gießen' and after 'Rückgängig' it shows what the server holds, read again", async () => {
+    freeze();
+    const fetchFn = newEntry("2026-11-19");
+    vi.stubGlobal("fetch", fetchFn);
+    show();
+    await waitFor(() => expect(line()).toBe("Zuletzt gegossen: gestern"));
+    const button = waterButton();
+    await userEvent.click(button);
+    await waitFor(() => expect(line()).toBe("Zuletzt gegossen: heute"));
+    await userEvent.click(button);
+    await waitFor(() => expect(line()).toBe("Zuletzt gegossen: gestern"));
+    expect(requests(fetchFn)).toEqual(["/watering", "/watering/unwater"]);
+    expect(fetchFn.mock.calls.filter(([url]) => pathOf(url) === READ)).toHaveLength(3);
+  });
+});
+
 describe("US-QS-32 · SG-BTN-01 the watering button of a plant is tinted, not outlined (FX-39 sweep 3)", () => {
   it("US-QS-32 · SG-BTN-01 'Gießen' is a tinted button without a border", () => {
+    vi.stubGlobal("fetch", newEntry());
     show();
     const button = waterButton();
     expect(isTinted(button)).toBe(true);
