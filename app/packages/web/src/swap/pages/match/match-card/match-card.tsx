@@ -39,7 +39,7 @@ function Picture({ c }: { c: Card }) {
     <CardPicture
       src={c.imageUrl}
       alt={t("card.imageAlt", { species: cardTitle(c) })}
-      shortReserve="32.5rem"
+      shortReserve="34rem"
       credit={
         c.imageSourceUrl !== null || shown ? (
           <WikipediaSource

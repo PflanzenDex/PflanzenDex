@@ -101,7 +101,7 @@ describe("US-QS-32 · SG-PHOTO-01 the match card shows its catalog picture in a 
     for (const c of narrowing) {
       expect(c.startsWith("[@media(max-height:779px)_and_(max-width:639px)]:")).toBe(true);
     }
-    expect(box.getAttribute("style")).toContain("--short-rest: 32.5rem");
+    expect(box.getAttribute("style")).toContain("--short-rest: 34rem");
     // The card is as high as its content: a size container would hide the chips under the frame (issue 2777).
     expect(screen.getByRole("article").className).not.toContain("[container-type:size]");
     expect(screen.getByRole("article").className).not.toContain("flex-1");
