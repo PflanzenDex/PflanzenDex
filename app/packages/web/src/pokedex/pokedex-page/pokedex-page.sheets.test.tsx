@@ -175,6 +175,16 @@ describe("US-QS-32 the sheet Meilensteine opens with its skeleton (SG-STATE-02, 
     expect(parts(sheet, "milestone")).toHaveLength(2);
     tree.release();
   });
+
+  it("US-QS-15 opens at full height on a phone, so the loaded list neither moves it nor ends inside a row", async () => {
+    setViewportWidth(390);
+    server({});
+    page("/?sheet=milestones");
+    const sheet = await screen.findByRole("dialog", { name: "Meilensteine" });
+    await vi.waitFor(() =>
+      expect(sheet.style.getPropertyValue("--sheet-height")).toBe(`${window.innerHeight}px`),
+    );
+  });
 });
 
 describe("US-QS-32 the sheet Sammlerkarten opens with one card and the place of its photo (SG-PHOTO-01)", () => {
