@@ -191,7 +191,7 @@ describe("US-QS-32 · issue 1939 · F-0151 each lamp stands once, under the zone
 
   it("US-QS-32 · issue 1960 the state and the zone stack in one column below 480 px and sit side by side from 480 px", () => {
     render(<Sheet />);
-    const pair = screen.getByLabelText("Zustand").closest("div") as HTMLElement;
+    const pair = screen.getByLabelText("Lichtzone").closest("label")?.parentElement as HTMLElement;
     const classes = pair.className.split(" ");
     expect(classes).toEqual(
       expect.arrayContaining(["grid", "grid-cols-1", "min-[480px]:grid-cols-2"]),
@@ -236,47 +236,65 @@ describe("US-QS-32 · SG-HEAD-05 · issue 1939 each section ends with a plain ad
   });
 });
 
-describe("US-QS-32 · SG-FEED-01 · SG-FEED-03 the new state of a lamp shows at its row, with its undo", () => {
-  /** The line under the two selects of the lamp row. */
-  const line = () => document.querySelector('[class*="min-h-[1lh]"]') as HTMLElement;
+describe("US-QS-32 · SG-FEED-01 · SG-FEED-03 a saved state shows its undo at the end of the row of 'Zustand'", () => {
+  const undo = () => screen.getByRole("button", { name: /^Rückgängig/ });
+  const noUndo = () => screen.queryByRole("button", { name: /^Rückgängig/ });
   const choose = (value: string) =>
     userEvent.setup().selectOptions(screen.getByLabelText("Zustand"), value);
 
-  it("US-QS-32 · F-0160 a lamp row reserves its result line at rest: one text line, empty, so nothing moves when the result comes", () => {
+  it("US-QS-15 · SG-SHAPE-09 a lamp row at rest reserves no line under its two selects", () => {
     render(<Sheet />);
     // The lamp is a closed disclosure; its controls are in the DOM.
-    expect(line().textContent).toBe("");
-    expect(line().className.split(" ")).toContain("min-h-[1lh]");
+    expect(noUndo()).toBeNull();
+    expect(document.querySelector('[class*="min-h-[1lh]"]')).toBeNull();
   });
 
-  it("US-QS-32 · SG-FEED-03 a saved state says 'Zustand: Defekt · Rückgängig' in the row, no toast shows it", async () => {
-    const a = actions();
-    render(<Sheet actions={a} />);
+  it("US-QS-15 · SG-FEED-05 the undo belongs to the column of 'Zustand' and is not inside its label", async () => {
+    render(<Sheet />);
+    const select = screen.getByLabelText("Zustand");
+    const label = document.querySelector(`label[for="${select.id}"]`) as HTMLLabelElement;
+    expect(label.textContent).toBe("Zustand");
+    expect(label.contains(select)).toBe(false);
     await choose("defective");
-    await waitFor(() => expect(line().textContent).toBe("Zustand: Defekt · Rückgängig"));
+    const button = await screen.findByRole("button", { name: /^Rückgängig/ });
+    expect(button.closest("label")).toBeNull();
+    // The column is the same element for label, select and button, next to the column of "Lichtzone".
+    const column = button.parentElement?.parentElement as HTMLElement;
+    expect(column.contains(label)).toBe(true);
+    expect(column.contains(select)).toBe(true);
+    expect(column.contains(screen.getByLabelText("Lichtzone"))).toBe(false);
+    expect(select.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it("US-QS-15 · SG-FEED-03 a saved state shows only 'Rückgängig', no result text and no toast", async () => {
+    const a = actions();
+    const { container } = render(<Sheet actions={a} />);
+    await choose("defective");
+    await waitFor(() => expect(undo().textContent).toBe("Rückgängig"));
     expect(a.onStatus).toHaveBeenCalledWith(expect.objectContaining({ id: "l1" }), "defective");
+    expect(container.textContent).not.toContain("Zustand: ");
     expect(document.querySelector('[aria-live="polite"] [role="status"]')).toBeNull();
     expect(screen.queryByRole("button", { name: "Meldung schließen" })).toBeNull();
-    expect(within(line()).getByRole("button", { name: /^Rückgängig/ })).toBeTruthy();
   });
 
-  it("US-QS-32 · SG-FEED-03 the undo sends the state from before again and clears the line", async () => {
+  it("US-QS-32 · SG-FEED-03 the undo sends the state from before again and takes the button away", async () => {
     const a = actions();
     render(<Sheet actions={a} />);
     await choose("defective");
-    await waitFor(() => expect(line().textContent).toContain("Zustand: Defekt"));
-    await userEvent.setup().click(within(line()).getByRole("button", { name: /^Rückgängig/ }));
+    await userEvent.setup().click(await screen.findByRole("button", { name: /^Rückgängig/ }));
     await waitFor(() => expect(a.onStatus).toHaveBeenCalledTimes(2));
     expect(a.onStatus).toHaveBeenLastCalledWith(expect.objectContaining({ id: "l1" }), "active");
-    await waitFor(() => expect(line().textContent).toBe(""));
+    await waitFor(() => expect(noUndo()).toBeNull());
   });
 
-  it("US-QS-32 · P-10 a refused write leaves the line empty: the refusal shows in the layer, not as a result", async () => {
+  it("US-QS-32 · P-10 a refused write offers no undo: the refusal shows in the layer, not as a result", async () => {
     const a = { ...actions(), onStatus: vi.fn(async () => false) };
     render(<Sheet actions={a} />);
     await choose("defective");
     await waitFor(() => expect(a.onStatus).toHaveBeenCalled());
-    expect(line().textContent).toBe("");
+    expect(noUndo()).toBeNull();
   });
 
   it("US-QS-32 · SG-FEED-04 the result and the undo are announced once through the shared live region", async () => {
@@ -291,7 +309,7 @@ describe("US-QS-32 · SG-FEED-01 · SG-FEED-03 the new state of a lamp shows at 
     await waitFor(() =>
       expect(announce).toHaveBeenCalledWith("Zustand von „Growbox“ ist jetzt „Defekt“."),
     );
-    await userEvent.setup().click(within(line()).getByRole("button", { name: /^Rückgängig/ }));
+    await userEvent.setup().click(undo());
     await waitFor(() =>
       expect(announce).toHaveBeenCalledWith("Zustand von „Growbox“ zurückgesetzt."),
     );
@@ -302,7 +320,7 @@ describe("US-QS-32 · SG-FEED-01 · SG-FEED-03 the new state of a lamp shows at 
     render(<Sheet />);
     await choose("defective");
     expect(
-      await within(line()).findByRole("button", { name: "Rückgängig: Zustand von „Growbox“" }),
+      await screen.findByRole("button", { name: "Rückgängig: Zustand von „Growbox“" }),
     ).toBeTruthy();
   });
 });

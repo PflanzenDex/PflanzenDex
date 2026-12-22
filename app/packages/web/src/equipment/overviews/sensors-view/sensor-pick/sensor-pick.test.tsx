@@ -117,16 +117,16 @@ describe("US-QS-32 · Q-108 the pick list of a sensor assignment (issue 2307)", 
     ).toBe("true");
   });
 
-  it("US-QS-32 a pick hands over the choice with its name and its id", async () => {
+  it("US-QS-32 a pick hands over the choice with its kind and id", async () => {
     const { onPick } = open();
     await userEvent.setup().click(await screen.findByRole("button", { name: "Fenster" }));
-    expect(onPick).toHaveBeenCalledWith({ value: "location:l1", name: "Fenster" });
+    expect(onPick).toHaveBeenCalledWith("location:l1");
   });
 
   it("US-QS-32 'Nicht zugeordnet' hands over the empty choice", async () => {
     const { onPick } = open({ current: "location:l1" });
     await userEvent.setup().click(await screen.findByRole("button", { name: "Nicht zugeordnet" }));
-    expect(onPick).toHaveBeenCalledWith({ value: "", name: "Nicht zugeordnet" });
+    expect(onPick).toHaveBeenCalledWith("");
   });
 });
 
@@ -255,9 +255,9 @@ describe("US-QS-32 · SG-BASE-01 the keyboard path of the pick list", () => {
     await user.tab();
     expect((document.activeElement as HTMLElement).textContent).toBe("Nicht zugeordnet");
     await user.keyboard("{ArrowDown}{Enter}");
-    expect(onPick).toHaveBeenCalledWith({ value: "specimen:p1", name: "Aloe" });
+    expect(onPick).toHaveBeenCalledWith("specimen:p1");
     await user.keyboard("{ArrowDown}{ }");
-    expect(onPick).toHaveBeenLastCalledWith({ value: "specimen:p2", name: LONG });
+    expect(onPick).toHaveBeenLastCalledWith("specimen:p2");
     await user.keyboard("{Escape}");
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });

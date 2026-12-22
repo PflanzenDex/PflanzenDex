@@ -18,8 +18,8 @@ export type { LampActions } from "./lamp-row/lamp-row.actions";
 /**
  * The sheet "Lampen und Zonen" as one list (US-EQU-02, US-QS-32, issue 1939, F-0151, F-0152): first the lamps without a
  * light zone, then one section per zone with the lamps that light it and a plain add row, last the section "Prüfung" with
- * the limit of deviation. Each lamp shows once. A saved state shows in the row of its lamp as "Zustand: <Name> ·
- * Rückgängig" for the undo window (`ChangeLine`, SG-FEED-03): the live region says it once, and the undo writes the state
+ * the limit of deviation. Each lamp shows once. After a saved state "Rückgängig" shows at the end of the row of "Zustand"
+ * of its lamp for the undo window (`ChangeLine`, SG-FEED-03): the live region says it once, and the undo writes the state
  * from before through the same validating operation. Nothing is guessed for zones the app does not count (P-08).
  */
 export function ZonesView(props: {
