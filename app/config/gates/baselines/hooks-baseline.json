@@ -1194,7 +1194,7 @@
   },
   "packages/web/src/equipment/overviews/zones-view/lamp-row/lamp-controls/lamp-controls.tsx": {
     "layout/no-hand-set-distance": {
-      "count": 4
+      "count": 2
     }
   },
   "packages/web/src/equipment/overviews/zones-view/lamp-row/lamp-row.tsx": {
