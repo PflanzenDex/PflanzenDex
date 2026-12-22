@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Context, type Api } from "@/shared/platform/announcer/context";
@@ -132,43 +132,37 @@ describe("US-EQU-05 supply of a consumable", () => {
   });
 });
 
-describe("US-QS-32 · SG-FEED-01 · SG-FEED-03 the new level shows under the control, with its undo", () => {
-  /** The line under the segmented control. */
-  const lineOf = () =>
-    screen.getByRole("group", { name: "Vorrat von Neem" }).nextElementSibling as HTMLElement;
+describe("US-QS-32 · SG-FEED-01 · SG-FEED-03 a saved level shows its undo at the end of the row of 'Vorrat'", () => {
+  const undo = () => screen.getByRole("button", { name: /^Rückgängig/ });
+  const noUndo = () => screen.queryByRole("button", { name: /^Rückgängig/ });
+  const tap = (name: string) => userEvent.setup().click(screen.getByRole("button", { name }));
 
-  it("US-QS-32 · F-0160 the line is reserved at rest: one text line, empty, so nothing moves when the result comes", () => {
-    render(<Supply item={consumable()} actions={actions()} />);
-    expect(lineOf().textContent).toBe("");
-    expect(lineOf().className.split(" ")).toContain("min-h-[1lh]");
-  });
-
-  it("US-QS-32 · SG-FEED-03 a saved level says 'Vorrat: Wird knapp · Rückgängig' under the control, no toast shows it", async () => {
+  it("US-QS-15 · SG-FEED-03 a saved level shows only 'Rückgängig', no result text and no toast", async () => {
     const a = actions();
-    render(<Supply item={consumable()} actions={a} />);
-    await userEvent.setup().click(screen.getByRole("button", { name: "Wird knapp" }));
-    await waitFor(() => expect(lineOf().textContent).toBe("Vorrat: Wird knapp · Rückgängig"));
+    const { container } = render(<Supply item={consumable()} actions={a} />);
+    await tap("Wird knapp");
+    await waitFor(() => expect(undo().textContent).toBe("Rückgängig"));
+    expect(container.textContent).not.toContain("Vorrat:");
     expect(screen.queryByRole("button", { name: "Meldung schließen" })).toBeNull();
     expect(a.onSupply).toHaveBeenCalledWith(expect.objectContaining({ id: "c1" }), "low");
   });
 
-  it("US-QS-32 · SG-FEED-03 the undo sends the level from before again and clears the line", async () => {
+  it("US-QS-32 · SG-FEED-03 the undo sends the level from before again and takes the button away", async () => {
     const a = actions();
     render(<Supply item={consumable()} actions={a} />);
-    await userEvent.setup().click(screen.getByRole("button", { name: "Leer" }));
-    await waitFor(() => expect(lineOf().textContent).toContain("Vorrat: Leer"));
-    await userEvent.setup().click(within(lineOf()).getByRole("button", { name: /^Rückgängig/ }));
+    await tap("Leer");
+    await userEvent.setup().click(await screen.findByRole("button", { name: /^Rückgängig/ }));
     await waitFor(() => expect(a.onSupply).toHaveBeenCalledTimes(2));
     expect(a.onSupply).toHaveBeenLastCalledWith(expect.objectContaining({ id: "c1" }), "available");
-    await waitFor(() => expect(lineOf().textContent).toBe(""));
+    await waitFor(() => expect(noUndo()).toBeNull());
   });
 
-  it("US-QS-32 · P-10 a refused write leaves the line empty: the refusal shows in the layer", async () => {
+  it("US-QS-32 · P-10 a refused write shows no undo: the refusal shows in the layer", async () => {
     const a = { ...actions(), onSupply: vi.fn(async () => false) };
     render(<Supply item={consumable()} actions={a} />);
-    await userEvent.setup().click(screen.getByRole("button", { name: "Leer" }));
+    await tap("Leer");
     await waitFor(() => expect(a.onSupply).toHaveBeenCalled());
-    expect(lineOf().textContent).toBe("");
+    expect(noUndo()).toBeNull();
   });
 
   it("US-QS-32 · SG-FEED-04 the result and the undo are announced once through the shared live region", async () => {
@@ -179,47 +173,41 @@ describe("US-QS-32 · SG-FEED-01 · SG-FEED-03 the new level shows under the con
         <Supply item={consumable()} actions={actions()} />
       </Context.Provider>,
     );
-    await userEvent.setup().click(screen.getByRole("button", { name: "Wird knapp" }));
+    await tap("Wird knapp");
     await waitFor(() =>
       expect(announce).toHaveBeenCalledWith("Vorrat von „Neem“ ist jetzt „Wird knapp“."),
     );
-    await userEvent.setup().click(within(lineOf()).getByRole("button", { name: /^Rückgängig/ }));
+    await userEvent.setup().click(undo());
     await waitFor(() => expect(announce).toHaveBeenCalledWith("Vorrat von „Neem“ zurückgesetzt."));
     expect(announce).toHaveBeenCalledTimes(2);
   });
 });
 
-describe("US-QS-15 SG-SHAPE-07 SG-SHAPE-09 the distances of a consumable (issue 3073, W-08 to W-10)", () => {
+describe("US-QS-15 SG-SHAPE-07 SG-SHAPE-09 the distances of a consumable (issues 3073 and 3119)", () => {
   const classesOf = (el: Element | null | undefined) => el?.className.split(" ") ?? [];
 
-  /** The result line under the segmented control. */
-  const lineOf = () => screen.getByRole("group", { name: "Vorrat von Neem" }).nextElementSibling;
+  /** The block of the label row and the control. */
+  const fieldOf = () =>
+    screen.getByRole("group", { name: "Vorrat von Neem" }).parentElement?.parentElement;
 
-  it("US-QS-15 SG-SHAPE-09 the reserved line takes the place of the gap to the next block: nothing else stands there", () => {
-    render(<Supply item={consumable({ type: "Substrate" })} actions={actions()} />);
-    const line = lineOf();
-    expect(classesOf(line).filter((c) => /^-?m[tby]-/.test(c))).toEqual([]);
-    expect(line?.nextElementSibling).toBeNull();
-    const root = line?.parentElement?.parentElement;
-    expect(classesOf(root)).toContain("mt-3");
+  it("US-QS-15 SG-SHAPE-09 at rest nothing is reserved below the control: the next block follows 12 px later, as after any field", () => {
+    const { container } = render(
+      <Supply item={consumable({ type: "Substrate" })} actions={actions()} />,
+    );
+    const root = container.firstElementChild;
+    expect(root?.querySelector('[class*="min-h-[1lh]"]')).toBeNull();
+    expect(root?.lastElementChild).toBe(fieldOf());
+    expect(classesOf(root)).toEqual(expect.arrayContaining(["mt-3", "not-last:mb-3"]));
     expect(classesOf(root).filter((c) => c.startsWith("gap-"))).toEqual([]);
   });
 
-  it("US-QS-15 SG-TOUCH-01 the line lies above its neighbours, so they do not take taps from its undo", () => {
-    render(<Supply item={consumable()} actions={actions()} />);
-    const column = lineOf()?.parentElement;
-    expect(column?.lastElementChild).toBe(lineOf());
-    expect(classesOf(column)).toEqual(
-      expect.arrayContaining(["[&>:last-child]:relative", "[&>:last-child]:z-10"]),
-    );
-  });
-
-  it("US-QS-15 the disclosure row of a plant agent takes no margin and keeps 12 px when open", () => {
-    render(<Supply item={consumable()} actions={actions()} />);
-    const details = lineOf()?.parentElement?.nextElementSibling;
+  it("US-QS-15 SG-SHAPE-07 the disclosure row of a plant agent follows the control without a margin and keeps 12 px when open", () => {
+    const { container } = render(<Supply item={consumable()} actions={actions()} />);
+    const details = fieldOf()?.nextElementSibling;
     expect(details?.tagName).toBe("DETAILS");
     expect(classesOf(details)).toContain("open:mb-3");
     expect(classesOf(details).filter((c) => /^-?m[ty]-/.test(c))).toEqual([]);
+    expect(classesOf(container.firstElementChild)).not.toContain("not-last:mb-3");
   });
 
   it("US-QS-15 the fields of the link form are 12 px apart; the button follows the help's disclosure row without a margin", () => {

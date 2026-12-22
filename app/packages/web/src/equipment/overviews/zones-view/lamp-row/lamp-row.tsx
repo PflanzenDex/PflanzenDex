@@ -6,7 +6,12 @@ import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { DEFECTIVE_STATUS, STATUS_LABELS } from "../../../labels";
 import table from "../../../equipment.de.json";
-import { CheckAlert, LampLightBody, type LampLightActions } from "../../../lamp-light/lamp-light";
+import {
+  CheckAlert,
+  LampLightBody,
+  LampValues,
+  type LampLightActions,
+} from "../../../lamp-light/lamp-light";
 import type { PlacedLamp } from "../lamp-sections";
 import type { LampRowActions } from "./lamp-row.actions";
 import { LampControls } from "./lamp-controls/lamp-controls";
@@ -21,8 +26,9 @@ function powerLine(power: number | null): string {
 
 /**
  * One lamp, once, as a row of the section of its zone (US-QS-32, issue 1939, F-0151, Q14): name and power in the row, a
- * defective lamp with the amber badge (SG-COLOR-04); the row opens in place with the state and the zone, the light values
- * and the forms to measure and to change the manufacturer's data. A lamp whose zone is to check opens by itself.
+ * defective lamp with the amber badge (SG-COLOR-04); the row opens in place with the light values first, then the state and
+ * the zone, then the history and the forms to measure and to change the manufacturer's data (owner decision 2026-12-22,
+ * issue 3119). A lamp whose zone is to check opens by itself.
  */
 export function LampRow(props: {
   placed: PlacedLamp;
@@ -44,15 +50,14 @@ export function LampRow(props: {
                 <Badge variant="warning">{STATUS_LABELS.defective}</Badge>
               ) : null}
             </span>
-            {light ? (
-              <span className="text-sm text-muted-foreground">
-                {metaParts(powerLine(light.powerW))}
-              </span>
-            ) : null}
+            <span className="text-sm text-muted-foreground">
+              {metaParts(powerLine(light?.powerW ?? null))}
+            </span>
           </span>
         </DisclosureSummary>
         <div className="flex flex-col gap-3 px-4 pb-3 pt-1">
           <CheckAlert check={light?.check ?? null} />
+          <LampValues lamp={light} zoned={props.zoneId !== ""} />
           <LampControls
             lamp={lamp}
             zoneId={props.zoneId}

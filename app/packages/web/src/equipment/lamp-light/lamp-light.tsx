@@ -20,10 +20,14 @@ export interface LampLightActions {
 /**
  * Each fact of a lamp once (Q14, Q-105, issue 1939): the statement of the manufacturer, the measurement ("unbekannt" while
  * there is none) and the ceiling of the zone named as what it is. The power stands in the meta line of the row, and "Es gilt"
- * is gone: the measurement and the zone value say what applies (FR-LIC-06, P-08).
+ * is gone: the measurement and the zone value say what applies (FR-LIC-06, P-08). The values stand first in the opened lamp,
+ * above its two fields (owner decision 2026-12-22, issue 3119). They also stand while the light view does not know the lamp:
+ * they read "unbekannt", so each row has its place from the first paint (SG-FEED-05); `zoned` keeps the one of the ceiling.
  */
-function Values({ lamp }: { lamp: LampLight }) {
-  const last = lamp.last;
+export function LampValues({ lamp, zoned }: { lamp: LampLight | undefined; zoned: boolean }) {
+  const last = lamp?.last;
+  const maker = lamp?.manufacturerLux ?? null;
+  const zone = lamp?.zone;
   const detail = last
     ? [
         last.distanceCm !== null
@@ -38,15 +42,13 @@ function Values({ lamp }: { lamp: LampLight }) {
   return (
     <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm tabular-nums">
       <dt>{t("light.maker")}</dt>
-      <dd className="m-0">
-        {lamp.manufacturerLux === null ? t("light.unknown") : lux(lamp.manufacturerLux)}
-      </dd>
+      <dd className="m-0">{maker === null ? t("light.unknown") : lux(maker)}</dd>
       <dt>{t("light.measured")}</dt>
       <dd className="m-0">{measured}</dd>
-      {lamp.zone ? (
+      {zone || (!lamp && zoned) ? (
         <>
           <dt>{t("light.ceiling")}</dt>
-          <dd className="m-0">{lux(lamp.zone.luxCeiling)}</dd>
+          <dd className="m-0">{zone ? lux(zone.luxCeiling) : t("light.unknown")}</dd>
         </>
       ) : null}
     </dl>
@@ -69,7 +71,7 @@ function History({ lamp }: { lamp: LampLight }) {
   );
 }
 
-/** "Zone prüfen." (US-EQU-03): only against the limit the keeper set; it stands first in the opened lamp. */
+/** "Zone prüfen." (US-EQU-03): only against the limit the keeper set; it stands first in the opened lamp, above its values. */
 export function CheckAlert({ check }: { check: ZoneCheck | null }) {
   if (check === null) return null;
   return (
@@ -83,13 +85,12 @@ export function CheckAlert({ check }: { check: ZoneCheck | null }) {
 }
 
 /**
- * What an opened lamp holds besides its state and zone (US-EQU-03, FR-LIC-06): the manufacturer value and the measurement
- * apart, the history, the form to measure, and the manufacturer's data to change. Nothing here is estimated (P-08).
+ * What an opened lamp holds below its state and zone (US-EQU-03, FR-LIC-06): the history, the form to measure, and the
+ * manufacturer's data to change. Nothing here is estimated (P-08).
  */
 export function LampLightBody({ lamp, actions }: { lamp: LampLight; actions: LampLightActions }) {
   return (
     <>
-      <Values lamp={lamp} />
       <History lamp={lamp} />
       <MeasureForm
         lampName={lamp.name}

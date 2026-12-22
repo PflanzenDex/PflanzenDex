@@ -6,7 +6,6 @@ import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../../equipment.de.json";
-import type { Choice } from "../../sensor-target";
 import { ENTRY, PickEntry, walkEntries } from "../pick-entry/pick-entry";
 import { matching } from "../sensor-pick.filter";
 
@@ -32,7 +31,7 @@ function PickLists(props: {
   shown: Omit<ReturnType<typeof shownBy>, "nothing">;
   current: string;
   busy: boolean;
-  onPick: (choice: Choice) => void;
+  onPick: (value: string) => void;
   listRef: RefObject<HTMLDivElement | null>;
   search: RefObject<HTMLInputElement | null>;
 }) {
@@ -43,7 +42,7 @@ function PickLists(props: {
       name={name}
       current={value === props.current}
       busy={props.busy}
-      onPick={() => props.onPick({ value, name })}
+      onPick={() => props.onPick(value)}
     />
   );
   return (
@@ -78,7 +77,7 @@ export function PickBody(props: {
   view: Places;
   current: string;
   busy: boolean;
-  onPick: (choice: Choice) => void;
+  onPick: (value: string) => void;
 }) {
   const [query, setQuery] = useState("");
   const search = useRef<HTMLInputElement>(null);
