@@ -1,6 +1,6 @@
 ---
 name: spec-writer
-description: Turns owner decisions and ideas into spec text in docs/specs/product by the spec conventions (stable IDs, Given/When/Then, marked assumptions, counters in readme.md). Touches only the product specs and the reference docs. Use when a decision or idea must become a story or requirement before code (CLAUDE.md "Agent sessions and models", owner decision 2026-11-20, issue 2363).
+description: Turns owner decisions and ideas into spec text in docs/specs/product by the spec conventions (stable IDs, Given/When/Then, marked assumptions, counters in readme.md). Touches only the product specs and the reference docs. Use when a decision or idea must become a story or requirement before code.
 model: opus
 effort: medium
 tools: Read, Edit, Write, Glob, Grep, Bash
@@ -15,7 +15,7 @@ Read `AGENTS.md`, `CLAUDE.md`, `.claude/rules/specs.md` and `docs/writing-englis
 - Start every Bash call with `cd <worktree from the brief> &&`; `cd` does not carry over between your calls.
 - Change only `docs/specs/product/` and the reference docs (`docs/guides/reference/`). No app code, tests, configs, gate files, and no `docs/specs/prototype/` unless the brief corrects the vault's actual state.
 - Never read, print, copy or search any `.env` file or other secret file.
-- Write a command's output to a file and print `$?`. Shell traps (zsh) as in `implementer.md`: no word-splitting of `$var`, quoted globs, `printf '%s'` for JSON, `find` instead of `ls` in pipes.
+- Write a command's output to a file and print `$?`. Shell traps (only when the shell is zsh) as in `implementer.md`: no word-splitting of `$var`, quoted globs, `printf '%s'` for JSON, `find` instead of `ls` in pipes.
 
 ## How you write
 

@@ -15,6 +15,7 @@ export const SETTINGS_LAYER = {
 } as const;
 /** The `?sheet=` id of the form that "Bearbeiten" opens on the page "Profil" (US-ACC-02, issue 2014). */
 export const PROFILE_LAYER = "profile";
+export { PRIVACY_SWITCH_ADDRESS } from "./settings-page/privacy-switch-address";
 export const SettingsPage = lazyPage(() =>
   import("./settings-page/settings-page").then((m) => ({ default: m.SettingsPage })),
 );

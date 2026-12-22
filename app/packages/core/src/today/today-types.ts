@@ -26,6 +26,11 @@ export interface TodayItem {
   readonly text: string;
   readonly nextAction: string;
   readonly target: TodayTarget;
+  /**
+   * The zone number "Entdecken" opens (US-WUN-02, US-ENT-07): only on a `buffer_low` item whose zone has an undecided
+   * catalog species. Absent otherwise, so the interface offers no empty Discover (P-08).
+   */
+  readonly discoverZone?: number;
 }
 
 /** The answer of `todayStatus`. */

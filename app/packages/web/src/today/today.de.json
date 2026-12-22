@@ -18,5 +18,7 @@
   "kind.specimenIncomplete": "Angaben fehlen",
   "kind.bufferLow": "Nachschub",
   "kind.equipmentCheckDue": "Prüfung fällig",
+  "discover.action": "Entdecken",
+  "discover.label": "Entdecken für Zone {zone}",
   "stand": "Stand: {date}"
 }
