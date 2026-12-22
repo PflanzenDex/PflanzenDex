@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { MoreHelp } from "@/shared/ui/more-help";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { LayerPart } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part";
 import { layerOpenerId, useLayer } from "@/shared/patterns/responsive/layer-sheet/use-layer";
@@ -85,7 +86,7 @@ export function ExportCard(props: { api: string; token: Token }) {
         ) : undefined
       }
     >
-      <div className="flex min-w-0 flex-col gap-3">
+      <Stack>
         <MoreHelp more={t("more")}>{t("line")}</MoreHelp>
         {error && (
           <p role="alert" className={ALERT}>
@@ -97,7 +98,7 @@ export function ExportCard(props: { api: string; token: Token }) {
             {message}
           </p>
         )}
-      </div>
+      </Stack>
     </LayerPart>
   );
 }

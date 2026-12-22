@@ -41,36 +41,30 @@ function WaterLabels({ undo }: { undo: boolean }) {
  * (SG-FEED-05). A second click of a double tap does nothing, so it cannot take back what the first one wrote; nor does a
  * held Enter, whose key repeats would click again. While a write runs the button is `aria-disabled`, not `disabled`
  * (F-0094). The result is said once, by the shared live region (`useUndo`, `useSay`, SG-FEED-04). What the label cannot say
- * is drawn into `resultHost`, right below the quick actions of the page (or next to the button without a host): "Zuletzt
- * gegossen: heute" when the write made no entry, one line over the gap under the row until the next write (SG-SHAPE-09), read
- * against the keeper's today when it renders, so the word follows the day; and a refused write or undo, as an alert with the
- * German text of its code (never a toast, US-QS-32, P-10): a key conflict carries "Hinweis schließen", which frees its key.
+ * is drawn where the page offers a place for it. "Zuletzt gegossen: heute", when the write made no entry, goes into
+ * `lastHost`, the place in "Überblick" beside the plant photo, until the next write (issue 3110), read against the keeper's
+ * today when it renders, so the word follows the day; without that place (another tab) no line is drawn: the live region has
+ * said it. A refused write or undo goes into `resultHost`, right below the quick actions (or next to the button without
+ * one), as an alert with the German text of its code (never a toast, US-QS-32, P-10): a key conflict carries "Hinweis
+ * schließen", which frees its key.
  */
 export function WaterAction(props: {
   api: string;
   token: () => Promise<string | undefined>;
   specimen: { id: string; name: string };
-  /** The place right below the quick actions for what the button cannot say (`SlotContext.resultHost` of the plant layer). */
+  /** The place right below the quick actions for a refusal (`SlotContext.resultHost` of the plant layer). */
   resultHost?: HTMLElement | null | undefined;
+  /** The place in "Überblick" for "Zuletzt gegossen" (`SlotContext.lastHost`). */
+  lastHost?: HTMLElement | null | undefined;
 }) {
-  const { api, token, specimen, resultHost } = props;
+  const { api, token, specimen, resultHost, lastHost } = props;
   const { held, last, write, restore, water, undoWater } = useWaterWrite(api, token, specimen);
   const refusal = restore.error ?? write.error;
-  const shown = (
-    <>
-      {last ? (
-        // As high as the 24 px gap under the row (`mb-3` and the gap of the view): it lies over the gap and moves nothing.
-        <p className="absolute inset-x-0 top-full text-sm leading-6">
-          {t("last", { when: summaryDate(last, todayLocal()) })}
-        </p>
-      ) : null}
-      {refusal && (
-        <p role="alert" className="mt-2 text-sm text-destructive">
-          {refusalText(refusal)}
-          <RefusalClose error={refusal} />
-        </p>
-      )}
-    </>
+  const shown = refusal && (
+    <p role="alert" className="mt-2 text-sm text-destructive">
+      {refusalText(refusal)}
+      <RefusalClose error={refusal} />
+    </p>
   );
   return (
     <>
@@ -93,6 +87,9 @@ export function WaterAction(props: {
         <WaterLabels undo={held} />
       </Button>
       {resultHost ? createPortal(shown, resultHost) : shown}
+      {last && lastHost
+        ? createPortal(<p>{t("last", { when: summaryDate(last, todayLocal()) })}</p>, lastHost)
+        : null}
     </>
   );
 }

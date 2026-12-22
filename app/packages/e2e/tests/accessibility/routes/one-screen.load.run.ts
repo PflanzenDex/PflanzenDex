@@ -101,6 +101,17 @@ async function openView(page: Page, t: Target, hold: Hold, name: string): Promis
   if (load.byStep && last) await slowAct(page, last);
 }
 
+// The moment of the first look at a held view: its skeleton is there. A view that fills its values in place (`inPlace`) has
+// none, so the first look waits until the rest of the view, which is not held, has arrived and stands still.
+async function firstLook(page: Page, t: Target, open: { name: string; sheet: boolean }) {
+  if (t.load.inPlace) return settleLoad(page, open.name);
+  await page
+    .locator(`${open.sheet ? '[role="dialog"]' : "main"} ${SKELETON}`)
+    .first()
+    .waitFor({ state: "visible", timeout: 5000 })
+    .catch(() => undefined);
+}
+
 // Looks at the view while its data is held (at once, after 1 s), lets the data through and waits until the view is quiet.
 async function watch(
   page: Page,
@@ -114,20 +125,17 @@ async function watch(
     .toBeGreaterThan(0);
   const opened = Date.now();
   trace(name, `held ${hold.count()}`);
-  await page
-    .locator(`${sheet ? '[role="dialog"]' : "main"} ${SKELETON}`)
-    .first()
-    .waitFor({ state: "visible", timeout: 5000 })
-    .catch(() => undefined);
-  const snapshots = [await snapshot(page, "open", sheet)];
+  const blocks = t.load.inPlace?.blocks;
+  await firstLook(page, t, { name, sheet });
+  const snapshots = [await snapshot(page, "open", sheet, blocks)];
   await shoot(page, t, "held-open");
   await page.waitForTimeout(Math.max(0, opened + LOADING_LINE_MS + 600 - Date.now()));
-  snapshots.push(await snapshot(page, "after 1 s", sheet));
+  snapshots.push(await snapshot(page, "after 1 s", sheet, blocks));
   await shoot(page, t, "held-slow");
   trace(name, "release");
   hold.release();
   await settleLoad(page, name);
-  snapshots.push(await snapshot(page, "loaded", sheet));
+  snapshots.push(await snapshot(page, "loaded", sheet, blocks));
   await shoot(page, t, "loaded");
   const shifts = await page.evaluate(
     () => (window as unknown as { __shifts?: Shift[] }).__shifts ?? [],
@@ -158,7 +166,7 @@ export async function heldLoad(t: Target): Promise<HeldLoad> {
     await context.addInitScript(shiftDetailProbe);
     await context.addInitScript(sheetProbe);
     await context.addInitScript(loadProbe, isSheet(t) ? '[role="dialog"]' : "main");
-    const hold = await holdReads(context, t.api, t.load.held);
+    const hold = await holdReads(context, t.api, t.load.held, t.load.answer);
     trace(name, "context");
     const page = await context.newPage();
     page.on("dialog", (dialog) => void dialog.dismiss().catch(() => undefined));

@@ -29,7 +29,9 @@ function reasonOf(card: Card): string | null {
 /**
  * The catalog picture with its credit directly under it (US-QS-32, SG-PHOTO-01 to SG-PHOTO-03): a link to its Wikipedia
  * page, never a copy (P-05); without a picture the drawn placeholder stands in, never an emoji. The box is the full width of
- * the card (issue 2421) and keeps its 4:3 shape: the card is as high as its content (issue 2777).
+ * the card (issue 2421) and keeps its 4:3 shape: the card is as high as its content (issue 2777). On a short phone window the
+ * box is lower (US-QS-15, issue 3072): at 360 x 640 both names, one of them on two lines, the friend, the reason and two facts
+ * stand above the decision row.
  */
 function Picture({ c }: { c: Card }) {
   const shown = c.imageUrl !== null;
@@ -37,6 +39,7 @@ function Picture({ c }: { c: Card }) {
     <CardPicture
       src={c.imageUrl}
       alt={t("card.imageAlt", { species: cardTitle(c) })}
+      shortReserve="34rem"
       credit={
         c.imageSourceUrl !== null || shown ? (
           <WikipediaSource
@@ -70,7 +73,7 @@ export function MatchCard(props: { card: Card }) {
       className={cn(
         // One column that shrinks to the card: a credit or a name at 200 % text wraps instead of widening the card (US-QS-32).
         "grid w-full min-w-0 grid-cols-[minmax(0,1fr)] touch-pan-y content-start gap-2 break-words",
-        "rounded-card border border-border bg-card p-4 text-card-foreground",
+        "rounded-card border border-border bg-card p-3 text-card-foreground",
       )}
     >
       <Picture c={c} />

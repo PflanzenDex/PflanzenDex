@@ -83,6 +83,14 @@ describe("US-QS-32 · SG-FEED-05 the app hands the result place of the plant lay
     expect(water({ measure: () => undefined, resultHost: host })).toBe(host);
     expect(water({ measure: () => undefined })).toBeNull();
   });
+
+  it("US-QS-32 · US-MON-05 the water slot passes the place in 'Überblick' for 'Zuletzt gegossen' too, and none when the context has none (issue 3110)", () => {
+    const host = document.createElement("div");
+    const water = (ctx: { measure: () => void; lastHost?: HTMLElement | null }) =>
+      (slots.water?.(card(), ctx) as ReactElement<{ lastHost: HTMLElement | null }>).props.lastHost;
+    expect(water({ measure: () => undefined, lastHost: host })).toBe(host);
+    expect(water({ measure: () => undefined })).toBeNull();
+  });
 });
 
 describe("US-QS-32 · #1912 the app hands the history of an archived plant to its page, read-only", () => {

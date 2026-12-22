@@ -13,7 +13,7 @@ const CARD = { id: "e1", name: "Birkenfeige" } as SpecimenCard;
 
 afterEach(cleanup);
 
-/** The slot "Gießen" of the monitoring module: a tinted button, and its result drawn into the host under the row (issue 2536). */
+/** The slot "Gießen" of the monitoring module: a tinted button, and its refusal drawn into the host under the row (issue 2536). */
 function Water() {
   const host = useContext(ResultHost);
   return (
@@ -21,7 +21,7 @@ function Water() {
       <Button type="button" variant="tinted">
         Gießen
       </Button>
-      {host ? createPortal(<p>Zuletzt gegossen: heute</p>, host) : null}
+      {host ? createPortal(<p>Abgelehnt</p>, host) : null}
     </>
   );
 }
@@ -84,12 +84,12 @@ describe("US-QS-23 · SG-BTN-01 · SG-BTN-02 the quick actions of a plant: Messe
 
   it("US-QS-15 · issue 2536 what Gießen says beyond its label is drawn into the box directly below the row, not into the row", () => {
     render(<QuickActions card={CARD} onMeasure={vi.fn()} water={<Water />} />);
-    const result = screen.getByText("Zuletzt gegossen: heute");
+    const result = screen.getByText("Abgelehnt");
     const host = result.parentElement as HTMLElement;
     expect(row().nextElementSibling).toBe(host);
     expect(row().contains(host)).toBe(false);
     expect(row().querySelector("p")).toBeNull();
-    expect(host.textContent).toBe("Zuletzt gegossen: heute");
+    expect(host.textContent).toBe("Abgelehnt");
   });
 
   it("US-QS-32 · SG-SHAPE-09 · DS-54 no line is reserved under the row: the empty box takes no height, with and without a slot (owner decision 2026-12-22)", () => {
@@ -110,8 +110,7 @@ describe("US-QS-23 · SG-BTN-01 · SG-BTN-02 the quick actions of a plant: Messe
   it("US-QS-32 · SG-SHAPE-09 the row keeps 24 px to what follows: 12 px of the page and 12 px of its own", () => {
     const { container } = render(<QuickActions card={CARD} onMeasure={vi.fn()} />);
     const block = container.firstElementChild as HTMLElement;
-    // `relative`: the line "Zuletzt gegossen" lies over this gap, placed against the block (SG-SHAPE-09).
-    expect(classes(block)).toEqual(expect.arrayContaining(["relative", "mb-3"]));
+    expect(classes(block)).toContain("mb-3");
     expect(classes(block)).not.toContain("gap-2");
   });
 
@@ -122,7 +121,7 @@ describe("US-QS-23 · SG-BTN-01 · SG-BTN-02 the quick actions of a plant: Messe
 
   it("US-QS-15 · issue 2536 the box is no live region: the shared live region says the result, the line only shows it", () => {
     render(<QuickActions card={CARD} onMeasure={vi.fn()} water={<Water />} />);
-    const host = screen.getByText("Zuletzt gegossen: heute").parentElement as HTMLElement;
+    const host = screen.getByText("Abgelehnt").parentElement as HTMLElement;
     expect(host.closest("[aria-live], [role=status], [role=alert]")).toBeNull();
   });
 

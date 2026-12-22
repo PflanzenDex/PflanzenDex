@@ -18,21 +18,13 @@ export function BelowCard(props: {
   busy: boolean;
   answer: (a: Answer) => void;
   lists: ReactNode;
-  /** The error banner of a refused answer or undo: it stands in the decision row, above the line and the buttons (issue 3002). */
+  /** The error banner of a refused answer or undo: it stands above the decision row, inside the pinned element (issue 3002). */
   notice?: ReactNode;
-  /** The result line of a Yes: it stands in the decision row (US-TAU-02). */
-  line?: ReactNode;
 }) {
   const { c } = props;
   return (
     <>
-      <Actions
-        card={c}
-        busy={props.busy}
-        onAnswer={props.answer}
-        notice={props.notice}
-        line={props.line}
-      />
+      <Actions card={c} busy={props.busy} onAnswer={props.answer} notice={props.notice} />
       <section aria-label={t("deck.listsLabel")} className="flex min-w-0 flex-col">
         {props.lists}
       </section>

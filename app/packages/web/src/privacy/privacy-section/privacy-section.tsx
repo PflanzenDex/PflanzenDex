@@ -1,4 +1,5 @@
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { DeletionRow } from "../deletion-card/deletion-card";
@@ -26,7 +27,7 @@ const FACTS = ["analytics", "activity", "photos", "friends", "wikipedia"] as con
 export function PrivacySection(props: { api: string; token: Token }) {
   const deletion = useDeletion(props);
   return (
-    <div className="flex min-w-0 max-w-xl flex-col gap-6">
+    <PageSections>
       {deletion.failed && (
         <Banner variant="error" action={{ label: t("retry"), onClick: deletion.retry }}>
           {t("failed")}
@@ -42,6 +43,6 @@ export function PrivacySection(props: { api: string; token: Token }) {
         <DeletionRow deletion={deletion} />
         <GroupedRow to={PRIVACY_SETTINGS} title={t("privacy.title")} />
       </GroupedList>
-    </div>
+    </PageSections>
   );
 }

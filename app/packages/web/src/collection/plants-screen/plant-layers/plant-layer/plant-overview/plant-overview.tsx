@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { zoneLabel, type SpecimenCard } from "@pflanzendex/core";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -66,7 +66,8 @@ function factsLine(card: SpecimenCard): string {
 
 /**
  * "Überblick" (US-QS-23): fits the page without scroll on a phone. The chips and the calm note of the first plant, then the
- * latest photo as a thumbnail beside the last measurement, the growth trend of the own history (a slot of `care`, P-08), the
+ * latest photo as a thumbnail beside the last measurement and, once "Gießen" found today's watering, the line "Zuletzt
+ * gegossen" under it (`lastHost`, issue 3110), the growth trend of the own history (a slot of `care`, P-08), the
  * open treatment, "Behandeln", the species and status line and the row "Notizen". The quick actions "Messen", "Gießen" and
  * "Foto" stand under the title of the page, above the tabs, not here (`QuickActions`, owner decision 2026-11-22, issue 2424).
  */
@@ -79,6 +80,8 @@ export function PlantOverview(props: {
   growth?: ReactNode;
   /** Recorded facts of other areas, read only (the repot facts); they stay while the area's keeper switch is off (US-ONB-09). */
   facts?: ReactNode;
+  /** Receives the place for "Zuletzt gegossen" (`SlotContext.lastHost`); it takes no height while it is empty (SG-SHAPE-09). */
+  lastHost?: Ref<HTMLDivElement>;
   /** Opens the planning of a treatment (tab "Pflege"). */
   onTreat: () => void;
 }) {
@@ -93,6 +96,7 @@ export function PlantOverview(props: {
         <Photo card={card} access={props.access} compact />
         <div className="grid min-w-min flex-1 content-start gap-1 text-sm">
           <Measurement card={card} />
+          <div ref={props.lastHost} className="empty:hidden" />
         </div>
       </div>
       {/* Without a measurement "noch keine Messung" beside the photo says it all: no growth and no trend line repeats it (Q14). */}

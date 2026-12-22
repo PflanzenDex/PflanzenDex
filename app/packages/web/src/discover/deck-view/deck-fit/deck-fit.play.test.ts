@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Box } from "@/shared/testing/story-frame/table-measure";
-import { judgeResultLine } from "./deck-fit.play";
+import { judgeResultLine, judgeShortWindow } from "./deck-fit.play";
 
 // US-ENT-04, US-QS-15 (F-0231): the measures of the result line play, run against the boxes this test sets. jsdom has no layout, so
 // the story test returns before the first measure (deck-fit.stories.test.tsx). Here `getBoundingClientRect` and
@@ -38,14 +38,15 @@ const sizeOf = (element: Element, scrollHeight: number, clientHeight: number) =>
 };
 
 /**
- * The deck as the play reads it, in a frame 640 px high: the card from 68 to 400 px, the line from 408 to 428 px, the row of
- * decision buttons from 520 to 568 px. A click on "Wünschen" puts the button "Rückgängig" into the line, as the deck does after
- * the write; its box is 44 px high around the line. The defaults pass at the normal text size.
+ * The deck as the play reads it, in a frame 640 px high: the card from 68 to 400 px with "Mehr" in its lower part, the line over its
+ * top from 76 to 120 px, and the row of decision buttons of 113 px from 424 to 537 px, 24 px under the card. A click on
+ * "Wünschen" puts the button "Rückgängig" into the line, as the deck does after the write; the defaults pass at the normal size.
  */
 function deck() {
   const canvas = document.createElement("div");
   const frame = document.createElement("div");
   const card = document.createElement("article");
+  const more = document.createElement("button");
   const hidden = document.createElement("div");
   const under = document.createElement("article");
   const line = document.createElement("div");
@@ -54,10 +55,12 @@ function deck() {
   const wish = document.createElement("button");
   const undo = document.createElement("button");
   line.setAttribute("data-decision-line", "");
+  row.setAttribute("data-decision-row", "");
   frame.setAttribute("data-page-frame", "");
   hidden.setAttribute("aria-hidden", "true");
   wish.textContent = "Wünschen";
   undo.textContent = "Rückgängig";
+  card.append(more);
   hidden.append(under);
   inner.append(wish);
   row.append(inner);
@@ -67,14 +70,15 @@ function deck() {
   wish.addEventListener("click", () => line.append(undo));
   boxes.set(frame, at(0, 640, 0, 360));
   boxes.set(card, at(68, 400));
+  boxes.set(more, at(300, 344, 260, 344));
   boxes.set(under, at(76, 408));
-  boxes.set(line, at(408, 428));
-  boxes.set(undo, at(396, 440, 140, 220));
-  boxes.set(row, at(520, 568));
-  boxes.set(wish, at(520, 568, 16, 120));
+  boxes.set(line, at(76, 120));
+  boxes.set(undo, at(76, 120, 140, 220));
+  boxes.set(row, at(424, 537));
+  boxes.set(wish, at(433, 477, 16, 344));
   sizeOf(frame, 568, 568);
   onTop = undo;
-  return { canvas, frame, card, line, row, undo, wish };
+  return { canvas, frame, card, more, line, row, undo, wish };
 }
 
 beforeEach(() => {
@@ -132,7 +136,7 @@ describe("US-ENT-04 · US-QS-15 · the result line of the Entdecken deck: the pl
     expect(line.children).toHaveLength(0);
   });
 
-  it("US-ENT-04 the normal text size passes: the line is under the card and above the row, its button is 44 px and on top, nothing scrolls", async () => {
+  it("US-ENT-04 the normal text size passes: the line lies over the card, the row is 113 px high and 24 px under it, the button is 44 px and on top", async () => {
     const { canvas, line } = deck();
     await expect(judgeResultLine(canvas, "normal")).resolves.toBeUndefined();
     expect(line.children).toHaveLength(1);
@@ -155,14 +159,12 @@ describe("US-ENT-04 · US-QS-15 · the result line of the Entdecken deck: the pl
   });
 
   it("US-ENT-04 SC 2.4.7 a box that clips and ends inside the focus ring of the button fails: the ring is cut off", async () => {
-    const { canvas, frame, undo } = deck();
-    // The button spans 396 to 440 px; a clipping frame that ends at 442 px leaves 2 px of the 4 px ring.
+    const { canvas, frame } = deck();
+    // The button spans 76 to 120 px; a clipping frame that starts at 74 px leaves 2 px of the 4 px ring.
     clips.set(frame, "hidden");
-    boxes.set(frame, at(0, 442, 0, 360));
-    sizeOf(frame, 442, 442);
-    boxes.set(undo, at(396, 440, 140, 220));
+    boxes.set(frame, at(74, 640, 0, 360));
     await expect(judgeResultLine(canvas, "normal")).rejects.toThrow(
-      "play: the focus ring of Rückgängig is cut off: the button spans 396 to 440 px and 140 to 220 px, the window 0 to 442 px and 0 to 360 px (text normal)",
+      "play: the focus ring of Rückgängig is cut off: the button spans 76 to 120 px and 140 to 220 px, the window 74 to 640 px and 0 to 360 px (text normal)",
     );
   });
 
@@ -180,109 +182,108 @@ describe("US-ENT-04 · US-QS-15 · the result line of the Entdecken deck: the pl
     expect(scrolled).toHaveBeenCalledWith({ block: "center" });
   });
 
-  it("US-ENT-04 SG-FEED-05 a result line that grows by 20 px once the result is there fails: the line keeps its reserved room", async () => {
-    const { canvas, line, wish } = deck();
-    // The result wraps to a second line that was not reserved: the line is 40 px high instead of 20 px.
-    wish.addEventListener("click", () => boxes.set(line, at(408, 448)));
+  it("US-QS-15 a decision row that is 105 px high before the result fails and names it", async () => {
+    const { canvas, row } = deck();
+    boxes.set(row, at(424, 529));
     await expect(judgeResultLine(canvas, "normal")).rejects.toThrow(
-      "play: the result line moves nothing: it is 20 px high without the result and 40 px with it (text normal)",
+      "play: the decision row is 113 px high before the result (text normal): it is 105 px",
     );
   });
 
-  it("US-ENT-04 SG-FEED-05 the row may move with the next card in the flow at normal text: the result moves nothing, the line keeps its room", async () => {
-    const { canvas, card, line, row, wish } = deck();
-    // The next card is 30 px shorter, so the row in the flow moves up with it; the line itself keeps its 20 px.
+  it("US-QS-15 a room of 80 px between the card and the decision row fails and names it", async () => {
+    const { canvas, row } = deck();
+    boxes.set(row, at(480, 593));
+    await expect(judgeResultLine(canvas, "normal")).rejects.toThrow(
+      "play: 24 px lie between the card and the decision row before the result (text normal): 80 px do",
+    );
+  });
+
+  it("US-ENT-04 SG-FEED-05 a row that grows with the result fails: the result takes room of the row", async () => {
+    const { canvas, row, wish } = deck();
+    wish.addEventListener("click", () => boxes.set(row, at(424, 581)));
+    await expect(judgeResultLine(canvas, "normal")).rejects.toThrow(
+      "play: the decision row is 113 px high with the result (text normal): it is 157 px",
+    );
+  });
+
+  it("US-ENT-04 SG-FEED-05 the row may move with the next card in the flow at normal text: the result moves nothing", async () => {
+    const { canvas, card, row, wish } = deck();
+    // The next card is 30 px shorter, so the row in the flow moves up with it.
     wish.addEventListener("click", () => {
       boxes.set(card, at(68, 370));
-      boxes.set(line, at(378, 398));
-      boxes.set(row, at(490, 538));
+      boxes.set(row, at(394, 507));
     });
     await expect(judgeResultLine(canvas, "normal")).resolves.toBeUndefined();
   });
 
-  it("US-QS-32 SG-FEED-05 a decision row that moves down by 40 px once a long result wraps (200 % text) fails and names both positions", async () => {
+  it("US-QS-32 SG-FEED-05 a decision row that moves down by 40 px with the result at 200 % text fails and names both positions", async () => {
     const { canvas, card, row, wish } = deck();
     fonts.set(card, "32px");
-    // At 200 % text the result wraps to three lines, which the room of two lines does not hold: the row gives way.
-    wish.addEventListener("click", () => boxes.set(row, at(560, 608)));
+    wish.addEventListener("click", () => boxes.set(row, at(464, 577)));
     await expect(judgeResultLine(canvas, "large")).rejects.toThrow(
-      "play: the pinned decision row does not move: it starts at 520 px before the result and at 560 px with it (text large)",
+      "play: the pinned decision row does not move: it starts at 424 px before the result and at 464 px with it (text large)",
     );
   });
 
   it("US-QS-32 a pinned row keeps its place in the window at 200 % text, whatever the height of the card above it", async () => {
-    const { canvas, card, line, frame, wish } = deck();
+    const { canvas, card, frame, wish } = deck();
     fonts.set(card, "32px");
     sizeOf(frame, 1177, 496);
-    // The next card is 30 px shorter; the line keeps its 20 px and the pinned row stays where it is in the window.
-    wish.addEventListener("click", () => {
-      boxes.set(card, at(68, 370));
-      boxes.set(line, at(378, 398));
-    });
+    // The next card is 30 px shorter and the pinned row stays where it is in the window.
+    wish.addEventListener("click", () => boxes.set(card, at(68, 370)));
     await expect(judgeResultLine(canvas, "large")).resolves.toBeUndefined();
   });
 
   it("US-ENT-04 SG-TOUCH-01 issue 2769 item 4 a hit area of Rückgängig that ends 5 px above the first decision button fails and names both positions", async () => {
-    const { canvas, line, undo, wish } = deck();
-    // The result wraps to a second line: the button sits on it and its 44 px hang 12 px below the line (measured: 512 and 517 px).
-    boxes.set(line, at(468, 488));
+    const { canvas, undo, wish } = deck();
     boxes.set(undo, at(468, 512, 140, 220));
-    boxes.set(wish, at(517, 565, 16, 120));
+    boxes.set(wish, at(517, 561, 16, 344));
     await expect(judgeResultLine(canvas, "normal")).rejects.toThrow(
       "play: Rückgängig keeps 8 px from the decision buttons: its hit area ends at 512 px, the first button starts at 517 px (text normal)",
     );
   });
 
   it("US-ENT-04 SG-TOUCH-01 issue 2769 item 4 exactly 8 px between the hit area and the first decision button pass", async () => {
-    const { canvas, line, undo, wish } = deck();
-    boxes.set(line, at(468, 488));
+    const { canvas, undo, wish } = deck();
     boxes.set(undo, at(468, 512, 140, 220));
-    boxes.set(wish, at(520, 568, 16, 120));
+    boxes.set(wish, at(520, 564, 16, 344));
     await expect(judgeResultLine(canvas, "normal")).resolves.toBeUndefined();
   });
 
-  it("US-ENT-04 SG-TOUCH-01 at 200 % text the pinned row may lie over the line, so the 8 px are judged at the normal size only", async () => {
-    const { canvas, card, frame, line, undo, wish } = deck();
+  it("US-ENT-04 SG-TOUCH-01 at 200 % text the pinned row may lie over the card, so the 8 px are judged at the normal size only", async () => {
+    const { canvas, card, frame, undo, wish } = deck();
     fonts.set(card, "32px");
     sizeOf(frame, 1177, 496);
-    boxes.set(line, at(468, 488));
     boxes.set(undo, at(468, 512, 140, 220));
-    boxes.set(wish, at(517, 565, 16, 120));
+    boxes.set(wish, at(517, 561, 16, 344));
     await expect(judgeResultLine(canvas, "large")).resolves.toBeUndefined();
   });
 
   it("US-ENT-04 SG-FEED-05 issue 2769 item 3 a decision row that moves by 12 px with a card of the same height fails at the normal size and names both positions", async () => {
     const { canvas, row, wish } = deck();
-    wish.addEventListener("click", () => boxes.set(row, at(532, 580)));
+    wish.addEventListener("click", () => boxes.set(row, at(436, 549)));
     await expect(judgeResultLine(canvas, "normal")).rejects.toThrow(
-      "play: the decision row moves only with the card: the card is 332 px high before the decision and 332 px after it, the row starts at 520 px and then at 532 px (text normal)",
+      "play: the decision row moves only with the card: the card is 332 px high before the decision and 332 px after it, the row starts at 424 px and then at 436 px (text normal)",
     );
   });
 
-  it("US-ENT-04 SG-FEED-05 issue 2769 item 3 a row that keeps its place with a card of the same height passes", async () => {
-    const { canvas } = deck();
-    await expect(judgeResultLine(canvas, "normal")).resolves.toBeUndefined();
-  });
-
   it("US-ENT-04 SG-FEED-05 issue 2769 item 3 a next card that wraps one line more (24 px) moves the row by 24 px with it: the result adds nothing, so it passes", async () => {
-    const { canvas, card, line, row, wish } = deck();
+    const { canvas, card, row, wish } = deck();
     wish.addEventListener("click", () => {
       boxes.set(card, at(68, 424));
-      boxes.set(line, at(432, 452));
-      boxes.set(row, at(544, 592));
+      boxes.set(row, at(448, 561));
     });
     await expect(judgeResultLine(canvas, "normal")).resolves.toBeUndefined();
   });
 
   it("US-ENT-04 SG-FEED-05 issue 2769 item 3 a next card that is 24 px taller and a row that moves by 36 px fails: 12 px come from the result", async () => {
-    const { canvas, card, line, row, wish } = deck();
+    const { canvas, card, row, wish } = deck();
     wish.addEventListener("click", () => {
       boxes.set(card, at(68, 424));
-      boxes.set(line, at(432, 452));
-      boxes.set(row, at(556, 604));
+      boxes.set(row, at(460, 573));
     });
     await expect(judgeResultLine(canvas, "normal")).rejects.toThrow(
-      "play: the decision row moves only with the card: the card is 332 px high before the decision and 356 px after it, the row starts at 520 px and then at 556 px (text normal)",
+      "play: the decision row moves only with the card: the card is 332 px high before the decision and 356 px after it, the row starts at 424 px and then at 460 px (text normal)",
     );
   });
 
@@ -315,25 +316,33 @@ describe("US-ENT-04 · US-QS-15 · the result line of the Entdecken deck: the pl
     );
   });
 
-  it("US-ENT-04 a line that starts above the end of the card fails and names both positions", async () => {
+  it("US-ENT-04 a line that reaches past the card fails and names both boxes", async () => {
     const { canvas, line } = deck();
-    boxes.set(line, at(380, 400));
+    boxes.set(line, at(380, 424));
     await expect(judgeResultLine(canvas, "normal")).rejects.toThrow(
-      "play: the line is under the card: it starts at 380 px, the stack above it ends at 400 px (text normal)",
+      "play: the result line lies over the card (text normal): it spans 380 to 424 px, the card 68 to 400 px",
     );
   });
 
-  it("US-ENT-04 a line that reaches into the decision row fails", async () => {
+  it("US-ENT-04 a line that starts above the card fails: it does not lie over the card", async () => {
     const { canvas, line } = deck();
-    boxes.set(line, at(500, 540));
+    boxes.set(line, at(40, 84));
     await expect(judgeResultLine(canvas, "normal")).rejects.toThrow(
-      "play: the line is above the decision row: it ends at 540 px, the row starts at 520 px (text normal)",
+      "play: the result line lies over the card (text normal): it spans 40 to 84 px, the card 68 to 400 px",
+    );
+  });
+
+  it("US-ENT-04 a line that covers a control of the card fails and names the control's box", async () => {
+    const { canvas, line } = deck();
+    boxes.set(line, at(76, 320));
+    await expect(judgeResultLine(canvas, "normal")).rejects.toThrow(
+      "play: the result line covers no control of the card (text normal): it spans 76 to 320 px, a control 300 to 344 px",
     );
   });
 
   it("US-ENT-04 SG-TOUCH-01 a button lower than 44 px fails", async () => {
     const { canvas, undo } = deck();
-    boxes.set(undo, at(400, 428, 140, 220));
+    boxes.set(undo, at(76, 104, 140, 220));
     await expect(judgeResultLine(canvas, "normal")).rejects.toThrow(
       "play: Rückgängig is a 44 px target: it is 80 x 28 px (text normal)",
     );
@@ -397,5 +406,30 @@ describe("US-ENT-04 · US-QS-15 · the result line of the Entdecken deck: the pl
     await expect(judgeResultLine(canvas, "normal")).rejects.toThrow(
       "play: the button Wünschen is missing",
     );
+  });
+});
+
+describe("US-QS-15 · US-ENT-01 · a short phone window: the play of the Entdecken card (issue 3072)", () => {
+  it("US-QS-15 without layout (jsdom) the play returns before its first measure", async () => {
+    laidOut = false;
+    const { canvas } = deck();
+    await expect(judgeShortWindow(canvas)).resolves.toBeUndefined();
+  });
+
+  it("US-QS-15 the name above the decision row and a 4:3 picture pass; a name under the row fails", async () => {
+    const { canvas, card } = deck();
+    vi.stubGlobal("innerHeight", 640);
+    const figure = document.createElement("figure");
+    const picture = document.createElement("div");
+    const name = document.createElement("h2");
+    name.textContent = "Echte Aloe";
+    figure.setAttribute("data-card-picture", "");
+    figure.append(picture);
+    card.append(figure, name);
+    boxes.set(picture, at(100, 196, 116, 244));
+    boxes.set(name, at(210, 240));
+    await expect(judgeShortWindow(canvas)).resolves.toBeUndefined();
+    boxes.set(name, at(400, 440));
+    await expect(judgeShortWindow(canvas)).rejects.toThrow('"Echte Aloe" ends at 440 px');
   });
 });

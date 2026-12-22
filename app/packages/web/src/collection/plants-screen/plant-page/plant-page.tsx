@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useSearchParams } from "react-router";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { Menu } from "@/shared/patterns/display/panels/menu/menu";
@@ -55,6 +56,8 @@ function PlantView(props: PlantPageProps & { note: PlantNote; back: Back }) {
   const items = moreItems(card, props, archive.run);
   const measure = props.onMeasure;
   const water = props.slots?.water;
+  // "Zuletzt gegossen" is drawn into "Überblick" (issue 3110). A state, not a ref, so the slot gets the place when the tab mounts.
+  const [lastHost, setLastHost] = useState<HTMLElement | null>(null);
   return (
     <FullView
       title={card.name}
@@ -69,7 +72,13 @@ function PlantView(props: PlantPageProps & { note: PlantNote; back: Back }) {
         onPhoto={measure ? () => measure(card, { photo: true }) : undefined}
         water={
           water ? (
-            <Slot render={water} part="water" card={card} measure={() => measure?.(card)} />
+            <Slot
+              render={water}
+              part="water"
+              card={card}
+              measure={() => measure?.(card)}
+              lastHost={lastHost}
+            />
           ) : undefined
         }
       />
@@ -82,7 +91,7 @@ function PlantView(props: PlantPageProps & { note: PlantNote; back: Back }) {
       <Tabs
         label={layers("tabs.label")}
         wrap
-        tabs={plantTabs(props, tab, note)}
+        tabs={plantTabs(props, tab, note, setLastHost)}
         value={tab.tab}
         onValueChange={tab.choose}
       />

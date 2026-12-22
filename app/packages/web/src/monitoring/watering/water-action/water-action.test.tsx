@@ -11,26 +11,32 @@ import { WaterAction } from "./water-action";
 afterEach(() => {
   cleanup();
   host.remove();
+  overview.remove();
   vi.unstubAllGlobals();
 });
 
 /** The place under the row of the quick actions for what the write says (`SlotContext.resultHost`, SG-FEED-05). */
 const host = document.createElement("div");
-beforeEach(() => document.body.append(host));
+/** The place in "Überblick" beside the photo for "Zuletzt gegossen" (`SlotContext.lastHost`, issue 3110). */
+const overview = document.createElement("div");
+beforeEach(() => document.body.append(host, overview));
 
-const show = (resultHost: HTMLElement | null = host) => {
-  const view = render(
-    <AnnouncerProvider>
-      <WaterAction
-        api="http://api"
-        token={async () => "tok"}
-        specimen={{ id: "e1", name: "Aloe" }}
-        resultHost={resultHost}
-      />
-    </AnnouncerProvider>,
-  );
-  // The host stands after the button in the page, as under the row of the quick actions.
-  document.body.append(host);
+const action = (resultHost: HTMLElement | null, lastHost: HTMLElement | null) => (
+  <AnnouncerProvider>
+    <WaterAction
+      api="http://api"
+      token={async () => "tok"}
+      specimen={{ id: "e1", name: "Aloe" }}
+      resultHost={resultHost}
+      lastHost={lastHost}
+    />
+  </AnnouncerProvider>
+);
+
+const show = (resultHost: HTMLElement | null = host, lastHost: HTMLElement | null = overview) => {
+  const view = render(action(resultHost, lastHost));
+  // The hosts stand after the button in the page, as under the row of the quick actions and in the tab below it.
+  document.body.append(host, overview);
   return view;
 };
 
@@ -113,11 +119,13 @@ describe("US-QS-23 Gießen of a plant", () => {
     const alert = await within(host).findByRole("alert");
     expect(alert.textContent).toBe(ERROR_TEXTS["access.not_signed_in"]);
     expect(alert.textContent).not.toContain("raw");
-    // It takes height: unlike the line "Zuletzt gegossen", it lies over nothing.
+    // It takes height and stands in the flow: it lies over nothing.
     expect(alert.className.split(" ")).not.toContain("absolute");
     // No toast: no assertive region exists, and the button keeps its place and its focus.
     expect(document.querySelector('[aria-live="assertive"]')).toBeNull();
     expect(screen.queryByRole("button", { name: "Meldung schließen" })).toBeNull();
+    // The refusal stays at the control: the place in "Überblick" holds the line "Zuletzt gegossen" only.
+    expect(overview.childElementCount).toBe(0);
     expect(document.activeElement).toBe(button);
     expect(waterButton()).toBe(button);
   });
@@ -440,16 +448,16 @@ describe("US-QS-32 a watering that was already entered today: 'Zuletzt gegossen:
     }
   });
 
-  it("US-QS-32 · SG-SHAPE-09 · DS-54 the line lies over the gap under the row and takes no height", async () => {
+  it("US-QS-32 · US-MON-05 · SG-SHAPE-09 the line stands in the place of 'Überblick', nothing under the quick actions (issue 3110)", async () => {
     vi.stubGlobal("fetch", alreadyThere());
     show();
     await userEvent.click(waterButton());
     const line = await screen.findByText(/^Zuletzt gegossen: /, { selector: "p" });
-    // Out of the flow (absolute, at the lower edge of the row's box): nothing below it moves.
-    expect(line.className.split(" ")).toEqual(expect.arrayContaining(["absolute", "top-full"]));
-    // It stands under the row, not inside it.
-    expect(host.contains(line)).toBe(true);
+    expect(overview.contains(line)).toBe(true);
+    // Nothing is drawn under the quick actions or next to the button, and the line lies over nothing.
+    expect(host.childElementCount).toBe(0);
     expect(waterButton().parentElement?.contains(line)).toBe(false);
+    expect(line.className.split(" ")).not.toContain("absolute");
   });
 
   it("US-QS-32 · date-and-timezone the line says 'gestern' for an entry of the day before, read against the keeper's day", async () => {
@@ -490,13 +498,18 @@ describe("US-QS-32 a watering that was already entered today: 'Zuletzt gegossen:
     }
   });
 
-  it("US-QS-32 · SG-FEED-05 without a result host the line stands next to the button, so it is never lost", async () => {
+  it("US-QS-32 · SG-FEED-04 on a tab without that place no line is drawn anywhere; the live region still says it (issue 3110)", async () => {
     vi.stubGlobal("fetch", alreadyThere());
-    const { container } = show(null);
+    const view = show(host, null);
     await userEvent.click(waterButton());
+    await waitFor(() => expect(said()).toMatch(/^Zuletzt gegossen: /));
+    expect(screen.queryByText(/^Zuletzt gegossen: /, { selector: "p" })).toBeNull();
+    expect(host.childElementCount).toBe(0);
+    expect(view.container.querySelector("p")).toBeNull();
+    // Back on "Überblick" the place is there again and the line stands in it.
+    view.rerender(action(host, overview));
     const line = await screen.findByText(/^Zuletzt gegossen: /, { selector: "p" });
-    expect(container.contains(line)).toBe(true);
-    expect(host.textContent).toBe("");
+    expect(overview.contains(line)).toBe(true);
   });
 });
 

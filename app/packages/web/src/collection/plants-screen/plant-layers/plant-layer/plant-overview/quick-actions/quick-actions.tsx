@@ -27,8 +27,8 @@ export function MeasureButton(props: { card: SpecimenCard; onMeasure: () => void
  * cannot measure shows neither. "Gießen" is the slot of `monitoring`: it turns into "Rückgängig" in its own place for the undo
  * window (issue 3069, owner decision 2026-12-22), so no line is reserved under the row (SG-SHAPE-09). The row wraps (the buttons
  * share it and move to the next row at 200 % text, NFR-13) and every button keeps its 44 px; the narrow padding keeps the
- * three equally wide at 360 px with "Rückgängig" in one of them. What "Gießen" has to say beyond its own label ("Zuletzt
- * gegossen: heute", a refusal) is drawn right below the row (`ResultHost`).
+ * three equally wide at 360 px with "Rückgängig" in one of them. A refusal of "Gießen" is drawn right below the row
+ * (`ResultHost`); "Zuletzt gegossen" stands in "Überblick" (issue 3110), so the gap to the tabs stays empty.
  */
 export function QuickActions(props: {
   card: SpecimenCard;
@@ -41,8 +41,8 @@ export function QuickActions(props: {
   // The host is a state, not a ref, so the slot gets it as soon as it has mounted (a portal needs the element itself).
   const [resultHost, setResultHost] = useState<HTMLElement | null>(null);
   return (
-    // `mb-3` and the gap of the page are the 24 px to the tabs; the line "Zuletzt gegossen" lies over them (SG-SHAPE-09).
-    <div className="relative mb-3">
+    // `mb-3` and the gap of the page are the 24 px to the tabs (SG-SHAPE-09).
+    <div className="mb-3">
       <div
         role="group"
         aria-label={t("overview.quickLabel")}
