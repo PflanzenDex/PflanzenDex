@@ -9,6 +9,7 @@ import {
   heightOf,
   layout,
   maxOf,
+  minOf,
   setWindowHeight,
   stubBoxes,
   stubSheetLayout,
@@ -123,6 +124,30 @@ describe("US-QS-15 · a sheet opens at its fitting height or at most at 3/4 of t
     setWindowHeight(600);
     await waitFor(() => expect(heightOf(sheet)).toBe("450px"));
   });
+
+  it.each([
+    [600, "300px"],
+    [500, "250px"],
+  ])(
+    "US-QS-15 · issue 2424 a sheet of half height in a window that shrinks to %i px takes its floor from that window, not the floor it had",
+    async (window, floor) => {
+      layout.content = 60;
+      render(
+        <AnnouncerProvider>
+          <Sheet open onOpenChange={() => undefined}>
+            <SheetContent title="Filter" halfHeight>
+              <button>Anwenden</button>
+            </SheetContent>
+          </Sheet>
+        </AnnouncerProvider>,
+      );
+      const sheet = await sheetOf();
+      await waitFor(() => expect(minOf(sheet)).toBe("400px"));
+      setWindowHeight(window);
+      await waitFor(() => expect(minOf(sheet)).toBe(floor));
+      expect(sheet.getAttribute("data-sheet-height")).toBe("fit");
+    },
+  );
 
   it("US-QS-15 at 200 % text, when title and actions do not fit within the opening height, the sheet opens at full height", async () => {
     document.documentElement.style.fontSize = "32px";
@@ -665,6 +690,31 @@ describe("US-QS-15 · SG-SHEET-02 the opening height never ends inside a control
     expect(heightOf(sheet)).toBe("800px");
     tap();
     expect(heightOf(sheet)).toBe("570px");
+  });
+
+  // The fields of a closed "Mehr Angaben" have boxes in a browser, but `checkVisibility` says they are not shown.
+  it("US-QS-15 a control the browser does not show, such as a field of a closed disclosure, does not move the edge", async () => {
+    layout.content = 1200;
+    const hidden = (el: HTMLButtonElement | null) => {
+      if (el)
+        Object.defineProperty(el, "checkVisibility", { configurable: true, value: () => false });
+    };
+    render(
+      <AnnouncerProvider>
+        <Sheet open onOpenChange={() => undefined}>
+          <SheetContent title="Filter">
+            <button data-box={box(400, 444)}>Erste</button>
+            <button data-box={box(480, 540)} ref={hidden}>
+              Verborgen
+            </button>
+          </SheetContent>
+        </Sheet>
+      </AnnouncerProvider>,
+    );
+    const sheet = await sheetOf();
+    await waitFor(() => expect(sheet.getAttribute("data-sheet-height")).toBe("two"));
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(heightOf(sheet)).toBe("600px");
   });
 
   it("US-QS-15 the opening height follows a content that changes while nobody has touched it", async () => {

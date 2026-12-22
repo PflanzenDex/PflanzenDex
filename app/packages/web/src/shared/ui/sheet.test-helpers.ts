@@ -27,7 +27,8 @@ function sheetPx(sheet: HTMLElement): number {
   const max = parseFloat(maxOf(sheet));
   const natural = layout.header + layout.content + layout.pinned;
   const fitted = Number.isNaN(max) ? natural : Math.min(natural, max);
-  return Math.max(fitted, parseFloat(minOf(sheet)) || 0);
+  // An inline `min-height` wins over the class that reads `--sheet-min`, as in a browser.
+  return Math.max(fitted, parseFloat(sheet.style.minHeight || minOf(sheet)) || 0);
 }
 
 /** Gives the sheet, its header and its body the sizes of `layout`; undone by `vi.restoreAllMocks()`. */

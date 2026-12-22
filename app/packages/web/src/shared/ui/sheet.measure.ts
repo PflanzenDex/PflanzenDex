@@ -51,13 +51,17 @@ function pinnedOf(sheet: HTMLElement, rem: number): number {
   return total;
 }
 
-/** The controls of `region` as spans of its scrolled content; a control without height (hidden, for a screen reader only) is none. */
+/** The controls of `region` as spans of its scrolled content; a control without height or not shown (a closed disclosure) is none. */
 function spansOf(region: HTMLElement): Span[] {
   const origin = region.getBoundingClientRect().top + region.clientTop - region.scrollTop;
-  return Array.from(region.querySelectorAll(CONTROLS), (control) => {
-    const box = control.getBoundingClientRect();
-    return { top: box.top - origin, bottom: box.bottom - origin };
-  }).filter((span) => span.bottom - span.top > 1);
+  const all = Array.from(region.querySelectorAll(CONTROLS));
+  const shown = all.filter((control) => control.checkVisibility?.() ?? true);
+  return shown
+    .map((control) => {
+      const box = control.getBoundingClientRect();
+      return { top: box.top - origin, bottom: box.bottom - origin };
+    })
+    .filter((span) => span.bottom - span.top > 1);
 }
 
 /**
@@ -105,13 +109,14 @@ function measureSheet(
 ): SheetMeasure {
   const { last, touched } = before;
   const rem = rootRem();
+  // The floor of the measure before still bounds the sheet from below. In a shorter window it would pass for the height of
+  // the content and become the floor again, so the sheet is read without it.
+  sheet.style.minHeight = "0px";
   const height = sheet.offsetHeight;
+  const overflow = overflowOf(sheet);
+  sheet.style.minHeight = "";
   const chrome = header.offsetHeight + pinnedOf(sheet, rem);
-  const kind = sheetKind(
-    { height, overflow: overflowOf(sheet), chrome, rem },
-    heights,
-    wishes.fullHeight,
-  );
+  const kind = sheetKind({ height, overflow, chrome, rem }, heights, wishes.fullHeight);
   let floor = 0;
   if (wishes.halfHeight) {
     const seen = kind === "fit" ? Math.max(last.floor, height) : last.floor;
