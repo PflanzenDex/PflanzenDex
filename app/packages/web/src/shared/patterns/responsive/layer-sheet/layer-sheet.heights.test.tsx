@@ -5,13 +5,21 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
-import { heightOf, layout, setWindowHeight, stubSheetLayout } from "@/shared/ui/sheet.test-helpers";
+import {
+  heightOf,
+  layout,
+  maxOf,
+  minOf,
+  setWindowHeight,
+  stubSheetLayout,
+} from "@/shared/ui/sheet.test-helpers";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { LayerHost, LayerOpener, LayerSheet, useUnsavedInput } from "./layer-sheet";
 
 // US-QS-15, the heights of a layer as a sheet and its scroll region as a sheet and a dialog (owner decision 4 of
-// 2026-11-21, issue 2412; owner answers 2026-11-21, issue 2415). jsdom has no layout: `stubSheetLayout` gives the sheet one.
-// The window is 800 px high: half is 400 px, full is 800 px.
+// 2026-11-21, issue 2412; owner answers 2026-11-21, issue 2415; owner decisions of 2026-12-22, issue 3074). jsdom has no
+// layout: `stubSheetLayout` gives the sheet one. The window is 800 px high: the opening height is at most 600 px, full is
+// 800 px; a layer that asks for half height keeps 400 px at least.
 
 beforeEach(() => {
   layout.header = 90;
@@ -74,17 +82,17 @@ async function open() {
   return screen.findByRole("dialog", { name: "Notiz" });
 }
 
-describe("US-QS-15 · a layer as a sheet has half height and full height", () => {
-  it("US-QS-15 a layer with a long content opens at half height, with the handle and no button for the height, and its address names it", async () => {
+describe("US-QS-15 · a layer as a sheet has an opening height up to 3/4 and full height", () => {
+  it("US-QS-15 a layer with a long content opens at 3/4 of the window, with the handle and no button for the height, and its address names it", async () => {
     render(<Example />);
     const sheet = await open();
-    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    await waitFor(() => expect(heightOf(sheet)).toBe("600px"));
     expect(search).toBe("?sheet=notiz");
     expect(within(sheet).queryByRole("button", { name: "Vollbild" })).toBeNull();
     expect(within(sheet).getByRole("separator", { name: "Höhe ändern" })).toBeTruthy();
   });
 
-  it("US-QS-15 at half height the title and the primary action stay and the content is the scroll region between them", async () => {
+  it("US-QS-15 at the opening height the title and the primary action stay and the content is the scroll region between them", async () => {
     layout.pinned = 60;
     render(<Example />);
     const sheet = await open();
@@ -100,7 +108,7 @@ describe("US-QS-15 · a layer as a sheet has half height and full height", () =>
   it("US-QS-15 · issue 1104 a layer that starts with a text field keeps the focus there, not on the handle or the primary action of the top bar before it", async () => {
     render(<Example />);
     const sheet = await open();
-    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    await waitFor(() => expect(heightOf(sheet)).toBe("600px"));
     await waitFor(() => expect(document.activeElement).toBe(within(sheet).getByLabelText("Text")));
     expect(document.activeElement).not.toBe(
       within(sheet).getByRole("separator", { name: "Höhe ändern" }),
@@ -119,10 +127,10 @@ describe("US-QS-15 · a layer as a sheet has half height and full height", () =>
     );
   });
 
-  it("US-QS-15 at 200 % text, when title and the primary action do not fit within half height, the layer opens at full height", async () => {
+  it("US-QS-15 at 200 % text, when title and the primary action do not fit within the opening height, the layer opens at full height", async () => {
     // The primary action is in the top bar, so it is part of the header.
     document.documentElement.style.fontSize = "32px";
-    layout.header = 300;
+    layout.header = 450;
     layout.pinned = 0;
     render(<Example />);
     const sheet = await open();
@@ -132,25 +140,56 @@ describe("US-QS-15 · a layer as a sheet has half height and full height", () =>
   });
 });
 
-describe("US-QS-15 · issue 2424 a layer that asks for half height opens at half height below 768 px, whatever the length of its content", () => {
+describe("US-QS-15 · issue 2424 a layer that asks for half height keeps it as its minimum below 768 px", () => {
   function Half(props: { halfHeight?: boolean }) {
+    const [filtered, setFiltered] = useState(false);
     return (
       <MemoryRouter initialEntries={["/start"]}>
         <LayerHost>
           <LayerOpener id="notiz">Notiz</LayerOpener>
           <LayerSheet id="notiz" title="Notiz" {...(props.halfHeight ? { halfHeight: true } : {})}>
-            <p>Ein kurzer Inhalt</p>
+            <p>{filtered ? "Gefiltert" : "Ein Inhalt"}</p>
+            <button
+              onClick={() => {
+                layout.content = 60;
+                setFiltered(true);
+              }}
+            >
+              Filtern
+            </button>
           </LayerSheet>
         </LayerHost>
       </MemoryRouter>
     );
   }
 
-  it("US-QS-15 · issue 2424 a short content opens at half height with two heights", async () => {
+  it("US-QS-15 · issue 2424 a short content is half a window high: one height, and no handle to focus", async () => {
     layout.content = 60;
     render(<Half halfHeight />);
     const sheet = await open();
-    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    await waitFor(() => expect(minOf(sheet)).toBe("400px"));
+    expect(sheet.getAttribute("data-sheet-height")).toBe("fit");
+    expect(heightOf(sheet)).toBe("auto");
+    expect(maxOf(sheet)).toBe("600px");
+    expect(within(sheet).queryByRole("separator")).toBeNull();
+  });
+
+  it("US-QS-15 · issue 2424 the sheet follows a longer content up to 3/4 and does not shrink again while it is open", async () => {
+    layout.content = 450;
+    render(<Half halfHeight />);
+    const sheet = await open();
+    await waitFor(() => expect(minOf(sheet)).toBe("540px"));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Filtern" }));
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(minOf(sheet)).toBe("540px");
+    expect(sheet.getAttribute("data-sheet-height")).toBe("fit");
+  });
+
+  it("US-QS-15 · issue 2424 a content longer than 3/4 gives two heights and opens at 3/4", async () => {
+    layout.content = 1200;
+    render(<Half halfHeight />);
+    const sheet = await open();
+    await waitFor(() => expect(heightOf(sheet)).toBe("600px"));
     expect(sheet.getAttribute("data-sheet-height")).toBe("two");
     expect(within(sheet).getByRole("separator", { name: "Höhe ändern" })).toBeTruthy();
   });
@@ -161,6 +200,7 @@ describe("US-QS-15 · issue 2424 a layer that asks for half height opens at half
     const sheet = await open();
     await waitFor(() => expect(sheet.getAttribute("data-sheet-height")).toBe("fit"));
     expect(heightOf(sheet)).toBe("auto");
+    expect(minOf(sheet)).toBe("");
   });
 
   it("US-QS-15 · issue 2424 from 768 px the request changes nothing: a dialog has no sheet height", async () => {
@@ -218,9 +258,9 @@ describe("US-QS-15 · issue 2424 the actions of a layer under its title stay in 
     },
   );
 
-  it("US-QS-15 · issue 2424 at 200 % text the sheet counts the top action with its header: when they fill half height it opens at full height", async () => {
+  it("US-QS-15 · issue 2424 at 200 % text the sheet counts the top action with its header: when they fill the opening height it opens at full height", async () => {
     document.documentElement.style.fontSize = "32px";
-    layout.header = 150;
+    layout.header = 350;
     layout.pinned = 70;
     render(<Top />);
     const sheet = await open();
@@ -228,7 +268,7 @@ describe("US-QS-15 · issue 2424 the actions of a layer under its title stay in 
   });
 });
 
-describe("US-QS-15 · SG-FEED-05 · issue 2734 a line of feedback in the top action does not count for what title and actions fill of half height", () => {
+describe("US-QS-15 · SG-FEED-05 · issue 2734 a line of feedback in the top action does not count for what title and actions fill of the opening height", () => {
   function Feedback(props: { line: boolean }) {
     return (
       <MemoryRouter initialEntries={["/start"]}>
@@ -251,21 +291,21 @@ describe("US-QS-15 · SG-FEED-05 · issue 2734 a line of feedback in the top act
     );
   }
 
-  // Half is 400 px, and the header (90) and the pinned part (200) with the gap of 1 rem leave 94 px of it: less than the
-  // 6 rem that the body keeps at half height, so the sheet opens at full height, unless 28 px of the pinned part are the line.
+  // The opening height is at most 600 px, and the header (90) and the pinned part (410) with the gap of 1 rem leave 84 px of
+  // it: less than the 6 rem that the body keeps, so the sheet opens at full height, unless 28 px of the pinned part are the line.
   beforeEach(() => {
-    layout.pinned = 200;
+    layout.pinned = 410;
     layout.feedback = 28;
   });
   afterEach(() => {
     layout.feedback = 0;
   });
 
-  it("US-QS-15 · issue 2734 the room of the line is left out: the layer keeps half height with two heights", async () => {
+  it("US-QS-15 · issue 2734 the room of the line is left out: the layer keeps the opening height with two heights", async () => {
     render(<Feedback line />);
     const sheet = await open();
     await waitFor(() => expect(sheet.getAttribute("data-sheet-height")).toBe("two"));
-    expect(heightOf(sheet)).toBe("400px");
+    expect(heightOf(sheet)).toBe("600px");
   });
 
   it("US-QS-15 · issue 2734 the same room without the mark of feedback counts for the actions: the layer opens at full height", async () => {
@@ -275,42 +315,42 @@ describe("US-QS-15 · SG-FEED-05 · issue 2734 a line of feedback in the top act
   });
 });
 
-describe("US-QS-15 · Escape, Schließen and Back close a layer at half height", () => {
-  it("US-QS-15 Escape closes the layer at half height and its address is gone", async () => {
+describe("US-QS-15 · Escape, Schließen and Back close a layer at its opening height", () => {
+  it("US-QS-15 Escape closes the layer at its opening height and its address is gone", async () => {
     render(<Example />);
     const sheet = await open();
-    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    await waitFor(() => expect(heightOf(sheet)).toBe("600px"));
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Notiz" })).toBeNull());
     expect(search).toBe("");
   });
 
-  it("US-QS-15 'Schließen' closes the layer at half height", async () => {
+  it("US-QS-15 'Schließen' closes the layer at its opening height", async () => {
     render(<Example />);
     const sheet = await open();
-    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    await waitFor(() => expect(heightOf(sheet)).toBe("600px"));
     await userEvent.click(within(sheet).getByRole("button", { name: "Schließen" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Notiz" })).toBeNull());
     expect(search).toBe("");
   });
 
-  it("US-QS-15 Back closes the layer at half height", async () => {
+  it("US-QS-15 Back closes the layer at its opening height", async () => {
     render(<Example />);
     const sheet = await open();
-    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    await waitFor(() => expect(heightOf(sheet)).toBe("600px"));
     // The modal hides the page behind it from the pointer, so Back is a click on the button, as the browser's step is.
     fireEvent.click(screen.getByText("Browser zurück"));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Notiz" })).toBeNull());
   });
 
-  it("US-QS-15 · US-QS-32 with typed input that is not saved Escape asks Eingabe verwerfen? at half height and keeps the height", async () => {
+  it("US-QS-15 · US-QS-32 with typed input that is not saved Escape asks Eingabe verwerfen? at the opening height and keeps the height", async () => {
     render(
       <Example>
         <Unsaved />
       </Example>,
     );
     const sheet = await open();
-    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    await waitFor(() => expect(heightOf(sheet)).toBe("600px"));
     await userEvent.keyboard("{Escape}");
     const question = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
     await userEvent.click(within(question).getByRole("button", { name: "Weiter bearbeiten" }));
@@ -318,7 +358,7 @@ describe("US-QS-15 · Escape, Schließen and Back close a layer at half height",
       expect(screen.queryByRole("dialog", { name: "Eingabe verwerfen?" })).toBeNull(),
     );
     expect(screen.getByRole("dialog", { name: "Notiz" })).toBe(sheet);
-    expect(heightOf(sheet)).toBe("400px");
+    expect(heightOf(sheet)).toBe("600px");
     expect(search).toBe("?sheet=notiz");
   });
 
@@ -329,7 +369,7 @@ describe("US-QS-15 · Escape, Schließen and Back close a layer at half height",
       </Example>,
     );
     const sheet = await open();
-    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    await waitFor(() => expect(heightOf(sheet)).toBe("600px"));
     const handle = within(sheet).getByRole("separator", { name: "Höhe ändern" });
     const down = { pointerId: 1, pointerType: "touch", button: 0, isPrimary: true };
     handle.dispatchEvent(new PointerEvent("pointerdown", { ...down, clientY: 500, bubbles: true }));
@@ -337,7 +377,7 @@ describe("US-QS-15 · Escape, Schließen and Back close a layer at half height",
     window.dispatchEvent(new PointerEvent("pointerup", { ...down, clientY: 900 }));
     await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
     await userEvent.click(screen.getByRole("button", { name: "Weiter bearbeiten" }));
-    await waitFor(() => expect(heightOf(sheet)).toBe("400px"));
+    await waitFor(() => expect(heightOf(sheet)).toBe("600px"));
     expect(sheet.style.transform).toBe("translate3d(0px, 0px, 0px)");
   });
 });

@@ -4,39 +4,70 @@ import table from "./sheet.de.json";
 const t = texts(table);
 
 /**
- * The heights of a bottom sheet (US-QS-15, owner decision 4 of 2026-11-21, issue 2412; owner answers 2026-11-21, issue 2415).
- * The maths of them is pure, so it is tested without a browser: which heights a sheet has, where a drag ends and what an
- * announcement says. The component side is `use-sheet-height.ts`.
+ * The heights of a bottom sheet (US-QS-15, owner decision 4 of 2026-11-21, issue 2412; owner answers 2026-11-21, issue 2415;
+ * owner decisions of 2026-12-22, issue 3074). The maths of them is pure, so it is tested without a browser: which heights a
+ * sheet has, where its opening height ends, where a drag ends and what an announcement says. The component side is
+ * `sheet.height.ts`.
  *
- * - `fit`: the content, with its header, fits within half the visible window: the sheet is as high as its content.
- * - `two`: the content is longer: the sheet has half height and full height; it opens at half.
- * - `full`: the content is longer and title and actions do not fit within half (200 % text, an open keyboard): full height only.
+ * - `fit`: the content, with its header, fits within 3/4 of the visible window: the sheet is as high as its content.
+ * - `two`: the content is longer: the sheet has an opening height of at most 3/4 and full height; it opens at the first.
+ * - `full`: the content is longer and title and actions do not fit within 3/4 (200 % text, an open keyboard): full height only.
  */
 export type SheetKind = "fit" | "two" | "full";
-export type Detent = "half" | "full";
-export type Heights = { half: number; full: number };
+export type Detent = "partial" | "full";
+/** `half` is the least a sheet of `halfHeight` is high, `partial` the opening height of a long sheet, at most 3/4. */
+export type Heights = { half: number; partial: number; full: number };
+/** A control of the content, from its top to its bottom edge in px of the scrolled content. */
+export type Span = { top: number; bottom: number };
 
-/** Half height is this share of the visible window height (US-QS-15). */
+/** The least height of a sheet that asks for half height, as a share of the visible window height (issue 2424). */
 const HALF_SHARE = 0.5;
+/** The most a long sheet is high when it opens, as a share of the visible window height (SG-SHEET-02, issue 3074). */
+const OPENING_SHARE = 0.75;
+/** The room below the last control in view at the opening height and at the lower edge of a sheet (SG-SHEET-02). */
+const EDGE_ROOM = 16;
 /**
  * A drag that ends lower than this share of the lowest height below it closes the sheet (starting value, assumption: the
  * 25 % that Vaul used for the drag of the whole sheet before the heights). A shorter drag brings the sheet back.
  */
 const CLOSE_SHARE = 0.25;
 /**
- * The body of a sheet shows at least this many root font sizes at half height (4 rem of content between the 2 rem of its
- * padding), else title and actions fill the half and the sheet opens at full height (starting value, assumption).
+ * The body of a sheet shows at least this many root font sizes at its opening height (4 rem of content between the 2 rem of
+ * its padding), else title and actions fill it and the sheet opens at full height (starting value, assumption).
  */
 const MIN_BODY_REM = 6;
 /** A content that is this many pixels longer than the sheet still counts as fitting: layout rounds to whole pixels. */
 const TOLERANCE = 1;
 
-/** The half and the full height in px for a window `visible` px high, of which the top `top` px lie under the status bar. */
+/** The heights in px for a window `visible` px high, of which the top `top` px lie under the status bar. */
 export function sheetHeights(visible: number, top: number): Heights {
-  return { half: Math.round(visible * HALF_SHARE), full: Math.max(visible - top, 0) };
+  const full = Math.max(visible - top, 0);
+  return {
+    half: Math.min(Math.round(visible * HALF_SHARE), full),
+    partial: Math.min(Math.round(visible * OPENING_SHARE), full),
+    full,
+  };
 }
 
-/** What the sheet shows of itself, in px, at one moment (`use-sheet-measure.ts` reads it from the page). */
+/**
+ * The lower edge of the opening height, in px of the content, moved up from `edge` to the first place where no control lies
+ * across it: each one is whole in view with 16 px below it, or out of view (SG-SHEET-02, issue 3074). Rows that touch each
+ * other leave no such place, then the edge falls between two of them. Never above `lowest`: without a place down to there, the
+ * edge stays.
+ */
+export function trimmedEdge(spans: readonly Span[], edge: number, lowest: number): number {
+  for (const room of [EDGE_ROOM, 0]) {
+    let at = edge;
+    while (at >= lowest) {
+      const cut = spans.filter((span) => span.top < at && at < span.bottom + room);
+      if (cut.length === 0) return at;
+      at = Math.min(...cut.map((span) => span.top));
+    }
+  }
+  return edge;
+}
+
+/** What the sheet shows of itself, in px, at one moment (`sheet.measure.ts` reads it from the page). */
 export type Measure = {
   /** The height of the sheet now. */
   height: number;
@@ -50,21 +81,20 @@ export type Measure = {
 
 /**
  * Which heights the sheet has. The content is as long as the sheet and what scrolls inside it; without overflow it is at
- * most as long as the sheet, so a sheet at half height with no overflow is a fitting sheet, and a sheet at full height
- * stays a sheet with two heights: its content cannot be told from the empty room below it. A sheet that asks for half
- * height at least (`atLeastHalf`, owner decision 2026-11-22, issue 2424: a list of unknown length such as the news) has two heights also while
- * its content is short, so it does not grow from a small sheet to half height while its list loads; at 200 % text, when title
- * and actions fill half, it opens at full height as any other.
+ * most as long as the sheet, so a sheet at its opening height with no overflow is a fitting sheet, and a sheet at full height
+ * stays a sheet with two heights: its content cannot be told from the empty room below it. A sheet that opens at full height
+ * (`keepTwo`, the forms) has two heights also while its content is short; at 200 % text, when title and actions fill the
+ * opening height, it has one, full height, as any other.
  */
-export function sheetKind(m: Measure, heights: Heights, atLeastHalf = false): SheetKind {
+export function sheetKind(m: Measure, heights: Heights, keepTwo = false): SheetKind {
   const natural = m.overflow > TOLERANCE ? m.height + m.overflow : m.height;
-  if (natural <= heights.half + TOLERANCE && !atLeastHalf) return "fit";
-  return m.chrome + MIN_BODY_REM * m.rem > heights.half ? "full" : "two";
+  if (natural <= heights.partial + TOLERANCE && !keepTwo) return "fit";
+  return m.chrome + MIN_BODY_REM * m.rem > heights.partial ? "full" : "two";
 }
 
-/** The nearer of half and full height; the middle between them goes to full height. */
+/** The nearer of the opening height and full height; the middle between them goes to full height. */
 export function nearestDetent(height: number, heights: Heights): Detent {
-  return height - heights.half < heights.full - height ? "half" : "full";
+  return height - heights.partial < heights.full - height ? "partial" : "full";
 }
 
 /** The heights a drag moves between: the lowest one the sheet keeps, and the highest one it grows to. */
@@ -98,5 +128,6 @@ export function releaseOf(
 
 /** The text a screen reader hears after a change of height: the sheet's title and the new height ("Details, Vollbild"). */
 export function announcement(title: string, detent: Detent): string {
-  return t("sheet.announce", { title, height: t(detent === "full" ? "sheet.full" : "sheet.half") });
+  const height = t(detent === "full" ? "sheet.full" : "sheet.partial");
+  return t("sheet.announce", { title, height });
 }

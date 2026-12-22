@@ -281,6 +281,30 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
     expect(screen.getByText("Noch kein Geräte-Wunsch verworfen.")).toBeTruthy();
   });
 
+  it("US-QS-15 · US-EQU-08 · SG-CTRL-01 (issue 3074) where the counts do not fit the row the segments drop them and keep the names", async () => {
+    // Columns of 90 px: "Verworfen (0)" needs 104 px at 8 px a character, "Verworfen" 72 px.
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => 270);
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: Element,
+    ) {
+      const text = this.querySelector("[data-label]")?.getAttribute("data-label") ?? "";
+      return { width: text.length * 8, height: 0, top: 0, left: 0, right: 0, bottom: 0 } as DOMRect;
+    });
+    fakeServer({ open: [wish()], bought: [], discarded: [] });
+    view();
+    const segment = await screen.findByRole("group", { name: "Geräte-Wünsche nach Stand" });
+    expect(segment.hasAttribute("data-stacked")).toBe(false);
+    for (const [shown, name] of [
+      ["Offen", "Offen (1)"],
+      ["Gekauft", "Gekauft (0)"],
+      ["Verworfen", "Verworfen (0)"],
+    ] as const) {
+      const button = within(segment).getByRole("button", { name });
+      expect(button.querySelector("[aria-hidden]")?.textContent).toBe(shown);
+    }
+    vi.restoreAllMocks();
+  });
+
   it("US-EQU-08 · issue 1154 the layer does not repeat its title as a visible heading", async () => {
     fakeServer({ open: [wish()], bought: [], discarded: [] });
     view();

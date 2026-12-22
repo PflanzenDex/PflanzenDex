@@ -96,6 +96,16 @@ export function engineOf(raw: string | undefined): Engine {
 }
 
 /**
+ * The time limit of a whole run (issue 2918): a WebKit run in CI ends by itself, before the 25-minute job limit (the check step
+ * starts 75 s into the job and its tests about 35 s later, so 18 minutes are safe). Every other run has none (0), so a local full
+ * matrix is not cut.
+ */
+export const WEBKIT_CI_RUN_MS = 18 * 60_000;
+export function runLimitOf(engine: Engine, inCi: boolean): number {
+  return inCi && engine === "webkit" ? WEBKIT_CI_RUN_MS : 0;
+}
+
+/**
  * The devices of the run (issue 2911): the engine's default when blank; a group (issue 3009) stands for its ids, before the check;
  * a device the engine does not run is refused by name.
  */
