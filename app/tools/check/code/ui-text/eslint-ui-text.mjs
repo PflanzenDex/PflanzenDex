@@ -1,7 +1,6 @@
 // UI texts live in message tables (FR-QG-26, ADR 0004): JSX text, user-facing props and announcer
 // messages in app/packages/web/src may not be string literals. A text with no letter (punctuation, numbers,
-// symbols such as "·" or "–") is not a UI text. Known literals are counted per file in ui-text-baseline.json;
-// a file listed there is allowed up to its count (`max`), check-ui-text.mjs keeps that list exact.
+// symbols such as "·" or "–") is not a UI text. The rule takes no option: no file has an allowance (issue 2944).
 
 const LETTER = /\p{L}/u;
 
@@ -71,22 +70,13 @@ const noLiteralText = {
     docs: {
       description: "UI texts come from a message table (*.de.json), not from string literals",
     },
-    schema: [
-      {
-        type: "object",
-        properties: { max: { type: "integer", minimum: 0 } },
-        additionalProperties: false,
-      },
-    ],
+    schema: [],
     messages: {
       literal:
         "UI text as a literal: move it into the feature's *.de.json and read it through texts() (FR-QG-26).",
-      overBaseline:
-        "UI text as a literal: this file has {{count}} literal UI texts, ui-text-baseline.json allows {{max}} (FR-QG-26).",
     },
   },
   create(context) {
-    const max = context.options[0]?.max;
     const found = [];
     const add = (nodes) => found.push(...nodes);
     return {
@@ -107,10 +97,7 @@ const noLiteralText = {
         add(first?.type === "ObjectExpression" ? messageLiterals(first) : literalNodes(first));
       },
       "Program:exit"() {
-        if (max !== undefined && found.length <= max) return;
-        const messageId = max === undefined ? "literal" : "overBaseline";
-        for (const node of found)
-          context.report({ node, messageId, data: { count: found.length, max } });
+        for (const node of found) context.report({ node, messageId: "literal" });
       },
     };
   },

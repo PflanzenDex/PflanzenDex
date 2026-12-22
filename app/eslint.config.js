@@ -60,9 +60,8 @@ const baselineOverrides = [...new Set(baseline.map((e) => e.file))].map((file) =
   return { files: [file], rules };
 });
 
-// UI texts come from message tables (FR-QG-26, QG-C8). Known literals are counted per file in ui-text-baseline.json;
-// a listed file may keep up to its count. tools/check/code/ui-text/check-ui-text.mjs runs with UI_TEXT_BASELINE=off and
-// keeps the list exact. Tests, stories and the story harness hold sample data, not UI texts.
+// UI texts come from message tables (FR-QG-26, QG-C8); no file has an allowance (issue 2944). Tests, stories and the
+// story harness hold sample data, not UI texts.
 const uiTextFiles = ["packages/web/src/**/*.ts", "packages/web/src/**/*.tsx"];
 const uiTextIgnores = [
   "**/*.test.ts",
@@ -73,19 +72,6 @@ const uiTextIgnores = [
   "packages/web/src/app/stories/screens/**",
   "packages/web/src/shared/testing/test-setup/**",
 ];
-const uiTextBaseline =
-  process.env.UI_TEXT_BASELINE === "off"
-    ? []
-    : JSON.parse(
-        fs.readFileSync(
-          new URL("./config/gates/baselines/ui-text-baseline.json", import.meta.url),
-          "utf8",
-        ),
-      ).entries;
-const uiTextOverrides = uiTextBaseline.map((e) => ({
-  files: [e.file],
-  rules: { "ui-text/no-literal-text": ["error", { max: e.count }] },
-}));
 
 // Files with `COMPLEXITY_IGNORE: <reason>` in the first 5 lines are exempt from the function metric rules (US-QG-08).
 const complexityIgnored = walkCode("packages")
@@ -147,7 +133,6 @@ export default defineConfig([
     plugins: { "ui-text": uiText },
     rules: { "ui-text/no-literal-text": "error" },
   },
-  ...uiTextOverrides,
   ...constantsConfigs,
   ...(maxLinesIgnored.length ? [{ files: maxLinesIgnored, rules: { "max-lines": "off" } }] : []),
   ...(complexityIgnored.length

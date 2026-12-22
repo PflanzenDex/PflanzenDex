@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { RuleTester } from "eslint";
 import tseslint from "typescript-eslint";
 import plugin, { isUserFacingProp } from "./eslint-ui-text.mjs";
-import { checkUiText, toBaseline } from "./check-ui-text.mjs";
+import { checkUiText } from "./check-ui-text.mjs";
 
 const tester = new RuleTester({
   languageOptions: { parser: tseslint.parser, parserOptions: { ecmaFeatures: { jsx: true } } },
@@ -40,16 +40,11 @@ describe("FR-QG-26 rule ui-text/no-literal-text", () => {
     });
   });
 
-  it("FR-QG-26 a baselined file passes up to its count and reports every literal above it", () => {
+  it("FR-QG-26 the rule takes no option, so no file can get an allowance", () => {
+    assert.deepEqual(rule.meta.schema, []);
     tester.run("no-literal-text", rule, {
-      valid: [{ code: "const a = <p>Eins</p>;", options: [{ max: 1 }] }],
-      invalid: [
-        {
-          code: "const a = <><p>Eins</p><p>Zwei</p></>;",
-          options: [{ max: 1 }],
-          errors: [{ messageId: "overBaseline" }, { messageId: "overBaseline" }],
-        },
-      ],
+      valid: [],
+      invalid: [{ code: "const a = <><p>Eins</p><p>Zwei</p></>;", errors: [literal, literal] }],
     });
   });
 
@@ -61,49 +56,20 @@ describe("FR-QG-26 rule ui-text/no-literal-text", () => {
   });
 });
 
-const baseline = (entries) => ({ maxTotal: entries.reduce((s, e) => s + e.count, 0), entries });
-
-describe("FR-QG-26 checkUiText ratchet (QG-C8)", () => {
-  it("FR-QG-26 passes when the counts match the baseline exactly", () => {
-    const b = baseline([{ file: "a.tsx", count: 2 }]);
-    assert.deepEqual(checkUiText(new Map([["a.tsx", 2]]), b), []);
+describe("FR-QG-26 checkUiText is strict (QG-C8)", () => {
+  it("FR-QG-26 passes when no file has a literal UI text", () => {
+    assert.deepEqual(checkUiText(new Map()), []);
+    assert.deepEqual(checkUiText(new Map([["a.tsx", 0]])), []);
   });
-  it("FR-QG-26 UT-1: a new literal, in a listed or an unlisted file", () => {
-    const b = baseline([{ file: "a.tsx", count: 2 }]);
-    assert.match(checkUiText(new Map([["a.tsx", 3]]), b)[0], /^UT-1 a\.tsx: 3 .* allows 2/);
-    const e = checkUiText(
+  it("FR-QG-26 UT-1: names every file with a literal and its count", () => {
+    const errors = checkUiText(
       new Map([
         ["a.tsx", 2],
         ["b.tsx", 1],
       ]),
-      b,
     );
-    assert.match(e[0], /^UT-1 b\.tsx: 1 .* allows 0/);
-  });
-  it("FR-QG-26 UT-2: a moved text lowers or removes the entry", () => {
-    const b = baseline([{ file: "a.tsx", count: 2 }]);
-    assert.match(checkUiText(new Map([["a.tsx", 1]]), b)[0], /^UT-2 a\.tsx: 1 .* lower the entry/);
-    assert.match(checkUiText(new Map(), b)[0], /^UT-2 a\.tsx: .*remove the entry/);
-  });
-  it("FR-QG-26 UT-3: the baseline never grows beyond maxTotal", () => {
-    const b = { maxTotal: 1, entries: [{ file: "a.tsx", count: 2 }] };
-    assert.match(checkUiText(new Map([["a.tsx", 2]]), b)[0], /^UT-3 .* 2 .* maxTotal is 1/);
-  });
-  it("FR-QG-26 toBaseline sorts the files and sums maxTotal", () => {
-    assert.deepEqual(
-      toBaseline(
-        new Map([
-          ["b.tsx", 1],
-          ["a.tsx", 2],
-        ]),
-      ),
-      {
-        maxTotal: 3,
-        entries: [
-          { file: "a.tsx", count: 2 },
-          { file: "b.tsx", count: 1 },
-        ],
-      },
-    );
+    assert.equal(errors.length, 2);
+    assert.match(errors[0], /^UT-1 a\.tsx: 2 .* none are allowed/);
+    assert.match(errors[1], /^UT-1 b\.tsx: 1 .* none are allowed/);
   });
 });
