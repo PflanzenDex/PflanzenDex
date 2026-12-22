@@ -18,9 +18,9 @@ describe("US-EQU-09 cost view", () => {
     ]);
     expect(view.total).toMatchObject({ count: 5, priced: 3, sumEur: 162.4 });
     expect(view.byType).toEqual([
-      { type: "Lamp", count: 3, priced: 2, sumEur: 149.9 },
-      { type: "Timer", count: 1, priced: 1, sumEur: 12.5 },
-      { type: "Pot", count: 1, priced: 0, sumEur: null },
+      { type: "Lamp", count: 3, priced: 2, missing: 1, sumEur: 149.9 },
+      { type: "Timer", count: 1, priced: 1, missing: 0, sumEur: 12.5 },
+      { type: "Pot", count: 1, priced: 0, missing: 1, sumEur: null },
     ]);
   });
 
@@ -31,16 +31,11 @@ describe("US-EQU-09 cost view", () => {
     ];
     const view = equipmentCosts(items);
     expect(view.coverage).toBe("Summe über 7 von 11 Geräten");
-    expect(view.nextAction).toBe("Bei 4 Geräten ist der Preis unbekannt.");
-  });
-
-  it("US-QS-32 the missing-price line says 'Gerät' like the coverage line and agrees in number", () => {
-    expect(equipmentCosts([item("Lamp", 10), item("Pump", null)]).nextAction).toBe(
-      "Bei 1 Gerät ist der Preis unbekannt.",
-    );
-    expect(
-      equipmentCosts([item("Lamp", 10), item("Pump", null), item("Pot", null)]).nextAction,
-    ).toBe("Bei 2 Geräten ist der Preis unbekannt.");
+    expect(view.total.missing).toBe(4);
+    expect(view.byType.map((l) => [l.type, l.missing])).toEqual([
+      ["Lamp", 0],
+      ["Pump", 4],
+    ]);
   });
 
   it("US-EQU-09 no price known means unknown, never 0 (P-08)", () => {
@@ -55,11 +50,10 @@ describe("US-EQU-09 cost view", () => {
   });
 
   it("US-EQU-09 all priced: no gap to fix; nothing recorded: says so", () => {
-    expect(equipmentCosts([item("Lamp", 5)]).nextAction).toBeNull();
+    expect(equipmentCosts([item("Lamp", 5)]).total.missing).toBe(0);
     const empty = equipmentCosts([]);
     expect(empty.coverage).toBe("Noch kein Gerät erfasst.");
-    expect(empty.total).toMatchObject({ count: 0, sumEur: null });
-    expect(empty.nextAction).toBeNull();
+    expect(empty.total).toMatchObject({ count: 0, missing: 0, sumEur: null });
   });
 
   it("US-EQU-09 adds cents without drift and gives no estimate of electricity or replacement costs", () => {

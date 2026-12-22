@@ -27,7 +27,7 @@ const count = (n: number, kind: "device" | "lamp" | "sensor") =>
  * `value` of the row: one element that sits at the trailing edge on the line of the name when the row is wide enough and under
  * the name when it is narrow (200 % text), so no copy of it is hidden and the accessible name holds it once.
  */
-function Part(props: { id: string; name: string; info: string }) {
+function Part(props: { id: string; name: string; info: string; note?: string | undefined }) {
   const { openLayer, open } = useLayer(props.id);
   return (
     <GroupedRow
@@ -37,6 +37,7 @@ function Part(props: { id: string; name: string; info: string }) {
       expanded={open}
       title={props.name}
       value={props.info}
+      meta={props.note}
     />
   );
 }
@@ -53,10 +54,10 @@ function needsInfo(data: EquipmentData): string {
 /**
  * The parts of the equipment as one grouped list with their counts (US-QS-22, US-QS-32): what I own, the costs, what is
  * missing, the lamps with their zones and light, the sensors and the equipment wishes. Each row opens its layer. The costs
- * read "unbekannt" where no price is known, never 0 (P-08).
+ * read "unbekannt" where no price is known, never 0 (P-08), and a sum says how many records it does not hold (US-EQU-09).
  */
 export function EquipmentTiles({ data }: { data: EquipmentData }) {
-  const sum = equipmentCosts(data.items).total.sumEur;
+  const { sumEur: sum, missing } = equipmentCosts(data.items).total;
   const lamps = data.light.lamps.length + data.zones.unassigned.length;
   return (
     <GroupedList>
@@ -65,6 +66,7 @@ export function EquipmentTiles({ data }: { data: EquipmentData }) {
         id={COSTS_LAYER}
         name={ui("tiles.costs")}
         info={sum === null ? ui("tiles.unknown") : `${sum.toFixed(2).replace(".", ",")} €`}
+        note={sum !== null && missing > 0 ? ui("tiles.unpriced", { count: missing }) : undefined}
       />
       <Part id={NEEDS_LAYER} name={ui("tiles.needs")} info={needsInfo(data)} />
       <Part id={LAMPS_LAYER} name={ui("tiles.lamps")} info={count(lamps, "lamp")} />
