@@ -1,5 +1,6 @@
 // Public interface of the `account` module (ADR 0003): sign-in, session, account view.
 import { lazyPage } from "@/shared/platform/routing/lazy-page/lazy-page";
+import { accountAddress } from "@/shared/patterns/navigation/navigation/paths";
 /**
  * The `?sheet=` ids of the settings layers, one per group (US-QS-17, US-QS-15). Defined here, a light public constant,
  * so the Konto area reads them without loading the settings page (the page is a lazy part). The form of the profile is no
@@ -13,6 +14,11 @@ export const SETTINGS_LAYER = {
   wishlist: "wishlist",
   light: "light",
 } as const;
+/**
+ * "Einstellungen" with the layer open that holds the switch "Alles privat": a link to that switch goes here, not to the page
+ * (F-0373, issue 2960).
+ */
+export const PRIVACY_SWITCH_ADDRESS = `${accountAddress("settings")}?sheet=${SETTINGS_LAYER.privacy}`;
 /** The `?sheet=` id of the form that "Bearbeiten" opens on the page "Profil" (US-ACC-02, issue 2014). */
 export const PROFILE_LAYER = "profile";
 export const SettingsPage = lazyPage(() =>

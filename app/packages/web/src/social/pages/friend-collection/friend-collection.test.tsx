@@ -657,19 +657,19 @@ describe("US-QS-32 · SG-SHEET-05 ending a friendship is in the menu of the frie
   };
   const GENERIC = "Ihr seht danach nichts mehr voneinander; offene Tauschanfragen enden.";
 
-  it("US-SOZ-03 US-QS-32 F-0261 F-0363 one open swap with the friend: the alert names it", async () => {
+  it("US-SOZ-03 US-QS-32 F-0261 F-0363 one open swap with the friend: the alert names it, with its count and the friend's name (issue 2960)", async () => {
     endServer(200, { swaps: [swapWith("Echte Aloe")] });
     showAt();
     const alert = await openAlert();
     await waitFor(() =>
       expect(alert.textContent).toContain(
-        "Ihr seht danach nichts mehr voneinander. Die offene Tauschanfrage für „Echte Aloe“ endet.",
+        "Ihr seht danach nichts mehr voneinander. 1\u00a0offener Tausch mit Anna wird abgebrochen: „Echte Aloe“.",
       ),
     );
     expect(alert.textContent).not.toContain(GENERIC);
   });
 
-  it("US-SOZ-03 US-QS-32 F-0261 several open swaps: the alert counts them and names each, the number stays with its word", async () => {
+  it("US-SOZ-03 US-QS-32 F-0261 several open swaps: the alert counts them, names the friend and each swap, the number stays with its word (issue 2960)", async () => {
     endServer(200, {
       swaps: [
         swapWith("Echte Aloe"),
@@ -681,7 +681,7 @@ describe("US-QS-32 · SG-SHEET-05 ending a friendship is in the menu of the frie
     const alert = await openAlert();
     await waitFor(() =>
       expect(alert.textContent).toContain(
-        "3\u00a0offene Tauschanfragen enden: „Echte Aloe“, „Haworthia fasciata“, „Art unbekannt“.",
+        "3\u00a0offene Tausche mit Anna werden abgebrochen: „Echte Aloe“, „Haworthia fasciata“, „Art unbekannt“.",
       ),
     );
   });
@@ -692,7 +692,7 @@ describe("US-QS-32 · SG-SHEET-05 ending a friendship is in the menu of the frie
     const alert = await openAlert();
     await waitFor(() =>
       expect(alert.textContent).toContain(
-        "5\u00a0offene Tauschanfragen enden: „A“, „B“, „C“ und 2 weitere.",
+        "5\u00a0offene Tausche mit Anna werden abgebrochen: „A“, „B“, „C“ und 2 weitere.",
       ),
     );
   });
