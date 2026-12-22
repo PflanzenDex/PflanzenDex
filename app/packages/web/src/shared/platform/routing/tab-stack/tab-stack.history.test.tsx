@@ -8,6 +8,10 @@ import { ReselectLink } from "@/shared/patterns/navigation/navigation/reselect-l
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { TransitionRouter } from "@/shared/platform/routing/route-transition/transition-router/transition-router";
 
+// The transition logic loads lazily (DS-08). Loaded before the tests, no load is still running when a test ends and reaches
+// the teardown of the file (issue 3099).
+await import("@/shared/platform/routing/route-transition/view-transitions");
+
 // The real history of the browser (jsdom) and the real router: a Back is `history.back()`, and a start of the app is the
 // first entry of the page load, `idx` 0. Nothing is mocked that the stack depends on.
 

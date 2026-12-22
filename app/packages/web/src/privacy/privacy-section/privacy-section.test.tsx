@@ -142,6 +142,34 @@ describe("US-QS-32 · Q-151 one page Daten und Datenschutz", () => {
   });
 });
 
+describe("US-QS-15 · SG-SHAPE-07 the distances of the page", () => {
+  const column = (child: Element) => child.parentElement as HTMLElement;
+  const has = (element: Element, cls: string) => element.className.split(/\s+/).includes(cls);
+
+  it("US-QS-15 · the sections stand 24 px apart at the reading width, the download layer 12 px apart", async () => {
+    fakeServer();
+    show();
+    const facts = (await screen.findByText("Nutzungsanalyse: keine")).closest("section");
+    const page = column(facts as HTMLElement);
+    for (const cls of ["flex", "min-w-0", "max-w-xl", "flex-col", "gap-6"])
+      expect(has(page, cls)).toBe(true);
+    await userEvent.click(await exportRow());
+    const line = await screen.findByText(/^Ein ZIP-Archiv mit allen deinen Daten, deine Fotos/);
+    const layer = column(line.closest("div") as HTMLElement);
+    expect(has(layer, "gap-3")).toBe(true);
+  });
+
+  it("US-QS-15 · the explanation of the deletion keeps its lines 8 px apart in the small type", async () => {
+    fakeServer();
+    show();
+    await userEvent.click(await deleteRow());
+    const goes = await screen.findByText("Das wird gelöscht:");
+    const list = column(goes);
+    expect(has(list, "gap-2")).toBe(true);
+    expect(goes.closest(".text-sm")).not.toBeNull();
+  });
+});
+
 describe("US-QS-32 · Q-153 · P-08 a failed read of the deletion state", () => {
   it("US-QS-32 · #2800 the row shows no value and no retry under it; the page says it and reads the state again on 'Erneut versuchen'", async () => {
     fakeServer();
