@@ -13,7 +13,7 @@ import { expectQuickActionsAtTop, placesOf, settledPlaces } from "./quick-action
 
 // US-QS-07 (issue 144): the four everyday flows on a phone of 360 x 640 px (starting value, assumption): measure with a photo,
 // water, tick off a treatment and open "Heute". Every view fits the width; the quick actions of a plant stand at the top of its
-// layer (SG-SHEET-08), the other main actions lie in the lower half of the window.
+// page (SG-SHEET-08), the other main actions lie in the lower half of the window.
 
 const PHONE = { width: 360, height: 640 } as const;
 
@@ -134,10 +134,6 @@ async function waterPlant(page: Page): Promise<void> {
   await water.click();
   await expect(page.locator("p").filter({ hasText: "Zuletzt gegossen: heute" })).toBeVisible();
   expect(await placesOf(page), "the line 'Zuletzt gegossen' scrolled or moved").toEqual(places);
-  // Escape closes a layer only while the focus is inside it: the focus goes to the layer's tab first.
-  await page.getByRole("tab", { name: "Überblick" }).focus();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("tab", { name: "Überblick" })).toBeHidden();
 }
 
 /** 3. Tick off an open treatment: plan one on the page "Behandlungen" of "Heute" (US-BEH-01; the plant box is visually hidden, the row is the target, so it is checked with force, F-0109), then tick it off. */
