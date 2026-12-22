@@ -1,7 +1,10 @@
 import { texts } from "@/shared/lib/text-rules/texts";
 import { check, hasLayout, must, waitUntil } from "@/shared/testing/story-frame/story-play";
 import { boxOf, settle, type Box } from "@/shared/testing/story-frame/table-measure";
-import { judgeRowUnderCard } from "@/shared/patterns/elements/swipe-card/decision-row/decision-row.measure";
+import {
+  judgeCardAboveRow,
+  judgeRowUnderCard,
+} from "@/shared/patterns/elements/swipe-card/decision-row/decision-row.measure";
 import table from "../../../../swap.de.json";
 import { OWNER } from "./deck-fit.frame";
 
@@ -129,6 +132,19 @@ export async function judgeDeckFit(canvas: HTMLElement, size: TextSize): Promise
     `the deck is no scroll region: the page scrolls as one view (text ${size})`,
   );
   if (size === "normal") judgeRowUnderCard(card, row, "(text normal)");
+}
+
+/**
+ * A short phone window (US-QS-15, issue 3072): the picture of the card is lower, so the names, the friend, the reason and the
+ * facts stand above the pinned decision row at the top of the page.
+ */
+export async function judgeShortWindow(canvas: HTMLElement): Promise<void> {
+  const first = must(canvas.querySelector(CARD), "the card of the deck");
+  if (!hasLayout(first)) return;
+  await waitForTextSize(canvas, "normal");
+  await settle();
+  const { card, row } = partsOf(canvas);
+  judgeCardAboveRow(card, row);
 }
 
 /**

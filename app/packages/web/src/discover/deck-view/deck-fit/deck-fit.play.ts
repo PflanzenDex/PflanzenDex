@@ -3,6 +3,7 @@ import { check, hasLayout, must, waitUntil } from "@/shared/testing/story-frame/
 import { boxOf, settle, type Box } from "@/shared/testing/story-frame/table-measure";
 import table from "../../discover.de.json";
 import {
+  judgeCardAboveRow,
   judgeLineOverCard,
   judgeRoomToButtons,
   judgeRowUnderCard,
@@ -42,6 +43,21 @@ async function waitForTextSize(canvas: HTMLElement, size: TextSize): Promise<voi
   await waitUntil(
     () => parseFloat(getComputedStyle(card).fontSize) >= LARGE_FONT_PX === (size === "large"),
     `the deck follows the ${size} text size`,
+  );
+}
+
+/**
+ * A short phone window (US-QS-15, issue 3072): the picture of the card is lower, so its names and facts stand above the pinned
+ * decision row at the top of the page.
+ */
+export async function judgeShortWindow(canvas: HTMLElement): Promise<void> {
+  const card = frontCard(canvas);
+  if (!hasLayout(card)) return;
+  await waitForTextSize(canvas, "normal");
+  await settle();
+  judgeCardAboveRow(
+    card,
+    must(canvas.querySelector("[data-decision-row]"), "the row of decision buttons"),
   );
 }
 

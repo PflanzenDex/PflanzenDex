@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { withRouter } from "@/shared/testing/story-frame/story-frame";
 import { atLargeText, FramedDeck } from "./deck-fit.frame";
-import { judgeDeckFit, judgeNoSidewaysOverflow } from "./deck-fit.play";
+import { judgeDeckFit, judgeNoSidewaysOverflow, judgeShortWindow } from "./deck-fit.play";
 import { judgeResultOverCard } from "./result-over-card.play";
 import { judgeUndoError } from "./undo-error.play";
 
@@ -40,6 +40,13 @@ export const LongNameStaysInCardAtLargeText: Story = {
   play: async ({ canvasElement }) => judgeNoSidewaysOverflow(canvasElement),
 };
 
+// A short phone window, 360 x 640 px (US-QS-15, issue 3072): the picture is lower, so both names, one of them on two lines, the
+// friend, the reason and two facts stand above the pinned decision row without a scroll.
+export const ShortWindowLongestCard: Story = {
+  render: () => <FramedDeck longest />,
+  play: async ({ canvasElement }) => judgeShortWindow(canvasElement),
+};
+
 // The last card of a round (issue 3072): the same row, 24 px under the card.
 export const LastCardRowUnderCard: Story = {
   render: () => <FramedDeck single />,
@@ -52,8 +59,8 @@ export const ResultLineOverCard: Story = {
   play: async ({ canvasElement }) => judgeResultOverCard(canvasElement, "yes"),
 };
 
-// After "Ablehnen" "Rückgängig" lies over the top of the next card the same way. The notice "Abgelehnt: …" above the card
-// pushes card and row down by its own height; the line itself takes no room.
+// After "Ablehnen" the notice "Abgelehnt: …" and its "Rückgängig" lie over the top of the next card the same way; nothing moves
+// and nothing appears above the card (issue 3072).
 export const UndoOverCard: Story = {
   render: () => <FramedDeck answers />,
   play: async ({ canvasElement }) => judgeResultOverCard(canvasElement, "no"),

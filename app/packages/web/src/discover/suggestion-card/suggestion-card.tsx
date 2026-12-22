@@ -15,7 +15,8 @@ const t = texts(table);
 /**
  * The picture with its credit directly under it (US-QS-32, SG-PHOTO-03): the image is a link to its source, not a copy
  * (P-05); without a picture the drawn placeholder of the family stands in (SG-PHOTO-02), never an emoji, and nothing is
- * credited. The credit of the text is on the page of "Mehr".
+ * credited. The credit of the text is on the page of "Mehr". On a short phone window the box is lower (US-QS-15, issue 3072):
+ * at 360 x 640 both names, one of them on two lines, and two rows of facts stand above the decision row.
  */
 function Picture({ s }: { s: Suggestion }) {
   const shown = s.imageUrl !== null;
@@ -23,6 +24,7 @@ function Picture({ s }: { s: Suggestion }) {
     <CardPicture
       src={s.imageUrl}
       alt={t("card.imageAlt", { species: s.species })}
+      shortReserve="34rem"
       overlay={
         s.exploration ? (
           <Badge className="max-w-full whitespace-normal">{t("card.exploration")}</Badge>

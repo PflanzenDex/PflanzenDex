@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Box } from "@/shared/testing/story-frame/table-measure";
-import { judgeResultLine } from "./deck-fit.play";
+import { judgeResultLine, judgeShortWindow } from "./deck-fit.play";
 
 // US-ENT-04, US-QS-15 (F-0231): the measures of the result line play, run against the boxes this test sets. jsdom has no layout, so
 // the story test returns before the first measure (deck-fit.stories.test.tsx). Here `getBoundingClientRect` and
@@ -406,5 +406,30 @@ describe("US-ENT-04 · US-QS-15 · the result line of the Entdecken deck: the pl
     await expect(judgeResultLine(canvas, "normal")).rejects.toThrow(
       "play: the button Wünschen is missing",
     );
+  });
+});
+
+describe("US-QS-15 · US-ENT-01 · a short phone window: the play of the Entdecken card (issue 3072)", () => {
+  it("US-QS-15 without layout (jsdom) the play returns before its first measure", async () => {
+    laidOut = false;
+    const { canvas } = deck();
+    await expect(judgeShortWindow(canvas)).resolves.toBeUndefined();
+  });
+
+  it("US-QS-15 the name above the decision row and a 4:3 picture pass; a name under the row fails", async () => {
+    const { canvas, card } = deck();
+    vi.stubGlobal("innerHeight", 640);
+    const figure = document.createElement("figure");
+    const picture = document.createElement("div");
+    const name = document.createElement("h2");
+    name.textContent = "Echte Aloe";
+    figure.setAttribute("data-card-picture", "");
+    figure.append(picture);
+    card.append(figure, name);
+    boxes.set(picture, at(100, 196, 116, 244));
+    boxes.set(name, at(210, 240));
+    await expect(judgeShortWindow(canvas)).resolves.toBeUndefined();
+    boxes.set(name, at(400, 440));
+    await expect(judgeShortWindow(canvas)).rejects.toThrow('"Echte Aloe" ends at 440 px');
   });
 });

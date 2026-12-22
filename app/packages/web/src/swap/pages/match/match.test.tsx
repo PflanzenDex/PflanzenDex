@@ -945,18 +945,33 @@ describe("US-TAU-02 · US-TAU-03 · US-TAU-05 the result line of a Yes: 'Angefra
     expect(line.className).toContain("bg-card");
   });
 
-  it("US-TAU-02 SG-FEED-05 'Rückgängig' after Ablehnen lies over the next card too and takes no room of the deck", async () => {
-    server([card(1), card(2)]);
-    open();
-    await current();
-    await press(/^Ablehnen:/);
-    await screen.findByRole("heading", { name: "Echte Aloe 2" });
-    const undo = screen.getByRole("button", { name: "Rückgängig" });
-    expect(isOverCard(undo.parentElement)).toBe(true);
-    expect(undo.closest("[data-decision-row]")).toBeNull();
-    expect(undo.className).toContain("min-h-[44px]");
-    expect(undo.parentElement?.className).toContain("bg-card");
-  });
+  it.each([
+    [/^Ablehnen:/, "Abgelehnt: Echte Aloe 1. Der Freund erfährt davon nichts."],
+    [/^Später:/, "Später: Echte Aloe 1. Du findest die Karte unter „Später ansehen“."],
+  ])(
+    "US-TAU-02 SG-FEED-05 after %s the message and its Rückgängig lie together over the next card and take no room of the deck (issue 3072)",
+    async (answer, message) => {
+      server([card(1), card(2)]);
+      open();
+      await current();
+      await press(answer);
+      const article = await screen.findByRole("article");
+      await screen.findByRole("heading", { name: "Echte Aloe 2" });
+      const undo = screen.getByRole("button", { name: "Rückgängig" });
+      const status = screen.getByRole("status");
+      // The live region holds the message alone; the button is not announced with it (SG-FEED-04).
+      expect(status.textContent).toBe(message);
+      expect(status.parentElement).toBe(undo.parentElement);
+      expect(isOverCard(undo.parentElement)).toBe(true);
+      expect(undo.parentElement?.className).toContain("bg-card");
+      expect(undo.closest("[data-decision-row]")).toBeNull();
+      expect(undo.className).toContain("min-h-[44px]");
+      // Tab reaches Rückgängig after the card and before the decision buttons.
+      const yes = screen.getByRole("button", { name: /^Anfragen:/ });
+      expect(article.compareDocumentPosition(undo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(undo.compareDocumentPosition(yes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    },
+  );
 
   it("US-TAU-02 SG-FEED-05 the Yes of the last card stands in the flow under the end card and keeps its room, so the lists do not move when the window ends", async () => {
     server([card(1)]);

@@ -64,6 +64,16 @@ describe("US-TAU-02 deck state", () => {
     expect([s.pos, s.error, s.notice]).toEqual([1, null, "weg"]);
   });
 
+  it("US-TAU-02 a refusal after Ablehnen takes the notice and its Rückgängig together; a notice with no way back stays", () => {
+    let s = initialDeck([c("a"), c("b"), c("c")]);
+    s = deckReducer(s, { type: "gone", notice: "weg" });
+    s = deckReducer(s, { type: "refused", error: "x" });
+    expect([s.notice, s.error]).toEqual(["weg", "x"]);
+    s = deckReducer(s, { type: "no", card: c("b"), answeredOn: "2026-12-22", notice: "Abgelehnt" });
+    s = deckReducer(s, { type: "refused", error: "y" });
+    expect([s.notice, s.last, s.error]).toEqual([null, null, "y"]);
+  });
+
   it("US-TAU-02 the Später cards form the next round", () => {
     let s = initialDeck([c("a")]);
     s = deckReducer(s, later(c("a")));

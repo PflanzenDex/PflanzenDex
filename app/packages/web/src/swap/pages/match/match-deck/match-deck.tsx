@@ -64,7 +64,8 @@ function Current(props: CurrentProps) {
         </p>
         <DeckHelp />
       </div>
-      {s.notice !== null && (
+      {/* A notice with no way back ("Schon angefragt: …") stands above the card; the one of "Ablehnen" or "Später" lies over it. */}
+      {s.notice !== null && !hasAnswerUndo(s) && (
         <p role="status" className="m-0 text-center text-sm">
           {s.notice}
         </p>
@@ -74,7 +75,7 @@ function Current(props: CurrentProps) {
         className="mx-auto max-w-md flex-none"
         line={
           hasAnswerUndo(s) ? (
-            <UndoButton over onClick={props.undo} />
+            <UndoButton over notice={s.notice} onClick={props.undo} />
           ) : (
             <ResultLine over open={props.yesOpen} onUndo={props.undo} badge={props.badge} />
           )

@@ -4,7 +4,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import type { Box } from "@/shared/testing/story-frame/table-measure";
 import table from "../../../../swap.de.json";
 import { OWNER } from "./deck-fit.frame";
-import { judgeDeckFit, judgeNoSidewaysOverflow } from "./deck-fit.play";
+import { judgeDeckFit, judgeNoSidewaysOverflow, judgeShortWindow } from "./deck-fit.play";
 
 // US-QS-15, US-TAU-01 (issue 2637): the measures of the card play, run against the boxes this test sets. jsdom has no layout, so
 // the story test returns before the first measure (deck-fit.stories.test.tsx). Here `getBoundingClientRect` and
@@ -425,6 +425,30 @@ describe("US-QS-15 · US-QS-32 · F-0283 · a name of one long word stays in the
     d.card.remove();
     await expect(judgeNoSidewaysOverflow(d.canvas)).rejects.toThrow(
       "play: the card of the deck is missing",
+    );
+  });
+});
+
+describe("US-QS-15 · US-TAU-01 · a short phone window: the play of the match card (issue 3072)", () => {
+  it("US-QS-15 without layout (jsdom) the play returns before its first measure", async () => {
+    laidOut = false;
+    const { canvas } = deck();
+    await expect(judgeShortWindow(canvas)).resolves.toBeUndefined();
+  });
+
+  it("US-QS-15 the names above the decision row and a 4:3 picture pass; a byline under the row fails", async () => {
+    const { canvas, card, name, byline } = deck();
+    const figure = document.createElement("figure");
+    const picture = document.createElement("div");
+    figure.setAttribute("data-card-picture", "");
+    figure.append(picture);
+    card.prepend(figure);
+    boxes.set(picture, { top: 70, bottom: 166, left: 116, right: 244 });
+    boxes.set(name, at(183, 210));
+    await expect(judgeShortWindow(canvas)).resolves.toBeUndefined();
+    boxes.set(byline, at(360, 390));
+    await expect(judgeShortWindow(canvas)).rejects.toThrow(
+      "ends at 390 px, the row starts at 368 px",
     );
   });
 });

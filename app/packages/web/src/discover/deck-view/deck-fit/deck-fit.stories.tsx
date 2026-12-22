@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FramedDeck, NAMES_33, NAMES_47 } from "./deck-fit.frame";
-import { judgeResultLine } from "./deck-fit.play";
+import { judgeResultLine, judgeShortWindow } from "./deck-fit.play";
 
 // The result line of the Entdecken deck in the frame of the phone, 360 x 640 px (US-ENT-04, US-QS-15, F-0231, issue 3072): after
 // "Wünschen" the line lies over the top of the card, with a "Rückgängig" of 44 px that nothing covers, the decision row stays 113 px
@@ -29,6 +29,13 @@ export const ResultLineAtLargeText: Story = {
     return () => root.style.removeProperty("font-size");
   },
   play: async ({ canvasElement }) => judgeResultLine(canvasElement, "large"),
+};
+
+// A short phone window, 360 x 640 px (US-QS-15, issue 3072): the picture is lower, so both names, one of them on two lines, and two
+// rows of chips stand above the pinned decision row without a scroll.
+export const ShortWindowLongestCard: Story = {
+  args: { names: NAMES_47, longest: true, app: true },
+  play: async ({ canvasElement }) => judgeShortWindow(canvasElement),
 };
 
 // Long German names (33 to 48 characters, issue 2769 item 3, SG-FEED-05): the result line wraps to a second or third line, the

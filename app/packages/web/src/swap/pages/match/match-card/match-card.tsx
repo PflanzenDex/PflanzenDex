@@ -29,7 +29,9 @@ function reasonOf(card: Card): string | null {
 /**
  * The catalog picture with its credit directly under it (US-QS-32, SG-PHOTO-01 to SG-PHOTO-03): a link to its Wikipedia
  * page, never a copy (P-05); without a picture the drawn placeholder stands in, never an emoji. The box is the full width of
- * the card (issue 2421) and keeps its 4:3 shape: the card is as high as its content (issue 2777).
+ * the card (issue 2421) and keeps its 4:3 shape: the card is as high as its content (issue 2777). On a short phone window the
+ * box is lower (US-QS-15, issue 3072): at 360 x 640 both names, one of them on two lines, the friend, the reason and two facts
+ * stand above the decision row.
  */
 function Picture({ c }: { c: Card }) {
   const shown = c.imageUrl !== null;
@@ -37,6 +39,7 @@ function Picture({ c }: { c: Card }) {
     <CardPicture
       src={c.imageUrl}
       alt={t("card.imageAlt", { species: cardTitle(c) })}
+      shortReserve="32.5rem"
       credit={
         c.imageSourceUrl !== null || shown ? (
           <WikipediaSource

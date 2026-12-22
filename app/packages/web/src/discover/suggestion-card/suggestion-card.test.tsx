@@ -384,6 +384,20 @@ describe("US-ENT-01 every card has element ids of its own (axe duplicate-id)", (
   });
 });
 
+describe("US-QS-15 · US-ENT-01 on a short phone window the picture of a suggestion is lower (issue 3072)", () => {
+  it("US-QS-15 the box of the picture keeps 4:3 and narrows only on a phone window lower than 780 px", () => {
+    const { container } = render(<SuggestionCard suggestion={suggestion()} />);
+    const box = container.querySelector("figure[data-card-picture] > div") as HTMLElement;
+    expect(box.className).toContain("aspect-[4/3]");
+    const narrowing = box.className.split(" ").filter((c) => /mx-auto|max-w-/.test(c));
+    expect(narrowing).toHaveLength(2);
+    for (const c of narrowing) {
+      expect(c.startsWith("[@media(max-height:779px)_and_(max-width:639px)]:")).toBe(true);
+    }
+    expect(box.getAttribute("style")).toContain("--short-rest: 34rem");
+  });
+});
+
 describe("US-QS-32 · SG-PHOTO-02 the card shows the drawn placeholder, not an emoji, without a picture", () => {
   it("US-QS-32 · SG-PHOTO-02 a suggestion without a picture shows the drawn sprout of the family, and no emoji", () => {
     const { container } = render(<SuggestionCard suggestion={suggestion()} />);

@@ -128,12 +128,41 @@ export function Empty(props: { reason?: EmptyReason | null }) {
 }
 /**
  * "Rückgängig" of the last "Ablehnen" or "Später" (US-TAU-02). While a card is shown it lies over the top of the card (`over`,
- * `OverCard`), where the answered card stood, so it takes no room and moves nothing; after the last card it stands in the flow.
+ * `OverCard`), where the answered card stood, together with the notice of that answer ("Abgelehnt: …"), so the answer takes no
+ * room and moves nothing (issue 3072); after the last card it stands in the flow. The notice is the live region on its own, so
+ * the message is announced without the button. The button stands in the line of the text: its 44 px target takes no height of
+ * its own.
  */
-export function UndoButton(props: { onClick: () => void; over?: boolean }) {
+export function UndoButton(props: {
+  onClick: () => void;
+  over?: boolean;
+  /** The notice of the answer, shown with the button over the card. */
+  notice?: string | null;
+}) {
+  if (props.over !== true) {
+    return (
+      <div className="text-center">
+        <Button variant="plain" size="touch" onClick={props.onClick}>
+          {t("match.undo")}
+        </Button>
+      </div>
+    );
+  }
   return (
-    <div className={cn("text-center", props.over === true && overCardSurface)}>
-      <Button variant="plain" size={props.over === true ? "sm" : "touch"} onClick={props.onClick}>
+    <div className={cn("py-3 text-center text-sm", overCardSurface)}>
+      {props.notice != null && (
+        <>
+          <p role="status" className="m-0 inline">
+            {props.notice}
+          </p>{" "}
+        </>
+      )}
+      <Button
+        variant="plain"
+        size="sm"
+        className="-my-3 px-2 align-middle font-semibold"
+        onClick={props.onClick}
+      >
         {t("match.undo")}
       </Button>
     </div>

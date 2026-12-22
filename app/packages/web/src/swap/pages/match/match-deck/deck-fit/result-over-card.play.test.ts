@@ -35,7 +35,8 @@ function button(label: string): HTMLButtonElement {
 
 /**
  * The deck of a phone: the card (68 to 468 px), the decision row of 113 px 24 px under it (492 to 605 px). The press on a
- * decision puts the line with "Rückgängig" (76 to 120 px) over the top of the card; its button is 44 x 100 px.
+ * decision puts the line with "Rückgängig" (76 to 120 px) over the top of the card, after "Ablehnen" with the notice of the
+ * answer in it; its button is 44 x 100 px.
  */
 function deck() {
   const canvas = document.createElement("div");
@@ -55,12 +56,15 @@ function deck() {
   row.append(yes, no);
   canvas.append(card, row);
   document.body.append(canvas);
+  const notice = document.createElement("p");
+  notice.setAttribute("role", "status");
+  no.addEventListener("click", () => line.prepend(notice));
   for (const element of [no, yes]) element.addEventListener("click", () => canvas.append(line));
   boxes.set(card, { top: 68, left: 16, right: 344, bottom: 468 });
   boxes.set(row, { top: 492, left: 0, right: 360, bottom: 605 });
   boxes.set(line, { top: 76, left: 24, right: 336, bottom: 120 });
   boxes.set(undo, { top: 76, left: 200, right: 300, bottom: 120 });
-  return { canvas, card, line, row, undo };
+  return { canvas, card, line, row, undo, no, notice };
 }
 
 beforeEach(() => {
@@ -126,35 +130,36 @@ describe("US-TAU-02 · an answer lies over the card and moves nothing: the play 
     );
   });
 
-  /** The press moves the card and the row 48 px down, as a block of 40 px above the card does; `say` adds the notice of the deck. */
-  function pushedDown(say: boolean) {
+  /** The press moves the card and the row 48 px down, as a block of 40 px above the card does. */
+  function pushedDown() {
     const parts = deck();
     const { canvas, card, line, row, undo } = parts;
-    const notice = document.createElement("p");
-    notice.setAttribute("role", "status");
-    boxes.set(notice, { top: 40, left: 16, right: 344, bottom: 80 });
     for (const element of Array.from(row.querySelectorAll("button"))) {
       element.addEventListener("click", () => {
-        if (say) canvas.prepend(notice);
         boxes.set(card, { top: 116, left: 16, right: 344, bottom: 516 });
         boxes.set(row, { top: 540, left: 0, right: 360, bottom: 653 });
         boxes.set(line, { top: 124, left: 24, right: 336, bottom: 168 });
         boxes.set(undo, { top: 124, left: 200, right: 300, bottom: 168 });
       });
     }
-    return parts;
+    return { canvas };
   }
 
-  it("US-TAU-02 after no the card moves by the notice above it, and the row with it: that passes", async () => {
-    const { canvas } = pushedDown(true);
-    await expect(judgeResultOverCard(canvas, "no")).resolves.toBeUndefined();
-    expect(vi.mocked(window.scrollTo).mock.calls.at(-1)).toEqual([0, 0]);
-  });
+  it.each(["yes", "no"] as const)(
+    "US-TAU-02 after %s a result that moves the card fails",
+    async (answer) => {
+      await expect(judgeResultOverCard(pushedDown().canvas, answer)).rejects.toThrow(
+        "play: the result takes no room: the card moves by 48 px",
+      );
+      expect(vi.mocked(window.scrollTo).mock.calls.at(-1)).toEqual([0, 0]);
+    },
+  );
 
-  it("US-TAU-02 a result that takes room of its own fails", async () => {
-    const { canvas } = pushedDown(false);
-    await expect(judgeResultOverCard(canvas, "yes")).rejects.toThrow(
-      "play: the result takes no room: the card moves by the 0 px of the notice above it, and it moves by 48 px",
+  it("US-TAU-02 after no a notice that stands above the card, not with Rückgängig, fails", async () => {
+    const { canvas, no, notice } = deck();
+    no.addEventListener("click", () => canvas.prepend(notice));
+    await expect(judgeResultOverCard(canvas, "no")).rejects.toThrow(
+      "play: the notice of the answer stands with Rückgängig in the line over the card",
     );
   });
 

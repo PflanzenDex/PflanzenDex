@@ -1,4 +1,4 @@
-import { check } from "@/shared/testing/story-frame/story-play";
+import { check, must } from "@/shared/testing/story-frame/story-play";
 import { boxOf, type Box } from "@/shared/testing/story-frame/table-measure";
 
 // What the plays of both card decks judge about the decision row and the result line (US-QS-15, US-ENT-04, US-TAU-02, issue 3072):
@@ -17,6 +17,37 @@ const TARGET = 44;
 const RING = 4;
 /** The room between the hit area of a target and the next target (SG-TOUCH-01). */
 const GAP = 8;
+
+/** The smallest width of the picture of a card, which stays a 4:3 box (SG-PHOTO-01, the floor of the one-screen gate). */
+const PICTURE_WIDTH = 120;
+/** The first window height that is not short: from here on the picture is the full width of its card (issue 3072). */
+const TALL_WINDOW = 780;
+
+/**
+ * The front of a card on a short phone window, at the top of the page (US-QS-15, issue 3072): every name and the facts end above
+ * the pinned decision row without a scroll, and the picture is still a 4:3 box at least 120 px wide, never a strip.
+ */
+export function judgeCardAboveRow(card: Element, row: Element): void {
+  check(
+    window.innerHeight < TALL_WINDOW,
+    `the story runs in a window lower than ${TALL_WINDOW} px: it is ${window.innerHeight} px high`,
+  );
+  const rowTop = boxOf(row).top;
+  must(card.querySelector("h2"), "the name of the card");
+  for (const part of Array.from(card.querySelectorAll("h2, h2 ~ p, ul"))) {
+    const bottom = boxOf(part).bottom;
+    check(
+      bottom <= rowTop + TOLERANCE,
+      `the names and facts stand above the decision row: "${part.textContent}" ends at ${bottom} px, the row starts at ${rowTop} px`,
+    );
+  }
+  const box = boxOf(must(card.querySelector("[data-card-picture] > div"), "the picture box"));
+  const [width, height] = [box.right - box.left, box.bottom - box.top];
+  check(
+    width >= PICTURE_WIDTH - TOLERANCE && Math.abs((width / height) * (3 / 4) - 1) <= 0.02,
+    `the picture stays a 4:3 box at least ${PICTURE_WIDTH} px wide: it is ${width} x ${height} px`,
+  );
+}
 
 /** The decision row under `card`, at the normal text size: its height and the room between the two (`when` names the state). */
 export function judgeRowUnderCard(card: Element, row: Element, when: string): void {
