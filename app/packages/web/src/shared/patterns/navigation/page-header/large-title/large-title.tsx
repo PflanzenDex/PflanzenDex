@@ -2,7 +2,8 @@ import { useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/shared/lib/utils";
 import { barRow, contentRow, largeTitle, largeTitleRow, largeTitleStyle } from "../../nav-item";
-import { HeaderActions, barTitleClass } from "../header-row/header-row";
+import { barTitleClass } from "../header-row/bar-classes";
+import { HeaderActions } from "../header-row/header-actions/header-actions";
 import { barCopyFade, useTitleGone } from "./title-gone";
 
 /**

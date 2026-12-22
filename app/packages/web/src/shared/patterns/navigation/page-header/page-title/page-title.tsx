@@ -12,6 +12,7 @@ import {
   largeTitleStyle,
 } from "../../nav-item";
 import { useAppBarSlot, useBarClaim, useBarYielded } from "../app-bar-slot/app-bar-slot";
+import { BAR_ROW_ONE, BAR_TITLE_ONE } from "../header-row/bar-classes";
 import { barCopyFade, useTitleGone } from "../large-title/title-gone";
 
 /**
@@ -50,7 +51,7 @@ export function TitleRow(props: {
     <div
       data-page-header=""
       data-large-title={props.large === true ? "" : undefined}
-      className={cn(props.inBar ? barRow : contentRow, props.large === true && largeTitleRow)}
+      className={cn(props.inBar ? BAR_ROW_ONE : contentRow, props.large === true && largeTitleRow)}
     >
       <h1
         ref={props.headingRef}
@@ -60,7 +61,7 @@ export function TitleRow(props: {
           props.large === true
             ? largeTitle
             : props.inBar
-              ? barTitle
+              ? BAR_TITLE_ONE
               : cn(contentTitle, "font-semibold text-xl")
         }
       >

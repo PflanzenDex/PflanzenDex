@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { useNavigate } from "react-router";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import { useRequest } from "../../../shared/data";
@@ -6,7 +7,7 @@ import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/loa
 import { loadFriendCollection } from "../../api/friends-api";
 import { nameOf } from "../../parts/request-list/request-list";
 import { FriendEnd, useEndFriendship } from "./parts/friend-end/friend-end";
-import { FriendEquipmentOpener } from "./friend-equipment/friend-equipment";
+import { friendEquipmentAction } from "./friend-equipment/friend-equipment";
 import { FriendCards } from "./parts/cards/friend-cards/friend-cards";
 import { FriendCollectionSkeleton } from "./friend-collection.skeleton";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -34,6 +35,7 @@ export function FriendCollectionPage(props: {
   friendId: string;
 }) {
   const { api, friendId } = props;
+  const navigate = useNavigate();
   const load = useCallback((t: string) => loadFriendCollection(api, t, friendId), [api, friendId]);
   const queryKey = ["social", "friend-collection", friendId];
   // The same request as the frame below shares one cached copy: the heading names the friend once it is there (US-QS-20).
@@ -46,7 +48,7 @@ export function FriendCollectionPage(props: {
       title={collectionTitle(loaded.value?.friend.name ?? null)}
       back={{ label: tx("friendCollection.back"), to: PATHS.friends }}
       actions={[
-        <FriendEquipmentOpener key="equipment" friendId={friendId} />,
+        friendEquipmentAction(friendId, navigate),
         <FriendEnd
           key="more"
           api={api}
